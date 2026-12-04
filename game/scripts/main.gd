@@ -89,6 +89,8 @@ var dishwashing=Dishwashing.new(self)
 var service_serial = 0
 var active_staff_passages = {}
 var static_service_paths = {}
+var static_service_trees:Dictionary={}
+var static_service_missed_origins:Dictionary={}
 var static_service_revision = -1
 const SERVICE_STEPS = {
 	"take_payment": [{"kind":"register","action":"taking_payment","seconds":Checkout.PAYMENT_SECONDS}],
@@ -268,7 +270,7 @@ func _rebuild_room():
 		illustration.update_projection();illustration.queue_redraw()
 
 func _rebuild_furniture():
-	static_service_paths.clear();static_service_revision=model.revision
+	_reset_static_service_routes(model.revision)
 	if editing:return
 	for staff in staff_states:
 		staff.destination=Vector2i(-100,-100); staff.path=[]; staff.index=0
@@ -440,7 +442,7 @@ func _publish_layout_plan(proposal:Dictionary):
 			staff.erase("work_endpoint");_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
 	floor_tasks.restore(proposal.service.floor_tasks);dishwashing.restore(proposal.service.dishwashing)
-	static_service_paths.clear();static_service_revision=-1;idle_home_revision=-1
+	_reset_static_service_routes();idle_home_revision=-1
 	model._notify()
 	_layout_retry_signature=_layout_capacity_signature()
 
@@ -1431,16 +1433,34 @@ func _staff_walkable(cell: Vector2i) -> bool:
 	var item=model.item_at(cell.x,cell.y)
 	return item.is_empty() or str(item.kind)=="rug"
 
+func _reset_static_service_routes(revision: int = -1) -> void:
+	static_service_paths.clear()
+	static_service_trees.clear()
+	static_service_missed_origins.clear()
+	static_service_revision=revision
+
 func _static_service_path(from: Vector2i, to: Vector2i) -> Array:
 	# Furniture-only reachability is stable while a layout is unchanged. Cache
 	# it with a hard size cap; actor bodies are not part of navigation.
 	var geometry_key=hash(model.navigation_signature())
 	if static_service_revision!=geometry_key:
-		static_service_paths.clear();static_service_revision=geometry_key
+		_reset_static_service_routes(geometry_key)
 	var key=Vector4i(from.x,from.y,to.x,to.y)
 	if static_service_paths.has(key): return static_service_paths[key]
 	if static_service_paths.size()>=4096: static_service_paths.clear()
-	var path=model.path_between(from,to)
+	var path:Array[Vector2i]=[]
+	if not static_service_trees.has(from) and int(static_service_missed_origins.get(from,0))>=2 and static_service_trees.size()<16:
+		static_service_trees[from]=model.path_tree_from(from)
+		static_service_missed_origins.erase(from)
+	if static_service_trees.has(from):
+		var previous:Dictionary=static_service_trees[from]
+		if previous.has(to):
+			path.append(to)
+			while path[-1]!=from:path.append(previous[path[-1]])
+			path.reverse()
+	else:
+		path=model.path_between(from,to)
+		if static_service_missed_origins.size()<256:static_service_missed_origins[from]=int(static_service_missed_origins.get(from,0))+1
 	static_service_paths[key]=path
 	return path
 
@@ -1793,6 +1813,12 @@ func _refresh_idle_homes():
 					home=stove;reserved.append(model.workface_cell(stove));break
 		staff.idle_home_id=int(home.id) if not home.is_empty() else -1
 		staff.idle_home_cell=model.workface_cell(home) if not home.is_empty() else Vector2i(-1,-1)
+	# The geometry and the landing do not change between staff assignments.
+	# Previously reserved cells never become available during this refresh.
+	var reserved_cells:Dictionary={}
+	for cell in reserved:reserved_cells[cell]=true
+	var static_candidates:Array[Vector2i]=[]
+	var groups:Dictionary={}
 	for index in range(staff_states.size()):
 		var staff=staff_states[index]
 		if model.layout_held("staff",index):continue
@@ -1800,25 +1826,35 @@ func _refresh_idle_homes():
 		if staff.role=="cashier":
 			var register=model.checkout_register()
 			staff.idle_home_id=int(register.get("id",-1));staff.idle_home_cell=model.checkout_rear(register) if not register.is_empty() else Vector2i(-1,-1)
-			if not register.is_empty():reserved.append(staff.idle_home_cell)
+			if not register.is_empty():reserved_cells[staff.idle_home_cell]=true
 			continue
-		var anchor={}
 		var anchor_kind="counter" if staff.role=="waiter" else "sink"
-		for item in model.items:
-			if item.kind==anchor_kind:anchor=item;break
-		var focus=Vector2i(int(anchor.get("x",6)),int(anchor.get("z",1)))
-		var candidates=[]
-		for z in range(model.depth):
-			for x in range(2,model.width-1):
-				var cell=Vector2i(x,z)
-				if not _standby_cell_static(cell) or reserved.has(cell):continue
-				if _static_service_path(Model.ENTRY_LANDING,cell).is_empty():continue
-				candidates.append(cell)
-		candidates.sort_custom(func(a,b):
-			var da=absi(a.x-focus.x)+absi(a.y-focus.y);var db=absi(b.x-focus.x)+absi(b.y-focus.y)
-			return da<db if da!=db else (a.y<b.y if a.y!=b.y else a.x<b.x))
-		staff.idle_home_id=int(anchor.get("id",-1));staff.idle_home_cell=candidates[0] if not candidates.is_empty() else Vector2i(-1,-1)
-		if not candidates.is_empty():reserved.append(candidates[0])
+		if not groups.has(anchor_kind):
+			if groups.is_empty():
+				var reachable_cells=model.path_tree_from(Model.ENTRY_LANDING)
+				for z in range(model.depth):
+					for x in range(2,model.width-1):
+						var cell=Vector2i(x,z)
+						if reachable_cells.has(cell) and _standby_cell_static(cell):static_candidates.append(cell)
+			var anchor={}
+			for item in model.items:
+				if item.kind==anchor_kind:anchor=item;break
+			var focus=Vector2i(int(anchor.get("x",6)),int(anchor.get("z",1)))
+			var candidates=static_candidates.duplicate()
+			candidates.sort_custom(func(a,b):
+				var da=absi(a.x-focus.x)+absi(a.y-focus.y);var db=absi(b.x-focus.x)+absi(b.y-focus.y)
+				return da<db if da!=db else (a.y<b.y if a.y!=b.y else a.x<b.x))
+			groups[anchor_kind]={"id":int(anchor.get("id",-1)),"cells":candidates,"cursor":0}
+		var group:Dictionary=groups[anchor_kind]
+		var cells:Array=group.cells
+		var cursor:int=group.cursor
+		while cursor<cells.size() and reserved_cells.has(cells[cursor]):cursor+=1
+		staff.idle_home_id=group.id
+		staff.idle_home_cell=cells[cursor] if cursor<cells.size() else Vector2i(-1,-1)
+		if cursor<cells.size():
+			reserved_cells[cells[cursor]]=true
+			cursor+=1
+		group.cursor=cursor
 
 func _idle_cell_clear(cell:Vector2i,_index:int,claimed:Array)->bool:
 	# Keep distinct standing destinations, without moving aside for traffic.

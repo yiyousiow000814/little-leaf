@@ -60,4 +60,8 @@ flowchart TD
         DP --> DC["Validate and publish service reconciliation"]
         DS --> DC
         DC -.-> DT["Headless 30 guests / 11 staff: Apply grouped medians 153–165 ms to 51–57 ms; not FPS"]
+        DC --> RT["Reset transient route results when the layout is published"]
+        RT --> TR["First service update: reuse ordered routes from repeated origins"]
+        TR --> SB["Share landing reachability and scan each standby list forward"]
+        SB -.-> TT["Headless: first-update medians 246–257 ms to 53–54 ms; not rendered FPS"]
     end
