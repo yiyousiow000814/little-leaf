@@ -19,14 +19,17 @@ class MailNativeReviewTests(unittest.TestCase):
         # receipt 7a4ca1078ba1eedc44751f6d168e43c767d4c6e914b8f1ad256be6e655653337.
         # Six-path review manifest 8da990e757d6da53f8098b0ccd41db6ae9dfce3f055b4c4d81a666eef1b70c0c.
         # Headless behavior only; this is not a new historical capture.
-        current_main = "ac49ba2ababf93738e3a8d50852804e404c7c49bfbab6eb8d56b8543bd77467c"
+        # PR410 headless claim/render/UI passed on the exact new Main in run
+        # 47326422583 (jobs 145018834416, 145018834308, 145018834589).
+        current_main = "ab8a0477fa91f6a4ba6365a62dddd1c5e914a7b9bb67c4f3b614c7bc76b63d5f"
         self.assertEqual(review.sha(ROOT / "game/scripts/main.gd"), current_main,
                          "current Mail Main postimage")
 
     def test_current_main_rejects_stale_and_unexpected_postimages(self):
         main = ROOT / "game/scripts/main.gd"
         original = review.sha
-        for stale in ("4d318dd9f63a7e3fd5fb04fcc80f58886662f7d69d46a70f14e3a37a75e9b607", "0" * 64):
+        for stale in ("4d318dd9f63a7e3fd5fb04fcc80f58886662f7d69d46a70f14e3a37a75e9b607",
+                      "ac49ba2ababf93738e3a8d50852804e404c7c49bfbab6eb8d56b8543bd77467c", "0" * 64):
             with self.subTest(stale=stale):
                 with patch.object(review, "sha", side_effect=lambda p: stale if p == main else original(p)):
                     with self.assertRaisesRegex(AssertionError, "current Mail Main postimage"):

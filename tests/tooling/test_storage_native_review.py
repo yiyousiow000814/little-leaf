@@ -17,6 +17,10 @@ spec = importlib.util.spec_from_file_location("storage_native_review", ROOT / "t
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 
+# PR410 current headless Storage/Parking, Intro and live layout checks passed
+# in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
+CURRENT_MAIN_SHA = "ab8a0477fa91f6a4ba6365a62dddd1c5e914a7b9bb67c4f3b614c7bc76b63d5f"
+
 
 class StorageNativeReviewTests(unittest.TestCase):
     def setUp(self):
@@ -191,7 +195,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
             if name == "game/scripts/main.gd":
                 self.assertEqual(captured_sha, "4c1fb1afcb0d1c72797bd42b07937bb5828f4c389f0e1607a57c1aa9a50192be")
-                expected = "ac49ba2ababf93738e3a8d50852804e404c7c49bfbab6eb8d56b8543bd77467c"
+                expected = CURRENT_MAIN_SHA
             if name == "tests/presentation/test_intro_lifecycle_headless.gd":
                 self.assertEqual(captured_sha, "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693")
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
@@ -203,7 +207,7 @@ class StorageNativeReviewTests(unittest.TestCase):
     def test_post_capture_exceptions_accept_only_exact_qualified_postimages(self):
         expected = dict(review.REVIEWED_POSTIMAGES)
         expected["game/scripts/ui/cafe_shop_ui.gd"] = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
-        expected["game/scripts/main.gd"] = "ac49ba2ababf93738e3a8d50852804e404c7c49bfbab6eb8d56b8543bd77467c"
+        expected["game/scripts/main.gd"] = CURRENT_MAIN_SHA
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         expected["game/data/prebaked_atlas_manifest.json"] = "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e"
@@ -219,10 +223,12 @@ class StorageNativeReviewTests(unittest.TestCase):
                     self.check_current_postimages()
                 expected[name] = exact
             # Valid prior digests are stale for the current scope, too.
-            expected["game/scripts/main.gd"] = "4d318dd9f63a7e3fd5fb04fcc80f58886662f7d69d46a70f14e3a37a75e9b607"
-            with self.assertRaisesRegex(AssertionError, r"game/scripts/main\.gd"):
-                self.check_current_postimages()
-            expected["game/scripts/main.gd"] = "ac49ba2ababf93738e3a8d50852804e404c7c49bfbab6eb8d56b8543bd77467c"
+            for stale_main in ("4d318dd9f63a7e3fd5fb04fcc80f58886662f7d69d46a70f14e3a37a75e9b607",
+                               "ac49ba2ababf93738e3a8d50852804e404c7c49bfbab6eb8d56b8543bd77467c"):
+                expected["game/scripts/main.gd"] = stale_main
+                with self.assertRaisesRegex(AssertionError, r"game/scripts/main\.gd"):
+                    self.check_current_postimages()
+            expected["game/scripts/main.gd"] = CURRENT_MAIN_SHA
             expected[intro] = "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693"
             with self.assertRaisesRegex(AssertionError, re.escape(intro)):
                 self.check_current_postimages()
@@ -230,7 +236,7 @@ class StorageNativeReviewTests(unittest.TestCase):
     def test_frozen_capture_refuses_current_main_and_intro_independently(self):
         captured = dict(review.REVIEWED_POSTIMAGES)
         current = {
-            "game/scripts/main.gd": "ac49ba2ababf93738e3a8d50852804e404c7c49bfbab6eb8d56b8543bd77467c",
+            "game/scripts/main.gd": CURRENT_MAIN_SHA,
             "tests/presentation/test_intro_lifecycle_headless.gd":
                 "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957",
         }
