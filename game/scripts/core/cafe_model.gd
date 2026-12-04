@@ -1679,6 +1679,24 @@ func _arrival_start_position() -> Vector2:
 	return Vector2(ARRIVAL_LANE_X, z)
 
 
+func path_tree_from(start:Vector2i)->Dictionary:
+	# Same FIFO and neighbor order as path_between, shared by many targets.
+	var occupied=navigation_cells()
+	if not is_floor_owned(start) or bool(occupied.get(start,false)):return {}
+	var previous:Dictionary={start:start}
+	var queue:Array[Vector2i]=[start]
+	var cursor:=0
+	while cursor<queue.size():
+		var current:=queue[cursor]
+		cursor+=1
+		for direction in DIRECTIONS:
+			var next:Vector2i=current+direction
+			if not previous.has(next) and is_floor_owned(next) and not bool(occupied.get(next,false)) and (built_walls.is_empty() or not edge_blocked(current,next)):
+				previous[next]=current
+				queue.append(next)
+	return previous
+
+
 func path_between(start: Vector2i, finish: Vector2i) -> Array[Vector2i]:
 	## Cardinal BFS over actual walkable grid cells. Both endpoints must be open.
 	## The route includes start/end. Exterior coordinates are deliberately rejected.
