@@ -1148,13 +1148,14 @@ func _extend_arrival_tree(tree:Dictionary,solids:Dictionary,approaches:Array[Vec
 	tree.cursor=cursor
 
 
-func chair_egress_cells(chair_id:int,table_id:int=-1) -> Array[Vector2i]:
+func chair_egress_cells(chair_id:int,table_id:int=-1,reachable:Variant=null) -> Array[Vector2i]:
 	# Left/right/back only. The diner's own tabletop is never an exit.
 	var chair:=get_item(chair_id)
 	if chair.is_empty():return []
 	var chair_cell:=Vector2i(int(chair.x),int(chair.z))
 	var forward:=_chair_table_direction(chair_id,table_id)
-	return _chair_egress_cells_in(chair_cell,forward,built_walls,_wall_reachable(built_walls,items,owned_parcels))
+	if reachable==null:reachable=_wall_reachable(built_walls,items,owned_parcels)
+	return _chair_egress_cells_in(chair_cell,forward,built_walls,reachable)
 
 func _chair_egress_cells_in(chair_cell:Vector2i,forward:Vector2i,walls:Array,reachable:Dictionary,openings=null,keys=null) -> Array[Vector2i]:
 	var result:Array[Vector2i]=[]

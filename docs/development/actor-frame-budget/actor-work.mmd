@@ -52,3 +52,12 @@ flowchart TD
     PI -->|"No, or rear pin"| PA["Use the original ordered faces, rear eligibility and tie rules"]
     PR --> E
     PA --> E
+
+    subgraph DecorateApply["Decorate Apply, separate from live FPS"]
+        DE["Confirmed editor layout: transaction-local shadow"] --> DR["Compute wall reachability once for the final layout"]
+        DR --> DP["Check retained or replacement dining pair"]
+        DR --> DS["Resolve seated guest exit in original order"]
+        DP --> DC["Validate and publish service reconciliation"]
+        DS --> DC
+        DC -.-> DT["Headless 30 guests / 11 staff: Apply grouped medians 153–165 ms to 51–57 ms; not FPS"]
+    end

@@ -241,6 +241,18 @@ func run_live_case(game,name:String,kind:String):
  for tick in 20:game._tick_live_service(.1);game._animate_staff(.1)
  check(held_values(game)==restored,name+" reloaded held work remains frozen")
 
+func check_prepared_chair_exits():
+ var m=load_fixture("table")
+ var guests=m.customers.filter(func(guest):return int(guest.chair_id)>0 and int(guest.table_id)>0)
+ check(not guests.is_empty(),"prepared exit check uses a live seated guest")
+ if guests.is_empty():return
+ var guest=guests[0];var chair=int(guest.chair_id);var table=int(guest.table_id)
+ var reachable=m._wall_reachable(m.built_walls,m.items,m.owned_parcels)
+ var exits=m.chair_egress_cells(chair,table)
+ check(not exits.is_empty(),"ordinary lookup still finds exits for the actual table")
+ check(m.chair_egress_cells(chair,table,reachable)==exits,"prepared and ordinary lookup preserve exact ordered exits")
+ check(m.chair_egress_cells(chair,table,{}).is_empty(),"an empty supplied walkable map is not silently recomputed")
+
 func ordinary_layout_contract():
  var cafe=Fixture.new();root.add_child(cafe);cafe.set_process(false);cafe.illustration.set_process(false)
  var model=cafe.model;model.coins=10000;model.service_snapshot=cafe._service_save_snapshot()
@@ -288,6 +300,7 @@ func run():
  for spec in [["cooking","stove"],["counter","counter"],["table","table"],["washing","sink"],["payment","register"]]:
   if fixtures.has(spec[0]):
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
+ if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null

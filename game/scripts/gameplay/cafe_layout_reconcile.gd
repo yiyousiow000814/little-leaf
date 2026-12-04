@@ -67,7 +67,7 @@ static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  return true
 static func _pair_usable(model,group:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(group.table_id));var seat=model.get_item(int(group.seat_id))
- return not table.is_empty() and not seat.is_empty() and _usable(model,table,reachable) and not model.edge_blocked(Vector2i(table.x,table.z),Vector2i(seat.x,seat.z)) and not model.chair_egress_cells(int(seat.id),int(table.id)).is_empty()
+ return not table.is_empty() and not seat.is_empty() and _usable(model,table,reachable) and not model.edge_blocked(Vector2i(table.x,table.z),Vector2i(seat.x,seat.z)) and not model.chair_egress_cells(int(seat.id),int(table.id),reachable).is_empty()
 static func _nearest_floor(model,point:Vector2,reachable:Dictionary)->Vector2:
  var best=Vector2.INF;var distance=INF
  for cell in reachable:
@@ -102,7 +102,7 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
  elif bool(guest.seated) and not bool(guest.dismounting):
   if seat_changed or not guest.get("mobility",{}).is_empty():
    guest.x=float(seat.x)+.5;guest.z=float(seat.z)+.5;guest.mobility={}
-  var exits=model.chair_egress_cells(int(seat.id),int(table.id))
+  var exits=model.chair_egress_cells(int(seat.id),int(table.id),reachable)
   if exits.is_empty():return false
   if guest.service_cell not in exits:guest.service_cell=exits[0]
  elif not bool(guest.get("exterior_exit",false)) and model.is_floor_owned(Vector2i(position.floor())) and (not _floor(model,Vector2i(position.floor())) or not _point_clear(model,position)) and not bool(guest.dismounting):
