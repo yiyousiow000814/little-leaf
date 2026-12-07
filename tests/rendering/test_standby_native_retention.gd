@@ -107,6 +107,19 @@ func run():
  check(is_nan(owner.contact_progress) and owner.contacts.is_empty(),"Slot reassignment clears standby metadata and old contacts")
  submit(art,.9,{"id":7});await process_frame;await process_frame
  check(owner.contacts.size()==1 and owner.contacts[0].id==7 and owner.contacts[0].progress==.9,"Reassigned slot publishes only current actor metadata")
+ check(art.render_contacts.is_empty(),"Normal draws keep completed owner contacts without creating the global trace")
+ art.capture_render_contacts=true
+ var other=art.NativeDrawNode.new()
+ art.paint_native_object(owner,func():return {"id":7})
+ art.paint_native_object(other,func():return {"id":8})
+ art.paint_native_object(owner,func():return {"id":9})
+ check(art.render_contacts.size()==2 and art.render_contacts[0].id==8 and art.render_contacts[1].id==9,"Opt-in trace retains ordered latest owner entries")
+ check(owner.contacts.size()==1 and owner.contacts[0].id==9,"The same latest contact remains on the native owner")
+ art.capture_render_contacts=false
+ check(art.render_contacts.is_empty(),"Disabling capture discards the existing trace immediately")
+ art.paint_native_object(other,func():return {"id":10})
+ check(art.render_contacts.is_empty() and other.contacts[0].id==10,"Opt-out cannot publish a stale trace or suppress owner contact updates")
+ other.free()
  var observed=weakref(owner);art.free();fixture.free()
  check(observed.get_ref()==null,"Owner and scalar metadata release with artist")
  var report={"checks":checks,"failures":failures,"scope":"Exact procedural command parity over17 phases,3 species,2 facings,4 roles; procedural/native command and contact parity, deferred transitions and ownership; no pixels"}

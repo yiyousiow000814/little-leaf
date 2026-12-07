@@ -72,7 +72,7 @@ func run():
  assert(DisplayServer.get_name()=="X11","Actual native pixels required")
  DirAccess.make_dir_recursive_absolute(output);root.size=Vector2i(1360,880);seed(13017)
  clock_fixture=ClockFixture.new();root.add_child(clock_fixture)
- artist=Artist.new();artist.game=clock_fixture;root.add_child(artist)
+ artist=Artist.new();artist.game=clock_fixture;artist.capture_render_contacts=true;root.add_child(artist)
  for wait_frame in 900:
   if artist.moving_atlas.is_ready() and artist.head_atlas.is_ready():break
   await process_frame

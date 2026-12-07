@@ -79,7 +79,7 @@ func capture(sheet,label):
 func run():
  root.size=Vector2i(1360,1024);DisplayServer.window_set_title("Little Leaf automatic washing QA")
  var fixture=FixtureGame.new();fixture.model.reset_new();root.add_child(fixture)
- var sheet=Sheet.new();sheet.game=fixture;root.add_child(sheet)
+ var sheet=Sheet.new();sheet.game=fixture;sheet.capture_render_contacts=true;root.add_child(sheet)
  await capture(sheet,"wash-cycle-all-rotations")
  var contacts=sheet.render_contacts.duplicate(true)
  sheet.mode="lift_continuity";await capture(sheet,"lift-continuity")

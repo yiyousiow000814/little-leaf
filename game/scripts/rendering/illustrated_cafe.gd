@@ -76,6 +76,16 @@ const HeadAtlas=preload("res://scripts/rendering/character_head_atlas.gd")
 static var head_atlas=HeadAtlas.new()
 var use_cached_heads=true
 var render_contacts=[]
+# Full ordered contact traces are opt-in; picking still checks each native owner's contacts.
+var capture_render_contacts:=false:
+	set(enabled):
+		if capture_render_contacts == enabled:
+			return
+		capture_render_contacts = enabled
+		if enabled:
+			queue_redraw()
+		else:
+			render_contacts.clear()
 const DiningPlacement=preload("res://scripts/gameplay/dining_placement.gd")
 var meal_chair_offsets={}
 var table_dining_directions={}
@@ -1959,7 +1969,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		return
 	var contact: Dictionary = callback.call()
 	if retain_contact_clock and not contact.is_empty():contact.progress=progress
-	if not contact.is_empty():render_contacts.append(contact)
+	if capture_render_contacts and not contact.is_empty():render_contacts.append(contact)
 
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
 	var geometry=directional_character.draw(self,p,species,away,moving,phase,staff,false,options)
@@ -2658,7 +2668,7 @@ func _finish_native_objects() -> void:
 		shape.visible = shape.get_meta("generation", -1) == canvas_stream.frame_id and canvas_stream.active
 	for node in native_object_nodes.values():
 		node.visible = node.generation == canvas_stream.frame_id and canvas_stream.active
-		if node.visible:render_contacts.append_array(node.contacts)
+		if capture_render_contacts and node.visible:render_contacts.append_array(node.contacts)
 
 func paint_native_object(target: Node2D, callback: Callable) -> void:
 	# Helpers keep the original geometry and raster stroke rules. Only the
@@ -2690,10 +2700,11 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 		if not is_nan(target.contact_progress):result["progress"]=target.contact_progress
 		result["native_owner"] = owner_id
 		target.contacts = [result]
-		for index in range(render_contacts.size()-1, -1, -1):
-			if render_contacts[index].get("native_owner", -1) == owner_id:
-				render_contacts.remove_at(index)
-		render_contacts.append(result)
+		if capture_render_contacts:
+			for index in range(render_contacts.size()-1, -1, -1):
+				if render_contacts[index].get("native_owner", -1) == owner_id:
+					render_contacts.remove_at(index)
+			render_contacts.append(result)
 	origin = saved_origin
 	_presentation_offset = saved_presentation_offset
 	_art_transform = saved_art_transform
