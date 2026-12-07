@@ -92,7 +92,7 @@ func run():
  seed(13017)
  game=MAIN.new()
  root.add_child(game)
- game.set_process(false);game.illustration.set_process(false);game.cafe_intro.set_process(false)
+ game.set_process(false);game.illustration.set_process(false)
  game.set_music_enabled(false);game.settings_controls.sfx_enabled=false
  if not headless:
   for i in range(360):
@@ -101,7 +101,15 @@ func run():
   var atlas:Dictionary=game.startup_preparation_report
   report["atlas"]=atlas
   if not require(atlas.get("ready",0)==3 and atlas.get("terminal_draws",0)>=4 and not atlas.get("timed_out",true),"three ready stock atlases"):finish("atlas");return
+ # Let native introductory preparation finish before taking over the replay clock.
+ for ready_frame in range(120):
+  if not game.cafe_intro.preparing:break
+  await process_frame
+ if not require(not game.cafe_intro.preparing,"native intro preparation completed"):finish("prepare");return
+ game.cafe_intro.finish()
+ game.cafe_intro.set_process(false)
  if not build_fixture():finish("fixture");return
+ for settle_frame in range(4):await process_frame
  game.paused=false
  var a=game.illustration
  a.qa_order_enabled=true
@@ -110,7 +118,9 @@ func run():
   var old:int=a.canvas_stream.frame_id
   var before:float=game.animation_time
   game._process(STEP);a._process(STEP)
-  if not require(absf(game.animation_time-before-STEP)<.0000002,"one active simulation tick per sample"):finish("clock");return
+  if not require(absf(game.animation_time-before-STEP)<.0000002,"one active simulation tick per sample"):
+   report["clock_diagnostic"]={"advanced":game.animation_time-before,"delta":game.effective_frame_delta(STEP),"paused":game.paused,"editing":game.editing,"save_recovery_blocked":game.save_recovery_blocked,"viewport_too_small":game.compact_ui.viewport_too_small,"intro_active":game.cafe_intro.active,"intro_preparing":game.cafe_intro.preparing}
+   finish("clock");return
   if headless:a._draw()
   else:await RenderingServer.frame_post_draw
   if not require(a.canvas_stream.frame_id==old+1 and a.qa_order_generation==a.canvas_stream.frame_id and not a.canvas_stream.active,"one actual stock renderer stream for adjacent frame"):
