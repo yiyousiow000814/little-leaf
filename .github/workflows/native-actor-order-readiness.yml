@@ -1,0 +1,179 @@
+name: Native actor paint-order readiness ceiling
+on:
+  push:
+    branches: [qa/native-actor-order-readiness-20261207]
+    paths: [.github/workflows/native-actor-order-readiness.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Join exact command classes to separate native timing arms
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:game)" = 8539db3cd04c4a27218d59de264dd26bb259f292
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a game/. "$tmp/game/"
+          python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          def replace(s,a,b):
+           assert s.count(a)==1, a
+           return s.replace(a,b)
+          renderer=root/'scripts/rendering/illustrated_cafe.gd'
+          s=renderer.read_text()
+          s=replace(s,'\tnode.generation = canvas_stream.frame_id','''\tvar qa_previous_generation: int = node.generation if qa_order_enabled else -1
+          \tnode.generation = canvas_stream.frame_id''')
+          s=replace(s,'\tvar qa_before_draw: int = node.draw_count if qa_relevant else -1','''\tvar qa_before_draw: int = node.draw_count if qa_relevant else -1
+          \tvar qa_before_visible: bool = node.visible if qa_relevant else false
+          \tvar qa_before_tree_visible: bool = node.is_visible_in_tree() if qa_relevant else false
+          \tif qa_order_enabled:
+          \t\tnode.qa_probe = qa_relevant''')
+          s=replace(s,'appearance.duplicate(true), placement,','appearance, placement,')
+          s=replace(s,'qa_before_revision, node.paint_revision, qa_before_draw]','''qa_before_revision, node.paint_revision, qa_before_draw,
+          \t\t\tqa_before_visible, qa_before_tree_visible, node.is_visible_in_tree(), qa_previous_generation, node.get_index()]''')
+          renderer.write_text(s)
+          node=root/'scripts/rendering/cafe_native_draw_node.gd'
+          s=node.read_text()
+          s=replace(s,'func _draw() -> void:','''static var qa_timers: bool = false
+          var qa_probe: bool = false
+          var qa_root_us: int = 0
+          var qa_child_setup_us: int = 0
+          var qa_setup_calls: int = 0
+          
+          func _draw() -> void:
+          \tif not qa_timers or not qa_probe:
+          \t\t_qa_original_draw()
+          \t\treturn
+          \tqa_child_setup_us = 0
+          \tqa_setup_calls = 0
+          \tvar start: int = Time.get_ticks_usec()
+          \t_qa_original_draw()
+          \tqa_root_us = Time.get_ticks_usec() - start
+          
+          func _qa_original_draw() -> void:''')
+          for kind,signature,params in [('shape','method: StringName, arguments: Array, placement: Transform2D','method, arguments, placement'),('group','source: Node2D, callback: Callable, next: Array, placement: Transform2D','source, callback, next, placement')]:
+           stem=f'submit_{kind}'
+           s=replace(s,f'func {stem}({signature}) -> void:',f'''func {stem}({signature}) -> void:
+          \tif not qa_timers or not qa_probe:
+          \t\t_qa_{stem}({params})
+          \t\treturn
+          \tvar start: int = Time.get_ticks_usec()
+          \t_qa_{stem}({params})
+          \tqa_child_setup_us += Time.get_ticks_usec() - start
+          \tqa_setup_calls += 1
+          
+          func _qa_{stem}({signature}) -> void:''')
+          node.write_text(s)
+          driver=root/'qa_order_census.gd'
+          s=driver.read_text()
+          s=replace(s,'var sampled:=0','''var sampled:=0
+          var trace: Array = []
+          var frame_gap_us: Array[int] = []
+          var last_post_us: int = 0
+          var census_mode: bool = OS.get_environment("LL_QA_MODE") == "census"''')
+          s=replace(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' var dest:=FileAccess.open(OS.get_environment("LL_QA_OUTPUT"),FileAccess.WRITE)
+           if dest!=null:
+            dest.store_string(JSON.stringify({"report":report,"trace":trace,"gap":frame_gap_us}));dest.close()
+           else:require(false,"trace output writable")
+           print("RET_ORDER_CENSUS ",JSON.stringify(report))''')
+          s=replace(s,' var previous_slots:Dictionary={}',''' var previous_slots:Dictionary={}
+           var frame_rows: Array = []''')
+          s=replace(s,'  if not headless and f.begins_with("indoor_"):','''  var mode: String = ""
+            if census_mode and not headless and f.begins_with("indoor_"):''')
+          s=replace(s,'    var mode:String=classify(old[2],record[2],unchanged)','    mode=classify(old[2],record[2],unchanged)')
+          s=replace(s,'  for scope in ["",f+"."]:','''  if measure:
+             if drawn>0:require(drawn==1,"ambiguous callback timer correspondence")
+             var progress_only: bool = reason=="request_content_same_slot" and without_progress(prev[id][2])==without_progress(q[2])
+             var timing: bool = NATIVE.qa_timers and drawn==1
+             var stamp: Array = [n.qa_root_us,n.qa_child_setup_us,n.qa_setup_calls] if timing else []
+             if timing:require(n.qa_root_us>=n.qa_child_setup_us,"nested scopes exceed root callback")
+             frame_rows.append([[id,slot,drawn,request,reason,progress_only,q[7],q[8],q[9],int(q[10])-int(a.qa_order_generation),q[11]],mode,stamp])
+            for scope in ["",f+"."]:''')
+          s=replace(s,'  sampled+=1','''  frame_rows.sort_custom(func(x,y):return x[0][0]<y[0][0])
+            trace.append(frame_rows)
+            sampled+=1''')
+          s=replace(s,' var headless:=DisplayServer.get_name()=="headless"',''' var headless:=DisplayServer.get_name()=="headless"
+           if not require(not headless,"timing needs real native display"):finish("display");return
+           NATIVE.qa_timers=OS.get_environment("LL_QA_MODE").begins_with("on")''')
+          s=replace(s,'  if i>0:consume(a,i>=WARM,headless)','''  var post: int = Time.get_ticks_usec()
+            if i>=WARM:frame_gap_us.append(post-last_post_us)
+            last_post_us=post
+            if i>0:consume(a,i>=WARM,headless)''')
+          driver.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          for arm in on1 on2; do
+            export LL_QA_MODE="$arm" LL_QA_OUTPUT="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm"
+            mkdir -p "$XDG_DATA_HOME"
+            timeout 145 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
+            tail -3 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A6 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_JOIN'
+          from collections import Counter,defaultdict
+          import json,sys,statistics
+          from pathlib import Path
+          d=Path(sys.argv[1])
+          def read(name):
+           a=json.loads((d/f'{name}.json').read_text())
+           assert a['report']['stage']=='done' and not a['report']['errors'],a['report']
+           assert len(a['trace'])==len(a['gap'])==480
+           return a
+          a,b=read('on1'),read('on2')
+          assert [[r[0] for r in f] for f in a['trace']]==[[r[0] for r in f] for f in b['trace']]
+          groups=('known_displacement','unknown_slot','reciprocal','reciprocal_adjacent_slot','reciprocal_adjacent_sibling','reciprocal_adjacent_body_visible')
+          def summarize(x):
+           hits=Counter(); hist=defaultdict(list); previous={}
+           for arr in x['trace']:
+            frame={r[0][0]:r for r in arr}
+            oldslots={r[0][1]:r[0][0] for r in previous.values()}
+            sums={g:0 for g in groups}
+            for key, _, stamp in arr:
+             id,slot,drawn,request,reason,_,local,tree,shown,age,sibling=key
+             if not id.startswith('inside|') or not drawn:continue
+             hits['inside_callbacks']+=drawn
+             if reason not in ('request_order_only_known_displacement','request_order_only_empty_or_nonactor_slot'):continue
+             assert drawn==1 and len(stamp)==3
+             t=stamp[0]
+             g='known_displacement' if reason.endswith('known_displacement') else 'unknown_slot'
+             hits[g]+=1;sums[g]+=t
+             if id not in previous or g!='known_displacement':continue
+             old=previous[id][0]
+             partner=oldslots.get(slot)
+             peer=frame.get(partner)
+             if peer is None or not partner.startswith('inside|'):continue
+             other=peer[0]
+             if other[1]!=old[1] or other[4]!='request_order_only_known_displacement' or not other[2]:continue
+             hits['reciprocal']+=1;sums['reciprocal']+=t
+             if abs(slot-other[1])!=1:continue
+             hits['reciprocal_adjacent_slot']+=1;sums['reciprocal_adjacent_slot']+=t
+             if abs(sibling-other[10])!=1:continue
+             hits['reciprocal_adjacent_sibling']+=1;sums['reciprocal_adjacent_sibling']+=t
+             if not (id.endswith('|body') and partner.endswith('|body') and all(key[6:9]) and all(other[6:9]) and age==-1 and other[9]==-1):continue
+             hits['reciprocal_adjacent_body_visible']+=1;sums['reciprocal_adjacent_body_visible']+=t
+            for g in groups:hist[g].append(sums[g])
+            previous=frame
+           corr={g:{'callbacks':hits[g],'mean_ms_per_frame':round(statistics.mean(hist[g])/1000,6),'total_ms':sum(hist[g])/1000} for g in groups}
+           assert [hits['inside_callbacks'],hits['known_displacement'],hits['unknown_slot']]==[13495,87,373],hits
+           return {'indoor_callbacks':hits['inside_callbacks'],'costs':corr,'whole_qa_gap_ms_mean_p95':[round(statistics.mean(x['gap'])/1000,4),sorted(x['gap'])[455]/1000]}
+          print('ACTOR_ORDER_READINESS',json.dumps({'frames':480,'on1':summarize(a),'on2':summarize(b)},separators=(',',':')))
+          PY_JOIN
