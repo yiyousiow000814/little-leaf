@@ -376,7 +376,7 @@ func _parking_visits()->Array:
 	var visits=game.model.get("parking_visits")
 	return visits if visits is Array else []
 
-func _draw_street_people(show_service:bool, scenery_tree:Dictionary={}):
+func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 	# Street traffic and exterior customers share the original scale and wall
 	# occlusion. Sort their ground depth together before drawing the shell.
 	var entries=street_pedestrians.entries(origin,tile,render_view_rect()) if show_service else []
@@ -388,12 +388,14 @@ func _draw_street_people(show_service:bool, scenery_tree:Dictionary={}):
 		if not StreetPedestrians.screen_bounds(position,origin,tile).intersects(render_view_rect()):continue
 		entries.append({"position":position,"guest":guest})
 	entries.sort_custom(func(a,b):return a.position.x+a.position.y<b.position.x+b.position.y)
-	# Merge the enrolled oak without changing the existing actor/car tie order.
-	var tree_pending=not scenery_tree.is_empty()
+	# At a depth tie, trees precede street actors without changing actor/car ties.
+	if scenery_trees.size()>1:
+		scenery_trees.sort_custom(func(a,b):return a.depth<b.depth if a.depth!=b.depth else str(a.tree_id)<str(b.tree_id))
+	var next_tree=0
 	for entry in entries:
-		if tree_pending and float(scenery_tree.depth)<=entry.position.x+entry.position.y:
-			_scenery_tree(scenery_tree.position,float(scenery_tree.scale))
-			tree_pending=false
+		while next_tree<scenery_trees.size() and float(scenery_trees[next_tree].depth)<=entry.position.x+entry.position.y:
+			_draw_depth_tree(scenery_trees[next_tree])
+			next_tree+=1
 		if bool(entry.get("parking_car",false)):
 			Neighborhood.draw_oriented_car(self,entry.position,entry.heading,entry.color)
 			continue
@@ -408,7 +410,14 @@ func _draw_street_people(show_service:bool, scenery_tree:Dictionary={}):
 		pose["mirror"]=face;pose["view_back"]=bool(facing.back)
 		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
 		art_transform(Vector2.ZERO)
-	if tree_pending:_scenery_tree(scenery_tree.position,float(scenery_tree.scale))
+	while next_tree<scenery_trees.size():
+		_draw_depth_tree(scenery_trees[next_tree])
+		next_tree+=1
+
+func _draw_depth_tree(entry:Dictionary):
+	var ground:Vector2=entry.position
+	if entry.variant=="oak":_scenery_tree(ground,float(entry.scale))
+	else:Neighborhood.greenery.draw_tree(self,iso(ground.x,ground.y),float(entry.scale)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0),entry.variant)
 
 func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 	if not show_people:return
@@ -1275,17 +1284,15 @@ func _draw():
 	# Placement colors belong only to the dragged furnishing's own footprint.
 	# Exterior rear foliage sits behind the cafe shell and its furnishings.
 	_scenery_tree(Vector2(13.5,-.5),1.10)
-	# This oak overlaps street actors. Partition once so it cannot draw twice.
-	var street_tree={}
+	var street_trees=[]
 	var scenery_trees=[]
-	for i in range(Neighborhood.TREES.size()):
-		var tree=Neighborhood.TREES[i]
-		var world=Vector2(tree.x,tree.y)
-		if not _scenery_tree_visible_at(world):continue
-		var descriptor={"depth":tree.x+tree.y,"type":"scenery_tree","entry":{"id":str(world)},"position":world,"scale":tree.z,"variant":Neighborhood.TREE_VARIANTS[i]}
-		if world==Vector2(-13.1,1.5) and is_equal_approx(tree.z,.86) and descriptor.variant=="oak":street_tree=descriptor
-		else:scenery_trees.append(descriptor)
-	_draw_street_people(show_service,street_tree)
+	for tree in Neighborhood.TREES:
+		var ground:Vector2=tree.ground
+		if not _scenery_tree_visible_at(ground):continue
+		var depth_entry={"depth":ground.x+ground.y,"type":"scenery_tree","entry":{"id":str(ground)},"tree_id":tree.id,"position":ground,"scale":tree.scale,"variant":tree.variant}
+		if tree.occlusion=="street":street_trees.append(depth_entry)
+		else:scenery_trees.append(depth_entry)
+	_draw_street_people(show_service,street_trees)
 	# All installed edges share the same local depth-sorted renderer.
 	var entities=[]
 	# Corner foliage shares the ground-depth order of props and people.
@@ -1348,8 +1355,7 @@ func _draw():
 	entities.sort_custom(func(a,b): return a.depth<b.depth if not is_equal_approx(a.depth,b.depth) else str(a.type)+str(a.entry.get("id",0))<str(b.type)+str(b.entry.get("id",0)))
 	for e in entities:
 		if e.type=="scenery_tree":
-			if e.variant=="oak":_scenery_tree(e.position,float(e.scale))
-			else:Neighborhood.greenery.draw_tree(self,iso(e.position.x,e.position.y),e.scale*ui_scale*zoom*(1.55 if game.wall_detail else 1.0),e.variant)
+			_draw_depth_tree(e)
 			continue
 		if e.type=="opening_frame":
 			OpeningArt.casing(self,e.entry,e.part,.65 if bool(e.entry.get("preview",false)) else 1.0,Color("c6e1ae") if bool(e.entry.get("preview",false)) else Color.WHITE);continue
