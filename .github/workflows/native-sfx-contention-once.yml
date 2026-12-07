@@ -63,5 +63,7 @@ jobs:
           mix_rc=0
           /usr/bin/python3 -u qa/one-shot/align_audio.py "$scratch" sfx-on sfx-off || align_rc=$?
           /usr/bin/python3 -u qa/one-shot/sfx_mix_analysis.py "$scratch" || mix_rc=$?
-          test "$align_rc" -eq 0 && test "$mix_rc" -eq 0
+          pair_rc=0
+          /usr/bin/python3 -u qa/one-shot/paired_bgm.py "$scratch" || pair_rc=$?
+          test "$align_rc" -eq 0 && test "$mix_rc" -eq 0 && test "$pair_rc" -eq 0
           # Game PCM and isolated profiles are never uploaded or published.
