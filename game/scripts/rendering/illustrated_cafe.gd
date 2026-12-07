@@ -1,6 +1,7 @@
 extends Node2D
 
 var _native_guest_progress_key: bool = not OS.has_feature("web")
+var _native_indoor_guest_call: bool = false
 var use_retained_register=true
 var use_retained_head_nodes=true
 var use_retained_ellipse_geometry=true
@@ -1481,7 +1482,9 @@ func _draw():
 				if action in ["picking_litter","sweeping","mopping"]:surface=Vector2.ZERO;anchor=Vector2(3,-3)
 				var contact=ground+surface
 				reach=Vector2(contact.x*face,contact.y)-anchor
-			character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))),e.type=="guest")
+			_native_indoor_guest_call=e.type=="guest"
+			character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
+			_native_indoor_guest_call=false
 			if e.type=="staff" and not bool(d.get("on_duty",true)):
 				ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
 				line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
@@ -1880,7 +1883,7 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 static func _kitchen_visual_action(action:String,staff:bool,role:String)->String:
 	return "idle" if staff and role=="chef" and action=="plating" else action
 
-func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef",indoor_guest=false):
+func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
 	var species=posmod(id,3);var away=bool(pose.get("view_back",look.x+look.y<-.5))
 	var shirt=["9cbbbd","c98e83","d6b16b","a9b78a"][id%4] if not staff else {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}.get(role,"739c7f")
 	var options=pose.duplicate()
@@ -1893,7 +1896,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	var retained_standby=staff and not moving and not seated and action=="standby" and payload=="none" and tool=="none" and float(options.seat_mix)==0.0
 	# Fully seated, empty-handed waiting guests do not use the action clock for art.
 	var quiet_guest: bool = (
-		_native_guest_progress_key and indoor_guest and canvas_stream.active
+		_native_guest_progress_key and _native_indoor_guest_call and canvas_stream.active
 		and use_native_object_nodes and not staff and seated and not moving
 		and action in ["ordering","waiting_meal","waiting_drink"]
 		and payload=="none" and tool=="none" and float(options.seat_mix)==1.0
