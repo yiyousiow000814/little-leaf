@@ -42,31 +42,41 @@ jobs:
           if mode.startswith('C'):
            p=g/'scripts/rendering/waiter_tablet_art.gd'
            s=p.read_text()
-           s=rep(s,'func draw_case(a,origin:Vector2):\n if not enabled:return','''func draw_case(a,origin:Vector2,allow_local:bool=true):
+           s=rep(s,'func draw_case(a,origin:Vector2):\n if not enabled:return','''func draw_case(a,origin:Vector2,allow_retention:bool=true):
            if not enabled:return
-           if allow_local and a.has_method("art_local_begin") and a.native_draw_target!=null and not OS.has_feature("web"):
-            a.qa_case_local_calls+=1
-            var saved= a.art_local_begin(origin)
-            draw_case(a,Vector2.ZERO,false)
-            a.art_local_end(saved)
-            return''')
+           if allow_retention and a.has_method("retain_waiter_case") and a.retain_waiter_case(origin,back,ordering):return''')
            p.write_text(s)
            p=g/'scripts/rendering/illustrated_cafe.gd'
            s=p.read_text()
-           s=rep(s,'extends Node2D','extends Node2D\nvar qa_case_local_calls: int = 0')
+           s=rep(s,'func _paint_character_body_part(','''func retain_waiter_case(at: Vector2, facing_back: bool, ordering: bool) -> bool:
+          	if native_draw_target==null or OS.has_feature("web"):return false
+          	# Keep the original relative coordinates and float arithmetic, also on misses.
+          	return retain_native_body_group(_paint_waiter_case.bind(at,facing_back,ordering),["waiter_case",at,facing_back,ordering],_art_transform)
+          
+          func _paint_waiter_case(at: Vector2, facing_back: bool, ordering: bool):
+          	var kit=preload("res://scripts/rendering/waiter_tablet_art.gd").new()
+          	kit.enabled=true
+          	kit.back=facing_back
+          	kit.ordering=ordering
+          	kit.draw_case(self,at,false)
+          
+          func _paint_character_body_part(''')
            p.write_text(s)
           p=g/'scripts/rendering/cafe_native_draw_node.gd'
           s=p.read_text()
           s=rep(s,'func _draw() -> void:','''static var qa_time: bool = false
           static var qa_case_callbacks: int = 0
+          static var qa_case_elapsed: int = 0
           var qa_us: int = 0
           func _draw() -> void:
           	var tag: String = str(appearance[0][0]) if not appearance.is_empty() and not appearance[0].is_empty() else ""
           	if tag=="waiter_case":qa_case_callbacks+=1
-          	var measuring: bool = qa_time and tag=="character"
+          	var measuring: bool = qa_time and tag in ["character","waiter_case"]
           	var start: int = Time.get_ticks_usec() if measuring else 0
           	_qa_native_draw()
-          	if measuring:qa_us=Time.get_ticks_usec()-start
+          	if measuring:
+          		qa_us=Time.get_ticks_usec()-start
+          		if tag=="waiter_case":qa_case_elapsed+=qa_us
           
           func _qa_native_draw() -> void:''')
           p.write_text(s)
@@ -78,7 +88,8 @@ jobs:
           var prev_post_us: int = 0
           var post_gap: int = 0
           var prev_case_count: int = 0''')
-          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' report["case_callbacks_total"]=int(game.illustration.get("qa_case_local_calls")) if OS.get_environment("LL_CASE_MODE").begins_with("C") else 0
+          var prev_case_elapsed: int = 0''')
+          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' report["case_callbacks_total"]=NATIVE.qa_case_callbacks
            var f:=FileAccess.open(OS.get_environment("LL_CASE_RECEIPT"),FileAccess.WRITE)
            require(f!=null,"case receipt can be written")
            if f!=null:
@@ -116,7 +127,8 @@ jobs:
             for mess in game.floor_tasks.messes.values():
              var cell:Vector2i=mess.get("cell",Vector2i.ZERO)
              picks.append(a.ground_mess_occluded(a.iso(cell.x+.5,cell.y+.5)))
-           proof_frames.append([callbacks,sum_us,post_gap,NATIVE.qa_case_callbacks-prev_case_count,proof,screen,picks])
+           proof_frames.append([callbacks,sum_us,post_gap,NATIVE.qa_case_callbacks-prev_case_count,proof,screen,picks,NATIVE.qa_case_elapsed-prev_case_elapsed])
+           prev_case_elapsed=NATIVE.qa_case_elapsed
            prev_case_count=NATIVE.qa_case_callbacks
            sampled+=1
           
@@ -139,7 +151,7 @@ jobs:
            return a
           if sys.argv[2]=='validate':
            a,b=load('AV'),load('CV')
-           mismatch=[i for i,(x,y) in enumerate(zip(a['frames'],b['frames'])) if x[4:]!=y[4:]]
+           mismatch=[i for i,(x,y) in enumerate(zip(a['frames'],b['frames'])) if x[4:7]!=y[4:7]]
            pix=[i for i in mismatch if a['frames'][i][5]!=b['frames'][i][5]]
            contacts=[i for i in mismatch if a['frames'][i][4]!=b['frames'][i][4]]
            picks=[i for i in mismatch if a['frames'][i][6]!=b['frames'][i][6]]
@@ -160,7 +172,7 @@ jobs:
            out={}
            for name in ['AT1','CT','AT2']:
             a=load(name)
-            out[name]={'root_ms_mean_p95_p99':stats([i[1] for i in a['frames']]),'interval_ms_mean_p95_p99':stats([i[2] for i in a['frames']]),'root_callbacks':sum(i[0] for i in a['frames']),'case_callbacks':a['summary']['case_callbacks_total']}
+            out[name]={'root_ms_mean_p95_p99':stats([i[1] for i in a['frames']]),'root_plus_case_ms_mean_p95_p99':stats([i[1]+i[7] for i in a['frames']]),'interval_ms_mean_p95_p99':stats([i[2] for i in a['frames']]),'root_callbacks':sum(i[0] for i in a['frames']),'case_callbacks':a['summary']['case_callbacks_total']}
            print('WAITER_CASE_TIMING',json.dumps(out))
           PY_JOIN
           engine="$RUNNER_TEMP/census-engine/godot"
