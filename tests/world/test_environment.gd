@@ -20,7 +20,9 @@ func _init():
 	check(is_equal_approx(hooks.entrance.y,Neighborhood.Parking.AISLE_Z),"real car aisle uses unchanged direct road mouth")
 	check(is_equal_approx(Neighborhood.MOUTH.position.x,Neighborhood.ROAD_RIGHT) and is_equal_approx(Neighborhood.MOUTH.end.x,Neighborhood.LOT.position.x),"single short mouth directly joins existing road to lot")
 	check(Neighborhood.TREES.size()==6,"sparse authored trees")
-	check(Neighborhood.TREE_VARIANTS.size()==Neighborhood.TREES.size(),"each sparse tree has a deterministic silhouette identity")
+	var silhouettes=[]
+	for tree in Neighborhood.TREES:silhouettes.append(tree.variant)
+	check(silhouettes==["oak","airy","oak","columnar","airy","sapling"],"all existing placements keep their deterministic silhouette identity")
 	check(Neighborhood.greenery.trees.size()==3 and Neighborhood.greenery.pockets.size()==3,"distinct airy/columnar/sapling trees and fan/shrub/fern ground planting")
 	check(Neighborhood.SHELTER_BOARDING.size.x>=.88 and Neighborhood.SHELTER_BOARDING.position.x>=Neighborhood.SHELTER_ROOF.end.x,"open guest-width boarding corridor beyond roof supports")
 	for pocket in Neighborhood.POCKETS:check(not Neighborhood.SHELTER_BOARDING.has_point(pocket),"ground planting never occupies shelter boarding corridor")

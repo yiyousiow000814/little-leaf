@@ -205,7 +205,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e"
+                expected = "4cb683d9372a2f2b3697fc2086d6f43380ad66b5ef33f53bb1c25787ff95df3a"
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -220,7 +220,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e"
+        expected["game/data/prebaked_atlas_manifest.json"] = "4cb683d9372a2f2b3697fc2086d6f43380ad66b5ef33f53bb1c25787ff95df3a"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
@@ -283,7 +283,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
     def test_standby_manifest_preserves_entire_prior_provenance(self):
-        manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
+        manifest = self.check_street_tree_manifest(json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
@@ -298,6 +298,21 @@ class StorageNativeReviewTests(unittest.TestCase):
         indexed_sink = self.check_cold_floor_manifest(cold_floor)
         previous = self.check_service_lookup_manifest(self.check_indexed_sink_manifest(indexed_sink))
         self.assertEqual(self.check_scaling_manifest(previous)["scripts/rendering/illustrated_cafe.gd"], "11ff59969cf60918b5e2b48c1df7f436b76d48ee9798530d82d8caa7d178023e")
+
+    def check_street_tree_manifest(self, manifest):
+        prior, separator, current = manifest["provenance"].partition("; PR416 authored street tree qualification ")
+        self.assertTrue(separator)
+        self.assertIn("https://github.com/yiyousiow000814/little-leaf/actions/runs/47775066310", current)
+        self.assertIn("26cb5d53689d9b96dc6915705f74bd8de52bed72", current)
+        sources = dict(manifest["source_sha256"])
+        twins = {"scripts/rendering/illustrated_cafe.gd":["3fadb231b03ea5a0a7b00c7cde724fba7678a52799ab1b09eb6b989e10f4823c","ab7f4942e446c1e0d4116635d8aa5329b2ae82ff5ec6bd0cc99db2c86ee1926b"],"scripts/world/exterior_environment.gd":["d7bac9e219156aa5fc4576d35b5d9a717cd9c4a8536abed27f0fff81e256627a","e473850fdc256b277180ab6f234f08674e8976f5662c693a22220edba28dcd74"]}
+        for name, (qualified, previous) in twins.items():
+            self.assertEqual(sources[name], qualified)
+            sources[name] = previous
+        old = {**manifest, "provenance": prior, "source_sha256": sources}
+        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
+                         "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e")
+        return old
 
     def check_wall_atlas_manifest(self, manifest):
         prior, separator, current = manifest["provenance"].partition(" PR394 wall command atlas qualification ")
