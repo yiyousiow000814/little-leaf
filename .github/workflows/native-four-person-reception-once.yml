@@ -1,0 +1,82 @@
+name: Native four-member party graphics authority and startup control
+on:
+  push:
+    branches: [qa/native-four-person-reception-20261207]
+    paths: [.github/workflows/native-four-person-reception-once.yml]
+permissions:
+  contents: read
+jobs:
+  four-member:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          path: product
+          persist-credentials: false
+      - name: Verify 1–4 groups, fresh and recovery startup, real four-person cold reopen
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/general-tools"
+          p="$RUNNER_TEMP/joined-saveguard"
+          mkdir -p "$p"
+          cp -a product/game "$p/game"
+          s="$p/game"
+          q=qa/composed
+          python3 "$q/indoor_model.py" "$s" "$q/indoor_methods.gd"
+          python3 "$q/v20_model.py" "$s"
+          python3 "$q/exit_reuse.py" "$s"
+          python3 "$q/party.py" "$s/scripts/world/cafe_parking.gd"
+          python3 "$q/reception.py" "$s/scripts/world/cafe_parking.gd"
+          python3 "$q/bridge_model.py" "$s/scripts/core/cafe_model.gd"
+          cp "$q/native_indoor_trial_save.gd" "$s/scripts/persistence/"
+          cp "$q"/{parking_native_pack.gd,parking_v2.gd} "$s/"
+          python3 "$q/adapter-preflight.py" "$s"
+          python3 "$q/main_trial.py" "$s"
+          python3 "$q/save_glue.py" "$s"
+          q=qa/general
+          python3 "$q/general-party.py" "$s/scripts/world/cafe_parking.gd"
+          python3 "$q/general-pack.py" "$s/parking_native_pack.gd"
+          python3 "$q/parking_native_legacy_preserve.py" "$s"
+          python3 "$q/native_strict_composed.py" "$s"
+          python3 "$q/native_start_and_geometry.py" "$s"
+          python3 "$q/door_gate.py" "$s/scripts/world/cafe_parking.gd"
+          python3 "$q/indoor_depth_v416.py" "$s"
+          sed -i '/^static func reserve_party(model,count:int)->bool:/a\	if OS.has_feature("web") or not model.indoor_trial_enabled:return false' "$s/scripts/world/cafe_parking.gd"
+          cp "$q"/{parking_general_test.gd,native_boot_guards.gd,four_main.gd} "$s/"
+          engine="$RUNNER_TEMP/general-tools/godot"
+          prof() {
+            local h="$p/$1"
+            mkdir -p "$h"/{home,data,config,cache,runtime}
+            chmod 700 "$h/runtime"
+            export HOME="$h/home" XDG_DATA_HOME="$h/data" XDG_CONFIG_HOME="$h/config" XDG_CACHE_HOME="$h/cache" XDG_RUNTIME_DIR="$h/runtime"
+          }
+          prof route
+          "$engine" --headless --path "$s" --editor --import >"$p/import.log" 2>&1 || { tail -100 "$p/import.log"; exit 1; }
+          run() {
+            local stage="$1" script="$2" expected="$3"
+            shift 3
+            timeout 52 "$engine" --headless --path "$s" --script "res://$script.gd" -- "$@" >"$p/$stage.log" 2>&1 || { tail -100 "$p/$stage.log"; exit 1; }
+            tail -48 "$p/$stage.log"
+            grep -Fq "$expected" "$p/$stage.log"
+            ! grep -Eq 'SCRIPT ERROR|ERROR:' "$p/$stage.log" || exit 2
+          }
+          run groups parking_general_test 'GENERAL_PARKING checks=128 failures=0'
+          for mode in fresh legacy corrupt drop; do
+            prof "$mode"
+            caps=( --qualify-native-reception )
+            if [ "$mode" = drop ]; then caps=(); fi
+            run "startup-$mode" native_boot_guards "NATIVE_BOOT_GUARDS mode=$mode" "$mode" "${caps[@]}"
+            grep -Fq 'failures=0' "$p/startup-$mode.log"
+          done
+          prof end-to-end
+          run four-write four_main 'CANONICAL_MAIN_RESULT mode=write checks=11 failures=0' write --qualify-native-reception
+          run four-cold four_main 'CANONICAL_MAIN_RESULT mode=read checks=8 failures=0' read --qualify-native-reception
+          # Private test capability only; production and player files unchanged.
