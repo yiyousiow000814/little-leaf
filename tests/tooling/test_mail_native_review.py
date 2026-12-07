@@ -22,7 +22,9 @@ class MailNativeReviewTests(unittest.TestCase):
         # PR410 headless claim/render/UI passed on the exact new Main in run
         # 47326422583 (jobs 145018834416, 145018834308, 145018834589).
         # PR415 current-source headless Mail/Storage/Intro checks: 47760581622.
-        current_main = "a3dcb46d43fcfcbdcfb70956203a5ff95fef64a742d4b39f1540c5d88d3f8201"
+        # Combined desktop contact/audio revision passed current headless Mail,
+        # Storage, Parking UI and Intro checks; historical capture remains immutable.
+        current_main = "5500ad44993483acb353d1d38160cc8e551c89d7b28330dc8d8a6f613f047d0c"
         self.assertEqual(review.sha(ROOT / "game/scripts/main.gd"), current_main,
                          "current Mail Main postimage")
 

@@ -5,12 +5,16 @@ const Minimal=preload("res://scripts/minimal_start.gd")
 var game
 var checks=0
 var failures=[]
+var action_counts:Dictionary={}
 func _initialize():run.call_deferred()
 func check(ok,label):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
 func advance(seconds):
- for tick in roundi(seconds/.05):game.advance(.05)
+ for tick in roundi(seconds/.05):
+  game.advance(.05)
+  var action:=str(game.worker("cleaner").get("art_action","idle"))
+  action_counts[action]=int(action_counts.get(action,0))+1
 func remove_bins():
  var keep:Array[Dictionary]=[]
  for item in game.model.items:
@@ -24,6 +28,8 @@ func run():
  var guest_id=int(record.guest.id);var identity=game.ground_mess_identity("guest",guest_id)
  var coins=game.model.coins
  advance(40)
+ check(int(action_counts.get("sweeping",0))>0 and int(action_counts.get("mopping",0))>0,"guest spill still sweeps and mops")
+ check((int(action_counts.get("disposing_trash",0))==0)==OS.has_feature("pc"),"fresh guest waste skips only the desktop throw gesture")
  check(record.floor_cleaned and record.trash_owner=="disposed" and record.spill_cleaned,"guest sweep disposal mop finish without bin")
  check(record.dishes_collected and record.table_wiped,"waiter table work survives floor simplification")
  check(not game.complete_ground_mess_if_ready(identity),"repeated guest completion is idempotent")
@@ -32,7 +38,10 @@ func run():
  var id=game.floor_tasks.spawn(Vector2i(4,6),"crumbs")
  check(id>0,"independent litter spawns")
  var floor_identity=game.ground_mess_identity("floor",id)
+ action_counts.clear()
  advance(30)
+ check(int(action_counts.get("sweeping",0))>0,"standalone litter still sweeps")
+ check((int(action_counts.get("disposing_trash",0))==0)==OS.has_feature("pc"),"fresh standalone litter skips only the desktop throw gesture")
  check(not game.floor_tasks.messes.has(id) and game.floor_tasks.completed==1,"independent sweep finishes without bin exactly once")
  check(not game.complete_ground_mess_if_ready(floor_identity),"repeated independent completion is inert")
  for staff in game.staff_states:check(staff.job_kind!="floor","no independent claim remains")

@@ -1951,9 +1951,16 @@ func _staff_payload(staff: Dictionary, index: int) -> String:
 	if str(record.get("trash_owner","none"))=="staff" and int(record.get("trash_staff_index",-1))==index:return "trash"
 	return "none"
 
+func _settle_desktop_swept_trash(record:Dictionary,action:String,phase:float)->bool:
+	if action!="sweeping" or phase<1.0 or not OS.has_feature("pc") or record.get("trash_owner")!="floor":return false
+	record.trash_owner="disposed";record.trash_staff_index=-1;record.trash_target_id=-1
+	return true
+
 func _service_contact(staff: Dictionary, index: int, action: String, target: Dictionary, phase: float):
 	if staff.job_kind=="wash":dishwashing.contact(staff);return
-	if staff.job_kind=="floor":floor_tasks.contact(staff,index,action,target,phase);return
+	if staff.job_kind=="floor":
+		if not _settle_desktop_swept_trash(floor_tasks.record(staff),action,phase):floor_tasks.contact(staff,index,action,target,phase)
+		return
 	var record:Dictionary=service_guests.get(int(staff.job_guest_id),{})
 	if record.is_empty() or int(staff.job_token)!=int(record.token):return
 	if bool(record.guest.get("meal_abandoned",false)) and staff.job_kind!="cleanup":return
@@ -1978,7 +1985,8 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
 		record.drink_owner="cleared";record.drink_staff_index=-1;record.drink_target_id=-1
 	elif action=="sweeping" and phase>=1.0 and record.trash_owner=="floor":
-		record.trash_owner="staff";record.trash_staff_index=index;record.trash_target_id=-1
+		if not _settle_desktop_swept_trash(record,action,phase):
+			record.trash_owner="staff";record.trash_staff_index=index;record.trash_target_id=-1
 	elif action=="disposing_trash" and phase>=1.0 and record.trash_owner in ["staff","bin"]:
 		record.trash_owner="disposed"
 		record.trash_staff_index=-1;record.trash_target_id=-1
