@@ -1,0 +1,63 @@
+name: Native fixed-track audio workload diagnostic
+on:
+  push:
+    branches: [qa/native-fixed-track-audio-20261207]
+    paths: [.github/workflows/native-fixed-track-audio-once.yml]
+permissions:
+  contents: read
+jobs:
+  native-fixed-track:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5aa756acaa469e9f15771ff348bc3f119f12df47
+          path: product
+          persist-credentials: false
+      - name: Prepare source-pinned native scene and paced output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 5aa756acaa469e9f15771ff348bc3f119f12df47
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 ffmpeg python3-numpy python3-scipy libasound2t64
+          scratch="$RUNNER_TEMP/audio-qa"
+          mkdir -p "$scratch"
+          cp -a product/game "$scratch/game"
+          install -D qa/one-shot/busy_probe.gd "$scratch/game/qa/busy_probe.gd"
+          curl --fail --location --silent --show-error https://raw.githubusercontent.com/alsa-project/alsa-lib/v1.2.14/include/pcm_ioplug.h -o "$scratch/pcm_ioplug.h"
+          test "$(git hash-object "$scratch/pcm_ioplug.h")" = 722dc9d7b9a86c7c396668ab6f70f8f1c1f5fcd8
+          cc -fPIC -shared -Wall -Wextra -Werror -I"$scratch" qa/one-shot/paced_pcm.c -o "$scratch/libasound_module_pcm_leafpace.so" -l:libasound.so.2
+          printf '</usr/share/alsa/alsa.conf>\npcm_type.leafpace { lib "%s/libasound_module_pcm_leafpace.so" }\npcm.!default { type leafpace }\n' "$scratch" > "$scratch/leafpace.conf"
+      - name: Measure ordinary-render empty and dense arms serially
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/audio-qa"
+          godot="$RUNNER_TEMP/engine/godot"
+          export ALSA_CONFIG_PATH="$scratch/leafpace.conf"
+          profile_setup() {
+            local profile="$scratch/synthetic-$1"
+            mkdir -p "$profile"/{home,data,config,cache,runtime,result}
+            chmod 700 "$profile/runtime"
+            export HOME="$profile/home" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache" XDG_RUNTIME_DIR="$profile/runtime" OUTPUT="$profile/result"
+          }
+          profile_setup import
+          "$godot" --headless --path "$scratch/game" --editor --import >"$OUTPUT/import.log" 2>&1 || { tail -n 100 "$OUTPUT/import.log"; exit 1; }
+          for arm in sparse dense negative; do
+            profile_setup "$arm"
+            LL_ARM="$arm" timeout 70 xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' \
+              "$godot" --path "$scratch/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver ALSA \
+                --resolution 1360x880 --script res://qa/busy_probe.gd -- --skip-intro --skip-tutorial --visual-qa >"$OUTPUT/run.log" 2>&1 || { tail -n 80 "$OUTPUT/run.log"; exit 1; }
+            grep -E 'OpenGL API|BUSY_AUDIO_RESULT|PACED_PCM' "$OUTPUT/run.log"
+          done
+          /usr/bin/python3 qa/one-shot/align_audio.py "$scratch" sparse dense negative
+          # Game PCM and isolated profiles are never uploaded or published.
