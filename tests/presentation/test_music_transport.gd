@@ -108,6 +108,18 @@ func run():
 		check(game.audio_players.has("service") and not game.audio_players.has("decorate") and game.audio_players.size()==2,"Rapid desktop switch keeps audible source without a third stream")
 		game.music_tween.pause()
 		game.music_tween.custom_step(1.21)
+	var loop_id := "cloverlight-phrasefix-r3"
+	var desktop_loop := "res://fallback/native-audio/Cloverlight_R3_NativeLoop.ogg"
+	var original_path := "res://assets/audio/Cloverlight_PhraseFix_R3.mp3"
+	controls.set_music_track(loop_id)
+	var loop_stream: AudioStream=game.audio_players[loop_id].stream
+	var loop_state: Dictionary=game.music_transport_snapshot()
+	check(Catalog.track(loop_id).path==original_path and loop_state.effective_id==loop_id,"Cloverlight source and stored choice remain unchanged")
+	if OS.has_feature("pc"):
+		check(ResourceLoader.exists(desktop_loop,"AudioStream"),"Cloverlight desktop loop is present")
+		check(loop_stream is AudioStreamOggVorbis and loop_stream.get_length()>27.2 and loop_stream.get_length()<27.3,"Desktop plays the imported musical loop")
+	else:
+		check(loop_stream is AudioStreamMP3,"Non-desktop uses the original stream")
 	# Every repeated skip replaces only the bounded incoming/outgoing ownership.
 	controls.set_music_track("cloverlight-phrasefix-r3-2nd")
 	game.set_music_transport_paused(true)
@@ -208,6 +220,12 @@ func check_catalog_config():
 	check(presets.load("res://export_presets.cfg")==OK,"Export presets are available for the config packaging contract")
 	for index in [0,1]:
 		check("data/music_catalog.json" in str(presets.get_value("preset.%d"%index,"include_filter","")).split(","),"Main Web preset includes the plain catalog JSON: "+str(index))
+	for index in [0,1]:
+		var filters:=str(presets.get_value("preset.%d"%index,"exclude_filter","")).split(",")
+		var excluded_by_reserved_path:=false
+		for item in filters:
+			if "fallback/native-audio/Cloverlight_R3_NativeLoop.ogg".match(item):excluded_by_reserved_path=true
+		check(excluded_by_reserved_path,"Desktop derivative is excluded by the unchanged Web primary preset "+str(index))
 	var packed=presets.get_value("preset.2","export_files",PackedStringArray())
 	var expected=PackedStringArray()
 	for entry in Catalog.TRACKS:

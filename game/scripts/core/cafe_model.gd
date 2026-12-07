@@ -973,6 +973,10 @@ func _exit_front()->float:return maxf(EXTERIOR_EXIT_FRONT,float(depth)+1.4)
 func _arrival_right()->float:return maxf(EXTERIOR_ARRIVAL_RIGHT,float(width)+1.76)
 func _exit_right()->float:return maxf(EXTERIOR_EXIT_RIGHT,float(width)+.85)
 func _departure_exit_z(id:int)->float:return -2.5 if id%2==0 else maxf(12.5,float(depth)+2.5)
+func departure_target_z(guest:Dictionary)->float:
+	# Keep the street endpoint rule for pedestrians; car guests cross at the parking link.
+	if OS.has_feature("pc") and guest.get("parking_visit",false):return Parking.HANDOFF.y
+	return _departure_exit_z(int(guest.id))
 
 
 func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5) -> Array[Vector2]:
@@ -1859,7 +1863,7 @@ func abandon_meal(customer:Dictionary) -> void:
 	if not FurnitureMotion.active(customer):_begin_departure(customer)
 
 func _begin_departure(customer: Dictionary) -> void:
-	var access := guest_access_for(int(customer.chair_id),false,Vector2.ZERO,_departure_exit_z(int(customer.id)),int(customer.table_id),int(customer.id))
+	var access := guest_access_for(int(customer.chair_id),false,Vector2.ZERO,departure_target_z(customer),int(customer.table_id),int(customer.id))
 	customer.phase = "leaving"
 	customer.elapsed = 0.0
 	customer.route_index = 0
@@ -2976,7 +2980,7 @@ func reroute_guest(guest:Dictionary) -> bool:
 				if path.is_empty():continue
 				var candidate:Array[Vector2]=[]
 				for step in path:candidate.append(cell_center(step))
-				candidate.append_array(_exterior_approach(entry,false,_departure_exit_z(int(guest.id))))
+				candidate.append_array(_exterior_approach(entry,false,departure_target_z(guest)))
 				var length:=_route_length(position,candidate)
 				if length<best_length:best_length=length;route=candidate;best=entry
 	elif cell==chair_cell and str(guest.phase)=="leaving":

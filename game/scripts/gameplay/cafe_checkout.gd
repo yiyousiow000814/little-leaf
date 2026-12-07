@@ -283,7 +283,7 @@ static func depart(m,guest:Dictionary)->bool:
  var lengths:Dictionary=tree.get("lengths",{})
  var exterior:Array[Vector2]=[]
  # Keep west-entry order and the original addition order for exact route ties.
- var exit_z=m._departure_exit_z(int(guest.id))
+ var exit_z=m.departure_target_z(guest)
  for entry in entries:
   if not lengths.has(entry.cell):continue
   var tail=m._exterior_approach(entry,false,exit_z)
