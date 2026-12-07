@@ -59,6 +59,9 @@ jobs:
                 --resolution 1360x880 --script res://qa/sfx_cleanup_probe.gd -- --skip-intro --skip-tutorial --visual-qa >"$OUTPUT/run.log" 2>&1 || { tail -n 80 "$OUTPUT/run.log"; exit 1; }
             grep -E 'OpenGL API|BUSY_AUDIO_RESULT|PACED_PCM' "$OUTPUT/run.log"
           done
-          /usr/bin/python3 qa/one-shot/align_audio.py "$scratch" sfx-on sfx-off
-          /usr/bin/python3 qa/one-shot/sfx_mix_analysis.py "$scratch"
+          align_rc=0
+          mix_rc=0
+          /usr/bin/python3 -u qa/one-shot/align_audio.py "$scratch" sfx-on sfx-off || align_rc=$?
+          /usr/bin/python3 -u qa/one-shot/sfx_mix_analysis.py "$scratch" || mix_rc=$?
+          test "$align_rc" -eq 0 && test "$mix_rc" -eq 0
           # Game PCM and isolated profiles are never uploaded or published.

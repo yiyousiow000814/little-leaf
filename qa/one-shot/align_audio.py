@@ -10,6 +10,7 @@ root = Path(sys.argv[1])
 path = root / "game/assets/audio/小叶食堂_门口的阳光_日常营业.mp3"
 raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "2", "-ar", "44100", "-"])
 ref = np.frombuffer(raw, dtype="<f4").reshape(-1, 2).astype(np.float64)
+failed_arms = []
 for arm in sys.argv[2:]:
     output = root / ("synthetic-" + arm) / "result"
     report = next(line.split("BUSY_AUDIO_RESULT ")[1] for line in (output / "run.log").read_text().splitlines() if "BUSY_AUDIO_RESULT " in line)
@@ -53,4 +54,8 @@ for arm in sys.argv[2:]:
         "min_gain_ratio": min(x[2] for x in observations), "max_gain_ratio": max(x[2] for x in observations),
         "unexpected_windows_ms": mismatches, "raw_quiet_ms": meta["longest_quiet_ms"],
     }))
-    assert not mismatches
+    if mismatches:
+        failed_arms.append(arm)
+if failed_arms:
+    print(json.dumps({"waveform_gate_failed": failed_arms}), flush=True)
+    sys.exit(1)
