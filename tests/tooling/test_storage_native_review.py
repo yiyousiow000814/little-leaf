@@ -206,7 +206,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "5c35c7ad022801dc66c84b8cdd4440cd75195a1f72a1df20981c1d453ad031cf"
+                expected = "7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f"
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -221,7 +221,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "5c35c7ad022801dc66c84b8cdd4440cd75195a1f72a1df20981c1d453ad031cf"
+        expected["game/data/prebaked_atlas_manifest.json"] = "7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
@@ -284,8 +284,8 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
     def test_standby_manifest_preserves_entire_prior_provenance(self):
-        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(
-            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))
+        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(
+            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
@@ -300,6 +300,19 @@ class StorageNativeReviewTests(unittest.TestCase):
         indexed_sink = self.check_cold_floor_manifest(cold_floor)
         previous = self.check_service_lookup_manifest(self.check_indexed_sink_manifest(indexed_sink))
         self.assertEqual(self.check_scaling_manifest(previous)["scripts/rendering/illustrated_cafe.gd"], "11ff59969cf60918b5e2b48c1df7f436b76d48ee9798530d82d8caa7d178023e")
+
+    def check_stove_heat_manifest(self, manifest):
+        prior, separator, current = manifest["provenance"].partition('; Native stove heat lookup compatibility ')
+        self.assertTrue(separator)
+        self.assertEqual(current, 'base f1599f42e1d211389db3382e1f2c53e0e6df4ee3; renderer SHA256 9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run 47865413509; exact parity receipt SHA256 9501548d4a7b861993a9aa4b548b8e1db8e764aaeb0f3462c332ab40ba745132')
+        sources = dict(manifest["source_sha256"])
+        path = 'scripts/rendering/illustrated_cafe.gd'
+        self.assertEqual(sources[path], '9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da')
+        sources[path] = 'd406e3a7c5e1ae91ad22150fc4558c6ab366a47aa482132979b167d6322ae240'
+        old = {**manifest, "provenance": prior, "source_sha256": sources}
+        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
+                         '5c35c7ad022801dc66c84b8cdd4440cd75195a1f72a1df20981c1d453ad031cf')
+        return old
 
     def check_waiting_guest_manifest(self, manifest):
         prior, separator, current = manifest["provenance"].partition("; Native seated guest visual-clock compatibility ")

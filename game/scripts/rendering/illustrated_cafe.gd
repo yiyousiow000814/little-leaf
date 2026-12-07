@@ -1079,9 +1079,12 @@ var _drawing_guest_rows:Variant=null
 var _drawing_chair_cells:Variant=null
 var _presentation_item_rows:Variant=null
 var _drawing_sink_rows:Variant=null
+var _drawing_stove_workers:Variant=null
+var _native_stove_heat_index:bool=not OS.has_feature("web")
 var _drawing_dining_variants:Variant=null
 
 func _begin_drawing_lookups()->void:
+	_drawing_stove_workers=null
 	var by_key:Dictionary={}
 	var by_table:Dictionary={}
 	var by_chair:Dictionary={}
@@ -1094,6 +1097,7 @@ func _begin_drawing_lookups()->void:
 	_presentation_item_rows=_index_presentation_items(_drawing_chair_cells)
 
 func _finish_drawing_lookups()->void:
+	_drawing_stove_workers=null
 	_drawing_guest_rows=null
 	_drawing_chair_cells=null
 	_presentation_item_rows=null
@@ -2381,16 +2385,36 @@ func _stove_food_remaining(item_id:int) -> float:
 
 func _stove_heat_state(item_id:int)->Dictionary:
 	if not is_instance_valid(game) or game.editing:return {}
+	if _native_stove_heat_index and _drawing_guest_rows!=null:
+		var worker:Dictionary=_drawing_stove_worker(item_id)
+		return {} if worker.is_empty() else _stove_heat_for_worker(item_id,worker)
 	for staff in game.staff_states:
 		if str(staff.get("job_kind",""))!="cook" or int(staff.get("job_step",-1))!=1:continue
 		if int(staff.get("station_id",-1))!=item_id or str(staff.get("blocked_reason",""))!="":continue
 		var record=game.service_guests.get(int(staff.get("job_guest_id",-1)),{})
 		if int(record.get("meal_station_id",-1))!=item_id or str(record.get("plate_owner",""))!="kitchen":continue
-		var elapsed=float(staff.get("job_elapsed",0.0))
-		var station=_presentation_item(item_id)
-		var remaining=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))-elapsed
-		return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
+		return _stove_heat_for_worker(item_id,staff)
 	return {}
+
+func _drawing_stove_worker(item_id:int)->Dictionary:
+	# First eligible worker wins, as in the roster scan. This index belongs
+	# to the synchronous draw only; delayed or standalone draws use the scan.
+	if _drawing_stove_workers==null:
+		_drawing_stove_workers={}
+		for staff in game.staff_states:
+			if str(staff.get("job_kind",""))!="cook" or int(staff.get("job_step",-1))!=1 or str(staff.get("blocked_reason",""))!="":continue
+			var id:int=int(staff.get("station_id",-1))
+			if _drawing_stove_workers.has(id):continue
+			var record:Dictionary=game.service_guests.get(int(staff.get("job_guest_id",-1)),{})
+			if int(record.get("meal_station_id",-1))!=id or str(record.get("plate_owner",""))!="kitchen":continue
+			_drawing_stove_workers[id]=staff
+	return _drawing_stove_workers.get(item_id,{})
+
+func _stove_heat_for_worker(item_id:int,staff:Dictionary)->Dictionary:
+	var elapsed=float(staff.get("job_elapsed",0.0))
+	var station=_presentation_item(item_id)
+	var remaining=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))-elapsed
+	return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
 
 func _stove_vessel_motion(item_id:int)->Dictionary:
 	var state=_stove_heat_state(item_id)
