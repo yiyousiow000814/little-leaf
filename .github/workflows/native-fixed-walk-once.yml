@@ -1,0 +1,58 @@
+name: Native guest fixed-slot first-frame parity
+on:
+  push:
+    branches: [qa/native-fixed-walk-20261207]
+    paths: [.github/workflows/native-fixed-walk-once.yml]
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run the same real game replay for stock and fixed-slot paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/walk-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          tmp="$RUNNER_TEMP/walk-native"
+          mkdir -p "$tmp"/{game,stock,candidate}
+          cp -a game/. "$tmp/game/"
+          p=qa/fixed-walk
+          python3 "$p/apply_pilot.py" "$tmp/game"
+          cp "$p/walk_slot_pilot.gd" "$tmp/game/scripts/rendering/"
+          cp "$p/hosted_walk_frames.gd" "$tmp/game/"
+          engine="$RUNNER_TEMP/walk-engine/godot"
+          for arm in stock candidate; do
+            mkdir -p "$tmp/$arm"/{home,data,config,cache,runtime,out}
+            chmod 700 "$tmp/$arm/runtime"
+            export HOME="$tmp/$arm/home" XDG_DATA_HOME="$tmp/$arm/data" XDG_CONFIG_HOME="$tmp/$arm/config" XDG_CACHE_HOME="$tmp/$arm/cache" XDG_RUNTIME_DIR="$tmp/$arm/runtime"
+            if [ "$arm" = stock ]; then "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }; fi
+            flags=(--visual-qa)
+            if [ "$arm" = candidate ]; then flags+=(--qa-retained-walk); fi
+            timeout 90 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://hosted_walk_frames.gd -- "$tmp/$arm/out" "${flags[@]}" >"$tmp/$arm/run.log" 2>&1 || { tail -100 "$tmp/$arm/run.log"; exit 3; }
+            tail -20 "$tmp/$arm/run.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm/run.log"
+          done
+          /usr/bin/python3 - "$tmp" <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import sys, hashlib
+          root=Path(sys.argv[1]); stock=list(sorted((root/'stock/out').glob('walk-*.png')))
+          assert len(stock)==6, len(stock)
+          for a in stock:
+              x=Image.open(a).convert('RGBA'); y=Image.open(root/'candidate/out'/a.name).convert('RGBA')
+              assert x.size==y.size
+              lx=x.tobytes(); ly=y.tobytes()
+              count=sum((lx[i:i+4]!=ly[i:i+4]) for i in range(0,len(lx),4))
+              print('FRAME_DIFF',a.name,count,hashlib.sha256(lx).hexdigest(), flush=True)
+              assert count==0, a.name
+          PY
