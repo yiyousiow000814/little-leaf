@@ -277,6 +277,7 @@ jobs:
            a.zoom=1.0;a.pan_offset=Vector2.ZERO;a.update_projection(false)
            if mode=="seed":
             if not check(not game.model.built_walls.is_empty(),"starter walls"):finish();return
+            game.model.coins=1000000
             var key:String=str(game.model.built_walls[0].id)
             var before:String=str(game.model.get_wall(key).material)
             var first_material:String="cream_stripe" if before!="cream_stripe" else "sage_panels"
@@ -319,19 +320,21 @@ jobs:
            await capture("painted")
            check(status.wall_pass.cold_before!=status.wall_pass.window_removed and status.wall_pass.window_removed!=status.wall_pass.both_removed and status.wall_pass.both_removed!=status.wall_pass.painted,"actual native wall passes changed for every mutation")
            status["cache_builds_before_edit"]=a.qa_wall_builds
-           game.editing=true;game.catalog_category="Build";game.build_tools.mode="window"
+           game._toggle_edit()
+           game.catalog_category="Build";game.build_tools.choose("window")
            game.build_tools._refresh_opening(wp)
            if not game.build_tools._render_preview_active:
             for host in game.model.wall_hosts():
              var mid:Vector2=host.a.lerp(host.b,.5)+OpeningArt.casing_front(host)
              game.build_tools._refresh_opening(a.iso(mid.x,mid.y,65.0))
              if game.build_tools._render_preview_active:break
-           if not check(game.build_tools._render_preview_active,"real draft window fallback"):finish();return
+           if not check(game.build_tools._render_preview_active,"real draft window fallback: %s selected=%s host=%s coins=%s"%[game.build_tools.preview_reason,game.build_tools.selected_key,wall_pick(wp),game.model.coins]):finish();return
            var count:int=game.model.wall_attachments.size()
            await capture("decorate_preview")
            check(game.model.wall_attachments.size()==count and game.build_tools.get_render_attachments().size()>count,"draft rendered, no real attachment added")
            status["cache_builds_after_edit"]=a.qa_wall_builds
-           game.editing=false;game.build_tools.mode=""
+           game.build_tools.cancel();game._toggle_edit()
+           if not check(not game.editing,"exit ordinary Decorate"):finish();return
            game.interaction._pan_by(Vector2(18.0,0.0))
            await capture("pan_after_edit")
            status["cache_builds_after_pan"]=a.qa_wall_builds
