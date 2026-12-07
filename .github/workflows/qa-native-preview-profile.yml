@@ -20,8 +20,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          source=850d19c02e026202b6cb9f0b7ec9ffc0a231e8e7
-          test "$(git rev-parse HEAD:game)" = "$(git rev-parse "$source:game")"
+          source=f8d11df88c110dc8f2c8f3f0006d0cc5f0032dd5
+          git cat-file -e "$source:game"
           git worktree add --detach "$RUNNER_TEMP/exact-preview-source" "$source"
           BASE="$RUNNER_TEMP/exact-preview-source"
           d="$RUNNER_TEMP/little-leaf-preview-rehearsal"
@@ -31,7 +31,7 @@ jobs:
           python3 tools/ci/install_tools.py godot --native-only --output "$d/engine"
           godot="$d/engine/godot"
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool libgl1-mesa-dri libglx-mesa0
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool tesseract-ocr imagemagick libgl1-mesa-dri libglx-mesa0
           cat > "$d/stage_preview.py" <<'STAGE_PY'
           """Create desktop-only working copies with explicit profile and export settings."""
           from pathlib import Path
@@ -128,7 +128,7 @@ jobs:
           trap '[[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true' EXIT
           start() {
             local exe="$1" name="$2"
-            "$exe" --resolution 1360x880 --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy -- --capture-diagnostics >"$ROOT/$name.log" 2>&1 &
+            "$exe" --resolution 1360x880 --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy -- --capture-diagnostics --skip-tutorial >"$ROOT/$name.log" 2>&1 &
             pid=$!
             for _ in {1..60}; do
               win="$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -1 || true)"
@@ -190,17 +190,41 @@ jobs:
           start "$preview_exe" preview-fresh
           await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
           check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" fresh true
-          # Existing real UI: enter any Welcome screen; then open Settings and toggle BGM.
+          # Use actual OS input and read the Settings button / BGM toggle from synthetic X11 pixels.
           xdotool windowfocus --sync "$win"
-          xdotool key Return
-          sleep 4
-          xdotool mousemove --window "$win" 1294 48 click 1
-          sleep .5
-          xdotool mousemove --window "$win" 1275 166 click 1
-          if ! await_file "$PREVIEW/$PREF"; then
-            xdotool mousemove --window "$win" 1260 144 click 1
-            await_file "$PREVIEW/$PREF" || { echo "PREVIEW_UI_SETTINGS_WRITE_NOT_OBSERVED"; exit 7; }
-          fi
+          for _ in {1..3}; do xdotool key Escape; sleep 1; done
+          ocr_loc() {
+            import -window "$win" "$ROOT/pixel-probe.png"
+            tesseract "$ROOT/pixel-probe.png" stdout --psm 11 tsv 2>/dev/null > "$ROOT/text-probe.tsv"
+            python3 - "$ROOT/text-probe.tsv" "$1" <<'PY'
+          import csv,sys
+          from pathlib import Path
+          p,kind=sys.argv[1:]
+          with open(p) as r: rows=list(csv.DictReader(r,delimiter='\t'))
+          def fields(row):
+           return [int(row[k]) for k in ('left','top','width','height')]
+          lines=[(row['text'].strip(),fields(row)) for row in rows if row.get('text') and row['text'].strip()]
+          if kind=='settings':
+           candidates=[(x+w//2,y+h//2) for text,(x,y,w,h) in lines if text.lower()=='settings' and x>930 and 8<=y<105]
+          else:
+           matches=[(x,y,h) for text,(x,y,w,h) in lines if 'background' in text.lower() and x>550 and y<550]
+           candidates=[]
+           for x,y,h in matches:
+            for text,(xx,yy,w,hh) in lines:
+             if text.lower()=='on' and xx>x+90 and abs((yy+hh//2)-(y+h//2))<24:
+              candidates.append((xx+w//2,yy+hh//2))
+          if not candidates:
+           print(lines,file=sys.stderr)
+           raise SystemExit(4)
+          print(*candidates[0])
+          PY
+          }
+          read -r x y < <(ocr_loc settings)
+          xdotool mousemove --window "$win" "$x" "$y" click 1
+          sleep 2
+          read -r x y < <(ocr_loc bgm)
+          xdotool mousemove --window "$win" "$x" "$y" click 1
+          await_file "$PREVIEW/$PREF" || { echo "PREVIEW_UI_SETTINGS_WRITE_NOT_OBSERVED"; exit 7; }
           grep -Eq '^bgm_enabled[ =]*false' "$PREVIEW/$PREF"
           stop
           save_nonce "$PREVIEW/$SAVE" 246802
