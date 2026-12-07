@@ -122,7 +122,8 @@ jobs:
           normal_exe="$ROOT/built/normal/linux/LittleLeafCafe.x86_64"
           preview_exe="$ROOT/built/preview/linux/LittleLeafCafe.x86_64"
           cd "$ROOT/neutral"
-          test ! -e "$NORMAL" && test ! -e "$PREVIEW"
+          test ! -e "$NORMAL"
+          test ! -e "$PREVIEW"
           pid=""
           trap '[[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true' EXIT
           start() {
@@ -214,4 +215,6 @@ jobs:
           sha256sum "$normal_exe" "$preview_exe" "$ROOT/built/preview/linux/LittleLeafCafe.pck"
           echo PREVIEW_ISOLATION_PASS on Linux x86_64
           SMOKE_SH
+          mkdir -p "$d/runtime-profile"/{home,data,config,cache}
+          export HOME="$d/runtime-profile/home" XDG_DATA_HOME="$d/runtime-profile/data" XDG_CONFIG_HOME="$d/runtime-profile/config" XDG_CACHE_HOME="$d/runtime-profile/cache"
           xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' bash "$d/smoke.sh" "$d"
