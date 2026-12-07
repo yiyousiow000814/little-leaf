@@ -156,7 +156,7 @@ jobs:
              bucket='/'.join(key[:2]) if key[0] in ('.godot','assets','scripts','fallback') and len(key)>2 else key[0]
              buckets[bucket].append(row)
             out={'file':path.name,'header_hex':data[:40 if fmt==3 else 32].hex(),'format':fmt,'engine':[maj,minor,patch],'flags':flags,'count':count,'file_base':base,'directory_offset':directory,'canonical':digest(normal),'path_only':digest([a[0] for a in normal]),'raw_relative_count':relative,'buckets':{k:[len(v),digest(v)] for k,v in sorted(buckets.items())}}
-            out['scene_and_settings_payloads']={k:list(v) for k,v in entries.items() if k=='project.binary' or (k.startswith('.godot/exported/') and k.endswith('/main.scn')) or (k.startswith('.godot/imported/leaf_coin_3d.glb-') and k.endswith('.scn'))}
+            out['scene_and_settings_payloads']={k:list(v) for k,v in entries.items() if k=='project.binary' or (k.startswith('.godot/exported/') and k.endswith('-main.scn')) or (k.startswith('.godot/imported/leaf_coin_3d.glb-') and k.endswith('.scn'))}
             if anomalies:out['non_resource_paths']=anomalies
             return out,entries
           if __name__=='__main__':
@@ -260,42 +260,14 @@ jobs:
           await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
           check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" 1200 true
           xdotool windowfocus --sync "$win"
-          ocr_loc() {
-            if [[ "$1" = settings ]]; then
-              cp "$PREVIEW/diagnostics/LittleLeaf_Runtime.png" "$ROOT/pixel-probe.png"
-            else
-              eval "$(xdotool getwindowgeometry --shell "$win" | grep -E '^(X|Y|WIDTH|HEIGHT)=[0-9]+$')"
-              import -window root -crop "${WIDTH}x${HEIGHT}+${X}+${Y}" "$ROOT/pixel-probe.png"
-            fi
-            tesseract "$ROOT/pixel-probe.png" stdout --psm 11 tsv 2>/dev/null > "$ROOT/text-probe.tsv"
-            python3 - "$ROOT/text-probe.tsv" "$1" <<'PY'
-          import csv,sys
-          from pathlib import Path
-          p,kind=sys.argv[1:]
-          with open(p) as r: rows=list(csv.DictReader(r,delimiter='\t'))
-          def fields(row):
-           return [int(row[k]) for k in ('left','top','width','height')]
-          lines=[(row['text'].strip(),fields(row)) for row in rows if row.get('text') and row['text'].strip()]
-          if kind=='settings':
-           candidates=[(x+w//2,y+h//2) for text,(x,y,w,h) in lines if text.lower()=='settings' and x>930 and 8<=y<105]
-          else:
-           matches=[(x,y,h) for text,(x,y,w,h) in lines if 'background' in text.lower() and x>550 and y<550]
-           candidates=[]
-           for x,y,h in matches:
-            for text,(xx,yy,w,hh) in lines:
-             if text.lower()=='on' and xx>x+90 and abs((yy+hh//2)-(y+h//2))<24:
-              candidates.append((xx+w//2,yy+hh//2))
-          if not candidates:
-           print(lines,file=sys.stderr)
-           raise SystemExit(4)
-          print(*candidates[0])
-          PY
-          }
-          read -r x y < <(ocr_loc settings)
-          xdotool mousemove --window "$win" "$x" "$y" click 1
-          sleep 2
-          read -r x y < <(ocr_loc bgm)
-          xdotool mousemove --window "$win" "$x" "$y" click 1
+          # The desktop toolbar hides its text caption; click the real gear.
+          # Positions were measured with pinned Godot on the exact source and viewport.
+          geometry="$(xdotool getwindowgeometry --shell "$win")"
+          grep -qx 'WIDTH=1360' <<<"$geometry"
+          grep -qx 'HEIGHT=880' <<<"$geometry"
+          xdotool mousemove --window "$win" 976 53 click 1
+          sleep 1
+          xdotool mousemove --window "$win" 967 221 click 1
           await_file "$PREVIEW/$PREF" || { echo "PREVIEW_UI_SETTINGS_WRITE_NOT_OBSERVED"; exit 7; }
           grep -Eq '^bgm_enabled[ =]*false' "$PREVIEW/$PREF"
           stop
