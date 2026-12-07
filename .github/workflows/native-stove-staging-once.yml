@@ -58,12 +58,14 @@ jobs:
               fi
             done
             if [ "$scale" = 2 ]; then
-              convert "$out/phase-strip-65.png" "$out/phase-strip-82.png" "$out/phase-strip-88.png" "$out/phase-strip-94.png" "$out/phase-strip-100.png" +append -resize 850x -strip -quality 72 "$out/departure.jpg"
+              convert "$out/phase-strip-65.png" "$out/phase-strip-82.png" "$out/phase-strip-88.png" "$out/phase-strip-94.png" "$out/phase-strip-100.png" +append -strip "$out/departure.png"
+              convert "$out/departure.png" -crop "950x208+0+0" +repage -strip -quality 69 "$out/departure-rear-0.jpg"
+              convert "$out/departure.png" -crop "950x208+0+624" +repage -strip -quality 69 "$out/departure-rear-3.jpg"
               for stage in 4 6; do
                 convert "$out/phase-65.png" -crop "190x832+$((stage*190))+0" +repage "$out/contact-$stage.png"
               done
               convert "$out/contact-4.png" "$out/contact-6.png" +append -strip -quality 72 "$out/contact.jpg"
-              for sheet in contact departure; do
+              for sheet in contact departure-rear-0 departure-rear-3; do
                 test "$(wc -c < "$out/$sheet.jpg")" -le 42000
                 printf 'STOVE_REAR_SHEET %s ' "$sheet"; base64 -w0 "$out/$sheet.jpg"; printf '\n'
               done
