@@ -42,10 +42,10 @@ func consume(a,measure:bool,headless:bool)->void:
   var n=q[1]
   var slot:int=q[0]
   var is_new:=not prev.has(id)
-  var stationary:=not is_new and prev[id][0]==slot
-  var appearance_same:=not is_new and prev[id][2]==q[2]
-  var placement_same:=not is_new and prev[id][3]==q[3]
-  var actor_key_same:=not is_new and prev[id][2][0]==q[2][0]
+  var stationary:bool=not is_new and prev[id][0]==slot
+  var appearance_same:bool=not is_new and prev[id][2]==q[2]
+  var placement_same:bool=not is_new and prev[id][3]==q[3]
+  var actor_key_same:bool=not is_new and prev[id][2][0]==q[2][0]
   var request:bool=q[4]!=q[5]
   # Independent present proof: no stamping painted revisions, no 'predicted draw' in graphical results.
   var drawn:=int(n.draw_count)-int(q[6]) if not headless else 0

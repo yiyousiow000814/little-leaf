@@ -1,4 +1,4 @@
-name: Native heavy-scene order-only redraw census
+name: Native heavy-scene order-only redraw census (typed attribution)
 on:
   push:
     branches: [qa/native-order-census-20261207]
