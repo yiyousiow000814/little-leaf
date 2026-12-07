@@ -109,7 +109,7 @@ func run():
 		game.music_tween.pause()
 		game.music_tween.custom_step(1.21)
 	var loop_id := "cloverlight-phrasefix-r3"
-	var desktop_loop := "res://assets/audio/Cloverlight_R3_NativeLoop.ogg"
+	var desktop_loop := "res://fallback/native-audio/Cloverlight_R3_NativeLoop.ogg"
 	var original_path := "res://assets/audio/Cloverlight_PhraseFix_R3.mp3"
 	controls.set_music_track(loop_id)
 	var loop_stream: AudioStream=game.audio_players[loop_id].stream
@@ -221,7 +221,11 @@ func check_catalog_config():
 	for index in [0,1]:
 		check("data/music_catalog.json" in str(presets.get_value("preset.%d"%index,"include_filter","")).split(","),"Main Web preset includes the plain catalog JSON: "+str(index))
 	for index in [0,1]:
-		check("assets/audio/Cloverlight_R3_NativeLoop.ogg" in str(presets.get_value("preset.%d"%index,"exclude_filter","")).split(","),"Desktop derivative is excluded from Web primary pack "+str(index))
+		var filters:=str(presets.get_value("preset.%d"%index,"exclude_filter","")).split(",")
+		var excluded_by_reserved_path:=false
+		for item in filters:
+			if "fallback/native-audio/Cloverlight_R3_NativeLoop.ogg".match(item):excluded_by_reserved_path=true
+		check(excluded_by_reserved_path,"Desktop derivative is excluded by the unchanged Web primary preset "+str(index))
 	var packed=presets.get_value("preset.2","export_files",PackedStringArray())
 	var expected=PackedStringArray()
 	for entry in Catalog.TRACKS:

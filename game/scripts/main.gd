@@ -2310,7 +2310,7 @@ func _ensure_music_player(id:String)->bool:
 	# Ignore the resource cache: only incoming/outgoing streams retain audio data.
 	var stream: AudioStream
 	if OS.has_feature("pc") and id=="cloverlight-phrasefix-r3":
-		var loop_path := "res://assets/audio/Cloverlight_R3_NativeLoop.ogg"
+		var loop_path := "res://fallback/native-audio/Cloverlight_R3_NativeLoop.ogg"
 		if ResourceLoader.exists(loop_path,"AudioStream"):
 			stream=ResourceLoader.load(loop_path,"AudioStream",ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamOggVorbis
 	if stream==null:stream=ResourceLoader.load(entry.path,"AudioStream",ResourceLoader.CACHE_MODE_IGNORE) as AudioStream
