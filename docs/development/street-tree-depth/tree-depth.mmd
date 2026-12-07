@@ -1,0 +1,9 @@
+flowchart TD
+    A["Authored tree: ID, ground point, visual variant, draw group"] --> B["Cull against camera"]
+    B --> C{"Draw group"}
+    C -->|Street| D["Sort by ground depth, then tree ID"]
+    C -->|Local| E["Existing cafe depth list"]
+    F["Existing sorted street actors and cars"] --> G["Merge in depth order"]
+    D --> G
+    G --> H["Street foreground and background at foot depth"]
+    E --> I["Existing cafe painter"]

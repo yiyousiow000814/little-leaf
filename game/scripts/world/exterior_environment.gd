@@ -18,8 +18,14 @@ const BUFFER_PLANTING=[Vector2(2.5,-3.35),Vector2(7.8,-3.35),Vector2(11.9,-2.4)]
 # separates ground from its silhouette by39px. z=-3.8 leaves20.2px clearance
 # before camera scaling. This exposes the entire lot, not just vehicle roofs.
 const BAY_CENTERS=[1.3,4.2,7.1,10.0]
-const TREES=[Vector3(-13.1,1.5,.86),Vector3(-.0,18.8,.95),Vector3(7.7,14.0,1.0),Vector3(16.0,-6.4,.90),Vector3(20.3,13.8,.85),Vector3(22.1,14.0,.62)]
-const TREE_VARIANTS=["oak","airy","oak","columnar","airy","sapling"]
+const TREES=[
+	{"id":"street_oak","ground":Vector2(-13.1,1.5),"scale":.86,"variant":"oak","occlusion":"street"},
+	{"id":"east_airy","ground":Vector2(-.0,18.8),"scale":.95,"variant":"airy","occlusion":"local"},
+	{"id":"east_oak","ground":Vector2(7.7,14.0),"scale":1.0,"variant":"oak","occlusion":"local"},
+	{"id":"parking_columnar","ground":Vector2(16.0,-6.4),"scale":.90,"variant":"columnar","occlusion":"local"},
+	{"id":"east_airy_far","ground":Vector2(20.3,13.8),"scale":.85,"variant":"airy","occlusion":"local"},
+	{"id":"east_sapling","ground":Vector2(22.1,14.0),"scale":.62,"variant":"sapling","occlusion":"local"},
+]
 const SHELTER_ROOF=Rect2(-13.55,5.45,2.0,5.0)
 const SHELTER_HEIGHT=78.0
 const STOP_PAD=Rect2(-13.65,4.9,3.10,6.4)

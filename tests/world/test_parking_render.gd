@@ -35,6 +35,7 @@ class StreetArt extends "res://scripts/rendering/illustrated_cafe.gd":
 	var characters=[]
 	func _ready():set_process(false)
 	func _draw():pass
+	func _draw_depth_tree(entry:Dictionary):recorded.append(entry.tree_id)
 	func art_transform(_offset:Vector2,_rotation:float=0.0,_scale:Vector2=Vector2.ONE):pass
 	func poly(_points:Array,color):
 		if color is String and color in ["a2b3b3","ddcdb0"]:recorded.append("car")
@@ -177,6 +178,32 @@ func run():
 	check(art.characters.size()>model.people.size(),"Done restores ambient people as well as exterior customers")
 	check(art.characters.any(func(id):return id>=400),"Done restores bus-stop visitors")
 	check(model.people==people_before and model.parking_visits==visits_before and art.street_pedestrians.walkers==walkers_before and art.bus_stop_pedestrians.actors==bus_before,"hiding and restoring never deletes or resets people, queue or parking state")
+	var ids={}
+	for prop in Neighborhood.TREES:
+		check(not ids.has(prop.id) and prop.ground is Vector2 and prop.occlusion in ["street","local"],"scenery has one authored ground anchor and draw group per ID")
+		ids[prop.id]=true
+	check(ids.has("street_oak"),"street oak keeps a stable authored ID")
+	model.parking_owned=false
+	model.people=[]
+	art.street_pedestrians.walkers.clear()
+	var a:=Vector2(-1.35,1.0)
+	var b:=Vector2(-1.35,2.0)
+	var tie:=a.x+a.y
+	var trees:=[{"tree_id":"late","depth":.8},{"tree_id":"b_tie","depth":tie},{"tree_id":"a_tie","depth":tie},{"tree_id":"mid","depth":.2},{"tree_id":"early","depth":-.8}]
+	for heading in [-1.0,1.0]:
+		art.street_pedestrians.walkers.assign([
+			{"key":"fixture_a","appearance":112,"position":a,"heading":Vector2(0,heading),"speed":0.0},
+			{"key":"fixture_b","appearance":113,"position":b,"heading":Vector2(0,-heading),"speed":0.0}
+		])
+		art.recorded.clear()
+		art._draw_street_people(true,trees.duplicate())
+		check(art.recorded==["early","a_tie","b_tie","guest_112","mid","guest_113","late"],"ground anchors merge once with deterministic tree/actor ties and both headings")
+	art.recorded.clear()
+	art._draw_street_people(false,trees.duplicate())
+	check(art.recorded==["early","a_tie","b_tie","mid","late"],"Decorate keeps authored scenery and hides walkers")
+	art.recorded.clear()
+	art._draw_street_people(true)
+	check(art.recorded==["guest_112","guest_113"],"empty tree group leaves actor-only ordering unchanged")
 	game.model=HistoricalModel.new()
 	check(art._parking_visits().is_empty(),"historical controller without parking fails open to empty ledger")
 	art.queue_free();game.free();await process_frame
