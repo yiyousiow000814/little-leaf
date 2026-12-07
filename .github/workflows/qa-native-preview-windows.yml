@@ -182,7 +182,7 @@ jobs:
                         "No runtime PNG header")
                   width, height = struct.unpack(">II", header[16:24])
                   check(width >= 640 and height >= 480 and path_has_png_end(f), "Incomplete runtime capture")
-              check(not exact_resolution or (width, height) == (1360, 880), "Expected exact 1360x880 native framebuffer")
+              check(not exact_resolution or (width, height) == (1360, 880), f"Expected exact 1360x880 native framebuffer; got {width}x{height}")
               check(coins is None or row.get("coins") == coins, "Save canary not loaded")
               check(music is None or row.get("music_enabled") is music, "Settings canary not loaded")
               return {k: row[k] for k in ("engine", "rendered_frames", "coins", "music_enabled")}
@@ -574,6 +574,43 @@ jobs:
           $packReport = python (Join-Path $run 'pck_v3.py') $np $pp
           if ($LASTEXITCODE -ne 0) { throw 'Invalid PCK export' }
           $packReport | Write-Output
+          @'
+          extends SceneTree
+          func _initialize():
+           for path in OS.get_cmdline_user_args():
+            var data=FileAccess.get_file_as_bytes(path)
+            if data.size()<68 or data.slice(0,4).get_string_from_ascii()!="GST2" or data.decode_u32(0x30)!=5 or data.decode_u32(0x34)!=data.size()-56 or data.slice(56,60).get_string_from_ascii()!="RIFF" or data.slice(64,68).get_string_from_ascii()!="WEBP":
+             printerr("Unexpected CTEX format "+path.get_file());quit(2);return
+            var img=Image.new()
+            if img.load_webp_from_buffer(data.slice(56))!=OK or img.get_width()!=data.decode_u32(8) or img.get_height()!=data.decode_u32(12):
+             printerr("Invalid WebP or dimensions "+path.get_file());quit(3);return
+            img.convert(Image.FORMAT_RGBA8)
+            var h=HashingContext.new()
+            h.start(HashingContext.HASH_SHA256)
+            h.update(img.get_data())
+            print("UI_TEXTURE_RGBA "+JSON.stringify({"file":path.get_file(),"header":data.slice(0,52).hex_encode(),"sha256":h.finish().hex_encode()}))
+           quit()
+          '@ | Set-Content -Encoding utf8 (Join-Path $run 'qa_texture_probe.gd')
+          $images = @(Get-ChildItem (Join-Path $out 'preview/.godot/imported') -File |
+            Where-Object { $_.Name -match '^(petal_support|selected_song_leaves_r25)\.svg-.*\.ctex
+          $contentMatch = $true
+          foreach ($known in '87365eacda867aaaa6155beec9832dd17f63296879dc030db1958ead778d199a','6abb938471c38b3a11b5fb79afef547e4ddc3f516803a72b4795d111c5c2aaf3') {
+            if (!$packText.Contains($known)) { $contentMatch = $false }
+          }
+          $nExe = (Get-FileHash $normal).Hash
+          $pExe = (Get-FileHash $preview).Hash
+          if ($nExe -ine '91724f15024a3a545e28ccd83134403d31ce2323a38e51c95e4dfa282f732ab6' -or $pExe -ine $nExe) { throw 'Windows runtime executable differs from private staged executable' }
+          python (Join-Path $run 'qa_windows_preview.py') --disposable-windows-test-host --source $source --normal $normal --preview $preview --receipts (Join-Path $run 'synthetic') --normal-exe-sha $nExe --preview-exe-sha $pExe --normal-pck-sha (Get-FileHash $np).Hash --preview-pck-sha (Get-FileHash $pp).Hash --settings-xy 976 53 --bgm-xy 967 221
+          if ($LASTEXITCODE -ne 0) { throw 'Windows-native launch, Settings or cold reopen did not qualify' }
+          if (!$contentMatch) { throw 'Windows runtime smoke passed for its own build, but private-package content equivalence is still unverified' }
+ } |
+            Sort-Object Name)
+          if ($images.Count -ne 2) { throw 'Expected exactly two UI texture candidates' }
+          Push-Location $run
+          try {
+            & $godot --headless --script (Join-Path $run 'qa_texture_probe.gd') -- $images[0].FullName $images[1].FullName
+            if ($LASTEXITCODE -ne 0) { throw 'Windows imported UI texture decode failed' }
+          } finally { Pop-Location }
           $packText = $packReport -join [Environment]::NewLine
           $contentMatch = $true
           foreach ($known in '87365eacda867aaaa6155beec9832dd17f63296879dc030db1958ead778d199a','6abb938471c38b3a11b5fb79afef547e4ddc3f516803a72b4795d111c5c2aaf3') {
