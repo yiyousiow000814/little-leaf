@@ -1,0 +1,214 @@
+name: Private desktop Preview profile rehearsal
+on:
+  push:
+    branches: [qa/native-preview-profile-rehearsal-20261208]
+    paths: [.github/workflows/qa-native-preview-profile.yml]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Export pinned native games and verify separate saves, no publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 850d19c02e026202b6cb9f0b7ec9ffc0a231e8e7
+          test "$(git rev-parse HEAD:game)" = "$(git rev-parse HEAD^:game)"
+          d="$RUNNER_TEMP/little-leaf-preview-rehearsal"
+          mkdir -p "$d"/{home,xdg,config,cache,runtime,neutral}
+          chmod 700 "$d/runtime"
+          export HOME="$d/home" XDG_DATA_HOME="$d/xdg" XDG_CONFIG_HOME="$d/config" XDG_CACHE_HOME="$d/cache" XDG_RUNTIME_DIR="$d/runtime"
+          python3 tools/ci/install_tools.py godot --native-only --output "$d/engine"
+          godot="$d/engine/godot"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool libgl1-mesa-dri libglx-mesa0
+          cat > "$d/stage_preview.py" <<'STAGE_PY'
+          """Create desktop-only working copies with explicit profile and export settings."""
+          from pathlib import Path
+          import json, shutil, sys, subprocess, urllib.parse, urllib.request, zipfile, hashlib, os, platform
+          base, out, cfgroot = (Path(arg).resolve() for arg in sys.argv[1:4])
+          targets=sys.argv[4:] or ["linux"]
+          assert set(targets)<={"linux","windows","macos"},targets
+          source=subprocess.check_output(["git","-C",str(base),"rev-parse","HEAD"],text=True).strip()
+          assert len(source)==40
+          lock=json.loads((base/"tools/ci/toolchain.json").read_text())
+          archive=out/"official.tpz"
+          need={"linux":("linux_release.x86_64","Linux","linux","LittleLeafCafe.x86_64"),"windows":("windows_release_x86_64.exe","Windows Desktop","windows","LittleLeafCafe.exe"),"macos":("macos.zip","macOS","macos","LittleLeafCafe.zip")}
+          assert urllib.parse.urlparse(lock["templates"]["url"]).hostname=="github.com"
+          with urllib.request.urlopen(lock["templates"]["url"],timeout=120) as response, archive.open("wb") as stream:
+           shutil.copyfileobj(response,stream)
+          with archive.open("rb") as stream: assert hashlib.file_digest(stream,"sha256").hexdigest()==lock["templates"]["sha256"]
+          templates=cfgroot/"godot/export_templates"/(lock["godot"]["version"]+".stable")
+          templates.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+           for name in {need[k][0] for k in targets}:
+            dest=templates/name
+            with z.open("templates/"+name) as src,dest.open("wb") as dst:shutil.copyfileobj(src,dst)
+            if name=="linux_release.x86_64":dest.chmod(0o755)
+          archive.unlink()
+          for arm in ["normal","preview"]:
+           game=out/arm
+           shutil.copytree(base/"game",game,ignore=shutil.ignore_patterns(".godot","export_templates"))
+           settings=game/"project.godot"
+           body=settings.read_text()
+           assert body.count("[application]")==1 and 'config/use_custom_user_dir' not in body and 'config/custom_user_dir_name' not in body
+           if arm=="preview":
+            body=body.replace("[application]","[application]\n\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name=\"LittleLeafCafePreview\"\nconfig/disable_project_settings_override=true")
+            needle='config/version="0.1.11-pre"'
+            assert body.count(needle)==1
+            body=body.replace(needle,'config/version="0.1.11-preview-'+source[:12]+'"')
+            settings.write_text(body)
+           sections=[]
+           for i,k in enumerate(targets):
+            _,osname,tag,exe=need[k]
+            dest=out/"built"/arm/tag/exe
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            profile="studio.littleleaf.cafe.preview" if arm=="preview" else "studio.littleleaf.cafe"
+            option={
+             "linux":'binary_format/architecture="x86_64"\nbinary_format/embed_pck=false',
+             "windows":'binary_format/architecture="x86_64"\nbinary_format/embed_pck=false\napplication/modify_resources=false\ncodesign/enable=false',
+             "macos":f'application/bundle_identifier="{profile}"\napplication/short_version="0.1.11"\napplication/version="0.1.11"\ncodesign/codesign=0\nnotarization/notarization=0',
+            }[k]
+            sections.append(f'''[preset.{i}]
+          name="Desktop {tag}"
+          platform="{osname}"
+          runnable=false
+          advanced_options=false
+          dedicated_server=false
+          custom_features="{'little_leaf_preview' if arm=="preview" else ""}"
+          export_filter="all_resources"
+          include_filter="data/*.json,data/**/*.json,assets/fonts/*.txt,assets/ui/wood_hud/icons/LICENSE,assets/audio/NEW_RELEASE_MUSIC_NOTICE.txt,assets/audio/TIMGM6MB_PACKAGE_NOTICE.txt,assets/audio/GeneralUser-GS-LICENSE.txt,assets/audio/MUSIC_PROVENANCE_ADDENDUM.json"
+          exclude_filter="export_templates/*,NATIVE_PINNED_SOURCE.json,qa/*,qa-evidence/*,evidence/*,tests/*,docs/*,play_current.gd,release_probe.gd,NATIVE_ACCEPTANCE.json,wip/*,*.zip,assets/audio/provenance.json,assets/audio/RECOVERY_PROVENANCE_20261001.json,assets/ui/wood_hud/PROVENANCE.json"
+          export_path="{dest.as_posix()}"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+          
+          [preset.{i}.options]
+          custom_template/debug=""
+          custom_template/release=""
+          {option}
+          ''')
+           (game/"export_presets.cfg").write_text("\n".join(sections))
+          print("PREVIEW_SOURCE",source,"desktop only",targets)
+          STAGE_PY
+          python3 "$d/stage_preview.py" "$PWD" "$d" "$XDG_DATA_HOME" linux
+          for arm in normal preview; do
+            "$godot" --headless --editor --path "$d/$arm" --import > "$d/$arm-import.log" 2>&1 || { tail -75 "$d/$arm-import.log"; exit 1; }
+            "$godot" --headless --path "$d/$arm" --export-release "Desktop linux" "$d/built/$arm/linux/LittleLeafCafe.x86_64" > "$d/$arm-export.log" 2>&1 || { tail -100 "$d/$arm-export.log"; exit 2; }
+            test -x "$d/built/$arm/linux/LittleLeafCafe.x86_64"
+            test -s "$d/built/$arm/linux/LittleLeafCafe.pck"
+          done
+          cat >"$d/smoke.sh" <<'SMOKE_SH'
+          set -euo pipefail
+          ROOT="$1"
+          PROFILE="$XDG_DATA_HOME"
+          SAVE=little_leaf_cafe_layout_motion_v15.json
+          PREF=little_leaf_settings.cfg
+          NORMAL="$PROFILE/godot/app_userdata/Little Leaf Cafe"
+          PREVIEW="$PROFILE/LittleLeafCafePreview"
+          normal_exe="$ROOT/built/normal/linux/LittleLeafCafe.x86_64"
+          preview_exe="$ROOT/built/preview/linux/LittleLeafCafe.x86_64"
+          cd "$ROOT/neutral"
+          test ! -e "$NORMAL" && test ! -e "$PREVIEW"
+          pid=""
+          trap '[[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true' EXIT
+          start() {
+            local exe="$1" name="$2"
+            "$exe" --resolution 1360x880 --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy -- --capture-diagnostics >"$ROOT/$name.log" 2>&1 &
+            pid=$!
+            for _ in {1..60}; do
+              win="$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -1 || true)"
+              if [[ -n "$win" ]] && grep -q NATIVE_READY "$ROOT/$name.log"; then return; fi
+              kill -0 "$pid" 2>/dev/null || { cat "$ROOT/$name.log"; return 1; }
+              sleep .3
+            done
+            cat "$ROOT/$name.log"; return 1
+          }
+          await_file() { for _ in {1..50}; do [[ -s "$1" ]] && return; sleep .20; done; return 1; }
+          stop() { kill -TERM "$pid"; wait "$pid" || true; pid=""; }
+          normal_preference() { cat >"$NORMAL/$PREF" <<'SETTINGS'
+          [audio]
+          bgm_enabled=false
+          sfx_enabled=false
+          bgm_volume=13
+          sfx_volume=17
+          [display]
+          frame_rate=30
+          show_stats=false
+          SETTINGS
+          }
+          save_nonce() {
+           python3 - "$1" "$2" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          row=json.loads(p.read_text())
+          assert 'coins' in row and row.get('coins')!=int(sys.argv[2])
+          row['coins']=int(sys.argv[2])
+          p.write_text(json.dumps(row,ensure_ascii=False,sort_keys=True))
+          PY
+          }
+          check_runtime() {
+           python3 - "$1" "$2" "$3" <<'PY'
+          import json,sys
+          from pathlib import Path
+          x=json.loads(Path(sys.argv[1]).read_text())
+          assert x.get('rendered_frames',0)>0,x
+          if sys.argv[2]!='fresh':assert x['coins']==int(sys.argv[2]),x
+          else:assert x['coins'] not in [135791,246802],x
+          assert x['music_enabled']==(sys.argv[3]=='true'),x
+          print('NATIVE_RUNTIME',json.dumps({k:x[k] for k in ['coins','music_enabled','rendered_frames']}))
+          PY
+          }
+          start "$normal_exe" normal-create
+          await_file "$NORMAL/$SAVE"
+          await_file "$NORMAL/diagnostics/runtime_diagnostics.json"
+          stop
+          save_nonce "$NORMAL/$SAVE" 135791
+          normal_preference
+          rm -f "$NORMAL/diagnostics/runtime_diagnostics.json"
+          start "$normal_exe" normal-reopen
+          await_file "$NORMAL/diagnostics/runtime_diagnostics.json"
+          check_runtime "$NORMAL/diagnostics/runtime_diagnostics.json" 135791 false
+          stop
+          sha256sum "$NORMAL/$SAVE" "$NORMAL/$PREF" > "$ROOT/normal-before.sha256"
+          test ! -e "$PREVIEW"
+          start "$preview_exe" preview-fresh
+          await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" fresh true
+          # Existing real UI: enter any Welcome screen; then open Settings and toggle BGM.
+          xdotool windowfocus --sync "$win"
+          xdotool key Return
+          sleep 4
+          xdotool mousemove --window "$win" 1294 48 click 1
+          sleep .5
+          xdotool mousemove --window "$win" 1275 166 click 1
+          if ! await_file "$PREVIEW/$PREF"; then
+            xdotool mousemove --window "$win" 1260 144 click 1
+            await_file "$PREVIEW/$PREF" || { echo "PREVIEW_UI_SETTINGS_WRITE_NOT_OBSERVED"; exit 7; }
+          fi
+          grep -Eq '^bgm_enabled[ =]*false' "$PREVIEW/$PREF"
+          stop
+          save_nonce "$PREVIEW/$SAVE" 246802
+          rm -f "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          start "$preview_exe" preview-reopen
+          await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" 246802 false
+          stop
+          sha256sum -c "$ROOT/normal-before.sha256"
+          test -s "$PREVIEW/$SAVE" && test -s "$PREVIEW/$PREF"
+          test ! "$PREVIEW" -ef "$NORMAL"
+          sha256sum "$normal_exe" "$preview_exe" "$ROOT/built/preview/linux/LittleLeafCafe.pck"
+          echo PREVIEW_ISOLATION_PASS on Linux x86_64
+          SMOKE_SH
+          xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' bash "$d/smoke.sh" "$d"
