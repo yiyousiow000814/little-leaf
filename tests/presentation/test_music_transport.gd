@@ -7,6 +7,12 @@ class TestMain extends "res://scripts/main.gd":
 	func _save():saves+=1;return true
 	# Opt this fixture into actual decoder playback under the headless Dummy driver.
 	func _music_playback_supported()->bool:return true
+const DESKTOP_LOOP_CASES = [
+	["cloverlight-phrasefix-r3", "Cloverlight_PhraseFix_R3", "Cloverlight_R3_NativeLoop", 27.2375],
+	["petal-promenade-clarinet-main-r3", "Petal_Promenade_Clarinet_Main_R3", "Petal_R3_NativeLoop", 40.2069],
+	["fiesta-en-flor-trumpet-throughout-r4", "Fiesta_en_Flor_Trumpet_Throughout_R4", "Fiesta_R4_NativeLoop", 27.6803],
+	["sunshine-skip-176-new-theme", "Sunshine_Skip_176bpm_New_Theme", "Sunshine_Skip_NativeLoop", 46.5341],
+]
 var game
 var checks=0
 var failures=[]
@@ -108,18 +114,25 @@ func run():
 		check(game.audio_players.has("service") and not game.audio_players.has("decorate") and game.audio_players.size()==2,"Rapid desktop switch keeps audible source without a third stream")
 		game.music_tween.pause()
 		game.music_tween.custom_step(1.21)
-	var loop_id := "cloverlight-phrasefix-r3"
-	var desktop_loop := "res://fallback/native-audio/Cloverlight_R3_NativeLoop.ogg"
-	var original_path := "res://assets/audio/Cloverlight_PhraseFix_R3.mp3"
-	controls.set_music_track(loop_id)
-	var loop_stream: AudioStream=game.audio_players[loop_id].stream
-	var loop_state: Dictionary=game.music_transport_snapshot()
-	check(Catalog.track(loop_id).path==original_path and loop_state.effective_id==loop_id,"Cloverlight source and stored choice remain unchanged")
-	if OS.has_feature("pc"):
-		check(ResourceLoader.exists(desktop_loop,"AudioStream"),"Cloverlight desktop loop is present")
-		check(loop_stream is AudioStreamOggVorbis and loop_stream.get_length()>27.2 and loop_stream.get_length()<27.3,"Desktop plays the imported musical loop")
-	else:
-		check(loop_stream is AudioStreamMP3,"Non-desktop uses the original stream")
+	# On a disposable project, the negative-control flag requires Petal's
+	# derivative and resource remap to be removed before launching this fixture.
+	var missing_petal := "--missing-petal-native-loop" in OS.get_cmdline_user_args()
+	for row in DESKTOP_LOOP_CASES:
+		var loop_id: String = row[0]
+		var desktop_loop: String = "res://fallback/native-audio/%s.ogg" % row[2]
+		var original_path: String = "res://assets/audio/%s.mp3" % row[1]
+		var expect_missing := missing_petal and loop_id == "petal-promenade-clarinet-main-r3"
+		controls.set_music_track(loop_id)
+		var loop_player: AudioStreamPlayer = game.audio_players.get(loop_id)
+		var loop_stream: AudioStream = loop_player.stream if is_instance_valid(loop_player) else null
+		var loop_state: Dictionary = game.music_transport_snapshot()
+		check(Catalog.track(loop_id).path == original_path and loop_state.effective_id == loop_id and controls.music_track == loop_id, loop_id + ": catalog and stored choice unchanged")
+		if OS.has_feature("pc") and not expect_missing:
+			check(ResourceLoader.exists(desktop_loop, "AudioStream"), loop_id + ": desktop derivative is present")
+			check(loop_stream is AudioStreamOggVorbis and absf(loop_stream.get_length() - float(row[3])) < .03 and loop_stream.loop and is_zero_approx(loop_stream.loop_offset), loop_id + ": desktop plays and repeats the score-length loop")
+		else:
+			if expect_missing:check(not ResourceLoader.exists(desktop_loop, "AudioStream"), loop_id + ": missing-derivative control is active")
+			check(loop_stream is AudioStreamMP3 and loop_stream.loop, loop_id + ": original MP3 remains the looping fallback")
 	# Every repeated skip replaces only the bounded incoming/outgoing ownership.
 	controls.set_music_track("cloverlight-phrasefix-r3-2nd")
 	game.set_music_transport_paused(true)
@@ -222,10 +235,12 @@ func check_catalog_config():
 		check("data/music_catalog.json" in str(presets.get_value("preset.%d"%index,"include_filter","")).split(","),"Main Web preset includes the plain catalog JSON: "+str(index))
 	for index in [0,1]:
 		var filters:=str(presets.get_value("preset.%d"%index,"exclude_filter","")).split(",")
-		var excluded_by_reserved_path:=false
-		for item in filters:
-			if "fallback/native-audio/Cloverlight_R3_NativeLoop.ogg".match(item):excluded_by_reserved_path=true
-		check(excluded_by_reserved_path,"Desktop derivative is excluded by the unchanged Web primary preset "+str(index))
+		for row in DESKTOP_LOOP_CASES:
+			var asset: String = "fallback/native-audio/%s.ogg" % row[2]
+			var excluded_by_reserved_path := false
+			for item in filters:
+				if asset.match(item):excluded_by_reserved_path=true
+			check(excluded_by_reserved_path, asset + ": excluded by unchanged Web preset " + str(index))
 	var packed=presets.get_value("preset.2","export_files",PackedStringArray())
 	var expected=PackedStringArray()
 	for entry in Catalog.TRACKS:

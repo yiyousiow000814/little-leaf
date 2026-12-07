@@ -2311,15 +2311,22 @@ func _retire_music_player(id:String):
 	if player.has_stream_playback():music_positions[id]=player.get_playback_position()
 	player.stop();player.stream=null;audio_players.erase(id);player.queue_free()
 
+const DESKTOP_MUSIC_LOOPS={
+	"cloverlight-phrasefix-r3":"res://fallback/native-audio/Cloverlight_R3_NativeLoop.ogg",
+	"petal-promenade-clarinet-main-r3":"res://fallback/native-audio/Petal_R3_NativeLoop.ogg",
+	"fiesta-en-flor-trumpet-throughout-r4":"res://fallback/native-audio/Fiesta_R4_NativeLoop.ogg",
+	"sunshine-skip-176-new-theme":"res://fallback/native-audio/Sunshine_Skip_NativeLoop.ogg",
+}
+
 func _ensure_music_player(id:String)->bool:
 	if audio_players.has(id):return true
 	var entry=MusicCatalog.track(id)
 	if entry.is_empty() or not music_available.get(id,false):return false
 	# Ignore the resource cache: only incoming/outgoing streams retain audio data.
 	var stream: AudioStream
-	if OS.has_feature("pc") and id=="cloverlight-phrasefix-r3":
-		var loop_path := "res://fallback/native-audio/Cloverlight_R3_NativeLoop.ogg"
-		if ResourceLoader.exists(loop_path,"AudioStream"):
+	if OS.has_feature("pc"):
+		var loop_path: String = DESKTOP_MUSIC_LOOPS.get(id,"")
+		if not loop_path.is_empty() and ResourceLoader.exists(loop_path,"AudioStream"):
 			stream=ResourceLoader.load(loop_path,"AudioStream",ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamOggVorbis
 	if stream==null:stream=ResourceLoader.load(entry.path,"AudioStream",ResourceLoader.CACHE_MODE_IGNORE) as AudioStream
 	if stream is AudioStreamMP3:stream.loop=true

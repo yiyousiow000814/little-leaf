@@ -1,0 +1,8 @@
+flowchart TD
+    A[Resolve the unchanged catalog recording ID] --> B{Desktop and mapped loop?}
+    B -- Yes --> C{Loop exists and loads as Ogg?}
+    C -- Yes --> D[Repeat the score-length Ogg from zero]
+    B -- No --> E[Play the original catalog recording]
+    C -- No --> E
+    D --> F[Existing BGM player, transport and fades]
+    E --> F
