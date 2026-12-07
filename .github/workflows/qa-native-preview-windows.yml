@@ -592,18 +592,7 @@ jobs:
            quit()
           '@ | Set-Content -Encoding utf8 (Join-Path $run 'qa_texture_probe.gd')
           $images = @(Get-ChildItem (Join-Path $out 'preview/.godot/imported') -File |
-            Where-Object { $_.Name -match '^(petal_support|selected_song_leaves_r25)\.svg-.*\.ctex
-          $contentMatch = $true
-          foreach ($known in '87365eacda867aaaa6155beec9832dd17f63296879dc030db1958ead778d199a','6abb938471c38b3a11b5fb79afef547e4ddc3f516803a72b4795d111c5c2aaf3') {
-            if (!$packText.Contains($known)) { $contentMatch = $false }
-          }
-          $nExe = (Get-FileHash $normal).Hash
-          $pExe = (Get-FileHash $preview).Hash
-          if ($nExe -ine '91724f15024a3a545e28ccd83134403d31ce2323a38e51c95e4dfa282f732ab6' -or $pExe -ine $nExe) { throw 'Windows runtime executable differs from private staged executable' }
-          python (Join-Path $run 'qa_windows_preview.py') --disposable-windows-test-host --source $source --normal $normal --preview $preview --receipts (Join-Path $run 'synthetic') --normal-exe-sha $nExe --preview-exe-sha $pExe --normal-pck-sha (Get-FileHash $np).Hash --preview-pck-sha (Get-FileHash $pp).Hash --settings-xy 976 53 --bgm-xy 967 221
-          if ($LASTEXITCODE -ne 0) { throw 'Windows-native launch, Settings or cold reopen did not qualify' }
-          if (!$contentMatch) { throw 'Windows runtime smoke passed for its own build, but private-package content equivalence is still unverified' }
- } |
+            Where-Object { $_.Name -match '^(petal_support|selected_song_leaves_r25)\.svg-.*\.ctex$' } |
             Sort-Object Name)
           if ($images.Count -ne 2) { throw 'Expected exactly two UI texture candidates' }
           Push-Location $run
