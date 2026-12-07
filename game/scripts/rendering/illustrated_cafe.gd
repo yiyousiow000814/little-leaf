@@ -2,6 +2,7 @@ extends Node2D
 
 var _native_guest_progress_key: bool = not OS.has_feature("web")
 var _native_indoor_guest_call: bool = false
+var _native_indoor_sweep_call: bool = false
 var use_retained_register=true
 var use_retained_head_nodes=true
 var use_retained_ellipse_geometry=true
@@ -1501,8 +1502,10 @@ func _draw():
 				var contact=ground+surface
 				reach=Vector2(contact.x*face,contact.y)-anchor
 			_native_indoor_guest_call=e.type=="guest"
+			_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
 			character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
 			_native_indoor_guest_call=false
+			_native_indoor_sweep_call=false
 			if e.type=="staff" and not bool(d.get("on_duty",true)):
 				ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
 				line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
@@ -1934,9 +1937,19 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		and not bool(options.get("reach_overlay",false))
 		and not bool(options.get("dismounting",false))
 	)
-	var retain_contact_clock: bool = retained_standby or quiet_guest
-	var visual_progress: float = 0.0 if retain_contact_clock else progress
+	# In the negative half-cycle the sweep brush remains at the pan lip.
+	# Keep the service clock live for contact and the phase-1 pickup.
+	var quiet_sweep: bool = false
+	if _native_guest_progress_key and _native_indoor_sweep_call and canvas_stream.active and use_native_object_nodes and staff and role=="cleaner" and action=="sweeping" and tool=="broom" and not seated and not moving and progress>=.500001 and progress<=1.0:
+		var blend: float = float(options.get("blend",0.0))
+		quiet_sweep = blend>=0.0 and blend<=.02 and float(options.seat_mix)==0.0 and not bool(options.get("dismounting",false)) and not bool(options.get("reach_overlay",false)) and not bool(options.get("hide_reach",false))
+	var retain_contact_clock: bool = retained_standby or quiet_guest or quiet_sweep
+	var visual_progress: float = .75 if quiet_sweep else (0.0 if retain_contact_clock else progress)
 	if retain_contact_clock:options.progress=visual_progress
+	if quiet_sweep:
+		options.cooking_elapsed=0.0
+		options.cooking_remaining=-1.0
+		options.blend=0.0
 	var callback = _paint_native_character.bind(p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options)
 	if retain_native_local_object(callback, ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options], _art_transform):
 		var owner=native_object_nodes[canvas_stream.cursor-1]

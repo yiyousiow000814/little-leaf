@@ -206,7 +206,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "e1df131d8c3d3311a0e14ef88eb314a754c7ab0cf6aa7f8b2ca103448055de30"
+                expected = "f3217292e754d04f68c4e99ec12467efc5b8ff07d85ffc252c359128f0d10e89"
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -221,7 +221,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "e1df131d8c3d3311a0e14ef88eb314a754c7ab0cf6aa7f8b2ca103448055de30"
+        expected["game/data/prebaked_atlas_manifest.json"] = "f3217292e754d04f68c4e99ec12467efc5b8ff07d85ffc252c359128f0d10e89"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
@@ -284,8 +284,8 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
     def test_standby_manifest_preserves_entire_prior_provenance(self):
-        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(
-            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))))
+        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(self.check_sweep_plateau_manifest(
+            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
@@ -312,6 +312,19 @@ class StorageNativeReviewTests(unittest.TestCase):
         old = {**manifest, "provenance": prior, "source_sha256": sources}
         self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
                          '7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f')
+        return old
+
+    def check_sweep_plateau_manifest(self, manifest):
+        prior, separator, current = manifest["provenance"].partition('; Native sweep plateau manifest compatibility ')
+        self.assertTrue(separator)
+        self.assertEqual(current, 'base cd995e4ce78f978a99d1702f2521ba8046a9d2f3; renderer SHA256 7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run 47870625122; exact parity receipt SHA256 3ad5e5142fd661cb15741cac8326f9790a5922067c23f08c6d44c350816d153d')
+        sources = dict(manifest["source_sha256"])
+        path = 'scripts/rendering/illustrated_cafe.gd'
+        self.assertEqual(sources[path], '7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405')
+        sources[path] = '8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab'
+        old = {**manifest, "provenance": prior, "source_sha256": sources}
+        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
+                         'e1df131d8c3d3311a0e14ef88eb314a754c7ab0cf6aa7f8b2ca103448055de30')
         return old
 
     def check_stove_heat_manifest(self, manifest):
