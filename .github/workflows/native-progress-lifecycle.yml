@@ -42,7 +42,7 @@ jobs:
            return s.replace(a,b)
           driver=root/'qa_order_census.gd'
           s=driver.read_text()
-          s=rep(s,'const COUNT:=480','const COUNT:=1020')
+          s=rep(s,'const COUNT:=480','const COUNT:=1550')
           s=rep(s,'const WARM:=32','const WARM:=2')
           s=rep(s,'var sampled:=0','''var sampled:=0
           var proof_frames: Array = []
@@ -165,7 +165,7 @@ jobs:
             export LL_LIFE_JSON="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm"
             mkdir -p "$XDG_DATA_HOME"
             "$engine" --headless --path "$tmp/$arm" --editor --import >"$tmp/$arm-import.log" 2>&1 || { tail -100 "$tmp/$arm-import.log"; exit 2; }
-            timeout 235 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/$arm" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
+            timeout 310 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/$arm" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
             tail -3 "$tmp/$arm.log"
             ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A8 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
           done
@@ -176,7 +176,7 @@ jobs:
           def load(name):return json.loads((p/f'{name}.json').read_text())
           stock,candidate=load('stock'),load('candidate')
           for a in (stock,candidate):
-           assert not a['report']['errors'] and a['report']['samples']==1020,a['report']
+           assert not a['report']['errors'] and a['report']['samples']==1550,a['report']
           assert stock['report']['visual_actions']==candidate['report']['visual_actions']
           assert stock['report']['service_phases']==candidate['report']['service_phases']
           assert stock['report']['screens']==candidate['report']['screens'],(stock['report']['screens'],candidate['report']['screens'])
