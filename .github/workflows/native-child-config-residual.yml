@@ -1,0 +1,101 @@
+name: Native child configure residual census
+on:
+  push:
+    branches: [qa/native-child-config-residual-20261207]
+    paths: [.github/workflows/native-child-config-residual.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f55efd2c80d2b748545f35a7516c4f1f16de5e75
+          path: current-main
+          persist-credentials: false
+      - name: Count exact actor child state writes after the seated-guest fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C current-main rev-parse HEAD)" = f55efd2c80d2b748545f35a7516c4f1f16de5e75
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a current-main/game/. "$tmp/game/"
+          sed -e 's/c9d1e504a697bf66e50932fe473f1a7daeca6965/84ca0e9e990cc759f06089c7a743129a7f47020d/' -e 's/d.get("role","chef"))))/d.get("role","chef"))),e.type=="guest")/' "$p/stage.py" > "$tmp/stage.py"
+          python3 "$tmp/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          def rep(s,a,b):
+           assert s.count(a)==1, a
+           return s.replace(a,b)
+          art=root/'scripts/rendering/illustrated_cafe.gd'
+          s=art.read_text()
+          s=rep(s,'\tnode.configure(self, callback, appearance, placement)','''\tnode.qa_child_indoor=qa_order_enabled and qa_order_key.begins_with("inside|")
+          \tnode.configure(self, callback, appearance, placement)''')
+          art.write_text(s)
+          node=root/'scripts/rendering/cafe_native_draw_node.gd'
+          s=node.read_text()
+          s=rep(s,'static var rigid_builds = 0','''static var rigid_builds = 0
+          static var qa_child_active: bool = false
+          static var qa_child_counts: Dictionary = {}
+          var qa_child_indoor: bool = false
+          
+          static func _qa_add(key: String) -> void:
+          	qa_child_counts[key] = int(qa_child_counts.get(key, 0)) + 1
+          
+          func _qa_actor_root() -> bool:
+          	return qa_child_indoor and not appearance.is_empty() and appearance[0] is Array and not appearance[0].is_empty() and appearance[0][0] == "character"''')
+          s=rep(s,'	shape.configure(method, arguments, placement)','''	var probe_scope: String = ""
+          	if qa_child_active:
+          		if _qa_actor_root():
+          			probe_scope = "direct"
+          		elif get_parent() is Node2D and get_parent().get_script() == get_script() and get_parent()._qa_actor_root():
+          			probe_scope = "nested"
+          	if probe_scope.is_empty():
+          		shape.configure(method, arguments, placement)
+          	else:
+          		var before_revision: int = shape.paint_revision
+          		var before_transform: Transform2D = shape.transform
+          		var before_material: Material = shape.material
+          		var before_visible: bool = shape.visible
+          		var before_contour: float = shape.contour_scale
+          		shape.configure(method, arguments, placement)
+          		var mask: int = (
+          			int(before_revision != shape.paint_revision)
+          			| (int(before_transform != shape.transform) << 1)
+          			| (int(before_material != shape.material or before_contour != shape.contour_scale) << 2)
+          			| (int(before_visible != shape.visible) << 3)
+          		)
+          		_qa_add(probe_scope + "|" + str(method) + "|" + str(mask))''')
+          node.write_text(s)
+          driver=root/'qa_order_census.gd'
+          s=driver.read_text()
+          s=rep(s,'  var old:int=a.canvas_stream.frame_id','''  NATIVE.qa_child_active=i>=WARM
+            var old:int=a.canvas_stream.frame_id''')
+          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' print("RET_ORDER_CENSUS ",JSON.stringify(report))
+           print("NATIVE_CHILD_CONFIG ",JSON.stringify(NATIVE.qa_child_counts))''')
+          # This run measures the counters only. Expensive whole-tree command classification is separate.
+          s=rep(s,'  if not headless and f.begins_with("indoor_"):','  if false and not headless and f.begins_with("indoor_"):')
+          driver.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          timeout 280 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/run.log" 2>&1 || { tail -100 "$tmp/run.log"; exit 3; }
+          tail -8 "$tmp/run.log"
+          ! grep -q 'SCRIPT ERROR' "$tmp/run.log"
+          grep -q '^NATIVE_CHILD_CONFIG {' "$tmp/run.log"
