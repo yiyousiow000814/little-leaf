@@ -1,0 +1,55 @@
+name: Native shared stove grip across workfaces
+on:
+  push:
+    branches: [qa/native-stove-shared-grip-20261207]
+    paths: [.github/workflows/stove-shared-grip-once.yml]
+permissions:
+  contents: read
+jobs:
+  grip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          path: product
+          persist-credentials: false
+      - name: Replay actual first-leg motion and inspect all stove rotations
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/stove-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick
+          p="$RUNNER_TEMP/stove-grip-saveguard"
+          mkdir -p "$p"/{home,data,config,cache,runtime}
+          chmod 700 "$p/runtime"
+          export HOME="$p/home" XDG_DATA_HOME="$p/data" XDG_CONFIG_HOME="$p/config" XDG_CACHE_HOME="$p/cache" XDG_RUNTIME_DIR="$p/runtime"
+          cp -a product/game "$p/game"
+          for f in qa/one-shot/stove_shared_grip*.gd; do cp "$f" "$p/game/"; done
+          actual="$p/game/scripts/rendering/directional_character_art.gd"
+          test "$(git hash-object "$actual")" = a1bcb2855027ca3e484fe643580d6cacbbd20dbd
+          cp qa/one-shot/directional_character_art_probe.gd "$actual"
+          engine="$RUNNER_TEMP/stove-engine/godot"
+          "$engine" --headless --path "$p/game" --editor --import >"$p/import.log" 2>&1 || { tail -100 "$p/import.log"; exit 1; }
+          timeout 45 "$engine" --headless --path "$p/game" --script res://stove_shared_grip_test.gd >"$p/geometry.log" 2>&1 || { tail -100 "$p/geometry.log"; exit 1; }
+          tail -80 "$p/geometry.log"
+          ! grep -Eq 'SCRIPT ERROR|ERROR:' "$p/geometry.log" || exit 2
+          timeout 90 xvfb-run -a -s '-screen 0 1700x1100x24 -nolisten tcp' "$engine" --path "$p/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://stove_shared_grip_runner.gd -- 2 "$p/shared-grip.png" > "$p/board.log" 2>&1 || { tail -100 "$p/board.log"; exit 1; }
+          tail -80 "$p/board.log"
+          ! grep -Eq 'SCRIPT ERROR|ERROR:' "$p/board.log" || exit 2
+          test "$(identify -format '%wx%h' "$p/shared-grip.png")" = 1536x984
+          for row in 0 1 2 3; do
+            convert "$p/shared-grip.png" -crop "1536x246+0+$((row*246))" +repage -resize 1000x -strip -quality 60 "$p/row.jpg"
+            test "$(wc -c < "$p/row.jpg")" -le 35000
+            printf 'STOVE_SHARED_ROW %s ' "$row"; base64 -w0 "$p/row.jpg"; printf '\n'
+          done
+          # Synthetic QA screenshots only, no user saves, assets or builds published.
