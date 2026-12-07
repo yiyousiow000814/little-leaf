@@ -29,6 +29,7 @@ var preference_timer:Timer
 var preferences_dirty=false
 var audio_rows={}
 var sfx_player:AudioStreamPlayer
+var native_sfx_voices: Array[AudioStreamPlayer] = []
 var effects={}
 func _init(owner_game=null,profile=""):
 	game=owner_game;progress_profile=profile
@@ -111,6 +112,14 @@ func _apply_buses():
 func setup_audio():
 	for player in game.audio_players.values():player.bus="BGM"
 	sfx_player=AudioStreamPlayer.new();sfx_player.bus="SFX";sfx_player.max_polyphony=4;game.add_child(sfx_player)
+	if OS.has_feature("pc"):
+		sfx_player.max_polyphony=1
+		native_sfx_voices=[sfx_player]
+		for index in range(3):
+			var voice := AudioStreamPlayer.new()
+			voice.bus="SFX"
+			game.add_child(voice)
+			native_sfx_voices.append(voice)
 	for kind in ["click","place","coin"]:effects[kind]=_make_effect(kind)
 	game.music_enabled=bgm_enabled
 	if not bgm_enabled:
@@ -131,7 +140,22 @@ func _make_effect(kind:String) -> AudioStreamWAV:
 	return stream
 func play_sfx(kind="click"):
 	if not sfx_enabled or sfx_volume<=0 or not is_instance_valid(sfx_player):return
-	if effects.has(kind):sfx_player.stream=effects[kind];sfx_player.play()
+	if not effects.has(kind):return
+	if native_sfx_voices.is_empty():
+		sfx_player.stream=effects[kind];sfx_player.play()
+		return
+	var free_voice: AudioStreamPlayer
+	var playing_click: AudioStreamPlayer
+	for voice in native_sfx_voices:
+		if not voice.playing:
+			if free_voice==null:free_voice=voice
+		elif voice.stream==effects["click"]:playing_click=voice
+	# Incidental clicks cannot interrupt a longer transaction cue.
+	if kind=="click" and playing_click!=null:return
+	var target := free_voice if free_voice!=null else (playing_click if kind!="click" else null)
+	if target!=null:
+		target.stream=effects[kind]
+		target.play()
 func set_frame_rate(value:int):
 	frame_rate=30 if value==30 else 60
 	Engine.max_fps=frame_rate

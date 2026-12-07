@@ -79,7 +79,7 @@ func arm(pointer, kind: String, id: int, cell: Vector2i):
 	pointer._left_down = true
 	pointer._gesture = "drag"
 
-func placement_callers(owner, settings, voice):
+func placement_callers(owner, settings):
 	owner.model = Model.new()
 	Start.apply(owner.model)
 	owner.model.changed.connect(func():
@@ -96,46 +96,46 @@ func placement_callers(owner, settings, voice):
 	pointer._release_left(Vector2.ZERO)
 	check(not owner.model.get_item(id).is_empty() and owner.model.coins == coins - owner.model.price_of("plant"), "real release commits a purchase once")
 	check(owner.platform_autosave_dirty and owner.saves == 0, "accepted purchase marks progress dirty without an operation save")
-	check(settings.cues == ["place"] and voice.playing and voice.stream == Feedback.PLACE, "accepted purchase starts supplied placement feedback before save completes")
+	check(settings.cues == ["place"] and is_cue_playing(owner, Feedback.PLACE), "accepted purchase starts supplied placement feedback before save completes")
 	var revision = owner.model.revision
 	pointer._release_left(Vector2.ZERO)
 	check(owner.model.revision == revision and owner.saves == 0 and settings.cues == ["place"], "duplicate release cannot purchase, save or cue again")
 	owner.complete_save()
 	check(not owner.pending_save and settings.cues == ["place"], "late save completion does not replay placement feedback")
-	voice.stop()
+	stop_voice_players(owner)
 	arm(pointer, "plant", id, Vector2i(8, 7))
 	pointer._release_left(Vector2.ZERO)
 	var moved = owner.model.get_item(id)
 	check(Vector2i(moved.x, moved.z) == Vector2i(8, 7) and owner.model.coins == coins - owner.model.price_of("plant"), "real move commits without another purchase")
-	check(owner.platform_autosave_dirty and owner.saves == 0 and settings.cues == ["place", "place"] and voice.playing, "accepted move cues once while persistence waits for its slot")
-	voice.stop()
+	check(owner.platform_autosave_dirty and owner.saves == 0 and settings.cues == ["place", "place"] and is_cue_playing(owner), "accepted move cues once while persistence waits for its slot")
+	stop_voice_players(owner)
 	var before = JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision])
 	arm(pointer, "plant", id, Vector2i(8, 7))
 	pointer._release_left(Vector2.ZERO)
-	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not voice.playing, "same-cell same-rotation move is silent and unsaved")
+	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not is_cue_playing(owner), "same-cell same-rotation move is silent and unsaved")
 	arm(pointer, "plant", -1, Vector2i(8, 7))
 	pointer._release_left(Vector2.ZERO)
-	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not voice.playing, "invalid overlapping purchase is silent and unsaved")
+	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not is_cue_playing(owner), "invalid overlapping purchase is silent and unsaved")
 	arm(pointer, "plant", -1, Vector2i(8, 6))
 	pointer.cancel(false)
 	pointer._release_left(Vector2.ZERO)
-	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not voice.playing, "cancelled preview cannot commit or cue on release")
+	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not is_cue_playing(owner), "cancelled preview cannot commit or cue on release")
 	owner.save_recovery_blocked = true
 	arm(pointer, "plant", -1, Vector2i(8, 6))
 	pointer._release_left(Vector2.ZERO)
-	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not voice.playing, "recovery-blocked release stays silent and unsaved")
+	check(JSON.stringify([owner.model.items, owner.model.coins, owner.model.revision]) == before and owner.saves == 0 and settings.cues.size() == 2 and not is_cue_playing(owner), "recovery-blocked release stays silent and unsaved")
 	owner.save_recovery_blocked = false
 	owner.complete_save()
 	owner.asynchronous_save = false
 	arm(pointer, "plant", -1, Vector2i(8, 6))
 	pointer._release_left(Vector2.ZERO)
-	check(owner.saves == 0 and settings.cues.size() == 3 and voice.playing, "accepted placement cues without requesting an immediate native save")
-	voice.stop()
+	check(owner.saves == 0 and settings.cues.size() == 3 and is_cue_playing(owner), "accepted placement cues without requesting an immediate native save")
+	stop_voice_players(owner)
 	owner.native_save_success = false
 	arm(pointer, "plant", -1, Vector2i(9, 6))
 	pointer._release_left(Vector2.ZERO)
-	check(owner.saves == 0 and settings.cues.size() == 4 and voice.playing and not owner.model.get_item(owner.model._next_item_id - 1).is_empty(), "accepted layout feedback does not depend on persistence readiness")
-	voice.stop()
+	check(owner.saves == 0 and settings.cues.size() == 4 and is_cue_playing(owner) and not owner.model.get_item(owner.model._next_item_id - 1).is_empty(), "accepted layout feedback does not depend on persistence readiness")
+	stop_voice_players(owner)
 	pointer.cancel(false)
 	owner.interaction = null
 
@@ -152,6 +152,7 @@ func run():
 	settings.persist_enabled = false
 	settings.setup_audio()
 	var voice = settings.sfx_player
+	var voices := voice_players(owner)
 	var click = settings.effects.click
 	var children = owner.get_child_count()
 	Feedback.install(settings)
@@ -159,7 +160,7 @@ func run():
 	check(settings.effects.place == Feedback.PLACE, "placement catalog uses prepared recording")
 	check(settings.effects.click == click, "UI click unchanged")
 	check(owner.get_child_count() == children and settings.sfx_player == voice, "no added voice or player")
-	check(voice.bus == "SFX" and voice.max_polyphony == 4, "existing SFX routing and voice bound retained")
+	check(voice_players(owner).size() == 4 and voice_players(owner).all(func(p): return p.max_polyphony == 1), "four scene-owned SFX voices share the existing bus")
 	check(music.bus == "BGM" and owner.audio_players.service == music, "music player and routing unchanged")
 	Feedback.install(settings)
 	check(owner.get_child_count() == children, "catalog installation idempotent")
@@ -169,27 +170,113 @@ func run():
 	check(absf(Feedback.PLACE.get_length() - 4608.0 / 11025.0) < 0.0001, "placement duration retained")
 	for kind in ["coin", "place"]:
 		settings.play_sfx(kind)
-		check(voice.playing and voice.stream == settings.effects[kind], "actual imported feedback starts: " + kind)
-		voice.stop()
+		check(is_cue_playing(owner, settings.effects[kind]), "actual imported feedback starts: " + kind)
+		stop_voice_players(owner)
 	settings.set_audio_enabled("SFX", false)
 	settings.play_sfx("coin")
-	check(not voice.playing and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "disabled SFX suppresses cash")
+	check(not is_cue_playing(owner) and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "disabled SFX suppresses cash")
 	settings.set_audio_enabled("SFX", true)
 	settings.set_audio_volume("SFX", 0.0)
 	settings.play_sfx("place")
-	check(not voice.playing and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "zero volume suppresses placement")
+	check(not is_cue_playing(owner) and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "zero volume suppresses placement")
 	settings.set_audio_volume("SFX", 55.0)
 	check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")) - linear_to_db(0.55)) < 0.001, "existing default SFX55 bus gain retained")
 	settings.play_sfx("place")
-	check(voice.playing, "re-enabled feedback starts normally")
-	voice.stop()
-	placement_callers(owner, settings, voice)
+	check(is_cue_playing(owner), "re-enabled feedback starts normally")
+	stop_voice_players(owner)
+	placement_callers(owner, settings)
+	owner.save_recovery_blocked=false
+	await verify_overlap(owner,settings)
 	owner.queue_free()
 	await process_frame
 	await process_frame
 	var audio_drain = await AudioDrain.wait_for_mixer_cycles(self)
 	check(audio_drain.ok, "audio teardown observes two mixer cycles within 1s")
 	print("AUDIO_TEARDOWN_RESULT ", JSON.stringify(audio_drain))
-	check(not is_instance_valid(voice), "scene exit releases existing voice")
+	check(not is_instance_valid(voice) and not voices.any(func(p): return is_instance_valid(p)), "scene exit releases every SFX voice")
 	print("FEEDBACK_SFX_RESULT ", JSON.stringify({"checks": checks, "failures": failures}))
 	quit(0 if failures.is_empty() else 1)
+
+func voice_players(owner) -> Array[AudioStreamPlayer]:
+	var out: Array[AudioStreamPlayer] = []
+	for node in owner.get_children():
+		if node is AudioStreamPlayer and node.bus == "SFX": out.append(node)
+	return out
+
+func is_cue_playing(owner, stream: AudioStream = null) -> bool:
+	for player in voice_players(owner):
+		if player.playing and (stream == null or player.stream == stream): return true
+	return false
+
+func stop_voice_players(owner) -> void:
+	for player in voice_players(owner): player.stop()
+
+func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Dictionary:
+	stop_voice_players(owner)
+	await create_timer(0.10).timeout
+	capture.clear_buffer()
+	var frames := PackedVector2Array()
+	for i in range(3):
+		await create_timer(0.01).timeout
+	var lead := capture.get_frames_available()
+	if lead > 0: frames.append_array(capture.get_buffer(lead))
+	if mode == "click": settings.play_sfx("click")
+	else:
+		var pointer = PlacementPointer.new(owner)
+		owner.interaction=pointer
+		var id: int=owner.model._next_item_id
+		arm(pointer,"plant",-1,Vector2i(10 if mode=="place" else 11,7))
+		pointer._release_left(Vector2.ZERO)
+		check(not owner.model.get_item(id).is_empty(), "Overlap take committed actual Decorate placement " + mode)
+		owner.interaction=null
+	var started := Time.get_ticks_msec()
+	var reported := false
+	var both := false
+	while Time.get_ticks_msec()-started < 530:
+		if mode=="overlap" and not reported and Time.get_ticks_msec()-started>=100:
+			settings.play_sfx("click")
+			both=is_cue_playing(owner,settings.effects.place) and is_cue_playing(owner,settings.effects.click)
+			reported=true
+		await create_timer(.006).timeout
+		var n := capture.get_frames_available()
+		if n>0: frames.append_array(capture.get_buffer(n))
+	var rate := AudioServer.get_mix_rate()
+	var first := -1
+	for i in frames.size():
+		if frames[i].length_squared()>0.00001:
+			first=i
+			break
+	check(first>=0,"Mixer records cue onset "+mode)
+	if first<0:return {}
+	var from := lead+int(.205*rate)
+	var to := mini(lead+int(.435*rate),frames.size())
+	var sum := 0.0
+	for i in range(from,to):sum+=frames[i].length_squared()
+	var rms := sqrt(sum/maxi(1,2*(to-from)))
+	return {"tail_db":linear_to_db(maxf(1.0e-8,rms)),"both":both,"frames":frames.size(),"discarded":capture.get_discarded_frames()}
+
+func verify_overlap(owner,settings) -> void:
+	var bus := AudioServer.get_bus_index("SFX")
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length=2.0
+	var slot := AudioServer.get_bus_effect_count(bus)
+	AudioServer.add_bus_effect(bus,capture)
+	var click := await take(capture,owner,settings,"click")
+	var place := await take(capture,owner,settings,"place")
+	var mixed := await take(capture,owner,settings,"overlap")
+	print("SFX_OVERLAP ", JSON.stringify({"click":click,"place":place,"overlap":mixed}))
+	if not (click.is_empty() or place.is_empty() or mixed.is_empty()):
+		check(place.tail_db>click.tail_db+20,"Positive control distinguishes the actual placement tail")
+		check(mixed.discarded==0 and place.discarded==0 and click.discarded==0,"Audio capture did not drop frames")
+		check(mixed.both,"Both decoder voices stay playing during the overlap")
+		check(absf(place.tail_db-mixed.tail_db)<1.0,"Mixer confirms the placement tail is retained")
+	stop_voice_players(owner)
+	for i in range(16):settings.play_sfx("click")
+	check(voice_players(owner).filter(func(p):return p.playing).size()==1,"Rapid clicks occupy one voice at most")
+	for i in range(8):settings.play_sfx("place")
+	check(voice_players(owner).filter(func(p):return p.playing).size()==4,"Fixed four slots allow repeated transaction cues and evict only click")
+	check(not is_cue_playing(owner,settings.effects.click),"Crowded transaction cues take priority over incidental click")
+	settings.play_sfx("click")
+	check(not is_cue_playing(owner,settings.effects.click),"Incidental click cannot interrupt transaction cues")
+	stop_voice_players(owner)
+	AudioServer.remove_bus_effect(bus,slot)
