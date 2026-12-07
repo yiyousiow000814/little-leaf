@@ -1,4 +1,4 @@
-name: Native indoor Main rug, cold cashier and rendered custody
+name: Native indoor Main cold and clean render shutdown
 on:
   push:
     branches: [qa/native-indoor-main-cold-20261207]
@@ -65,7 +65,7 @@ jobs:
           htest indoor_decorate_late prepare
           htest indoor_decorate_late cold
           prof visuals
-          timeout 150 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --path "$p/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://indoor_visual_continuity.gd >"$p/visual.log" 2>&1 || { tail -100 "$p/visual.log"; exit 3; }
+          timeout 150 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --path "$p/game" --verbose --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://indoor_visual_continuity.gd >"$p/visual.log" 2>&1 || { tail -100 "$p/visual.log"; exit 3; }
           tail -80 "$p/visual.log"
           ! grep -Eq 'SCRIPT ERROR|ERROR:' "$p/visual.log" || exit 2
           # Synthetic profile and render captures are never published.

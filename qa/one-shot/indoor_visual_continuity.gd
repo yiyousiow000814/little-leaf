@@ -143,6 +143,11 @@ func run():
 		if seated:break
 	verify(seated,"same guest seated after incumbent vacancy")
 	print("NATIVE_INDOOR_SUMMARY ",checks," failures=",failures," exterior_pixels_by_half_cell=",street_samples)
+	for player in game.audio_players.values():
+		player.stop()
+		player.stream=null
+	game.settings_controls.sfx_player.stop()
+	game.settings_controls.sfx_player.stream=null
 	art=null
 	game.queue_free()
 	game=null
