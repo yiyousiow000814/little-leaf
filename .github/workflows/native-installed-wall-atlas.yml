@@ -1,0 +1,244 @@
+name: Native installed wall atlas compatibility
+on:
+  push:
+    branches: [qa/native-installed-wall-atlas-20261208]
+    paths: [.github/workflows/native-installed-wall-atlas.yml]
+permissions:
+  contents: read
+jobs:
+  atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LL_ATLAS_BASE: f6455cffc24e1674ba768fe723dcb520c01464c3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f6455cffc24e1674ba768fe723dcb520c01464c3
+          path: exact-pr
+          persist-credentials: false
+      - name: Test source-only installed-wall patch against original three native atlases
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-pr rev-parse HEAD)" = "$LL_ATLAS_BASE"
+          python3 exact-pr/tools/qualification/verify_prebaked_atlases.py
+          python3 exact-pr/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/atlas-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          tmp="$RUNNER_TEMP/wall-atlas-saveguard"
+          mkdir -p "$tmp"/{game,atlas,home,data,cache,config,runtime}
+          cp -a exact-pr/game/. "$tmp/game/"
+          python3 - "$tmp/game/scripts/rendering/illustrated_cafe.gd" <<'PY_PATCH'
+          from pathlib import Path
+          from difflib import SequenceMatcher
+          import re
+          import sys
+          
+          path = Path(sys.argv[1] if len(sys.argv) > 1 else "game/scripts/rendering/illustrated_cafe.gd")
+          before = path.read_bytes()
+          content = before
+          
+          def edit(old: str, new: str):
+              global content
+              # Exact text, tolerating mixed LF/CRLF while retaining unchanged lines.
+              needle = rb"\r?\n".join(re.escape(line.encode()) for line in old.split("\n"))
+              matches = list(re.finditer(needle, content))
+              assert len(matches) == 1, old
+              m = matches[0]
+              old_raw = m.group().splitlines(keepends=True)
+              old_lines = [line.rstrip(b"\r\n") for line in old_raw]
+              new_lines = [line.encode() for line in new.splitlines()]
+              eol = b"\r\n" if old_raw[0].endswith(b"\r\n") else b"\n"
+              new_raw = [line + eol for line in new_lines]
+              for i, j, n in SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_matching_blocks():
+                  new_raw[j:j+n] = old_raw[i:i+n]
+              assert new.endswith("\n") and old.endswith("\n")
+              content = content[:m.start()] + b"".join(new_raw) + content[m.end():]
+          
+          import hashlib
+          old_sha='9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da'
+          assert hashlib.sha256(before).hexdigest()==old_sha
+          
+          edit(
+              'const WallQueries=preload("res://scripts/rendering/illustrated_wall_queries.gd")\n',
+              'const WallQueries=preload("res://scripts/rendering/illustrated_wall_queries.gd")\n'
+              'var _use_desktop_wall_manifest: bool = not OS.has_feature("web")\n'
+              'var _wall_manifest_walls: Array = []\n'
+              'var _wall_manifest_attachments: Array = []\n'
+              'var _wall_manifest_queries: WallQueries\n'
+              'var _wall_manifest_entries: Array = []\n',
+          )
+          edit(
+              '\tvar wall_queries=WallQueries.new(game.model.built_walls,render_wall_attachments) if show_objects else null\n',
+              '\tvar use_wall_manifest: bool = _use_desktop_wall_manifest and show_objects and use_native_object_nodes and not game.editing\n'
+              '\tvar wall_queries: WallQueries\n'
+              '\tif use_wall_manifest:\n'
+              '\t\t_refresh_installed_wall_manifest(game.model.built_walls, render_wall_attachments)\n'
+              '\t\twall_queries = _wall_manifest_queries\n'
+              '\telif show_objects:\n'
+              '\t\twall_queries = WallQueries.new(game.model.built_walls, render_wall_attachments)\n',
+          )
+          edit(
+              '\tfor opening in openings:entities.append_array(OpeningArt.depth_entries(opening))\n'
+              '\tfor wall in game.model.built_wall_segments() if show_objects else []:\n'
+              '\t\tfor piece in OpeningArt.built_depth_entries(wall):entities.append(piece)\n',
+              '\tif use_wall_manifest:\n'
+              '\t\tentities.append_array(_wall_manifest_entries)\n'
+              '\telse:\n'
+              '\t\tfor opening in openings:entities.append_array(OpeningArt.depth_entries(opening))\n'
+              '\t\tfor wall in game.model.built_wall_segments() if show_objects else []:\n'
+              '\t\t\tfor piece in OpeningArt.built_depth_entries(wall):entities.append(piece)\n',
+          )
+          edit(
+              'func _draw_wall_slice(piece:Dictionary,alpha:float,tint:Color,wall_queries=null):\n',
+              'func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:\n'
+              '\t# Direct edits may mutate an existing Array/Dictionary; own exact snapshots.\n'
+              '\tif _wall_manifest_queries != null and walls == _wall_manifest_walls and attachments == _wall_manifest_attachments:\n'
+              '\t\treturn\n'
+              '\t_wall_manifest_walls = walls.duplicate(true)\n'
+              '\t_wall_manifest_attachments = attachments.duplicate(true)\n'
+              '\t_wall_manifest_queries = WallQueries.new(_wall_manifest_walls, _wall_manifest_attachments)\n'
+              '\t_wall_manifest_entries = []\n'
+              '\tfor opening in _wall_manifest_queries.apertures:\n'
+              '\t\t_wall_manifest_entries.append_array(OpeningArt.depth_entries(opening))\n'
+              '\tfor wall in _wall_manifest_walls:\n'
+              '\t\t_wall_manifest_entries.append_array(OpeningArt.built_depth_entries(wall))\n'
+              '\n'
+              'func _draw_wall_slice(piece:Dictionary,alpha:float,tint:Color,wall_queries=null):\n',
+          )
+          assert content != before
+          def scope(src,start,end):
+              return src.split(start,1)[1].split(end,1)[0]
+          anchors=[
+              (b"func character(",b"func _paint_native_character("),
+              (b"func _begin_drawing_lookups(",b"func _drawing_furniture_variant("),
+              (b"func _stove_heat_state(",b"func _stove_vessel_motion("),
+          ]
+          for start,end in anchors:
+              assert before.count(start)==content.count(start)==1
+              assert scope(before,start,end)==scope(content,start,end),start
+          path.write_bytes(content)
+          PY_PATCH
+          mkdir -p "$tmp/game/tests/diagnostics"
+          cp -a exact-pr/tests/diagnostics/canonical_atlas "$tmp/game/tests/diagnostics/"
+          cat >"$tmp/game/canonical-atlas-probe.tscn" <<'GODOT_SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://tests/diagnostics/canonical_atlas/parity.gd" id="1"]
+          [node name="AtlasParity" type="Node"]
+          script = ExtResource("1")
+          GODOT_SCENE
+          chmod 700 "$tmp/runtime"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime" LL_ATLAS_OUTPUT="$tmp/atlas" LL_ATLAS_SOURCE="$LL_ATLAS_BASE"
+          engine="$RUNNER_TEMP/atlas-engine/godot"
+          cp "$tmp/game/project.godot" "$tmp/project.original"
+          printf '\n[editor]\nimport/use_multiple_threads=false\n' >>"$tmp/game/project.godot"
+          "$engine" --headless --path "$tmp/game" --editor --import --quit >"$tmp/import.log" 2>&1 || { tail -80 "$tmp/import.log"; exit 2; }
+          cp "$tmp/project.original" "$tmp/game/project.godot"
+          timeout 130 xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' "$engine" --path "$tmp/game" --audio-driver Dummy --rendering-method gl_compatibility res://canonical-atlas-probe.tscn >"$tmp/run.log" 2>&1 || { tail -100 "$tmp/run.log"; exit 3; }
+          for check in check_saved check_source_png; do
+            "$engine" --headless --path "$tmp/game" --script "res://tests/diagnostics/canonical_atlas/$check.gd" >"$tmp/$check.log" 2>&1 || { tail -80 "$tmp/$check.log"; exit 4; }
+          done
+          /usr/bin/python3 - "$tmp" exact-pr <<'PY_ATLAS'
+          import copy,hashlib,importlib.util,json,os,sys
+          from pathlib import Path
+          from PIL import Image
+          work=Path(sys.argv[1]); pristine=Path(sys.argv[2])
+          root=work/'game'
+          stock_game=pristine/'game'
+          name='scripts/rendering/illustrated_cafe.gd'
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          orig_manifest=stock_game/'data/prebaked_atlas_manifest.json'
+          before=json.loads(orig_manifest.read_text())
+          old_manifest_sha=digest(orig_manifest)
+          assert old_manifest_sha=='7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f'
+          assert digest(stock_game/name)==before['source_sha256'][name]=='9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da'
+          import subprocess
+          blob=subprocess.check_output(['git','hash-object',str(root/name)],text=True).strip()
+          assert digest(root/name)!=digest(stock_game/name)
+          def char(p):return p.read_bytes().split(b'func character(',1)[1].split(b'func _paint_native_character(',1)[0]
+          assert char(root/name)==char(stock_game/name),"#01 exact character bytes preserved"
+          def stove(p):return p.read_bytes().split(b'func _stove_heat_state(',1)[1].split(b'func _stove_vessel_motion(',1)[0]
+          assert stove(root/name)==stove(stock_game/name),"#06 exact stove functions preserved"
+          defs=pristine/'tools/qualification/verify_prebaked_atlases.py'
+          spec=importlib.util.spec_from_file_location('guard',defs)
+          guard=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(guard)
+          guard.ROOT=root
+          guard.MANIFEST=root/'data/prebaked_atlas_manifest.json'
+          old,new=before['source_sha256'],guard.sources()
+          assert old.keys()==new.keys()
+          delta={k:v for k,v in new.items() if old[k]!=v}
+          assert list(delta)==[name],delta
+          names=('furniture','moving','heads')
+          expected=[before['atlases'][n]['rgba_sha256'] for n in names]
+          receipt_path=work/'atlas/atlas-parity.json'
+          receipt=json.loads(receipt_path.read_text())
+          assert receipt['checks']==3 and not receipt['failures'] and receipt['baseline_sha256']==receipt['candidate_sha256']==expected,receipt
+          receipt_sha=digest(receipt_path)
+          pngs={}
+          for n, exp in zip(names,expected):
+           row=before['atlases'][n]
+           assert all(row[k]==v for k,v in guard.asset(n).items()),(n,row,guard.asset(n))
+           rel=f'assets/cache/{n}-atlas.png'
+           assert (root/rel).read_bytes()==(stock_game/rel).read_bytes(), n
+           assert (root/(rel+'.import')).read_bytes()==(stock_game/(rel+'.import')).read_bytes(), n
+           regenerated=work/f'atlas/{n}-regenerated.png'
+           saved=work/f'atlas/{n}-atlas.png'
+           for p in (regenerated,saved,root/rel):
+            with Image.open(p) as image:
+             assert hashlib.sha256(image.convert('RGBA').tobytes()).hexdigest()==exp,p
+           assert digest(regenerated)==digest(saved)==row['png_sha256'],n
+           pngs[n]={'canonical':row['png_sha256'],'import':row['import_sha256'],'regenerated':digest(regenerated),'saved':digest(saved),'rgba':exp}
+          marker='; Native installed wall manifest compatibility '
+          token=f'base {os.environ["LL_ATLAS_BASE"]}; renderer SHA256 {delta[name]}; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run {os.environ["GITHUB_RUN_ID"]}; exact parity receipt SHA256 {receipt_sha}'
+          assert marker not in before['provenance']
+          after=copy.deepcopy(before)
+          after['provenance']+=marker+token
+          after['source_sha256'][name]=delta[name]
+          ascii_json=lambda o:(json.dumps(o,indent=2,ensure_ascii=False)+'\n').encode()
+          guard.MANIFEST.write_bytes(ascii_json(after))
+          manifest_sha=digest(guard.MANIFEST)
+          assert isinstance(after['atlases'],dict) and after['atlases']==before['atlases']
+          reverse=copy.deepcopy(after)
+          reverse['provenance']=reverse['provenance'].split(marker,1)[0]
+          reverse['source_sha256'][name]=old[name]
+          assert ascii_json(reverse)==orig_manifest.read_bytes()
+          sys.argv=['verify_prebaked_atlases.py'];guard.main()
+          # Run the immutable-capture test suite with narrow postimage pins in a disposable checkout.
+          compat=pristine/'tests/tooling/test_storage_native_review.py'
+          unmodified=compat.read_text()
+          assert unmodified.count(old_manifest_sha)==2 # only the exact current postimage pins
+          s=unmodified.replace('expected = "'+old_manifest_sha+'"','expected = "'+manifest_sha+'"',1)
+          pin='expected["game/data/prebaked_atlas_manifest.json"] = "'+old_manifest_sha+'"'
+          assert s.count(pin)==1
+          s=s.replace(pin,pin.replace(old_manifest_sha,manifest_sha))
+          prior='manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(\n            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))'
+          replacement='manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(\n            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))))'
+          assert s.count(prior)==1
+          s=s.replace(prior,replacement)
+          anchor='    def check_stove_heat_manifest(self, manifest):'
+          assert s.count(anchor)==1
+          fn=f'''    def check_installed_wall_manifest(self, manifest):
+                  prior, separator, current = manifest["provenance"].partition({marker!r})
+                  self.assertTrue(separator)
+                  self.assertEqual(current, {token!r})
+                  sources = dict(manifest["source_sha256"])
+                  path = {name!r}
+                  self.assertEqual(sources[path], {delta[name]!r})
+                  sources[path] = {old[name]!r}
+                  old = {{**manifest, "provenance": prior, "source_sha256": sources}}
+                  self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\\n").encode()),
+                                   {old_manifest_sha!r})
+                  return old
+          
+          '''
+          s=s.replace(anchor,fn+anchor)
+          compat.write_text(s)
+          orig_manifest.write_bytes(guard.MANIFEST.read_bytes())
+          (stock_game/name).write_bytes((root/name).read_bytes())
+          print('INSTALLED_WALL_ATLAS_NATIVE',json.dumps({'base':os.environ['LL_ATLAS_BASE'],'renderer_sha256':delta[name],'renderer_git_blob':blob,'producer_delta':delta,'px_bytes':pngs,'parity_receipt_sha256':receipt_sha,'previous_manifest_sha256':old_manifest_sha,'new_manifest_sha256':manifest_sha,'provenance_suffix':marker+token},separators=(',',':')))
+          PY_ATLAS
+          cd exact-pr
+          python3 -m unittest discover -s tests/tooling -p test_storage_native_review.py
