@@ -536,7 +536,7 @@ jobs:
            for name in sys.argv[1:]:
             p=Path(name)
             out,rows=read(p)
-            print('PCK_CANONICAL',str(p.parent.parent.name),json.dumps(out,ensure_ascii=False,separators=(',',':')))
+            print('PCK_CANONICAL',str(p.parent.parent.name),json.dumps(out,ensure_ascii=True,separators=(',',':')))
             sets.append(rows)
            if len(sets)==2:
             a,b=sets
