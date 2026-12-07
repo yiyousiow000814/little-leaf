@@ -1,0 +1,215 @@
+name: Native installed wall manifest A/B
+on:
+  push:
+    branches: [qa/native-installed-wall-manifest-20261207]
+    paths: [.github/workflows/native-installed-wall-manifest.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          path: current-main
+          persist-credentials: false
+      - name: Measure retained scene assembly without changing rendering
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C current-main rev-parse HEAD)" = 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a current-main/game/. "$tmp/game/"
+          python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          art=p/'scripts/rendering/illustrated_cafe.gd'
+          s=art.read_text()
+          def replace(s,a,b):
+           assert s.count(a)==1,a
+           return s.replace(a,b)
+          s=replace(s,'var qa_order_generation: int = -1','''var qa_order_generation: int = -1
+          var qa_static: bool = false
+          var qa_static_rows: Array = []''')
+          def before(anchor,code):
+           global s
+           s=replace(s,anchor,code+'\n'+anchor)
+          def after(anchor,code):
+           global s
+           s=replace(s,anchor,anchor+'\n'+code)
+          before('\tvar wall_queries=WallQueries.new(game.model.built_walls,render_wall_attachments) if show_objects else null','\tvar base_clock: int = Time.get_ticks_usec() if qa_static else 0')
+          after('\tvar openings:Array=wall_queries.apertures if wall_queries!=null else []','\tvar wall_query_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0')
+          before('\tvar render_items=[]','\tbase_clock = Time.get_ticks_usec() if qa_static else 0')
+          before('\t_draw_ground_rugs(render_items)','\tvar item_copy_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0')
+          before('\tvar entities=[]\n\t# Corner foliage shares the ground-depth order of props and people.','\tbase_clock = Time.get_ticks_usec() if qa_static else 0')
+          before('\tfor guest in game.model.customers:\n\t\tif not show_service:break','''\tvar static_rows: int = entities.size()
+          \tvar static_list_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0''')
+          before('\tentities.sort_custom(func(a,b): return a.depth<b.depth if not is_equal_approx(a.depth,b.depth) else str(a.type)+str(a.entry.get("id",0))<str(b.type)+str(b.entry.get("id",0)))','\tbase_clock = Time.get_ticks_usec() if qa_static else 0')
+          before('\tfor e in entities:\n\t\tif e.type=="scenery_tree":','''\tvar mixed_sort_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0
+          \tvar static_native_calls: int = 0
+          \tvar static_native_repaint: int = 0
+          \tvar static_body_us: int = 0''')
+          before('\t\t\t\tvar variant=_drawing_furniture_variant(d)','''\t\t\t\tbase_clock = Time.get_ticks_usec() if qa_static else 0
+          \t\t\t\tvar prior_node = native_object_nodes.get(canvas_stream.cursor) if qa_static and canvas_stream.active and use_native_object_nodes else null
+          \t\t\t\tvar prior_revision: int = int(prior_node.paint_revision) if prior_node!=null else -1''')
+          after('\t\t\t\tif not retain_native_local_object(body, appearance, _art_transform):body.call()','''\t\t\t\tif qa_static:
+          \t\t\t\t\tstatic_body_us += Time.get_ticks_usec()-base_clock
+          \t\t\t\t\tvar current_node = native_object_nodes.get(canvas_stream.cursor-1) if canvas_stream.active and use_native_object_nodes else null
+          \t\t\t\t\tif current_node!=null:
+          \t\t\t\t\t\tstatic_native_calls+=1
+          \t\t\t\t\t\tif prior_node!=current_node or prior_revision!=current_node.paint_revision:static_native_repaint+=1''')
+          before('\tplaytest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0','''\tif qa_static:
+          \t\tqa_static_rows = [wall_query_us,item_copy_us,static_list_us,mixed_sort_us,static_body_us,
+          \t\t\tstatic_rows,entities.size(),static_native_calls,static_native_repaint,Time.get_ticks_usec()-playtest_started]''')
+          s=replace(s,'var qa_static_rows: Array = []','''var qa_static_rows: Array = []
+          var qa_wall_cache_enabled: bool = OS.get_environment("LL_WALL_MODE")=="candidate"
+          var qa_cached_walls: Array = []
+          var qa_cached_openings: Array = []
+          var qa_wall_query
+          var qa_wall_entities: Array = []
+          var qa_wall_builds: int = 0
+          var qa_wall_prepare_us: int = 0''')
+          s=replace(s,'	var wall_queries=WallQueries.new(game.model.built_walls,render_wall_attachments) if show_objects else null','''	qa_wall_prepare_us=0
+          	var wall_queries
+          	var reuse_wall_manifest: bool = qa_wall_cache_enabled and show_objects and not game.editing
+          	if reuse_wall_manifest:
+          		if qa_wall_query==null or qa_cached_walls!=game.model.built_walls or qa_cached_openings!=render_wall_attachments:
+          			qa_cached_walls=game.model.built_walls.duplicate(true)
+          			qa_cached_openings=render_wall_attachments.duplicate(true)
+          			qa_wall_query=WallQueries.new(qa_cached_walls,qa_cached_openings)
+          			qa_wall_entities=[]
+          			for opening in qa_wall_query.apertures:qa_wall_entities.append_array(OpeningArt.depth_entries(opening))
+          			for wall in qa_cached_walls:qa_wall_entities.append_array(OpeningArt.built_depth_entries(wall))
+          			qa_wall_builds+=1
+          		wall_queries=qa_wall_query
+          	else:
+          		wall_queries=WallQueries.new(game.model.built_walls,render_wall_attachments) if show_objects else null
+          		if qa_static and show_objects:qa_wall_builds+=1''')
+          s=replace(s,'	for opening in openings:entities.append_array(OpeningArt.depth_entries(opening))\n	for wall in game.model.built_wall_segments() if show_objects else []:\n		for piece in OpeningArt.built_depth_entries(wall):entities.append(piece)','''	if reuse_wall_manifest:
+          		entities.append_array(qa_wall_entities)
+          	else:
+          		for opening in openings:entities.append_array(OpeningArt.depth_entries(opening))
+          		for wall in game.model.built_wall_segments() if show_objects else []:
+          			for piece in OpeningArt.built_depth_entries(wall):entities.append(piece)''')
+          s=replace(s,'	var preparation=OpeningArt.built_preparation(self,piece,render_wall_attachments,wall_queries)','''	var prepare_clock: int = Time.get_ticks_usec() if qa_static else 0
+          	var preparation=OpeningArt.built_preparation(self,piece,render_wall_attachments,wall_queries)
+          	if qa_static:qa_wall_prepare_us+=Time.get_ticks_usec()-prepare_clock''')
+          s=replace(s,'static_native_repaint,Time.get_ticks_usec()-playtest_started]','static_native_repaint,Time.get_ticks_usec()-playtest_started,qa_wall_prepare_us,qa_wall_builds]')
+          art.write_text(s)
+          d=p/'qa_order_census.gd'
+          s=d.read_text()
+          s=replace(s,'const COUNT:=480','const COUNT:=360')
+          s=replace(s,'var sampled:=0','''var sampled:=0
+          var spans: Array = []
+          var pan_frames: int = 0
+          var preview_frames: int = 0
+          var picks: int = 0''')
+          s=replace(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' var metrics: FileAccess = FileAccess.open(OS.get_environment("LL_STATIC_OUTPUT"),FileAccess.WRITE)
+           if metrics!=null:
+            metrics.store_string(JSON.stringify({"report":report,"spans":spans,"pan_frames":pan_frames,"preview_frames":preview_frames,"picks":picks}))
+           print("STATIC_DISPATCH_CENSUS ",JSON.stringify(report))''')
+          i=s.index(' var a=game.illustration\n a.qa_order_enabled=true')
+          j=s.index('\nfunc build_fixture',i)
+          s=s[:i]+''' var a=game.illustration
+           a.qa_static=true
+           game.save_writes_suppressed=true
+           for i in range(WARM+COUNT):
+            await process_frame
+            var old:int=a.canvas_stream.frame_id
+            var n:int=i-WARM
+            # Keep actors/animation frozen; sample existing projection and preview handlers.
+            if n>=120 and n<240:
+             var old_pan: Vector2=a.pan_offset
+             game.interaction._pan_by(Vector2(7.0 if n%24<12 else -7.0,0))
+             if old_pan!=a.pan_offset:pan_frames+=1
+            if n==240:
+             game.editing=true
+             game.selected_kind="plant"
+            if n>=240:
+             var cell:Vector2i=Vector2i(4+(n/10)%3,2)
+             var screen:Vector2=a.iso(cell.x+.5,cell.y+.5)
+             game.interaction.refresh(screen)
+             if game.interaction.preview_active:preview_frames+=1
+             var table:Dictionary=game.model.items[0]
+             var pick:Vector2=a.iso(float(table.x)+.5,float(table.z)+.5)
+             if game.interaction.pick_furniture(pick)==game.model.logical_item_id(int(table.id)):picks+=1
+            a.queue_redraw()
+            if headless:finish("display");return
+            await RenderingServer.frame_post_draw
+            if not require(a.canvas_stream.frame_id==old+1 and not a.canvas_stream.active and a.qa_static_rows.size()==10,"real settled main draw"):finish("frame");return
+            if n>=0:
+             spans.append(a.qa_static_rows)
+             sampled+=1
+           require(pan_frames>=90,"camera projection actually changed")
+           require(preview_frames==120,"real Decorate preview")
+           require(picks>0,"real Decorate furniture pick")
+           finish("done")
+          '''+s[j:]
+          s=s.replace('var cell:Vector2i=Vector2i(4+(n/10)%3,2)','var cell:Vector2i=Vector2i(4+(n/10 as int)%3,2)').replace('(n/10 as int)','int(n/10.0)')
+          s=replace(s,'var picks: int = 0','''var picks: int = 0
+          var captures: Array[String] = []
+          var mutation_ok: bool = false''')
+          s=replace(s,'"picks":picks}', '"picks":picks,"captures":captures,"mutation_ok":mutation_ok}')
+          s=replace(s,'  # Keep actors/animation frozen; sample existing projection and preview handlers.','''  # Actual model mutation, not a manual renderer invalidation.
+            if n==60:
+             var wall: Dictionary = game.model.built_walls[0]
+             var old_material: String = str(wall.material)
+             var next_material: String = "cream_stripe" if old_material!="cream_stripe" else "leaf_print"
+             mutation_ok=game.model.paint_wall(str(wall.id),next_material) and wall.material==next_material
+            # Keep actors/animation frozen; sample existing projection and preview handlers.''')
+          s=replace(s,'a.qa_static_rows.size()==10','a.qa_static_rows.size()==12')
+          s=replace(s,'   spans.append(a.qa_static_rows)','''   spans.append(a.qa_static_rows)
+             if n in [15,58,60,65,119,128,192,239,251,359]:
+              var shot: Image = root.get_texture().get_image()
+              var hash:=HashingContext.new()
+              hash.start(HashingContext.HASH_SHA256)
+              hash.update(shot.get_data())
+              captures.append(hash.finish().hex_encode())''')
+          s=replace(s,' require(picks>0,"real Decorate furniture pick")',' require(picks>0 and mutation_ok,"real Decorate furniture pick and wallpaper mutation")')
+          d.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          for arm in stock candidate; do
+            export LL_WALL_MODE="$arm" XDG_DATA_HOME="$tmp/data-$arm" LL_STATIC_OUTPUT="$tmp/$arm.json"
+            mkdir -p "$XDG_DATA_HOME"
+            timeout 190 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -100 "$tmp/$arm.log"; exit 3; }
+            tail -6 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A5 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_REPORT'
+          import json,statistics,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          stock,candidate=[json.loads((p/(x+'.json')).read_text()) for x in ['stock','candidate']]
+          for arm in (stock,candidate):
+           assert not arm['report']['errors'] and len(arm['spans'])==360 and arm['mutation_ok'],arm['report']
+           assert arm['captures'][1]!=arm['captures'][2], 'wall edit did not change stock/rendered screen'
+          assert stock['captures']==candidate['captures'] and len(stock['captures'])==10
+          for key in ('picks','preview_frames','pan_frames'):assert stock[key]==candidate[key]>0
+          out={}
+          for i,label in enumerate(['frozen_scene','camera_pan','decorate_preview']):
+           a,b=[x['spans'][120*i:120*(i+1)] for x in (stock,candidate)]
+           assert all(x[5:9]==y[5:9] for x,y in zip(a,b)), ('stock/candidate dispatch structure',label)
+           out[label]={}
+           for axis,sel in {'wall_manifest_plus_static_assembly':lambda r:r[0]+r[2],'wall_preparation_only':lambda r:r[10],'whole_root':lambda r:r[9]}.items():
+            out[label][axis+'_ms']=[[round(statistics.mean(f(row) for row in rows)/1000,4) for f in [sel]][0] for rows in [a,b]]
+           out[label]['manifest_builds_last']=[a[-1][11],b[-1][11]]
+          print('INSTALLED_WALL_MANIFEST_RESULT',json.dumps({'pixel_matches':len(stock['captures']),'actual_wall_edit':True,'figures':out},separators=(',',':')))
+          PY_REPORT
