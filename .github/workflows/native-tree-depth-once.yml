@@ -1,4 +1,4 @@
-name: Native tree depth paired stable-frame diagnostic
+name: Native tree depth with independent atlas regeneration
 on:
   push:
     branches: [qa/native-tree-depth-20261207]
@@ -75,4 +75,33 @@ jobs:
           PY
           python3 qa/one-shot/tree_qa_seam.py "$tmp/candidate/game"
           run_mode candidate controlled
+          # The picture tests above used ready atlases. Independently rebake all three sources
+          # without the QA insertion, and compare against the exact retained RGBA imports.
+          candidate="$tmp/candidate/game"
+          git -C product show HEAD:game/scripts/rendering/illustrated_cafe.gd > "$candidate/scripts/rendering/illustrated_cafe.gd"
+          git -C product show HEAD:game/scripts/world/exterior_environment.gd > "$candidate/scripts/world/exterior_environment.gd"
+          python3 qa/one-shot/apply_tree_depth.py "$candidate"
+          mkdir -p "$tmp/atlas-saveguard"/{home,data,config,cache,runtime,out} "$candidate/qa"
+          chmod 700 "$tmp/atlas-saveguard/runtime"
+          export HOME="$tmp/atlas-saveguard/home" XDG_DATA_HOME="$tmp/atlas-saveguard/data" XDG_CONFIG_HOME="$tmp/atlas-saveguard/config" XDG_CACHE_HOME="$tmp/atlas-saveguard/cache" XDG_RUNTIME_DIR="$tmp/atlas-saveguard/runtime"
+          export LL_ATLAS_SOURCE="${{ github.sha }}" LL_ATLAS_OUTPUT="$tmp/atlas-saveguard/out"
+          cp product/tests/diagnostics/canonical_atlas/parity.gd "$candidate/qa/"
+          printf '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://qa/parity.gd" id="1"]\n[node name="Parity" type="Node"]\nscript = ExtResource("1")\n' > "$candidate/qa/parity.tscn"
+          timeout 105 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --path "$candidate" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy res://qa/parity.tscn > "$tmp/atlas.log" 2>&1 || { tail -120 "$tmp/atlas.log"; exit 3; }
+          tail -60 "$tmp/atlas.log"
+          ! grep -Eq 'SCRIPT ERROR|ERROR:' "$tmp/atlas.log" || exit 3
+          mkdir -p "$tmp/verify/tools/qualification"
+          ln -s "$candidate" "$tmp/verify/game"
+          cp product/tools/qualification/verify_prebaked_atlases.py "$tmp/verify/tools/qualification/"
+          cp "$candidate/data/prebaked_atlas_manifest.json" "$tmp/stock-manifest.json"
+          python3 "$tmp/verify/tools/qualification/verify_prebaked_atlases.py" --write-manifest "$LL_ATLAS_OUTPUT/atlas-parity.json" --provenance "Native tree depth qualification run ${{ github.run_id }}, 5aa756ac plus QA applied renderer"
+          python3 - "$tmp/stock-manifest.json" "$candidate/data/prebaked_atlas_manifest.json" <<'PY'
+          import sys,json
+          old,new=(json.load(open(p)) for p in sys.argv[1:])
+          assert old["atlases"]==new["atlases"]
+          assert old["source_sha256"].keys()==new["source_sha256"].keys()
+          delta={k:v for k,v in new["source_sha256"].items() if old["source_sha256"][k]!=v}
+          assert set(delta)=={"scripts/rendering/illustrated_cafe.gd","scripts/world/exterior_environment.gd"},delta
+          print("ATLAS_MANIFEST_DELTA",json.dumps({"source_sha256":delta,"provenance":new["provenance"]}))
+          PY
           # Screenshots and synthetic profiles are never uploaded as artifacts.
