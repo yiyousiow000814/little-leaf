@@ -1,4 +1,5 @@
 from pathlib import Path
+from difflib import SequenceMatcher
 import sys
 
 root = Path(sys.argv[1])
@@ -7,11 +8,21 @@ def edit(relative, replacements):
     p = root / relative
     b = p.read_bytes()
     line_ending = "\r\n" if b"\r\n" in b else "\n"
-    s = b.decode().replace("\r\n", "\n")
+    original_lines = b.decode().splitlines(keepends=True)
+    a = [line.replace("\r\n", "\n") for line in original_lines]
+    s = "".join(a)
     for before, after in replacements:
         assert s.count(before) == 1, relative
         s = s.replace(before, after)
-    p.write_bytes(s.replace("\n", line_ending).encode())
+    c = s.splitlines(keepends=True)
+    result = []
+    for kind, i0, i1, j0, j1 in SequenceMatcher(None, a, c, autojunk=False).get_opcodes():
+        if kind == "equal":
+            result.extend(original_lines[i0:i1])
+        else:
+            result.extend(line.replace("\n", line_ending) for line in c[j0:j1])
+    assert "".join(result).replace("\r\n", "\n") == s
+    p.write_bytes("".join(result).encode())
 
 edit("scripts/world/exterior_environment.gd", [
     (

@@ -1,4 +1,4 @@
-name: Native tree depth with independent atlas regeneration
+name: Native tree depth, retained source layout and atlas parity
 on:
   push:
     branches: [qa/native-tree-depth-20261207]
