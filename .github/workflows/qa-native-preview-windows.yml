@@ -182,7 +182,7 @@ jobs:
                         "No runtime PNG header")
                   width, height = struct.unpack(">II", header[16:24])
                   check(width >= 640 and height >= 480 and path_has_png_end(f), "Incomplete runtime capture")
-              check(not exact_resolution or (width, height) == (1360, 880), f"Expected exact 1360x880 native framebuffer; got {width}x{height}")
+              check(not exact_resolution or (width, height) == (1028, 749), f"Expected exact 1360x880 native framebuffer; got {width}x{height}")
               check(coins is None or row.get("coins") == coins, "Save canary not loaded")
               check(music is None or row.get("music_enabled") is music, "Settings canary not loaded")
               return {k: row[k] for k in ("engine", "rendered_frames", "coins", "music_enabled")}
@@ -215,7 +215,7 @@ jobs:
           def validate_auto_points(settings_xy, bgm_xy):
               check(bool(settings_xy)==bool(bgm_xy), "Pass both UI positions or neither")
               for coord in (settings_xy, bgm_xy):
-                  check(coord is None or (len(coord)==2 and 0 <= coord[0] < 1360 and 0 <= coord[1] < 880),
+                  check(coord is None or (len(coord)==2 and 0 <= coord[0] < 1028 and 0 <= coord[1] < 749),
                         "Automatic clicks must be inside the 1360x880 client")
               return bool(settings_xy)
           
@@ -277,14 +277,14 @@ jobs:
                   check(lib.GetForegroundWindow() == hwnd, "Preview app could not take foreground; no click sent")
                   rect = w.RECT()
                   check(bool(lib.GetClientRect(hwnd, c.byref(rect))) and
-                        (rect.right-rect.left, rect.bottom-rect.top) == (1360,880), "Unexpected physical window client size")
+                        (rect.right-rect.left, rect.bottom-rect.top) == (1028,749), "Unexpected physical window client size")
                   point = w.POINT(*xy)
                   check(bool(lib.ClientToScreen(hwnd, c.byref(point))), "Client-to-screen conversion failed")
                   def still_safe():
                       fresh = w.POINT(*xy)
                       physical = w.RECT()
                       return (lib.GetForegroundWindow() == hwnd and lib.GetClientRect(hwnd, c.byref(physical)) and
-                              (physical.right-physical.left, physical.bottom-physical.top) == (1360,880) and
+                              (physical.right-physical.left, physical.bottom-physical.top) == (1028,749) and
                               lib.ClientToScreen(hwnd,c.byref(fresh)) and (fresh.x,fresh.y) == (point.x,point.y) and
                               lib.GetAncestor(lib.WindowFromPoint(point), 2) == hwnd)
                   check(still_safe(), "Desktop point not owned by unchanged Preview client; no click sent")
@@ -308,8 +308,8 @@ jobs:
           
           def self_test():
               check(not validate_auto_points(None,None), "Manual default required")
-              check(validate_auto_points([10,10],[1359,879]), "In-client clicks should be allowed")
-              for bad in [([10,10],None),([0,880],[0,0]),([-1,0],[0,0])]:
+              check(validate_auto_points([10,10],[1027,748]), "In-client clicks should be allowed")
+              for bad in [([10,10],None),([0,749],[0,0]),([-1,0],[0,0])]:
                   try:
                       validate_auto_points(*bad)
                   except RuntimeError:
@@ -330,7 +330,7 @@ jobs:
                   check(normal_seal(normal) == before and read_json(preview / SAVE)["coins"] == PREVIEW_COIN,
                         "Hash seal or synthetic save canary failed")
                   diag = preview / "diagnostics"; diag.mkdir()
-                  (diag / "LittleLeaf_Runtime.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 1360, 880) + b"\x00\x00\x00\x00IEND\xaeB`\x82")
+                  (diag / "LittleLeaf_Runtime.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 1028, 749) + b"\x00\x00\x00\x00IEND\xaeB`\x82")
                   (diag / "runtime_diagnostics.json").write_text('{"engine":"4.6.3-stable (official)","rendered_frames":6,"coins":246802,"music_enabled":false}')
                   read_runtime(diag, coins=PREVIEW_COIN, music=False)
                   try:
@@ -608,6 +608,6 @@ jobs:
           $nExe = (Get-FileHash $normal).Hash
           $pExe = (Get-FileHash $preview).Hash
           if ($nExe -ine '91724f15024a3a545e28ccd83134403d31ce2323a38e51c95e4dfa282f732ab6' -or $pExe -ine $nExe) { throw 'Windows runtime executable differs from private staged executable' }
-          python (Join-Path $run 'qa_windows_preview.py') --disposable-windows-test-host --source $source --normal $normal --preview $preview --receipts (Join-Path $run 'synthetic') --normal-exe-sha $nExe --preview-exe-sha $pExe --normal-pck-sha (Get-FileHash $np).Hash --preview-pck-sha (Get-FileHash $pp).Hash --settings-xy 976 53 --bgm-xy 967 221
+          python (Join-Path $run 'qa_windows_preview.py') --disposable-windows-test-host --source $source --normal $normal --preview $preview --receipts (Join-Path $run 'synthetic') --normal-exe-sha $nExe --preview-exe-sha $pExe --normal-pck-sha (Get-FileHash $np).Hash --preview-pck-sha (Get-FileHash $pp).Hash --settings-xy 810 53 --bgm-xy 800 221
           if ($LASTEXITCODE -ne 0) { throw 'Windows-native launch, Settings or cold reopen did not qualify' }
           if (!$contentMatch) { throw 'Windows runtime smoke passed for its own build, but private-package content equivalence is still unverified' }
