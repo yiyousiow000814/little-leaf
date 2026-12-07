@@ -1,0 +1,53 @@
+name: Stove pickup contrast and depth in native cafe
+on:
+  push:
+    branches: [qa/native-stove-context-20261207]
+    paths: [.github/workflows/stove-context-once.yml]
+permissions:
+  contents: read
+jobs:
+  scene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          path: product
+          persist-credentials: false
+      - name: Render stock and contrast controls in the actual cafe depth pass
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/stove-tools"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick
+          p="$RUNNER_TEMP/stove-context-saveguard"
+          mkdir -p "$p"/{home,data,config,cache,runtime,out}
+          chmod 700 "$p/runtime"
+          export HOME="$p/home" XDG_DATA_HOME="$p/data" XDG_CONFIG_HOME="$p/config" XDG_CACHE_HOME="$p/cache" XDG_RUNTIME_DIR="$p/runtime"
+          cp -a product/game "$p/game"
+          cp qa/stove-context/*.gd "$p/game/"
+          python3 qa/stove-context/apply_context.py "$p/game"
+          engine="$RUNNER_TEMP/stove-tools/godot"
+          "$engine" --headless --path "$p/game" --editor --import >"$p/import.log" 2>&1 || { tail -100 "$p/import.log"; exit 1; }
+          timeout 110 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --path "$p/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://stove_context_qa.gd -- "$p/out" >"$p/scene.log" 2>&1 || { tail -100 "$p/scene.log"; exit 1; }
+          tail -90 "$p/scene.log"
+          ! grep -Eq 'SCRIPT ERROR|ERROR:' "$p/scene.log" || exit 2
+          for f in stock accent; do
+            path="$p/out/stove-context-$f.png"
+            test "$(identify -format '%wx%h' "$path")" = 800x776
+            for row in 0 1 2 3; do
+              convert "$path" -crop "800x194+0+$((row*194))" +repage -strip -quality 62 "$p/crop.jpg"
+              test "$(wc -c < "$p/crop.jpg")" -le 28000
+              printf 'STOVE_CONTEXT_ROW %s %s ' "$f" "$row"; base64 -w0 "$p/crop.jpg"; printf '\n'
+            done
+          done
+          # No synthetic player profile or desktop build uploaded.
