@@ -2428,12 +2428,26 @@ func _toggle_music():
 	set_music_enabled(not music_enabled)
 	if is_instance_valid(music_toggle):music_toggle.text="Music: on" if music_enabled else "Music: off"
 
+func _set_music_crossfade_volume(t:float,player:AudioStreamPlayer,start_gain:float,finish_gain:float):
+	if not is_instance_valid(player):return
+	var blend:=sin(clampf(t,0.0,1.0)*PI*0.5)
+	var power:=lerpf(start_gain*start_gain,finish_gain*finish_gain,blend*blend)
+	player.volume_db=linear_to_db(sqrt(maxf(power,1.0e-12)))
+
 func _switch_music(state:String):
 	if not music_available.get(state,false):return
 	if state==music_state and music_enabled and not music_transport_paused and not browser_suspended and is_instance_valid(music_tween) and music_tween.is_running():
 		var current_player=audio_players.get(state)
 		if is_instance_valid(current_player) and current_player.playing:return
 	var outgoing=music_state
+	# A third selection early in a fade must keep the stream actually audible.
+	# Retain at most one outgoing decoder; the existing stream wins ties.
+	if not OS.has_feature("web") and is_instance_valid(music_tween) and music_tween.is_running() and not audio_players.has(state):
+		var loudest:=-INF
+		for id in audio_players:
+			var active:AudioStreamPlayer=audio_players[id]
+			if active.playing and (active.volume_db>loudest or (active.volume_db==loudest and id==music_state)):
+				outgoing=id;loudest=active.volume_db
 	if is_instance_valid(music_tween):music_tween.kill()
 	music_fade_generation+=1
 	# Retire an interrupted fade before loading another compressed stream.
@@ -2447,10 +2461,12 @@ func _switch_music(state:String):
 	music_tween=create_tween().set_parallel(true)
 	for id in audio_players:
 		var player=audio_players[id]
-		if id==state:
-			if not player.playing:player.play(float(music_positions.get(id,0.0)))
-			music_tween.tween_property(player,"volume_db",-17.0,1.2)
-		else:music_tween.tween_property(player,"volume_db",-60.0,1.2)
+		var target_db:=-17.0 if id==state else -60.0
+		if id==state and not player.playing:player.play(float(music_positions.get(id,0.0)))
+		if OS.has_feature("web"):
+			music_tween.tween_property(player,"volume_db",target_db,1.2)
+		else:
+			music_tween.tween_method(_set_music_crossfade_volume.bind(player,db_to_linear(player.volume_db),db_to_linear(target_db)),0.0,1.0,1.2)
 	music_tween.finished.connect(_finish_music_crossfade.bind(state,music_fade_generation),CONNECT_ONE_SHOT)
 
 func _finish_music_crossfade(state:String,generation:int=-1):

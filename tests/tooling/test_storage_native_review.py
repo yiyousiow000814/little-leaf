@@ -19,7 +19,7 @@ spec.loader.exec_module(review)
 
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
-CURRENT_MAIN_SHA = "ab8a0477fa91f6a4ba6365a62dddd1c5e914a7b9bb67c4f3b614c7bc76b63d5f"
+CURRENT_MAIN_SHA = "b89296c6c0491c560ada476b36286027fb50b8859105cdbe69459d1548075478"
 
 
 class StorageNativeReviewTests(unittest.TestCase):
