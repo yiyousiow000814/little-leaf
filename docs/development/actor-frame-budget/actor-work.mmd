@@ -75,3 +75,14 @@ flowchart TD
         AP --> AR["Retire outgoing when fade finishes"]
         AP -.-> AB["44.1 kHz mixer capture; track loop seam is separate"]
     end
+
+    subgraph SE["Native Decorate feedback (outside actor drawing)"]
+        SP["Committed placement or move / UI click / cash"] --> SG{"SFX muted or zero volume?"}
+        SG -->|"Yes"| SN["Do not start playback"]
+        SG -->|"No"| SV["Select an idle voice from four preallocated slots"]
+        SV -->|"No room"| ST["A transaction can replace an incidental click only"]
+        SV -->|"Idle slot"| SS["Play original cue on SFX bus"]
+        ST -->|"Click can be replaced"| SS
+        SS -.-> SX["Mixer: click at 100 ms no longer cuts off the original placement tail"]
+        SG -.-> SW["Web retains its existing audio path"]
+    end

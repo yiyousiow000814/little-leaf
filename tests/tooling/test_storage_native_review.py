@@ -19,6 +19,7 @@ spec.loader.exec_module(review)
 
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
+CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d4316f23d8194cc3"
 CURRENT_MAIN_SHA = "b89296c6c0491c560ada476b36286027fb50b8859105cdbe69459d1548075478"
 
 
@@ -202,6 +203,10 @@ class StorageNativeReviewTests(unittest.TestCase):
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
                 expected = "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e"
+            if name == "tests/audio/test_feedback_sfx.gd":
+                # Desktop overlap verification is newer than the immutable Storage capture.
+                self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
+                expected = CURRENT_FEEDBACK_SFX_SHA
             self.assertEqual(review.file_sha(ROOT / name), expected, name)
 
     def test_post_capture_exceptions_accept_only_exact_qualified_postimages(self):
@@ -210,13 +215,15 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected["game/scripts/main.gd"] = CURRENT_MAIN_SHA
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
+        sfx = "tests/audio/test_feedback_sfx.gd"
+        expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
         expected["game/data/prebaked_atlas_manifest.json"] = "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
             self.check_current_postimages()
             for name in ("game/scripts/ui/cafe_shop_ui.gd", "game/scripts/main.gd", intro,
-                         "game/data/prebaked_atlas_manifest.json"):
+                         "game/data/prebaked_atlas_manifest.json", sfx):
                 exact = expected[name]
                 expected[name] = "0" * 64
                 with self.assertRaisesRegex(AssertionError, re.escape(name)):
@@ -233,10 +240,16 @@ class StorageNativeReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, re.escape(intro)):
                 self.check_current_postimages()
 
-    def test_frozen_capture_refuses_current_main_and_intro_independently(self):
+            expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
+            expected[sfx] = review.REVIEWED_POSTIMAGES[sfx]
+            with self.assertRaisesRegex(AssertionError, re.escape(sfx)):
+                self.check_current_postimages()
+
+    def test_frozen_capture_refuses_current_main_intro_and_sfx_independently(self):
         captured = dict(review.REVIEWED_POSTIMAGES)
         current = {
             "game/scripts/main.gd": CURRENT_MAIN_SHA,
+            "tests/audio/test_feedback_sfx.gd": CURRENT_FEEDBACK_SFX_SHA,
             "tests/presentation/test_intro_lifecycle_headless.gd":
                 "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957",
         }
