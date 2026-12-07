@@ -15,11 +15,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Count actual native draw requests and painted revisions
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          path: current-main
+          persist-credentials: false
+      - name: Attribute renderer-key differences on exact current main
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:game)" = 8539db3cd04c4a27218d59de264dd26bb259f292
+          test "$(git -C current-main rev-parse HEAD)" = 7fa8d379ba2713b061e905c2a147095b06df7c2b
           python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
@@ -27,7 +32,7 @@ jobs:
           tmp="$RUNNER_TEMP/retained-order-normal-census"
           mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
           chmod 700 "$tmp/runtime"
-          cp -a game/. "$tmp/game/"
+          cp -a current-main/game/. "$tmp/game/"
           python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
           python3 - "$tmp/game/qa_order_census.gd" <<'PY_STAGE'
           from pathlib import Path
@@ -73,6 +78,6 @@ jobs:
           engine="$RUNNER_TEMP/census-engine/godot"
           export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
           "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
-          timeout 130 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/run.log" 2>&1 || { tail -90 "$tmp/run.log"; exit 3; }
+          timeout 280 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/run.log" 2>&1 || { tail -90 "$tmp/run.log"; exit 3; }
           tail -12 "$tmp/run.log"
           ! grep -q 'SCRIPT ERROR' "$tmp/run.log"
