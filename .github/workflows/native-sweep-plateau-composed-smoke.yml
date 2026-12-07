@@ -1,0 +1,196 @@
+name: Native sweep plateau exact composition smoke
+on:
+  push:
+    branches: [qa/native-actor-key-residual-20261207]
+    paths: [.github/workflows/native-sweep-plateau-composed-smoke.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: cd995e4ce78f978a99d1702f2521ba8046a9d2f3
+          path: current-main
+          persist-credentials: false
+      - name: Run actual composed product wrappers and fleet for stock and candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C current-main rev-parse HEAD)" = cd995e4ce78f978a99d1702f2521ba8046a9d2f3
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a current-main/game/. "$tmp/game/"
+          cat > "$tmp/sweep_patch.py" <<'PY_SWEEP'
+          from pathlib import Path
+          from difflib import SequenceMatcher
+          import re
+          import sys
+          
+          path = Path(sys.argv[1] if len(sys.argv) > 1 else "game/scripts/rendering/illustrated_cafe.gd")
+          before = path.read_bytes()
+          content = before
+          
+          def edit(old: str, new: str):
+              global content
+              # Exact text, tolerating mixed LF/CRLF while retaining unchanged lines.
+              needle = rb"\r?\n".join(re.escape(line.encode()) for line in old.split("\n"))
+              matches = list(re.finditer(needle, content))
+              assert len(matches) == 1, old
+              m = matches[0]
+              old_raw = m.group().splitlines(keepends=True)
+              old_lines = [line.rstrip(b"\r\n") for line in old_raw]
+              new_lines = [line.encode() for line in new.splitlines()]
+              eol = b"\r\n" if old_raw[0].endswith(b"\r\n") else b"\n"
+              new_raw = [line + eol for line in new_lines]
+              for i, j, n in SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_matching_blocks():
+                  new_raw[j:j+n] = old_raw[i:i+n]
+              assert new.endswith("\n") and old.endswith("\n")
+              content = content[:m.start()] + b"".join(new_raw) + content[m.end():]
+          
+          import hashlib
+          old_sha='8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab'
+          assert hashlib.sha256(before).hexdigest()==old_sha
+          
+          edit(
+              'var _native_indoor_guest_call: bool = false\n',
+              'var _native_indoor_guest_call: bool = false\n'
+              'var _native_indoor_sweep_call: bool = false\n',
+          )
+          edit(
+              '\t\t\t_native_indoor_guest_call=e.type=="guest"\n',
+              '\t\t\t_native_indoor_guest_call=e.type=="guest"\n'
+              '\t\t\t_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"\n',
+          )
+          edit(
+              '\t\t\t_native_indoor_guest_call=false\n',
+              '\t\t\t_native_indoor_guest_call=false\n'
+              '\t\t\t_native_indoor_sweep_call=false\n',
+          )
+          edit(
+              '\tvar retain_contact_clock: bool = retained_standby or quiet_guest\n'
+              '\tvar visual_progress: float = 0.0 if retain_contact_clock else progress\n'
+              '\tif retain_contact_clock:options.progress=visual_progress\n',
+              '\t# In the negative half-cycle the sweep brush remains at the pan lip.\n'
+              '\t# Keep the service clock live for contact and the phase-1 pickup.\n'
+              '\tvar quiet_sweep: bool = false\n'
+              '\tif _native_guest_progress_key and _native_indoor_sweep_call and canvas_stream.active and use_native_object_nodes and staff and role=="cleaner" and action=="sweeping" and tool=="broom" and not seated and not moving and progress>=.500001 and progress<=1.0:\n'
+              '\t\tvar blend: float = float(options.get("blend",0.0))\n'
+              '\t\tquiet_sweep = blend>=0.0 and blend<=.02 and float(options.seat_mix)==0.0 and not bool(options.get("dismounting",false)) and not bool(options.get("reach_overlay",false)) and not bool(options.get("hide_reach",false))\n'
+              '\tvar retain_contact_clock: bool = retained_standby or quiet_guest or quiet_sweep\n'
+              '\tvar visual_progress: float = .75 if quiet_sweep else (0.0 if retain_contact_clock else progress)\n'
+              '\tif retain_contact_clock:options.progress=visual_progress\n'
+              '\tif quiet_sweep:\n'
+              '\t\toptions.cooking_elapsed=0.0\n'
+              '\t\toptions.cooking_remaining=-1.0\n'
+              '\t\toptions.blend=0.0\n',
+          )
+          assert content!=before
+          def scope(src,start,end):
+              return src.split(start,1)[1].split(end,1)[0]
+          anchors=[
+              (b'var quiet_guest: bool = (',b'\t)'),
+              (b'func _paint_native_character(',b'func _round_limb('),
+              (b'func _begin_drawing_lookups(',b'func _drawing_furniture_variant('),
+              (b'func _stove_heat_state(',b'func _stove_vessel_motion('),
+              (b'func _refresh_installed_wall_manifest(',b'func _draw_wall_slice('),
+              (b'func _record_character_pick_frame(',b'func ground_hit_alpha_state('),
+          ]
+          for start,end in anchors:
+              assert before.count(start)==content.count(start)==1
+              assert scope(before,start,end)==scope(content,start,end),start
+          # No signature, call-argument, or ordering/interaction edit beyond the two
+          # temporary context assignments adjoining the existing guest wrapper.
+          calls=lambda src:[x.strip() for x in src.splitlines() if re.match(rb'\s*(?:func )?character\(',x)]
+          assert calls(before)==calls(content)
+          assert before.count(b'options.cooking_strength=')==content.count(b'options.cooking_strength=')
+          path.write_bytes(content)
+          PY_SWEEP
+          cat > "$tmp/smoke_driver.py" <<'PY_DRIVER'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          def rep(a,b):
+           global s
+           assert s.count(a)==1,a
+           s=s.replace(a,b)
+          rep("const COUNT:=480","const COUNT:=320")
+          rep("var sampled:=0","var sampled:=0\nvar exact: Array=[]\nvar captures: Array=[]\nvar sweep_callbacks: int=0\nvar sweep_samples: int=0")
+          rep(' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' var result:=FileAccess.open(OS.get_environment("LL_OUTPUT"),FileAccess.WRITE)
+           require(result!=null,"output opens")
+           if result!=null:
+            result.store_string(JSON.stringify({"report":report,"frames":exact,"pictures":captures,"sweep_callbacks":sweep_callbacks,"sweep_samples":sweep_samples}));result.close()
+           print("RET_ORDER_CENSUS ",JSON.stringify(report))''')
+          rep(' var local:Dictionary={}',' var local:Dictionary={}\n var proof: Dictionary={}')
+          rep('   next_leaves[id]=record','''   next_leaves[id]=record
+             if measure:
+              var contacts: Array = n.contacts.duplicate(true)
+              for contact in contacts:contact.erase("native_owner")
+              proof[id]=[slot,var_to_str(n.transform),record[0],var_to_str(contacts)]
+              var key_options:Dictionary=q[2][0][12]
+              if id.begins_with("inside|staff_") and key_options.get("action","")=="sweeping":
+               sweep_samples+=1
+               sweep_callbacks+=drawn''')
+          rep('  sampled+=1','''  var staff_trace: Array=[]
+            for staff in game.staff_states:
+             if staff.role=="cleaner":staff_trace.append([str(staff.art_action),float(staff.art_phase),str(staff.art_payload),var_to_str(staff.pos),int(staff.job_step),float(staff.job_elapsed)])
+            exact.append([proof,staff_trace,var_to_str(game.floor_tasks.snapshot())])
+            if sampled in [0,63,127,191,255,319]:
+             var im:=root.get_texture().get_image()
+             var digest:=HashingContext.new()
+             digest.start(HashingContext.HASH_SHA256)
+             digest.update(im.get_data())
+             captures.append(digest.finish().hex_encode())
+            sampled+=1''')
+          p.write_text(s)
+          PY_DRIVER
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          for arm in stock candidate; do
+            mkdir -p "$tmp/$arm"
+            cp -a "$tmp/game/." "$tmp/$arm/"
+            render="$tmp/$arm/scripts/rendering/illustrated_cafe.gd"
+            if [[ "$arm" = candidate ]]; then
+              python3 "$tmp/sweep_patch.py" "$render"
+              echo "SWEEP_SMOKE_RENDERER $(sha256sum "$render")"
+            fi
+            hash=$(git hash-object "$render")
+            sed "s/c9d1e504a697bf66e50932fe473f1a7daeca6965/$hash/g" "$p/stage.py" >"$tmp/stage-$arm.py"
+            python3 "$tmp/stage-$arm.py" "$tmp/$arm" "$p/fixture.gd.inc" "$p/driver.gd"
+            python3 "$tmp/smoke_driver.py" "$tmp/$arm/qa_order_census.gd"
+            export LL_OUTPUT="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm"
+            mkdir -p "$XDG_DATA_HOME"
+            "$engine" --headless --path "$tmp/$arm" --editor --import >"$tmp/$arm-import.log" 2>&1 || { tail -100 "$tmp/$arm-import.log"; exit 2; }
+            timeout 220 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/$arm" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
+            tail -3 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A6 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_SUMMARY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          a,b=[json.loads((p/(name+'.json')).read_text()) for name in ('stock','candidate')]
+          for doc in (a,b):
+           assert doc['report']['stage']=='done' and not doc['report']['errors'],doc['report']
+           assert len(doc['frames'])==320 and len(doc['pictures'])==6
+          for i,(before,after) in enumerate(zip(a['frames'],b['frames'])):
+           if before!=after:
+            ids=sorted(k for k in set(before[0])|set(after[0]) if before[0].get(k)!=after[0].get(k))
+            raise AssertionError((i,ids,before[1:]==after[1:]))
+          assert a['pictures']==b['pictures']
+          assert a['sweep_samples']==b['sweep_samples'] and a['sweep_callbacks']>b['sweep_callbacks'],(a['sweep_callbacks'],b['sweep_callbacks'])
+          print('SWEEP_COMPOSED_NATIVE',json.dumps({'frames':320,'pictures':6,'sweep_samples':a['sweep_samples'],'sweep_callbacks':[a['sweep_callbacks'],b['sweep_callbacks']]}))
+          PY_SUMMARY
