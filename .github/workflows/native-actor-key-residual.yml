@@ -1,0 +1,78 @@
+name: Native actor key residual single-field attribution
+on:
+  push:
+    branches: [qa/native-actor-key-residual-20261207]
+    paths: [.github/workflows/native-actor-key-residual.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Count actual native draw requests and painted revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:game)" = 8539db3cd04c4a27218d59de264dd26bb259f292
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a game/. "$tmp/game/"
+          python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game/qa_order_census.gd" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          fn="""func residual_key_fields(before:Array,after:Array)->String:
+           var changes:Array[String]=[]
+           var b:Array=before[0]
+           var a:Array=after[0]
+           if b.size()!=a.size() or a.size()!=13:return "unqualified"
+           var labels=["character","origin","id","staff","moving","species","away","phase","action","progress","reach","payload","options"]
+           for i in range(12):
+            if b[i]!=a[i]:changes.append("outer."+labels[i])
+           var bo:Dictionary=b[12]
+           var ao:Dictionary=a[12]
+           var keys:Dictionary={}
+           for k in bo:keys[k]=true
+           for k in ao:keys[k]=true
+           for k in keys:
+            if bo.has(k)!=ao.has(k) or bo.get(k)!=ao.get(k):changes.append("options."+str(k))
+           for i in range(1,mini(before.size(),after.size())):
+            if before[i]!=after[i]:changes.append("context."+str(i))
+           if before.size()!=after.size():changes.append("context.length")
+           changes.sort()
+           return "+".join(changes)
+          """
+          assert s.count("func consume(")==1
+          s=s.replace("func consume(",fn+"\nfunc consume(")
+          anchor='    if unchanged:add(local,"leaf_unchanged_same_slot")'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,anchor+'''
+              if unchanged and without_progress(prev[id][2])!=without_progress(q[2]):
+               var fields:String=residual_key_fields(prev[id][2],q[2])
+               add(local,"residual.fields."+fields)
+               if fields=="options.blink":
+                var raw:Array=q[2][0]
+                var opts:Dictionary=raw[12]
+                add(local,"residual.blink."+("staff" if bool(raw[3]) else "guest")+"."+str(raw[8])+"."+
+                 ("away" if bool(raw[6]) else "front")+"."+("overlay" if bool(opts.get("reach_overlay",false)) else "body"))''')
+          p.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          timeout 130 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/run.log" 2>&1 || { tail -90 "$tmp/run.log"; exit 3; }
+          tail -12 "$tmp/run.log"
+          ! grep -q 'SCRIPT ERROR' "$tmp/run.log"
