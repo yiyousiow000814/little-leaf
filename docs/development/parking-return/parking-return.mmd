@@ -1,0 +1,11 @@
+flowchart TD
+    A[Plan departure] --> B{Desktop car guest?}
+    B -- Yes --> C[Use parking handoff Z]
+    B -- No --> D[Keep existing street endpoint]
+    C --> E[Follow existing west door and pavement]
+    D --> E
+    E --> F{Parking owns the guest?}
+    F -- Yes --> G[Return to original car from current position]
+    F -- No --> H[Finish ordinary departure]
+    I[Load a guest already outside] --> J[Keep saved route and progress]
+    J --> F

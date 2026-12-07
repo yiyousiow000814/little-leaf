@@ -106,6 +106,13 @@ func run():
   step(m,.1)
   if m.parking_visits.is_empty() or m.parking_visits[0].phase=="walking_return":break
  check(not m.parking_visits.is_empty() and m.parking_visits[0].phase=="walking_return","paid dining exit returns to own car")
+ if OS.has_feature("pc") and not m.parking_visits.is_empty():
+  var returning=m.parking_visits[0]
+  check(is_equal_approx(returning.walk_origin.y,Parking.HANDOFF.y),"desktop guest walks straight to the parking link before returning")
+  check(returning.walk_route[0].is_equal_approx(Parking.HANDOFF),"desktop guest crosses directly to the same parking handoff")
+  for pedestrian_id in [2,3]:
+   var expected=float(-2.5 if pedestrian_id==2 else maxf(12.5,float(m.depth)+2.5))
+   check(is_equal_approx(m.departure_target_z({"id":pedestrian_id}),expected),"nonparking guest retains its street exit")
  check(m.served==1 and m.total_earned==Model.MEAL_PAYMENT,"one dinner pays once; parking generates no income")
  check(m.customers.size()==1 and m.customers[0].phase=="dirty","dirty table ownership survives driver return")
  roundtrip(m,"walking-return")
