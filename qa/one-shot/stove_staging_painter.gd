@@ -2,6 +2,8 @@ extends "res://scripts/rendering/illustrated_cafe.gd"
 const ProbeFurniture=preload("res://scripts/rendering/illustrated_furniture.gd")
 const ProbeActor=preload("res://scripts/rendering/directional_character_art.gd")
 const K=preload("res://scripts/rendering/kitchen_worktop_geometry.gd")
+const ProbeArm=preload("res://scripts/rendering/character_arm_occlusion.gd")
+const STOVE_HALF:=39.0/68.0
 const LATERAL=[-.05,-.20,.20,.05]
 var probe_furn=ProbeFurniture.new()
 var probe_actor=ProbeActor.new()
@@ -9,6 +11,8 @@ var camera_scale:float=1.0
 var jitter:=Vector2.ZERO
 var probe_lift:=0.0
 var probe_steam:=false
+var rear_overlay_enabled:=true
+var departure_phase:=.82
 
 func _ready():
  set_process(false)
@@ -51,16 +55,17 @@ func _contact(r:int,t:float)->Dictionary:
  var lip=Vector2(12.0*cos(angle),5.1*sin(angle))
  var rim=plate+lip
  var neutral=shoulder+Vector2(7,3).normalized()*10.5
- var depart=smoothstep(.65,1.0,t)
+ var depart=smoothstep(.78,1.0,t) if back else smoothstep(.65,1.0,t)
+ var blend_grip=smoothstep(.86,1.0,t) if back else depart
  var hand=neutral.lerp(rim,smoothstep(0.0,.65,t)) if t<=.65 else rim.lerp(carry,depart)
  var d=shoulder.distance_to(hand)
  assert(d>=1.0 and d<=12.0,"Stove grip outranges stock rig")
  var axis=(hand-shoulder)/d
  var k=(5.5*5.5-6.5*6.5+d*d)/(2.0*d)
  var elbow=shoulder+axis*k+Vector2(-axis.y,axis.x)*sqrt(maxf(0.0,5.5*5.5-k*k))
- var center=hand+(-lip).lerp(Vector2(4,-2),depart)
+ var center=hand+(-lip).lerp(Vector2(4,-2),blend_grip)
  center.x*=mirror
- return {"hand":hand,"elbow":elbow,"plate":foot+center,"foot":foot,"back":back,"mirror":mirror}
+ return {"shoulder":shoulder,"hand":hand,"elbow":elbow,"plate":foot+center,"foot":foot,"back":back,"mirror":mirror}
 
 func _panel(at:Vector2,r:int,c:int):
  art_transform(at,0.0,Vector2.ONE*camera_scale)
@@ -69,7 +74,7 @@ func _panel(at:Vector2,r:int,c:int):
  var chef=c<=4
  var w=-1.0 if r>=2 else 1.0
  var stationary=K.surface(Vector2(0,.20),37.0,r)
- var t=float([0.0,0.0,0.0,.67,.65,0.0,.65,.82][c])
+ var t=float([0.0,0.0,0.0,.67,.65,0.0,.65,departure_phase][c])
  var contact:Dictionary=_contact(r,t)
  var show_actor=c in [0,3,4,6,7]
  var show_plate=c>=3
@@ -104,8 +109,10 @@ func _panel(at:Vector2,r:int,c:int):
   probe_actor.draw(self,Vector2.ZERO,0,back,false,0.0,true,false,settings)
  art_transform(at,0.0,Vector2.ONE*camera_scale)
  if show_plate:_plate(contact.plate if carry_plate else stationary,1.0,false)
- # A small gold paw fills on the near rim only at exact custody change.
- if c in [4,6]:
+ # Redraw only the rear contact clipped to the top, never the whole actor.
+ if back and c in [3,4,6,7]:
+  if rear_overlay_enabled:_overlay_rear_grip(r,contact)
+ elif c in [4,6]:
   var palm:Vector2=foot+Vector2(contact.hand.x*w,contact.hand.y)
   ellipse(palm,Vector2(1.15,.95),"efe5c7")
  art_transform(Vector2.ZERO)
@@ -115,3 +122,28 @@ func _draw():
  for r in range(4):
   for c in range(8):
    _panel(Vector2(50+c*95,82+r*104)*camera_scale,r,c)
+
+func worktop(r:int)->PackedVector2Array:
+ var top:=PackedVector2Array()
+ for q in [Vector2(-STOVE_HALF,-STOVE_HALF),Vector2(STOVE_HALF,-STOVE_HALF),Vector2(STOVE_HALF,STOVE_HALF),Vector2(-STOVE_HALF,STOVE_HALF)]:
+  top.append(K.surface(q,31.0,r))
+ return top
+
+func _overlay_rear_grip(r:int,contact:Dictionary):
+ var top:=worktop(r)
+ var basis:=Vector2(float(contact.mirror),1.0)
+ var foot:Vector2=contact.foot
+ var s:Vector2=foot+contact.shoulder*basis
+ var e:Vector2=foot+contact.elbow*basis
+ var p:Vector2=foot+contact.hand*basis
+ var upper:=ProbeArm.capsule(s,e,4.8)
+ var lower:=ProbeArm.capsule(e,p,4.1)
+ var paw_shape:=ProbeArm.oval(p,Vector2(1.8,1.55))
+ var united:=Geometry2D.merge_polygons(upper,lower)
+ if united.is_empty():
+  united.append(upper);united.append(lower)
+ for shape in united:
+  for piece in Geometry2D.intersect_polygons(shape,top):
+   if piece.size()>=3:art_draw_colored_polygon(piece,col("efe5c7"))
+ for piece in Geometry2D.intersect_polygons(paw_shape,top):
+  if piece.size()>=3:art_draw_colored_polygon(piece,col("efe5c7"))

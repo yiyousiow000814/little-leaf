@@ -1,4 +1,4 @@
-name: Native stove staging art diagnostic
+name: Native stove rear contact and departure diagnostic
 on:
   push:
     branches: [qa/native-stove-staging-20261207]
@@ -19,7 +19,7 @@ jobs:
           ref: 5aa756acaa469e9f15771ff348bc3f119f12df47
           path: product
           persist-credentials: false
-      - name: Render four orientations of the synthetic stove stages
+      - name: Render five phases and assert four-direction cabinet depth
         shell: bash
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
@@ -43,19 +43,30 @@ jobs:
           "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -n 100 "$tmp/import.log"; exit 1; }
           for scale in 1 2; do
             log="$tmp/$scale.log"
-            img="$tmp/$scale.png"
-            timeout 60 xvfb-run -a -s '-screen 0 1700x1000x24 -nolisten tcp' \
+            out="$tmp/scale-$scale"
+            mkdir -p "$out"
+            timeout 95 xvfb-run -a -s '-screen 0 1700x1000x24 -nolisten tcp' \
               "$engine" --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy \
-                --script res://stove_staging_probe.gd -- "$scale" "$img" >"$log" 2>&1 || { tail -n 100 "$log"; exit 1; }
-            sed -n '/OpenGL API/p' "$log"
-            if grep -qE 'SCRIPT ERROR|Assertion failed' "$log"; then cat "$log"; exit 2; fi
-            test "$(identify -format '%wx%h' "$img")" = "$((770*scale))x$((418*scale))"
+                --script res://stove_staging_probe.gd -- "$scale" "$out" >"$log" 2>&1 || { tail -n 100 "$log"; exit 1; }
+            if grep -qE 'SCRIPT ERROR|ERROR:|Assertion failed' "$log"; then cat "$log"; exit 2; fi
+            grep -E 'OpenGL API|REAR_GRIP_MASK|STOVE_REAR_RESULT' "$log"
+            for phase in 65 82 88 94 100; do
+              img="$out/phase-$phase.png"
+              test "$(identify -format '%wx%h' "$img")" = "$((770*scale))x$((418*scale))"
+              if [ "$scale" = 2 ]; then
+                convert "$img" -crop '190x832+1330+0' +repage "$out/phase-strip-$phase.png"
+              fi
+            done
             if [ "$scale" = 2 ]; then
-              for row in 0 1 2 3; do
-                convert "$img" -crop "1540x208+0+$((row*208))" +repage -resize 1000x -strip -quality 65 "$tmp/row.jpg"
-                test "$(wc -c < "$tmp/row.jpg")" -le 42000
-                printf 'STOVE_ROW %s ' "$row"; base64 -w0 "$tmp/row.jpg"; printf '\n'
+              convert "$out/phase-strip-65.png" "$out/phase-strip-82.png" "$out/phase-strip-88.png" "$out/phase-strip-94.png" "$out/phase-strip-100.png" +append -resize 850x -strip -quality 72 "$out/departure.jpg"
+              for stage in 4 6; do
+                convert "$out/phase-65.png" -crop "190x832+$((stage*190))+0" +repage "$out/contact-$stage.png"
+              done
+              convert "$out/contact-4.png" "$out/contact-6.png" +append -strip -quality 72 "$out/contact.jpg"
+              for sheet in contact departure; do
+                test "$(wc -c < "$out/$sheet.jpg")" -le 42000
+                printf 'STOVE_REAR_SHEET %s ' "$sheet"; base64 -w0 "$out/$sheet.jpg"; printf '\n'
               done
             fi
           done
-          # Test output and profiles are never uploaded as repository artifacts.
+          # Synthetic outputs and profiles are never uploaded as repository artifacts.
