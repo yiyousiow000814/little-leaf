@@ -25,7 +25,9 @@ class MailNativeReviewTests(unittest.TestCase):
         # Combined desktop contact/audio revision passed current headless Mail,
         # Storage, Parking UI and Intro checks; historical capture remains immutable.
         # Native default-loop selection changes only the current Main postimage.
-        current_main = "2b91ecd78b78484f41847baadbf21f1d83ac7001efcc9313bd971de62c3d3263"
+        # PR422 exact Main passed headless Mail claim/render/UI (17/75/118 checks),
+        # run 47944543267; the historical capture is unchanged.
+        current_main = "4aa1138e1c5f4dfe12cfc5f389b9a89f9c6ea4dabce9d43220439d5709bfd99f"
         self.assertEqual(review.sha(ROOT / "game/scripts/main.gd"), current_main,
                          "current Mail Main postimage")
 
