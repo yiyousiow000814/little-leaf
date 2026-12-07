@@ -50,7 +50,7 @@ jobs:
               old_raw = m.group().splitlines(keepends=True)
               old_lines = [line.rstrip(b"\r\n") for line in old_raw]
               new_lines = [line.encode() for line in new.splitlines()]
-              eol = b"\r\n" if old_raw[0].endswith(b"\r\n") else b"\n"
+              eol = b"\n" # Keep matched source lines byte-for-byte; new lines use clean LF.
               new_raw = [line + eol for line in new_lines]
               for i, j, n in SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_matching_blocks():
                   new_raw[j:j+n] = old_raw[i:i+n]
