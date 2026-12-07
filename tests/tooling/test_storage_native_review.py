@@ -24,7 +24,9 @@ CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d431
 # Combined desktop contact/audio revision passed current headless Mail,
 # Storage, Parking UI and Intro checks; historical capture remains immutable.
 # Native default-loop selection changes only the current Main postimage.
-CURRENT_MAIN_SHA = "2b91ecd78b78484f41847baadbf21f1d83ac7001efcc9313bd971de62c3d3263"
+# PR422 exact Main passed headless Storage UI and Intro (685/1672 checks),
+# run 47944543267; the historical capture is unchanged.
+CURRENT_MAIN_SHA = "4aa1138e1c5f4dfe12cfc5f389b9a89f9c6ea4dabce9d43220439d5709bfd99f"
 
 
 class StorageNativeReviewTests(unittest.TestCase):
@@ -206,7 +208,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "f3217292e754d04f68c4e99ec12467efc5b8ff07d85ffc252c359128f0d10e89"
+                expected = "e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3"
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -221,7 +223,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "f3217292e754d04f68c4e99ec12467efc5b8ff07d85ffc252c359128f0d10e89"
+        expected["game/data/prebaked_atlas_manifest.json"] = "e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
@@ -284,8 +286,8 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
     def test_standby_manifest_preserves_entire_prior_provenance(self):
-        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(self.check_sweep_plateau_manifest(
-            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))))
+        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(self.check_sweep_plateau_manifest(self.check_contact_trace_manifest(
+            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))))))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
@@ -312,6 +314,19 @@ class StorageNativeReviewTests(unittest.TestCase):
         old = {**manifest, "provenance": prior, "source_sha256": sources}
         self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
                          '7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f')
+        return old
+
+    def check_contact_trace_manifest(self, manifest):
+        prior, separator, current = manifest["provenance"].partition('; Native renderer contact trace qualification ')
+        self.assertTrue(separator)
+        self.assertEqual(current, 'source 2b1ddd998acd64c3e1b668e2c4e26d362bf20409 / tree d15c4f43bcfab84ec728945a0da5ba563a140af8; verified Godot 4.6.3 Linux X11 canonical original-three RGBA; Actions run 47947423088; exact parity receipt SHA256 8593ef7e89fe03e83accd067138544aedfe4f94725a9a01bc04853a65abb5856; renderer SHA256 f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2')
+        sources = dict(manifest["source_sha256"])
+        path = 'scripts/rendering/illustrated_cafe.gd'
+        self.assertEqual(sources[path], 'f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2')
+        sources[path] = '7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405'
+        old = {**manifest, "provenance": prior, "source_sha256": sources}
+        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
+                         'f3217292e754d04f68c4e99ec12467efc5b8ff07d85ffc252c359128f0d10e89')
         return old
 
     def check_sweep_plateau_manifest(self, manifest):
