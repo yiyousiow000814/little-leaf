@@ -137,8 +137,8 @@ jobs:
           s=p.read_text()
           s=rep(s,'extends Node2D','extends Node2D\n\nvar _native_guest_progress_key: bool = not OS.has_feature("web")')
           s=rep(s,'pose={},role="chef"):', 'pose={},role="chef",indoor_guest=false):')
-          needle='str(d.get("art_role",d.get("role","chef"))))'
-          s=rep(s,needle,'str(d.get("art_role",d.get("role","chef"))),e.type=="guest")')
+          needle="\t\t\tcharacter(Vector2.ZERO,int(e.get(\"index\",d.get(\"id\",1))),e.type==\"staff\",moving,seated,action,progress,reach,direction,payload,str(d.get(\"art_tool\",\"none\")),pose,str(d.get(\"art_role\",d.get(\"role\",\"chef\"))))"
+          s=rep(s,needle,needle[:-1]+',e.type=="guest")')
           s=rep(s,'	var visual_progress=0.0 if retained_standby else progress\n	if retained_standby:options.progress=visual_progress','''	# Fully seated, empty-handed waiting guests do not use the action clock for art.
           	var quiet_guest: bool = (
           		_native_guest_progress_key and indoor_guest and canvas_stream.active
