@@ -92,6 +92,17 @@ jobs:
            require(game._staff_work_claim(staff,cell,{"checkout_cells":checkout}).is_empty(),"manual checkout reservation denies existing claim")
            require(not game._staff_work_claim(staff,cell,{"checkout_cells":{}}).is_empty(),"checkout release restores claim")
            effect["rotation_and_checkout"]=true
+           var center: Vector2=Vector2(cell)+Vector2(.5,.5)
+           staff.pos=center+Vector2(.1,0)
+           staff.erase("work_route_key");staff.erase("work_route_lengths")
+           require(not game._staff_work_claim(staff,cell).is_empty(),"stock peer validation can warm route")
+           var off_center_warm: int=int(staff.work_route_lengths.get(cell,-99))
+           staff.pos=center
+           var later_stock: int=game._work_route_length(staff,0,cell,cell)
+           staff.erase("work_route_key");staff.erase("work_route_lengths")
+           var later_if_scan_skipped: int=game._work_route_length(staff,0,cell,cell)
+           require([off_center_warm,later_stock,later_if_scan_skipped]==[1,1,0],"missing early memo seed changes later exact route length")
+           effect["route_side_effect"]=[off_center_warm,later_stock,later_if_scan_skipped]
            var intent: Dictionary=game._work_intent(staff,stove,cell)
            require(game._available_work_route_length(cell,staff,intent,[cell])<0,"unidentified manual claims remain independently authoritative")
            # Keep actual resource identity and route, only increase roster size using
