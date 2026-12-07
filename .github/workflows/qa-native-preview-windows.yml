@@ -1,0 +1,572 @@
+name: Windows desktop Preview isolation rehearsal
+on:
+  push:
+    branches: [qa/native-preview-profile-rehearsal-20261208]
+    paths: [.github/workflows/qa-native-preview-windows.yml]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact source and native Windows profile isolation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = 'f8d11df88c110dc8f2c8f3f0006d0cc5f0032dd5'
+          $tree = 'df471bea583e5369d37c90c31fafa9e4c30cc26e'
+          $run = Join-Path $env:RUNNER_TEMP 'little-leaf-win-qa'
+          $base = Join-Path $run 'source'
+          $out = Join-Path $run 'staging'
+          $builder = Join-Path $run 'builder'
+          New-Item -ItemType Directory -Path $run,$out,$builder | Out-Null
+          git worktree add --detach $base $source
+          if ($LASTEXITCODE -ne 0 -or (git -C $base rev-parse 'HEAD^{tree}') -ne $tree) { throw 'Wrong source' }
+          $env:APPDATA = $builder
+          $env:LOCALAPPDATA = $builder
+          $archive = Join-Path $run 'editor.zip'
+          $editor = Join-Path $run 'editor'
+          Invoke-WebRequest -UseBasicParsing 'https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_win64.exe.zip' -OutFile $archive
+          $pin = 'd44ea7ef5bab754cacd49d581b6062836b2eea12a82e1d183aebfad9cd8c7db2bd82513337bd657d6d2d5c04d46239c0570b029faf1343e81e8a2fa7b85dd83b'
+          if ((Get-FileHash $archive -Algorithm SHA512).Hash -ine $pin) { throw 'Wrong official Windows editor digest' }
+          Expand-Archive $archive -DestinationPath $editor
+          $console = @(Get-ChildItem $editor -Recurse -Filter 'Godot_v4.6.3-stable_win64_console.exe')
+          if ($console.Count -ne 1) { throw 'Missing pinned console executable' }
+          $godot = $console[0].FullName
+          @'
+          """Create desktop-only working copies with explicit profile and export settings."""
+          from pathlib import Path
+          import json, shutil, sys, subprocess, urllib.parse, urllib.request, zipfile, hashlib, os, platform
+          base, out, cfgroot = (Path(arg).resolve() for arg in sys.argv[1:4])
+          targets=sys.argv[4:] or ["linux"]
+          assert set(targets)<={"linux","windows","macos"},targets
+          source=subprocess.check_output(["git","-C",str(base),"rev-parse","HEAD"],text=True).strip()
+          assert len(source)==40
+          lock=json.loads((base/"tools/ci/toolchain.json").read_text())
+          archive=out/"official.tpz"
+          need={"linux":("linux_release.x86_64","Linux","linux","LittleLeafCafe.x86_64"),"windows":("windows_release_x86_64.exe","Windows Desktop","windows","LittleLeafCafe.exe"),"macos":("macos.zip","macOS","macos","LittleLeafCafe.zip")}
+          assert urllib.parse.urlparse(lock["templates"]["url"]).hostname=="github.com"
+          with urllib.request.urlopen(lock["templates"]["url"],timeout=120) as response, archive.open("wb") as stream:
+           shutil.copyfileobj(response,stream)
+          with archive.open("rb") as stream: assert hashlib.file_digest(stream,"sha256").hexdigest()==lock["templates"]["sha256"]
+          templates=cfgroot/"godot/export_templates"/(lock["godot"]["version"]+".stable")
+          templates.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+           for name in {need[k][0] for k in targets}:
+            dest=templates/name
+            with z.open("templates/"+name) as src,dest.open("wb") as dst:shutil.copyfileobj(src,dst)
+            if name=="linux_release.x86_64":dest.chmod(0o755)
+          archive.unlink()
+          for arm in ["normal","preview"]:
+           game=out/arm
+           shutil.copytree(base/"game",game,ignore=shutil.ignore_patterns(".godot","export_templates"))
+           settings=game/"project.godot"
+           body=settings.read_text()
+           assert body.count("[application]")==1 and 'config/use_custom_user_dir' not in body and 'config/custom_user_dir_name' not in body
+           if arm=="preview":
+            body=body.replace("[application]","[application]\n\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name=\"LittleLeafCafePreview\"\nconfig/disable_project_settings_override=true")
+            needle='config/version="0.1.11-pre"'
+            assert body.count(needle)==1
+            body=body.replace(needle,'config/version="0.1.11-preview-'+source[:12]+'"')
+            settings.write_text(body)
+           sections=[]
+           for i,k in enumerate(targets):
+            _,osname,tag,exe=need[k]
+            dest=out/"built"/arm/tag/exe
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            profile="studio.littleleaf.cafe.preview" if arm=="preview" else "studio.littleleaf.cafe"
+            option={
+             "linux":'binary_format/architecture="x86_64"\nbinary_format/embed_pck=false',
+             "windows":'binary_format/architecture="x86_64"\nbinary_format/embed_pck=false\napplication/modify_resources=false\ncodesign/enable=false',
+             "macos":f'application/bundle_identifier="{profile}"\napplication/short_version="0.1.11"\napplication/version="0.1.11"\ncodesign/codesign=0\nnotarization/notarization=0',
+            }[k]
+            sections.append(f'''[preset.{i}]
+          name="Desktop {tag}"
+          platform="{osname}"
+          runnable=false
+          advanced_options=false
+          dedicated_server=false
+          custom_features="{'little_leaf_preview' if arm=="preview" else ""}"
+          export_filter="all_resources"
+          include_filter="data/*.json,data/**/*.json,assets/fonts/*.txt,assets/ui/wood_hud/icons/LICENSE,assets/audio/NEW_RELEASE_MUSIC_NOTICE.txt,assets/audio/TIMGM6MB_PACKAGE_NOTICE.txt,assets/audio/GeneralUser-GS-LICENSE.txt,assets/audio/MUSIC_PROVENANCE_ADDENDUM.json"
+          exclude_filter="export_templates/*,NATIVE_PINNED_SOURCE.json,qa/*,qa-evidence/*,evidence/*,tests/*,docs/*,play_current.gd,release_probe.gd,NATIVE_ACCEPTANCE.json,wip/*,*.zip,assets/audio/provenance.json,assets/audio/RECOVERY_PROVENANCE_20261001.json,assets/ui/wood_hud/PROVENANCE.json"
+          export_path="{dest.as_posix()}"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+          
+          [preset.{i}.options]
+          custom_template/debug=""
+          custom_template/release=""
+          {option}
+          ''')
+           (game/"export_presets.cfg").write_text("\n".join(sections))
+          print("PREVIEW_SOURCE",source,"desktop only",targets)
+          '@ | Set-Content -Encoding utf8 (Join-Path $run 'stage_preview.py')
+          @'
+          #!/usr/bin/env python3
+          """Strict synthetic-profile check of exact, already-exported Little Leaf Win64 pairs."""
+          import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile, time
+          from pathlib import Path
+          
+          SOURCE = "f8d11df88c110dc8f2c8f3f0006d0cc5f0032dd5"
+          TOKEN = "preview-" + SOURCE[:12]
+          SAVE = "little_leaf_cafe_layout_motion_v15.json"
+          PREF = "little_leaf_settings.cfg"
+          BASE_COIN, PREVIEW_COIN = 135791, 246802
+          
+          def check(ok, description):
+              if not ok:
+                  raise RuntimeError(description)
+          
+          def hashfile(path):
+              h = hashlib.sha256()
+              with path.open("rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+          
+          def pair(exe, expected_exe, expected_pck):
+              exe = exe.resolve(strict=True)
+              check(exe.suffix.lower() == ".exe", "Need native Windows executable, not source/launcher")
+              with exe.open("rb") as f:
+                  check(f.read(2) == b"MZ", "Executable is not PE")
+                  f.seek(0x3c)
+                  header, = struct.unpack("<I", f.read(4))
+                  f.seek(header)
+                  check(f.read(4) == b"PE\0\0", "Invalid PE header")
+                  machine, = struct.unpack("<H", f.read(2))
+                  check(machine == 0x8664, "Executable is not x86_64 native Windows")
+              pck = exe.with_suffix(".pck").resolve(strict=True)
+              check(pck.parent == exe.parent, "PCK must be adjacent to executable")
+              check(not (exe.parent / "override.cfg").exists(), "Remove unexpected package override.cfg")
+              with pck.open("rb") as f:
+                  check(f.read(4) == b"GDPC", "PCK is not a standalone Godot pack")
+              actual = {"exe": hashfile(exe), "pck": hashfile(pck)}
+              check(actual == {"exe": expected_exe.lower(), "pck": expected_pck.lower()}, "Package digest mismatch")
+              return exe, actual
+          
+          def read_json(path):
+              return json.loads(path.read_text(encoding="utf-8-sig"))
+          
+          def seed_coins(path, coins):
+              state = read_json(path)
+              check(isinstance(state.get("coins"), (int, float)) and state["coins"] != coins,
+                    "Change canary in an actual exported save, not an empty/elided fixture")
+              state["coins"] = coins
+              path.write_text(json.dumps(state, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+          
+          def read_runtime(diag, *, coins=None, music=None, exact_resolution=False):
+              receipt = diag / "runtime_diagnostics.json"
+              image = diag / "LittleLeaf_Runtime.png"
+              row = read_json(receipt)
+              check(str(row.get("engine", "")).startswith("4.6.3."), "Unexpected runtime engine")
+              check(row.get("rendered_frames", 0) > 0, "A non-rendered run is insufficient")
+              with image.open("rb") as f:
+                  header = f.read(24)
+                  check(header[:8] == b"\x89PNG\r\n\x1a\n" and header[12:16] == b"IHDR",
+                        "No runtime PNG header")
+                  width, height = struct.unpack(">II", header[16:24])
+                  check(width >= 640 and height >= 480 and path_has_png_end(f), "Incomplete runtime capture")
+              check(not exact_resolution or (width, height) == (1360, 880), "Expected exact 1360x880 native framebuffer")
+              check(coins is None or row.get("coins") == coins, "Save canary not loaded")
+              check(music is None or row.get("music_enabled") is music, "Settings canary not loaded")
+              return {k: row[k] for k in ("engine", "rendered_frames", "coins", "music_enabled")}
+          
+          def path_has_png_end(stream):
+              stream.seek(-12, os.SEEK_END)
+              return stream.read(12)[:8] == b"\0\0\0\0IEND"
+          
+          def capture_complete(diag, data):
+              try:
+                  read_json(diag / "runtime_diagnostics.json")
+                  with (diag / "LittleLeaf_Runtime.png").open("rb") as stream:
+                      return path_has_png_end(stream) and (data / SAVE).stat().st_size > 0
+              except (OSError, ValueError):
+                  return False
+          
+          def normal_seal(normal):
+              return {name: hashfile(normal / name) for name in (SAVE, PREF)}
+          
+          def synthetic_paths(root, env):
+              home, roaming, local, tmp, neutral = [root / n for n in ("home", "Roaming", "Local", "temp", "neutral")]
+              for d in (home, roaming, local, tmp, neutral):
+                  d.mkdir()
+              process_env = env.copy()
+              process_env.update(USERPROFILE=str(home), HOME=str(home), APPDATA=str(roaming),
+                                 LOCALAPPDATA=str(local), TMP=str(tmp), TEMP=str(tmp),
+                                 HOMEDRIVE=home.drive, HOMEPATH=home.as_posix()[len(home.drive):].replace("/", "\\"))
+              return process_env, neutral, roaming / "Godot" / "app_userdata" / "Little Leaf Cafe", roaming / "LittleLeafCafePreview"
+          
+          def validate_auto_points(settings_xy, bgm_xy):
+              check(bool(settings_xy)==bool(bgm_xy), "Pass both UI positions or neither")
+              for coord in (settings_xy, bgm_xy):
+                  check(coord is None or (len(coord)==2 and 0 <= coord[0] < 1360 and 0 <= coord[1] < 880),
+                        "Automatic clicks must be inside the 1360x880 client")
+              return bool(settings_xy)
+          
+          def windows(auto):
+          
+              import ctypes as c
+              from ctypes import wintypes as w
+              ntdll = c.WinDLL("ntdll", use_last_error=True)
+              check(not hasattr(ntdll, "wine_get_version"), "Wine is not a Windows-native acceptance host")
+              lib = c.WinDLL("user32", use_last_error=True)
+              if auto:
+                  lib.SetProcessDpiAwarenessContext.argtypes = [w.HANDLE]
+                  lib.SetProcessDpiAwarenessContext.restype = w.BOOL
+                  lib.GetThreadDpiAwarenessContext.restype = w.HANDLE
+                  lib.GetAwarenessFromDpiAwarenessContext.argtypes = [w.HANDLE]
+                  lib.GetAwarenessFromDpiAwarenessContext.restype = c.c_int
+                  # PER_MONITOR_AWARE_V2; if a manifest already applied an awareness,
+                  # independently verify the resulting effective thread awareness.
+                  lib.SetProcessDpiAwarenessContext(w.HANDLE(-4))
+                  check(lib.GetAwarenessFromDpiAwarenessContext(lib.GetThreadDpiAwarenessContext()) == 2,
+                        "Could not establish per-monitor DPI awareness")
+              cbtype = c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+              lib.EnumWindows.argtypes = [cbtype, w.LPARAM]
+              lib.IsWindowVisible.argtypes = [w.HWND]
+              lib.GetWindowThreadProcessId.argtypes = [w.HWND, c.POINTER(w.DWORD)]
+              lib.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, c.c_int]
+              lib.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+              def find(pid):
+                  found = []
+                  @cbtype
+                  def collect(hwnd, _):
+                      actual = w.DWORD()
+                      lib.GetWindowThreadProcessId(hwnd, c.byref(actual))
+                      if actual.value == pid and lib.IsWindowVisible(hwnd):
+                          title = c.create_unicode_buffer(512)
+                          lib.GetWindowTextW(hwnd, title, len(title))
+                          if title.value.startswith("Little Leaf Cafe"):
+                              found.append((hwnd, title.value))
+                      return True
+                  lib.EnumWindows(collect, 0)
+                  return found[0] if found else None
+              def close(hwnd):
+                  check(bool(lib.PostMessageW(hwnd, 0x0010, 0, 0)), "WM_CLOSE failed")
+              def click(pid, hwnd, xy):
+                  check(auto and find(pid) is not None and find(pid)[0] == hwnd, "Unexpected Preview window")
+                  lib.GetForegroundWindow.restype = w.HWND
+                  lib.SetForegroundWindow.argtypes = [w.HWND]
+                  lib.GetClientRect.argtypes = [w.HWND, c.POINTER(w.RECT)]
+                  lib.ClientToScreen.argtypes = [w.HWND, c.POINTER(w.POINT)]
+                  lib.WindowFromPoint.argtypes = [w.POINT]
+                  lib.WindowFromPoint.restype = w.HWND
+                  lib.GetAncestor.argtypes = [w.HWND, w.UINT]
+                  lib.GetAncestor.restype = w.HWND
+                  lib.SetCursorPos.argtypes = [c.c_int, c.c_int]
+                  lib.GetCursorPos.argtypes = [c.POINTER(w.POINT)]
+                  lib.mouse_event.argtypes = [w.DWORD, w.DWORD, w.DWORD, w.DWORD, w.WPARAM]
+                  lib.SetForegroundWindow(hwnd)
+                  time.sleep(.35)
+                  check(lib.GetForegroundWindow() == hwnd, "Preview app could not take foreground; no click sent")
+                  rect = w.RECT()
+                  check(bool(lib.GetClientRect(hwnd, c.byref(rect))) and
+                        (rect.right-rect.left, rect.bottom-rect.top) == (1360,880), "Unexpected physical window client size")
+                  point = w.POINT(*xy)
+                  check(bool(lib.ClientToScreen(hwnd, c.byref(point))), "Client-to-screen conversion failed")
+                  def still_safe():
+                      fresh = w.POINT(*xy)
+                      physical = w.RECT()
+                      return (lib.GetForegroundWindow() == hwnd and lib.GetClientRect(hwnd, c.byref(physical)) and
+                              (physical.right-physical.left, physical.bottom-physical.top) == (1360,880) and
+                              lib.ClientToScreen(hwnd,c.byref(fresh)) and (fresh.x,fresh.y) == (point.x,point.y) and
+                              lib.GetAncestor(lib.WindowFromPoint(point), 2) == hwnd)
+                  check(still_safe(), "Desktop point not owned by unchanged Preview client; no click sent")
+                  check(bool(lib.SetCursorPos(point.x, point.y)), "Preview cursor positioning failed")
+                  pos = w.POINT()
+                  check(lib.GetCursorPos(c.byref(pos)) and (pos.x,pos.y) == (point.x,point.y) and still_safe(),
+                        "Cursor or app moved before click; no click sent")
+                  lib.mouse_event(0x0002, 0, 0, 0, 0)
+                  lib.mouse_event(0x0004, 0, 0, 0, 0)
+              return find, close, click
+          
+          def wait_until(fn, p, message, seconds):
+              limit = time.monotonic()+seconds
+              while time.monotonic()<limit:
+                  found = fn()
+                  if found:
+                      return found
+                  check(p.poll() is None, f"{message}: exited ({p.returncode})")
+                  time.sleep(.25)
+              raise RuntimeError(message)
+          
+          def self_test():
+              check(not validate_auto_points(None,None), "Manual default required")
+              check(validate_auto_points([10,10],[1359,879]), "In-client clicks should be allowed")
+              for bad in [([10,10],None),([0,880],[0,0]),([-1,0],[0,0])]:
+                  try:
+                      validate_auto_points(*bad)
+                  except RuntimeError:
+                      pass
+                  else:
+                      raise RuntimeError("Out-of-bounds or incomplete click setup accepted")
+              with tempfile.TemporaryDirectory(prefix="ll-win-harness-unit-") as d:
+                  p = Path(d)
+                  env, neutral, normal, preview = synthetic_paths(p, {"APPDATA": "REGULAR-UNTOUCHED"})
+                  check(Path(env["APPDATA"]) == p / "Roaming" and normal != preview and neutral.is_dir(),
+                        "Synthetic profile assignment/separation invalid")
+                  normal.mkdir(parents=True); preview.mkdir()
+                  for x in (normal, preview):
+                      (x / SAVE).write_text('{"coins":1200}', encoding="utf-8")
+                      (x / PREF).write_text("[audio]\nbgm_enabled=true\n", encoding="utf-8")
+                  before = normal_seal(normal)
+                  seed_coins(preview / SAVE, PREVIEW_COIN)
+                  check(normal_seal(normal) == before and read_json(preview / SAVE)["coins"] == PREVIEW_COIN,
+                        "Hash seal or synthetic save canary failed")
+                  diag = preview / "diagnostics"; diag.mkdir()
+                  (diag / "LittleLeaf_Runtime.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 1360, 880) + b"\x00\x00\x00\x00IEND\xaeB`\x82")
+                  (diag / "runtime_diagnostics.json").write_text('{"engine":"4.6.3.stable","rendered_frames":6,"coins":246802,"music_enabled":false}')
+                  read_runtime(diag, coins=PREVIEW_COIN, music=False)
+                  try:
+                      read_runtime(diag, coins=BASE_COIN, music=False)
+                  except RuntimeError:
+                      pass
+                  else:
+                      raise RuntimeError("Wrong save was not rejected")
+                  check(normal_seal(normal) == before, "Normal bytes changed")
+                  print("SELF_TEST_ONLY: path substitution, canaries, actual-image header validation logic and strict seal checks.")
+          
+          def run(args):
+              check(sys.platform == "win32", "Requires a disposable interactive Windows host; not Linux, Wine, or user workstation")
+              check(args.disposable_windows_test_host, "Pass --disposable-windows-test-host only on an assistant-controlled synthetic VM")
+              check(args.source == SOURCE, "Source does not match the qualified Preview SHA")
+              normal_exe, normal_hash = pair(args.normal, args.normal_exe_sha, args.normal_pck_sha)
+              preview_exe, preview_hash = pair(args.preview, args.preview_exe_sha, args.preview_pck_sha)
+              check(normal_exe != preview_exe and normal_hash["pck"] != preview_hash["pck"], "Expected two distinct package roles")
+              print("EXACT_PACKAGE_HASHES", json.dumps({"source": SOURCE, "normal": normal_hash, "preview": preview_hash}), flush=True)
+              auto = validate_auto_points(args.settings_xy, args.bgm_xy)
+              find_window, request_close, click = windows(auto)
+              parent = args.receipts.resolve()
+              parent.mkdir(parents=True, exist_ok=True)
+              work = Path(tempfile.mkdtemp(prefix="ll-windows-preview-", dir=parent))
+              env, neutral, normal, preview = synthetic_paths(work, os.environ)
+              stages = {}
+              proc = None
+              def start(role, exe, data, *, skip_intro=False):
+                  nonlocal proc
+                  diag = data / "diagnostics"
+                  for x in diag.glob("*") if diag.exists() else []:
+                      if x.name in ("runtime_diagnostics.json", "LittleLeaf_Runtime.png"):
+                          x.unlink()
+                  log = work / (role + ".log")
+                  argv = [str(exe), "--resolution", "1360x880", "--audio-driver", "Dummy",
+                          "--", "--capture-diagnostics", "--skip-tutorial"]
+                  if skip_intro:
+                      argv.append("--skip-intro")
+                  with log.open("wb") as stream:
+                      proc = subprocess.Popen(argv, cwd=neutral, env=env, stdout=stream, stderr=subprocess.STDOUT)
+                  hwnd, title = wait_until(lambda: find_window(proc.pid), proc,
+                                           f"{role}: visible native window not found", 45)
+                  if data == preview:
+                      check(TOKEN in title or "Little Leaf Cafe" == title, f"{role}: wrong Preview title {title!r}")
+                  wait_until(lambda: capture_complete(diag, data),
+                             proc, f"{role}: game did not render and write its own save", 60)
+                  return hwnd, diag
+              def close(hwnd):
+                  nonlocal proc
+                  request_close(hwnd)
+                  check(proc.wait(timeout=30) == 0, "Native exported app did not close cleanly")
+                  proc = None
+              try:
+                  check(not normal.exists() and not preview.exists(), "Runtime profile is not fresh")
+                  hwnd, diag = start("normal-fresh", normal_exe, normal)
+                  stages["normal_fresh"] = read_runtime(diag, music=True)
+                  close(hwnd)
+                  seed_coins(normal / SAVE, BASE_COIN)
+                  (normal / PREF).write_text("[audio]\nbgm_enabled=false\nsfx_enabled=false\nbgm_volume=13\nsfx_volume=17\n"
+                                             "[display]\nframe_rate=30\nshow_stats=false\n", encoding="utf-8")
+                  hwnd, diag = start("normal-reopen", normal_exe, normal)
+                  stages["normal_reopen"] = read_runtime(diag, coins=BASE_COIN, music=False)
+                  close(hwnd)
+                  before = normal_seal(normal)
+                  check(not preview.exists(), "Ordinary executable created Preview profile")
+                  hwnd, diag = start("preview-fresh", preview_exe, preview)
+                  stages["preview_fresh"] = read_runtime(diag, coins=1200, music=True)
+                  check(normal_seal(normal) == before, "Normal save/settings changed on first Preview boot")
+                  close(hwnd)
+                  seed_coins(preview / SAVE, PREVIEW_COIN)
+                  check(not (preview / PREF).exists(), "Settings already exist; cannot attest UI wrote them")
+                  hwnd, diag = start("preview-settings", preview_exe, preview, skip_intro=True)
+                  stages["preview_before_ui"] = read_runtime(diag, coins=PREVIEW_COIN, music=True, exact_resolution=auto)
+                  if auto:
+                      click(proc.pid, hwnd, args.settings_xy)
+                      time.sleep(1.0)
+                      click(proc.pid, hwnd, args.bgm_xy)
+                  print(("Automated positions used. " if auto else "In the visible exported Preview window only: open Settings and toggle Background music to Off. ") +
+                        "An actual Preview settings file write is required; this harness never seeds it.", flush=True)
+                  pref = preview / PREF
+                  wait_until(lambda: pref.is_file() and re.search(r"(?m)^\s*bgm_enabled\s*=\s*false\s*$",
+                             pref.read_text(encoding="utf-8-sig")), proc, "Preview GUI did not persist BGM Off", 120)
+                  close(hwnd)
+                  hwnd, diag = start("preview-reopen", preview_exe, preview, skip_intro=True)
+                  stages["preview_reopen"] = read_runtime(diag, coins=PREVIEW_COIN, music=False)
+                  close(hwnd)
+                  after = normal_seal(normal)
+                  check(before == after, "Normal synthetic save or preferences modified by Preview")
+                  result = {"source": SOURCE, "status": "WINDOWS_NATIVE_ISOLATION_PASS",
+                            "normal": normal_hash, "preview": preview_hash, "stages": stages,
+                            "normal_before": before, "normal_after": after,
+                            "preview_user_dir": "APPDATA/LittleLeafCafePreview",
+                            "normal_user_dir": "APPDATA/Godot/app_userdata/Little Leaf Cafe"}
+                  (work / "verification.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+                  print(json.dumps(result, indent=2))
+              finally:
+                  if proc is not None and proc.poll() is None:
+                      proc.terminate()
+                      proc.wait(timeout=30)
+          
+          def main():
+              cli = argparse.ArgumentParser(description=__doc__)
+              cli.add_argument("--self-test", action="store_true")
+              cli.add_argument("--disposable-windows-test-host", action="store_true")
+              cli.add_argument("--settings-xy", nargs=2, type=int, metavar=("X","Y"),
+                               help="Opt-in known Settings button position in exact 1360x880 framebuffer")
+              cli.add_argument("--bgm-xy", nargs=2, type=int, metavar=("X","Y"),
+                               help="Opt-in known BGM toggle position in exact 1360x880 framebuffer")
+              for name in ("source", "normal-exe-sha", "normal-pck-sha", "preview-exe-sha", "preview-pck-sha"):
+                  cli.add_argument("--"+name)
+              for name in ("normal", "preview", "receipts"):
+                  cli.add_argument("--"+name, type=Path)
+              args = cli.parse_args()
+              if args.self_test:
+                  self_test()
+                  return
+              for name in ("source", "normal", "preview", "receipts", "normal_exe_sha", "normal_pck_sha", "preview_exe_sha", "preview_pck_sha"):
+                  if not getattr(args, name):
+                      cli.error("missing --"+name.replace("_","-"))
+              run(args)
+          
+          if __name__ == "__main__":
+              main()
+          '@ | Set-Content -Encoding utf8 (Join-Path $run 'qa_windows_preview.py')
+          @'
+          import collections,hashlib,json,mmap,struct,sys
+          from pathlib import Path
+          def digest(rows):
+           return hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
+          def stable_scene(path,payload):
+           m = (path=='.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn') or (path=='.godot/imported/leaf_coin_3d.glb-6ef5379a5380142faea0d84ea03e3bc5.scn')
+           if not m:return (len(payload),hashlib.sha256(payload).hexdigest())
+           data=bytes(payload)
+           if data[:4]==b'RSCC':
+            import ctypes,ctypes.util
+            lib=ctypes.CDLL(ctypes.util.find_library('zstd'))
+            lib.ZSTD_decompress.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_void_p,ctypes.c_size_t]
+            lib.ZSTD_decompress.restype=ctypes.c_size_t
+            mode,block,size=struct.unpack_from('<III',data,4)
+            assert mode==2 and block==4096 and 0<size<1000000
+            parts=struct.unpack_from('<'+'I'*(size//block+1),data,16)
+            offset=16+4*len(parts); decoded=bytearray()
+            for part in parts:
+             out=ctypes.create_string_buffer(block)
+             got=lib.ZSTD_decompress(out,block,data[offset:offset+part],part)
+             assert 0<=got<=block
+             decoded.extend(out.raw[:got]);offset+=part
+            assert data[offset:]==b'RSCC' and len(decoded)==size
+            data=bytes(decoded)
+           else:assert data[:4]==b'RSRC'
+           needle=b'node_ids\x00'+struct.pack('<I',32)
+           assert data.count(needle)==1,path
+           count_offset=data.index(needle)+len(needle)
+           count,=struct.unpack_from('<I',data,count_offset)
+           assert count==(1 if path.endswith('-main.scn') else 2),path
+           start=count_offset+4
+           end=start+4*count
+           assert data[end:end+19]==struct.pack('<II',5,11)+b'conn_count\x00',path
+           normalized=data[:start]+b'\x00'*(end-start)+data[end:]
+           return (len(normalized),hashlib.sha256(normalized).hexdigest())
+          def read(path):
+           with path.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
+            magic,fmt,maj,minor,patch,flags,base=struct.unpack_from('<4s5IQ',data,0)
+            assert magic==b'GDPC' and fmt in (2,3) and (flags & ~2)==0,(magic,fmt,flags)
+            directory=struct.unpack_from('<Q',data,32)[0] if fmt==3 else 96
+            count,=struct.unpack_from('<I',data,directory)
+            assert 0<count<100000,count
+            cursor=directory+4
+            entries={}
+            normalized_entries={}
+            anomalies=[]
+            relative=0
+            for _ in range(count):
+             length,=struct.unpack_from('<I',data,cursor)
+             cursor+=4
+             assert 0<length<=4096
+             name=data[cursor:cursor+length].rstrip(b'\x00').decode('utf-8')
+             cursor+=length
+             offs,n,stored,ef=struct.unpack_from('<QQ16sI',data,cursor)
+             cursor+=36
+             assert ef==0,(name,ef)
+             x=name.removeprefix('res://')
+             relative+=int(x==name)
+             if '://' in x or x.startswith('/') or '\\' in x or '..' in x.split('/'):
+              anomalies.append(name)
+             valid=base+offs
+             assert x not in entries and 0<=valid<=valid+n<=len(data),(x,valid,n)
+             payload=memoryview(data)[valid:valid+n]
+             sh=hashlib.sha256(payload).hexdigest()
+             assert stored==hashlib.md5(payload).digest(),x
+             normalized_entries[x]=stable_scene(x,payload)
+             payload.release()
+             entries[x]=(n,sh)
+            normal=sorted((k,*v) for k,v in entries.items())
+            buckets=collections.defaultdict(list)
+            for row in normal:
+             key=row[0].split('/')
+             bucket='/'.join(key[:2]) if key[0] in ('.godot','assets','scripts','fallback') and len(key)>2 else key[0]
+             buckets[bucket].append(row)
+            out={'file':path.name,'header_hex':data[:40 if fmt==3 else 32].hex(),'format':fmt,'engine':[maj,minor,patch],'flags':flags,'count':count,'file_base':base,'directory_offset':directory,'canonical':digest(normal),'path_only':digest([a[0] for a in normal]),'raw_relative_count':relative,'buckets':{k:[len(v),digest(v)] for k,v in sorted(buckets.items())}}
+            out['scene_and_settings_payloads']={k:list(v) for k,v in entries.items() if k=='project.binary' or (k.startswith('.godot/exported/') and k.endswith('-main.scn')) or (k.startswith('.godot/imported/leaf_coin_3d.glb-') and k.endswith('.scn'))}
+            out['canonical_scene_ids_normalized']=digest(sorted((k,*v) for k,v in normalized_entries.items()))
+            if anomalies:out['non_resource_paths']=anomalies
+            return out,entries
+          if __name__=='__main__':
+           sets=[]
+           for name in sys.argv[1:]:
+            p=Path(name)
+            out,rows=read(p)
+            print('PCK_CANONICAL',str(p.parent.parent.name),json.dumps(out,ensure_ascii=False,separators=(',',':')))
+            sets.append(rows)
+           if len(sets)==2:
+            a,b=sets
+            diff=[k for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)]
+            print('PCK_PAIR_DIFF',json.dumps({'count':len(diff),'paths':diff[:30]},ensure_ascii=False))
+          '@ | Set-Content -Encoding utf8 (Join-Path $run 'pck_v3.py')
+          python (Join-Path $run 'qa_windows_preview.py') --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Harness self-test failed' }
+          python (Join-Path $run 'stage_preview.py') $base $out $builder windows
+          if ($LASTEXITCODE -ne 0) { throw 'Windows export stage preparation failed' }
+          foreach ($arm in 'normal','preview') {
+            $game = Join-Path $out $arm
+            $exe = Join-Path $out "built/$arm/windows/LittleLeafCafe.exe"
+            $log = Join-Path $run "$arm-import.log"
+            $s = Start-Process -PassThru -Wait -FilePath $godot -ArgumentList @('--headless','--editor','--path', ('"' + $game + '"'), '--import') -RedirectStandardOutput $log
+            if ($s.ExitCode -ne 0) { Get-Content $log -Tail 75; throw "Import failed $arm" }
+            $log = Join-Path $run "$arm-export.log"
+            $s = Start-Process -PassThru -Wait -FilePath $godot -ArgumentList @('--headless','--path', ('"' + $game + '"'), '--export-release','"Desktop windows"', ('"' + $exe + '"')) -RedirectStandardOutput $log
+            if ($s.ExitCode -ne 0 -or !(Test-Path $exe)) { Get-Content $log -Tail 75; throw "Export failed $arm" }
+          }
+          $normal = Join-Path $out 'built/normal/windows/LittleLeafCafe.exe'
+          $preview = Join-Path $out 'built/preview/windows/LittleLeafCafe.exe'
+          $np = [IO.Path]::ChangeExtension($normal, '.pck')
+          $pp = [IO.Path]::ChangeExtension($preview, '.pck')
+          $packReport = python (Join-Path $run 'pck_v3.py') $np $pp
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid PCK export' }
+          $packReport | Write-Output
+          $packText = $packReport -join [Environment]::NewLine
+          foreach ($known in '87365eacda867aaaa6155beec9832dd17f63296879dc030db1958ead778d199a','6abb938471c38b3a11b5fb79afef547e4ddc3f516803a72b4795d111c5c2aaf3') {
+            if (!$packText.Contains($known)) { throw 'Export produced unexpected game content' }
+          }
+          $nExe = (Get-FileHash $normal).Hash
+          $pExe = (Get-FileHash $preview).Hash
+          if ($nExe -ine '91724f15024a3a545e28ccd83134403d31ce2323a38e51c95e4dfa282f732ab6' -or $pExe -ine $nExe) { throw 'Windows runtime executable differs from private staged executable' }
+          python (Join-Path $run 'qa_windows_preview.py') --disposable-windows-test-host --source $source --normal $normal --preview $preview --receipts (Join-Path $run 'synthetic') --normal-exe-sha $nExe --preview-exe-sha $pExe --normal-pck-sha (Get-FileHash $np).Hash --preview-pck-sha (Get-FileHash $pp).Hash --settings-xy 976 53 --bgm-xy 967 221
+          if ($LASTEXITCODE -ne 0) { throw 'Windows-native launch, Settings or cold reopen did not qualify' }
