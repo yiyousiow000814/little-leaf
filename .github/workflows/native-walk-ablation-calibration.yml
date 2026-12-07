@@ -1,0 +1,47 @@
+name: Native walk ablation instrumentation calibration
+on:
+  push:
+    branches: [qa/native-fixed-walk-ablation-20261207]
+    paths: [.github/workflows/native-walk-ablation-calibration.yml]
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run the same real game replay for stock and fixed-slot paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:game)" = 8539db3cd04c4a27218d59de264dd26bb259f292
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/walk-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          tmp="$RUNNER_TEMP/walk-native"
+          mkdir -p "$tmp"/{game,runs}
+          cp -a game/. "$tmp/game/"
+          p=qa/fixed-walk
+          python3 "$p/apply_pilot.py" "$tmp/game"
+          cp "$p/walk_slot_pilot.gd" "$tmp/game/scripts/rendering/"
+          cp "$p/ablation_calibration.gd" "$tmp/game/"
+          engine="$RUNNER_TEMP/walk-engine/godot"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          for scenario in C1 A1; do
+            for arm in stock candidate candidate stock; do
+              out="$(mktemp -d "$tmp/runs/$scenario-$arm-XXXX")"
+              mkdir -p "$out"/{home,data,config,cache,runtime}
+              chmod 700 "$out/runtime"
+              export HOME="$out/home" XDG_DATA_HOME="$out/data" XDG_CONFIG_HOME="$out/config" XDG_CACHE_HOME="$out/cache" XDG_RUNTIME_DIR="$out/runtime"
+              flags=(--visual-qa)
+              if [ "$arm" = candidate ]; then flags+=(--qa-retained-walk); fi
+              timeout 60 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://ablation_calibration.gd -- "$scenario" "${flags[@]}" >"$out/run.log" 2>&1 || { tail -90 "$out/run.log"; exit 3; }
+              grep '^CALIBRATION ' "$out/run.log"
+              ! grep -q 'SCRIPT ERROR' "$out/run.log"
+            done
+          done
