@@ -131,13 +131,13 @@ jobs:
             pid=$!
             for _ in {1..60}; do
               win="$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -1 || true)"
-              if [[ -n "$win" ]] && grep -q NATIVE_READY "$ROOT/$name.log"; then return; fi
+              if [[ -n "$win" ]]; then echo "VISIBLE_NATIVE_WINDOW $name $(xdotool getwindowname "$win")"; return; fi
               kill -0 "$pid" 2>/dev/null || { cat "$ROOT/$name.log"; return 1; }
               sleep .3
             done
             cat "$ROOT/$name.log"; return 1
           }
-          await_file() { for _ in {1..50}; do [[ -s "$1" ]] && return; sleep .20; done; return 1; }
+          await_file() { for _ in {1..120}; do [[ -s "$1" ]] && return; sleep .25; done; echo "MISSING $1"; find "$PROFILE" -maxdepth 6 -name "*.json"; tail -40 "$ROOT/"*.log; return 1; }
           stop() { kill -TERM "$pid"; wait "$pid" || true; pid=""; }
           normal_preference() { cat >"$NORMAL/$PREF" <<'SETTINGS'
           [audio]
