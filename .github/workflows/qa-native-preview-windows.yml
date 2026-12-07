@@ -528,6 +528,7 @@ jobs:
             out={'file':path.name,'header_hex':data[:40 if fmt==3 else 32].hex(),'format':fmt,'engine':[maj,minor,patch],'flags':flags,'count':count,'file_base':base,'directory_offset':directory,'canonical':digest(normal),'path_only':digest([a[0] for a in normal]),'raw_relative_count':relative,'buckets':{k:[len(v),digest(v)] for k,v in sorted(buckets.items())}}
             out['scene_and_settings_payloads']={k:list(v) for k,v in entries.items() if k=='project.binary' or (k.startswith('.godot/exported/') and k.endswith('-main.scn')) or (k.startswith('.godot/imported/leaf_coin_3d.glb-') and k.endswith('.scn'))}
             out['canonical_scene_ids_normalized']=digest(sorted((k,*v) for k,v in normalized_entries.items()))
+            out['compiled_payload_digests']={k:list(v) for k,v in normalized_entries.items() if k.startswith(('.godot/imported/','.godot/exported/'))}
             if anomalies:out['non_resource_paths']=anomalies
             return out,entries
           if __name__=='__main__':
@@ -573,11 +574,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Invalid PCK export' }
           $packReport | Write-Output
           $packText = $packReport -join [Environment]::NewLine
+          $contentMatch = $true
           foreach ($known in '87365eacda867aaaa6155beec9832dd17f63296879dc030db1958ead778d199a','6abb938471c38b3a11b5fb79afef547e4ddc3f516803a72b4795d111c5c2aaf3') {
-            if (!$packText.Contains($known)) { throw 'Export produced unexpected game content' }
+            if (!$packText.Contains($known)) { $contentMatch = $false }
           }
           $nExe = (Get-FileHash $normal).Hash
           $pExe = (Get-FileHash $preview).Hash
           if ($nExe -ine '91724f15024a3a545e28ccd83134403d31ce2323a38e51c95e4dfa282f732ab6' -or $pExe -ine $nExe) { throw 'Windows runtime executable differs from private staged executable' }
           python (Join-Path $run 'qa_windows_preview.py') --disposable-windows-test-host --source $source --normal $normal --preview $preview --receipts (Join-Path $run 'synthetic') --normal-exe-sha $nExe --preview-exe-sha $pExe --normal-pck-sha (Get-FileHash $np).Hash --preview-pck-sha (Get-FileHash $pp).Hash --settings-xy 976 53 --bgm-xy 967 221
           if ($LASTEXITCODE -ne 0) { throw 'Windows-native launch, Settings or cold reopen did not qualify' }
+          if (!$contentMatch) { throw 'Windows runtime smoke passed for its own build, but private-package content equivalence is still unverified' }
