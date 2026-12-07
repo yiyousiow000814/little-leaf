@@ -1,0 +1,246 @@
+name: Native stove atlas compatibility
+on:
+  push:
+    branches: [qa/native-stove-heat-index-20261207]
+    paths: [.github/workflows/native-stove-heat-atlas.yml]
+permissions:
+  contents: read
+jobs:
+  atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LL_ATLAS_BASE: f1599f42e1d211389db3382e1f2c53e0e6df4ee3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f1599f42e1d211389db3382e1f2c53e0e6df4ee3
+          path: exact-pr
+          persist-credentials: false
+      - name: Test source-only stove patch against original three native atlases
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-pr rev-parse HEAD)" = "$LL_ATLAS_BASE"
+          python3 exact-pr/tools/qualification/verify_prebaked_atlases.py
+          python3 exact-pr/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/atlas-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          tmp="$RUNNER_TEMP/stove-atlas-saveguard"
+          mkdir -p "$tmp"/{game,atlas,home,data,cache,config,runtime}
+          cp -a exact-pr/game/. "$tmp/game/"
+          python3 - "$tmp/game/scripts/rendering/illustrated_cafe.gd" <<'PY_PATCH'
+          from pathlib import Path
+          from difflib import SequenceMatcher
+          import re
+          import sys
+          
+          path = Path(sys.argv[1] if len(sys.argv) > 1 else "game/scripts/rendering/illustrated_cafe.gd")
+          before = path.read_bytes()
+          content = before
+          
+          def edit(old: str, new: str):
+              global content
+              # Exact text, tolerating mixed LF/CRLF while retaining unchanged lines.
+              needle = rb"\r?\n".join(re.escape(line.encode()) for line in old.split("\n"))
+              matches = list(re.finditer(needle, content))
+              assert len(matches) == 1, old
+              m = matches[0]
+              old_raw = m.group().splitlines(keepends=True)
+              old_lines = [line.rstrip(b"\r\n") for line in old_raw]
+              new_lines = [line.encode() for line in new.splitlines()]
+              eol = b"\r\n" if old_raw[0].endswith(b"\r\n") else b"\n"
+              new_raw = [line + eol for line in new_lines]
+              for i, j, n in SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_matching_blocks():
+                  new_raw[j:j+n] = old_raw[i:i+n]
+              assert new.endswith("\n") and old.endswith("\n")
+              content = content[:m.start()] + b"".join(new_raw) + content[m.end():]
+          
+          edit(
+              "var _drawing_sink_rows:Variant=null\n",
+              "var _drawing_sink_rows:Variant=null\n"
+              "var _drawing_stove_workers:Variant=null\n"
+              "var _native_stove_heat_index:bool=not OS.has_feature(\"web\")\n",
+          )
+          edit(
+              "func _finish_drawing_lookups()->void:\n",
+              "func _finish_drawing_lookups()->void:\n"
+              "\t_drawing_stove_workers=null\n",
+          )
+          # Reset at both boundaries so no drawn generation can inherit another's rows.
+          edit(
+              "func _begin_drawing_lookups()->void:\n",
+              "func _begin_drawing_lookups()->void:\n"
+              "\t_drawing_stove_workers=null\n",
+          )
+          old = '''func _stove_heat_state(item_id:int)->Dictionary:
+          	if not is_instance_valid(game) or game.editing:return {}
+          	for staff in game.staff_states:
+          		if str(staff.get("job_kind",""))!="cook" or int(staff.get("job_step",-1))!=1:continue
+          		if int(staff.get("station_id",-1))!=item_id or str(staff.get("blocked_reason",""))!="":continue
+          		var record=game.service_guests.get(int(staff.get("job_guest_id",-1)),{})
+          		if int(record.get("meal_station_id",-1))!=item_id or str(record.get("plate_owner",""))!="kitchen":continue
+          		var elapsed=float(staff.get("job_elapsed",0.0))
+          		var station=_presentation_item(item_id)
+          		var remaining=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))-elapsed
+          		return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
+          	return {}
+          
+          '''
+          new = '''func _stove_heat_state(item_id:int)->Dictionary:
+          	if not is_instance_valid(game) or game.editing:return {}
+          	if _native_stove_heat_index and _drawing_guest_rows!=null:
+          		var worker:Dictionary=_drawing_stove_worker(item_id)
+          		return {} if worker.is_empty() else _stove_heat_for_worker(item_id,worker)
+          	for staff in game.staff_states:
+          		if str(staff.get("job_kind",""))!="cook" or int(staff.get("job_step",-1))!=1:continue
+          		if int(staff.get("station_id",-1))!=item_id or str(staff.get("blocked_reason",""))!="":continue
+          		var record=game.service_guests.get(int(staff.get("job_guest_id",-1)),{})
+          		if int(record.get("meal_station_id",-1))!=item_id or str(record.get("plate_owner",""))!="kitchen":continue
+          		return _stove_heat_for_worker(item_id,staff)
+          	return {}
+          
+          func _drawing_stove_worker(item_id:int)->Dictionary:
+          	# First eligible worker wins, as in the roster scan. This index belongs
+          	# to the synchronous draw only; delayed or standalone draws use the scan.
+          	if _drawing_stove_workers==null:
+          		_drawing_stove_workers={}
+          		for staff in game.staff_states:
+          			if str(staff.get("job_kind",""))!="cook" or int(staff.get("job_step",-1))!=1 or str(staff.get("blocked_reason",""))!="":continue
+          			var id:int=int(staff.get("station_id",-1))
+          			if _drawing_stove_workers.has(id):continue
+          			var record:Dictionary=game.service_guests.get(int(staff.get("job_guest_id",-1)),{})
+          			if int(record.get("meal_station_id",-1))!=id or str(record.get("plate_owner",""))!="kitchen":continue
+          			_drawing_stove_workers[id]=staff
+          	return _drawing_stove_workers.get(item_id,{})
+          
+          func _stove_heat_for_worker(item_id:int,staff:Dictionary)->Dictionary:
+          	var elapsed=float(staff.get("job_elapsed",0.0))
+          	var station=_presentation_item(item_id)
+          	var remaining=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))-elapsed
+          	return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
+          
+          '''
+          edit(old, new)
+          assert content != before
+          path.write_bytes(content)
+          PY_PATCH
+          mkdir -p "$tmp/game/tests/diagnostics"
+          cp -a exact-pr/tests/diagnostics/canonical_atlas "$tmp/game/tests/diagnostics/"
+          cat >"$tmp/game/canonical-atlas-probe.tscn" <<'GODOT_SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://tests/diagnostics/canonical_atlas/parity.gd" id="1"]
+          [node name="AtlasParity" type="Node"]
+          script = ExtResource("1")
+          GODOT_SCENE
+          chmod 700 "$tmp/runtime"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime" LL_ATLAS_OUTPUT="$tmp/atlas" LL_ATLAS_SOURCE="$LL_ATLAS_BASE"
+          engine="$RUNNER_TEMP/atlas-engine/godot"
+          cp "$tmp/game/project.godot" "$tmp/project.original"
+          printf '\n[editor]\nimport/use_multiple_threads=false\n' >>"$tmp/game/project.godot"
+          "$engine" --headless --path "$tmp/game" --editor --import --quit >"$tmp/import.log" 2>&1 || { tail -80 "$tmp/import.log"; exit 2; }
+          cp "$tmp/project.original" "$tmp/game/project.godot"
+          timeout 130 xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' "$engine" --path "$tmp/game" --audio-driver Dummy --rendering-method gl_compatibility res://canonical-atlas-probe.tscn >"$tmp/run.log" 2>&1 || { tail -100 "$tmp/run.log"; exit 3; }
+          for check in check_saved check_source_png; do
+            "$engine" --headless --path "$tmp/game" --script "res://tests/diagnostics/canonical_atlas/$check.gd" >"$tmp/$check.log" 2>&1 || { tail -80 "$tmp/$check.log"; exit 4; }
+          done
+          /usr/bin/python3 - "$tmp" exact-pr <<'PY_ATLAS'
+          import copy,hashlib,importlib.util,json,os,sys
+          from pathlib import Path
+          from PIL import Image
+          work=Path(sys.argv[1]); pristine=Path(sys.argv[2])
+          root=work/'game'
+          stock_game=pristine/'game'
+          name='scripts/rendering/illustrated_cafe.gd'
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          orig_manifest=stock_game/'data/prebaked_atlas_manifest.json'
+          before=json.loads(orig_manifest.read_text())
+          old_manifest_sha=digest(orig_manifest)
+          assert old_manifest_sha=='5c35c7ad022801dc66c84b8cdd4440cd75195a1f72a1df20981c1d453ad031cf'
+          assert digest(stock_game/name)==before['source_sha256'][name]=='d406e3a7c5e1ae91ad22150fc4558c6ab366a47aa482132979b167d6322ae240'
+          import subprocess
+          blob=subprocess.check_output(['git','hash-object',str(root/name)],text=True).strip()
+          assert digest(root/name)!=digest(stock_game/name)
+          def char(p):return p.read_bytes().split(b'func character(',1)[1].split(b'func _paint_native_character(',1)[0]
+          assert char(root/name)==char(stock_game/name),"#01 exact character bytes preserved"
+          defs=pristine/'tools/qualification/verify_prebaked_atlases.py'
+          spec=importlib.util.spec_from_file_location('guard',defs)
+          guard=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(guard)
+          guard.ROOT=root
+          guard.MANIFEST=root/'data/prebaked_atlas_manifest.json'
+          old,new=before['source_sha256'],guard.sources()
+          assert old.keys()==new.keys()
+          delta={k:v for k,v in new.items() if old[k]!=v}
+          assert list(delta)==[name],delta
+          names=('furniture','moving','heads')
+          expected=[before['atlases'][n]['rgba_sha256'] for n in names]
+          receipt_path=work/'atlas/atlas-parity.json'
+          receipt=json.loads(receipt_path.read_text())
+          assert receipt['checks']==3 and not receipt['failures'] and receipt['baseline_sha256']==receipt['candidate_sha256']==expected,receipt
+          receipt_sha=digest(receipt_path)
+          pngs={}
+          for n, exp in zip(names,expected):
+           row=before['atlases'][n]
+           assert all(row[k]==v for k,v in guard.asset(n).items()),(n,row,guard.asset(n))
+           rel=f'assets/cache/{n}-atlas.png'
+           assert (root/rel).read_bytes()==(stock_game/rel).read_bytes(), n
+           assert (root/(rel+'.import')).read_bytes()==(stock_game/(rel+'.import')).read_bytes(), n
+           regenerated=work/f'atlas/{n}-regenerated.png'
+           saved=work/f'atlas/{n}-atlas.png'
+           for p in (regenerated,saved,root/rel):
+            with Image.open(p) as image:
+             assert hashlib.sha256(image.convert('RGBA').tobytes()).hexdigest()==exp,p
+           pngs[n]={'canonical':row['png_sha256'],'import':row['import_sha256'],'regenerated':digest(regenerated),'saved':digest(saved),'rgba':exp}
+          marker='; Native stove heat lookup compatibility '
+          token=f'base {os.environ["LL_ATLAS_BASE"]}; renderer SHA256 {delta[name]}; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run {os.environ["GITHUB_RUN_ID"]}; exact parity receipt SHA256 {receipt_sha}'
+          assert marker not in before['provenance']
+          after=copy.deepcopy(before)
+          after['provenance']+=marker+token
+          after['source_sha256'][name]=delta[name]
+          ascii_json=lambda o:(json.dumps(o,indent=2,ensure_ascii=False)+'\n').encode()
+          guard.MANIFEST.write_bytes(ascii_json(after))
+          manifest_sha=digest(guard.MANIFEST)
+          assert isinstance(after['atlases'],dict) and after['atlases']==before['atlases']
+          reverse=copy.deepcopy(after)
+          reverse['provenance']=reverse['provenance'].split(marker,1)[0]
+          reverse['source_sha256'][name]=old[name]
+          assert ascii_json(reverse)==orig_manifest.read_bytes()
+          sys.argv=['verify_prebaked_atlases.py'];guard.main()
+          # Run the immutable-capture test suite with narrow postimage pins in a disposable checkout.
+          compat=pristine/'tests/tooling/test_storage_native_review.py'
+          unmodified=compat.read_text()
+          assert unmodified.count(old_manifest_sha)==2 # only the exact current postimage pins
+          s=unmodified.replace('expected = "'+old_manifest_sha+'"','expected = "'+manifest_sha+'"',1)
+          pin='expected["game/data/prebaked_atlas_manifest.json"] = "'+old_manifest_sha+'"'
+          assert s.count(pin)==1
+          s=s.replace(pin,pin.replace(old_manifest_sha,manifest_sha))
+          prior='manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(\n            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))'
+          replacement='manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(\n            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))'
+          assert s.count(prior)==1
+          s=s.replace(prior,replacement)
+          anchor='    def check_waiting_guest_manifest(self, manifest):'
+          assert s.count(anchor)==1
+          fn=f'''    def check_stove_heat_manifest(self, manifest):
+                  prior, separator, current = manifest["provenance"].partition({marker!r})
+                  self.assertTrue(separator)
+                  self.assertEqual(current, {token!r})
+                  sources = dict(manifest["source_sha256"])
+                  path = {name!r}
+                  self.assertEqual(sources[path], {delta[name]!r})
+                  sources[path] = {old[name]!r}
+                  old = {{**manifest, "provenance": prior, "source_sha256": sources}}
+                  self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\\n").encode()),
+                                   {old_manifest_sha!r})
+                  return old
+          
+          '''
+          s=s.replace(anchor,fn+anchor)
+          compat.write_text(s)
+          orig_manifest.write_bytes(guard.MANIFEST.read_bytes())
+          (stock_game/name).write_bytes((root/name).read_bytes())
+          print('STOVE_ATLAS_NATIVE',json.dumps({'base':os.environ['LL_ATLAS_BASE'],'renderer_sha256':delta[name],'renderer_git_blob':blob,'producer_delta':delta,'px_bytes':pngs,'parity_receipt_sha256':receipt_sha,'previous_manifest_sha256':old_manifest_sha,'new_manifest_sha256':manifest_sha,'provenance_suffix':marker+token},separators=(',',':')))
+          PY_ATLAS
+          cd exact-pr
+          python3 -m unittest discover -s tests/tooling -p test_storage_native_review.py
