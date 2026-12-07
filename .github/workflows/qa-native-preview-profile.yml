@@ -156,6 +156,7 @@ jobs:
              bucket='/'.join(key[:2]) if key[0] in ('.godot','assets','scripts','fallback') and len(key)>2 else key[0]
              buckets[bucket].append(row)
             out={'file':path.name,'header_hex':data[:40 if fmt==3 else 32].hex(),'format':fmt,'engine':[maj,minor,patch],'flags':flags,'count':count,'file_base':base,'directory_offset':directory,'canonical':digest(normal),'path_only':digest([a[0] for a in normal]),'raw_relative_count':relative,'buckets':{k:[len(v),digest(v)] for k,v in sorted(buckets.items())}}
+            out['scene_and_settings_payloads']={k:list(v) for k,v in entries.items() if k=='project.binary' or (k.startswith('.godot/exported/') and k.endswith('/main.scn')) or (k.startswith('.godot/imported/leaf_coin_3d.glb-') and k.endswith('.scn'))}
             if anomalies:out['non_resource_paths']=anomalies
             return out,entries
           if __name__=='__main__':
