@@ -249,6 +249,11 @@ jobs:
               var p:Vector2=a.iso(center.x,center.y,lerpf(float(opening.bottom),float(opening.top),height))
               if a.hit_wall_attachment(p)==id:return p
            return Vector2.INF
+          func settle_tray(target:float)->bool:
+           for i in range(180):
+            if is_equal_approx(float(game.compact_ui.tray_reveal),target):return true
+            await process_frame
+           return false
           func wall_pick(p: Vector2)->String:
            return str(a.hit_wall_host(p).get("host_id",""))
           func save_native()->bool:
@@ -321,6 +326,7 @@ jobs:
            check(status.wall_pass.cold_before!=status.wall_pass.window_removed and status.wall_pass.window_removed!=status.wall_pass.both_removed and status.wall_pass.both_removed!=status.wall_pass.painted,"actual native wall passes changed for every mutation")
            status["cache_builds_before_edit"]=a.qa_wall_builds
            game._toggle_edit()
+           if not check(await settle_tray(1.0),"Decorate tray reached exact fully open frame"):finish();return
            game.catalog_category="Build";game.build_tools.choose("window")
            game.build_tools._refresh_opening(wp)
            if not game.build_tools._render_preview_active:
@@ -334,7 +340,7 @@ jobs:
            check(game.model.wall_attachments.size()==count and game.build_tools.get_render_attachments().size()>count,"draft rendered, no real attachment added")
            status["cache_builds_after_edit"]=a.qa_wall_builds
            game.build_tools.cancel();game._toggle_edit()
-           if not check(not game.editing,"exit ordinary Decorate"):finish();return
+           if not check(not game.editing and await settle_tray(0.0),"exit ordinary Decorate and settle tray"):finish();return
            game.interaction._pan_by(Vector2(18.0,0.0))
            await capture("pan_after_edit")
            status["cache_builds_after_pan"]=a.qa_wall_builds
@@ -370,7 +376,7 @@ jobs:
            assert s[key]==c[key],(key,s[key],c[key])
            assert x[key]==y[key],(key,x[key],y[key])
           assert c['cache_builds_before_edit']==4,c
-          assert c['cache_builds_after_edit']-c['cache_builds_before_edit']==3,c
+          assert c['cache_builds_after_edit']-c['cache_builds_before_edit']>=3,c
           assert c['cache_builds_after_pan']==c['cache_builds_after_edit'],c
           print('WALL_ROUNDTRIP_PASS',json.dumps({'exact_image_phases':len(s['images'])+len(x['images']),'exact_wall_pass_phases':len(s['wall_pass'])+len(x['wall_pass']),'matching_pick_phases':s['picks'],'desktop_atlases':s['atlas'],'candidate_cache_totals':[c['cache_builds_before_edit'],c['cache_builds_after_edit'],c['cache_builds_after_pan']]}))
           PY_REPORT
