@@ -1,0 +1,176 @@
+name: Native draw timing joined to untimed command labels
+on:
+  push:
+    branches: [qa/native-draw-time-join-20261207]
+    paths: [.github/workflows/native-draw-time-join.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Join exact command classes to separate native timing arms
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:game)" = 8539db3cd04c4a27218d59de264dd26bb259f292
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a game/. "$tmp/game/"
+          python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          def replace(s,a,b):
+           assert s.count(a)==1, a
+           return s.replace(a,b)
+          renderer=root/'scripts/rendering/illustrated_cafe.gd'
+          s=renderer.read_text()
+          s=replace(s,'\tnode.generation = canvas_stream.frame_id','''\tvar qa_previous_generation: int = node.generation if qa_order_enabled else -1
+          \tnode.generation = canvas_stream.frame_id''')
+          s=replace(s,'\tvar qa_before_draw: int = node.draw_count if qa_relevant else -1','''\tvar qa_before_draw: int = node.draw_count if qa_relevant else -1
+          \tvar qa_before_visible: bool = node.visible if qa_relevant else false
+          \tvar qa_before_tree_visible: bool = node.is_visible_in_tree() if qa_relevant else false
+          \tif qa_order_enabled:
+          \t\tnode.qa_probe = qa_relevant''')
+          s=replace(s,'appearance.duplicate(true), placement,','appearance, placement,')
+          s=replace(s,'qa_before_revision, node.paint_revision, qa_before_draw]','''qa_before_revision, node.paint_revision, qa_before_draw,
+          \t\t\tqa_before_visible, qa_before_tree_visible, node.is_visible_in_tree(), qa_previous_generation]''')
+          renderer.write_text(s)
+          node=root/'scripts/rendering/cafe_native_draw_node.gd'
+          s=node.read_text()
+          s=replace(s,'func _draw() -> void:','''static var qa_timers: bool = false
+          var qa_probe: bool = false
+          var qa_root_us: int = 0
+          var qa_child_setup_us: int = 0
+          var qa_setup_calls: int = 0
+          
+          func _draw() -> void:
+          \tif not qa_timers or not qa_probe:
+          \t\t_qa_original_draw()
+          \t\treturn
+          \tqa_child_setup_us = 0
+          \tqa_setup_calls = 0
+          \tvar start: int = Time.get_ticks_usec()
+          \t_qa_original_draw()
+          \tqa_root_us = Time.get_ticks_usec() - start
+          
+          func _qa_original_draw() -> void:''')
+          for kind,signature,params in [('shape','method: StringName, arguments: Array, placement: Transform2D','method, arguments, placement'),('group','source: Node2D, callback: Callable, next: Array, placement: Transform2D','source, callback, next, placement')]:
+           stem=f'submit_{kind}'
+           s=replace(s,f'func {stem}({signature}) -> void:',f'''func {stem}({signature}) -> void:
+          \tif not qa_timers or not qa_probe:
+          \t\t_qa_{stem}({params})
+          \t\treturn
+          \tvar start: int = Time.get_ticks_usec()
+          \t_qa_{stem}({params})
+          \tqa_child_setup_us += Time.get_ticks_usec() - start
+          \tqa_setup_calls += 1
+          
+          func _qa_{stem}({signature}) -> void:''')
+          node.write_text(s)
+          driver=root/'qa_order_census.gd'
+          s=driver.read_text()
+          s=replace(s,'var sampled:=0','''var sampled:=0
+          var trace: Array = []
+          var frame_gap_us: Array[int] = []
+          var last_post_us: int = 0
+          var census_mode: bool = OS.get_environment("LL_QA_MODE") == "census"''')
+          s=replace(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' var dest:=FileAccess.open(OS.get_environment("LL_QA_OUTPUT"),FileAccess.WRITE)
+           if dest!=null:
+            dest.store_string(JSON.stringify({"report":report,"trace":trace,"gap":frame_gap_us}));dest.close()
+           else:require(false,"trace output writable")
+           print("RET_ORDER_CENSUS ",JSON.stringify(report))''')
+          s=replace(s,' var previous_slots:Dictionary={}',''' var previous_slots:Dictionary={}
+           var frame_rows: Array = []''')
+          s=replace(s,'  if not headless and f.begins_with("indoor_"):','''  var mode: String = ""
+            if census_mode and not headless and f.begins_with("indoor_"):''')
+          s=replace(s,'    var mode:String=classify(old[2],record[2],unchanged)','    mode=classify(old[2],record[2],unchanged)')
+          s=replace(s,'  for scope in ["",f+"."]:','''  if measure:
+             if drawn>0:require(drawn==1,"ambiguous callback timer correspondence")
+             var progress_only: bool = reason=="request_content_same_slot" and without_progress(prev[id][2])==without_progress(q[2])
+             var timing: bool = NATIVE.qa_timers and drawn==1
+             var stamp: Array = [n.qa_root_us,n.qa_child_setup_us,n.qa_setup_calls] if timing else []
+             if timing:require(n.qa_root_us>=n.qa_child_setup_us,"nested scopes exceed root callback")
+             frame_rows.append([[id,slot,drawn,request,reason,progress_only,q[7],q[8],q[9],int(q[10])-int(a.qa_order_generation)],mode,stamp])
+            for scope in ["",f+"."]:''')
+          s=replace(s,'  sampled+=1','''  frame_rows.sort_custom(func(x,y):return x[0][0]<y[0][0])
+            trace.append(frame_rows)
+            sampled+=1''')
+          s=replace(s,' var headless:=DisplayServer.get_name()=="headless"',''' var headless:=DisplayServer.get_name()=="headless"
+           if not require(not headless,"timing needs real native display"):finish("display");return
+           NATIVE.qa_timers=OS.get_environment("LL_QA_MODE").begins_with("on")''')
+          s=replace(s,'  if i>0:consume(a,i>=WARM,headless)','''  var post: int = Time.get_ticks_usec()
+            if i>=WARM:frame_gap_us.append(post-last_post_us)
+            last_post_us=post
+            if i>0:consume(a,i>=WARM,headless)''')
+          driver.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          for arm in census off1 on1 on2 off2; do
+            export LL_QA_MODE="$arm" LL_QA_OUTPUT="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm"
+            mkdir -p "$XDG_DATA_HOME"
+            timeout 145 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
+            tail -3 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A6 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_JOIN'
+          from collections import Counter,defaultdict
+          from pathlib import Path
+          import sys,json,statistics
+          p=Path(sys.argv[1])
+          def read(label):
+           x=json.loads((p/(label+'.json')).read_text())
+           assert x['report']['stage']=='done' and not x['report']['errors'], x['report']
+           assert len(x['trace'])==len(x['gap'])==480
+           return x
+          labels=read('census')
+          expected={'A_full_command_equality':5346,'B_transform_only':357,'D_some_geometry_commands_preserved':6097}
+          found=Counter(row[1] for frame in labels['trace'] for row in frame if row[1])
+          assert found==expected, found
+          results={}
+          for name in ('off1','on1','on2','off2'):
+           run=read(name)
+           buckets=defaultdict(list); vis=Counter()
+           for i,(cls, rows) in enumerate(zip(labels['trace'],run['trace'])):
+            assert [r[0] for r in cls]==[r[0] for r in rows], ('replay mismatch',name,i,[r[0] for r in cls][:4],[r[0] for r in rows][:4])
+            sums=defaultdict(lambda:[0,0,0,0])
+            for (key, category, _), (_,_,stamp) in zip(cls,rows):
+             if key[0].startswith('inside|') and key[2] and not key[3]:
+              vis['total']+=1
+              if not key[7] and key[8]:vis['hidden_tree_to_visible']+=1
+              if not key[6] and key[8]:vis['hidden_local_to_visible']+=1
+             if not category or not name.startswith('on'):continue
+             assert len(stamp)==3, (name,i,key)
+             role='staff' if key[0].startswith('inside|staff_') else 'guest'
+             groups=[category,category+'_'+role]
+             if category.startswith('A_') and key[5]:groups.append('A_progress_only')
+             for label in groups:
+              out=sums[label]
+              out[0]+=stamp[0]
+              out[1]+=stamp[1]
+              out[2]+=stamp[2]
+              out[3]+=1
+            for label in list(buckets)+[s for s in sums if s not in buckets]:
+             if label not in buckets:buckets[label]=[[0,0,0,0]]*i
+             buckets[label].append(sums[label])
+           def stats(xs,div=1000.0):
+            xs=sorted(xs)
+            return {'mean':round(statistics.mean(xs)/div,4),'p50':round(statistics.median(xs)/div,4),'p95':round(xs[(95*len(xs)-1)//100]/div,4),'p99':round(xs[(99*len(xs)-1)//100]/div,4),'max':round(xs[-1]/div,4)}
+           results[name]={'gap_ms_including_post_diagnostic':stats(run['gap']),'visibility_residual':dict(vis),'timings':{label:{'root_elapsed_ms':stats([r[0] for r in rows]),'synchronous_child_setup_elapsed_ms':stats([r[1] for r in rows]),'root_minus_child_setup_elapsed_ms':stats([r[0]-r[1] for r in rows]),'child_setup_calls':sum(r[2] for r in rows),'callbacks':sum(r[3] for r in rows)} for label,rows in buckets.items()}}
+          print('QA_JOIN ',json.dumps({'count':dict(found),'runs':results},separators=(',',':')))
+          PY_JOIN
