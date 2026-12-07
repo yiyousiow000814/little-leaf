@@ -263,56 +263,7 @@ jobs:
             if [[ "$1" = settings ]]; then
               cp "$PREVIEW/diagnostics/LittleLeaf_Runtime.png" "$ROOT/pixel-probe.png"
             else
-              eval "$(xdotool getwindowgeometry --shell "$win" | grep -E '^(X|Y|WIDTH|HEIGHT)=[0-9]+ 2>/dev/null > "$ROOT/text-probe.tsv"
-            python3 - "$ROOT/text-probe.tsv" "$1" <<'PY'
-          import csv,sys
-          from pathlib import Path
-          p,kind=sys.argv[1:]
-          with open(p) as r: rows=list(csv.DictReader(r,delimiter='\t'))
-          def fields(row):
-           return [int(row[k]) for k in ('left','top','width','height')]
-          lines=[(row['text'].strip(),fields(row)) for row in rows if row.get('text') and row['text'].strip()]
-          if kind=='settings':
-           candidates=[(x+w//2,y+h//2) for text,(x,y,w,h) in lines if text.lower()=='settings' and x>930 and 8<=y<105]
-          else:
-           matches=[(x,y,h) for text,(x,y,w,h) in lines if 'background' in text.lower() and x>550 and y<550]
-           candidates=[]
-           for x,y,h in matches:
-            for text,(xx,yy,w,hh) in lines:
-             if text.lower()=='on' and xx>x+90 and abs((yy+hh//2)-(y+h//2))<24:
-              candidates.append((xx+w//2,yy+hh//2))
-          if not candidates:
-           print(lines,file=sys.stderr)
-           raise SystemExit(4)
-          print(*candidates[0])
-          PY
-          }
-          read -r x y < <(ocr_loc settings)
-          echo "GAME_SETTINGS_CONTROL $x $y"
-          xdotool mousemove --window "$win" "$x" "$y" click 1
-          sleep 2
-          read -r x y < <(ocr_loc bgm)
-          echo "GAME_BGM_TOGGLE $x $y"
-          xdotool mousemove --window "$win" "$x" "$y" click 1
-          await_file "$PREVIEW/$PREF" || { echo "PREVIEW_UI_SETTINGS_WRITE_NOT_OBSERVED"; exit 7; }
-          grep -Eq '^bgm_enabled[ =]*false' "$PREVIEW/$PREF"
-          stop
-          save_nonce "$PREVIEW/$SAVE" 246802
-          rm -f "$PREVIEW/diagnostics/runtime_diagnostics.json"
-          start "$preview_exe" preview-reopen
-          await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
-          check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" 246802 false
-          stop
-          sha256sum -c "$ROOT/normal-before.sha256"
-          test -s "$PREVIEW/$SAVE" && test -s "$PREVIEW/$PREF"
-          test ! "$PREVIEW" -ef "$NORMAL"
-          sha256sum "$normal_exe" "$preview_exe" "$ROOT/built/preview/linux/LittleLeafCafe.pck"
-          echo PREVIEW_ISOLATION_PASS on Linux x86_64
-          SMOKE_SH
-          mkdir -p "$d/runtime-profile"/{home,data,config,cache}
-          export HOME="$d/runtime-profile/home" XDG_DATA_HOME="$d/runtime-profile/data" XDG_CONFIG_HOME="$d/runtime-profile/config" XDG_CACHE_HOME="$d/runtime-profile/cache"
-          xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' bash "$d/smoke.sh" "$d"
-)"
+              eval "$(xdotool getwindowgeometry --shell "$win" | grep -E '^(X|Y|WIDTH|HEIGHT)=[0-9]+$')"
               import -window root -crop "${WIDTH}x${HEIGHT}+${X}+${Y}" "$ROOT/pixel-probe.png"
             fi
             tesseract "$ROOT/pixel-probe.png" stdout --psm 11 tsv 2>/dev/null > "$ROOT/text-probe.tsv"
