@@ -1,0 +1,61 @@
+name: Native stove staging art diagnostic
+on:
+  push:
+    branches: [qa/native-stove-staging-20261207]
+    paths: [.github/workflows/native-stove-staging-once.yml]
+permissions:
+  contents: read
+jobs:
+  stove-staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5aa756acaa469e9f15771ff348bc3f119f12df47
+          path: product
+          persist-credentials: false
+      - name: Render four orientations of the synthetic stove stages
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 5aa756acaa469e9f15771ff348bc3f119f12df47
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/stove-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick
+          tmp="$RUNNER_TEMP/stove-probe"
+          mkdir -p "$tmp"/{home,data,config,cache,runtime}
+          chmod 700 "$tmp/runtime"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          cp -a product/game "$tmp/game"
+          install qa/one-shot/stove_staging_painter.gd "$tmp/game/stove_staging_painter.gd"
+          install qa/one-shot/stove_staging_probe.gd "$tmp/game/stove_staging_probe.gd"
+          source_file=scripts/rendering/directional_character_art.gd
+          test "$(git hash-object "$tmp/game/$source_file")" = a1bcb2855027ca3e484fe643580d6cacbbd20dbd
+          install qa/one-shot/directional_character_art_probe.gd "$tmp/game/$source_file"
+          engine="$RUNNER_TEMP/stove-engine/godot"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -n 100 "$tmp/import.log"; exit 1; }
+          for scale in 1 2; do
+            log="$tmp/$scale.log"
+            img="$tmp/$scale.png"
+            timeout 60 xvfb-run -a -s '-screen 0 1700x1000x24 -nolisten tcp' \
+              "$engine" --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy \
+                --script res://stove_staging_probe.gd -- "$scale" "$img" >"$log" 2>&1 || { tail -n 100 "$log"; exit 1; }
+            sed -n '/OpenGL API/p' "$log"
+            if grep -qE 'SCRIPT ERROR|Assertion failed' "$log"; then cat "$log"; exit 2; fi
+            test "$(identify -format '%wx%h' "$img")" = "$((770*scale))x$((418*scale))"
+            if [ "$scale" = 2 ]; then
+              for row in 0 1 2 3; do
+                convert "$img" -crop "1540x208+0+$((row*208))" +repage -resize 1000x -strip -quality 65 "$tmp/row.jpg"
+                test "$(wc -c < "$tmp/row.jpg")" -le 42000
+                printf 'STOVE_ROW %s ' "$row"; base64 -w0 "$tmp/row.jpg"; printf '\n'
+              done
+            fi
+          done
+          # Test output and profiles are never uploaded as repository artifacts.
