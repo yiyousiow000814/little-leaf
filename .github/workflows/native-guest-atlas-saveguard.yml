@@ -1,0 +1,76 @@
+name: Canonical atlas verification for waiting guests
+on:
+  push:
+    branches: [qa/native-guest-compatible-atlas-20261207]
+    paths: [.github/workflows/native-guest-atlas-saveguard.yml]
+permissions:
+  contents: read
+jobs:
+  atlases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LL_ATLAS_SOURCE: b56a41a9337a00da747172c9c2eba16c46b4d517
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b56a41a9337a00da747172c9c2eba16c46b4d517
+          persist-credentials: false
+      - name: Regenerate canonical atlases and check original pixels
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$LL_ATLAS_SOURCE"
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/atlas-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          tmp="$RUNNER_TEMP/guest-atlas-saveguard"
+          mkdir -p "$tmp"/{game,atlas,home,data,cache,config,runtime}
+          cp -a game/. "$tmp/game/"
+          mkdir -p "$tmp/game/tests/diagnostics"
+          cp -a tests/diagnostics/canonical_atlas "$tmp/game/tests/diagnostics/"
+          cat >"$tmp/game/canonical-atlas-probe.tscn" <<'GODOT_SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://tests/diagnostics/canonical_atlas/parity.gd" id="1"]
+          [node name="AtlasParity" type="Node"]
+          script = ExtResource("1")
+          GODOT_SCENE
+          chmod 700 "$tmp/runtime"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime" LL_ATLAS_OUTPUT="$tmp/atlas"
+          engine="$RUNNER_TEMP/atlas-engine/godot"
+          cp "$tmp/game/project.godot" "$tmp/project.original"
+          printf '\n[editor]\nimport/use_multiple_threads=false\n' >>"$tmp/game/project.godot"
+          "$engine" --headless --path "$tmp/game" --editor --import --quit >"$tmp/import.log" 2>&1 || { tail -80 "$tmp/import.log"; exit 2; }
+          cp "$tmp/project.original" "$tmp/game/project.godot"
+          timeout 130 xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' "$engine" --path "$tmp/game" --audio-driver Dummy --rendering-method gl_compatibility res://canonical-atlas-probe.tscn >"$tmp/run.log" 2>&1 || { tail -100 "$tmp/run.log"; exit 3; }
+          for check in check_saved check_source_png; do
+            "$engine" --headless --path "$tmp/game" --script "res://tests/diagnostics/canonical_atlas/$check.gd" >"$tmp/$check.log" 2>&1 || { tail -80 "$tmp/$check.log"; exit 4; }
+          done
+          /usr/bin/python3 - "$tmp" <<'PY_ATLAS'
+          import hashlib,importlib.util,json,os,sys
+          from pathlib import Path
+          from PIL import Image
+          t=Path(sys.argv[1])
+          manifest=json.loads(Path('game/data/prebaked_atlas_manifest.json').read_text())
+          names=('furniture','moving','heads')
+          expected=[manifest['atlases'][n]['rgba_sha256'] for n in names]
+          receipt_path=t/'atlas/atlas-parity.json'
+          receipt=json.loads(receipt_path.read_text())
+          assert receipt['checks']==3 and not receipt['failures'] and receipt['baseline_sha256']==receipt['candidate_sha256']==expected,receipt
+          checks=[]
+          for n,exp in zip(names,expected):
+           for image in (t/f'atlas/{n}-regenerated.png',t/f'atlas/{n}-atlas.png',Path(f'game/assets/cache/{n}-atlas.png')):
+            with Image.open(image) as im:
+             assert hashlib.sha256(im.convert('RGBA').tobytes()).hexdigest()==exp,image
+             checks.append(image.name)
+          spec=importlib.util.spec_from_file_location('guard','tools/qualification/verify_prebaked_atlases.py')
+          mod=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          old, new=manifest['source_sha256'],mod.sources()
+          assert old.keys()==new.keys()
+          delta={k:v for k,v in new.items() if old[k]!=v}
+          assert list(delta)==['scripts/rendering/illustrated_cafe.gd'],delta
+          assert all(all(row[k]==v for k,v in mod.asset(n).items()) for n,row in manifest['atlases'].items())
+          print('ATLAS_EXACT_NATIVE',json.dumps({'candidate':os.environ['LL_ATLAS_SOURCE'],'changed':delta,'images':checks,'rgba':expected,'parity_receipt_sha256':hashlib.sha256(receipt_path.read_bytes()).hexdigest()}))
+          PY_ATLAS
