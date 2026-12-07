@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           test "$(git -C stock rev-parse HEAD)" = 9519d4902e570e4a2b9f4505677db1609b7820b8
           test "$(git -C fix rev-parse HEAD)" = e7effef84982aea61f6a55eca15e4452a1d7a365
-          test "$(git hash-object qa/one-shot/capture_parking.gd)" = 7f0191b760e73dbf6a70a336216485d894f540ca
+          test "$(git hash-object qa/one-shot/capture_parking.gd)" = cd871bb1c4c1a2180658421058d0a84623d70d1d
           python3 stock/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/parking-engine"
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick

@@ -15,6 +15,7 @@ var out:String
 var graphical:bool
 var frames:int=0
 var image_hashes:Dictionary={}
+var screen_points:Array[Array]=[]
 func _initialize():
  run.call_deferred()
 func check(value:bool, label:String):
@@ -35,6 +36,8 @@ func position_of(g:Dictionary,v:Dictionary)->Vector2:
 func visible_frame(v:Dictionary, actor:Vector2, first:bool):
  trace.append({"frame":frames,"phase":v.phase,"actor":[actor.x,actor.y],"bay":v.bay,"car":[v.car_position.x,v.car_position.y]})
  if graphical:
+  var feet:Vector2=game.illustration.iso(actor.x,actor.y)
+  screen_points.append([roundi(feet.x),roundi(feet.y)])
   game.illustration._process(DT)
   game.illustration.queue_redraw()
   await process_frame
@@ -59,7 +62,21 @@ func run():
  game=Fixture.new();root.add_child(game)
  await process_frame
  game.set_process(false);game.illustration.set_process(false)
- game.cafe_intro.finish();game.paused=false
+ game.cafe_intro.finish()
+ if graphical:
+  var deadline:=Time.get_ticks_msec()+12000
+  game.illustration.set_process(true)
+  while (game.cafe_intro.preparing or game.cafe_intro.active) and Time.get_ticks_msec()<deadline:
+   await process_frame
+   await RenderingServer.frame_post_draw
+  game.illustration.set_process(false)
+  if game.cafe_intro.preparing or game.cafe_intro.active:
+   printerr("startup overlay still covers viewport");quit(1);return
+  # Avoid sampling a still-pending asynchronous canvas update.
+  for presented in 2:
+   await process_frame
+   await RenderingServer.frame_post_draw
+ game.paused=false
  game.model.first_guest_pending=false;game.model.first_guest_start=Vector2.INF
  game.model.coins=Parking.PRICE+8000
  game.model.begin_decoration_session()
@@ -67,6 +84,7 @@ func run():
  game.model.finish_decoration_session()
  game.model.operating_open=true
  game._ensure_checkout_deployment()
+ game._rebuild_furniture();game._update_ui()
  game.model._next_customer_id=2
  check(Parking.reserve(game.model),"reserve one car")
  guest_id=2
@@ -104,7 +122,7 @@ func run():
  check(is_equal_approx(origin_z,-2.5 if OS.get_environment("LL_STOCK")=="1" else Parking.HANDOFF.y),"handoff matches exact source arm")
  if graphical:check(image_hashes.size()>5,"actual changing view, not static sample")
  var file:=FileAccess.open(out+"/parking.json",FileAccess.WRITE)
- var report={"display":DisplayServer.get_name(),"frames":frames,"handoff_z":origin_z,"boarded":boarded,"bay":original_bay,"failures":failures,"trace":trace,"synthetic":true}
+ var report={"display":DisplayServer.get_name(),"frames":frames,"handoff_z":origin_z,"boarded":boarded,"bay":original_bay,"failures":failures,"trace":trace,"screen_points":screen_points,"synthetic":true}
  if file!=null:file.store_string(JSON.stringify(report));file.close()
  else:check(false,"could not write report")
  print("PARKING_CAPTURE ",JSON.stringify({"frames":frames,"handoff_z":origin_z,"boarded":boarded,"failures":failures}))

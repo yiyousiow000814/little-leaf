@@ -21,9 +21,12 @@ for arm, handoff_z in (("stock", -2.5), ("fix", -0.26)):
     assert len({x["bay"] for x in trace}) == 1
     # Key frames from the uninterrupted sequence include the door, handoff
     # and the final approach before the actor boards their original car.
-    for label, i in (("door", cross_door), ("handoff", start_return), ("approach", board-3), ("boarded", board)):
+    points = report["screen_points"]
+    assert len(points) == len(trace)
+    for label, i in (("inside", cross_door-4), ("door", cross_door), ("outside", cross_door+7), ("handoff", start_return+5), ("approach", board-7), ("boarded", board+8)):
         image = folder / f"{i:04d}.jpg"
-        jpg = subprocess.check_output(["convert", str(image), "-resize", "540x350", "-strip", "-quality", "45", "jpeg:-"])
+        x, y = points[i]
+        jpg = subprocess.check_output(["convert", str(image), "-crop", f"240x210+{max(x-120,0)}+{max(y-148,0)}", "+repage", "-strip", "-quality", "80", "jpeg:-"])
         assert len(jpg) < 24000
         print(f"PARKING_FRAME {arm} {label} {base64.b64encode(jpg).decode()}")
     print(f"PARKING_TIMELINE {arm} frames={len(trace)} door={cross_door} handoff={start_return} car={board}")
