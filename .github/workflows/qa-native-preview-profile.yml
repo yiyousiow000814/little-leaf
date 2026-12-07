@@ -14,13 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Export pinned native games and verify separate saves, no publishing
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 850d19c02e026202b6cb9f0b7ec9ffc0a231e8e7
-          test "$(git rev-parse HEAD:game)" = "$(git rev-parse HEAD^:game)"
+          source=850d19c02e026202b6cb9f0b7ec9ffc0a231e8e7
+          test "$(git rev-parse HEAD:game)" = "$(git rev-parse "$source:game")"
+          git worktree add --detach "$RUNNER_TEMP/exact-preview-source" "$source"
+          BASE="$RUNNER_TEMP/exact-preview-source"
           d="$RUNNER_TEMP/little-leaf-preview-rehearsal"
           mkdir -p "$d"/{home,xdg,config,cache,runtime,neutral}
           chmod 700 "$d/runtime"
@@ -101,7 +104,7 @@ jobs:
            (game/"export_presets.cfg").write_text("\n".join(sections))
           print("PREVIEW_SOURCE",source,"desktop only",targets)
           STAGE_PY
-          python3 "$d/stage_preview.py" "$PWD" "$d" "$XDG_DATA_HOME" linux
+          python3 "$d/stage_preview.py" "$BASE" "$d" "$XDG_DATA_HOME" linux
           for arm in normal preview; do
             "$godot" --headless --editor --path "$d/$arm" --import > "$d/$arm-import.log" 2>&1 || { tail -75 "$d/$arm-import.log"; exit 1; }
             "$godot" --headless --path "$d/$arm" --export-release "Desktop linux" "$d/built/$arm/linux/LittleLeafCafe.x86_64" > "$d/$arm-export.log" 2>&1 || { tail -100 "$d/$arm-export.log"; exit 2; }
