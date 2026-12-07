@@ -1,4 +1,6 @@
 extends Node2D
+
+var _native_guest_progress_key: bool = not OS.has_feature("web")
 var use_retained_register=true
 var use_retained_head_nodes=true
 var use_retained_ellipse_geometry=true
@@ -1479,7 +1481,7 @@ func _draw():
 				if action in ["picking_litter","sweeping","mopping"]:surface=Vector2.ZERO;anchor=Vector2(3,-3)
 				var contact=ground+surface
 				reach=Vector2(contact.x*face,contact.y)-anchor
-			character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
+			character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))),e.type=="guest")
 			if e.type=="staff" and not bool(d.get("on_duty",true)):
 				ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
 				line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
@@ -1878,7 +1880,7 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 static func _kitchen_visual_action(action:String,staff:bool,role:String)->String:
 	return "idle" if staff and role=="chef" and action=="plating" else action
 
-func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
+func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef",indoor_guest=false):
 	var species=posmod(id,3);var away=bool(pose.get("view_back",look.x+look.y<-.5))
 	var shirt=["9cbbbd","c98e83","d6b16b","a9b78a"][id%4] if not staff else {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}.get(role,"739c7f")
 	var options=pose.duplicate()
@@ -1889,17 +1891,27 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	# Relaxed standby consumes no action-clock geometry. Keep its live contact
 	# metadata current without rebuilding unchanged native commands.
 	var retained_standby=staff and not moving and not seated and action=="standby" and payload=="none" and tool=="none" and float(options.seat_mix)==0.0
-	var visual_progress=0.0 if retained_standby else progress
-	if retained_standby:options.progress=visual_progress
+	# Fully seated, empty-handed waiting guests do not use the action clock for art.
+	var quiet_guest: bool = (
+		_native_guest_progress_key and indoor_guest and canvas_stream.active
+		and use_native_object_nodes and not staff and seated and not moving
+		and action in ["ordering","waiting_meal","waiting_drink"]
+		and payload=="none" and tool=="none" and float(options.seat_mix)==1.0
+		and not bool(options.get("reach_overlay",false))
+		and not bool(options.get("dismounting",false))
+	)
+	var retain_contact_clock: bool = retained_standby or quiet_guest
+	var visual_progress: float = 0.0 if retain_contact_clock else progress
+	if retain_contact_clock:options.progress=visual_progress
 	var callback = _paint_native_character.bind(p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options)
 	if retain_native_local_object(callback, ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options], _art_transform):
 		var owner=native_object_nodes[canvas_stream.cursor-1]
-		owner.contact_progress=progress if retained_standby else NAN
-		if retained_standby:
+		owner.contact_progress=progress if retain_contact_clock else NAN
+		if retain_contact_clock:
 			for contact in owner.contacts:contact.progress=progress
 		return
 	var contact: Dictionary = callback.call()
-	if retained_standby and not contact.is_empty():contact.progress=progress
+	if retain_contact_clock and not contact.is_empty():contact.progress=progress
 	if not contact.is_empty():render_contacts.append(contact)
 
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
