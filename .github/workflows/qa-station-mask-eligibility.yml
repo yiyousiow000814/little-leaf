@@ -1,0 +1,175 @@
+name: Native station mask warm-cache eligibility
+on:
+  push:
+    branches: [qa/native-station-mask-invalidations-20261207]
+    paths: [.github/workflows/qa-station-mask-eligibility.yml]
+permissions:
+  contents: read
+jobs:
+  station-eligibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Measure safe route-memo eligibility in stock full service
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object game/scripts/main.gd)" = 1d73468fc6c3e8c4a30c34dc70c90eda22912819
+          tmp="$RUNNER_TEMP/chef-order"
+          mkdir -p "$tmp"/{game,engine,data}
+          cp -a game/. "$tmp/game/"
+          python3 tools/ci/install_tools.py godot --native-only --output "$tmp/engine"
+          python3 - "$tmp/game/scripts/main.gd" <<'QA_STAGE'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          s=p.read_text()
+          def rep(a,b):
+           global s
+           assert s.count(a)==1,a
+           s=s.replace(a,b)
+          rep('\tif not staff.work_route_lengths.has(cell):','''	if not staff.work_route_lengths.has(cell):
+          		if qa_stock_route_window:qa_route_writes+=1''')
+          rep('\t\tif str(step.kind) not in ["table","sink"]:\n\t\t\tfor other_index in staff_states.size():','''		var qa_before: int=qa_route_writes
+          		var qa_cache_guard: bool=false
+          		var qa_group: String=""
+          		if str(step.kind) not in ["table","sink"]:
+          			var qa_res: Array=front_claims[index].resource
+          			qa_stock_route_window=qa_res.size()>=3 and qa_res[0]=="item" and str(qa_res[1]) in ["stove","counter","beverage","register"]
+          			if qa_stock_route_window:
+          				qa_group="worked" if station_busy else "open"
+          				qa_cache_guard=_qa_warm_cache_guard(index,front_claims)
+          			for other_index in staff_states.size():''')
+          rep('\t\tif station_busy: continue','''		if qa_stock_route_window:
+          			qa_stock_route_window=false
+          			_qa_station_census(qa_group+"_gates")
+          			if qa_cache_guard:
+          				_qa_station_census(qa_group+"_conservative_eligible")
+          				if qa_route_writes!=qa_before:_qa_station_census("unsafe_guard")
+          			if qa_route_writes==qa_before:_qa_station_census(qa_group+"_oracle_no_route_writes")
+          			else:_qa_station_census(qa_group+"_memo_priming")
+          		if station_busy: continue''')
+          s+='''
+          var qa_stock_route_window: bool=false
+          var qa_route_writes: int=0
+          var qa_station_census: Dictionary={}
+          func _qa_station_census(name:String):
+          	qa_station_census[name]=int(qa_station_census.get(name,0))+1
+          
+          func _qa_warm_cache_guard(own:int,frame:Dictionary)->bool:
+          	if staff_states.size()>62 or frame.route_geometry==null:return false
+          	for i in staff_states.size():
+          		if i==own or model.layout_held("staff",i):continue
+          		var row=staff_states[i]
+          		if row.job_kind=="":continue
+          		if str(row.job_kind) not in ["floor","wash"] and not service_guests.has(int(row.job_guest_id)):continue
+          		var from=Vector2i(row.pos.floor())
+          		if row.get("work_route_key",[])!=[frame.route_geometry,from]:return false
+          		if not row.get("work_route_lengths",{}).has(row.destination):return false
+          	return true
+          '''
+          p.write_text(s)
+          QA_STAGE
+          cat > "$tmp/game/qa_station_eligibility.gd" <<'QA_DRIVER'
+          extends SceneTree
+          const Main=preload("res://scripts/main.gd")
+          const REQUESTED={"seats":30,"guests":30,"staff":22,"litter":12,"cars":64}
+          const SAVE="user://little_leaf_cafe_layout_motion_v15.json"
+          var game
+          var report: Dictionary = {}
+          var errors: Array[String] = []
+          func require(ok: bool,message: String)->bool:
+           if not ok and not errors.has(message):errors.append(message)
+           return ok
+          func _initialize():go.call_deferred()
+          func go():
+           seed(13017)
+           game=Main.new()
+           root.size=Vector2i(1360,880)
+           root.add_child(game)
+           game.set_process(false)
+           game.illustration.set_process(false)
+           game.cafe_intro.set_process(false)
+           game.cafe_intro.finish()
+           game.save_writes_suppressed=true
+           game.set_music_enabled(false)
+           if not build_fixture():
+            print(JSON.stringify(errors))
+            quit(2);return
+           game.paused=false
+           var first_served: int = game.model.served
+           for i in 13950:
+            game.model._arrival_elapsed=0.0
+            game._tick_live_service(1.0/60.0)
+            game._animate_staff(1.0/60.0,true)
+            game.animation_time+=1.0/60.0
+           var natural: Dictionary = game.qa_station_census.duplicate()
+           var paid: int = game.model.served-first_served
+           require(paid>=2,"both ordinary visits paid")
+           require(int(natural.get("unsafe_guard",0))==0,"conservative guard never skips actual writes")
+           require(not FileAccess.file_exists(SAVE),"no save written")
+           report["natural"]=natural
+           report["paid"]=paid
+           report["primitive_route_writes"]=game.qa_route_writes
+           report["errors"]=errors
+           print("STATION_SAFE_ELIGIBILITY ",JSON.stringify(report))
+           quit(0 if errors.is_empty() else 1)
+          
+          func build_fixture()->bool:
+           # Same retained control construction order and values; no business shortcuts.
+           game.cafe_intro.finish()
+           game.paused = true;game.model.coins = 10000000
+           game.model.items = game.model.items.filter(func(item):return item.kind not in ["table","chair"])
+           while not game.model.next_parcel().is_empty():
+            if not require(game.model.expand(),"Expansion: " + game.model.last_error): return false
+           var cells = []
+           for z in [3,6,9,12,15]:
+            for x in [2,5,11]: cells.append(Vector2i(x,z))
+           for z in [3,6,9,12,15]: cells.append(Vector2i(14,z))
+           for z in [3,6,9,12,15]: cells.append(Vector2i(17,z))
+           for x in [2,5,11,14,17]: cells.append(Vector2i(x,0))
+           for index in REQUESTED.seats:
+            if not require(game.model.place("table_set",cells[index].x,cells[index].y,0,[]),"Seat setup: " + game.model.last_error): return false
+           for pos in [Vector2i(13,1),Vector2i(15,1)]:
+            if not require(game.model.place("stove",pos.x,pos.y,0,[]),"Stove setup: " + game.model.last_error): return false
+           for item in game.model.items:
+            if item.kind=="register":
+             if not require(game.model.move(int(item.id),7,7,0,[]),"Register setup: " + game.model.last_error): return false
+           game.model.rebuild_dining_sets();game.model._notify();game._rebuild_room();game._rebuild_furniture();game._update_people();game._sync_staff_duty()
+           report["layout_access_issues"] = game.model.layout_access_issues()
+           if not require(report.layout_access_issues.is_empty(),"Layout contains inaccessible station/seat"): return false
+           var reachable = 0
+           for pair in game.model._seating_pairs():
+            if not game.model.guest_access_for(int(pair.chair_id),true,Vector2(-1.5,12.5),12.5,int(pair.table_id)).is_empty(): reachable += 1
+           report["reachable_seats"] = reachable
+           if not require(reachable==REQUESTED.seats,"Not all seating routes reachable"): return false
+           for role in ["chef","chef","waiter","waiter","waiter","cleaner","cleaner"]:
+            if not require(game.model.hire_staff(role),"Staff setup: " + game.model.last_error): return false
+           game.model.cooks = 6;game.model.waiters = 8;game.model.cleaners = 7
+           game.model.duty_targets = {"chef":6,"waiter":8,"cleaner":7,"cashier":1};game.model.duty_counts = game.model.duty_targets.duplicate()
+           game._update_people();game._sync_staff_duty()
+           game.model.customers.clear();game.model.outside_queue.clear();game.model.operating_open = true
+           game.model.first_guest_pending = false
+           game.model._spawn_walkers(2)
+           if not require(game.model.customers.size()==2 and game.model.customers[0].phase=="arriving" and game.model.customers[1].phase=="arriving","stock spawner placed two entering guests"):return false
+           game._sync_service_guests();game._update_people()
+           for z in range(18):
+            for x in range(18):
+             if game.floor_tasks.messes.size()<REQUESTED.litter: game.floor_tasks.spawn(Vector2i(x,z),"banana" if (x+z)%2==0 else "crumbs")
+           if not require(game.floor_tasks.messes.size()==REQUESTED.litter,"Litter spawn setup failed"): return false
+           var traffic = game.illustration.road_traffic
+           while traffic.cars.size()<REQUESTED.cars:
+            var index = traffic.cars.size();traffic.cars.append({"position":Vector2(traffic.LANES[index%2],-65.0+fmod(index*19.0,140.0)),"direction":1 if index%2==0 else -1,"color":"a2b3b3"})
+           game.illustration.zoom = 1.0;game.illustration.pan_offset = Vector2.ZERO;game.illustration.update_projection(false)
+           report["setup"] = {"customers":game.model.customers.size(),"staff":game.staff_states.size(),"roster":game.model.staff_roster(),"items":game.model.items.size(),"tables":game.model._seating_pairs().size(),"litter":game.floor_tasks.messes.size(),"ambient_cars":traffic.cars.size(),"width":game.model.width,"depth":game.model.depth,"operating_open":game.model.operating_open,"road_visible":traffic.road_visible(game.illustration.origin,game.illustration.tile,game.illustration.render_view_rect())}
+           return require(report.setup=={"customers":2,"staff":22,"roster":{"cashier":1,"chef":6,"cleaner":7,"waiter":8},"items":67,"tables":30,"litter":12,"ambient_cars":64,"width":18,"depth":18,"operating_open":true,"road_visible":true},"Setup differs from retained high-load fixture")
+          QA_DRIVER
+          export XDG_DATA_HOME="$tmp/data"
+          "$tmp/engine/godot" --headless --path "$tmp/game" --editor --import > "$tmp/import.log" 2>&1 || { tail -120 "$tmp/import.log"; exit 2; }
+          timeout 330 "$tmp/engine/godot" --headless --path "$tmp/game" --script res://qa_station_eligibility.gd -- --visual-qa > "$tmp/run.log" 2>&1 || { tail -100 "$tmp/run.log"; exit 3; }
+          cat "$tmp/run.log"
+          ! grep -q 'SCRIPT ERROR' "$tmp/run.log"
+          grep -q '^STATION_SAFE_ELIGIBILITY ' "$tmp/run.log"
