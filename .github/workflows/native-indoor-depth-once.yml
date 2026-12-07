@@ -1,4 +1,4 @@
-name: Native indoor customer depth and continuity diagnostic
+name: Native indoor customer doorway depth and wall-occlusion control
 on:
   push:
     branches: [qa/native-indoor-depth-20261207]
