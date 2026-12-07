@@ -65,3 +65,13 @@ flowchart TD
         TR --> SB["Share landing reachability and scan each standby list forward"]
         SB -.-> TT["Headless: first-update medians 246–257 ms to 53–54 ms; not rendered FPS"]
     end
+
+    subgraph AM["Native music transitions (outside actor drawing)"]
+        AU["Track selection"] --> AX{"Third track during fade?"}
+        AX -->|"Yes"| AY["Keep louder current stream; retire the other"]
+        AX -->|"No"| AZ["Reuse selected and outgoing streams"]
+        AY --> AP["Blend linear power over 1.2 s"]
+        AZ --> AP
+        AP --> AR["Retire outgoing when fade finishes"]
+        AP -.-> AB["44.1 kHz mixer capture; track loop seam is separate"]
+    end
