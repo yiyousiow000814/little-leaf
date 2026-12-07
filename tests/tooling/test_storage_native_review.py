@@ -206,7 +206,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f"
+                expected = "e1df131d8c3d3311a0e14ef88eb314a754c7ab0cf6aa7f8b2ca103448055de30"
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -221,7 +221,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f"
+        expected["game/data/prebaked_atlas_manifest.json"] = "e1df131d8c3d3311a0e14ef88eb314a754c7ab0cf6aa7f8b2ca103448055de30"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
@@ -284,8 +284,8 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
     def test_standby_manifest_preserves_entire_prior_provenance(self):
-        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(
-            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))
+        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(
+            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
@@ -300,6 +300,19 @@ class StorageNativeReviewTests(unittest.TestCase):
         indexed_sink = self.check_cold_floor_manifest(cold_floor)
         previous = self.check_service_lookup_manifest(self.check_indexed_sink_manifest(indexed_sink))
         self.assertEqual(self.check_scaling_manifest(previous)["scripts/rendering/illustrated_cafe.gd"], "11ff59969cf60918b5e2b48c1df7f436b76d48ee9798530d82d8caa7d178023e")
+
+    def check_installed_wall_manifest(self, manifest):
+        prior, separator, current = manifest["provenance"].partition('; Native installed wall manifest compatibility ')
+        self.assertTrue(separator)
+        self.assertEqual(current, 'base f6455cffc24e1674ba768fe723dcb520c01464c3; renderer SHA256 8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run 47867345692; exact parity receipt SHA256 442c58ae397dc762c3d7ebefd1826ce8bbeb197ad223cb47e24ff2ec0beca420')
+        sources = dict(manifest["source_sha256"])
+        path = 'scripts/rendering/illustrated_cafe.gd'
+        self.assertEqual(sources[path], '8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab')
+        sources[path] = '9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da'
+        old = {**manifest, "provenance": prior, "source_sha256": sources}
+        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
+                         '7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f')
+        return old
 
     def check_stove_heat_manifest(self, manifest):
         prior, separator, current = manifest["provenance"].partition('; Native stove heat lookup compatibility ')

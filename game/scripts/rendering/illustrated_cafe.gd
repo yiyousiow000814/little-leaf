@@ -95,6 +95,11 @@ const DiningArt=preload("res://scripts/rendering/dining_style_art.gd")
 var dining_art=DiningArt.new()
 const OpeningArt=preload("res://scripts/rendering/illustrated_openings.gd")
 const WallQueries=preload("res://scripts/rendering/illustrated_wall_queries.gd")
+var _use_desktop_wall_manifest: bool = not OS.has_feature("web")
+var _wall_manifest_walls: Array = []
+var _wall_manifest_attachments: Array = []
+var _wall_manifest_queries: WallQueries
+var _wall_manifest_entries: Array = []
 const OpeningGeometry=preload("res://scripts/gameplay/cafe_wall_openings.gd")
 var render_wall_attachments:Array=[]
 const WallArt=preload("res://scripts/rendering/illustrated_walls.gd")
@@ -1213,7 +1218,13 @@ func _draw():
 	var preparing = use_retained_presentation and game.cafe_intro!=null and game.cafe_intro.preparing
 	_warmup_view=Rect2(Vector2(0,-size.y*1.35),Vector2(size.x,size.y*2.35)) if stable_admission or preparing else Rect2()
 	render_wall_attachments=game.build_tools.get_render_attachments() if game.build_tools!=null and game.build_tools.has_method("get_render_attachments") else game.model.wall_attachments
-	var wall_queries=WallQueries.new(game.model.built_walls,render_wall_attachments) if show_objects else null
+	var use_wall_manifest: bool = _use_desktop_wall_manifest and show_objects and use_native_object_nodes and not game.editing
+	var wall_queries: WallQueries
+	if use_wall_manifest:
+		_refresh_installed_wall_manifest(game.model.built_walls, render_wall_attachments)
+		wall_queries = _wall_manifest_queries
+	elif show_objects:
+		wall_queries = WallQueries.new(game.model.built_walls, render_wall_attachments)
 	var openings:Array=wall_queries.apertures if wall_queries!=null else []
 	update_projection()
 	# Resolve input picking before switching to draw-local coordinates. A
@@ -1305,9 +1316,12 @@ func _draw():
 	# Corner foliage shares the ground-depth order of props and people.
 	entities.append({"depth":26.0,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.5,11.5),"scale":.78,"variant":"oak"})
 	entities.append_array(scenery_trees)
-	for opening in openings:entities.append_array(OpeningArt.depth_entries(opening))
-	for wall in game.model.built_wall_segments() if show_objects else []:
-		for piece in OpeningArt.built_depth_entries(wall):entities.append(piece)
+	if use_wall_manifest:
+		entities.append_array(_wall_manifest_entries)
+	else:
+		for opening in openings:entities.append_array(OpeningArt.depth_entries(opening))
+		for wall in game.model.built_wall_segments() if show_objects else []:
+			for piece in OpeningArt.built_depth_entries(wall):entities.append(piece)
 	if show_objects and game.build_tools!=null and game.build_tools.active() and not game.build_tools.paint_stroke.active and not game.build_tools.preview.is_empty():
 		for piece in OpeningArt.built_depth_entries(game.build_tools.preview):
 			piece["wall_preview"]=true;piece.depth+=.001;entities.append(piece)
@@ -1526,6 +1540,19 @@ func _draw():
 	character_pick_geometry.drawing(self)
 	_finish_drawing_lookups()
 	playtest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0
+func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
+	# Direct edits may mutate an existing Array/Dictionary; own exact snapshots.
+	if _wall_manifest_queries != null and walls == _wall_manifest_walls and attachments == _wall_manifest_attachments:
+		return
+	_wall_manifest_walls = walls.duplicate(true)
+	_wall_manifest_attachments = attachments.duplicate(true)
+	_wall_manifest_queries = WallQueries.new(_wall_manifest_walls, _wall_manifest_attachments)
+	_wall_manifest_entries = []
+	for opening in _wall_manifest_queries.apertures:
+		_wall_manifest_entries.append_array(OpeningArt.depth_entries(opening))
+	for wall in _wall_manifest_walls:
+		_wall_manifest_entries.append_array(OpeningArt.built_depth_entries(wall))
+
 func _draw_wall_slice(piece:Dictionary,alpha:float,tint:Color,wall_queries=null):
 	# Keep each depth slice in its original painter slot. Reuse the existing
 	# native draw-list owner instead of rebuilding unchanged wall polygons.
