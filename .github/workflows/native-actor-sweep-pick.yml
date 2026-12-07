@@ -246,7 +246,7 @@ jobs:
           """
           s=rep(s,'func run():',probe+'\nfunc run():')
           s=rep(s,' finish("done")',' await qa_pick_litter(a)\n finish("done")')
-          s=rep(s,' cases.append({"stats":stats,"proofs":proofs,"pixels":screen})','''  var sweep_staff: Array=[]
+          s=rep(s,'  cases.append({"stats":stats,"proofs":proofs,"pixels":screen})','''  var sweep_staff: Array=[]
             for staff in game.staff_states:
              if staff.role!="cleaner":continue
              sweep_staff.append([str(staff.art_action),float(staff.art_phase),str(staff.art_payload),var_to_str(staff.pos),int(staff.job_step),float(staff.job_elapsed)])
