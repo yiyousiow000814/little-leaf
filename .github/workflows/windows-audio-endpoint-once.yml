@@ -1,0 +1,19 @@
+name: Read-only Windows audio endpoint preflight
+on:
+  push:
+    branches: [qa/windows-audio-endpoint-20261207]
+    paths: [.github/workflows/windows-audio-endpoint-once.yml]
+permissions:
+  contents: read
+jobs:
+  endpoint-only:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check optional default console render device without changing services
+        shell: pwsh
+        run: ./qa/one-shot/windows-endpoint.ps1
