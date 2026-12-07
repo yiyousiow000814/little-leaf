@@ -113,6 +113,64 @@ jobs:
           done
           echo EXACT_DESKTOP_PACKAGE_HASHES
           sha256sum "$d/built/normal/linux/LittleLeafCafe.x86_64" "$d/built/normal/linux/LittleLeafCafe.pck" "$d/built/preview/linux/LittleLeafCafe.x86_64" "$d/built/preview/linux/LittleLeafCafe.pck"
+          cat > "$d/pck_canonical.py" <<'PCK_CANONICAL_PY'
+          import collections,hashlib,json,mmap,struct,sys
+          from pathlib import Path
+          def digest(rows):
+           return hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
+          def read(path):
+           with path.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
+            magic,fmt,maj,minor,patch,flags,base=struct.unpack_from('<4s5IQ',data,0)
+            assert magic==b'GDPC' and fmt in (2,3) and (flags & ~2)==0,(magic,fmt,flags)
+            directory=struct.unpack_from('<Q',data,32)[0] if fmt==3 else 96
+            count,=struct.unpack_from('<I',data,directory)
+            assert 0<count<100000,count
+            cursor=directory+4
+            entries={}
+            anomalies=[]
+            relative=0
+            for _ in range(count):
+             length,=struct.unpack_from('<I',data,cursor)
+             cursor+=4
+             assert 0<length<=4096
+             name=data[cursor:cursor+length].rstrip(b'\x00').decode('utf-8')
+             cursor+=length
+             offs,n,stored,ef=struct.unpack_from('<QQ16sI',data,cursor)
+             cursor+=36
+             assert ef==0,(name,ef)
+             x=name.removeprefix('res://')
+             relative+=int(x==name)
+             if '://' in x or x.startswith('/') or '\\' in x or '..' in x.split('/'):
+              anomalies.append(name)
+             valid=base+offs
+             assert x not in entries and 0<=valid<=valid+n<=len(data),(x,valid,n)
+             payload=memoryview(data)[valid:valid+n]
+             sh=hashlib.sha256(payload).hexdigest()
+             assert stored==hashlib.md5(payload).digest(),x
+             payload.release()
+             entries[x]=(n,sh)
+            normal=sorted((k,*v) for k,v in entries.items())
+            buckets=collections.defaultdict(list)
+            for row in normal:
+             key=row[0].split('/')
+             bucket='/'.join(key[:2]) if key[0] in ('.godot','assets','scripts','fallback') and len(key)>2 else key[0]
+             buckets[bucket].append(row)
+            out={'file':path.name,'header_hex':data[:40 if fmt==3 else 32].hex(),'format':fmt,'engine':[maj,minor,patch],'flags':flags,'count':count,'file_base':base,'directory_offset':directory,'canonical':digest(normal),'path_only':digest([a[0] for a in normal]),'raw_relative_count':relative,'buckets':{k:[len(v),digest(v)] for k,v in sorted(buckets.items())}}
+            if anomalies:out['non_resource_paths']=anomalies
+            return out,entries
+          if __name__=='__main__':
+           sets=[]
+           for name in sys.argv[1:]:
+            p=Path(name)
+            out,rows=read(p)
+            print('PCK_CANONICAL',str(p.parent.parent.name),json.dumps(out,ensure_ascii=False,separators=(',',':')))
+            sets.append(rows)
+           if len(sets)==2:
+            a,b=sets
+            diff=[k for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)]
+            print('PCK_PAIR_DIFF',json.dumps({'count':len(diff),'paths':diff[:30]},ensure_ascii=False))
+          PCK_CANONICAL_PY
+          python3 "$d/pck_canonical.py" "$d/built/normal/linux/LittleLeafCafe.pck" "$d/built/preview/linux/LittleLeafCafe.pck"
           cat >"$d/smoke.sh" <<'SMOKE_SH'
           set -euo pipefail
           ROOT="$1"
