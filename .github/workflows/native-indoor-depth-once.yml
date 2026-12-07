@@ -1,0 +1,54 @@
+name: Native indoor customer depth and continuity diagnostic
+on:
+  push:
+    branches: [qa/native-indoor-depth-20261207]
+    paths: [.github/workflows/native-indoor-depth-once.yml]
+permissions:
+  contents: read
+jobs:
+  indoor-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5aa756acaa469e9f15771ff348bc3f119f12df47
+          path: product
+          persist-credentials: false
+      - name: Qualify bounded waiting guest in isolated native scene
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 5aa756acaa469e9f15771ff348bc3f119f12df47
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/ll-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          scratch="$RUNNER_TEMP/indoor-depth"
+          mkdir -p "$scratch"/{home,data,config,cache,runtime}
+          chmod 700 "$scratch/runtime"
+          export HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime"
+          cp -a product/game "$scratch/game"
+          echo 'Exact product source, only temporary overlays below'
+          python3 qa/one-shot/indoor_model.py "$scratch/game" qa/one-shot/indoor_methods.txt
+          python3 qa/one-shot/indoor_depth.py "$scratch/game"
+          for test in indoor_depth_trial indoor_trial_lifecycle indoor_visual_continuity; do
+            cp "qa/one-shot/$test.gd" "$scratch/game/$test.gd"
+          done
+          engine="$RUNNER_TEMP/ll-engine/godot"
+          "$engine" --headless --path "$scratch/game" --editor --import >"$scratch/import.log" 2>&1 || { tail -100 "$scratch/import.log"; exit 1; }
+          for test in indoor_depth_trial indoor_trial_lifecycle; do
+            timeout 30 "$engine" --headless --path "$scratch/game" --script "res://$test.gd" >"$scratch/$test.log" 2>&1 || { cat "$scratch/$test.log"; exit 1; }
+            cat "$scratch/$test.log"
+            ! grep -Eq 'SCRIPT ERROR|ERROR:' "$scratch/$test.log" || exit 2
+          done
+          ret=0
+          timeout 150 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --path "$scratch/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://indoor_visual_continuity.gd >"$scratch/render.log" 2>&1 || ret=$?
+          tail -100 "$scratch/render.log"
+          ! grep -Eq 'SCRIPT ERROR|ERROR:' "$scratch/render.log" || exit 2
+          exit "$ret"
