@@ -15,13 +15,19 @@ func take(label:String,tick:int):
  var cleaner=game.worker("cleaner")
  var state={"label":label,"time_since_last_sweep_s":tick*DT,"action":cleaner.get("art_action"),"tool":cleaner.get("art_tool"),"payload":cleaner.get("art_payload"),"position":str(cleaner.get("pos"))}
  if graphical:
-  game.illustration._process(0)
   game.illustration.queue_redraw()
   await process_frame
   await RenderingServer.frame_post_draw
   var img:=root.get_texture().get_image()
   require(img!=null and not img.is_empty(),"expected real rendered viewport")
   if img!=null and not img.is_empty():
+   var foot:Vector2=game.illustration.iso(cleaner.pos.x,cleaner.pos.y)
+   var crop:=Rect2i(Vector2i(foot)-Vector2i(94,144),Vector2i(188,214))
+   require(Rect2i(Vector2i.ZERO,img.get_size()).encloses(crop),"cleaner and carried tool must be in frame")
+   if Rect2i(Vector2i.ZERO,img.get_size()).encloses(crop):
+    var detail:=img.get_region(crop)
+    state["detail_sha256"]=detail.get_data().hex_encode().sha256_text()
+    require(detail.save_png(out+"/detail-"+label+".png")==OK,"cleaner detail saved")
    require(img.save_png(out+"/"+label+".png")==OK,"capture saved")
    state["image_size"]=[img.get_width(),img.get_height()]
    state["pixel_sha256"]=img.get_data().hex_encode().sha256_text()
@@ -40,6 +46,7 @@ func run():
  game=Fixture.new();root.add_child(game);await process_frame
  game.set_process(false);game.illustration.set_process(false)
  game.cafe_intro.finish()
+ game.paused=false
  var record=game.setup_dirty(true)
  var keep:Array[Dictionary]=[]
  for item in game.model.items:
@@ -55,6 +62,7 @@ func run():
  var trace:Dictionary={}
  for step in range(1400):
   game.advance(DT)
+  if graphical:game.illustration.update_motion(DT)
   var cleaner=game.worker("cleaner")
   var action:=str(cleaner.get("art_action",""))
   if action=="sweeping":
@@ -72,7 +80,7 @@ func run():
  if mode=="walking":require(game.floor_tasks.completed==1,"standalone trash settles once")
  if not expected_stock:
   for sample in sample_frames:require(sample.payload!="trash","no obsolete carried trash")
- if graphical:require(sample_frames.size()==4 and sample_frames[0].get("pixel_sha256")!=sample_frames[1].get("pixel_sha256"),"actual viewport is not static")
+ if graphical:require(sample_frames.size()==4 and sample_frames[0].get("detail_sha256")!=sample_frames[1].get("detail_sha256"),"actual viewport is not static")
  var report={"mode":mode,"stock":expected_stock,"trace":trace,"samples":sample_frames,"display":DisplayServer.get_name(),"synthetic":true,"failures":problems}
  var file:=FileAccess.open(out+"/capture.json",FileAccess.WRITE)
  if file!=null:file.store_string(JSON.stringify(report,"  "));file.close()
