@@ -192,6 +192,7 @@ jobs:
               var point: Vector2=center+displacement
               var identity: Dictionary=cleanup.hit(point,false)
               if not identity.is_empty() and identity.id==spawned:
+               if await qa_certify(a,pick,point,false):
                selection={"id":spawned,"point":point};break
              if not selection.is_empty():break
              game.floor_tasks.messes.erase(spawned)
@@ -203,6 +204,7 @@ jobs:
             if game.staff_states[index].role=="cleaner":staff_index=index;break
            if not require(staff_index>=0,"live cleaner available"):return
            var staff:Dictionary=game.staff_states[staff_index]
+           var original: Dictionary=staff.duplicate()
            var key: String="staff_"+str(staff_index)
            a.stance_offsets.erase(key)
            a.motion.remove(key)
@@ -229,7 +231,7 @@ jobs:
            await qa_pick_frame(a)
            if not require(game.floor_tasks.messes.has(selection.id) and game.model.coins==covered_coins,"covered click cannot claim or reward"):return
            cleanup.cancel()
-           staff.pos=a.screen_to_world(point+Vector2(108,0))
+           staff.merge(original,true)
            a.motion.remove(key)
            await qa_pick_frame(a)
            await qa_pick_frame(a)
