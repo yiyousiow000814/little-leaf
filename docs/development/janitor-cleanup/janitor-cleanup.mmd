@@ -1,0 +1,10 @@
+flowchart TD
+  A[Cleaner completes a sweep] --> B{New desktop cleanup?}
+  B -- Yes --> C[Settle waste in place]
+  C --> D{Spill remains?}
+  D -- Yes --> E[Mop spill]
+  D -- No --> F[Release cleanup claim]
+  E --> F
+  B -- "Non-desktop" --> G[Existing disposal stage]
+  H[Reload already-held waste] --> G
+  G --> D
