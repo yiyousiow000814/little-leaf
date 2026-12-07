@@ -1,0 +1,197 @@
+name: Native staff peer roster index
+on:
+  push:
+    branches: [qa/staff-peer-index-20261207]
+    paths: [.github/workflows/staff-peer-index.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          path: exact-main
+          persist-credentials: false
+      - name: Compare real service traces and peer lookup work
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-main rev-parse HEAD)" = 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/little-leaf-staff-index"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cat >"$tmp/stage.py" <<'PY_STAGE'
+          from pathlib import Path
+          import sys, subprocess
+          root=Path(sys.argv[1]); candidate=sys.argv[2]=="candidate"; qa=sys.argv[3]=="yes"
+          p=root/'scripts/main.gd'
+          assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()=="1d73468fc6c3e8c4a30c34dc70c90eda22912819"
+          raw=p.read_bytes()
+          assert b'\r' not in raw, 'exact main.gd is LF'
+          s=raw.decode('utf-8')
+          def rep(a,b):
+           global s
+           assert s.count(a)==1,(a,s.count(a))
+           s=s.replace(a,b)
+          if candidate:
+           rep('func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={})->Dictionary:', 'func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->Dictionary:')
+           rep('	var target=_service_target(staff)\n	return _work_intent(staff,target,cell) if _work_contact_valid(staff,target,cell,frame_claims) else {}','''	# Runtime roster slots own distinct staff nodes. Non-roster/synthetic
+          	# callers preserve Dictionary.find (including its first match and -1).
+          	if known_index>=0 and not is_instance_valid(staff.get("node")):known_index=-1
+          	var target=_service_target(staff,known_index)
+          	if not _work_contact_valid(staff,target,cell,frame_claims,known_index):return {}
+          	return WorkClaims.contact(staff,target,cell,known_index) if known_index>=0 else _work_intent(staff,target,cell)''')
+           rep('func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_claims:Dictionary={})->bool:', 'func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->bool:')
+           rep('	if _layout_staff_held(staff) or staff.job_kind=="" or target.is_empty()', '	if (model.layout_held("staff",known_index) if known_index>=0 else _layout_staff_held(staff)) or staff.job_kind=="" or target.is_empty()')
+           rep('return _work_route_length(staff,staff_states.find(staff),Vector2i(staff.pos.floor()),cell,frame_claims)>=0','return _work_route_length(staff,known_index if known_index>=0 else staff_states.find(staff),Vector2i(staff.pos.floor()),cell,frame_claims)>=0')
+           rep('func _service_target(staff: Dictionary) -> Dictionary:', 'func _service_target(staff: Dictionary, known_index:int=-1) -> Dictionary:')
+           rep('return _local_trash_target(staff)','return _local_trash_target(staff,known_index)')
+           rep('func _local_trash_target(staff:Dictionary)->Dictionary:', 'func _local_trash_target(staff:Dictionary,known_index:int=-1)->Dictionary:')
+           rep('"id":-3000000-staff_states.find(staff)', '"id":-3000000-(known_index if known_index>=0 else staff_states.find(staff))')
+           rep('_staff_work_claim(staff_states[index],cell,frame_claims)','_staff_work_claim(staff_states[index],cell,frame_claims,index)')
+           rep('_staff_work_claim(other,other.destination,front_claims)','_staff_work_claim(other,other.destination,front_claims,other_index)')
+           rep('func _staff_owns_work_endpoint(staff:Dictionary,cell:Vector2i)->bool:\n	return not _staff_work_claim(staff,cell).is_empty()', 'func _staff_owns_work_endpoint(staff:Dictionary,cell:Vector2i,known_index:int=-1)->bool:\n	return not _staff_work_claim(staff,cell,{},known_index).is_empty()')
+           rep('_staff_owns_work_endpoint(other,cell)', '_staff_owns_work_endpoint(other,cell,other_index)')
+          if qa:
+           s=s.replace('staff_states.find(staff)','_qa_staff_find(staff)')
+           rep('extends Node3D','''extends Node3D
+          var qa_count: bool = OS.get_environment("LL_STAFF_COUNTS")=="1"
+          var qa_peer_active: bool = false
+          var qa_peer_calls: int = 0
+          var qa_peer_found: int = 0
+          var qa_peer_finds: int = 0
+          var qa_peer_rows: int = 0
+          var qa_peer_us: int = 0
+          
+          func _qa_staff_find(staff: Dictionary)->int:
+          	var slot: int = staff_states.find(staff)
+          	if qa_count and qa_peer_active:
+          		qa_peer_finds+=1
+          		qa_peer_rows+=slot+1 if slot>=0 else staff_states.size()
+          	return slot
+          ''')
+           slug=',known_index:int=-1' if candidate else ''
+           signature='func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={}'+slug+')->Dictionary:'
+           rep(signature,signature+'''
+          	qa_peer_active=true
+          	var begin: int = Time.get_ticks_usec()
+          	var claim: Dictionary = _qa_claim_inner(staff,cell,frame_claims'''+(',known_index' if candidate else '')+''')
+          	qa_peer_us+=Time.get_ticks_usec()-begin
+          	qa_peer_calls+=1
+          	if not claim.is_empty():qa_peer_found+=1
+          	qa_peer_active=false
+          	return claim
+          
+          '''+signature.replace('_staff_work_claim','_qa_claim_inner'))
+          p.write_text(s)
+          PY_STAGE
+          cat >"$tmp/driver.gd" <<'GD_DRIVER'
+          extends SceneTree
+          const MAIN:=preload("res://scripts/main.gd")
+          const REQUESTED={"seats":30,"guests":30,"staff":22,"litter":12,"cars":64}
+          const SAVE:="user://little_leaf_cafe_layout_motion_v15.json"
+          const STEP:=1.0/60.0
+          var game
+          var report:Dictionary={}
+          var errors:Array[String]=[]
+          func _initialize():run.call_deferred()
+          func require(ok:bool,why:String)->bool:
+           if not ok and not errors.has(why):errors.append(why)
+           return ok
+          func finish()->void:
+           report["errors"]=errors
+           report["no_save_physically_written"]=not FileAccess.file_exists(SAVE)
+           var receipt:=FileAccess.open(OS.get_environment("LL_STAFF_RECEIPT"),FileAccess.WRITE)
+           if receipt==null:quit(2);return
+           receipt.store_string(JSON.stringify(report));receipt.close()
+           print("STAFF_QA ",JSON.stringify({"errors":errors,"no_save":report.no_save_physically_written,"roster":report.get("setup",{}),"samples":report.get("hashes",[]).size(),"counters":report.get("counters",[])}))
+           quit(0 if errors.is_empty() and report.no_save_physically_written else 1)
+          func trial_digest()->String:
+           var staff:Array=[]
+           for worker in game.staff_states:
+            var record:Dictionary=worker.duplicate()
+            record.erase("node")
+            staff.append(record)
+           var evidence:Array=[staff,game.service_guests,game.model.customers,game.model.coins,game.model.served,game.floor_tasks.snapshot(),game.dishwashing.snapshot()]
+           var context:=HashingContext.new()
+           context.start(HashingContext.HASH_SHA256)
+           context.update(var_to_bytes(evidence))
+           return context.finish().hex_encode()
+          func run()->void:
+           if not require(DisplayServer.get_name()=="headless","native headless CPU-only runtime") or not require("little-leaf-staff-index" in OS.get_user_data_dir(),"disposable profile root") or not require(not FileAccess.file_exists(SAVE),"no existing save"):finish();return
+           root.size=Vector2i(1360,880)
+           seed(13017)
+           game=MAIN.new()
+           root.add_child(game)
+           game.set_process(false);game.illustration.set_process(false)
+           game.set_music_enabled(false);game.settings_controls.sfx_enabled=false
+           game.cafe_intro.finish();game.cafe_intro.set_process(false)
+           game.save_writes_suppressed=true
+           if not build_fixture():finish();return
+           game.paused=false
+           var elapsed:Array[int]=[]
+           var hashes:Array[String]=[]
+           for i in range(660):
+            if i==60:
+             game.qa_peer_calls=0;game.qa_peer_finds=0;game.qa_peer_rows=0;game.qa_peer_us=0;game.qa_peer_found=0
+            var before:float=game.animation_time
+            var started:=Time.get_ticks_usec()
+            game._process(STEP)
+            var total:=Time.get_ticks_usec()-started
+            if not require(absf(game.animation_time-before-STEP)<.000001,"real simulation advanced every sample"):finish();return
+            if i>=60:
+             elapsed.append(total)
+             hashes.append(trial_digest())
+           report["hashes"]=hashes
+           report["game_process_us"]=elapsed
+           report["counters"]=[game.qa_peer_calls,game.qa_peer_found,game.qa_peer_finds,game.qa_peer_rows,game.qa_peer_us]
+           require(game.qa_peer_calls>0 and game.qa_peer_found>0,"actual Main peer claims observed")
+           finish()
+          GD_DRIVER
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_RUNTIME_DIR="$tmp/runtime"
+          cat "$p/fixture.gd.inc" >>"$tmp/driver.gd"
+          for variant in stock candidate; do
+            mkdir -p "$tmp/$variant"
+            cp -a exact-main/game/. "$tmp/$variant/"
+            install -m644 "$tmp/driver.gd" "$tmp/$variant/qa_staff_peer_index.gd"
+            python3 "$tmp/stage.py" "$tmp/$variant" "$variant" yes
+            XDG_DATA_HOME="$tmp/import-data" XDG_CACHE_HOME="$tmp/cache-$variant" "$engine" --headless --path "$tmp/$variant" --editor --import >"$tmp/import-$variant.log" 2>&1 || { tail -100 "$tmp/import-$variant.log"; exit 2; }
+            if grep -q 'SCRIPT ERROR' "$tmp/import-$variant.log"; then grep -A6 'SCRIPT ERROR' "$tmp/import-$variant.log"; exit 2; fi
+          done
+          git -C exact-main grep -n -E '^[[:space:]]*func (_staff_work_claim|_work_contact_valid|_staff_owns_work_endpoint|_service_target|_local_trash_target)\(' -- game tests || true
+          for arm in countA countB timeA1 timeB1 timeB2 timeA2; do
+            variant=stock
+            if [[ "$arm" = *B* ]]; then variant=candidate; fi
+            export LL_STAFF_COUNTS=0
+            if [[ "$arm" = count* ]]; then export LL_STAFF_COUNTS=1; fi
+            export LL_STAFF_RECEIPT="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm" XDG_CACHE_HOME="$tmp/cache-$variant"
+            mkdir -p "$XDG_DATA_HOME"
+            timeout 90 "$engine" --headless --resolution 1360x880 --path "$tmp/$variant" --script res://qa_staff_peer_index.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -80 "$tmp/$arm.log"; exit 3; }
+            tail -3 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A8 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_JOIN'
+          import json,statistics,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          tags=['countA','countB','timeA1','timeB1','timeB2','timeA2']
+          x=[json.loads((p/f'{tag}.json').read_text()) for tag in tags]
+          for a in x:
+           assert len(a['hashes'])==600 and not a['errors'] and a['no_save_physically_written'],a['errors']
+           assert a['hashes']==x[0]['hashes'],next((i for i,(u,v) in enumerate(zip(a['hashes'],x[0]['hashes'])) if u!=v),None)
+           assert a['counters'][:2]==x[0]['counters'][:2],a['counters']
+          assert x[0]['counters'][2]>0 and x[1]['counters'][2]==0
+          result={tag:{'calls_nonempty_find_calls_find_rows_est_peer_elapsed_us':a['counters'],'main_elapsed_ms_mean_p95':[statistics.mean(a['game_process_us'])/1000,sorted(a['game_process_us'])[569]/1000]} for tag,a in zip(tags,x)}
+          print('STAFF_PEER_INDEX_RESULT ',json.dumps({'matched_real_ticks':600,'arms':result}))
+          PY_JOIN
