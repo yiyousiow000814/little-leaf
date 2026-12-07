@@ -25,8 +25,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Cannot create clean checkout' }
           git -C $base fetch --no-tags --depth=1 https://github.com/yiyousiow000814/little-leaf.git $source
           if ($LASTEXITCODE -ne 0) { throw 'Cannot fetch exact public source' }
+          git -C $base config --local core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot pin source line-ending behavior' }
+          git -C $base config --local core.eol lf
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot pin LF source checkout' }
           git -C $base checkout --quiet --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0 -or (git -C $base rev-parse 'HEAD^{tree}') -ne $tree -or (git -C $base rev-parse HEAD) -ne $source) { throw 'Wrong source' }
+          python -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); a=p.read_bytes(); print("UI_LICENSE_BYTES",len(a),"CRLF",a.count(bytes([13,10])))' (Join-Path $base 'game/assets/ui/wood_hud/icons/LICENSE')
+          if ($LASTEXITCODE -ne 0) { throw 'Expected license file missing' }
           $env:APPDATA = $builder
           $env:LOCALAPPDATA = $builder
           $archive = Join-Path $run 'editor.zip'
