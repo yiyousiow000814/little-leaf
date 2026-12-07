@@ -1,0 +1,43 @@
+name: Native legacy counter stock cold-reopen control
+on:
+  push:
+    branches: [qa/native-legacy-counter-cold-20261207]
+    paths: [.github/workflows/native-legacy-counter-cold-once.yml]
+permissions:
+  contents: read
+jobs:
+  main-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          path: product
+          persist-credentials: false
+      - name: Cold reopen real stock counter plate in a synthetic profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 838ab368f8d0aebb1c6128035b18b1207c2d456d
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/counter-engine"
+          p="$RUNNER_TEMP/counter-legacy-saveguard"
+          mkdir -p "$p"/{home,data,config,cache,runtime,writer,reader}
+          chmod 700 "$p/runtime"
+          export HOME="$p/home" XDG_DATA_HOME="$p/data" XDG_CONFIG_HOME="$p/config" XDG_CACHE_HOME="$p/cache" XDG_RUNTIME_DIR="$p/runtime"
+          for mode in write read; do
+            dst="$p/writer"
+            if [ "$mode" = read ]; then dst="$p/reader"; fi
+            cp -a product/game "$dst/game"
+            cp qa/one-shot/counter_legacy_cold.gd "$dst/game/"
+            engine="$RUNNER_TEMP/counter-engine/godot"
+            "$engine" --headless --path "$dst/game" --editor --import >"$dst/import.log" 2>&1 || { tail -80 "$dst/import.log"; exit 1; }
+            timeout 55 "$engine" --headless --path "$dst/game" --script res://counter_legacy_cold.gd -- "$mode" >"$dst/result.log" 2>&1 || { tail -80 "$dst/result.log"; exit 1; }
+            cat "$dst/result.log"
+            ! grep -Eq 'SCRIPT ERROR|ERROR:' "$dst/result.log" || exit 2
+          done
+          # No profile files or audio uploaded. QA only; no deployed artifacts.
