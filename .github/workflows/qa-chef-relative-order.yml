@@ -1,0 +1,117 @@
+name: Native chef relative order parity
+on:
+  push:
+    branches: [qa/native-chef-relative-order-20261207]
+    paths: [.github/workflows/qa-chef-relative-order.yml]
+permissions:
+  contents: read
+jobs:
+  chef-order:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compare exact Main ordering and candidate helpers
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object game/scripts/main.gd)" = 1d73468fc6c3e8c4a30c34dc70c90eda22912819
+          tmp="$RUNNER_TEMP/chef-order"
+          mkdir -p "$tmp"/{game,engine,data}
+          cp -a game/. "$tmp/game/"
+          python3 tools/ci/install_tools.py godot --native-only --output "$tmp/engine"
+          cat >> "$tmp/game/scripts/main.gd" <<'QA_MAIN'
+          
+          func _qa_eligible(index:int)->bool:
+          	return not model.layout_held("staff",index) and staff_states[index].role=="chef" and staff_states[index].job_kind=="cook"
+          
+          func _qa_chef_precedes(a:int,b:int)->bool:
+          	if a==b:return false
+          	var chef_a:bool=_qa_eligible(a);var chef_b:bool=_qa_eligible(b)
+          	if chef_a==chef_b:return _qa_priority(a,b) if chef_a else a<b
+          	var chef:int=a if chef_a else b
+          	var fixed_slot:int=b if chef_a else a
+          	var outrankers:int=0;var chef_slots_before:int=0
+          	for index in staff_states.size():
+          		if not _qa_eligible(index):continue
+          		if index<fixed_slot:chef_slots_before+=1
+          		if index!=chef and _qa_priority(index,chef):outrankers+=1
+          	var chef_before:bool=outrankers<chef_slots_before
+          	return chef_before if chef_a else not chef_before
+          
+          func _qa_priority(a:int,b:int)->bool:
+          	var left=staff_states[a];var right=staff_states[b]
+          	var active_left=float(left.job_elapsed)>0.0;var active_right=float(right.job_elapsed)>0.0
+          	if active_left!=active_right:return active_left
+          	var owned_left=left.has("work_endpoint");var owned_right=right.has("work_endpoint")
+          	if owned_left!=owned_right:return owned_left
+          	var wait_left=float(left.get("work_wait_seconds",0.0));var wait_right=float(right.get("work_wait_seconds",0.0))
+          	return wait_left>wait_right if wait_left!=wait_right else a<b
+          QA_MAIN
+          cat > "$tmp/game/qa_chef_order.gd" <<'QA_DRIVER'
+          extends SceneTree
+          const Main = preload("res://scripts/main.gd")
+          var game
+          var pairs: Array[Vector2i] = []
+          func _initialize(): go.call_deferred()
+          func held(rows: Array):
+           game.model.service_snapshot = {"layout_hold":{"staff":rows}}
+          func roster(n: int, salt: int):
+           var rows: Array = []
+           for i in n:
+            rows.append({"role":"waiter" if (i+salt)%5==0 else "chef","job_kind":"idle" if (i*3+salt)%7==0 else "cook","job_elapsed":float((i+salt)%3),"work_wait_seconds":float((i*i+salt*7)%11)})
+            if (i+salt)%4==0:rows[i]["work_endpoint"]=Vector2i(i,0)
+           game.staff_states=rows
+           held([{"index":(salt%n)}] if salt%2==0 else [])
+          func t(candidate: bool)->Array:
+           var start: int = Time.get_ticks_usec()
+           var yes: int = 0
+           for query in pairs:
+            if candidate:
+             if game._qa_chef_precedes(query.x,query.y):yes+=1
+            else:
+             var order: Array = game._chef_work_order()
+             if order.find(query.x)<order.find(query.y):yes+=1
+           return [Time.get_ticks_usec()-start,yes]
+          func go():
+           game=Main.new()
+           var checked: int = 0
+           var category: Array[int] = [0,0,0]
+           for n in [1,2,5,11,22,35]:
+            for salt in 38:
+             roster(n,salt)
+             for mutation in 4:
+              var k: int = (salt+mutation)%n
+              var row: Dictionary = game.staff_states[k]
+              row.job_elapsed=0.0 if mutation%2==0 else 1.2
+              row.work_wait_seconds=float(mutation)*22.0
+              if mutation==1:row.erase("work_endpoint")
+              if mutation==2:row["work_endpoint"]=Vector2i.ZERO
+              if mutation==3:held([{"index":k}])
+              var order: Array = game._chef_work_order()
+              for a in n:
+               for b in n:
+                var cls: int = int(game._qa_eligible(a))+int(game._qa_eligible(b))
+                category[cls]+=1
+                if game._qa_chef_precedes(a,b)!=(order.find(a)<order.find(b)):
+                 push_error("ORDER_MISMATCH %s" % [ [n,salt,mutation,a,b,order] ])
+                 game.free();quit(1);return
+                checked+=1
+           roster(22,15)
+           for j in 3800:pairs.append(Vector2i((j*19)%22,((j+j/22)*13+3)%22))
+           var timings: Array = []
+           for mode in [false,true,true,false]:timings.append(t(mode))
+           for entry in timings:
+            if entry[1]!=timings[0][1]:game.free();quit(2);return
+           print("CHEF_QA ",JSON.stringify({"pairs":checked,"category":category,"timings_us_old_new_new_old":timings}))
+           game.free()
+           quit()
+          QA_DRIVER
+          export XDG_DATA_HOME="$tmp/data"
+          "$tmp/engine/godot" --headless --path "$tmp/game" --editor --import > "$tmp/import.log" 2>&1 || { tail -120 "$tmp/import.log"; exit 2; }
+          timeout 120 "$tmp/engine/godot" --headless --path "$tmp/game" --script res://qa_chef_order.gd > "$tmp/run.log" 2>&1 || { tail -100 "$tmp/run.log"; exit 3; }
+          cat "$tmp/run.log"
+          ! grep -q 'SCRIPT ERROR' "$tmp/run.log"
+          grep -q '^CHEF_QA ' "$tmp/run.log"
