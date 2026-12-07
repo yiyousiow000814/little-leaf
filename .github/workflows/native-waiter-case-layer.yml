@@ -42,24 +42,18 @@ jobs:
           if mode.startswith('C'):
            p=g/'scripts/rendering/waiter_tablet_art.gd'
            s=p.read_text()
-           s=rep(s,'func draw_case(a,origin:Vector2):\n if not enabled:return','''func draw_case(a,origin:Vector2,allow_retention:bool=true):
+           s=rep(s,'func draw_case(a,origin:Vector2):\n if not enabled:return','''func draw_case(a,origin:Vector2,allow_local:bool=true):
            if not enabled:return
-           if allow_retention and a.has_method("retain_waiter_case") and a.retain_waiter_case(origin,back,ordering):return''')
+           if allow_local and a.has_method("art_local_begin") and a.native_draw_target!=null and not OS.has_feature("web"):
+            a.qa_case_local_calls+=1
+            var saved= a.art_local_begin(origin)
+            draw_case(a,Vector2.ZERO,false)
+            a.art_local_end(saved)
+            return''')
            p.write_text(s)
            p=g/'scripts/rendering/illustrated_cafe.gd'
            s=p.read_text()
-           s=rep(s,'func _paint_character_body_part(','''func retain_waiter_case(at: Vector2, facing_back: bool, ordering: bool) -> bool:
-          	if native_draw_target==null or OS.has_feature("web"):return false
-          	return retain_native_body_group(_paint_waiter_case.bind(facing_back,ordering),["waiter_case",facing_back,ordering],_art_transform.translated_local(at))
-          
-          func _paint_waiter_case(facing_back: bool, ordering: bool):
-          	var kit=preload("res://scripts/rendering/waiter_tablet_art.gd").new()
-          	kit.enabled=true
-          	kit.back=facing_back
-          	kit.ordering=ordering
-          	kit.draw_case(self,Vector2.ZERO,false)
-          
-          func _paint_character_body_part(''')
+           s=rep(s,'extends Node2D','extends Node2D\nvar qa_case_local_calls: int = 0')
            p.write_text(s)
           p=g/'scripts/rendering/cafe_native_draw_node.gd'
           s=p.read_text()
@@ -84,7 +78,7 @@ jobs:
           var prev_post_us: int = 0
           var post_gap: int = 0
           var prev_case_count: int = 0''')
-          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' report["case_callbacks_total"]=NATIVE.qa_case_callbacks
+          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' report["case_callbacks_total"]=int(game.illustration.get("qa_case_local_calls")) if OS.get_environment("LL_CASE_MODE").begins_with("C") else 0
            var f:=FileAccess.open(OS.get_environment("LL_CASE_RECEIPT"),FileAccess.WRITE)
            require(f!=null,"case receipt can be written")
            if f!=null:
@@ -116,6 +110,8 @@ jobs:
             var sha:=HashingContext.new()
             sha.start(HashingContext.HASH_SHA256)
             sha.update(pixels.get_data())
+            var pixel_file:=FileAccess.open(OS.get_environment("LL_CASE_RECEIPT")+"."+str(sampled)+".rgba",FileAccess.WRITE)
+            pixel_file.store_buffer(pixels.get_data());pixel_file.close()
             screen=sha.finish().hex_encode()
             for mess in game.floor_tasks.messes.values():
              var cell:Vector2i=mess.get("cell",Vector2i.ZERO)
@@ -149,6 +145,13 @@ jobs:
            picks=[i for i in mismatch if a['frames'][i][6]!=b['frames'][i][6]]
            dd=b['summary']['case_callbacks_total']
            print('WAITER_CASE_VISUAL',json.dumps({'mismatch':mismatch[:30],'pixel_differences':pix,'contact_differences':contacts[:5],'pick_differences':picks,'sampled_picks':sum(len(i[6]) for i in a['frames']),'occupied_picks':sum(sum(i[6]) for i in a['frames']),'case_callbacks':dd}))
+           for i in pix:
+            a0=(p/f'AV.json.{i}.rgba').read_bytes(); b0=(p/f'CV.json.{i}.rgba').read_bytes()
+            if len(a0)!=len(b0) or len(a0)%4 or len(a0)!=1360*880*4:
+             print('WAITER_DELTA_BUFFER',i,len(a0),len(b0))
+             continue
+            dif=[k//4 for k in range(0,len(a0),4) if a0[k:k+4]!=b0[k:k+4]]
+            print('WAITER_PIXEL_DIFF',i,len(dif),[min(x%1360 for x in dif),min(x//1360 for x in dif),max(x%1360 for x in dif),max(x//1360 for x in dif)],max(abs(x-y) for x,y in zip(a0,b0)))
            assert not mismatch and dd>0,(pix,contacts[:5],picks,dd)
           else:
            def stats(values):
