@@ -1,0 +1,83 @@
+name: One-time desktop janitor visual check
+on:
+  push:
+    branches: [qa/janitor-307-native-20261207]
+    paths: [.github/workflows/janitor-307-native-once.yml]
+permissions:
+  contents: read
+jobs:
+  desktop-janitor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 9519d4902e570e4a2b9f4505677db1609b7820b8
+          path: product
+          persist-credentials: false
+      - name: Prepare pinned inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 9519d4902e570e4a2b9f4505677db1609b7820b8
+          test "$(git hash-object qa/one-shot/capture_307.gd)" = f5591c28536e99bde6453a484ba2488339a6d65a
+          test "$(git hash-object product/tests/fixtures/role_fixture.gd)" = 5ca371ac3ac68ff70350e250a88019b4364d57e1
+          test "$(git hash-object product/game/scripts/main.gd)" = 9c5305c3981ccb16f70c9397374d42970927df33
+          test "$(git hash-object product/game/scripts/gameplay/cafe_floor_tasks.gd)" = 3aeb9824845e3f3df67b77202bd4efda45983abe
+          mkdir -p "$RUNNER_TEMP/native-307"
+          for arm in stock fix; do
+            project="$RUNNER_TEMP/native-307/$arm"
+            cp -a product/game "$project"
+            install -D qa/one-shot/capture_307.gd "$project/tests/service/capture_307.gd"
+            install -D product/tests/fixtures/role_fixture.gd "$project/tests/fixtures/role_fixture.gd"
+          done
+          python3 qa/one-shot/apply_307.py "$RUNNER_TEMP/native-307/fix"
+          test "$(git hash-object "$RUNNER_TEMP/native-307/fix/scripts/main.gd")" = 39a52d5c01c3e25ae4f6b455edad2220bbf7e41f
+          test "$(git hash-object "$RUNNER_TEMP/native-307/fix/scripts/gameplay/cafe_floor_tasks.gd")" = ff3cefc140fcd2825fccaffb6d4744b725d7a431
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/native-307-engine"
+      - name: Compare rendered sweep, disposal and mopping
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick
+          godot="$RUNNER_TEMP/native-307-engine/godot"
+          suite="$RUNNER_TEMP/native-307"
+          for arm in stock fix; do
+            project="$suite/$arm"
+            scratch="$suite/profiles/$arm-import"
+            mkdir -p "$scratch"/{home,data,config,cache,runtime}
+            chmod 700 "$scratch/runtime"
+            env HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime" \
+              "$godot" --headless --path "$project" --editor --import >"$scratch/import.log" 2>&1 || { tail -n 120 "$scratch/import.log"; exit 1; }
+            for mode in guest walking; do
+              scratch="$suite/profiles/$arm-$mode"
+              out="$suite/results/$arm-$mode"
+              mkdir -p "$scratch"/{home,data,config,cache,runtime} "$out"
+              chmod 700 "$scratch/runtime"
+              stock=0; [[ "$arm" != stock ]] || stock=1
+              env HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime" \
+                OUTPUT="$out" LL_MODE="$mode" LL_STOCK="$stock" \
+                xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' "$godot" --path "$project" --display-driver x11 \
+                  --rendering-method gl_compatibility --audio-driver Dummy --resolution 1360x880 --script res://tests/service/capture_307.gd
+              test "$(find "$out" -maxdepth 1 -name '*.png' -size +10000c | wc -l)" = 4
+            done
+          done
+          python3 qa/one-shot/verify_307.py "$suite/results"
+          # Small synthetic contact proof in logs, no billable artifact storage.
+          for lane in stock-guest fix-guest stock-walking fix-walking; do
+            for frame in 01-sweep 02-after-05; do
+              jpg="$suite/$lane-$frame.jpg"
+              convert "$suite/results/$lane/$frame.png" -resize 600x400 -strip -quality 43 "$jpg"
+              test "$(wc -c < "$jpg")" -le 24000
+              printf 'FRAME %s %s ' "$lane" "$frame"
+              base64 -w0 "$jpg"
+              printf '\n'
+            done
+          done
