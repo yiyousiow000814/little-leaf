@@ -111,6 +111,8 @@ jobs:
             test -x "$d/built/$arm/linux/LittleLeafCafe.x86_64"
             test -s "$d/built/$arm/linux/LittleLeafCafe.pck"
           done
+          echo EXACT_DESKTOP_PACKAGE_HASHES
+          sha256sum "$d/built/normal/linux/LittleLeafCafe.x86_64" "$d/built/normal/linux/LittleLeafCafe.pck" "$d/built/preview/linux/LittleLeafCafe.x86_64" "$d/built/preview/linux/LittleLeafCafe.pck"
           cat >"$d/smoke.sh" <<'SMOKE_SH'
           set -euo pipefail
           ROOT="$1"
@@ -128,7 +130,8 @@ jobs:
           trap '[[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true' EXIT
           start() {
             local exe="$1" name="$2"
-            "$exe" --resolution 1360x880 --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy -- --capture-diagnostics --skip-tutorial >"$ROOT/$name.log" 2>&1 &
+            shift 2
+            "$exe" --resolution 1360x880 --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy -- --capture-diagnostics --skip-tutorial "$@" >"$ROOT/$name.log" 2>&1 &
             pid=$!
             for _ in {1..60}; do
               win="$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -1 || true)"
@@ -190,9 +193,14 @@ jobs:
           start "$preview_exe" preview-fresh
           await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
           check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" fresh true
-          # Use actual OS input and read the Settings button / BGM toggle from synthetic X11 pixels.
+          # First boot was real and showed a fresh save. A separate real process
+          # uses the shipped intro bypass to test settings without racing its cover.
+          stop
+          rm -f "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          start "$preview_exe" preview-settings --skip-intro
+          await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" 1200 true
           xdotool windowfocus --sync "$win"
-          for _ in {1..3}; do xdotool key Escape; sleep 1; done
           ocr_loc() {
             import -window "$win" "$ROOT/pixel-probe.png"
             tesseract "$ROOT/pixel-probe.png" stdout --psm 11 tsv 2>/dev/null > "$ROOT/text-probe.tsv"
