@@ -264,7 +264,7 @@ jobs:
            a=game.illustration
            game.set_process(false);a.set_process(false)
            game.set_music_enabled(false);game.settings_controls.sfx_enabled=false
-           var loaded:bool=not game.fresh_start and not game.save_recovery_blocked and game.startup_save_source==Main.SAVE_FILE
+           var loaded:bool=not game.fresh_start and not game.save_recovery_blocked and str(game.startup_save_source).simplify_path()==ProjectSettings.globalize_path(Main.SAVE_FILE).simplify_path()
            if not check(loaded==(mode!="seed"),"main native primary cold start"):finish();return
            for i in range(360):
             if not game.startup_preparation_report.is_empty():break
