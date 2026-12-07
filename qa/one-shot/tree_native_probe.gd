@@ -37,6 +37,24 @@ func frame(label:String)->Image:
 	if not label.is_empty():check(image.save_png(output.path_join(label+".png"))==OK,"wrote "+label)
 	return image
 
+func settled(label:String)->Image:
+	var previous:=PackedByteArray()
+	var image:Image
+	var matches:=0
+	for i in range(32):
+		image=await frame("")
+		var data:=image.get_data()
+		if not previous.is_empty() and data==previous:
+			matches+=1
+		else:
+			matches=0
+		previous=data
+		if matches>=2:
+			check(image.save_png(output.path_join(label+".png"))==OK,"stable wrote "+label)
+			return image
+	check(false,"stable control "+label)
+	return image
+
 func set_walker(world:Vector2, heading:Vector2, visible:bool):
 	if visible:
 		art.street_pedestrians.walkers.assign([{"key":"street_0","appearance":112,"position":world,"heading":heading,"speed":0.0}])
@@ -115,6 +133,7 @@ func run():
 		aim(Vector2(4.2,-5.1))
 		await frame("normal_parking")
 	elif args[1]=="controlled":
+		await create_timer(.75).timeout
 		var places:Array[Vector2]=[Vector2(-13.1,1.5),Vector2(-13.1,-5.5)]
 		for index in range(places.size()):
 			var ground:Vector2=places[index]
@@ -124,9 +143,9 @@ func run():
 			art.set_meta("qa_oak",ground)
 			art.set_meta("qa_hide_oak",true)
 			set_walker(ground,Vector2.DOWN,false)
-			var clean:Image=await frame("control_%d_clean"%index)
+			var clean:Image=await settled("control_%d_clean"%index)
 			art.set_meta("qa_hide_oak",false)
-			var tree:Image=await frame("control_%d_tree"%index)
+			var tree:Image=await settled("control_%d_tree"%index)
 			for side in [-1,1]:
 				for direction in [-1,1]:
 					var label:="control_%d_%s_%s"%[index,str(side),str(direction)]
@@ -134,9 +153,9 @@ func run():
 					var actor_pos:=ground+Vector2(delta,delta)
 					set_walker(actor_pos,Vector2(0,direction),true)
 					art.set_meta("qa_hide_oak",true)
-					var actor:Image=await frame(label+"_actor")
+					var actor:Image=await settled(label+"_actor")
 					art.set_meta("qa_hide_oak",false)
-					var both:Image=await frame(label+"_both")
+					var both:Image=await settled(label+"_both")
 					check(compare_pixels(label,center,clean,tree,actor,both,side>0),"native foreground "+label)
 	else:
 		quit(2);return

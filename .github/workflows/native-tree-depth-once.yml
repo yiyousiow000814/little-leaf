@@ -1,4 +1,4 @@
-name: Native tree depth visual and source-mask diagnostic
+name: Native tree depth paired stable-frame diagnostic
 on:
   push:
     branches: [qa/native-tree-depth-20261207]
