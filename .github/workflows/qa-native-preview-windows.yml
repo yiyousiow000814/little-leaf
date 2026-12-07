@@ -173,7 +173,8 @@ jobs:
               receipt = diag / "runtime_diagnostics.json"
               image = diag / "LittleLeaf_Runtime.png"
               row = read_json(receipt)
-              check(str(row.get("engine", "")).startswith("4.6.3."), "Unexpected runtime engine")
+              check(row.get("engine") == "4.6.3-stable (official)",
+                    f"Unexpected runtime engine: {row.get('engine')!r}")
               check(row.get("rendered_frames", 0) > 0, "A non-rendered run is insufficient")
               with image.open("rb") as f:
                   header = f.read(24)
@@ -330,7 +331,7 @@ jobs:
                         "Hash seal or synthetic save canary failed")
                   diag = preview / "diagnostics"; diag.mkdir()
                   (diag / "LittleLeaf_Runtime.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 1360, 880) + b"\x00\x00\x00\x00IEND\xaeB`\x82")
-                  (diag / "runtime_diagnostics.json").write_text('{"engine":"4.6.3.stable","rendered_frames":6,"coins":246802,"music_enabled":false}')
+                  (diag / "runtime_diagnostics.json").write_text('{"engine":"4.6.3-stable (official)","rendered_frames":6,"coins":246802,"music_enabled":false}')
                   read_runtime(diag, coins=PREVIEW_COIN, music=False)
                   try:
                       read_runtime(diag, coins=BASE_COIN, music=False)
