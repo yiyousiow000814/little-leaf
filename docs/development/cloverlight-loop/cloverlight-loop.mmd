@@ -1,0 +1,7 @@
+flowchart TD
+    A[Play Cloverlight default recording] --> B{Desktop loop available and valid?}
+    B -- Yes --> C[Play imported Ogg loop at the musical boundary]
+    B -- No --> D[Play the original catalog recording]
+    C --> E[Existing music bus and transport]
+    D --> E
+    F[Other recordings or non-desktop] --> D
