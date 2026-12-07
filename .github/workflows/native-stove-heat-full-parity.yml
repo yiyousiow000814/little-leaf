@@ -1,0 +1,225 @@
+name: Native stove heat index all-frame parity
+on:
+  push:
+    branches: [qa/native-stove-heat-index-20261207]
+    paths: [.github/workflows/native-stove-heat-full-parity.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: exact-main
+          ref: 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          persist-credentials: false
+      - name: Compare pixels on each drawn frame and test cold paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-main rev-parse HEAD)" = 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a exact-main/game/. "$tmp/game/"
+          cat >"$tmp/stage.py" <<'PY_STAGE'
+          from pathlib import Path
+          import sys,subprocess
+          g=Path(sys.argv[1]); source=g/'scripts/rendering/illustrated_cafe.gd'
+          assert subprocess.check_output(('git','hash-object',str(source)),text=True).strip()=='c9d1e504a697bf66e50932fe473f1a7daeca6965'
+          s=source.read_text()
+          def rep(a,b):
+           global s
+           assert s.count(a)==1,a
+           s=s.replace(a,b)
+          rep('var _drawing_sink_rows:Variant=null','''var _drawing_sink_rows:Variant=null
+          var qa_heat_mode: String=""
+          var qa_heat_count: bool=false
+          var qa_heat_stats: Dictionary={}
+          var _drawing_stove_workers: Variant=null''')
+          rep('func _begin_drawing_lookups()->void:','''func _begin_drawing_lookups()->void:
+          	_drawing_stove_workers=null''')
+          rep('func _finish_drawing_lookups()->void:','''func _finish_drawing_lookups()->void:
+          	_drawing_stove_workers=null''')
+          rep('_stove_heat_state(int(d.get("station_id",-1)))','_stove_heat_state(int(d.get("station_id",-1)),"staff")')
+          rep('var state=_stove_heat_state(item_id)','var state=_stove_heat_state(item_id,"vessel")')
+          rep('var heat=_stove_heat_state(item_id)','var heat=_stove_heat_state(item_id,"steam")')
+          a=s.index('func _stove_heat_state('); b=s.index('func _stove_vessel_motion(',a)
+          stock=s[a:b]
+          stock=stock.replace('func _stove_heat_state(item_id:int)->Dictionary:', 'func _qa_stock_stove_heat_state(item_id:int, source:String)->Dictionary:').replace('\tfor staff in game.staff_states:\n','\tfor staff in game.staff_states:\n\t\tif qa_heat_count:_qa_heat_add("stock_rows."+source)\n')
+          s=s[:a]+stock+'''func _qa_heat_add(key:String)->void:
+          	qa_heat_stats[key]=int(qa_heat_stats.get(key,0))+1
+          
+          func _stove_heat_state(item_id:int,source:String="direct")->Dictionary:
+          	if qa_heat_count:_qa_heat_add("calls."+source)
+          	if qa_heat_mode!="candidate" or _drawing_guest_rows==null:
+          		if qa_heat_count and _drawing_guest_rows==null:_qa_heat_add("outside."+source)
+          		return _qa_stock_stove_heat_state(item_id,source)
+          	if not is_instance_valid(game) or game.editing:return {}
+          	if _drawing_stove_workers==null:
+          		_drawing_stove_workers={}
+          		if qa_heat_count:_qa_heat_add("index_builds")
+          		for worker in game.staff_states:
+          			if qa_heat_count:_qa_heat_add("index_rows")
+          			if str(worker.get("job_kind",""))!="cook" or int(worker.get("job_step",-1))!=1 or str(worker.get("blocked_reason",""))!="":continue
+          			var id:int=int(worker.get("station_id",-1))
+          			if _drawing_stove_workers.has(id):continue
+          			var record:Dictionary=game.service_guests.get(int(worker.get("job_guest_id",-1)),{})
+          			if int(record.get("meal_station_id",-1))!=id or str(record.get("plate_owner",""))!="kitchen":continue
+          			_drawing_stove_workers[id]=worker
+          	var hit:Dictionary=_drawing_stove_workers.get(item_id,{})
+          	if hit.is_empty():return {}
+          	if qa_heat_count:_qa_heat_add("hits."+source)
+          	var elapsed:float=float(hit.get("job_elapsed",0.0))
+          	var station=_presentation_item(item_id)
+          	var remaining=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))-elapsed
+          	return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
+          
+          '''+s[b:]
+          source.write_text(s)
+          template=Path(sys.argv[2]).read_text()
+          start=template.index('func run():')
+          stop=template.index(' game.paused=false',start)
+          run=template[start:stop]
+          fixture=Path(sys.argv[3]).read_text()
+          script=Path(sys.argv[4]).read_text().replace('# RUN TEMPLATE',run)
+          (g/'qa_stove_index.gd').write_text(script+"\n"+fixture)
+          PY_STAGE
+          cat >"$tmp/stove.gd" <<'GD_DRIVER'
+          extends SceneTree
+          const MAIN:=preload("res://scripts/main.gd")
+          const REQUESTED={"seats":30,"guests":30,"staff":22,"litter":12,"cars":64}
+          const SAVE:="user://little_leaf_cafe_layout_motion_v15.json"
+          var game
+          var report:Dictionary={}
+          var errors:Array[String]=[]
+          var chef_ids:Array[int]=[]
+          var guests:Array[int]=[]
+          var stations:Array[int]=[]
+          var orig_staff:Array=[]
+          var orig_service:Array=[]
+          var captures:Array=[]
+          func _initialize():run.call_deferred()
+          func require(ok:bool,why:String)->bool:
+           if not ok and not errors.has(why):errors.append(why)
+           return ok
+          func finish(stage:String)->void:
+           report["errors"]=errors
+           report["stage"]=stage
+           report["snapshots"]=captures
+           report["game_save_absent"]=not FileAccess.file_exists(SAVE)
+           var f:=FileAccess.open(OS.get_environment("QA_STOVE_OUT"),FileAccess.WRITE)
+           if f!=null:
+            f.store_string(JSON.stringify(report))
+            f.close()
+           print("QA_STOVE ",JSON.stringify(report))
+           quit(0 if stage=="done" and errors.is_empty() and report.game_save_absent else 1)
+          func scenario(mode:int)->void:
+           for i in range(2):
+            var staff:Dictionary=orig_staff[i].duplicate(true)
+            staff.job_kind="" if mode==0 else "cook"
+            staff.job_step=1
+            staff.station_id=-1 if mode==4 else stations[i] if mode==1 else stations[0]
+            staff.job_guest_id=guests[i]
+            staff.blocked_reason="blocked" if i==0 and mode==5 else ""
+            staff.job_elapsed=float((i+1)*3)
+            game.staff_states[chef_ids[i]]=staff
+            var record:Dictionary=orig_service[i].duplicate()
+            record["plate_owner"]="counter" if i==0 and mode==3 else "kitchen"
+            record["meal_station_id"]=staff.station_id
+            game.service_guests[guests[i]]=record
+           game.editing=mode==7
+           game.set_meta("hud_reduce_motion",mode==6)
+          
+          # RUN TEMPLATE
+           var a=game.illustration
+           game.save_writes_suppressed=true
+           a.qa_heat_mode=OS.get_environment("QA_STOVE_ARM")
+           for i in game.staff_states.size():
+            if game.staff_states[i].get("role","")=="chef" and chef_ids.size()<2:chef_ids.append(i)
+           for x in game.model.items:
+            if x.kind=="stove":stations.append(int(x.id))
+           for x in game.model.customers:
+            if guests.size()<2:guests.append(int(x.id))
+           if not require(chef_ids.size()==2 and stations.size()>=2 and guests.size()==2,"two real roster cooks, indoor guests and installed stoves"):finish("setup");return
+           for i in range(2):
+            orig_staff.append(game.staff_states[chef_ids[i]].duplicate(true))
+            orig_service.append(game.service_guests[guests[i]].duplicate())
+           var edge:Array=[]
+           for case_id in range(8):
+            scenario(case_id)
+            var expected:Array=[]
+            for id in stations+[-1,999999]:
+             expected.append(a._qa_stock_stove_heat_state(id,"preflight"))
+             if not require(a._stove_heat_state(id)==expected[-1],"out-of-draw exact fallback"):finish("outside");return
+            a._begin_drawing_lookups()
+            var seen:Array=[]
+            for i in expected.size():
+             var id:int=(stations+[-1,999999])[i]
+             seen.append(a._stove_heat_state(id))
+            a._finish_drawing_lookups()
+            if not require(seen==expected,"same-draw first-hit result "+str(case_id)):finish("lookup");return
+            var first:Dictionary=seen[0]
+            match case_id:
+             0,7:require(first.is_empty(),"idle/editing stays empty")
+             1:require(first.get("elapsed")==3.0 and seen[1].get("elapsed")==6.0,"independent active stoves")
+             2:require(first.get("elapsed")==3.0,"first roster worker wins")
+             3,5:require(first.get("elapsed")==6.0,"skip ownership/blocked first worker")
+             4:require(seen[-2].get("elapsed")==3.0,"preserved sentinel station")
+             6:require(first.get("strength")==0.0,"reduced motion preserved")
+            edge.append(seen)
+           report["edge"]=edge
+           a.qa_heat_count=true
+           a.qa_heat_stats.clear()
+           for i in range(64):
+            await process_frame
+            scenario(floori(i/8.0))
+            var before:int=a.canvas_stream.frame_id
+            a.queue_redraw()
+            await RenderingServer.frame_post_draw
+            if not require(a.canvas_stream.frame_id==before+1 and a._drawing_guest_rows==null,"real drawn and cache released"):finish("renderer");return
+            if i>=0:
+             var im:=root.get_texture().get_image()
+             var sha:=HashingContext.new()
+             sha.start(HashingContext.HASH_SHA256);sha.update(im.get_data())
+             captures.append(sha.finish().hex_encode())
+           report["counters"]=a.qa_heat_stats
+           report["frames"]=64
+           finish("done")
+          GD_DRIVER
+          python3 "$tmp/stage.py" "$tmp/game" "$p/driver.gd" "$p/fixture.gd.inc" "$tmp/stove.gd"
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime" XDG_DATA_HOME="$tmp/data-import"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          for arm in stock candidate; do
+            export QA_STOVE_ARM="$arm" QA_STOVE_OUT="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm"
+            mkdir -p "$XDG_DATA_HOME"
+            timeout 120 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_stove_index.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -100 "$tmp/$arm.log"; exit 3; }
+            tail -4 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log"
+          done
+          python3 - "$tmp" <<'PY_JOIN'
+          import sys,json
+          from pathlib import Path
+          p=Path(sys.argv[1]);a=json.loads((p/'stock.json').read_text());b=json.loads((p/'candidate.json').read_text())
+          assert a['frames']==b['frames']==64
+          assert a['edge']==b['edge'] and len(a['edge'])==8
+          assert a['snapshots']==b['snapshots'] and len(a['snapshots'])==64,(a['snapshots'],b['snapshots'])
+          def pref(d,p):return {k:v for k,v in d.items() if k.startswith(p)}
+          x=a['counters'];y=b['counters']
+          assert pref(x,'calls.')==pref(y,'calls.'),(x,y)
+          old=sum(pref(x,'stock_rows.').values());new=sum(pref(y,'stock_rows.').values())+y['index_rows']
+          assert new<old,(x,y)
+          print('QA_STOVE_INDEX_PASS',json.dumps({'stock':x,'candidate':y,'stock_total_rows':old,'candidate_total_rows':new,'frames':64,'images':64,'edge_cases':8},separators=(',',':')))
+          PY_JOIN
