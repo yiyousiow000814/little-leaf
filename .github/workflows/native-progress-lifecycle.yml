@@ -1,0 +1,189 @@
+name: Native natural guest lifecycle parity
+on:
+  push:
+    branches: [qa/native-progress-lifecycle-20261207]
+    paths: [.github/workflows/native-progress-lifecycle.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          path: current-main
+          persist-credentials: false
+      - name: Compare stock and production-shaped rule across natural customer visits
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C current-main rev-parse HEAD)" = 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a current-main/game/. "$tmp/game/"
+          cat >"$tmp/stage_lifecycle.py" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          def rep(s,a,b):
+           assert s.count(a)==1,a
+           return s.replace(a,b)
+          driver=root/'qa_order_census.gd'
+          s=driver.read_text()
+          s=rep(s,'const COUNT:=480','const COUNT:=1020')
+          s=rep(s,'const WARM:=32','const WARM:=2')
+          s=rep(s,'var sampled:=0','''var sampled:=0
+          var proof_frames: Array = []
+          var guest_phase_counts: Dictionary = {}
+          var visual_action_counts: Dictionary = {}
+          var screen_phases: Dictionary = {}
+          var saw_paid: bool = false
+          var baseline_served: int = 0''')
+          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' report["service_phases"]=guest_phase_counts
+           report["visual_actions"]=visual_action_counts
+           report["screens"]=screen_phases
+           report["saw_paid"]=saw_paid
+           report["served_delta"]=game.model.served-baseline_served if game!=null else -1
+           var qa_file:=FileAccess.open(OS.get_environment("LL_LIFE_JSON"),FileAccess.WRITE)
+           require(qa_file!=null,"lifecycle receipt opens")
+           if qa_file!=null:
+            qa_file.store_string(JSON.stringify({"report":report,"frames":proof_frames}));qa_file.close()
+           print("QA_LIFECYCLE ",JSON.stringify(report))''')
+          start=s.index('func consume(')
+          end=s.index('func run():',start)
+          s=s[:start]+'''func consume(a,measure:bool,headless:bool)->void:
+           if not measure:return
+           require(not headless,"real renderer required")
+           var proofs: Dictionary = {}
+           var pick_results: Array = []
+           var trigger: Array[String] = []
+           var row_phase: Array = []
+           for guest in game.model.customers:
+            var visit_phase: String = str(guest.phase)
+            add(guest_phase_counts,visit_phase)
+            saw_paid = saw_paid or bool(guest.get("paid",false))
+            row_phase.append([int(guest.id),visit_phase,bool(guest.get("seated",false)),bool(guest.get("dismounting",false)),bool(guest.get("paid",false)),float(guest.elapsed),float(guest.x),float(guest.z)])
+           for id: String in a.qa_order_rows:
+            if not id.begins_with("inside|"):continue
+            var q: Array = a.qa_order_rows[id]
+            var n=q[1]
+            var root_count: int = int(n.draw_count)-int(q[6])
+            require(n.generation==a.qa_order_generation and n.painted_revision==q[5] and root_count>=0,"root paint completion")
+            add(tot,"indoor_actor_callbacks",root_count)
+            if id.begins_with("inside|guest_"):
+             var action: String = str(q[2][0][12].get("action",""))
+             add(visual_action_counts,action)
+             if not screen_phases.has(action) and not trigger.has(action):trigger.append(action)
+            var snap: Array = paint_record(n)
+            var contacts: Array = n.contacts.duplicate(true)
+            for contact in contacts:contact.erase("native_owner")
+            proofs[id]=[q[0],var_to_str(n.transform),snap[0],var_to_str(contacts)]
+           if not trigger.is_empty():
+            var cap:=root.get_texture().get_image()
+            var checksum:=HashingContext.new()
+            checksum.start(HashingContext.HASH_SHA256)
+            checksum.update(cap.get_data())
+            var hash: String = checksum.finish().hex_encode()
+            for state in trigger:screen_phases[state]=[sampled,hash]
+            for mess in game.floor_tasks.messes.values():
+             var cell: Vector2i = mess.get("cell",Vector2i.ZERO)
+             var point: Vector2 = a.iso(cell.x+.5,cell.y+.5)
+             pick_results.append(a.ground_mess_occluded(point))
+           proof_frames.append([row_phase,proofs,pick_results,game.model.served,game.model.coins])
+           sampled+=1
+          
+          '''+s[end:]
+          s=rep(s,' a.qa_order_enabled=true',''' a.qa_order_enabled=true
+           baseline_served=game.model.served
+           game.save_writes_suppressed=true''')
+          s=rep(s,'  game._process(STEP);a._process(STEP)\n  if not require(absf(game.animation_time-before-STEP)<.0000002,"one active simulation tick per sample"):','''  for tick in range(9):
+             game.model._arrival_elapsed=0.0
+             game._process(STEP)
+            a._process(STEP*9)
+            if not require(absf(game.animation_time-before-STEP*9)<.000001,"nine original live ticks per rendered sample"):''')
+          s=rep(s,' finish("done")',''' for needed in ["arriving","ordering","cooking","eating","leaving"]:
+            require(guest_phase_counts.has(needed),"normal visit missed: "+needed)
+           for needed in ["ordering","waiting_meal","eating"]:
+            require(visual_action_counts.has(needed),"rendered visit missed: "+needed)
+           require(saw_paid and game.model.served>baseline_served,"actual meal paid")
+           finish("done")''')
+          first=s.index(' game.model.customers.clear();game.model.outside_queue.clear();game.model.operating_open = true')
+          last=s.index(' for z in range(18):',first)
+          s=s[:first]+''' game.model.customers.clear();game.model.outside_queue.clear();game.model.operating_open = true
+           game.model.first_guest_pending = false
+           game.model._spawn_walkers(2)
+           if not require(game.model.customers.size()==2 and game.model.customers[0].phase=="arriving" and game.model.customers[1].phase=="arriving","stock spawner placed two entering guests"):return false
+           game._sync_service_guests();game._update_people()
+          '''+s[last:]
+          s=rep(s,'"customers":30,"staff":22,"roster":','"customers":2,"staff":22,"roster":')
+          s=rep(s,'"operating_open":false,"road_visible":true','"operating_open":true,"road_visible":true')
+          driver.write_text(s)
+          
+          if sys.argv[2]!="candidate":sys.exit(0)
+          p=root/'scripts/rendering/illustrated_cafe.gd'
+          s=p.read_text()
+          s=rep(s,'extends Node2D','extends Node2D\n\nvar _native_guest_progress_key: bool = not OS.has_feature("web")')
+          s=rep(s,'pose={},role="chef"):', 'pose={},role="chef",indoor_guest=false):')
+          needle='str(d.get("art_role",d.get("role","chef"))))'
+          s=rep(s,needle,'str(d.get("art_role",d.get("role","chef"))),e.type=="guest")')
+          s=rep(s,'	var visual_progress=0.0 if retained_standby else progress\n	if retained_standby:options.progress=visual_progress','''	# Fully seated, empty-handed waiting guests do not use the action clock for art.
+          	var quiet_guest: bool = (
+          		_native_guest_progress_key and indoor_guest and canvas_stream.active
+          		and use_native_object_nodes and not staff and seated and not moving
+          		and action in ["ordering","waiting_meal","waiting_drink"]
+          		and payload=="none" and tool=="none" and float(options.seat_mix)==1.0
+          		and not bool(options.get("reach_overlay",false))
+          		and not bool(options.get("dismounting",false))
+          	)
+          	var retain_contact_clock: bool = retained_standby or quiet_guest
+          	var visual_progress: float = 0.0 if retain_contact_clock else progress
+          	if retain_contact_clock:options.progress=visual_progress''')
+          s=rep(s,'owner.contact_progress=progress if retained_standby else NAN\n		if retained_standby:','owner.contact_progress=progress if retain_contact_clock else NAN\n		if retain_contact_clock:')
+          s=rep(s,'if retained_standby and not contact.is_empty():','if retain_contact_clock and not contact.is_empty():')
+          p.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          for arm in stock candidate; do
+            mkdir -p "$tmp/$arm"
+            cp -a "$tmp/game/." "$tmp/$arm/"
+            python3 "$p/stage.py" "$tmp/$arm" "$p/fixture.gd.inc" "$p/driver.gd"
+            python3 "$tmp/stage_lifecycle.py" "$tmp/$arm" "$arm"
+            export LL_LIFE_JSON="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm"
+            mkdir -p "$XDG_DATA_HOME"
+            "$engine" --headless --path "$tmp/$arm" --editor --import >"$tmp/$arm-import.log" 2>&1 || { tail -100 "$tmp/$arm-import.log"; exit 2; }
+            timeout 235 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/$arm" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
+            tail -3 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A8 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_JOIN'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          def load(name):return json.loads((p/f'{name}.json').read_text())
+          stock,candidate=load('stock'),load('candidate')
+          for a in (stock,candidate):
+           assert not a['report']['errors'] and a['report']['samples']==1020,a['report']
+          assert stock['report']['visual_actions']==candidate['report']['visual_actions']
+          assert stock['report']['service_phases']==candidate['report']['service_phases']
+          assert stock['report']['screens']==candidate['report']['screens'],(stock['report']['screens'],candidate['report']['screens'])
+          for i,(a,b) in enumerate(zip(stock['frames'],candidate['frames'])):
+           if a!=b:
+            key=next((k for k in a[1].keys()|b[1].keys() if a[1].get(k)!=b[1].get(k)),None)
+            raise AssertionError((i,key,a[1].get(key),b[1].get(key),a[0],b[0],a[2:],b[2:]))
+          callbacks=[a['report']['all']['indoor_actor_callbacks'] for a in (stock,candidate)]
+          assert callbacks[1]<callbacks[0],callbacks
+          print('NATIVE_NATURAL_VISIT_PASS',json.dumps({'frames':len(stock['frames']),'screens':len(stock['report']['screens']),'phases':stock['report']['service_phases'],'actions':stock['report']['visual_actions'],'served_delta':stock['report']['served_delta'],'callbacks':callbacks}))
+          PY_JOIN
