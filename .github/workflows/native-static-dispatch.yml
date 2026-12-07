@@ -1,0 +1,152 @@
+name: Native static scene dispatch census
+on:
+  push:
+    branches: [qa/native-static-dispatch-20261207]
+    paths: [.github/workflows/native-static-dispatch.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          path: current-main
+          persist-credentials: false
+      - name: Measure retained scene assembly without changing rendering
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C current-main rev-parse HEAD)" = 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a current-main/game/. "$tmp/game/"
+          python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1])
+          art=p/'scripts/rendering/illustrated_cafe.gd'
+          s=art.read_text()
+          def replace(s,a,b):
+           assert s.count(a)==1,a
+           return s.replace(a,b)
+          s=replace(s,'var qa_order_generation: int = -1','''var qa_order_generation: int = -1
+          var qa_static: bool = false
+          var qa_static_rows: Array = []''')
+          def before(anchor,code):
+           global s
+           s=replace(s,anchor,code+'\n'+anchor)
+          def after(anchor,code):
+           global s
+           s=replace(s,anchor,anchor+'\n'+code)
+          before('\tvar wall_queries=WallQueries.new(game.model.built_walls,render_wall_attachments) if show_objects else null','\tvar base_clock: int = Time.get_ticks_usec() if qa_static else 0')
+          after('\tvar openings:Array=wall_queries.apertures if wall_queries!=null else []','\tvar wall_query_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0')
+          before('\tvar render_items=[]','\tbase_clock = Time.get_ticks_usec() if qa_static else 0')
+          before('\t_draw_ground_rugs(render_items)','\tvar item_copy_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0')
+          before('\tvar entities=[]\n\t# Corner foliage shares the ground-depth order of props and people.','\tbase_clock = Time.get_ticks_usec() if qa_static else 0')
+          before('\tfor guest in game.model.customers:\n\t\tif not show_service:break','''\tvar static_rows: int = entities.size()
+          \tvar static_list_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0''')
+          before('\tentities.sort_custom(func(a,b): return a.depth<b.depth if not is_equal_approx(a.depth,b.depth) else str(a.type)+str(a.entry.get("id",0))<str(b.type)+str(b.entry.get("id",0)))','\tbase_clock = Time.get_ticks_usec() if qa_static else 0')
+          before('\tfor e in entities:\n\t\tif e.type=="scenery_tree":','''\tvar mixed_sort_us: int = Time.get_ticks_usec()-base_clock if qa_static else 0
+          \tvar static_native_calls: int = 0
+          \tvar static_native_repaint: int = 0
+          \tvar static_body_us: int = 0''')
+          before('\t\t\t\tvar variant=_drawing_furniture_variant(d)','''\t\t\t\tbase_clock = Time.get_ticks_usec() if qa_static else 0
+          \t\t\t\tvar prior_node = native_object_nodes.get(canvas_stream.cursor) if qa_static and canvas_stream.active and use_native_object_nodes else null
+          \t\t\t\tvar prior_revision: int = int(prior_node.paint_revision) if prior_node!=null else -1''')
+          after('\t\t\t\tif not retain_native_local_object(body, appearance, _art_transform):body.call()','''\t\t\t\tif qa_static:
+          \t\t\t\t\tstatic_body_us += Time.get_ticks_usec()-base_clock
+          \t\t\t\t\tvar current_node = native_object_nodes.get(canvas_stream.cursor-1) if canvas_stream.active and use_native_object_nodes else null
+          \t\t\t\t\tif current_node!=null:
+          \t\t\t\t\t\tstatic_native_calls+=1
+          \t\t\t\t\t\tif prior_node!=current_node or prior_revision!=current_node.paint_revision:static_native_repaint+=1''')
+          before('\tplaytest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0','''\tif qa_static:
+          \t\tqa_static_rows = [wall_query_us,item_copy_us,static_list_us,mixed_sort_us,static_body_us,
+          \t\t\tstatic_rows,entities.size(),static_native_calls,static_native_repaint,Time.get_ticks_usec()-playtest_started]''')
+          art.write_text(s)
+          d=p/'qa_order_census.gd'
+          s=d.read_text()
+          s=replace(s,'const COUNT:=480','const COUNT:=360')
+          s=replace(s,'var sampled:=0','''var sampled:=0
+          var spans: Array = []
+          var pan_frames: int = 0
+          var preview_frames: int = 0
+          var picks: int = 0''')
+          s=replace(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' var metrics: FileAccess = FileAccess.open(OS.get_environment("LL_STATIC_OUTPUT"),FileAccess.WRITE)
+           if metrics!=null:
+            metrics.store_string(JSON.stringify({"report":report,"spans":spans,"pan_frames":pan_frames,"preview_frames":preview_frames,"picks":picks}))
+           print("STATIC_DISPATCH_CENSUS ",JSON.stringify(report))''')
+          i=s.index(' var a=game.illustration\n a.qa_order_enabled=true')
+          j=s.index('\nfunc build_fixture',i)
+          s=s[:i]+''' var a=game.illustration
+           a.qa_static=true
+           game.save_writes_suppressed=true
+           for i in range(WARM+COUNT):
+            await process_frame
+            var old:int=a.canvas_stream.frame_id
+            var n:int=i-WARM
+            # Keep actors/animation frozen; sample existing projection and preview handlers.
+            if n>=120 and n<240:
+             var old_pan: Vector2=a.pan_offset
+             game.interaction._pan_by(Vector2(7.0 if n%24<12 else -7.0,0))
+             if old_pan!=a.pan_offset:pan_frames+=1
+            if n==240:
+             game.editing=true
+             game.selected_kind="plant"
+            if n>=240:
+             var cell:Vector2i=Vector2i(4+(n/10)%3,2)
+             var screen:Vector2=a.iso(cell.x+.5,cell.y+.5)
+             game.interaction.refresh(screen)
+             if game.interaction.preview_active:preview_frames+=1
+             var table:Dictionary=game.model.items[0]
+             var pick:Vector2=a.iso(float(table.x)+.5,float(table.z)+.5)
+             if game.interaction.pick_furniture(pick)==game.model.logical_item_id(int(table.id)):picks+=1
+            a.queue_redraw()
+            if headless:finish("display");return
+            await RenderingServer.frame_post_draw
+            if not require(a.canvas_stream.frame_id==old+1 and not a.canvas_stream.active and a.qa_static_rows.size()==10,"real settled main draw"):finish("frame");return
+            if n>=0:
+             spans.append(a.qa_static_rows)
+             sampled+=1
+           require(pan_frames>=90,"camera projection actually changed")
+           require(preview_frames==120,"real Decorate preview")
+           require(picks>0,"real Decorate furniture pick")
+           finish("done")
+          '''+s[j:]
+          s=s.replace('var cell:Vector2i=Vector2i(4+(n/10)%3,2)','var cell:Vector2i=Vector2i(4+(n/10 as int)%3,2)').replace('(n/10 as int)','int(n/10.0)')
+          d.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime" LL_STATIC_OUTPUT="$tmp/static.json"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          timeout 190 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/run.log" 2>&1 || { tail -100 "$tmp/run.log"; exit 3; }
+          tail -6 "$tmp/run.log"
+          ! grep -q 'SCRIPT ERROR' "$tmp/run.log" || { grep -A5 'SCRIPT ERROR' "$tmp/run.log"; exit 4; }
+          python3 - "$tmp/static.json" <<'PY_REPORT'
+          import json,statistics,sys
+          a=json.load(open(sys.argv[1]))
+          assert not a['report']['errors'] and len(a['spans'])==360,a['report']
+          keys=['wall_query_us','items_dispatch_copy_us','static_depth_list_us','mixed_depth_sort_us','retained_furniture_submit_us','static_entries','all_entries','retained_furniture_submissions','retained_repaint_requests','whole_main_draw_us']
+          out={}
+          for i,label in enumerate(['frozen_scene','camera_pan','decorate_preview']):
+           rows=a['spans'][120*i:120*(i+1)]
+           out[label]={}
+           for k,col in zip(keys,zip(*rows)):
+            sort=sorted(col)
+            out[label][k]=[round(statistics.mean(col),3),sort[113]]
+           assert out[label]['static_entries'][0]>0
+          print('STATIC_DISPATCH_RESULT',json.dumps({'pan_frames':a['pan_frames'],'preview_frames':a['preview_frames'],'picks':a['picks'],'mean_p95':out},separators=(',',':')))
+          PY_REPORT
