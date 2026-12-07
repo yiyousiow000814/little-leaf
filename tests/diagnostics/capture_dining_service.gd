@@ -25,6 +25,7 @@ func capture(label):
  report.append({"label":label,"contacts":contacts,"owners":owners,"table_height":Placement.TABLE_HEIGHT,"saves":game.saves})
 func run():
  root.size=Vector2i(1800,1200);game=TestMain.new();root.add_child(game);game.set_process(false)
+ game.illustration.capture_render_contacts=true
  await process_frame;game.illustration.set_process(false)
  game.model.operating_open=true;game.model._spawn_customer();game.model.operating_open=false
  var template=game.model.customers[0].duplicate(true);var staff_template=game.staff_states[0].duplicate(true)

@@ -42,6 +42,7 @@ func run():
  seed(1776)
  root.size=Vector2i(1360,880)
  game=TestMain.new();root.add_child(game)
+ game.illustration.capture_render_contacts=true
  game.set_process(false);game.illustration.set_process(false);game.paused=true
  for frame in 60:await process_frame
  game.animation_time=0.0
