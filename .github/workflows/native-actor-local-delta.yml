@@ -176,7 +176,7 @@ jobs:
              out[addr+"r"]=title
              collect_layers(part,addr,title,out)
             else:
-             out[addr]=parent_label
+             out[addr]=str(part.get_meta("qa_actor_part","root")) if parent_label=="root" else parent_label
           
           func census_layers(before:Array,after:Array,names:Dictionary,previous_names:Dictionary,action:String,local:Dictionary):
            var a:Dictionary={}
@@ -256,7 +256,7 @@ jobs:
               var unchanged:bool=old[0]==record[0] and old[1]==record[1]
               var mode:String=classify(old[2],record[2],unchanged)
               if measure and mode=="D_some_geometry_commands_preserved":
-               var action:String=str(q[2][0][7])
+               var action:String=str(q[2][0][12].get("action","unknown"))
                census_layers(old[2],record[2],names,old_layer_names.get(id,{}),action,local)
               add(local,"class."+mode)
               add(local,f+".class."+mode)
@@ -331,6 +331,60 @@ jobs:
            finish("done")
           GODOT_SCRIPT
           python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$tmp/local_delta.gd"
+          python3 - "$tmp/game" <<'PART_STAGE'
+          from pathlib import Path
+          import sys
+          g=Path(sys.argv[1])/'scripts/rendering'
+          def rep(s,k,v):
+           assert s.count(k)==1,(k,s.count(k))
+           return s.replace(k,v)
+          c=g/'illustrated_cafe.gd'
+          s=c.read_text()
+          s=rep(s,'extends Node2D','''extends Node2D
+          var qa_actor_part: String = "unscoped"
+          func qa_actor_tag(part: String):
+          	qa_actor_part=part
+          ''')
+          c.write_text(s)
+          p=g/'cafe_native_draw_node.gd'
+          s=p.read_text()
+          s=rep(s,'	shape.configure(method, arguments, placement)', '''	if is_instance_valid(artist) and artist.has_method("qa_actor_tag"):
+          		shape.set_meta("qa_actor_part",artist.qa_actor_part)
+          	shape.configure(method, arguments, placement)''')
+          p.write_text(s)
+          q=g/'directional_character_art.gd'
+          s=q.read_text()
+          marker='func draw(artist:Node2D,at:Vector2'
+          i=s.index(marker)
+          j=s.index('func washing_arm(',i)
+          body=s[i:j]
+          def mark(anchor,tag):
+           global body
+           line=next((l for l in body.splitlines() if anchor in l),None)
+           assert line is not None,anchor
+           assert sum(anchor in l for l in body.splitlines())==1,anchor
+           lead=line[:len(line)-len(line.lstrip())]
+           body=rep(body,line,lead+'_qa_tag("'+tag+'")\n'+line)
+          for anchor,tag in [
+           ('if not overlay:ellipse(Vector2(2*seat_mix','shadow'),
+           ('if not overlay and waiter_tablet.enabled and back:', 'back_tablet'),
+           ('if back and not hide and not cleaning_pose.is_empty():','far_arm_and_tools'),
+           ('leg(far_hip,far_foot,','legs_and_far_shoe'),
+           ('if not retain_body_part("torso",','torso'),
+           ('shoe(near_foot,true,','near_shoe'),
+           ('if not retain_body_part("apparel",','apparel'),
+           ('waiter_tablet.draw_strap(a,origin)','front_tablet_or_strap'),
+           ('if hide and not overlay and far_work','near_arm'),
+           ('if waiter_tablet.enabled and action=="taking_order":','work_props'),
+           ('head_attention=waiter_tablet.head_attention','head'),
+          ]:
+           mark(anchor,tag)
+          s=s[:i]+'''func _qa_tag(part: String):
+           if a.has_method("qa_actor_tag"):a.qa_actor_tag(part)
+          
+          '''+body+s[j:]
+          q.write_text(s)
+          PART_STAGE
           engine="$RUNNER_TEMP/census-engine/godot"
           export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
           "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
