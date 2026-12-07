@@ -10,10 +10,6 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - name: Verify exact source and native Windows profile isolation
         shell: pwsh
         run: |
@@ -25,8 +21,12 @@ jobs:
           $out = Join-Path $run 'staging'
           $builder = Join-Path $run 'builder'
           New-Item -ItemType Directory -Path $run,$out,$builder | Out-Null
-          git worktree add --detach $base $source
-          if ($LASTEXITCODE -ne 0 -or (git -C $base rev-parse 'HEAD^{tree}') -ne $tree) { throw 'Wrong source' }
+          git init --quiet $base
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot create clean checkout' }
+          git -C $base fetch --no-tags --depth=1 https://github.com/yiyousiow000814/little-leaf.git $source
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot fetch exact public source' }
+          git -C $base checkout --quiet --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0 -or (git -C $base rev-parse 'HEAD^{tree}') -ne $tree -or (git -C $base rev-parse HEAD) -ne $source) { throw 'Wrong source' }
           $env:APPDATA = $builder
           $env:LOCALAPPDATA = $builder
           $archive = Join-Path $run 'editor.zip'
