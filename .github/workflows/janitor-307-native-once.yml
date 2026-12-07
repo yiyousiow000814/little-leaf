@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C product rev-parse HEAD)" = 9519d4902e570e4a2b9f4505677db1609b7820b8
-          test "$(git hash-object qa/one-shot/capture_307.gd)" = 0c3e0d0ad24e8b672b03ebf182f5950aa7fb001a
+          test "$(git hash-object qa/one-shot/capture_307.gd)" = 646f26acee5f11a60be797b9ec67d14220a70a88
           test "$(git hash-object product/tests/fixtures/role_fixture.gd)" = 5ca371ac3ac68ff70350e250a88019b4364d57e1
           test "$(git hash-object product/game/scripts/main.gd)" = 9c5305c3981ccb16f70c9397374d42970927df33
           test "$(git hash-object product/game/scripts/gameplay/cafe_floor_tasks.gd)" = 3aeb9824845e3f3df67b77202bd4efda45983abe

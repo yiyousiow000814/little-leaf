@@ -46,6 +46,19 @@ func run():
  game=Fixture.new();root.add_child(game);await process_frame
  game.set_process(false);game.illustration.set_process(false)
  game.cafe_intro.finish()
+ if graphical:
+  var deadline:=Time.get_ticks_msec()+12000
+  game.illustration.set_process(true)
+  while (game.cafe_intro.preparing or game.cafe_intro.active) and Time.get_ticks_msec()<deadline:
+   await process_frame
+   await RenderingServer.frame_post_draw
+  game.illustration.set_process(false)
+  if game.cafe_intro.preparing or game.cafe_intro.active:
+   printerr("startup overlay still covers viewport");quit(1);return
+  # Avoid sampling a still-pending asynchronous canvas update.
+  for presented in 2:
+   await process_frame
+   await RenderingServer.frame_post_draw
  game.paused=false
  var record=game.setup_dirty(true)
  var keep:Array[Dictionary]=[]
