@@ -128,6 +128,7 @@ jobs:
            game._sync_service_guests();game._update_people()
           '''+s[last:]
           s=rep(s,'"customers":30,"staff":22,"roster":','"customers":2,"staff":22,"roster":')
+          s=rep(s,'"operating_open":false,"road_visible":traffic.road_visible','"operating_open":game.model.operating_open,"road_visible":traffic.road_visible')
           s=rep(s,'"operating_open":false,"road_visible":true','"operating_open":true,"road_visible":true')
           driver.write_text(s)
           
