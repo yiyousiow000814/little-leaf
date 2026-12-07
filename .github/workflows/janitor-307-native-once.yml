@@ -16,23 +16,23 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: f648530f485ad6f5992933f3d34da9e3d763db80
+          ref: e5ee466c0223df7b481b67665074c1d249d6fb29
           path: product
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: d1301af761be31efbe06dc228d2dccfa263ca90a
+          ref: c3494dbb3b5890c3d02dd9481c33bde3bceac7a5
           path: fix-product
           persist-credentials: false
       - name: Prepare pinned inputs
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C product rev-parse HEAD)" = f648530f485ad6f5992933f3d34da9e3d763db80
-          test "$(git -C fix-product rev-parse HEAD)" = d1301af761be31efbe06dc228d2dccfa263ca90a
+          test "$(git -C product rev-parse HEAD)" = e5ee466c0223df7b481b67665074c1d249d6fb29
+          test "$(git -C fix-product rev-parse HEAD)" = c3494dbb3b5890c3d02dd9481c33bde3bceac7a5
           test "$(git hash-object qa/one-shot/capture_307.gd)" = 646f26acee5f11a60be797b9ec67d14220a70a88
           test "$(git hash-object product/tests/fixtures/role_fixture.gd)" = 5ca371ac3ac68ff70350e250a88019b4364d57e1
-          test "$(git hash-object product/game/scripts/main.gd)" = 9c5305c3981ccb16f70c9397374d42970927df33
+          test "$(git hash-object product/game/scripts/main.gd)" = 059589063543ea2eeadeb9578bdce5006990b0ab
           test "$(git hash-object product/game/scripts/gameplay/cafe_floor_tasks.gd)" = 3aeb9824845e3f3df67b77202bd4efda45983abe
           mkdir -p "$RUNNER_TEMP/native-307"
           for arm in stock fix; do
@@ -43,7 +43,7 @@ jobs:
             install -D qa/one-shot/capture_307.gd "$project/tests/service/capture_307.gd"
             install -D product/tests/fixtures/role_fixture.gd "$project/tests/fixtures/role_fixture.gd"
           done
-          test "$(git hash-object "$RUNNER_TEMP/native-307/fix/scripts/main.gd")" = d4f07290c893efa5f84dab10dc0431ab69e90a75
+          test "$(git hash-object "$RUNNER_TEMP/native-307/fix/scripts/main.gd")" = 7c176c22e78028b05b859171b0dc2875112d2f86
           test "$(git hash-object "$RUNNER_TEMP/native-307/fix/scripts/gameplay/cafe_floor_tasks.gd")" = 3aeb9824845e3f3df67b77202bd4efda45983abe
           python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/native-307-engine"
       - name: Compare rendered sweep, disposal and mopping
