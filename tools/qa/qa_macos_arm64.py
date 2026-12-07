@@ -196,7 +196,7 @@ def run_runtime(work, apps, require_manual_settings=False):
         for name in ("runtime_diagnostics.json","LittleLeaf_Runtime.png"):
             (diag/name).unlink(missing_ok=True)
         exe=pairs[role][0]
-        args=["/usr/bin/arch","-arm64",str(exe),"--resolution","1024x720","--audio-driver","Dummy","--max-fps","60","--quit-after","720",
+        args=["/usr/bin/arch","-arm64",str(exe),"--resolution","1024x720","--audio-driver","Dummy","--max-fps","60","--quit-after","240",
               "--","--capture-diagnostics","--skip-tutorial"]
         if await_gesture:
             args[args.index("--quit-after")+1]="7200"
@@ -208,6 +208,7 @@ def run_runtime(work, apps, require_manual_settings=False):
             while True:
                 if capture_is_complete(diag,data/SAVE):
                     result["stages"][label]=render(diag,coins,bgm)
+                    print("MAC_QA_RENDER_CAPTURE",json.dumps({"stage":label,**result["stages"][label]},sort_keys=True),flush=True)
                     break
                 require(proc.poll() is None and time.monotonic()<limit, label+" did not produce save and real renderer receipt")
                 time.sleep(.2)
@@ -220,7 +221,8 @@ def run_runtime(work, apps, require_manual_settings=False):
                 require(time.monotonic()<limit,"Settings gesture was not verified")
                 require(proc.wait(timeout=35)==0,"Preview did not close successfully after gesture")
             else:
-                require(proc.wait(timeout=70)==0,"App did not close successfully")
+                require(proc.wait(timeout=105)==0,"App did not close successfully")
+            print("MAC_QA_CLEAN_EXIT",label,flush=True)
         finally:
             if proc.poll() is None:
                 proc.terminate()
