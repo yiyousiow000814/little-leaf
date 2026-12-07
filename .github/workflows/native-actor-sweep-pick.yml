@@ -193,7 +193,7 @@ jobs:
               var identity: Dictionary=cleanup.hit(point,false)
               if not identity.is_empty() and identity.id==spawned:
                if await qa_certify(a,pick,point,false):
-               selection={"id":spawned,"point":point};break
+                selection={"id":spawned,"point":point};break
              if not selection.is_empty():break
              game.floor_tasks.messes.erase(spawned)
             if not selection.is_empty():break
