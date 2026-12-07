@@ -1,0 +1,78 @@
+name: Native tree depth visual diagnostic
+on:
+  push:
+    branches: [qa/native-tree-depth-20261207]
+    paths: [.github/workflows/native-tree-depth-once.yml]
+permissions:
+  contents: read
+jobs:
+  tree-depth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5aa756acaa469e9f15771ff348bc3f119f12df47
+          path: product
+          persist-credentials: false
+      - name: Check exact stock and candidate ground ordering
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 5aa756acaa469e9f15771ff348bc3f119f12df47
+          python3 product/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/tree-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          tmp="$RUNNER_TEMP/tree-qa"
+          mkdir -p "$tmp"
+          for arm in stock candidate; do
+            mkdir -p "$tmp/$arm"/{home,data,config,cache,runtime,out}
+            chmod 700 "$tmp/$arm/runtime"
+            cp -a product/game "$tmp/$arm/game"
+            cp qa/one-shot/tree_native_probe.gd "$tmp/$arm/game/"
+          done
+          python3 qa/one-shot/apply_tree_depth.py "$tmp/candidate/game"
+          python3 - "$tmp" <<'PY'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          stock=root/'stock/game'
+          candidate=root/'candidate/game'
+          for asset in sorted((stock/'assets/cache').rglob('*')):
+              if asset.is_file():
+                  assert asset.read_bytes()==(candidate/asset.relative_to(stock)).read_bytes(), asset
+          PY
+          engine="$RUNNER_TEMP/tree-engine/godot"
+          run_mode() {
+            local arm="$1" mode="$2" home="$tmp/$1"
+            export HOME="$home/home" XDG_DATA_HOME="$home/data" XDG_CONFIG_HOME="$home/config" XDG_CACHE_HOME="$home/cache" XDG_RUNTIME_DIR="$home/runtime"
+            if [ "$mode" = normal ]; then
+              "$engine" --headless --path "$home/game" --editor --import >"$home/import.log" 2>&1 || { tail -100 "$home/import.log"; exit 1; }
+            fi
+            local log="$home/$mode.log"
+            rc=0
+            timeout 130 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --path "$home/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://tree_native_probe.gd -- "$home/out" "$mode" >"$log" 2>&1 || rc=$?
+            tail -90 "$log"
+            if grep -q 'SCRIPT ERROR' "$log"; then return 2; fi
+            return "$rc"
+          }
+          run_mode stock normal
+          run_mode candidate normal
+          /usr/bin/python3 - "$tmp" <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageChops
+          import sys
+          root=Path(sys.argv[1])
+          for src in sorted((root/'stock/out').glob('normal*.png')):
+              diff=ImageChops.difference(Image.open(src).convert('RGB'),Image.open(root/'candidate/out'/src.name).convert('RGB'))
+              print('NORMAL_PIXEL_DIFF',src.name,diff.getbbox(),flush=True)
+          PY
+          python3 qa/one-shot/tree_qa_seam.py "$tmp/candidate/game"
+          run_mode candidate controlled
+          # Screenshots and synthetic profiles are never uploaded as artifacts.
