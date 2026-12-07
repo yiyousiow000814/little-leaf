@@ -52,6 +52,10 @@ func distance(a:Color,b:Color)->float:
 	return absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)
 
 func compare_pixels(label:String, center:Vector2, clean:Image, tree:Image, actor:Image, both:Image, actor_front:bool)->bool:
+	var tree_only:=0
+	var actor_only:=0
+	var tree_box:=Rect2i()
+	var actor_box:=Rect2i()
 	var mask:=0
 	var wins:=0
 	var loses:=0
@@ -62,12 +66,20 @@ func compare_pixels(label:String, center:Vector2, clean:Image, tree:Image, actor
 			var t:=tree.get_pixel(x,y)
 			var p:=actor.get_pixel(x,y)
 			var v:=both.get_pixel(x,y)
+			var pixel:=Vector2i(x,y)
+			if distance(base,t)>=.11:
+				tree_box=Rect2i(pixel,Vector2i.ONE) if tree_only==0 else tree_box.expand(pixel)
+				tree_only+=1
+			if distance(base,p)>=.11:
+				actor_box=Rect2i(pixel,Vector2i.ONE) if actor_only==0 else actor_box.expand(pixel)
+				actor_only+=1
 			if distance(base,t)<.11 or distance(base,p)<.11 or distance(t,p)<.13:continue
 			mask+=1
 			var good:=distance(v,p if actor_front else t)
 			var bad:=distance(v,t if actor_front else p)
 			if good+.06<bad:wins+=1
 			elif bad+.06<good:loses+=1
+	print("INDEPENDENT_MASKS ",label," tree=",tree_only," bounds=",tree_box," actor=",actor_only," bounds=",actor_box)
 	print("MASK ",label," overlap=",mask," correct=",wins," wrong=",loses)
 	return mask>=25 and wins>=int(ceil(mask*.68)) and loses<=int(floor(mask*.22))
 
