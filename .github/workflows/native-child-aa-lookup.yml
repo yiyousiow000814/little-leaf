@@ -1,0 +1,130 @@
+name: Native retained AA setup comparison
+on:
+  push:
+    branches: [qa/child-config-aa-one-lookup-20261208]
+    paths: [.github/workflows/native-child-aa-lookup.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f55efd2c80d2b748545f35a7516c4f1f16de5e75
+          path: current-main
+          persist-credentials: false
+      - name: Compare stock and single native AA material resolution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C current-main rev-parse HEAD)" = f55efd2c80d2b748545f35a7516c4f1f16de5e75
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a current-main/game/. "$tmp/game/"
+          sed -e 's/c9d1e504a697bf66e50932fe473f1a7daeca6965/84ca0e9e990cc759f06089c7a743129a7f47020d/' -e 's/d.get("role","chef"))))/d.get("role","chef"))),e.type=="guest")/' "$p/stage.py" > "$tmp/stage.py"
+          python3 "$tmp/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1])
+          def rep(s,a,b):
+           assert s.count(a)==1,a
+           return s.replace(a,b)
+          path=root/'qa_order_census.gd'
+          s=path.read_text()
+          s=rep(s,'const COUNT:=480','const COUNT:=160')
+          s=rep(s,'var sampled:=0','''var sampled:=0
+          var compare: bool = OS.get_environment("QA_COMPARE")=="1"
+          var image_checks: Array[String] = []
+          var draw_wall_us: Array[int] = []
+          var elapsed_gap_us: Array[int] = []
+          var last_post: int = 0
+          var drawing_start: int = 0''')
+          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' report["images"]=image_checks
+           report["draw_wall_us"]=draw_wall_us
+           report["elapsed_gap_us"]=elapsed_gap_us
+           var out2:=FileAccess.open(OS.get_environment("QA_REPORT"),FileAccess.WRITE)
+           if out2!=null:out2.store_string(JSON.stringify(report))
+           else:errors.append("report save")
+           print("RET_ORDER_CENSUS ",JSON.stringify(report))''')
+          s=rep(s,'func run():','''func _pre_draw() -> void:
+           drawing_start=Time.get_ticks_usec()
+          
+          func run():''')
+          s=rep(s,' a.qa_order_enabled=true',''' a.qa_order_enabled=true
+           RenderingServer.frame_pre_draw.connect(_pre_draw)''')
+          s=rep(s,'  if i>0:consume(a,i>=WARM,headless)','''  var t:=Time.get_ticks_usec()
+            var measure: bool = i>=WARM
+            if measure:
+             draw_wall_us.append(t-drawing_start)
+             elapsed_gap_us.append(t-last_post)
+             if compare and i-WARM in [0,31,63,95,127,159]:
+              var im:=root.get_texture().get_image()
+              var hash:=HashingContext.new()
+              hash.start(HashingContext.HASH_SHA256)
+              hash.update(im.get_data())
+              image_checks.append(hash.finish().hex_encode())
+            last_post=t
+            if i>0:consume(a,measure,headless)''')
+          s=rep(s,'  if not headless and f.begins_with("indoor_"):','  if false and not headless and f.begins_with("indoor_"):')
+          path.write_text(s)
+          
+          path=root/'scripts/rendering/cafe_shape_2d.gd'
+          s=path.read_text()
+          target=(root.parent/'candidate_shape.gd')
+          s=rep(s,'		if not aa_materials.has(width):','''		var resolved: ShaderMaterial = aa_materials.get(width)
+          		if resolved == null:''')
+          s=rep(s,'			aa_materials[width] = created','''			aa_materials[width] = created
+          			resolved = created''')
+          s=rep(s,'		if material != aa_materials[width]:\n			material = aa_materials[width]','''		if material != resolved:
+          			material = resolved''')
+          target.write_text(s)
+          PY_STAGE
+          cp "$tmp/game/scripts/rendering/cafe_shape_2d.gd" "$tmp/stock_shape.gd"
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          for arm in visual_a visual_b ta1 tb1 tb2 ta2; do
+            src=stock_shape
+            if [[ "$arm" = visual_b || "$arm" = tb* ]]; then src=candidate_shape; fi
+            cp "$tmp/$src.gd" "$tmp/game/scripts/rendering/cafe_shape_2d.gd"
+            export QA_REPORT="$tmp/$arm.json" QA_COMPARE=0 XDG_DATA_HOME="$tmp/data-$arm"
+            if [[ "$arm" = visual_* ]]; then export QA_COMPARE=1; fi
+            mkdir -p "$XDG_DATA_HOME"
+            if [[ "$arm" = visual_a ]]; then
+              "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+            fi
+            timeout 160 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -80 "$tmp/$arm.log"; exit 3; }
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A6 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_JOIN'
+          import json,statistics,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          def read(key):
+           r=json.loads((p/f'{key}.json').read_text())
+           assert r['stage']=='done' and not r['errors'] and r['samples']==160
+           return r
+          a,b=read('visual_a'),read('visual_b')
+          assert len(a['images'])==6 and a['images']==b['images'] and a['all']==b['all']
+          def stat(xs):
+           a=sorted(xs)
+           return [round(statistics.mean(a)/1000,4),round(a[151]/1000,4),round(a[158]/1000,4)]
+          o={'pixel_matches':len(a['images'])}
+          for k in ['ta1','tb1','tb2','ta2']:
+           r=read(k)
+           assert r['all']==a['all']
+           o[k]={'pre_post_ms_mean_p95_p99':stat(r['draw_wall_us']),'post_gap_ms_mean_p95_p99':stat(r['elapsed_gap_us'])}
+          print('NATIVE_CHILD_AA_ABBA',json.dumps(o,separators=(',',':')))
+          PY_JOIN
