@@ -999,9 +999,9 @@ func _staff_workface_walkable(cell:Vector2i,frame_claims:Dictionary)->bool:
 	if occupied==null:return _staff_walkable(cell)
 	return cell.x>=1 and model.is_floor_owned(cell) and not bool(occupied.get(cell,false))
 
-func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_claims:Dictionary={})->bool:
+func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->bool:
 	# Pure geometry/current-target check: never call destination selection here.
-	if _layout_staff_held(staff) or staff.job_kind=="" or target.is_empty() or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return false
+	if (model.layout_held("staff",known_index) if known_index>=0 else _layout_staff_held(staff)) or staff.job_kind=="" or target.is_empty() or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return false
 	var kind=str(target.kind);var valid=false
 	if kind=="floor_disposal":valid=cell==Vector2i(staff.pos.floor())
 	elif _is_floor_cleanup(staff):
@@ -1021,15 +1021,19 @@ func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_
 			valid=cell in [face,center+side,center-side]
 		valid=valid and not model.edge_blocked(center,cell)
 	if not valid:return false
-	return _work_route_length(staff,staff_states.find(staff),Vector2i(staff.pos.floor()),cell,frame_claims)>=0
+	return _work_route_length(staff,known_index if known_index>=0 else staff_states.find(staff),Vector2i(staff.pos.floor()),cell,frame_claims)>=0
 
-func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={})->Dictionary:
+func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->Dictionary:
 	if staff.get("table_face_cell",Vector2i(-1,-1))!=cell and staff.destination!=cell:return {}
-	var target=_service_target(staff)
-	return _work_intent(staff,target,cell) if _work_contact_valid(staff,target,cell,frame_claims) else {}
+	# Runtime roster slots own distinct staff nodes. Non-roster/synthetic
+	# callers preserve Dictionary.find (including its first match and -1).
+	if known_index>=0 and not is_instance_valid(staff.get("node")):known_index=-1
+	var target=_service_target(staff,known_index)
+	if not _work_contact_valid(staff,target,cell,frame_claims,known_index):return {}
+	return WorkClaims.contact(staff,target,cell,known_index) if known_index>=0 else _work_intent(staff,target,cell)
 
-func _staff_owns_work_endpoint(staff:Dictionary,cell:Vector2i)->bool:
-	return not _staff_work_claim(staff,cell).is_empty()
+func _staff_owns_work_endpoint(staff:Dictionary,cell:Vector2i,known_index:int=-1)->bool:
+	return not _staff_work_claim(staff,cell,{},known_index).is_empty()
 
 func _work_cell_available(cell:Vector2i,staff:Dictionary,intent:Dictionary,claimed:Array,frame_claims:Dictionary={})->bool:
 	return _available_work_route_length(cell,staff,intent,claimed,frame_claims)>=0
@@ -1088,7 +1092,7 @@ func _available_work_route_length(cell:Vector2i,staff:Dictionary,intent:Dictiona
 			if bool(snapshot.get("claimed",true)):remaining-=1
 			if WorkClaims.conflicts(intent,snapshot):return -1
 		else:
-			var peer=_staff_work_claim(staff_states[index],cell,frame_claims)
+			var peer=_staff_work_claim(staff_states[index],cell,frame_claims,index)
 			if not WorkClaims.conflicts(intent,peer):continue
 			# Duplicate task ownership is never arbitration. Other exclusive
 			# work follows the existing order, including chef incumbency/fairness.
@@ -1511,18 +1515,18 @@ func _item_service_locked(id: int) -> bool:
 		if str(record.get("trash_owner","none"))=="bin" and int(record.get("trash_target_id",-1))==id:return true
 	return false
 
-func _local_trash_target(staff:Dictionary)->Dictionary:
+func _local_trash_target(staff:Dictionary,known_index:int=-1)->Dictionary:
 	# Disposal stays a timed stage for old saves, but needs no furniture trip.
-	return {"id":-3000000-staff_states.find(staff),"kind":"floor_disposal","x":floori(staff.pos.x),"z":floori(staff.pos.y),"rot":0}
+	return {"id":-3000000-(known_index if known_index>=0 else staff_states.find(staff)),"kind":"floor_disposal","x":floori(staff.pos.x),"z":floori(staff.pos.y),"rot":0}
 
-func _service_target(staff: Dictionary) -> Dictionary:
+func _service_target(staff: Dictionary, known_index:int=-1) -> Dictionary:
 	if staff.job_kind=="wash":return dishwashing.target(staff)
 	if staff.job_kind=="floor":return floor_tasks.target(staff)
 	if staff.job_kind=="" or not service_guests.has(int(staff.job_guest_id)): return {}
 	var steps=SERVICE_STEPS[staff.job_kind]
 	if int(staff.job_step)<0 or int(staff.job_step)>=steps.size():return {}
 	var kind=str(steps[int(staff.job_step)].kind)
-	if staff.job_kind=="cleanup" and str(steps[int(staff.job_step)].action)=="disposing_trash":return _local_trash_target(staff)
+	if staff.job_kind=="cleanup" and str(steps[int(staff.job_step)].action)=="disposing_trash":return _local_trash_target(staff,known_index)
 	if staff.job_kind=="cleanup" and int(staff.job_step)==0 and int(service_guests[int(staff.job_guest_id)].get("dish_sink_id",-1))<0:return {}
 	var guest=service_guests[int(staff.job_guest_id)].guest
 	if kind=="counter" and staff.role=="chef": return model.get_item(int(service_guests[int(staff.job_guest_id)].meal_pass_id))
@@ -1935,7 +1939,7 @@ func _staff_cell_claimed(cell: Vector2i, index: int, _guest_yield=false) -> bool
 	for other_index in staff_states.size():
 		if other_index==index:continue
 		var other=staff_states[other_index]
-		if _staff_owns_work_endpoint(other,cell):return true
+		if _staff_owns_work_endpoint(other,cell,other_index):return true
 	return false
 
 func _try_peer_retreat(_index: int) -> bool:
@@ -2205,7 +2209,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			for other_index in staff_states.size():
 				if other_index==index or model.layout_held("staff",other_index): continue
 				var other=staff_states[other_index]
-				var other_claim=_staff_work_claim(other,other.destination,front_claims)
+				var other_claim=_staff_work_claim(other,other.destination,front_claims,other_index)
 				if other_claim.is_empty() or other_claim.resource!=front_claims[index].resource:continue
 				if float(other.job_elapsed)>0.0 or (other_index<index and float(staff.job_elapsed)<=0.0): station_busy=true; break
 		if station_busy: continue
