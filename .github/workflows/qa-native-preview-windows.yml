@@ -541,7 +541,7 @@ jobs:
            if len(sets)==2:
             a,b=sets
             diff=[k for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)]
-            print('PCK_PAIR_DIFF',json.dumps({'count':len(diff),'paths':diff[:30]},ensure_ascii=False))
+            print('PCK_PAIR_DIFF',json.dumps({'count':len(diff),'paths':diff[:30]},ensure_ascii=True))
           '@ | Set-Content -Encoding utf8 (Join-Path $run 'pck_v3.py')
           python (Join-Path $run 'qa_windows_preview.py') --self-test
           if ($LASTEXITCODE -ne 0) { throw 'Harness self-test failed' }
