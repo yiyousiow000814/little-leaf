@@ -1,3 +1,4 @@
+# Synthetic desktop reproduction only; do not merge this workflow.
 name: One-time desktop janitor visual check
 on:
   push:
