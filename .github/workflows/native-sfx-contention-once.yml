@@ -60,4 +60,5 @@ jobs:
             grep -E 'OpenGL API|BUSY_AUDIO_RESULT|PACED_PCM' "$OUTPUT/run.log"
           done
           /usr/bin/python3 qa/one-shot/align_audio.py "$scratch" sfx-on sfx-off
+          /usr/bin/python3 qa/one-shot/sfx_mix_analysis.py "$scratch"
           # Game PCM and isolated profiles are never uploaded or published.

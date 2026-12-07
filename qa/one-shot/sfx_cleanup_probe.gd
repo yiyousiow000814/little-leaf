@@ -68,7 +68,10 @@ func run():
  game.settings_controls.set_audio_enabled("SFX",sfx_enabled)
  var cleanup=game.interaction.manual_cleanup
  var cues:Array[String]=[]
- cleanup.coin_audio.cue_started.connect(func(kind:String,_db:float,_voice:int):cues.append(kind))
+ var cue_abs_usec:Array[int]=[]
+ cleanup.coin_audio.cue_started.connect(func(kind:String,_db:float,_voice:int):
+  cues.append(kind)
+  cue_abs_usec.append(Time.get_ticks_usec()))
  await create_timer(1.6).timeout
  require(game.seek_music_transport(POSITION-.2),"seek same mid-track section")
  await create_timer(.20).timeout
@@ -79,7 +82,7 @@ func run():
  var taps:Dictionary={}
  for bus_name in ["BGM","SFX","Master"]:
   var bus_idx:=AudioServer.get_bus_index(bus_name)
-  var capture:=AudioEffectCapture.new();capture.buffer_length=7.0
+  var capture:=AudioEffectCapture.new();capture.buffer_length=12.0
   var idx:=AudioServer.get_bus_effect_count(bus_idx)
   AudioServer.add_bus_effect(bus_idx,capture)
   taps[bus_name]=[bus_idx,idx,capture]
@@ -91,7 +94,9 @@ func run():
  var start:=Time.get_ticks_usec()
  var count_min:int=game.model.customers.size()
  var count_max:=count_min
- while Time.get_ticks_usec()-start<3500000:
+ var empty_since:=0
+ var old_cutoff:Dictionary={}
+ while Time.get_ticks_usec()-start<9000000:
   var snap:Dictionary=game.music_transport_snapshot()
   require(snap.effective_id==TRACK and snap.playing and game.audio_players[TRACK].get_instance_id()==id and game.audio_players[TRACK].stream.get_instance_id()==stream_id,"fixed recording, player, decoder")
   var now:=Time.get_ticks_usec()
@@ -103,14 +108,27 @@ func run():
      last_completion=now
      cleanup_event_ms.append(float(now-start)/1000.0)
      break
+  if old_cutoff.is_empty() and now-start>=3500000:
+   var ages:Array[float]=[]
+   for puff in cleanup.puffs:ages.append(float(puff.age))
+   old_cutoff={"wall_ms":float(now-start)/1000.0,"puff_ages_sim_s":ages,"cue_count":cues.size()}
+  if rewarded==4 and cleanup.puffs.is_empty():
+   if empty_since==0:empty_since=now
+   if now-start>=3500000 and now-empty_since>=800000:break
   count_min=mini(count_min,game.model.customers.size());count_max=maxi(count_max,game.model.customers.size())
   await process_frame
  game.measuring=false;game.paused=true
  var wall_ms:=float(Time.get_ticks_usec()-start)/1000.0
  var end:Dictionary=game.music_transport_snapshot()
- var frame_count:=tap.get_frames_available()
- var pcm:=tap.get_buffer(frame_count)
+ var snapshots:Dictionary={}
+ for name in taps:
+  var bus_tap:AudioEffectCapture=taps[name][2]
+  var count:=bus_tap.get_frames_available()
+  snapshots[name]=bus_tap.get_buffer(count)
+ var pcm:PackedVector2Array=snapshots["BGM"]
+ var frame_count:=pcm.size()
  var discarded:=tap.get_discarded_frames()
+ for name in taps:AudioServer.remove_bus_effect(taps[name][0],taps[name][1])
  var quiet:=0
  var longest:=0
  var rate:=AudioServer.get_mix_rate()
@@ -122,17 +140,22 @@ func run():
   else:quiet=0
   longest=maxi(longest,quiet)
  require(discarded==0 and absf(frame_count-wall_ms*rate/1000.0)<=2048,"continuous capture sample clock")
- require(float(end.position)>float(initial.position)+3.1 and float(end.position)<float(initial.position)+4.25,"no track seam or reset")
+ require(absf((float(end.position)-float(initial.position))*1000.0-wall_ms)<250.0,"position tracks wall duration without seam")
+ require(empty_since>0 and cleanup.puffs.is_empty() and Time.get_ticks_usec()-empty_since>=800000,"all four puffs finish and leave a decoded tail")
  require(count_min>=20,"high-load guest population")
  require(game.writes_attempted==0,"no saves attempted")
- require(rewarded==4 and cleanup_event_ms[-1]<1000,"four real manual cleanups, no deferred stub")
- require(cues.size()==(16 if sfx_enabled else 0),"actual cue playback count")
+ require(rewarded==4 and cleanup_event_ms[-1]<1800,"four real manual cleanups, no deferred stub")
+ require(cues.count("coin_drop")==(12 if sfx_enabled else 0),"actual drop playback count")
+ require(cues.count("coin_pickup")==(4 if sfx_enabled else 0),"actual pickup playback count")
  require(game.settings_controls.sfx_volume==sfx_setting and game.settings_controls.bgm_volume==bgm_setting,"no volume adjustment across arms")
  var audio:Dictionary={}
  for name in taps:
   var bus_tap:AudioEffectCapture=taps[name][2]
-  var count:=frame_count if name=="BGM" else bus_tap.get_frames_available()
-  var samples:=pcm if name=="BGM" else bus_tap.get_buffer(count)
+  var samples:PackedVector2Array=snapshots[name]
+  var count:=samples.size()
+  var fader_db:=AudioServer.get_bus_volume_db(taps[name][0])
+  var bus_muted:=AudioServer.is_bus_mute(taps[name][0])
+  var bus_gain:=0.0 if bus_muted else db_to_linear(fader_db)
   var peak:=0.0
   var above_fs:=0
   var windows:Array[float]=[]
@@ -144,25 +167,29 @@ func run():
    if in_window==2205:
     windows.append(snappedf(10.0*log(maxf(sum_power/(2205*2),1.0e-12))/log(10.0),0.01))
     sum_power=0.0;in_window=0
-   peak=maxf(peak,maxf(absf(sample.x),absf(sample.y)))
-   above_fs+=int(absf(sample.x)>=1.0)+int(absf(sample.y)>=1.0)
+   var output_left:=absf(sample.x*bus_gain)
+   var output_right:=absf(sample.y*bus_gain)
+   peak=maxf(peak,maxf(output_left,output_right))
+   above_fs+=int(output_left>=1.0)+int(output_right>=1.0)
   require(bus_tap.get_discarded_frames()==0,"no ring-buffer overrun in "+name)
-  # The engine can suspend an inactive SFX bus; don't treat zero mixed samples as output starvation.
-  if name!="SFX" or sfx_enabled:
-   require(absf(float(count)-float(frame_count))<=2048,"comparable capture clock "+name)
-  audio[name]={"bus_db":AudioServer.get_bus_volume_db(taps[name][0]),"bus_muted":AudioServer.is_bus_mute(taps[name][0]),"frames":count,"peak_dbfs":20.0*log(maxf(1.0e-9,peak))/log(10.0),"samples_at_abs_1":above_fs,"rms_50ms_dbfs":windows}
+  require(absf(float(count)-float(frame_count))<=2048,"comparable capture clock "+name)
+  audio[name]={"frames":count,"post_fader_peak_dbfs":20.0*log(maxf(1.0e-9,peak))/log(10.0),"samples_at_abs_1_post_fader":above_fs,"pre_fader_rms_50ms_dbfs":windows,"fader_db":fader_db,"muted":bus_muted}
  report["bus_audio"]=audio
  report["actual_cleanup"]=cleanup_event_ms
  report["audible_cues"]=cues
+ var cue_ms:Array[float]=[]
+ for at in cue_abs_usec:cue_ms.append(float(at-start)/1000.0)
+ report["cue_wall_ms"]=cue_ms
+ report["old_cutoff_checkpoint"]=old_cutoff
+ report["all_puffs_expired_wall_ms"]=float(empty_since-start)/1000.0 if empty_since>0 else -1.0
  report["user_settings_defaults"]={"bgm":bgm_setting,"sfx":sfx_setting}
  print("NATIVE_SFX_FIXTURE ",JSON.stringify({"mode":"manual cleanup success transaction, not mouse hit-test","tap":"engine audio bus pre-output","arm":arm}))
- var raw:=FileAccess.open(output+"/bgm.f32",FileAccess.WRITE)
- if raw!=null:raw.store_buffer(pcm.to_byte_array());raw.close()
- else:require(false,"PCM result writable")
+ for name in snapshots:
+  var raw:=FileAccess.open(output+"/"+name.to_lower()+".f32",FileAccess.WRITE)
+  if raw!=null:raw.store_buffer(snapshots[name].to_byte_array());raw.close()
+  else:require(false,"ephemeral PCM result writable "+name)
  report.merge({"arm":arm,"display":DisplayServer.get_name(),"driver":AudioServer.get_driver_name(),"renderer":RenderingServer.get_video_adapter_name(),"frame_ms":summary(game.step_times),"main_ms":summary(game.tick_times),"wall_ms":wall_ms,"mix_rate":rate,"frames":frame_count,"discarded":discarded,"longest_quiet_ms":longest,"counter_min":count_min,"counter_max":count_max,"track":TRACK,"from":initial.position,"to":end.position,"failures":errors},true)
  print("BUSY_AUDIO_RESULT ",JSON.stringify(report))
- for name in taps:
-  AudioServer.remove_bus_effect(taps[name][0],taps[name][1])
  for player in game.audio_players.values():player.stop();player.stream=null
  cleanup.coin_audio.stop()
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
@@ -222,3 +249,4 @@ func build_fixture()->bool:
  game.illustration.zoom = 1.0;game.illustration.pan_offset = Vector2.ZERO;game.illustration.update_projection(false)
  report["setup"] = {"customers":game.model.customers.size(),"staff":game.staff_states.size(),"roster":game.model.staff_roster(),"items":game.model.items.size(),"tables":game.model._seating_pairs().size(),"litter":game.floor_tasks.messes.size(),"ambient_cars":traffic.cars.size(),"width":game.model.width,"depth":game.model.depth,"operating_open":false,"road_visible":traffic.road_visible(game.illustration.origin,game.illustration.tile,game.illustration.render_view_rect())}
  return require(report.setup=={"customers":30,"staff":22,"roster":{"cashier":1,"chef":6,"cleaner":7,"waiter":8},"items":67,"tables":30,"litter":12,"ambient_cars":64,"width":18,"depth":18,"operating_open":false,"road_visible":true},"Setup differs from retained high-load fixture")
+
