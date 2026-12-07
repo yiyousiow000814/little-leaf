@@ -1,0 +1,178 @@
+name: Native waiter case local-layer A/B
+on:
+  push:
+    branches: [qa/native-waiter-case-layer-20261207]
+    paths: [.github/workflows/native-waiter-case-layer.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          path: exact-main
+          persist-credentials: false
+      - name: Compare retained translating case with stock painter
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-main rev-parse HEAD)" = 7fa8d379ba2713b061e905c2a147095b06df7c2b
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cat > "$tmp/stage_case.py" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          g=Path(sys.argv[1]); mode=sys.argv[2]
+          def rep(s,a,b):
+           assert s.count(a)==1,(a,s.count(a))
+           return s.replace(a,b)
+          if mode.startswith('C'):
+           p=g/'scripts/rendering/waiter_tablet_art.gd'
+           s=p.read_text()
+           s=rep(s,'func draw_case(a,origin:Vector2):\n if not enabled:return','''func draw_case(a,origin:Vector2,allow_retention:bool=true):
+           if not enabled:return
+           if allow_retention and a.has_method("retain_waiter_case") and a.retain_waiter_case(origin,back,ordering):return''')
+           p.write_text(s)
+           p=g/'scripts/rendering/illustrated_cafe.gd'
+           s=p.read_text()
+           s=rep(s,'func _paint_character_body_part(','''func retain_waiter_case(at: Vector2, facing_back: bool, ordering: bool) -> bool:
+          	if native_draw_target==null or OS.has_feature("web"):return false
+          	return retain_native_body_group(_paint_waiter_case.bind(facing_back,ordering),["waiter_case",facing_back,ordering],_art_transform.translated_local(at))
+          
+          func _paint_waiter_case(facing_back: bool, ordering: bool):
+          	var kit=preload("res://scripts/rendering/waiter_tablet_art.gd").new()
+          	kit.enabled=true
+          	kit.back=facing_back
+          	kit.ordering=ordering
+          	kit.draw_case(self,Vector2.ZERO,false)
+          
+          func _paint_character_body_part(''')
+           p.write_text(s)
+          p=g/'scripts/rendering/cafe_native_draw_node.gd'
+          s=p.read_text()
+          s=rep(s,'func _draw() -> void:','''static var qa_time: bool = false
+          static var qa_case_callbacks: int = 0
+          var qa_us: int = 0
+          func _draw() -> void:
+          	var tag: String = str(appearance[0][0]) if not appearance.is_empty() and not appearance[0].is_empty() else ""
+          	if tag=="waiter_case":qa_case_callbacks+=1
+          	var measuring: bool = qa_time and tag=="character"
+          	var start: int = Time.get_ticks_usec() if measuring else 0
+          	_qa_native_draw()
+          	if measuring:qa_us=Time.get_ticks_usec()-start
+          
+          func _qa_native_draw() -> void:''')
+          p.write_text(s)
+          p=g/'qa_order_census.gd'
+          s=p.read_text()
+          s=rep(s,'var sampled:=0','''var sampled:=0
+          var proof_frames: Array = []
+          var validate: bool = OS.get_environment("LL_CASE_MODE").ends_with("V")
+          var prev_post_us: int = 0
+          var post_gap: int = 0
+          var prev_case_count: int = 0''')
+          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' report["case_callbacks_total"]=NATIVE.qa_case_callbacks
+           var f:=FileAccess.open(OS.get_environment("LL_CASE_RECEIPT"),FileAccess.WRITE)
+           require(f!=null,"case receipt can be written")
+           if f!=null:
+            f.store_string(JSON.stringify({"summary":report,"frames":proof_frames}));f.close()
+           print("WAITER_CASE_TRACE ",JSON.stringify(report))''')
+          i=s.index('func consume(');j=s.index('func run():',i)
+          s=s[:i]+'''func consume(a,measure:bool,headless:bool)->void:
+           var proof: Dictionary = {}
+           var picks: Array = []
+           var sum_us: int = 0
+           var callbacks: int = 0
+           if not measure:return
+           require(not headless,"real native display required")
+           for id:String in a.qa_order_rows:
+            if not id.begins_with("inside|"):continue
+            var row:Array=a.qa_order_rows[id]
+            var n=row[1]
+            var count:int=int(n.draw_count)-int(row[6])
+            require(count in [0,1] and n.generation==a.qa_order_generation and n.painted_revision==row[5],"rendered root certified")
+            callbacks+=count
+            if count==1 and not validate:sum_us+=int(n.qa_us)
+            if validate:
+             var contacts:Array=n.contacts.duplicate(true)
+             for contact in contacts:contact.erase("native_owner")
+             proof[id]=[row[0],var_to_str(n.transform),var_to_str(contacts)]
+           var screen: String = ""
+           if validate and sampled%30==0:
+            var pixels:=root.get_texture().get_image()
+            var sha:=HashingContext.new()
+            sha.start(HashingContext.HASH_SHA256)
+            sha.update(pixels.get_data())
+            screen=sha.finish().hex_encode()
+            for mess in game.floor_tasks.messes.values():
+             var cell:Vector2i=mess.get("cell",Vector2i.ZERO)
+             picks.append(a.ground_mess_occluded(a.iso(cell.x+.5,cell.y+.5)))
+           proof_frames.append([callbacks,sum_us,post_gap,NATIVE.qa_case_callbacks-prev_case_count,proof,screen,picks])
+           prev_case_count=NATIVE.qa_case_callbacks
+           sampled+=1
+          
+          '''+s[j:]
+          s=rep(s,' a.qa_order_enabled=true',''' a.qa_order_enabled=true
+           NATIVE.qa_time=not validate''')
+          s=rep(s,'  if i>0:consume(a,i>=WARM,headless)','''  var post: int = Time.get_ticks_usec()
+            post_gap=post-prev_post_us
+            prev_post_us=post
+            if i>0:consume(a,i>=WARM,headless)''')
+          p.write_text(s)
+          PY_STAGE
+          cat > "$tmp/join_case.py" <<'PY_JOIN'
+          import json,sys,statistics
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          def load(name):
+           a=json.loads((p/(name+'.json')).read_text())
+           assert a['summary']['stage']=='done' and not a['summary']['errors'] and len(a['frames'])==480,a['summary']
+           return a
+          if sys.argv[2]=='validate':
+           a,b=load('AV'),load('CV')
+           mismatch=[i for i,(x,y) in enumerate(zip(a['frames'],b['frames'])) if x[4:]!=y[4:]]
+           pix=[i for i in mismatch if a['frames'][i][5]!=b['frames'][i][5]]
+           contacts=[i for i in mismatch if a['frames'][i][4]!=b['frames'][i][4]]
+           picks=[i for i in mismatch if a['frames'][i][6]!=b['frames'][i][6]]
+           dd=b['summary']['case_callbacks_total']
+           print('WAITER_CASE_VISUAL',json.dumps({'mismatch':mismatch[:30],'pixel_differences':pix,'contact_differences':contacts[:5],'pick_differences':picks,'sampled_picks':sum(len(i[6]) for i in a['frames']),'occupied_picks':sum(sum(i[6]) for i in a['frames']),'case_callbacks':dd}))
+           assert not mismatch and dd>0,(pix,contacts[:5],picks,dd)
+          else:
+           def stats(values):
+            values=sorted(values)
+            return [round(statistics.mean(values)/1000,4),round(values[455]/1000,4),round(values[475]/1000,4)]
+           out={}
+           for name in ['AT1','CT','AT2']:
+            a=load(name)
+            out[name]={'root_ms_mean_p95_p99':stats([i[1] for i in a['frames']]),'interval_ms_mean_p95_p99':stats([i[2] for i in a['frames']]),'root_callbacks':sum(i[0] for i in a['frames']),'case_callbacks':a['summary']['case_callbacks_total']}
+           print('WAITER_CASE_TIMING',json.dumps(out))
+          PY_JOIN
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/runtime" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache"
+          for arm in AV CV AT1 CT AT2; do
+            game="$tmp/game-$arm"
+            mkdir -p "$game" "$tmp/data-$arm"
+            cp -a exact-main/game/. "$game/"
+            python3 "$p/stage.py" "$game" "$p/fixture.gd.inc" "$p/driver.gd"
+            python3 "$tmp/stage_case.py" "$game" "$arm"
+            export LL_CASE_MODE="$arm" LL_CASE_RECEIPT="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm"
+            "$engine" --headless --path "$game" --editor --import >"$tmp/$arm-import.log" 2>&1 || { tail -100 "$tmp/$arm-import.log"; exit 2; }
+            timeout 120 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
+            tail -3 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A8 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+            if [[ "$arm" = CV ]]; then python3 "$tmp/join_case.py" "$tmp" validate; fi
+          done
+          python3 "$tmp/join_case.py" "$tmp" timing
