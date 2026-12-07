@@ -1,0 +1,187 @@
+name: Native progress-only A/B/C
+on:
+  push:
+    branches: [qa/native-progress-key-20261207]
+    paths: [.github/workflows/native-progress-key.yml]
+permissions:
+  contents: read
+jobs:
+  census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compare stock, exact oracle and narrow progress-key rule
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:game)" = 8539db3cd04c4a27218d59de264dd26bb259f292
+          python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/census-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          p=qa/order-census
+          tmp="$RUNNER_TEMP/retained-order-normal-census"
+          mkdir -p "$tmp"/{game,home,data,cache,config,runtime}
+          chmod 700 "$tmp/runtime"
+          cp -a game/. "$tmp/game/"
+          python3 "$p/stage.py" "$tmp/game" "$p/fixture.gd.inc" "$p/driver.gd"
+          python3 - "$tmp/game" <<'PY_STAGE'
+          from pathlib import Path
+          import sys
+          g=Path(sys.argv[1])
+          def rep(s,a,b):
+           assert s.count(a)==1,a
+           return s.replace(a,b)
+          art=g/'scripts/rendering/illustrated_cafe.gd'
+          s=art.read_text()
+          s=rep(s,'var qa_order_generation: int = -1','''var qa_order_generation: int = -1
+          var qa_progress_mode: String = "A"
+          var qa_progress_frame: int = 0
+          var qa_progress_oracle: Dictionary = {}
+          var qa_progress_eligible: bool = false''')
+          s=rep(s,'	var visual_progress=0.0 if retained_standby else progress\n	if retained_standby:options.progress=visual_progress'.replace(r'\n','\n'),'''	# The allowlist is limited to empty-handed seated customers with no reach/dismount transition.
+          	var eligible: bool = qa_order_enabled and qa_order_key.begins_with("inside|guest_") and not staff and not moving and seated and action in ["ordering","waiting_meal","waiting_drink"] and payload=="none" and tool=="none" and float(options.seat_mix)==1.0 and not bool(options.get("reach_overlay",false)) and not bool(options.get("dismounting",false))
+          	var qa_local_visual_clock: bool = eligible and qa_progress_mode=="C"
+          	var stamp_contact: bool = retained_standby or (eligible and qa_progress_mode!="A")
+          	var visual_progress=0.0 if retained_standby or qa_local_visual_clock else progress
+          	if retained_standby or qa_local_visual_clock:options.progress=visual_progress
+          	qa_progress_eligible=eligible''')
+          s=rep(s,'		owner.contact_progress=progress if retained_standby else NAN\n		if retained_standby:'.replace(r'\n','\n'),'''		qa_progress_eligible=false
+          		owner.contact_progress=progress if stamp_contact else NAN
+          		if stamp_contact:''')
+          s=rep(s,'	var contact: Dictionary = callback.call()','	qa_progress_eligible=false\n	var contact: Dictionary = callback.call()'.replace(r'\n','\n'))
+          s=rep(s,'	node.configure(self, callback, appearance, placement)','''	if qa_order_enabled:
+          		node.qa_skip_redraw = qa_relevant and qa_progress_mode=="B" and qa_progress_eligible and node.is_visible_in_tree() and qa_progress_oracle.has(str(qa_progress_frame)+"#"+qa_order_key+"#"+str(order))
+          	node.configure(self, callback, appearance, placement)''')
+          s=rep(s,'qa_before_revision, node.paint_revision, qa_before_draw]','qa_before_revision, node.paint_revision, qa_before_draw, qa_progress_eligible, node.qa_skip_redraw]')
+          art.write_text(s)
+          node=g/'scripts/rendering/cafe_native_draw_node.gd'
+          s=node.read_text()
+          s=rep(s,'var draw_count: int = 0','''var draw_count: int = 0
+          static var qa_measure_roots: bool = false
+          var qa_skip_redraw: bool = false
+          var qa_last_us: int = 0''')
+          s=rep(s,'		contacts.clear()\n		paint_revision += 1\n		queue_redraw()'.replace(r'\n','\n'),'''		if not qa_skip_redraw:
+          			contacts.clear()
+          			paint_revision += 1
+          			queue_redraw()''')
+          s=rep(s,'func _draw() -> void:','''func _draw() -> void:
+          	var timing: bool = qa_measure_roots and appearance.size()>0 and appearance[0].size()>0 and appearance[0][0]=="character"
+          	var started: int = Time.get_ticks_usec() if timing else 0
+          	_qa_original_draw()
+          	if timing:qa_last_us=Time.get_ticks_usec()-started
+          
+          func _qa_original_draw() -> void:''')
+          node.write_text(s)
+          driver=g/'qa_order_census.gd'
+          s=driver.read_text()
+          s=rep(s,'var sampled:=0','''var sampled:=0
+          var cases: Array = []
+          var oracle: Dictionary = {}
+          var qa_mode: String = OS.get_environment("LL_MODE")
+          var qa_validate: bool = OS.get_environment("LL_VALIDATE")=="1"
+          var last_post: int = 0
+          var qa_frame_gap: int = 0''')
+          s=rep(s,' print("RET_ORDER_CENSUS ",JSON.stringify(report))',''' var receipt:=FileAccess.open(OS.get_environment("LL_OUTPUT"),FileAccess.WRITE)
+           require(receipt!=null,"output open")
+           if receipt!=null:
+            receipt.store_string(JSON.stringify({"summary":report,"frames":cases,"oracle":oracle}));receipt.close()
+           print("RET_ORDER_CENSUS ",JSON.stringify(report))''')
+          s=rep(s,' var local:Dictionary={}',''' var local:Dictionary={}
+           var proofs: Dictionary = {}
+           var stats: Array[int] = [0,0,0,qa_frame_gap]''')
+          s=rep(s,'  if not headless and f.begins_with("indoor_"):','''  if measure and f.begins_with("indoor_"):
+             if drawn>0:
+              require(drawn==1,"one root callback per measured submission")
+              stats[0]+=drawn
+              stats[1]+=int(n.qa_last_us) if not qa_validate else 0
+             if q[8]:
+              stats[2]+=1
+              require(not request and drawn==0,"oracle skip was not render-stable")
+            if qa_validate and f.begins_with("indoor_"):''')
+          s=rep(s,'    if without_progress(prev[id][2])==without_progress(q[2]):','''    if without_progress(prev[id][2])==without_progress(q[2]):
+               if measure and qa_mode=="A" and q[7] and prev[id][7] and drawn==1 and unchanged:
+                oracle[str(a.qa_progress_frame)+"#"+id+"#"+str(slot)]=true''')
+          s=rep(s,'  for scope in ["",f+"."]:','''  if measure and qa_validate and f.begins_with("indoor_"):
+             var contacts: Array = n.contacts.duplicate(true)
+             for contact in contacts:contact.erase("native_owner")
+             proofs[id]=[slot,n.transform,record[0],var_to_str(contacts)]
+            for scope in ["",f+"."]:''')
+          # record is block scoped: put the proof inside the qa_validate block.
+          s=s.replace('  if measure and qa_validate and f.begins_with("indoor_"):\n   var contacts: Array = n.contacts.duplicate(true)\n   for contact in contacts:contact.erase("native_owner")\n   proofs[id]=[slot,n.transform,record[0],var_to_str(contacts)]'.replace(r'\n','\n'),'''   if measure:
+              var contacts: Array = n.contacts.duplicate(true)
+              for contact in contacts:contact.erase("native_owner")
+              proofs[id]=[slot,var_to_str(n.transform),record[0],var_to_str(contacts)]''')
+          s=rep(s,'  sampled+=1','''  var screen: String = ""
+            if qa_validate and sampled in [0,79,159,239,319,399,479]:
+             var image:=root.get_texture().get_image()
+             var digest:=HashingContext.new()
+             digest.start(HashingContext.HASH_SHA256)
+             digest.update(image.get_data())
+             screen=digest.finish().hex_encode()
+            cases.append({"stats":stats,"proofs":proofs,"pixels":screen})
+            sampled+=1''')
+          s=rep(s,' a.qa_order_enabled=true',''' a.qa_order_enabled=true
+           a.qa_progress_mode=qa_mode
+           NATIVE.qa_measure_roots=not qa_validate
+           if qa_mode=="B":
+            var reference:=FileAccess.get_file_as_string(OS.get_environment("LL_REFERENCE"))
+            var source: Variant = JSON.parse_string(reference)
+            if not require(source is Dictionary and not source.oracle.is_empty(),"independent exact oracle"):finish("oracle");return
+            a.qa_progress_oracle=source.oracle''')
+          s=rep(s,'  var old:int=a.canvas_stream.frame_id','''  a.qa_progress_frame=i
+            var old:int=a.canvas_stream.frame_id''')
+          s=rep(s,'  if i>0:consume(a,i>=WARM,headless)','''  var post:int=Time.get_ticks_usec()
+            qa_frame_gap=post-last_post
+            last_post=post
+            if i>0:consume(a,i>=WARM,headless)''')
+          driver.write_text(s)
+          PY_STAGE
+          engine="$RUNNER_TEMP/census-engine/godot"
+          export HOME="$tmp/home" XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/runtime"
+          "$engine" --headless --path "$tmp/game" --editor --import >"$tmp/import.log" 2>&1 || { tail -100 "$tmp/import.log"; exit 2; }
+          for arm in VA VB VC TA1 TB TC TA2; do
+            export LL_MODE="${arm:1:1}" LL_OUTPUT="$tmp/$arm.json" XDG_DATA_HOME="$tmp/data-$arm" LL_REFERENCE="$tmp/VA.json"
+            export LL_VALIDATE=0
+            if [[ "$arm" = V* ]]; then export LL_VALIDATE=1; fi
+            mkdir -p "$XDG_DATA_HOME"
+            timeout 125 xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' "$engine" --resolution 1360x880 --path "$tmp/game" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --script res://qa_order_census.gd -- --visual-qa >"$tmp/$arm.log" 2>&1 || { tail -90 "$tmp/$arm.log"; exit 3; }
+            tail -3 "$tmp/$arm.log"
+            ! grep -q 'SCRIPT ERROR' "$tmp/$arm.log" || { grep -A6 'SCRIPT ERROR' "$tmp/$arm.log"; exit 4; }
+          done
+          python3 - "$tmp" <<'PY_JOIN'
+          import json,statistics,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          def read(name):
+           a=json.loads((p/(name+'.json')).read_text())
+           assert a['summary']['stage']=='done' and not a['summary']['errors'],a['summary']
+           assert len(a['frames'])==480
+           return a
+          def stats(a):
+           a=sorted(a)
+           return [round(statistics.mean(a)/1000,4),round(a[455]/1000,4),round(a[475]/1000,4)]
+          base=read('VA')
+          assert len(base['oracle'])>0
+          out={'oracle':len(base['oracle'])}
+          for k in ['VB','VC']:
+           arm=read(k)
+           picture=sum(bool(a['pixels']) and a['pixels']==b['pixels'] for a,b in zip(base['frames'],arm['frames']))
+           changed=[i for i,(a,b) in enumerate(zip(base['frames'],arm['frames'])) if a['proofs']!=b['proofs']]
+           out[k]={'exact_frames':480-len(changed),'equal_screens':picture,'oracle_skips':sum(f['stats'][2] for f in arm['frames']), 'first_deltas': changed[:5]}
+           if changed:
+            i=changed[0]
+            a,b=base['frames'][i]['proofs'],arm['frames'][i]['proofs']
+            k0=next(k for k in a.keys()|b.keys() if a.get(k)!=b.get(k))
+            print('FIRST_PROOF_DELTA',i,k0,a.get(k0),b.get(k0))
+           expected=7
+           assert not changed and picture==expected,out
+          for k in ['TA1','TB','TC','TA2']:
+           a=read(k)
+           out[k]={'root_ms_mean_p95_p99':stats([x['stats'][1] for x in a['frames']]),'gap_ms_mean_p95_p99':stats([x['stats'][3] for x in a['frames']]),'callbacks':sum(x['stats'][0] for x in a['frames']),'oracle_skips':sum(x['stats'][2] for x in a['frames'])}
+          print('QA_PROGRESS_RESULT',json.dumps(out,separators=(',',':')))
+          PY_JOIN
