@@ -1,0 +1,57 @@
+name: One-time desktop parking route check
+on:
+  push:
+    branches: [qa/parking-413-native-20261207]
+    paths: [.github/workflows/parking-413-native-once.yml]
+permissions:
+  contents: read
+jobs:
+  desktop-parking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 9519d4902e570e4a2b9f4505677db1609b7820b8
+          path: stock
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: e7effef84982aea61f6a55eca15e4452a1d7a365
+          path: fix
+          persist-credentials: false
+      - name: Prepare and capture normal-speed native parking return
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          test "$(git -C stock rev-parse HEAD)" = 9519d4902e570e4a2b9f4505677db1609b7820b8
+          test "$(git -C fix rev-parse HEAD)" = e7effef84982aea61f6a55eca15e4452a1d7a365
+          test "$(git hash-object qa/one-shot/capture_parking.gd)" = 7f0191b760e73dbf6a70a336216485d894f540ca
+          python3 stock/tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/parking-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 imagemagick
+          godot="$RUNNER_TEMP/parking-engine/godot"
+          suite="$RUNNER_TEMP/parking-native"
+          mkdir -p "$suite"
+          for arm in stock fix; do
+            project="$suite/$arm"
+            cp -a "$arm/game" "$project"
+            install -D qa/one-shot/capture_parking.gd "$project/tests/capture_parking.gd"
+            scratch="$suite/profiles/$arm"
+            out="$suite/results/$arm"
+            mkdir -p "$scratch"/{home,data,config,cache,runtime} "$out"
+            chmod 700 "$scratch/runtime"
+            export HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache" XDG_RUNTIME_DIR="$scratch/runtime"
+            "$godot" --headless --path "$project" --editor --import >"$scratch/import.log" 2>&1 || { tail -n 120 "$scratch/import.log"; exit 1; }
+            stock_arm=0; [[ "$arm" != stock ]] || stock_arm=1
+            OUTPUT="$out" LL_STOCK="$stock_arm" xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' \
+              "$godot" --path "$project" --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy \
+              --resolution 1360x880 --script res://tests/capture_parking.gd
+          done
+          python3 qa/one-shot/verify_parking.py "$suite/results"
