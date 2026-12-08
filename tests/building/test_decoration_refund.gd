@@ -122,8 +122,10 @@ func run():
  check(game.model.items==original and game.model.coins==wallet,"repeated X cannot restore or refund twice")
  # The existing generated profile keeps the real controller; its save override counts writes.
  game.save_success=true
- if game.model.operating_open:await click_toolbar(game,game.business_button)
- check(not game.model.operating_open,"sell-all fixture closes the café through its toolbar")
+ root.size=Vector2i(1360,880)
+ # Close through normal controller logic; the test's input target is the Decorate toolbar.
+ if game.model.operating_open:game._toggle_business()
+ check(not game.model.operating_open,"sell-all fixture closes the café before pointer tests")
  await sell_all_and_finish(game,Vector2i(1360,880),false)
  await sell_all_and_finish(game,Vector2i(390,844),false)
  await sell_all_and_finish(game,Vector2i(390,844),true)
@@ -157,7 +159,8 @@ func sell_all_and_finish(game:TestMain,view:Vector2i,apply:bool):
  var had_register_unplaced:bool=model.register_unplaced
  await click_toolbar(game,game.edit_button)
  var ready:bool=game.editing and model.decoration_session_active and model.closed_build_ready() and not baseline.is_empty()
- check(ready,label+" starts a real closed, idle Decorate session")
+ check(ready,label+" starts a real closed, idle Decorate session (editing=%s, session=%s, open=%s, idle=%s, items=%d)"%
+  [game.editing,model.decoration_session_active,model.operating_open,model.closed_build_ready(),baseline.size()])
  if not ready:return
  var expected_wallet=wallet
  # Seed only the selected ID; the normal controller sells the item or linked set.
