@@ -1,0 +1,328 @@
+name: Linux Preview profile isolation at e10a02e2 (QA only)
+on:
+  push:
+    branches: [qa/native-preview-profile-e10a02e2-20261208]
+    paths: [.github/workflows/qa-native-preview-profile.yml]
+permissions:
+  contents: read
+jobs:
+  linux:
+    if: github.event_name == 'push' && github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/qa/native-preview-profile-e10a02e2-20261208'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Export pinned native games and verify separate saves, no publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0
+          source_tree=dbe65948c9c2e995323e201c32422e2eb7787983
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$source^{tree}")" = "$source_tree"
+          printf 'PREVIEW_QA_SOURCE %s %s %s %s\n' "$source" "$source_tree" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+          git cat-file -e "$source:game"
+          git worktree add --detach "$RUNNER_TEMP/exact-preview-source" "$source"
+          BASE="$RUNNER_TEMP/exact-preview-source"
+          d="$RUNNER_TEMP/little-leaf-preview-rehearsal"
+          mkdir -p "$d"/{home,xdg,config,cache,runtime,neutral}
+          chmod 700 "$d/runtime"
+          export HOME="$d/home" XDG_DATA_HOME="$d/xdg" XDG_CONFIG_HOME="$d/config" XDG_CACHE_HOME="$d/cache" XDG_RUNTIME_DIR="$d/runtime"
+          python3 "$BASE/tools/ci/install_tools.py" godot --native-only --output "$d/engine"
+          godot="$d/engine/godot"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool tesseract-ocr imagemagick libgl1-mesa-dri libglx-mesa0
+          cat > "$d/stage_preview.py" <<'STAGE_PY'
+          """Create desktop-only working copies with explicit profile and export settings."""
+          from pathlib import Path
+          import json, shutil, sys, subprocess, urllib.parse, urllib.request, zipfile, hashlib, os, platform
+          base, out, cfgroot = (Path(arg).resolve() for arg in sys.argv[1:4])
+          targets=sys.argv[4:] or ["linux"]
+          assert set(targets)<={"linux","windows","macos"},targets
+          source=subprocess.check_output(["git","-C",str(base),"rev-parse","HEAD"],text=True).strip()
+          assert len(source)==40
+          lock=json.loads((base/"tools/ci/toolchain.json").read_text())
+          archive=out/"official.tpz"
+          need={"linux":("linux_release.x86_64","Linux","linux","LittleLeafCafe.x86_64"),"windows":("windows_release_x86_64.exe","Windows Desktop","windows","LittleLeafCafe.exe"),"macos":("macos.zip","macOS","macos","LittleLeafCafe.zip")}
+          assert urllib.parse.urlparse(lock["templates"]["url"]).hostname=="github.com"
+          with urllib.request.urlopen(lock["templates"]["url"],timeout=120) as response, archive.open("wb") as stream:
+           shutil.copyfileobj(response,stream)
+          with archive.open("rb") as stream: assert hashlib.file_digest(stream,"sha256").hexdigest()==lock["templates"]["sha256"]
+          templates=cfgroot/"godot/export_templates"/(lock["godot"]["version"]+".stable")
+          templates.mkdir(parents=True,exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+           for name in {need[k][0] for k in targets}:
+            dest=templates/name
+            with z.open("templates/"+name) as src,dest.open("wb") as dst:shutil.copyfileobj(src,dst)
+            if name=="linux_release.x86_64":dest.chmod(0o755)
+          archive.unlink()
+          for arm in ["normal","preview"]:
+           game=out/arm
+           shutil.copytree(base/"game",game,ignore=shutil.ignore_patterns(".godot","export_templates"))
+           settings=game/"project.godot"
+           body=settings.read_text()
+           assert body.count("[application]")==1 and 'config/use_custom_user_dir' not in body and 'config/custom_user_dir_name' not in body
+           if arm=="preview":
+            body=body.replace("[application]","[application]\n\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name=\"LittleLeafCafePreview\"\nconfig/disable_project_settings_override=true")
+            needle='config/version="0.1.11-pre"'
+            assert body.count(needle)==1
+            body=body.replace(needle,'config/version="0.1.11-preview-'+source[:12]+'"')
+            settings.write_text(body)
+           sections=[]
+           for i,k in enumerate(targets):
+            _,osname,tag,exe=need[k]
+            dest=out/"built"/arm/tag/exe
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            profile="studio.littleleaf.cafe.preview" if arm=="preview" else "studio.littleleaf.cafe"
+            option={
+             "linux":'binary_format/architecture="x86_64"\nbinary_format/embed_pck=false',
+             "windows":'binary_format/architecture="x86_64"\nbinary_format/embed_pck=false\napplication/modify_resources=false\ncodesign/enable=false',
+             "macos":f'application/bundle_identifier="{profile}"\napplication/short_version="0.1.11"\napplication/version="0.1.11"\ncodesign/codesign=0\nnotarization/notarization=0',
+            }[k]
+            sections.append(f'''[preset.{i}]
+          name="Desktop {tag}"
+          platform="{osname}"
+          runnable=false
+          advanced_options=false
+          dedicated_server=false
+          custom_features="{'little_leaf_preview' if arm=="preview" else ""}"
+          export_filter="all_resources"
+          include_filter="data/*.json,data/**/*.json,assets/fonts/*.txt,assets/ui/wood_hud/icons/LICENSE,assets/audio/NEW_RELEASE_MUSIC_NOTICE.txt,assets/audio/TIMGM6MB_PACKAGE_NOTICE.txt,assets/audio/GeneralUser-GS-LICENSE.txt,assets/audio/MUSIC_PROVENANCE_ADDENDUM.json"
+          exclude_filter="export_templates/*,NATIVE_PINNED_SOURCE.json,qa/*,qa-evidence/*,evidence/*,tests/*,docs/*,play_current.gd,release_probe.gd,NATIVE_ACCEPTANCE.json,wip/*,*.zip,assets/audio/provenance.json,assets/audio/RECOVERY_PROVENANCE_20261001.json,assets/ui/wood_hud/PROVENANCE.json"
+          export_path="{dest.as_posix()}"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+          
+          [preset.{i}.options]
+          custom_template/debug=""
+          custom_template/release=""
+          {option}
+          ''')
+           (game/"export_presets.cfg").write_text("\n".join(sections))
+          print("PREVIEW_SOURCE",source,"desktop only",targets)
+          STAGE_PY
+          python3 "$d/stage_preview.py" "$BASE" "$d" "$XDG_DATA_HOME" linux
+          for arm in normal preview; do
+            "$godot" --headless --editor --path "$d/$arm" --import > "$d/$arm-import.log" 2>&1 || { tail -75 "$d/$arm-import.log"; exit 1; }
+            "$godot" --headless --path "$d/$arm" --export-release "Desktop linux" "$d/built/$arm/linux/LittleLeafCafe.x86_64" > "$d/$arm-export.log" 2>&1 || { tail -100 "$d/$arm-export.log"; exit 2; }
+            test -x "$d/built/$arm/linux/LittleLeafCafe.x86_64"
+            test -s "$d/built/$arm/linux/LittleLeafCafe.pck"
+          done
+          echo EXACT_DESKTOP_PACKAGE_HASHES
+          sha256sum "$d/built/normal/linux/LittleLeafCafe.x86_64" "$d/built/normal/linux/LittleLeafCafe.pck" "$d/built/preview/linux/LittleLeafCafe.x86_64" "$d/built/preview/linux/LittleLeafCafe.pck"
+          cat > "$d/pck_canonical.py" <<'PCK_CANONICAL_PY'
+          import collections,hashlib,json,mmap,struct,sys
+          from pathlib import Path
+          def digest(rows):
+           return hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(',',':')).encode('utf-8')).hexdigest()
+          def stable_scene(path,payload):
+           m = (path=='.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn') or (path=='.godot/imported/leaf_coin_3d.glb-6ef5379a5380142faea0d84ea03e3bc5.scn')
+           if not m:return (len(payload),hashlib.sha256(payload).hexdigest())
+           data=bytes(payload)
+           if data[:4]==b'RSCC':
+            import ctypes,ctypes.util
+            lib=ctypes.CDLL(ctypes.util.find_library('zstd'))
+            lib.ZSTD_decompress.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_void_p,ctypes.c_size_t]
+            lib.ZSTD_decompress.restype=ctypes.c_size_t
+            mode,block,size=struct.unpack_from('<III',data,4)
+            assert mode==2 and block==4096 and 0<size<1000000
+            parts=struct.unpack_from('<'+'I'*(size//block+1),data,16)
+            offset=16+4*len(parts); decoded=bytearray()
+            for part in parts:
+             out=ctypes.create_string_buffer(block)
+             got=lib.ZSTD_decompress(out,block,data[offset:offset+part],part)
+             assert 0<=got<=block
+             decoded.extend(out.raw[:got]);offset+=part
+            assert data[offset:]==b'RSCC' and len(decoded)==size
+            data=bytes(decoded)
+           else:assert data[:4]==b'RSRC'
+           needle=b'node_ids\x00'+struct.pack('<I',32)
+           assert data.count(needle)==1,path
+           count_offset=data.index(needle)+len(needle)
+           count,=struct.unpack_from('<I',data,count_offset)
+           assert count==(1 if path.endswith('-main.scn') else 2),path
+           start=count_offset+4
+           end=start+4*count
+           assert data[end:end+19]==struct.pack('<II',5,11)+b'conn_count\x00',path
+           normalized=data[:start]+b'\x00'*(end-start)+data[end:]
+           return (len(normalized),hashlib.sha256(normalized).hexdigest())
+          def read(path):
+           with path.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as data:
+            magic,fmt,maj,minor,patch,flags,base=struct.unpack_from('<4s5IQ',data,0)
+            assert magic==b'GDPC' and fmt in (2,3) and (flags & ~2)==0,(magic,fmt,flags)
+            directory=struct.unpack_from('<Q',data,32)[0] if fmt==3 else 96
+            count,=struct.unpack_from('<I',data,directory)
+            assert 0<count<100000,count
+            cursor=directory+4
+            entries={}
+            normalized_entries={}
+            anomalies=[]
+            relative=0
+            for _ in range(count):
+             length,=struct.unpack_from('<I',data,cursor)
+             cursor+=4
+             assert 0<length<=4096
+             name=data[cursor:cursor+length].rstrip(b'\x00').decode('utf-8')
+             cursor+=length
+             offs,n,stored,ef=struct.unpack_from('<QQ16sI',data,cursor)
+             cursor+=36
+             assert ef==0,(name,ef)
+             x=name.removeprefix('res://')
+             relative+=int(x==name)
+             if '://' in x or x.startswith('/') or '\\' in x or '..' in x.split('/'):
+              anomalies.append(name)
+             valid=base+offs
+             assert x not in entries and 0<=valid<=valid+n<=len(data),(x,valid,n)
+             payload=memoryview(data)[valid:valid+n]
+             sh=hashlib.sha256(payload).hexdigest()
+             assert stored==hashlib.md5(payload).digest(),x
+             normalized_entries[x]=stable_scene(x,payload)
+             payload.release()
+             entries[x]=(n,sh)
+            normal=sorted((k,*v) for k,v in entries.items())
+            buckets=collections.defaultdict(list)
+            for row in normal:
+             key=row[0].split('/')
+             bucket='/'.join(key[:2]) if key[0] in ('.godot','assets','scripts','fallback') and len(key)>2 else key[0]
+             buckets[bucket].append(row)
+            out={'file':path.name,'header_hex':data[:40 if fmt==3 else 32].hex(),'format':fmt,'engine':[maj,minor,patch],'flags':flags,'count':count,'file_base':base,'directory_offset':directory,'canonical':digest(normal),'path_only':digest([a[0] for a in normal]),'raw_relative_count':relative,'buckets':{k:[len(v),digest(v)] for k,v in sorted(buckets.items())}}
+            out['scene_and_settings_payloads']={k:list(v) for k,v in entries.items() if k=='project.binary' or (k.startswith('.godot/exported/') and k.endswith('-main.scn')) or (k.startswith('.godot/imported/leaf_coin_3d.glb-') and k.endswith('.scn'))}
+            out['canonical_scene_ids_normalized']=digest(sorted((k,*v) for k,v in normalized_entries.items()))
+            if anomalies:out['non_resource_paths']=anomalies
+            return out,entries
+          if __name__=='__main__':
+           sets=[]
+           for name in sys.argv[1:]:
+            p=Path(name)
+            out,rows=read(p)
+            print('PCK_CANONICAL',str(p.parent.parent.name),json.dumps(out,ensure_ascii=False,separators=(',',':')))
+            sets.append(rows)
+           if len(sets)==2:
+            a,b=sets
+            diff=[k for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)]
+            print('PCK_PAIR_DIFF',json.dumps({'count':len(diff),'paths':diff[:30]},ensure_ascii=False))
+          PCK_CANONICAL_PY
+          python3 "$d/pck_canonical.py" "$d/built/normal/linux/LittleLeafCafe.pck" "$d/built/preview/linux/LittleLeafCafe.pck"
+          cat >"$d/smoke.sh" <<'SMOKE_SH'
+          set -euo pipefail
+          ROOT="$1"
+          PROFILE="$XDG_DATA_HOME"
+          SAVE=little_leaf_cafe_layout_motion_v15.json
+          PREF=little_leaf_settings.cfg
+          NORMAL="$PROFILE/godot/app_userdata/Little Leaf Cafe"
+          PREVIEW="$PROFILE/LittleLeafCafePreview"
+          normal_exe="$ROOT/built/normal/linux/LittleLeafCafe.x86_64"
+          preview_exe="$ROOT/built/preview/linux/LittleLeafCafe.x86_64"
+          cd "$ROOT/neutral"
+          test ! -e "$NORMAL"
+          test ! -e "$PREVIEW"
+          pid=""
+          trap '[[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true' EXIT
+          start() {
+            local exe="$1" name="$2"
+            shift 2
+            "$exe" --resolution 1360x880 --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy -- --capture-diagnostics --skip-tutorial "$@" >"$ROOT/$name.log" 2>&1 &
+            pid=$!
+            for _ in {1..60}; do
+              win="$(xdotool search --onlyvisible --pid "$pid" 2>/dev/null | head -1 || true)"
+              if [[ -n "$win" ]]; then echo "VISIBLE_NATIVE_WINDOW $name $(xdotool getwindowname "$win")"; return; fi
+              kill -0 "$pid" 2>/dev/null || { cat "$ROOT/$name.log"; return 1; }
+              sleep .3
+            done
+            cat "$ROOT/$name.log"; return 1
+          }
+          await_file() { for _ in {1..120}; do [[ -s "$1" ]] && return; sleep .25; done; echo "MISSING $1"; find "$PROFILE" -maxdepth 6 -name "*.json"; tail -40 "$ROOT/"*.log; return 1; }
+          stop() { kill -TERM "$pid"; wait "$pid" || true; pid=""; }
+          normal_preference() { cat >"$NORMAL/$PREF" <<'SETTINGS'
+          [audio]
+          bgm_enabled=false
+          sfx_enabled=false
+          bgm_volume=13
+          sfx_volume=17
+          [display]
+          frame_rate=30
+          show_stats=false
+          SETTINGS
+          }
+          save_nonce() {
+           python3 - "$1" "$2" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          row=json.loads(p.read_text())
+          assert 'coins' in row and row.get('coins')!=int(sys.argv[2])
+          row['coins']=int(sys.argv[2])
+          p.write_text(json.dumps(row,ensure_ascii=False,sort_keys=True))
+          PY
+          }
+          check_runtime() {
+           python3 - "$1" "$2" "$3" <<'PY'
+          import json,sys
+          from pathlib import Path
+          x=json.loads(Path(sys.argv[1]).read_text())
+          assert x.get('rendered_frames',0)>0,x
+          if sys.argv[2]!='fresh':assert x['coins']==int(sys.argv[2]),x
+          else:assert x['coins'] not in [135791,246802],x
+          assert x['music_enabled']==(sys.argv[3]=='true'),x
+          print('NATIVE_RUNTIME',json.dumps({k:x[k] for k in ['coins','music_enabled','rendered_frames']}))
+          PY
+          }
+          start "$normal_exe" normal-create
+          await_file "$NORMAL/$SAVE"
+          await_file "$NORMAL/diagnostics/runtime_diagnostics.json"
+          stop
+          save_nonce "$NORMAL/$SAVE" 135791
+          normal_preference
+          rm -f "$NORMAL/diagnostics/runtime_diagnostics.json"
+          start "$normal_exe" normal-reopen
+          await_file "$NORMAL/diagnostics/runtime_diagnostics.json"
+          check_runtime "$NORMAL/diagnostics/runtime_diagnostics.json" 135791 false
+          stop
+          sha256sum "$NORMAL/$SAVE" "$NORMAL/$PREF" > "$ROOT/normal-before.sha256"
+          test ! -e "$PREVIEW"
+          start "$preview_exe" preview-fresh
+          await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" fresh true
+          # First boot was real and showed a fresh save. A separate real process
+          # uses the shipped intro bypass to test settings without racing its cover.
+          stop
+          rm -f "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          start "$preview_exe" preview-settings --skip-intro
+          await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" 1200 true
+          xdotool windowfocus --sync "$win"
+          # The desktop toolbar hides its text caption; click the real gear.
+          # Positions were measured with pinned Godot on the exact source and viewport.
+          geometry="$(xdotool getwindowgeometry --shell "$win")"
+          grep -qx 'WIDTH=1360' <<<"$geometry"
+          grep -qx 'HEIGHT=880' <<<"$geometry"
+          xdotool mousemove --window "$win" 976 53 click 1
+          sleep 1
+          xdotool mousemove --window "$win" 967 221 click 1
+          await_file "$PREVIEW/$PREF" || { echo "PREVIEW_UI_SETTINGS_WRITE_NOT_OBSERVED"; exit 7; }
+          grep -Eq '^bgm_enabled[ =]*false' "$PREVIEW/$PREF"
+          stop
+          save_nonce "$PREVIEW/$SAVE" 246802
+          rm -f "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          start "$preview_exe" preview-reopen
+          await_file "$PREVIEW/diagnostics/runtime_diagnostics.json"
+          check_runtime "$PREVIEW/diagnostics/runtime_diagnostics.json" 246802 false
+          stop
+          sha256sum -c "$ROOT/normal-before.sha256"
+          test -s "$PREVIEW/$SAVE" && test -s "$PREVIEW/$PREF"
+          test ! "$PREVIEW" -ef "$NORMAL"
+          sha256sum "$normal_exe" "$preview_exe" "$ROOT/built/preview/linux/LittleLeafCafe.pck"
+          echo PREVIEW_ISOLATION_PASS on Linux x86_64
+          SMOKE_SH
+          mkdir -p "$d/runtime-profile"/{home,data,config,cache}
+          export HOME="$d/runtime-profile/home" XDG_DATA_HOME="$d/runtime-profile/data" XDG_CONFIG_HOME="$d/runtime-profile/config" XDG_CACHE_HOME="$d/runtime-profile/cache"
+          xvfb-run -a -s '-screen 0 1500x1000x24 -nolisten tcp' bash "$d/smoke.sh" "$d"
