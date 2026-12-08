@@ -9,26 +9,38 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-STAFF = ['empty-profile', 'fresh', 'saved-load', 'standalone-load', 'bad-load']
+SHARD_COUNTS = (1, 2, 3, 4, 5, 9)
 
 
-def suite_names():
+def integration_runner():
     spec = importlib.util.spec_from_file_location('integration_suite', ROOT / 'tests/run_integration_candidate.py')
     suite = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(suite)
-    names = [name for name, _ in suite.SUITES]
+    return suite
+
+
+def suite_names():
+    names = [name for name, _ in integration_runner().SUITES]
     if len(names) != len(set(names)):
         raise ValueError('Duplicate canonical suite')
     return names + ['staff-start']
 
 
+def timing_file(count):
+    filename = 'engine_suite_times_pr9.json' if count == 9 else 'engine_suite_times.json'
+    return Path(__file__).with_name(filename)
+
+
+def read_timings(path):
+    return json.loads(path.read_text())['seconds']
+
+
 def plan(count, names=None, timing=None):
-    if count not in (1, 2, 3, 4, 5, 9):
+    if count not in SHARD_COUNTS:
         raise ValueError('Use one to five independent engine runners or the nine-runner PR pilot')
     names = suite_names() if names is None else names
     if timing is None:
-        filename = 'engine_suite_times_pr9.json' if count == 9 else 'engine_suite_times.json'
-        timing = json.loads(Path(__file__).with_name(filename).read_text())['seconds']
+        timing = read_timings(timing_file(count))
     shards = [[] for _ in range(count)]
     loads = [0.0] * count
     for name in sorted(names, key=lambda name: (-timing.get(name, 5.0), name)):
@@ -40,7 +52,16 @@ def plan(count, names=None, timing=None):
 
 def expected_records(names):
     return {name for name in names if name != 'staff-start'} | (
-        {'staff-start-' + case for case in STAFF} if 'staff-start' in names else set())
+        {'staff-start-' + case for case in integration_runner().STAFF_START_CASES} if 'staff-start' in names else set())
+
+
+def diagnostic_order(suites):
+    runner = integration_runner()
+    selected = set(suites)
+    order = ['import', *(name for name, _ in runner.SUITES if name in selected)]
+    if 'staff-start' in selected:
+        order.extend('staff-start-' + case for case in runner.STAFF_START_CASES)
+    return order
 
 
 def shard_diagnostic(path, exit_code, suites):
@@ -55,15 +76,15 @@ def shard_diagnostic(path, exit_code, suites):
     if not isinstance(report, dict) or report.get('status') != ('failed' if exit_code else 'passed'):
         return unknown
     rows = report.get('records')
-    expected = expected_records(suites) | {'import'}
+    expected = diagnostic_order(suites)
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         return unknown
     names = [row.get('test') for row in rows]
-    if (not all(isinstance(name, str) and name in expected for name in names)
-            or len(set(names)) != len(names) or (names and names[0] != 'import')):
+    if names != expected[:len(names)]:
         return unknown
     for row in rows:
-        if (type(row.get('checks')) is not int or row['checks'] < 0
+        if (type(row.get('checks')) is not int
+                or row['checks'] < (0 if row['test'] == 'import' else 1)
                 or type(row.get('exit_code')) is not int
                 or not isinstance(row.get('failures'), list)
                 or not all(isinstance(failure, str) and failure.strip() for failure in row['failures'])
@@ -73,15 +94,16 @@ def shard_diagnostic(path, exit_code, suites):
             or report['total_checks'] != sum(row['checks'] for row in rows)):
         return unknown
     prior_rows = rows[:-1] if exit_code and 'tool_launch_errno' not in report else rows
-    if any(row['exit_code'] or row['failures'] for row in prior_rows):
+    if any(row['exit_code'] or row['failures'] or row.get('assertion_failure', False) is not False
+           for row in prior_rows):
         return unknown
     if not exit_code:
-        if set(names) == expected and 'tool_launch_errno' not in report:
+        if names == expected and 'tool_launch_errno' not in report:
             return 'Native engine: shard verification passed'
         return unknown
     if 'tool_launch_errno' in report:
         launch_errno = report['tool_launch_errno']
-        if launch_errno in ('ENOENT', 'EACCES', 'ENOEXEC', 'ENOTDIR') and set(names) < expected:
+        if launch_errno in ('ENOENT', 'EACCES', 'ENOEXEC', 'ENOTDIR') and len(names) < len(expected):
             return f'Native engine: infrastructure/tool failure (Godot launch: {launch_errno})'
         return unknown
     if rows:

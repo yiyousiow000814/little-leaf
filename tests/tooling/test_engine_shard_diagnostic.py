@@ -44,6 +44,39 @@ class EngineShardDiagnosticTests(unittest.TestCase):
         self.write_receipt('failed', [self.import_row, failure])
         self.assertIn('product-test assertion failed (test_fresh_service)', self.diagnostic(1))
 
+    def test_zero_check_suite_is_neither_an_assertion_nor_a_pass(self):
+        empty = dict(self.suite_row, checks=0)
+        self.write_receipt('passed', [self.import_row, empty])
+        self.assertIn('unknown', self.diagnostic(0))
+        self.write_receipt('failed', [self.import_row,
+                           dict(empty, exit_code=1, failures=['partial'], assertion_failure=True)])
+        self.assertIn('unknown', self.diagnostic(1))
+
+    def test_receipt_must_follow_runner_order_not_shard_assignment_order(self):
+        later = dict(self.suite_row, test='test_street_service_save')
+        self.suites = [later['test'], *self.suites]
+        complete = [self.import_row, self.suite_row, later]
+        self.write_receipt('passed', complete)
+        self.assertIn('shard verification passed', self.diagnostic(0))
+        self.write_receipt('passed', [self.import_row, later, self.suite_row])
+        self.assertIn('unknown', self.diagnostic(0))
+        assertion = dict(later, exit_code=1, failures=['later assertion'], assertion_failure=True)
+        self.write_receipt('failed', [self.import_row, assertion])
+        self.assertIn('unknown', self.diagnostic(1))
+        self.write_receipt('failed', [self.import_row, self.suite_row, assertion])
+        self.assertIn('product-test assertion failed', self.diagnostic(1))
+        self.write_receipt('failed', [self.import_row, later], tool_launch_errno='EACCES')
+        self.assertIn('unknown', self.diagnostic(1))
+
+    def test_staff_cases_follow_real_runner_order(self):
+        self.suites = ['staff-start']
+        first = dict(self.suite_row, test='staff-start-empty-profile')
+        second = dict(self.suite_row, test='staff-start-fresh')
+        self.write_receipt('failed', [self.import_row, first, second], tool_launch_errno='EACCES')
+        self.assertIn('infrastructure/tool failure', self.diagnostic(1))
+        self.write_receipt('failed', [self.import_row, second, first], tool_launch_errno='EACCES')
+        self.assertIn('unknown', self.diagnostic(1))
+
     def test_tool_error_requires_launch_evidence(self):
         self.write_receipt('failed', [self.import_row], tool_launch_errno='EACCES')
         self.assertIn('infrastructure/tool failure (Godot launch: EACCES)', self.diagnostic(1))
