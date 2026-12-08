@@ -4,11 +4,11 @@ A cozy café game made with Godot.
 
 ## Run
 
-1. Install **Godot 4.6.3** and use the **GL Compatibility** renderer.
+1. Install the **Godot 4.6.3** editor. The project is already set to **GL Compatibility**.
 2. Clone or download this repository, then import `game/project.godot` in Godot.
 3. Wait for the assets to import, then press **F5** to play.
 
-For experiments, use copied saves in a separate profile.
+For experiments, use copied saves in a separate profile. For automated checks, start with the [developer test guide](docs/development/README.md#test); pressing **F5** is not a test run.
 
 [Development roadmap: all versions through 0.3.2](docs/roadmap.md) · [Choose a guide](docs/README.md) · [Assets and licenses](docs/art-audio/README.md)
 
