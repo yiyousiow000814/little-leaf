@@ -1892,20 +1892,39 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 		for peer in staff_states:
 			if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==from:another_home=true;break
 		if not another_home and not _static_service_path(from,from).is_empty():return from
-	var candidates=[]
+	var station_ordinals={}
+	var bins=[]
+	for ordinal in model.items.size():
+		var item:Dictionary=model.items[ordinal]
+		var kind=str(item.kind)
+		if kind=="bin":bins.append([ordinal,item]);continue
+		if not kind in ["stove","beverage","sink","counter","register"]:continue
+		var face:Vector2i=model.workface_cell(item)
+		if not station_ordinals.has(face):station_ordinals[face]=ordinal
+		if kind in ["counter","register"]:
+			var rear=Vector2i(int(item.x),int(item.z))*2-face
+			if not station_ordinals.has(rear):station_ordinals[rear]=ordinal
+	var after_last:int=model.items.size()
+	var reserved_homes={}
+	for peer in staff_states:
+		if not is_same(peer,staff):reserved_homes[peer.get("idle_home_cell",Vector2i(-1,-1))]=true
+	var best=from;var best_distance=-1
+	# Row-major enumeration already breaks equal distances by y, then x.
 	for z in range(model.depth):
 		for x in range(1,model.width):
 			var cell=Vector2i(x,z)
-			if _is_station_workface(cell) or not _idle_cell_clear(cell,index,claimed):continue
-			var another_home=false
-			for peer in staff_states:
-				if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==cell:another_home=true;break
-			if another_home or _static_service_path(from,cell).is_empty():continue
-			candidates.append(cell)
-	candidates.sort_custom(func(a,b):
-		var da=absi(a.x-from.x)+absi(a.y-from.y);var db=absi(b.x-from.x)+absi(b.y-from.y)
-		return da<db if da!=db else (a.y<b.y if a.y!=b.y else a.x<b.x))
-	return candidates[0] if not candidates.is_empty() else from
+			# Bins preceding the first matching station still query the wall index
+			# in original item order, including the original early exit on a hit.
+			var first:int=station_ordinals.get(cell,after_last)
+			var workface:bool=first<after_last
+			for entry in bins:
+				if int(entry[0])>=first:break
+				if model.bin_service_cells(entry[1]).has(cell):workface=true;break
+			if workface or not _idle_cell_clear(cell,index,claimed) or reserved_homes.has(cell):continue
+			if _static_service_path(from,cell).is_empty():continue
+			var distance=absi(x-from.x)+absi(z-from.y)
+			if best_distance<0 or distance<best_distance:best=cell;best_distance=distance
+	return best
 
 func _staff_route(index: int, destination: Vector2i) -> Array:
 	var staff=staff_states[index]
