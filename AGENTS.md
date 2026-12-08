@@ -4,16 +4,7 @@ Read the [canonical roadmap](docs/roadmap.md), the single current editing plan, 
 
 ## Run and verify
 
-Use Godot **4.6.3**, **GL Compatibility**, with matching export templates. Open `game/project.godot` and press F5, or run `godot --path game` only in an isolated test profile: normal play writes saves.
-
-From the repository root, with Python 3 and Godot available:
-
-```sh
-python3 tests/run_integration_candidate.py --help
-python3 tests/run_integration_candidate.py --only test_direct_janitor_cleanup --output /tmp/little-leaf-janitor-review
-```
-
-The second command is an example for janitor cleanup changes, not a default suite. Choose only the existing test names that observe the affected behavior and a new disposable output directory; use `python` where that is the Python 3 command and set `GODOT_BIN` when needed. The runner's disposable project does not establish browser or visual acceptance. Deeper diagnostics must answer a specific symptom or hypothesis; do not enable everything merely because the investigation is deeper. Follow required release gates separately.
+Follow the developer guide to [run](docs/development/README.md#run) and [test](docs/development/README.md#test). Normal play writes saves: use an isolated test profile. Engine tests do not establish browser or visual acceptance, and release gates still apply.
 
 ## Edit boundaries and evidence
 

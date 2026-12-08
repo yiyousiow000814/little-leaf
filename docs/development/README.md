@@ -22,7 +22,7 @@ With Python 3 and Godot 4.6.3 on Linux or macOS:
 python3 tests/run_integration_candidate.py --help
 ```
 
-Choose the smallest check that observes the affected behavior, then use `--only` followed by those existing test names and `--output` with a new disposable directory. Set `GODOT_BIN` if the executable is not named `godot`.
+Choose the smallest check that observes the affected behavior, then use `--only` followed by those existing test names and `--output` with a new disposable directory. Set `GODOT_BIN` if the executable is not named `godot`, and use `python` instead of `python3` where it is the Python 3 command.
 
 Deeper diagnostics must answer a specific symptom or hypothesis; deeper does not mean enabling every test, profiler or recording. Expand only for a failure, dependency interaction or unresolved concern. Preserve important save-integrity checks and follow required release gates separately. Once relevant checks pass, continue the task instead of blanket reruns.
 
@@ -38,7 +38,7 @@ Current wardrobe visual acceptance is held until the finished 3D-authored charac
 
 For automated builds and publishing, see [GitHub Web builds and releases](../release/README.md).
 
-Use Godot 4.6.3 and its matching non-threaded release template. From the repository root, the checked exporter stages `game/` and `platform/web/` into a disposable Godot project before using the **Web** preset; canonical `game/` has no duplicate Web source tree. Set `GODOT_TEMPLATE` and the verified toolchain receipt as described in the release guide.
+Run the [checked Web exporter](../../tools/build/build_web.py) from the repository root. It verifies the toolchain receipt, exact-source engine report and license notices, and builds in a disposable project. See the release guide for the matching non-threaded template, `GODOT_TEMPLATE` and receipt setup.
 
 ```sh
 python3 tests/run_integration_candidate.py --output /tmp/little-leaf-engine-evidence

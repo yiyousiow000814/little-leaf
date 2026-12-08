@@ -42,15 +42,18 @@ The wall scenario remains required by the ordinary save compatibility gate.
 
 ## Parallel complete CI
 
-The reusable Web workflow runs the source/atlas guard first, then five independent
-engine shards alongside the historical client build. `ci/engine_shards.py` assigns
-every canonical suite and all five staff-start cases using measured suite times;
-new suites receive a default weight and remain mandatory. Each runner keeps its
-own lock, project and disposable profile. The merger rejects missing, duplicate,
-failed or mismatched source/run/attempt reports before the unchanged full-suite
-export validator permits one ordinary export and one CrazyGames variant.
+For full runs, the [reusable Web workflow](../.github/workflows/build-web.yml)
+selects native-engine fanout in `engine_plan`. Its ordinary-PR pilot runs more
+shards than main pushes; lightweight PRs do not launch engine shards. The
+engine shards and historical client build follow the guard.
+[`ci/engine_shards.py`](ci/engine_shards.py) assigns every canonical suite and all
+five staff-start cases using measured suite times; new suites receive a default
+weight and remain mandatory. Each runner keeps its own lock, project and
+disposable profile. The merger rejects missing, duplicate, failed or mismatched
+source/run/attempt reports before the unchanged full-suite export validator
+permits one ordinary export and one CrazyGames variant.
 
-Four browser runners cover tutorial, two old/new compatibility cases, and
+The browser jobs cover tutorial, two old/new compatibility cases, and
 recovery (IndexedDB, save log and WebKit). The shorter compatibility case also
 runs the original Inbox check. Each existing export producer prepares its native
 compatibility layout once
@@ -84,14 +87,12 @@ FPS suites keep their existing pacing; ordinary Web timing remains natural.
 
 The original main `af61a3f` run `38058638557` took 26m18s. The four-shard
 composition on FPS main `d2910b4` passed in 9m23s (`38065262070`), retaining all
-120 groups and 1,235,480 assertions. The current planning weights use that run;
-they do not assume the UI pacing speedup. Five shards reduce estimated work per
-runner from about 158s to 126s, excluding setup and transport. This is a planning
-estimate; the five-minute overall target requires actual CI measurement.
+120 groups and 1,235,480 assertions. Treat those timings as historical, not as a
+current runner configuration or timing guarantee. The workflow is the authority
+for runner counts; the shard planner selects weights for the chosen count.
 All gates and exports remain fresh; no cached test results or historical exports
-are substituted. Existing Ubuntu runners are capped at five engine shards and
-four browser runners. Extra setup/import and artifact transport can increase
-total runner minutes even while reducing elapsed time.
+are substituted. Extra setup/import and artifact transport can increase total
+runner minutes even while reducing elapsed time.
 
 ## Explicit staging, publication, and diagnostics
 
