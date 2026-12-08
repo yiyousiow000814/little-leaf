@@ -432,6 +432,3 @@ func _staff_positions() -> Array[Vector2]:
 	for staff in game.staff_states:
 		result.append(staff.pos)
 	return result
-
-func _service_locked(id: int) -> bool:
-	return game.has_method("_item_service_locked") and bool(game._item_service_locked(id))
