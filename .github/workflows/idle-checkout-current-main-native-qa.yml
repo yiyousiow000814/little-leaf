@@ -1,0 +1,105 @@
+name: Exact idle checkout native review (isolated QA only)
+run-name: Exact idle checkout Main evidence
+on:
+  push:
+    branches: [codex/qa-idle-checkout-435-native-20261208]
+permissions:
+  contents: read
+concurrency:
+  group: idle-checkout-current-main-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  exact_native_evidence:
+    if: github.event_name == 'push' && github.event.created == true && github.event.deleted == false && github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/codex/qa-idle-checkout-435-native-20261208'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    env:
+      SOURCE_COMMIT: 'af30665dc9548bbaf264eabb86929fe9a0cc3aee'
+      SOURCE_TREE: '8e7d5ee0a0ee58e50eba747e186f88442340bf98'
+      SOURCE_PARENT: 'ebf221b730bdb739e757a8d8c72a383c8688b120'
+      SOURCE_MAIN: 'b793c1cc499ae239c81db1ab5c263e9fb1b371c4de6c623b0decd2c943fc1815'
+      SOURCE_WORK_CLAIM: '26b55283712a3c062aaf186171d466cccfa3baae3899db29ab248d2f11728783'
+      SOURCE_CHEF_TEST: 'b36577400a934d9a768aae41091c43d44e478edaef9ae2e99f267fc84259d8f0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE_COMMIT }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify the immutable tested source, not the QA overlay
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = "$SOURCE_PARENT"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          printf '%s  %s\n' "$SOURCE_MAIN" game/scripts/main.gd \
+                           "$SOURCE_WORK_CLAIM" tests/service/test_work_claim_policy.gd \
+                           "$SOURCE_CHEF_TEST" tests/service/test_chef_pass_allocation.gd | sha256sum -c
+      - name: Install existing checksum-pinned Godot
+        run: |
+          set -euo pipefail
+          if ! python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/idle-checkout-toolchain" >"$RUNNER_TEMP/idle-checkout-install.log" 2>&1; then
+            echo "Pinned Godot installer failed"; exit 1
+          fi
+      - name: Exercise full current Mail and Storage suites and the staff change
+        run: |
+          set -euo pipefail
+          export GODOT_BIN="$RUNNER_TEMP/idle-checkout-toolchain/godot"
+          if ! "$GODOT_BIN" --version >"$RUNNER_TEMP/idle-checkout-version.log" 2>&1 || ! grep -Fxq '4.6.3.stable.official.7d41c59c4' "$RUNNER_TEMP/idle-checkout-version.log"; then
+            echo "Pinned Godot version verification failed"; exit 1
+          fi
+          if ! python3 tests/run_integration_candidate.py \
+            --output "$RUNNER_TEMP/idle-checkout-native" \
+            --lock "$RUNNER_TEMP/idle-checkout-native.lock" \
+            --only test_support_mail_claim test_support_mail_render test_support_mail_ui \
+              test_storage_ui test_intro_lifecycle_headless test_work_claim_policy \
+              test_chef_pass_allocation test_direct_janitor_cleanup test_layout_reconciliation \
+              test_departing_route_service test_staff_relocation_service test_single_guest_patience >"$RUNNER_TEMP/idle-checkout-adapter.log" 2>&1; then
+            echo "Native integration gate failed"; exit 1
+          fi
+      - name: Verify evidence is bound to the exact engine source and all expected suites
+        run: |
+          set -euo pipefail
+          if ! python3 - >"$RUNNER_TEMP/idle-checkout-evidence.log" 2>&1 <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          source = Path(os.environ["RUNNER_TEMP"]) / "idle-checkout-native/summary.json"
+          report = json.loads(source.read_text())
+          expected = {
+              "test_support_mail_claim": 17, "test_support_mail_render": 75, "test_support_mail_ui": 118,
+              "test_storage_ui": 685, "test_intro_lifecycle_headless": 1672, "test_work_claim_policy": 192,
+              "test_chef_pass_allocation": 45, "test_direct_janitor_cleanup": 43, "test_layout_reconciliation": 1328,
+              "test_departing_route_service": 10, "test_staff_relocation_service": 18, "test_single_guest_patience": 192,
+          }
+          assert report["status"] == "passed" and not report["player_save_used"]
+          assert not report["browser_verified"] and not report["native_render_verified"]
+          assert report["source_commit"] == os.environ["SOURCE_COMMIT"]
+          assert report["source_sha256"]["game/scripts/main.gd"] == os.environ["SOURCE_MAIN"]
+          assert report["source_sha256"]["tests/service/test_work_claim_policy.gd"] == os.environ["SOURCE_WORK_CLAIM"]
+          assert report["source_sha256"]["tests/service/test_chef_pass_allocation.gd"] == os.environ["SOURCE_CHEF_TEST"]
+          tests = [r for r in report["records"] if r["test"] != "import"]
+          assert len(tests) == len(expected)
+          assert {r["test"]: r["checks"] for r in tests} == expected
+          assert all(r["exit_code"] == 0 and not r["failures"] and not r["diagnostics"] for r in tests)
+          assert sum(expected.values()) == 4395
+          receipt = {
+              "source_commit": report["source_commit"], "source_tree": os.environ["SOURCE_TREE"],
+              "source_parent": os.environ["SOURCE_PARENT"], "source_main_sha256": os.environ["SOURCE_MAIN"],
+              "source_work_claim_sha256": os.environ["SOURCE_WORK_CLAIM"],
+              "source_chef_test_sha256": os.environ["SOURCE_CHEF_TEST"],
+              "qa_overlay_sha": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
+              "attempt": os.environ["GITHUB_RUN_ATTEMPT"], "checks": expected,
+              "summary_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+              "toolchain_receipt_sha256": hashlib.sha256((Path(os.environ["RUNNER_TEMP"]) / "idle-checkout-toolchain/godot-toolchain-receipt.json").read_bytes()).hexdigest(),
+              "mode": "synthetic headless behavior",
+          }
+          for key, digits in (("qa_overlay_sha", 40),):
+              assert len(receipt[key]) == digits and all(c in "0123456789abcdef" for c in receipt[key])
+          assert receipt["run_id"].isascii() and receipt["run_id"].isdigit() and receipt["attempt"] == "1"
+          (Path(os.environ["RUNNER_TEMP"]) / "idle-checkout-public-receipt.txt").write_text("IDLE_CHECKOUT_NATIVE_RECEIPT " + json.dumps(receipt, sort_keys=True) + "\n", encoding="ascii")
+          PY
+          then
+            echo "Exact native receipt verification failed"; exit 1
+          fi
+          grep -Ex 'IDLE_CHECKOUT_NATIVE_RECEIPT \{[ -~]+\}' "$RUNNER_TEMP/idle-checkout-public-receipt.txt"
