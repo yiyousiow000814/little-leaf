@@ -28,6 +28,14 @@
 - **预览：**正式标记的预览绑定当时最新且已验证可发布的整合源码；本次整理不创建 tag 或发布。[预览身份和发布要求](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L190-L198) · [发布流程](release/README.md)
 
 
+### Character and music presentation plan
+
+- **0.1.11: Keep the current 2D isometric characters.** Preserve existing appearances, clothing, equipment, work props and save compatibility. The 3D character pipeline (01.01) is paused with no release slot. This does not delete existing assets or pause unrelated scenery work.
+- **0.1.11: Compact Music panel.** Plan a smaller, simpler panel as UI polish without displacing the current service and bug-fix gates. Keep the existing tracks, recordings, playback controls, volume settings and save behavior. Keep controls usable on desktop and Web, including touch.
+- **0.1.18: Modular 2D clothing and equipment.** Target new variety alongside the original-style art work. Keep wearables aligned with character facing and motion, with readable role cues, correct front/back layering and consistent contacts. This supersedes the October 13 requirement that wardrobe outcomes 03.01 through 03.08 wait for 3D. [PR129](https://github.com/yiyousiow000814/little-leaf/pull/129) remains historical and closed.
+
+These are planning targets under the [existing version plan](#original-requirements), not implementation or release approval.
+
 ### How to use current requirements and historical evidence
 
 | If you are deciding… | Use this source |
