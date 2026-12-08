@@ -1,0 +1,32 @@
+name: Windows e10 smoke (no upload)
+on:
+  push:
+    branches:
+      - scratch/windows-e10-no-upload-pilot
+permissions:
+  contents: read
+concurrency:
+  group: windows-e10-no-upload-pilot
+  cancel-in-progress: false
+jobs:
+  windows_e10_private_smoke:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' &&
+      github.ref == 'refs/heads/scratch/windows-e10-no-upload-pilot' &&
+      github.event.created && !github.event.deleted && !github.event.forced &&
+      github.run_attempt == '1'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Check out reviewed scratch commit and exact source parent
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: qa-harness
+          persist-credentials: false
+      - name: Build exact source and smoke a runner-local ZIP
+        shell: pwsh
+        run: |
+          python qa-harness/tools/qualification/windows_e10_pilot.py --source qa-harness --scratch "$env:RUNNER_TEMP"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
