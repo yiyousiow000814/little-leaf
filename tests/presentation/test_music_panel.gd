@@ -18,6 +18,13 @@ class TestMain extends "res://scripts/main.gd":
 var game
 var checks=0
 var failures=[]
+# Optional full-suite baseline, sweep timing, or per-observation oracle parity.
+var frame_audit_mode=OS.get_environment("LL_MUSIC_FRAME_AUDIT") if OS.has_environment("LL_MUSIC_FRAME_AUDIT") else "compare"
+var frame_audit_usec=0
+var frame_audit_baseline_usec=0
+var frame_audit_observations=0
+var frame_audit_pairs=0
+var frame_audit_candidates=0
 func check(ok:bool,label:String):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
@@ -171,6 +178,88 @@ func expected_inner_board(music)->Rect2:
  var insets=expected_content_insets()
  return music.panel.get_global_rect().grow_individual(-insets.x,-insets.y,-insets.z,-insets.w)
 
+# Compare only rectangles whose open x intervals overlap. Closing events
+# precede opening events at the same x so edge contacts never become candidates.
+func frame_overlap_sweep(frame_ink:Array[Rect2],forbidden_rects:Array[Rect2])->Dictionary:
+ var events:Array[Array]=[]
+ for is_ink in [true,false]:
+  var rects=frame_ink if is_ink else forbidden_rects
+  for index in rects.size():
+   var rect=rects[index]
+   if not rect.has_area() or rect.end.x<=rect.position.x:continue
+   events.append([rect.position.x,true,is_ink,index])
+   events.append([rect.end.x,false,is_ink,index])
+ events.sort_custom(func(a:Array,b:Array)->bool:
+  if a[0]!=b[0]:return a[0]<b[0]
+  return not a[1] and b[1]
+ )
+ var active_ink:Dictionary[int,Rect2]={}
+ var active_forbidden:Dictionary[int,Rect2]={}
+ var hits:Dictionary[int,Array]={}
+ var candidates=0
+ for event in events:
+  var opening:bool=event[1]
+  var is_ink:bool=event[2]
+  var index:int=event[3]
+  if is_ink:
+   if not opening:
+    active_ink.erase(index)
+    continue
+   var ink=frame_ink[index]
+   candidates+=active_forbidden.size()
+   for forbidden_index in active_forbidden:
+    if ink.intersection(active_forbidden[forbidden_index]).has_area():
+     if not hits.has(index):hits[index]=[]
+     hits[index].append(forbidden_index)
+   active_ink[index]=ink
+  else:
+   if not opening:
+    active_forbidden.erase(index)
+    continue
+   var forbidden=forbidden_rects[index]
+   candidates+=active_ink.size()
+   for ink_index in active_ink:
+    if active_ink[ink_index].intersection(forbidden).has_area():
+     if not hits.has(ink_index):hits[ink_index]=[]
+     hits[ink_index].append(index)
+   active_forbidden[index]=forbidden
+ # The caller still visits ink in input order. Within each ink row, use
+ # the original forbidden index, including separate indices for duplicates.
+ for row in hits.values():row.sort()
+ return {"hits":hits,"candidates":candidates}
+
+func frame_overlap_exhaustive(frame_ink:Array[Rect2],forbidden_rects:Array[Rect2])->Dictionary:
+ var hits:Dictionary[int,Array]={}
+ for ink_index in frame_ink.size():
+  for forbidden_index in forbidden_rects.size():
+   if frame_ink[ink_index].intersection(forbidden_rects[forbidden_index]).has_area():
+    if not hits.has(ink_index):hits[ink_index]=[]
+    hits[ink_index].append(forbidden_index)
+ return hits
+
+func check_frame_overlap_filter():
+ var ink:Array[Rect2]=[Rect2(0,0,4,4),Rect2(0,0,4,4),Rect2(1,1,0,2),Rect2(1,1,2,0)]
+ var forbidden:Array[Rect2]=[
+  Rect2(3,1,2,2),Rect2(4,0,2,2),Rect2(0,4,2,2),Rect2(2,1,0,2),
+  Rect2(1,2,2,0),Rect2(3,1,2,2),Rect2(0,0,2,2),
+ ]
+ var expected={0:[0,5,6],1:[0,5,6]}
+ check(frame_overlap_exhaustive(ink,forbidden)==expected,"Frame overlap oracle preserves duplicate indices and excludes touching and zero-area rectangles")
+ check(frame_overlap_sweep(ink,forbidden).hits==expected,"Frame sweep matches the exact ordered overlap indices")
+ var rng=RandomNumberGenerator.new()
+ rng.seed=9009
+ for spread in [12,512]:
+  ink.clear()
+  forbidden.clear()
+  for rects in [ink,forbidden]:
+   for index in 80:
+    rects.append(Rect2(rng.randi_range(-spread,spread),rng.randi_range(-spread,spread),
+      rng.randi_range(0,16),rng.randi_range(0,16)))
+  var swept=frame_overlap_sweep(ink,forbidden)
+  check(swept.hits==frame_overlap_exhaustive(ink,forbidden),"Seeded frame sweep matches exhaustive overlaps at spread "+str(spread))
+  if spread==512:
+   check(swept.candidates<ink.size()*forbidden.size(),"Sparse frame sweep skips disjoint logical pairs")
+
 func check_decorative_ink(music,tag:String):
  check_board_blend(music,tag)
  # Generic Control bounds miss transformed meshes and custom drawing. Inspect
@@ -219,13 +308,49 @@ func check_decorative_ink(music,tag:String):
    if music.scroll.is_ancestor_of(control):forbidden=forbidden.intersection(music.scroll.get_global_rect())
    forbidden_rects.append(forbidden)
    forbidden_controls.append(control as Control)
-  for ink in frame_ink:
-   check(panel_bounds.encloses(ink),"Reference botanical ink stays within board "+tag)
-   for forbidden_index in forbidden_rects.size():
-    if ink.intersection(forbidden_rects[forbidden_index]).has_area():
-     check(false,"Reference botanical ink avoids control "+str(forbidden_controls[forbidden_index].name)+" "+tag)
-    else:
-     checks+=1
+  var hits=frame_overlap_hits(frame_ink,forbidden_rects,tag)
+  for ink_index in frame_ink.size():
+   check(panel_bounds.encloses(frame_ink[ink_index]),"Reference botanical ink stays within board "+tag)
+   if not hits.has(ink_index):
+    checks+=forbidden_rects.size()
+    continue
+   var row:Array=hits[ink_index]
+   for forbidden_index in row:
+    check(false,"Reference botanical ink avoids control "+str(forbidden_controls[forbidden_index].name)+" "+tag)
+   checks+=forbidden_rects.size()-row.size()
+
+func frame_overlap_hits(frame_ink:Array[Rect2],forbidden_rects:Array[Rect2],tag:String)->Dictionary:
+ if frame_audit_mode.is_empty():
+  return frame_overlap_sweep(frame_ink,forbidden_rects).hits
+
+ var logical_pairs=frame_ink.size()*forbidden_rects.size()
+ frame_audit_pairs+=logical_pairs
+ frame_audit_observations+=1
+ var started=Time.get_ticks_usec()
+ if frame_audit_mode=="baseline":
+  var hits=frame_overlap_exhaustive(frame_ink,forbidden_rects)
+  frame_audit_baseline_usec+=Time.get_ticks_usec()-started
+  frame_audit_candidates+=logical_pairs
+  return hits
+
+ # Alternate which implementation runs first on the same live geometry.
+ var oracle:Dictionary
+ var compare=frame_audit_mode=="compare"
+ var baseline_first=compare and frame_audit_observations%2==0
+ if baseline_first:
+  oracle=frame_overlap_exhaustive(frame_ink,forbidden_rects)
+  frame_audit_baseline_usec+=Time.get_ticks_usec()-started
+  started=Time.get_ticks_usec()
+ var swept=frame_overlap_sweep(frame_ink,forbidden_rects)
+ frame_audit_usec+=Time.get_ticks_usec()-started
+ frame_audit_candidates+=swept.candidates
+ if compare and not baseline_first:
+  started=Time.get_ticks_usec()
+  oracle=frame_overlap_exhaustive(frame_ink,forbidden_rects)
+  frame_audit_baseline_usec+=Time.get_ticks_usec()-started
+ if compare and swept.hits!=oracle:
+  check(false,"Frame sweep differs from exhaustive overlap indices "+tag)
+ return swept.hits
 
 func step_artwork(music,seconds:float):
  for tween in [music.record_mark._transition,music.board_material._transition,music.premium_feedback.pulse]:
@@ -608,6 +733,9 @@ func check_palette_batches(music):
  check(music.board_material.TRANSITION_SECONDS==1.0 and music.record_mark.TRANSITION_SECONDS==1.0,"Edition batching preserves the one-second reveal")
 
 func run():
+ if frame_audit_mode not in ["","baseline","sweep","compare"]:
+  check(false,"Unknown LL_MUSIC_FRAME_AUDIT mode "+frame_audit_mode)
+ check_frame_overlap_filter()
  game=TestMain.new();root.add_child(game);game.set_process(false);game.paused=true
  game.set_meta("hud_reduce_motion",false)
  if game.cafe_intro!=null:game.cafe_intro.finish()
@@ -860,5 +988,9 @@ func run():
  var retained=retained_artwork(artwork_refs)
  print("MUSIC_ARTWORK_RELEASE ",JSON.stringify({"observed":artwork_refs.size(),"retained":retained}))
  check(retained.is_empty(),"All artwork nodes, owned meshes/materials/styles and transition tweens release with their owning scene")
+ if not frame_audit_mode.is_empty():
+  print("MUSIC_PANEL_FRAME_AUDIT ",JSON.stringify({"mode":frame_audit_mode,"observations":frame_audit_observations,
+   "sweep_usec":frame_audit_usec,"baseline_usec":frame_audit_baseline_usec,
+   "logical_pairs":frame_audit_pairs,"exact_intersections":frame_audit_candidates}))
  print("MUSIC_PANEL_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)
