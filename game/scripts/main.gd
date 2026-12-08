@@ -1452,22 +1452,49 @@ func _static_service_path(from: Vector2i, to: Vector2i) -> Array:
 		_reset_static_service_routes(geometry_key)
 	var key=Vector4i(from.x,from.y,to.x,to.y)
 	if static_service_paths.has(key): return static_service_paths[key]
+	return _build_static_service_path(from,to,key,geometry_key)
+
+func _build_static_service_path(from:Vector2i,to:Vector2i,key:Vector4i,geometry_key:int,idle_scope:Variant=null)->Array:
 	if static_service_paths.size()>=4096: static_service_paths.clear()
 	var path:Array[Vector2i]=[]
 	if not static_service_trees.has(from) and int(static_service_missed_origins.get(from,0))>=2 and static_service_trees.size()<16:
 		static_service_trees[from]=model.path_tree_from(from)
 		static_service_missed_origins.erase(from)
 	if static_service_trees.has(from):
-		var previous:Dictionary=static_service_trees[from]
-		if previous.has(to):
-			path.append(to)
-			while path[-1]!=from:path.append(previous[path[-1]])
-			path.reverse()
+		path=_static_tree_route(static_service_trees[from],from,to)
 	else:
-		path=model.path_between(from,to)
+		if idle_scope==null:
+			path=model.path_between(from,to)
+		else:
+			var occupied=model.navigation_cells()
+			# The original invalid/identity target paths do not touch a wall.
+			if from==to or not model.is_floor_owned(from) or not model.is_floor_owned(to) or occupied.get(from,false) or occupied.get(to,false):
+				path=model.path_between(from,to)
+			else:
+				if idle_scope.get("geometry",-1)!=geometry_key:
+					idle_scope.geometry=geometry_key
+					idle_scope.tree=model.path_tree_from(from)
+				path=_static_tree_route(idle_scope.tree,from,to)
 		if static_service_missed_origins.size()<256:static_service_missed_origins[from]=int(static_service_missed_origins.get(from,0))+1
 	static_service_paths[key]=path
 	return path
+
+
+func _static_tree_route(previous:Dictionary,from:Vector2i,to:Vector2i)->Array[Vector2i]:
+	var path:Array[Vector2i]=[]
+	if previous.has(to):
+		path.append(to)
+		while path[-1]!=from:path.append(previous[path[-1]])
+		path.reverse()
+	return path
+
+func _idle_scoped_static_path(from:Vector2i,to:Vector2i,scope:Dictionary)->Array:
+	var geometry_key=hash(model.navigation_signature())
+	if static_service_revision!=geometry_key or static_service_trees.size()<16 or static_service_trees.has(from):
+		return _static_service_path(from,to)
+	var key=Vector4i(from.x,from.y,to.x,to.y)
+	if static_service_paths.has(key):return static_service_paths[key]
+	return _build_static_service_path(from,to,key,geometry_key,scope)
 
 func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") -> Vector2i:
 	if item.is_empty(): return Vector2i(-1,-1)
@@ -1892,6 +1919,9 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 		for peer in staff_states:
 			if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==from:another_home=true;break
 		if not another_home and not _static_service_path(from,from).is_empty():return from
+	# A saturated pool can otherwise repeat cold searches from this origin.
+	# This tree never outlives the fallback or enters the persistent pool.
+	var scope:Variant={} if static_service_trees.size()>=16 and not static_service_trees.has(from) and get_script().get_base_script()==null else null
 	var station_ordinals={}
 	var bins=[]
 	for ordinal in model.items.size():
@@ -1921,7 +1951,8 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 				if int(entry[0])>=first:break
 				if model.bin_service_cells(entry[1]).has(cell):workface=true;break
 			if workface or not _idle_cell_clear(cell,index,claimed) or reserved_homes.has(cell):continue
-			if _static_service_path(from,cell).is_empty():continue
+			var route=_static_service_path(from,cell) if scope==null else _idle_scoped_static_path(from,cell,scope)
+			if route.is_empty():continue
 			var distance=absi(x-from.x)+absi(z-from.y)
 			if best_distance<0 or distance<best_distance:best=cell;best_distance=distance
 	return best
