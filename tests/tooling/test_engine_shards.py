@@ -6,10 +6,88 @@ import tempfile
 import unittest
 from unittest import mock
 
+from tests import run_integration_candidate as runner
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('engine_shards', ROOT / 'tools/ci/engine_shards.py')
 shards = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shards)
+
+
+def check_selectors(consumer, selectors, available):
+    seen = set()
+    for suite_id in selectors:
+        if suite_id not in available:
+            raise ValueError(f"{consumer}: undiscoverable suite ID {suite_id!r}")
+        if suite_id in seen:
+            raise ValueError(f"{consumer}: duplicate suite assignment {suite_id!r}")
+        seen.add(suite_id)
+    return seen
+
+
+class EngineSelectorTests(unittest.TestCase):
+    def test_ci_selectors_match_runner_discovery(self):
+        try:
+            available = runner.suite_resources(ROOT)
+        except ValueError as error:
+            self.fail(f"tests/run_integration_candidate.py: {error}")
+
+        for path in sorted({shards.timing_file(count) for count in shards.SHARD_COUNTS}):
+            with self.subTest(timings=path.name):
+                # Missing weights are allowed: plan() supplies a fallback.
+                check_selectors(path.relative_to(ROOT), shards.read_timings(path), available)
+
+        for count in shards.SHARD_COUNTS:
+            with self.subTest(shard_count=count):
+                consumer = f"tools/ci/engine_shards.py (count={count})"
+                assigned = check_selectors(consumer, sum(shards.plan(count), []), available)
+                missing = sorted(available.keys() - assigned)
+                self.assertFalse(missing, f"{consumer}: unassigned suite IDs: {', '.join(missing)}")
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.fixture = Path(temp.name)
+
+    def fixture_resources(self, *script_names):
+        scripts = self.fixture / 'tests' / 'service'
+        scripts.mkdir(parents=True)
+        for name in script_names:
+            (scripts / f'{name}.gd').touch()
+        with mock.patch.object(runner, 'SUITES', [('test_current', 'CURRENT_RESULT')]):
+            return runner.suite_resources(self.fixture)
+
+    def test_valid_selectors_and_optional_timing(self):
+        available = self.fixture_resources('test_current', 'test_staff_start', 'test_manual_only')
+        timings = {'test_current': 3}
+        check_selectors('timings.json', timings, available)
+        assignments = shards.plan(2, names=list(available), timing=timings)
+        self.assertEqual(check_selectors('engine_shards.py', sum(assignments, []), available),
+                         {'test_current', 'staff-start'})
+
+    def test_renamed_suite_in_timing_file_fails(self):
+        available = self.fixture_resources('test_current')
+        path = self.fixture / 'timings.json'
+        path.write_text(json.dumps({'seconds': {'test_previous_name': 3}}))
+        with self.assertRaisesRegex(ValueError, r"timings\.json: undiscoverable suite ID 'test_previous_name'"):
+            check_selectors(path.name, shards.read_timings(path), available)
+
+    def test_registered_suite_without_discoverable_script_fails_when_assigned(self):
+        available = self.fixture_resources('test_manual_only')
+        with self.assertRaisesRegex(ValueError, r"engine_shards\.py: undiscoverable suite ID 'test_current'"):
+            check_selectors('engine_shards.py', ['test_current'], available)
+
+    def test_duplicate_assignment_across_shards_fails(self):
+        available = self.fixture_resources('test_current')
+        assignments = [['test_current'], ['test_current']]
+        with self.assertRaisesRegex(ValueError, r"engine_shards\.py: duplicate suite assignment 'test_current'"):
+            check_selectors('engine_shards.py', sum(assignments, []), available)
+
+    def test_duplicate_runner_registration_reports_the_id(self):
+        suites = [('test_current', 'CURRENT_RESULT'), ('test_current', 'OTHER_RESULT')]
+        with mock.patch.object(runner, 'SUITES', suites):
+            with self.assertRaisesRegex(ValueError, r"Duplicate canonical suite ID: test_current"):
+                runner.suite_resources(self.fixture)
 
 
 class EngineShardTests(unittest.TestCase):

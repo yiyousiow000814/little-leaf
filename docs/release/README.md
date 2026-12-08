@@ -96,6 +96,16 @@ Only a newly created valid version tag from reviewed main history can create a
 common qualification. PRs, main pushes, manual status requests and synthetic
 test packages cannot create qualification or publish via this route. A named
 platform retry consumes existing qualification and never rebuilds it.
+
+The tag job records one release plan in its existing `common.json` receipt.
+The plan binds the tag, exact main commit and tree, original qualification
+archive digest, Web manifest hash and final packed startup log hash. Both Web
+consumers verify that binding. itch.io and Firebase Hosting still require their
+existing platform gates. Windows x64, macOS and Linux are unavailable for tagged
+delivery. The Windows export preset has smoke coverage and still needs
+release-specific desktop qualification. Desktop release asset attachment is
+tracked separately under REL05.
+
 GitHub source Releases/Latest,
 hosted Google acceptance and gameplay acceptance remain separate facts. See
 [GitHub workflow-run semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)

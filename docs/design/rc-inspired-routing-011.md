@@ -1,216 +1,256 @@
-# LittleLeaf 0.1.11：餐城启发的原创寻路设计
+<a name="littleleaf-0111餐城启发的原创寻路设计"></a>
+
+# LittleLeaf 0.1.11: Original routing design inspired by Restaurant City
 
 > Technical design/QA contract with dated source evidence. Current scope, ownership, code/test/visual/merge/release status live in the [roadmap](../roadmap.md). Earlier pending/accepted statements below retain their original freeze date; they do not override the current wardrobe foundation hold or routing candidate status.
 
 
-日期：2026-10-09。状态：**方向已获用户同意；本文件是设计，尚未实现或验收。**
+Date: 2026-10-09. Status at that date: **The user approved the direction; this is a design, not an implementation or acceptance receipt.**
 
-本次只增加文档，不修改游戏代码、资源、版本号、存档或发布状态。0.1.10a 的 v15 存档和独立测试工作完全不变。与可爱角色方向的共同状态见 [0.1.11 设计索引](history/design-011-approved-plan.md)。逐项验收见 [寻路 QA 矩阵](../testing/rc-inspired-routing-011-qa.md)。
+This delivery adds documentation only. It does not change game code, assets, versions, saves, or release status. The 0.1.10a v15 save format and separate verification work remain unchanged. For the shared status with the cute-character direction, see the [0.1.11 design index](history/design-011-approved-plan.md). See the [routing QA matrix](../testing/rc-inspired-routing-011-qa.md) for individual acceptance cases.
 
-## 1. 目标与边界
+<a name="1-目标与边界"></a>
 
-让顾客、员工在原有 2D 等角餐厅中自然走八个方向，绕过家具和墙，可靠到达座位与工作点。人物不互相充当整格硬墙；允许有轻微、可退化的视觉避让。寻路不改变服务、付款、脏桌清理和出入口的权责。
+## 1. Goals and scope
 
-保留原有画风、相机、角色比例和资源来源。屏幕投影与地面导航分开：屏幕上向左上走，可能只是地面的一条正交边；算法始终使用地面 x/z 坐标。
+Guests and staff should walk naturally in eight directions in the existing 2D isometric café, navigate around furniture and walls, and reliably reach seats and work positions. Actors are not solid tile blockers for one another; subtle visual avoidance may fall back to the original behavior. Routing does not change authority over service, payment, dirty-table cleanup, or entrances and exits.
 
-不在这一工作内重做餐厅接待规则、调整耐心时长、提高客流上限、迁移玩家位置、放宽土地权限、换成物理人群模拟或改变收银流程。八方向不意味着所有椅子或设备都获得八个交互面。
+Keep the art style, camera, character proportions, and asset sources. Separate screen projection from floor navigation: moving up-left on screen may be a cardinal floor edge. All navigation uses ground x/z coordinates.
 
-## 2. 已核对的本项目基线
+This work does not redesign reception, change patience or the guest cap, migrate player positions, relax land ownership, adopt physics-based crowd simulation, or change checkout. Eight directions do not give every chair or appliance eight interaction faces.
 
-以下只描述固定本地候选，不代表线上版本，也不意味着它们已合并：
+<a name="2-已核对的本项目基线"></a>
 
-- 核心/水槽组合候选：`7983d6141395e0318bb135d4acc8e1a721f49924`。
-- 接待/离席净空候选：`f70affce6490f55322b9f32a7d94129d670d9187`。
-- 接待候选 `cafe_model.gd::path_between` 使用四方向 BFS；`main.gd::_staff_route` 有独立四方向循环；`cafe_checkout.gd::path` 也持有寻路逻辑。不能只改一处方向数组就声称所有角色完成升级。
-- `cafe_walls.gd::edge_between` 只接受正交相邻格。直接把对角格传给现有边墙函数会得到空边键，不能据此认定没有墙。
-- 接待候选 `cafe_reception.gd::_route_error` 明确拒绝非正交路段。`reception.v2` 已包含行走中的离席身体，路线也要一同验证。
-- 该接待候选原生载荷为 v16，`reception.v2` 与旧 `reception.v1` 的迁移已被单独定义；服务版本仍为 5。版本号不能由本设计单方分配。
-- 已存在的“路过”和“目的地占用”区别必须保留。员工工作点、顾客座位、收银位、旧顾客清理任务不是同一种占用。
+## 2. Verified project baselines
 
-实施前由整合负责人再次核对这些符号与最新冻结基线。若其他工作已经修改接口，更新适配表，不能覆盖其变化。
+These are frozen local candidates, not live builds or evidence they were merged:
 
-## 3. 原创结构：一个导航权威，多个任务适配器
+- Combined core and sink candidate: `7983d6141395e0318bb135d4acc8e1a721f49924`.
+- Reception and departing clearance candidate: `f70affce6490f55322b9f32a7d94129d670d9187`.
+- The reception candidate uses four-direction BFS in `cafe_model.gd::path_between`. `main.gd::_staff_route` has an independent four-direction loop, and `cafe_checkout.gd::path` also owns routing logic. Changing one direction array does not upgrade every actor.
+- `cafe_walls.gd::edge_between` accepts only cardinal neighbors. Passing diagonal cells returns an empty edge key, not evidence of a clear path.
+- The reception candidate's `cafe_reception.gd::_route_error` rejects noncardinal segments. `reception.v2` already contains travelling departing bodies; their routes must also be validated.
+- That reception candidate uses native payload v16. The migration from `reception.v1` to `reception.v2` is separately defined; the service version stays 5. This design cannot assign a version on its own.
+- Preserve the distinction between transit and endpoint ownership. Staff work positions, guest seats, checkout positions, and former-guests' cleanup tasks are not interchangeable claims.
 
-建议增加项目自己的纯逻辑导航模块，最终命名由整合负责人确认。以下为接口契约，不是已经存在的 API：
+Before implementation, the integration owner must recheck these symbols against the latest frozen baseline. Update the adapter map if other work changed an interface; do not overwrite those changes.
 
-- `NavigationSnapshot`：合法地面、家具 footprint、实体墙/门洞、导航修订号、移动域、碰撞净空。
-- `can_step(snapshot, from, to, policy)`：唯一的相邻格合法性判断；用于搜索、路线验证、放置预检与重规划。
-- `TaskEndpoint`：任务类型、资源 ID、合法接近格、最后对接段、朝向、所需占用权、退出候选。
-- `plan_route(snapshot, origin, endpoints)`：返回 `found`、`no_path`、`pending`、`invalid_origin`、`invalid_goal` 等明确状态，以及路线、目标、成本与几何修订号。
-- `RouteFollower`：只执行合法地面路段和有限的任务对接段，不负责分配座位、付款、转移菜盘或新建订单。
-- 现有接待、顾客、员工、收银、椅子移动和离席身体通过适配器调用同一导航规则；它们各自继续拥有原有业务状态。
+<a name="3-原创结构一个导航权威多个任务适配器"></a>
 
-搜索和存档验证不得有两套略有不同的穿墙规则。返回空数组不能同时表示“已在目的地”和“找不到路”。目标点、角色 ID、任务 token 或几何修订已变时，旧计划不得提交。
+## 3. Original architecture: one navigation authority, multiple task adapters
 
-## 4. 地面、家具与墙
+Introduce a project-owned pure navigation module; the integration owner confirms the final name. The interfaces below are proposed, not existing APIs:
 
-### 4.1 普通格
+- `NavigationSnapshot`: legal floor, furniture footprints, solid walls and door openings, navigation revision, movement domain, and collision clearance.
+- `can_step(snapshot, from, to, policy)`: the sole adjacent-step legality check, shared by search, route validation, placement preflight, and replanning.
+- `TaskEndpoint`: task type, resource ID, legal approach cells, final docking segment, facing, required ownership, and exit candidates.
+- `plan_route(snapshot, origin, endpoints)`: returns an explicit status such as `found`, `no_path`, `pending`, `invalid_origin`, or `invalid_goal`, with the route, target, cost, and geometry revision.
+- `RouteFollower`: follows legal ground segments and limited docking steps. It does not allocate seats, charge payments, transfer plates, or create orders.
+- Reception, guests, staff, checkout, chair movement, and departing bodies use the same navigation rules through adapters and keep their existing business state.
 
-室内常规路由的所有格，包括起点和终点，都必须属于已拥有且可行走的地板。家具按地面占地注册，而不是按图片外框或阴影；地毯等已定义为可穿行的物件保持可穿行。未来多格物件必须完整覆盖占地，旋转后重新计算。
+Search and save validation must not have separate wall-crossing rules. An empty array cannot mean both already at the destination and no route found. Do not commit a stale plan if the endpoint, actor ID, task token, or geometry revision changed.
 
-公共人行道和停车接驳继续使用现有受限路线域。进入餐厅必须经过现有合法门洞或明确拆除的墙段。不可把“任何非家具格”当作可走区域；未购买土地、公路、花坛、墙外空白不自动进入导航图。
+<a name="4-地面家具与墙"></a>
 
-室内图和公共通道在真实入口连接。初期公共通道可继续保留自己的正交/曲线路径，八方向只用于已通过统一校验的地面域。公共通道不能成为绕过餐厅围墙的捷径。
+## 4. Floor, furniture, and walls
 
-### 4.2 正交步
+<a name="41-普通格"></a>
 
-相邻格都合法、目的地非实体占地，并且两格之间的固定外壳墙、搭建墙与当前有效门洞允许通过，才可走。即使搭建墙数组为空，也不能跳过固定外壳与入口校验。半墙仍然挡人。
+### 4.1 Ordinary cells
 
-### 4.3 对角步：严格禁止穿角
+Every ordinary indoor route cell, including origin and destination, must be owned walkable floor. Register furniture by its ground footprint, not its image bounds or shadow. Rugs and other explicitly traversable items remain traversable. Future multi-cell furniture must cover its full footprint and recalculate it after rotation.
 
-从 A=(x,z) 到 D=(x+dx,z+dz)，其中 dx、dz 各为 ±1，设 B=(x+dx,z)、C=(x,z+dz)。必须同时满足：
+Public sidewalks and parking handoffs keep their existing restricted route domains. Enter the café only through a legal doorway or an explicitly removed wall segment. A tile without furniture is not necessarily walkable: unowned land, roads, flowerbeds, and blank exterior ground do not automatically enter the graph.
 
-1. A、B、C、D 都属于该移动域，B/C/D 都无实体占地。
-2. A→B、A→C、B→D、C→D 四条正交边全部允许通过。
-3. A 中心到 D 中心的实际移动线段满足墙厚、门洞和角色地面净空校验。
+Connect the indoor graph to public paths at real entrances. Public paths may initially retain their cardinal or curved routes; eight-direction routing applies only to uniformly validated ground domains. Public paths must not let actors bypass the café enclosure.
 
-这是明确选择的保守规则：旁边任何一格/一条墙边不通，就绕路。不能用“有一条 L 形绕法可通”替代四边检查，也不能把对角格直接传给只认识正交边的旧函数。
+<a name="42-正交步"></a>
 
-门口先正向穿过合法开口，经过门框净空后再转斜向；不从门柱旁斜挤进去。真正的短对接段仍须验证地面与墙体，不因为属于动画就免检。
+### 4.2 Cardinal steps
 
-### 4.4 几何修订与缓存
+Both neighbor cells must be legal, the destination must have no solid footprint, and the fixed shell, installed walls, and current door openings must allow passage. An empty installed-wall array does not waive shell or entrance checks. Half-walls still block actors.
 
-家具移动/旋转、墙和门洞变更、土地变化使导航快照失效；纯画面、阴影、装饰颜色和行人移动不改变静态导航修订。缓存键至少包括几何修订、移动域、起点、目标集合及影响合法性的策略。不能把某位角色的目的地 claim 污染成所有人的永久墙。
+<a name="43-对角步严格禁止穿角"></a>
 
-保留有界缓存。静态不可达可以缓存；角色忙、工作点暂时被占用等动态不可用结果须绑定占用修订或不缓存，避免座位释放后永远不重试。
+### 4.3 Diagonal steps: no corner cutting
 
-## 5. 搜索与路线长度
+From A=(x,z) to D=(x+dx,z+dz), where dx and dz are each ±1, let B=(x+dx,z) and C=(x,z+dz). All conditions must hold:
 
-使用原创八邻格 A*，正交成本 10、对角成本 14，所有额外惩罚必须非负。对单目标，启发式为：
+1. A, B, C, and D are in the movement domain; B, C, and D have no solid footprint.
+2. All four cardinal edges, A→B, A→C, B→D, and C→D, allow passage.
+3. The actual center-to-center segment A→D passes checks for wall thickness, door openings, and the actor's ground clearance.
+
+This is deliberately conservative: route around any blocked side cell or wall edge. One open L-shaped route is not a substitute for the four-edge check. Do not pass diagonals to the legacy cardinal-edge helper.
+
+Cross a legal opening directly before turning diagonally, once clear of its frame. Do not squeeze diagonally past a jamb. Validate floor and walls for actual short docking segments even when they are presented as animation.
+
+<a name="44-几何修订与缓存"></a>
+
+### 4.4 Geometry revisions and caching
+
+Furniture movement or rotation, wall and doorway edits, and land changes invalidate the snapshot. Visual changes, shadows, decoration color, and pedestrians do not change static navigation revision. Cache keys include at least geometry revision, movement domain, origin, target set, and legality policy. One actor's destination claim must not become a permanent wall for everyone.
+
+Bound caches. Static unreachability may be cached. Dynamic failures, such as a busy actor or temporarily occupied work position, must include an occupancy revision or remain uncached so that release permits a retry.
+
+<a name="5-搜索与路线长度"></a>
+
+## 5. Search and path length
+
+Use original eight-neighbor A*: cardinal cost 10 and diagonal cost 14, with nonnegative extra penalties. For a single goal the heuristic is:
 
 `h = 14 × min(dx,dz) + 10 × (max(dx,dz) - min(dx,dz))`
 
-这是匹配 10/14 成本的 octile 下界；多个合法终点取各终点 h 的最小值。不能照搬参考恢复码中与斜走成本不匹配的 Manhattan ×10。不要夸称 10/14 与真实欧氏路程完全相同。
+This octile lower bound matches the 10/14 cost model. With multiple legal endpoints, take the lowest h across them. Do not copy the recovered reference code's Manhattan ×10 heuristic, which does not match diagonal costs. Do not claim that 10/14 is identical to Euclidean distance.
 
-实现要求：
+Implementation requirements:
 
-- 保存最优 g 与前驱；发现更低 g 时更新。优先队列采用 decrease-key 或允许重复条目并忽略过期条目；不能更改分数后忘记重排。
-- 目标从最小 f 队列取出时才完成。相同分数用稳定规则打破平局，例如 h、固定方向顺序、格坐标，避免每次重算随机摇摆。
-- 路径重建必须有长度上限和前驱环保护；非法/非有限输入直接拒绝。
-- 调度层比较目标时使用返回成本或实际地面长度，不再把路径点数量视为真实距离。跨直步/斜步比较时，点数会误导。
-- 若有转向偏好，首轮仅作相等成本下的确定性平局规则。若将转弯代价计入成本，则状态需包含入射方向，并重新验证最优性，不能暗改只按格缓存的 g。
-- 搜索预算耗尽返回 `pending`，不得伪装 `no_path`。大地图工作分片、有上限、带取消 token；完整穷尽合法图才是不可达。
+- Keep the best g and predecessor; update on lower g. Use decrease-key or allow duplicate queue entries and discard stale ones. Changing a score without restoring queue order is incorrect.
+- Finish when the goal is popped at minimum f. Break ties deterministically, for example by h, fixed direction order, and cell coordinates.
+- Bound reconstruction length, guard against predecessor cycles, and reject invalid or non-finite inputs.
+- Compare destinations by returned cost or actual ground length, not waypoint count; cardinal and diagonal waypoint counts are not comparable distances.
+- If the first implementation uses a turn preference, use it only as a deterministic tie-break at equal cost. If turn cost is included, represent incoming direction in state and revalidate optimality; do not silently change g cached by cell alone.
+- Return `pending` when the budget is exhausted, never `no_path`. Chunk large searches with bounds and cancellation tokens. Only exhaustion of the legal graph establishes unreachability.
 
-测试用 Dijkstra 作为独立成本 oracle；只对同一冻结静态图与同一成本模型承诺最短成本。视觉避让、公共通道和任务对接不自动属于该证明。
+Use Dijkstra as an independent cost oracle on the same frozen static graph and cost model. Visual avoidance, public paths, and docking are outside that shortest-path proof unless separately shown.
 
-## 6. 任务专属终点
+<a name="6-任务专属终点"></a>
 
-不能通过“所有目标格无条件可走，再删最后一步”实现 LittleLeaf。用显式资源、接近点与对接段，保留现有业务规则。
+## 6. Task-specific endpoints
 
-| 任务 | 合法目标与限制 |
+Do not make every goal tile walkable and delete the last step. Represent explicit resources, approaches, and docking segments without changing existing business rules.
+
+| Task | Legal target and restrictions |
 |---|---|
-| 顾客进入/室内候位 | 原有真实入口到安全候位点；不在场外抢座。候位排除门落脚格、员工到达带、工作面、桌服务面和唯一通路。 |
-| 餐椅入座 | 先取得该餐位唯一 live claim；导航到合法接近格，再走仅对该椅和该 owner 开放的短对接段；不能穿桌、别的椅子或椅背。朝向与最终坐姿沿用现有椅子旋转契约。 |
-| 无配桌候位椅 | 必须是真正未与餐桌配对的椅子；保留候位身份，不能提前产生餐食、付款或服务 token。 |
-| 脏桌候位 | 可以保留现有“新顾客坐下等待旧清理”规则。新占用和旧清理载体分离，不能夺取旧菜盘/服务 token。 |
-| 员工服务桌子 | 从现有合法服务面选一个可达且可占用的工作点。八向移动不自动增加斜角送餐面，也不扩大触及距离。 |
-| 厨师/取餐/饮料/水槽/垃圾桶 | 使用各设备已有旋转工作面或合法侧面集合；保留菜盘输出槽、厨师让出工作面、取盘接触点、洗盘盆沿和垃圾桶多侧规则。 |
-| 收银 | 顾客面、员工面、付款 token 和队列位继续分别拥有；不可把二者当作同一个目标。导航只到达，不触发重复付款。 |
-| 离席/离店 | 先合法离椅再走出口；保留同一身体身份和现有离席净空释放条件。离席身体无新增点餐、付款或抢座权限。 |
+| Guest entry and indoor waiting | Use the real entrance and a safe waiting position; never claim a seat outside. Exclude doorway landings, staff arrival areas, work and table service faces, and sole passages. |
+| Dining-chair seating | Acquire the one live claim, reach a legal approach cell, then use a short docking segment available only to that owner and chair. Do not cross tables, other chairs, or chair backs. Keep the existing chair rotation, facing, and seated-pose rules. |
+| Unpaired waiting chair | Must be genuinely unpaired with a table. Preserve waiting identity; do not create meals, payments, or service tokens early. |
+| Dirty-table waiting | Preserve the existing option for a new guest to sit while old cleanup continues. Separate the new occupancy and old cleanup carrier; do not take the former plate or service token. |
+| Staff table service | Choose a reachable, claimable point from existing legal service faces. Eight-way walking adds neither diagonal serving faces nor reach. |
+| Chef, pickup, drinks, sink, and bin | Preserve each appliance's existing rotated work face or allowed sides, plate output slot, chef yielding the work face, pickup contact point, dishwashing basin edge, and multiple bin sides. |
+| Checkout | Guest and staff sides, payment token, and queue positions retain distinct ownership. Navigation reaches a target; it does not trigger a duplicate payment. |
+| Leaving a chair or the café | Dismount legally, then route to the exit. Preserve body identity and the existing clearance release rule. Departing bodies gain no ability to order, pay, or take seats. |
 
-对接时例外只覆盖明确资源的最后短段或起始离椅段，不能让家具格成为途中可借道的格。座位放行须核对椅子/桌子 ID、claim owner、任务 token 与版本，避免目标已经被移走仍沿旧路穿进去。
+Docking exceptions apply only to the explicit resource's last short segment or initial dismount, never as a furniture shortcut. Before proceeding, verify chair and table IDs, claim owner, task token, and revision so removed furniture cannot be entered on a stale route.
 
-对候选座位、工作面先执行原有业务优先级，再比较合法路线成本。保留已实际到达且有资格的候位优先；某个更早顾客对某餐位不可达时，不阻塞所有其他人。不改成严格全局 FIFO 或每帧重新随机选座。
+Apply business priority before legal path cost. Keep priority for eligible guests who actually arrived. An earlier guest who cannot reach a particular seat must not block everyone else. Do not introduce strict global FIFO or randomly reselect seats each frame.
 
-## 7. Claim 生命周期与失败回收
+<a name="7-claim-生命周期与失败回收"></a>
 
-区分三类状态：静态实体占地、资源/终点的排他 claim、正在路过的人体。Claim 不能自动变成整条路线的硬占位。
+## 7. Claim lifecycle and failure recovery
 
-建议 claim 最小信息：资源 ID、owner actor ID、任务 ID/token、generation、用途和状态。具体存储尽量适配现有权威账本，禁止额外平行账本出现两个“唯一所有者”。
+Distinguish solid static footprints, exclusive resource or endpoint claims, and passing actors. A claim does not reserve the whole route as a solid obstacle.
 
-生命周期：
+A claim should include resource ID, owner actor ID, task ID or token, generation, purpose, and state. Adapt the authoritative ledger rather than create a parallel ledger with a second unique owner.
 
-1. 在同一模拟事务里核对资格、资源仍有效、路线可达，然后尝试 claim；成功后才提交路线。若被别人先取得，换候选；不能先公布座位再异步补锁。
-2. 出发后保留 claim，短暂避让或分片搜索不释放座位；抵达后转换为 occupied/working，不重新申请第二个资源。
-3. 任务完成、取消、角色撤销、确知目标失效时按 token 释放。重复释放必须幂等，旧任务不能释放新 generation 的 claim。
-4. 离席座位直到原身体完成已有物理净空条件才释放。接待 f70affce 要求距椅子中心严格 >0.9 格、距桌子中心严格 >1.3 格，已完成离椅动作且收银前侧 claim 已清除；这只是完整 `cafe_departing_bodies.gd::can_split` 门槛的一部分。仍须满足原有 leaving/非 withdrawn/非 seated/非 dismounting 状态、无 mobility 事务、已付款或明确弃餐、桌椅仍有效、有限合法位置/朝向、1–512 点剩余路线、规范公共交接与完整路线校验。离席账本满 60 个，或真实历史在途状态不能满足规范交接/完整校验时，不分裂、不丢弃也不强行重写，原顾客按既有权威保持不变。本次不调整这些阈值、容量或历史回退规则。
-5. 脏桌的 cleanup carrier 与新就座顾客是独立责任。释放新顾客 claim 不删除旧清理工作；清理结束也不把新顾客从椅子上释放。
-6. 存档/读档期间不能因墙钟超时自动撤销一个仍有人坐着的 claim。暂停也不消耗任务等待时钟。失效清理以权威状态和 token 为依据，不用一个全局定时器硬过期。
-7. 长期无进展触发有界重新规划或原有等待/离店逻辑，保留同一顾客身份、累计耐心、停车归属、菜盘和付款事实。不要重置计时或反复释放抢回座位来绕过公平性。
+Lifecycle:
 
-任何找不到路的分支都不能传送角色、吞掉手持盘、复制订单、扣款两次或静默删除顾客。输出可诊断的原因码，但不把内部错误堆栈显示给玩家。
+1. Within one simulation transaction, verify eligibility, resource validity, and reachability before claiming. Commit the route only on successful claim. If another actor won, try a different candidate; do not publish the seat first and acquire an asynchronous lock later.
+2. Keep the claim during travel, brief avoidance, and chunked search. On arrival transition to occupied or working without requesting another resource.
+3. Release by token after completion, cancellation, actor removal, or confirmed invalidation. Releasing twice is idempotent; an old task must not release a newer generation.
+4. Release a seat only after the original body meets the existing physical-clearance rules. Reception candidate f70affce requires strictly >0.9 tiles from the chair center and strictly >1.3 tiles from the table center, completed dismount, and a cleared checkout-front claim. These are only part of `cafe_departing_bodies.gd::can_split`: require the existing leaving, non-withdrawn, non-seated and non-dismounting states; no mobility transaction; payment or explicit meal abandonment; valid table and chair; finite legal position and facing; 1–512 remaining route points; canonical public handoff and full route validation. At 60 ledger entries or when an authentic in-flight historical state fails canonical handoff or full validation, do not split, discard, or rewrite it. Keep the original guest under the existing authority. Thresholds, capacity, and historical fallback rules are unchanged.
+5. The dirty-table cleanup carrier and new occupant are independent. Releasing the new claim does not delete old cleanup, and finishing cleanup does not release the new occupant.
+6. Saving or restoring must not expire a still-occupied claim by wall-clock time. Pausing does not consume task waiting time. Use authoritative state and tokens to clear invalid claims, not a global expiration timer.
+7. Prolonged lack of progress triggers bounded replanning or existing wait/leave behavior. Keep guest identity, accrued patience, parking ownership, plate, and payment facts. Do not reset time or cycle claims to bypass fairness.
 
-## 8. 软避让、行走与重规划
+A failed route must not teleport an actor, lose a carried plate, duplicate an order or payment, or silently delete a guest. Provide diagnosable reason codes without showing internal stack traces to players.
 
-### 8.1 静态路线稳定
+<a name="8-软避让行走与重规划"></a>
 
-其他路过的人不加入静态墙图。首轮保持现有通过能力，加入轻微速度调整/侧向视觉偏移；它是观感层，不拥有座位、服务点或任何保存状态。
+## 8. Soft avoidance, movement, and replanning
 
-偏移必须限制在已验证的当前路段净空内，并在狭门、单格通道、椅子对接、设备工作接触时自动收敛为零。不能为了避人走进未拥有土地、家具、墙厚或改变菜盘接触位置。人多无法安全侧让时允许保持中心路线短暂重叠，而不是永久互相等待。
+<a name="81-静态路线稳定"></a>
 
-若使用短暂停让，必须有可测试的上限和稳定优先级，超过上限退化为原有可通行策略。具体幅度与等待时长是待实机调优参数，未测量前不宣称“更顺”。短暂过人不触发全图重新 A*，不使用来回换目标制造抖动。
+### 8.1 Static route stability
 
-### 8.2 地面速度与画面
+Do not add passing actors to static wall geometry. Initially retain existing pass-through and add slight speed adjustment or visual lateral offset. This is presentation only; it owns no seats, work positions, or saved state.
 
-位置沿地面路段按长度消耗每帧距离预算。正交一格长度 1、斜向一格长度 sqrt(2)，不能每步耗时相同导致斜走凭空加速。投影后更新朝向、深度与动画；相机缩放不改变移动速度。
+Keep offsets within validated clearance on the current segment. Reduce them to zero at narrow doors, single-tile passages, seat docking, and equipment contact. Do not enter unowned land, furniture, or wall thickness or move plate contact. If safe sidestepping is impossible, brief visual overlap on the center route is better than a deadlock.
 
-一帧可能跨越多个短段时消费剩余预算，但不跨过尚未验证的工作/对接边界。30/60/120 Hz、低帧率大 delta、暂停恢复必须在允许误差内保持到达时间与单次业务接触。停车交接不再附赠一份移动预算。
+Any brief yield requires a testable bound and stable priority; at the limit use the original pass-through. Tune distances and delays in-game; claim no smoothness improvement before measuring. Passing actors briefly does not trigger whole-map A* or oscillating targets.
 
-仅视觉的平滑不能切掉一个真实拐角。首轮不做跨多个格的任意直线 shortcut。未来若加 shortcut，要以相同土地、实体占地、墙/净空及对接规则逐段证明合法。
+<a name="82-地面速度与画面"></a>
 
-### 8.3 何时重规划
+### 8.2 Ground speed and presentation
 
-- 新任务或目标失效时；几何修订改变且剩余路线受影响时；确实失去所需工作点时；有界无进展检测触发时。
-- 从当前位置合法衔接到下一导航点，不能直接 round 到隔墙格或瞬移到格心。
-- 优先让已合法的当前短段完成到安全节点；若当前段已不能安全执行，停在最后合法位置，由状态机保留业务并等待恢复。放置事务本身应阻止新增实体覆盖现有身体/在途受保护段。
-- 改动几何后核对剩余段和端点权利；不要求所有角色每帧重算。陈旧异步计划按 revision/token 丢弃。
+Spend per-frame distance along ground segments: one cardinal step has length 1 and a diagonal has length sqrt(2). Equal step times would make diagonals spuriously faster. Update facing, depth, and animation after projection. Camera zoom does not change speed.
 
-## 9. 存档与跨客户端能力边界
+A frame may spend remaining distance over several short segments, but never past an unvalidated work or docking boundary. 30/60/120 Hz, large delta, and pause-resume should preserve arrival timing within tolerance and trigger contact once. A parking handoff grants no extra movement budget.
 
-这是启用八方向的前置条件，不能最后补。
+Visual smoothing must not cut a real corner. Initially avoid arbitrary multi-cell line shortcuts. Any future shortcut must prove legality against the same land, footprint, wall, clearance, and docking rules for the full segment.
 
-1. **0.1.10a v15 不变。** 本文不修改 v15、v16、服务 v5、reception.v1/v2 或云 envelope 的任何数值/常量，也不生成“新版本”玩家存档。
-2. 阅读真实旧格式时先按该格式严格验证，包括 cardinal 约束、已有例外、版本 14 拒绝规则、身份/订单/停车/claim 引用及有限值。旧路线保持原始点序和当前位置；不能把旧点序当成新路线自动斜连，也不能为了迁移重放付款或接待。
-3. 旧在途路线继续按原模式运行。到达安全节点/开始新任务后才可生成新模式路线，前提是新写入格式和所有消费端已完成协调。未来保存中的混合路线必须能明确区分旧 cardinal 与新 octile，不靠坐标“猜出来”。
-4. 由整合负责人、接待与存档负责人共同决定正式 payload 版本、导航 capability/模式标记、reception/departure 表示法。不得在现有 v16 的 cardinal 契约下悄悄写出对角路段；本设计不预占下一版本号。
-5. 需要一起核对原生读写、runtime/service codec、接待与离席身体、Firebase 契约/校验、Web 存储桥、CrazyGames 存储桥、云冲突与恢复界面。JS 结构解析器与严格原生验证器必须同时认识新能力，才允许 journal 或云写入。任何一端缺席，生产默认仍为旧模式。
-6. 不支持新能力的客户端必须在覆盖保存之前拒绝，保留原始载荷/字节、profile、revision、摘要及备份，并进入可恢复的“不支持此存档”状态；不能静默删掉新字段后回写成旧格式。pending/choice 归档内的路线点须作为不透明原始数据保持字节一致，恢复 replay 不能解释、归一化或改写旧 cardinal 路线。仅改变路线语义不需要改变云 envelope/fingerprint，也不能更改它来规避兼容性检查。
-7. 新格式验证既检查格节点，也检查 origin 到首点、全部段、最终椅子对接、离椅、公共域交接。每个对角段执行第 4 节四边和净空规则。离席身体与普通访客使用同一空间规则，不能作为“只是动画”绕过校验。
-8. 非法对角、斜穿墙、非有限坐标、越界、未拥有地块、伪造终点例外、重复 live claim、错 cleanup owner/停车 owner，一律在临时模型完整验证失败后原子拒绝；当前模型与输入来源字节不变。
-9. 已认证旧存档中受历史规则保护的在途状态保持原有处理边界。不能把“保留历史状态”变成新对角路径的通行豁免，也不能重新分裂历史离席身体制造重复实体。
+<a name="83-何时重规划"></a>
 
-只有完整 consumer 矩阵、模拟迁移、反向拒绝、写失败原子性和实际浏览器验证通过，才能把新模式从测试开关变成可保存的默认模式。版本升级与发布另行批准。
+### 8.3 When to replan
 
-## 10. 隔离实施与整合顺序
+- Replan for a new or invalidated target, geometry changes affecting the remaining route, loss of a required work position, or bounded detection of no progress.
+- Join the next navigation point legally from the actual position. Do not round across a wall or teleport to a cell center.
+- Prefer finishing a still-legal current short segment to a safe node. If unsafe, stop at the last legal position and let the state machine retain business state while waiting. Placement itself must prevent new solids covering bodies or protected in-flight segments.
+- After geometry changes, verify remaining segments and endpoint rights, not every actor every frame. Discard stale asynchronous plans by revision and token.
 
-各步都应有独立可审查 diff，不在当前 10a 验证树上操作：
+<a name="9-存档与跨客户端能力边界"></a>
 
-1. 冻结共同 0.1.11 基线、接待与存档 owner 的 API/版本协作表；确定设计常量与 pending 清单。
-2. 新增纯导航模块及独立 synthetic tests。此时旧行为仍为默认，不改旧存档。
-3. 接入室内普通移动和员工路由，保留任务终点与当前业务；更新真实路径成本选择和缓存键。
-4. 接入接待/离席身体/收银/家具移动；禁止两个路线 authority 并存而规则不一致。同步放置和构建预检。
-5. 完成完整能力/codec 协调，再允许新模式持久化。此前测试只用一次性合成 profile。
-6. 做四向家具、八向人物、门口、单格通道与旧存档的原生画面验收；再做 Web/CG 路径与存储实测。低帧率与高负载使用固定合成场景和计时证据。
-7. 与已批准的可爱角色素材分别合入同一候选，重新跑整合测试与实际接触画面，检查身形变化没有掩盖穿墙/对接问题。美术独立四向基线不能代替八种实际移动朝向的组合验证；明确方向补帧/插值/镜像策略，身体、头、衣服和附件必须一起转向。
+## 9. Saves and cross-client capability
 
-当前适配关注点（符号只是冻结基线定位，实施时复核）：
+This is a prerequisite for enabling eight-direction routing, not a follow-up.
 
-| 所属 | 位置 | 必须保留/补齐 |
+1. **0.1.10a v15 stays unchanged.** Do not alter constants or values for v15, v16, service v5, reception.v1/v2, or the cloud envelope, or generate new-format player saves from this design.
+2. Read authentic old saves under their own strict rules, including cardinal constraints, existing exceptions, v14 rejection, identity/order/parking/claim references, and finite values. Preserve the old waypoint order and current position. Do not join old nodes diagonally or replay payment or reception during migration.
+3. Existing in-flight routes continue under their original mode. Create new-mode plans only at a safe node or on a new task, and only after the new writing format and consumers are coordinated. Persist an explicit distinction between legacy cardinal and new octile routes; do not infer it from coordinates.
+4. Integration, reception, and save owners jointly decide the payload version, navigation capability or mode marker, and reception/departure representation. Never write diagonal segments under the v16 cardinal contract. This design reserves no version number.
+5. Verify native reading/writing, runtime/service codec, reception and departing bodies, Firebase contract/validation, Web and CrazyGames storage adapters, and cloud conflict/recovery UI together. Both JS structural parsing and strict native validation must support the capability before journal or cloud writes. Otherwise production defaults to the old mode.
+6. Unsupported clients must refuse before overwriting the save, preserving the original payload/bytes, profile, revision, digest, and backups in a recoverable unsupported-save state. Do not silently drop fields and rewrite in the old format. Pending/choice archives preserve opaque original route bytes; recovery replay must not interpret, normalize, or rewrite legacy cardinal routes. Changed route semantics do not require a new cloud envelope or fingerprint; never change them to avoid compatibility checks.
+7. Validate grid nodes, origin to first point, every segment, final docking, dismount, and public handoff. Every diagonal applies Section 4's four-edge and clearance rules. Departing bodies and ordinary guests use the same spatial rules; animation is not an exemption.
+8. Reject illegal diagonals, wall cuts, non-finite coordinates, out-of-bounds or unowned tiles, forged endpoint exceptions, duplicate live claims, and incorrect cleanup or parking owners atomically after complete temporary-model validation. Keep the current model and input bytes unchanged.
+9. Preserve the existing boundaries for authenticated historical in-flight exceptions. They grant no exemption for new diagonal paths; never split a historical departing body again to create a duplicate.
+
+Only a complete consumer matrix, migration simulations, backward rejection, atomic write-failure handling, and actual browser verification allow the test mode to become a persistable default. Version changes and release require separate approval.
+
+<a name="10-隔离实施与整合顺序"></a>
+
+## 10. Isolated implementation and integration order
+
+Keep every step independently reviewable; do not work in the current 10a verification tree:
+
+1. Freeze the shared 0.1.11 baseline and reception/save API and version coordination map; agree on design constants and pending work.
+2. Add the pure navigation module and independent synthetic tests. Keep legacy behavior default and old saves unchanged.
+3. Integrate ordinary indoor motion and staff routing while preserving endpoints and business behavior; update true path cost selection and cache keys.
+4. Integrate reception, departing bodies, checkout, and furniture movement. Do not allow conflicting navigation authorities; align placement and construction preflight.
+5. Coordinate capability and codecs before new-mode persistence. Until then use disposable synthetic profiles only.
+6. Verify native visuals for four-direction furniture, eight-direction actors, doorways, single-tile passages, and old saves. Then run Web/CrazyGames routing and storage checks. Use fixed synthetic scenes and timing evidence for low frame rates and load.
+7. Integrate the separately approved cute-character assets in the same candidate, rerun integration, and inspect real contact visuals. A different silhouette must not conceal wall or docking issues. Independent four-direction art is not evidence for eight actual movement facings. Specify additional frames, interpolation, or mirroring; turn body, head, clothes, and accessories together.
+
+Adapter responsibilities below are frozen-baseline pointers; recheck symbols before implementation:
+
+| Owner | Location | Preserve or complete |
 |---|---|---|
-| 公共模型 | `cafe_model.gd::path_between`、`navigation_cells`、`edge_blocked`、`segment_blocked` | 地板权限、footprint、固定/搭建墙、门洞、revision；保留旧四向路线语义 |
-| 员工 | `main.gd::_staff_route`、`_static_service_path`、`_staff_cell_claimed` | 工作面权限与通行分离；缓存/长度升级；不能改服务接触 token |
-| 收银 | `cafe_checkout.gd::path`、`claimed_cells` | 两面工作区、票号、公平性、单次付款 |
-| 接待 | `cafe_reception.gd::_route_to`、`_seat_route`、`_route_error` | 真实到达后抢座、dirty/clean 分离、旧时钟、显式 docking 与模式验证 |
-| 离席 | `cafe_departing_bodies.gd` 与 reception 布局校验 | 身份/净空/停车一次性交接、保存中段、业务权限为空 |
-| 放置/读档 | edit plan、layout validators、runtime/save codec | 对角剩余路段的保护、临时模型原子验证、历史例外不可扩张 |
+| Shared model | `cafe_model.gd::path_between`, `navigation_cells`, `edge_blocked`, `segment_blocked` | Floor ownership, footprint, fixed and installed walls, openings, revision, and legacy cardinal semantics. |
+| Staff | `main.gd::_staff_route`, `_static_service_path`, `_staff_cell_claimed` | Separate working rights from transit, update caches and length, and preserve service contact tokens. |
+| Checkout | `cafe_checkout.gd::path`, `claimed_cells` | Separate faces, queue tickets, fairness, and one payment. |
+| Reception | `cafe_reception.gd::_route_to`, `_seat_route`, `_route_error` | Claim after actual arrival, separate dirty and clean, preserve old clocks, and validate explicit docking and mode. |
+| Departing bodies | `cafe_departing_bodies.gd` and reception layout validation | Identity, clearance, one parking handoff, mid-route persistence, and no business permissions. |
+| Placement and loading | Edit plan, layout validators, runtime/save codec | Protect remaining diagonal segments, validate atomically in a temporary model, and do not expand historical exceptions. |
 
-## 11. 证据、验收与当前 pending
+<a name="11-证据验收与当前-pending"></a>
 
-设计文档可独立冻结；它不是完成实现的收据。以下目前全部待完成：纯搜索模块、所有调用端适配、新格式版本决策与各端协调、软避让实现、自动化 QA 执行、原生画面、Web/CG 实测、性能计时、组合回归、发布。
+## 11. Evidence, acceptance, and pending work at freeze
 
-实际通过时必须记录精确 source commit/tree、依赖来源、fixture、命令、工具/渲染器版本、输出和哈希。单元通过不能替代原生像素；原生通过不能替代浏览器；截图不能证明存档兼容；没有代表性计时不能宣称流畅性提升。
+This design can be frozen independently; it is not implementation evidence. At freeze the pure search module, all adapters, version decisions and consumer coordination, soft avoidance, automated QA, native visuals, Web/CrazyGames checks, timing, combined regressions, and release were all pending.
 
-## 12. 参考来源与原创性说明
+For an actual pass record the exact source commit/tree, dependencies, fixture, command, tool and renderer versions, output, and hashes. Unit tests do not replace native pixels; native results do not replace browser checks; screenshots do not prove save compatibility; smoother performance requires representative timings.
 
-官方资料：[Playfish 2009 年 4 月 28 日介绍](https://playfish.wordpress.com/2009/04/28/cook-up-a-storm-with-restaurant-city/)谈到角色采用三维方式制作，但没有披露寻路算法。
+<a name="12-参考来源与原创性说明"></a>
 
-第三方材料：Dippys 仓库自称是 Restaurant City 0.9.143a 的反编译恢复项目。本次只静态阅读固定提交 `b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd`，未独立认证其与原版字节码完全一致，也不把它视为 Playfish 发布的源代码或所有年份的通用实现。
+## 12. References and originality
 
-- [来源自述 README](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/README.md)
-- [八邻格、10/14、g+h 搜索](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/PathFinder.as#L89-L202)
-- [普通对角不能穿家具角](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/WorldRestaurant.as#L832-L846)
-- [服务桌/椅目标与邻近停止](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/WorldRestaurantPlay.as#L660-L675)
-- [椅子先保留再行走](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/actors/Customer.as#L150-L163)
-- [逐点跟随](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/actors/RestaurantActor.as#L104-L157)
+Official source: [Playfish's April 28, 2009 introduction](https://playfish.wordpress.com/2009/04/28/cook-up-a-storm-with-restaurant-city/) describes 3D character production but does not disclose routing.
 
-本设计只吸收“清楚的家具格、八向走路、目的地语义、角色不硬堵死通路”的思路。octile 启发式、四边墙检查、土地/公共域边界、现有 LittleLeaf 服务/净空契约、软避让和跨客户端能力方案均按 LittleLeaf 的问题重新设计。不复制该游戏代码、素材、模型、音效、动画或计时值，也不运行恢复版。
+Third-party material: Dippys describes its repository as a decompilation recovery of Restaurant City 0.9.143a. This review only read pinned commit `b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd` statically. It did not independently verify exact correspondence with original bytecode, treat it as Playfish source, or generalize it across all releases.
+
+- [Repository's own README](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/README.md)
+- [Eight neighbors, 10/14 costs, and g+h search](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/PathFinder.as#L89-L202)
+- [No ordinary diagonals through furniture corners](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/WorldRestaurant.as#L832-L846)
+- [Table/chair service targets and nearby stops](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/WorldRestaurantPlay.as#L660-L675)
+- [Claim a chair before walking](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/actors/Customer.as#L150-L163)
+- [Follow waypoints](https://github.com/Dippys/Restaurant-City-client/blob/b9b7b4bf5c04baebea2a4e0fea958a9e65dceacd/scripts/com/playfish/games/cooking/actors/RestaurantActor.as#L104-L157)
+
+The inspiration is limited to clear furniture footprints, eight-direction walking, destination semantics, and actors not blocking all transit. The octile heuristic, four-edge wall checks, land and public route boundaries, LittleLeaf service and clearance contracts, soft avoidance, and cross-client capability are designed for LittleLeaf. This does not copy game code, assets, models, sound, animation, or timing values, or run the recovered client.

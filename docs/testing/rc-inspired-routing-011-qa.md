@@ -1,95 +1,109 @@
-# LittleLeaf 0.1.11 八方向寻路：合成 QA 计划
+<a name="littleleaf-0111-八方向寻路合成-qa-计划"></a>
+
+# LittleLeaf 0.1.11 eight-direction routing: synthetic QA plan
 
 > Technical design/QA contract with dated source evidence. Current scope, ownership, code/test/visual/merge/release status live in the [roadmap](../roadmap.md). Earlier pending/accepted statements below retain their original freeze date; they do not override the current wardrobe foundation hold or routing candidate status.
 
 
-日期：2026-10-09。状态：**测试规格已写；以下测试均尚未执行，不能计为通过。**
+Date: 2026-10-09. Status at that date: **The test specification is written; the checks below had not run and did not count as passed.**
 
-依赖契约：[原创寻路设计](../design/rc-inspired-routing-011.md)。所有 fixture 必须新建、可重放，不使用玩家存档或生产云服务。每个用例记录输入 seed、地图/actor 数据、预期结果、实际结果、运行命令和精确 source tree。Native、Web、CrazyGames 是不同的验收面。
+Dependency: [original routing design](../design/rc-inspired-routing-011.md). Create fresh, replayable fixtures; never use player saves or production cloud services. Record each case's seed, map and actor data, expected and actual result, command, and exact source tree. Native, Web, and CrazyGames are separate acceptance targets.
 
-## A. 搜索、土地、墙与 footprint
+<a name="a-搜索土地墙与-footprint"></a>
 
-| ID | 合成场景 | 必须验证 |
+## A. Search, land, walls, and footprints
+
+| ID | Synthetic scenario | Required checks |
 |---|---|---|
-| N01 | 空 8×8 地板：正交、对角、混合、同起终点 | 10/14 成本正确；(0,0)→(3,2) 成本 38；同点明确 found/零成本，非失败 |
-| N02 | 固定 seed 小地图穷举及随机家具/墙 | A* 成本与同图 Dijkstra 一致；每段独立校验；稳定重放 |
-| N03 | 目标、起点被实体占用或未拥有；不可达房间 | invalid 与 no_path 区分；不生成穿家具终点；预算不足为 pending |
-| N04 | A→D 对角，两侧 B/C 分别堵一个、都堵、都通 | 前三种不能直斜走；都通才允许；不能经图外侧格跨未拥有角落 |
-| N05 | A-B、A-C、B-D、C-D 四条边分别单独加墙 | 任意一条挡住均禁止该对角步；不把空 diagonal edge key 当通行 |
-| N06 | 两面相接墙、T 字墙、半墙、墙端厚度 | 无穿角、穿缝或擦进墙厚；实际线段/净空检查生效 |
-| N07 | 固定外壳存在、built_walls 为空 | 仍只能从门或已合法拆除墙段穿过外壳 |
-| N08 | 四向门洞及门框附近对角 | 先穿合法门洞再转弯；边中心可通不等于斜切门柱可通 |
-| N09 | L 形已拥有土地、未购缺口、公共人行道 | 室内不能借缺口抄近路；只有正式入口连到指定公共通道 |
-| N10 | 多格家具四种旋转、地毯叠放 | 完整 footprint 均挡路；地毯保持已定义的可通行行为；不按图片 bounds 判碰撞 |
-| N11 | 搜索中家具/墙/目标发生新修订 | 旧结果不能提交；更低 g 的节点正确更新；无陈旧队列条目错胜 |
-| N12 | 多个同等目标与多个不同成本目标 | 原业务优先级先选；同等级用路径成本而非点数；确定性平局 |
-| N13 | 搜索耗尽预算、取消、目标已取消 | pending 可继续；取消任务不再回调改变新任务；不误报永久无路 |
-| N14 | 缓存达到上限、纯颜色变更、几何变更 | 缓存有界；颜色不触发几何重算；实体/土地/门洞变化必失效 |
+| N01 | Empty 8×8 floor: cardinal, diagonal, mixed, and identical origin and goal | Costs are 10/14; (0,0)→(3,2) costs 38. Identical origin and goal explicitly returns found with zero cost. |
+| N02 | Exhaust small fixed-seed maps and random furniture and walls | A* cost matches Dijkstra on the same graph; independently validate each segment; replay is stable. |
+| N03 | Solid or unowned start/goal; unreachable room | Distinguish invalid from no_path; no endpoint inside furniture; budget exhaustion is pending. |
+| N04 | A→D diagonal with only B blocked, only C blocked, both blocked, and neither blocked | Only the last case allows the direct diagonal; no shortcut across unowned corners outside the graph. |
+| N05 | Block each edge A–B, A–C, B–D, and C–D in isolation | Any blocked edge forbids the diagonal. An empty diagonal edge key does not establish passage. |
+| N06 | Joined walls, T walls, half-walls, and wall-end thickness | No corner cutting, seam crossing, or entry into wall thickness; validate the actual segment and clearance. |
+| N07 | Fixed shell present with empty built_walls | Cross only through a door or a legitimately removed shell segment. |
+| N08 | Four doorway orientations and diagonals near jambs | Pass through the legal opening before turning. A clear edge center does not excuse clipping the jamb. |
+| N09 | L-shaped owned land, unowned gap, and public sidewalk | No indoor shortcut through the gap; only the real entrance connects to the permitted public path. |
+| N10 | Multi-cell furniture at all four rotations, with overlapping rugs | Full footprint blocks passage; rugs keep their defined walkability; image bounds do not determine collision. |
+| N11 | Furniture, wall, or goal revision changes mid-search | Do not commit stale results; update a node on lower g; stale queue entries cannot win. |
+| N12 | Equivalent goals and goals with different costs | Apply original business priority first; compare route cost within equal priority, not waypoint count; ties deterministic. |
+| N13 | Search budget exhausted, cancellation, and canceled goal | Pending can resume; a canceled task cannot later mutate a new task; no false permanent unreachability. |
+| N14 | Cache reaches its limit; color-only and geometry changes | Cache stays bounded; color does not recompute geometry; solid footprint, land, or opening changes invalidate it. |
 
-## B. 座位、工作点和占用权
+<a name="b-座位工作点和占用权"></a>
 
-| ID | 合成场景 | 必须验证 |
+## B. Seats, work positions, and claims
+
+| ID | Synthetic scenario | Required checks |
 |---|---|---|
-| T01 | 同一模拟 tick 两顾客争同一餐位 | 一名 live owner；失败者换目标/继续等，不抢走已提交 claim |
-| T02 | 顾客仍在街道/停车入口，室内空桌 | 保留现有真实到达后分配规则；不在场外提前保留座位 |
-| T03 | 各种旋转椅子，桌面挡住一侧、椅背挡住一侧 | 使用合法接近点和对接；不穿桌；八向路由不创造八向入座动画 |
-| T04 | 旧顾客清理未结束，新顾客占用脏餐位 | 一名新 occupant 加一份旧 cleanup；token/盘/款项不混；清完才开始新服务 |
-| T05 | 原顾客离席仍贴椅，新顾客尝试坐下；阈值/容量/历史边界 | 距椅中心恰为 0.9、距桌中心恰为 1.3 时不分裂；严格超过两阈值且完成离椅、满足完整 can_split 门槛才释放；账本满 60 或非规范历史交接时原顾客不变；合法离席身体不必走到街口才释放 |
-| T06 | 无配桌候位椅、餐椅全部有配桌 | 只使用真正候位椅；不能借餐椅制造第二套占用 |
-| T07 | 工作点忙，另一个员工仅需经过同格 | 工作点排他不等于硬墙；路过者有路；真实工作仍只有一个 owner |
-| T08 | 厨师出盘、服务员取盘、工作面共享/交接 | 同一盘在原接触点转移一次；无斜角远程取盘、盘消失或复制造菜 |
-| T09 | 水槽/饮料/垃圾桶四旋转及不同合法侧面 | 各设备沿用专属合法工作点；无被八方向全局放宽的触及范围 |
-| T10 | 收银前后两面、排队票号与一个付款 token | 顾客/员工不交换工作面；付款一次；路过不夺占结账目标 |
-| T11 | 旧 token 延迟释放、同资源新 generation 已占用 | 旧任务不能释放新 claim；重复取消/释放幂等 |
-| T12 | 取消、关闭、超时、移除角色、无路等待 | 只撤销自己权利；旧 cleanup/停车/手持物/付款事实保留；无传送 |
-| T13 | 较早等待者到不了某椅，较晚者能到 | 原已到达公平性仍在；较早不可达者不能阻塞所有桌位 |
-| T14 | 门口、单格关键通道、设备面上有候位候选 | 不站在关键通道/服务面；不因改为八方向就错误认定有替代绕路 |
+| T01 | Two guests contend for one seat in the same simulation tick | One live owner; loser chooses another target or waits without taking a committed claim. |
+| T02 | Guest still on the street or at parking entrance while a table is empty | Assign only after real arrival; no advance seat reservation outside. |
+| T03 | Rotated chairs with table blocking one side and chair back blocking another | Use legal approach and docking without crossing the table; eight-way routes do not create eight seating animations. |
+| T04 | New guest occupies dirty place before former guest's cleanup ends | One new occupant plus one old cleanup. Keep token, plate and payment separate; new service starts only after cleaning. |
+| T05 | Departing guest still beside the chair while another tries to sit; threshold, capacity, and historical cases | Do not split at exactly 0.9 tiles from chair center or 1.3 from table center. Release only after exceeding both strictly, finishing dismount, and meeting all can_split conditions. At 60 ledger entries or on noncanonical historical handoff, keep the original guest unchanged. A legal departing body need not reach the street before release. |
+| T06 | Unpaired waiting chair while every dining chair is paired | Only use a real waiting chair; do not overload a dining chair with a second occupancy role. |
+| T07 | Occupied work position that another worker only needs to cross | Exclusive work does not make a hard wall; the passer has a route and work retains one owner. |
+| T08 | Chef plates and waiter picks up at a shared or handed-off work face | Transfer the same plate once at original contact; no remote diagonal pickup, disappearance, or duplicate production. |
+| T09 | Sinks, drinks, and bins in four rotations and on valid alternative sides | Keep appliance-specific legal points; eight-direction motion does not broaden interaction reach. |
+| T10 | Front and back checkout sides, queue tickets, and one payment token | Guest and staff sides stay distinct; pay once; passing does not claim the checkout target. |
+| T11 | Old token releases late after reuse by a new generation | Old task cannot release the new claim; repeated cancellation and release are idempotent. |
+| T12 | Cancellation, closure, timeout, actor removal, and waiting without a path | Revoke only the actor's own rights; preserve old cleanup, parking, carried items, and payment facts; no teleport. |
+| T13 | Earlier guest cannot reach a chair but later guest can | Preserve actual-arrival fairness; an earlier unreachable guest does not block every available table. |
+| T14 | Waiting candidates at a door, sole one-tile passage, or equipment face | Do not wait in critical passages or service faces; eight directions do not imply a valid bypass. |
 
-## C. 跟随、软避让、时间和重规划
+<a name="c-跟随软避让时间和重规划"></a>
 
-| ID | 合成场景 | 必须验证 |
+## C. Following, soft avoidance, timing, and replanning
+
+| ID | Synthetic scenario | Required checks |
 |---|---|---|
-| M01 | 同地面距离正交/对角；不同缩放 | 地面速度恒定，斜步耗时按 sqrt(2)；相机不改变速度 |
-| M02 | 30/60/120 Hz 与大 delta 跨多个短段 | 到达误差在明确容限内；总距离预算一次消费；接触事件一次 |
-| M03 | 暂停/恢复、切后台、停车交接同 tick | 暂停不增加耐心/claim 计时；停车交接无额外距离预算 |
-| M04 | 单格狭道两人相向、三人汇流、持续新来者 | 无永久互等、无限重算、来回抖动；达到软让行上限后可恢复通行 |
-| M05 | 贴墙、门框、桌角时软侧移 | 侧移不进入实体/未拥有地板；净空不足时回到中心线 |
-| M06 | 入座/离椅/服务接触前仍有侧移 | 接触时偏移归零；盘/手/设备锚点与权利转移一致 |
-| M07 | 行走到拐角时重新分配目标 | 从真实位置合法衔接，不 round 穿墙，不跳格心 |
-| M08 | 只在后半段加障碍；无关区域改家具 | 受影响段重新规划；无关变化不让所有人重启路径；无穿墙 shortcut |
-| M09 | 非法放置覆盖身体或未来受保护段 | 原子拒绝编辑；不扣费、不保存、不移动角色或吞掉任务 |
-| M10 | 软避让无法安全解决拥挤 | 保持安全中心路线，允许短暂视觉重叠；不违背资源排他和静态碰撞 |
+| M01 | Equal ground distances on cardinal and diagonal routes, with several zoom levels | Ground speed stays constant; one diagonal step takes sqrt(2) times as long as one cardinal step; zoom does not change speed. |
+| M02 | 30/60/120 Hz and large delta across several short segments | Arrival stays within defined tolerance; total movement budget spent once; one contact event. |
+| M03 | Pause/resume, background, and parking handoff on the same tick | Pausing preserves patience and claim time; parking handoff adds no movement budget. |
+| M04 | Two opposing actors in a one-tile lane, three converging actors, and continuing arrivals | No perpetual waiting, infinite replanning, or oscillation. Resume passage after the soft-yield limit. |
+| M05 | Lateral avoidance near wall, jamb, or table corner | No offset into solids or unowned floor; return to center if clearance is inadequate. |
+| M06 | Offset still active before seating, dismount, or service contact | Offset reaches zero at contact; plate, hand, and equipment anchors match transfer of rights. |
+| M07 | Target reassigned while approaching a corner | Join legally from the actual position; no rounding through walls or jumping to a tile center. |
+| M08 | Block only a later route segment; separately edit remote furniture | Replan affected segments, not all routes after unrelated changes; no shortcut through walls. |
+| M09 | Invalid placement covers a body or future protected segment | Reject atomically without charging, saving, moving the actor, or losing the task. |
+| M10 | Crowding that soft avoidance cannot safely resolve | Keep the safe centerline and allow brief visual overlap without negating exclusive claims or static collisions. |
 
-## D. 存档与能力边界
+<a name="d-存档与能力边界"></a>
 
-每一用例都包括当前模型未被部分修改、源保存字节未被改写的检查。新格式名称/版本只有协调完成后才能填入测试，本文不分配版本号。
+## D. Saves and capability boundaries
 
-| ID | 合成场景 | 必须验证 |
+For every case, check that the live model has not been partially modified and source save bytes have not been rewritten. Enter new format and version only after coordination; this document assigns none.
+
+| ID | Synthetic scenario | Required checks |
 |---|---|---|
-| S01 | 所有项目现有支持的历史版本，含 v15，另测 v14 | 支持版本按原规则读；v14 仍拒绝；10a 代码/产物不因本设计变化 |
-| S02 | 正宗 reception.v1/v2 中途 cardinal 路线及结构边界 | 点序、origin、index、位置、等待、身份、停车、token 不变；无自动斜连；合法 v1→v2 迁移生成空 departures；v1 携带 departures 字段拒绝；v2 缺少必需 departures 数组拒绝 |
-| S03 | 新能力中混合旧 cardinal 与新 octile 路线 | 模式明确、各按自身契约；合法旧路线继续，不重放业务 |
-| S04 | 新对角存档交给 v15/v16 旧客户端及旧 reception 消费端 | 不支持则 fail closed；不降级回写，不丢字段；profile/revision/摘要/备份保留 |
-| S05 | 原生、Web、Firebase、CrazyGames 新读写往返 | 所有端能力一致；fingerprint/envelope 不被偷偷替换；仅合成/测试环境 |
-| S06 | 对角经过一格角障碍、四边墙中任一条、未拥有角落 | 载荷拒绝；不是只有运行时搜索阻挡而读档能绕过 |
-| S07 | route_origin 到首点斜穿墙、终点伪造椅例外 | 完整段链拒绝；不能只校验中间点或信任 chair ID |
-| S08 | 离席身体中段对角、原 cleanup 先/后结束 | 单身体单身份；cleanup 归属正确；无抢座/付款能力；两种结束顺序均往返 |
-| S09 | 新旧混合路线跨停车/公共域交接后保存 | 原合法域边界、一次性交接、正常速度、无额外客流槽位 |
-| S10 | NaN/Infinity/巨大数组/重复 claim/错 owner/token | 有界校验、原子拒绝；不部分装载、不清空当前游戏 |
-| S11 | 写失败、空间不足、云冲突、pending/choice replay、旧客户端打开新存档 | 正常恢复入口可用；归档路线字节不变、不归一化；JS 与原生均支持前禁止 journal/云写；不覆盖新数据，不暴露原始内部错误 |
-| S12 | 身体仍坐着时长时间暂停/离线再读 | 无墙钟过期释放 seat；不让新顾客叠占；旧耐心不重置 |
+| S01 | All supported project save versions, including v15, plus v14 | Read supported versions under original rules; still reject v14; 10a code and artifacts remain unaffected. |
+| S02 | Genuine in-flight reception.v1/v2 cardinal routes and structure boundaries | Preserve waypoint order, origin, index, position, waiting, identity, parking and token; no automatic diagonal connection. Legal v1→v2 migration produces empty departures; reject v1 with departures and v2 missing the required departures array. |
+| S03 | Mixed legacy cardinal and new octile routes with the new capability | Keep explicit modes and separate contracts; resume legal legacy routes without repeating business events. |
+| S04 | Give new diagonal saves to v15/v16 clients and older reception consumers | Fail closed when unsupported. Do not write downgraded data or drop fields. Preserve profile, revision, digest and backup. |
+| S05 | New-format round trips on native, Web, Firebase, and CrazyGames | All consumers agree on capability; do not silently replace fingerprint or envelope; synthetic/test environments only. |
+| S06 | Diagonal crosses a blocked corner side cell, one of four wall edges, or unowned corner | Reject payload; there must be no load-time bypass of runtime checks. |
+| S07 | Diagonal crosses wall between route_origin and first point; forged final chair exception | Reject complete segment chain; do not validate only intermediate points or trust chair ID. |
+| S08 | Departing body's mid-route diagonal with original cleanup finishing before or after | One body and identity, correct cleanup ownership, no seat or payment capability; both completion orders round-trip. |
+| S09 | Save mixed old and new routes after parking or public-domain handoff | Preserve legal domain, one handoff, normal speed, and no extra guest slots. |
+| S10 | NaN, infinity, huge arrays, duplicate claims, or wrong owner/token | Bounded validation and atomic rejection; no partial load or clearing the current game. |
+| S11 | Write failure, storage exhaustion, cloud conflict, pending/choice replay, or old client opening new save | Recovery remains usable. Archived route bytes stay unchanged and are not normalized. Block journal/cloud writes until both JS and native support the capability. Do not overwrite new data or expose raw internal errors. |
+| S12 | Long pause or offline reload while a body occupies the chair | No wall-clock claim expiry, duplicate seating, or patience reset. |
 
-## E. 整合、像素与性能证据
+<a name="e-整合像素与性能证据"></a>
 
-- 重新执行现有接待、离席身体、直接取餐、旧柜台兼容、清洁、收银、墙/门、土地、家具移动、放置、parking、tutorial、保存/恢复和浏览器套件；不要删掉不方便通过的旧 invariant。
-- 对确实被新八方向替代的“路线只能 cardinal”断言，保留历史格式测试并新增版本化断言；不能全局删除旧规则。
-- 原生用四向椅/桌/设备、八向行走、两种缩放、桌边/门边交叉角色、取盘/放盘/盆沿洗盘、离席/入座交接截图或短录屏。记录 renderer、viewport、动画 phase 和每帧/片段来源。
-- Web 和 CrazyGames 做实际导出、真实浏览器下相同关键动作、存储往返、关闭/刷新/恢复与旧格式拒绝。原生画面不能代替这一步。
-- 固定小店/扩店/拥挤店 synthetic 场景，记录 actor 数、格数、设备/硬件、搜索次数、展开节点数、缓存命中、搜索和帧耗时分布、重规划/停让次数、内存峰值。与相同基线和相同负载比较；未取得数据前，不写性能改善百分比。
-- 可爱角色方向另有美术验收。两者组合后再次观察遮挡、脚部接地、对接锚点与身体穿墙，不能让新轮廓掩盖导航错误。
+## E. Integration, pixels, and performance evidence
 
-## 完成门槛
+- Rerun existing reception, departing body, direct pickup, old counter compatibility, cleanup, checkout, walls/doors, land, furniture movement, placement, parking, tutorial, save/recovery, and browser suites. Do not remove old invariants to get a pass.
+- If eight-direction routing legitimately supersedes a cardinal-only runtime assertion, retain old-format coverage and add versioned assertions. Do not remove old rules globally.
+- Capture native screenshots or short recordings: four orientations of chairs/tables/equipment, eight walking directions, two zoom levels, crossing actors by tables and doors, pickup and plate placement, basin-edge washing, and leaving/seating handoff. Record renderer, viewport, animation phase, and exact frame or clip source.
+- Export Web and CrazyGames and run the same core actions, storage round trips, close/refresh/recovery, and old-format rejection in real browsers. Native visuals are not a substitute.
+- Use fixed synthetic small, expanded, and crowded cafés. Record actor and tile counts, hardware, search counts, expanded nodes, cache hits, search and frame-time distributions, replanning and yield counts, and peak memory. Compare against the same baseline load; do not claim percent improvements without data.
+- The cute-character direction has separate art acceptance. Recheck occlusion, foot contact, docking anchors, and wall clipping in combination; a new silhouette must not conceal navigation defects.
 
-纯逻辑、业务整合、迁移/反向拒绝、原生像素、Web/CG 行为、计时证据各有独立结果。任何未运行项标为 `not_run`，有已知缺陷标为 `blocked`，不能用文档存在或测试脚本存在代替通过。
+<a name="完成门槛"></a>
 
-发布不是 QA 的隐含副作用。即使以上全部通过，也仍需独立版本/发布授权。本次交付只冻结此计划和设计文档。
+## Completion criteria
+
+Pure logic, service integration, migration/backward rejection, native pixels, Web/CrazyGames behavior, and timing each need separate results. Mark unrun checks `not_run` and known defects `blocked`; a document or test script is not a pass.
+
+Release does not follow automatically from QA. Even after all checks pass, version and release require separate authorization. This delivery freezes only the plan and design.

@@ -9,26 +9,38 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-STAFF = ['empty-profile', 'fresh', 'saved-load', 'standalone-load', 'bad-load']
+SHARD_COUNTS = (1, 2, 3, 4, 5, 9)
 
 
-def suite_names():
+def integration_runner():
     spec = importlib.util.spec_from_file_location('integration_suite', ROOT / 'tests/run_integration_candidate.py')
     suite = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(suite)
-    names = [name for name, _ in suite.SUITES]
+    return suite
+
+
+def suite_names():
+    names = [name for name, _ in integration_runner().SUITES]
     if len(names) != len(set(names)):
         raise ValueError('Duplicate canonical suite')
     return names + ['staff-start']
 
 
+def timing_file(count):
+    filename = 'engine_suite_times_pr9.json' if count == 9 else 'engine_suite_times.json'
+    return Path(__file__).with_name(filename)
+
+
+def read_timings(path):
+    return json.loads(path.read_text())['seconds']
+
+
 def plan(count, names=None, timing=None):
-    if count not in (1, 2, 3, 4, 5, 9):
+    if count not in SHARD_COUNTS:
         raise ValueError('Use one to five independent engine runners or the nine-runner PR pilot')
     names = suite_names() if names is None else names
     if timing is None:
-        filename = 'engine_suite_times_pr9.json' if count == 9 else 'engine_suite_times.json'
-        timing = json.loads(Path(__file__).with_name(filename).read_text())['seconds']
+        timing = read_timings(timing_file(count))
     shards = [[] for _ in range(count)]
     loads = [0.0] * count
     for name in sorted(names, key=lambda name: (-timing.get(name, 5.0), name)):
@@ -40,7 +52,66 @@ def plan(count, names=None, timing=None):
 
 def expected_records(names):
     return {name for name in names if name != 'staff-start'} | (
-        {'staff-start-' + case for case in STAFF} if 'staff-start' in names else set())
+        {'staff-start-' + case for case in integration_runner().STAFF_START_CASES} if 'staff-start' in names else set())
+
+
+def diagnostic_order(suites):
+    runner = integration_runner()
+    selected = set(suites)
+    order = ['import', *(name for name, _ in runner.SUITES if name in selected)]
+    if 'staff-start' in selected:
+        order.extend('staff-start-' + case for case in runner.STAFF_START_CASES)
+    return order
+
+
+def shard_diagnostic(path, exit_code, suites):
+    """Describe the runner's result without changing its exit or trusting log text."""
+    unknown = 'Native engine: incomplete or unknown verification'
+    if path is None or exit_code not in (0, 1):
+        return unknown
+    try:
+        report = json.loads(path.read_text())
+    except (OSError, ValueError, RecursionError):
+        return unknown
+    if not isinstance(report, dict) or report.get('status') != ('failed' if exit_code else 'passed'):
+        return unknown
+    rows = report.get('records')
+    expected = diagnostic_order(suites)
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return unknown
+    names = [row.get('test') for row in rows]
+    if names != expected[:len(names)]:
+        return unknown
+    for row in rows:
+        if (type(row.get('checks')) is not int
+                or row['checks'] < (0 if row['test'] == 'import' else 1)
+                or type(row.get('exit_code')) is not int
+                or not isinstance(row.get('failures'), list)
+                or not all(isinstance(failure, str) and failure.strip() for failure in row['failures'])
+                or row.get('timed_out', False) is not False):
+            return unknown
+    if (type(report.get('total_checks')) is not int
+            or report['total_checks'] != sum(row['checks'] for row in rows)):
+        return unknown
+    prior_rows = rows[:-1] if exit_code and 'tool_launch_errno' not in report else rows
+    if any(row['exit_code'] or row['failures'] or row.get('assertion_failure', False) is not False
+           for row in prior_rows):
+        return unknown
+    if not exit_code:
+        if names == expected and 'tool_launch_errno' not in report:
+            return 'Native engine: shard verification passed'
+        return unknown
+    if 'tool_launch_errno' in report:
+        launch_errno = report['tool_launch_errno']
+        if launch_errno in ('ENOENT', 'EACCES', 'ENOEXEC', 'ENOTDIR') and len(names) < len(expected):
+            return f'Native engine: infrastructure/tool failure (Godot launch: {launch_errno})'
+        return unknown
+    if rows:
+        last = rows[-1]
+        if (last['test'] != 'import' and last['exit_code'] in (0, 1)
+                and last.get('assertion_failure') is True and last['failures']):
+            return f"Native engine: product-test assertion failed ({last['test']})"
+    return unknown
 
 
 def merge_reports(paths, count, source, output):
@@ -121,10 +192,23 @@ def main():
         assignments = plan(args.count)
         if args.shard not in range(args.count):
             parser.error('Valid shard index required')
-        subprocess.run([sys.executable, str(ROOT / 'tests/run_integration_candidate.py'),
-                        '--unpaced-ui', '--only', *assignments[args.shard], '--output', str(args.output),
-                        '--lock', str(args.output.with_suffix('.lock'))], check=True)
+        suites = assignments[args.shard]
         path = args.output / 'summary.json'
+        diagnostic_path = None if path.exists() else path
+        try:
+            subprocess.run([sys.executable, str(ROOT / 'tests/run_integration_candidate.py'),
+                            '--unpaced-ui', '--only', *suites, '--output', str(args.output),
+                            '--lock', str(args.output.with_suffix('.lock'))], check=True)
+        except subprocess.CalledProcessError as error:
+            print(shard_diagnostic(diagnostic_path, error.returncode, suites), flush=True)
+            raise
+        except OSError as error:
+            if isinstance(error, (FileNotFoundError, PermissionError)):
+                print('Native engine: infrastructure/tool failure (could not launch Python runner)', flush=True)
+            else:
+                print('Native engine: incomplete or unknown verification', flush=True)
+            raise
+        print(shard_diagnostic(path, 0, suites), flush=True)
         report = json.loads(path.read_text())
         report.update(shard={'index': args.shard, 'count': args.count, 'suites': assignments[args.shard]},
                       workflow_run=os.environ.get('GITHUB_RUN_ID', 'local'),

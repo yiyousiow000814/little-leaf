@@ -18,12 +18,25 @@
 - **验收口径：**桌面、网页与真机触屏各自验证。GitHub 合并、通过 CI 或生成预览包，都不能替代已发布或实机可玩证明。新状态只引用有明确提交、测试范围或发布记录的证据。
 - **后续版本：**0.1.12 及之后见[原始规划](#original-requirements)；其中的提案、数值和版本分配不是已交付功能。
 
+- **REL01 release entry point:** [PR #457](https://github.com/yiyousiow000814/little-leaf/pull/457) binds the release plan to the existing common tag qualification receipt. Activation requires a separately approved tag at an exact qualified main commit. Each Web platform retains its independent delivery gates, and desktop release targets remain unavailable.
+
 ### 持续有效的产品范围补充
 
 - **装饰与存档：**X 取消整个装饰会话（含出售），✓ 才一次应用；有未存进度才每 5 秒自动保存，手动和生命周期保存仍即时触发。[装饰事务与存档裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L127-L129)
 - **账户、仓库与邮件：**Google 登录以已确认云存档为准，不静默上传本地或回退；帮助下的数字 UID 是可复制的公开编号，不是存档认证身份。先交付已拥有物品的仓库，再接邮件领奖，不等于提前完成整个 0.1.17。[账户裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L98-L110) · [仓库与邮件裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L21-L23)
 - **界面与美术：**FPS 上限保留 30/60；Show stats 默认关，区分实测 FPS 与上限。公交站用 D 配色，前提是符合原风格；这不是上线批准。[画面与 UI 裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L246-L262) · [FPS 选项](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L312)
 - **预览：**正式标记的预览绑定当时最新且已验证可发布的整合源码；本次整理不创建 tag 或发布。[预览身份和发布要求](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L190-L198) · [发布流程](release/README.md)
+
+
+### How to use current requirements and historical evidence
+
+| If you are deciding… | Use this source |
+| --- | --- |
+| What to work on and what behavior to preserve | Start with [current scope](#current-state). For 0.1.11, read the [approved decisions](#approved-011-decisions) and the matching [outcome](#outcomes-011) together. Where an approved decision explicitly supersedes an older proposal, follow the decision. |
+| Whether a change is accepted | Check the [development and verification guide](development/README.md) and the [release gates](release/README.md). Record the exact source or build, what was observed and which gate passed. Keep implementation, automated checks, visual or device acceptance, merge and publication separate; leave an unverified gate open. |
+| What an earlier source, draft PR or test reported | Use the [original requirements](#original-requirements), [PR record](#principal-prs), [integration audit](#integration-audit) and [frozen status index](release/history/roadmap-status-2026-10.md) for their stated dates and sources. Do not copy an old completion label, ownership assignment or release claim into current state without current evidence. |
+
+For example, the historical baseline records three stove levels. The active 0.1.11 requirement is the approved removal of upgrades with legacy-save normalization. The older description stays as evidence of the source it describes; neither description proves that the current build passes the removal and save checks.
 
 <a name="当前执行状态与完整历史规划"></a>
 <a name="当前优先级与所有权"></a>
