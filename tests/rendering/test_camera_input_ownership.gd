@@ -99,13 +99,14 @@ func check_build_touch_ui_ownership():
   if mode=="second on toolbar":
    decor_touch(14,ui_point,true)
    check(gestures.touches.has(13) and gestures.touches.has(14) and not gestures.world_touches.has(14),mode+" both physical contacts arrived and the second is UI, not pinch")
+   check(gestures.touch_edit_canceled and not tool._pressed and not tool.paint_stroke.active and tool.paint_stroke.receipt.is_empty() and tool._press_floor_quote=="",mode+" immediately clears held Build capture and pending prices")
   decor_touch(13,to,false,mode=="OS cancel")
   if mode=="second on toolbar":decor_touch(14,ui_point,false)
   if mode=="single commits":
    check(model.floor_finishes!=before and model.floor_style_at(cells[0])==style and model.floor_style_at(cells[1])==style and model.coins==coins-cost,mode+" visibly paints both cells and charges the quote once")
   else:
    check(model.floor_finishes==before and model.coins==coins,mode+" preserves the entire visible floor and wallet")
-  check(game.editing and tool.active() and not tool._pressed and not tool.paint_stroke.active and gestures.touches.is_empty() and game.saves==saves,mode+" drains capture, keeps Decorate selected, and does not save")
+  check(game.editing and tool.active() and not tool._pressed and not tool.paint_stroke.active and gestures.touches.is_empty() and not gestures.touch_edit_canceled and game.saves==saves,mode+" drains capture, keeps Decorate selected, and does not save")
  game._cancel_edit()
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
