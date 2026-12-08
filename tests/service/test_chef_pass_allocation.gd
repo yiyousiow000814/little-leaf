@@ -116,6 +116,7 @@ func run():
  cleanup(g)
  incumbent_endpoints()
  route_boundary()
+ chef_slot_regression()
  evidence.checks=checks;evidence.failures=failures
  print("CHEF_PASS_RUNTIME ",JSON.stringify(evidence))
  print("CHEF_PASS_ALLOCATION_RESULT checks=",checks," failures=",failures.size())
@@ -181,4 +182,49 @@ func incumbent_endpoints():
  g.model.items.append({"id":106,"kind":"plant","x":5,"z":4,"rot":0})
  g._animate_staff(.1)
  check(not a.has("work_endpoint") and not b.has("work_endpoint"),"blocked workface invalidates in-flight claims")
+ cleanup(g)
+
+class ChefSlotHoldSpy extends "res://scripts/core/cafe_model.gd":
+ var reads:Array=[]
+ func layout_held(scope:String,id:int)->bool:
+  reads.append([scope,id])
+  return super.layout_held(scope,id)
+
+func chef_order_row(role:String,job:String,elapsed:float,wait:float,endpoint:bool=false)->Dictionary:
+ var row={"role":role,"job_kind":job,"job_elapsed":elapsed,"work_wait_seconds":wait}
+ if endpoint:row.work_endpoint=[]
+ return row
+
+func chef_slot_regression():
+ var g=Main.new()
+ check(g._chef_work_order()==[],"empty roster preserves its original order")
+ var idle=chef_order_row("chef","",0.0,0.0)
+ var cashier=chef_order_row("cashier","take_payment",1.0,0.0)
+ var waiting=chef_order_row("chef","cook",0.0,9.0)
+ var active=chef_order_row("chef","cook",1.0,0.0)
+ var owner=chef_order_row("chef","cook",0.0,0.0,true)
+ g.staff_states.assign([idle,cashier])
+ check(g._chef_work_order()==[0,1],"ineligible chef and cashier retain their slots")
+ g.staff_states.assign([idle,waiting,cashier])
+ check(g._chef_work_order()==[0,1,2],"single eligible chef retains its slot")
+ g.staff_states.assign([idle,waiting,cashier,active,owner])
+ check(g._chef_work_order()==[0,3,2,4,1],"active then endpoint-owning chefs occupy only eligible slots")
+ g.model.service_snapshot.layout_hold={"staff":[{"index":3}]}
+ check(g._chef_work_order()==[0,4,2,3,1],"held chef retains original slot and cannot rank")
+ g.model.service_snapshot.layout_hold={"staff":[]}
+ check(g._chef_work_order()==[0,3,2,4,1],"replacement hold registry admits the chef to live ordering")
+ g.staff_states.assign([idle,waiting,cashier,waiting.duplicate(),waiting.duplicate()])
+ check(g._chef_work_order()==[0,1,2,3,4],"equal-priority chefs tie by original roster index")
+ g.staff_states.assign([waiting,cashier,chef_order_row("chef","cook",0.0,NAN),chef_order_row("chef","cook",0.0,INF),chef_order_row("chef","cook",0.0,-INF)])
+ var exact:Array=g._chef_work_order()
+ var spy=ChefSlotHoldSpy.new()
+ g.model=spy
+ check(g._chef_work_order()==exact,"non-finite waits keep the stock ordering algorithm")
+ var two_walks:Array=[]
+ for repeat in range(2):
+  for index in range(g.staff_states.size()):two_walks.append(["staff",index])
+ check(spy.reads==two_walks,"Model overrides retain both live eligibility scans")
+ spy.reads.clear()
+ g.staff_states.assign([idle,waiting,cashier])
+ check(g._chef_work_order()==[0,1,2] and spy.reads==[["staff",0],["staff",1],["staff",2],["staff",0],["staff",1],["staff",2]],"single-chef subclass keeps both live scans")
  cleanup(g)
