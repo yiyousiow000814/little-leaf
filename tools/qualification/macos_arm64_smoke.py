@@ -77,10 +77,24 @@ def install_tools(lock, work, builder):
     download(templates["url"], templates["sha256"], archive)
     directory = Path(builder["HOME"]) / "Library/Application Support/Godot/export_templates/4.6.3.stable"
     directory.mkdir(parents=True)
+    mac_template = directory / "macos.zip"
     with zipfile.ZipFile(archive) as bundle, bundle.open("templates/macos.zip") as source:
-        with (directory / "macos.zip").open("xb") as dest:
+        with mac_template.open("xb") as dest:
             shutil.copyfileobj(source, dest)
-    return editor
+
+    # The official 4.6.3 bundle ships a universal binary. The ARM64 preset
+    # looks for a separately named member, so derive it from the verified ZIP.
+    prefix = "macos_template.app/Contents/MacOS/godot_macos_release"
+    universal = work / "godot_macos_release.universal"
+    arm64 = work / "godot_macos_release.arm64"
+    with zipfile.ZipFile(mac_template, "a", compression=zipfile.ZIP_DEFLATED) as template:
+        with template.open(prefix + ".universal") as source, universal.open("xb") as dest:
+            shutil.copyfileobj(source, dest)
+        command("/usr/bin/lipo", universal, "-thin", "arm64", "-output", arm64)
+        require(command("/usr/bin/lipo", "-archs", arm64) == "arm64", "Template slice is not ARM64-only")
+        require(prefix + ".arm64" not in template.namelist(), "ARM64 template member already present")
+        template.write(arm64, prefix + ".arm64")
+    return editor, digest(arm64)
 
 
 def run_godot(executable, args, environment, cwd, timeout):
@@ -233,19 +247,22 @@ def main():
         shutil.copyfile(source / "docs/art-audio/third-party" / GODOT_NOTICE, game / GODOT_NOTICE)
 
         builder = isolated(work / "builder-home")
-        editor = install_tools(lock, work, builder)
+        editor, template_slice_sha = install_tools(lock, work, builder)
         neutral = work / "neutral"
         neutral.mkdir()
         common = ["--headless", "--path", game]
         run_godot(editor, [*common, "--editor", "--import"], builder, neutral, 300)
         package = work / "LittleLeafCafe.zip"
         run_godot(editor, [*common, "--export-release", PRESET, package], builder, neutral, 300)
+        package_sha = digest(package)
+        print(f"MACOS_ARM64_ARCHIVE_CREATED {package_sha}", flush=True)
         command("/usr/bin/ditto", "-x", "-k", package, work / "package")
         apps = list((work / "package").glob("*.app"))
         require(len(apps) == 1, "Expected exactly one packaged app")
         result = verify_app(apps[0], game, work, neutral)
         result.update(source=sha, tree=tree, engine=ENGINE, staged_project_sha256=staged_project_sha,
-                      archive_sha256=digest(package), editor_archive_sha256=MAC_EDITOR_SHA256,
+                      archive_sha256=package_sha, template_arm64_sha256=template_slice_sha,
+                      editor_archive_sha256=MAC_EDITOR_SHA256,
                       templates_archive_sha256=lock["templates"]["sha256"])
         print("MACOS_ARM64_SMOKE_PASS " + json.dumps(result, sort_keys=True), flush=True)
 
