@@ -173,6 +173,7 @@ func expected_inner_board(music)->Rect2:
 
 # Bin only on X. A positive-area intersection must share an X band.
 # Include both endpoints so boundary and rounding cases reach Godot's predicate.
+# Clamp outliers into the edge bands to keep the index bounded.
 func frame_x_band(x:float)->int:
  return floori(clampf(x / 32.0,0.0,63.0))
 
@@ -225,7 +226,7 @@ func check_frame_filter():
  var probes:Array[Rect2]=[
   Rect2(30,0,99,10),Rect2(32,0,1,10),Rect2(40,0,1,0),
   Rect2(34,10,12,10),Rect2(500,0,1,5),Rect2(20030,0,1,5),
-  Rect2(-15,0,1,5),Rect2(50,0,-20,10),
+  Rect2(-15,0,1,5),Rect2(INF,0,1,10),
  ]
  var expected:Array=[
   [0,2,3,9],[2,3],[],[5],[],[7],[8],[],
@@ -234,41 +235,16 @@ func check_frame_filter():
   var old_hits:=exhaustive_frame_hits(probes[index],rects)
   check(filtered_frame_hits(probes[index],rects,bands,first_bands)==old_hits and old_hits==expected[index],
     "Botanical frame filter preserves ordered exact overlaps for probe "+str(index))
- rects.append(Rect2(100,0,-20,10))
+ rects.append(Rect2(INF,0,1,10))
  first_bands.clear()
  bands=frame_forbidden_bands(rects,first_bands)
- check(filtered_frame_hits(probes[0],rects,bands,first_bands)==exhaustive_frame_hits(probes[0],rects),
+ check(first_bands.is_empty() and filtered_frame_hits(probes[0],rects,bands,first_bands)==exhaustive_frame_hits(probes[0],rects),
    "Botanical frame filter preserves exhaustive behavior for unsupported bounds")
  rects.clear()
  first_bands.clear()
  bands=frame_forbidden_bands(rects,first_bands)
  check(filtered_frame_hits(probes[0],rects,bands,first_bands).is_empty(),
    "Botanical frame filter handles an empty forbidden list")
-
-var ci09_samples:=0
-var ci09_exhaustive_usec:=0
-var ci09_filtered_usec:=0
-var ci09_pairs:=0
-
-func benchmark_frame_filter(frame_ink:Array,rects:Array[Rect2]):
- var old_hits:Array=[]
- var new_hits:Array=[]
- var start:=Time.get_ticks_usec()
- if ci09_samples % 2 == 0:
-  for ink:Rect2 in frame_ink:old_hits.append(exhaustive_frame_hits(ink,rects))
-  ci09_exhaustive_usec+=Time.get_ticks_usec()-start
-  start=Time.get_ticks_usec()
- var first_bands:=PackedInt32Array()
- var bands:=frame_forbidden_bands(rects,first_bands)
- for ink:Rect2 in frame_ink:new_hits.append(filtered_frame_hits(ink,rects,bands,first_bands))
- ci09_filtered_usec+=Time.get_ticks_usec()-start
- if ci09_samples % 2 != 0:
-  start=Time.get_ticks_usec()
-  for ink:Rect2 in frame_ink:old_hits.append(exhaustive_frame_hits(ink,rects))
-  ci09_exhaustive_usec+=Time.get_ticks_usec()-start
- ci09_samples+=1
- ci09_pairs+=frame_ink.size()*rects.size()
- check(new_hits==old_hits,"Botanical frame benchmark observes identical ordered collisions")
 
 func check_decorative_ink(music,tag:String):
  check_board_blend(music,tag)
@@ -318,7 +294,6 @@ func check_decorative_ink(music,tag:String):
    if music.scroll.is_ancestor_of(control):forbidden=forbidden.intersection(music.scroll.get_global_rect())
    forbidden_rects.append(forbidden)
    forbidden_controls.append(control as Control)
-  benchmark_frame_filter(frame_ink,forbidden_rects)
   var first_bands:=PackedInt32Array()
   var bands:=frame_forbidden_bands(forbidden_rects,first_bands)
   for ink:Rect2 in frame_ink:
@@ -963,6 +938,5 @@ func run():
  var retained=retained_artwork(artwork_refs)
  print("MUSIC_ARTWORK_RELEASE ",JSON.stringify({"observed":artwork_refs.size(),"retained":retained}))
  check(retained.is_empty(),"All artwork nodes, owned meshes/materials/styles and transition tweens release with their owning scene")
- print("CI09 benchmark WARNING: ",JSON.stringify({"observations":ci09_samples,"pairs":ci09_pairs,"exhaustive_usec":ci09_exhaustive_usec,"filtered_usec":ci09_filtered_usec}))
  print("MUSIC_PANEL_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)
