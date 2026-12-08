@@ -12,6 +12,10 @@ import time
 import unittest
 from unittest.mock import patch
 
+from tests.tooling import current_main_review_receipt as current_main_receipt
+
+from tests.tooling.storage_atlas_history import ATLAS_ROLLBACKS
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("storage_native_review", ROOT / "tools/diagnostics/storage_native_review.py")
 review = importlib.util.module_from_spec(spec)
@@ -32,7 +36,6 @@ CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d431
 # Route-cache contract comment only (no executable Main change).
 # Exact headless Storage UI/Intro: 685/1672 checks; prior captures unchanged.
 # Local engine receipt SHA-256: 883c14c46cd84a66cf046b0eac17a2efc077dd67f7eefe93d1d678b74a0fde9d.
-CURRENT_MAIN_SHA = "da47fd43bae616e087c44ac899babc4344408952144372dd4c57c588c0b433ba"
 
 
 class StorageNativeReviewTests(unittest.TestCase):
@@ -208,7 +211,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
             if name == "game/scripts/main.gd":
                 self.assertEqual(captured_sha, "4c1fb1afcb0d1c72797bd42b07937bb5828f4c389f0e1607a57c1aa9a50192be")
-                expected = CURRENT_MAIN_SHA
+                expected = current_main_receipt.CURRENT_MAIN_SHA256
             if name == "tests/presentation/test_intro_lifecycle_headless.gd":
                 self.assertEqual(captured_sha, "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693")
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
@@ -224,7 +227,7 @@ class StorageNativeReviewTests(unittest.TestCase):
     def test_post_capture_exceptions_accept_only_exact_qualified_postimages(self):
         expected = dict(review.REVIEWED_POSTIMAGES)
         expected["game/scripts/ui/cafe_shop_ui.gd"] = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
-        expected["game/scripts/main.gd"] = CURRENT_MAIN_SHA
+        expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
@@ -247,7 +250,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected["game/scripts/main.gd"] = stale_main
                 with self.assertRaisesRegex(AssertionError, r"game/scripts/main\.gd"):
                     self.check_current_postimages()
-            expected["game/scripts/main.gd"] = CURRENT_MAIN_SHA
+            expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
             expected[intro] = "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693"
             with self.assertRaisesRegex(AssertionError, re.escape(intro)):
                 self.check_current_postimages()
@@ -260,7 +263,7 @@ class StorageNativeReviewTests(unittest.TestCase):
     def test_frozen_capture_refuses_current_main_intro_and_sfx_independently(self):
         captured = dict(review.REVIEWED_POSTIMAGES)
         current = {
-            "game/scripts/main.gd": CURRENT_MAIN_SHA,
+            "game/scripts/main.gd": current_main_receipt.CURRENT_MAIN_SHA256,
             "tests/audio/test_feedback_sfx.gd": CURRENT_FEEDBACK_SFX_SHA,
             "tests/presentation/test_intro_lifecycle_headless.gd":
                 "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957",
@@ -291,24 +294,54 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertIn("b23351e0973159c2033c8d8fbe169c6f31f596cef99a9d00b773bc61a9f1078b", current)
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
-    def check_renderer_comment_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition("; Native painter slot and contact clock comment qualification ")
-        self.assertTrue(separator)
-        self.assertEqual(current, "source f049e64064dbdb6c6b81d9851207fb549eb2d596 / tree 330ba0a5fab91f109d39922fc57e2fe8ce1f6d43; verified Godot 4.6.3 Linux X11 canonical original-three RGBA; Actions run 47960382825; exact parity receipt SHA256 b2822d823e84b7af336fe74b27706e1d887665c39beb46179685650459625df2; Illustrator SHA256 f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b; native draw node SHA256 6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff")
-        sources = dict(manifest["source_sha256"])
-        self.assertEqual(len(sources), 85)
-        self.assertEqual(sources["scripts/rendering/cafe_native_draw_node.gd"], "6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff")
-        self.assertEqual(sources["scripts/rendering/illustrated_cafe.gd"], "f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b")
-        sources["scripts/rendering/cafe_native_draw_node.gd"] = "485c298089fb735ccad3e99af0980b19eb4d44b5e434b1f1dc2c1a7c6baa60a3"
-        sources["scripts/rendering/illustrated_cafe.gd"] = "47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d"
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         "ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450")
-        return old
+    def reverse_recent_atlas_qualifications(self, manifest):
+        for row in ATLAS_ROLLBACKS:
+            prior, separator, suffix = manifest["provenance"].partition(row.marker)
+            self.assertTrue(separator, row.marker)
+            if isinstance(row.accepted_suffix, str):
+                self.assertEqual(suffix, row.accepted_suffix, row.marker)
+            else:
+                # Two historical receipts required anchored fragments, not exact suffix text.
+                for fragment in row.accepted_suffix:
+                    self.assertIn(fragment, suffix, row.marker)
+            sources = dict(manifest["source_sha256"])
+            if row.source_count is not None:
+                self.assertEqual(len(sources), row.source_count, row.marker)
+            for name, qualified, previous in row.sources:
+                self.assertEqual(sources[name], qualified, name)
+                sources[name] = previous
+            manifest = {**manifest, "provenance": prior, "source_sha256": sources}
+            self.assertEqual(review.digest((json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()),
+                             row.prior_manifest_sha256, row.marker)
+        return manifest
+
+    def test_recent_atlas_qualification_rows_have_distinct_identities_and_fixed_order(self):
+        markers = tuple(row.marker for row in ATLAS_ROLLBACKS)
+        self.assertEqual(len(markers), len(set(markers)))
+        parent_hashes = tuple(row.prior_manifest_sha256 for row in ATLAS_ROLLBACKS)
+        self.assertEqual(len(parent_hashes), len(set(parent_hashes)))
+        for row in ATLAS_ROLLBACKS:
+            self.assertEqual(len(row.sources), len({name for name, _, _ in row.sources}))
+        manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
+        reordered = (ATLAS_ROLLBACKS[1], ATLAS_ROLLBACKS[0], *ATLAS_ROLLBACKS[2:])
+        with patch.dict(globals(), ATLAS_ROLLBACKS=reordered):
+            with self.assertRaises(AssertionError):
+                self.reverse_recent_atlas_qualifications(manifest)
+
+    def test_recent_atlas_qualification_refuses_unrecorded_and_duplicate_provenance(self):
+        manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
+        original = manifest["provenance"]
+        bad = {"unrecorded": original + "; unrecorded Atlas receipt"}
+        for row in ATLAS_ROLLBACKS:
+            self.assertEqual(original.count(row.marker), 1)
+            bad[row.marker] = original.replace(row.marker, row.marker * 2, 1)
+        for label, provenance in bad.items():
+            with self.subTest(label=label), self.assertRaises(AssertionError):
+                self.reverse_recent_atlas_qualifications({**manifest, "provenance": provenance})
 
     def test_standby_manifest_preserves_entire_prior_provenance(self):
-        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(self.check_sweep_plateau_manifest(self.check_contact_trace_manifest(self.check_dual_render_manifest(
-            self.check_renderer_comment_manifest(json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))))))))
+        manifest = self.reverse_recent_atlas_qualifications(
+            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
@@ -323,103 +356,6 @@ class StorageNativeReviewTests(unittest.TestCase):
         indexed_sink = self.check_cold_floor_manifest(cold_floor)
         previous = self.check_service_lookup_manifest(self.check_indexed_sink_manifest(indexed_sink))
         self.assertEqual(self.check_scaling_manifest(previous)["scripts/rendering/illustrated_cafe.gd"], "11ff59969cf60918b5e2b48c1df7f436b76d48ee9798530d82d8caa7d178023e")
-
-    def check_installed_wall_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition('; Native installed wall manifest compatibility ')
-        self.assertTrue(separator)
-        self.assertEqual(current, 'base f6455cffc24e1674ba768fe723dcb520c01464c3; renderer SHA256 8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run 47867345692; exact parity receipt SHA256 442c58ae397dc762c3d7ebefd1826ce8bbeb197ad223cb47e24ff2ec0beca420')
-        sources = dict(manifest["source_sha256"])
-        path = 'scripts/rendering/illustrated_cafe.gd'
-        self.assertEqual(sources[path], '8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab')
-        sources[path] = '9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da'
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         '7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f')
-        return old
-
-    def check_dual_render_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition("; Native meal sort and walking shoe qualification ")
-        self.assertTrue(separator)
-        self.assertEqual(current, "source 229272943aa5a9e333dbbcc7a7513cdba554ab25 / tree 4e1360ba3d0d8ead84fb24f7e12600f675bf02cd; verified Godot 4.6.3 Linux X11 canonical original-three RGBA; Actions run 47951471453; exact parity receipt SHA256 c90b7e7a2746556de4b6ea139a27b505e06b2ad8b6246e49c065387fd9a98663; Illustrator SHA256 47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d; directional art SHA256 7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572")
-        sources = dict(manifest["source_sha256"])
-        self.assertEqual(len(sources), 85)
-        self.assertEqual(sources["scripts/rendering/illustrated_cafe.gd"], "47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d")
-        sources["scripts/rendering/illustrated_cafe.gd"] = "f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2"
-        self.assertEqual(sources["scripts/rendering/directional_character_art.gd"], "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572")
-        sources["scripts/rendering/directional_character_art.gd"] = "b2375b9f3ae3183e5441751c7640a9b2c844f150a7866b70cceddc3cb32aba29"
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         "e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3")
-        return old
-
-    def check_contact_trace_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition('; Native renderer contact trace qualification ')
-        self.assertTrue(separator)
-        self.assertEqual(current, 'source 2b1ddd998acd64c3e1b668e2c4e26d362bf20409 / tree d15c4f43bcfab84ec728945a0da5ba563a140af8; verified Godot 4.6.3 Linux X11 canonical original-three RGBA; Actions run 47947423088; exact parity receipt SHA256 8593ef7e89fe03e83accd067138544aedfe4f94725a9a01bc04853a65abb5856; renderer SHA256 f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2')
-        sources = dict(manifest["source_sha256"])
-        path = 'scripts/rendering/illustrated_cafe.gd'
-        self.assertEqual(sources[path], 'f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2')
-        sources[path] = '7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405'
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         'f3217292e754d04f68c4e99ec12467efc5b8ff07d85ffc252c359128f0d10e89')
-        return old
-
-    def check_sweep_plateau_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition('; Native sweep plateau manifest compatibility ')
-        self.assertTrue(separator)
-        self.assertEqual(current, 'base cd995e4ce78f978a99d1702f2521ba8046a9d2f3; renderer SHA256 7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run 47870625122; exact parity receipt SHA256 3ad5e5142fd661cb15741cac8326f9790a5922067c23f08c6d44c350816d153d')
-        sources = dict(manifest["source_sha256"])
-        path = 'scripts/rendering/illustrated_cafe.gd'
-        self.assertEqual(sources[path], '7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405')
-        sources[path] = '8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab'
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         'e1df131d8c3d3311a0e14ef88eb314a754c7ab0cf6aa7f8b2ca103448055de30')
-        return old
-
-    def check_stove_heat_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition('; Native stove heat lookup compatibility ')
-        self.assertTrue(separator)
-        self.assertEqual(current, 'base f1599f42e1d211389db3382e1f2c53e0e6df4ee3; renderer SHA256 9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da; verified Godot 4.6.3 Linux X11 canonical three RGBA; Actions run 47865413509; exact parity receipt SHA256 9501548d4a7b861993a9aa4b548b8e1db8e764aaeb0f3462c332ab40ba745132')
-        sources = dict(manifest["source_sha256"])
-        path = 'scripts/rendering/illustrated_cafe.gd'
-        self.assertEqual(sources[path], '9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da')
-        sources[path] = 'd406e3a7c5e1ae91ad22150fc4558c6ab366a47aa482132979b167d6322ae240'
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         '5c35c7ad022801dc66c84b8cdd4440cd75195a1f72a1df20981c1d453ad031cf')
-        return old
-
-    def check_waiting_guest_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition("; Native seated guest visual-clock compatibility ")
-        self.assertTrue(separator)
-        self.assertIn("source b56a41a9337a00da747172c9c2eba16c46b4d517", current)
-        self.assertIn("47862312001/job146779362368", current)
-        self.assertIn("ca6a717054eb7ae94b0edb33bedeaee72585bff8078993eb52d13f8426b1cd9b", current)
-        sources = dict(manifest["source_sha256"])
-        path = "scripts/rendering/illustrated_cafe.gd"
-        self.assertEqual(sources[path], "d406e3a7c5e1ae91ad22150fc4558c6ab366a47aa482132979b167d6322ae240")
-        sources[path] = "3fadb231b03ea5a0a7b00c7cde724fba7678a52799ab1b09eb6b989e10f4823c"
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         "4cb683d9372a2f2b3697fc2086d6f43380ad66b5ef33f53bb1c25787ff95df3a")
-        return old
-
-    def check_street_tree_manifest(self, manifest):
-        prior, separator, current = manifest["provenance"].partition("; PR416 authored street tree qualification ")
-        self.assertTrue(separator)
-        self.assertIn("https://github.com/yiyousiow000814/little-leaf/actions/runs/47775066310", current)
-        self.assertIn("26cb5d53689d9b96dc6915705f74bd8de52bed72", current)
-        sources = dict(manifest["source_sha256"])
-        twins = {"scripts/rendering/illustrated_cafe.gd":["3fadb231b03ea5a0a7b00c7cde724fba7678a52799ab1b09eb6b989e10f4823c","ab7f4942e446c1e0d4116635d8aa5329b2ae82ff5ec6bd0cc99db2c86ee1926b"],"scripts/world/exterior_environment.gd":["d7bac9e219156aa5fc4576d35b5d9a717cd9c4a8536abed27f0fff81e256627a","e473850fdc256b277180ab6f234f08674e8976f5662c693a22220edba28dcd74"]}
-        for name, (qualified, previous) in twins.items():
-            self.assertEqual(sources[name], qualified)
-            sources[name] = previous
-        old = {**manifest, "provenance": prior, "source_sha256": sources}
-        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
-                         "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e")
-        return old
 
     def check_wall_atlas_manifest(self, manifest):
         prior, separator, current = manifest["provenance"].partition(" PR394 wall command atlas qualification ")
