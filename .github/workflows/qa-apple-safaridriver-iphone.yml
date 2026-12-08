@@ -1,0 +1,135 @@
+# Source-only review draft; do not commit or dispatch without root review.
+name: Verify ordinary Web with Apple SafariDriver
+on:
+  push:
+    branches:
+      - qa/apple-safaridriver-iphone-20261208
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  safari:
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' && github.ref == 'refs/heads/qa/apple-safaridriver-iphone-20261208'
+    runs-on: macos-15
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: iphone
+            device: iPhone 16
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify existing package, then run isolated Safari
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.target }}
+          MODEL: ${{ matrix.device }}
+        run: |
+          set -eu -o pipefail
+          export GH_PROMPT_DISABLED=1
+          export GH_NO_UPDATE_NOTIFIER=1
+          export DEVELOPER_DIR=/Applications/Xcode_26.2.app/Contents/Developer
+          T="$(mktemp -d "$RUNNER_TEMP/little-leaf-safari.XXXXXXXX")"
+          CATEGORY=SETUP_FAILURE
+          UDID=
+          DRIVER_PID=
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [ -n "$DRIVER_PID" ]; then kill "$DRIVER_PID" >/dev/null 2>&1 || true; fi
+            if [ -n "$UDID" ]; then
+              xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+              xcrun simctl delete "$UDID" >/dev/null 2>&1 || true
+            fi
+            rm -rf -- "$T"
+            printf 'SIM_%s_%s\n' "$TARGET" "$CATEGORY"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          test "$GITHUB_REPOSITORY" = yiyousiow000814/little-leaf
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/qa/apple-safaridriver-iphone-20261208
+          test "$(uname -m)" = arm64
+          test -d "$DEVELOPER_DIR"
+          test -f tools/qualification/apple-safaridriver-iphone-smoke.py
+          test "$(python3 -c 'import sys; print(int(sys.version_info >= (3,11)))')" = 1
+          xcodebuild -version >"$T/xcode-version.txt" 2>"$T/xcode.err"
+          grep -Fxq 'Xcode 26.2' "$T/xcode-version.txt"
+          grep -Fxq 'Build version 17C52' "$T/xcode-version.txt"
+          SHA=f8d11df88c110dc8f2c8f3f0006d0cc5f0032dd5
+          TREE=df471bea583e5369d37c90c31fafa9e4c30cc26e
+          RUN=47874025961
+          ART=16086085017
+          DIGEST=68ae8fa362df1e684063acd8d2dcf1a9f8293c987a78591c84e04eb825a9ac33
+          CATEGORY=ARTIFACT_METADATA_REJECTED
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" >"$T/run.json" 2>"$T/gh.err"
+          jq -e --arg sha "$SHA" '.event=="push" and .head_branch=="main" and .head_sha==$sha and .run_attempt==1 and .conclusion=="success" and .workflow_id==375009089' "$T/run.json" >/dev/null 2>"$T/jq.err"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART" >"$T/artifact.json" 2>"$T/gh.err"
+          jq -e --arg sha "$SHA" --arg digest "sha256:$DIGEST" --argjson run "$RUN" --argjson id "$ART" '.id==$id and .expired==false and .name==("little-leaf-web-"+$sha+"-1") and .digest==$digest and .workflow_run.id==$run and .workflow_run.head_sha==$sha and .workflow_run.head_branch=="main"' "$T/artifact.json" >/dev/null 2>"$T/jq.err"
+          CATEGORY=ARTIFACT_DOWNLOAD_FAILED
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART/zip" >"$T/web.zip" 2>"$T/gh.err"
+          unset GH_TOKEN
+          CATEGORY=ARTIFACT_DIGEST_OR_MANIFEST_REJECTED
+          test "$(shasum -a 256 "$T/web.zip" | awk '{print $1}')" = "$DIGEST"
+          python3 - "$T" "$SHA" "$TREE" "$RUN" >"$T/verify.out" 2>&1 <<'PY'
+          import hashlib, json, pathlib, re, shutil, stat, sys, zipfile
+          tmp, sha, tree, run = pathlib.Path(sys.argv[1]), *sys.argv[2:]
+          dest=tmp/"web"; dest.mkdir()
+          with zipfile.ZipFile(tmp/"web.zip") as z:
+              infos=z.infolist()
+              assert 1 <= len(infos) <= 100 and sum(x.file_size for x in infos) < 750_000_000
+              for item in infos:
+                  assert not item.is_dir() and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*",item.filename)
+                  assert not stat.S_ISLNK(item.external_attr >> 16)
+                  with z.open(item) as src, (dest/item.filename).open("xb") as dst:
+                      shutil.copyfileobj(src,dst)
+          m=json.loads((dest/"release-manifest.json").read_text())
+          assert (m["source_commit"],m["source_tree"],m["workflow_run"],m["workflow_attempt"],m["packed_smoke"])==(sha,tree,run,"1","passed")
+          assert m["toolchain_verification"]=="checksum-pinned-official-archives"
+          assert {"index.html","index.js","index.wasm","index.pck"} <= set(m["files"])
+          assert set(f.name for f in dest.iterdir()) == set(m["files"]) | {"release-manifest.json"}
+          for name, row in m["files"].items():
+              f=dest/name
+              assert f.stat().st_size==row["bytes"]
+              with f.open("rb") as stream: assert hashlib.file_digest(stream,"sha256").hexdigest()==row["sha256"]
+          PY
+          CATEGORY=HOSTED_SIMULATOR_SETUP_FAILED
+          RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-26-2
+          xcrun simctl list --json runtimes >"$T/runtime.json" 2>"$T/sim.err"
+          jq -e --arg runtime "$RUNTIME" '[.runtimes[]|select(.identifier==$runtime and .isAvailable==true)]|length==1' "$T/runtime.json" >/dev/null 2>"$T/jq.err"
+          xcrun simctl list --json devicetypes >"$T/devices.json" 2>"$T/sim.err"
+          TYPE="$(jq -er --arg name "$MODEL" '[.devicetypes[]|select(.name==$name)] | if length==1 then .[0].identifier else error("ambiguous device") end' "$T/devices.json" 2>"$T/jq.err")"
+          UDID="$(xcrun simctl create "$MODEL" "$TYPE" "$RUNTIME" 2>"$T/sim.err")"
+          xcrun simctl boot "$UDID" >"$T/sim.out" 2>"$T/sim.err"
+          python3 -c 'import subprocess,sys; subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],timeout=210,check=True)' "$UDID" >"$T/sim.out" 2>"$T/sim.err"
+          CATEGORY=SAFARIDRIVER_UNAVAILABLE
+          test -x /usr/bin/safaridriver
+          /usr/bin/safaridriver --version >"$T/safari-version.txt" 2>"$T/safari-version.err"
+          CATEGORY=SAFARIDRIVER_SERVER_UNAVAILABLE
+          /usr/bin/safaridriver -p 4723 >"$T/safaridriver.out" 2>"$T/safaridriver.err" &
+          DRIVER_PID=$!
+          for _ in $(seq 1 30); do
+            if curl --noproxy '*' -fsS --max-time 1 http://127.0.0.1:4723/status >"$T/driver-status.json" 2>"$T/curl.err"; then break; fi
+            sleep 1
+          done
+          if ! jq -e '.value.ready==true' "$T/driver-status.json" >/dev/null 2>"$T/jq.err"; then
+            if grep -Eqi 'remote automation|safaridriver --enable|not authorized|permission denied' "$T/safaridriver.err"; then
+              CATEGORY=SAFARIDRIVER_PERMISSION_DISABLED
+            fi
+            exit 1
+          fi
+          CATEGORY=SAFARI_HARNESS_FAILED
+          if python3 tools/qualification/apple-safaridriver-iphone-smoke.py --web "$T/web" --sha "$SHA" --udid "$UDID" --platform "$TARGET" >"$T/safari.json" 2>"$T/safari.err"; then
+            jq -e --arg sha "$SHA" --arg target "$TARGET" '.source==$sha and .platform==$target and .evidence=="Apple Simulator Mobile Safari only" and .physical_device==false and .hosting_or_auth==false and .webgl2_read_pixels and .trusted_touch_and_durable_open and .driver=="Apple safaridriver" and .native_app_switch_tested==false and .same_synthetic_profile_reopened' "$T/safari.json" >/dev/null 2>"$T/jq.err"
+            CATEGORY=PASS_BOOT_TOUCH_RELOAD_IN_SESSION
+          else
+            for label in SIM_FRESH_AUTOSAVE_TIMEOUT SIM_FRESH_SAVE_READ_FAILED SIM_FRESH_SOURCE_INVALID SIM_GAME_BOOT_NOTICE SIM_GAME_FIRST_FRAME_TIMEOUT SIM_GAME_NAVIGATION_FAILED SIM_HUD_TOUCH_CUE_NOT_FOUND SIM_LOOPBACK_NAVIGATION_FAILED SIM_LOOPBACK_NOT_TRUSTWORTHY SIM_LOOPBACK_PROBE_FAILED SIM_OBSERVER_SETUP_FAILED SIM_OPENED_SAVE_READ_FAILED SIM_RELOAD_COMMAND_FAILED SIM_REOPEN_ACK_MISSING SIM_REOPEN_READ_FAILED SIM_REOPEN_STATE_MISMATCH SIM_REOPEN_TIMEOUT SIM_SAFARIDRIVER_PERMISSION_DISABLED SIM_SAFARIDRIVER_TARGET_UNAVAILABLE SIM_SCREENSHOT_OR_OCR_FAILED SIM_SCREENSHOT_VIEWPORT_UNPROVEN SIM_SESSION_CAPABILITIES_INVALID SIM_SESSION_CREATE_FAILED SIM_TOUCH_ACTION_COMMAND_FAILED SIM_TOUCH_DID_NOT_OPEN SIM_TRUSTED_CANVAS_TOUCH_MISSING SIM_WEBGL2_PROBE_COMMAND_FAILED SIM_WEBGL2_UNAVAILABLE; do
+              if grep -Fxq "$label" "$T/safari.err"; then CATEGORY="$label"; break; fi
+            done
+            exit 1
+          fi
