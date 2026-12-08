@@ -1,0 +1,27 @@
+name: macOS ARM64 package smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'game/export_presets.cfg'
+      - 'tools/qualification/macos_arm64_smoke.py'
+      - '.github/workflows/macos-arm64-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  arm64-smoke:
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Export once and validate the runner-local app
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/qualification/macos_arm64_smoke.py
