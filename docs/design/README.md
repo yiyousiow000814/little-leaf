@@ -1,6 +1,6 @@
 # Design
 
-Use the [canonical roadmap](../roadmap.md) for current scope, ownership and status. These contracts specify behavior and constraints; approval of a document does not establish implemented code or accepted game pixels.
+Use the [canonical roadmap](../roadmap.md#current-state) for current scope, ownership and status. These contracts specify behavior and constraints; approval of a document does not establish implemented code or accepted game pixels.
 
 - [Owned Storage in Decorate](owned-storage.md)
 - [Character authoring and accessories](cute-staff-accessories-011.md)
@@ -8,13 +8,13 @@ Use the [canonical roadmap](../roadmap.md) for current scope, ownership and stat
 - [Starter-wall geometry and migration](starter-wall-grid-segments.md), [implementation review](starter-wall-implementation-review.md) and [source-bound review data](starter-wall-design-review.json)
 - [Scoped product acceptance](../testing/README.md) maps the intended outcomes to verification gates.
 
-The [historical 0.1.11 approval record](history/design-011-approved-plan.md) preserves the agreed directions at its stated date. Follow the roadmap for current decisions.
+The [historical 0.1.11 approval record](history/design-011-approved-plan.md) preserves the agreed directions at its stated date.
 
 ## Feature Design Quality Gate
 
 Apply this gate before implementing a player-facing change. Record the result in
-its existing design note or PR description; use the [eight canonical framework
-homes](../README.md#game-production-framework), not another plan or checklist file.
+its existing design note or PR description; use the
+[Game Production Framework](../README.md#game-production-framework), not another plan or checklist file.
 Scale the review to the actual change. A small fix does not need every domain's
 runtime test, a new art sample or a new authoring workflow.
 
