@@ -27,7 +27,10 @@ class MailNativeReviewTests(unittest.TestCase):
         # Native default-loop selection changes only the current Main postimage.
         # PR422 exact Main passed headless Mail claim/render/UI (17/75/118 checks),
         # run 47944543267; the historical capture is unchanged.
-        current_main = "4aa1138e1c5f4dfe12cfc5f389b9a89f9c6ea4dabce9d43220439d5709bfd99f"
+        # Fixed-workface arrival reuse: exact headless Mail claim/render/UI
+        # passed 17/75/118 checks on cc9fff8c + this Main postimage.
+        # Historical capture unchanged; local engine receipt SHA-256: 715b131240a35ea62a035ba568f4f2f6c0e202407f0c34f1341cb19c9d6587ef.
+        current_main = "5f4dff96d3b5133acfb8e16edfbc0fce16dffab148f15e9ccb9a4ddcc000290d"
         self.assertEqual(review.sha(ROOT / "game/scripts/main.gd"), current_main,
                          "current Mail Main postimage")
 

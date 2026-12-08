@@ -26,7 +26,10 @@ CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d431
 # Native default-loop selection changes only the current Main postimage.
 # PR422 exact Main passed headless Storage UI and Intro (685/1672 checks),
 # run 47944543267; the historical capture is unchanged.
-CURRENT_MAIN_SHA = "4aa1138e1c5f4dfe12cfc5f389b9a89f9c6ea4dabce9d43220439d5709bfd99f"
+# Fixed-workface arrival reuse: exact headless Storage UI and Intro passed
+# 685/1672 checks on cc9fff8c + this Main postimage; prior captures unchanged.
+# Local engine receipt SHA-256: 715b131240a35ea62a035ba568f4f2f6c0e202407f0c34f1341cb19c9d6587ef.
+CURRENT_MAIN_SHA = "5f4dff96d3b5133acfb8e16edfbc0fce16dffab148f15e9ccb9a4ddcc000290d"
 
 
 class StorageNativeReviewTests(unittest.TestCase):
