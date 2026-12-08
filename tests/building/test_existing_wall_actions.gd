@@ -11,6 +11,7 @@ var operations=[]
 func check(ok:bool,label:String):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
+const AudioDrain=preload("res://tests/fixtures/audio_mixer_drain.gd")
 const Feedback=preload("res://scripts/audio/cafe_feedback_sfx.gd")
 const Walls=preload("res://scripts/gameplay/cafe_walls.gd")
 const WallReachability=preload("res://scripts/gameplay/cafe_wall_reachability.gd")
@@ -240,11 +241,22 @@ func run():
  stop_feedback_voices()
  game._cancel_edit()
  check(not game.editing and placement_voice_count()==0 and model.get_wall_attachment(int(placed_window.id)).is_empty(),"canceling the session restores the opening without replaying feedback")
- print("EXISTING_WALL_ACTIONS_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"operations":operations,"player_save_used":false,"native_render_verified":DisplayServer.get_name()!="headless"}))
  for player in game.audio_players.values():player.stop();player.stream=null
- game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
+ var voices: Array[AudioStreamPlayer] = []
+ voices.assign(game.settings_controls.native_sfx_voices)
+ if voices.is_empty():voices.append(game.settings_controls.sfx_player)
+ for voice in voices:
+  voice.stop();voice.stream=null
  for tween in get_processed_tweens():tween.kill()
- game.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)
+ game.queue_free()
+ await process_frame
+ await process_frame
+ var audio_drain = await AudioDrain.wait_for_mixer_cycles(self)
+ check(audio_drain.ok,"audio teardown observes two mixer cycles within 1s")
+ check(not voices.any(func(voice):return is_instance_valid(voice)),"scene exit releases every owned SFX voice")
+ print("AUDIO_TEARDOWN_RESULT ",JSON.stringify(audio_drain))
+ print("EXISTING_WALL_ACTIONS_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"operations":operations,"player_save_used":false,"native_render_verified":DisplayServer.get_name()!="headless"}))
+ quit(0 if failures.is_empty() else 1)
 
 func old_warning_rows(model,walls:Array)->Dictionary:
  var warnings={}
