@@ -1804,6 +1804,28 @@ func _is_door_landing(cell:Vector2i)->bool:
 		if not opening.is_empty() and Geometry2D.get_closest_point_to_segment(point,opening.a,opening.b).distance_to(point)<.76:return true
 	return false
 
+func _idle_fallback_door_landing(cell:Vector2i,scope:Array)->bool:
+	var apertures=scope[0]
+	if apertures is bool:return false
+	var saw_door=false
+	var point=Vector2(cell.x+.5,cell.y+.5)
+	for ordinal in model.wall_attachments.size():
+		var attachment=model.wall_attachments[ordinal]
+		if attachment.kind!="door":continue
+		saw_door=true
+		var opening=null if apertures==null else apertures.get(ordinal)
+		if opening==null:
+			opening=model.OpeningGeometry.aperture(attachment,model.built_walls)
+			# Unresolved and nonfinite geometry still follows the stock path.
+			if not opening.is_empty() and opening.a.is_finite() and opening.b.is_finite():
+				if apertures==null:
+					apertures={}
+					scope[0]=apertures
+				apertures[ordinal]=opening
+		if not opening.is_empty() and Geometry2D.get_closest_point_to_segment(point,opening.a,opening.b).distance_to(point)<.76:return true
+	if not saw_door:scope[0]=false
+	return false
+
 func _standby_cell_static(cell:Vector2i)->bool:
 	if not _staff_walkable(cell) or _is_station_workface(cell) or _is_door_landing(cell) or cell==Model.ENTRY_LANDING or cell==Model.ENTRANCE:return false
 	# Keep the perimeter entry lanes, dining faces and narrow passages clear.
@@ -1922,6 +1944,9 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	# A saturated pool can otherwise repeat cold searches from this origin.
 	# This tree never outlives the fallback or enters the persistent pool.
 	var scope:Variant={} if static_service_trees.size()>=16 and not static_service_trees.has(from) and get_script().get_base_script()==null else null
+	# This memo is private to this synchronous fallback. Use original
+	# resolution for first-seen ordinals, with no dictionary until a valid door.
+	var door_apertures:Variant=[null] if not model.wall_attachments.is_empty() and get_script().get_base_script()==null and model.get_script()==Model else null
 	var station_ordinals={}
 	var bins=[]
 	for ordinal in model.items.size():
@@ -1950,7 +1975,11 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 			for entry in bins:
 				if int(entry[0])>=first:break
 				if model.bin_service_cells(entry[1]).has(cell):workface=true;break
-			if workface or not _idle_cell_clear(cell,index,claimed) or reserved_homes.has(cell):continue
+			if workface:continue
+			if door_apertures==null:
+				if not _idle_cell_clear(cell,index,claimed):continue
+			elif not _staff_walkable(cell) or model.checkout_claims().has(cell) or _idle_fallback_door_landing(cell,door_apertures) or claimed.has(cell):continue
+			if reserved_homes.has(cell):continue
 			var route=_static_service_path(from,cell) if scope==null else _idle_scoped_static_path(from,cell,scope)
 			if route.is_empty():continue
 			var distance=absi(x-from.x)+absi(z-from.y)

@@ -110,6 +110,7 @@ func run():
  late_checkout_peer_admission()
  idle_workface_ordering()
  cold_idle_origin_scope()
+ idle_fallback_aperture_scope()
  # First assertion is the same failed-before/passed-after real controller case.
  for cleaner_first in [true,false]:
   for stage in [0,2,3]:
@@ -499,4 +500,30 @@ func cold_idle_origin_scope():
   else:
    check(model.route_searches==6 and model.origin_searches==0,"baseline performs six cache-miss searches")
  check(not scope.is_empty(),"valid cold paths actually exercised the temporary tree")
+ release(g)
+
+func idle_fallback_aperture_scope():
+ var g=Main.new();g.save_writes_suppressed=true
+ var north=Vector2i(0,1)
+ var south=Vector2i(0,7)
+ var first={"id":991,"kind":"door","host_id":"shell:west","offset":1.5,"width":1.0}
+ var second=first.duplicate();second.offset=7.5
+ # No door is a sentinel only after the ordered complete scan.
+ var window=first.duplicate();window.kind="window"
+ g.model.wall_attachments.assign([window])
+ var old_scope:Array=[null]
+ check(not g._idle_fallback_door_landing(north,old_scope) and old_scope[0] is bool,"window-only scan establishes no-door sentinel")
+ check(not g._idle_fallback_door_landing(south,old_scope) and not g._is_door_landing(south),"window-only sentinel agrees with original next cell")
+ g.model.changed.connect(func():g.model.wall_attachments.assign([first,second]),CONNECT_ONE_SHOT)
+ g.model.changed.emit()
+ var doors:Array=[null]
+ check(g._idle_fallback_door_landing(north,doors)==g._is_door_landing(north) and g._is_door_landing(north),"fresh invocation after listener sees first aperture")
+ check(doors[0] is Dictionary and doors[0].size()==1 and doors[0].has(0),"first hit only resolves the first attachment")
+ check(g._idle_fallback_door_landing(south,doors)==g._is_door_landing(south) and g._is_door_landing(south),"different second aperture survives duplicate attachment IDs")
+ check(doors[0] is Dictionary and doors[0].size()==2 and doors[0].has(1),"memo distinguishes attachment ordinals")
+ var invalid=first.duplicate();invalid.host_id="no-such-fixture-host"
+ var nonfinite=second.duplicate();nonfinite.offset=NAN
+ g.model.wall_attachments.assign([invalid,nonfinite])
+ var uncacheable:Array=[null]
+ check(g._idle_fallback_door_landing(north,uncacheable)==g._is_door_landing(north) and uncacheable[0]==null,"unresolved or nonfinite aperture does not become cached or no-door")
  release(g)
