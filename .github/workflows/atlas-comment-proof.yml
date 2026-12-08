@@ -1,0 +1,51 @@
+name: Opt-in atlas comment proof
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - '.github/workflows/atlas-comment-proof.yml'
+      - 'tools/diagnostics/atlas_comment_proof.py'
+      - 'tests/tooling/test_atlas_comment_proof.py'
+
+permissions:
+  contents: read
+
+jobs:
+  ci06-experiment:
+    if: github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- run-ci06-atlas-proof -->')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Check proof rejection and fallback
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: tools
+        run: python3 -m unittest discover -s tests/tooling -p 'test_*atlas*.py'
+      - name: Install pinned native editor
+        run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/ci06-tools"
+      - name: Install software display prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+      - name: Compare tokenizer buffers and regenerate all three atlases
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: tools
+        run: |
+          xvfb-run -a -s '-screen 0 1600x1000x24' python3 tools/diagnostics/atlas_comment_proof.py \
+            --godot "$RUNNER_TEMP/ci06-tools/godot" --output "$RUNNER_TEMP/ci06-evidence"
+      - name: Retain proof receipt and diagnostics
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ci06-atlas-proof-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ci06-evidence/
+            ${{ runner.temp }}/ci06-tools/godot-toolchain-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
