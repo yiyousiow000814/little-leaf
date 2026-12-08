@@ -80,3 +80,9 @@ class PlanSummaryTests(unittest.TestCase):
             )
             self.assertIn("See the final gate for the result", plan_summary(env))
             self.assertNotIn("passed", plan_summary(env).lower())
+            result = subprocess.run(
+                [sys.executable, "tools/ci/pr_ci_scope.py", "--summarize-plan"],
+                cwd=ROOT, env=env | {"GITHUB_STEP_SUMMARY": directory},
+                check=True, capture_output=True, text=True,
+            )
+            self.assertIn("Unable to write the selected CI plan summary", result.stderr)

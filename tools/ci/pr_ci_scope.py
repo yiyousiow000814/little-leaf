@@ -102,7 +102,7 @@ def plan_summary(env):
         return unavailable
     try:
         matrix = json.loads(env.get("ENGINE_MATRIX", ""))
-    except ValueError:
+    except (ValueError, RecursionError):
         return unavailable
     if (not isinstance(matrix, list) or not matrix
             or any(type(shard) is not int or shard != index for index, shard in enumerate(matrix))
@@ -128,8 +128,11 @@ def plan_summary(env):
 def main():
     import sys
     if sys.argv[1:] == ["--summarize-plan"]:
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-            summary.write(plan_summary(os.environ))
+        try:
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                summary.write(plan_summary(os.environ))
+        except (KeyError, OSError):
+            print("Unable to write the selected CI plan summary.", file=sys.stderr)
         return
     if sys.argv[1:] == ["--check-preflight-join"]:
         if not preflight_join(os.environ):

@@ -81,7 +81,6 @@ jobs:
           printf 'count=%s\nmatrix=%s\n' "$count" "$matrix" >> "$GITHUB_OUTPUT"
           printf 'ordinary_pr=%s\n' "$ORDINARY_PR" >> "$GITHUB_OUTPUT"
       - name: Summarize the selected CI plan
-        continue-on-error: true
         env:
           CI_SCOPE: ${{ steps.scope.outputs.scope }}
           ORDINARY_PR: ${{ steps.engine_plan.outputs.ordinary_pr }}
