@@ -1,0 +1,34 @@
+name: Bind Apple Silicon Preview package and real Settings reopen
+on:
+  push:
+    branches: [qa/native-mac-bound-settings-20261208]
+    paths:
+      - .github/workflows/qa-native-mac-bound-settings.yml
+      - tools/qa/qa_macos_*
+permissions:
+  contents: read
+jobs:
+  bound-settings:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out diagnostic sources only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify package identity, real native Settings, and cold reopen
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          SRC="$(mktemp -d "$RUNNER_TEMP/ll-mac-bound-src.XXXXXX")"
+          AX="$RUNNER_TEMP/ll-mac-bounded-ax"
+          trap 'rm -rf "$SRC"; rm -f "$AX"' EXIT
+          git -C "$SRC" init --quiet
+          git -C "$SRC" config --local core.autocrlf false
+          git -C "$SRC" fetch --quiet --no-tags --depth 1 https://github.com/yiyousiow000814/little-leaf.git f8d11df88c110dc8f2c8f3f0006d0cc5f0032dd5
+          git -C "$SRC" checkout --quiet --detach FETCH_HEAD
+          python3 tools/qa/qa_macos_bound_settings.py --self-test
+          xcrun swiftc -swift-version 5 tools/qa/qa_macos_settings_ax.swift -o "$AX"
+          python3 tools/qa/qa_macos_bound_settings.py --source "$SRC" --settings-ax-helper "$AX"
