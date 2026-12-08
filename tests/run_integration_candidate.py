@@ -194,9 +194,11 @@ UNPACED_UI = {"test_toolbar_help", "test_environment_camera_access"}
 
 def suite_resources(repository):
     """Resolve stable CLI suite IDs to project resources without a second suite list."""
-    stems = {name: name for name, _ in SUITES}
-    if len(stems) != len(SUITES):
-        raise ValueError("Duplicate canonical suite ID")
+    stems = {}
+    for name, _ in SUITES:
+        if name in stems:
+            raise ValueError("Duplicate canonical suite ID: " + name)
+        stems[name] = name
     stems["test_staff_start"] = "staff-start"
     resources = {}
     for path in sorted((Path(repository) / "tests").rglob("test_*.gd")):
