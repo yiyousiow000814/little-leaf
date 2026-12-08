@@ -93,8 +93,44 @@ def lightweight_gate(env):
             not env.get("FIREBASE_ARTIFACT") and not env.get("FIREBASE_MANIFEST"))
 
 
+def plan_summary(env):
+    heading = "## Selected CI plan\n\n"
+    unavailable = heading + "Plan unavailable. Workflow outputs are missing or invalid.\n"
+    scope, ordinary = env.get("CI_SCOPE"), env.get("ORDINARY_PR")
+    if (scope not in ("lightweight", "full") or ordinary not in ("true", "false")
+            or (scope == "lightweight" and ordinary != "true")):
+        return unavailable
+    try:
+        matrix = json.loads(env.get("ENGINE_MATRIX", ""))
+    except ValueError:
+        return unavailable
+    if (not isinstance(matrix, list) or not matrix
+            or any(type(shard) is not int or shard != index for index, shard in enumerate(matrix))
+            or env.get("ENGINE_COUNT") != str(len(matrix))):
+        return unavailable
+
+    if scope == "lightweight":
+        route, shards, preflight = "Lightweight PR", "0 (skipped)", "Guard job"
+    elif ordinary == "true":
+        route, shards, preflight = "Full CI (ordinary PR)", str(len(matrix)), "Separate preflight job"
+    else:
+        route, shards, preflight = "Full CI (non-ordinary route)", str(len(matrix)), "Guard job"
+    return (
+        heading
+        + f"- CI route: {route}\n"
+        + f"- Native engine shards: {shards}\n"
+        + f"- Required preflight: {preflight}\n\n"
+        + "This summary describes the plan only. See the final gate for the result. "
+        + "Release qualification is separate.\n"
+    )
+
+
 def main():
     import sys
+    if sys.argv[1:] == ["--summarize-plan"]:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+            summary.write(plan_summary(os.environ))
+        return
     if sys.argv[1:] == ["--check-preflight-join"]:
         if not preflight_join(os.environ):
             raise SystemExit("Missing or unbound complete preflight for the selected route")
