@@ -2122,6 +2122,11 @@ func _chef_work_order()->Array:
 	var order=range(staff_states.size());var chefs=[]
 	for index in order:
 		if not model.layout_held("staff",index) and staff_states[index].role=="chef" and staff_states[index].job_kind=="cook":chefs.append(index)
+	var original_slots:Variant=null
+	var exact_model:bool=model!=null and model.get_script()==Model
+	if exact_model:
+		if chefs.size()<2:return order
+		original_slots=chefs.duplicate()
 	chefs.sort_custom(func(a,b):
 		var left=staff_states[a];var right=staff_states[b]
 		var active_left=float(left.job_elapsed)>0.0;var active_right=float(right.job_elapsed)>0.0
@@ -2130,6 +2135,9 @@ func _chef_work_order()->Array:
 		if owned_left!=owned_right:return owned_left
 		var wait_left=float(left.get("work_wait_seconds",0.0));var wait_right=float(right.get("work_wait_seconds",0.0))
 		return wait_left>wait_right if wait_left!=wait_right else a<b)
+	if exact_model:
+		for cursor in original_slots.size():order[original_slots[cursor]]=chefs[cursor]
+		return order
 	var cursor=0
 	for slot in order.size():
 		if not model.layout_held("staff",order[slot]) and staff_states[order[slot]].role=="chef" and staff_states[order[slot]].job_kind=="cook":order[slot]=chefs[cursor];cursor+=1
