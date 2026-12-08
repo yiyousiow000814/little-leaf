@@ -214,7 +214,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3"
+                expected = "ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450"
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -229,7 +229,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3"
+        expected["game/data/prebaked_atlas_manifest.json"] = "ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
@@ -292,8 +292,8 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
     def test_standby_manifest_preserves_entire_prior_provenance(self):
-        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(self.check_sweep_plateau_manifest(self.check_contact_trace_manifest(
-            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))))))
+        manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(self.check_sweep_plateau_manifest(self.check_contact_trace_manifest(self.check_dual_render_manifest(
+            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))))))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
@@ -320,6 +320,21 @@ class StorageNativeReviewTests(unittest.TestCase):
         old = {**manifest, "provenance": prior, "source_sha256": sources}
         self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
                          '7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f')
+        return old
+
+    def check_dual_render_manifest(self, manifest):
+        prior, separator, current = manifest["provenance"].partition("; Native meal sort and walking shoe qualification ")
+        self.assertTrue(separator)
+        self.assertEqual(current, "source 229272943aa5a9e333dbbcc7a7513cdba554ab25 / tree 4e1360ba3d0d8ead84fb24f7e12600f675bf02cd; verified Godot 4.6.3 Linux X11 canonical original-three RGBA; Actions run 47951471453; exact parity receipt SHA256 c90b7e7a2746556de4b6ea139a27b505e06b2ad8b6246e49c065387fd9a98663; Illustrator SHA256 47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d; directional art SHA256 7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572")
+        sources = dict(manifest["source_sha256"])
+        self.assertEqual(len(sources), 85)
+        self.assertEqual(sources["scripts/rendering/illustrated_cafe.gd"], "47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d")
+        sources["scripts/rendering/illustrated_cafe.gd"] = "f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2"
+        self.assertEqual(sources["scripts/rendering/directional_character_art.gd"], "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572")
+        sources["scripts/rendering/directional_character_art.gd"] = "b2375b9f3ae3183e5441751c7640a9b2c844f150a7866b70cceddc3cb32aba29"
+        old = {**manifest, "provenance": prior, "source_sha256": sources}
+        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
+                         "e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3")
         return old
 
     def check_contact_trace_manifest(self, manifest):
