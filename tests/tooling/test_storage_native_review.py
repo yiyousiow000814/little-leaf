@@ -32,7 +32,7 @@ CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d431
 # Route-cache contract comment only (no executable Main change).
 # Exact headless Storage UI/Intro: 685/1672 checks; prior captures unchanged.
 # Local engine receipt SHA-256: 883c14c46cd84a66cf046b0eac17a2efc077dd67f7eefe93d1d678b74a0fde9d.
-CURRENT_MAIN_SHA = "5012b17bbc4f17671bf774dc3c7687ca5ee616370b8eba451c32e818a63efeb0"
+CURRENT_MAIN_SHA = "da47fd43bae616e087c44ac899babc4344408952144372dd4c57c588c0b433ba"
 
 
 class StorageNativeReviewTests(unittest.TestCase):
