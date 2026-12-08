@@ -29,28 +29,53 @@ NAVIGATION = (
 )
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+INLINE_CODE = r"(?<!\\)(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`)"
+COMMENT_OR_CODE = re.compile(INLINE_CODE + r"|<!--")
 TOKEN = re.compile(
     r"(?<!\\)!?\[[^\[\]\n]*\]\([ \t]*(?:<(?P<angle>[^<>]*)>|(?P<plain>[^\s()<>]*))"
     r"""(?:[ \t]+(?:"[^"]*"|'[^']*'))?[ \t]*\)"""
-    r"|(?<!\\)(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`)"
+    r"|" + INLINE_CODE
 )
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)\s*$")
 EXPLICIT_ANCHOR = re.compile(r"""^\s*<a (?:id|name)=(["'])([^"']+)\1></a>\s*$""")
 
 
 def prose_lines(content):
-    # Preserve line numbers, including those after multi-line HTML comments.
-    content = re.sub(r"<!--.*?-->", lambda m: "\n" * m[0].count("\n"), content, flags=re.S)
     fence = ""
+    in_comment = False
     for number, line in enumerate(content.splitlines(), 1):
         marker = FENCE.match(line)
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2].strip():
                 fence = ""
-        elif marker:
+            continue
+        if not in_comment and marker and (marker[1][0] == "~" or "`" not in marker[2]):
             fence = marker[1]
-        else:
-            yield number, line
+            continue
+
+        # Fence contents are literal; in prose, matched code spans are literal.
+        # Keep the original line number and do not join text across a comment.
+        visible = []
+        cursor = 0
+        while cursor < len(line):
+            if in_comment:
+                close = line.find("-->", cursor)
+                if close < 0:
+                    break
+                in_comment = False
+                cursor = close + 3
+            else:
+                token = COMMENT_OR_CODE.search(line, cursor)
+                if token is None:
+                    visible.append(line[cursor:])
+                    break
+                if token["ticks"]:
+                    visible.append(line[cursor:token.end()])
+                else:
+                    visible.extend((line[cursor:token.start()], " "))
+                    in_comment = True
+                cursor = token.end()
+        yield number, "".join(visible)
 
 
 def markdown_anchors(content):
@@ -174,6 +199,26 @@ class DocumentationNavigationFixtures(unittest.TestCase):
             "[Self](README.md)\n"
         ))
         self.assertEqual(list(navigation_errors(self.root, "README.md")), [])
+
+    def test_literal_comment_delimiters_do_not_hide_broken_prose_links(self):
+        self.write("README.md", (
+            "~~~text\n<!--\n~~~\n[After fence](missing-fence.md)\n"
+            "~~~text\n-->\n~~~\n"
+            "`<!--` [After inline code](missing-inline.md) `-->`\n"
+        ))
+        self.assertEqual(list(navigation_errors(self.root, "README.md")), [
+            "README.md:4: 'missing-fence.md': missing repository path 'missing-fence.md'",
+            "README.md:8: 'missing-inline.md': missing repository path 'missing-inline.md'",
+        ])
+
+    def test_fence_markers_inside_comments_do_not_open_fences(self):
+        self.write("README.md", (
+            "<!--\n~~~text\n[Hidden](ignored.md)\n-->\n"
+            "## Visible\n[Existing](#visible) [Missing](missing.md)\n"
+        ))
+        self.assertEqual(list(navigation_errors(self.root, "README.md")), [
+            "README.md:6: 'missing.md': missing repository path 'missing.md'",
+        ])
 
     def test_unexpected_tracked_layout_entry(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
