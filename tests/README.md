@@ -25,6 +25,17 @@ staging. `tools/ci/engine_shards.py` imports the same canonical list; do not add
 second runner or suite registry. Update direct resource consumers atomically
 when moving a suite, and retain its `.uid`.
 
+From the repository root on Linux or macOS, run one focused, headless engine
+regression using a disposable project and synthetic saves:
+
+```sh
+python3 tests/run_integration_candidate.py --only test_fresh_service --output "$(mktemp -d)/report"
+```
+
+See the [developer testing guide](../docs/development/README.md#test) for
+prerequisites and `GODOT_BIN` setup. This check provides no browser, visual,
+or release acceptance.
+
 The five root files are this README, `__init__.py`,
 `run_integration_candidate.py`, `run_build_tiles_ui.py` and
 `run_shell_segment_ui.py`. Python discovery requires the package initializer;
