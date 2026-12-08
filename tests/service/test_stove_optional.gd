@@ -2,6 +2,7 @@ extends SceneTree
 ## Physical placement and runtime station usability remain separate.
 const Guide=preload("res://scripts/rendering/cafe_workface_guidance.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
+const StockMain=preload("res://scripts/main.gd")
 class TestMain extends "res://scripts/main.gd":
  var saves=0
  var probe_claimed:Array=[]
@@ -72,6 +73,45 @@ func inspect_idle_snapshot_override(game):
  check(game.probe_seen==[Vector2i(2,1),Vector2i(3,1)],"synchronous mutation cannot change derived selector's detached snapshot")
  check(claimed==[Vector2i(2,1),Vector2i(40,41)] and faces.is_empty(),"mutating the derived snapshot does not clear source claims")
 
+func stock_idle_fixture():
+ var game=StockMain.new();game.save_writes_suppressed=true;game.MinimalStart.apply(game.model)
+ game.model.items.clear();game.model.revision+=1
+ var start=Vector2i(6,5)
+ for _i in range(2):
+  game._add_staff("waiter",game.model.cell_center(start))
+  var staff=game.staff_states[-1]
+  staff.on_duty=false;staff.idle_home_id=-1;staff.idle_home_cell=Vector2i(-1,-1)
+ # Pin the already settled homes, not navigation or the route cache.
+ game.idle_home_revision=game.model.revision;game.idle_home_count=game.staff_states.size()
+ game._reset_static_service_routes(hash(game.model.navigation_signature()))
+ return game
+
+func release_stock_idle_fixture(game):
+ game.people.free();game.ui.free();game.free()
+
+func inspect_stock_idle_sweep():
+ var base=stock_idle_fixture();var game=stock_idle_fixture();var split=stock_idle_fixture()
+ var start=Vector2i(6,5)
+ var valid=game.get_script()==StockMain and game.model.get_script()==Model and game.staff_states.size()==2
+ check(valid and game._staff_walkable(start),"exact Main/Model fixture starts with two staff on an open cell")
+ if valid and game._staff_walkable(start):
+  var first=base._staff_idle_cell(0,[])
+  var expected=base._staff_idle_cell(1,[first])
+  var key=Vector4i(start.x,start.y,expected.x,expected.y)
+  var expected_path=base._staff_route(1,expected)
+  check(first==start and expected!=first and not expected_path.is_empty() and base.static_service_paths.has(key),
+   "detached oracle forces real idle fallback and materializes a nonempty route")
+  game._animate_staff(0.0,true)
+  check(game.staff_states[0].job_kind=="" and game.staff_states[1].job_kind=="" and game.staff_states[0].destination==first
+   and game.staff_states[1].destination==expected and game.staff_states[1].path==expected_path,
+   "exact targetless movement sweep preserves both selected destinations and route")
+  check(game.static_service_paths==base.static_service_paths and game.static_service_missed_origins==base.static_service_missed_origins,
+   "exact targetless movement sweep preserves static route cache writes")
+  var actual=split._idle_destination_from_workfaces(1,[],[first])
+  check(actual==expected and split.static_service_paths.has(key) and split.static_service_paths[key]==base.static_service_paths[key],
+   "exact split path honors an exclusion found only in the second array and records the selected route")
+ release_stock_idle_fixture(base);release_stock_idle_fixture(game);release_stock_idle_fixture(split)
+
 func _initialize():run.call_deferred()
 func run():
  var m=Model.new();m.items.clear();m.dining_sets.clear();m.customers.clear();m.coins=100000
@@ -123,6 +163,7 @@ func run():
  check(chef.blocked_reason=="","idle decorative stove does not generate recurring blocked prompt")
  inspect_live_idle_constraints(game)
  inspect_idle_snapshot_override(game)
+ inspect_stock_idle_sweep()
  check(game.saves==0,"diagnosis and idle planning never save")
  print("STOVE_OPTIONAL_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  for player in game.audio_players.values():player.stop();player.stream=null
