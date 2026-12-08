@@ -194,7 +194,7 @@ The source-only recovery retains the original four-corner rollback and all audio
 
 ## Current source integration (2026-10-14, visual acceptance pending)
 
-The current candidate is the independent desktop/portrait/landscape Music panel,
+The October 14, 2026 candidate used independent desktop, portrait and landscape Music panel layouts ([maintained implementation](../../game/scripts/ui/cafe_music_panel.gd), [layout fixture](../../tests/presentation/test_music_panel.gd); neither establishes visual acceptance),
 with the r27 ornamental foliage restored after the rejected plain r26 frame.
 Original retained raster assets are unchanged; a source-UV rounded frame mask
 removes unwanted outer seams without replacing intended corner ornament. Phone

@@ -27,6 +27,17 @@
 - **界面与美术：**FPS 上限保留 30/60；Show stats 默认关，区分实测 FPS 与上限。公交站用 D 配色，前提是符合原风格；这不是上线批准。[画面与 UI 裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L246-L262) · [FPS 选项](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L312)
 - **预览：**正式标记的预览绑定当时最新且已验证可发布的整合源码；本次整理不创建 tag 或发布。[预览身份和发布要求](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L190-L198) · [发布流程](release/README.md)
 
+
+### How to use current requirements and historical evidence
+
+| If you are deciding… | Use this source |
+| --- | --- |
+| What to work on and what behavior to preserve | Start with [current scope](#current-state). For 0.1.11, read the [approved decisions](#approved-011-decisions) and the matching [outcome](#outcomes-011) together. Where an approved decision explicitly supersedes an older proposal, follow the decision. |
+| Whether a change is accepted | Check the [development and verification guide](development/README.md) and the [release gates](release/README.md). Record the exact source or build, what was observed and which gate passed. Keep implementation, automated checks, visual or device acceptance, merge and publication separate; leave an unverified gate open. |
+| What an earlier source, draft PR or test reported | Use the [original requirements](#original-requirements), [PR record](#principal-prs), [integration audit](#integration-audit) and [frozen status index](release/history/roadmap-status-2026-10.md) for their stated dates and sources. Do not copy an old completion label, ownership assignment or release claim into current state without current evidence. |
+
+For example, the historical baseline records three stove levels. The active 0.1.11 requirement is the approved removal of upgrades with legacy-save normalization. The older description stays as evidence of the source it describes; neither description proves that the current build passes the removal and save checks.
+
 <a name="当前执行状态与完整历史规划"></a>
 <a name="当前优先级与所有权"></a>
 <a name="状态口径"></a>
