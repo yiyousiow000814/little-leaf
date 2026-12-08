@@ -43,6 +43,55 @@ def expected_records(names):
         {'staff-start-' + case for case in STAFF} if 'staff-start' in names else set())
 
 
+def shard_diagnostic(path, exit_code, suites):
+    """Describe the runner's result without changing its exit or trusting log text."""
+    unknown = 'Native engine: incomplete or unknown verification'
+    if path is None or exit_code not in (0, 1):
+        return unknown
+    try:
+        report = json.loads(path.read_text())
+    except (OSError, ValueError, RecursionError):
+        return unknown
+    if not isinstance(report, dict) or report.get('status') != ('failed' if exit_code else 'passed'):
+        return unknown
+    rows = report.get('records')
+    expected = expected_records(suites) | {'import'}
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return unknown
+    names = [row.get('test') for row in rows]
+    if (not all(isinstance(name, str) and name in expected for name in names)
+            or len(set(names)) != len(names) or (names and names[0] != 'import')):
+        return unknown
+    for row in rows:
+        if (type(row.get('checks')) is not int or row['checks'] < 0
+                or type(row.get('exit_code')) is not int
+                or not isinstance(row.get('failures'), list)
+                or not all(isinstance(failure, str) and failure.strip() for failure in row['failures'])
+                or row.get('timed_out', False) is not False):
+            return unknown
+    if (type(report.get('total_checks')) is not int
+            or report['total_checks'] != sum(row['checks'] for row in rows)):
+        return unknown
+    prior_rows = rows[:-1] if exit_code and 'tool_launch_errno' not in report else rows
+    if any(row['exit_code'] or row['failures'] for row in prior_rows):
+        return unknown
+    if not exit_code:
+        if set(names) == expected and 'tool_launch_errno' not in report:
+            return 'Native engine: shard verification passed'
+        return unknown
+    if 'tool_launch_errno' in report:
+        launch_errno = report['tool_launch_errno']
+        if launch_errno in ('ENOENT', 'EACCES', 'ENOEXEC', 'ENOTDIR') and set(names) < expected:
+            return f'Native engine: infrastructure/tool failure (Godot launch: {launch_errno})'
+        return unknown
+    if rows:
+        last = rows[-1]
+        if (last['test'] != 'import' and last['exit_code'] in (0, 1)
+                and last.get('assertion_failure') is True and last['failures']):
+            return f"Native engine: product-test assertion failed ({last['test']})"
+    return unknown
+
+
 def merge_reports(paths, count, source, output):
     assignments = plan(count)
     if len(paths) != count:
@@ -121,10 +170,23 @@ def main():
         assignments = plan(args.count)
         if args.shard not in range(args.count):
             parser.error('Valid shard index required')
-        subprocess.run([sys.executable, str(ROOT / 'tests/run_integration_candidate.py'),
-                        '--unpaced-ui', '--only', *assignments[args.shard], '--output', str(args.output),
-                        '--lock', str(args.output.with_suffix('.lock'))], check=True)
+        suites = assignments[args.shard]
         path = args.output / 'summary.json'
+        diagnostic_path = None if path.exists() else path
+        try:
+            subprocess.run([sys.executable, str(ROOT / 'tests/run_integration_candidate.py'),
+                            '--unpaced-ui', '--only', *suites, '--output', str(args.output),
+                            '--lock', str(args.output.with_suffix('.lock'))], check=True)
+        except subprocess.CalledProcessError as error:
+            print(shard_diagnostic(diagnostic_path, error.returncode, suites), flush=True)
+            raise
+        except OSError as error:
+            if isinstance(error, (FileNotFoundError, PermissionError)):
+                print('Native engine: infrastructure/tool failure (could not launch Python runner)', flush=True)
+            else:
+                print('Native engine: incomplete or unknown verification', flush=True)
+            raise
+        print(shard_diagnostic(path, 0, suites), flush=True)
         report = json.loads(path.read_text())
         report.update(shard={'index': args.shard, 'count': args.count, 'suites': assignments[args.shard]},
                       workflow_run=os.environ.get('GITHUB_RUN_ID', 'local'),
