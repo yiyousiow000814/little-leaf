@@ -1389,8 +1389,19 @@ func _draw():
 			# Only a rear worker needs the complete vessel over its lifted plate.
 			# A foreground actor occludes both pan and handle in their original pass.
 			entities.append({"depth":maxf(body_depth,target_depth)+.04,"type":"stove_foreground","entry":target})
-	entities.sort_custom(func(a,b): return a.depth<b.depth if not is_equal_approx(a.depth,b.depth) else str(a.type)+str(a.entry.get("id",0))<str(b.type)+str(b.entry.get("id",0)))
-	for e in entities:
+	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
+	var depths:=PackedFloat64Array()
+	var keys:=PackedStringArray()
+	var order:Array[int]=[]
+	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
+	for i in entities.size():
+		var entity:Dictionary=entities[i]
+		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
+	order.sort_custom(func(a:int,b:int):
+		var ad:float=depths[a];var bd:float=depths[b]
+		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
+	for slot in order:
+		var e:Dictionary=entities[slot]
 		if e.type=="scenery_tree":
 			_draw_depth_tree(e)
 			continue
@@ -2132,12 +2143,12 @@ func _meal(table_id: int):
 		var dirty=str(guest.phase) in ["checkout_wait","checkout_walk","paying","leaving","dirty","cleaning"]
 		var plate=str(record.get("plate_owner","table" if str(guest.phase) in ["eating","checkout_wait","checkout_walk","paying","leaving","dirty","cleaning"] else "kitchen"))=="table"
 		var drink=str(record.get("drink_owner",""))=="table" and not bool(record.get("dishes_collected",false)) and not _drink_in_hand(guest,record)
-		var meal_at=_table_surface_point(table_id)
-		var cup_at=_table_surface_point(table_id,true)
+		if not plate and not drink:continue
+		var layout=DiningPlacement.layout(_table_guest_direction(table_id))
 		if plate:
 			var remaining=DirectionalCharacter.DiningPose.remaining(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
-			_plate(meal_at,remaining,dirty)
-		if drink:_cup(cup_at)
+			_plate(layout.plate,remaining,dirty)
+		if drink:_cup(layout.cup)
 
 func _chair_rotation(entry) -> int:
 	# Occupied chairs face the table they actually serve; other placed chairs
