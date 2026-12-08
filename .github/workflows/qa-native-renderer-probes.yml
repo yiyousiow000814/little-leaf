@@ -1,0 +1,198 @@
+name: Native renderer proofs (no release)
+on:
+  push:
+    branches: [qa/native-renderer-probes-20261208]
+permissions:
+  contents: read
+jobs:
+  atlas:
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/qa/native-renderer-probes-20261208'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LL_ATLAS_SOURCE: 03065c278a8d4461d6cc18e3dcda755adad5a923
+      LL_ATLAS_TREE: 33927ed82304dda601b9c3311d5566c77a88c17f
+      LL_ATLAS_PARENT: cc9fff8c187b539021c6426a8805eeb499357cb4
+      LL_ART_BLOB: 0919ddb17cd6e7cd375ebbf603167437e105076e
+      LL_ART_SHA: 47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d
+      LL_PARENT_MANIFEST_SHA: e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 03065c278a8d4461d6cc18e3dcda755adad5a923
+          path: reviewed
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Regenerate exact-source atlases and verify all three products
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_WORKSPACE/reviewed"
+          src=game/scripts/rendering/illustrated_cafe.gd
+          test "$(git -C "$repo" rev-parse HEAD)" = "$LL_ATLAS_SOURCE"
+          test "$(git -C "$repo" rev-parse HEAD^)" = "$LL_ATLAS_PARENT"
+          test "$(git -C "$repo" rev-parse 'HEAD^{tree}')" = "$LL_ATLAS_TREE"
+          test "$(git -C "$repo" rev-parse HEAD:"$src")" = "$LL_ART_BLOB"
+          test "$(sha256sum "$repo/$src" | cut -d' ' -f1)" = "$LL_ART_SHA"
+          test "$(git -C "$repo" diff --name-only "$LL_ATLAS_PARENT" HEAD -- game)" = "$src"
+          test "$(sha256sum "$repo/game/data/prebaked_atlas_manifest.json" | cut -d' ' -f1)" = "$LL_PARENT_MANIFEST_SHA"
+          test -z "$(git -C "$repo" diff --name-only "$LL_ATLAS_PARENT" HEAD -- tests/diagnostics/canonical_atlas tools/qualification/verify_prebaked_atlases.py tools/ci)"
+          python3 "$repo/tools/ci/install_tools.py" godot --native-only --output "$RUNNER_TEMP/atlas-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          qa="$RUNNER_TEMP/atlas-saveguard"
+          mkdir -p "$qa"/{game,atlas,home,data,cache,config,runtime}
+          chmod 700 "$qa/runtime"
+          cp -a "$repo/game/." "$qa/game/"
+          mkdir -p "$qa/game/tests/diagnostics"
+          cp -a "$repo/tests/diagnostics/canonical_atlas" "$qa/game/tests/diagnostics/"
+          cat >"$qa/game/canonical-atlas-probe.tscn" <<'GODOT_SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://tests/diagnostics/canonical_atlas/parity.gd" id="1"]
+          [node name="AtlasParity" type="Node"]
+          script = ExtResource("1")
+          GODOT_SCENE
+          export HOME="$qa/home" XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config"
+          export XDG_CACHE_HOME="$qa/cache" XDG_RUNTIME_DIR="$qa/runtime" LL_ATLAS_OUTPUT="$qa/atlas"
+          engine="$RUNNER_TEMP/atlas-engine/godot"
+          cp "$qa/game/project.godot" "$qa/project.original"
+          printf '\n[editor]\nimport/use_multiple_threads=false\n' >>"$qa/game/project.godot"
+          "$engine" --headless --path "$qa/game" --editor --import --quit >"$qa/import.log" 2>&1 || { tail -80 "$qa/import.log"; exit 2; }
+          cp "$qa/project.original" "$qa/game/project.godot"
+          timeout 130 xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' "$engine" --path "$qa/game" --audio-driver Dummy --rendering-method gl_compatibility res://canonical-atlas-probe.tscn >"$qa/run.log" 2>&1 || { tail -100 "$qa/run.log"; exit 3; }
+          for check in check_saved check_source_png; do
+            "$engine" --headless --path "$qa/game" --script "res://tests/diagnostics/canonical_atlas/$check.gd" >"$qa/$check.log" 2>&1 || { tail -80 "$qa/$check.log"; exit 4; }
+          done
+          /usr/bin/python3 - "$qa" "$repo" <<'PY'
+          import hashlib, importlib.util, json, os, subprocess, sys
+          from pathlib import Path
+          from PIL import Image
+          qa, repo = map(Path, sys.argv[1:])
+          game, kept = qa / 'game', repo / 'game'
+          env = os.environ
+          path_hash = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          old = json.loads((kept / 'data/prebaked_atlas_manifest.json').read_text())
+          assert path_hash(kept / 'data/prebaked_atlas_manifest.json') == env['LL_PARENT_MANIFEST_SHA']
+          illustrator = 'scripts/rendering/illustrated_cafe.gd'
+          assert path_hash(game / illustrator) == path_hash(kept / illustrator) == env['LL_ART_SHA']
+          mod = importlib.util.spec_from_file_location('atlas_guard', repo / 'tools/qualification/verify_prebaked_atlases.py')
+          guard = importlib.util.module_from_spec(mod)
+          mod.loader.exec_module(guard)
+          guard.ROOT = game
+          previous, current = old['source_sha256'], guard.sources()
+          assert len(previous) == len(current) == 85, (len(previous),len(current))
+          assert previous.keys() == current.keys(), (previous.keys() - current.keys(), current.keys() - previous.keys())
+          delta = {name: val for name, val in current.items() if val != previous[name]}
+          assert delta == {illustrator: env['LL_ART_SHA']}, delta
+          assert subprocess.check_output(['git','-C',str(repo),'hash-object',str(game / illustrator)], text=True).strip() == env['LL_ART_BLOB']
+          names = ('furniture','moving','heads')
+          expected = [old['atlases'][name]['rgba_sha256'] for name in names]
+          receipt_path = qa / 'atlas/atlas-parity.json'
+          receipt = json.loads(receipt_path.read_text())
+          assert receipt['source_commit'] == env['LL_ATLAS_SOURCE'] and receipt['checks'] == 3 and not receipt['failures'], receipt
+          assert receipt['engine'].startswith('4.6.3') and receipt['display_server'] == 'X11' and receipt['renderer'] == 'gl_compatibility', receipt
+          assert 'llvmpipe' in receipt['adapter'].lower(), receipt
+          assert not receipt['game_instance_created'] and not receipt['player_data_used'], receipt
+          assert receipt['baseline_sha256'] == receipt['candidate_sha256'] == expected, receipt
+          assert [r['name'] for r in receipt['runtime_requests']] == list(names), receipt
+          assert all(r['state'] == 'ready' and r['prebaked'] and r['rgba_sha256'] == exp for r, exp in zip(receipt['runtime_requests'],expected)), receipt
+          images = {}
+          for name, rgba in zip(names, expected):
+              old_result = old['atlases'][name]
+              assert all(old_result[k] == v for k, v in guard.asset(name).items()), (name, old_result, guard.asset(name))
+              canonical = Path(f'assets/cache/{name}-atlas.png')
+              imp = Path(str(canonical) + '.import')
+              assert (game / canonical).read_bytes() == (kept / canonical).read_bytes()
+              assert (game / imp).read_bytes() == (kept / imp).read_bytes()
+              for path in (game / canonical, qa / 'atlas' / f'{name}-regenerated.png', qa / 'atlas' / f'{name}-atlas.png'):
+                  with Image.open(path) as image:
+                      assert sha(image.convert('RGBA').tobytes()) == rgba, path
+                  assert path_hash(path) == old_result['png_sha256'], path
+              images[name] = {'png_sha256':old_result['png_sha256'], 'rgba_sha256':rgba, 'import_sha256':old_result['import_sha256']}
+          tree = subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD^{tree}'],text=True).strip()
+          print('EXACT_RENDERER_ATLAS_PROOF ' + json.dumps({
+              'source':env['LL_ATLAS_SOURCE'], 'tree':tree, 'prior_manifest_sha256':env['LL_PARENT_MANIFEST_SHA'],
+              'renderer_blob':env['LL_ART_BLOB'], 'producer_delta':delta, 'producer_count':len(current),
+              'atlas_parity_sha256':path_hash(receipt_path), 'images':images, 'run_id':env['GITHUB_RUN_ID'],
+              'real_raster':True,'player_data_used':False,'binary_or_images_uploaded':False
+          },separators=(',',':')))
+          PY
+  shoe-raster:
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/qa/native-renderer-probes-20261208'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      BASE: cc9fff8c187b539021c6426a8805eeb499357cb4
+      HARNESS_SHA: 974f380bae19358fb020849a45769653de4d6718e32ce0414972f356672c3ac3
+      PATCH_SHA: 07575aab6c04cf4ecac65921b6d707654a5b2657318d42eb6ebaa2a2dc687986
+      GODOT_SHA: f64d4ed19fc9df9440321653fcc80df8c6e365ba7b6de0a29e2cfa9fa71bfeb3
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      GODOT_SILENCE_ROOT_WARNING: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare precisely one changed product file
+        shell: bash
+        run: |
+          set -euo pipefail
+          gate="$GITHUB_WORKSPACE/tests/diagnostics/shoe-raster-gate"
+          scratch="$RUNNER_TEMP/shoe"
+          mkdir -p "$scratch"/{old,new}
+          echo "$PATCH_SHA  $gate/shoe.patch" | sha256sum --check --strict
+          echo "$HARNESS_SHA  $gate/shoe_raster.gd" | sha256sum --check --strict
+          git cat-file -e "$BASE^{commit}"
+          git archive "$BASE" game | tar -xf - -C "$scratch/old"
+          cp -a "$scratch/old/game" "$scratch/new/game"
+          cd "$scratch/new"
+          test "$(git hash-object game/scripts/rendering/directional_character_art.gd)" = a1bcb2855027ca3e484fe643580d6cacbbd20dbd
+          git apply --check "$gate/shoe.patch"
+          git apply "$gate/shoe.patch"
+          echo '7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572  game/scripts/rendering/directional_character_art.gd' | sha256sum --check --strict
+          test "$(diff -qr "$scratch/old/game" "$scratch/new/game" || test $? = 1)" = "Files $scratch/old/game/scripts/rendering/directional_character_art.gd and $scratch/new/game/scripts/rendering/directional_character_art.gd differ"
+      - name: Render 60 paired synthetic fixtures under pinned Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          gate="$GITHUB_WORKSPACE/tests/diagnostics/shoe-raster-gate"
+          scratch="$RUNNER_TEMP/shoe"
+          cd "$scratch"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          command -v xvfb-run
+          curl --fail --silent --show-error --location --max-time 90 -o godot.zip https://github.com/godotengine/godot/releases/download/4.6.3-stable/Godot_v4.6.3-stable_linux.x86_64.zip
+          unzip -p godot.zip Godot_v4.6.3-stable_linux.x86_64 > godot
+          echo "$GODOT_SHA  godot" | sha256sum --check --strict
+          chmod +x godot
+          ./godot --version | grep -Fx '4.6.3.stable.official.7d41c59c4'
+          for kind in old new; do
+            stage="$scratch/$kind"
+            export XDG_DATA_HOME="$stage/data" XDG_CONFIG_HOME="$stage/config" XDG_CACHE_HOME="$stage/cache" SHOE_RECEIPT="$scratch/$kind.json"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            cp "$gate/shoe_raster.gd" "$stage/game/qa_shoe_raster.gd"
+            timeout 120 ./godot --headless --path "$stage/game" --editor --import --quit >"$scratch/$kind.import.log" 2>&1
+            timeout 85 xvfb-run -a -s '-screen 0 1280x1024x24' ./godot --path "$stage/game" --audio-driver Dummy --rendering-method gl_compatibility --script res://qa_shoe_raster.gd >"$scratch/$kind.raster.log" 2>&1 || { tail -30 "$scratch/$kind.raster.log"; exit 1; }
+            ! grep -E 'SCRIPT ERROR|^ERROR:' "$scratch/$kind.raster.log"
+          done
+      - name: Emit JSON hashes only and fail on any pixel difference
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/shoe"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re
+          root=pathlib.Path.cwd()
+          old,new=[json.loads((root/(k+'.json')).read_bytes()) for k in ('old','new')]
+          expected={f'mode_{m}_zoom_{z}_frame_{f}' for m in range(3) for z in (85,100,115,210) for f in range(4)} | {f'mode_{m}_zoom_{z}_first' for m in range(3) for z in (85,100,115,210)}
+          assert old.keys()==new.keys()==expected
+          assert all(re.fullmatch('[0-9a-f]{64}',h) for h in (*old.values(),*new.values()))
+          errors=[k for k in sorted(expected) if old[k]!=new[k]]
+          source=pathlib.Path(os.environ['GITHUB_WORKSPACE'])/'tests/diagnostics/shoe-raster-gate/shoe_raster.gd'
+          receipt={'base':os.environ['BASE'],'patch_sha256':os.environ['PATCH_SHA'],'engine_sha256':os.environ['GODOT_SHA'],'harness_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'workflow_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'before':old,'after':new,'mismatches':errors}
+          encoded=json.dumps(receipt,sort_keys=True,separators=(',',':'))
+          print('SHOE_RASTER_RECEIPT',encoded)
+          print('SHOE_RASTER_RECEIPT_SHA256',hashlib.sha256(encoded.encode()).hexdigest())
+          assert not errors, errors
+          PY
