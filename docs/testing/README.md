@@ -61,47 +61,55 @@ Use generated profiles and synthetic identities, block unnecessary external requ
 
 ## CI scheduling and qualification
 
-The five native runners use `tools/ci/engine_suite_times.json` only to schedule
-all canonical suites. Timing weights never select coverage or change deadlines.
+The [reusable Web workflow](../../.github/workflows/build-web.yml) is the source
+of truth for native-engine shard routing. The `engine_plan` step assigns more
+shards to full ordinary PRs than to `main` pushes. The `engine` job gate skips
+shards for eligible lightweight docs PRs.
+
+On full runs, `tools/ci/engine_suite_times.json` is used only to schedule all
+canonical suites. Timing weights never select coverage or change deadlines.
 New suites retain the existing fallback weight and remain mandatory. Same-source,
 same-run/attempt shard completeness and failed-diagnostic checks remain unchanged.
 Refresh measured weights when the suite mix changes rather than adding runners.
 
-The Oct13 refresh uses the larger per-suite measurement from successful main
+The historical October 13 refresh used the larger per-suite measurement from
+successful main run
 [38405011523](https://github.com/yiyousiow000814/little-leaf/actions/runs/38405011523)
-and PR [38406032748](https://github.com/yiyousiow000814/little-leaf/actions/runs/38406032748).
-Their actual engine run steps were 70/166/105/165/198s and 51/221/91/132/166s.
-Replaying their measured suite records under the refreshed assignment reduces
+and PR run [38406032748](https://github.com/yiyousiow000814/little-leaf/actions/runs/38406032748).
+Their engine steps took 70/166/105/165/198s and 51/221/91/132/166s.
+Replaying their measured suite records under the refreshed assignment reduced
 the slowest suite sum from 187.91 to 139.70s and 207.66 to 129.60s respectively.
-This projects about 48–78s off the native barrier; actual remote elapsed savings
-remain unmeasured until the candidate run finishes. Imports, setup, queue and
-browser variability are outside that replay. Tutorial/payment and WebKit recovery
-remain mandatory; their measured 178–213s tutorial and 95–170s recovery work is
-not removed. Historical export remains parallel and can become the limiting
-prerequisite for compatibility after rebalancing.
+That replay projected about 48–78s off the native barrier. The candidate run
+below records the observed timing. The replay excluded imports, setup, queue
+and browser variability. Tutorial/payment and WebKit recovery remain mandatory.
+In those runs, tutorial work took 178–213s and recovery took 95–170s.
+Historical export remains parallel and can become the limiting prerequisite for
+compatibility after rebalancing.
 
-The graph remains `guard -> five engine shards -> build -> browser/compatibility
--> gate`, with `guard -> historical -> compatibility` in parallel. Main runs full
-qualification; tag jobs already reuse an exact successful main artifact with
-final source/package checks. A PR result is never substituted for main source or
-a release package. No new change-selection rule, cache or cross-run evidence
-reuse is introduced by this timing refresh.
+Full qualification runs engine shards after the guard, then builds and runs
+browser and compatibility checks before the final gate. The historical export
+runs in parallel after the guard and also feeds compatibility. Main pushes run
+full qualification. Tag jobs reuse an exact successful main artifact with final
+source/package checks. A PR result is never substituted for main source or a
+release package. The timing refresh introduced no change-selection rule, cache
+or cross-run evidence reuse.
 
 Current-snapshot jobs (`engine`, `build`, `browser`, `gate`) need HEAD, its tree,
 tracked file inventory and clean-source status, not ancestor objects. Their
 one-commit checkouts retain all those exact-source checks and every test. Guard
 PR-parent/diff classification, historical clients, compatibility, Firebase and
-common-tag ancestry retain full history. This removes nine full-history fetches
-per ordinary full run (five native, one build, two browser, one final gate), with
-no cache or cross-run evidence substitution. A real shallow Git fixture verifies
+common-tag ancestry retain full history. The number of full-history fetches
+avoided depends on the jobs scheduled for the run. These checkouts use no cache
+or cross-run evidence substitution. A real shallow Git fixture verifies
 snapshot/tree/inventory equality and detection of modified tracked bytes.
 
-The scheduling-only candidate38409945856 passed all13 mandatory jobs in10m25s
-including28s initial queue; native steps157–170s replace the two baseline ranges
-70–198s and51–221s. It is31s faster than the PR baseline but23s slower than the
-main baseline; queue/browser variability prevents claiming a repeatable total
-speedup. The subsequent checkout reduction and current-main composition need
-fresh automatic qualification and their own measured result.
+The historical scheduling-only candidate 38409945856 passed all 13 mandatory
+jobs in 10m25s, including 28s in the initial queue. Its native steps took
+157–170s, compared with the two baseline ranges of 70–198s and 51–221s. It was
+31s faster than the PR baseline and 23s slower than the main baseline.
+Queue and browser variability prevent claiming a repeatable total speedup.
+The subsequent checkout reduction and its integration on main require fresh
+automatic qualification and their own measured result.
 
 ## Unit-tested tooling and retained-diagnostic PRs
 
