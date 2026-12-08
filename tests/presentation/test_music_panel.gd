@@ -19,7 +19,7 @@ var game
 var checks=0
 var failures=[]
 # Optional full-suite baseline, sweep timing, or per-observation oracle parity.
-var frame_audit_mode=OS.get_environment("LL_MUSIC_FRAME_AUDIT") if OS.has_environment("LL_MUSIC_FRAME_AUDIT") else "compare"
+var frame_audit_mode=OS.get_environment("LL_MUSIC_FRAME_AUDIT")
 var frame_audit_usec=0
 var frame_audit_baseline_usec=0
 var frame_audit_observations=0
