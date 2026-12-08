@@ -24,6 +24,12 @@ tooling tree excluded from Godot resource scanning. Build, CI, qualification,
 diagnostic and release implementations live in their existing packages; direct
 CLI commands remain callable from the repository root or another directory.
 
+## Ordinary PR scope
+
+[The scope checker](ci/pr_ci_scope.py) classifies the exact clean PR merge diff, not the filename extension alone. Regular-file additions or modifications to root `README.md` and eligible `docs/**/*.md` can use the lightweight route; `AGENTS.md`, `tools/README.md`, and `docs/art-audio/third-party/` cannot. A deletion, rename, or unrecognized scope falls back to full validation. Main pushes are not lightweight PRs.
+
+Both routes run the ordinary preflight. On the lightweight route it runs in the guard and the heavy jobs are skipped; the gate produces no build artifact or release qualification. A full ordinary PR runs preflight in a separate job and requires the matching evidence before export. See [the reusable workflow](../.github/workflows/build-web.yml) for the actual gates.
+
 ## Recurring validation and build commands
 
 | Command | Responsibility |
@@ -43,7 +49,7 @@ The wall scenario remains required by the ordinary save compatibility gate.
 ## Parallel complete CI
 
 For full runs, the [reusable Web workflow](../.github/workflows/build-web.yml)
-selects native-engine fanout in `engine_plan`. Its ordinary-PR pilot runs more
+selects native-engine fanout in `engine_plan`. Full ordinary PRs use more
 shards than main pushes; lightweight PRs do not launch engine shards. The
 engine shards and historical client build follow the guard.
 [`ci/engine_shards.py`](ci/engine_shards.py) assigns every canonical suite and all
@@ -109,10 +115,7 @@ runner minutes even while reducing elapsed time.
 | `diagnostics/capture_cloud_recovery_ui.py` | On demand visual diagnostic | Capture paired historical/current frames with isolated profiles and retained receipts. |
 | `diagnostics/cloud_flow_diagnostic.py` | Historical branch diagnostic | Validate eligibility and retained compiled artifacts for the branch-specific cloud flow investigation. |
 
-Workflows retain their existing triggers: welcome audio and startup comparison
-are manual; paired cloud visuals have scoped PR paths plus manual dispatch;
-the retained cloud flow workflow is restricted to its named branch. Merely being
-listed here does not authorize publication or deployment.
+Welcome audio and startup comparison are manual. Paired cloud visuals have scoped PR paths plus manual dispatch. The [retained cloud flow workflow](../.github/workflows/cloud-save-flow-diagnostic.yml) declares PR path filters, but its retained diagnostic jobs require manual dispatch on repository `main` with the matching reviewed admission. A PR event alone does not run those jobs. These diagnostics do not authorize publication or deployment.
 
 ## Shared implementations and tests
 

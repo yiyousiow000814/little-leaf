@@ -4,7 +4,7 @@ Read the [canonical roadmap](docs/roadmap.md), the single current editing plan, 
 
 ## Run and verify
 
-Follow the developer guide to [run](docs/development/README.md#run) and [test](docs/development/README.md#test). Normal play writes saves: use an isolated test profile. Engine tests do not establish browser or visual acceptance, and release gates still apply.
+Follow the developer guide to [run](docs/development/README.md#run) and [test](docs/development/README.md#test). Normal play writes saves: use an isolated test profile. Engine tests do not establish browser or visual acceptance, and release gates still apply. See the [CI command guide](tools/README.md#ordinary-pr-scope) for how the ordinary workflow selects lightweight or full validation; a Markdown-only diff does not automatically qualify.
 
 ## Edit boundaries and evidence
 
