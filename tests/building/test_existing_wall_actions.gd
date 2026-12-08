@@ -11,6 +11,7 @@ var operations=[]
 func check(ok:bool,label:String):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
+const Feedback=preload("res://scripts/audio/cafe_feedback_sfx.gd")
 const Walls=preload("res://scripts/gameplay/cafe_walls.gd")
 const WallReachability=preload("res://scripts/gameplay/cafe_wall_reachability.gd")
 const OpeningGeometry=preload("res://scripts/gameplay/cafe_wall_openings.gd")
@@ -162,11 +163,21 @@ func _initialize():run.call_deferred()
 func settle():
  game._update_ui();game.illustration.queue_redraw()
  for frame in 8:await process_frame
-func click(point:Vector2):
+func stop_feedback_voices():
+ for voice in game.settings_controls.native_sfx_voices:voice.stop()
+func placement_voice_count()->int:
+ var count=0
+ for voice in game.settings_controls.native_sfx_voices:
+  if voice.playing and voice.stream==Feedback.PLACE:count+=1
+ return count
+func click(point:Vector2)->int:
  var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point;root.push_input(motion,true)
  for pressed in [true,false]:
   var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;root.push_input(event,true)
+ # Read the voices immediately; the short WAV may end during settle().
+ var placement_voices=placement_voice_count()
  await settle()
+ return placement_voices
 func aim(x:float)->Vector2:
  var art=game.illustration;var point=art.iso(x,0,70)
  game.interaction._pan_by(art.camera_safe_rect().get_center()-point)
@@ -206,12 +217,29 @@ func run():
   await click(tool.tool_buttons[kind].get_global_rect().get_center())
   check(tool.mode==kind,"catalog click selects "+kind)
   wallet=model.coins;saves=game.saves;dirty_generation=game.platform_dirty_generation;var count=model.wall_attachments.size()
-  await click(aim(float(spec[1])))
+  stop_feedback_voices()
+  var placement_voices=await click(aim(float(spec[1])))
   var installed=model.wall_attachments.size()==count+1 and model.wall_attachments[-1].kind==kind and model.wall_attachments[-1].wall_ids==[model.get_wall("x:%d:0"%int(spec[1])).id] and is_equal_approx(float(model.wall_attachments[-1].offset),.5)
   check(installed,"click existing wall installs "+kind+" at requested host")
+  check(placement_voices==1,"accepted "+kind+" attachment starts one placement voice")
   check(model.coins==wallet-model.attachment_price(kind) and game.saves==saves and game.platform_dirty_generation>dirty_generation,kind+" pays listed price and marks progress dirty")
   operations.append({"operation":"existing wall add "+kind,"passed":installed,"coins_before":wallet,"coins_after":model.coins})
   await capture("02-existing-wall-door" if kind=="door" else "03-existing-wall-window")
+ var placed_window=model.wall_attachments[-1].duplicate(true)
+ stop_feedback_voices()
+ var repeated_wallet=model.coins
+ var repeated_count=model.wall_attachments.size()
+ var repeated_voices=await click(aim(4.5))
+ check(repeated_voices==0 and model.coins==repeated_wallet and model.wall_attachments.size()==repeated_count,"overlapping purchase is silent and uncharged")
+ tool.choose("move_opening")
+ tool.opening_source_id=int(placed_window.id)
+ stop_feedback_voices()
+ var move_voices=await click(aim(5.5))
+ var moved_window=model.get_wall_attachment(int(placed_window.id))
+ check(move_voices==1 and moved_window.get("wall_ids")==[model.get_wall("x:5:0").id] and model.coins==repeated_wallet,"accepted opening move keeps one cue and no additional charge")
+ stop_feedback_voices()
+ game._cancel_edit()
+ check(not game.editing and placement_voice_count()==0 and model.get_wall_attachment(int(placed_window.id)).is_empty(),"canceling the session restores the opening without replaying feedback")
  print("EXISTING_WALL_ACTIONS_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"operations":operations,"player_save_used":false,"native_render_verified":DisplayServer.get_name()!="headless"}))
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
