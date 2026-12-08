@@ -1,65 +1,16 @@
 # Working on Little Leaf
 
-Read the [canonical roadmap](docs/roadmap.md), the single current editing plan, for product scope, ownership and acceptance gates, then the [developer guide](docs/development/README.md) for detailed commands and references. Read the roadmap's current-state section before dated historical contracts; those contracts are evidence, not current completion status.
+Read the [current roadmap](docs/roadmap.md#current-state) for approved scope, ownership and status before [historical evidence](docs/README.md#reading-historical-evidence). Keep edits minimal and coordinate active owners before implementation. For player-facing work, apply the [design gate](docs/design/README.md#feature-design-quality-gate) in the existing PR or design record. Reuse existing components and preserve gameplay fidelity. New Golden art/audio standards or gameplay, economy or save-policy changes require explicit approval.
 
-## Run and verify
+## Edit and review
 
-Follow the developer guide to [run](docs/development/README.md#run) and [test](docs/development/README.md#test). Normal play writes saves: use an isolated test profile. Engine tests do not establish browser or visual acceptance, and release gates still apply. See the [CI command guide](tools/README.md#ordinary-pr-scope) for how the ordinary workflow selects lightweight or full validation; a Markdown-only diff does not automatically qualify.
+- Follow [branch and review hygiene](docs/development/README.md#branch-and-review-hygiene), including one coherent PR, each stacked delta once, local QA by default and remote branch reconciliation. Use `type: specific change` with `fix`, `feat`, `refactor`, `docs` or standalone `test`. Omit version prefixes and use Draft/Ready state. Use the plain label for the earliest owner- and roadmap-confirmed delivery version, list others in the body and report ambiguity. Record roadmap IDs, changes, actual checks and gaps. Link the PR from the roadmap and update status on merge.
+- Follow [repository boundaries](docs/development/README.md#repository-boundaries), [project files](docs/development/README.md#project-files), [licenses](docs/art-audio/README.md#assets-and-licenses) and [code-health review](docs/development/README.md#code-health-review). Preserve assets, imports, UIDs, licenses and recovery evidence. Follow [documentation maintenance](docs/development/README.md#maintaining-the-documentation). Keep only `README.md` and `roadmap.md` at the docs root. Avoid version-specific agent guides.
+- Protect real saves, accounts, sessions, cleanup and tutorial behavior. Follow [run](docs/development/README.md#run) and [test](docs/development/README.md#test) guidance using disposable profiles, synthetic fixtures or copied saves. Never clear user browser storage or alter live Firebase rules without explicit authorization. Keep generated evidence and private handoffs out of Git.
 
-## Edit boundaries and evidence
+## Verify and deliver
 
-- Keep changes minimal and within the requested scope. Coordinate active owners before implementation; include each stacked dependency delta once in one coherent related PR.
-- Before changing player-facing behavior, use the [Game Production Framework](docs/README.md#game-production-framework) and complete the proportionate [Feature Design Quality Gate](docs/design/README.md#feature-design-quality-gate) in the existing PR/design record. Reuse the canonical domain contracts and existing components; distinguish recorded requirements, unvalidated proposals, tested behavior and explicit user approval. Foundation documentation does not approve new Golden art/audio standards or gameplay, economy or save-policy changes.
-- Review code health while editing and at each small-version closeout, using the single [code-health checklist](docs/development/README.md#code-health-review). Keep cleanup readable, focused and behavior-preserving.
-- Title PRs `type: specific change`, without a version prefix. Apply the plain delivery-version label for the earliest intended delivery confirmed by the roadmap and owner; list other affected versions in the body and report ambiguous scope rather than guessing. Use `fix`, `feat`, `refactor` or `docs`; use `test` only for independently meaningful testing changes. Keep related code, necessary tests and docs in one PR. Use GitHub Draft/Ready state rather than WIP/done in titles. Record roadmap IDs, changes, actual verification and remaining gaps in the body; link PRs from the canonical roadmap and update status on merge.
-- Keep temporary QA local by default. CI-only remote refs require an owner, purpose and post-validation retirement plan. Preserve genuine changes in their corresponding PR; task closeout must reconcile every remote branch with all PR states. Follow [branch and review hygiene](docs/development/README.md#branch-and-review-hygiene).
-- Protect original player saves, account/session ownership, cleanup and tutorial behavior. Use generated fixtures or copied saves in disposable profiles; never clear the user's browser storage or alter live Firebase rules without explicit authorization.
-- Implement the requested change and run the minimum relevant checks, then give the user an actual playable or visual candidate. After the user confirms it is good, finalize and merge within the authorized scope; avoid unrelated expanded test runs. Clearly report material save, build, security or data-loss blockers before acceptance or merge.
-- Keep the Godot project and gameplay in `game/`, browser/cloud integration in `platform/web/` and `platform/firebase/`, verification in `tests/` (including `tooling/`, `diagnostics/` and `fixtures/`), and publishing helpers in `tools/` and `.github/workflows/`. Preserve assets, import settings, script UIDs, licenses and recovery evidence. See the developer guide for full boundaries.
-- Keep generated logs, screenshots, exports and private handoffs outside tracked source. Maintain current product status in the roadmap; link detailed contracts instead of duplicating them or creating version-specific agent guides.
-- Organize `docs/` within `design/`, `development/`, `art-audio/`, `testing/` and `release/`, with only `README.md` and `roadmap.md` at its root. Preserve every original license and evidence file; update build, diagnostic and link consumers atomically when paths move.
-- Preserve the original 2D isometric art and camera presentation. Pin evidence to the tested commit/tree and distinguish code present, tests passed, inspected game pixels, merged and released. For visual changes, inspect rendered output and retain source-bound before/after evidence; test success alone does not accept the pixels or authorize publication.
-- For visual production or review, start with [the Art Bible](docs/art-audio/ART_BIBLE.md), then use [game-art-production](.agents/skills/game-art-production/SKILL.md) or [game-art-review](.agents/skills/game-art-review/SKILL.md). Follow the Bible and roadmap for current reference decisions, pilot phases and pauses; new Golden References require explicit user approval. Use actual same-scene/scale Before/After; optimization requires pixel parity, while intentional art upgrades require visual acceptance. Automated checks do not replace visual review.
-
-For build and publication procedures, read [release guidance](docs/release/README.md); for reuse and distribution, read [licenses](docs/art-audio/README.md).
-
-Write player-facing update notes using the short, consistent [update-note style](docs/release/README.md#update-note-style).
-
-For releases and prereleases, follow the approved [release guidance](docs/release/README.md) and current roadmap scope. Verify actual pipeline support, immutable source/package identity and matching platform qualification before publication. Technical verification, gameplay acceptance, merge authority and deployment approval remain separate.
-
-## Performance and unchanged presentation
-
-For gameplay, art, UI, animation and camera work, identify per-frame cost,
-retained resources and cache invalidation before implementation. Prefer Godot's
-existing transforms, retained draw lists and batching. Avoid rebuilding
-unchanged geometry or assigning unchanged materials; keep ownership explicit,
-caches bounded and code readable. Preserve artwork, colors, detail, timing and
-painter order, including the first frame after moving or zooming. A rendering
-regression must be fixed or the optimization withdrawn before closeout.
-
-The player settings are 30/60 FPS. Target stable 60 from Welcome's first moving
-frame through the unskipped intro and normal-speed pan/zoom, with measured
-headroom. Prepare expensive resources during loading/login where possible.
-Do not equate a cap or high average with stability. Follow the
-[rendering and performance contract](docs/testing/rendering-performance.md)
-for source-bound visual comparisons and completed-frame timelines. The
-[roadmap](docs/roadmap.md#current-state) owns current acceptance and ownership;
-deferring FPS work never authorizes leaving optimization-induced bugs enabled.
-
-## Memory ownership and regression evidence
-
-For renderer/export/runtime, resource caches and repeated scene/page lifecycles,
-identify who allocates and releases each retained object before implementation.
-Keep live inventory separate from retained capacity; deleted null slots, callbacks
-and free pools still occupy memory. Add the fast deterministic ownership/lifecycle
-regression to ordinary tooling CI; never replace release evidence with that test.
-
-Follow the [memory regression standard](docs/testing/memory-regression.md): use
-justified fixture bounds, then a separate focused real-browser release soak with
-post-GC JS/resource trends, matched control/noise budgets and relevant repeated
-scene/reload/resource triggers. A three-minute pass cannot certify all leaks
-absent. Keep long soaks out of every PR, protect original profiles, preserve
-failed evidence and exact source/export hashes, and leave unsupported lifecycle
-or collection paths explicitly unqualified. Existing complete CI/toolchain/atlas
-and publication gates remain intact. These are repository engineering rules;
-account approval settings are outside this standard.
+- Use the minimum relevant checks and follow [ordinary CI scope](tools/README.md#ordinary-pr-scope). Apply the [acceptance gates](docs/testing/README.md#evidence-and-acceptance-gates) for exact-source evidence and actual playable or visual candidates. Report material save, build, security or data-loss blockers before acceptance or merge. Get the user's acceptance of affected experience before finalizing it. Merge only with authority.
+- Preserve original 2D isometric art and camera presentation. Follow the [Art Bible](docs/art-audio/ART_BIBLE.md#authority-and-existing-contracts) and [production](.agents/skills/game-art-production/SKILL.md#game-art-production) or [review](.agents/skills/game-art-review/SKILL.md#game-art-review) workflow. Inspect actual same-scene, same-scale Before/After. Require pixel parity for optimizations and visual acceptance for intentional upgrades.
+- Apply the [performance](docs/testing/rendering-performance.md#design-before-implementation) and [memory](docs/testing/memory-regression.md#memory-regression-standard) contracts from design through release. Fix or withdraw rendering regressions even when FPS work is deferred. Account approval settings are outside the memory standard.
+- Keep tests, user acceptance, merge and deployment separate. Follow [release qualification](docs/release/README.md#shared-tag-qualification-and-independent-platforms) and [prerelease rules](docs/release/README.md#urgent-0111-prereleases) and [update-note style](docs/release/README.md#update-note-style). Verify actual pipeline support, immutable source/package identity and matching platform qualification before publication.
