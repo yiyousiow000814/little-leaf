@@ -23,6 +23,7 @@ COMMENT_CHARS = frozenset(b" abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXY
 PRESET = '''[preset.0]
 name="Tokenizer"
 platform="Linux"
+runnable=true
 export_filter="all_resources"
 script_export_mode=1
 '''
@@ -50,12 +51,21 @@ def token_pair(before, after, engine, env, folder):
     """Use the engine's uncompressed GDScriptTokenizerBuffer export."""
     project = folder / "tokens"
     project.mkdir()
-    (project / "project.godot").write_text("config_version=5\n")
+    (project / "project.godot").write_text(
+        'config_version=5\n[application]\nconfig/name="CI06 Tokenizer"\n'
+        '[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+    )
     (project / "export_presets.cfg").write_text(PRESET)
     # The export plugin only tokenizes these two inputs. The full project below
     # supplies the real dependency for parsing and rendering.
     (project / PARENT).parent.mkdir(parents=True)
-    (project / PARENT).write_text("extends Node2D\n")
+    (project / PARENT).write_text(
+        "extends Node2D\n"
+        "var opacity: float\n"
+        "var furniture_art: Variant\n"
+        "func art_transform(_anchor: Vector2, _rotation: float = 0, _scale: Vector2 = Vector2.ONE):\n"
+        "\tpass\n"
+    )
     (project / "before.gd").write_bytes(before)
     (project / "after.gd").write_bytes(after)
     archive = folder / "tokens.zip"
@@ -86,8 +96,9 @@ def compare(project, before, after, tokenize):
 def run_engine(label, command, env, output):
     log = output / (label + ".log")
     code, reason = execute_native(command, env, log, timeout=180)
-    if code or reason or "ERROR:" in log.read_text(errors="replace"):
-        raise RuntimeError(f"{label} failed ({code}): {reason or log.name}")
+    log_text = log.read_text(errors="replace")
+    if code or reason or "ERROR:" in log_text:
+        raise RuntimeError(f"{label} failed ({code}): {reason or log.name}\n{log_text[-2500:]}")
 
 
 def rendered_parity(project, engine, env, output, head):
