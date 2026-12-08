@@ -1052,16 +1052,7 @@ These four are open implementation drafts, not absent PR coverage and not separa
 
 ### Granular10a candidate update notes and maintenance ledger
 
-| Runtime item | Code | Tests | Merged | Released | Visual |
-| --- | --- | --- | --- | --- | --- |
-| Save/session/update and combined startup113 | 🟢 GREEN — Candidate runtime implemented;101 ancestry retained once | 🟢 GREEN — f690 compiled Firebase29 and old-save17 passed; current326a12e tree matches276 tested production blobs. No release claim | 🔴 RED —113 NOT merged;326a12e pushed, merge cancelled; renewed user approval required | No runtime release | 🟡 YELLOW — Final production visual acceptance pending |
-| Square overview123 | 🟢 GREEN — Camera/input implementation candidate exists | 🟡 YELLOW —215browser input checks reported; atlas/production acceptance pending | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| itch entry124 | 🟢 GREEN — Local/account-entry shell implemented; migration not implemented | 🟢 GREEN — Full CI38017916050 passed atcd28a9c; hosted Google remains pending | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| Guest-only hidden126 | 🟢 GREEN — Guest policy/callback candidate implemented; cloud credit0 | 🟡 YELLOW —1817focused checks reported; headed export matrix pending | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| Combined FPS128 — USER-OWNED | 🟢 GREEN — Both related optimizations in833e3d5; no assistant implementation | 🟡 YELLOW — Pixel/draw comparison reported; combined timing unmeasured; await user, no assistant measurements | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| Historical predecessor101 | 🟢 GREEN — Save/session candidate source exists, included by113 | 🟡 YELLOW — Historical scoped evidence; do not double-count acceptance | 🟢 GREEN — Merged as af68d236d56173e49860612c006f999ef2d1d4d5; preserve source history once | No | 🟡 YELLOW — Final production visual acceptance pending |
-
-PR101 is merged as af68d236. PR113 is conflict-resolved at326a12e but NOT merged, awaiting renewed user approval;123/124/126/128 remain open drafts. No runtime release is claimed. Exact101 release_notes.json is source evidence: its status=released field is NOT publication evidence. Its0.1.10 history remains historical released behavior, not newly introduced10a work.
+The [frozen 10a candidate matrix and PR handoff](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L1349-L1358) record the October source and statuses, not current verification or publication. PR #101's `release_notes.json` is source evidence; its `status=released` field does not prove publication. The recorded #113 merge cancellation requires renewed user approval; do not infer approval from a new commit, test, or source metadata. PR #128 remains user-owned in this handoff: assistants must not implement or run its performance measurements without new user authorization.
 
 | ID | Player-facing change / technical maintenance | Implementation PR | Verified status | Remaining acceptance |
 | --- | --- | --- | --- | --- |
