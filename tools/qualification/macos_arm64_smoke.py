@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Build and smoke-test one Mac candidate on a disposable hosted ARM64 runner."""
+
+import hashlib
+import json
+import mmap
+import os
+import plistlib
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+PRESET = "macOS ARM64"
+BUNDLE_ID = "studio.littleleaf.cafe"
+BUNDLE_VERSION = "0.1.11"
+ENGINE = "4.6.3.stable.official.7d41c59c4"
+MAC_EDITOR_SHA256 = "30630f3e9b11e10b35c1f90ba8814185dcec43fae1a48345159be7552c64bfe8"
+IMPORT_SETTING = "textures/vram_compression/import_etc2_astc"
+GODOT_NOTICE = "GODOT-AA-LICENSE.txt"
+SAVE = "little_leaf_cafe_layout_motion_v15.json"
+NATIVE_LOOPS = (
+    "Cloverlight_R3_NativeLoop", "Fiesta_R4_NativeLoop",
+    "Petal_R3_NativeLoop", "Sunshine_Skip_NativeLoop",
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def command(*args, **kwargs):
+    return subprocess.check_output(args, text=True, stderr=subprocess.STDOUT, timeout=60, **kwargs).strip()
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def download(url, expected, path):
+    with urllib.request.urlopen(url, timeout=120) as source, path.open("xb") as dest:
+        shutil.copyfileobj(source, dest)
+    require(digest(path) == expected, f"Checksum mismatch for {path.name}")
+
+
+def stage_project_settings(settings):
+    require(settings.splitlines().count("[rendering]") == 1, "Expected one rendering section")
+    require(not re.search(rf"(?m)^\s*{re.escape(IMPORT_SETTING)}\s*=", settings),
+            "ETC2/ASTC already configured; review the Mac-only staging step")
+    return settings.replace("[rendering]\n", f"[rendering]\n\n{IMPORT_SETTING}=true\n", 1)
+
+
+def isolated(root):
+    temporary = root / "tmp"
+    temporary.mkdir(parents=True)
+    return {"HOME": str(root), "TMPDIR": str(temporary), "PATH": "/usr/bin:/bin",
+            "LANG": "en_US.UTF-8"}
+
+
+def install_tools(lock, work, builder):
+    require(lock["godot"]["version"] == "4.6.3", "Review the macOS editor pin for the new toolchain")
+    templates = lock["templates"]
+    editor_url = templates["url"].rsplit("/", 1)[0] + "/Godot_v4.6.3-stable_macos.universal.zip"
+    editor_zip = work / "editor.zip"
+    download(editor_url, MAC_EDITOR_SHA256, editor_zip)
+    command("/usr/bin/ditto", "-x", "-k", editor_zip, work / "editor")
+    editor = work / "editor/Godot.app/Contents/MacOS/Godot"
+    require(command("/usr/bin/arch", "-arm64", editor, "--version", env=builder) == ENGINE,
+            "Unexpected editor version")
+    archive = work / "templates.tpz"
+    download(templates["url"], templates["sha256"], archive)
+    directory = Path(builder["HOME"]) / "Library/Application Support/Godot/export_templates/4.6.3.stable"
+    directory.mkdir(parents=True)
+    mac_template = directory / "macos.zip"
+    with zipfile.ZipFile(archive) as bundle, bundle.open("templates/macos.zip") as source:
+        with mac_template.open("xb") as dest:
+            shutil.copyfileobj(source, dest)
+
+    # The official 4.6.3 bundle ships a universal binary. The ARM64 preset
+    # looks for a separately named member, so derive it from the verified ZIP.
+    prefix = "macos_template.app/Contents/MacOS/godot_macos_release"
+    universal = work / "godot_macos_release.universal"
+    arm64 = work / "godot_macos_release.arm64"
+    with zipfile.ZipFile(mac_template, "a", compression=zipfile.ZIP_DEFLATED) as template:
+        with template.open(prefix + ".universal") as source, universal.open("xb") as dest:
+            shutil.copyfileobj(source, dest)
+        command("/usr/bin/lipo", universal, "-thin", "arm64", "-output", arm64)
+        require(command("/usr/bin/lipo", "-archs", arm64) == "arm64", "Template slice is not ARM64-only")
+        require(prefix + ".arm64" not in template.namelist(), "ARM64 template member already present")
+        template.write(arm64, prefix + ".arm64")
+    return editor, digest(arm64)
+
+
+def run_godot(executable, args, environment, cwd, timeout):
+    # No outbound requests from the game or its import/audio verification process.
+    process = subprocess.run(
+        ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network-outbound)",
+         "/usr/bin/arch", "-arm64", executable, *args],
+        cwd=cwd, env=environment, text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, timeout=timeout,
+    )
+    if process.returncode or re.search(r"(?m)^(?:ERROR|SCRIPT ERROR|FATAL):", process.stdout):
+        raise RuntimeError(process.stdout[-6000:])
+    return process.stdout
+
+
+def pack_members(payload):
+    # Godot 4.6 standalone unencrypted PCK v3 directory.
+    magic, fmt, major, minor, patch, flags, base, directory = struct.unpack_from("<4s5IQQ", payload)
+    require((magic, fmt, major, minor, patch) == (b"GDPC", 3, 4, 6, 3) and not flags & ~2,
+            "Unexpected standalone PCK header")
+    count, = struct.unpack_from("<I", payload, directory)
+    require(0 < count < 10000, "Unexpected PCK member count")
+    cursor = directory + 4
+    members = {}
+    for _ in range(count):
+        length, = struct.unpack_from("<I", payload, cursor)
+        require(0 < length <= 4096, "Invalid PCK resource path length")
+        cursor += 4
+        name = payload[cursor:cursor + length].rstrip(b"\0").decode().removeprefix("res://")
+        cursor += length
+        offset, size, _, entry_flags = struct.unpack_from("<QQ16sI", payload, cursor)
+        cursor += 36
+        start = base + offset
+        require(name not in members and not entry_flags and start + size <= len(payload),
+                f"Invalid PCK entry {name}")
+        members[name] = (start, start + size)
+    return members
+
+
+def check_pack(pack, game):
+    notices = [
+        game / GODOT_NOTICE,
+        *sorted((game / "assets/fonts").glob("*.txt")),
+        game / "assets/ui/wood_hud/icons/LICENSE",
+        *(game / "assets/audio" / name for name in (
+            "NEW_RELEASE_MUSIC_NOTICE.txt", "TIMGM6MB_PACKAGE_NOTICE.txt",
+            "GeneralUser-GS-LICENSE.txt", "MUSIC_PROVENANCE_ADDENDUM.json",
+        )),
+    ]
+    with pack.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as payload:
+        members = pack_members(payload)
+        for notice in notices:
+            name = notice.relative_to(game).as_posix()
+            require(name in members and payload[slice(*members[name])] == notice.read_bytes(),
+                    f"Packaged notice differs or is missing: {name}")
+        for loop in NATIVE_LOOPS:
+            remap = f"fallback/native-audio/{loop}.ogg.import"
+            require(remap in members, f"Missing native Ogg remap: {remap}")
+            content = payload[slice(*members[remap])].decode()
+            match = re.search(r'(?m)^path="res://(\.godot/imported/[^"]+\.oggvorbisstr)"$', content)
+            require('type="AudioStreamOggVorbis"' in content and match and match[1] in members,
+                    f"Missing native Vorbis resource: {loop}")
+            start, end = members[match[1]]
+            imported = (game / match[1]).read_bytes()
+            require(imported[:4] in (b"RSRC", b"RSCC") and payload[start:end] == imported,
+                    f"Packaged Vorbis stream differs from the import: {loop}")
+    return len(notices)
+
+
+def bundle_identity(app):
+    return {path.relative_to(app).as_posix(): digest(path)
+            for path in sorted(app.rglob("*")) if path.is_file()}
+
+
+def exercise(executable, environment, neutral):
+    data = Path(environment["HOME"]) / "Library/Application Support/Godot/app_userdata/Little Leaf Cafe"
+    save = data / SAVE
+    receipt = data / "diagnostics/runtime_diagnostics.json"
+    require(not data.exists(), "Runtime profile already exists")
+
+    def start():
+        receipt.unlink(missing_ok=True)
+        output = run_godot(executable, ["--resolution", "1024x720", "--audio-driver", "Dummy",
+                           "--max-fps", "60", "--quit-after", "240", "--",
+                           "--capture-diagnostics", "--skip-tutorial"], environment, neutral, 95)
+        require("NATIVE_READY" in output, "Packaged app startup marker missing")
+        require(receipt.is_file() and save.is_file(), "Runtime receipt or synthetic save missing")
+        report = json.loads(receipt.read_bytes())
+        require(report.get("engine") == "4.6.3-stable (official)" and report.get("rendered_frames", 0) > 0,
+                "Packaged app did not report rendered frames on the pinned engine")
+        return report
+
+    fresh = start()
+    state = json.loads(save.read_bytes())
+    marker = 135791
+    require(state.get("schema") == "little_leaf_reconstructed_cafe"
+            and state.get("coins") == fresh.get("coins") and state["coins"] != marker,
+            "App did not generate a valid synthetic save")
+    state["coins"] = marker
+    save.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    reopened = start()
+    require(reopened.get("coins") == marker and json.loads(save.read_bytes()).get("coins") == marker,
+            "Cold reopen did not load and keep the saved marker")
+    return [fresh["rendered_frames"], reopened["rendered_frames"]]
+
+
+def verify_app(app, stage, work, neutral):
+    contents = app / "Contents"
+    info = plistlib.loads((contents / "Info.plist").read_bytes())
+    require(info.get("CFBundleIdentifier") == BUNDLE_ID, "Unexpected bundle ID")
+    require(info.get("CFBundleVersion") == info.get("CFBundleShortVersionString") == BUNDLE_VERSION,
+            "Unexpected numeric bundle versions")
+    executable = contents / "MacOS" / info["CFBundleExecutable"]
+    require(command("/usr/bin/lipo", "-archs", executable) == "arm64", "Main executable is not ARM64-only")
+    packs = list((contents / "Resources").glob("*.pck"))
+    require(len(packs) == 1 and not list(contents.rglob("override.cfg")), "Unexpected project pack or override")
+    before = bundle_identity(app)
+    notice_count = check_pack(packs[0], stage)
+    shutil.rmtree(stage)
+    frames = exercise(executable, isolated(work / "runtime-home"), neutral)
+    require(before == bundle_identity(app), "Package changed between validation stages")
+    command("/usr/bin/codesign", "--verify", "--strict", app)
+    signature = command("/usr/bin/codesign", "-dv", app)
+    require(re.search(r"(?m)^Signature=adhoc$", signature), "Expected verified ad hoc signature")
+    return {"architecture": "arm64", "bundle_id": BUNDLE_ID, "bundle_version": BUNDLE_VERSION,
+            "files": before, "notices": notice_count, "native_ogg_loops": len(NATIVE_LOOPS),
+            "rendered_frames_fresh_and_reopen": frames, "synthetic_save_reopen": True,
+            "signing": "ad hoc verified", "notarization": "not requested"}
+
+
+def main():
+    require(os.uname().sysname == "Darwin" and os.uname().machine == "arm64"
+            and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted",
+            "Use the hosted macOS ARM64 runner")
+    source = Path(__file__).resolve().parents[2]
+    sha = command("git", "rev-parse", "HEAD", cwd=source)
+    require(sha == os.environ["EXPECTED_SHA"] and not command("git", "status", "--porcelain", cwd=source),
+            "Expected clean checkout of the selected PR commit")
+    tree = command("git", "rev-parse", "HEAD^{tree}", cwd=source)
+    lock = json.loads((source / "tools/ci/toolchain.json").read_bytes())
+    with tempfile.TemporaryDirectory(prefix="little-leaf-macos-", dir=os.environ["RUNNER_TEMP"]) as scratch:
+        work = Path(scratch)
+        archive = work / "source.tar"
+        subprocess.run(["git", "archive", "--output", archive, sha, "game"], cwd=source, check=True, timeout=60)
+        command("/usr/bin/tar", "-xf", archive, "-C", work)
+        game = work / "game"
+        project = game / "project.godot"
+        project.write_text(stage_project_settings(project.read_text(encoding="utf-8")), encoding="utf-8")
+        staged_project_sha = digest(project)
+        shutil.copyfile(source / "docs/art-audio/third-party" / GODOT_NOTICE, game / GODOT_NOTICE)
+
+        builder = isolated(work / "builder-home")
+        editor, template_slice_sha = install_tools(lock, work, builder)
+        neutral = work / "neutral"
+        neutral.mkdir()
+        common = ["--headless", "--path", game]
+        run_godot(editor, [*common, "--editor", "--import"], builder, neutral, 300)
+        package = work / "LittleLeafCafe.zip"
+        run_godot(editor, [*common, "--export-release", PRESET, package], builder, neutral, 300)
+        package_sha = digest(package)
+        print(f"MACOS_ARM64_ARCHIVE_CREATED {package_sha}", flush=True)
+        command("/usr/bin/ditto", "-x", "-k", package, work / "package")
+        apps = list((work / "package").glob("*.app"))
+        require(len(apps) == 1, "Expected exactly one packaged app")
+        result = verify_app(apps[0], game, work, neutral)
+        result.update(source=sha, tree=tree, engine=ENGINE, staged_project_sha256=staged_project_sha,
+                      archive_sha256=package_sha, template_arm64_sha256=template_slice_sha,
+                      editor_archive_sha256=MAC_EDITOR_SHA256,
+                      templates_archive_sha256=lock["templates"]["sha256"])
+        print("MACOS_ARM64_SMOKE_PASS " + json.dumps(result, sort_keys=True), flush=True)
+
+
+if __name__ == "__main__":
+    main()

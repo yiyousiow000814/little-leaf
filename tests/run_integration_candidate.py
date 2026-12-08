@@ -5,6 +5,7 @@ Requires Python 3 and Godot 4.6.3. Example:
   python3 tests/run_integration_candidate.py --output /tmp/little-leaf-qa
 """
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from build.project_layout import stage_project
+STAFF_START_CASES = ('empty-profile', 'fresh', 'saved-load', 'standalone-load', 'bad-load')
 SUITES = [
     ("test_mail_recipients", "MAIL_RECIPIENTS_RESULT"),
     ("test_mail_gift_catalog", "MAIL_GIFT_CATALOG_RESULT"),
@@ -194,9 +196,11 @@ UNPACED_UI = {"test_toolbar_help", "test_environment_camera_access"}
 
 def suite_resources(repository):
     """Resolve stable CLI suite IDs to project resources without a second suite list."""
-    stems = {name: name for name, _ in SUITES}
-    if len(stems) != len(SUITES):
-        raise ValueError("Duplicate canonical suite ID")
+    stems = {}
+    for name, _ in SUITES:
+        if name in stems:
+            raise ValueError("Duplicate canonical suite ID: " + name)
+        stems[name] = name
     stems["test_staff_start"] = "staff-start"
     resources = {}
     for path in sorted((Path(repository) / "tests").rglob("test_*.gd")):
@@ -301,6 +305,11 @@ def main():
                     save()
                     print(json.dumps(record), flush=True)
                     raise
+                except OSError as error:
+                    # This errno came from launching Godot, before a suite could run.
+                    if error.errno in {errno.ENOENT, errno.EACCES, errno.ENOEXEC, errno.ENOTDIR}:
+                        report["tool_launch_errno"] = errno.errorcode[error.errno]
+                    raise
                 text = completed.stdout.decode("utf-8", errors="replace")
                 (output / (name + ".log")).write_text(text)
                 payloads = []
@@ -327,6 +336,13 @@ def main():
                           "failures": [f for p in payloads for f in p.get("failures", [])],
                           "diagnostics": [l for l in text.splitlines() if "WARNING" in l or "ERROR" in l],
                           "log": name + ".log"}
+                if marker and len(payloads) == 1:
+                    result = payloads[0]
+                    failures = result.get("failures")
+                    if (type(result.get("checks")) is int and result["checks"] > 0
+                            and isinstance(failures, list) and failures
+                            and all(isinstance(failure, str) and failure.strip() for failure in failures)):
+                        record["assertion_failure"] = True
                 if pacing:
                     record["simulation_fixed_fps"] = 60
                 # Bind derived UI receipts to the exact aggregate report used
@@ -385,8 +401,7 @@ def main():
                 env = env_for("staff-start-generated-profile")
                 save_dir = Path(env["XDG_DATA_HOME"]) / ("Godot/app_userdata/Little Leaf Cafe" if os.name == "nt" else "godot/app_userdata/Little Leaf Cafe")
                 save_file = save_dir / "little_leaf_cafe_layout_motion_v15.json"
-                for case in (["empty-profile", "fresh", "saved-load", "standalone-load", "bad-load"]
-                             if "staff-start" in selected else []):
+                for case in (STAFF_START_CASES if "staff-start" in selected else ()):
                     env["LL_START_CASE"] = case
                     env["LL_START_RESULT"] = str(output / ("staff-start-" + case + ".json"))
                     if case == "empty-profile":

@@ -18,7 +18,7 @@
 - **验收口径：**桌面、网页与真机触屏各自验证。GitHub 合并、通过 CI 或生成预览包，都不能替代已发布或实机可玩证明。新状态只引用有明确提交、测试范围或发布记录的证据。
 - **后续版本：**0.1.12 及之后见[原始规划](#original-requirements)；其中的提案、数值和版本分配不是已交付功能。
 
-- **REL01 发布入口：**[PR #457](https://github.com/yiyousiow000814/little-leaf/pull/457) 将发布计划绑定到现有 tag 验证凭证。Web 仍需各平台独立验证，桌面发布目标暂不可用。
+- **REL01 release entry point:** [PR #457](https://github.com/yiyousiow000814/little-leaf/pull/457) binds the release plan to the existing common tag qualification receipt. Activation requires a separately approved tag at an exact qualified main commit. Each Web platform retains its independent delivery gates, and desktop release targets remain unavailable.
 
 ### 持续有效的产品范围补充
 
