@@ -22,7 +22,7 @@ With Python 3 and the [pinned Godot version](../../tools/ci/toolchain.json) on L
 python3 tests/run_integration_candidate.py --help
 ```
 
-Choose the smallest check that observes the affected behavior, then use `--only` followed by those existing test names and `--output` with a new disposable directory. Set `GODOT_BIN` if the executable is not named `godot`, and use `python` instead of `python3` where it is the Python 3 command.
+Choose the smallest suite that observes the affected behavior. Adapt the [focused engine example](../../tests/README.md#verification) to that suite ID and a fresh disposable output directory. Set `GODOT_BIN` if the executable is not named `godot`, and use `python` instead of `python3` where it is the Python 3 command.
 
 Deeper diagnostics must answer a specific symptom or hypothesis; deeper does not mean enabling every test, profiler or recording. Expand only for a failure, dependency interaction or unresolved concern. Preserve important save-integrity checks and follow required release gates separately. Once relevant checks pass, continue the task instead of blanket reruns.
 

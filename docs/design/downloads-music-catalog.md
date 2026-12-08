@@ -2,8 +2,8 @@
 
 Historical source/provenance record. The initial 29-recording scope below is not
 the current catalog: the user later removed Main Street and Shop Rhythm. The
-current configuration has nine songs and 23 selectable recordings; Decorate uses
-Quiet Table. See [the current catalog contract](music-catalog-config.md). The
+[maintained catalog data](../../game/data/music_catalog.json) and
+[catalog contract](music-catalog-config.md) describe current entries. Decorate uses Quiet Table. The
 original recordings, notices and rejected candidates remain preserved.
 
 ## Initial implementation record
