@@ -10,6 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 STAFF = ['empty-profile', 'fresh', 'saved-load', 'standalone-load', 'bad-load']
+SHARD_COUNTS = (1, 2, 3, 4, 5, 9)
 
 
 def suite_names():
@@ -22,13 +23,21 @@ def suite_names():
     return names + ['staff-start']
 
 
+def timing_file(count):
+    filename = 'engine_suite_times_pr9.json' if count == 9 else 'engine_suite_times.json'
+    return Path(__file__).with_name(filename)
+
+
+def read_timings(path):
+    return json.loads(path.read_text())['seconds']
+
+
 def plan(count, names=None, timing=None):
-    if count not in (1, 2, 3, 4, 5, 9):
+    if count not in SHARD_COUNTS:
         raise ValueError('Use one to five independent engine runners or the nine-runner PR pilot')
     names = suite_names() if names is None else names
     if timing is None:
-        filename = 'engine_suite_times_pr9.json' if count == 9 else 'engine_suite_times.json'
-        timing = json.loads(Path(__file__).with_name(filename).read_text())['seconds']
+        timing = read_timings(timing_file(count))
     shards = [[] for _ in range(count)]
     loads = [0.0] * count
     for name in sorted(names, key=lambda name: (-timing.get(name, 5.0), name)):
