@@ -10,7 +10,7 @@ This page contains developer instructions and the technical reference directory.
 
 ## Run
 
-Open `game/project.godot` in Godot **4.6.3** and press **F5**. The project already selects **GL Compatibility**; leave that setting unchanged. From the repository root, `godot --path game` also starts the game.
+Open `game/project.godot` in the [pinned Godot version](../../tools/ci/toolchain.json) and press **F5**. The project already selects **GL Compatibility**; leave that setting unchanged. From the repository root, `godot --path game` also starts the game.
 
 Normal play reads and writes local saves. Use a separate profile and copied saves for experiments.
 
