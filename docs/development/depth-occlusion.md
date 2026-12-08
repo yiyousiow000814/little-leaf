@@ -258,7 +258,7 @@ effect design and no requirement17 delta. Original accepted source is
 `839c984b5532854af69067f38b286cebf96d0fb4`, tree
 `96e397304ab3c32232f5e1de3203330dc62a4042`. Uploaded MP4:2177013 bytes,
 SHA256 `a7b7e218644467609f0ce462d0d9c8e2242e4f86b718f5d93b3f615f19c999e7`.
-The user's [provisional response (English paraphrase)](https://github.com/yiyousiow000814/little-leaf/blob/ebf221b730bdb739e757a8d8c72a383c8688b120/docs/development/depth-occlusion.md#L261) was to keep this version for now. This is a bounded provisional keep decision, not a
+The user's [provisional response (English paraphrase)](https://github.com/yiyousiow000814/little-leaf/blob/ebf221b730bdb739e757a8d8c72a383c8688b120/docs/development/depth-occlusion.md?plain=1#L261) was to keep this version for now. This is a bounded provisional keep decision, not a
 Golden Reference or full browser/device approval. The owner retains the accepted
 native recordings (including pause/resume, two-mesh reuse and zero saves), prior
 rejected versions and original449-check log SHA256

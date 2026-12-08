@@ -268,7 +268,7 @@ captured, including three zoomed details. Inspection confirms the reported
 door, corner and wall-line defects removed without changing the original
 artwork palette or opening design. Five matched views preserve identical
 camera, furniture, wall records and 108 floor cells. The user accepted these exact
-r3 images on 2026-10-15 ([original wording](https://github.com/yiyousiow000814/little-leaf/blob/ebf221b730bdb739e757a8d8c72a383c8688b120/docs/design/starter-wall-grid-segments.md#L271); English paraphrase: the images looked fine). The renderer SHA-256 remains
+r3 images on 2026-10-15 ([original wording](https://github.com/yiyousiow000814/little-leaf/blob/ebf221b730bdb739e757a8d8c72a383c8688b120/docs/design/starter-wall-grid-segments.md?plain=1#L271); English paraphrase: the images looked fine). The renderer SHA-256 remains
 12d1d647f4964f7bae18956b1edc7f015a0887456b5f677e6a607b1214a92090.
 Earlier unsuccessful candidates remain preserved. This closes only the scoped
 wall visual gate, not save-migration qualification or merge readiness. The later
