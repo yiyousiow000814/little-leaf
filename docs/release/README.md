@@ -211,6 +211,45 @@ Status requests have a 60-second limit, the upload attempt ten minutes, and proc
 
 [Godot export](https://docs.godotengine.org/en/4.6/tutorials/editor/command_line_tutorial.html) · [Exact Godot, Web template, and Butler download URLs](../../tools/ci/toolchain.json) · [Butler uploads](https://itch.io/docs/butler/pushing.html)
 
+## Windows GitHub Release attachments
+
+The attachment tool is available for offline tests and read-only inspection.
+Production activation depends on a reviewed Windows qualification supplier
+that retains the exact ZIP it tested. The Windows export pilot uploaded no
+artifact and cannot supply this input. The existing approved release job must
+authorize the exact tag, supplier, selection, Release ID and ZIP digest before
+it supplies a write credential. It must serialize attachment within the
+existing per-tag release gate.
+
+The supplier runs from the exact tag and commit in this repository. Its
+successful Windows job must test the packaged executable from the retained
+ZIP, using a disposable synthetic profile for a save and cold reopen. It must
+retain these two files together in an Actions artifact:
+
+- `windows.zip` contains the flat Windows x86-64 EXE and matching PCK plus a
+  `release-manifest.json` with `platform`, `tag`, `source_commit` and a complete
+  `files` inventory mapping each other member to its `bytes` and hex `sha256`.
+- `windows-receipt.json` uses schema `little-leaf-windows-qualification-v1` and
+  includes `platform: windows-x86_64`, `tag`, `source_commit`, `run_id`,
+  `run_attempt` and `zip_digest`. It has a `startup` record with
+  `status: passed` and the same `zip_digest`, and a `synthetic_save_reopen` record
+  with those two fields plus `profile: synthetic` and `cold_reopen: true`.
+  All ZIP digests use the `sha256:<lowercase hex>` form.
+
+For a reviewed selection, use a GitHub token with read permissions and run:
+
+```sh
+python3 tools/release/github_windows_asset.py --dry-run \
+  --tag "$TAG" --tag-object "$TAG_OBJECT" --commit "$COMMIT" \
+  --workflow "$WORKFLOW_PATH" --job "$JOB_NAME" --run-id "$RUN_ID" \
+  --attempt "$RUN_ATTEMPT" --artifact-id "$ARTIFACT_ID" --artifact-digest "$ARTIFACT_DIGEST"
+```
+
+`--artifact-digest` pins the outer Actions artifact. The Release asset digest
+covers the unchanged inner ZIP. An identical existing asset is a no-op.
+Conflicting or unverifiable assets stop the operation. Inspect the Release
+after a concurrent or uncertain upload before considering another attempt.
+
 ## Latest reconciliation
 
 Each tag publishes its own source-only GitHub Release independently, initially without changing Latest. A separate promotion job rereads all release API pages and qualifies the highest normal numeric/single-letter release against main ancestry and exact tagged metadata. Delayed older runs therefore cannot downgrade Latest. Unknown Latest, API failures or moved tags stop promotion. Existing release content remains unchanged; an idempotent rerun may repair Latest through this separate verified reconciliation.

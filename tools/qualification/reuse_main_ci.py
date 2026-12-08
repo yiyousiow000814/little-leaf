@@ -74,7 +74,10 @@ class GitHub:
     def pages(self, path, key):
         result = []
         for page in range(1, 11):
-            rows = self.read(path + ('&' if '?' in path else '?') + f'per_page=100&page={page}')[key]
+            response = self.read(path + ('&' if '?' in path else '?') + f'per_page=100&page={page}')
+            rows = response if key is None else response[key]
+            if not isinstance(rows, list):
+                raise ValueError('Expected a paginated API list')
             result.extend(rows)
             if len(rows) < 100:
                 return result
