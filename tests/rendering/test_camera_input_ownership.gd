@@ -42,6 +42,72 @@ func mouse_button(point:Vector2, button:int, pressed:bool):
 func middle_move(point:Vector2):
  var event=InputEventMouseMotion.new();event.position=point;event.global_position=point;event.button_mask=MOUSE_BUTTON_MASK_MIDDLE
  root.push_input(event,true)
+# Feed only real engine touch event types; Godot generates mouse emulation.
+func decor_touch(index:int,point:Vector2,pressed:bool,canceled:bool=false):
+ var event=InputEventScreenTouch.new()
+ event.index=index;event.position=point;event.pressed=pressed;event.canceled=canceled;event.window_id=root.get_window_id()
+ Input.parse_input_event(event);Input.flush_buffered_events()
+func decor_touch_drag(index:int,from:Vector2,to:Vector2):
+ var event=InputEventScreenDrag.new()
+ event.index=index;event.position=to;event.relative=to-from;event.screen_relative=to-from;event.window_id=root.get_window_id()
+ Input.parse_input_event(event);Input.flush_buffered_events()
+func touch_floor_row(style:String)->Array[Vector2i]:
+ var model=game.model
+ for z in range(2,model.depth-1):
+  for x in range(2,model.width-1):
+   var a=Vector2i(x,z);var b=a+Vector2i.RIGHT
+   if not model.floor_quote(a,style).valid or not model.floor_quote(b,style).valid:continue
+   var first:Vector2=game.illustration.iso(a.x+.5,a.y+.5)
+   var second:Vector2=game.illustration.iso(b.x+.5,b.y+.5)
+   if first.distance_to(second)>8 and game.build_tools._available(first) and game.build_tools._available(second):
+    return [a,b]
+ return []
+func check_build_touch_ui_ownership():
+ root.size=Vector2i(960,540)
+ game.compact_ui._hide_popups()
+ if not game.editing:game._toggle_edit()
+ game._set_catalog_category("Build")
+ game.compact_ui._set_tray_reveal(1)
+ game.illustration.fit_overview()
+ await settle()
+ var tool=game.build_tools
+ var model=game.model
+ var gestures=game.camera_gestures
+ var x:Button=game.compact_ui.hud.edit_cancel
+ var ui_point:Vector2=x.get_global_rect().get_center()
+ var real_ui:bool=x.is_visible_in_tree() and not x.disabled and game.interaction._over_ui(ui_point)
+ var emulation:bool=Input.is_emulating_mouse_from_touch()
+ check(real_ui and emulation,"Build opposite-touch fixture has a genuine enabled toolbar X and engine mouse-from-touch emulation")
+ if not real_ui or not emulation:return
+ for mode in ["single commits","OS cancel","second on toolbar"]:
+  var style:String=model.FLOOR_STYLES[1] if mode=="single commits" else model.FLOOR_STYLES[2]
+  tool.floor_material=style;tool.choose("floor")
+  var cells=touch_floor_row(style)
+  check(cells.size()==2,mode+" has an actually valid visible floor row")
+  if cells.size()!=2:return
+  var from:Vector2=game.illustration.iso(cells[0].x+.5,cells[0].y+.5)
+  var to:Vector2=game.illustration.iso(cells[1].x+.5,cells[1].y+.5)
+  var before=model.floor_finishes.duplicate(true);var coins:int=model.coins;var saves:int=game.saves
+  decor_touch(13,from,true)
+  decor_touch_drag(13,from,to)
+  var held:bool=tool._pressed and tool.paint_stroke.active and bool(tool.paint_stroke.receipt.get("ok")) and int(tool.paint_stroke.receipt.get("count",0))>=2 and not game.interaction._left_down
+  check(held,mode+" genuine touch owns a valid stock Build stroke, not a furniture drag")
+  if not held:
+   decor_touch(13,to,false,true)
+   return
+  var cost:int=tool.paint_stroke.receipt.net
+  if mode=="second on toolbar":
+   decor_touch(14,ui_point,true)
+   check(gestures.touches.has(13) and gestures.touches.has(14) and not gestures.world_touches.has(14),mode+" both physical contacts arrived and the second is UI, not pinch")
+   check(gestures.touch_edit_canceled and not tool._pressed and not tool.paint_stroke.active and tool.paint_stroke.receipt.is_empty() and tool._press_floor_quote=="",mode+" immediately clears held Build capture and pending prices")
+  decor_touch(13,to,false,mode=="OS cancel")
+  if mode=="second on toolbar":decor_touch(14,ui_point,false)
+  if mode=="single commits":
+   check(model.floor_finishes!=before and model.floor_style_at(cells[0])==style and model.floor_style_at(cells[1])==style and model.coins==coins-cost,mode+" visibly paints both cells and charges the quote once")
+  else:
+   check(model.floor_finishes==before and model.coins==coins,mode+" preserves the entire visible floor and wallet")
+  check(game.editing and tool.active() and not tool._pressed and not tool.paint_stroke.active and gestures.touches.is_empty() and not gestures.touch_edit_canceled and game.saves==saves,mode+" drains capture, keeps Decorate selected, and does not save")
+ game._cancel_edit()
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
  check_play_projection_refresh()
@@ -91,6 +157,7 @@ func run():
     mouse_button(Vector2(-20,-20),MOUSE_BUTTON_MIDDLE,false)
     check(JSON.stringify([game.model.items,game.model.coins,game.model.wall_attachments])==before and game.saves==saves,"input leaves generated model and save count unchanged")
     states+=1
+ await check_build_touch_ui_ownership()
  print("CAMERA_INPUT_OWNERSHIP_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"states":states,"ui_cases":ui_cases,"player_save_used":false,"native_render_verified":false}))
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
