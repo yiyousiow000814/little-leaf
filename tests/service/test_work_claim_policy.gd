@@ -21,6 +21,14 @@ class IdleTraceModel extends "res://scripts/core/cafe_model.gd":
  var observation=false
  var bin_active=false
  var observed_calls=[]
+ var route_searches=0
+ var origin_searches=0
+ func path_between(start:Vector2i,finish:Vector2i)->Array[Vector2i]:
+  route_searches+=1
+  return super.path_between(start,finish)
+ func path_tree_from(start:Vector2i)->Dictionary:
+  origin_searches+=1
+  return super.path_tree_from(start)
  func bin_service_cells(item:Dictionary,layout=null,query:Dictionary={})->Array[Vector2i]:
   if observation:
    observed_calls.append(["bin",int(item.id)])
@@ -101,6 +109,7 @@ func run():
  route_cache_contract()
  late_checkout_peer_admission()
  idle_workface_ordering()
+ cold_idle_origin_scope()
  # First assertion is the same failed-before/passed-after real controller case.
  for cleaner_first in [true,false]:
   for stage in [0,2,3]:
@@ -447,4 +456,47 @@ func idle_workface_ordering():
   check(selected==(west if stage==1 else north),"stage "+str(stage)+" preserves nearest-cell and row-major tie selection")
   if stage==3:
    check(expected.is_empty() and model._wall_index_revision==-1,"bin-free and wall-free lookup does not initialize the wall index")
+ release(g)
+
+func cold_idle_origin_scope():
+ var g=Main.new();g.save_writes_suppressed=true
+ var model=IdleTraceModel.new()
+ g.model=model;g.MinimalStart.apply(model)
+ var origin=Vector2i(7,6)
+ var targets=[Vector2i(-1,-1),origin,Vector2i(6,6),Vector2i(7,5),Vector2i(8,6),Vector2i(7,7),Vector2i(8,6)]
+ var residents={}
+ for z in model.depth:
+  for x in range(1,model.width):
+   var cell=Vector2i(x,z)
+   if cell==origin:continue
+   var tree=model.path_tree_from(cell)
+   if not tree.is_empty():residents[cell]=tree
+   if residents.size()==16:break
+  if residents.size()==16:break
+ check(residents.size()==16,"cold origin fixture has 16 real resident route trees")
+ var stock_paths=[]
+ var stock_cache=[]
+ var scope={}
+ for mode in [false,true]:
+  g._reset_static_service_routes(hash(model.navigation_signature()))
+  g.static_service_trees=residents.duplicate()
+  # Leave the wall index cold so early invalid and identity paths cannot
+  # accidentally instantiate it before the first real traversal.
+  model._wall_index_revision=-1
+  model.route_searches=0;model.origin_searches=0
+  for i in targets.size():
+   var to:Vector2i=targets[i]
+   var route=g._idle_scoped_static_path(origin,to,scope) if mode else g._static_service_path(origin,to)
+   if i<2:check(model._wall_index_revision==-1,"early invalid/identity path does not initialize the wall index")
+   var cache=[g.static_service_paths.duplicate(true),g.static_service_missed_origins.duplicate(),model._wall_index_revision]
+   if not mode:stock_paths.append(route);stock_cache.append(cache)
+   else:
+    check(route==stock_paths[i],"same shortest route and original direction order to "+str(to))
+    check(cache==stock_cache[i],"same path-cache bytes and miss accounting after "+str(to))
+  check(g.static_service_trees==residents and not g.static_service_trees.has(origin),"scope never admits a persistent seventeenth tree")
+  if mode:
+   check(model.route_searches==2 and model.origin_searches==1,"only the two conservative early searches and one temporary tree run")
+  else:
+   check(model.route_searches==6 and model.origin_searches==0,"baseline performs six cache-miss searches")
+ check(not scope.is_empty(),"valid cold paths actually exercised the temporary tree")
  release(g)
