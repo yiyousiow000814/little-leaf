@@ -17,6 +17,20 @@ class CheckoutSweep extends "res://scripts/main.gd":
    peer_checked=true
    if not had_route and staff.get("work_route_lengths",{}).has(cell):peer_route_warmed=true
   return claim
+class IdleTraceModel extends "res://scripts/core/cafe_model.gd":
+ var observation=false
+ var bin_active=false
+ var observed_calls=[]
+ func bin_service_cells(item:Dictionary,layout=null,query:Dictionary={})->Array[Vector2i]:
+  if observation:
+   observed_calls.append(["bin",int(item.id)])
+   bin_active=true
+  var result=super.bin_service_cells(item,layout,query)
+  bin_active=false
+  return result
+ func edge_blocked(a:Vector2i,b:Vector2i)->bool:
+  if observation and bin_active:observed_calls.append(["bin-wall",a,b])
+  return super.edge_blocked(a,b)
 var checks=0
 var failures=[]
 var evidence=[]
@@ -86,6 +100,7 @@ func _initialize():run.call_deferred()
 func run():
  route_cache_contract()
  late_checkout_peer_admission()
+ idle_workface_ordering()
  # First assertion is the same failed-before/passed-after real controller case.
  for cleaner_first in [true,false]:
   for stage in [0,2,3]:
@@ -383,4 +398,53 @@ func late_checkout_peer_admission():
  check(g.peer_checked,"later stove gate observes the new live peer before that peer takes its turn")
  check(g.peer_route_warmed,"same-step late contact preserves the newly admitted peer’s route memo write")
  check(g.admitted_turn and chef.job_elapsed>.1,"both the chef and the admitted cleaner still get their original turns")
+ release(g)
+
+
+func idle_workface_ordering():
+ var g=Main.new();g.save_writes_suppressed=true
+ var model=IdleTraceModel.new()
+ g.model=model;g.MinimalStart.apply(model);g._update_people()
+ var waiter=worker(g,"waiter")
+ check(not waiter.is_empty(),"idle fallback uses actual game roster")
+ if waiter.is_empty():release(g);return
+ var index:int=g.staff_states.find(waiter)
+ var origin=Vector2i(7,6)
+ var north=origin+Vector2i.UP
+ var west=origin+Vector2i.LEFT
+ var bin={"id":99990,"kind":"bin","x":7,"z":4,"rot":1}
+ for stage in 4:
+  if stage==1:
+   model.items.push_front(bin)
+   model.items.append({"id":99991,"kind":"bin","x":5,"z":4,"rot":3})
+  elif stage==2:
+   model.built_walls.append({"id":99992,"axis":"x","x":7,"z":5,"height":"full","material":"sage_panels"})
+  elif stage==3:
+   model.items.remove_at(0);model.items.pop_back();model.built_walls.clear();model.wall_attachments.clear()
+  model.revision+=1;g._refresh_idle_homes()
+  for staff in g.staff_states:
+   if not is_same(waiter,staff):staff.idle_home_cell=Vector2i(-1,-1)
+  waiter.pos=Vector2(origin)+Vector2(.5,.5);waiter.idle_return_delay=0.0
+  var home:Vector2i=waiter.idle_home_cell
+  check(home.x>=1 and home!=north and home!=west,"valid fallback setup keeps the two equal-distance neighbors unclaimed")
+  check(g._is_station_workface(north)==(stage==1),"the live wall blocks only the bin approach, and removing bins clears it")
+  if stage in [0,3]:
+   check(not g._is_station_workface(west) and not g._static_service_path(origin,north).is_empty() and not g._static_service_path(origin,west).is_empty(),"north and west are real available equal-distance candidates")
+  model.observed_calls=[];model.observation=true
+  # Capture the existing authoritative per-cell workface checks, including
+  # the failed current-cell fast path before the row-major fallback.
+  g._is_station_workface(origin)
+  for z in model.depth:
+   for x in range(1,model.width):g._is_station_workface(Vector2i(x,z))
+  model.observation=false
+  var expected:Array=model.observed_calls
+  model.observed_calls=[];model._wall_index_revision=-1
+  g._reset_static_service_routes()
+  model.observation=true
+  var selected:Vector2i=g._staff_idle_cell(index,[origin,home])
+  model.observation=false
+  check(model.observed_calls==expected,"stage "+str(stage)+" retains exact order and count of bin and nested wall queries")
+  check(selected==(west if stage==1 else north),"stage "+str(stage)+" preserves nearest-cell and row-major tie selection")
+  if stage==3:
+   check(expected.is_empty() and model._wall_index_revision==-1,"bin-free and wall-free lookup does not initialize the wall index")
  release(g)
