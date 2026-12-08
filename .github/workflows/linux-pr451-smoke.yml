@@ -1,0 +1,24 @@
+name: Linux PR 451 smoke (no upload)
+on:
+  push:
+    branches:
+      - scratch/linux-pr451-068c2da-no-upload
+permissions:
+  contents: read
+concurrency:
+  group: linux-pr451-068c2da-no-upload
+  cancel-in-progress: false
+jobs:
+  linux_pr451_smoke:
+    if: github.event.created && !github.event.deleted && !github.event.forced && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Check out the scratch harness and exact source parent
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          fetch-tags: false
+      - name: Export once and run the extracted package in offline disposable profiles
+        run: python3 tools/qualification/linux_pr451_smoke.py "$GITHUB_WORKSPACE"
