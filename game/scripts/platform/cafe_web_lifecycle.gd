@@ -137,6 +137,14 @@ func stop():
 	if _registration!=null:_registration.dispose()
 	_registration=null;_callback=null;enabled=false;quarantined=false;touches.clear()
 
+# Welcome still owns releases, including the synthetic releases from cancel_pending.
+# Only a new pointer press may be consumed ahead of Welcome.
+func consume_canceled_session_press(event:InputEvent)->bool:
+	if not enabled or not (canceling or quarantined):return false
+	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
+		return handle_input(event)
+	return false
+
 func handle_input(event:InputEvent)->bool:
 	if canceling:return true
 	if not enabled:return false
