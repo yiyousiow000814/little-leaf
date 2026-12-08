@@ -52,6 +52,105 @@ class CommonTagTests(unittest.TestCase):
         self.assertTrue(all('release-itch' not in call.args[0] for call in api.read.call_args_list))
         self.assertTrue(all('/attempts/1' in call.args[0] for call in api.read.call_args_list if call.args[0].startswith('actions/runs/')))
 
+    def create_fixture(self, root, committed_version, tag_template):
+        common.git(root, 'init', '-q', '-b', 'main')
+        (root/'data').mkdir()
+        (root/'project.godot').write_text(f'config/version="{committed_version}"\n')
+        (root/'data/release_notes.json').write_text(json.dumps({
+            'version': committed_version, 'prerelease': committed_version.endswith('-pre'),
+            'status': 'released', 'date': '2020-01-01', 'fixed': ['Synthetic fix'],
+        }))
+        common.git(root, 'add', 'data', 'project.godot')
+        common.git(root, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                   'commit', '-qm', 'synthetic main')
+        source = common.git(root, 'rev-parse', 'HEAD')
+        common.git(root, 'fetch', '-q', '.', 'main')
+        tag = tag_template.format(sha=source[:8])
+        _, receipt, _, _ = self.api_fixture()
+        qualification = receipt['qualification']
+        qualification.update(tag=tag, version=tag[1:], source_commit=source,
+                             source_tree=common.git(root, 'rev-parse', 'HEAD^{tree}'))
+        output = root/'common'
+        (output/'web').mkdir(parents=True)
+        (output/'web/release-manifest.json').write_text('{}')
+        (output/'packed-startup.log').write_text('synthetic startup')
+        environment = {
+            'GITHUB_REPOSITORY': common.REPOSITORY, 'GITHUB_EVENT_NAME': 'push',
+            'GITHUB_REF': 'refs/tags/'+tag, 'GITHUB_SHA': source, 'GITHUB_RUN_ATTEMPT': '1',
+            'RELEASE_TAG_CREATED': 'true', 'GITHUB_RUN_ID': '30',
+        }
+        return output, tag, qualification, environment
+
+    def test_tag_entry_creates_one_plan_with_desktop_unavailable(self):
+        for version, template in [('0.1.11', 'v0.1.11'), ('0.1.11a', 'v0.1.11a'),
+                                  ('0.1.11-pre', 'v0.1.11-pre.{sha}')]:
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                output, tag, q, env = self.create_fixture(root, version, template)
+                (output/'qualification.json').write_text(json.dumps(q))
+                with patch.object(common, 'validate_export_inventory', return_value={'release_reuse': q}):
+                    receipt = common.create(output, root, tag, env)
+                    with self.assertRaisesRegex(ValueError, 'cannot be replaced'):
+                        common.create(output, root, tag, env)
+                self.assertEqual(json.loads((output/'common.json').read_text()), receipt)
+                self.assertEqual(receipt['schema_version'], 2)
+                self.assertEqual(receipt['release_plan'], {
+                    'release_tag': tag, 'source_commit': env['GITHUB_SHA'], 'source_tree': q['source_tree'],
+                    'evidence': {'main_artifact_digest': q['artifact_digest'],
+                                 'web_manifest_sha256': common.sha256(output/'web/release-manifest.json'),
+                                 'packed_startup_log_sha256': common.sha256(output/'packed-startup.log')},
+                    'targets': {'web-itch': 'platform-gates-required', 'web-firebase': 'platform-gates-required',
+                                'windows-x64': 'unavailable', 'macos': 'unavailable', 'linux': 'unavailable'},
+                })
+
+    def test_tag_entry_refuses_invalid_tags_wrong_source_and_ordinary_runs(self):
+        cases = [
+            ('0.1.11', 'v01.1.11', {}, {}, 'Release tag must'),
+            ('0.1.11', 'v0.1.11A', {}, {}, 'Release tag must'),
+            ('0.1.11-pre', 'v0.1.11-pre.deadbeef', {}, {}, 'Release tag must'),
+            ('0.1.11', 'v0.1.11', {'GITHUB_SHA': 'f'*40}, {}, 'original immutable tag'),
+            ('0.1.11', 'v0.1.11', {}, {'source_commit': 'f'*40}, 'Complete exact-main qualification'),
+            ('0.1.11', 'v0.1.11', {}, {'packed_startup': 'stale'}, 'Complete exact-main qualification'),
+            ('0.1.11', 'v0.1.11', {'GITHUB_EVENT_NAME': 'pull_request'}, {}, 'original immutable tag'),
+            ('0.1.11', '', {'GITHUB_REF': 'refs/heads/main'}, {}, 'original immutable tag'),
+        ]
+        for version, template, event_changes, evidence_changes, error in cases:
+            with self.subTest(case=(template, event_changes, evidence_changes)), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                output, tag, q, env = self.create_fixture(root, version, template)
+                q.update(evidence_changes)
+                (output/'qualification.json').write_text(json.dumps(q))
+                with patch.object(common, 'validate_export_inventory', return_value={'release_reuse': q}):
+                    with self.assertRaisesRegex(ValueError, error):
+                        common.create(output, root, tag, {**env, **event_changes})
+                self.assertFalse((output/'common.json').exists())
+
+    def test_authentication_requires_intact_plan_on_new_receipts(self):
+        api, receipt, rows, _ = self.api_fixture()
+        receipt.update(schema_version=2, web_manifest_sha256='1'*64, packed_startup_log_sha256='2'*64)
+        receipt['release_plan'] = common.release_plan(receipt)
+        common.authenticate(api, receipt, 30)
+        for keys, value in [
+            (('targets', 'windows-x64'), 'qualified'),
+            (('targets', 'freebsd'), 'unavailable'),
+            (('evidence', 'main_artifact_digest'), 'sha256:'+'0'*64),
+            (('source_commit',), 'f'*40),
+            (('release_tag',), 'v0.1.11'),
+        ]:
+            altered = copy.deepcopy(receipt)
+            target = altered['release_plan']
+            for key in keys[:-1]:
+                target = target[key]
+            target[keys[-1]] = value
+            with self.subTest(keys=keys), self.assertRaisesRegex(ValueError, 'Release plan differs'):
+                common.authenticate(api, altered, 30)
+        missing = {key: value for key, value in receipt.items() if key != 'release_plan'}
+        with self.assertRaisesRegex(ValueError, 'Release plan differs'):
+            common.authenticate(api, missing, 30)
+        rows['actions/artifacts/20']['expired'] = True
+        with self.assertRaisesRegex(ValueError, 'archive differs or expired'):
+            common.authenticate(api, receipt, 30)
+
     def test_common_consumer_uses_authenticated_size_and_keeps_original_authentication(self):
         api,receipt,rows,jobs=self.api_fixture()
         payload=b'synthetic runtime';log=b'synthetic packed startup'
@@ -60,7 +159,8 @@ class CommonTagTests(unittest.TestCase):
             'packed-startup.log':log,'web/index.pck':payload,
             'web/release-manifest.json':json.dumps(manifest).encode()}
         receipt.update(web_manifest_sha256=hashlib.sha256(files['web/release-manifest.json']).hexdigest(),
-            packed_startup_log_sha256=hashlib.sha256(log).hexdigest())
+            packed_startup_log_sha256=hashlib.sha256(log).hexdigest(), schema_version=2)
+        receipt['release_plan'] = common.release_plan(receipt)
         files['common.json']=json.dumps(receipt).encode()
         buffer=io.BytesIO()
         with zipfile.ZipFile(buffer,'w') as archive:
@@ -82,6 +182,7 @@ class CommonTagTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder,patch.object(common,'validate_export_inventory',return_value=manifest):
             selected=common.consume(api,30,Path(folder)/'valid')
             self.assertEqual(selected['source_commit'],source)
+            self.assertEqual(selected['common']['release_plan'], receipt['release_plan'])
             artifact['size_in_bytes']=size+1
             # Update the expected request size, then return the truncated body.
             def truncated(path,binary=False,*,artifact_bytes=None):

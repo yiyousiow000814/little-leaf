@@ -1,4 +1,4 @@
-"""One immutable tag qualification consumed independently by both platforms.
+"""One immutable tag qualification and release plan for the existing Web routes.
 
 Read-only GitHub/Git access; no platform credential, upload, dispatch or deploy.
 """
@@ -58,9 +58,30 @@ def require_common_jobs(jobs, run, attempt):
             'Common qualification must be independent of platform jobs')
 
 
+def release_plan(receipt):
+    """Bind the supported routes to common evidence, before any delivery gates."""
+    return {
+        'release_tag': receipt['release_tag'],
+        'source_commit': receipt['source_commit'],
+        'source_tree': receipt['source_tree'],
+        'evidence': {
+            'main_artifact_digest': receipt['qualification']['artifact_digest'],
+            'web_manifest_sha256': receipt['web_manifest_sha256'],
+            'packed_startup_log_sha256': receipt['packed_startup_log_sha256'],
+        },
+        'targets': {
+            'web-itch': 'platform-gates-required',
+            'web-firebase': 'platform-gates-required',
+            'windows-x64': 'unavailable',
+            'macos': 'unavailable',
+            'linux': 'unavailable',
+        },
+    }
+
+
 def create(folder, root, tag, environment):
     source = git(root, 'rev-parse', 'HEAD'); tree = git(root, 'rev-parse', 'HEAD^{tree}')
-    require(environment.get('GITHUB_REPOSITORY') == REPOSITORY
+    require(bool(tag) and environment.get('GITHUB_REPOSITORY') == REPOSITORY
             and environment.get('GITHUB_EVENT_NAME') == 'push'
             and environment.get('GITHUB_REF') == 'refs/tags/'+tag
             and environment.get('GITHUB_SHA') == source
@@ -73,23 +94,26 @@ def create(folder, root, tag, environment):
     manifest = validate_export_inventory(folder/'web')
     require(q == manifest.get('release_reuse') and q.get('tag') == tag
             and q.get('source_commit') == source and q.get('source_tree') == tree
+            and re.fullmatch('sha256:[0-9a-f]{64}', q.get('artifact_digest', ''))
             and q.get('version') == version(root, tag, source_commit=source)
             and q.get('mandatory_gate_success') is True and q.get('packed_startup') == 'passed'
             and q.get('qualified_payload_unchanged') is True and (folder/'packed-startup.log').is_file(),
             'Complete exact-main qualification and final startup required')
-    receipt = {'schema_version':1, 'status':STATUS, 'repository':REPOSITORY, 'workflow':WORKFLOW,
+    receipt = {'schema_version':2, 'status':STATUS, 'repository':REPOSITORY, 'workflow':WORKFLOW,
         'common_run_id':int(environment['GITHUB_RUN_ID']), 'common_attempt':1,
         'release_tag':tag, 'source_commit':source, 'source_tree':tree, 'version':q['version'],
         'release_order':chronology(root, source), 'qualification':q,
         'web_manifest_sha256':sha256(folder/'web/release-manifest.json'),
         'packed_startup_log_sha256':sha256(folder/'packed-startup.log'),
         'tag_creation_event':True, 'platform_publication_required':False}
+    receipt['release_plan'] = release_plan(receipt)
     (folder/'common.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
     return receipt
 
 
 def authenticate(api, receipt, run_id):
-    require(type(receipt.get('schema_version')) is int and receipt['schema_version'] == 1 and receipt.get('status') == STATUS
+    schema = receipt.get('schema_version')
+    require(type(schema) is int and schema in (1, 2) and receipt.get('status') == STATUS
             and receipt.get('repository') == REPOSITORY and receipt.get('workflow') == WORKFLOW
             and receipt.get('common_run_id') == run_id and type(run_id) is int and run_id > 0
             and type(receipt.get('common_attempt')) is int and receipt['common_attempt'] == 1 and receipt.get('tag_creation_event') is True
@@ -132,6 +156,14 @@ def authenticate(api, receipt, run_id):
             and artifact.get('workflow_run',{}).get('id') == original['id']
             and artifact['workflow_run'].get('head_sha') == source,
             'Original immutable qualification archive differs or expired')
+    if schema == 1:
+        # Existing immutable receipts remain usable for the authorized Web retries.
+        require('release_plan' not in receipt, 'Legacy common receipt cannot contain a release plan')
+    else:
+        require(all(isinstance(receipt.get(key), str) and re.fullmatch('[0-9a-f]{64}', receipt[key])
+                    for key in ('web_manifest_sha256', 'packed_startup_log_sha256'))
+                and receipt.get('release_plan') == release_plan(receipt),
+                'Release plan differs from exact common evidence or available targets')
     return run, original
 
 
