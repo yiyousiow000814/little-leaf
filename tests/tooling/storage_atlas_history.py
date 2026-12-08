@@ -1,0 +1,167 @@
+"""Immutable, reviewed Storage Atlas qualification suffixes (newest first).
+
+Use a new first row only when a reviewed canonical replay changes the current
+manifest through a known suffix and replacement of existing producer hashes.
+The reviewer binds the exact source/tree and pixel-proof receipt to that row and
+pins the previously accepted manifest digest. New producer-set operations need
+an explicit guarded review, not an approximation with these replacement rows.
+
+The verifier can only reverse the reviewed chain. It never derives new pins from
+the live manifest or treats a well-formed, unrecorded suffix as a receipt.
+"""
+from typing import NamedTuple
+
+
+class AtlasRollback(NamedTuple):
+    marker: str
+    accepted_suffix: str | tuple[str, ...]
+    sources: tuple[tuple[str, str, str], ...]
+    prior_manifest_sha256: str
+    source_count: int | None = None
+
+
+ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Native painter slot and contact clock comment qualification ",
+        "source f049e64064dbdb6c6b81d9851207fb549eb2d596 / tree "
+        "330ba0a5fab91f109d39922fc57e2fe8ce1f6d43; verified Godot 4.6.3 Linux X11 canonical "
+        "original-three RGBA; Actions run 47960382825; exact parity receipt SHA256 "
+        "b2822d823e84b7af336fe74b27706e1d887665c39beb46179685650459625df2; Illustrator SHA256 "
+        "f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b; native draw node "
+        "SHA256 6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff",
+        (
+            (
+                "scripts/rendering/cafe_native_draw_node.gd",
+                "6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff",
+                "485c298089fb735ccad3e99af0980b19eb4d44b5e434b1f1dc2c1a7c6baa60a3",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b",
+                "47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d",
+            ),
+        ),
+        "ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450",
+        source_count=85,
+    ),
+    AtlasRollback(
+        "; Native meal sort and walking shoe qualification ",
+        "source 229272943aa5a9e333dbbcc7a7513cdba554ab25 / tree "
+        "4e1360ba3d0d8ead84fb24f7e12600f675bf02cd; verified Godot 4.6.3 Linux X11 canonical "
+        "original-three RGBA; Actions run 47951471453; exact parity receipt SHA256 "
+        "c90b7e7a2746556de4b6ea139a27b505e06b2ad8b6246e49c065387fd9a98663; Illustrator SHA256 "
+        "47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d; directional art "
+        "SHA256 7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d",
+                "f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2",
+            ),
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572",
+                "b2375b9f3ae3183e5441751c7640a9b2c844f150a7866b70cceddc3cb32aba29",
+            ),
+        ),
+        "e370ff6254b535a6894b28d48ad5241b1c16f2e1896ee23f6d3e71b12d7b22a3",
+        source_count=85,
+    ),
+    AtlasRollback(
+        "; Native renderer contact trace qualification ",
+        "source 2b1ddd998acd64c3e1b668e2c4e26d362bf20409 / tree "
+        "d15c4f43bcfab84ec728945a0da5ba563a140af8; verified Godot 4.6.3 Linux X11 canonical "
+        "original-three RGBA; Actions run 47947423088; exact parity receipt SHA256 "
+        "8593ef7e89fe03e83accd067138544aedfe4f94725a9a01bc04853a65abb5856; renderer SHA256 "
+        "f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "f54e84a9867c5121933d6032c187c2d69ae586dd0fd5ded2fe0097ce1e7f8fe2",
+                "7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405",
+            ),
+        ),
+        "f3217292e754d04f68c4e99ec12467efc5b8ff07d85ffc252c359128f0d10e89",
+    ),
+    AtlasRollback(
+        "; Native sweep plateau manifest compatibility ",
+        "base cd995e4ce78f978a99d1702f2521ba8046a9d2f3; renderer SHA256 "
+        "7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405; verified Godot 4.6.3 "
+        "Linux X11 canonical three RGBA; Actions run 47870625122; exact parity receipt SHA256 "
+        "3ad5e5142fd661cb15741cac8326f9790a5922067c23f08c6d44c350816d153d",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "7e0862e995e611a06a52910fda42559232925d1e2e34b6f146fb3a935b12a405",
+                "8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab",
+            ),
+        ),
+        "e1df131d8c3d3311a0e14ef88eb314a754c7ab0cf6aa7f8b2ca103448055de30",
+    ),
+    AtlasRollback(
+        "; Native installed wall manifest compatibility ",
+        "base f6455cffc24e1674ba768fe723dcb520c01464c3; renderer SHA256 "
+        "8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab; verified Godot 4.6.3 "
+        "Linux X11 canonical three RGBA; Actions run 47867345692; exact parity receipt SHA256 "
+        "442c58ae397dc762c3d7ebefd1826ce8bbeb197ad223cb47e24ff2ec0beca420",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "8a165583964cc9821a55b4881e1890894db83a754f43d17b0e51bd4ecac475ab",
+                "9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da",
+            ),
+        ),
+        "7fd45d120da13e97c54e6373b21f0edc94bb630ead52628e228f8d7a26db518f",
+    ),
+    AtlasRollback(
+        "; Native stove heat lookup compatibility ",
+        "base f1599f42e1d211389db3382e1f2c53e0e6df4ee3; renderer SHA256 "
+        "9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da; verified Godot 4.6.3 "
+        "Linux X11 canonical three RGBA; Actions run 47865413509; exact parity receipt SHA256 "
+        "9501548d4a7b861993a9aa4b548b8e1db8e764aaeb0f3462c332ab40ba745132",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "9beae6cc21e7090d1fb32ed7b28a41e5a9bc573e99955d95704a3b8f888201da",
+                "d406e3a7c5e1ae91ad22150fc4558c6ab366a47aa482132979b167d6322ae240",
+            ),
+        ),
+        "5c35c7ad022801dc66c84b8cdd4440cd75195a1f72a1df20981c1d453ad031cf",
+    ),
+    AtlasRollback(
+        "; Native seated guest visual-clock compatibility ",
+        (
+            "source b56a41a9337a00da747172c9c2eba16c46b4d517",
+            "47862312001/job146779362368",
+            "ca6a717054eb7ae94b0edb33bedeaee72585bff8078993eb52d13f8426b1cd9b",
+        ),
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "d406e3a7c5e1ae91ad22150fc4558c6ab366a47aa482132979b167d6322ae240",
+                "3fadb231b03ea5a0a7b00c7cde724fba7678a52799ab1b09eb6b989e10f4823c",
+            ),
+        ),
+        "4cb683d9372a2f2b3697fc2086d6f43380ad66b5ef33f53bb1c25787ff95df3a",
+    ),
+    AtlasRollback(
+        "; PR416 authored street tree qualification ",
+        (
+            "https://github.com/yiyousiow000814/little-leaf/actions/runs/47775066310",
+            "26cb5d53689d9b96dc6915705f74bd8de52bed72",
+        ),
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "3fadb231b03ea5a0a7b00c7cde724fba7678a52799ab1b09eb6b989e10f4823c",
+                "ab7f4942e446c1e0d4116635d8aa5329b2ae82ff5ec6bd0cc99db2c86ee1926b",
+            ),
+            (
+                "scripts/world/exterior_environment.gd",
+                "d7bac9e219156aa5fc4576d35b5d9a717cd9c4a8536abed27f0fff81e256627a",
+                "e473850fdc256b277180ab6f234f08674e8976f5662c693a22220edba28dcd74",
+            ),
+        ),
+        "ed101c2b61ceab0b2b9fc94461afb96918fde93a726a1f9ad74854b7b508151e",
+    ),
+)

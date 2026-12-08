@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tests.tooling import current_main_review_receipt as current_main_receipt
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("mail_review", ROOT / "tools/diagnostics/mail_native_review.py")
 review = importlib.util.module_from_spec(spec)
@@ -33,8 +35,7 @@ class MailNativeReviewTests(unittest.TestCase):
         # Route-cache contract comment only (no executable Main change).
         # Exact headless Mail claim/render/UI: 17/75/118 checks.
         # Historical capture unchanged; local engine receipt SHA-256: 883c14c46cd84a66cf046b0eac17a2efc077dd67f7eefe93d1d678b74a0fde9d.
-        current_main = "da47fd43bae616e087c44ac899babc4344408952144372dd4c57c588c0b433ba"
-        self.assertEqual(review.sha(ROOT / "game/scripts/main.gd"), current_main,
+        self.assertEqual(review.sha(ROOT / "game/scripts/main.gd"), current_main_receipt.CURRENT_MAIN_SHA256,
                          "current Mail Main postimage")
 
     def test_current_main_rejects_stale_and_unexpected_postimages(self):
