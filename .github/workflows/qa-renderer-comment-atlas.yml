@@ -1,0 +1,131 @@
+name: Exact renderer comment atlas proof (no release)
+on:
+  push:
+    branches: [qa/renderer-comment-atlas-20261208]
+permissions:
+  contents: read
+jobs:
+  atlas:
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/qa/renderer-comment-atlas-20261208'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LL_ATLAS_SOURCE: f049e64064dbdb6c6b81d9851207fb549eb2d596
+      LL_ATLAS_TREE: 330ba0a5fab91f109d39922fc57e2fe8ce1f6d43
+      LL_ATLAS_PARENT: 9ab4dadfbc7d03b49acf5865392cbe552d12b656
+      LL_PARENT_TREE: 5d64bd56e874b482ade6402c90eacc1685b3e91b
+      LL_NODE_BLOB: 1212953f22d9e82ffb8c33ead3c077e480217a49
+      LL_NODE_SHA: 6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff
+      LL_ART_BLOB: 58982cf44a49a4bcb388baeca0b76fdd01d61354
+      LL_ART_SHA: f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b
+      LL_PARENT_MANIFEST_SHA: ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f049e64064dbdb6c6b81d9851207fb549eb2d596
+          path: reviewed
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Regenerate exact-source atlases and verify all three products
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_WORKSPACE/reviewed"
+          src=game/scripts/rendering/illustrated_cafe.gd
+          node=game/scripts/rendering/cafe_native_draw_node.gd
+          test "$(git -C "$repo" rev-parse HEAD)" = "$LL_ATLAS_SOURCE"
+          test "$(git -C "$repo" rev-parse HEAD^)" = "$LL_ATLAS_PARENT"
+          test "$(git -C "$repo" rev-parse "$LL_ATLAS_PARENT^{tree}")" = "$LL_PARENT_TREE"
+          test "$(git -C "$repo" rev-parse 'HEAD^{tree}')" = "$LL_ATLAS_TREE"
+          test "$(git -C "$repo" rev-parse HEAD:"$src")" = "$LL_ART_BLOB"
+          test "$(sha256sum "$repo/$src" | cut -d' ' -f1)" = "$LL_ART_SHA"
+          test "$(git -C "$repo" rev-parse HEAD:"$node")" = "$LL_NODE_BLOB"
+          test "$(sha256sum "$repo/$node" | cut -d' ' -f1)" = "$LL_NODE_SHA"
+          test "$(git -C "$repo" diff --name-only "$LL_ATLAS_PARENT" HEAD)" = "$(printf '%s\n' "$node" "$src")"
+          test "$(sha256sum "$repo/game/data/prebaked_atlas_manifest.json" | cut -d' ' -f1)" = "$LL_PARENT_MANIFEST_SHA"
+          test -z "$(git -C "$repo" diff --name-only "$LL_ATLAS_PARENT" HEAD -- tests/diagnostics/canonical_atlas tools/qualification/verify_prebaked_atlases.py tools/ci)"
+          python3 "$repo/tools/ci/install_tools.py" godot --native-only --output "$RUNNER_TEMP/atlas-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          qa="$RUNNER_TEMP/atlas-saveguard"
+          mkdir -p "$qa"/{game,atlas,home,data,cache,config,runtime}
+          chmod 700 "$qa/runtime"
+          cp -a "$repo/game/." "$qa/game/"
+          mkdir -p "$qa/game/tests/diagnostics"
+          cp -a "$repo/tests/diagnostics/canonical_atlas" "$qa/game/tests/diagnostics/"
+          cat >"$qa/game/canonical-atlas-probe.tscn" <<'GODOT_SCENE'
+          [gd_scene load_steps=2 format=3]
+          [ext_resource type="Script" path="res://tests/diagnostics/canonical_atlas/parity.gd" id="1"]
+          [node name="AtlasParity" type="Node"]
+          script = ExtResource("1")
+          GODOT_SCENE
+          export HOME="$qa/home" XDG_DATA_HOME="$qa/data" XDG_CONFIG_HOME="$qa/config"
+          export XDG_CACHE_HOME="$qa/cache" XDG_RUNTIME_DIR="$qa/runtime" LL_ATLAS_OUTPUT="$qa/atlas"
+          engine="$RUNNER_TEMP/atlas-engine/godot"
+          cp "$qa/game/project.godot" "$qa/project.original"
+          printf '\n[editor]\nimport/use_multiple_threads=false\n' >>"$qa/game/project.godot"
+          "$engine" --headless --path "$qa/game" --editor --import --quit >"$qa/import.log" 2>&1 || { tail -80 "$qa/import.log"; exit 2; }
+          cp "$qa/project.original" "$qa/game/project.godot"
+          timeout 130 xvfb-run -a -s '-screen 0 1600x1000x24 -nolisten tcp' "$engine" --path "$qa/game" --audio-driver Dummy --rendering-method gl_compatibility res://canonical-atlas-probe.tscn >"$qa/run.log" 2>&1 || { tail -100 "$qa/run.log"; exit 3; }
+          for check in check_saved check_source_png; do
+            "$engine" --headless --path "$qa/game" --script "res://tests/diagnostics/canonical_atlas/$check.gd" >"$qa/$check.log" 2>&1 || { tail -80 "$qa/$check.log"; exit 4; }
+          done
+          /usr/bin/python3 - "$qa" "$repo" <<'PY'
+          import hashlib, importlib.util, json, os, subprocess, sys
+          from pathlib import Path
+          from PIL import Image
+          qa, repo = map(Path, sys.argv[1:])
+          game, kept = qa / 'game', repo / 'game'
+          env = os.environ
+          path_hash = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          old = json.loads((kept / 'data/prebaked_atlas_manifest.json').read_text())
+          assert path_hash(kept / 'data/prebaked_atlas_manifest.json') == env['LL_PARENT_MANIFEST_SHA']
+          illustrator = 'scripts/rendering/illustrated_cafe.gd'
+          native_node = 'scripts/rendering/cafe_native_draw_node.gd'
+          assert path_hash(game / illustrator) == path_hash(kept / illustrator) == env['LL_ART_SHA']
+          assert path_hash(game / native_node) == path_hash(kept / native_node) == env['LL_NODE_SHA']
+          mod = importlib.util.spec_from_file_location('atlas_guard', repo / 'tools/qualification/verify_prebaked_atlases.py')
+          guard = importlib.util.module_from_spec(mod)
+          mod.loader.exec_module(guard)
+          guard.ROOT = game
+          previous, current = old['source_sha256'], guard.sources()
+          assert len(previous) == len(current) == 85, (len(previous),len(current))
+          assert previous.keys() == current.keys(), (previous.keys() - current.keys(), current.keys() - previous.keys())
+          delta = {name: val for name, val in current.items() if val != previous[name]}
+          assert delta == {illustrator: env['LL_ART_SHA'], native_node: env['LL_NODE_SHA']}, delta
+          assert subprocess.check_output(['git','-C',str(repo),'hash-object',str(game / illustrator)], text=True).strip() == env['LL_ART_BLOB']
+          assert subprocess.check_output(['git','-C',str(repo),'hash-object',str(game / native_node)], text=True).strip() == env['LL_NODE_BLOB']
+          names = ('furniture','moving','heads')
+          expected = [old['atlases'][name]['rgba_sha256'] for name in names]
+          receipt_path = qa / 'atlas/atlas-parity.json'
+          receipt = json.loads(receipt_path.read_text())
+          assert receipt['source_commit'] == env['LL_ATLAS_SOURCE'] and receipt['checks'] == 3 and not receipt['failures'], receipt
+          assert receipt['engine'].startswith('4.6.3') and receipt['display_server'] == 'X11' and receipt['renderer'] == 'gl_compatibility', receipt
+          assert 'llvmpipe' in receipt['adapter'].lower(), receipt
+          assert not receipt['game_instance_created'] and not receipt['player_data_used'], receipt
+          assert receipt['baseline_sha256'] == receipt['candidate_sha256'] == expected, receipt
+          assert [r['name'] for r in receipt['runtime_requests']] == list(names), receipt
+          assert all(r['state'] == 'ready' and r['prebaked'] and r['rgba_sha256'] == exp for r, exp in zip(receipt['runtime_requests'],expected)), receipt
+          images = {}
+          for name, rgba in zip(names, expected):
+              old_result = old['atlases'][name]
+              assert all(old_result[k] == v for k, v in guard.asset(name).items()), (name, old_result, guard.asset(name))
+              canonical = Path(f'assets/cache/{name}-atlas.png')
+              imp = Path(str(canonical) + '.import')
+              assert (game / canonical).read_bytes() == (kept / canonical).read_bytes()
+              assert (game / imp).read_bytes() == (kept / imp).read_bytes()
+              for path in (game / canonical, qa / 'atlas' / f'{name}-regenerated.png', qa / 'atlas' / f'{name}-atlas.png'):
+                  with Image.open(path) as image:
+                      assert sha(image.convert('RGBA').tobytes()) == rgba, path
+                  assert path_hash(path) == old_result['png_sha256'], path
+              images[name] = {'png_sha256':old_result['png_sha256'], 'rgba_sha256':rgba, 'import_sha256':old_result['import_sha256']}
+          tree = subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD^{tree}'],text=True).strip()
+          print('EXACT_RENDERER_COMMENTS_ATLAS_PROOF ' + json.dumps({
+              'source':env['LL_ATLAS_SOURCE'], 'tree':tree, 'prior_manifest_sha256':env['LL_PARENT_MANIFEST_SHA'],
+              'renderer_blobs':{illustrator:env['LL_ART_BLOB'], native_node:env['LL_NODE_BLOB']}, 'producer_delta':delta, 'producer_count':len(current),
+              'atlas_parity_sha256':path_hash(receipt_path), 'images':images, 'run_id':env['GITHUB_RUN_ID'],
+              'real_raster':True,'player_data_used':False,'binary_or_images_uploaded':False
+          },separators=(',',':')))
+          PY
