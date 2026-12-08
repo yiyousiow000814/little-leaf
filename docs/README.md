@@ -1,6 +1,6 @@
 # Little Leaf documentation
 
-Start with the [repository README](../README.md) to open the game. Read the [canonical roadmap](roadmap.md) before choosing work: it is the single current editing plan, with original requirements through 0.3.2, dependencies, ownership and acceptance gates. Library master v3 is a historical snapshot, not a synchronized editing copy.
+Start with the [repository README](../README.md) to open the game. Read the [canonical roadmap](roadmap.md) before choosing work: it is the single current editing plan, covering product scope, status, dependencies, ownership and acceptance gates. Library master v3 is a historical snapshot, not a synchronized editing copy.
 
 Choose the guide for what you want to do:
 
@@ -24,14 +24,14 @@ not establish runtime acceptance or approval of a creative standard or pilot.
 
 | Pillar | Canonical home | Responsibility |
 | --- | --- | --- |
-| Art Direction / Art Bible | `docs/art-audio/ART_BIBLE.md`: [Art Bible](art-audio/ART_BIBLE.md); [production skill](../.agents/skills/game-art-production/SKILL.md), [review skill](../.agents/skills/game-art-review/SKILL.md) | Original identity, editable authoring, calibration and scoped reference decisions; genuine game pixels before Golden approval. |
-| Technical Art / Occlusion | `docs/development/depth-occlusion.md`: [depth contract](development/depth-occlusion.md) | Ground anchors, footprints/parts, pass order, native/cache ownership and continuous Occlusion QA. |
-| Audio Direction / Audio Bible | `docs/art-audio/AUDIO_BIBLE.md`: [Audio Bible](art-audio/AUDIO_BIBLE.md) | Production/source/licensing and mix/playback review; measured signals and actual listening remain distinct. |
-| Living World Design | `docs/design/living-world.md`: [Living World](design/living-world.md) | Spatial/causal/identity coherence, clocks, offscreen and bus events, custody and complete journeys. |
-| Game Feel & Animation | `docs/testing/README.md#game-feel-and-animation-review`: [experience review](testing/README.md#game-feel-and-animation-review) | Natural-speed animation, feedback, repetition/interruption, listening comfort and newcomer understanding. |
-| UI/UX Design System | `docs/design/ui-ux-design-system.md`: [UI/UX](design/ui-ux-design-system.md) | Reuse-first theme/components, typography/states, responsive surfaces, focus/touch and actual interaction review. |
-| Gameplay Reference & Parity | `docs/design/gameplay-reference-parity.md`: [reference and parity](design/gameplay-reference-parity.md) | Historical era/confidence, strategic loops, intentional adaptations and explicit unresolved product decisions. |
-| Quality Assurance / Acceptance Gates | `docs/testing/README.md#evidence-and-acceptance-gates`: [acceptance gates](testing/README.md#evidence-and-acceptance-gates) | Separate source/tests, actual presentation, player decision, integration and delivery; retain scoped failures and gaps. |
+| Art Direction / Art Bible | [Art Bible](art-audio/ART_BIBLE.md); [production skill](../.agents/skills/game-art-production/SKILL.md), [review skill](../.agents/skills/game-art-review/SKILL.md) | Original identity, editable authoring, calibration and scoped reference decisions; genuine game pixels before Golden approval. |
+| Technical Art / Occlusion | [depth contract](development/depth-occlusion.md) | Ground anchors, footprints/parts, pass order, native/cache ownership and continuous Occlusion QA. |
+| Audio Direction / Audio Bible | [Audio Bible](art-audio/AUDIO_BIBLE.md) | Production/source/licensing and mix/playback review; measured signals and actual listening remain distinct. |
+| Living World Design | [Living World](design/living-world.md) | Spatial/causal/identity coherence, clocks, offscreen and bus events, custody and complete journeys. |
+| Game Feel & Animation | [experience review](testing/README.md#game-feel-and-animation-review) | Natural-speed animation, feedback, repetition/interruption, listening comfort and newcomer understanding. |
+| UI/UX Design System | [UI/UX](design/ui-ux-design-system.md) | Reuse-first theme/components, typography/states, responsive surfaces, focus/touch and actual interaction review. |
+| Gameplay Reference & Parity | [reference and parity](design/gameplay-reference-parity.md) | Historical era/confidence, strategic loops, intentional adaptations and explicit unresolved product decisions. |
+| Quality Assurance / Acceptance Gates | [acceptance gates](testing/README.md#evidence-and-acceptance-gates) | Separate source/tests, actual presentation, player decision, integration and delivery; retain scoped failures and gaps. |
 
 The implementer owns the proposed change, relevant production evidence and
 unchanged boundaries. The reviewer checks the exact source and actual required
