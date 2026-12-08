@@ -34,7 +34,9 @@ func finish():
  game.queue_free();await process_frame;await process_frame;quit(0 if failures.is_empty() else 1)
 func run():
  seed(472);root.size=Vector2i(1360,880)
- game=Fixture.new();root.add_child(game);await process_frame
+ game=Fixture.new();root.add_child(game)
+ game.illustration.capture_render_contacts=true
+ await process_frame
  game.set_process(false);game.illustration.set_process(false)
  game.paused=false
  var record=game.setup_dirty(false)

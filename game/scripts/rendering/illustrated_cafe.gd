@@ -76,6 +76,16 @@ const HeadAtlas=preload("res://scripts/rendering/character_head_atlas.gd")
 static var head_atlas=HeadAtlas.new()
 var use_cached_heads=true
 var render_contacts=[]
+# Full ordered contact traces are opt-in; picking still checks each native owner's contacts.
+var capture_render_contacts:=false:
+	set(enabled):
+		if capture_render_contacts == enabled:
+			return
+		capture_render_contacts = enabled
+		if enabled:
+			queue_redraw()
+		else:
+			render_contacts.clear()
 const DiningPlacement=preload("res://scripts/gameplay/dining_placement.gd")
 var meal_chair_offsets={}
 var table_dining_directions={}
@@ -1335,37 +1345,42 @@ func _draw():
 		if entry.kind in ["chair","bench"]:
 			var r=_chair_rotation(entry)
 			entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
+	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
-		var render_pos=_render_position("guest_%s"%guest.id,Vector2(float(guest.x),float(guest.z)))
+		var motion_key="guest_%s"%guest.id
+		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
 		if float(guest.x)>=0 and float(guest.z)>=0 and not str(guest.phase) in ["dirty","cleaning"]:
 			var dining=CheckoutArt.guest_action(guest,game.service_guests.get(int(guest.id),{}))=="eating"
 			var surface=_presentation_item(int(guest.table_id) if dining else int(guest.get("checkout_register_id",-1)))
 			var target=Vector2.INF if surface.is_empty() else iso(float(surface.x)+.5,float(surface.z)+.5)
-			if not _render_anchor_visible(iso(render_pos.x,render_pos.y),target):continue
+			var anchor=iso(render_pos.x,render_pos.y)
+			if not _render_anchor_visible(anchor,target):continue
 			var body_depth=render_pos.x+render_pos.y+.15
 			var surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
 			# Keep the torso behind the table, but its spoon above the real dish.
 			var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
-			entities.append({"depth":body_depth,"type":"guest","entry":guest,"hide_reach":split})
-			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"reach_overlay":true})
+			entities.append({"depth":body_depth,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"hide_reach":split})
+			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"reach_overlay":true})
 	for i in range(game.staff_states.size()):
 		if not show_service:break
 		var staff=game.staff_states[i]
-		var render_pos=_render_position("staff_%s"%i,staff.pos)
+		var motion_key="staff_%s"%i
+		var render_pos=_render_position(motion_key,staff.pos)
+		var anchor=iso(render_pos.x,render_pos.y)
 		var body_depth=render_pos.x+render_pos.y+.15
 		var target=_presentation_item(int(staff.get("art_target_id",-1)))
 		var contact=staff.get("art_target",staff.get("art_station",staff.pos))
-		if not _render_anchor_visible(iso(render_pos.x,render_pos.y),iso(contact.x,contact.y)):continue
+		if not _render_anchor_visible(anchor,iso(contact.x,contact.y)):continue
 		var staff_action=str(staff.get("art_action",""))
 		var interacting=staff_action in ["preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
 		var split=interacting and body_depth<target_depth
-		entities.append({"depth":body_depth,"type":"staff","entry":staff,"index":i,"hide_reach":split})
+		entities.append({"depth":body_depth,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"hide_reach":split})
 		if split:
 			# Torso remains behind the cabinet. Its reaching forearm and held
 			# order are above the actual worktop, not painted underneath it.
-			entities.append({"depth":target_depth+.02,"type":"staff","entry":staff,"index":i,"reach_overlay":true})
+			entities.append({"depth":target_depth+.02,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"reach_overlay":true})
 			if str(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
@@ -1410,9 +1425,8 @@ func _draw():
 			opacity=1.0
 		else:
 			var d=e.entry
-			var key=("staff_%s"%e.index) if e.type=="staff" else ("guest_%s"%d.id)
-			var render_pos=_render_position(key,d.pos if e.type=="staff" else Vector2(float(d.x),float(d.z)))
-			var p=iso(render_pos.x,render_pos.y)
+			var key: String=e.motion_key
+			var p: Vector2=e.anchor
 			var pose=motion.sample(key)
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
@@ -1959,7 +1973,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		return
 	var contact: Dictionary = callback.call()
 	if retain_contact_clock and not contact.is_empty():contact.progress=progress
-	if not contact.is_empty():render_contacts.append(contact)
+	if capture_render_contacts and not contact.is_empty():render_contacts.append(contact)
 
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
 	var geometry=directional_character.draw(self,p,species,away,moving,phase,staff,false,options)
@@ -2631,13 +2645,14 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 func _submit_native_world_shape(method: StringName, arguments: Array, placement: Transform2D) -> void:
 	var order = canvas_stream.cursor
 	canvas_stream.cursor += 1
-	if not native_world_shapes.has(order):
-		var created = WorldShape.new()
-		_insert_native_canvas_child(created, order)
-		native_world_shapes[order] = created
-	var shape = native_world_shapes[order]
+	var shape: WorldShape = native_world_shapes.get(order)
+	if shape == null:
+		shape = WorldShape.new()
+		_insert_native_canvas_child(shape, order)
+		native_world_shapes[order] = shape
 	shape.set_meta("generation", canvas_stream.frame_id)
-	shape.self_modulate = self_modulate
+	if shape.self_modulate != self_modulate:
+		shape.self_modulate = self_modulate
 	shape.configure(method, arguments, placement)
 
 func _insert_native_canvas_child(child: Node2D, order: int) -> void:
@@ -2658,7 +2673,7 @@ func _finish_native_objects() -> void:
 		shape.visible = shape.get_meta("generation", -1) == canvas_stream.frame_id and canvas_stream.active
 	for node in native_object_nodes.values():
 		node.visible = node.generation == canvas_stream.frame_id and canvas_stream.active
-		if node.visible:render_contacts.append_array(node.contacts)
+		if capture_render_contacts and node.visible:render_contacts.append_array(node.contacts)
 
 func paint_native_object(target: Node2D, callback: Callable) -> void:
 	# Helpers keep the original geometry and raster stroke rules. Only the
@@ -2690,10 +2705,11 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 		if not is_nan(target.contact_progress):result["progress"]=target.contact_progress
 		result["native_owner"] = owner_id
 		target.contacts = [result]
-		for index in range(render_contacts.size()-1, -1, -1):
-			if render_contacts[index].get("native_owner", -1) == owner_id:
-				render_contacts.remove_at(index)
-		render_contacts.append(result)
+		if capture_render_contacts:
+			for index in range(render_contacts.size()-1, -1, -1):
+				if render_contacts[index].get("native_owner", -1) == owner_id:
+					render_contacts.remove_at(index)
+			render_contacts.append(result)
 	origin = saved_origin
 	_presentation_offset = saved_presentation_offset
 	_art_transform = saved_art_transform
