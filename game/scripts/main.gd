@@ -1946,7 +1946,9 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	var scope:Variant={} if static_service_trees.size()>=16 and not static_service_trees.has(from) and get_script().get_base_script()==null else null
 	# This memo is private to this synchronous fallback. Use original
 	# resolution for first-seen ordinals, with no dictionary until a valid door.
-	var door_apertures:Variant=[null] if not model.wall_attachments.is_empty() and get_script().get_base_script()==null and model.get_script()==Model else null
+	var exact_idle_model:bool=get_script().get_base_script()==null and model.get_script()==Model
+	var door_apertures:Variant=[null] if exact_idle_model and not model.wall_attachments.is_empty() else null
+	var checkout_cells:Variant=null
 	var station_ordinals={}
 	var bins=[]
 	for ordinal in model.items.size():
@@ -1976,9 +1978,13 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 				if int(entry[0])>=first:break
 				if model.bin_service_cells(entry[1]).has(cell):workface=true;break
 			if workface:continue
-			if door_apertures==null:
+			if not exact_idle_model:
 				if not _idle_cell_clear(cell,index,claimed):continue
-			elif not _staff_walkable(cell) or model.checkout_claims().has(cell) or _idle_fallback_door_landing(cell,door_apertures) or claimed.has(cell):continue
+			else:
+				if not _staff_walkable(cell):continue
+				if checkout_cells==null:checkout_cells=model.checkout_claims()
+				if checkout_cells.has(cell):continue
+				if (_is_door_landing(cell) if door_apertures==null else _idle_fallback_door_landing(cell,door_apertures)) or claimed.has(cell):continue
 			if reserved_homes.has(cell):continue
 			var route=_static_service_path(from,cell) if scope==null else _idle_scoped_static_path(from,cell,scope)
 			if route.is_empty():continue
