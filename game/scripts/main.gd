@@ -1000,7 +1000,8 @@ func _staff_workface_walkable(cell:Vector2i,frame_claims:Dictionary)->bool:
 	return cell.x>=1 and model.is_floor_owned(cell) and not bool(occupied.get(cell,false))
 
 func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->bool:
-	# Pure geometry/current-target check: never call destination selection here.
+	# Validate the selected endpoint without choosing a destination. This is not
+	# a pure read: route misses can populate the worker memo or static path cache.
 	if (model.layout_held("staff",known_index) if known_index>=0 else _layout_staff_held(staff)) or staff.job_kind=="" or target.is_empty() or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return false
 	var kind=str(target.kind);var valid=false
 	if kind=="floor_disposal":valid=cell==Vector2i(staff.pos.floor())

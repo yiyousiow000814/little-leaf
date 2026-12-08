@@ -68,6 +68,7 @@ func report():
  quit(0 if failures.is_empty() else 1)
 func _initialize():run.call_deferred()
 func run():
+ route_cache_contract()
  # First assertion is the same failed-before/passed-after real controller case.
  for cleaner_first in [true,false]:
   for stage in [0,2,3]:
@@ -252,3 +253,57 @@ func equipment_owner_cases():
   tick(g)
   check(waiter.job_elapsed>.1 and waiter.destination==CELL,"completed equipment ownership releases next frame without idle blocking")
   release(g)
+
+func route_cache_contract():
+ var g=Main.new();g.save_writes_suppressed=true;g.MinimalStart.apply(g.model)
+ g._update_people()
+ var staff=worker(g,"chef");var stove={}
+ for item in g.model.items:
+  if item.kind=="stove":stove=item;break
+ check(not staff.is_empty() and not stove.is_empty(),"route memo fixture uses an actual roster chef and stove")
+ if staff.is_empty() or stove.is_empty():release(g);return
+ var index:int=g.staff_states.find(staff)
+ var face:Vector2i=g.model.workface_cell(stove)
+ staff.job_kind="cook";staff.job_step=0;staff.station_id=int(stove.id)
+ staff.destination=face;staff.pos=Vector2(face)+Vector2(.7,.5)
+ staff.erase("work_route_key");staff.erase("work_route_lengths")
+ check(not g._work_contact_valid(staff,stove,Vector2i(-1,-1),{},index) and not staff.has("work_route_key"),"rejected endpoint does not prime a worker route memo")
+ check(g._work_contact_valid(staff,stove,face,{},index),"first valid contact passes with a real route lookup")
+ var warm:Dictionary=staff.get("work_route_lengths",{})
+ check(int(warm.get(face,-1))==1,"cold off-center contact writes the route length including its start tile")
+ staff.pos=Vector2(face)+Vector2(.5,.5)
+ check(g._work_contact_valid(staff,stove,face,{},index) and is_same(warm,staff.get("work_route_lengths",{})) and int(warm.get(face,-1))==1,"repeat within the same cell preserves the warm route length")
+ g.model.revision+=1
+ check(g._work_contact_valid(staff,stove,face,{},index) and not is_same(warm,staff.get("work_route_lengths",{})) and int(staff.get("work_route_lengths",{}).get(face,-1))==0,"navigation invalidation replaces the memo and recomputes the centered route")
+ var outsider=staff.duplicate(true)
+ outsider.erase("node");outsider.erase("work_route_key");outsider.erase("work_route_lengths")
+ var key=Vector4i(face.x,face.y,face.x,face.y)
+ g._reset_static_service_routes()
+ check(g.staff_states.find(outsider)==-1 and not g.static_service_paths.has(key),"non-roster fixture starts with a cold static path cache")
+ check(g._work_contact_valid(outsider,stove,face) and g.static_service_paths.has(key),"non-roster contact miss also seeds the static path cache")
+ var path:Array=g.static_service_paths.get(key,[])
+ check(g._work_contact_valid(outsider,stove,face) and is_same(path,g.static_service_paths.get(key,[])),"repeat leaves the non-roster static path object intact")
+ # Block all exits from a real owned tile without changing the selected stove face.
+ var directions=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
+ var origin=Vector2i(-1,-1)
+ for z in range(1,g.model.depth-1):
+  for x in range(2,g.model.width-1):
+   var cell=Vector2i(x,z)
+   if absi(cell.x-face.x)+absi(cell.y-face.y)<3 or not g._staff_walkable(cell):continue
+   if directions.all(func(direction):return g._staff_walkable(cell+direction) and g.model.item_at(cell.x+direction.x,cell.y+direction.y).is_empty()):
+    origin=cell;break
+  if origin.x>=0:break
+ check(origin.x>=0,"unreachable-route fixture locates an open owned source tile")
+ if origin.x>=0:
+  for direction in directions:
+   var blocked:Vector2i=origin+direction
+   g.model.items.append({"id":g.model._next_item_id,"kind":"plant","x":blocked.x,"z":blocked.y,"rot":0})
+   g.model._next_item_id+=1
+  g.model.revision+=1
+  staff.pos=Vector2(origin)+Vector2(.5,.5)
+  check(g._staff_walkable(origin) and g._staff_walkable(face) and face==g.model.workface_cell(stove) and not g.model.edge_blocked(Vector2i(stove.x,stove.z),face),"sealed source leaves the actual rotated stove endpoint geometrically valid")
+  check(not g._work_contact_valid(staff,stove,face,{},index),"valid geometry still rejects an unreachable route")
+  var failed:Dictionary=staff.get("work_route_lengths",{})
+  check(failed.has(face) and int(failed[face])==-1,"unreachable route writes an explicit negative memo unlike rejected geometry")
+  check(not g._work_contact_valid(staff,stove,face,{},index) and is_same(failed,staff.get("work_route_lengths",{})) and int(failed.get(face,0))==-1,"repeated unreachable query keeps the same negative memo")
+ release(g)
