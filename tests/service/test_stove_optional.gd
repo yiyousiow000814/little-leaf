@@ -4,6 +4,17 @@ const Guide=preload("res://scripts/rendering/cafe_workface_guidance.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
 class TestMain extends "res://scripts/main.gd":
  var saves=0
+ var probe_claimed:Array=[]
+ var probe_faces:Array=[]
+ var probe_snapshot=false
+ var probe_seen:Array=[]
+ func _staff_idle_cell(index:int,claimed:Array,allow_home:bool=true)->Vector2i:
+  if probe_snapshot:
+   probe_claimed.append(Vector2i(40,41));probe_faces.clear()
+   probe_seen=claimed.duplicate()
+   claimed.clear()
+   return Vector2i(2,3)
+  return super._staff_idle_cell(index,claimed,allow_home)
  func _load_startup():save_writes_suppressed=true;fresh_start=true;MinimalStart.apply(model)
  func _save():saves+=1;return true
 var checks=0;var failures=[]
@@ -44,6 +55,23 @@ func inspect_live_idle_constraints(game):
  check(game._staff_idle_cell(1,[])!=from,"live peer-home change excludes current cell")
  peer.idle_home_cell=peer_home
  check(game._staff_idle_cell(1,[])==from,"removing peer-home reservation restores current cell")
+ for reservation in [[[],[from]],[[],[home]],[[from],[home,from]],[[],[]]]:
+  for allow_home in [true,false]:
+   worker.idle_return_delay=0.0
+   var old=game._staff_idle_cell(1,reservation[0]+reservation[1],allow_home)
+   var delay=float(worker.idle_return_delay)
+   worker.idle_return_delay=0.0
+   var actual=game._staff_idle_cell_with_workfaces(1,reservation[0],allow_home,reservation[1])
+   check(actual==old and float(worker.idle_return_delay)==delay,"split membership preserves destination and idle-return write")
+
+func inspect_idle_snapshot_override(game):
+ var claimed=[Vector2i(2,1)];var faces=[Vector2i(3,1)]
+ game.probe_claimed=claimed;game.probe_faces=faces;game.probe_snapshot=true
+ check(game._idle_destination_from_workfaces(1,claimed,faces)==Vector2i(2,3),"derived idle selector remains dispatched")
+ game.probe_snapshot=false
+ check(game.probe_seen==[Vector2i(2,1),Vector2i(3,1)],"synchronous mutation cannot change derived selector's detached snapshot")
+ check(claimed==[Vector2i(2,1),Vector2i(40,41)] and faces.is_empty(),"mutating the derived snapshot does not clear source claims")
+
 func _initialize():run.call_deferred()
 func run():
  var m=Model.new();m.items.clear();m.dining_sets.clear();m.customers.clear();m.coins=100000
@@ -94,6 +122,7 @@ func run():
  game._staff_idle_cell(0,[])
  check(chef.blocked_reason=="","idle decorative stove does not generate recurring blocked prompt")
  inspect_live_idle_constraints(game)
+ inspect_idle_snapshot_override(game)
  check(game.saves==0,"diagnosis and idle planning never save")
  print("STOVE_OPTIONAL_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  for player in game.audio_players.values():player.stop();player.stream=null
