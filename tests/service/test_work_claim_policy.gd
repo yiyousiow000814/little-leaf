@@ -1,6 +1,22 @@
 extends SceneTree
 const Main=preload("res://scripts/main.gd")
 const CELL=Vector2i(4,4)
+class CheckoutSweep extends "res://scripts/main.gd":
+ var admitted_index=-1
+ var admitted_turn=false
+ var peer_checked=false
+ var peer_route_warmed=false
+ func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed=[],front_claims:Dictionary={})->Vector2i:
+  if admitted_index>=0 and is_same(staff,staff_states[admitted_index]):admitted_turn=true
+  return super._service_destination(staff,item,from,claimed,front_claims)
+ func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->Dictionary:
+  var probing=admitted_index>=0 and known_index==admitted_index and not admitted_turn
+  var had_route=staff.get("work_route_lengths",{}).has(cell) if probing else false
+  var claim=super._staff_work_claim(staff,cell,frame_claims,known_index)
+  if probing and not claim.is_empty():
+   peer_checked=true
+   if not had_route and staff.get("work_route_lengths",{}).has(cell):peer_route_warmed=true
+  return claim
 var checks=0
 var failures=[]
 var evidence=[]
@@ -69,6 +85,7 @@ func report():
 func _initialize():run.call_deferred()
 func run():
  route_cache_contract()
+ late_checkout_peer_admission()
  # First assertion is the same failed-before/passed-after real controller case.
  for cleaner_first in [true,false]:
   for stage in [0,2,3]:
@@ -306,4 +323,64 @@ func route_cache_contract():
   var failed:Dictionary=staff.get("work_route_lengths",{})
   check(failed.has(face) and int(failed[face])==-1,"unreachable route writes an explicit negative memo unlike rejected geometry")
   check(not g._work_contact_valid(staff,stove,face,{},index) and is_same(failed,staff.get("work_route_lengths",{})) and int(failed.get(face,0))==-1,"repeated unreachable query keeps the same negative memo")
+ release(g)
+
+
+func late_checkout_peer_admission():
+ var g=CheckoutSweep.new();g.save_writes_suppressed=true;g.MinimalStart.apply(g.model)
+ g.model.first_guest_pending=false;g.model._spawn_walkers(1);g.model.operating_open=false;g._update_people()
+ var cashier=worker(g,"cashier");var chef=worker(g,"chef");var cleaner=worker(g,"cleaner")
+ check(not cashier.is_empty() and not chef.is_empty() and not cleaner.is_empty(),"checkout regression uses the real cashier, chef and cleaner roster")
+ if cashier.is_empty() or chef.is_empty() or cleaner.is_empty():release(g);return
+ g.staff_states.erase(cashier);g.staff_states.push_front(cashier)
+ g.staff_states.erase(chef);g.staff_states.insert(1,chef)
+ var guest:Dictionary=g.model.customers[0]
+ var cooking=guest.duplicate(true);cooking.id=100;cooking.phase="cooking";cooking.seated=true;cooking.admitted=true
+ g.model.customers.append(cooking)
+ var register:Dictionary=g.model.checkout_register()
+ var front:Vector2i=g.model.workface_cell(register)
+ var rear:Vector2i=g.model.checkout_rear(register)
+ guest.checkout_cell=front;guest.checkout_register_id=int(register.id);guest.checkout_ticket=1
+ guest.checkout_token=-1;guest.settlement_mode="register";guest.phase="checkout_wait";guest.paid=false;guest.admitted=true;guest.seated=false
+ guest.x=float(front.x)+.5;guest.z=float(front.y)+.5
+ var ready:bool=g.model.checkout_ready(guest,int(register.id))
+ check(ready,"synthetic but genuine register payment is ready before the sweep")
+ if not ready:release(g);return
+ g._sync_service_guests()
+ var payment:Dictionary=g.service_guests[int(guest.id)]
+ cashier.job_kind="take_payment";cashier.job_guest_id=int(guest.id);cashier.job_token=int(payment.token);cashier.station_id=int(register.id);cashier.job_elapsed=g.Checkout.PAYMENT_SECONDS-.01
+ cashier.pos=Vector2(rear)+Vector2(.5,.5);cashier.destination=rear
+ var stove={}
+ for item in g.model.items:
+  if item.kind=="stove":stove=item;break
+ check(not stove.is_empty(),"later worker uses a genuine stove")
+ if stove.is_empty():release(g);return
+ var face:Vector2i=g.model.workface_cell(stove)
+ chef.job_kind="cook";chef.job_guest_id=int(cooking.id);chef.job_token=int(g.service_guests[int(cooking.id)].token);chef.station_id=int(stove.id)
+ chef.pos=Vector2(face)+Vector2(.5,.5);chef.destination=face;chef.job_elapsed=.1
+ var settlement=[0]
+ g.model.meal_completed.connect(func(_id,_amount):
+  settlement[0]+=1
+  if cleaner.job_kind!="":return
+  var id=-1
+  for z in range(2,g.model.depth-1):
+   for x in range(2,g.model.width-1):
+    id=g.floor_tasks.spawn(Vector2i(x,z),"banana")
+    if id>=0:break
+   if id>=0:break
+  var index:int=g.staff_states.find(cleaner)
+  g.floor_tasks.assign(cleaner,index)
+  if cleaner.job_kind!="floor":return
+  var dest:Vector2i=g.floor_tasks.destination(cleaner,Vector2i(cleaner.pos.floor()),[],{})
+  if dest==Vector2i(-1,-1):return
+  cleaner.pos=Vector2(dest)+Vector2(.5,.5);cleaner.destination=dest
+  cleaner.erase("work_route_key");cleaner.erase("work_route_lengths")
+  g.admitted_index=index
+ )
+ tick(g)
+ check(settlement[0]==1 and bool(guest.paid),"payment really emits synchronously once during the first worker's turn")
+ check(g.admitted_index>1,"checkout listener assigns actual eligible floor work to a previously idle later worker")
+ check(g.peer_checked,"later stove gate observes the new live peer before that peer takes its turn")
+ check(g.peer_route_warmed,"same-step late contact preserves the newly admitted peer’s route memo write")
+ check(g.admitted_turn and chef.job_elapsed>.1,"both the chef and the admitted cleaner still get their original turns")
  release(g)

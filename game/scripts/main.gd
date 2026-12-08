@@ -2114,6 +2114,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	active_staff_passages.clear() # Retained runtime field; no physical transit claims.
 	var claimed=[]
 	var worked_stations={}
+	# Jobs are assigned before the movement sweep; checkout listeners can add one.
+	var active_station_peers:Variant=null
 	var front_claims={"workface_layout":planning_claims.workface_layout,"peer_cells":null,"checkout_cells":planning_claims.checkout_cells,"navigation_occupancy":navigation_occupancy,"route_geometry":route_geometry} # Realized claims still survive completion.
 	for index in _chef_work_order():
 		var staff=staff_states[index]
@@ -2213,7 +2215,12 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if int(front_claims[index].get("lane",0))>0:station_key=Vector4i(int(target_item.id),destination.x,destination.y,int(front_claims[index].lane))
 		var station_busy=worked_stations.has(station_key)
 		if str(step.kind) not in ["table","sink"]:
-			for other_index in staff_states.size():
+			if active_station_peers==null:
+				var active:Array[int]=[]
+				for peer_index in staff_states.size():
+					if staff_states[peer_index].job_kind!="":active.append(peer_index)
+				active_station_peers=active
+			for other_index in active_station_peers:
 				if other_index==index or model.layout_held("staff",other_index): continue
 				var other=staff_states[other_index]
 				var other_claim=_staff_work_claim(other,other.destination,front_claims,other_index)
@@ -2247,6 +2254,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				front_claims.navigation_occupancy=null
 				front_claims.route_geometry=null
 				front_claims.peer_cells=null
+				active_station_peers=null
 				front_claims.erase("peer_positions")
 				model.commit_checkout_payment(int(guest.id),int(guest.checkout_ticket),register_id,token)
 			continue

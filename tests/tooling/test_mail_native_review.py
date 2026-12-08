@@ -33,7 +33,7 @@ class MailNativeReviewTests(unittest.TestCase):
         # Route-cache contract comment only (no executable Main change).
         # Exact headless Mail claim/render/UI: 17/75/118 checks.
         # Historical capture unchanged; local engine receipt SHA-256: 883c14c46cd84a66cf046b0eac17a2efc077dd67f7eefe93d1d678b74a0fde9d.
-        current_main = "5012b17bbc4f17671bf774dc3c7687ca5ee616370b8eba451c32e818a63efeb0"
+        current_main = "da47fd43bae616e087c44ac899babc4344408952144372dd4c57c588c0b433ba"
         self.assertEqual(review.sha(ROOT / "game/scripts/main.gd"), current_main,
                          "current Mail Main postimage")
 
