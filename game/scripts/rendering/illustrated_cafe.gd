@@ -2635,8 +2635,8 @@ func retain_native_body_group(callback: Callable, shape: Array, placement: Trans
 func retain_native_local_object(callback: Callable, shape: Array, placement: Transform2D) -> bool:
 	if not use_native_object_nodes or not canvas_stream.active:
 		return false
-	# Godot retains the complete object's native draw list. The adapter only
-	# supplies its identity, appearance invalidation and painter-order position.
+	# Godot retains this slot's draw list. The cursor selects a painter-order
+	# slot, not a permanent object ID; the appearance key invalidates its paint.
 	var order = canvas_stream.cursor
 	canvas_stream.cursor += 1
 	if not native_object_nodes.has(order):

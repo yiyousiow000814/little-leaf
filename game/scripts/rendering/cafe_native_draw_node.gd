@@ -19,7 +19,8 @@ var draw_count: int = 0
 # Scalar receipts distinguish requested art from its completed native draw list.
 var paint_revision: int = 0
 var painted_revision: int = -1
-# Current nonvisual standby clock; never part of the retained draw key.
+# Live contact progress for retained standby, seated waiting guests, and quiet
+# sweeping. It is separate from the draw key's visual progress; NAN disables the override.
 var contact_progress: float = NAN
 var contacts: Array = []
 var resources: Array[Resource] = []
