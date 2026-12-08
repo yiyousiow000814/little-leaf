@@ -179,7 +179,7 @@ Only a newly created normal `vX.Y.Z`, single-lowercase hotfix `vX.Y.Z[a-z]`, or 
 
 ## Checks and safety
 
-- Official Godot **4.6.3**, its non-threaded Web template, Butler **15.31.0**, and GitHub actions are pinned. Downloads are SHA-256 checked before use; an installer receipt binds the extracted engine/template hashes to those archives
+- The [CI toolchain lock](../../tools/ci/toolchain.json) is the source of truth for the pinned versions of official Godot and Butler and for the matching non-threaded Web template. GitHub Actions are also pinned. Downloads are SHA-256 checked before use. An installer receipt binds the extracted engine and template hashes to those archives.
 - Engine tests use disposable copies and synthetic profiles. Local `--local-tools` smoke exports are explicitly ineligible for publication. The export uses unchanged tracked game inputs and gets a packed-resource startup check
 - Each Web artifact includes source/test/file hashes in `release-manifest.json`. The publisher downloads that run's exact artifact ID and checks its digest and files
 - The required notice at `docs/art-audio/third-party/GODOT-AA-LICENSE.txt` is copied to the Web artifact as `GODOT-AA-LICENSE.txt` and included in its hashes
@@ -209,7 +209,7 @@ explicitly unqualified against the longer gate.
 
 Status requests have a 60-second limit, the upload attempt ten minutes, and processing observation another ten minutes within a 30-minute job. Protect repository write/tag access: workflow code cannot defend against a compromised maintainer. Optional protected tags/reviewer settings are not changed by this pipeline.
 
-[Godot export](https://docs.godotengine.org/en/4.6/tutorials/editor/command_line_tutorial.html) · [Godot assets](https://github.com/godotengine/godot-builds/releases/tag/4.6.3-stable) · [Butler assets/source](https://github.com/itchio/butler/releases/tag/v15.31.0) · [Butler uploads](https://itch.io/docs/butler/pushing.html)
+[Godot export](https://docs.godotengine.org/en/4.6/tutorials/editor/command_line_tutorial.html) · [Exact Godot, Web template, and Butler download URLs](../../tools/ci/toolchain.json) · [Butler uploads](https://itch.io/docs/butler/pushing.html)
 
 ## Latest reconciliation
 
