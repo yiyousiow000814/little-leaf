@@ -214,7 +214,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450"
+                expected = "faf545583c523baf7413fc2ed27fd65038319a851f544bb84f751a966387fc93"
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -229,7 +229,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450"
+        expected["game/data/prebaked_atlas_manifest.json"] = "faf545583c523baf7413fc2ed27fd65038319a851f544bb84f751a966387fc93"
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
@@ -291,9 +291,24 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertIn("b23351e0973159c2033c8d8fbe169c6f31f596cef99a9d00b773bc61a9f1078b", current)
         self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
+    def check_renderer_comment_manifest(self, manifest):
+        prior, separator, current = manifest["provenance"].partition("; Native painter slot and contact clock comment qualification ")
+        self.assertTrue(separator)
+        self.assertEqual(current, "source f049e64064dbdb6c6b81d9851207fb549eb2d596 / tree 330ba0a5fab91f109d39922fc57e2fe8ce1f6d43; verified Godot 4.6.3 Linux X11 canonical original-three RGBA; Actions run 47960382825; exact parity receipt SHA256 b2822d823e84b7af336fe74b27706e1d887665c39beb46179685650459625df2; Illustrator SHA256 f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b; native draw node SHA256 6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff")
+        sources = dict(manifest["source_sha256"])
+        self.assertEqual(len(sources), 85)
+        self.assertEqual(sources["scripts/rendering/cafe_native_draw_node.gd"], "6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff")
+        self.assertEqual(sources["scripts/rendering/illustrated_cafe.gd"], "f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b")
+        sources["scripts/rendering/cafe_native_draw_node.gd"] = "485c298089fb735ccad3e99af0980b19eb4d44b5e434b1f1dc2c1a7c6baa60a3"
+        sources["scripts/rendering/illustrated_cafe.gd"] = "47b5d694faffb2a87fd859db0103c50b4f4c397625a787858e905dbdd378c53d"
+        old = {**manifest, "provenance": prior, "source_sha256": sources}
+        self.assertEqual(review.digest((json.dumps(old, indent=2, ensure_ascii=False) + "\n").encode()),
+                         "ca97073ba5948a49efd14ddd5163379e1ec94f2632a2b79bcc3cc9ad741af450")
+        return old
+
     def test_standby_manifest_preserves_entire_prior_provenance(self):
         manifest = self.check_street_tree_manifest(self.check_waiting_guest_manifest(self.check_stove_heat_manifest(self.check_installed_wall_manifest(self.check_sweep_plateau_manifest(self.check_contact_trace_manifest(self.check_dual_render_manifest(
-            json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text()))))))))
+            self.check_renderer_comment_manifest(json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())))))))))
         prior, separator, current = manifest["provenance"].partition("; PR352 standby retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(prior.encode()), "6272265281c71dd6c892e5b1b7d4047bd1d83669dd3ba7130cc8d92da7f5a243")
