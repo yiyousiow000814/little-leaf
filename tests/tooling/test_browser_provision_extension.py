@@ -125,6 +125,54 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 provision.operations(bad)
 
+    def test_webkit_allows_only_the_complete_captured_dbus_transaction(self):
+        from tools.ci import recovery_webkit_provision as provision
+
+        # Exact group rows from PR 474, run 48156075477, artifact 16212357938,
+        # webkit-apt-solver.log lines 157–163 and 342–348. The complete log
+        # SHA-256 is b5d11a23c743bbadb3d08912d13c2aadb744eed0e04644c7f14de8db772c057a.
+        rows = (
+            "Inst dbus-system-bus-common [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [all])",
+            "Inst dbus-session-bus-common [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [all])",
+            "Inst dbus-user-session [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64]) []",
+            "Inst dbus-daemon [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64]) [dbus:amd64 ]",
+            "Inst dbus-bin [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64]) [dbus:amd64 ]",
+            "Inst dbus [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64]) []",
+            "Inst libdbus-1-3 [1.14.10-4ubuntu4.1] (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64])",
+            "Conf dbus-system-bus-common (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [all])",
+            "Conf dbus-session-bus-common (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [all])",
+            "Conf dbus-user-session (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64])",
+            "Conf dbus-daemon (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64])",
+            "Conf dbus-bin (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64])",
+            "Conf dbus (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64])",
+            "Conf libdbus-1-3 (1.14.10-4ubuntu4.2 Ubuntu:24.04/noble-security [amd64])",
+        )
+        baseline = "\n".join(rows)
+        plain = baseline.replace(" [dbus:amd64 ]", " []")
+        self.assertEqual(len(provision.operations(baseline)), 7)
+        self.assertEqual(provision.operations(baseline), provision.operations(plain))
+        # One alteration per case, using the exact accepted plan as a control.
+        malformed = {
+            "unrecognized marker": baseline.replace("[dbus:amd64 ]", "[broken]", 1),
+            "other architecture marker": baseline.replace("[dbus:amd64 ]", "[dbus:arm64 ]", 1),
+            "wrong source": baseline.replace("noble-security", "noble-updates", 1),
+            "wrong architecture": baseline.replace("[all]", "[amd64]", 1),
+            "wrong version": baseline.replace("4ubuntu4.2", "4ubuntu4.3", 1),
+            "missing install": "\n".join((*rows[:6], *rows[7:])),
+            "missing configure": "\n".join(rows[:-1]),
+            "premature configure": "\n".join((*rows[:6], rows[7], rows[6], *rows[8:])),
+            "changed configure target": "\n".join((*rows[:-1], rows[-1].replace("[amd64]", "[arm64]"))),
+            "duplicate configure": "\n".join((*rows, rows[-1])),
+            "duplicate install": "\n".join((*rows, rows[4])),
+            "qualified install alias": "\n".join((*rows, rows[5].replace("Inst dbus ", "Inst dbus:amd64 "))),
+            "qualified configure alias": "\n".join((*rows, rows[-1].replace("Conf libdbus-1-3 ", "Conf libdbus-1-3:amd64 "))),
+            "removal": baseline + "\nRemv other [1]",
+            "purge": baseline + "\nPurg other [1]",
+        }
+        for case, candidate in malformed.items():
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                provision.operations(candidate)
+
     def test_webkit_refresh_only_retries_timeout_and_preserves_budget(self):
         from subprocess import CalledProcessError, TimeoutExpired
         from unittest.mock import Mock, call, patch
