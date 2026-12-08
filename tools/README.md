@@ -5,13 +5,26 @@ Start with `.github/workflows/ci.yml` for ordinary validation. It calls
 deeper diagnostics only for the symptom being investigated; the table below is
 an inventory, not a checklist to run after every edit.
 
-Run `python3 tools/ci/preflight.py --release` before submitting release-tooling
-changes. It checks metadata and atlas provenance, then runs the existing six
-focused release-contract modules once. The API/checkout regression uses local
-Git and synthetic API/archive data; it cannot certify live artifacts or delivery.
-Run `python3 tools/ci/preflight.py` only when the complete fast guard is needed;
-it uses the same commands as ordinary CI, without a second focused run. Neither
-mode runs the engine/export/browser matrix or changes tags or deployments.
+## Local preflight before opening a PR
+
+From the repository root in a full Git checkout, run:
+
+```sh
+python3 tools/ci/preflight.py
+```
+
+Have Git, Bash, Node.js and GNU `timeout` (from coreutils) on `PATH`, and
+PyYAML installed for the Python 3 interpreter running the command. The
+[preflight script](ci/preflight.py) runs the same fast checks as ordinary CI.
+It prints `Preflight passed` and exits 0 after every check succeeds. A missing
+tool, missing checkout data or failed check exits nonzero. A downloaded archive
+without Git metadata or a sparse checkout missing tracked files is blocked.
+Use a full checkout or record the preflight as blocked if one is unavailable.
+
+The fast checks cover source and tooling contracts. Engine, export, browser
+and release qualification have separate gates. The `--release` option remains
+available for focused release diagnostics. The ordinary command already
+includes those tooling contracts.
 
 Keep failures at the boundary they identify: API run/attempt views and fetched
 main history are coordinator contracts; a changed atlas source closure still

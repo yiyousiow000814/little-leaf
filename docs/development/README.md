@@ -76,6 +76,9 @@ Open or update one coherent PR for each confirmed related finding. Reviewed clea
 
 ## Branch and review hygiene
 
+Run the [local preflight](../../tools/README.md#local-preflight-before-opening-a-pr)
+before opening a PR and record its result in the PR body.
+
 Keep each work branch tied to a focused PR. State its purpose, base, scope, validation, and any dependent PRs. Retire completed or superseded branches after their source and useful evidence are durably preserved.
 
 Temporary QA stays local by default. If CI requires a remote ref, record its owner, purpose, exact tip, corresponding PR and retirement condition. Retire it after validation once its source and evidence are independently recoverable and no active run or branch-name consumer needs it. Preserve genuine changes in the corresponding principal PR; do not create empty or duplicate PRs merely to account for a diagnostic ref.

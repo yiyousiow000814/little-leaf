@@ -1,6 +1,12 @@
 """The local preflight reuses ordinary guard contracts without extra jobs."""
 import contextlib
 import io
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -34,6 +40,45 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("tests.tooling.test_common_tag.PlatformTests.test_canonical_attempt_drift_is_refused_before_artifact_access", selected)
         self.assertIn("tests.tooling.test_common_tag.PlatformTests.test_workflow_cli_authenticates_attempt_and_real_fetched_history_together", selected)
         self.assertFalse(any("_FailedTest" in name for name in selected))
+
+    def test_snapshot_and_missing_tracked_file_fail_at_the_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            script = root / "tools/ci/preflight.py"
+            script.parent.mkdir(parents=True)
+            shutil.copyfile(preflight.__file__, script)
+            env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(root.parent)}
+
+            def run_preflight():
+                return subprocess.run(
+                    [sys.executable, str(script)], cwd=root, env=env,
+                    capture_output=True, text=True,
+                )
+
+            snapshot = run_preflight()
+            self.assertEqual(snapshot.returncode, 1)
+            self.assertIn("use a full Little Leaf Git checkout", snapshot.stderr)
+            self.assertNotIn("Preflight passed", snapshot.stdout)
+
+            input_file = root / "fixture"
+            input_file.touch()
+            subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
+            subprocess.run(["git", "add", "fixture"], cwd=root, env=env, check=True)
+            input_file.unlink()
+            missing = run_preflight()
+            self.assertEqual(missing.returncode, 1)
+            self.assertIn("tracked path 'fixture' is missing", missing.stderr)
+            self.assertNotIn("Preflight passed", missing.stdout)
+
+    def test_missing_tool_blocks_ordinary_preflight_before_checks(self):
+        with (
+            patch.object(preflight, "require_checkout"),
+            patch.object(preflight.shutil, "which", side_effect=["/bin/bash", None]),
+            patch.object(preflight.subprocess, "run") as run,
+        ):
+            with self.assertRaisesRegex(SystemExit, "node must be on PATH"):
+                preflight.main([])
+        run.assert_not_called()
 
     def test_failed_guard_stops_before_other_checks(self):
         with patch.object(preflight.subprocess, "run", side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=7)]) as run, contextlib.redirect_stdout(io.StringIO()):
