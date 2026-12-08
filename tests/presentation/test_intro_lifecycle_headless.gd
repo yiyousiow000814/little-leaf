@@ -136,6 +136,57 @@ func check_live_motion_guards():
 		check(walking_worker.pos!=worker_position, "working staff keep walking throughout a returning-cafe descent")
 		intro.finish()
 
+func intro_touch(index:int,pressed:bool,canceled:bool=false)->InputEventScreenTouch:
+	var event = InputEventScreenTouch.new()
+	event.index=index;event.position=Vector2(80,90);event.pressed=pressed;event.canceled=canceled
+	return event
+
+func intro_emulated_mouse(pressed:bool,canceled:bool=false)->InputEventMouseButton:
+	var event = InputEventMouseButton.new()
+	event.device=InputEvent.DEVICE_ID_EMULATION;event.button_index=MOUSE_BUTTON_LEFT
+	event.position=Vector2(80,90);event.pressed=pressed;event.canceled=canceled
+	return event
+
+func check_web_intro_quarantine():
+	var intro=fresh_intro()
+	var lifecycle=game.web_lifecycle
+	lifecycle.enabled=true # Simulate the native bridge callback, not a real browser.
+	game._input(intro_touch(40,true));game._input(intro_touch(41,true))
+	check(intro.active and intro.entry_requested and intro.held.has("touch_41"), "second finger belongs to the entrance gesture")
+
+	# ProbedMain has processing disabled; explicitly route the synthetic releases
+	# through the real Main callback rather than relying on engine dispatch here.
+	lifecycle.canceling=true
+	game._input(intro_touch(40,false,true));game._input(intro_touch(41,false,true))
+	game._input(intro_emulated_mouse(false,true))
+	check(intro.active and intro.held.is_empty(), "canceling still lets Welcome drain tracked releases")
+	game._input(intro_touch(42,true))
+	check(intro.active and intro.held.is_empty(), "press during the cancel drain cannot skip Welcome")
+	lifecycle.canceling=false
+
+	# The DOM callback leaves quarantine active while a physical finger survives.
+	lifecycle._on_browser_event(["touchcancel",false,"[40,41]",true])
+	game._input(intro_emulated_mouse(true))
+	check(intro.active and intro.entry_requested and intro.held.is_empty(), "quarantined emulated mouse press cannot skip Welcome")
+	game._input(intro_touch(43,true))
+	check(intro.active and intro.entry_requested and intro.held.is_empty() and lifecycle.touches.has(43), "quarantined new touch is tracked but cannot skip Welcome")
+	lifecycle._on_browser_event(["touchdrained",false,"[41,43]",false])
+	check(not lifecycle.quarantined and lifecycle.touches.is_empty(), "physical drain clears quarantine and tracking")
+	game._input(intro_touch(44,true));game._input(intro_touch(44,false))
+	check_restored(intro, "fresh independent tap after the physical drain")
+
+	intro=fresh_intro()
+	lifecycle._on_browser_event(["touchcancel",false,"[]",true])
+	var escape=InputEventKey.new()
+	escape.keycode=KEY_F10;escape.pressed=true
+	game._input(escape)
+	check(intro.active and not intro.entry_requested and intro.held.is_empty(), "unrelated keyboard input does not advance quarantined Welcome")
+	escape.keycode=KEY_ESCAPE;escape.pressed=true
+	game._input(escape)
+	check_restored(intro, "explicit keyboard skip during pointer quarantine")
+	escape.pressed=false;game._input(escape)
+	lifecycle.stop()
+
 func run():
 	var data_root = OS.get_environment("XDG_DATA_HOME")
 	check(not data_root.is_empty() and OS.get_user_data_dir().begins_with(data_root), "disposable save profile")
@@ -263,6 +314,7 @@ func run():
 	intro.handle_input(first_touch);intro.handle_input(second_touch)
 	first_touch.pressed = true;intro.handle_input(first_touch)
 	check_restored(intro, "independent tap after multitouch release")
+	check_web_intro_quarantine()
 	intro = fresh_intro()
 	key.keycode = KEY_ESCAPE;key.pressed = true
 	intro.handle_input(key)
