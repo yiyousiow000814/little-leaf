@@ -2129,7 +2129,9 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				if not staff.has("work_endpoint") and (from==destination or not _staff_route(index,destination).is_empty()):
 					staff.work_endpoint=[[int(staff.job_guest_id),int(staff.job_token),int(staff.job_step),int(target_item.id),destination],route_geometry]
 			else:staff.work_wait_seconds=float(staff.get("work_wait_seconds",0.0))+delta
-		if not target_item.is_empty() and _service_destination(staff,target_item,from,[],front_claims)==Vector2i(-1,-1):
+		var unclaimed_position:Vector2=staff.pos
+		var unclaimed_destination=_service_destination(staff,target_item,from,[],front_claims) if not target_item.is_empty() else Vector2i(-1,-1)
+		if not target_item.is_empty() and unclaimed_destination==Vector2i(-1,-1):
 			var planned=geometry_work.get(index,[])
 			if not planned.is_empty() and planned[0]==WorkClaims.task(staff) and int(planned[1])==int(staff.job_step) and int(planned[2])==int(target_item.id):
 				# Explain only a proven exclusive resource hold. Duplicate ownership,
@@ -2197,7 +2199,11 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		var rear_order=staff.job_kind=="order" and destination==model.order_rear_cell(target_item,service_guests[int(staff.job_guest_id)].guest,_workface_layout(front_claims))
 		if not rear_order and str(target_item.kind)!="floor_disposal" and not _is_floor_cleanup(staff):
 			if absi(destination.x-int(target_item.x))+absi(destination.y-int(target_item.z))!=1 or model.edge_blocked(destination,Vector2i(int(target_item.x),int(target_item.z))):continue
-		if destination!=_service_destination(staff,target_item,from,[],front_claims):continue
+		# A fixed workface at the same position still has the same unclaimed
+		# verdict: only this worker's own ignored peer slot changed this turn.
+		var same_workface=front_claims.route_geometry!=null and front_claims.navigation_occupancy!=null and staff.pos==unclaimed_position and str(target_item.kind) in ["stove","beverage","register","counter"] and is_instance_valid(staff.get("node")) and not _is_floor_cleanup(staff)
+		var arrival_destination=unclaimed_destination if same_workface else _service_destination(staff,target_item,from,[],front_claims)
+		if destination!=arrival_destination:continue
 		var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
 		if service_guests.has(int(staff.job_guest_id)) and not service_guests[int(staff.job_guest_id)].guest.get("mobility",{}).is_empty() and str(step.kind) in ["table","register"]:continue
 		var action_seconds=float(step.seconds)
