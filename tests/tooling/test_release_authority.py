@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from tools.release import release_authority as authority
+from tools.release import release_authority_probe as probe
 
 
 class ProtectedGitHubReviewTest(unittest.TestCase):
@@ -60,6 +61,41 @@ class ProtectedGitHubReviewTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH release verifier unavailable")
 class ReleaseAuthorityTest(unittest.TestCase):
+    def test_probe_uses_the_review_and_real_signature_verifier_for_both_stages(self):
+        source, tree = "a" * 40, "b" * 40
+        api = Mock()
+        api.read.return_value = {"sha": source, "tree": {"sha": tree}}
+        review = {"run_id": 123, "run_attempt": 1, "environment_id": 9, "reviewer_ids": [10]}
+        now = datetime(2026, 12, 9, 10, 30, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            key = root / "fixture"
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)],
+                           check=True, capture_output=True)
+            trusted = "little-leaf-release " + key.with_suffix(".pub").read_text()
+            with (patch.object(authority, "__file__", str(root / "release_authority.py")),
+                  patch.object(probe, "github_publication_review", return_value=review) as authenticate):
+                for stage in sorted(authority.STAGES):
+                    (root / f"allowed-signers-{stage}").write_text(trusted, encoding="ascii")
+                    scope = probe.probe_scope(api, source, stage)
+                    self.assertEqual(scope["source_tree"], tree)
+                    raw = authority.canonical({"schema": authority.SCHEMA, "repository": authority.REPOSITORY,
+                                               "stage": stage, "scope": scope, "issued_at": "2026-12-09T10:00:00Z",
+                                               "expires_at": "2026-12-09T11:00:00Z"})
+                    signature = subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", f"little-leaf-{stage}-v1"],
+                                               input=raw, capture_output=True, check=True).stdout
+                    result = probe.probe(api, 123, source, stage, raw, signature, now=now)
+                    self.assertEqual(result["positive_grant_sha256"], hashlib.sha256(raw).hexdigest())
+                    self.assertEqual(result["protected_review"], review)
+                    self.assertEqual(set(result["rejected_cases"]), {
+                        "missing-signature", "wrong-scope", "wrong-stage", "modified-signed-payload", "at-expiry"})
+                    authenticate.assert_called_with(api, 123, source)
+                authenticate.side_effect = ValueError("No protected review")
+                api.read.reset_mock()
+                with self.assertRaisesRegex(ValueError, "No protected review"):
+                    probe.probe(api, 123, source, stage, raw, signature, now=now)
+                api.read.assert_not_called()
+
     def test_exact_scope_and_signer_are_independent_of_candidate_input(self):
         scope = {"operation": "create-unified-tag", "destinations": ["test"], "attempt": 1}
         envelope = {

@@ -222,6 +222,19 @@ results stay with browser CI.
 
 ### Unified recovery and ownership
 
+Once the release Environment and both signer policies are approved, dispatch
+`authority-plan` on main to download the two read-only probe scopes. Each
+scope binds the exact workflow source and tree and uses the
+`verify-release-authority` operation. Sign each with its existing stage and
+namespace, then pass the canonical envelope and detached signature to
+`authority-pre-tag` or `authority-publish` on that same main commit. The job
+authenticates GitHub's independent review and records acceptance of the
+correct grant and rejection of missing signatures, changed scope, the other
+stage, tampered signed bytes and the expiry boundary. It uses only read
+permissions and needs no release tag, provider credentials or writer switch.
+Keep the two original workflow attempts as authority evidence. A reviewer
+can reject a separate probe request to exercise the Environment denial.
+
 In the GitHub release workflow, `tag-plan` accepts an explicitly proposed
 stable tag and the full eligible main commit SHA. It reads the existing Web
 and desktop qualifications and emits the precise pre-tag scope for review.

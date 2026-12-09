@@ -41,6 +41,20 @@ def github_macos_signing_review(api, run_id, head_sha):
                                       event="push", environment_name=MACOS_SIGNING_ENVIRONMENT)
 
 
+def configured_reviewers(api, environment_name):
+    environment = api.read(f"environments/{environment_name}")
+    env_id = environment.get("id")
+    require(type(env_id) is int and env_id > 0 and environment.get("name") == environment_name,
+            "Reviewed GitHub Environment is unavailable")
+    rules = [row for row in environment.get("protection_rules", []) if row.get("type") == "required_reviewers"]
+    require(len(rules) == 1 and rules[0].get("prevent_self_review") is True and rules[0].get("reviewers"),
+            "GitHub Environment must require an independent review")
+    configured = [row.get("reviewer", {}).get("id") for row in rules[0]["reviewers"] if row.get("type") == "User"]
+    require(configured and all(type(value) is int and value > 0 for value in configured),
+            "The protected Environment must name its authorized individual reviewers")
+    return env_id, configured
+
+
 def _github_environment_review(api, run_id, head_sha, *, workflow, event, environment_name):
     require(type(run_id) is int and run_id > 0, "Expected exact GitHub write run")
     path = f"actions/runs/{run_id}"
@@ -52,16 +66,7 @@ def _github_environment_review(api, run_id, head_sha, *, workflow, event, enviro
             and run.get("repository", {}).get("full_name") == REPOSITORY
             and run.get("head_repository", {}).get("full_name") == REPOSITORY,
             "GitHub approval belongs to another workflow or source")
-    environment = api.read(f"environments/{environment_name}")
-    env_id = environment.get("id")
-    require(type(env_id) is int and env_id > 0 and environment.get("name") == environment_name,
-            "Reviewed GitHub Environment is unavailable")
-    rules = [row for row in environment.get("protection_rules", []) if row.get("type") == "required_reviewers"]
-    require(len(rules) == 1 and rules[0].get("prevent_self_review") is True and rules[0].get("reviewers"),
-            "GitHub Environment must require an independent review")
-    configured = [row.get("reviewer", {}).get("id") for row in rules[0]["reviewers"] if row.get("type") == "User"]
-    require(configured and all(type(value) is int and value > 0 for value in configured),
-            "The protected Environment must name its authorized individual reviewers")
+    env_id, configured = configured_reviewers(api, environment_name)
     actors = (run.get("actor", {}).get("id"), run.get("triggering_actor", {}).get("id"))
     require(all(type(value) is int and value > 0 for value in actors), "Expected authenticated workflow requesters")
     history = api.read(path + "/approvals")

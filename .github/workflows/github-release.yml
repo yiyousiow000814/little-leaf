@@ -1,7 +1,9 @@
 name: Create GitHub Release
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch' &&
-      (((inputs.unified_operation == 'tag-plan' || inputs.unified_operation == 'tag-create') &&
+      ((startsWith(inputs.unified_operation, 'authority-') &&
+        format('Release {0} at {1}', inputs.unified_operation, github.sha)) ||
+       ((inputs.unified_operation == 'tag-plan' || inputs.unified_operation == 'tag-create') &&
         format('Release {0} {1} from {2}', inputs.unified_operation, inputs.tag, inputs.source_sha)) ||
        (inputs.unified_operation == 'safari-plan' &&
         format('Safari device plan for {0} common run {1}', inputs.tag, inputs.desktop_run_id)) ||
@@ -40,7 +42,7 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, latest-plan, latest-custody-plan, latest-publish, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan, evidence-custody-plan, evidence-custody-retain, evidence-custody-summary-plan, evidence-custody-itch-reconcile-plan, evidence-custody-firebase-reconcile-plan]
+        options: [none, authority-plan, authority-pre-tag, authority-publish, tag-plan, tag-create, source-plan, source, desktop-write, summary, latest-plan, latest-custody-plan, latest-publish, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan, evidence-custody-plan, evidence-custody-retain, evidence-custody-summary-plan, evidence-custody-itch-reconcile-plan, evidence-custody-firebase-reconcile-plan]
       safari_observation:
         description: Base64 physical Safari observation for one device and Web destination
         type: string
@@ -313,6 +315,60 @@ jobs:
           path: ${{ runner.temp }}/tag-evidence/
           if-no-files-found: warn
           retention-days: 30
+
+  unified-authority-plan:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      (inputs.unified_operation == 'authority-plan' || inputs.unified_operation == 'authority-pre-tag' ||
+       inputs.unified_operation == 'authority-publish')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - &authority_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the protected Environment and derive the exact main scopes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: PYTHONPATH=tools python3 -m release.release_authority_probe plan --output "$RUNNER_TEMP/release-authority/scopes.json"
+      - &authority_evidence
+        name: Retain read-only release authority evidence
+        if: inputs.unified_operation == 'authority-plan' || steps.authority_probe.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-authority/
+          if-no-files-found: error
+          retention-days: 30
+
+  unified-authority-probe:
+    needs: unified-authority-plan
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      (inputs.unified_operation == 'authority-pre-tag' || inputs.unified_operation == 'authority-publish')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - *authority_checkout
+      - name: Verify protected review and exercise the enrolled approval verifier
+        id: authority_probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION: ${{ inputs.unified_operation }}
+          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
+          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
+        run: PYTHONPATH=tools python3 -m release.release_authority_probe "${OPERATION#authority-}" --output "$RUNNER_TEMP/release-authority/probe.json"
+      - *authority_evidence
 
   unified-tag-create:
     if: >-
