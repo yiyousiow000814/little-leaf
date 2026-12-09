@@ -100,6 +100,12 @@ def exact_job(api, run, name):
 
 
 def report_artifact(api, run, name, root):
+    from .delivery_evidence_custody import RetainedDeliveryReports
+
+    if isinstance(api, RetainedDeliveryReports):
+        retained = api.retained_report(run, name, root)
+        if retained is not None:
+            return retained
     try:
         record = artifact_for(api, run, name)
     except ValueError as error:
@@ -860,6 +866,17 @@ def archived_web_selection(api, bundle, common, output):
     return packet, qualified, evidence
 
 
+def archived_delivery_api(api, bundle, common):
+    from .cloud_storage_custody import CloudStorageCustody
+    from .cloud_storage_recovery import bundle_approval
+    from .delivery_evidence_custody import open_catalog, summary_scope
+
+    destination_id = os.environ["CUSTODY_DESTINATION"]
+    scope = summary_scope(bundle, destination_id, identity(common))
+    store = CloudStorageCustody(destination_id, os.environ["CUSTODY_ACCESS_TOKEN"])
+    return open_catalog(api, store, scope, bundle_approval(bundle, "evidence_summary")), scope["evidence_receipt"]
+
+
 def main():
     from qualification.reuse_main_ci import GitHub
     parser = argparse.ArgumentParser(description=__doc__)
@@ -909,6 +926,7 @@ def main():
         cutoff = common_run["created_at"]
         desktop, web, qualified = {}, {}, None
         retained_packet, packet_evidence = None, None
+        evidence_custody = None
         use_retained_web = False
         if args.archived_tag is not None:
             from .cloud_storage_recovery import custody_inputs
@@ -921,6 +939,11 @@ def main():
                         api, bundle, common, root / "web-restored")
                 except (KeyError, OSError, ValueError, RuntimeError) as error:
                     print(f"Retained Web qualification unavailable: {type(error).__name__}: {error}", flush=True)
+            if "evidence_receipt" in bundle:
+                try:
+                    api, evidence_custody = archived_delivery_api(api, bundle, common)
+                except (KeyError, OSError, ValueError, RuntimeError) as error:
+                    print(f"Retained delivery evidence unavailable: {type(error).__name__}: {error}", flush=True)
         if args.refresh:
             try:
                 desktop = protected_desktop_receipts(api, selection, cutoff, root / "desktop-receipts")
@@ -1003,6 +1026,7 @@ def main():
             args.current_evidence.write_bytes(canonical({
                 **identity(common), "complete": passed, "web": current_web, "desktop": current_desktop,
                 "web_packet_custody": packet_evidence,
+                "delivery_evidence_custody": evidence_custody,
                 "desktop_runtime_runs": {target: row["runtime_run"] for target, row in desktop_runtime.items()
                                          if target in current_desktop},
                 "reviewed_safari_runs": {f"{target}/{device}": record["run"] for (target, device), record in safari.items()},

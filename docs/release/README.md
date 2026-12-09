@@ -356,8 +356,26 @@ derive a separate Web summary read scope, then include the signed
 `web_summary_grant` and `web_summary_signature` in the summary bundle.
 The refresh authenticates that archive once and reuses it for both current
 Web readbacks. Each provider's publication and runtime receipts are still
-required. Missing or expired receipts leave the affected destination
-unverified.
+required.
+
+Before the delivery and runtime receipt artifacts expire, run
+`evidence-custody-plan` for the exact stable tag and common run with
+`custody_recovery_inputs` containing an `evidence` list of `run_id` and
+artifact `name` pairs. Select the original Firebase, itch, desktop, and
+device acceptance receipts needed for the report. The protected
+`evidence-custody-retain` operation uses its own signed scope to copy each
+original Actions receipt ZIP and confirm its exact storage generation.
+Preserve the returned catalog pointer.
+
+For a protected `custody-summary`, add that pointer as `evidence_receipt`
+and use `evidence-custody-summary-plan` to derive the catalog read scope.
+Include its signed `evidence_summary_grant` and `evidence_summary_signature`
+alongside the common snapshot and optional Web packet grants. The report
+still selects the applicable runs through the current GitHub inventory.
+The catalog supplies bytes only for the exact selected runs, and the
+existing provider, desktop and device verifiers revalidate their contents.
+The historical receipts still require independent current provider readback.
+Missing records and conflicts leave the affected destination unverified.
 
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read
