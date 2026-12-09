@@ -6,6 +6,7 @@ approval issuer must be separately reviewed before any workflow is armed.
 
 import argparse
 import base64
+from datetime import datetime, timezone
 import hashlib
 import http.client
 import json
@@ -21,6 +22,7 @@ from .common_tag import consume
 from .desktop_archive import MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
+from .release_authority import authorize
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
 
 ARCHIVE = "desktop.zip"
@@ -139,7 +141,7 @@ def require_public_aggregate():
         require_public_target(target)
 
 
-def attach(api, token, plan, file, record, *, upload=None, readback=public_digest):
+def attach(api, token, plan, file, record, *, upload=None, approval=None, readback=public_digest):
     name = record["name"]
     require_public_target(record.get("target"))
     if name == asset_name(plan["release_tag"], MACOS_TARGET):
@@ -155,6 +157,23 @@ def attach(api, token, plan, file, record, *, upload=None, readback=public_diges
                 "Explicit approved writer or Release identity missing")
         require(digest(file) == record["sha256"] and file.stat().st_size == record["bytes"],
                 "Retained bytes changed before upload")
+        require(approval is not None, "Signed asset publication approval required")
+        scope = {
+            "operation": "attach-github-release-asset",
+            "channel": plan["channel"],
+            "release_id": release_id,
+            "tag": plan["release_tag"],
+            "tag_object": plan["tag_object"],
+            "source_commit": plan["source_commit"],
+            "source_tree": plan["source_tree"],
+            "toolchain_sha256": plan["toolchain_sha256"],
+            "desktop": plan["desktop"],
+            "asset": record,
+            "expected_asset_id": None,
+        }
+        authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+        require(destination(api, plan) == release_id and locate(api, release_id, record, url) is None,
+                "Approved destination changed before upload; inspect the Release")
         response = upload(token, release_id, record["name"], file)
         require(matching_asset(response, record, url), "Upload outcome uncertain; inspect existing asset")
         asset_id = response["id"]

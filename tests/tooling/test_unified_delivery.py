@@ -215,10 +215,11 @@ class UnifiedDeliveryTests(unittest.TestCase):
             destination.collections["actions/runs/106/artifacts", "artifacts"] = records
 
             def attach(api, token, plan, path, record):
-                return attach_real(api, token, plan, path, record, upload=destination.upload, readback=destination.download)
+                return attach_real(api, token, plan, path, record, upload=destination.upload,
+                                   approval=(b"fixture", b"fixture"), readback=destination.download)
 
             attach_real = assets.attach
-            with patch.object(assets, "attach", side_effect=attach):
+            with patch.object(assets, "attach", side_effect=attach), patch.object(assets, "authorize"):
                 first = root / "first"
                 first.mkdir()
                 desktop = assets.delivery(destination, common, CUTOFF, TARGETS, first, "fixture", publish_manifest=True)
@@ -312,7 +313,11 @@ class UnifiedDeliveryTests(unittest.TestCase):
         receipt["qualification"].update(tag=TAG, version=TAG[1:])
         receipt["release_plan"] = dict(common_tag.release_plan(receipt), **common_fixture()["release_plan"])
         receipt["release_plan"]["targets"] = dict.fromkeys(REQUIRED, "platform-gates-required")
-        common_tag.authenticate(api, receipt, 30)
+        with self.assertRaisesRegex(ValueError, "annotated approved release tag"):
+            common_tag.authenticate(api, receipt, 30)
+        receipt["pre_tag_approval_sha256"] = "c" * 64
+        with patch.object(common_tag, "authorize_tag", return_value="c" * 64):
+            common_tag.authenticate(api, receipt, 30)
         receipt["release_plan"]["tag_object"] = "e" * 40
         with self.assertRaisesRegex(ValueError, "immutable tag"):
             common_tag.authenticate(api, receipt, 30)

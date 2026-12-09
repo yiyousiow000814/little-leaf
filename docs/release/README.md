@@ -50,10 +50,22 @@ destinations. Stop before creating a tag for an unsupported scope.
   A manifest-only plan requires all three downloads already verified.
   A public hash check of an existing download does not restore an expired
   supplier archive or qualify replacement bytes.
-- **Authority for any future write.** A future reviewed publishing path must
-  authenticate the release owner's approval of the exact plan and digest,
-  its immutable inputs and its stated operations. A workflow input, feature
-  flag, token or candidate-generated plan cannot grant approval by itself.
+- **Approval signatures.** Unified common qualification checks the pre-tag
+  owner signature carried by the annotated tag against the exact source,
+  proposed version, stable destinations and supplier identities. The tag
+  message has three lines: `little-leaf-release-authorization-v1`, the
+  base64-encoded canonical approval JSON, and the base64-encoded detached SSH
+  signature. Candidate code also verifies a separate publication signature
+  before an absent desktop asset can be uploaded. The published asset scope
+  includes the Release ID, tag object, source, package identity and expected
+  absence. Both scopes expire within 24 hours and use distinct signature
+  namespaces and reviewed signer files. A workflow input, feature flag,
+  token or candidate-generated plan cannot grant approval by itself.
+  The release owner still needs to enroll the public keys through a reviewed
+  policy change and protect that policy and the writer workflow on main.
+  There is no active publishing caller. Tag creation must verify the pre-tag
+  grant before it writes a ref. The common tag check revalidates it before
+  issuing qualification evidence.
   Before mutation the publisher must recheck the approved snapshot and stop
   on drift. A manually retried asset or manifest is separate scope and needs
   fresh explicit approval bound to that exact operation. No desktop publish

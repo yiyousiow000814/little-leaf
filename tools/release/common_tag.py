@@ -19,6 +19,7 @@ from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, down
 from release.release_metadata import RELEASE, version
 from release.desktop_archive import source_toolchain
 from release.unified_plan import REQUIRED, select_desktop, tag_object, validate_plan
+from release.release_authority import authorize_tag
 
 WORKFLOW = '.github/workflows/ci.yml'
 STATUS = 'common-tag-qualified'
@@ -128,6 +129,7 @@ def create(folder, root, tag, environment):
             targets=dict.fromkeys(REQUIRED, 'platform-gates-required'),
         )
         validate_plan(receipt['release_plan'])
+        receipt['pre_tag_approval_sha256'] = authorize_tag(api, receipt, run)
     (folder/'common.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
     return receipt
 
@@ -193,6 +195,8 @@ def authenticate(api, receipt, run_id):
             require(all(plan.get(key) == value for key, value in expected.items())
                     and tag_object(api, tag, source) == plan['tag_object'],
                     'Unified release plan differs from immutable tag and source evidence')
+            require(authorize_tag(api, receipt, run) == receipt.get('pre_tag_approval_sha256'),
+                    'Unified receipt lacks its authenticated pre-tag approval')
     return run, original
 
 
