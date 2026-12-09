@@ -185,7 +185,7 @@ def authenticate(api, receipt, run_id):
         expected = release_plan(receipt)
         plan = receipt.get('release_plan')
         if schema == 2:
-            require(plan == expected, 'Historical release plan differs from common evidence')
+            require(plan == expected, 'Release plan differs from historical common evidence')
         else:
             validate_plan(plan)
             expected['targets'] = dict.fromkeys(REQUIRED, 'platform-gates-required')

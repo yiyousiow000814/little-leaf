@@ -411,6 +411,7 @@ def main():
     selected=parser.add_mutually_exclusive_group(required=True)
     selected.add_argument('--run',type=int);selected.add_argument('--itch-run',type=int)
     parser.add_argument('--platform',choices=['firebase','itch'],default='firebase')
+    parser.add_argument('--unified-only',action='store_true')
     parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
     api=GitHub(os.environ.get('GH_TOKEN',''))
     publication_path=None
@@ -437,6 +438,20 @@ def main():
     original=args.output/('variant-original' if publication_path else 'variant');download(api,artifact,original,qualified_run=run)
     folder=original;manifest=json.loads((folder/'firebase-variant-manifest.json').read_text())
     origin=authenticate_packet(api,folder,manifest,{'run':run,'artifact':artifact},ROOT)
+    proof_path=folder/'evidence/common-tag-reuse.json'
+    proof=json.loads(proof_path.read_bytes()) if proof_path.is_file() else {}
+    unified=proof.get('common',{}).get('schema_version')==3
+    require(not getattr(args,'unified_only',False) or unified, 'Independent automatic delivery requires a unified tag plan')
+    if unified:
+        from release.unified_plan import validate_plan
+        validate_plan(proof['common']['release_plan'])
+        require(run['run_attempt']==1 and os.environ.get('GITHUB_RUN_ATTEMPT')=='1',
+                'Unified delivery must reuse the original qualification through a first-attempt request')
+    if publication_path and unified:
+        with open(os.environ['GITHUB_OUTPUT'],'a') as stream:
+            stream.write('legacy_bridge_skipped=true\n')
+        print('Unified Hosting selection is independent of itch upload')
+        return
     if publication_path:
         linked=publication_matches(publication,manifest,allow_processing=True)
         require(linked.get('artifact_id')==artifact['id'] and linked.get('artifact_digest')==artifact['digest']
@@ -457,7 +472,7 @@ def main():
         'variant_manifest_sha256':sha256(folder/'firebase-variant-manifest.json'),
         'mutation_performed':False,'hosted_acceptance':False},indent=2)+'\n')
     with open(os.environ['GITHUB_OUTPUT'],'a') as stream:
-        stream.write(f"source_sha={manifest['source_commit']}\nrelease_tag={marker['tag']}\nmanifest_sha256={sha256(folder/'firebase-variant-manifest.json')}\nalready_current={'true' if status=='already-current' else 'false'}\n")
+        stream.write(f"source_sha={manifest['source_commit']}\nrelease_tag={marker['tag']}\nmanifest_sha256={sha256(folder/'firebase-variant-manifest.json')}\nalready_current={'true' if status=='already-current' else 'false'}\nunified={'true' if unified else 'false'}\n")
     print('Independent common-tag Firebase origin verified; no Hosting mutation')
 
 

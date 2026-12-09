@@ -1,0 +1,281 @@
+"""Simulate one complete tag-to-delivery request with synthetic destinations."""
+
+import hashlib
+from pathlib import Path
+import stat
+import struct
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+import zipfile
+
+import yaml
+from release import common_tag
+from release import delivery_summary as summary
+from release import github_desktop_assets as assets
+from release.desktop_archive import NOTICE, TARGETS, digest, inventory, verify_receipt
+from release.firebase_release_gate import REPOSITORY
+from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, validate_plan
+from release.verify_web_destination import FIREBASE, ITCH, verified_entries
+from tests.tooling import test_common_tag as existing
+
+TAG = "v0.1.11"
+SOURCE = "a" * 40
+TREE = "b" * 40
+OBJECT = "f" * 40
+CUTOFF = "2026-01-03T01:00:00Z"
+
+
+def common_fixture():
+    return {
+        "release_tag": TAG, "source_commit": SOURCE, "source_tree": TREE, "common_run_id": 30,
+        "release_plan": {"release_tag": TAG, "tag_object": OBJECT, "source_commit": SOURCE,
+                         "source_tree": TREE, "channel": "stable", "required_targets": list(REQUIRED),
+                         "toolchain_sha256": "c" * 64,
+                         "desktop": {"run_id": 106, "attempt": 2, "archives": {
+                             target: {"artifact_id": number, "artifact_digest": "sha256:" + "d" * 64}
+                             for number, target in enumerate(TARGETS, 101)}}},
+    }
+
+
+class TemporaryRelease:
+    """In-memory GitHub Release API and public download endpoint."""
+
+    def __init__(self):
+        self.files = {}
+
+    def url(self, name):
+        return f"https://github.com/{REPOSITORY}/releases/download/{TAG}/{name}"
+
+    def read(self, path):
+        if path == "git/ref/tags/" + TAG:
+            return {"object": {"type": "tag", "sha": OBJECT}}
+        if path == "git/tags/" + OBJECT:
+            return {"object": {"type": "commit", "sha": SOURCE}}
+        if path == "releases/tags/" + TAG:
+            return {"id": 1, "tag_name": TAG, "draft": False, "prerelease": False}
+        if path == "releases/1/assets?per_page=100&page=1":
+            return [record for record, _ in self.files.values()]
+        raise AssertionError(path)
+
+    def upload(self, token, release, name, path):
+        assert token == "fixture" and release == 1 and name not in self.files
+        data = path.read_bytes()
+        record = {"id": len(self.files) + 1, "state": "uploaded", "name": name,
+                  "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+                  "browser_download_url": self.url(name)}
+        self.files[name] = record, data
+        return record
+
+    def download(self, url, length):
+        record, data = self.files[url.rsplit("/", 1)[-1]]
+        assert record["browser_download_url"] == url and len(data) == length
+        return hashlib.sha256(data).hexdigest()
+
+
+class UnifiedDeliveryTests(unittest.TestCase):
+    def package(self, root, target):
+        archive = root / (target + ".zip")
+        with zipfile.ZipFile(archive, "w") as package:
+            def write(name, data, mode=0o644):
+                item = zipfile.ZipInfo(name)
+                item.create_system = 3
+                item.external_attr = (stat.S_IFREG | mode) << 16
+                package.writestr(item, data)
+
+            executable = TARGETS[target][2]
+            if target == "windows-x64":
+                binary = bytearray(90)
+                binary[:2] = b"MZ"
+                struct.pack_into("<I", binary, 60, 64)
+                binary[64:70] = b"PE\0\0\x64\x86"
+                binary[88:90] = b"\x0b\x02"
+            elif target == "linux-x64":
+                binary = bytearray(64)
+                binary[:7] = b"\x7fELF\x02\x01\x01"
+                binary[16:20] = b"\x02\0\x3e\0"
+            else:
+                executable = "LittleLeafCafe.app/Contents/MacOS/LittleLeafCafe"
+                binary = b"\xcf\xfa\xed\xfe\x0c\0\0\x01"
+                contents = "LittleLeafCafe.app/Contents/"
+                write(contents + "Info.plist", b"synthetic plist")
+                write(contents + "Resources/LittleLeafCafe.pck", b"GDPC example")
+                write(contents + "_CodeSignature/CodeResources", b"synthetic signature")
+            if target != "macos-arm64":
+                write("LittleLeafCafe.pck", b"GDPC fixture pack")
+                write(NOTICE, b"synthetic notice")
+            write(executable, binary, 0o755)
+        return archive
+
+    def packet(self, root):
+        local, remote = root / "packet", {}
+        for surface in ("public", "public/itch", "itch-wrapper"):
+            (local / surface).mkdir(parents=True, exist_ok=True)
+            for filename in ("index.html", "hosting-release.json"):
+                path = local / surface / filename
+                path.write_text(f"synthetic {TAG} {SOURCE} {surface}/{filename}")
+                if surface != "itch-wrapper":
+                    remote[FIREBASE + ("" if surface == "public" else "itch/") + filename] = path.read_bytes()
+        wrapper = "https://html-classic.itch.zone/html/123/index.html"
+        remote[wrapper] = (local / "itch-wrapper/index.html").read_bytes()
+        remote[ITCH] = f'<iframe src="{wrapper}"></iframe>'.encode()
+        return local, remote
+
+    def test_simulated_tag_full_delivery_partial_failure_and_exact_recovery(self):
+        common = common_fixture()
+        plan = validate_plan(common["release_plan"])
+        destination = TemporaryRelease()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            qualified_paths = {}
+            for target in TARGETS:
+                archive = self.package(root, target)
+                record = {"target": target, "name": assets.asset_name(TAG, target),
+                          "sha256": digest(archive), "bytes": archive.stat().st_size,
+                          "qualification": plan["desktop"]["archives"][target]}
+                qualified_paths[target] = archive, record
+
+            def attach(api, token, plan, path, record):
+                return attach_real(api, token, plan, path, record, upload=destination.upload, readback=destination.download)
+
+            attach_real = assets.attach
+            with patch.object(assets, "qualified_archive", side_effect=lambda api, common, cutoff, target, folder:
+                              qualified_paths[target]), patch.object(assets, "attach", side_effect=attach):
+                desktop = assets.delivery(destination, common, CUTOFF, TARGETS, root, "fixture", publish_manifest=True)
+                self.assertEqual(len(destination.files), 5)
+                retry = assets.delivery(destination, common, CUTOFF, ["linux-x64"], root, "fixture")
+                self.assertEqual(retry["linux-x64"]["action"], "same-bytes")
+                self.assertEqual(len(destination.files), 5)
+            web = {}
+            packet, remote = self.packet(root)
+            marker_url = FIREBASE + "hosting-release.json"
+            original = remote[marker_url]
+            remote[marker_url] = b"newer release"
+            with self.assertRaisesRegex(ValueError, "Public version"):
+                verified_entries("web-firebase", packet, fetch=lambda url, limit: remote[url])
+            web["web-firebase"] = {"status": "uploaded-awaiting-verification"}
+            web["web-itch"] = {"status": "verified", "url": verified_entries(
+                "web-itch", packet, fetch=lambda url, limit: remote[url]), "manifest_sha256": "a" * 64}
+            qualification = {"qualification_run": 19, "qualification_artifact": 20}
+            rendered, complete = summary.render(common, desktop, web, qualification)
+            self.assertFalse(complete)
+            self.assertIn("variant_run_id=19", rendered)
+            self.assertIn("Delivery incomplete", rendered)
+            remote[marker_url] = original
+            web["web-firebase"] = {"status": "verified", "url": verified_entries(
+                "web-firebase", packet, fetch=lambda url, limit: remote[url]), "manifest_sha256": "a" * 64}
+            rendered, complete = summary.render(common, desktop, web, qualification)
+            self.assertTrue(complete)
+            self.assertEqual(rendered.count("[Verified]"), 5)
+
+            archive, record = qualified_paths["linux-x64"]
+            after = destination.files[record["name"]][0]
+            after["digest"] = "sha256:" + "a" * 64
+            with self.assertRaisesRegex(ValueError, "conflicting"):
+                attach_real(destination, "fixture", plan, archive, record, upload=destination.upload, readback=destination.download)
+            self.assertEqual(len(destination.files), 5)
+
+    def test_reject_missing_unsupported_and_preview_scope(self):
+        for target in REQUIRED:
+            plan = common_fixture()["release_plan"]
+            plan["required_targets"].remove(target)
+            with self.assertRaisesRegex(ValueError, "required targets"):
+                validate_plan(plan)
+        plan = common_fixture()["release_plan"]
+        plan["required_targets"].append("iphone-native")
+        with self.assertRaisesRegex(ValueError, "required targets"):
+            validate_plan(plan)
+        plan = common_fixture()["release_plan"]
+        plan["channel"] = "preview"
+        with self.assertRaisesRegex(ValueError, "unsupported channel"):
+            validate_plan(plan)
+
+    def test_tag_object_and_source_commit_are_authenticated(self):
+        api, receipt, rows, _ = existing.CommonTagTests().api_fixture()
+        old_tag = receipt["release_tag"]
+        rows["actions/runs/30/attempts/1"]["head_branch"] = TAG
+        rows["git/ref/tags/" + TAG] = rows.pop("git/ref/tags/" + old_tag)
+        rows["git/ref/tags/" + TAG]["object"] = {"sha": OBJECT, "type": "tag"}
+        rows["git/tags/" + OBJECT] = {"object": {"sha": SOURCE, "type": "commit"}}
+        receipt.update(release_tag=TAG, version=TAG[1:], schema_version=3,
+                       web_manifest_sha256="a" * 64, packed_startup_log_sha256="b" * 64)
+        receipt["qualification"].update(tag=TAG, version=TAG[1:])
+        receipt["release_plan"] = dict(common_tag.release_plan(receipt), **common_fixture()["release_plan"])
+        receipt["release_plan"]["targets"] = dict.fromkeys(REQUIRED, "platform-gates-required")
+        common_tag.authenticate(api, receipt, 30)
+        receipt["release_plan"]["tag_object"] = "e" * 40
+        with self.assertRaisesRegex(ValueError, "immutable tag"):
+            common_tag.authenticate(api, receipt, 30)
+        receipt["release_plan"]["tag_object"] = OBJECT
+        rows["git/tags/" + OBJECT]["object"]["sha"] = "9" * 40
+        with self.assertRaisesRegex(ValueError, "source differs"):
+            common_tag.authenticate(api, receipt, 30)
+
+    def test_expiration_and_job_attempt_fail_closed(self):
+        target = "linux-x64"
+        api = Mock()
+        run = existing.run(106, SOURCE, "main", workflow=WORKFLOW)
+        run["run_attempt"] = 2
+        job = {"name": f"desktop ({target}) / package", "status": "completed", "conclusion": "success",
+               "run_id": 106, "run_attempt": 2, "completed_at": "2026-01-03T00:00:00Z"}
+        artifact = {"id": 20, "name": f"little-leaf-desktop-{target}-{SOURCE}-2",
+                    "workflow_run": {"id": 106, "head_sha": SOURCE}, "expired": False,
+                    "digest": "sha256:" + "d" * 64, "created_at": "2026-01-03T00:00:00Z",
+                    "expires_at": "2099-01-03T00:00:00Z"}
+        api.pages.side_effect = lambda path, key: [job] if key == "jobs" else [artifact]
+        desktop_artifact(api, "attempt", run, target, CUTOFF)
+        job["run_attempt"] = 1
+        with self.assertRaisesRegex(ValueError, "did not qualify"):
+            desktop_artifact(api, "attempt", run, target, CUTOFF)
+        job["run_attempt"] = 2
+        artifact["expired"] = True
+        with self.assertRaisesRegex(ValueError, "Untrusted artifact"):
+            desktop_artifact(api, "attempt", run, target, CUTOFF)
+        artifact["expired"] = False
+        artifact["expires_at"] = "2026-01-04T00:00:00Z"
+        with self.assertRaisesRegex(ValueError, "expired"):
+            desktop_artifact(api, "attempt", run, target, CUTOFF)
+
+    def test_runtime_receipt_binds_original_zip_and_platform(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = self.package(root, "linux-x64")
+            lock = "c" * 64
+            receipt = {"schema": "little-leaf-desktop-qualification-v1", "target": "linux-x64",
+                       "source_commit": SOURCE, "source_tree": TREE, "run_id": 106, "run_attempt": 2,
+                       "archive_sha256": digest(archive), "toolchain_sha256": lock,
+                       "inventory": inventory(archive, "linux-x64"), "profile": "synthetic",
+                       "startup": "passed", "cold_reopen": True, "rendered_frames": [20, 20], "notice_count": 1}
+
+            def verify(record):
+                return verify_receipt(archive, record, "linux-x64", SOURCE, TREE, 106, 2, lock)
+
+            verify(receipt)
+            for key, wrong in {"target": "windows-x64", "source_commit": "e" * 40, "run_attempt": 1,
+                               "archive_sha256": "e" * 64, "cold_reopen": False}.items():
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    verify(dict(receipt, **{key: wrong}))
+
+    def test_ordinary_pr_events_cannot_select_any_release_writer(self):
+        root = Path(__file__).resolve().parents[2]
+        workflows = root / ".github/workflows"
+        for name in ("github-release", "release-itch", "deploy-firebase"):
+            document = yaml.safe_load((workflows / (name + ".yml")).read_bytes())
+            events = document.get("on", document.get(True))
+            self.assertNotIn("pull_request", events)
+        qualification = yaml.safe_load((workflows / "qualify-desktop.yml").read_bytes())
+        events = qualification.get("on", qualification.get(True))
+        self.assertEqual(events["push"], {"branches": ["main"]})
+        self.assertEqual(qualification["jobs"]["desktop"]["with"]["retain"], "${{ github.event_name == 'push' }}")
+        package = yaml.safe_load((workflows / "desktop-package.yml").read_bytes())
+        self.assertTrue(any(step.get("if") == "inputs.retain" and "upload-artifact@" in step.get("uses", "")
+                            for step in package["jobs"]["package"]["steps"]))
+        document = yaml.safe_load((workflows / "ci.yml").read_bytes())
+        guard = document["jobs"]["common_tag"]["if"]
+        self.assertIn("github.event_name == 'push'", guard)
+        self.assertIn("github.ref_type == 'tag'", guard)
+        self.assertIn("github.event.created", guard)
+
+
+if __name__ == "__main__":
+    unittest.main()

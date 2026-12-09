@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'game/export_presets.cfg'
+      - 'tools/ci/toolchain.json'
       - 'tools/qualification/macos_arm64_smoke.py'
       - '.github/workflows/macos-arm64-smoke.yml'
 

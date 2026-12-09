@@ -8,6 +8,9 @@ on:
       source_sha:
         required: true
         type: string
+      retain:
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -33,6 +36,7 @@ jobs:
             *) exit 1 ;;
           esac
       - name: Retain the tested ZIP and receipt
+        if: inputs.retain
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-desktop-${{ inputs.target }}-${{ inputs.source_sha }}-${{ github.run_attempt }}

@@ -1,6 +1,92 @@
 # GitHub Web builds and releases
 
+## Unified tag delivery candidate
+
+The supported entry point after qualification and separate release approval is
+one new existing-format version tag on the exact reviewed commit in `main`.
+The unified candidate covers both Web destinations and Windows x64, macOS ARM64
+and Linux x64. iPhone and iPad Safari are Web acceptance surfaces. A source
+Release, a successful upload, and a verified destination are different stages.
+
+**Activation is pending.** Keep `LITTLE_LEAF_UNIFIED_RELEASE` unset while
+reviewing the candidate. Only the release owner may enable it after the reviewed
+main workflow, all package and public-entry readbacks, and the activation scope
+are approved. The current production route remains available while the
+candidate is disabled. A SHA prerelease or release with prerelease metadata is
+ineligible for the unified stable route. An isolated Preview needs approved,
+independently verified itch.io and Firebase destinations and matching desktop
+distribution. Those routes are unavailable. Stop before creating a tag for
+that scope. GitHub's prerelease flag controls GitHub metadata only.
+
+1. The release owner reviews version metadata, target scope, prior provider
+   baselines and the exact main commit. Wait for ordinary **Check and build
+   Web** and **Qualify exact-main desktop downloads** on that commit. The
+   latter exports once per platform, runs the extracted ZIP with two fresh
+   process launches against a synthetic profile, and retains the original ZIP
+   with its validation record. The Windows and Linux PR smoke runs only test
+   the package on their runners. Main is the release supplier.
+2. After approval, push that one tag. The common tag job verifies the existing
+   tag grammar, immutable ref and peeled commit, main history, mandatory CI,
+   exact tree, and original Web ZIP. It seals a plan for all five targets.
+   The desktop evidence must have completed before the tag workflow and must
+   still be available. The existing Firebase qualification then runs its full
+   focused and compiled save/cloud gates from the same Web package.
+3. The approved itch and Firebase jobs can run independently from that sole
+   qualified packet. Each keeps its version and source guards. The unified
+   Hosting route uses the original packet without the legacy itch-order
+   projection. Its deployed entry is independently read back. The selected
+   itch wrapper also depends on the matching hosted `/itch/` entry for play,
+   so verification can be pending even when the wrapper upload has succeeded.
+   GitHub attaches the retained desktop ZIPs to the existing source Release
+   and checks the exact bytes from the public URLs. The archive manifest and
+   SHA-256 list are attached once all three download checks succeed. The macOS
+   smoke checks the ARM64 executable and ad hoc signature. Developer ID
+   signing, notarization and distribution acceptance require separate evidence.
+4. Inspect the **Create GitHub Release** delivery summary for the tag, source,
+   verified URLs and blockers. A pending or failed required target keeps the
+   overall outcome incomplete. Run the approved Safari and browser acceptance
+   separately, with synthetic and copied-save profiles under their existing
+   gates. Exact HTTP entry readback does not establish that visual, runtime or
+   account acceptance passed.
+
+### Unified recovery and ownership
+
+- **GitHub downloads.** Release engineering supplies the exact common tag run.
+  Use **Create GitHub Release** on `main` with `tag`, `desktop_run_id` and one
+  `desktop_target` set to `windows-x64`, `macos-arm64` or `linux-x64`. The
+  retry reads the originally selected archive, validates it, and only touches
+  that target. Existing same bytes are verified with no additional write.
+  A conflicting or uncertain asset requires inspection. A separate
+  `desktop_target=manifest` request checks all three existing downloads and
+  writes only the manifest and checksums. Expired or missing evidence stops
+  recovery. Never rebuild or replace a download for the original tag.
+- **itch.io.** The itch owner checks the exact qualified run and prior Butler
+  operation. **Release Web to itch.io** with its `qualified_run_id` and
+  `verify_only=true` checks the selected public entry without credentials or
+  publication. Change `verify_only` to false only for an approved, inspected
+  pre-upload failure. Processing or uncertain uploads require reconciliation
+  before any further write.
+- **Firebase.** The Hosting owner reviews the original qualifying run,
+  artifact ID and manifest digest, and records the current release, finalized
+  version and configuration digest. Use **Deploy reviewed Firebase test
+  build** in `qualified-firebase-live` with those exact inputs and the
+  original source. The retry affects Firebase only. Live chronology, drift
+  and rollback fences remain in force. An uncertain mutation requires
+  read-only reconciliation first.
+- **Acceptance.** QA owns the Safari and browser evidence. Release engineering
+  owns retained receipts and verifies every required target. The release owner
+  closes the plan only after evidence is complete. A reviewed repair or
+  separately approved later release is required when an immutable attempt
+  cannot be safely resumed.
+
+The Windows attachment checks build on [draft PR #459](https://github.com/yiyousiow000814/little-leaf/pull/459).
+The summary state model builds on [draft PR #465](https://github.com/yiyousiow000814/little-leaf/pull/465).
+The common tag plan and desktop preset definitions come from main.
+
 ## Shared tag qualification and independent platforms
+
+The following records the existing production workflow, which remains in use
+until the unified candidate is qualified and approved.
 
 An authenticated same-build `queued` or `processing` response counts as successful
 itch upload acceptance. Its receipt is `accepted-processing`, carries no fabricated

@@ -1,5 +1,5 @@
 name: Release Web to itch.io
-run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Release itch for qualification {0}', github.event.workflow_run.id) || github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
 on:
   workflow_run:
     workflows: [Qualify Firebase release]
@@ -11,6 +11,11 @@ on:
         required: false
         default: ''
         type: string
+      verify_only:
+        description: Read the currently selected public wrapper without uploading
+        required: false
+        default: false
+        type: boolean
 # Same-page qualification precedes both independent platform publications.
 permissions:
   contents: read
@@ -74,6 +79,7 @@ jobs:
       - name: Install unchanged checksum-pinned Butler
         run: python3 coordinator/tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
       - name: Publish only this platform; existing duplicate/older/uncertain safeguards
+        if: inputs.verify_only != true
         working-directory: source
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
@@ -82,10 +88,23 @@ jobs:
         run: |
           test -n "$BUTLER_API_KEY" || { echo '::error::Missing BUTLER_API_KEY. The owner must personally verify the existing authorized repository secret.'; exit 1; }
           python3 ../coordinator/tools/release/publish_itch.py --web "$RUNNER_TEMP/common-firebase/variant/itch-wrapper" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" --receipt "$RUNNER_TEMP/itch-publication/receipt.json" --firebase-variant "$RUNNER_TEMP/common-firebase/variant" --staging-origin "$RUNNER_TEMP/common-firebase/origin.json"
-      - name: Preserve confirmed publication; failures never become success receipts
+      - name: Verify the publicly selected wrapper and its exact hosted entry
+        if: steps.common.outputs.unified == 'true'
+        run: PYTHONPATH=coordinator/tools python3 -m release.verify_web_destination --target web-itch --packet "$RUNNER_TEMP/common-firebase" --output "$RUNNER_TEMP/itch-publication/verification.json"
+      - name: Preserve publication acceptance
+        if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-itch-publication-${{ steps.common.outputs.source_sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/itch-publication/receipt.json
-          if-no-files-found: error
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Retain independent itch readback
+        if: always() && steps.common.outputs.unified == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-itch-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/itch-publication/verification.json
+          if-no-files-found: warn
           retention-days: 30
