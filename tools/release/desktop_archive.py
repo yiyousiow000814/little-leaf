@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 from .firebase_release_gate import require
 
 MACOS_TARGET = "macos-arm64"
+MACOS_DEVELOPER_ID = "Developer ID Application"
 
 TARGETS = {
     "windows-x64": ("windows-2025", "Windows Desktop x86_64", "LittleLeafCafe.exe"),
@@ -139,7 +140,19 @@ def verify_receipt(archive, receipt, target, source, tree, run, attempt, toolcha
             and receipt.get("cold_reopen") is True and type(receipt.get("notice_count")) is int
             and receipt["notice_count"] > 0, "Desktop runtime or notices are unqualified")
     if target == MACOS_TARGET:
-        # v1 binds the native QA ZIP, not a notarized public download.
-        require(receipt.get("signing") == "ad hoc verified" and receipt.get("notarization") == "not requested",
-                "macOS signing status is ambiguous")
+        if receipt.get("signing") == MACOS_DEVELOPER_ID:
+            apple_fields = {
+                "developer_team_id": r"[A-Z0-9]{10}",
+                "notary_submission_id": r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",
+                "notary_submission_sha256": DIGEST,
+                "notary_log_sha256": DIGEST,
+            }
+            require(receipt.get("notarization") == "accepted and stapled" and receipt.get("local_gatekeeper") == "passed"
+                    and all(isinstance(receipt.get(key), str) and re.fullmatch(pattern, receipt[key])
+                            for key, pattern in apple_fields.items())
+                    and receipt["notary_submission_sha256"] != expected["archive_sha256"],
+                    "Complete Apple receipt and final ZIP local Gatekeeper check required")
+        else:
+            require(receipt.get("signing") == "ad hoc verified" and receipt.get("notarization") == "not requested",
+                    "macOS signing status is ambiguous")
     return expected["archive_sha256"]

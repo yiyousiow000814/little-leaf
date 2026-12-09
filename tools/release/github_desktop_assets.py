@@ -64,7 +64,9 @@ def qualified_archive(api, common, cutoff, target, folder):
                      "runtime": {key: receipt[key] for key in (
                          "profile", "startup", "cold_reopen", "rendered_frames", "notice_count")},
                      "inventory": receipt["inventory"],
-                     **{key: receipt[key] for key in ("signing", "notarization") if key in receipt}}
+                     **{key: receipt[key] for key in ("signing", "notarization", "local_gatekeeper",
+                        "developer_team_id", "notary_submission_id", "notary_submission_sha256",
+                        "notary_log_sha256") if key in receipt}}
 
 
 def public_digest(url, size):

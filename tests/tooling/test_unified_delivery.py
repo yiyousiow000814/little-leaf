@@ -157,6 +157,26 @@ class UnifiedDeliveryTests(unittest.TestCase):
         remote[ITCH] = f'<iframe src="{wrapper}"></iframe>'.encode()
         return local, remote
 
+    def test_mac_distribution_receipt_keeps_pre_staple_and_final_archive_identities_separate(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            archive = self.package(Path(scratch), "macos-arm64")
+            recorded = {
+                "schema": "little-leaf-desktop-qualification-v1", "target": "macos-arm64",
+                "source_commit": SOURCE, "source_tree": TREE, "run_id": 106, "run_attempt": 2,
+                "toolchain_sha256": "c" * 64, "archive_sha256": digest(archive), "inventory": inventory(archive, "macos-arm64"),
+                "profile": "synthetic", "startup": "passed", "cold_reopen": True, "notice_count": 3,
+                "rendered_frames": [120, 118], "signing": "Developer ID Application",
+                "notarization": "accepted and stapled", "local_gatekeeper": "passed",
+                "developer_team_id": "ABC123DE45", "notary_submission_sha256": "9" * 64,
+                "notary_log_sha256": "8" * 64, "notary_submission_id": "12345678-1234-1234-1234-1234567890ab",
+            }
+            def verify(receipt):
+                return verify_receipt(archive, receipt, "macos-arm64", SOURCE, TREE, 106, 2, "c" * 64)
+            self.assertEqual(verify(recorded), digest(archive))
+            for changed in ({"local_gatekeeper": None}, {"notary_submission_sha256": digest(archive)}):
+                with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "Complete Apple receipt"):
+                    verify(dict(recorded, **changed))
+
     def test_fixed_web_readback_requires_actual_runtime_files_on_each_provider(self):
         common = dict(common_fixture(), schema_version=3)
         fixed = "itch/releases/" + TAG + "/" + SOURCE + "/"
