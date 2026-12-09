@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+from release import delivery_summary
 from release import unified_latest as latest
 from release.safari_acceptance import DEVICES
 
@@ -32,6 +33,7 @@ class UnifiedLatestTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as scratch,
             patch.object(latest, "recheck_candidate") as reconcile,
+            patch.object(latest, "recheck_web_publications") as recheck_web,
             patch.object(latest, "latest_baseline", side_effect=[scope["expected_latest"], scope["expected_latest"], new]),
             patch.object(latest, "authorize", return_value="e" * 64) as authorize,
         ):
@@ -42,12 +44,14 @@ class UnifiedLatestTests(unittest.TestCase):
             self.assertEqual(result["protected_review"], review)
             update.assert_called_once_with(24)
             self.assertEqual(reconcile.call_count, 2)
+            recheck_web.assert_called_once()
             self.assertEqual(authorize.call_args.kwargs["expected_scope"], scope)
 
     def test_drift_and_lost_update_never_repeat_or_claim_success(self):
         scope, new = fixture()
         approval, review = (b"grant", b"signature"), {"run_id": 11}
-        with tempfile.TemporaryDirectory() as scratch, patch.object(latest, "recheck_candidate"):
+        with (tempfile.TemporaryDirectory() as scratch, patch.object(latest, "recheck_candidate"),
+              patch.object(latest, "recheck_web_publications")):
             path = Path(scratch) / "receipt.json"
             for baselines, error, writes in (
                 ([new], "changed since", 0),
@@ -64,6 +68,32 @@ class UnifiedLatestTests(unittest.TestCase):
                     latest.promote(Mock(), scope, approval, review, path, update=update)
                 self.assertEqual(update.call_count, writes)
             self.assertEqual(json.loads(path.read_bytes())["status"], "latest-update-outcome-unconfirmed")
+
+    def test_new_web_request_blocks_latest_before_any_update(self):
+        scope, _ = fixture()
+        scope["common_run"] = 50
+        scope["web"] = {"web-firebase": {"qualification_run": 52, "original_publication_run": 90},
+                        "web-itch": {"qualification_run": 52, "original_publication_run": 91}}
+        api, update = Mock(), Mock()
+        cutoff = "2026-12-01T00:00:00Z"
+        api.read.return_value = {"id": 50, "run_attempt": 1, "head_sha": scope["source_commit"], "created_at": cutoff}
+        with (
+            tempfile.TemporaryDirectory() as scratch,
+            patch.object(latest, "recheck_candidate"),
+            patch.object(latest, "latest_baseline", return_value=scope["expected_latest"]),
+            patch.object(latest, "authorize", return_value="e" * 64),
+            patch.object(delivery_summary, "latest_web_publication", side_effect=[
+                {"id": 90, "run_attempt": 1, "status": "completed"},
+                {"id": 92, "run_attempt": 1, "status": "queued"},
+            ]) as newest,
+        ):
+            receipt = Path(scratch) / "receipt.json"
+            with self.assertRaisesRegex(ValueError, "no longer the newest"):
+                latest.promote(api, scope, (b"grant", b"signature"), {"run_id": 11}, receipt, update=update)
+            update.assert_not_called()
+            api.read.assert_called_once_with("actions/runs/50/attempts/1")
+            self.assertEqual(newest.call_args.args, (api, "web-itch", scope["web"]["web-itch"], cutoff))
+            self.assertFalse(receipt.exists())
 
     def test_missing_destination_or_approval_stops_the_writer(self):
         scope, _ = fixture()

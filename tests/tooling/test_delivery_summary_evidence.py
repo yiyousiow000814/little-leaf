@@ -593,6 +593,33 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                 summary.observe_current_web(api, release, wrong, {"web-itch": history | wrong}, path / "fresh",
                                             itch_status=Mock(), retained_packet=packet)
 
+    def test_final_readback_withholds_current_status_when_newer_write_is_queued(self):
+        api = Mock()
+        web = {
+            "web-firebase": {"publication_run": 74, "original_publication_run": 70},
+            "web-itch": {"publication_run": 71},
+        }
+        current = {target: {"publication_run": item["publication_run"], "publication_attempt": 1}
+                   for target, item in web.items()}
+        cutoff = "2026-12-01T00:00:00Z"
+        completed = [{"id": 70, "run_attempt": 1, "status": "completed"},
+                     {"id": 71, "run_attempt": 1, "status": "completed"}]
+        with patch.object(summary, "exact_run", side_effect=completed) as lookup:
+            verified = summary.recheck_web_publications(api, QUALIFIED, web, current, cutoff)
+            self.assertEqual(verified["web-firebase"], dict(current["web-firebase"], original_publication_run=70))
+            self.assertEqual(verified["web-itch"], dict(current["web-itch"], original_publication_run=71))
+            self.assertEqual(lookup.call_args_list[0].args,
+                             (api, "deploy-firebase.yml", "Firebase unified-firebase-write from selection 19", cutoff))
+            self.assertEqual(lookup.call_args_list[1].args,
+                             (api, "release-itch.yml", "Unified itch write for qualification 19", cutoff))
+            self.assertTrue(all(call.kwargs == {"event": "workflow_dispatch", "latest": True}
+                                for call in lookup.call_args_list))
+            lookup.side_effect = [dict(completed[0], id=75, status="queued"), completed[1]]
+            self.assertEqual(summary.recheck_web_publications(api, QUALIFIED, web, current, cutoff),
+                             {"web-itch": verified["web-itch"]})
+            self.assertEqual(web["web-firebase"]["publication_run"], 74)
+            self.assertEqual(set(current), {"web-firebase", "web-itch"})
+
     def test_public_readback_requires_active_provider_identity(self):
         host = Mock()
         release = "sites/little-leaf-41e5d/releases/matching"
@@ -1282,7 +1309,8 @@ class HistoricalReconciliationTests(unittest.TestCase):
 
         release = release_fixture()
         web = {target: publication(target) for target in summary.PROVIDERS}
-        live_web = {target: dict(row, status="current-verified") for target, row in web.items()}
+        live_web = {target: dict(row, status="current-verified", original_publication_run=row["publication_run"])
+                    for target, row in web.items()}
         sessions = {(target, device): {"scope": safari.expected_scope(release, QUALIFIED, web[target],
                                                                      physical(device, target=target)), "run": 71}
                     for target in web for device in safari.DEVICES}

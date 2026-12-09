@@ -456,6 +456,12 @@ still selects the applicable runs through the current GitHub inventory.
 The catalog supplies bytes only for the exact selected runs, and the
 existing provider, desktop and device verifiers revalidate their contents.
 The historical receipts still require independent current provider readback.
+Before issuing the summary or Latest plan, the report rechecks which
+protected request is newest for each Web target. A newly queued write leaves
+the earlier receipt available as historical evidence and withholds current
+verification for that target. The signed Latest scope records the original
+publication runs, including when readback came from a later reconciliation.
+The protected writer checks both runs again immediately before promotion.
 Missing records and conflicts leave the affected destination unverified.
 
 If the original itch upload receipt expired, use

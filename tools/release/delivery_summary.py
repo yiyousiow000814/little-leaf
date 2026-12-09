@@ -388,13 +388,25 @@ def reconciled_firebase_evidence(api, common, qualified, original_run_id, receip
     return dict(evidence, publication_status="unconfirmed")
 
 
+def latest_web_publication(api, target, qualified, cutoff):
+    provider = PROVIDERS[target]
+    number = qualified["qualification_run"]
+    title = (f"Unified itch write for qualification {number}" if target == "web-itch"
+             else f"Firebase unified-firebase-write from selection {number}")
+    return exact_run(api, provider.workflow, title, cutoff, event="workflow_dispatch", latest=True)
+
+
+def require_latest_web_publication(api, target, qualified, cutoff, original_run):
+    latest = latest_web_publication(api, target, qualified, cutoff)
+    require(positive_id(original_run) and matches(latest, {"id": original_run, "run_attempt": 1, "status": "completed"}),
+            "The original protected publication is no longer the newest completed request")
+
+
 def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
     """Authenticate the latest completed protected request for this qualification."""
     provider = PROVIDERS[target]
-    number = qualified["qualification_run"]
     itch = target == "web-itch"
-    title = f"Unified itch write for qualification {number}" if itch else f"Firebase unified-firebase-write from selection {number}"
-    run = exact_run(api, provider.workflow, title, cutoff, event="workflow_dispatch", latest=True)
+    run = latest_web_publication(api, target, qualified, cutoff)
     if run is None:
         return None
     run_id = run["id"]
@@ -649,6 +661,23 @@ def observe_current_web(api, common, qualified, web, root, *, hosting=None, itch
             del live[target]
             print(f"{target} current readback invalidated: {type(error).__name__}: {error}", flush=True)
     return live
+
+
+def recheck_web_publications(api, qualified, web, current, cutoff):
+    """Preserve historical evidence when a new request arrives during current readback."""
+    verified = {}
+    for target, observed in current.items():
+        try:
+            item = web[target]
+            original_run = item.get("original_publication_run", item["publication_run"])
+            require(positive_id(original_run) and matches(observed, {
+                "publication_run": item["publication_run"], "publication_attempt": 1,
+            }), "Public observation has no exact original publication request")
+            require_latest_web_publication(api, target, qualified, cutoff, original_run)
+            verified[target] = dict(observed, original_publication_run=original_run)
+        except (KeyError, OSError, ValueError, RuntimeError) as error:
+            print(f"{target} current readback invalidated: {type(error).__name__}: {error}", flush=True)
+    return verified
 
 
 def web_runtime_matches(common, target, live, safari):
@@ -1284,6 +1313,7 @@ def main():
             except (OSError, ValueError, RuntimeError) as error:
                 current_desktop = {}
                 print(f"Current desktop evidence invalidated: {type(error).__name__}: {error}", flush=True)
+        current_web = recheck_web_publications(api, qualified, web, current_web, cutoff)
         targets = {}
         summary, delivered = render(common, desktop, web, qualified, current_desktop=current_desktop,
                                  desktop_runtime=desktop_runtime, safari=safari, current_web=current_web,

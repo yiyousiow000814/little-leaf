@@ -15,6 +15,7 @@ from .desktop_retention_evidence import MAX_RECEIPT, read_object
 from .firebase_release_gate import REPOSITORY, require
 from .firebase_release_event import peel
 from .github_desktop_assets import CHECKSUMS, MANIFEST
+from .publication_journal import write_receipt
 from .release_authority import (GITHUB_PUBLICATION_WORKFLOW, MAX_BYTES, authorize, canonical,
                                 github_publication_review)
 from .release_metadata import NORMAL_RELEASE, release_key
@@ -53,7 +54,7 @@ def candidate_release(api, plan):
 
 def plan_promotion(api, common, desktop, web, desktop_runtime, safari, custody):
     """Bind the five fresh delivery observations to an exact Latest operation."""
-    from .delivery_summary import complete_custody, identity, matches, native_acceptance_matches, web_runtime_matches
+    from .delivery_summary import complete_custody, identity, matches, native_acceptance_matches, positive_id, web_runtime_matches
     from .safari_acceptance import DEVICES
 
     plan = common["release_plan"]
@@ -68,7 +69,8 @@ def plan_promotion(api, common, desktop, web, desktop_runtime, safari, custody):
             and all(matches(row, {"release_id": release["id"], "action": "verified-present"}) for row in desktop.values()),
             "Verified desktop downloads differ from the selected release")
     require(set(web) == WEB_TARGETS
-            and all(matches(row, dict(identity(common), target=target, status="current-verified")) for target, row in web.items()),
+            and all(matches(row, dict(identity(common), target=target, status="current-verified"))
+                    and positive_id(row.get("original_publication_run")) for target, row in web.items()),
             "Expected verified observations for both current Web destinations")
     require(all(native_acceptance_matches(common, target, desktop[target], desktop_runtime.get(target))
                 for target in TARGETS)
@@ -81,7 +83,7 @@ def plan_promotion(api, common, desktop, web, desktop_runtime, safari, custody):
     hosted = {target: {key: row[key] for key in ("url", "selected_entry", "fixed_entry", "provider_revision",
                                                 "served_assets_sha256", "qualification_run", "qualification_attempt",
                                                 "qualification_artifact", "qualification_digest", "manifest_sha256",
-                                                "publication_run", "publication_attempt")}
+                                                "publication_run", "publication_attempt", "original_publication_run")}
               for target, row in web.items()}
     devices = {f"{target}/{device}": safari[(target, device)]["run"] for target in hosted for device in DEVICES}
     return dict(identity(common), operation=OPERATION, channel=plan["channel"], repository=REPOSITORY,
@@ -99,6 +101,21 @@ def recheck_candidate(api, scope):
             and all(locate(api, release["id"], row, row["url"]) == row["existing_asset_id"]
                     for row in scope["desktop"].values()),
             "Release identity, notes or desktop assets changed during promotion")
+
+
+def recheck_web_publications(api, scope):
+    from .delivery_summary import matches, positive_id, require_latest_web_publication
+    from .unified_plan import timestamp
+
+    run_id = scope["common_run"]
+    require(positive_id(run_id), "Expected the exact original common run")
+    run = api.read(f"actions/runs/{run_id}/attempts/1")
+    require(matches(run, {"id": run_id, "run_attempt": 1, "head_sha": scope["source_commit"]}),
+            "Latest scope belongs to another common run")
+    cutoff = run["created_at"]
+    timestamp(cutoff)
+    for target, row in sorted(scope["web"].items()):
+        require_latest_web_publication(api, target, row, cutoff, row["original_publication_run"])
 
 
 def promote(api, scope, approval, review, evidence, *, update):
@@ -121,20 +138,21 @@ def promote(api, scope, approval, review, evidence, *, update):
                   "source_commit": scope["source_commit"]}
     if latest == new_latest:
         result = {"status": "already-latest", "scope": scope, "protected_review": review}
-        evidence.write_bytes(canonical(result))
+        write_receipt(evidence, canonical(result))
         return result
     require(release_key(scope["tag"][1:]) > release_key(latest["tag"][1:]),
             "Latest cannot move to an earlier stable release")
     approved = authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+    recheck_web_publications(api, scope)
+    require(latest_baseline(api) == expected, "GitHub Latest changed before the update")
     receipt = {"status": "latest-update-outcome-unconfirmed", "scope": scope, "protected_review": review,
                "approval_sha256": approved}
-    evidence.write_bytes(canonical(receipt))
-    require(latest_baseline(api) == expected, "GitHub Latest changed before the update")
+    write_receipt(evidence, canonical(receipt))
     update(new_latest["id"])
     require(latest_baseline(api) == new_latest, "GitHub Latest update did not read back as the approved release")
     recheck_candidate(api, scope)
     receipt["status"] = "latest-updated-and-verified"
-    evidence.write_bytes(canonical(receipt))
+    write_receipt(evidence, canonical(receipt))
     return receipt
 
 
