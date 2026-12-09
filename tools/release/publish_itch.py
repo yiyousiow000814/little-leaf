@@ -13,6 +13,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from release.release_metadata import STABLE, RELEASE, release_key
+from release.publication_journal import write_receipt
 from release.verify_web_destination import selected_itch_entry
 from qualification.artifacts import verify_files, sha256
 
@@ -303,14 +304,12 @@ def main():
         inventory = packet_wrapper_inventory(variant)
         scope = fixed_push_scope(fixed, common, previous_status, inventory, selected_itch_entry())
         if plan_only:
-            args.receipt.parent.mkdir(parents=True, exist_ok=True)
-            args.receipt.write_text(json.dumps({"status": "inspected-no-publication-approval",
+            write_receipt(args.receipt, (json.dumps({"status": "inspected-no-publication-approval",
                 "publication_scope": scope, "fixed_entry_observation": fixed, "mutation_performed": False},
-                indent=2) + "\n", encoding="utf-8")
+                indent=2) + "\n").encode("utf-8"))
             return
         approval_sha = authorize_fixed_push(hosting, approval, scope, previous_status)
         expected_itch = scope["expected_itch"]
-        args.receipt.parent.mkdir(parents=True, exist_ok=True)
         provisional = {
             "target": TARGET, "tag": args.tag, "source_commit": args.sha,
             "state": "upload-outcome-unconfirmed", "live_playable_verified": False,
@@ -319,7 +318,7 @@ def main():
             "publication_approval_sha256": approval_sha, "protected_review": review,
             "fixed_entry_observation": fixed,
         }
-        args.receipt.write_text(json.dumps(provisional, indent=2) + "\n", encoding="utf-8")
+        write_receipt(args.receipt, (json.dumps(provisional, indent=2) + "\n").encode("utf-8"))
     # One attempt only. A timeout may have uploaded successfully; never retry blindly.
     result = butler("push", str(args.web), TARGET, "--userversion", version, "--no-auto-wrap")
     build_id = result.get("buildId")
@@ -328,7 +327,7 @@ def main():
         raise RuntimeError("Upload outcome is unconfirmed; inspect itch before retrying")
     if fixed:
         provisional.update(itch_build_id=build_id, version=version)
-        args.receipt.write_text(json.dumps(provisional, indent=2) + "\n", encoding="utf-8")
+        write_receipt(args.receipt, (json.dumps(provisional, indent=2) + "\n").encode("utf-8"))
     print(f"Uploaded itch build {build_id}; verifying provider acceptance", flush=True)
     deadline = time.monotonic() + 600
     while time.monotonic() < deadline:
@@ -367,8 +366,7 @@ def main():
                         same_page_staging_origin={'run_id':staging_run['id'],'attempt':staging_run['run_attempt'],
                             'coordinator_source_commit':staging_run['head_sha'],
                             'artifact_id':staging_artifact['id'],'artifact_digest':staging_artifact['digest']})
-                args.receipt.parent.mkdir(parents=True, exist_ok=True)
-                args.receipt.write_text(json.dumps(receipt, indent=2) + "\n")
+                write_receipt(args.receipt, (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
             print(json.dumps(receipt), flush=True)
             if os.environ.get("GITHUB_STEP_SUMMARY"):
                 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:

@@ -407,6 +407,62 @@ class UnifiedDeliveryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "revision changed"):
                 check()
 
+    def test_itch_receipt_failure_blocks_upload_or_keeps_the_known_build_id(self):
+        from types import SimpleNamespace
+        from release import publication_journal, publish_itch
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "receipt.json"
+            evidence = root / "evidence"
+            evidence.mkdir()
+            (evidence / "base-web-manifest.json").write_bytes(b"{}")
+            origin = root / "origin.json"
+            origin.write_text(json.dumps({"run": {"id": 12, "run_attempt": 1, "head_sha": SOURCE},
+                                          "artifact": {"id": 13, "digest": "sha256:" + "a" * 64}}))
+            args = SimpleNamespace(web=root / "itch-wrapper", firebase_variant=root, staging_origin=origin,
+                                   tag=TAG, sha=SOURCE, receipt=path)
+            common = dict(common_fixture(), schema_version=3, status=common_tag.STATUS, version=TAG[1:],
+                          web_manifest_sha256=hashlib.sha256(b"{}").hexdigest(),
+                          release_order={"kind": "main-first-parent", "repository": REPOSITORY, "anchor": SOURCE,
+                                         "sequence": 1, "chain_sha256": "b" * 64})
+            fixed = {"hosting_release": "release", "hosting_version": "version", "variant_artifact": 13,
+                     "variant_artifact_digest": "sha256:" + "a" * 64, "variant_manifest_sha256": "c" * 64,
+                     "fixed_manifest_sha256": "d" * 64}
+            head = {"id": 11, "state": "completed", "userVersion": "0.1.10"}
+            channel = {"name": "html5", "uploadId": 10, "head": head}
+            status = {"target": "siowyiyou/little-leaf", "channels": [channel]}
+            selected = dict(status, channels=[dict(channel, head=dict(head, id=14, userVersion=TAG[1:]))])
+            with (
+                patch.object(publish_itch.argparse.ArgumentParser, "parse_args", return_value=args),
+                patch.dict(publish_itch.os.environ, {"BUTLER_API_KEY": "fixture"}, clear=True),
+                patch.object(publish_itch, "verify_qualified_wrapper", return_value=({"version": TAG[1:]}, common, "c" * 64)),
+                patch.object(publish_itch, "prepare_fixed_publication", return_value=(None, fixed, None, {"run_id": 19})),
+                patch.object(publish_itch, "check_common_previous"),
+                patch.object(publish_itch, "packet_wrapper_inventory", return_value={"index.html": "e" * 64}),
+                patch.object(publish_itch, "selected_itch_entry", return_value="https://html-classic.itch.zone/html/123/index.html"),
+                patch.object(publish_itch, "authorize_fixed_push", return_value="f" * 64),
+                patch.object(publish_itch, "butler") as butler,
+                patch.object(publication_journal.os, "fsync") as fsync,
+            ):
+                butler.return_value = status
+                fsync.side_effect = OSError("simulated intent write failure")
+                with self.assertRaisesRegex(OSError, "intent write failure"):
+                    publish_itch.main()
+                butler.assert_called_once_with("status", publish_itch.TARGET)
+                self.assertFalse(path.exists())
+
+                butler.reset_mock()
+                butler.side_effect = [status, {"buildId": 14, "channel": "html5"}, selected]
+                fsync.side_effect = [None, None, OSError("simulated completed receipt failure")]
+                with self.assertRaisesRegex(OSError, "completed receipt failure"):
+                    publish_itch.main()
+                self.assertEqual([call.args[0] for call in butler.call_args_list], ["status", "push", "status"])
+                retained = json.loads(path.read_bytes())
+                self.assertEqual(retained["state"], "upload-outcome-unconfirmed")
+                self.assertEqual(retained["itch_build_id"], 14)
+                self.assertEqual(list(root.glob(".receipt.json-*.tmp")), [])
+
     def test_simulated_tag_blocks_public_mac_and_recovers_linux_exactly(self):
         common = common_fixture()
         plan = validate_plan(common["release_plan"])

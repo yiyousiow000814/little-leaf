@@ -19,6 +19,7 @@ from .common_tag import consume
 from .desktop_archive import MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
+from .publication_journal import write_receipt
 from .release_authority import MAX_BYTES, authorize, github_publication_review
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
 
@@ -302,12 +303,7 @@ def canonical_plan(plan):
 
 
 def write_attachment_journal(path, row):
-    pending = path.with_suffix(".tmp")
-    try:
-        pending.write_bytes(canonical_plan(row))
-        pending.replace(path)
-    finally:
-        pending.unlink(missing_ok=True)
+    write_receipt(path, canonical_plan(row))
 
 
 def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, *, readback=public_digest,

@@ -234,6 +234,12 @@ results stay with browser CI.
 
 ### Unified recovery and ownership
 
+Firebase, itch and GitHub attachment writers record the pending operation
+before sending it. Each receipt update replaces the previous file only after
+the new bytes have been flushed. If the update fails, use the last complete
+receipt to inspect provider state before considering a separately approved
+retry.
+
 Once the release Environment and both signer policies are approved, dispatch
 `authority-plan` on main to download the two read-only probe scopes. Each
 scope binds the exact workflow source and tree and uses the

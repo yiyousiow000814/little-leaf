@@ -587,7 +587,8 @@ class HostingTests(unittest.TestCase):
                     api.release_name = hosting.SITE_PATH+'/releases/intervening'
                 raise primary
             def fsync(_):
-                receipt = json.loads(self.output.read_text())
+                pending, = self.output.parent.glob('.deployment.json-*.tmp')
+                receipt = json.loads(pending.read_bytes())
                 fail = ((failed_phase == 'smoke' and receipt['status'] == 'smoke-failed-inspection-required')
                         or (failed_phase == 'intent' and receipt.get('rollback_status') == 'restore-outcome-pending')
                         or (failed_phase == 'restored' and 'rollback_release' in receipt)
@@ -602,6 +603,13 @@ class HostingTests(unittest.TestCase):
                 self.assertEqual(len(write_failures), 1)
                 self.assertEqual(api.releases, 2 if failed_phase == 'restored' else 1)
                 self.assertTrue(primary.__notes__)
+                saved = json.loads(self.output.read_bytes())
+                self.assertEqual(saved['status'], 'published-pending-smoke' if failed_phase == 'smoke'
+                                 else 'smoke-failed-inspection-required')
+                self.assertEqual(saved.get('rollback_status'), 'restore-outcome-pending'
+                                 if failed_phase == 'restored' else None)
+                self.assertNotIn('rollback_release', saved)
+                self.assertEqual(list(self.output.parent.iterdir()), [self.output])
 
     def test_smoke_stops_at_shared_cutoff_without_request_or_sleep(self):
         with mock.patch.object(hosting.time, 'monotonic', return_value=100), \

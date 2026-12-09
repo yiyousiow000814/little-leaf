@@ -27,6 +27,7 @@ if __name__ == "__main__":
 from release.released_live_provenance import STATUS as RELEASED_LIVE_STATUS, validate_released_live, validate_origin
 from release.common_firebase import STATUS as COMMON_LIVE_STATUS, validate_packet as validate_common_packet, require_origin as require_common_origin
 from release.release_metadata import FIXED_ITCH_PREFIX
+from release.publication_journal import write_receipt
 from qualification.reuse_main_ci import GitHub
 from release.release_authority import FIREBASE_PUBLICATION_WORKFLOW, MAX_BYTES, authorize, github_publication_review
 
@@ -436,11 +437,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     def save():
         nonlocal receipt_write_failed
         try:
-            output.parent.mkdir(parents=True, exist_ok=True)
             recorded={k:v for k,v in receipt.items() if not (common and k=='preserved_hosting_config')}
-            with output.open('w', encoding='utf-8', newline='\n') as stream:
-                stream.write(json.dumps(recorded, indent=2) + '\n')
-                stream.flush(); os.fsync(stream.fileno())
+            write_receipt(output, (json.dumps(recorded, indent=2) + '\n').encode('utf-8'))
         except Exception:
             receipt_write_failed = True
             raise
