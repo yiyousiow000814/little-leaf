@@ -211,23 +211,27 @@ def verify_developer_id(app, team):
             "Expected timestamped hardened Developer ID signature from the approved team")
 
 
-def notarize_archive(app, work, certificate, team, profile):
+def notarize_archive(app, work, certificate, team, profile, *, keychain=None):
     # Keychain provisioning is owned by a separately approved signing job.
     # This command accepts an installed identity and profile name, never secrets.
+    keychain_args = ["--keychain", keychain] if keychain else []
     command("/usr/bin/codesign", "--force", "--options", "runtime", "--timestamp",
-            "--sign", certificate, app)
+            "--sign", certificate, *keychain_args, app)
     verify_developer_id(app, team)
     submission = work / "notary-submission.zip"
     command("/usr/bin/ditto", "-c", "-k", "--keepParent", "--sequesterRsrc", app, submission)
     submission_sha = digest(submission)
-    result = json.loads(command("/usr/bin/xcrun", "notarytool", "submit", submission,
-                                "--keychain-profile", profile, "--wait", "--output-format", "json",
-                                timeout=900))
-    submission_id = result.get("id", "")
-    require(result.get("status") == "Accepted"
-            and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", submission_id),
-            "Notary submission was not accepted; reconcile before submitting again")
-    log = command("/usr/bin/xcrun", "notarytool", "log", submission_id, "--keychain-profile", profile)
+    client = ["/usr/bin/xcrun", "notarytool"]
+    auth = ["--keychain-profile", profile, *keychain_args]
+    submitted = json.loads(command(*client, "submit", submission, *auth, "--output-format", "json", timeout=300))
+    submission_id = submitted.get("id", "")
+    require(re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", submission_id),
+            "Notary submission outcome is uncertain; inspect before submitting again")
+    print(f"Apple notary submission {submission_id}, submission ZIP SHA-256 {submission_sha}", flush=True)
+    result = json.loads(command(*client, "wait", submission_id, *auth, "--output-format", "json", timeout=900))
+    require(result.get("id") == submission_id and result.get("status") == "Accepted",
+            "Notary submission was not accepted; inspect the known submission before retrying")
+    log = command(*client, "log", submission_id, *auth)
     proof = json.loads(log)
     require(proof.get("jobId") == submission_id and proof.get("status") == "Accepted"
             and proof.get("sha256") == submission_sha and proof.get("issues") in (None, []),
@@ -281,8 +285,9 @@ def main():
     parser.add_argument("--developer-id-sha1")
     parser.add_argument("--developer-team")
     parser.add_argument("--notary-profile")
+    parser.add_argument("--signing-keychain", type=Path)
     args = parser.parse_args()
-    distribution_requested = any((args.developer_id_sha1, args.developer_team, args.notary_profile))
+    distribution_requested = any((args.developer_id_sha1, args.developer_team, args.notary_profile, args.signing_keychain))
     if distribution_requested:
         require(args.retain and re.fullmatch(r"[0-9A-Fa-f]{40}", args.developer_id_sha1 or "")
                 and re.fullmatch(r"[A-Z0-9]{10}", args.developer_team or "")
@@ -332,7 +337,8 @@ def main():
         distribution = None
         if distribution_requested:
             package, distribution = notarize_archive(apps[0], work, args.developer_id_sha1,
-                                                      args.developer_team, args.notary_profile)
+                                                      args.developer_team, args.notary_profile,
+                                                      keychain=args.signing_keychain)
             final = work / "final-package"
             command("/usr/bin/ditto", "-x", "-k", package, final)
             apps = list(final.glob("*.app"))

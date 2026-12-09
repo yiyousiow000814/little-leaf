@@ -54,6 +54,10 @@ def qualified_archive(api, common, cutoff, target, folder, *, original=None):
     require({path.name for path in folder.iterdir()} == {ARCHIVE, RECEIPT}, "Unexpected desktop packet inventory")
     archive = folder / ARCHIVE
     receipt = json.loads((folder / RECEIPT).read_bytes())
+    if artifact.get("macos_signing_review") is not None or receipt.get("signing") == MACOS_DEVELOPER_ID:
+        require(artifact.get("macos_signing_review") is not None and receipt.get("signing") == MACOS_DEVELOPER_ID
+                and receipt.get("protected_signing_review") == artifact["macos_signing_review"],
+                "macOS archive does not carry the protected Developer ID signing review")
     locks = [api.read(f"contents/{path}?ref={source}") for path in TOOLCHAIN_FILES]
     require(all(lock.get("encoding") == "base64" for lock in locks)
             and toolchain_digest(*(base64.b64decode(lock["content"]) for lock in locks)) == plan["toolchain_sha256"],
@@ -74,7 +78,7 @@ def archive_record(tag, target, archive, receipt, archive_sha, qualification):
                      "inventory": receipt["inventory"],
                      **{key: receipt[key] for key in ("signing", "notarization", "local_gatekeeper",
                         "developer_team_id", "notary_submission_id", "notary_submission_sha256",
-                        "notary_log_sha256") if key in receipt}}
+                        "notary_log_sha256", "protected_signing_review") if key in receipt}}
 
 
 def public_digest(url, size, *, output=None):

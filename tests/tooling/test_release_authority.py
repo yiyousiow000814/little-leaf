@@ -15,7 +15,8 @@ class ProtectedGitHubReviewTest(unittest.TestCase):
         api = Mock()
         source = "a" * 40
         env = {"id": 12, "name": authority.GITHUB_PUBLICATION_ENVIRONMENT}
-        rule = {"type": "required_reviewers", "prevent_self_review": True, "reviewers": [{"type": "User"}]}
+        rule = {"type": "required_reviewers", "prevent_self_review": True,
+                "reviewers": [{"type": "User", "reviewer": {"id": 10}}]}
         run = {"id": 3, "run_attempt": 1, "event": "workflow_dispatch", "head_branch": "main", "head_sha": source,
                "path": authority.GITHUB_PUBLICATION_WORKFLOW, "repository": {"full_name": authority.REPOSITORY},
                "head_repository": {"full_name": authority.REPOSITORY}, "actor": {"id": 8},
@@ -33,6 +34,7 @@ class ProtectedGitHubReviewTest(unittest.TestCase):
             api, 3, source, workflow=authority.FIREBASE_PUBLICATION_WORKFLOW)["reviewer_ids"], [10])
         run["path"] = authority.GITHUB_PUBLICATION_WORKFLOW
         for history in ([], [dict(approved, user={"id": 8})],
+                        [dict(approved, user={"id": 11})],
                         [dict(approved, environments=[dict(env, id=13)])],
                         [approved, dict(approved, state="rejected")]):
             with self.subTest(history=history):
@@ -43,6 +45,17 @@ class ProtectedGitHubReviewTest(unittest.TestCase):
         rule["prevent_self_review"] = False
         with self.assertRaisesRegex(ValueError, "independent review"):
             authority.github_publication_review(api, 3, source)
+        rule["prevent_self_review"] = True
+        signing_env = {"id": 13, "name": authority.MACOS_SIGNING_ENVIRONMENT}
+        rows[f"environments/{authority.MACOS_SIGNING_ENVIRONMENT}"] = dict(signing_env, protection_rules=[rule])
+        run.update(path=authority.MACOS_SIGNING_WORKFLOW, event="push")
+        with self.assertRaisesRegex(ValueError, "unconflicted"):
+            authority.github_macos_signing_review(api, 3, source)
+        rows["actions/runs/3/approvals"] = [dict(approved, environments=[signing_env])]
+        self.assertEqual(authority.github_macos_signing_review(api, 3, source)["environment_id"], 13)
+        run["run_attempt"] = 2
+        with self.assertRaisesRegex(ValueError, "another workflow or source"):
+            authority.github_macos_signing_review(api, 3, source)
 
 
 @unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH release verifier unavailable")

@@ -21,7 +21,7 @@ from release import github_desktop_assets as assets
 from release import github_unified_source
 from release.desktop_archive import NOTICE, TARGETS, TOOLCHAIN_FILES, digest, inventory, toolchain_digest, verify_receipt
 from release.firebase_release_gate import REPOSITORY
-from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, validate_plan
+from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, select_desktop, validate_plan
 from release.verify_web_destination import FIREBASE, ITCH, verified_entries
 from tests.tooling import test_common_tag as existing
 
@@ -543,6 +543,37 @@ class UnifiedDeliveryTests(unittest.TestCase):
                                "archive_sha256": "e" * 64, "cold_reopen": False}.items():
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     verify(dict(receipt, **{key: wrong}))
+
+    def test_protected_macos_supplier_is_required_before_unified_tagging(self):
+        target = "macos-arm64"
+        api = Mock()
+        run = existing.run(106, SOURCE, "main", workflow=WORKFLOW)
+        signed = {"id": 11, "name": f"desktop ({target}) / package-macos-distribution", "status": "completed",
+                  "conclusion": "success", "run_id": 106, "run_attempt": 1, "completed_at": "2026-01-03T00:00:00Z"}
+        ordinary = dict(signed, id=12, name=f"desktop ({target}) / package", conclusion="skipped")
+        artifact = {"id": 20, "name": f"little-leaf-desktop-{target}-{SOURCE}-1",
+                    "workflow_run": {"id": 106, "head_sha": SOURCE}, "expired": False,
+                    "digest": "sha256:" + "d" * 64, "created_at": "2026-01-03T00:00:00Z",
+                    "expires_at": "2099-01-03T00:00:00Z"}
+        api.pages.side_effect = lambda path, key: [ordinary, signed] if key == "jobs" else [artifact]
+        review = {"run_id": 106, "run_attempt": 1, "environment_id": 42, "reviewer_ids": [65]}
+        with patch("release.release_authority.github_macos_signing_review", return_value=review) as approval:
+            selected = desktop_artifact(api, "attempt", run, target, CUTOFF)
+            self.assertEqual(selected["macos_signing_review"], review)
+            self.assertEqual(selected["qualification_job_id"], signed["id"])
+            approval.assert_called_once_with(api, 106, SOURCE)
+            ordinary["conclusion"] = "success"
+            with self.assertRaisesRegex(ValueError, "ambiguous job"):
+                desktop_artifact(api, "attempt", run, target, CUTOFF)
+            signed["conclusion"] = "failed"
+            with self.assertRaisesRegex(ValueError, "ambiguous job"):
+                desktop_artifact(api, "attempt", run, target, CUTOFF)
+        with patch("release.unified_plan.desktop_run", return_value=("attempt", run)), \
+                patch("release.unified_plan.desktop_artifact", return_value={**selected, "macos_signing_review": None}):
+            api.pages.side_effect = None
+            api.pages.return_value = [run]
+            with self.assertRaisesRegex(ValueError, "protected Developer ID macOS supplier"):
+                select_desktop(api, SOURCE, CUTOFF)
 
     def test_ordinary_pr_events_cannot_select_any_release_writer(self):
         root = Path(__file__).resolve().parents[2]

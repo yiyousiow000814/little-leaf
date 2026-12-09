@@ -156,6 +156,25 @@ destinations. Stop before creating a tag for an unsupported scope.
 
 ### Unified recovery and ownership
 
+The exact-main macOS distribution supplier has a separate
+`little-leaf-macos-signing` Environment. An enabled
+`LITTLE_LEAF_MACOS_DISTRIBUTION_SIGNER` selects that job on the first main
+push attempt. The job checks the actual independent Environment review for
+the source commit before handling Apple credentials. The protected signing
+and publication Environments must name their individual reviewers and
+prevent self-review. The signing configuration
+binds the fingerprint and team with `LITTLE_LEAF_MACOS_DEVELOPER_ID_SHA1`
+and `LITTLE_LEAF_MACOS_DEVELOPER_TEAM_ID`, and the App Store Connect key
+and issuer with `LITTLE_LEAF_MACOS_NOTARY_KEY_ID` and
+`LITTLE_LEAF_MACOS_NOTARY_ISSUER_ID`. The corresponding protected secrets
+are `LITTLE_LEAF_MACOS_SIGNING_P12_BASE64`,
+`LITTLE_LEAF_MACOS_SIGNING_P12_PASSWORD`, and
+`LITTLE_LEAF_MACOS_NOTARY_KEY_BASE64`. The signing job uses an ephemeral
+keychain on a hosted ARM64 runner. It records the submission ID and the
+submitted ZIP digest before waiting for Apple, then staples and tests the
+final archive. Unified tag preparation requires the protected supplier
+attempt. Activation and real Apple validation require owner approval.
+
 Desktop custody planning reads the original supplier artifact and prepares an
 exact, destination-bound approval scope. Approved capture copies the existing
 Actions ZIP and checks the bytes returned by the custody provider before

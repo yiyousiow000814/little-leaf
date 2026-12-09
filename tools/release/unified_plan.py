@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 import re
 
-from .desktop_archive import DIGEST, SHA, TARGETS
+from .desktop_archive import DIGEST, MACOS_TARGET, SHA, TARGETS
 from .firebase_release_event import artifact_for, peel
 from .firebase_release_gate import require, trusted_run
 
@@ -34,7 +34,10 @@ def desktop_run(api, run_id, attempt, source):
 
 def desktop_artifact(api, path, run, target, cutoff):
     jobs = api.pages(path + "/jobs", "jobs")
-    targets = [job for job in jobs if job.get("name") == f"desktop ({target}) / package"]
+    ordinary_name = f"desktop ({target}) / package"
+    distribution_name = f"desktop ({target}) / package-macos-distribution"
+    names = (ordinary_name, distribution_name) if target == MACOS_TARGET else (ordinary_name,)
+    targets = [job for job in jobs if job.get("name") in names and job.get("conclusion") != "skipped"]
     require(len(targets) == 1, "Missing or ambiguous job for " + target)
     job = targets[0]
     require(type(job.get("id")) is int and job["id"] > 0
@@ -42,13 +45,20 @@ def desktop_artifact(api, path, run, target, cutoff):
             and job.get("run_id") == run["id"] and job.get("run_attempt") == run["run_attempt"]
             and timestamp(job.get("completed_at")) <= timestamp(cutoff),
             "Desktop job did not qualify before the tag run: " + target)
+    distribution = target == MACOS_TARGET and job["name"] == distribution_name
+    signing_review = None
+    if distribution:
+        from .release_authority import github_macos_signing_review
+        require(run["run_attempt"] == 1, "The signed macOS supplier must be the original protected attempt")
+        signing_review = github_macos_signing_review(api, run["id"], run["head_sha"])
     artifact = artifact_for(api, run, f"little-leaf-desktop-{target}-{run['head_sha']}-{run['run_attempt']}")
     require(timestamp(artifact.get("created_at")) <= timestamp(cutoff)
             < timestamp(artifact.get("expires_at"))
             and datetime.now(timezone.utc) < timestamp(artifact.get("expires_at"))
             and type(artifact.get("id")) is int and artifact["id"] > 0,
             "Desktop archive was created late or is expired: " + target)
-    return {**artifact, "qualification_job_id": job["id"], "qualification_completed_at": job["completed_at"]}
+    return {**artifact, "qualification_job_id": job["id"], "qualification_completed_at": job["completed_at"],
+            "macos_signing_review": signing_review}
 
 
 def timestamp(value):
@@ -64,6 +74,8 @@ def select_desktop(api, source, cutoff):
     archives = {}
     for target in TARGETS:
         artifact = desktop_artifact(api, path, run, target, cutoff)
+        require(target != MACOS_TARGET or artifact["macos_signing_review"] is not None,
+                "Unified tagging requires the protected Developer ID macOS supplier")
         archives[target] = {"artifact_id": artifact["id"], "artifact_digest": artifact["digest"],
                             "qualification_job_id": artifact["qualification_job_id"]}
     return {"run_id": run["id"], "attempt": run["run_attempt"], "archives": archives}
