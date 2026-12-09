@@ -177,6 +177,27 @@ class UnifiedDeliveryTests(unittest.TestCase):
                 with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "Complete Apple receipt"):
                     verify(dict(recorded, **changed))
 
+    def test_desktop_manifest_requires_all_downloads_and_is_byte_stable_on_retry(self):
+        plan = common_fixture()["release_plan"]
+        rows = {
+            target: {"target": target, "status": "verified", "sha256": "a" * 64,
+                     "name": assets.asset_name(TAG, target), "asset_id": index, "action": "uploaded",
+                     "publication_approval_sha256": "c" * 64}
+            for index, target in enumerate(TARGETS, 1)
+        }
+        rows["macos-arm64"].update(signing="Developer ID Application", notarization="accepted and stapled",
+                                    local_gatekeeper="passed", developer_team_id="ABC123DE45",
+                                    notary_submission_id="12345678-1234-1234-1234-1234567890ab",
+                                    notary_submission_sha256="9" * 64, notary_log_sha256="8" * 64)
+        first = assets.manifest_files(plan, rows)
+        rows["windows-x64"]["action"] = "same-bytes"
+        rows["windows-x64"].pop("publication_approval_sha256")
+        self.assertEqual(assets.manifest_files(plan, rows), first)
+        self.assertEqual(len(json.loads(first[assets.MANIFEST])["downloads"]), 3)
+        rows["linux-x64"]["status"] = "uploaded"
+        with self.assertRaisesRegex(ValueError, "independent readback"):
+            assets.manifest_files(plan, rows)
+
     def test_fixed_web_readback_requires_actual_runtime_files_on_each_provider(self):
         common = dict(common_fixture(), schema_version=3)
         fixed = "itch/releases/" + TAG + "/" + SOURCE + "/"
