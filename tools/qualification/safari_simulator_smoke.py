@@ -96,6 +96,74 @@ def cold_reopen(context, mobile, wait, attach, navigate):
     navigate("/index.html")
 
 
+def profile_fingerprint(profile):
+    value = 2166136261
+    for byte in profile.encode("utf-8"):
+        value = ((value ^ byte) * 16777619) & 0xffffffff
+    return f"{value:08x}"
+
+
+def save_witness(snapshot, *, first_read=False):
+    """Match one atomic browser snapshot to the actual ordinary controller receipt."""
+    if not isinstance(snapshot, dict):
+        return None
+    ack, events = snapshot.get("ack"), snapshot.get("events")
+    if not isinstance(ack, dict) or ack.get("ok") is not True or ack.get("source") != "authority":
+        return None
+    profile, revision, raw = ack.get("profileId"), ack.get("revision"), ack.get("payload")
+    if (not isinstance(profile, str)
+            or re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", profile) is None
+            or type(revision) is not int or revision < 1 or not isinstance(raw, str)
+            or not isinstance(events, list) or not events
+            or any(not isinstance(event, dict) or event.get("sequence") != index
+                   for index, event in enumerate(events, 1))):
+        return None
+    profile_tag = profile_fingerprint(profile)
+
+    def matches(event, kind, layer):
+        return (event.get("event") == kind and event.get("layer") == layer
+                and event.get("profile") == profile_tag and event.get("revision") == revision)
+
+    if first_read:
+        reads = [event for event in events if event.get("event") == "read_accepted"
+                 and event.get("layer") == "controller"]
+        first = reads[0] if len(reads) == 1 else None
+        if (first is None or first.get("source") != "authority"
+                or not matches(first, "read_accepted", "controller")
+                or not any(matches(event, "read_result", "vault") and event.get("source") == "authority"
+                           and event["sequence"] < first["sequence"] for event in events)
+                or any(event.get("event") in ("save_confirmed", "save_accepted", "platform_controller_accepted")
+                       for event in events)):
+            return None
+    else:
+        accepted = next((event for event in events if matches(event, "save_accepted", "controller")), None)
+        if accepted is None or not any(matches(event, "save_confirmed", "vault")
+                                      and event["sequence"] < accepted["sequence"] for event in events):
+            return None
+    if any(event.get("event") in ("read_failure", "save_failure") for event in events):
+        return None
+    try:
+        payload = json.loads(raw)
+    except ValueError:
+        return None
+    tutorial = payload.get("tutorial") if isinstance(payload, dict) else None
+    if not isinstance(tutorial, dict) or type(tutorial.get("step")) is not int or type(payload.get("operating_open")) is not bool:
+        return None
+    return {"profile": hashlib.sha256(profile.encode()).hexdigest(), "rev": revision,
+            "open": payload["operating_open"], "step": tutorial["step"],
+            "payload_sha256": hashlib.sha256(raw.encode()).hexdigest()}
+
+
+def matches_reopen(opened, restored):
+    if (restored is None or restored["profile"] != opened["profile"]
+            or not restored["open"] or restored["step"] < opened["step"]
+            or restored["rev"] < opened["rev"]):
+        return False
+    # A legitimate late lifecycle save may advance revision and play-state.
+    # Prove byte equality only when the restored revision is the same.
+    return restored["rev"] > opened["rev"] or restored["payload_sha256"] == opened["payload_sha256"]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--web", type=pathlib.Path, required=True)
@@ -192,16 +260,28 @@ def main():
         info=js("""const pending=document.getElementById('status');
           const ack=JSON.parse(window.__littleLeafVault?.bootJson||'null');
           const canvas=document.getElementById('canvas');
+          const firstRead=globalThis.LittleLeafSaveLog?.snapshot().find(
+             e=>e.event==='read_accepted'&&e.layer==='controller');
           return {notice:pending?.dataset.mode==='notice',
-           ready:!pending && ack?.ok && canvas?.width>0 && canvas?.height>0,
-           source:globalThis.LittleLeafSaveLog?.snapshot().find(
-             e=>e.event==='read_accepted'&&e.layer==='controller')?.source};""")
+           ready:!pending && ack?.ok && canvas?.width>0 && canvas?.height>0
+             && typeof firstRead?.source==='string' && firstRead.source.length>0,
+           source:firstRead?.source};""")
         if info and info["notice"]: raise RuntimeError("SIM_GAME_BOOT_NOTICE")
         return info if info and info["ready"] else None
-    def save():
-        return js("""const a=JSON.parse(window.__littleLeafVault?.bootJson||'null');
-          const p=a?.payload?JSON.parse(a.payload):null;
-          return a?.ok&&p?{profile:a.profileId,rev:a.revision,open:p.operating_open,step:p.tutorial?.step}:null;""")
+    def save(first_read=False):
+        if first_read:
+            # The production opening Promise retains the first authority result.
+            # bootJson is mutable and can instead report a later autosave.
+            snapshot = post("/execute/async", {"script": """
+              const done=arguments[arguments.length-1], vault=window.__littleLeafVault;
+              if (!vault || typeof vault.boot!=='function') { done(null); return; }
+              vault.boot().then(ack=>done({ack,events:globalThis.LittleLeafSaveLog?.snapshot()||[]}),
+                                ()=>done(null));
+            """, "args": []})
+        else:
+            snapshot = js("""const vault=JSON.parse(window.__littleLeafVault?.bootJson||'null');
+              return {ack:vault,events:globalThis.LittleLeafSaveLog?.snapshot()||[]};""")
+        return save_witness(snapshot, first_read=first_read)
     def text_point(temp):
         frame=base64.b64decode(get("/screenshot"),validate=True)
         require(frame[:8] == b"\x89PNG\r\n\x1a\n" and len(frame) >= 24, "SIM_INVALID_SCREENSHOT")
@@ -269,17 +349,25 @@ def main():
         stage="SIM_TRUSTED_CANVAS_TOUCH_MISSING"
         require(js("return window.__llQaObserve.taps.some(e=>e.trusted&&e.touch&&e.canvas);"), stage)
         stage="SIM_OPENED_SAVE_READ_FAILED"
-        opened=wait(lambda:(s if (s:=save()) and s["open"] and s["step"]==1 and s["rev"]>closed["rev"] else None),35,"SIM_TOUCH_DID_NOT_OPEN")
+        opened=wait(lambda:(s if (s:=save()) and s["profile"]==closed["profile"]
+                              and s["open"] and s["step"]==1 and s["rev"]>closed["rev"] else None),
+                    35,"SIM_TOUCH_DID_NOT_OPEN_WITH_ACCEPTED_SAVE")
         report["trusted_touch_and_durable_open"]=True
         stage = "SIM_COLD_REOPEN_FAILED"
         cold_reopen(context, mobile, wait, attach, nav)
         reopened = wait(boot, 75, "SIM_REOPEN_TIMEOUT")
-        result = wait(save, 20, "SIM_REOPEN_ACK_MISSING")
+        stage = "SIM_FIRST_AUTHORITY_READ_UNPROVEN"
+        result = save(first_read=True)
+        require(result is not None and reopened.get("source") == "authority", stage)
         stage = "SIM_REOPEN_STATE_MISMATCH"
         require(js("return window.__llQaObserve?.n !== arguments[0];", token), stage)
-        require(reopened.get("source") == "authority" and result["profile"] == opened["profile"]
-                and result["open"] and result["step"] >= opened["step"] and result["rev"] >= opened["rev"], stage)
+        require(matches_reopen(opened, result), stage)
         report["same_synthetic_profile_cold_reopened"] = True
+        report["restored_witness"] = {
+            "opened_revision": opened["rev"], "restored_revision": result["rev"],
+            "opened_payload_sha256": opened["payload_sha256"], "restored_payload_sha256": result["payload_sha256"],
+            "comparison": "exact-revision-payload" if result["rev"] == opened["rev"] else "later-authority-open-and-tutorial-state",
+        }
         print(json.dumps(report))
     except Exception as error:
         exact = str(error) if isinstance(error, RuntimeError) else ""

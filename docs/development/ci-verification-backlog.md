@@ -6,14 +6,16 @@ Baseline `main` is `521593cd160d7975c70e3751e2ae6a246c6254f0` at tree `86e131d47
 
 | Target | Harness and evidence | Status |
 | --- | --- | --- |
-| Windows x64 native desktop | `tools/qualification/desktop_smoke.py` in #494, on the hosted Windows runner. Source `4c08d8379548f94c5acd6d8b2aa9368d73e58c7e`, tree `ff17f4eb0557ec7622cbe365c1bed82468c6e691`, ZIP SHA-256 `27cec05be889c557d5d6109412a92f1164d79896ac5be782a10d498df31b6c20`. Fresh and cold-reopened processes rendered 70 and 69 frames and checked a synthetic save. [Run 48231850646, job 148057367674](https://github.com/yiyousiow000814/little-leaf/actions/runs/48231850646/job/148057367674) | Passed for that package. Exact backlog-branch Windows package remains untested. |
-| macOS ARM64 native desktop | Existing `tools/qualification/macos_arm64_smoke.py` workflow and #494 continuation. Source and tree match the Windows row. ZIP SHA-256 `df61c84a7c8c8ebb7e0fe5fb473cf538156e3b8dae90453c17ea65ef03e26ad5`. Separate processes rendered 144 and 138 frames and reopened the synthetic save. Ad hoc signature verified. [Run 48231850474, job 148057366152](https://github.com/yiyousiow000814/little-leaf/actions/runs/48231850474/job/148057366152) | Passed for that package. Exact backlog-branch macOS package remains untested. |
+| Windows x64 native desktop | `tools/qualification/desktop_smoke.py` at corrected #494 source `0e96110e3eccc13f051f5089c9006b7a515957ba`, tree `a8d5452c4d80c85d318d80542f1096af45c7586f`. The tested ZIP SHA-256 was `182f180c3b1ef311ced8494068b923aaf26b300c664b6084ee2640ebae2d7ecf`. Fresh startup and cold reopen of a synthetic save rendered 69 and 71 frames. [Run 48234835596, job 148067225756](https://github.com/yiyousiow000814/little-leaf/actions/runs/48234835596/job/148067225756) | Passed for this #494 package only. No exact #496 Windows package has been tested. |
+| macOS ARM64 native desktop | `tools/qualification/macos_arm64_smoke.py` at the same #494 source and tree. The tested ZIP SHA-256 was `e626f8dd2fe2b2b79d5ba76836ccb5ea9e4d4d18e2f66e7593680ec9517393ec`. Fresh startup and cold reopen of a synthetic save rendered 134 and 137 frames. The ARM64 ad hoc signature was verified; notarization was not requested. [Run 48234835484, job 148067224658](https://github.com/yiyousiow000814/little-leaf/actions/runs/48234835484/job/148067224658) | Passed for this #494 package only. No exact #496 macOS package or Apple Safari runtime has been tested by this job. |
 | iPhone Apple Simulator Safari | Existing Appium stage check and SafariDriver probe both reported `SIM_iphone_SIM_SESSION_CREATE_FAILED`. [Run 47949296528](https://github.com/yiyousiow000814/little-leaf/actions/runs/47949296528/job/147082862777) · [Run 47950496823](https://github.com/yiyousiow000814/little-leaf/actions/runs/47950496823/job/147087011983) | Blocked at Safari session creation, before game startup, touch or save. |
 | iPad Apple Simulator Safari | Existing Appium matrix reported `SIM_ipad_SAFARI_HARNESS_FAILED`; its retained log does not identify the failing substage. [Run 47946665997](https://github.com/yiyousiow000814/little-leaf/actions/runs/47946665997/job/147073822168) | Blocked pending the stage-only probe on a working approved runner. |
 | Browser engine and emulation | Ordinary Recovery uses Linux Playwright WebKit with a page reload. A touch viewport or user agent selected in a desktop browser is browser emulation. [Main run 48233804058](https://github.com/yiyousiow000814/little-leaf/actions/runs/48233804058) | Retained Linux WebKit recovery coverage. Apple Safari acceptance requires its own run. |
 | Physical iPhone and iPad Safari | Requires a separately approved lab device and isolated synthetic profile. | Unavailable in this task. |
 
 The new local diagnostic adapts the existing [Appium stage harness](https://github.com/yiyousiow000814/little-leaf/commit/feffa27c891ecd6242a7f43ad973fda3ead9d39f). It checks manifest identity and hashes the bytes it serves, verifies readable WebGL2 pixels on loopback, waits for the game canvas and a fresh controller boot, and requires a trusted canvas touch followed by a durable synthetic save. Reopen requires Safari to report a stopped state, a distinct launch, a new document and an authority boot of the same profile with the changed state. The source-only workflow history and its app-switch observations remain available in the original refs.
+
+The cold-reopen test requires a vault confirmation paired with controller acceptance for the synthetic save, then the authority acknowledgement from the first cold boot rather than a later read of mutable boot JSON. A matching revision must also match the payload digest. If the first restored authority reports a newer valid revision, the test checks the same synthetic profile, the café's Open state and expected tutorial progress, and labels that result semantics-only; it does not prove an exact payload match. These are acceptance requirements. No Apple Simulator or device run has passed them for this branch.
 
 The failed Simulator runs selected ordinary Main Web source `f8d11df88c110dc8f2c8f3f0006d0cc5f0032dd5` and tree `df471bea583e5369d37c90c31fafa9e4c30cc26e` from run 47874025961, attempt 1, artifact 16086085017. The historical harness expected archive SHA-256 `68ae8fa362df1e684063acd8d2dcf1a9f8293c987a78591c84e04eb825a9ac33`. The failures establish the automation boundary for that setup.
 
@@ -46,28 +48,25 @@ On Linux x86-64 with Xvfb and Mesa llvmpipe, three clean repetitions on diagnost
 | 2 | 0.089 s | 7.849 s | 32.359 s | 40.208 s |
 | 3 | 0.085 s | 7.242 s | 34.266 s | 41.508 s |
 
-The token probe added 18–24% to the rendered check on this host. Keep the diagnostic opt-in and keep the full check for every verdict. A missing, changed or out-of-scope dependency or input can never confer equivalence. The run returns failure if token evidence is unavailable or differs, even when the rendered fallback succeeds. A real candidate that appended a harmless comment at the end returned `unknown` and exit 1 after 33.699 seconds of full parity with the same three RGBA hashes.
+The token probe added 18–24% to the rendered check on this host. Keep it opt-in and keep the full verifier mandatory for every verdict. Missing, changed or out-of-scope inputs cannot confer equivalence. With the reviewed input gate, a caller-supplied candidate outside the allowed opening-line edit is refused before Godot executes it. This restriction depends on that gate landing with the diagnostic. An older version reported `unknown` and exit 1 after 33.699 seconds of full render parity when given an EOF comment. That is a historical observation, not a supported command for the revised diagnostic.
 
 ```sh
 python3 -m unittest tests.tooling.test_atlas_comment_proof tests.tooling.test_safari_simulator_smoke -v
 PYTHONPATH=tools xvfb-run -a -s '-screen 0 1600x1000x24' \
   python3 tools/diagnostics/atlas_comment_proof.py --godot "$godot" --output "$evidence"
-cp game/scripts/rendering/furniture_atlas_painter.gd "$scratch/atlas-out-of-scope.gd"
-printf '\n# CI06 harmless outside opening line.\n' >> "$scratch/atlas-out-of-scope.gd"
-PYTHONPATH=tools xvfb-run -a \
-  python3 tools/diagnostics/atlas_comment_proof.py --godot "$godot" \
-  --candidate "$scratch/atlas-out-of-scope.gd" --output "$scratch/atlas-fallback"
 ```
 
 ## CI09 Music panel
 
 The candidate counts every rectangle comparison and keeps the original `Rect2.intersection().has_area()` predicate, including on boundary cases. It keeps the original ink and control traversal, containment checks, ordered failure messages and sound and visual assertions. The candidate uses typed ink and moves accounting for misses outside the inner loop. The spatial candidates from [#458](https://github.com/yiyousiow000814/little-leaf/pull/458) and [#460](https://github.com/yiyousiow000814/little-leaf/pull/460) were studied and remain separate.
 
-The complete authored test captured 174 live observations with 47,300,136 ink/control pairs. The recorded geometry SHA-256 is `0dec2431796ca041c3f2f055696ed8a5384a9364ec9cac956c23b7edb35c7667`. Both kernels processed the same recorded `Rect2` values including fractional bounds and preserved all 48,738,492 rectangle and containment checks. Ordered failures matched on an added replay witness with overlaps, an edge, zero area and multiple hits. The original timed capture itself reported one unrelated Default-edition animation assertion failure. The geometry replay and the uninstrumented reruns provide separate results.
+The author captured 174 observations from the full music-panel test, covering 47,300,136 ink/control pairs. The recorded geometry SHA-256 was `0dec2431796ca041c3f2f055696ed8a5384a9364ec9cac956c23b7edb35c7667`. The reported replays used the same `Rect2` values, including fractional bounds, and preserved 48,738,492 rectangle and containment checks. A separate replay fixture matched ordered failures for overlaps, an edge, zero area and multiple hits. The instrumented capture reported one Default-edition animation assertion failure. Its cause was not established. The uninstrumented suite results are separate.
 
-On the same AMD EPYC 7763 host with the pinned Godot 4.6.3 Linux editor, headless Dummy audio, CPU affinity 1–2 and isolated synthetic profiles, six paired replays alternated execution order after two warmups. Old kernel times ranged from 7.020 to 8.110 seconds and the candidate ranged from 3.533 to 3.920 seconds. That is a local kernel gain. Uninstrumented complete suite timings were 80.001 → 75.065 seconds and 77.417 → 74.330 seconds, with order reversed for the second pair. All four runs passed with exactly 48,755,358 checks. Those measurements show a 3.1–4.9 second suite gain on this host.
+On the reported AMD EPYC 7763 host, the author used pinned Godot 4.6.3, headless Dummy audio, CPU affinity 1–2 and isolated synthetic profiles. Six alternating paired replays after two warmups were reported at 7.020–8.110 s for the old kernel and 3.533–3.920 s for the candidate. The two uninstrumented full-suite pairs without a concurrent replay were reported at 77.417 → 74.330 s (candidate first) and 77.38 → 73.42 s (baseline first), a local improvement of about 3.1–4.0 s. An earlier 80.001 → 75.065 s pair overlapped a replay during its baseline and is excluded from that range. The author reports that all six uninstrumented runs passed 48,755,358 checks. The raw local timing logs were not available for independent review.
 
-The suite is on shard 0 in both the five- and nine-shard plans. Shard 0 was outside the Main critical path in the six-run sample below, so the measured local gain does not establish a Main wall-time improvement.
+[Ordinary PR run 48237784151, shard 0](https://github.com/yiyousiow000814/little-leaf/actions/runs/48237784151/job/148077255667) independently passed all 48,755,358 checks without failures or diagnostics in 59.27 s. It ran the merge of PR head `35030d8edcebf240384f39639d69d87a5183f56e` into the baseline above. This single hosted run verifies correctness, not a paired speed gain.
+
+The suite is on shard 0 in both the five- and nine-shard plans. Shard 0 was outside the Main critical path in the six-run sample below. The reported local gain does not establish a Main wall-time improvement. The commands below record the invocation; the geometry file and replay script are local inputs not included in this checkout.
 
 ```sh
 GODOT_BIN="$godot" taskset -c 1,2 python3 tests/run_integration_candidate.py \
@@ -100,7 +99,7 @@ gh api --paginate "repos/$repo/actions/runs/$run_id/jobs" --jq '.jobs[]'
 
 ## CI11 Retired QA inventory
 
-The repository's CI maintainer owns historical timing experiments. The cloud-save QA owner and current workflow maintainers own the retained handoff replay; the native validation owners own its shared native helper dependencies. Repository actor on the timing branch runs is `yiyousiow000814`. At the baseline, searching main workflows, tests, tools and docs for the named timing refs returned no live caller. GitHub's listed runs for these refs were complete. The branch-specific workflow entry points are consumers in each historical tree. Current ordinary CI still consumes the live files listed below.
+The repository's CI maintainer owns historical timing experiments. The cloud-save QA owner and current workflow maintainers own the retained handoff replay; the native validation owners own its shared native helper dependencies. Repository actor on the timing branch runs is `yiyousiow000814`. At the baseline, searching main workflows, tests, tools and docs for the named timing refs returned no live caller. GitHub's listed runs for these refs were complete. The branch-specific workflow entry points are consumers in each historical tree. Ordinary CI still checks the live route and helper files listed below. The actual cloud replay runs only through its branch-scoped or manually triggered diagnostic route.
 
 | Retained diagnostic ref | Exact head | Equivalent tree | Historical run |
 | --- | --- | --- | --- |
@@ -110,7 +109,7 @@ The repository's CI maintainer owns historical timing experiments. The cloud-sav
 | `qa/main-10min-ci-407-stability2-control` | `2defdb080ad536828cdd5a761bd7e0a6258795c0` | `773cec2f9996b2fa9c8c35c07b6cd6f995ab8f18` | [45272004040](https://github.com/yiyousiow000814/little-leaf/actions/runs/45272004040) |
 | `qa/main-10min-ci-407-stability2-optimized` | `30e7e824d4fc4b4ca18545abf4c399999c38cf56` | `b937c71680e2917389ecf7a9c167cbf9bb5b3839` | [45272004034](https://github.com/yiyousiow000814/little-leaf/actions/runs/45272004034) |
 
-The #405 timing overlay touches 13 paths. Its binary diff SHA-256 is `e5c35731f3b89b54bdf327ef8fb11446df8c361ba6567134c92135801ba75281`. Applying it to a disposable index from retained parent `335715c3f74845fba3fbf3373b3692e19afcfa6c` reproduced tree `340086e20b16dc27d08f585b0c46cea3420a51d5`. Recovery requires the parent and its Git objects. A standalone offline backup and restored commit history remain unverified. The four #407 timing refs resolve against retained parent `bc6ede982a7dfbeef55fad1bb658bc7016200f63`. They still lack verified full backups. The six timing runs' artifact API results returned zero current artifacts. Their run IDs, timing metadata and branch objects provide historical evidence.
+The #405 timing overlay touches 13 paths. The author recorded binary diff SHA-256 `e5c35731f3b89b54bdf327ef8fb11446df8c361ba6567134c92135801ba75281`. An independent review recomputed all five tree hashes listed above from complete Git objects and retained parents. It did not independently reproduce the author's binary diff bytes. The #405 rebuild uses parent `335715c3f74845fba3fbf3373b3692e19afcfa6c`; the four #407 timing refs use retained parent `bc6ede982a7dfbeef55fad1bb658bc7016200f63`. These results establish tree equivalence, not independently restorable full-history backups. The six timing runs' artifact API results returned no current artifacts; the reason was not established. Run IDs, timing metadata and branch objects remain historical evidence.
 
 The original merged PR heads still resolve separately as `refs/pull/405/head` at `283052090c8b9573d7e9b053303374d58a420267` (tree `5c4e0742eed0fce8540d96c666c9c6339dc7c7f8`) and `refs/pull/407/head` at `089328b0dbce60895470e2bf9447bec702e4b707` (tree `9405d74db891090fc8c82a2e254a9d70829fc316`). Branch-name backups and original PR source have their own identities.
 
@@ -127,12 +126,13 @@ Repeat the #405 tree restore in a disposable clone with the exact retained objec
 parent=335715c3f74845fba3fbf3373b3692e19afcfa6c
 tip=40e09d4bcfb7565aafd259bbfcc9402acec74106
 git diff --full-index --binary --no-renames "$parent" "$tip" > "$scratch/qa-405-overlay.patch"
-sha256sum "$scratch/qa-405-overlay.patch"
+test "$(sha256sum "$scratch/qa-405-overlay.patch" | awk '{print $1}')" = \
+  e5c35731f3b89b54bdf327ef8fb11446df8c361ba6567134c92135801ba75281 || exit 1
 (
   export GIT_INDEX_FILE="$scratch/qa-405-rebuild.index"
   git read-tree "$parent"
   git apply --cached --binary "$scratch/qa-405-overlay.patch"
-  test "$(git write-tree --missing-ok)" = 340086e20b16dc27d08f585b0c46cea3420a51d5
+  test "$(git write-tree)" = 340086e20b16dc27d08f585b0c46cea3420a51d5
 )
 ```
 

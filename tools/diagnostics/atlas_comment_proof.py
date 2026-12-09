@@ -157,7 +157,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--candidate", type=Path, help="External replacement for the furniture painter")
+    parser.add_argument("--candidate", type=Path, help="External furniture painter with only an ordinary opening-line comment change")
     args = parser.parse_args()
     output = args.output.resolve()
     if output.is_relative_to(ROOT):
@@ -178,6 +178,23 @@ def main():
     head = git("rev-parse", "HEAD")
     if git("status", "--porcelain", "--untracked-files=all"):
         parser.error("Use a clean checkout")
+    before = (ROOT / "game" / SEED).read_bytes()
+    if candidate is not None:
+        after = candidate.read_bytes()
+    elif before.startswith(EXTENDS + b"\n"):
+        after = EXTENDS + b" # CI06 ordinary comment.\n" + before[len(EXTENDS) + 1:]
+    else:
+        after = before
+    if not comment_pair(before, after):
+        report = {
+            "verdict": "unknown",
+            "reason": "refused before staging: outside ordinary opening-line comment scope",
+            "candidate_executed": False,
+            "shortcut_used": False,
+        }
+        (output / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(json.dumps(report))
+        return 1
     started = perf_counter()
     subprocess.run([sys.executable, str(Path(guard.__file__).resolve())], check=True)
     guard_time = perf_counter() - started
@@ -195,13 +212,8 @@ def main():
             if file_sha(project / name) != expected:
                 raise RuntimeError(f"Staged atlas dependency differs from the raw manifest: {name}")
         source = project / SEED
-        before = source.read_bytes()
-        if candidate is not None:
-            after = candidate.read_bytes()
-        elif before.startswith(EXTENDS + b"\n"):
-            after = EXTENDS + b" # CI06 ordinary comment.\n" + before[len(EXTENDS) + 1:]
-        else:
-            after = before
+        if source.read_bytes() != before:
+            raise RuntimeError("Staged atlas source differs from the admitted baseline")
         dependencies = {name: digest for name, digest in raw_manifest["source_sha256"].items()
                         if name != SEED}
         source.write_bytes(after)

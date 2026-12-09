@@ -86,5 +86,66 @@ class SafariSimulatorSmokeTests(unittest.TestCase):
         driver.navigate.assert_not_called()
 
 
+class SafariSaveWitnessTests(unittest.TestCase):
+    profile = "12345678-1234-1234-1234-123456789abc"
+    other = "12345678-1234-1234-1234-123456789abd"
+
+    def snapshot(self, events, *, profile=None, revision=7, coins=81):
+        profile = profile or self.profile
+        return {"ack": {"ok": True, "source": "authority", "profileId": profile,
+                        "revision": revision, "payload": json.dumps({
+                            "operating_open": True, "tutorial": {"step": 1}, "coins": coins,
+                        })},
+                "events": [dict(event, sequence=index) for index, event in enumerate(events, 1)]}
+
+    def event(self, kind, layer, *, profile=None, revision=7):
+        return {"event": kind, "layer": layer, "revision": revision,
+                "profile": smoke.profile_fingerprint(profile or self.profile), "source": "authority"}
+
+    def accepted(self, **kwargs):
+        return [self.event("save_confirmed", "vault", **kwargs),
+                self.event("save_accepted", "controller", **kwargs)]
+
+    def boot(self, **kwargs):
+        return [self.event("read_result", "vault", **kwargs),
+                self.event("read_accepted", "controller", **kwargs)]
+
+    def test_opened_save_needs_same_revision_confirmed_then_controller_accepted(self):
+        self.assertIsNotNone(smoke.save_witness(self.snapshot(self.accepted())))
+        for events in (self.accepted()[::-1], self.accepted(revision=6),
+                       self.accepted(profile=self.other), self.accepted()[:1],
+                       [self.event("save_confirmed", "vault"), self.event("save_accepted", "vault")]):
+            with self.subTest(events=events):
+                self.assertIsNone(smoke.save_witness(self.snapshot(events)))
+
+    def test_first_boot_rejects_a_later_read_or_save_even_when_boot_json_matches(self):
+        self.assertIsNotNone(smoke.save_witness(self.snapshot(self.boot()), first_read=True))
+        for events in (self.boot(revision=6) + self.boot(), self.boot() + self.boot(),
+                       self.boot() + self.accepted(),
+                       self.boot(profile=self.other), self.boot()[::-1]):
+            with self.subTest(events=events):
+                self.assertIsNone(smoke.save_witness(self.snapshot(events), first_read=True))
+        fresh = self.boot()
+        fresh[1]["source"] = "fresh"
+        self.assertIsNone(smoke.save_witness(self.snapshot(fresh), first_read=True))
+
+    def test_reopen_cannot_accept_another_profile_or_same_revision_changed_bytes(self):
+        opened = smoke.save_witness(self.snapshot(self.accepted()))
+        self.assertTrue(smoke.matches_reopen(opened, smoke.save_witness(
+            self.snapshot(self.boot()), first_read=True)))
+        self.assertFalse(smoke.matches_reopen(opened, smoke.save_witness(
+            self.snapshot(self.boot(), coins=80), first_read=True)))
+        self.assertFalse(smoke.matches_reopen(opened, smoke.save_witness(
+            self.snapshot(self.boot(profile=self.other), profile=self.other), first_read=True)))
+
+    def test_later_valid_authority_proves_required_state_not_equal_payload(self):
+        opened = smoke.save_witness(self.snapshot(self.accepted()))
+        restored = smoke.save_witness(self.snapshot(self.boot(revision=8), revision=8, coins=82),
+                                      first_read=True)
+        self.assertTrue(smoke.matches_reopen(opened, restored))
+        self.assertNotEqual(opened["payload_sha256"], restored["payload_sha256"])
+        self.assertFalse(smoke.matches_reopen(opened, dict(restored, open=False)))
+
+
 if __name__ == "__main__":
     unittest.main()

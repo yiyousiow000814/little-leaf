@@ -1,8 +1,11 @@
+import contextlib
+import io
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from diagnostics import atlas_comment_proof as proof
@@ -56,16 +59,54 @@ class AtlasCommentProofTests(unittest.TestCase):
         self.tokenizer.assert_not_called()
 
     def test_changed_and_unreviewed_dependencies(self):
+        sibling = self.project / "sibling.gd"
+        sibling.write_text("extends Node\n")
+        self.dependencies["sibling.gd"] = proof.file_sha(sibling)
         for name in (proof.PARENT, "sibling.gd"):
-            dependency = self.project / name
-            dependency.write_text("extends Node\n")
-            self.dependencies.setdefault(name, proof.file_sha(dependency))
-            dependency.write_text("extends Resource\n")
-            self.assertEqual(self.compare(self.before, self.after)["verdict"], "unknown")
-            dependency.write_text("extends Node2D\n")
+            with self.subTest(dependency=name):
+                dependency = self.project / name
+                original = dependency.read_bytes()
+                dependency.write_text("extends Resource\n")
+                result = self.compare(self.before, self.after)
+                self.assertEqual(result["verdict"], "unknown")
+                self.assertEqual(result["reason"], f"changed dependency: {name}")
+                dependency.write_bytes(original)
         self.dependencies.clear()
         self.assertEqual(self.compare(self.before, self.after)["verdict"], "unknown")
         self.tokenizer.assert_not_called()
+
+    def test_unknown_external_candidate_never_reaches_staging_or_engine(self):
+        root = self.project / "checkout"
+        seed = root / "game" / proof.SEED
+        seed.parent.mkdir(parents=True)
+        seed.write_bytes(self.before)
+        candidate = self.project / "candidate.gd"
+        candidate.write_bytes(self.after.replace(b"pass", b"return"))
+        engine = self.project / "editor"
+        engine.write_bytes(b"test placeholder, must never run")
+        output = self.project / "receipt"
+        argv = ["atlas_comment_proof", "--godot", str(engine), "--output", str(output),
+                "--candidate", str(candidate)]
+        with (
+            patch.object(proof, "ROOT", root),
+            patch.object(proof, "ENGINE_SHA", proof.file_sha(engine)),
+            patch.object(sys, "argv", argv),
+            patch.object(proof.subprocess, "check_output", side_effect=["a" * 40, ""]),
+            patch.object(proof.subprocess, "run") as canonical,
+            patch.object(proof, "stage_project") as stage,
+            patch.object(proof, "run_engine") as run_engine,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(proof.main(), 1)
+        canonical.assert_not_called()
+        stage.assert_not_called()
+        run_engine.assert_not_called()
+        receipt = json.loads((output / "summary.json").read_text())
+        self.assertEqual(receipt["verdict"], "unknown")
+        self.assertFalse(receipt["candidate_executed"])
+        self.assertFalse(receipt["shortcut_used"])
+        self.assertNotIn("rgba_sha256", receipt)
+        self.assertEqual(seed.read_bytes(), self.before)
 
     def test_unknown_syntax_or_tokenizer_failure(self):
         self.tokenizer.side_effect = RuntimeError("Unexpected token")
