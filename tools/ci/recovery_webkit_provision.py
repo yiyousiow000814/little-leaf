@@ -1,4 +1,5 @@
 """Provision the ordinary-PR WebKit package closure from signed Ubuntu Noble indexes."""
+import argparse
 import hashlib
 import json
 import os
@@ -6,9 +7,11 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import stat
 import sys
 import tempfile
 import time
+from urllib.parse import unquote
 
 PW_BUNDLE = "549070af3acabb3efcc4f55bfe6210f9f7c2fcf633cf7eaa59bfe60719969171"
 DIRECT = "45487ecacfe2fef11e6902c5f800a7f58f48fbf8b304ea411e76c93ee8f33d15"
@@ -201,7 +204,183 @@ def require_installed(name, expected_version=None):
     if len(row) != 2 or row[0] != "installed" or (expected_version is not None and row[1] != expected_version):
         raise ValueError("Required WebKit package absent or version changed: " + name)
 
-def main(core, out):
+
+# The warm path has no package-network fallback. Apt still establishes trust:
+# it refreshes the existing signed sources, solves, and names its archive files.
+MAX_ARCHIVE_BYTES = 768 * 1024 * 1024
+PKG_KEY = re.compile(r"[a-z0-9][a-z0-9+.-]*(?::(?:amd64|all))?")
+PKG_VERSION = re.compile(r"[0-9][A-Za-z0-9:.+~_-]*")
+DEB_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_~%:-]*[.]deb")
+POOL_NAME = re.compile(r"pool/(?:main|restricted|universe|multiverse)/[A-Za-z0-9+._~%-]+/[A-Za-z0-9+._~%-]+/[A-Za-z0-9+._~%-]+[.]deb")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def artifact_identity(sources, core):
+    identity = {k: os.environ.get(k, "") for k in (
+        "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "ImageOS", "ImageVersion",
+    )}
+    if (identity["GITHUB_REPOSITORY"] != "yiyousiow000814/little-leaf"
+            or os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
+            or not re.fullmatch(r"[0-9a-f]{40}", identity["GITHUB_SHA"])
+            or any(not re.fullmatch(r"[1-9][0-9]*", identity[k])
+                   for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"))
+            or identity["ImageOS"] != "ubuntu24" or not identity["ImageVersion"]):
+        raise ValueError("Expected exact first-party Noble runner and CI attempt")
+    for label, path in {
+        "dpkg_status_sha256": Path("/var/lib/dpkg/status"),
+        "sources_sha256": sources,
+        "keyring_sha256": Path(KEYRING),
+        "apt_sha256": Path("/usr/bin/apt-get"),
+        "apt_cache_sha256": Path("/usr/bin/apt-cache"),
+        "playwright_bundle_sha256": core / "lib/coreBundle.js",
+    }.items():
+        with path.open("rb") as stream:
+            identity[label] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return identity
+
+
+def live_package_rows(selected, uri_text, index_text):
+    """Join Apt's own archive names to SHA256 from its authenticated package records."""
+    archives = {}
+    for line in uri_text.splitlines():
+        if not line.startswith("'"):
+            continue
+        match = re.fullmatch(r"'([^']+)' ([^ ]+) ([1-9][0-9]*)(?: [^ ]+)?", line)
+        if not match:
+            raise ValueError("Invalid APT planned archive URI")
+        uri, name, size = match.groups()
+        origin = next((item for item in (ARCHIVE_URI, SECURITY_URI)
+                       if uri.startswith(item + "/")), None)
+        path = unquote(uri[len(origin)+1:]) if origin else ""
+        if (not POOL_NAME.fullmatch(path) or not DEB_NAME.fullmatch(name)
+                or name in archives or int(size) > MAX_ARCHIVE_BYTES
+                or "%2f" in name.lower() or "%5c" in name.lower()):
+            raise ValueError("Unknown APT archive source, name, or size")
+        archives[name] = {"origin": origin, "path": path, "size": int(size)}
+    if len(archives) != len(selected) or sum(r["size"] for r in archives.values()) > MAX_ARCHIVE_BYTES:
+        raise ValueError("Planned archive does not cover full bounded solver closure")
+
+    selectors = {}
+    base_to_keys = {}
+    for key, op in selected.items():
+        if not PKG_KEY.fullmatch(key) or not PKG_VERSION.fullmatch(op["to"]):
+            raise ValueError("Unexpected package selector")
+        base_to_keys.setdefault(key.split(":")[0], []).append(key)
+    for stanza in re.split(r"\r?\n[ \t]*\r?\n", index_text):
+        fields = {}
+        for line in stanza.splitlines():
+            if not line or line[:1].isspace() or ":" not in line:
+                continue
+            key, value = line.split(":", 1)
+            if key not in {"Package", "Version", "Architecture", "Filename", "SHA256", "Size"}:
+                continue
+            if key in fields:
+                raise ValueError("Repeated signed index package field")
+            fields[key] = value.strip()
+        if not fields or "Filename" not in fields:
+            continue  # apt-cache can also emit the installed-status row.
+        for key in base_to_keys.get(fields.get("Package"), ()):
+            arch = fields.get("Architecture")
+            explicit_arch = key.partition(":")[2]
+            if (fields.get("Version") != selected[key]["to"] or arch not in {"all", "amd64"}
+                    or (explicit_arch and arch != explicit_arch)):
+                continue
+            record = (fields["Filename"], fields.get("Size"), fields.get("SHA256"), arch)
+            selectors.setdefault(key, set()).add(record)
+
+    result = {}
+    for name, archive in archives.items():
+        wanted = [(key, record) for key, options in selectors.items() for record in options
+                  if (record[0] == archive["path"] and record[1] == str(archive["size"]))]
+        if len(wanted) != 1:
+            raise ValueError("APT archive lacks a unique signed package/version/architecture row")
+        key, (_, _, digest, arch) = wanted[0]
+        if key in result or digest is None or not SHA256.fullmatch(digest):
+            raise ValueError("Duplicate package or absent signed archive SHA256")
+        result[key] = {**archive, "name": name, "sha256": digest, "arch": arch,
+                       "version": selected[key]["to"]}
+    if result.keys() != selected.keys():
+        raise ValueError("APT package records do not close the solver plan")
+    return result
+
+
+def export_or_restore_packages(source, target, records, *, source_is_apt=False):
+    """Verify the full inventory before committing any bytes to runner's Apt cache."""
+    wanted = {p["name"]: p for p in records.values()}
+    if source.is_symlink() or not source.is_dir():
+        raise ValueError("Missing or aliased package directory")
+    entries = {p.name: p for p in source.iterdir()}
+    if source_is_apt:
+        entries = {k: v for k, v in entries.items() if k not in {"lock", "partial"}}
+    if entries.keys() != wanted.keys():
+        raise ValueError("Missing or extra WebKit archive member")
+    staged = []
+    try:
+        for name, item in sorted(entries.items()):
+            path = target / (name + ".verified")
+            digest = hashlib.sha256()
+            fd = os.open(item, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as reader:
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_size != wanted[name]["size"]:
+                    raise ValueError("Invalid WebKit archive size or type")
+                with path.open("xb") as writer:
+                    staged.append((path, target / name))
+                    size = 0
+                    for chunk in iter(lambda: reader.read(1024 * 1024), b""):
+                        size += len(chunk)
+                        if size > wanted[name]["size"]:
+                            raise ValueError("WebKit archive grew during verification")
+                        digest.update(chunk)
+                        writer.write(chunk)
+                if size != wanted[name]["size"] or digest.hexdigest() != wanted[name]["sha256"]:
+                    raise ValueError("WebKit archive differs from active signed SHA256")
+        for checked, final in staged:
+            checked.replace(final)
+    finally:
+        for checked, _ in staged:
+            checked.unlink(missing_ok=True)
+
+
+def fetch_or_restore(apt_phase, cache_probe, install, names, selected, root, out,
+                     *, prepare=None, consume=None, identity=None):
+    archives = root / "cache/archives"
+    if prepare is None and consume is None:
+        if selected:
+            fetch_webkit_packages(apt_phase, install, names)
+        return
+    if not selected:
+        records = {}
+    else:
+        planned = apt_phase("webkit-apt-archive-plan", 15, *install,
+                            "--download-only", "--print-uris", "-y", *names)
+        query = [f"{name}={operation['to']}" for name, operation in selected.items()]
+        records = live_package_rows(selected, planned, cache_probe(query))
+    receipt = {"identity": identity, "operations": selected, "records": records}
+    if prepare is not None:
+        if selected:
+            fetch_webkit_packages(apt_phase, install, names)
+        prepare.mkdir(parents=True, exist_ok=False)
+        packages = prepare / "packages"
+        packages.mkdir()
+        export_or_restore_packages(archives, packages, records, source_is_apt=True)
+        (prepare / "manifest.json").write_text(json.dumps(receipt, sort_keys=True) + "\n")
+    else:
+        if consume.is_symlink() or set(p.name for p in consume.iterdir()) != {"manifest.json", "packages"}:
+            raise ValueError("Unexpected WebKit offer inventory")
+        manifest = consume / "manifest.json"
+        fd = os.open(manifest, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as stream:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError("Invalid WebKit manifest")
+            raw = stream.read(256 * 1024 + 1)
+        if len(raw) > 256 * 1024 or raw != (json.dumps(receipt, sort_keys=True) + "\n").encode():
+            raise ValueError("WebKit offer differs from current exact signed closure or executor")
+        export_or_restore_packages(consume / "packages", archives, records)
+    (out / "webkit-bundle-verified.json").write_text(json.dumps(receipt, sort_keys=True) + "\n")
+
+
+def main(core, out, *, prepare=None, consume=None):
     out.mkdir(parents=True, exist_ok=True)
     if platform.freedesktop_os_release().get("VERSION_CODENAME") != "noble" or platform.machine() != "x86_64":
         raise ValueError("Expected Ubuntu Noble x64")
@@ -242,10 +421,24 @@ def main(core, out):
         "image": os.getenv("ImageVersion"), "selected": selected,
         "scope": "Ubuntu-only fresh signed indexes; no alternate package source"
     }, sort_keys=True, indent=2)+"\n")
+    identity = artifact_identity(root / "ubuntu.sources", core) if prepare or consume else None
+
+    def cache_probe(query):
+        cmd = root_apt(conf, 15, "/usr/bin/apt-cache", "-o", "APT::Cache::ShowVirtuals=false", "show", *query)
+        metadata = subprocess.check_output(cmd, text=True, timeout=15 + APT_CAPTURE_GRACE_SECONDS)
+        if len(metadata) > 8 * 1024 * 1024:
+            raise ValueError("APT package metadata exceeds bound")
+        return metadata
+
     # The sole signed source set is unchanged through solve, fetch, and install.
-    # No download fallback is permitted in the actual transaction.
+    # Once a warm archive is requested, mismatch never falls back to network.
+    fetch_or_restore(apt_phase, cache_probe, install, names, selected, root, out,
+                     prepare=prepare, consume=consume, identity=identity)
+    if identity is not None and artifact_identity(root / "ubuntu.sources", core) != identity:
+        raise ValueError("Executor or dpkg state changed during WebKit package verification")
+    if prepare is not None:
+        return  # Preparation is not system installation or Recovery acceptance.
     if selected:
-        fetch_webkit_packages(apt_phase, install, names)
         apt_phase("webkit-apt-install", 60, *install, "--no-download", "-y", *names)
     for pkg in names:
         require_installed(pkg)
@@ -263,4 +456,11 @@ def main(core, out):
     (out/"gstreamer-ldd.txt").write_text("\n".join(loaded))
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("core", type=Path)
+    cli.add_argument("out", type=Path)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--prepare", type=Path)
+    mode.add_argument("--consume", type=Path)
+    args = cli.parse_args()
+    main(args.core, args.out, prepare=args.prepare, consume=args.consume)

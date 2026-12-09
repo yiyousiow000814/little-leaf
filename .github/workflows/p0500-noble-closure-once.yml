@@ -1,0 +1,140 @@
+name: Isolated Noble closure diagnostic 500 6d13a7
+on:
+  push:
+    branches:
+      - qa/isolated-noble-500-20261210-6d13a7
+
+permissions:
+  contents: read
+
+concurrency:
+  group: one-shot-noble-500-6d13a7
+  cancel-in-progress: false
+
+jobs:
+  producer:
+    if: ${{ github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' && github.ref == 'refs/heads/qa/isolated-noble-500-20261210-6d13a7' && github.event.created && !github.event.deleted && !github.event.forced && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      chromium_id: ${{ steps.chromium.outputs.artifact-id }}
+      webkit_id: ${{ steps.webkit.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check disposable ref and exact original source
+        run: python3 -I -B tools/p0500_noble_once.py admit
+      - name: Stage pinned Chromium packages once
+        timeout-minutes: 2
+        run: |
+          mkdir "$RUNNER_TEMP/p0500-chromium"
+          python3 tools/ci/play_provision.py prefetch "$RUNNER_TEMP/p0500-chromium/packages"
+          printf '%s:%s:%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/p0500-chromium/attempt.txt"
+      - name: Retain same-attempt Chromium input
+        id: chromium
+        timeout-minutes: 1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: noble-chromium-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p0500-chromium/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Materialize the original Playwright driver
+        timeout-minutes: 3
+        run: npm install --prefix "$RUNNER_TEMP/inbox-browser-tools" --ignore-scripts --no-audit --no-fund playwright@1.63.0
+      - name: Install locked Chromium prerequisite state
+        timeout-minutes: 3
+        run: python3 -I -B tools/p0500_noble_once.py chromium
+      - name: Install the exact Chrome bundle
+        timeout-minutes: 2
+        run: python3 tools/ci/install_tools.py chrome --output "$RUNNER_TEMP/chrome-tools"
+      - name: Activate locked Chrome and verify its version
+        run: |
+          sudo dpkg -i "$CHROME_DEB"
+          python3 -c 'from tools.ci.install_tools import verify_chrome_version; verify_chrome_version()'
+      - name: Independently solve fresh signed input and acquire once within original bounds
+        timeout-minutes: 5
+        run: python3 -I -B tools/p0500_noble_once.py producer
+      - name: Retain original exact selected bytes from producer
+        id: webkit
+        timeout-minutes: 1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: noble-webkit-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p0500-webkit/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - name: Retain producer diagnostics
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: noble-producer-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p0500-proof/
+            ${{ runner.temp }}/p0500-chromium-transaction.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  consumer:
+    if: ${{ github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' && github.ref == 'refs/heads/qa/isolated-noble-500-20261210-6d13a7' && github.event.created && !github.event.deleted && !github.event.forced && github.run_attempt == '1' }}
+    needs: producer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check disposable ref and exact original source
+        run: python3 -I -B tools/p0500_noble_once.py admit
+      - name: Require explicit creator artifact IDs
+        env:
+          CHROMIUM_ID: ${{ needs.producer.outputs.chromium_id }}
+          WEBKIT_ID: ${{ needs.producer.outputs.webkit_id }}
+        run: |
+          [[ "$CHROMIUM_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$WEBKIT_ID" =~ ^[1-9][0-9]*$ ]]
+      - name: Materialize the original Playwright driver
+        timeout-minutes: 3
+        run: npm install --prefix "$RUNNER_TEMP/inbox-browser-tools" --ignore-scripts --no-audit --no-fund playwright@1.63.0
+      - name: Retrieve only the original Chromium input
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ needs.producer.outputs.chromium_id }}
+          path: ${{ runner.temp }}/p0500-chromium/
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Retrieve only the original WebKit closure
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ needs.producer.outputs.webkit_id }}
+          path: ${{ runner.temp }}/p0500-webkit/
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Install locked Chromium prerequisite state
+        timeout-minutes: 3
+        run: python3 -I -B tools/p0500_noble_once.py chromium
+      - name: Install the exact Chrome bundle
+        timeout-minutes: 2
+        run: python3 tools/ci/install_tools.py chrome --output "$RUNNER_TEMP/chrome-tools"
+      - name: Activate locked Chrome and verify its version
+        run: |
+          sudo dpkg -i "$CHROME_DEB"
+          python3 -c 'from tools.ci.install_tools import verify_chrome_version; verify_chrome_version()'
+      - name: Independently refresh and solve, then install with the network cut off
+        timeout-minutes: 5
+        run: python3 -I -B tools/p0500_noble_once.py consumer
+      - name: Retain consumer diagnostics
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: noble-consumer-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p0500-proof/
+            ${{ runner.temp }}/p0500-chromium-transaction.json
+          retention-days: 1
+          if-no-files-found: ignore
