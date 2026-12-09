@@ -560,6 +560,36 @@ class HistoricalReconciliationTests(unittest.TestCase):
         row["local_gatekeeper"] = "not run"
         self.assertNotIn("[Historical endpoint]", self.target_row(summary.render(common(), {mac: row}, {}, QUALIFIED)[0], mac))
 
+    def test_native_runtime_receipt_is_exact_and_does_not_complete_the_release(self):
+        target = "linux-x64"
+        release = common()
+        asset = self.desktop_rows()[target]
+        current = dict(asset, existing_asset_id=asset["asset_id"], action="verified-present")
+        receipt = dict(summary.identity(release), schema="little-leaf-desktop-download-acceptance-v1",
+                       status="runtime-accepted", profile="synthetic", startup="passed", cold_reopen=True,
+                       rendered_frames=[2, 3], downloaded_gatekeeper="not-applicable",
+                       runtime_attempt=1, runtime_run=88, asset=asset)
+        review = {"run_id": 88, "run_attempt": 1, "environment_id": 8, "reviewer_ids": [13]}
+        receipt["protected_review"] = review
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "runtime-acceptance.json").write_text(json.dumps(receipt))
+            run = {"id": 88, "status": "completed", "head_sha": SOURCE, "path": ".github/workflows/github-release.yml"}
+            with patch.object(summary, "exact_run", return_value=run), \
+                    patch.object(summary, "exact_job", return_value="success"), \
+                    patch.object(summary, "report_artifact", return_value=folder), \
+                    patch.object(summary, "github_publication_review", return_value=review):
+                observed = summary.protected_native_acceptance(None, release, {target: current}, "fixture", folder)
+                self.assertEqual(observed, {target: receipt})
+                changed = dict(current, existing_asset_id=asset["asset_id"] + 1)
+                self.assertEqual(summary.protected_native_acceptance(None, release, {target: changed}, "fixture", folder), {})
+        report, complete = summary.render(release, {target: asset}, {}, QUALIFIED,
+                                          current_desktop={target: current}, desktop_runtime=observed)
+        self.assertFalse(complete)
+        self.assertIn("runtime accepted", self.target_row(report, target))
+        self.assertIn("/actions/runs/88/attempts/1", report)
+        self.assertIn("iPhone and iPad Safari acceptance", report)
+
     def test_even_all_exact_attempts_cannot_claim_current_delivery(self):
         web = {target: self.web_row(target, observed_generation=42, current_verified=True)
                for target in summary.PROVIDERS}

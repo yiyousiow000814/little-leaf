@@ -1,5 +1,5 @@
 name: Create GitHub Release
-run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.unified_operation == 'desktop-write' || inputs.unified_operation == 'custody-publish' || inputs.unified_operation == 'custody-restore') && format('Desktop {0} {1} run {2} target {3} file {4}', inputs.unified_operation, inputs.tag, inputs.desktop_run_id, inputs.desktop_target, inputs.manifest_file) || 'Create GitHub Release' }}
+run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.unified_operation == 'desktop-write' || inputs.unified_operation == 'custody-publish' || inputs.unified_operation == 'custody-restore' || inputs.unified_operation == 'desktop-download-accept') && format('Desktop {0} {1} run {2} target {3} file {4}', inputs.unified_operation, inputs.tag, inputs.desktop_run_id, inputs.desktop_target, inputs.manifest_file) || 'Create GitHub Release' }}
 # Source metadata and qualified desktop downloads use the same per-tag write queue.
 on:
   push:
@@ -26,7 +26,7 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary]
+        options: [none, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept]
       custody_recovery_inputs:
         description: Base64 JSON with the two retained receipt pointers, Release ID, and signed read grants for recovery
         type: string
@@ -548,6 +548,50 @@ jobs:
           COMMON_RUN: ${{ inputs.desktop_run_id }}
           EXPECTED_TAG: ${{ inputs.tag }}
         run: PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG"
+
+  desktop-download-acceptance:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'desktop-download-accept' && inputs.desktop_run_id != '' && inputs.tag != '' &&
+      (inputs.desktop_target == 'windows-x64' || inputs.desktop_target == 'linux-x64' || inputs.desktop_target == 'macos-arm64')
+    runs-on: ${{ fromJSON('{"windows-x64":"windows-2025","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04"}')[inputs.desktop_target] }}
+    timeout-minutes: 20
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - *custody_checkout
+      - name: Authenticate the publication receipt and download the public archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.desktop_target }}
+        run: |
+          python_cli=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cli=python; fi
+          "$python_cli" tools/qualification/desktop_download_acceptance.py --target "$TARGET" \
+            --prepare-run "$COMMON_RUN" --tag "$TAG" --evidence "$RUNNER_TEMP/public-desktop" \
+            --output "$RUNNER_TEMP/public-desktop/download.json"
+      - name: Test startup and cold reopen from the public download
+        shell: bash
+        env:
+          TARGET: ${{ inputs.desktop_target }}
+        run: |
+          python_cli=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then python_cli=python; fi
+          "$python_cli" tools/qualification/desktop_download_acceptance.py --target "$TARGET" \
+            --evidence "$RUNNER_TEMP/public-desktop" --output "$RUNNER_TEMP/public-desktop/runtime-acceptance.json"
+      - name: Retain public download acceptance evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-public-desktop-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/public-desktop/runtime-acceptance.json
+          if-no-files-found: error
+          retention-days: 30
 
   delivery-summary:
     needs: desktop

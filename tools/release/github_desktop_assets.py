@@ -1,6 +1,7 @@
 """Inspect retained desktop bytes or execute one signed attachment operation."""
 
 import argparse
+from contextlib import nullcontext
 import base64
 from datetime import datetime, timezone
 import hashlib
@@ -76,15 +77,17 @@ def archive_record(tag, target, archive, receipt, archive_sha, qualification):
                         "notary_log_sha256") if key in receipt}}
 
 
-def public_digest(url, size):
+def public_digest(url, size, *, output=None):
     request = Request(url, headers={"Cache-Control": "no-cache"})
-    with urlopen(request, timeout=60) as stream:
+    with urlopen(request, timeout=60) as stream, (output.open("xb") if output else nullcontext()) as archive:
         checksum = hashlib.sha256()
         left = size
         while left:
             block = stream.read(min(left, 1048576))
             require(block, "Public asset ended early")
             checksum.update(block)
+            if archive is not None:
+                archive.write(block)
             left -= len(block)
         require(not stream.read(1), "Public asset exceeds the qualified size")
     return checksum.hexdigest()

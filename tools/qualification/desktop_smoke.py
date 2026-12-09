@@ -11,12 +11,9 @@ import sys
 import tempfile
 import zipfile
 
-from macos_arm64_smoke import (
-    ENGINE, check_pack, download, exercise, require,
-)
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+from qualification.macos_arm64_smoke import ENGINE, check_pack, download, exercise, require
 from release.desktop_archive import (
     ENGINE_COPYRIGHT, ENGINE_COPYRIGHT_SHA256, ENGINE_COPYRIGHT_URL,
     NOTICE, TARGETS, digest, inventory, source_toolchain,
@@ -78,13 +75,17 @@ def pin_tools(lock, target, temporary, data_dir):
     return editor
 
 
-def profile(home, target):
+def profile(home, target, *, restricted=False):
     local = home / "local"
     data = home / "data"
     config = home / "config"
     for directory in (local, data, config):
         directory.mkdir(parents=True)
     env = os.environ.copy()
+    if restricted:
+        env = {key: value for key, value in env.items()
+               if key.upper() in {"PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "LANG", "LC_ALL"}}
+        env.update(TEMP=str(local), TMP=str(local), TMPDIR=str(local))
     # Gameplay cannot inherit release or repository credentials.
     for key in tuple(env):
         if any(word in key.upper() for word in ("TOKEN", "SECRET", "API_KEY", "PASSWORD", "CREDENTIAL")):
@@ -95,14 +96,42 @@ def profile(home, target):
     return env, godot_dir
 
 
+def require_native(target):
+    require(platform.system() == ("Windows" if target == "windows-x64" else "Linux")
+            and platform.machine().lower() in ("amd64", "x86_64"), "Native x64 runner required")
+
+
+def exercise_x64(extracted, target, work, *, restricted=False):
+    require_native(target)
+    runtime, _ = profile(work / "runtime", target, restricted=restricted)
+    if target == "windows-x64":
+        runtime_data = Path(runtime["APPDATA"]) / "Godot/app_userdata/Little Leaf Cafe"
+    else:
+        runtime_data = Path(runtime["XDG_DATA_HOME"]) / "godot/app_userdata/Little Leaf Cafe"
+    neutral = work / "neutral"
+    neutral.mkdir()
+
+    def launch(binary, arguments, environment, cwd, timeout):
+        prefix = [] if target == "windows-x64" else ["xvfb-run", "-a"]
+        log = neutral / "startup.log"
+        log.unlink(missing_ok=True)
+        output = run([*prefix, binary, "--log-file", log, *arguments], cwd, environment, timeout)
+        if log.is_file():
+            output += log.read_text(encoding="utf-8", errors="replace")
+        require(not any(line.startswith(("ERROR:", "SCRIPT ERROR:", "FATAL:"))
+                        for line in output.splitlines()), output[-6000:])
+        return output
+
+    return exercise(extracted / TARGETS[target][2], runtime, neutral, data=runtime_data, launch=launch)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=("windows-x64", "linux-x64"), required=True)
     parser.add_argument("--retain", required=True, type=Path)
     args = parser.parse_args()
     target = args.target
-    require(platform.system() == ("Windows" if target == "windows-x64" else "Linux")
-            and platform.machine().lower() in ("amd64", "x86_64"), "Native x64 runner required")
+    require_native(target)
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
     require(sha == os.environ["EXPECTED_SHA"] and not subprocess.check_output(
@@ -141,27 +170,7 @@ def main():
         require((extracted / NOTICE).read_bytes() == notice.read_bytes(), "Packaged notice differs")
         notices = check_pack(extracted / "LittleLeafCafe.pck", game)
         shutil.rmtree(game)
-        runtime, _ = profile(work / "runtime", target)
-        if target == "windows-x64":
-            runtime_data = Path(runtime["APPDATA"]) / "Godot/app_userdata/Little Leaf Cafe"
-        else:
-            runtime_data = Path(runtime["XDG_DATA_HOME"]) / "godot/app_userdata/Little Leaf Cafe"
-        neutral = work / "neutral"
-        neutral.mkdir()
-
-        def launch(binary, arguments, environment, cwd, timeout):
-            prefix = [] if target == "windows-x64" else ["xvfb-run", "-a"]
-            # GUI release templates emit their startup diagnostics to an explicit log.
-            log = neutral / "startup.log"
-            log.unlink(missing_ok=True)
-            output = run([*prefix, binary, "--log-file", log, *arguments], cwd, environment, timeout)
-            if log.is_file():
-                output += log.read_text(encoding="utf-8", errors="replace")
-            require(not any(line.startswith(("ERROR:", "SCRIPT ERROR:", "FATAL:"))
-                            for line in output.splitlines()), output[-6000:])
-            return output
-
-        frames = exercise(extracted / executable, runtime, neutral, data=runtime_data, launch=launch)
+        frames = exercise_x64(extracted, target, work)
         require(digest(package) == original
                 and {p.relative_to(extracted).as_posix(): digest(p) for p in extracted.rglob("*") if p.is_file()}
                 == {name: member["sha256"] for name, member in before.items()}, "Tested package changed")

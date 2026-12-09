@@ -239,6 +239,13 @@ def notarize_archive(app, work, certificate, team, profile):
                    "notary_log_sha256": hashlib.sha256(log.encode()).hexdigest(), "developer_team_id": team}
 
 
+def verify_distribution(app, team):
+    verify_developer_id(app, team)
+    command("/usr/bin/xcrun", "stapler", "validate", app)
+    command("/usr/bin/xattr", "-w", "com.apple.quarantine", "0081;00000000;LittleLeafCI;", app)
+    command("/usr/bin/syspolicy_check", "distribution", app)
+
+
 def verify_app(app, stage, work, neutral, expected_version, *, distribution=None):
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
@@ -250,10 +257,7 @@ def verify_app(app, stage, work, neutral, expected_version, *, distribution=None
     packs = list((contents / "Resources").glob("*.pck"))
     require(len(packs) == 1 and not list(contents.rglob("override.cfg")), "Unexpected project pack or override")
     if distribution:
-        verify_developer_id(app, distribution["developer_team_id"])
-        command("/usr/bin/xcrun", "stapler", "validate", app)
-        command("/usr/bin/xattr", "-w", "com.apple.quarantine", "0081;00000000;LittleLeafCI;", app)
-        command("/usr/bin/syspolicy_check", "distribution", app)
+        verify_distribution(app, distribution["developer_team_id"])
     before = bundle_identity(app)
     notice_count = check_pack(packs[0], stage)
     shutil.rmtree(stage)

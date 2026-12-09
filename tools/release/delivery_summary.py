@@ -124,7 +124,7 @@ def desktop_proof(api, run_id, attempt, common, root):
     return report["outcomes"]
 
 
-def protected_desktop_receipts(api, selection, cutoff, scratch):
+def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None):
     """Find authenticated desktop receipts for this tag and original common attempt."""
     common = selection["common"]
     release = identity(common)
@@ -152,7 +152,8 @@ def protected_desktop_receipts(api, selection, cutoff, scratch):
         title = candidate.get("display_title")
         if title in operations:
             name, _ = operations[title]
-            groups.setdefault(name, []).append(candidate)
+            if names is None or name in names:
+                groups.setdefault(name, []).append(candidate)
     evidence = {}
     for name, candidates in groups.items():
         try:
@@ -471,7 +472,7 @@ def observe_current_desktop(api, selection, root, *, reported=None, readback=pub
             row = result["archives"][0]
             if (result["release_id"] == release_id and row["action"] == "verified-present"
                     and positive_id(row["existing_asset_id"])):
-                verified[target] = row
+                verified[target] = dict(row, release_id=release_id)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"{target} current desktop readback unavailable: {type(error).__name__}: {error}", flush=True)
     for target, row in tuple(verified.items()):
@@ -484,23 +485,66 @@ def observe_current_desktop(api, selection, root, *, reported=None, readback=pub
     return verified
 
 
-def render(common, desktop, web, qualified, *, current_desktop=None):
+def native_acceptance_matches(common, target, live, receipt):
+    if (not isinstance(live, dict) or not has_digest(live.get("sha256"))
+            or not all(positive_id(live.get(key)) for key in ("existing_asset_id", "release_id", "bytes"))):
+        return False
+    expected = dict(identity(common), schema="little-leaf-desktop-download-acceptance-v1",
+                    status="runtime-accepted", startup="passed", profile="synthetic", cold_reopen=True,
+                    runtime_attempt=1, downloaded_gatekeeper="passed" if target == MACOS_TARGET else "not-applicable")
+    if not matches(receipt, expected) or not positive_id(receipt.get("runtime_run")):
+        return False
+    frames = receipt.get("rendered_frames")
+    asset = receipt.get("asset")
+    return (isinstance(frames, list) and len(frames) == 2 and all(positive_id(frame) for frame in frames)
+            and matches(asset, {"target": target, "asset_id": live.get("existing_asset_id"),
+                                "name": live.get("name"), "release_id": live.get("release_id"),
+                                "url": live.get("url"), "bytes": live.get("bytes"), "sha256": live.get("sha256")})
+            and matches(asset.get("qualification"), common["release_plan"]["desktop"]["archives"][target]))
+
+
+def protected_native_acceptance(api, common, current, cutoff, scratch):
+    result = {}
+    for target, live in current.items():
+        title = (f"Desktop desktop-download-accept {common['release_tag']} run "
+                 f"{common['common_run_id']} target {target} file none")
+        try:
+            run = exact_run(api, "github-release.yml", title, cutoff, event="workflow_dispatch", latest=True)
+            if run is None or run.get("status") != "completed" or exact_job(api, run, "desktop-download-acceptance") != "success":
+                continue
+            run_id = run["id"]
+            folder = report_artifact(api, run, f"little-leaf-public-desktop-acceptance-{run_id}-1", scratch / target)
+            report = load_json(folder / "runtime-acceptance.json") if folder else None
+            review = github_publication_review(api, run_id, run["head_sha"], workflow=run["path"])
+            require(native_acceptance_matches(common, target, live, report)
+                    and report["runtime_run"] == run_id and matches(report.get("protected_review"), review),
+                    "Runtime evidence differs from the current public archive or protected attempt")
+            result[target] = report
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"{target} runtime acceptance unavailable: {type(error).__name__}: {error}", flush=True)
+    return result
+
+
+def render(common, desktop, web, qualified, *, current_desktop=None, desktop_runtime=None):
     plan = validate_plan(common["release_plan"])
     tag, source = plan["release_tag"], plan["source_commit"]
     lines = [f"## Delivery for {tag}", "", f"Source commit `{source}`",
              f"Tag object `{plan['tag_object']}`", "",
-             ("Historical receipt links and live observations are assessed separately. "
-              "A current download still requires runtime acceptance." if current_desktop else
+             ("Historical receipt links, live downloads and runtime acceptance describe their individual observations." if current_desktop else
               "This report has no fresh, independently authenticated provider revision and cannot certify current delivery."),
              "", "| Target | Tagged | Qualified | Built | Historical publication | Historical readback | Current delivery |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     unresolved = []
+    runtime_notes = []
     desktop_ids = set()
     desktop_count = 0
     qualified = qualified_packet(qualified)
     current_desktop = current_desktop or {}
+    desktop_runtime = desktop_runtime or {}
     for target in REQUIRED:
         fingerprint = ""
+        runtime_accepted = False
+        runtime_link = ""
         if target in TARGETS:
             item = desktop.get(target, {})
             expected = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{asset_name(tag, target)}"
@@ -510,6 +554,10 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
                 desktop_ids.add(item["release_id"])
             live = current_desktop.get(target)
             live_verified = matches(live, {"target": target, "url": expected, "action": "verified-present"})
+            runtime = desktop_runtime.get(target)
+            runtime_accepted = live_verified and native_acceptance_matches(common, target, live, runtime)
+            if runtime_accepted:
+                runtime_link = f" [Runtime evidence](https://github.com/{REPOSITORY}/actions/runs/{runtime['runtime_run']}/attempts/1)"
             if live_verified and has_digest(live.get("sha256")):
                 fingerprint = f" Current SHA-256 `{live['sha256']}`."
             is_qualified = target != MACOS_TARGET or live_verified or historical
@@ -519,7 +567,7 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
                      f"supplier `{plan['desktop']['run_id']}:{plan['desktop']['attempt']}`, "
                      f"artifact `{packet['artifact_id']}`, digest `{packet['artifact_digest']}`). "
                      "Do not upload, rebuild or substitute another package from this report")
-            if live_verified:
+            if live_verified and not runtime_accepted:
                 retry = "Run the downloaded package startup and save/reopen checks for this target"
             elif target == MACOS_TARGET:
                 retry = ("Native QA only. Qualify a final Developer ID-signed and notarized ZIP, "
@@ -563,10 +611,17 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
         ready = "yes" if is_qualified else "pending"
         link = f"[Historical endpoint]({expected})" if historical else "unavailable"
         built = "yes" if is_built else "pending"
-        live_link = f"[Current bytes verified]({expected}); runtime pending" if live_verified else "unverified"
+        if live_verified:
+            runtime_status = "runtime accepted" if runtime_accepted else "runtime pending"
+            live_link = f"[Current bytes verified]({expected}); {runtime_status}"
+        else:
+            live_link = "unverified"
         lines.append(f"| {target} | yes | {ready} | {built} | {status} | {link} | {live_link} |")
         link = (f" [Workflow attempt](https://github.com/{REPOSITORY}/actions/runs/{item['publication_run']}/attempts/1)"
                 if positive_id(item.get("publication_run")) else "")
+        if runtime_accepted:
+            runtime_notes.append(f"- {target}, download runtime accepted.{fingerprint}{runtime_link}")
+            continue
         observation = ("runtime acceptance pending" if live_verified else
                        "native QA is not public qualification" if target == MACOS_TARGET else
                        "historical readback only" if historical else
@@ -585,6 +640,8 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
             lines.extend(("", f"[Historical {name} endpoint]({url})"))
         else:
             unresolved.append(f"- {name} unavailable. Reconcile exact desktop evidence before a separately authorized manifest retry.")
+    if runtime_notes:
+        lines.extend(("", *runtime_notes))
     lines.extend(("", "Delivery incomplete. iPhone and iPad Safari acceptance requires separate device evidence.", "", *unresolved))
     # No current, authenticated generation issuer is wired into the checked-in
     # readback workflow. An attempt-level receipt cannot promote this gate,
@@ -698,7 +755,10 @@ def main():
             if args.refresh:
                 break
             time.sleep(15)
-        summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop)
+        desktop_runtime = (protected_native_acceptance(api, common, current_desktop, cutoff, root / "runtime")
+                           if args.refresh and current_desktop else {})
+        summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop,
+                                 desktop_runtime=desktop_runtime)
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             out.write(summary)
         require(passed, "The required release plan is incomplete")

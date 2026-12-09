@@ -210,6 +210,16 @@ stable Latest Release, attachment ID, byte length and SHA-256. This path can
 verify current download bytes when the original supplier ZIP is unavailable.
 Downloaded-package runtime acceptance remains separate.
 
+After a scoped desktop publication, dispatch `desktop-download-accept`
+with the exact tag, common run and platform. The protected, read-only job
+authenticates the publication receipt and hashes the actual public download
+before starting it on a native runner. It checks startup, a synthetic save
+and cold reopen. macOS additionally verifies Developer ID, the stapled
+notarization ticket, and Gatekeeper distribution assessment against the
+downloaded application. No export or repackaging is involved. The report
+refresh uses this runtime receipt only while the current Release ID, asset
+ID, package size and SHA-256 still match.
+
 If the common Actions packet also expired, use the protected read-only
 `custody-summary` dispatch. Supply the original run and tag, and pass the
 `common_receipt` pointer with `common_grant` and `common_signature` for the
