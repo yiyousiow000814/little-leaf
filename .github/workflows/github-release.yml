@@ -1114,6 +1114,8 @@ jobs:
       - name: Verify the independent approval and apply the exact Latest operation
         env:
           GH_TOKEN: ${{ github.token }}
+          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.hosting-reader.outputs.access_token }}
+          BUTLER_API_KEY: ${{ steps.status-client.outcome == 'success' && secrets.BUTLER_API_KEY || '' }}
           PUBLICATION_GRANT: ${{ inputs.publication_grant }}
           PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
         run: PYTHONPATH=tools python3 -m release.unified_latest --scope "$RUNNER_TEMP/current-delivery/latest.json" --output "$RUNNER_TEMP/current-delivery/latest-receipt.json"

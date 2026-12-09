@@ -650,6 +650,7 @@ def observe_current_web(api, common, qualified, web, root, *, hosting=None, itch
             live[target] = dict(identity(common), **qualified, **public, target=target, status="current-verified",
                                 url=item["url"], publication_run=item["publication_run"],
                                 publication_attempt=item["publication_attempt"],
+                                current_readback_basis=item["current_readback_basis"],
                                 observed_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"))
         except (KeyError, OSError, ValueError, RuntimeError, TimeoutExpired) as error:
             print(f"{target} current readback unavailable: {type(error).__name__}: {error}", flush=True)

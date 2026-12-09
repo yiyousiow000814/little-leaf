@@ -83,8 +83,12 @@ def plan_promotion(api, common, desktop, web, desktop_runtime, safari, custody):
     hosted = {target: {key: row[key] for key in ("url", "selected_entry", "fixed_entry", "provider_revision",
                                                 "served_assets_sha256", "qualification_run", "qualification_attempt",
                                                 "qualification_artifact", "qualification_digest", "manifest_sha256",
-                                                "publication_run", "publication_attempt", "original_publication_run")}
+                                                "publication_run", "publication_attempt", "original_publication_run",
+                                                "current_readback_basis")}
               for target, row in web.items()}
+    for target, row in hosted.items():
+        row["entry_observations"] = {row[key]: web[target]["served_assets"][row[key]]
+                                     for key in ("selected_entry", "fixed_entry")}
     devices = {f"{target}/{device}": safari[(target, device)]["run"] for target in hosted for device in DEVICES}
     return dict(identity(common), operation=OPERATION, channel=plan["channel"], repository=REPOSITORY,
                 release=release, expected_latest=latest, desktop=assets, web=hosted,
@@ -118,7 +122,32 @@ def recheck_web_publications(api, scope):
         require_latest_web_publication(api, target, row, cutoff, row["original_publication_run"])
 
 
-def promote(api, scope, approval, review, evidence, *, update):
+def recheck_web_delivery(scope, *, hosting, itch_status):
+    from .fixed_entry_evidence import MAX_FILE, _public_open, _verify_payload
+    from .release_metadata import fixed_itch_path
+    from .verify_web_destination import FIREBASE, revisit_provider, selected_itch_entry
+
+    require(hosting is not None and itch_status is not None, "Latest requires both current Web provider readers")
+    fixed = FIREBASE.rstrip("/") + fixed_itch_path(scope["tag"], scope["source_commit"])
+    selected_itch = selected_itch_entry()
+    for target, selected in (("web-firebase", FIREBASE), ("web-itch", selected_itch)):
+        row = scope["web"][target]
+        require(row.get("fixed_entry") == fixed and row.get("selected_entry") == selected,
+                f"Current public entry changed for {target}")
+        entries = row["entry_observations"]
+        require(set(entries) == {selected, fixed}, f"Expected exact approved public entries for {target}")
+        for url, record in entries.items():
+            require(type(record.get("size")) is int and 0 < record["size"] <= MAX_FILE
+                    and isinstance(record.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", record["sha256"])
+                    and isinstance(record.get("headers"), dict), "Expected the approved entry fingerprint and headers")
+            _verify_payload(_public_open, url, record)
+    for target, row in sorted(scope["web"].items()):
+        require(revisit_provider(target, row, hosting=hosting, itch_status=itch_status) == row["provider_revision"],
+                f"Current provider revision changed for {target}")
+    require(selected_itch_entry() == selected_itch, "Current public itch entry changed during final readback")
+
+
+def promote(api, scope, approval, review, evidence, *, update, hosting=None, itch_status=None):
     from .delivery_summary import complete_custody
     from .safari_acceptance import DEVICES
 
@@ -143,8 +172,11 @@ def promote(api, scope, approval, review, evidence, *, update):
     require(release_key(scope["tag"][1:]) > release_key(latest["tag"][1:]),
             "Latest cannot move to an earlier stable release")
     approved = authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+    recheck_web_delivery(scope, hosting=hosting, itch_status=itch_status)
     recheck_web_publications(api, scope)
     require(latest_baseline(api) == expected, "GitHub Latest changed before the update")
+    require(authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc)) == approved,
+            "Latest approval changed during final readback")
     receipt = {"status": "latest-update-outcome-unconfirmed", "scope": scope, "protected_review": review,
                "approval_sha256": approved}
     write_receipt(evidence, canonical(receipt))
@@ -163,6 +195,9 @@ def update_release(release_id):
 
 
 def main():
+    from .deploy_firebase_hosting import Transport
+    from .publish_itch import TARGET, butler
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scope", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -180,7 +215,11 @@ def main():
         require(0 < len(encoded) <= 2 * MAX_BYTES, "Expected both signed Latest approval files")
         approval.append(base64.b64decode(encoded, validate=True))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    promote(api, scope, approval, review, args.output, update=update_release)
+    token = os.environ.get("FIREBASE_HOSTING_READ_TOKEN")
+    hosting = Transport(token, read_only=True) if token else None
+    itch_status = (lambda: butler("status", TARGET)) if os.environ.get("BUTLER_API_KEY") else None
+    promote(api, scope, approval, review, args.output, update=update_release,
+            hosting=hosting, itch_status=itch_status)
 
 
 if __name__ == "__main__":

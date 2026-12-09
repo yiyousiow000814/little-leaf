@@ -1309,7 +1309,8 @@ class HistoricalReconciliationTests(unittest.TestCase):
 
         release = release_fixture()
         web = {target: publication(target) for target in summary.PROVIDERS}
-        live_web = {target: dict(row, status="current-verified", original_publication_run=row["publication_run"])
+        live_web = {target: dict(row, status="current-verified", original_publication_run=row["publication_run"],
+                                 current_readback_basis={})
                     for target, row in web.items()}
         sessions = {(target, device): {"scope": safari.expected_scope(release, QUALIFIED, web[target],
                                                                      physical(device, target=target)), "run": 71}
@@ -1354,6 +1355,8 @@ class HistoricalReconciliationTests(unittest.TestCase):
             self.assertEqual(scope["custody"], custody)
             self.assertEqual(set(scope["desktop"]), {*TARGETS, summary.MANIFEST, summary.CHECKSUMS})
             self.assertEqual(set(scope["web"]), {"web-firebase", "web-itch"})
+            for target, observed in live_web.items():
+                self.assertEqual(scope["web"][target]["entry_observations"], observed["served_assets"])
             self.assertEqual(len(scope["safari_acceptance"]), 4)
             with self.assertRaisesRegex(ValueError, "all five destinations"):
                 promotion.plan_promotion(api, release, current, live_web, {}, sessions, custody)

@@ -462,6 +462,10 @@ the earlier receipt available as historical evidence and withholds current
 verification for that target. The signed Latest scope records the original
 publication runs, including when readback came from a later reconciliation.
 The protected writer checks both runs again immediately before promotion.
+It also reads the current provider revisions and re-downloads the selected
+public entries to compare their hashes and effective headers with the signed
+scope. The unchanged Latest baseline and a still-valid approval are required
+after these reads.
 Missing records and conflicts leave the affected destination unverified.
 
 If the original itch upload receipt expired, use
