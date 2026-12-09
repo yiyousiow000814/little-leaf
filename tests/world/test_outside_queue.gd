@@ -112,6 +112,76 @@ func adversarial(model):
  var invalid=encoded({"format":Queue.FORMAT,"visitors":model.outside_queue})
  invalid.visitors[0].x=INF
  check(not Queue.validate(invalid,model.customers,model._next_customer_id).ok,"nonfinite queue coordinate rejected before publication")
+func check_full_queue_after_paid_confirm(game):
+ var model=game.model
+ model.tick(16.0)
+ queue_step(model,65.0)
+ var queued=model.customers.size()==2 and model.outside_queue.size()==Queue.CAPACITY and model.outside_queue.all(func(v):return Queue.settled(v))
+ check(queued,"paid Confirm fixture has two reserved tables and the real full settled exterior queue")
+ if not queued:return
+ game._sync_service_guests()
+ var original=encoded({"queue":model.outside_queue,"guests":model.customers,"next_id":model._next_customer_id})
+ var waiting_ids=model.outside_queue.map(func(v):return int(v.id))
+ var head=model.outside_queue[0]
+ var head_id=int(head.id)
+ var waiting_at=Vector2(head.x,head.z)
+ var landing=Model.ENTRY_LANDING
+ var style="cream_tile" if model.floor_style_at(landing)!="cream_tile" else "sage_tile"
+ var before=model.coins
+ var quote=model.floor_quote(landing,style)
+ check(quote.valid and int(quote.net)>0,"owned entry floor finish has a valid nonzero purchase price")
+ if not quote.valid or int(quote.net)<=0:return
+ game._toggle_edit()
+ check(game.editing and model.decoration_session_active,"ordinary Decorate opens over the same settled queue")
+ if not game.editing:return
+ var placed=model.place_floor(landing,style)
+ check(placed and model.coins==before-int(quote.net),"owned entry floor finish uses its exact quoted debit")
+ if not placed:
+  game._cancel_edit();return
+ game._toggle_edit()
+ check(not game.editing and not model.decoration_session_active and model.floor_style_at(landing)==style,"ordinary Confirm publishes the paid floor finish")
+ if game.editing:
+  game._cancel_edit();return
+ check(same(original,encoded({"queue":model.outside_queue,"guests":model.customers,"next_id":model._next_customer_id})),"Confirm preserves the exact queue order, clocks, routes and occupied dining reservations")
+ var path="user://outside-confirmed-full-queue.json"
+ model.service_snapshot=game._service_save_snapshot()
+ var saved=model.save(path)
+ check(saved,"confirmed full queue saves: "+model.last_error)
+ if not saved:return
+ var digest=FileAccess.get_sha256(path)
+ var loaded=model.load_save(path)
+ check(loaded,"confirmed full queue reopens: "+model.last_error)
+ if not loaded:return
+ game._restore_service_runtime()
+ roundtrips+=1
+ check(model.floor_style_at(landing)==style and model.coins==before-int(quote.net),"reload retains the paid floor finish and exact debit")
+ check(same(original,encoded({"queue":model.outside_queue,"guests":model.customers,"next_id":model._next_customer_id})),"reload retains all queue identities, order, positions, clocks and occupied dining reservations")
+ check(waiting_ids.all(func(id):return not game.service_guests.has(id)),"outside requests still own no indoor service record after reload")
+ if model.customers.size()!=2 or model.outside_queue.size()!=waiting_ids.size():return
+ # Reuse the stock cleanup-completion boundary. The actual model tick frees
+ # one reservation; the fixture does not erase any visitor or dining owner.
+ var finished=model.customers[0]
+ var finished_id=int(finished.id)
+ var freed_table=int(finished.table_id)
+ var economy=[model.served,model.total_earned]
+ var cleaned=model.total_cleaned
+ finished.phase="cleaning";finished.elapsed=0.0;finished.duration=.05
+ model._arrival_elapsed=0.0;model.tick(.1)
+ var admitted=model.customers.filter(func(v):return int(v.id)==head_id)
+ check(model.total_cleaned==cleaned+1 and not model.customers.any(func(v):return int(v.id)==finished_id),"one genuine cleanup-completion tick frees the occupied dining reservation")
+ check(admitted.size()==1 and model.outside_queue.map(func(v):return int(v.id))==waiting_ids.slice(1),"one vacancy admits the original FIFO head and leaves every remaining ID in order")
+ if admitted.size()==1:
+  var guest=admitted[0]
+  check(int(guest.table_id)==freed_table and Vector2(guest.x,guest.z)==waiting_at and guest.phase=="arriving" and not guest.seated,"head keeps its waiting position and takes the released table by walking")
+ check([model.served,model.total_earned]==economy and FileAccess.get_sha256(path)==digest,"promotion neither completes a sale nor rewrites the input save")
+func run_paid_confirm_queue_fixture():
+ var game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.paused=true
+ check_full_queue_after_paid_confirm(game)
+ for player in game.audio_players.values():player.stop();player.stream=null
+ game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
+ for tween in get_processed_tweens():tween.kill()
+ game.queue_free();await process_frame;await process_frame
 func run():
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
  var model=full_room();var wallet=model.coins;var earned=model.total_earned;var served=model.served
@@ -220,5 +290,6 @@ func run():
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
  for tween in get_processed_tweens():tween.kill()
  game.queue_free();await process_frame;await process_frame
+ await run_paid_confirm_queue_fixture()
  print("OUTSIDE_QUEUE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"roundtrips":roundtrips,"capacity":Queue.CAPACITY,"outside_wait_seconds":Queue.WAIT_SECONDS,"player_save_used":false}))
  quit(0 if failures.is_empty() else 1)
