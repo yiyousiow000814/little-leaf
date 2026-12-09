@@ -305,8 +305,11 @@ must enforce private access and a locked retention period beyond the original
 30-day Actions retention. The writer creates content-addressed objects with
 a create-only precondition, reads back the exact generation and verifies the
 byte length and SHA-256. It retains the verified receipt in the same bucket
-and reports its locator. The bucket and identity still require owner approval
-and real qualification.
+and reports its locator. Desktop and common snapshot receipts retain the
+original capture grant, signature, approval time and independent review.
+Recovery authenticates the original completed capture job and verifies the
+signed scope at its original approval time before reading the stored packet.
+The bucket and identity still require owner approval and real qualification.
 
 Web custody uses the same bucket and create-only transport. With the exact
 tag and common run, pass Base64 JSON containing `qualification_run` to

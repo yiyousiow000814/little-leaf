@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from copy import deepcopy
+from datetime import datetime, timezone
 import hashlib
 import io
 import json
@@ -241,7 +242,7 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
             return None, self.proof["archive"]
 
         with tempfile.TemporaryDirectory() as tmp, patch.object(retention, "qualified_archive", side_effect=download), \
-                patch.object(retention, "authorize_signature") as signed, \
+                patch.object(retention, "authorize_signature", return_value="c" * 64) as signed, \
                 patch.object(desktop, "ENGINE_COPYRIGHT_SHA256", digest(COPYRIGHT)):
             folder = Path(tmp)
             plan = retention.capture_original(self.api, self.selection, TARGET, 77, folder / "plan",
@@ -257,6 +258,24 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
                 private = retention.capture_original(self.api, self.selection, TARGET, None, folder / "private",
                                                        destination_id="custody")
                 self.assertIsNone(json.loads(private)["packet"]["scope"]["release_id"])
+                copies = {}
+
+                def store(_destination, sha, payload):
+                    self.assertEqual(sha, "sha256:" + digest(payload))
+                    locator = f"object.{len(copies)}"
+                    copies[locator] = payload
+                    return {**object_info, "id": locator}
+
+                protected = json.loads(retention.capture_original(
+                    self.api, self.selection, TARGET, None, folder / "protected", destination_id="custody",
+                    approval=(b"approval", b"signature"), store_original=store, retain_receipt=True,
+                    read_escrow=lambda locator, *_: copies[locator],
+                    review={"run_id": 33, "run_attempt": 1, "environment_id": 9, "reviewer_ids": [10]}))
+                protected_receipt = protected["receipt"]
+                self.assertEqual(json.loads(copies[protected["receipt_escrow"]["id"]]), protected_receipt)
+                self.assertEqual(copies[protected_receipt["packet"]["escrow"]["id"]], outer)
+                self.assertEqual(protected_receipt["protected_review"]["run_id"], 33)
+                self.assertEqual(protected_receipt["operation"], signed.call_args.kwargs["expected_scope"])
             self.proof = json.loads(saved)
             archive, record = retention.restore_original(
                 self.api, self.selection, TARGET, 77, folder / "restore", authorize=self.authority,
@@ -292,7 +311,7 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
         writer = Mock(return_value=stored)
         self.escrow.return_value = snapshot
         with patch.object(retention, "prepare_desktop_custody_common", return_value=(snapshot, scope)), \
-                patch.object(retention, "authorize_signature") as signed:
+                patch.object(retention, "authorize_signature", return_value="c" * 64) as signed:
             plan = retention.capture_common_snapshot(self.api, 30, Path("fixture"), destination_id="custody")
             writer.assert_not_called()
             result = retention.capture_common_snapshot(
@@ -320,11 +339,14 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
 
             result = json.loads(retention.capture_common_snapshot(
                 self.api, 30, Path("fixture"), destination_id="custody", approval=(b"grant", b"signature"),
-                store_original=store, read_escrow=lambda locator, *_: copies[locator], retain_receipt=True))
+                store_original=store, read_escrow=lambda locator, *_: copies[locator], retain_receipt=True,
+                review={"run_id": 31, "run_attempt": 1, "environment_id": 9, "reviewer_ids": [10]}))
             self.assertEqual(copies[result["receipt"]["escrow"]["id"]], snapshot)
             raw_receipt = copies[result["receipt_escrow"]["id"]]
             self.assertEqual(json.loads(raw_receipt), result["receipt"])
             self.assertEqual(result["receipt_digest"], "sha256:" + digest(raw_receipt))
+            self.assertEqual(result["receipt"]["protected_review"]["run_id"], 31)
+            self.assertEqual(result["receipt"]["approval_sha256"], "c" * 64)
             self.assertEqual(signed.call_args.kwargs["expected_scope"], json.loads(plan))
 
     def test_protected_cloud_recovery_uses_exact_generations_and_independent_publication(self):
@@ -344,14 +366,29 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
 
         snapshot = retain(b"authenticated common snapshot fixture")
         destination_id = "gcs.123.2678400.approved-custody"
-        scope = {"custody_destination": destination_id, "release_tag": TAG, "common_run_id": 30,
-                 "operation": "retain-desktop-custody-common", "snapshot_sha256": snapshot["digest"][7:]}
-        common = retain(json_bytes({"operation": scope, "escrow": {"id": snapshot["id"]},
-                                   "snapshot_bytes": snapshot["bytes"]}))
+        expires = "2026-02-02T20:00:00Z"
+        retained_at = "2026-01-04T20:00:00Z"
+        self.selection["common_origin"]["artifact"].update(created_at=CUTOFF, expires_at=expires)
+        review = {"run_id": 70, "run_attempt": 1, "environment_id": 12, "reviewer_ids": [23]}
+        capture_grant = (b"capture approval", b"signature")
+        signed_evidence = retention.custody_attestation(
+            capture_grant, review, datetime(2026, 1, 4, 20, tzinfo=timezone.utc), "c" * 64)
+        capture_attempt = {"id": 70, "status": "completed", "conclusion": "success", "head_sha": SOURCE,
+                           "created_at": "2026-01-04T19:55:00Z", "updated_at": "2026-01-04T20:05:00Z"}
+        common_scope = recovery.desktop_custody_common_scope(
+            objects[snapshot["id"]][1], self.selection["common"], self.selection["common_origin"]["artifact"])
+        scope = {**common_scope, "custody_destination": destination_id,
+                 "operation": "retain-desktop-custody-common",
+                 "retain_receipt": True, "supplier_expires_at": expires}
+        common = retain(json_bytes({"operation": scope, "escrow": {"id": snapshot["id"], "retained_at": retained_at},
+                                   "snapshot_bytes": snapshot["bytes"], **signed_evidence}))
         packet_ref = retain(self.outer)
         self.proof["scope"]["release_id"] = None
-        self.proof["escrow"] = {"id": packet_ref["id"], "retained_at": "2026-01-04T20:00:00Z"}
-        desktop_ref = retain(json_bytes(self.proof))
+        self.proof["escrow"] = {"id": packet_ref["id"], "retained_at": retained_at}
+        desktop_scope = {"operation": "retain-original-desktop-packet", "custody_destination": destination_id,
+                         "retain_receipt": True, "packet": {**self.proof, "escrow": None}}
+        desktop_ref = retain(json_bytes({"operation": desktop_scope, "packet": self.proof, **signed_evidence}))
+        original_read = self.api.read
         bundle = {"release_id": 77, "common_receipt": common, "desktop_receipt": desktop_ref}
         request = recovery.read_scope(bundle, destination_id, TAG, 30, TARGET)
         store = Mock()
@@ -360,6 +397,11 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
         publication = (b"publish", b"sig")
         with tempfile.TemporaryDirectory() as tmp, patch.object(desktop, "ENGINE_COPYRIGHT_SHA256", digest(COPYRIGHT)), \
                 patch.object(recovery, "authorize", return_value="a" * 64) as signed, \
+                patch.object(retention, "authorize_signature", return_value="c" * 64) as capture_signed, \
+                patch.object(retention, "github_publication_review", return_value=review) as capture_review, \
+                patch("release.delivery_summary.exact_job", return_value="success"), \
+                patch.object(self.api, "read", side_effect=lambda path:
+                             capture_attempt if path == "actions/runs/70/attempts/1" else original_read(path)), \
                 patch.object(recovery, "consume_desktop_custody_common", return_value=self.selection) as consume, \
                 patch.object(recovery, "attach", return_value={"status": "verified"}) as attach:
             folder = Path(tmp)
@@ -373,7 +415,14 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
             self.assertEqual(plan["publication_scope"]["asset"]["sha256"], self.proof["archive"]["sha256"])
             self.assertEqual(consume.call_args.args[2], common_approval)
             self.assertEqual(signed.call_args.kwargs["expected_scope"], request)
+            self.assertEqual([call.kwargs["expected_scope"] for call in capture_signed.call_args_list], [scope, desktop_scope])
+            self.assertEqual(capture_signed.call_args.args, capture_grant)
             attach.assert_not_called()
+            capture_review.side_effect = [review, dict(review, reviewer_ids=[24])]
+            with self.assertRaisesRegex(ValueError, "no matching protected review"):
+                recovery.recover(self.api, store, request, read_approval, common_approval, folder / "wrong-review")
+            attach.assert_not_called()
+            capture_review.side_effect = None
             result = recovery.recover(self.api, store, request, read_approval, common_approval, folder / "write",
                                       token="synthetic", publication_approval=publication)
             self.assertEqual(result["status"], "verified")

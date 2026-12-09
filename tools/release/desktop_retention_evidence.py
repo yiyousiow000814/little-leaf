@@ -5,6 +5,7 @@ storage adapters. Capture requires its own signed scope. Restoring an archive
 does not authorize publication.
 """
 
+import base64
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -17,7 +18,7 @@ from .desktop_archive import DIGEST, MACOS_TARGET, SHA, TARGETS, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require, trusted_run
 from .github_desktop_assets import ARCHIVE, RECEIPT, archive_record, asset_name, attach, destination, locate, qualified_archive
-from .release_authority import authorize as authorize_signature, canonical
+from .release_authority import MAX_BYTES, authorize as authorize_signature, canonical, github_publication_review
 from .release_metadata import RELEASE
 from .unified_plan import tag_object, timestamp, validate_plan
 
@@ -151,6 +152,7 @@ def evidence_for(raw, scope, grant):
 def archive_custody_receipt(receipt, operation, approval, store_original, read_escrow):
     """Preserve the validated receipt alongside the original using the approved scope."""
     authorize_signature(*approval, stage="publish", expected_scope=operation, now=datetime.now(timezone.utc))
+    require(0 < len(receipt) <= MAX_RECEIPT, "Custody receipt exceeds its finite budget")
     digest = "sha256:" + hashlib.sha256(receipt).hexdigest()
     stored = store_original(operation["custody_destination"], digest, receipt)
     require(isinstance(stored, dict) and set(stored) == {"id", "retained_at"} and matches(stored["id"], LOCATOR),
@@ -160,8 +162,37 @@ def archive_custody_receipt(receipt, operation, approval, store_original, read_e
                       "receipt_digest": digest, "receipt_bytes": len(receipt)})
 
 
+def custody_attestation(approval, review, approved_at, grant_sha):
+    return {"approved_at": approved_at.isoformat().replace("+00:00", "Z"), "approval_sha256": grant_sha,
+            "protected_review": review, "capture_grant": base64.b64encode(approval[0]).decode("ascii"),
+            "capture_signature": base64.b64encode(approval[1]).decode("ascii")}
+
+
+def verify_custody_capture(api, receipt, operation, job, expires_at):
+    from .delivery_summary import exact_job
+
+    reviewed = receipt.get("protected_review")
+    require(isinstance(reviewed, dict) and positive(reviewed.get("run_id"))
+            and reviewed.get("run_attempt") == 1, "Original custody capture lacks protected review")
+    capture_run = api.read(f"actions/runs/{reviewed['run_id']}/attempts/1")
+    require(capture_run.get("status") == "completed" and capture_run.get("conclusion") == "success"
+            and exact_job(api, capture_run, job) == "success"
+            and exact_equal(github_publication_review(api, reviewed["run_id"], capture_run["head_sha"]), reviewed),
+            "Original custody capture has no matching protected review")
+    approval = [receipt.get(name) for name in ("capture_grant", "capture_signature")]
+    require(all(isinstance(value, str) and 0 < len(value) <= 2 * MAX_BYTES for value in approval)
+            and matches(receipt.get("approval_sha256"), DIGEST)
+            and isinstance(receipt.get("approved_at"), str), "Original custody capture lacks signed approval")
+    approved_at = timestamp(receipt["approved_at"])
+    require(timestamp(capture_run["created_at"]) <= approved_at <= timestamp(capture_run["updated_at"])
+            and approved_at < timestamp(expires_at)
+            and authorize_signature(*(base64.b64decode(value, validate=True) for value in approval),
+                                    stage="publish", expected_scope=operation, now=approved_at)
+            == receipt["approval_sha256"], "Original custody capture lacks its exact signed approval")
+
+
 def capture_original(api, selection, target, release_id, folder, *, destination_id,
-                     approval=None, store_original=None, read_escrow=None, retain_receipt=False):
+                     approval=None, store_original=None, read_escrow=None, retain_receipt=False, review=None):
     """Copy the already-qualified outer ZIP to an approved immutable store.
 
     Without approval, return the exact operation for owner review without writing.
@@ -211,9 +242,10 @@ def capture_original(api, selection, target, release_id, folder, *, destination_
     if approval is None:
         return canonical(operation)
     require(callable(store_original) and callable(read_escrow), "Approved custody writer and reader required")
+    require(not retain_receipt or isinstance(review, dict), "Protected review required for durable custody receipt")
     now = datetime.now(timezone.utc)
     require(now < timestamp(artifact["expires_at"]), "Original supplier expired before custody copy")
-    authorize_signature(*approval, stage="publish", expected_scope=operation, now=now)
+    grant_sha = authorize_signature(*approval, stage="publish", expected_scope=operation, now=now)
     verify_capture_source()
     stored = store_original(destination_id, scope["supplier_artifact_digest"], captured["payload"])
     proof = {**proof, "escrow": stored}
@@ -223,12 +255,14 @@ def capture_original(api, selection, target, release_id, folder, *, destination_
     require(type(restored) is bytes and restored == captured["payload"], "Original custody bytes failed provider readback")
     receipt = validate(proof)
     if retain_receipt:
+        receipt = canonical({"operation": operation, "packet": proof,
+                             **custody_attestation(approval, review, now, grant_sha)})
         return archive_custody_receipt(receipt, operation, approval, store_original, read_escrow)
     return receipt
 
 
 def capture_common_snapshot(api, run_id, folder, *, destination_id, approval=None,
-                            store_original=None, read_escrow=None, retain_receipt=False, expected_tag=None):
+                            store_original=None, read_escrow=None, retain_receipt=False, expected_tag=None, review=None):
     """Plan or retain the exact, desktop-only snapshot before common expiry."""
     require(matches(destination_id, LOCATOR), "Expected one reviewed custody destination")
     snapshot, scope = prepare_desktop_custody_common(api, run_id, folder)
@@ -237,13 +271,15 @@ def capture_common_snapshot(api, run_id, folder, *, destination_id, approval=Non
     operation = {**scope, "operation": "retain-desktop-custody-common", "custody_destination": destination_id}
     if retain_receipt:
         operation["retain_receipt"] = True
+        operation["supplier_expires_at"] = artifact["expires_at"]
     if approval is None:
         return canonical(operation)
     require(callable(store_original) and callable(read_escrow), "Approved custody writer and reader required")
+    require(not retain_receipt or isinstance(review, dict), "Protected review required for durable custody receipt")
     now = datetime.now(timezone.utc)
     expiry = timestamp(artifact["expires_at"])
     require(now < expiry, "Common Actions package expired before snapshot custody")
-    authorize_signature(*approval, stage="publish", expected_scope=operation, now=now)
+    grant_sha = authorize_signature(*approval, stage="publish", expected_scope=operation, now=now)
     packet_digest = "sha256:" + scope["snapshot_sha256"]
     stored = store_original(destination_id, packet_digest, snapshot)
     require(isinstance(stored, dict) and set(stored) == {"id", "retained_at"}
@@ -252,10 +288,11 @@ def capture_common_snapshot(api, run_id, folder, *, destination_id, approval=Non
             "Common snapshot custody record is missing or outside its original retention window")
     require(read_escrow(stored["id"], packet_digest, len(snapshot)) == snapshot,
             "Common snapshot failed provider readback")
-    receipt = canonical({"operation": operation, "escrow": stored, "snapshot_bytes": len(snapshot)})
+    proof = {"operation": operation, "escrow": stored, "snapshot_bytes": len(snapshot)}
     if retain_receipt:
-        return archive_custody_receipt(receipt, operation, approval, store_original, read_escrow)
-    return receipt
+        proof.update(custody_attestation(approval, review, now, grant_sha))
+        return archive_custody_receipt(canonical(proof), operation, approval, store_original, read_escrow)
+    return canonical(proof)
 
 
 def extract_packet(payload, proof, scope, result):

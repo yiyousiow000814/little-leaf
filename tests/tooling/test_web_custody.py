@@ -191,7 +191,8 @@ class WebCustodyTests(unittest.TestCase):
             with (
                 patch.object(custody, "authorize", approve),
                 patch.object(custody, "datetime") as clock,
-                patch.object(custody, "github_publication_review", return_value=REVIEW),
+                patch("release.desktop_retention_evidence.github_publication_review", return_value=REVIEW),
+                patch("release.desktop_retention_evidence.authorize_signature", return_value="e" * 64),
                 patch("release.delivery_summary.exact_job", return_value="success"),
                 patch.object(custody, "read_common_selection", return_value={"common": common}),
                 patch.object(custody, "authenticate_packet", return_value={"common_authenticated": True}) as auth,

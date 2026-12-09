@@ -1,7 +1,6 @@
 """Retain and restore the original common Web qualification ZIP by immutable generation."""
 
 import argparse
-import base64
 from datetime import datetime, timezone
 import hashlib
 import os
@@ -13,7 +12,8 @@ from .cloud_storage_custody import (CloudStorageCustody, approval_bytes, destina
                                     retained_pointer)
 from .cloud_storage_recovery import bundle_approval, custody_inputs, read_common_selection
 from .common_firebase import ROOT, authenticate_packet, consume_qualified
-from .desktop_retention_evidence import MAX_RECEIPT, archive_custody_receipt, exact_equal, matches, positive, read_object
+from .desktop_retention_evidence import (archive_custody_receipt, custody_attestation, exact_equal, matches, positive,
+                                         read_object, verify_custody_capture)
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
 from .release_authority import (FIREBASE_PUBLICATION_WORKFLOW, ITCH_PUBLICATION_WORKFLOW, authorize, canonical,
@@ -100,11 +100,7 @@ def capture(api, store, scope, folder, approval, review):
     require(store.read_escrow(pointer["id"], pointer["digest"], pointer["bytes"]) == payload,
             "Original Web ZIP failed immutable generation readback")
     receipt = canonical({"operation": operation, "packet": pointer, "retained_at": stored["retained_at"],
-                         "approved_at": now.isoformat().replace("+00:00", "Z"), "approval_sha256": grant_sha,
-                         "protected_review": review,
-                         "capture_grant": base64.b64encode(approval[0]).decode("ascii"),
-                         "capture_signature": base64.b64encode(approval[1]).decode("ascii")})
-    require(len(receipt) <= MAX_RECEIPT, "Web custody receipt exceeds its finite budget")
+                         **custody_attestation(approval, review, now, grant_sha)})
     return read_object(archive_custody_receipt(receipt, operation, approval, store.store_original, store.read_escrow))
 
 
@@ -116,8 +112,6 @@ def retained_object(stored, artifact):
 
 
 def restore(api, store, scope, approval, common_approval, folder, *, root=ROOT):
-    from .delivery_summary import exact_job
-
     require((scope.get("operation") == RECOVERY and scope.get("target") in TARGETS)
             or (scope.get("operation") == REPORT and "target" not in scope), "Unexpected Web custody purpose")
     read_sha = authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
@@ -130,18 +124,7 @@ def restore(api, store, scope, approval, common_approval, folder, *, root=ROOT):
             "Retained Web packet belongs to another recovery scope")
     artifact = operation["artifact"]
     require_original_artifact(artifact, operation)
-    reviewed = receipt["protected_review"]
-    capture_run = api.read(f"actions/runs/{reviewed['run_id']}/attempts/1")
-    require(capture_run.get("status") == "completed" and capture_run.get("conclusion") == "success"
-            and exact_job(api, capture_run, "web-custody-retain") == "success"
-            and exact_equal(github_publication_review(api, reviewed["run_id"], capture_run["head_sha"]), reviewed),
-            "Original Web custody capture has no matching protected review")
-    approved_at = timestamp(receipt["approved_at"])
-    require(timestamp(capture_run["created_at"]) <= approved_at <= timestamp(capture_run["updated_at"])
-            and approved_at < timestamp(artifact["expires_at"])
-            and authorize(*bundle_approval(receipt, "capture"), stage="publish", expected_scope=operation,
-                          now=approved_at) == receipt["approval_sha256"],
-            "Original Web custody capture lacks its exact signed approval")
+    verify_custody_capture(api, receipt, operation, "web-custody-retain", artifact["expires_at"])
     common = read_common_selection(api, store, scope, common_approval)
     source = common["common"]
     require(source["source_commit"] == operation["source_commit"] and source["source_tree"] == operation["source_tree"]

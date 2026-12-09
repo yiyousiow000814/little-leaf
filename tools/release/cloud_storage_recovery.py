@@ -3,20 +3,22 @@
 import argparse
 import base64
 from datetime import datetime, timezone
+import hashlib
 import os
 from pathlib import Path
 import tempfile
 
 from .cloud_storage_custody import (CloudStorageCustody, approval_bytes, destination_parts, protected_custody_review,
                                     retained_pointer)
-from .common_tag import consume_desktop_custody_common
-from .desktop_retention_evidence import APPROVAL, matches, positive, read_object, restore_original
+from .common_tag import consume_desktop_custody_common, desktop_custody_common_scope
+from .desktop_retention_evidence import (APPROVAL, exact_equal, matches, positive, read_object, restore_original,
+                                         verify_custody_capture)
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import (TARGETS, attach, destination, locate, publication_scope, upload_asset,
                                     write_attachment_journal)
 from .release_authority import authorize, canonical
 from .release_metadata import RELEASE
-from .unified_plan import validate_plan
+from .unified_plan import timestamp, validate_plan
 from qualification.reuse_main_ci import GitHub
 
 
@@ -48,13 +50,24 @@ def read_common_selection(api, store, scope, common_approval):
     snapshot_receipt = read_object(store.read_escrow(pointer["id"], pointer["digest"], pointer["bytes"]))
     snapshot_scope = snapshot_receipt["operation"]
     require(snapshot_scope.get("operation") == "retain-desktop-custody-common"
+            and snapshot_scope.get("retain_receipt") is True
             and snapshot_scope.get("custody_destination") == scope["custody_destination"]
             and snapshot_scope.get("release_tag") == scope["tag"]
             and snapshot_scope.get("common_run_id") == scope["common_run_id"],
             "Common custody receipt differs from the reviewed recovery selection")
+    expires_at = snapshot_scope.get("supplier_expires_at", "")
+    verify_custody_capture(api, snapshot_receipt, snapshot_scope, "desktop-custody-retain", expires_at)
     snapshot = store.read_escrow(snapshot_receipt["escrow"]["id"], "sha256:" + snapshot_scope["snapshot_sha256"],
                                  snapshot_receipt["snapshot_bytes"])
-    return consume_desktop_custody_common(api, snapshot, common_approval)
+    selection = consume_desktop_custody_common(api, snapshot, common_approval)
+    artifact = selection["common_origin"]["artifact"]
+    original = desktop_custody_common_scope(snapshot, selection["common"], artifact)
+    require(exact_equal(snapshot_scope, {**original, "operation": "retain-desktop-custody-common",
+                                         "custody_destination": scope["custody_destination"], "retain_receipt": True,
+                                         "supplier_expires_at": artifact.get("expires_at")})
+            and timestamp(artifact["created_at"]) <= timestamp(snapshot_receipt["escrow"]["retained_at"])
+            < timestamp(expires_at), "Common snapshot was not retained within its original supplier window")
+    return selection
 
 
 def recover(api, store, scope, read_approval, common_approval, folder, *, token=None, publication_approval=None,
@@ -70,15 +83,25 @@ def recover(api, store, scope, read_approval, common_approval, folder, *, token=
     require(plan["release_tag"] == scope["tag"] and common["common_run_id"] == scope["common_run_id"]
             and destination(api, plan) == release_id, "Current GitHub Release does not match custody approval")
     desktop = scope["desktop_receipt"]
+    receipt = read_object(store.read_escrow(desktop["id"], desktop["digest"], desktop["bytes"]))
+    operation, packet = receipt.get("operation"), receipt.get("packet")
+    require(isinstance(packet, dict) and isinstance(packet.get("supplier"), dict)
+            and exact_equal(operation, {"operation": "retain-original-desktop-packet",
+                                        "custody_destination": scope["custody_destination"], "retain_receipt": True,
+                                        "packet": {**packet, "escrow": None}}),
+            "Expected the exact signed capture scope for the original desktop packet")
+    verify_custody_capture(api, receipt, operation, "desktop-custody-retain", packet["supplier"]["packet_expires_at"])
+    raw_packet = canonical(packet)
+    packet_digest = hashlib.sha256(raw_packet).hexdigest()
 
     def read_grant(exact_scope):
         require(approve_read() == approved, "Custody read grant changed during recovery")
         return {"schema": APPROVAL, "scope": exact_scope, "evidence_id": desktop["id"],
-                "evidence_sha256": desktop["digest"][7:], "read_escrow": True, "read_public": False}
+                "evidence_sha256": packet_digest, "read_escrow": True, "read_public": False}
 
     def read_evidence(locator, limit):
-        require(locator == desktop["id"] and desktop["bytes"] <= limit, "Custody receipt selection changed")
-        return store.read_escrow(locator, desktop["digest"], desktop["bytes"])
+        require(locator == desktop["id"] and len(raw_packet) <= limit, "Custody receipt selection changed")
+        return raw_packet
 
     archive, record = restore_original(api, selection, scope["target"], release_id, folder, authorize=read_grant,
                                        read_evidence=read_evidence, read_escrow=store.read_escrow, allow_existing=True)

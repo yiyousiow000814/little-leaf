@@ -179,7 +179,7 @@ def main():
         review = protected_custody_review(api)
         store = CloudStorageCustody(args.destination, os.environ["CUSTODY_ACCESS_TOKEN"])
         options = {"approval": (approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE")),
-                   "store_original": store.store_original, "read_escrow": store.read_escrow}
+                   "store_original": store.store_original, "read_escrow": store.read_escrow, "review": review}
     else:
         options = {}
     options.update(destination_id=args.destination, retain_receipt=True)
@@ -198,7 +198,7 @@ def main():
         if args.target == "none":
             operation = result["receipt"]["operation"]
             result["common_read_scope"] = {key: value for key, value in operation.items()
-                                           if key not in ("custody_destination", "retain_receipt")}
+                                           if key not in ("custody_destination", "retain_receipt", "supplier_expires_at")}
             result["common_read_scope"]["operation"] = "read-desktop-custody-common"
             result["summary_read_scope"] = desktop_report_scope(
                 args.destination, args.tag, args.run, {"id": result["receipt_escrow"]["id"],
