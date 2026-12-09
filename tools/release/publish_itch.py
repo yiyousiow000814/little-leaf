@@ -13,6 +13,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from release.release_metadata import STABLE, RELEASE, release_key
+from release.verify_web_destination import selected_itch_entry
 from qualification.artifacts import verify_files, sha256
 
 TARGET = "siowyiyou/little-leaf:html5"
@@ -213,7 +214,7 @@ def prepare_fixed_publication(approvals, staging_run, variant_digest, *, plan_on
     return hosting, fixed, approval, review
 
 
-def fixed_push_scope(fixed, common, status, inventory):
+def fixed_push_scope(fixed, common, status, inventory, public_entry):
     current = channel(status)
     if current.get('pending') or (current.get('head') or {}).get('state') != 'completed':
         raise ValueError('Unified itch publication requires a settled baseline with no pending build')
@@ -226,18 +227,19 @@ def fixed_push_scope(fixed, common, status, inventory):
         'variant_manifest_sha256': fixed['variant_manifest_sha256'], 'wrapper_sha256': inventory,
         'expected_itch': {'upload_id': current['uploadId'], 'head': {
             key: current['head'][key] for key in ('id', 'state', 'userVersion')
-        }, 'pending': None},
+        }, 'pending': None, 'public_entry': public_entry},
         'expected_hosting': {'release': fixed['hosting_release'], 'version': fixed['hosting_version']},
         'fixed_manifest_sha256': fixed['fixed_manifest_sha256'],
     }
 
 
-def authorize_fixed_push(hosting, fixed, approval, common, status, inventory):
+def authorize_fixed_push(hosting, approval, scope, status):
     from release.deploy_firebase_hosting import release_head
     from release.release_authority import authorize
 
-    scope = fixed_push_scope(fixed, common, status, inventory)
     receipt = authorize(*approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
+    if selected_itch_entry() != scope['expected_itch']['public_entry']:
+        raise RuntimeError('Approved public itch entry changed before upload')
     if (release_head(hosting) != scope['expected_hosting'] or channel(butler('status', TARGET)) != channel(status)):
         raise RuntimeError('Approved itch or Hosting revision changed before upload')
     return receipt
@@ -299,15 +301,15 @@ def main():
     else:check_previous(previous_status,version,args.sha)
     if fixed:
         inventory = packet_wrapper_inventory(variant)
+        scope = fixed_push_scope(fixed, common, previous_status, inventory, selected_itch_entry())
         if plan_only:
-            scope = fixed_push_scope(fixed, common, previous_status, inventory)
             args.receipt.parent.mkdir(parents=True, exist_ok=True)
             args.receipt.write_text(json.dumps({"status": "inspected-no-publication-approval",
                 "publication_scope": scope, "fixed_entry_observation": fixed, "mutation_performed": False},
                 indent=2) + "\n", encoding="utf-8")
             return
-        approval_sha = authorize_fixed_push(hosting, fixed, approval, common, previous_status, inventory)
-        expected_itch = fixed_push_scope(fixed, common, previous_status, inventory)["expected_itch"]
+        approval_sha = authorize_fixed_push(hosting, approval, scope, previous_status)
+        expected_itch = scope["expected_itch"]
         args.receipt.parent.mkdir(parents=True, exist_ok=True)
         provisional = {
             "target": TARGET, "tag": args.tag, "source_commit": args.sha,

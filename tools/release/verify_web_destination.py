@@ -55,6 +55,13 @@ class SelectedGame(HTMLParser):
                 self.sources.add(value)
 
 
+def selected_itch_entry(*, fetch=read):
+    parser = SelectedGame()
+    parser.feed(fetch(ITCH, 2 * 1024 * 1024).decode())
+    require(len(parser.sources) == 1, "The public itch page has no unambiguous selected game iframe")
+    return parser.sources.pop()
+
+
 def observe_public_entries(target, variant, common, *, fetch=read, open_response=None):
     """Hash every served member and record the effective public response headers."""
     from .common_firebase import embedded_path
@@ -107,23 +114,17 @@ def observe_public_entries(target, variant, common, *, fetch=read, open_response
                 require(headers["cache-control"] == ["no-store"], "Fixed release marker must use no-store")
         observed[url] = {**record, "headers": headers}
 
-    def selected_itch_entry():
-        parser = SelectedGame()
-        parser.feed(fetch(ITCH, 2 * 1024 * 1024).decode())
-        require(len(parser.sources) == 1, "The public itch page has no unambiguous selected game iframe")
-        return parser.sources.pop()
-
     if target == "web-firebase":
         entry = FIREBASE
         surface("public/", FIREBASE, REQUIRED_ASSETS, alias=True, exclude="public/" + subpath)
     else:
         require(target == "web-itch", "Unknown Web destination")
-        entry = selected_itch_entry()
+        entry = selected_itch_entry(fetch=fetch)
         surface("itch-wrapper/", entry.removesuffix("index.html"), REQUIRED_ASSETS - {"hosting-release.json"})
     fixed = FIREBASE + subpath
     surface("public/" + subpath, fixed, REQUIRED_ASSETS, alias=True)
     if target == "web-itch":
-        require(selected_itch_entry() == entry, "Itch selected iframe changed during public readback")
+        require(selected_itch_entry(fetch=fetch) == entry, "Itch selected iframe changed during public readback")
     return {"selected_entry": entry, "fixed_entry": fixed, "served_assets": observed,
             "served_assets_sha256": hashlib.sha256(canonical(observed)).hexdigest()}
 

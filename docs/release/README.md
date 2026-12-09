@@ -126,11 +126,12 @@ destinations. Stop before creating a tag for an unsupported scope.
   complete fixed directory, verifies its public bytes against the qualified
   packet and produces the fixed manifest and unsigned readback scope. The
   signed scope is bound to the observed Hosting release and version.
-  Then `plan` reads the signed
-  fixed-entry manifest and the current Butler channel to produce the exact
-  publication scope. The protected `write` operation verifies a separate
-  signature over that scope and rechecks both provider revisions before the
-  one permitted upload. The workflow requires an approved short-lived Hosting
+  Then `plan` reads the signed fixed-entry manifest, the current Butler
+  channel and the game iframe selected by the public itch page. The protected
+  `write` operation verifies a separate signature over that scope and rechecks
+  both provider revisions and public iframe selection before the one permitted
+  upload. An inaccessible page or ambiguous iframe stops the operation.
+  The workflow requires an approved short-lived Hosting
   reader identity in the repository variable `LITTLE_LEAF_ITCH_HOSTING_READER`. The separate
   `verify_only` request reads the publicly selected wrapper and its hosted
   entry after upload or when investigating an uncertain outcome.

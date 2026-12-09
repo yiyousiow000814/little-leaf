@@ -362,7 +362,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "frame entry header policy differs"):
                 verify("web-firebase")
 
-    def test_unified_itch_write_fence_rechecks_both_provider_revisions(self):
+    def test_unified_itch_write_fence_rechecks_provider_revisions_and_public_entry(self):
         from release import publish_itch
 
         status = {"target": "siowyiyou/little-leaf", "channels": [
@@ -372,15 +372,31 @@ class UnifiedDeliveryTests(unittest.TestCase):
                  "variant_artifact_digest": "sha256:" + "a" * 64, "variant_manifest_sha256": "b" * 64,
                  "fixed_manifest_sha256": "c" * 64}
         hosting = {"release": "release", "version": "version"}
+        entry = "https://html-classic.itch.zone/html/123/index.html"
+        scope = publish_itch.fixed_push_scope(fixed, common_fixture(), status, {"index.html": "e" * 64}, entry)
         with patch("release.release_authority.authorize", return_value="d" * 64) as authorize, \
                 patch("release.deploy_firebase_hosting.release_head", return_value=hosting) as release_head, \
-                patch.object(publish_itch, "butler", return_value=status) as butler:
+                patch.object(publish_itch, "butler", return_value=status) as butler, \
+                patch.object(publish_itch, "selected_itch_entry", return_value=entry) as public_entry:
             def check():
-                return publish_itch.authorize_fixed_push(None, fixed, (b"approval", b"signature"),
-                                                        common_fixture(), status, {"index.html": "e" * 64})
+                return publish_itch.authorize_fixed_push(None, (b"approval", b"signature"), scope, status)
 
             self.assertEqual(check(), "d" * 64)
             self.assertEqual(authorize.call_args.kwargs["expected_scope"]["expected_hosting"], hosting)
+            self.assertEqual(authorize.call_args.kwargs["expected_scope"]["expected_itch"]["public_entry"], entry)
+            release_head.reset_mock()
+            butler.reset_mock()
+            public_entry.return_value = "https://html-classic.itch.zone/html/456/index.html"
+            with self.assertRaisesRegex(RuntimeError, "public itch entry changed"):
+                check()
+            with HTTPError("https://siowyiyou.itch.io/little-leaf", 404, "Not found", {}, io.BytesIO()) as error:
+                public_entry.side_effect = error
+                with self.assertRaises(HTTPError):
+                    check()
+            release_head.assert_not_called()
+            butler.assert_not_called()
+            public_entry.side_effect = None
+            public_entry.return_value = entry
             release_head.return_value = dict(hosting, version="different")
             with self.assertRaisesRegex(RuntimeError, "revision changed"):
                 check()
