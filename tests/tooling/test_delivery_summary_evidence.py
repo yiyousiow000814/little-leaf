@@ -14,7 +14,8 @@ from release import delivery_summary as summary
 from release.deploy_firebase_hosting import record_digest
 from release.desktop_archive import MACOS_DEVELOPER_ID
 from release.unified_plan import REQUIRED, TARGETS
-from release.verify_web_destination import FIREBASE, ITCH, itch_reconciliation, provider_revision, reconcile_itch
+from release.verify_web_destination import (FIREBASE, ITCH, firebase_reconciliation_status, itch_reconciliation,
+                                            provider_revision, reconcile_firebase, reconcile_itch)
 
 SOURCE = "a" * 40
 TREE = "b" * 40
@@ -40,6 +41,39 @@ QUALIFIED = {"qualification_run": 19, "qualification_attempt": 1,
 
 
 class DeliverySummaryCliTests(unittest.TestCase):
+    def test_readback_selects_the_original_firebase_packet_even_when_the_public_baseline_is_unknown(self):
+        from release import common_firebase
+
+        release = dict(common(), schema_version=3)
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            output = root / "packet"
+            github_output = root / "github-output"
+            argv = ["common_firebase", "--run", "19", "--output", str(output), "--packet-for-readback"]
+            env = {"GH_TOKEN": "fixture", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_OUTPUT": str(github_output)}
+
+            def consume(api, run_id, variant):
+                self.assertEqual(run_id, 19)
+                (variant / "evidence").mkdir(parents=True)
+                (variant / "public").mkdir()
+                (variant / "evidence/common-tag-reuse.json").write_text(json.dumps({"common": release}))
+                (variant / "public/hosting-release.json").write_text(json.dumps({"tag": TAG}))
+                manifest = {"source_commit": SOURCE}
+                (variant / "firebase-variant-manifest.json").write_text(json.dumps(manifest))
+                return manifest, {"run": {"run_attempt": 1}, "artifact": {"id": 20}}
+
+            with (
+                patch.object(sys, "argv", argv),
+                patch.dict(os.environ, env, clear=True),
+                patch.object(common_firebase, "GitHub", return_value=Mock()),
+                patch.object(common_firebase, "consume_qualified", side_effect=consume),
+                patch.object(common_firebase, "current_marker", side_effect=AssertionError("live marker has drifted")),
+            ):
+                common_firebase.main()
+            self.assertIn("unified=true", github_output.read_text())
+            self.assertEqual(json.loads((output / "status.json").read_text())["status"], "firebase-readback-selected")
+            self.assertNotIn("live_baseline", json.loads((output / "origin.json").read_text()))
+
     def test_archived_summary_prepares_retained_web_once_and_preserves_partial_evidence(self):
         from tests.tooling.test_safari_acceptance import common as release_fixture
 
@@ -192,6 +226,95 @@ class DeliverySummaryCliTests(unittest.TestCase):
 
 
 class DeliverySummaryEvidenceTests(unittest.TestCase):
+    def firebase_pending(self):
+        site = "sites/little-leaf-41e5d/"
+        config = {"headers": []}
+        files = {"/index.html": "a" * 64}
+        receipt = dict(summary.identity(common()), **{key: value for key, value in QUALIFIED.items()
+                                                      if key != "manifest_sha256"},
+                       variant_manifest_sha256=QUALIFIED["manifest_sha256"], hosting_url=FIREBASE,
+                       status="release-outcome-pending", publication_approval_sha256="e" * 64,
+                       previous_hosting_release=site + "releases/previous",
+                       previous_hosting_version=site + "versions/previous",
+                       hosting_version=site + "versions/candidate",
+                       candidate_hosting_config_sha256=record_digest(config), candidate_files_sha256=record_digest(files))
+        return receipt, {"release": site + "releases/current", "version": receipt["hosting_version"]}, config, files
+
+    def test_firebase_reconciliation_distinguishes_exact_candidate_conflicts_and_rollback(self):
+        receipt, head, _, _ = self.firebase_pending()
+        previous = {"release": receipt["previous_hosting_release"], "version": receipt["previous_hosting_version"]}
+        self.assertEqual(firebase_reconciliation_status(receipt, head), "awaiting-public-bytes")
+        self.assertEqual(firebase_reconciliation_status(receipt, previous), "original-hosting-baseline-current")
+        changed = dict(head, release=receipt["previous_hosting_release"])
+        self.assertEqual(firebase_reconciliation_status(dict(receipt, hosting_release=head["release"]), changed),
+                         "hosting-release-changed-or-conflicting")
+        self.assertEqual(firebase_reconciliation_status(dict(receipt, status="finalized-not-released"), head),
+                         "original-hosting-write-unconfirmed")
+        self.assertEqual(firebase_reconciliation_status(dict(receipt, rollback_status="restore-response-unconfirmed"), head),
+                         "hosting-restore-outcome-unconfirmed")
+        restored = dict(previous, release=head["release"])
+        confirmed = dict(receipt, status="restored-after-smoke-failure", rollback_status="previous-version-restored",
+                         rollback_release=restored["release"])
+        self.assertEqual(firebase_reconciliation_status(confirmed, restored), "original-hosting-baseline-restored")
+
+    def test_firebase_readback_verifies_the_prepared_version_without_claiming_the_lost_response(self):
+        receipt, head, config, files = self.firebase_pending()
+        report = dict(summary.identity(common()), **QUALIFIED)
+        api, hosting, still_latest, public = Mock(), Mock(), Mock(), Mock(return_value={"served_assets_sha256": "a" * 64})
+        hosting.request.return_value = {"name": head["version"], "status": "FINALIZED", "config": config}
+        with (
+            patch("release.verify_web_destination.original_publication_receipt", return_value=(receipt, still_latest)),
+            patch("release.deploy_firebase_hosting.release_head", return_value=head) as read_head,
+            patch("release.deploy_firebase_hosting.active_files", return_value=files) as read_files,
+        ):
+            reconcile_firebase(api, 62, report, common(), Path("fixture"), hosting=hosting, observe_public=public)
+            self.assertEqual(report["status"], "verified")
+            self.assertFalse(report["original_release_id_confirmed"])
+            self.assertEqual(report["provider_revision"], head)
+            still_latest.assert_called_once()
+            self.assertTrue(all(args.args[0] == "GET" for args in hosting.request.call_args_list))
+            read_files.return_value = {}
+            with self.assertRaisesRegex(ValueError, "inventory or configuration differs"):
+                reconcile_firebase(api, 62, dict(summary.identity(common()), **QUALIFIED), common(),
+                                   Path("fixture"), hosting=hosting, observe_public=public)
+            public.assert_called_once()
+            read_files.return_value = files
+            read_head.side_effect = [head, head, dict(head, release=receipt["previous_hosting_release"])]
+            changed = dict(summary.identity(common()), **QUALIFIED)
+            with self.assertRaisesRegex(ValueError, "Current Firebase release differs"):
+                reconcile_firebase(api, 62, changed, common(), Path("fixture"), hosting=hosting, observe_public=public)
+            self.assertNotIn("url", changed)
+
+    def test_summary_uses_only_a_reconciled_firebase_revision_bound_to_the_exact_original_receipt(self):
+        receipt, revision, _, _ = self.firebase_pending()
+        review = {"run_id": 63}
+        run = {"id": 63, "status": "completed", "head_sha": SOURCE, "path": ".github/workflows/deploy-firebase.yml"}
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            original = root / "deployment.json"
+            original.write_text(json.dumps(receipt))
+            evidence = dict(summary.identity(common()), **QUALIFIED, target="web-firebase", status="verified", url=FIREBASE,
+                            publication_run=63, publication_attempt=1, original_publication_run=62,
+                            original_receipt_sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
+                            mutation_performed=False, reconciliation_review=review,
+                            original_release_id_confirmed=False, provider_revision=revision)
+            proof = root / "verification.json"
+            proof.write_text(json.dumps(evidence))
+            with (
+                patch.object(summary, "exact_run", return_value=run),
+                patch.object(summary, "exact_job", return_value="success"),
+                patch.object(summary, "report_artifact", return_value=root),
+                patch.object(summary, "github_publication_review", return_value=review),
+            ):
+                result = summary.reconciled_firebase_evidence(Mock(), common(), QUALIFIED, 62, original, receipt,
+                                                            "cutoff", root)
+                self.assertEqual(result["publication_status"], "reconciled-current")
+                self.assertEqual(result["current_readback_basis"]["candidate_files_sha256"],
+                                 receipt["candidate_files_sha256"])
+                proof.write_text(json.dumps(dict(evidence, original_receipt_sha256="f" * 64)))
+                with self.assertRaisesRegex(ValueError, "different attempt or receipt"):
+                    summary.reconciled_firebase_evidence(Mock(), common(), QUALIFIED, 62, original, receipt, "cutoff", root)
+
     def test_reconciliation_cli_passes_the_scoped_archive_reader_to_existing_verifier(self):
         from release import verify_web_destination as verification
 
@@ -215,12 +338,12 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                 patch.object(sys, "argv", argv),
                 patch.dict(os.environ, env, clear=True),
                 patch("qualification.reuse_main_ci.GitHub", return_value=Mock()) as github,
-                patch("release.delivery_evidence_custody.archived_itch_reconciliation_api",
+                patch("release.delivery_evidence_custody.archived_reconciliation_api",
                       return_value=(reader, pointer)) as archived,
                 patch.object(verification, "reconcile_itch") as reconcile,
             ):
                 verification.main()
-            archived.assert_called_once_with(github.return_value, summary.identity(release), 19, 62)
+            archived.assert_called_once_with(github.return_value, summary.identity(release), "web-itch", 19, 62)
             self.assertIs(reconcile.call_args.args[0], reader)
             self.assertEqual(json.loads(output.read_text())["archived_original_receipt_catalog"], pointer)
 

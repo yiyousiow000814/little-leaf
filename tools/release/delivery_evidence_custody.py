@@ -25,6 +25,13 @@ SCHEMA = "little-leaf-delivery-evidence-custody-v1"
 CAPTURE = "retain-original-delivery-evidence"
 REPORT = "read-retained-delivery-evidence-for-summary"
 ITCH_RECONCILE = "read-retained-itch-receipt-for-reconciliation"
+FIREBASE_RECONCILE = "read-retained-firebase-receipt-for-reconciliation"
+RECONCILIATION = {
+    "web-itch": (ITCH_RECONCILE, ITCH_PUBLICATION_WORKFLOW, "itch", "itch-unified",
+                 "Unified itch write for qualification {}"),
+    "web-firebase": (FIREBASE_RECONCILE, FIREBASE_PUBLICATION_WORKFLOW, "firebase", "firebase-publication",
+                     "Firebase unified-firebase-write from selection {}"),
+}
 MAX_ENTRIES = 24
 MAX_ZIP = 8 * 1024 * 1024
 RUN_FIELDS = ("id", "run_attempt", "path", "workflow_id", "head_sha", "event", "display_title", "created_at")
@@ -34,7 +41,7 @@ NAMES_BY_WORKFLOW = {
         "desktop-delivery", "github-publication", "desktop-custody-publish", "desktop-custody-restore",
         "public-desktop-acceptance", "safari-acceptance",
     ),
-    FIREBASE_PUBLICATION_WORKFLOW: ("firebase-publication",),
+    FIREBASE_PUBLICATION_WORKFLOW: ("firebase-publication", "firebase-reconciliation"),
     ITCH_PUBLICATION_WORKFLOW: ("itch-unified", "itch-reconciliation", "itch-verification"),
     ".github/workflows/release-firebase.yml": ("web-delivery-inputs",),
 }
@@ -136,10 +143,10 @@ def summary_scope(bundle, destination, release):
             "evidence_receipt": retained_pointer(bundle.get("evidence_receipt"))}
 
 
-def itch_reconciliation_scope(bundle, destination, release, qualification_run, original_run):
+def reconciliation_scope(bundle, destination, release, target, qualification_run, original_run):
     require(positive(qualification_run) and positive(original_run),
-            "Expected the exact Web qualification and original itch write")
-    return {**summary_scope(bundle, destination, release), "operation": ITCH_RECONCILE, "target": "web-itch",
+            "Expected the exact Web qualification and original provider write")
+    return {**summary_scope(bundle, destination, release), "operation": RECONCILIATION[target][0], "target": target,
             "qualification_run": qualification_run, "original_publication_run": original_run}
 
 
@@ -181,7 +188,7 @@ def open_catalog(api, store, scope, approval):
     from .delivery_summary import exact_job
 
     purpose = scope.get("operation")
-    require(purpose in (REPORT, ITCH_RECONCILE), "Unexpected delivery evidence custody purpose")
+    require(purpose in (REPORT, ITCH_RECONCILE, FIREBASE_RECONCILE), "Unexpected delivery evidence custody purpose")
     def approve_read():
         return authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
 
@@ -217,37 +224,41 @@ def open_catalog(api, store, scope, approval):
                 and timestamp(artifact["created_at"]) <= timestamp(stored["retained_at"]) < timestamp(artifact["expires_at"]),
                 "Retained delivery receipt locator or original identity differs")
         index[key] = recorded, saved
-    if purpose == ITCH_RECONCILE:
+    if purpose != REPORT:
+        target = scope.get("target")
+        require(target in RECONCILIATION and RECONCILIATION[target][0] == purpose,
+                "Retained evidence approval belongs to another provider")
+        _, workflow, provider, prefix, title = RECONCILIATION[target]
         original = scope["original_publication_run"]
-        key = (original, 1, f"little-leaf-itch-unified-{original}-1")
-        expected_title = f"Unified itch write for qualification {scope['qualification_run']}"
-        require(scope.get("target") == "web-itch" and key in index
-                and index[key][0]["run"]["path"] == ITCH_PUBLICATION_WORKFLOW
-                and index[key][0]["run"]["display_title"] == expected_title,
-                "The retained catalog lacks the selected original itch publication receipt")
+        key = (original, 1, f"little-leaf-{prefix}-{original}-1")
+        require(key in index and index[key][0]["run"]["path"] == workflow
+                and index[key][0]["run"]["display_title"] == title.format(scope["qualification_run"]),
+                f"The retained catalog lacks the selected original {provider} publication receipt")
         index = {key: index[key]}
     return RetainedDeliveryReports(api, store, index, approve_read)
 
 
-def archived_itch_reconciliation_api(api, release, qualification_run, original_run):
+def archived_reconciliation_api(api, release, target, qualification_run, original_run):
+    _, workflow, provider, _, _ = RECONCILIATION[target]
     require(os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
             and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-            and os.environ.get("GITHUB_WORKFLOW_REF") == f"{REPOSITORY}/{ITCH_PUBLICATION_WORKFLOW}@refs/heads/main",
-            "Retained itch receipts require the protected original-main reconciliation workflow")
+            and os.environ.get("GITHUB_WORKFLOW_REF") == f"{REPOSITORY}/{workflow}@refs/heads/main",
+            "Retained receipts require the selected provider's protected reconciliation workflow on main")
     github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"],
-                              workflow=ITCH_PUBLICATION_WORKFLOW)
+                              workflow=workflow)
     bundle = custody_inputs("EVIDENCE_CUSTODY_INPUTS")
     destination = os.environ["CUSTODY_DESTINATION"]
-    scope = itch_reconciliation_scope(bundle, destination, release, qualification_run, original_run)
+    scope = reconciliation_scope(bundle, destination, release, target, qualification_run, original_run)
     store = CloudStorageCustody(destination, os.environ["CUSTODY_ACCESS_TOKEN"])
-    reader = open_catalog(api, store, scope, bundle_approval(bundle, "itch_reconciliation"))
+    reader = open_catalog(api, store, scope, bundle_approval(bundle, provider + "_reconciliation"))
     return reader, scope["evidence_receipt"]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("evidence-custody-plan", "evidence-custody-retain",
-                                              "evidence-custody-summary-plan", "evidence-custody-itch-reconcile-plan"))
+                                              "evidence-custody-summary-plan", "evidence-custody-itch-reconcile-plan",
+                                              "evidence-custody-firebase-reconcile-plan"))
     parser.add_argument("--tag", required=True)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--destination", required=True)
@@ -255,13 +266,14 @@ def main():
     args = parser.parse_args()
     api = GitHub(os.environ["GH_TOKEN"])
     bundle = custody_inputs()
-    if args.operation in ("evidence-custody-summary-plan", "evidence-custody-itch-reconcile-plan"):
+    if args.operation == "evidence-custody-summary-plan" or args.operation.endswith("-reconcile-plan"):
         release, _ = release_identity(api, args.tag, args.run)
         if args.operation == "evidence-custody-summary-plan":
             result = summary_scope(bundle, args.destination, release)
         else:
-            result = itch_reconciliation_scope(bundle, args.destination, release, bundle.get("qualification_run"),
-                                               bundle.get("original_publication_run"))
+            target = "web-itch" if args.operation == "evidence-custody-itch-reconcile-plan" else "web-firebase"
+            result = reconciliation_scope(bundle, args.destination, release, target, bundle.get("qualification_run"),
+                                          bundle.get("original_publication_run"))
     else:
         scope = capture_scope(api, bundle, args.destination, args.tag, args.run)
         result = scope

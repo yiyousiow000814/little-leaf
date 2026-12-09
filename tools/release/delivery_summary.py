@@ -234,6 +234,15 @@ def require_itch_receipt(publication, common, qualified):
     }), "Protected itch receipt belongs to another qualification")
 
 
+def require_firebase_receipt(publication, common, qualified):
+    qualified = qualified_packet(qualified)
+    require(qualified is not None, "Expected the exact original Firebase qualification")
+    fields = ("qualification_run", "qualification_attempt", "qualification_artifact", "qualification_digest")
+    binding = dict(identity(common), **{key: qualified[key] for key in fields},
+                   variant_manifest_sha256=qualified["manifest_sha256"], hosting_url=FIREBASE)
+    require(matches(publication, binding), "Protected Firebase receipt belongs to another qualification")
+
+
 def reconciled_itch_evidence(api, common, qualified, original_run_id, receipt_path, publication, cutoff, scratch):
     title = f"Unified itch reconcile for qualification {qualified['qualification_run']} from publication {original_run_id}"
     run = exact_run(api, PROVIDERS["web-itch"].workflow, title, cutoff, event="workflow_dispatch", latest=True)
@@ -262,6 +271,42 @@ def reconciled_itch_evidence(api, common, qualified, original_run_id, receipt_pa
                       "exact-bytes-observed-upload-unattributed"},
             "Unknown itch reconciliation result")
     return dict(evidence, publication_status="accepted-processing" if state == "accepted-processing" else "unconfirmed")
+
+
+def reconciled_firebase_evidence(api, common, qualified, original_run_id, receipt_path, publication, cutoff, scratch):
+    from .verify_web_destination import firebase_reconciliation_status
+
+    title = f"Firebase unified-firebase-reconcile from selection {qualified['qualification_run']} publication {original_run_id}"
+    run = exact_run(api, PROVIDERS["web-firebase"].workflow, title, cutoff, event="workflow_dispatch", latest=True)
+    if (run is None or run.get("status") != "completed"
+            or exact_job(api, run, "unified-firebase-reconciliation") != "success"):
+        return None
+    run_id = run["id"]
+    folder = report_artifact(api, run, f"little-leaf-firebase-reconciliation-{run_id}-1", scratch)
+    evidence = load_json(folder / "verification.json") if folder else None
+    review = github_publication_review(api, run_id, run["head_sha"], workflow=run["path"])
+    require(matches(evidence, dict(identity(common), **qualified, target="web-firebase", publication_run=run_id,
+                                  publication_attempt=1, original_publication_run=original_run_id,
+                                  original_receipt_sha256=hashlib.sha256(receipt_path.read_bytes()).hexdigest(),
+                                  reconciliation_review=review, mutation_performed=False)),
+            "Firebase reconciliation belongs to a different attempt or receipt")
+    if evidence["status"] == "verified":
+        revision = evidence.get("provider_revision")
+        require(isinstance(revision, dict) and set(revision) == {"release", "version"}
+                and firebase_reconciliation_status(publication, revision) == "awaiting-public-bytes"
+                and matches(evidence, {"url": FIREBASE, "original_release_id_confirmed":
+                                       publication.get("hosting_release") == revision["release"]})
+                and (has_digest(publication.get("publication_approval_sha256"))
+                     or (publication.get("status") == "already-current" and publication.get("mutation_performed") is False)),
+                "Expected the exact selected Firebase release from the original prepared version")
+        keys = ("candidate_hosting_config_sha256", "candidate_files_sha256")
+        return dict(evidence, publication_status="reconciled-current",
+                    current_readback_basis={key: publication.get(key) for key in keys})
+    require(evidence["status"] in {"hosting-head-unavailable", "original-hosting-baseline-current",
+                                   "original-hosting-baseline-restored", "hosting-restore-outcome-unconfirmed",
+                                   "original-hosting-write-unconfirmed", "hosting-release-changed-or-conflicting"},
+            "Unknown Firebase reconciliation result")
+    return dict(evidence, publication_status="unconfirmed")
 
 
 def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
@@ -300,9 +345,7 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
             require(positive_id(publication.get("itch_build_id")), "Expected an exact itch build ID")
             status = outcome
     else:
-        binding = dict(identity(common), **{key: value for key, value in qualified.items() if key != "manifest_sha256"},
-                       variant_manifest_sha256=qualified["manifest_sha256"], hosting_url=FIREBASE)
-        require(matches(publication, binding), "Protected Firebase receipt belongs to another qualification")
+        require_firebase_receipt(publication, common, qualified)
         outcome = publication.get("status")
         if outcome in ("published-pending-hosted-acceptance", "already-current"):
             require(re.fullmatch(r"sites/little-leaf-41e5d/releases/[A-Za-z0-9_-]+", publication.get("hosting_release", ""))
@@ -326,9 +369,10 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
         keys = () if itch else ("candidate_hosting_config_sha256", "candidate_files_sha256")
         return dict(verification, publication_status=status,
                     current_readback_basis={key: publication.get(key) for key in keys})
-    if itch:
-        recovered = reconciled_itch_evidence(api, common, qualified, run_id, folder / receipt_path, publication,
-                                             cutoff, scratch / "reconciliation")
+    if itch or signed or status == "already-current":
+        reconcile = reconciled_itch_evidence if itch else reconciled_firebase_evidence
+        recovered = reconcile(api, common, qualified, run_id, folder / receipt_path, publication,
+                              cutoff, scratch / "reconciliation")
         if recovered is not None:
             return recovered
     if status in ("completed", "deployed", "already-current"):
@@ -444,7 +488,7 @@ def historical_web(common, qualified, target, item):
         and matches(item, dict(identity(common), **expected, target=target, status="verified",
                                url=PROVIDERS[target].url, publication_attempt=1))
         and item.get("publication_status") in (
-            ("completed",) if target == "web-itch" else ("deployed", "already-current"))
+            ("completed",) if target == "web-itch" else ("deployed", "already-current", "reconciled-current"))
     )
 
 
@@ -754,6 +798,14 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
             status = "public qualification pending"
         elif historical and item.get("publication_status") == "already-current":
             status = "already current (no write) at observation"
+        elif historical and item.get("publication_status") == "reconciled-current":
+            status = "original prepared version observed"
+        elif item.get("status") == "original-hosting-baseline-current":
+            status = "original Hosting baseline still current"
+        elif item.get("status") == "original-hosting-baseline-restored":
+            status = "original Hosting baseline restored"
+        elif item.get("status") == "hosting-release-changed-or-conflicting":
+            status = "current Hosting release conflicts"
         elif item.get("publication_status") == "accepted-processing":
             status = "accepted, processing"
         elif item.get("status") == "authorized-outcome-unconfirmed":

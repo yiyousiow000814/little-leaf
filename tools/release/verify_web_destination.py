@@ -206,36 +206,46 @@ def itch_reconciliation(status, receipt, version):
     return {"status": "channel-changed-or-conflicting"}
 
 
-def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status, fetch=read,
-                   observe_public=observe_public_entries):
-    from .delivery_summary import (authenticated_attempt, exact_job, exact_run, matches, report_artifact,
-                                   require_itch_receipt)
-    from .release_authority import ITCH_PUBLICATION_WORKFLOW, github_publication_review
+def original_publication_receipt(api, target, original_run_id, report):
+    from .delivery_evidence_custody import RECONCILIATION
+    from .delivery_summary import authenticated_attempt, exact_job, exact_run, matches, report_artifact
+    from .release_authority import github_publication_review
 
+    _, workflow_path, provider, prefix, title_format = RECONCILIATION[target]
+    workflow_file = workflow_path.rsplit("/", 1)[-1]
+    receipt_name = "receipt.json" if target == "web-itch" else "firebase-receipt/deployment.json"
     number = report["qualification_run"]
-    workflow = api.read("actions/workflows/release-itch.yml")
-    require(workflow.get("path") == ITCH_PUBLICATION_WORKFLOW, "Unexpected itch evidence workflow")
-    title = f"Unified itch write for qualification {number}"
+    workflow = api.read("actions/workflows/" + workflow_file)
+    require(workflow.get("path") == workflow_path, f"Unexpected {provider} evidence workflow")
+    title = title_format.format(number)
     run = authenticated_attempt(api, original_run_id, workflow, title, "workflow_dispatch")
-    require(exact_job(api, run, "unified-itch-publication") in ("success", "failure", "cancelled"),
-            "No original protected itch publication attempt")
+    require(exact_job(api, run, f"unified-{provider}-publication") in ("success", "failure", "cancelled"),
+            f"No original protected {provider} publication attempt")
 
     def require_latest():
-        latest = exact_run(api, "release-itch.yml", title, run["created_at"], event="workflow_dispatch", latest=True)
+        latest = exact_run(api, workflow_file, title, run["created_at"], event="workflow_dispatch", latest=True)
         require(latest is not None and latest["id"] == original_run_id,
-                "A newer itch publication attempt superseded this receipt")
+                f"A newer {provider} publication attempt superseded this receipt")
 
     require_latest()
-    with tempfile.TemporaryDirectory(prefix="little-leaf-itch-publication-") as scratch:
-        folder = report_artifact(api, run, f"little-leaf-itch-unified-{original_run_id}-1", Path(scratch))
-        require(folder is not None, "Original itch publication receipt has expired or is missing")
-        raw = (folder / "receipt.json").read_bytes()
+    with tempfile.TemporaryDirectory(prefix="little-leaf-publication-receipt-") as scratch:
+        folder = report_artifact(api, run, f"little-leaf-{prefix}-{original_run_id}-1", Path(scratch))
+        require(folder is not None, f"Original {provider} publication receipt has expired or is missing")
+        raw = (folder / receipt_name).read_bytes()
     receipt = json.loads(raw)
-    require_itch_receipt(receipt, common, report)
     review = github_publication_review(api, original_run_id, run["head_sha"], workflow=run["path"])
-    require(matches(receipt.get("protected_review"), review), "Original itch publication review does not match")
+    require(matches(receipt.get("protected_review"), review), f"Original {provider} publication review does not match")
     report.update(original_publication_run=original_run_id, original_receipt_sha256=hashlib.sha256(raw).hexdigest(),
                   mutation_performed=False)
+    return receipt, require_latest
+
+
+def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status, fetch=read,
+                   observe_public=observe_public_entries):
+    from .delivery_summary import require_itch_receipt
+
+    receipt, require_latest = original_publication_receipt(api, "web-itch", original_run_id, report)
+    require_itch_receipt(receipt, common, report)
     observed = itch_reconciliation(itch_status(), receipt, common["version"])
     if observed["status"] != "awaiting-public-bytes":
         report.update(observed)
@@ -249,6 +259,68 @@ def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status
                           else "exact-bytes-observed-upload-unattributed"))
 
 
+FIREBASE_CANDIDATE_STATES = ("release-outcome-pending", "published-pending-smoke",
+                             "published-pending-hosted-acceptance", "smoke-failed-inspection-required", "already-current")
+
+
+def firebase_reconciliation_status(receipt, head):
+    """Classify the live selection without attributing an unconfirmed write."""
+    from .deploy_firebase_hosting import RELEASE_RE, VERSION_RE
+
+    if head is None:
+        return "hosting-head-unavailable"
+    require(RELEASE_RE.fullmatch(head["release"]) and VERSION_RE.fullmatch(head["version"]),
+            "Expected the exact live Hosting release and version")
+    previous = {"release": receipt.get("previous_hosting_release"), "version": receipt.get("previous_hosting_version")}
+    state = receipt.get("status")
+    rollback = receipt.get("rollback_status")
+    if head == previous and state != "already-current":
+        return "original-hosting-baseline-current"
+    if (state == "restored-after-smoke-failure" and rollback == "previous-version-restored"
+            and head == dict(previous, release=receipt.get("rollback_release"))):
+        return "original-hosting-baseline-restored"
+    if rollback is not None:
+        return "hosting-restore-outcome-unconfirmed"
+    if state not in FIREBASE_CANDIDATE_STATES:
+        return "original-hosting-write-unconfirmed"
+    release = receipt.get("hosting_release")
+    if (head["version"] != receipt.get("hosting_version") or (release is not None and head["release"] != release)
+            or (release is None and state != "release-outcome-pending")):
+        return "hosting-release-changed-or-conflicting"
+    return "awaiting-public-bytes"
+
+
+def reconcile_firebase(api, original_run_id, report, common, variant, *, hosting, observe_public=observe_public_entries):
+    from .delivery_summary import has_digest, require_firebase_receipt
+    from .deploy_firebase_hosting import release_head
+
+    receipt, require_latest = original_publication_receipt(api, "web-firebase", original_run_id, report)
+    require_firebase_receipt(receipt, common, report)
+    require(has_digest(receipt.get("publication_approval_sha256"))
+            or (receipt.get("status") == "already-current" and receipt.get("mutation_performed") is False),
+            "Original Firebase write lacks its exact publication approval")
+    head = release_head(hosting)
+    state = firebase_reconciliation_status(receipt, head)
+    if state in ("original-hosting-baseline-current", "original-hosting-baseline-restored"):
+        baseline = {"hosting_release": head["release"], "hosting_version": head["version"],
+                    "candidate_hosting_config_sha256": receipt.get("preserved_hosting_config_sha256"),
+                    "candidate_files_sha256": receipt.get("previous_files_sha256")}
+        provider_revision("web-firebase", baseline, hosting=hosting)
+        require(release_head(hosting) == head, "Firebase baseline changed during reconciliation")
+        require_latest()
+    if state != "awaiting-public-bytes":
+        report.update(status=state)
+        return
+    expected = dict(receipt, hosting_release=head["release"])
+    revision = provider_revision("web-firebase", expected, hosting=hosting)
+    public = observe_public("web-firebase", variant, common)
+    require(provider_revision("web-firebase", expected, hosting=hosting) == revision,
+            "Firebase selection changed during reconciliation")
+    require_latest()
+    report.update(public, url=FIREBASE, status="verified", provider_revision=revision,
+                  original_release_id_confirmed=receipt.get("hosting_release") == revision["release"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=("web-itch", "web-firebase"), required=True)
@@ -257,6 +329,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--publication-receipt", type=Path)
     mode.add_argument("--reconcile-itch-run", type=int)
+    mode.add_argument("--reconcile-firebase-run", type=int)
     args = parser.parse_args()
     origin = json.loads((args.packet / "origin.json").read_bytes())
     variant = args.packet / "variant"
@@ -288,20 +361,33 @@ def main():
         from .publish_itch import TARGET, butler
         observe_provider = lambda: provider_revision(target, receipt, itch_status=lambda: butler("status", TARGET))
     try:
-        if args.reconcile_itch_run is not None:
+        if args.reconcile_itch_run is not None or args.reconcile_firebase_run is not None:
             from qualification.reuse_main_ci import GitHub
             from .delivery_summary import identity
-            from .publish_itch import TARGET, butler
-            require(target == "web-itch", "Select only the original itch attempt for read-only reconciliation")
+
+            itch = args.reconcile_itch_run is not None
+            original = args.reconcile_itch_run if itch else args.reconcile_firebase_run
+            require(target == ("web-itch" if itch else "web-firebase"),
+                    "Select only the original target attempt for read-only reconciliation")
             api = GitHub(os.environ["GH_TOKEN"])
             if os.environ.get("EVIDENCE_CUSTODY_INPUTS"):
-                from .delivery_evidence_custody import archived_itch_reconciliation_api
+                from .delivery_evidence_custody import archived_reconciliation_api
 
-                api, pointer = archived_itch_reconciliation_api(api, identity(common), report["qualification_run"],
-                                                                 args.reconcile_itch_run)
+                api, pointer = archived_reconciliation_api(api, identity(common), target, report["qualification_run"],
+                                                            original)
                 report["archived_original_receipt_catalog"] = pointer
-            reconcile_itch(api, args.reconcile_itch_run, report, common, variant,
-                           itch_status=lambda: butler("status", TARGET))
+            if itch:
+                from .publish_itch import TARGET, butler
+
+                reconcile_itch(api, original, report, common, variant, itch_status=lambda: butler("status", TARGET))
+            else:
+                from .deploy_firebase_hosting import Transport
+                from .release_authority import FIREBASE_PUBLICATION_WORKFLOW, github_publication_review
+
+                report["reconciliation_review"] = github_publication_review(
+                    api, report["publication_run"], os.environ["GITHUB_SHA"], workflow=FIREBASE_PUBLICATION_WORKFLOW)
+                reconcile_firebase(api, original, report, common, variant,
+                                   hosting=Transport(os.environ["FIREBASE_HOSTING_READ_TOKEN"], read_only=True))
             return
         deadline = time.monotonic() + 90
         while True:

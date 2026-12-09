@@ -388,6 +388,19 @@ Reconciliation binds the archived receipt to the exact protected upload and
 checks the current provider build and public bytes. A newer write attempt
 before or during readback prevents verification of the older receipt.
 
+For a Firebase write with an uncertain outcome, run
+`unified-firebase-reconcile` with the original qualification and publication
+run IDs. The protected workflow uses the approved Hosting reader. It checks
+the live release and finalized version, configuration, file inventory and
+public assets against the original prepared packet. It reports a matching
+original version separately from a confirmed write response. A changed
+baseline, an uncertain restore or a newer publication requires inspection.
+If the original receipt expired, use `evidence-custody-firebase-reconcile-plan`
+to sign a catalog read scoped to that exact write, and supply
+`firebase_reconciliation_grant` and `firebase_reconciliation_signature`
+with the pointer as `evidence_custody_inputs`. The separate
+`web_custody_inputs` grant can restore an expired qualification packet.
+
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read
 back the public selected wrapper and matching tag-bound Firebase entry.

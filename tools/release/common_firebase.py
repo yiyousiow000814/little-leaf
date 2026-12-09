@@ -457,8 +457,12 @@ def main():
     selected.add_argument('--run',type=int);selected.add_argument('--itch-run',type=int)
     parser.add_argument('--platform',choices=['firebase','itch'],default='firebase')
     parser.add_argument('--unified-only',action='store_true')
+    parser.add_argument('--packet-for-readback',action='store_true')
     parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
     api=GitHub(os.environ.get('GH_TOKEN',''))
+    readback_only = getattr(args, 'packet_for_readback', False)
+    require(not readback_only or (args.platform == 'firebase' and type(args.run) is int and args.run > 0),
+            'Readback requires a selected original Firebase qualification')
     publication_path=None
     if args.itch_run:
         require(args.platform=='firebase','Completed publication is only the Hosting metadata bridge')
@@ -481,7 +485,8 @@ def main():
     proof_path=folder/'evidence/common-tag-reuse.json'
     proof=json.loads(proof_path.read_bytes()) if proof_path.is_file() else {}
     unified=proof.get('common',{}).get('schema_version')==3
-    require(not getattr(args,'unified_only',False) or unified, 'Independent automatic delivery requires a unified tag plan')
+    require(not (getattr(args,'unified_only',False) or readback_only) or unified,
+            'Independent automatic delivery requires a unified tag plan')
     if unified:
         from release.unified_plan import validate_plan
         validate_plan(proof['common']['release_plan'])
@@ -503,7 +508,9 @@ def main():
             manifest=project_delivery(folder,publication_path,origin)
         origin['publication_origin']=publication_origin
     marker=json.loads((folder/'public/hosting-release.json').read_text())
-    if args.platform=='firebase':
+    if readback_only:
+        status='firebase-readback-selected'
+    elif args.platform=='firebase':
         current=current_marker();status=forward(current,marker,api);origin['live_baseline']=current
     else:
         status='itch-qualified' # Butler's independent current channel is checked by its publisher.

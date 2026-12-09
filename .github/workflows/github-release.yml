@@ -40,7 +40,7 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan, evidence-custody-plan, evidence-custody-retain, evidence-custody-summary-plan, evidence-custody-itch-reconcile-plan]
+        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan, evidence-custody-plan, evidence-custody-retain, evidence-custody-summary-plan, evidence-custody-itch-reconcile-plan, evidence-custody-firebase-reconcile-plan]
       safari_observation:
         description: Base64 physical Safari observation for one device and Web destination
         type: string
@@ -843,7 +843,8 @@ jobs:
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
       (inputs.unified_operation == 'evidence-custody-plan' || inputs.unified_operation == 'evidence-custody-summary-plan' ||
-      inputs.unified_operation == 'evidence-custody-itch-reconcile-plan') &&
+      inputs.unified_operation == 'evidence-custody-itch-reconcile-plan' ||
+      inputs.unified_operation == 'evidence-custody-firebase-reconcile-plan') &&
       inputs.desktop_run_id != '' && inputs.tag != '' && inputs.custody_recovery_inputs != '' &&
       vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
     runs-on: ubuntu-24.04

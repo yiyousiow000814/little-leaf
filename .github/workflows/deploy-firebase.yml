@@ -1,5 +1,5 @@
 name: Deploy reviewed Firebase test build
-run-name: ${{ github.event_name == 'workflow_run' && format('Deploy Firebase from upstream {0}', github.event.workflow_run.id) || format('Firebase {0} from selection {1}', inputs.deployment_mode, inputs.variant_run_id) }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Deploy Firebase from upstream {0}', github.event.workflow_run.id) || inputs.deployment_mode == 'unified-firebase-reconcile' && format('Firebase unified-firebase-reconcile from selection {0} publication {1}', inputs.variant_run_id, inputs.original_publication_run) || format('Firebase {0} from selection {1}', inputs.deployment_mode, inputs.variant_run_id) }}
 on:
   workflow_run:
     workflows: [Release Web to itch.io]
@@ -11,7 +11,7 @@ on:
         required: true
         default: live
         type: choice
-        options: [live, qualified-firebase-live, itch-preview, auth-pause-update, auth-pause-rollback, hosting-config-read, itch-test-entry, unified-firebase-plan, unified-firebase-write]
+        options: [live, qualified-firebase-live, itch-preview, auth-pause-update, auth-pause-rollback, hosting-config-read, itch-test-entry, unified-firebase-plan, unified-firebase-write, unified-firebase-reconcile]
       source_sha:
         description: Exact reviewed Firebase candidate commit; may be an approved unmerged preview
         required: true
@@ -49,6 +49,12 @@ on:
       web_custody_inputs:
         description: Base64 signed retained Web packet selection for an independent Firebase plan or write
         type: string
+      original_publication_run:
+        description: Original protected Firebase write run for GET-only reconciliation
+        type: string
+      evidence_custody_inputs:
+        description: Base64 signed catalog read for the original protected Firebase write receipt
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -57,7 +63,7 @@ concurrency:
   queue: max
 jobs:
   common-tag:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'qualified-firebase-live' || inputs.deployment_mode == 'unified-firebase-plan') && inputs.web_custody_inputs == '' && github.run_attempt == 1))
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'qualified-firebase-live' || inputs.deployment_mode == 'unified-firebase-plan') && inputs.web_custody_inputs == '' && github.run_attempt == 1 && inputs.evidence_custody_inputs == ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -77,7 +83,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM_RUN: ${{ github.event.workflow_run.id }}
           INDEPENDENT: ${{ github.event_name == 'workflow_dispatch' }}
-          UNIFIED_MODE: ${{ inputs.deployment_mode == 'unified-firebase-plan' || inputs.deployment_mode == 'unified-firebase-write' }}
+          UNIFIED_MODE: ${{ inputs.deployment_mode == 'unified-firebase-plan' || inputs.deployment_mode == 'unified-firebase-write' || inputs.deployment_mode == 'unified-firebase-reconcile' }}
+          READBACK_ONLY: ${{ inputs.deployment_mode == 'unified-firebase-reconcile' }}
           SELECTED_SOURCE: ${{ inputs.source_sha }}
           SELECTED_RUN: ${{ inputs.variant_run_id }}
           SELECTED_ARTIFACT: ${{ inputs.variant_artifact_id }}
@@ -96,14 +103,17 @@ jobs:
             [[ "$SELECTED_RUN" =~ ^[1-9][0-9]*$ ]]
             [[ "$SELECTED_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
             [[ "$SELECTED_MANIFEST" =~ ^[0-9a-f]{64}$ ]]
-            python3 - <<'PY'
+            if [[ "$READBACK_ONLY" != true ]]; then
+              python3 - <<'PY'
           import os,sys
           sys.path.insert(0,'tools')
           from release.deploy_firebase_hosting import approved_previous
           assert approved_previous(os.environ['PREVIOUS_RELEASE'],os.environ['PREVIOUS_VERSION'],os.environ['PREVIOUS_CONFIG']) is not None
           PY
+            fi
             flags=()
             if [[ "$UNIFIED_MODE" == true ]]; then flags+=(--unified-only); fi
+            if [[ "$READBACK_ONLY" == true ]]; then flags+=(--packet-for-readback); fi
             if [[ -n "$WEB_CUSTODY_INPUTS" ]]; then
               test "$UNIFIED_MODE" = true
             fi
@@ -193,7 +203,7 @@ jobs:
   unified-firebase-publication:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.evidence_custody_inputs == '' &&
       ((inputs.deployment_mode == 'unified-firebase-write' && inputs.publication_grant != '' &&
       inputs.publication_signature != '' && vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled') ||
       (inputs.deployment_mode == 'unified-firebase-plan' && inputs.web_custody_inputs != ''))
@@ -206,9 +216,10 @@ jobs:
       id-token: write
     steps:
       - *common_checkout
-      - name: Obtain read-only access to the exact retained Web packet
+      - &firebase_custody_reader
+        name: Obtain read-only access to the exact retained Web packet or receipt
         id: custody
-        if: inputs.web_custody_inputs != ''
+        if: inputs.web_custody_inputs != '' || inputs.evidence_custody_inputs != ''
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
           workload_identity_provider: ${{ vars.LITTLE_LEAF_CUSTODY_WIF_PROVIDER }}
@@ -258,8 +269,54 @@ jobs:
           FIREBASE_HOSTING_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: PYTHONPATH=tools python3 -m release.verify_web_destination --target web-firebase --packet "$RUNNER_TEMP/common-firebase" --publication-receipt "$RUNNER_TEMP/firebase-receipt/deployment.json" --output "$RUNNER_TEMP/firebase-receipt/verification.json"
       - *common_receipt
+  unified-firebase-reconciliation:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.deployment_mode == 'unified-firebase-reconcile' && inputs.original_publication_run != '' &&
+      vars.LITTLE_LEAF_ITCH_HOSTING_READER != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - *common_checkout
+      - *firebase_custody_reader
+      - *common_selection
+      - name: Obtain the approved short-lived Hosting reader
+        id: reader
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: little-leaf-41e5d
+          workload_identity_provider: projects/865267465971/locations/global/workloadIdentityPools/github-little-leaf/providers/github
+          service_account: ${{ vars.LITTLE_LEAF_ITCH_HOSTING_READER }}
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/firebase.hosting
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Reconcile the exact original Firebase write with read-only provider checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.reader.outputs.access_token }}
+          ORIGINAL_RUN: ${{ inputs.original_publication_run }}
+          EVIDENCE_CUSTODY_INPUTS: ${{ inputs.evidence_custody_inputs }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
+        run: PYTHONPATH=tools python3 -m release.verify_web_destination --target web-firebase --packet "$RUNNER_TEMP/common-firebase" --reconcile-firebase-run "$ORIGINAL_RUN" --output "$RUNNER_TEMP/firebase-reconciliation/verification.json"
+      - name: Preserve the original attempt and current reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-firebase-reconciliation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/firebase-reconciliation/verification.json
+          if-no-files-found: warn
+          retention-days: 30
   deploy:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'live' || inputs.deployment_mode == 'itch-preview')
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'live' || inputs.deployment_mode == 'itch-preview') && inputs.evidence_custody_inputs == '' && inputs.web_custody_inputs == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

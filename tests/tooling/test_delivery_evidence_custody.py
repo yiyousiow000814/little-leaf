@@ -46,8 +46,8 @@ class DeliveryEvidenceCustodyTests(unittest.TestCase):
         env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ATTEMPT": "1",
                "GITHUB_WORKFLOW_REF": f"{REPOSITORY}/{custody.GITHUB_PUBLICATION_WORKFLOW}@refs/heads/main"}
         with patch.dict(custody.os.environ, env, clear=True), patch.object(custody, "CloudStorageCustody") as store:
-            with self.assertRaisesRegex(ValueError, "protected original-main reconciliation"):
-                custody.archived_itch_reconciliation_api(Mock(), COMMON, 52, 63)
+            with self.assertRaisesRegex(ValueError, "protected reconciliation workflow on main"):
+                custody.archived_reconciliation_api(Mock(), COMMON, "web-itch", 52, 63)
         store.assert_not_called()
 
     def test_reconciliation_scope_reads_only_the_original_itch_receipt_from_a_mixed_catalog(self):
@@ -83,7 +83,7 @@ class DeliveryEvidenceCustodyTests(unittest.TestCase):
             captured = custody.capture(api, store, dict(base_scope, entries=entries), APPROVAL, REVIEW)
             pointer = {"id": captured["receipt_escrow"]["id"], "digest": captured["receipt_digest"],
                        "bytes": captured["receipt_bytes"]}
-            scope = custody.itch_reconciliation_scope({"evidence_receipt": pointer}, DESTINATION, COMMON, 52, 63)
+            scope = custody.reconciliation_scope({"evidence_receipt": pointer}, DESTINATION, COMMON, "web-itch", 52, 63)
             clock.now.return_value = custody.timestamp("2026-12-10T00:01:00Z")
             reader = custody.open_catalog(api, store, scope, APPROVAL)
             folder = Path(scratch)
