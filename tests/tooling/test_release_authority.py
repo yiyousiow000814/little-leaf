@@ -32,10 +32,10 @@ class ReleaseAuthorityTest(unittest.TestCase):
             policy.write_text("little-leaf-release " + key.with_suffix(".pub").read_text(),
                               encoding="ascii")
 
-            def sign(signer, namespace):
+            def sign(signer, namespace, payload=raw):
                 return subprocess.run(
                     ["ssh-keygen", "-Y", "sign", "-f", str(signer), "-n", namespace],
-                    input=raw, capture_output=True, check=True,
+                    input=payload, capture_output=True, check=True,
                 ).stdout
 
             genuine = sign(key, "little-leaf-pre-tag-v1")
@@ -55,6 +55,16 @@ class ReleaseAuthorityTest(unittest.TestCase):
                 }.items():
                     with self.subTest(case=case), self.assertRaises(ValueError):
                         verify(**change)
+                policy.with_name("allowed-signers-publish").write_text(
+                    "little-leaf-release " + other.with_suffix(".pub").read_text(), encoding="ascii")
+                publish_scope = {"operation": "attach", "expected_asset_id": None, "tag_object": "0" * 40}
+                publish_raw = authority.canonical(dict(envelope, stage="publish", scope=publish_scope))
+                published = sign(other, "little-leaf-publish-v1", publish_raw)
+                self.assertEqual(verify(candidate=published, payload=publish_raw, expected=publish_scope,
+                                        stage="publish"), hashlib.sha256(publish_raw).hexdigest())
+                with self.assertRaisesRegex(ValueError, "invalid or untrusted"):
+                    verify(candidate=sign(key, "little-leaf-publish-v1", publish_raw),
+                           payload=publish_raw, expected=publish_scope, stage="publish")
                 policy.unlink()
                 with self.assertRaisesRegex(ValueError, "policy is unavailable"):
                     verify()

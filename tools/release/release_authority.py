@@ -21,21 +21,10 @@ MAX_BYTES = 64 * 1024
 MAX_VALID_SECONDS = 24 * 60 * 60
 
 
-def authorize_tag(api, receipt, run):
-    """Authenticate the pre-tag grant carried by the immutable annotated tag."""
+def tag_scope(receipt):
     plan = receipt["release_plan"]
     qualification = receipt["qualification"]
-    tag = api.read("git/tags/" + plan["tag_object"])
-    require(tag.get("sha") == plan["tag_object"] and tag.get("tag") == receipt["release_tag"]
-            and tag.get("object", {}).get("type") == "commit"
-            and tag["object"].get("sha") == receipt["source_commit"],
-            "Expected the exact annotated approved release tag")
-    message = tag.get("message")
-    require(isinstance(message, str) and len(message) <= 4 * MAX_BYTES,
-            "Invalid annotated tag approval carrier")
-    lines = message.splitlines()
-    require(len(lines) == 3 and lines[0] == SCHEMA, "Annotated tag has no pre-tag grant")
-    scope = {
+    return {
         "operation": "create-unified-tag",
         "version": receipt["version"],
         "tag": receipt["release_tag"],
@@ -54,11 +43,30 @@ def authorize_tag(api, receipt, run):
             "artifact_digest", "qualified_manifest_sha256",
         )},
     }
+
+
+def tag_annotation(raw, signature):
+    return SCHEMA + "\n" + "\n".join(base64.b64encode(blob).decode("ascii") for blob in (raw, signature)) + "\n"
+
+
+def authorize_tag(api, receipt, run):
+    """Authenticate the pre-tag grant carried by the immutable annotated tag."""
+    plan = receipt["release_plan"]
+    tag = api.read("git/tags/" + plan["tag_object"])
+    require(tag.get("sha") == plan["tag_object"] and tag.get("tag") == receipt["release_tag"]
+            and tag.get("object", {}).get("type") == "commit"
+            and tag["object"].get("sha") == receipt["source_commit"],
+            "Expected the exact annotated approved release tag")
+    message = tag.get("message")
+    require(isinstance(message, str) and len(message) <= 4 * MAX_BYTES,
+            "Invalid annotated tag approval carrier")
+    lines = message.splitlines()
+    require(len(lines) == 3 and lines[0] == SCHEMA, "Annotated tag has no pre-tag grant")
     try:
         raw, signature = (base64.b64decode(line, validate=True) for line in lines[1:])
     except ValueError as error:
         raise ValueError("Invalid tag approval encoding") from error
-    return authorize(raw, signature, stage="pre-tag", expected_scope=scope,
+    return authorize(raw, signature, stage="pre-tag", expected_scope=tag_scope(receipt),
                      now=timestamp(run["created_at"]))
 
 

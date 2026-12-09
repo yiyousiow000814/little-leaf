@@ -3,6 +3,7 @@
 Read-only GitHub/Git access; no platform credential, upload, dispatch or deploy.
 """
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -10,16 +11,18 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
+from urllib.error import HTTPError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from release.firebase_release_event import artifact_for, extract_tree, peel
 from release.firebase_release_gate import require, trusted_run, REPOSITORY
 from qualification.artifacts import sha256, validate_export_inventory
-from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, download_release_artifact
-from release.release_metadata import RELEASE, version
+from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, download_release_artifact, resolve
+from release.release_metadata import NORMAL_RELEASE, RELEASE, version
 from release.desktop_archive import source_toolchain
 from release.unified_plan import REQUIRED, select_desktop, tag_object, validate_plan
-from release.release_authority import authorize_tag
+from release.release_authority import MAX_BYTES, authorize, authorize_tag, canonical, tag_annotation, tag_scope
 
 WORKFLOW = '.github/workflows/ci.yml'
 STATUS = 'common-tag-qualified'
@@ -80,6 +83,46 @@ def release_plan(receipt):
             'linux': 'unavailable',
         },
     }
+
+
+def require_unused_tag(api, tag):
+    try:
+        api.read('git/ref/tags/' + tag)
+    except HTTPError as error:
+        if error.code == 404:
+            return
+        raise
+    raise ValueError('Proposed release tag already exists')
+
+
+def pre_tag_scope(api, root, tag):
+    require(bool(re.fullmatch('v'+NORMAL_RELEASE, tag)), 'Provide an approved stable version proposal')
+    source = git(root, 'rev-parse', 'HEAD'); tree = git(root, 'rev-parse', 'HEAD^{tree}')
+    require(not git(root, 'status', '--porcelain', '--untracked-files=no')
+            and api.read('git/commits/'+source)['tree']['sha'] == tree
+            and api.read(f'compare/{source}...main').get('status') in {'ahead', 'identical'},
+            'Pre-tag approval requires the exact clean integrated source and tree')
+    chronology(root, source)
+    require_unused_tag(api, tag)
+    value = version(root, tag, source_commit=source)
+    notes = json.loads((root/'game/data/release_notes.json').read_text())
+    require(notes.get('prerelease', False) is False, 'Unified stable approval cannot authorize a Preview')
+    run, artifact = resolve(api, source, wait_seconds=0)
+    with tempfile.TemporaryDirectory(prefix='little-leaf-pre-tag-') as scratch:
+        web = Path(scratch)/'web'
+        extract_tree(download_release_artifact(api, artifact), artifact['digest'], web)
+        bind_package(web, root, source, tree, run, tag)
+        web_manifest_sha = sha256(web/'release-manifest.json')
+    cutoff = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    desktop = select_desktop(api, source, cutoff)
+    require_unused_tag(api, tag)
+    return tag_scope({
+        'release_tag': tag, 'version': value, 'source_commit': source, 'source_tree': tree,
+        'release_plan': {'channel': 'stable', 'toolchain_sha256': source_toolchain(root), 'desktop': desktop},
+        'qualification': {'qualification_run_id': run['id'], 'qualification_attempt': run['run_attempt'],
+                          'artifact_id': artifact['id'], 'artifact_digest': artifact['digest'],
+                          'qualified_manifest_sha256': web_manifest_sha},
+    })
 
 
 def create(folder, root, tag, environment):
@@ -237,14 +280,28 @@ def verify_local(root, folder, selection, api):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=['create','consume','verify'])
+    parser.add_argument('mode',choices=['create','consume','verify','pre-tag'])
     parser.add_argument('--folder',type=Path,required=True)
     parser.add_argument('--tag',default='');parser.add_argument('--run',type=int)
     parser.add_argument('--source-root',type=Path,default=ROOT)
+    parser.add_argument('--approval',type=Path);parser.add_argument('--signature',type=Path)
     args=parser.parse_args()
     if args.mode == 'create':result=create(args.folder,args.source_root,args.tag,os.environ)
     else:
         api=GitHub(os.environ.get('GH_TOKEN',''))
+        if args.mode == 'pre-tag':
+            scope = pre_tag_scope(api,args.source_root,args.tag)
+            args.folder.mkdir(parents=True, exist_ok=False)
+            (args.folder/'scope.json').write_bytes(canonical(scope))
+            if args.approval or args.signature:
+                require(args.approval and args.signature and args.approval.stat().st_size <= MAX_BYTES
+                        and args.signature.stat().st_size <= MAX_BYTES, 'Provide both bounded approval files')
+                raw, signature = args.approval.read_bytes(), args.signature.read_bytes()
+                authorize(raw, signature, stage='pre-tag', expected_scope=scope, now=datetime.now(timezone.utc))
+                require_unused_tag(api,args.tag)
+                (args.folder/'annotation.txt').write_bytes(tag_annotation(raw,signature).encode('ascii'))
+            print('Pre-tag review evidence written; no Git ref created')
+            return
         if args.mode == 'consume':result=consume(api,args.run,args.folder)
         else:result=verify_local(args.source_root,args.folder,json.loads((args.folder/'selection.json').read_text()),api)
     if os.environ.get('GITHUB_OUTPUT'):
