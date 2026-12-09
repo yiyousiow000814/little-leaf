@@ -58,7 +58,7 @@ class FixedEntryTests(unittest.TestCase):
             "tag": "v0.1.11", "tag_object": "b" * 40, "version": "0.1.11", "source_commit": "a" * 40,
             "source_tree": "c" * 40, "common_run": 71, "common_attempt": 1,
             "common_artifact_digest": "sha256:" + "d" * 64, "source_web_manifest_sha256": "e" * 64,
-            "variant_run": 73, "variant_attempt": 2, "variant_artifact": 76,
+            "variant_run": 73, "variant_attempt": 1, "variant_artifact": 76,
             "variant_artifact_digest": "sha256:" + "f" * 64, "variant_manifest_sha256": "1" * 64,
         }
         self.marker = {
@@ -125,7 +125,7 @@ class FixedEntryTests(unittest.TestCase):
         self.assertEqual(len(self.opened), len(self.assets) + 1)
         self.assertEqual([verb for verb, _ in self.hosting.calls], ["GET"] * 4)
 
-    def test_qualified_adapter_rejects_different_staged_file_before_hosting(self):
+    def test_prepared_manifest_binds_qualified_bytes_headers_and_hosting_revision(self):
         identity = self.identity
         common = {"schema_version": 3, "release_tag": identity["tag"],
                   "release_plan": {"tag_object": identity["tag_object"]},
@@ -145,6 +145,10 @@ class FixedEntryTests(unittest.TestCase):
             self.assertEqual(run, identity["variant_run"])
             folder.mkdir()
             (folder/"firebase-variant-manifest.json").write_bytes(raw_variant)
+            public = folder / "public" / self.path.strip("/")
+            public.mkdir(parents=True)
+            for name, body in self.assets.items():
+                (public / name).write_bytes(body)
             return variant_manifest, origin
 
         with tempfile.TemporaryDirectory() as scratch, patch.object(fixed, "consume_qualified", side_effect=consume), \
@@ -158,11 +162,48 @@ class FixedEntryTests(unittest.TestCase):
                                                    self.hosting, open_response=self._open)
             self.assertEqual(self.hosting.calls, [])
             authorize.assert_not_called()
+            raw, scope = fixed.prepare_qualified_fixed_entry(
+                None, identity["variant_run"], variant/"planned", self.hosting, open_response=self._open)
+            self.assertEqual(raw, fixed.canonical(self.packet))
+            self.assertEqual(scope["expected_hosting"], {"release": self.hosting.release, "version": self.hosting.version})
+            authorize.assert_not_called()
             result = fixed.verify_qualified_fixed_entry(None, identity["variant_run"], variant/"exact",
-                                                       fixed.canonical(self.packet), b"approval", b"signature",
+                                                       raw, b"approval", b"signature",
                                                        self.hosting, open_response=self._open)
             self.assertEqual(result["status"], "observed-fixed-entry")
             self.assertEqual(result["readback_approval_sha256"], "0" * 64)
+            self.assertEqual(authorize.call_args.kwargs["expected_scope"], scope)
+            self.hosting.release_read_count = 0
+            self.hosting.rotate = True
+            self.opened.clear()
+            with self.assertRaisesRegex(ValueError, "changed before verification"):
+                fixed.verify_qualified_fixed_entry(None, identity["variant_run"], variant/"changed",
+                                                   raw, b"approval", b"signature",
+                                                   self.hosting, open_response=self._open)
+            self.assertEqual(self.opened, [])
+            with self.assertRaisesRegex(ValueError, "changed during observation"):
+                self.hosting.release_read_count = 0
+                fixed.prepare_qualified_fixed_entry(
+                    None, identity["variant_run"], variant/"stale", self.hosting, open_response=self._open)
+
+            self.hosting.rotate = False
+            self.variants["index.wasm"] = {"body": b"other.wasm"}
+            with self.assertRaisesRegex(ValueError, "Public payload bytes differ"):
+                fixed.prepare_qualified_fixed_entry(
+                    None, identity["variant_run"], variant/"bad-bytes", self.hosting, open_response=self._open)
+            self.variants.clear()
+            self.variants[""] = {"headers": dict(self.packet["alias"]["headers"], **{
+                "x-frame-options": ["DENY"]})}
+            with self.assertRaisesRegex(ValueError, "frame entry header policy"):
+                fixed.prepare_qualified_fixed_entry(
+                    None, identity["variant_run"], variant/"bad-headers", self.hosting, open_response=self._open)
+
+            origin["run"]["run_attempt"] = 2
+            self.hosting.calls.clear()
+            with self.assertRaisesRegex(ValueError, "first qualified Firebase supplier attempt"):
+                fixed.prepare_qualified_fixed_entry(
+                    None, identity["variant_run"], variant/"rerun", self.hosting, open_response=self._open)
+            self.assertEqual(self.hosting.calls, [])
 
     def test_wrong_scope_or_variant_attempt_fails_before_network(self):
         for key, change in (("target", "web-itch"), ("variant_attempt", 8), ("source_tree", "8" * 40)):

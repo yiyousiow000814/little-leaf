@@ -105,12 +105,16 @@ destinations. Stop before creating a tag for an unsupported scope.
   `LITTLE_LEAF_UNIFIED_WEB_WRITER` switch. A current marker with matching
   provider files and configuration skips publication. Web runtime and
   device acceptance remain separate.
-- **Unified itch dispatch.** In the itch workflow, `plan` reads the signed
+- **Unified itch dispatch.** In the itch workflow, `fixed-plan` reads the
+  complete fixed directory, verifies its public bytes against the qualified
+  packet and produces the fixed manifest and unsigned readback scope. The
+  signed scope is bound to the observed Hosting release and version.
+  Then `plan` reads the signed
   fixed-entry manifest and the current Butler channel to produce the exact
   publication scope. The protected `write` operation verifies a separate
   signature over that scope and rechecks both provider revisions before the
   one permitted upload. The workflow requires an approved short-lived Hosting
-  reader identity in `LITTLE_LEAF_ITCH_HOSTING_READER`. The separate
+  reader identity in the repository variable `LITTLE_LEAF_ITCH_HOSTING_READER`. The separate
   `verify_only` request reads the publicly selected wrapper and its hosted
   entry after upload or when investigating an uncertain outcome.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)

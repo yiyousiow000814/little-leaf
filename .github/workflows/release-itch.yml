@@ -1,5 +1,5 @@
 name: Release Web to itch.io
-run-name: ${{ github.event_name == 'workflow_run' && format('Release itch for qualification {0}', github.event.workflow_run.id) || github.event_name == 'workflow_dispatch' && (inputs.unified_operation == 'plan' || inputs.unified_operation == 'write') && format('Unified itch {0} for qualification {1}', inputs.unified_operation, inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.verify_only == true && format('Verify qualified itch {0}', inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Release itch for qualification {0}', github.event.workflow_run.id) || github.event_name == 'workflow_dispatch' && inputs.unified_operation != 'none' && format('Unified itch {0} for qualification {1}', inputs.unified_operation, inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.verify_only == true && format('Verify qualified itch {0}', inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
 on:
   workflow_run:
     workflows: [Qualify Firebase release]
@@ -17,10 +17,10 @@ on:
         default: false
         type: boolean
       unified_operation:
-        description: Inspect an approved fixed entry or publish its exact wrapper
+        description: Observe a fixed entry, scope an itch operation, or publish its exact wrapper
         default: none
         type: choice
-        options: [none, plan, write]
+        options: [none, fixed-plan, plan, write]
       fixed_manifest:
         description: Base64 of the exact qualified fixed-entry manifest
         type: string
@@ -93,16 +93,14 @@ jobs:
           path: coordinator
       - &common_selection
         name: Authenticate common source and complete same-page qualification; no export rerun
+        if: inputs.unified_operation != 'fixed-plan'
         id: common
         env:
           GH_TOKEN: ${{ github.token }}
           FIREBASE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.qualified_run_id || github.event.workflow_run.id }}
-          REQUIRE_UNIFIED: ${{ inputs.unified_operation == 'plan' || inputs.unified_operation == 'write' }}
         run: |
           git -C coordinator fetch --no-tags origin main
-          flags=()
-          if [[ "$REQUIRE_UNIFIED" == true ]]; then flags+=(--unified-only); fi
-          python3 coordinator/tools/release/common_firebase.py --run "$FIREBASE_RUN" --platform itch --output "$RUNNER_TEMP/common-firebase" "${flags[@]}"
+          python3 coordinator/tools/release/common_firebase.py --run "$FIREBASE_RUN" --platform itch --output "$RUNNER_TEMP/common-firebase"
       - name: Enforce the read-only unified rollout boundary
         env:
           VERIFY_ONLY: ${{ inputs.verify_only == true }}
@@ -160,11 +158,12 @@ jobs:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.verify_only != true &&
-      inputs.qualified_run_id != '' && inputs.fixed_manifest != '' && inputs.readback_grant != '' &&
-      inputs.readback_signature != '' &&
+      inputs.qualified_run_id != '' && vars.LITTLE_LEAF_ITCH_HOSTING_READER != '' &&
+      (inputs.unified_operation == 'fixed-plan' || (inputs.fixed_manifest != '' &&
+      inputs.readback_grant != '' && inputs.readback_signature != '' &&
       (inputs.unified_operation == 'plan' || (inputs.unified_operation == 'write' &&
       vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled' && inputs.publication_grant != '' &&
-      inputs.publication_signature != ''))
+      inputs.publication_signature != ''))))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: little-leaf-release-publication
@@ -175,7 +174,13 @@ jobs:
     steps:
       - *common_checkout
       - *common_selection
+      - name: Require the original unified qualification before using Butler
+        if: inputs.unified_operation != 'fixed-plan'
+        env:
+          UNIFIED_PACKET: ${{ steps.common.outputs.unified }}
+        run: test "$UNIFIED_PACKET" = true
       - name: Fetch baseline tags and install unchanged checksum-pinned Butler
+        if: inputs.unified_operation != 'fixed-plan'
         working-directory: coordinator
         run: |
           git fetch --tags origin
@@ -192,7 +197,18 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/firebase.hosting
           create_credentials_file: false
           export_environment_variables: false
+      - name: Prepare a fixed-entry manifest and Hosting readback scope
+        if: inputs.unified_operation == 'fixed-plan'
+        working-directory: coordinator
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.auth.outputs.access_token }}
+          FIREBASE_RUN: ${{ inputs.qualified_run_id }}
+        run: |
+          git fetch --no-tags origin main
+          PYTHONPATH=tools python3 -m release.fixed_entry_evidence --run "$FIREBASE_RUN" --output "$RUNNER_TEMP/itch-fixed-entry"
       - name: Observe both providers and apply only the approved itch operation
+        if: inputs.unified_operation != 'fixed-plan'
         working-directory: coordinator
         env:
           GH_TOKEN: ${{ github.token }}
@@ -229,6 +245,8 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-itch-unified-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/itch-publication/receipt.json
+          path: |
+            ${{ runner.temp }}/itch-publication/receipt.json
+            ${{ runner.temp }}/itch-fixed-entry/
           if-no-files-found: warn
           retention-days: 30

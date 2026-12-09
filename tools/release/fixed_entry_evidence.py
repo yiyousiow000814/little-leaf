@@ -1,24 +1,21 @@
-"""Read-only fixed itch entry evidence; no CLI, issuer or workflow wiring.
+"""Prepare and independently verify read-only evidence for a fixed itch entry."""
 
-Only a trusted coordinator may inject the authorization reader. It owns the
-separate fixed-target permission, exact common qualification and qualified
-variant packet verification. Neither an options object, public marker, nor a
-successful common-tag receipt constitutes that permission. No reader is
-installed by default. The returned observation is not a publication receipt,
-a cryptographic attestation, a current-availability promise or a browser pass.
-"""
-
+import argparse
 import hashlib
 import json
+import os
+from pathlib import Path
 import re
+import tempfile
 from datetime import datetime, timezone
 from urllib.request import Request, build_opener
 
 from .common_firebase import consume_qualified, embedded_path
-from .deploy_firebase_hosting import FRAME_POLICY, ORIGIN, active_files, release_head
+from .deploy_firebase_hosting import FRAME_POLICY, ORIGIN, Transport, active_files, release_head
 from .release_authority import authorize
 from .release_metadata import RELEASE, fixed_itch_path
 from .verify_web_destination import NoRedirect
+from qualification.reuse_main_ci import GitHub
 
 
 SCOPE = "trusted-itch-frame"
@@ -153,7 +150,8 @@ def _verify_payload(open_response, url, record, *, marker_identity=None):
                 and response.headers.get_all("content-encoding", []) in ([], ["identity"]),
                 "Expected direct exact public identity response")
         actual_headers = {name: response.headers.get_all(name, []) for name in HEADERS}
-        require(actual_headers == record["headers"], "Public effective headers differ")
+        if "headers" in record:
+            require(actual_headers == record["headers"], "Public effective headers differ")
         count, hasher, marker_bytes = 0, hashlib.sha256(), bytearray()
         while block := response.read(min(1024 * 1024, record["size"] - count + 1)):
             count += len(block)
@@ -169,14 +167,16 @@ def _verify_payload(open_response, url, record, *, marker_identity=None):
             expect.update(runtime_origin=marker_identity["origin"], runtime_path=marker_identity["path"])
             require(isinstance(marker, dict) and all(marker.get(k) == v for k, v in expect.items()),
                     "Public release marker identity differs")
+        return actual_headers
 
 
-def collect_fixed_entry_evidence(*, read_approved_packet=None, hosting_api=None, open_response=_public_open):
+def collect_fixed_entry_evidence(*, read_approved_packet=None, hosting_api=None, open_response=_public_open,
+                                 expected_head=None):
     """Observe an approved fixed entry only; caller's authenticated reader owns provenance.
 
     Reader returns (scoped_approval, exact_canonical_fixed_manifest_bytes) from
     the isolated release coordinator, after revalidating immutable common and
-    variant provenance and explicit target approval. No current caller exists.
+    variant provenance and explicit target approval.
     A caller must never deserialize its authority from public input.
     """
     if read_approved_packet is None or hosting_api is None:
@@ -188,6 +188,7 @@ def collect_fixed_entry_evidence(*, read_approved_packet=None, hosting_api=None,
     identity, files, alias = _bind_packet(approval, raw)
     before = release_head(hosting_api)
     require(before is not None, "No active Hosting release")
+    require(expected_head is None or before == expected_head, "Approved Hosting release changed before verification")
     inventory = active_files(hosting_api, before["version"])
     path = identity["path"]
     require({k: v for k, v in inventory.items() if k.startswith(path)}
@@ -203,13 +204,7 @@ def collect_fixed_entry_evidence(*, read_approved_packet=None, hosting_api=None,
             "authorization_issued": False, "browser_verified": False}
 
 
-def verify_qualified_fixed_entry(github_api, qualification_run, variant, raw, approval, signature, hosting_api,
-                                 *, open_response=_public_open):
-    """Bind a signed fixed-entry check to the unchanged authenticated common packet.
-
-    The coordinator supplies API clients and a new destination for the exact
-    artifact download. A signed manifest cannot replace the staged inventory.
-    """
+def _qualified_entry(github_api, qualification_run, variant):
     manifest_path = variant / "firebase-variant-manifest.json"
     require(type(qualification_run) is int and qualification_run > 0 and not variant.exists(),
             "Expected one Firebase supplier run and a fresh download directory")
@@ -220,6 +215,7 @@ def verify_qualified_fixed_entry(github_api, qualification_run, variant, raw, ap
     require(common.get("schema_version") == 3 and not variant_manifest.get("delivery_projection"),
             "Expected original unified fixed-entry packet")
     run, artifact = origin["run"], origin["artifact"]
+    require(run["run_attempt"] == 1, "Expected the first qualified Firebase supplier attempt")
     runtime_path = embedded_path(common)
     identity = {
         "target": TARGET, "scope": SCOPE, "origin": ORIGIN.rstrip("/"), "path": runtime_path,
@@ -232,17 +228,78 @@ def verify_qualified_fixed_entry(github_api, qualification_run, variant, raw, ap
         "variant_artifact": artifact["id"], "variant_artifact_digest": artifact["digest"],
         "variant_manifest_sha256": digest(raw_variant),
     }
-    fixed_sha = digest(raw)
-    pin = {**identity, "fixed_manifest_sha256": fixed_sha}
+    return identity, proof["same_page"]["embedded_sha256"]
+
+
+def _readback_scope(identity, raw, head):
+    require(head is not None, "No active Hosting release")
+    return {"operation": "verify-itch-prepared-entry",
+            "entry": {**identity, "fixed_manifest_sha256": digest(raw)},
+            "expected_hosting": head}
+
+
+def prepare_qualified_fixed_entry(github_api, qualification_run, variant, hosting_api, *, open_response=_public_open):
+    """Produce the canonical manifest and a scope for independent review."""
+    identity, staged = _qualified_entry(github_api, qualification_run, variant)
+    path = identity["path"]
+    require(REQUIRED_ASSETS <= staged.keys() and len(staged) <= MAX_FILES
+            and all(FILE.fullmatch(name) for name in staged), "Invalid or incomplete fixed file inventory")
+    root = variant / "public" / path.strip("/")
+    files = {name: {"sha256": sha, "size": (root / name).stat().st_size} for name, sha in sorted(staged.items())}
+    alias = dict(files["index.html"])
+    require(all(0 < record["size"] <= MAX_FILE for record in files.values())
+            and files["hosting-release.json"]["size"] <= MAX_MARKER
+            and sum(record["size"] for record in files.values()) + alias["size"] <= MAX_TOTAL_BYTES,
+            "Fixed entry exceeds qualified observation size limits")
+    before = release_head(hosting_api)
+    require(before is not None, "No active Hosting release")
+    inventory = active_files(hosting_api, before["version"])
+    require({key for key in inventory if key.startswith(path)} == {path + name for name in files},
+            "Active fixed Hosting inventory differs")
+    for name, record in files.items():
+        record["gzip_sha256"] = inventory[path + name]
+        record["headers"] = _verify_payload(open_response, ORIGIN.rstrip("/") + path + name, record,
+                                            marker_identity=identity if name == "hosting-release.json" else None)
+    alias["headers"] = _verify_payload(open_response, ORIGIN.rstrip("/") + path, alias)
+    require(release_head(hosting_api) == before, "Active Hosting release changed during observation")
+    raw = canonical({"schema_version": 1, "identity": identity, "files": files, "alias": alias})
+    scope = _readback_scope(identity, raw, before)
+    _bind_packet(scope["entry"], raw)
+    return raw, scope
+
+
+def verify_qualified_fixed_entry(github_api, qualification_run, variant, raw, approval, signature, hosting_api,
+                                 *, open_response=_public_open):
+    """Bind a signed fixed-entry check to the original packet and active revision."""
+    identity, staged = _qualified_entry(github_api, qualification_run, variant)
+    pin = {**identity, "fixed_manifest_sha256": digest(raw)}
     _, files, _ = _bind_packet(pin, raw)
-    staged = proof["same_page"]["embedded_sha256"]
-    require({path.removeprefix(runtime_path): record["sha256"] for path, record in files.items()} == staged,
+    require({path.removeprefix(identity["path"]): record["sha256"] for path, record in files.items()} == staged,
             "Signed fixed manifest differs from the exact qualified embedded files")
-    scope = {"operation": "verify-itch-prepared-entry", "entry": pin}
+    head = release_head(hosting_api)
+    scope = _readback_scope(identity, raw, head)
     acceptance = authorize(approval, signature, stage="publish", expected_scope=scope,
                            now=datetime.now(timezone.utc))
     observation = collect_fixed_entry_evidence(
         read_approved_packet=lambda target: (pin, raw) if target == TARGET else None,
-        hosting_api=hosting_api, open_response=open_response,
+        hosting_api=hosting_api, open_response=open_response, expected_head=head,
     )
     return {**observation, "readback_approval_sha256": acceptance}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", type=int, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="little-leaf-fixed-entry-") as scratch:
+        raw, scope = prepare_qualified_fixed_entry(
+            GitHub(os.environ["GH_TOKEN"]), args.run, Path(scratch) / "variant",
+            Transport(os.environ["FIREBASE_HOSTING_READ_TOKEN"], read_only=True))
+    args.output.mkdir(parents=True)
+    (args.output / "fixed-manifest.json").write_bytes(raw)
+    (args.output / "readback-scope.json").write_bytes(canonical(scope))
+
+
+if __name__ == "__main__":
+    main()

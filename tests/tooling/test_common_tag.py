@@ -311,7 +311,6 @@ class PlatformTests(unittest.TestCase):
         self.assertNotIn('common-release/web',json.dumps(itch))
         self.assertEqual(trigger(deploy)['workflow_run']['workflows'], ['Release Web to itch.io'])
         deploy_job = deploy['jobs']['common-tag']
-        self.assertNotIn('--unified-only', json.dumps(deploy_job))
         self.assertIn("github.event.workflow_run.name == 'Release Web to itch.io'", deploy_job['if'])
         self.assertIn("github.event.workflow_run.conclusion == 'success'", deploy_job['if'])
         self.assertIn("startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')", deploy_job['if'])
@@ -321,18 +320,30 @@ class PlatformTests(unittest.TestCase):
         steps = deploy_job['steps']
         index = next(i for i, s in enumerate(steps) if 'google-github-actions/auth@' in s.get('uses', ''))
         selected = next(i for i, s in enumerate(steps) if s.get('id') == 'select')
-        safety = next(i for i, s in enumerate(steps) if s.get('name') == 'Enforce the disarmed unified Hosting boundary')
+        safety = next(i for i, s in enumerate(steps) if s.get('name') == 'Prevent the legacy Hosting job from publishing a unified packet')
         verify = next(i for i, s in enumerate(steps) if '--verify-only' in s.get('run', ''))
         self.assertTrue(selected < safety < verify < index)
         self.assertIn('common_firebase.py', steps[selected]['run'])
         active_legacy = "steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified == 'false'"
-        self.assertEqual(steps[safety]['if'], "steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified != 'false'")
+        plan_mode = "inputs.deployment_mode == 'unified-firebase-plan'"
+        legacy_mode = "inputs.deployment_mode != 'unified-firebase-plan'"
+        self.assertEqual(steps[safety]['if'], legacy_mode + " && steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified != 'false'")
         self.assertIn('exit 1', steps[safety]['run'])
-        self.assertEqual(steps[verify]['if'], active_legacy)
+        self.assertEqual(steps[verify]['if'], "steps.select.outputs.legacy_bridge_skipped != 'true'")
+        self.assertIn('if [[ "$UNIFIED_MODE" == true ]]; then flags+=(--unified-only); fi', steps[selected]['run'])
         firebase_writers = [step for step in steps if 'FIREBASE_HOSTING_ACCESS_TOKEN' in step.get('env', {})]
-        self.assertEqual(len(firebase_writers), 1)
-        for step in [steps[index], *firebase_writers]:
-            self.assertEqual(step['if'], active_legacy + " && steps.select.outputs.already_current != 'true'")
+        self.assertEqual(len(firebase_writers), 2)
+        legacy_write, unified_plan = firebase_writers
+        preserve_current = active_legacy + " && steps.select.outputs.already_current != 'true'"
+        self.assertEqual(steps[index]['if'], plan_mode + " || (" + preserve_current + ")")
+        self.assertEqual(legacy_write['if'], preserve_current + " && " + legacy_mode)
+        self.assertEqual(unified_plan['if'], plan_mode + " && steps.select.outputs.unified == 'true'")
+        self.assertIn('--plan-unified', unified_plan['run'])
+        protected = deploy['jobs']['unified-firebase-publication']
+        self.assertEqual(protected['environment'], 'little-leaf-release-publication')
+        self.assertIn("vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled'", protected['if'])
+        self.assertIn("github.run_attempt == 1", protected['if'])
+        self.assertIn('--publication-approval', json.dumps(protected))
 
         self.assertIn("inputs.verify_only == true && format('Verify qualified itch {0}'", itch['run-name'])
         self.assertIn("format('Retry qualified itch {0}'", itch['run-name'])

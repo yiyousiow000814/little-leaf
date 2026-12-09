@@ -314,8 +314,9 @@ class WorkflowTests(unittest.TestCase):
             'little-leaf-itch-publication-', 'actions: read']:
             self.assertIn(required, text)
         self.assertNotIn('actions: write', text)
-        self.assertNotIn('id-token:', text)
-        diagnostic, publishing = text.split('  publish:', 1)
+        legacy, unified = text.split('  unified-itch-publication:', 1)
+        self.assertNotIn('id-token:', legacy)
+        diagnostic, publishing = legacy.split('  publish:', 1)
         self.assertEqual(publishing.count('BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}'), 1)
         self.assertEqual(diagnostic.count('BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}'), 1)
         self.assertIn("github.event_name == 'workflow_dispatch'", diagnostic)
@@ -331,7 +332,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("inputs.qualified_run_id != ''",publishing)
         # A rerun must be refused by the job before Butler credentials or upload.
         publish_condition = publishing.split('    runs-on:', 1)[0]
-        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.qualified_run_id != '' && github.run_attempt == 1", publish_condition)
+        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.qualified_run_id != '' && github.run_attempt == 1", publish_condition)
         self.assertIn("inputs.qualified_run_id == ''",diagnostic)
         self.assertIn('ref: ${{ steps.common.outputs.source_sha }}',publishing)
         self.assertLess(publishing.index('git -C coordinator fetch --no-tags origin main'),
@@ -340,6 +341,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(publishing.index('ref: ${{ steps.common.outputs.source_sha }}'),publishing.index('BUTLER_API_KEY:'))
         self.assertNotIn('common_tag.py consume',publishing)
         self.assertNotIn('reuse_main_ci.py',publishing)
+        self.assertIn('environment: little-leaf-release-publication', unified)
+        self.assertIn("vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled'", unified)
+        self.assertIn("inputs.unified_operation != 'fixed-plan'", unified)
+        self.assertLess(unified.index('test "$UNIFIED_PACKET" = true'), unified.index('BUTLER_API_KEY:'))
 
 
 if __name__ == '__main__':
