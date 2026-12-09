@@ -44,7 +44,7 @@ on:
         description: Base64 of the signed publication scope for unified Firebase writes
         type: string
       publication_signature:
-        description: Base64 of the detached publication signature
+        description: Base64 of the decimal GitHub owner approval run ID
         type: string
       web_custody_inputs:
         description: Base64 signed retained Web packet selection for an independent Firebase plan or write

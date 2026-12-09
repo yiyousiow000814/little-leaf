@@ -50,31 +50,19 @@ destinations. Stop before creating a tag for an unsupported scope.
   A manifest-only plan requires all three downloads already verified.
   A public hash check of an existing download does not restore an expired
   supplier archive or qualify replacement bytes.
-- **Approval signatures.** Unified common qualification checks the pre-tag
-  owner signature carried by the annotated tag against the exact source,
-  proposed version, stable destinations and supplier identities. The tag
-  message has three lines: `little-leaf-release-authorization-v1`, the
-  base64-encoded canonical approval JSON, and the base64-encoded detached SSH
-  signature. Candidate code also verifies a separate publication signature
-  before an absent desktop asset can be uploaded. The published asset scope
-  includes the Release ID, tag object, source, package identity and expected
-  absence. Both scopes expire within 24 hours and use distinct signature
-  namespaces and reviewed signer files. A workflow input, feature flag,
-  token or candidate-generated plan cannot grant approval by itself.
-  The release owner still needs to enroll the public keys through a reviewed
-  policy change and protect that policy and the writer workflow on main.
-  On the exact clean eligible checkout with full history and freshly fetched
-  main, `common_tag.py pre-tag` inspects the unused proposed tag and existing
-  suppliers and writes the canonical scope. Supplying the corresponding
-  detached approval also emits the annotation for a protected tag creator.
-  The command never writes a Git ref. The common tag check revalidates the
-  annotation before issuing qualification evidence.
-  Before mutation the publisher must recheck the approved snapshot and stop
-  on drift. A manually retried asset or manifest is separate scope and needs
-  fresh explicit approval bound to that exact operation. The attachment
-  command accepts a signed approval for one exact operation from the
-  reviewed main Release workflow. macOS additionally requires the exact
-  signed, notarized and stapled ZIP from its qualified supplier.
+- **Owner approval.** Unified common qualification reads the owner's pre-tag
+  approval from an authenticated GitHub Actions record. The scope includes the
+  exact main commit and tree, version, channel, destinations and original
+  supplier identities. The annotated tag carries three lines:
+  `little-leaf-release-authorization-v1`, the Base64 canonical release grant
+  and the Base64 decimal approval run ID. GitHub must identify the repository
+  owner as the original tag pusher. Before a write, the publisher verifies a
+  separate owner record for the exact tag object, artifacts, operation and
+  expected destination state and rechecks that state. Grants expire within
+  24 hours. A retry needs its own current, scoped approval. The verifier
+  rejects workflow inputs, feature flags and unrelated CI runs as proof.
+  macOS still requires the final Developer ID signed, notarized and stapled
+  ZIP from its qualified supplier.
 - **Unified GitHub operations.** In the existing GitHub Release workflow,
   `source-plan` reads the exact common run, rendered notes hash, tag object and
   current Latest for review. It lists all five destinations, identifies the
@@ -82,22 +70,20 @@ destinations. Stop before creating a tag for an unsupported scope.
   for their SHA-256, member inventory and runtime evidence. Prepare the
   Firebase and itch plans separately to establish their exact provider states.
   The protected `source` operation requires a matching
-  signed grant and reads back the Release without changing Latest. The protected
+  owner-approved grant and reads back the Release without changing Latest. The protected
   `desktop-write` operation accepts one owner-approved target or manifest
-  attachment. The write job requires the owner-reviewed
-  `little-leaf-release-publication` Environment, the pinned owner key
-  and the separate `LITTLE_LEAF_GITHUB_WRITER` enablement. It authenticates the
-  owner's Environment approval for that workflow run before executing the
-  signed operation. The legacy reconciler excludes unified tags from Latest
-  promotion, including when a legacy run arrives afterwards.
+  attachment. The job requires the separate `LITTLE_LEAF_GITHUB_WRITER` switch
+  and verifies the owner request and GitHub approval record before writing.
+  The legacy reconciler excludes unified tags from Latest promotion, including
+  when a legacy run arrives afterwards.
 - **Latest review.** `latest-plan` verifies public downloads on the exact
   candidate Release before it becomes Latest. Use `latest-custody-plan` to
-  produce the signed promotion scope from an approved custody summary bundle.
+  produce the approved promotion scope from an approved custody summary bundle.
   The plan requires all five
   current delivery and runtime checks, including both verified desktop
   manifest attachments and the separate iPhone and iPad results for each
   Web target. It also requires readback of the common snapshot, the original
-  Web packet and all three desktop storage generations. The signed scope
+  Web packet and all three desktop storage generations. The approved scope
   binds the candidate Release ID, source and
   notes, five destination identities, package fingerprints, acceptance
   runs, custody generations and the observed current Latest. The protected `latest-publish`
@@ -117,18 +103,17 @@ destinations. Stop before creating a tag for an unsupported scope.
 - **Unified Hosting dispatch.** `unified-firebase-plan` reads the active
   release, version, files and configuration and emits the exact publication
   scope without sending writes. `unified-firebase-write` requires that scope
-  signed by the enrolled owner, an owner-approved first attempt
-  in `little-leaf-release-publication` and the separate
+  approved in a GitHub owner approval run, an owner-requested first attempt and the separate
   `LITTLE_LEAF_UNIFIED_WEB_WRITER` switch. A current marker with matching
   provider files and configuration skips publication. Web runtime and
   device acceptance remain separate.
 - **Unified itch dispatch.** In the itch workflow, `fixed-plan` reads the
   complete fixed directory, verifies its public bytes against the qualified
   packet and produces the fixed manifest and unsigned readback scope. The
-  signed scope is bound to the observed Hosting release and version.
-  Then `plan` reads the signed fixed-entry manifest, the current Butler
+  approved scope is bound to the observed Hosting release and version.
+  Then `plan` reads the approved fixed-entry manifest, the current Butler
   channel and the game iframe selected by the public itch page. The protected
-  `write` operation verifies a separate signature over that scope and rechecks
+  `write` operation verifies a separate GitHub approval run for that scope and rechecks
   both provider revisions and public iframe selection before the one permitted
   upload. An inaccessible page or ambiguous iframe stops the operation.
   The workflow requires an approved short-lived Hosting
@@ -157,7 +142,7 @@ destinations. Stop before creating a tag for an unsupported scope.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
   is not a publishing command and has no trusted approval reader wired by
   default. The qualified reader downloads the authentic common supplier
-  variant, matches the signed fixed manifest to its embedded inventory and
+  variant, matches the approved fixed manifest to its embedded inventory and
   observes the exact entry, asset bytes and effective headers against one
   active Hosting release. That observation is not an authorization, a
   browser pass or a promise of future availability. Unified Web and desktop
@@ -223,8 +208,8 @@ receipt containing the provider revision and public inventory. An Actions
 artifact link is checked against its repository run, artifact ID and
 authenticated archive digest.
 
-The owner checks the original recording and its SHA-256, signs the scope
-and approves the exact run in the `safari-accept` Environment. The operation is gated by
+The owner checks the original recording and its SHA-256, approves the
+exact grant in GitHub and requests `safari-accept`. The operation is gated by
 `LITTLE_LEAF_SAFARI_ATTESTATION` and uses only read permissions. Summary
 refreshes show the newest verified device observation for each destination
 separately. Historical device evidence does not certify a newer provider
@@ -246,62 +231,51 @@ match records a verified Release with the original create response
 unconfirmed. A missing or conflicting Release keeps the pending receipt
 for inspection.
 
-Configure `little-leaf-release-publication` to require review by the repository
-owner alone, allow the owner to review a run they opened, disable administrator
-bypass and limit deployments to `main`. The owner manually approves the exact
-run in GitHub. An agent may prepare scopes and request a run. Only the owner can
-give the signed grant and approve the Environment job.
+The owner approves a canonical grant by running
+[Record Little Leaf owner approval](../../.github/workflows/release-owner-approval.yml)
+on `main` with the SHA-256 of the exact grant file. The grant contains
+`schema`, `repository`, `stage`, `scope`, `issued_at` and `expires_at`.
+Use `little-leaf-release-authorization-v1` and UTC ISO-8601 timestamps. Make
+a separate grant for each pre-tag, publication or recovery operation. The
+grant is compact, ASCII JSON with sorted keys and one trailing newline.
+The read-only approval workflow uses no secrets or write permissions. It
+records the digest in the GitHub run name. The verifier checks the repository
+owner who initiated the first attempt, the workflow path, `main`, the exact
+digest, job completion and grant window through the Actions API. The tool may
+dispatch an approval on the owner's behalf only after the owner explicitly
+approves the exact stage and grant digest. GitHub attributes such a request to
+the authenticated account. It does not identify who operated that session.
 
-The owner keeps one dedicated SSH private key offline. Review its public key
-and record it on `main` in `tools/release/allowed-signers` as
-`little-leaf-release <SSH public key>`. Separate namespaces
-`little-leaf-pre-tag-v1` and `little-leaf-publish-v1` and separately signed
-scopes keep tagging and publication approvals distinct. Keys and credentials
-stay with the owner or in their designated protected secret storage.
+When dispatching a release verifier or writer, supply the Base64 grant in
+`publication_grant` and the Base64 decimal approval run ID in
+`publication_signature`. For example, use the bytes of the decimal ID
+without a trailing newline. The legacy `*_signature` input and receipt
+field names now carry this same run reference. Existing workflow protection
+settings and writer switches continue to apply where configured.
 
-Once the Environment and owner public key are enrolled, dispatch
-`authority-plan` on main to download the two read-only probe scopes. Each
-scope binds the exact workflow source and tree and uses the
-`verify-release-authority` operation. Sign each with its existing stage and
-namespace, then pass the canonical envelope and detached signature to
-`authority-pre-tag` or `authority-publish` on that same main commit. Before
-the protected job starts, the first job uses GitHub's approval history to
-verify that the exact run is rejected for missing Environment approval. It
-retains that result in `scopes.json`. The protected job authenticates the
-owner's approval of the same run and records acceptance of the correct grant
-and rejection of missing signatures, a different source, changed scope, the
-other stage, tampered signed bytes and the expiry boundary. It uses only read
-permissions and needs no release tag, provider credentials or writer switch.
-Keep the two original workflow attempts as authority evidence. The owner
-can reject a separate probe request to exercise the Environment denial.
+For a read-only authority test, use `authority-plan` to obtain the exact
+main scopes. After approval of each grant, dispatch `authority-pre-tag` and
+`authority-publish` from the same main commit. The probes preserve evidence
+of acceptance and test that an ordinary dispatch, a missing reference, wrong
+source, wrong scope or stage, conflicting digest, and an expired grant all
+fail. The probes need no release tag, publishing flag or provider credential.
 
-In the GitHub release workflow, `tag-plan` accepts an explicitly proposed
-stable tag and the full eligible main commit SHA. It reads the existing Web
-and desktop qualifications and emits the precise pre-tag scope for review.
-The separate `tag-create` operation requires the owner's Environment approval
-and the matching signed pre-tag scope. It checks the original
-supplier artifacts and tag availability again before a single push, then
-reads back the tag object, annotation and commit.
-Tag qualification then uses the exact signed Web and desktop supplier
-attempts, even when another qualification starts on the same commit.
-
-The workflow uses a separately approved GitHub App installation, scoped to
-the repository and Contents write access, to let the normal tag-push
-qualification start. The App ID and private key are configured through
-`LITTLE_LEAF_TAG_APP_ID` and the protected
-`LITTLE_LEAF_TAG_APP_PRIVATE_KEY`. `LITTLE_LEAF_TAG_WRITER` separately gates
-that operation. Before enabling it, protect release refs so only the
-approved tag App may create them and updates or deletions are blocked.
-A failed push retains the proposed object and unconfirmed
-status for operator readback. Tag creation leaves publication for a separate
-signature and approval.
+For a release, `tag-plan` takes the proposed stable tag and exact eligible
+main commit SHA. Once the pre-tag grant is approved, `tag-prepare` recomputes
+the scope and returns the authorized annotation, without creating a ref.
+After explicit tag approval, the owner pushes only that annotated tag using
+the normal GitHub session. The local `github_release_tag.py create` command
+rechecks the grant, source and supplier availability, pushes only a new tag,
+and reads the ref and annotation back. The tag-triggered workflow checks the
+owner's push and validates the exact tag object and approved suppliers again.
+No tag operation grants publication or changes Latest.
 
 The exact-main macOS distribution supplier has a separate
 `little-leaf-macos-signing` Environment. An enabled
 `LITTLE_LEAF_MACOS_DISTRIBUTION_SIGNER` selects that job on the first main
 push attempt. The job checks the owner's Environment approval for the source
 commit before handling Apple credentials. Configure this Environment for
-owner-only review and `main` using the same settings as publication. The signing configuration
+owner-only review and `main`. The signing configuration
 binds the fingerprint and team with `LITTLE_LEAF_MACOS_DEVELOPER_ID_SHA1`
 and `LITTLE_LEAF_MACOS_DEVELOPER_TEAM_ID`, and the App Store Connect key
 and issuer with `LITTLE_LEAF_MACOS_NOTARY_KEY_ID` and
@@ -320,7 +294,7 @@ Actions ZIP and checks the bytes returned by the custody provider before
 issuing evidence. Recovery checks the sealed receipt and the exact Release,
 then restores only a missing target from those original bytes. An attachment
 requires its own publication approval. Capture the common snapshot while its
-Actions packet is still readable. A desktop recovery can read the signed
+Actions packet is still readable. A desktop recovery can read the approved
 snapshot after expiry and recheck the original tag, source, run and jobs.
 The custody workflow can retain the originals as soon as the tag is
 qualified, including before a GitHub Release exists. The signed recovery and
@@ -328,7 +302,7 @@ publication scopes identify the approved
 Release when one is available. GitHub Release dispatch
 `custody-plan` emits a scope for review. Select `none` to plan the common
 snapshot or pick one desktop platform to plan that supplier's original ZIP.
-The protected `custody-retain` request requires that signed scope and the
+The protected `custody-retain` request requires that approved scope and the
 separate `LITTLE_LEAF_CUSTODY_WRITER` switch. Its short-lived identity comes
 from the approved `LITTLE_LEAF_CUSTODY_WIF_PROVIDER` and
 `LITTLE_LEAF_CUSTODY_SERVICE_ACCOUNT`.
@@ -340,24 +314,24 @@ must enforce private access and a locked retention period beyond the original
 a create-only precondition, reads back the exact generation and verifies the
 byte length and SHA-256. It retains the verified receipt in the same bucket
 and reports its locator. Desktop and common snapshot receipts retain the
-original capture grant, signature, approval time and owner review.
+original capture grant, GitHub approval run reference, approval time and owner request.
 Recovery authenticates the original completed capture job and verifies the
-signed scope at its original approval time before reading the stored packet.
+approved scope at its original approval time before reading the stored packet.
 The bucket and identity still require owner approval and real qualification.
 
 Web custody uses the same bucket and create-only transport. With the exact
 tag and common run, pass Base64 JSON containing `qualification_run` to
 `web-custody-plan`. Its scope identifies the original first-attempt Firebase
 qualification archive, source, tree and manifest. `web-custody-retain`
-requires the signed scope and protected approval, copies the Actions ZIP
+requires the approved scope and protected approval, copies the Actions ZIP
 before expiry, and reads back the bytes and receipt at their exact storage
 generations.
 
 To check recoverability for one Web destination, pass `qualification_run`,
 `target` (`web-firebase` or `web-itch`), `common_receipt` and `web_receipt`
 to `web-custody-restore-plan`. The pointers use the recorded `id`, `digest`
-and `bytes` of each receipt. Add the signed `read_grant` and `read_signature`
-for that scope and the signed `common_grant` and `common_signature` from
+and `bytes` of each receipt. Add the approved `read_grant` and `read_signature`
+for that scope and the approved `common_grant` and `common_signature` from
 the common snapshot before dispatching `web-custody-restore`. The protected
 reader checks the original capture approval, verifies the exact retrieved ZIP
 and revalidates both the common and Web qualification. This yields one
@@ -378,8 +352,8 @@ Dispatch `custody-restore-plan` with the tag, common run and one desktop
 target. Supply `custody_recovery_inputs` as base64 JSON with `release_id`,
 `common_receipt`, and `desktop_receipt`. Each pointer carries the reported
 receipt generation ID, digest, and byte length as `id`, `digest`, and `bytes`.
-For `custody-restore`, add the base64 signed recovery scope and signature as
-`read_grant` and `read_signature`, and the signed common read scope from
+For `custody-restore`, add the base64 approved recovery grant and run reference as
+`read_grant` and `read_signature`, and the approved common read scope from
 the snapshot capture as `common_grant` and `common_signature`.
 The protected reader identity comes from
 `LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT`. The workflow revalidates the
@@ -387,8 +361,8 @@ original archive and current Release, then emits an exact attachment scope
 for an absent asset or verifies an already-present download.
 
 To deliver an absent asset, `custody-publish` reads the same approved
-generations again and requires the owner's Environment approval, the GitHub
-writer switch, and the separately signed attachment scope. Existing identical
+generations again and requires the owner's recorded GitHub approval, the GitHub
+writer switch, and a separate approved attachment grant. Existing identical
 assets are verified without another upload. Conflicting bytes or a changed
 Release stop recovery for inspection.
 
@@ -400,7 +374,7 @@ verify current download bytes when the original supplier ZIP is unavailable.
 Downloaded-package runtime acceptance remains separate.
 
 Before either desktop writer sends an attachment request, it records the exact
-signed scope and protected review in the workflow artifact. If the response or
+approved scope and protected review in the workflow artifact. If the response or
 readback is lost, the next summary can use that journal from the newest
 protected attempt. The writer records a confirmed attachment ID before public
 readback. Without a response, matching provider metadata and downloaded bytes
@@ -439,7 +413,7 @@ locked archive generation. Its package SHA-256 must match any verified
 public ZIP for that target.
 To use the original Web ZIP too, include `qualification_run` and
 `web_receipt`. Run `web-custody-summary-plan` with the receipt pointers to
-derive a separate Web summary read scope, then include the signed
+derive a separate Web summary read scope, then include the approved
 `web_summary_grant` and `web_summary_signature` in the summary bundle.
 The refresh authenticates that archive once and reuses it for both current
 Web readbacks. Each provider's publication and runtime receipts are still
@@ -450,7 +424,7 @@ Before the delivery and runtime receipt artifacts expire, run
 `custody_recovery_inputs` containing an `evidence` list of `run_id` and
 artifact `name` pairs. Select the original Firebase, itch, desktop, and
 device acceptance receipts needed for the report. The protected
-`evidence-custody-retain` operation uses its own signed scope to copy each
+`evidence-custody-retain` operation uses its own approved scope to copy each
 original Actions receipt ZIP and confirm its exact storage generation.
 Preserve the returned catalog pointer.
 
@@ -470,11 +444,11 @@ The historical receipts still require independent current provider readback.
 Before issuing the summary or Latest plan, the report rechecks which
 protected request is newest for each Web target. A newly queued write leaves
 the earlier receipt available as historical evidence and withholds current
-verification for that target. The signed Latest scope records the original
+verification for that target. The approved Latest scope records the original
 publication runs, including when readback came from a later reconciliation.
 The protected writer checks both runs again immediately before promotion.
 It also reads the current provider revisions and re-downloads the selected
-public entries to compare their hashes and effective headers with the signed
+public entries to compare their hashes and effective headers with the approved
 scope. The unchanged Latest baseline and a still-valid approval are required
 after these reads.
 Missing records and conflicts leave the affected destination unverified.
@@ -482,7 +456,7 @@ Missing records and conflicts leave the affected destination unverified.
 If the original itch upload receipt expired, use
 `evidence-custody-itch-reconcile-plan` with the tag, common run,
 `evidence_receipt`, `qualification_run` and `original_publication_run`.
-Provide the signed scope as `itch_reconciliation_grant` and
+Provide the approved scope as `itch_reconciliation_grant` and
 `itch_reconciliation_signature` alongside the catalog pointer in
 `evidence_custody_inputs` on the protected itch `reconcile` dispatch.
 Use the separate `web_custody_inputs` grant if the Web packet expired too.
@@ -509,7 +483,7 @@ If reconciliation finds an exact finalized candidate while the original
 baseline is still current, supply its original write run as
 `original_publication_run` on `unified-firebase-plan`. The recovery scope
 includes the original receipt hash and finalized Hosting version. Once the
-owner signs and approves it, submit that scope with the same original
+owner records approval, submit that scope with the same original
 run on `unified-firebase-write`. The writer confirms that this is the newest
 request and that the original attempt immediately precedes it. It rechecks
 the finalized configuration and complete inventory, then activates that

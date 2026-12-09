@@ -1,169 +1,147 @@
 import hashlib
 from datetime import datetime, timezone
-from pathlib import Path
-import shutil
-import subprocess
-import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from tools.release import release_authority as authority
 from tools.release import release_authority_probe as probe
 
 
+SOURCE = "a" * 40
+TREE = "b" * 40
+OWNER = {"id": 10, "login": authority.REPOSITORY.split("/")[0], "type": "User"}
+NOW = datetime(2026, 12, 9, 10, 30, tzinfo=timezone.utc)
+
+
+def attempt(run_id, workflow=authority.GITHUB_PUBLICATION_WORKFLOW):
+    return {
+        "id": run_id, "run_attempt": 1, "event": "workflow_dispatch",
+        "head_branch": "main", "head_sha": SOURCE, "path": workflow,
+        "repository": {"full_name": authority.REPOSITORY, "owner": OWNER},
+        "head_repository": {"full_name": authority.REPOSITORY},
+        "actor": OWNER, "triggering_actor": OWNER,
+        "created_at": "2026-12-09T10:10:00Z", "status": "completed", "conclusion": "success",
+    }
+
+
 class ProtectedGitHubReviewTest(unittest.TestCase):
-    def test_exact_run_requires_explicit_owner_environment_approval(self):
+    def test_exact_dispatch_requires_the_authenticated_owner_but_is_not_approval(self):
         api = Mock()
-        source = "a" * 40
-        env = {"id": 12, "name": authority.GITHUB_PUBLICATION_ENVIRONMENT}
-        rule = {"type": "required_reviewers", "prevent_self_review": False,
-                "reviewers": [{"type": "User", "reviewer": {"id": 10}}]}
-        owner = {"id": 10, "login": authority.REPOSITORY.split("/")[0], "type": "User"}
-        run = {"id": 3, "run_attempt": 1, "event": "workflow_dispatch", "head_branch": "main", "head_sha": source,
-               "path": authority.GITHUB_PUBLICATION_WORKFLOW,
-               "repository": {"full_name": authority.REPOSITORY, "owner": owner},
-               "head_repository": {"full_name": authority.REPOSITORY}, "actor": {"id": 10},
-               "triggering_actor": {"id": 10}}
-        approved = {"environments": [env], "state": "approved", "user": {"id": 10}}
-        rows = {"actions/runs/3/attempts/1": run,
-                f"environments/{authority.GITHUB_PUBLICATION_ENVIRONMENT}": dict(env, protection_rules=[rule]),
-                "actions/runs/3/approvals": [approved]}
+        run = attempt(3)
+        rows = {"actions/runs/3/attempts/1": run}
         api.read.side_effect = rows.__getitem__
-        self.assertEqual(authority.github_publication_review(api, 3, source)["reviewer_ids"], [10])
-        with self.assertRaisesRegex(ValueError, "already has a protected GitHub approval"):
-            probe.probe_unreviewed(api, 3, source)
-        rows["actions/runs/3/approvals"] = []
-        self.assertEqual(probe.probe_unreviewed(api, 3, source), {
-            "status": "rejected-before-environment-review", "run_id": 3,
-            "run_attempt": 1, "source_commit": source,
+        self.assertEqual(authority.github_publication_review(api, 3, SOURCE)["reviewer_ids"], [10])
+        self.assertEqual(probe.probe_unreviewed(api, 3, SOURCE), {
+            "status": "rejected-without-owner-approval-record", "run_id": 3,
+            "run_attempt": 1, "source_commit": SOURCE,
         })
-        with self.assertRaisesRegex(ValueError, "another workflow or source"):
-            probe.probe_unreviewed(api, 3, "b" * 40)
-        rows["actions/runs/3/approvals"] = [approved]
-        with self.assertRaisesRegex(ValueError, "another workflow"):
-            authority.github_publication_review(api, 3, source, workflow=authority.FIREBASE_PUBLICATION_WORKFLOW)
-        run["path"] = authority.FIREBASE_PUBLICATION_WORKFLOW
-        self.assertEqual(authority.github_publication_review(
-            api, 3, source, workflow=authority.FIREBASE_PUBLICATION_WORKFLOW)["reviewer_ids"], [10])
-        run["path"] = authority.GITHUB_PUBLICATION_WORKFLOW
-        for history in ([], [dict(approved, user={"id": 8})],
-                        [dict(approved, user={"id": 11})],
-                        [dict(approved, environments=[dict(env, id=13)])],
-                        [approved, dict(approved, state="rejected")]):
-            with self.subTest(history=history):
-                rows["actions/runs/3/approvals"] = history
-                with self.assertRaises(ValueError):
-                    authority.github_publication_review(api, 3, source)
-        rows["actions/runs/3/approvals"] = [approved]
-        rule["prevent_self_review"] = True
-        with self.assertRaisesRegex(ValueError, "must require explicit review"):
-            authority.github_publication_review(api, 3, source)
-        rule["prevent_self_review"] = False
-        rule["reviewers"].append({"type": "User", "reviewer": {"id": 11}})
-        with self.assertRaisesRegex(ValueError, "only the repository owner"):
-            authority.github_publication_review(api, 3, source)
-        rule["reviewers"].pop()
-        signing_env = {"id": 13, "name": authority.MACOS_SIGNING_ENVIRONMENT}
-        rows[f"environments/{authority.MACOS_SIGNING_ENVIRONMENT}"] = dict(signing_env, protection_rules=[rule])
-        run.update(path=authority.MACOS_SIGNING_WORKFLOW, event="push")
-        with self.assertRaisesRegex(ValueError, "No protected GitHub approval"):
-            authority.github_macos_signing_review(api, 3, source)
-        rows["actions/runs/3/approvals"] = [dict(approved, environments=[signing_env])]
-        self.assertEqual(authority.github_macos_signing_review(api, 3, source)["environment_id"], 13)
-        run["run_attempt"] = 2
-        with self.assertRaisesRegex(ValueError, "another workflow or source"):
-            authority.github_macos_signing_review(api, 3, source)
+        for change in ({"head_sha": TREE}, {"run_attempt": 2}, {"head_branch": "candidate"},
+                       {"actor": {"id": 9, "type": "User"}}, {"triggering_actor": {"id": 10, "type": "Bot"}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                rows["actions/runs/3/attempts/1"] = dict(run, **change)
+                authority.github_publication_review(api, 3, SOURCE)
 
-
-@unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH release verifier unavailable")
-class ReleaseAuthorityTest(unittest.TestCase):
-    def test_probe_uses_the_review_and_real_signature_verifier_for_both_stages(self):
-        source, tree = "a" * 40, "b" * 40
+    def test_macos_signing_still_requires_real_environment_approval(self):
         api = Mock()
-        api.read.return_value = {"sha": source, "tree": {"sha": tree}}
-        review = {"run_id": 123, "run_attempt": 1, "environment_id": 9, "reviewer_ids": [10]}
-        now = datetime(2026, 12, 9, 10, 30, tzinfo=timezone.utc)
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            key = root / "fixture"
-            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)],
-                           check=True, capture_output=True)
-            (root / "allowed-signers").write_text(
-                "little-leaf-release " + key.with_suffix(".pub").read_text(), encoding="ascii")
-            with (patch.object(authority, "__file__", str(root / "release_authority.py")),
-                  patch.object(probe, "github_publication_review", return_value=review) as authenticate):
-                for stage in sorted(authority.STAGES):
-                    scope = probe.probe_scope(api, source, stage)
-                    self.assertEqual(scope["source_tree"], tree)
-                    raw = authority.canonical({"schema": authority.SCHEMA, "repository": authority.REPOSITORY,
-                                               "stage": stage, "scope": scope, "issued_at": "2026-12-09T10:00:00Z",
-                                               "expires_at": "2026-12-09T11:00:00Z"})
-                    signature = subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", f"little-leaf-{stage}-v1"],
-                                               input=raw, capture_output=True, check=True).stdout
-                    result = probe.probe(api, 123, source, stage, raw, signature, now=now)
-                    self.assertEqual(result["positive_grant_sha256"], hashlib.sha256(raw).hexdigest())
-                    self.assertEqual(result["protected_review"], review)
-                    self.assertEqual(set(result["rejected_cases"]), {
-                        "missing-signature", "wrong-source", "wrong-scope", "wrong-stage",
-                        "modified-signed-payload", "at-expiry"})
-                    authenticate.assert_called_with(api, 123, source)
-                authenticate.side_effect = ValueError("No protected review")
-                api.read.reset_mock()
-                with self.assertRaisesRegex(ValueError, "No protected review"):
-                    probe.probe(api, 123, source, stage, raw, signature, now=now)
-                api.read.assert_not_called()
+        env = {"id": 13, "name": authority.MACOS_SIGNING_ENVIRONMENT}
+        rule = {"type": "required_reviewers", "prevent_self_review": False,
+                "reviewers": [{"type": "User", "reviewer": OWNER}]}
+        run = dict(attempt(3, authority.MACOS_SIGNING_WORKFLOW), event="push")
+        approved = {"environments": [env], "state": "approved", "user": OWNER}
+        rows = {"actions/runs/3/attempts/1": run,
+                f"environments/{authority.MACOS_SIGNING_ENVIRONMENT}": dict(env, protection_rules=[rule]),
+                "actions/runs/3/approvals": []}
+        api.read.side_effect = rows.__getitem__
+        with self.assertRaisesRegex(ValueError, "No protected GitHub approval"):
+            authority.github_macos_signing_review(api, 3, SOURCE)
+        rows["actions/runs/3/approvals"] = [approved]
+        self.assertEqual(authority.github_macos_signing_review(api, 3, SOURCE)["environment_id"], 13)
+        for history in ([dict(approved, user={"id": 11})],
+                        [dict(approved, environments=[dict(env, id=99)])],
+                        [approved, dict(approved, state="rejected")]):
+            with self.subTest(history=history), self.assertRaises(ValueError):
+                rows["actions/runs/3/approvals"] = history
+                authority.github_macos_signing_review(api, 3, SOURCE)
 
-    def test_exact_scope_and_signer_are_independent_of_candidate_input(self):
-        scope = {"operation": "create-unified-tag", "destinations": ["test"], "attempt": 1}
-        envelope = {
-            "schema": authority.SCHEMA, "repository": authority.REPOSITORY,
-            "stage": "pre-tag", "scope": scope,
-            "issued_at": "2026-12-09T10:00:00Z", "expires_at": "2026-12-09T11:00:00Z",
+
+class ReleaseAuthorityTest(unittest.TestCase):
+    def setUp(self):
+        self.api = Mock()
+        self.record = attempt(9, authority.OWNER_APPROVAL_WORKFLOW)
+        self.job = {"name": authority.APPROVAL_JOB, "run_id": 9, "run_attempt": 1,
+                    "conclusion": "success", "completed_at": "2026-12-09T10:10:25Z"}
+        self.rows = {
+            f"git/commits/{SOURCE}": {"sha": SOURCE, "tree": {"sha": TREE}},
+            "actions/runs/3/attempts/1": attempt(3),
+            "actions/runs/9/attempts/1": self.record,
+            "actions/runs/9/attempts/1/jobs": {"total_count": 1, "jobs": [self.job]},
         }
-        raw = authority.canonical(envelope)
-        now = datetime(2026, 12, 9, 10, 30, tzinfo=timezone.utc)
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            key = root / "owner"
-            other = root / "candidate"
-            for path in (key, other):
-                subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(path)],
-                               check=True, capture_output=True)
-            policy = root / "allowed-signers"
-            policy.write_text("little-leaf-release " + key.with_suffix(".pub").read_text(),
-                              encoding="ascii")
+        self.api.read.side_effect = self.rows.__getitem__
 
-            def sign(signer, namespace, payload=raw):
-                return subprocess.run(
-                    ["ssh-keygen", "-Y", "sign", "-f", str(signer), "-n", namespace],
-                    input=payload, capture_output=True, check=True,
-                ).stdout
+    def grant(self, stage, scope):
+        raw = authority.canonical({
+            "schema": authority.SCHEMA, "repository": authority.REPOSITORY,
+            "stage": stage, "scope": scope,
+            "issued_at": "2026-12-09T10:00:00Z", "expires_at": "2026-12-09T11:00:00Z",
+        })
+        self.record["display_title"] = authority.APPROVAL_TITLE + hashlib.sha256(raw).hexdigest()
+        return raw
 
-            genuine = sign(key, "little-leaf-pre-tag-v1")
-            with patch.object(authority, "__file__", str(root / "release_authority.py")):
-                def verify(candidate=genuine, payload=raw, expected=scope, at=now, stage="pre-tag"):
-                    return authority.authorize(payload, candidate, expected_scope=expected, now=at, stage=stage)
+    def test_probe_uses_authenticated_github_run_and_rejects_conflicts_for_both_stages(self):
+        for stage in sorted(authority.STAGES):
+            with self.subTest(stage=stage):
+                scope = probe.probe_scope(self.api, SOURCE, stage)
+                self.assertEqual(scope["source_tree"], TREE)
+                raw = self.grant(stage, scope)
+                result = probe.probe(self.api, 3, SOURCE, stage, raw, b"9", now=NOW)
+                self.assertEqual(result["positive_grant_sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertEqual(result["approval_run_id"], 9)
+                self.assertEqual(set(result["rejected_cases"]), {
+                    "missing-approval", "dispatch-is-not-approval", "wrong-source", "wrong-scope",
+                    "wrong-stage", "conflicting-digest", "at-expiry",
+                })
 
-                self.assertEqual(verify(), hashlib.sha256(raw).hexdigest())
-                for case, change in {
-                    "candidate signer": {"candidate": sign(other, "little-leaf-pre-tag-v1")},
-                    "other namespace": {"candidate": sign(key, "little-leaf-publish-v1")},
-                    "other operation": {"expected": dict(scope, operation="publish")},
-                    "other attempt": {"expected": dict(scope, attempt=True)},
-                    "other stage": {"stage": "publish"},
-                    "stale": {"at": now.replace(hour=11)},
-                    "duplicate": {"payload": raw.replace(b'{"expires_at"', b'{"stage":"pre-tag","expires_at"', 1)},
-                }.items():
-                    with self.subTest(case=case), self.assertRaises(ValueError):
-                        verify(**change)
-                publish_scope = {"operation": "attach", "expected_asset_id": None, "tag_object": "0" * 40}
-                publish_raw = authority.canonical(dict(envelope, stage="publish", scope=publish_scope))
-                published = sign(key, "little-leaf-publish-v1", publish_raw)
-                self.assertEqual(verify(candidate=published, payload=publish_raw, expected=publish_scope,
-                                        stage="publish"), hashlib.sha256(publish_raw).hexdigest())
-                with self.assertRaisesRegex(ValueError, "invalid or untrusted"):
-                    verify(candidate=sign(other, "little-leaf-publish-v1", publish_raw),
-                           payload=publish_raw, expected=publish_scope, stage="publish")
-                policy.unlink()
-                with self.assertRaisesRegex(ValueError, "policy is unavailable"):
-                    verify()
+    def test_github_record_must_match_owner_workflow_digest_job_and_time_window(self):
+        scope = {"operation": "attach", "expected_asset_id": None, "tag_object": "0" * 40}
+        raw = self.grant("publish", scope)
+
+        def verify(payload=raw, reference=b"9"):
+            return authority.authorize(payload, reference, stage="publish", expected_scope=scope, now=NOW, api=self.api)
+
+        self.assertEqual(verify(), hashlib.sha256(raw).hexdigest())
+        for changed in (
+            {"display_title": authority.APPROVAL_TITLE + "0" * 64}, {"status": "in_progress"},
+            {"conclusion": "cancelled"}, {"head_branch": "candidate"}, {"run_attempt": 2},
+            {"actor": {"id": 12, "type": "User"}}, {"triggering_actor": {"id": 12, "type": "Bot"}},
+            {"created_at": "2026-12-09T09:59:00Z"}, {"path": authority.GITHUB_PUBLICATION_WORKFLOW},
+        ):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                self.rows["actions/runs/9/attempts/1"] = dict(self.record, **changed)
+                verify()
+        self.rows["actions/runs/9/attempts/1"] = self.record
+
+        for changed in ({"conclusion": "skipped"}, {"run_attempt": 2}, {"run_id": 8},
+                        {"name": "CI passed"}, {"completed_at": "2026-12-09T10:31:00Z"}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                self.rows["actions/runs/9/attempts/1/jobs"]["jobs"] = [dict(self.job, **changed)]
+                verify()
+
+        with self.assertRaisesRegex(ValueError, "invalid GitHub approval run reference"):
+            verify(reference=b"legacy-signature")
+        with self.assertRaisesRegex(ValueError, "canonical JSON"):
+            verify(payload=raw.replace(b'{"expires_at"', b'{"stage":"publish","expires_at"', 1))
+
+    def test_annotation_rechecks_github_tag_push_actor_and_approval(self):
+        tag = "v0.1.11"
+        object_id = "c" * 40
+        scope = {"operation": "create-unified-tag", "channel": "stable", "tag": tag, "source_commit": SOURCE}
+        raw = self.grant("pre-tag", scope)
+        self.rows[f"git/tags/{object_id}"] = {
+            "sha": object_id, "tag": tag, "object": {"type": "commit", "sha": SOURCE},
+            "message": authority.tag_annotation(raw, b"9"),
+        }
+        push = dict(attempt(20), event="push", created_at="2026-12-09T10:20:00Z")
+        self.assertEqual(authority.signed_tag_scope(self.api, object_id, tag, SOURCE, push)[0], scope)
+        with self.assertRaisesRegex(ValueError, "owner request"):
+            authority.signed_tag_scope(self.api, object_id, tag, SOURCE,
+                                       dict(push, actor={"id": 12, "type": "User"}))

@@ -652,7 +652,11 @@ class UnifiedDeliveryTests(unittest.TestCase):
     def test_tag_object_and_source_commit_are_authenticated(self):
         api, receipt, rows, _ = existing.CommonTagTests().api_fixture()
         old_tag = receipt["release_tag"]
-        rows["actions/runs/30/attempts/1"]["head_branch"] = TAG
+        tag_run = rows["actions/runs/30/attempts/1"]
+        tag_run["head_branch"] = TAG
+        owner = {"id": 10, "type": "User", "login": common_tag.REPOSITORY.split("/")[0]}
+        tag_run["repository"]["owner"] = owner
+        tag_run.update(actor=owner, triggering_actor=owner)
         rows["git/ref/tags/" + TAG] = rows.pop("git/ref/tags/" + old_tag)
         rows["git/ref/tags/" + TAG]["object"] = {"sha": OBJECT, "type": "tag"}
         rows["git/tags/" + OBJECT] = {"object": {"sha": SOURCE, "type": "commit"}}

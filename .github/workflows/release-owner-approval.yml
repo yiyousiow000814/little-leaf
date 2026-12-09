@@ -1,0 +1,25 @@
+name: Record Little Leaf owner approval
+run-name: Little Leaf owner approval ${{ inputs.scope_sha256 }}
+on:
+  workflow_dispatch:
+    inputs:
+      scope_sha256:
+        description: SHA-256 of the exact release grant the owner approves
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  record:
+    name: Record owner approval digest
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check the approved digest format
+        env:
+          SCOPE_SHA256: ${{ inputs.scope_sha256 }}
+        run: '[[ "$SCOPE_SHA256" =~ ^[0-9a-f]{64}$ ]]'

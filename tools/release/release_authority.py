@@ -1,16 +1,15 @@
-"""Verify owner signatures over exact release scopes using reviewed main policy.
+"""Verify GitHub owner approvals over exact release scopes.
 
 Callers must independently derive the expected scope from provider readback
-and qualification evidence. Only the authorization envelope is untrusted
-input. The allowed-signers policy belongs to the trusted workflow checkout.
+and qualification evidence. The trusted approval is an immutable GitHub Actions
+run record, authenticated separately from the supplied scope and run ID.
 """
 
 import base64
 import hashlib
 import json
-from pathlib import Path
-import subprocess
-import tempfile
+import os
+import re
 
 from .firebase_release_gate import REPOSITORY, require
 from .unified_plan import timestamp
@@ -19,8 +18,10 @@ SCHEMA = "little-leaf-release-authorization-v1"
 STAGES = {"pre-tag", "publish"}
 MAX_BYTES = 64 * 1024
 MAX_VALID_SECONDS = 24 * 60 * 60
-GITHUB_PUBLICATION_ENVIRONMENT = "little-leaf-release-publication"
 GITHUB_PUBLICATION_WORKFLOW = ".github/workflows/github-release.yml"
+OWNER_APPROVAL_WORKFLOW = ".github/workflows/release-owner-approval.yml"
+APPROVAL_TITLE = "Little Leaf owner approval "
+APPROVAL_JOB = "Record owner approval digest"
 FIREBASE_PUBLICATION_WORKFLOW = ".github/workflows/deploy-firebase.yml"
 ITCH_PUBLICATION_WORKFLOW = ".github/workflows/release-itch.yml"
 MACOS_SIGNING_WORKFLOW = ".github/workflows/qualify-desktop.yml"
@@ -32,11 +33,12 @@ class MissingEnvironmentApproval(ValueError):
 
 
 def github_publication_review(api, run_id, head_sha, *, workflow=GITHUB_PUBLICATION_WORKFLOW):
-    """Verify the owner's Environment approval for this exact first attempt."""
+    """Authenticate the owner who requested this operation. A grant is also required."""
     require(workflow in {GITHUB_PUBLICATION_WORKFLOW, FIREBASE_PUBLICATION_WORKFLOW, ITCH_PUBLICATION_WORKFLOW},
             "Unknown protected publication workflow")
-    return _github_environment_review(api, run_id, head_sha, workflow=workflow,
-                                      event="workflow_dispatch", environment_name=GITHUB_PUBLICATION_ENVIRONMENT)
+    run, owner_id = _github_run(api, run_id, workflow=workflow, event="workflow_dispatch", head_sha=head_sha)
+    _require_owner_request(run, owner_id)
+    return {"run_id": run_id, "run_attempt": 1, "reviewer_ids": [owner_id]}
 
 
 def github_macos_signing_review(api, run_id, head_sha):
@@ -60,23 +62,40 @@ def owner_environment(api, environment_name, owner_id):
     return env_id
 
 
-def _github_environment_review(api, run_id, head_sha, *, workflow, event, environment_name):
+def _github_run(api, run_id, *, workflow, event, head_sha=None):
     require(type(run_id) is int and run_id > 0, "Expected exact GitHub write run")
     path = f"actions/runs/{run_id}"
     run = api.read(path + "/attempts/1")
     require(run.get("id") == run_id and type(run.get("id")) is int
             and run.get("run_attempt") == 1 and type(run.get("run_attempt")) is int
             and run.get("event") == event and run.get("head_branch") == "main"
-            and run.get("path") == workflow and run.get("head_sha") == head_sha
+            and run.get("path") == workflow and re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha", ""))
+            and (head_sha is None or run["head_sha"] == head_sha)
             and run.get("repository", {}).get("full_name") == REPOSITORY
             and run.get("head_repository", {}).get("full_name") == REPOSITORY,
             "GitHub approval belongs to another workflow or source")
+    return run, _owner_id(run)
+
+
+def _owner_id(run):
     owner = run["repository"].get("owner", {})
     owner_id = owner.get("id")
     require(type(owner_id) is int and owner_id > 0 and owner.get("type") == "User"
             and owner.get("login") == REPOSITORY.split("/")[0], "Expected the authenticated repository owner")
+    return owner_id
+
+
+def _require_owner_request(run, owner_id):
+    for field in ("actor", "triggering_actor"):
+        actor = run.get(field, {})
+        require(actor.get("id") == owner_id and actor.get("type") == "User",
+                "GitHub operation requires an authenticated repository owner request")
+
+
+def _github_environment_review(api, run_id, head_sha, *, workflow, event, environment_name):
+    _, owner_id = _github_run(api, run_id, workflow=workflow, event=event, head_sha=head_sha)
     env_id = owner_environment(api, environment_name, owner_id)
-    history = api.read(path + "/approvals")
+    history = api.read(f"actions/runs/{run_id}/approvals")
     relevant = [review for review in history if any(
         env.get("id") == env_id and env.get("name") == environment_name
         for env in review.get("environments", []))]
@@ -129,6 +148,7 @@ def authorize_tag(api, receipt, run):
 
 def signed_tag_scope(api, object_id, release_tag, source, run):
     """Authenticate the grant before using its supplier identifiers as selectors."""
+    _require_owner_request(run, _owner_id(run))
     tag = api.read("git/tags/" + object_id)
     require(tag.get("sha") == object_id and tag.get("tag") == release_tag
             and tag.get("object", {}).get("type") == "commit"
@@ -145,7 +165,7 @@ def signed_tag_scope(api, object_id, release_tag, source, run):
         raise ValueError("Invalid tag approval encoding") from error
     envelope = json.loads(raw)
     scope = envelope.get("scope") if isinstance(envelope, dict) else None
-    digest = authorize(raw, signature, stage="pre-tag", expected_scope=scope, now=timestamp(run["created_at"]))
+    digest = authorize(raw, signature, stage="pre-tag", expected_scope=scope, now=timestamp(run["created_at"]), api=api)
     require(scope.get("operation") == "create-unified-tag" and scope.get("channel") == "stable"
             and scope.get("tag") == release_tag and scope.get("source_commit") == source,
             "Signed grant belongs to another tag, source or operation")
@@ -157,11 +177,11 @@ def canonical(value):
                        allow_nan=False) + "\n").encode("ascii")
 
 
-def authorize(raw, signature, *, stage, expected_scope, now):
+def authorize(raw, reference, *, stage, expected_scope, now, api=None):
     require(stage in STAGES, "Unknown release authorization stage")
     require(type(raw) is bytes and 0 < len(raw) <= MAX_BYTES
-            and type(signature) is bytes and 0 < len(signature) <= MAX_BYTES,
-            "Missing or oversized signed release approval")
+            and type(reference) is bytes and re.fullmatch(rb"[1-9][0-9]{0,17}", reference),
+            "Missing or invalid GitHub approval run reference")
     envelope = json.loads(raw)
     require(isinstance(envelope, dict) and canonical(envelope) == raw,
             "Approval must be canonical JSON without duplicate fields")
@@ -175,17 +195,22 @@ def authorize(raw, signature, *, stage, expected_scope, now):
     require(issued <= now < expires and 0 < (expires - issued).total_seconds() <= MAX_VALID_SECONDS,
             "Release approval is stale, future-dated, or valid for too long")
 
-    # The owner uses one offline key. The envelope and namespace still bind each stage.
-    policy = Path(__file__).resolve().with_name("allowed-signers")
-    require(policy.is_file() and not policy.is_symlink(),
-            "Reviewed release signer policy is unavailable")
-    with tempfile.TemporaryDirectory(prefix="little-leaf-approval-") as scratch:
-        detached = Path(scratch) / "approval.sig"
-        detached.write_bytes(signature)
-        result = subprocess.run(
-            ["ssh-keygen", "-Y", "verify", "-f", str(policy), "-I", "little-leaf-release",
-             "-n", f"little-leaf-{stage}-v1", "-s", str(detached)],
-            input=raw, capture_output=True, timeout=10, check=False,
-        )
-    require(result.returncode == 0, "Release approval signature is invalid or untrusted")
-    return hashlib.sha256(raw).hexdigest()
+    if api is None:
+        from qualification.reuse_main_ci import GitHub
+        api = GitHub(os.environ.get("GH_TOKEN", ""))
+    digest = hashlib.sha256(raw).hexdigest()
+    run_id = int(reference)
+    run, owner_id = _github_run(api, run_id, workflow=OWNER_APPROVAL_WORKFLOW, event="workflow_dispatch")
+    _require_owner_request(run, owner_id)
+    require(run.get("display_title") == APPROVAL_TITLE + digest
+            and run.get("status") == "completed" and run.get("conclusion") == "success",
+            "GitHub approval record is untrusted or conflicts with the requested scope")
+    records = api.read(f"actions/runs/{run_id}/attempts/1/jobs")
+    jobs = records.get("jobs", [])
+    require(records.get("total_count") == 1 and len(jobs) == 1 and jobs[0].get("name") == APPROVAL_JOB
+            and jobs[0].get("run_attempt") == 1 and jobs[0].get("run_id") == run_id
+            and jobs[0].get("conclusion") == "success",
+            "GitHub approval record did not complete its read-only job")
+    require(issued <= timestamp(run["created_at"]) <= timestamp(jobs[0]["completed_at"]) <= now,
+            "GitHub approval record did not complete within the approved time window")
+    return digest

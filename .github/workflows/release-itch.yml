@@ -31,13 +31,13 @@ on:
         description: Base64 of the signed fixed-entry readback scope
         type: string
       readback_signature:
-        description: Base64 of the detached fixed-entry readback signature
+        description: Base64 of the decimal GitHub owner approval run ID for fixed-entry readback
         type: string
       publication_grant:
         description: Base64 of the signed itch publication scope
         type: string
       publication_signature:
-        description: Base64 of the detached itch publication signature
+        description: Base64 of the decimal GitHub owner approval run ID for itch publication
         type: string
       web_custody_inputs:
         description: Base64 signed retained Web selection for one protected itch operation

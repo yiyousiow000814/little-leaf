@@ -86,17 +86,13 @@ def local_tag_object(root, scope, annotation, now):
     return object_id
 
 
-def push_ref(root, ref, object_id, app_token):
-    require(app_token and re.fullmatch(SHA, object_id)
-            and re.fullmatch("refs/tags/v" + NORMAL_RELEASE, ref), "Expected the exact approved tag and App credential")
-    auth = base64.b64encode(f"x-access-token:{app_token}".encode()).decode("ascii")
-    environment = {key: value for key, value in os.environ.items()
-                   if not key.startswith(("GIT_CONFIG_", "GIT_TRACE", "GIT_CURL_VERBOSE"))}
-    environment.update(GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0=f"http.{REMOTE}.extraheader",
-                       GIT_CONFIG_VALUE_0="AUTHORIZATION: basic " + auth, GIT_CONFIG_KEY_1="http.followRedirects",
-                       GIT_CONFIG_VALUE_1="false", GIT_TERMINAL_PROMPT="0", LC_ALL="C")
+def push_ref(root, ref, object_id):
+    require(re.fullmatch(SHA, object_id) and re.fullmatch("refs/tags/v" + NORMAL_RELEASE, ref),
+            "Expected the exact approved tag")
+    environment = dict(os.environ, LC_ALL="C", GIT_TERMINAL_PROMPT="0")
     try:
-        result = subprocess.run(["git", "-C", str(root), "push", "--porcelain", "--no-follow-tags",
+        result = subprocess.run(["git", "-C", str(root), "-c", "http.followRedirects=false",
+                                 "push", "--porcelain", "--no-follow-tags",
                                  REMOTE, f"{object_id}:{ref}"], env=environment,
                                 capture_output=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired):
@@ -117,21 +113,21 @@ def read_tag(api, tag, object_id):
             time.sleep(2 ** attempt)
 
 
-def create_tag(api, root, scope, grant, review, evidence_path, app_token, *, push=push_ref):
+def create_tag(api, root, scope, grant, evidence_path, *, push=push_ref):
     now = datetime.now(timezone.utc)
-    approval_digest = authorize(*grant, stage="pre-tag", expected_scope=scope, now=now)
+    approval_digest = authorize(*grant, stage="pre-tag", expected_scope=scope, now=now, api=api)
     annotation = tag_annotation(*grant)
     object_id = local_tag_object(root, scope, annotation, now)
     recheck_scope(api, root, scope)
-    require(authorize(*grant, stage="pre-tag", expected_scope=scope, now=datetime.now(timezone.utc)) == approval_digest,
+    require(authorize(*grant, stage="pre-tag", expected_scope=scope, now=datetime.now(timezone.utc), api=api) == approval_digest,
             "Pre-tag grant changed during verification")
     ref = "refs/tags/" + scope["tag"]
     receipt = {"status": "tag-push-outcome-unconfirmed", "tag": scope["tag"], "tag_object": object_id,
                "source_commit": scope["source_commit"], "source_tree": scope["source_tree"],
                "approval_sha256": approval_digest, "scope_sha256": hashlib.sha256(canonical(scope)).hexdigest(),
-               "protected_review": review}
+               "approval_run_id": int(grant[1])}
     evidence_path.write_bytes(canonical(receipt))
-    push(root, ref, object_id, app_token)
+    push(root, ref, object_id)
     observed, annotated = read_tag(api, scope["tag"], object_id)
     require(observed.get("ref") == ref and observed.get("object", {}).get("sha") == object_id
             and observed["object"].get("type") == "tag" and annotated.get("sha") == object_id
@@ -154,20 +150,20 @@ def main():
     root = Path(__file__).resolve().parents[2]
     api = GitHub(os.environ["GH_TOKEN"])
     if args.operation == "create":
-        review = approved_review(api)
         scope = json.loads((args.output / "scope.json").read_bytes())
         require(scope.get("tag") == args.tag and scope.get("source_commit") == args.source,
                 "Prepared tag scope belongs to another source or request")
-        app_token = os.environ.get("TAG_APP_TOKEN", "")
-        require(app_token and app_token != os.environ["GH_TOKEN"], "Expected the separate tag GitHub App credential")
-        create_tag(api, root, scope, read_grant(), review, args.output / "tag.json", app_token)
+        create_tag(api, root, scope, read_grant(), args.output / "tag.json")
     else:
         if args.operation == "validate":
             approved_review(api)
         scope = planned_scope(api, root, args.source, args.tag)
-        if args.operation == "validate":
-            authorize(*read_grant(), stage="pre-tag", expected_scope=scope, now=datetime.now(timezone.utc))
         args.output.mkdir(parents=True)
+        if args.operation == "validate":
+            grant = read_grant()
+            authorize(*grant, stage="pre-tag", expected_scope=scope, now=datetime.now(timezone.utc), api=api)
+            recheck_scope(api, root, scope)
+            (args.output / "annotation.txt").write_bytes(tag_annotation(*grant).encode("ascii"))
         (args.output / "scope.json").write_bytes(canonical(scope))
 
 

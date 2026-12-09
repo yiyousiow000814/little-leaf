@@ -30,7 +30,7 @@ class GitHubReleaseTagTests(unittest.TestCase):
             git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                 "commit", "-q", "--allow-empty", "-m", "fixture")
             source = git(root, "rev-parse", "HEAD")
-            annotation = tagging.tag_annotation(b"test scope", b"test signature")
+            annotation = tagging.tag_annotation(b"test scope", b"9")
             object_id = tagging.local_tag_object(root, {"source_commit": source, "tag": TAG}, annotation,
                                                   datetime(2026, 12, 1, tzinfo=timezone.utc))
             self.assertEqual(git(root, "cat-file", "-t", object_id), "tag")
@@ -47,8 +47,7 @@ class GitHubReleaseTagTests(unittest.TestCase):
     def test_grant_and_supplier_fences_precede_only_one_push_and_readback(self):
         api, push = Mock(), Mock()
         scope = {"source_commit": SOURCE, "source_tree": TREE, "tag": TAG}
-        grant = b"approval", b"signature"
-        review = {"run_id": 71}
+        grant = b"approval", b"9"
         ref = f"refs/tags/{TAG}"
         actual = {"ref": ref, "object": {"sha": OBJECT, "type": "tag"}}
         annotated = {"tag": TAG, "sha": OBJECT, "message": tagging.tag_annotation(*grant),
@@ -62,32 +61,32 @@ class GitHubReleaseTagTests(unittest.TestCase):
                     patch.object(tagging, "read_tag", return_value=(actual, annotated)) as read:
                 authorize.side_effect = ValueError("not authorized")
                 with self.assertRaisesRegex(ValueError, "not authorized"):
-                    tagging.create_tag(api, root, scope, grant, review, evidence, "app-fixture", push=push)
+                    tagging.create_tag(api, root, scope, grant, evidence, push=push)
                 local.assert_not_called()
                 push.assert_not_called()
                 authorize.side_effect = None
                 recheck.side_effect = ValueError("supplier expired")
                 with self.assertRaisesRegex(ValueError, "supplier expired"):
-                    tagging.create_tag(api, root, scope, grant, review, evidence, "app-fixture", push=push)
+                    tagging.create_tag(api, root, scope, grant, evidence, push=push)
                 push.assert_not_called()
                 recheck.side_effect = None
-                tagging.create_tag(api, root, scope, grant, review, evidence, "app-fixture", push=push)
-                push.assert_called_once_with(root, ref, OBJECT, "app-fixture")
+                tagging.create_tag(api, root, scope, grant, evidence, push=push)
+                push.assert_called_once_with(root, ref, OBJECT)
                 read.assert_called_once_with(api, TAG, OBJECT)
                 self.assertEqual(json.loads(evidence.read_bytes())["status"], "tag-created-and-read-back")
                 read.return_value = (dict(actual, object={"sha": "f" * 40, "type": "tag"}), annotated)
                 with self.assertRaisesRegex(ValueError, "approved annotation"):
-                    tagging.create_tag(api, root, scope, grant, review, evidence, "app-fixture", push=push)
+                    tagging.create_tag(api, root, scope, grant, evidence, push=push)
                 self.assertEqual(json.loads(evidence.read_bytes())["status"], "tag-push-outcome-unconfirmed")
 
     def test_push_never_forces_refs_or_accepts_an_existing_tag_as_new(self):
         with patch.object(tagging.subprocess, "run", return_value=Mock(returncode=0, stdout=b"=	up to date")) as git:
             with self.assertRaisesRegex(ValueError, "did not confirm a new tag"):
-                tagging.push_ref(Path("."), f"refs/tags/{TAG}", OBJECT, "app-fixture")
+                tagging.push_ref(Path("."), f"refs/tags/{TAG}", OBJECT)
             command = git.call_args.args[0]
             self.assertNotIn("--force", command)
             self.assertIn("--no-follow-tags", command)
-            self.assertNotIn("app-fixture", " ".join(command))
+            self.assertIn("http.followRedirects=false", command)
             self.assertEqual(command[-1], f"{OBJECT}:refs/tags/{TAG}")
 
     def test_ref_readback_retries_only_temporary_absence(self):

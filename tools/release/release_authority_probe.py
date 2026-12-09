@@ -11,7 +11,7 @@ import re
 from .desktop_archive import SHA
 from .firebase_release_gate import REPOSITORY, require
 from .release_authority import (GITHUB_PUBLICATION_WORKFLOW, MAX_BYTES, STAGES,
-                                MissingEnvironmentApproval, authorize, canonical, github_publication_review)
+                                authorize, canonical, github_publication_review)
 from .unified_plan import timestamp
 
 
@@ -24,9 +24,9 @@ def probe_scope(api, source, stage):
             "source_commit": source, "source_tree": tree}
 
 
-def reject(raw, signature, stage, scope, now, reason):
+def reject(api, raw, reference, stage, scope, now, reason):
     try:
-        authorize(raw, signature, stage=stage, expected_scope=scope, now=now)
+        authorize(raw, reference, stage=stage, expected_scope=scope, now=now, api=api)
     except ValueError as error:
         require(reason in str(error), "Authority probe rejected the input for an unexpected reason")
         return
@@ -34,19 +34,19 @@ def reject(raw, signature, stage, scope, now, reason):
 
 
 def probe_unreviewed(api, run, source):
-    """Check this attempt against the live approval history before the protected job."""
-    try:
-        github_publication_review(api, run, source)
-    except MissingEnvironmentApproval:
-        return {"status": "rejected-before-environment-review", "run_id": run,
-                "run_attempt": 1, "source_commit": source}
-    raise ValueError("The pre-review probe already has a protected GitHub approval")
+    """The real owner dispatch itself cannot substitute for a separate approval."""
+    github_publication_review(api, run, source)
+    now = datetime.now(timezone.utc)
+    for stage in STAGES:
+        reject(api, b"{}", b"", stage, {}, now, "Missing or invalid GitHub approval run reference")
+    return {"status": "rejected-without-owner-approval-record", "run_id": run,
+            "run_attempt": 1, "source_commit": source}
 
 
-def probe(api, run, source, stage, raw, signature, *, now):
+def probe(api, run, source, stage, raw, reference, *, now):
     review = github_publication_review(api, run, source)
     scope = probe_scope(api, source, stage)
-    digest = authorize(raw, signature, stage=stage, expected_scope=scope, now=now)
+    digest = authorize(raw, reference, stage=stage, expected_scope=scope, now=now, api=api)
     envelope = json.loads(raw)
     other = "publish" if stage == "pre-tag" else "pre-tag"
     wrong_scope = dict(scope, operation="different-release-operation")
@@ -55,23 +55,24 @@ def probe(api, run, source, stage, raw, signature, *, now):
     changed_payload = canonical(dict(envelope, scope=wrong_scope))
     applicability = "differs from the independently observed release scope"
     cases = {
-        "missing-signature": (raw, b"", stage, scope, now, "Missing or oversized"),
-        "wrong-source": (raw, signature, stage, wrong_source, now, applicability),
-        "wrong-scope": (raw, signature, stage, wrong_scope, now, applicability),
-        "wrong-stage": (raw, signature, other, scope, now, applicability),
-        "modified-signed-payload": (changed_payload, signature, stage, wrong_scope, now, "invalid or untrusted"),
-        "at-expiry": (raw, signature, stage, scope, timestamp(envelope["expires_at"]), "stale"),
+        "missing-approval": (raw, b"", stage, scope, now, "Missing or invalid"),
+        "dispatch-is-not-approval": (raw, str(run).encode("ascii"), stage, scope, now, "another workflow"),
+        "wrong-source": (raw, reference, stage, wrong_source, now, applicability),
+        "wrong-scope": (raw, reference, stage, wrong_scope, now, applicability),
+        "wrong-stage": (raw, reference, other, scope, now, applicability),
+        "conflicting-digest": (changed_payload, reference, stage, wrong_scope, now, "conflicts"),
+        "at-expiry": (raw, reference, stage, scope, timestamp(envelope["expires_at"]), "stale"),
     }
     for args in cases.values():
-        reject(*args)
+        reject(api, *args)
     return {"status": "verified-authority-probe", "scope": scope, "protected_review": review,
-            "positive_grant_sha256": digest, "rejected_cases": list(cases),
+            "positive_grant_sha256": digest, "approval_run_id": int(reference), "rejected_cases": list(cases),
             "verified_at": now.isoformat(timespec="seconds").replace("+00:00", "Z")}
 
 
 def approval_bytes(name):
     value = os.environ.get(name, "")
-    require(0 < len(value) <= 2 * MAX_BYTES, "Expected a bounded signed authority probe")
+    require(0 < len(value) <= 2 * MAX_BYTES, "Expected a bounded authority probe input")
     return base64.b64decode(value, validate=True)
 
 
