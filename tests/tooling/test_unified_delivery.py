@@ -1,6 +1,7 @@
 """Simulate one complete tag-to-delivery request with synthetic destinations."""
 
 import base64
+from email.message import Message
 import hashlib
 import io
 import json
@@ -22,7 +23,7 @@ from release import github_unified_source
 from release.desktop_archive import NOTICE, TARGETS, TOOLCHAIN_FILES, digest, inventory, toolchain_digest, verify_receipt
 from release.firebase_release_gate import REPOSITORY
 from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, select_desktop, validate_plan
-from release.verify_web_destination import FIREBASE, ITCH, verified_entries
+from release.verify_web_destination import FIREBASE, ITCH, observe_public_entries
 from tests.tooling import test_common_tag as existing
 
 TAG = "v0.1.11"
@@ -262,21 +263,59 @@ class UnifiedDeliveryTests(unittest.TestCase):
                 (root / fixed / name).write_bytes(data)
                 remote[FIREBASE + fixed + name] = data
                 remote[FIREBASE + "itch/" + name] = b"previous wrapper still uses this entry"
+                (root / "itch" / name).unlink()
             wrapper = "https://html-classic.itch.zone/html/123/"
-            for name in ("index.js", "index.wasm", "index.pck"):
+            (local / "itch-wrapper/hosting-release.json").unlink()
+            for name in ("index.js", "index.wasm", "index.pck", "little_leaf_firebase.js"):
                 data = name.encode()
                 (root / fixed / name).write_bytes(data)
                 (root / name).write_bytes(data)
                 (local / "itch-wrapper" / name).write_bytes(data)
                 remote[FIREBASE + fixed + name] = remote[FIREBASE + name] = remote[wrapper + name] = data
-            for target, expected in (("web-firebase", FIREBASE), ("web-itch", ITCH)):
-                self.assertEqual(verified_entries(target, local, common=common, fetch=lambda url, _: remote[url]),
-                                 expected)
-            remote[wrapper + "index.pck"] = b"wrong pck"
-            with self.assertRaisesRegex(ValueError, "Public version or entry bytes differ"):
-                verified_entries("web-itch", local, common=common, fetch=lambda url, _: remote[url])
-            self.assertEqual(verified_entries("web-firebase", local, common=common, fetch=lambda url, _: remote[url]),
-                             FIREBASE)
+            remote[FIREBASE] = remote[FIREBASE + "index.html"]
+            remote[FIREBASE + fixed] = remote[FIREBASE + fixed + "index.html"]
+            files = {path.relative_to(local).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                     for path in local.rglob("*") if path.is_file()}
+            (local / "firebase-variant-manifest.json").write_text(json.dumps({"files": files}))
+            frame = "frame-ancestors https://html-classic.itch.zone https://siowyiyou.itch.io"
+            effective = {url: [("Content-Security-Policy", frame), ("Cache-Control", "no-cache")]
+                         for url in (FIREBASE + fixed, FIREBASE + fixed + "index.html")}
+            effective[FIREBASE + fixed + "hosting-release.json"] = [("Cache-Control", "no-store")]
+            for url in (FIREBASE + "index.wasm", FIREBASE + fixed + "index.wasm"):
+                effective[url] = [("Content-Type", "application/wasm")]
+
+            def open_public(url):
+                response = io.BytesIO(remote[url])
+                response.status = 200
+                response.geturl = lambda: url
+                response.headers = Message()
+                for name, value in effective.get(url, []):
+                    response.headers[name] = value
+                return response
+
+            def verify(target):
+                return observe_public_entries(target, local, common, fetch=lambda url, limit: remote[url],
+                                              open_response=open_public)
+
+            self.assertEqual(verify("web-firebase")["selected_entry"], FIREBASE)
+            itch = verify("web-itch")
+            self.assertEqual(itch["selected_entry"], wrapper + "index.html")
+            self.assertIn(FIREBASE + fixed + "little_leaf_firebase.js", itch["served_assets"])
+            self.assertEqual(summary.web_readback_fingerprint(common, "web-itch", itch), itch["served_assets_sha256"])
+            self.assertIsNone(summary.web_readback_fingerprint(common, "web-itch",
+                                                               dict(itch, served_assets_sha256="0" * 64)))
+            moved = b'<iframe src="https://html-classic.itch.zone/html/456/index.html"></iframe>'
+            responses = iter((remote[ITCH], moved))
+            with self.assertRaisesRegex(ValueError, "selected iframe changed"):
+                observe_public_entries("web-itch", local, common, fetch=lambda url, limit: next(responses),
+                                       open_response=open_public)
+            remote[wrapper + "little_leaf_firebase.js"] = b"z" * len(remote[wrapper + "little_leaf_firebase.js"])
+            with self.assertRaisesRegex(ValueError, "Public payload bytes differ"):
+                verify("web-itch")
+            self.assertEqual(verify("web-firebase")["selected_entry"], FIREBASE)
+            effective[FIREBASE + fixed].append(("X-Frame-Options", "DENY"))
+            with self.assertRaisesRegex(ValueError, "frame entry header policy differs"):
+                verify("web-firebase")
 
     def test_unified_itch_write_fence_rechecks_both_provider_revisions(self):
         from release import publish_itch
@@ -390,15 +429,8 @@ class UnifiedDeliveryTests(unittest.TestCase):
                 self.assertEqual(len(destination.files), 2)
                 destination.metadata[archive_path] = original_payload
             web = {}
-            packet, remote = self.packet(root)
-            marker_url = FIREBASE + "hosting-release.json"
-            original = remote[marker_url]
-            remote[marker_url] = b"newer release"
-            with self.assertRaisesRegex(ValueError, "Public version"):
-                verified_entries("web-firebase", packet, fetch=lambda url, limit: remote[url])
             web["web-firebase"] = {"status": "uploaded-awaiting-verification"}
-            web["web-itch"] = {"status": "verified", "url": verified_entries(
-                "web-itch", packet, fetch=lambda url, limit: remote[url]), "manifest_sha256": "a" * 64}
+            web["web-itch"] = {"status": "verified", "url": ITCH, "manifest_sha256": "a" * 64}
             partial_qualification = {"qualification_run": 19, "qualification_artifact": 20}
             rendered, complete = summary.render(common, desktop, web, partial_qualification)
             self.assertFalse(complete)
@@ -410,18 +442,15 @@ class UnifiedDeliveryTests(unittest.TestCase):
                                  qualification_digest="sha256:" + "d" * 64, manifest_sha256="a" * 64)
             web["web-itch"] = dict(summary.identity(common), **qualification, target="web-itch",
                                   publication_run=61, publication_attempt=1, publication_status="completed",
-                                  status="verified", url=verified_entries(
-                                      "web-itch", packet, fetch=lambda url, limit: remote[url]))
+                                  status="verified", url=ITCH)
             rendered, complete = summary.render(common, desktop, web, qualification)
             self.assertFalse(complete)
             self.assertIn("qualification `19:1`, artifact `20`", rendered)
             self.assertEqual(rendered.count("[Historical endpoint]"), 3)
 
-            remote[marker_url] = original
             web["web-firebase"] = dict(summary.identity(common), **qualification, target="web-firebase",
                                       publication_run=62, publication_attempt=1, publication_status="deployed",
-                                      status="verified", url=verified_entries(
-                                          "web-firebase", packet, fetch=lambda url, limit: remote[url]))
+                                      status="verified", url=FIREBASE)
             rendered, complete = summary.render(common, desktop, web, qualification)
             self.assertFalse(complete)
             self.assertIn("no fresh, independently authenticated provider revision", rendered)

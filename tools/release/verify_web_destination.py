@@ -55,39 +55,69 @@ class SelectedGame(HTMLParser):
                 self.sources.add(value)
 
 
-def verified_entries(target, variant, *, common=None, fetch=read):
+def observe_public_entries(target, variant, common, *, fetch=read, open_response=None):
+    """Hash every served member and record the effective public response headers."""
     from .common_firebase import embedded_path
+    from .fixed_entry_evidence import (_check_entry_headers, _public_open, _verify_payload, MAX_FILE,
+                                       REQUIRED_ASSETS)
+    from .release_authority import canonical
 
-    common = common or {}
+    manifest = json.loads((variant / "firebase-variant-manifest.json").read_bytes())
+    inventory = manifest["files"]
+    require(common.get("schema_version") == 3, "Public observation requires the exact fixed-entry qualification")
     subpath = embedded_path(common).lstrip("/")
-    unified = common.get("schema_version") == 3
-    def same(relative, url):
-        path = variant / relative
-        size = path.stat().st_size
-        require(0 < size <= 256 * 1024 * 1024, "Qualified response exceeds its size limit")
-        with path.open("rb") as stream:
-            expected = hashlib.file_digest(stream, "sha256").digest()
-        received = fetch(url, size)
-        require(len(received) == size and hashlib.sha256(received).digest() == expected,
-                "Public version or entry bytes differ")
+    observed = {}
+    total_bytes = 0
+    reader = open_response or _public_open
 
-    runtime_files = ("index.js", "index.wasm", "index.pck") if unified else ()
-    files = ("hosting-release.json", "index.html", *runtime_files)
+    def surface(prefix, origin, required, *, alias=False, exclude=None):
+        files = {path.removeprefix(prefix): sha for path, sha in inventory.items()
+                 if path.startswith(prefix) and (exclude is None or not path.startswith(exclude))}
+        require(required <= files.keys() and len(files) <= 256, "Incomplete qualified public surface")
+        for name, sha in sorted(files.items()):
+            item(prefix, name, origin + name, sha)
+        if alias:
+            item(prefix, "index.html", origin, files["index.html"])
+
+    def item(prefix, name, url, sha):
+        nonlocal total_bytes
+        require(re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*", name)
+                and re.fullmatch(r"[0-9a-f]{64}", sha), "Invalid public member path or digest")
+        local = variant / (prefix + name)
+        require(local.is_file() and not local.is_symlink(), "Missing qualified public member")
+        record = {"sha256": sha, "size": local.stat().st_size}
+        total_bytes += record["size"]
+        require(0 < record["size"] <= MAX_FILE and total_bytes <= 1024 * 1024 * 1024,
+                "Public observation exceeds the qualified size limit")
+        headers = _verify_payload(reader, url, record)
+        if url.startswith(FIREBASE) and name.endswith(".wasm"):
+            require(headers["content-type"] == ["application/wasm"], "Public WASM media type differs")
+        if prefix == "public/" + subpath:
+            if name == "index.html":
+                _check_entry_headers(headers)
+            if name == "hosting-release.json":
+                require(headers["cache-control"] == ["no-store"], "Fixed release marker must use no-store")
+        observed[url] = {**record, "headers": headers}
+
+    def selected_itch_entry():
+        parser = SelectedGame()
+        parser.feed(fetch(ITCH, 2 * 1024 * 1024).decode())
+        require(len(parser.sources) == 1, "The public itch page has no unambiguous selected game iframe")
+        return parser.sources.pop()
+
     if target == "web-firebase":
-        for prefix in ("", subpath):
-            for file in files:
-                same("public/" + prefix + file, FIREBASE + prefix + file)
-        return FIREBASE
-    require(target == "web-itch", "Unknown Web destination")
-    parser = SelectedGame()
-    parser.feed(fetch(ITCH, 2 * 1024 * 1024).decode())
-    require(len(parser.sources) == 1, "The public itch page has no unambiguous selected game iframe")
-    selected = parser.sources.pop().removesuffix("index.html")
-    for name in ("index.html", *runtime_files):
-        same("itch-wrapper/" + name, selected + name)
-    for file in files:
-        same("public/" + subpath + file, FIREBASE + subpath + file)
-    return ITCH
+        entry = FIREBASE
+        surface("public/", FIREBASE, REQUIRED_ASSETS, alias=True, exclude="public/" + subpath)
+    else:
+        require(target == "web-itch", "Unknown Web destination")
+        entry = selected_itch_entry()
+        surface("itch-wrapper/", entry.removesuffix("index.html"), REQUIRED_ASSETS - {"hosting-release.json"})
+    fixed = FIREBASE + subpath
+    surface("public/" + subpath, fixed, REQUIRED_ASSETS, alias=True)
+    if target == "web-itch":
+        require(selected_itch_entry() == entry, "Itch selected iframe changed during public readback")
+    return {"selected_entry": entry, "fixed_entry": fixed, "served_assets": observed,
+            "served_assets_sha256": hashlib.sha256(canonical(observed)).hexdigest()}
 
 
 def provider_revision(target, receipt, *, hosting=None, itch_status=None):
@@ -148,7 +178,8 @@ def itch_reconciliation(status, receipt, version):
     return {"status": "channel-changed-or-conflicting"}
 
 
-def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status, fetch=read):
+def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status, fetch=read,
+                   observe_public=observe_public_entries):
     from .delivery_summary import authenticated_attempt, exact_job, matches, report_artifact, require_itch_receipt
     from .release_authority import ITCH_PUBLICATION_WORKFLOW, github_publication_review
 
@@ -173,11 +204,12 @@ def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status
     if observed["status"] != "awaiting-public-bytes":
         report.update(observed)
         return
-    url = verified_entries("web-itch", variant, common=common, fetch=fetch)
+    public = observe_public("web-itch", variant, common, fetch=fetch)
     require(itch_reconciliation(itch_status(), receipt, common["version"]) == observed,
             "Itch selection changed during reconciliation")
-    report.update(observed, url=url, status=("verified" if observed["original_build_id_confirmed"]
-                                            else "exact-bytes-observed-upload-unattributed"))
+    report.update(observed, **public, url=ITCH,
+                  status=("verified" if observed["original_build_id_confirmed"]
+                          else "exact-bytes-observed-upload-unattributed"))
 
 
 def main():
@@ -230,11 +262,11 @@ def main():
         while True:
             try:
                 before = observe_provider() if observe_provider else None
-                url = verified_entries(target, variant, common=common)
+                public = observe_public_entries(target, variant, common)
                 if observe_provider:
                     require(observe_provider() == before, "Provider revision changed during public readback")
                     report["provider_revision"] = before
-                report.update(url=url, status="verified")
+                report.update(public, url=FIREBASE if target == "web-firebase" else ITCH, status="verified")
                 break
             except (URLError, OSError, ValueError):
                 remaining = deadline - time.monotonic()

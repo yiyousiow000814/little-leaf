@@ -153,6 +153,12 @@ destinations. Stop before creating a tag for an unsupported scope.
   public download, and verifies its asset ID and digest. A newer release
   leaves the earlier observations historical. Successful byte readback is
   reported separately from downloaded-package runtime acceptance.
+- **Web public readback.** The Firebase and itch workflows check the selected
+  entry against the qualified manifest, including the fixed Firebase directory
+  alias and every served asset in the selected release surfaces. Receipts
+  retain the asset digests and effective response headers. For itch, the
+  verifier rereads the selected iframe after checking the bytes. The summary
+  shows the inventory fingerprint as evidence from that publication attempt.
 
 ### Unified recovery and ownership
 

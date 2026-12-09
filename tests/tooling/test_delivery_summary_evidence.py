@@ -418,11 +418,11 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                     patch.object(summary, "report_artifact", return_value=root), \
                     patch.object(summary, "require_itch_receipt"), \
                     patch("release.release_authority.github_publication_review", return_value=review), \
-                    patch("release.verify_web_destination.verified_entries", return_value=ITCH), \
                     patch("release.verify_web_destination.itch_reconciliation",
                           side_effect=[expected, {"status": "channel-changed-or-conflicting"}]):
                 with self.assertRaisesRegex(ValueError, "selection changed"):
-                    reconcile_itch(api, 62, report, release, root, itch_status=lambda: {})
+                    reconcile_itch(api, 62, report, release, root, itch_status=lambda: {},
+                                   observe_public=lambda *args, **kwargs: {})
                 self.assertFalse(report["mutation_performed"])
                 self.assertNotIn("url", report)
                 self.assertNotIn("provider_revision", report)

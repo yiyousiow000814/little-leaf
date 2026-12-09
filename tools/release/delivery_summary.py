@@ -431,6 +431,25 @@ def historical_web(common, qualified, target, item):
             ("completed",) if target == "web-itch" else ("deployed", "already-current"))
     )
 
+
+def web_readback_fingerprint(common, target, item):
+    """Expose the inventory digest only when the authenticated receipt carries its exact entries."""
+    from .common_firebase import embedded_path
+    from .release_authority import canonical
+
+    assets, digest = item.get("served_assets"), item.get("served_assets_sha256")
+    selected = item.get("selected_entry", "")
+    fixed = FIREBASE + embedded_path(common).lstrip("/")
+    if (not isinstance(assets, dict) or not has_digest(digest) or item.get("fixed_entry") != fixed
+            or not isinstance(selected, str) or selected not in assets or fixed not in assets):
+        return None
+    if target == "web-firebase" and selected != FIREBASE:
+        return None
+    if target == "web-itch" and not re.fullmatch(r"https://html-classic\.itch\.zone/html/[1-9][0-9]*/index\.html", selected):
+        return None
+    return digest if hashlib.sha256(canonical(assets)).hexdigest() == digest else None
+
+
 def historical_desktop(plan, target, item, url):
     return (
         (target != MACOS_TARGET or public_mac_qualified(item))
@@ -579,6 +598,9 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
             item = web.get(target, {})
             expected = PROVIDERS[target].url
             historical = historical_web(common, qualified, target, item)
+            digest = web_readback_fingerprint(common, target, item) if historical else None
+            if digest:
+                fingerprint = f" Historical served asset and header SHA-256 `{digest}`."
             is_qualified = is_built = qualified is not None
             if not qualified:
                 retry = "Reconcile the exact tag's Web qualification before considering any retry"
