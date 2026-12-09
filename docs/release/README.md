@@ -466,10 +466,22 @@ from an exact finalized candidate or a conflicting finalized candidate. An
 unconfirmed creation with no ID stays unresolved. These observations remain
 read-only and never count as publication or authorize a retry.
 A changed baseline or newer publication requires inspection.
+If reconciliation finds an exact finalized candidate while the original
+baseline is still current, supply its original write run as
+`original_publication_run` on `unified-firebase-plan`. The recovery scope
+includes the original receipt hash and finalized Hosting version. Once
+independently reviewed and signed, submit that scope with the same original
+run on `unified-firebase-write`. The writer confirms that this is the newest
+request and that the original attempt immediately precedes it. It rechecks
+the finalized configuration and complete inventory, then activates that
+version in one request. It skips new version creation, file upload and
+finalization and retains the existing smoke, rollback and public readback
+checks.
 If the original receipt expired, use `evidence-custody-firebase-reconcile-plan`
 to sign a catalog read scoped to that exact write, and supply
 `firebase_reconciliation_grant` and `firebase_reconciliation_signature`
-with the pointer as `evidence_custody_inputs`. The separate
+with the pointer as `evidence_custody_inputs` for reconciliation or protected
+finalized-version recovery. The separate
 `web_custody_inputs` grant can restore an expired qualification packet.
 
 Only read-only inspection is available for this unified candidate. For an

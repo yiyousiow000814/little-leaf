@@ -215,7 +215,7 @@ def itch_reconciliation(status, receipt, version):
     return {"status": "channel-changed-or-conflicting"}
 
 
-def original_publication_receipt(api, target, original_run_id, report):
+def original_publication_receipt(api, target, original_run_id, report, *, following_run=None):
     from .delivery_evidence_custody import RECONCILIATION
     from .delivery_summary import authenticated_attempt, exact_job, exact_run, matches, report_artifact
     from .release_authority import github_publication_review
@@ -232,7 +232,13 @@ def original_publication_receipt(api, target, original_run_id, report):
             f"No original protected {provider} publication attempt")
 
     def require_latest():
-        latest = exact_run(api, workflow_file, title, run["created_at"], event="workflow_dispatch", latest=True)
+        if following_run is not None:
+            successor = exact_run(api, workflow_file, title, run["created_at"], event="workflow_dispatch", latest=True)
+            require(successor is not None and successor["id"] == following_run
+                    and successor["status"] == "in_progress",
+                    "The protected recovery dispatch is no longer the newest active publication")
+        latest = exact_run(api, workflow_file, title, run["created_at"], event="workflow_dispatch",
+                           latest=True, exclude_run=following_run)
         require(latest is not None and latest["id"] == original_run_id,
                 f"A newer {provider} publication attempt superseded this receipt")
 

@@ -61,13 +61,13 @@ def matches(evidence, expected):
                                               for key, value in expected.items())
 
 
-def exact_run(api, workflow_file, key, cutoff, *, event="workflow_run", latest=False):
+def exact_run(api, workflow_file, key, cutoff, *, event="workflow_run", latest=False, exclude_run=None):
     workflow = api.read(f"actions/workflows/{workflow_file}")
     path = f".github/workflows/{workflow_file}"
     require(workflow.get("path") == path and workflow.get("state") == "active", "Inactive verification supplier")
     rows = api.pages(f"actions/workflows/{workflow_file}/runs?branch=main&event={event}&created=%3E%3D{cutoff}",
                      "workflow_runs")
-    candidates = [row for row in rows if row.get("display_title") == key]
+    candidates = [row for row in rows if row.get("display_title") == key and row.get("id") != exclude_run]
     if latest and candidates:
         newest = max(timestamp(row["created_at"]) for row in candidates)
         candidates = [row for row in candidates if timestamp(row["created_at"]) == newest]

@@ -50,7 +50,7 @@ on:
         description: Base64 signed retained Web packet selection for an independent Firebase plan or write
         type: string
       original_publication_run:
-        description: Original protected Firebase write run for GET-only reconciliation
+        description: Original protected Firebase write for reconciliation or finalized-version recovery
         type: string
       evidence_custody_inputs:
         description: Base64 signed catalog read for the original protected Firebase write receipt
@@ -63,7 +63,7 @@ concurrency:
   queue: max
 jobs:
   common-tag:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'qualified-firebase-live' || inputs.deployment_mode == 'unified-firebase-plan') && inputs.web_custody_inputs == '' && github.run_attempt == 1 && inputs.evidence_custody_inputs == ''))
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'unified-firebase-plan' || (inputs.deployment_mode == 'qualified-firebase-live' && inputs.original_publication_run == '')) && inputs.web_custody_inputs == '' && github.run_attempt == 1 && inputs.evidence_custody_inputs == ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -176,17 +176,22 @@ jobs:
       - name: Read live Hosting scope for the exact unified variant
         if: inputs.deployment_mode == 'unified-firebase-plan' && steps.select.outputs.unified == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           FIREBASE_HOSTING_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           SOURCE_SHA: ${{ steps.select.outputs.source_sha }}
           MANIFEST_SHA: ${{ steps.select.outputs.manifest_sha256 }}
           PREVIOUS_RELEASE: ${{ inputs.expected_previous_release }}
           PREVIOUS_VERSION: ${{ inputs.expected_previous_version }}
           PREVIOUS_CONFIG: ${{ inputs.expected_previous_config_sha256 }}
+          ORIGINAL_RUN: ${{ inputs.original_publication_run }}
         run: |
+          set -euo pipefail
+          args=(--plan-unified)
+          if [[ -n "$ORIGINAL_RUN" ]]; then args+=(--resume-run "$ORIGINAL_RUN"); fi
           python3 tools/release/deploy_firebase_hosting.py --variant "$RUNNER_TEMP/common-firebase/variant" \
             --sha "$SOURCE_SHA" --manifest-sha256 "$MANIFEST_SHA" --output "$RUNNER_TEMP/firebase-receipt/deployment.json" \
             --staging-origin "$RUNNER_TEMP/common-firebase/origin.json" --expected-previous-release "$PREVIOUS_RELEASE" \
-            --expected-previous-version "$PREVIOUS_VERSION" --expected-previous-config-sha256 "$PREVIOUS_CONFIG" --plan-unified
+            --expected-previous-version "$PREVIOUS_VERSION" --expected-previous-config-sha256 "$PREVIOUS_CONFIG" "${args[@]}"
       - &common_receipt
         name: Preserve this platform's partial, failed or completed outcome
         if: always()
@@ -203,10 +208,12 @@ jobs:
   unified-firebase-publication:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.evidence_custody_inputs == '' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      (inputs.evidence_custody_inputs == '' || inputs.original_publication_run != '') &&
       ((inputs.deployment_mode == 'unified-firebase-write' && inputs.publication_grant != '' &&
       inputs.publication_signature != '' && vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled') ||
-      (inputs.deployment_mode == 'unified-firebase-plan' && inputs.web_custody_inputs != ''))
+      (inputs.deployment_mode == 'unified-firebase-plan' &&
+      (inputs.web_custody_inputs != '' || inputs.evidence_custody_inputs != '')))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: little-leaf-release-publication
@@ -246,6 +253,10 @@ jobs:
           PUBLICATION_GRANT: ${{ inputs.publication_grant }}
           PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
           OPERATION: ${{ inputs.deployment_mode }}
+          ORIGINAL_RUN: ${{ inputs.original_publication_run }}
+          EVIDENCE_CUSTODY_INPUTS: ${{ inputs.evidence_custody_inputs }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
         run: |
           set -euo pipefail
           umask 077
@@ -258,6 +269,7 @@ jobs:
             printf '%s' "$PUBLICATION_SIGNATURE" | base64 --decode > "$grant_dir/publication.sig"
             args=(--publication-approval "$grant_dir/publication.json" --publication-signature "$grant_dir/publication.sig")
           fi
+          if [[ -n "$ORIGINAL_RUN" ]]; then args+=(--resume-run "$ORIGINAL_RUN"); fi
           python3 tools/release/deploy_firebase_hosting.py --variant "$RUNNER_TEMP/common-firebase/variant" \
             --sha "$SOURCE_SHA" --manifest-sha256 "$MANIFEST_SHA" --output "$RUNNER_TEMP/firebase-receipt/deployment.json" \
             --staging-origin "$RUNNER_TEMP/common-firebase/origin.json" --expected-previous-release "$PREVIOUS_RELEASE" \

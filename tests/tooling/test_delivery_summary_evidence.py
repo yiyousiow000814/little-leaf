@@ -978,6 +978,38 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
         row, _ = self.evidence("web-itch", itch={"state": "completed"}, publisher="cancelled")
         self.assertEqual(row["status"], "public-readback-observed-publication-unconfirmed")
 
+    def test_prepared_hosting_retry_binds_the_newest_dispatch_and_its_immediate_predecessor(self):
+        from release.verify_web_destination import original_publication_receipt
+
+        api = Mock()
+        path = ".github/workflows/deploy-firebase.yml"
+        cutoff = "2026-12-01T00:00:00Z"
+        older = {"id": 62, "path": path, "head_sha": SOURCE, "created_at": cutoff}
+        running = dict(older, id=63, status="in_progress")
+        review = {"run_id": 62}
+        api.read.return_value = {"path": path}
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "firebase-receipt").mkdir()
+            original = root / "firebase-receipt" / "deployment.json"
+            original.write_text(json.dumps({"protected_review": review}))
+            with (
+                patch.object(summary, "authenticated_attempt", return_value=older),
+                patch.object(summary, "exact_job", return_value="failure"),
+                patch.object(summary, "exact_run", side_effect=[running, older, dict(running, id=64)]) as latest,
+                patch.object(summary, "report_artifact", return_value=root),
+                patch("release.release_authority.github_publication_review", return_value=review),
+            ):
+                report = dict(QUALIFIED)
+                _, still_latest = original_publication_receipt(api, "web-firebase", 62, report, following_run=63)
+                self.assertEqual(latest.call_args.kwargs["exclude_run"], 63)
+                self.assertEqual(report["original_receipt_sha256"], hashlib.sha256(original.read_bytes()).hexdigest())
+                with self.assertRaisesRegex(ValueError, "no longer the newest"):
+                    still_latest()
+                latest.side_effect = [running, dict(older, id=61)]
+                with self.assertRaisesRegex(ValueError, "superseded this receipt"):
+                    still_latest()
+
 
 class HistoricalReconciliationTests(unittest.TestCase):
     def test_receipt_matching_requires_an_explicit_null_when_expected(self):
