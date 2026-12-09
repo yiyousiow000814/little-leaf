@@ -1,7 +1,9 @@
 """Contract for checked Chromium provisioning on ordinary PR browser jobs."""
 import importlib.util
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -36,6 +38,38 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
                 self.assertIn('play_provision.py candidate "$RUNNER_TEMP/$CHROMIUM_PROVISION_RELATIVE/package-transaction.json"',
                               self.step(job, "Install only missing pinned")["run"])
                 self.assertNotIn("continue-on-error", json.dumps(job))
+
+    def test_play_reuses_probe_and_fails_closed_without_english_ocr(self):
+        probe = self.step(self.jobs["play"], "Verify headed Chrome sandbox")
+        self.assertEqual(probe["run"], 'bash tools/ci/verify_locked_chromium.sh "$RUNNER_TEMP/play-provision"')
+        self.assertEqual(probe["if"], "env.PLAY_LOCKED_PROVISION == 'true'")
+        self.assertEqual(probe["timeout-minutes"], 1)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            receipts = root / "play-provision"
+            receipts.mkdir()
+            scripts = {
+                "ldd": 'printf "%s\\n" "$1"',
+                "tesseract": 'case $1 in --version) echo synthetic-version;; --list-langs) echo "$OCR_LANGUAGE";; esac',
+                "fc-match": 'echo synthetic-font',
+                "xvfb-run": 'printf "%s\\n" "$*"',
+            }
+            for name, body in scripts.items():
+                command = root / name
+                command.write_text("#!/bin/sh\n" + body + "\n")
+                command.chmod(0o700)
+            env = {**os.environ, "RUNNER_TEMP": str(root), "PATH": str(root) + os.pathsep + os.environ["PATH"]}
+            good = subprocess.run(["bash", "-c", probe["run"]], cwd=ROOT,
+                                  env=env | {"OCR_LANGUAGE": "eng"}, capture_output=True, text=True)
+            self.assertEqual(good.returncode, 0, good.stderr)
+            canary = receipts / "browser-canary.json"
+            self.assertEqual(canary.read_text().strip(), "-a node tools/ci/play_canary.cjs")
+            self.assertEqual((receipts / "chrome-ldd.txt").read_text().strip(), "/opt/google/chrome/chrome")
+            canary.unlink()
+            missing = subprocess.run(["bash", "-c", probe["run"]], cwd=ROOT,
+                                     env=env | {"OCR_LANGUAGE": "deu"}, capture_output=True, text=True)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertFalse(canary.exists())
 
     def test_runner_context_is_unavailable_at_job_env_scope(self):
         # GitHub resolves jobs.<id>.env before assigning a runner. Steps can use RUNNER_TEMP.
