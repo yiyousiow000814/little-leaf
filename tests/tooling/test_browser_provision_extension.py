@@ -151,8 +151,23 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
         plain = baseline.replace(" [dbus:amd64 ]", " []")
         self.assertEqual(len(provision.operations(baseline)), 7)
         self.assertEqual(provision.operations(baseline), provision.operations(plain))
+        # PR 484 recovery job 147976000338, artifact 16239706635, has the
+        # same group and package versions with both signed pockets listed.
+        security = "Ubuntu:24.04/noble-security"
+        dual = "Ubuntu:24.04/noble-updates, " + security
+        captured = baseline.replace(security, dual)
+        self.assertEqual(provision.operations(captured), provision.operations(plain))
         # One alteration per case, using the exact accepted plan as a control.
         malformed = {
+            "mixed group pockets": captured.replace(dual, security, 1),
+            "mixed marker pockets": "\n".join(line.replace(dual, security) if line.startswith("Inst dbus-bin ")
+                                             else line for line in captured.splitlines()),
+            "dual missing suffix source": captured.replace(dual, "Ubuntu:24.04/noble-updates"),
+            "dual reversed pockets": captured.replace(dual, security + ", Ubuntu:24.04/noble-updates"),
+            "unresolved configure": captured + "\nConf other Broken",
+            "unmet dependencies": captured + "\nThe following packages have unmet dependencies:",
+            "held package change": captured + "\nThe following held packages will be changed:",
+            "final solver error": captured + "\nE: Unable to correct problems, you have held broken packages.",
             "unrecognized marker": baseline.replace("[dbus:amd64 ]", "[broken]", 1),
             "other architecture marker": baseline.replace("[dbus:amd64 ]", "[dbus:arm64 ]", 1),
             "wrong source": baseline.replace("noble-security", "noble-updates", 1),

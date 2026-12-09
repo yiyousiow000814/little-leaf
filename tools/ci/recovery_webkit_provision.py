@@ -48,29 +48,43 @@ def operations(stdout):
         "dbus-system-bus-common": "all", "dbus-session-bus-common": "all",
         "dbus-user-session": "amd64", "libdbus-1-3": "amd64",
     }
-    dbus_to = {pkg: f"({dbus_after} Ubuntu:24.04/noble-security [{arch}])"
-               for pkg, arch in dbus_arches.items()}
-    dbus_inst = {pkg: f"Inst {pkg} [{dbus_before}] {target}" for pkg, target in dbus_to.items()}
-    dbus_markers = {dbus_inst[pkg] + " [dbus:amd64 ]": pkg for pkg in ("dbus-daemon", "dbus-bin")}
+    # apt can report the same exact version in both signed pockets. Require a
+    # coherent, captured origin label for the entire annotated group.
+    pockets = ("Ubuntu:24.04/noble-security",
+               "Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security")
+    dbus_targets = {pocket: {pkg: f"({dbus_after} {pocket} [{arch}])"
+                             for pkg, arch in dbus_arches.items()} for pocket in pockets}
+    dbus_installs = {pocket: {pkg: f"Inst {pkg} [{dbus_before}] {target}"
+                              for pkg, target in targets.items()} for pocket, targets in dbus_targets.items()}
+    dbus_markers = {installs[pkg] + " [dbus:amd64 ]": (pocket, pkg)
+                    for pocket, installs in dbus_installs.items() for pkg in ("dbus-daemon", "dbus-bin")}
     deferred = set()
+    dbus_pocket = None
     result = {}
     for line in lines:
         if re.match(r"^(Remv|Purg) ", line):
             raise ValueError("Package removal is out of scope")
+        if (line.startswith(("E:", "The following packages have unmet dependencies:",
+                             "The following held packages will be changed:"))
+                or re.fullmatch(r"Conf [\w.+:-]+ Broken(?: .*)?", line)):
+            raise ValueError("APT solver reported an unresolved or held operation: " + line)
         if not line.startswith("Inst "):
             continue
         # Only empty annotations are ordinarily permitted.
         if line in dbus_markers:
-            pkg = dbus_markers[line]
+            pocket, pkg = dbus_markers[line]
+            if dbus_pocket is not None and dbus_pocket != pocket:
+                raise ValueError("Mixed source labels for the transient DBus transaction")
+            dbus_pocket = pocket
             deferred.add(pkg)
-            line = dbus_inst[pkg]
+            line = dbus_installs[pocket][pkg]
         m = re.fullmatch(r"Inst ([\w.+:-]+)(?: \[([^\]]+)\])? \(([^ ]+)(?: .*)?\)(?: \[\])?", line)
         if not m or m[1] in result:
             raise ValueError("Unrecognized or duplicate APT operation: " + line)
         result[m[1]] = {"from": m[2], "to": m[3]}
     if deferred:
         last_install, first_configure = -1, len(lines)
-        for pkg, inst in dbus_inst.items():
+        for pkg, inst in dbus_installs[dbus_pocket].items():
             allowed = {inst, inst + " []"}
             if pkg in deferred:
                 allowed.add(inst + " [dbus:amd64 ]")
@@ -81,7 +95,7 @@ def operations(stdout):
             conf_rows = [(i, row) for i, row in enumerate(lines) if row.startswith("Conf ")
                          and row.split(" ", 2)[1].split(":", 1)[0] == pkg]
             if (len(inst_rows) != 1 or inst_rows[0][1] not in allowed or len(conf_rows) != 1
-                    or conf_rows[0][1] != f"Conf {pkg} {dbus_to[pkg]}"):
+                    or conf_rows[0][1] != f"Conf {pkg} {dbus_targets[dbus_pocket][pkg]}"):
                 raise ValueError("Incomplete or changed transient DBus transaction: " + pkg)
             last_install = max(last_install, inst_rows[0][0])
             first_configure = min(first_configure, conf_rows[0][0])
