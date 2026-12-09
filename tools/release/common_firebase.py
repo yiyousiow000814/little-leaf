@@ -422,7 +422,9 @@ def current_marker():
     return json.loads(data)
 
 
-def consume_qualified(api, selected_run, folder, root=ROOT):
+def consume_qualified(api, selected_run, folder, root=None):
+    if root is None:
+        root=ROOT
     latest=api.read(f'actions/runs/{selected_run}')
     trusted_run(latest,WORKFLOW,('workflow_run',))
     # Preserve strict origin equality with the canonical attempt response.
