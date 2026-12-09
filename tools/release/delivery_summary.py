@@ -57,7 +57,7 @@ def identity(common):
 
 
 def matches(evidence, expected):
-    return isinstance(evidence, dict) and all(evidence.get(key) == value and type(evidence[key]) is type(value)
+    return isinstance(evidence, dict) and all(key in evidence and evidence[key] == value and type(evidence[key]) is type(value)
                                               for key, value in expected.items())
 
 
@@ -163,7 +163,7 @@ def reconcile_desktop_attachment(api, common, target, item, binding, review, *, 
             "protected_review": review, "publication_approval_sha256": item["publication_approval_sha256"]}
 
 
-def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None, readback=public_digest):
+def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None, readback=public_digest, attempts=None):
     """Find authenticated desktop receipts for this tag and original common attempt."""
     common = selection["common"]
     release = identity(common)
@@ -200,15 +200,24 @@ def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None, r
             latest = [row for row in candidates if timestamp(row["created_at"]) == newest]
             require(len(latest) == 1, "Ambiguous protected desktop evidence")
             candidate = latest[0]
-            if candidate.get("status") != "completed":
+            completed = candidate.get("status") == "completed"
+            if not completed and attempts is None:
                 continue
             title = candidate["display_title"]
             _, operation = operations[title]
             run_id = candidate["id"]
-            run = authenticated_attempt(api, run_id, workflow, title, "workflow_dispatch")
+            run = authenticated_attempt(api, run_id, workflow, title, "workflow_dispatch", completed=completed)
+            if attempts is not None:
+                attempts[name] = {"publication_run": run_id, "publication_attempt": 1,
+                                  "workflow_operation": operation,
+                                  "workflow_conclusion": None if completed else "in-progress"}
+            if not completed:
+                continue
             direct = operation == "desktop-write"
             job = "unified-github-publication" if direct else f"desktop-{operation}"
             result = exact_job(api, run, job)
+            if attempts is not None:
+                attempts[name]["workflow_conclusion"] = result
             if result not in ("success", "failure", "cancelled"):
                 continue
             artifact = f"little-leaf-github-publication-{run_id}-1" if direct else f"little-leaf-desktop-{operation}-{run_id}-1"
@@ -355,8 +364,10 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
     run_id = run["id"]
     ref = {"publication_run": run_id, "publication_attempt": 1}
     if run.get("status") != "completed":
-        return dict(ref, status="publication-in-progress", publication_status="unconfirmed")
+        return dict(ref, status="publication-in-progress", publication_status="unconfirmed",
+                    workflow_conclusion="in-progress")
     conclusion = exact_job(api, run, "unified-itch-publication" if itch else "unified-firebase-publication")
+    ref["workflow_conclusion"] = conclusion
     if conclusion == "skipped":
         return dict(ref, status="blocked", publication_status="unconfirmed")
     require(conclusion in ("success", "failure", "cancelled"), "Protected publisher did not finish")
@@ -392,7 +403,8 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
 
     verification = load_json(folder / verification_path)
     if verification is not None:
-        require(matches(verification, dict(identity(common), **qualified, **ref, target=target)),
+        require(matches(verification, dict(identity(common), **qualified, publication_run=run_id,
+                                           publication_attempt=1, target=target)),
                 "Protected public readback belongs to another qualification or request")
     revision = ({"build_id": publication.get("itch_build_id"), "version": common["release_tag"][1:],
                  "upload_id": publication.get("expected_itch", {}).get("upload_id")} if itch else
@@ -402,18 +414,21 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
     if conclusion == "success" and observed and status in ("completed", "deployed", "already-current"):
         keys = () if itch else ("candidate_hosting_config_sha256", "candidate_files_sha256")
         return dict(verification, publication_status=status,
+                    workflow_conclusion=conclusion, scoped_approval_verified=signed,
                     current_readback_basis={key: publication.get(key) for key in keys})
     if itch or signed or status == "already-current":
         reconcile = reconciled_itch_evidence if itch else reconciled_firebase_evidence
         recovered = reconcile(api, common, qualified, run_id, folder / receipt_path, publication,
                               cutoff, scratch / "reconciliation")
         if recovered is not None:
-            return recovered
+            return dict(recovered, workflow_conclusion=conclusion, scoped_approval_verified=signed)
     if status in ("completed", "deployed", "already-current"):
-        return dict(ref, status="uploaded-awaiting-verification", publication_status=status)
+        return dict(ref, status="uploaded-awaiting-verification", publication_status=status,
+                    scoped_approval_verified=signed)
     if status == "accepted-processing":
-        return dict(ref, status=status, publication_status=status)
-    return dict(ref, status="authorized-outcome-unconfirmed" if signed else status, publication_status="unconfirmed")
+        return dict(ref, status=status, publication_status=status, scoped_approval_verified=signed)
+    return dict(ref, status="authorized-outcome-unconfirmed" if signed else status, publication_status="unconfirmed",
+                scoped_approval_verified=signed)
 
 
 def provider_evidence(api, target, common, qualified, cutoff, scratch):
@@ -475,7 +490,7 @@ def provider_evidence(api, target, common, qualified, cutoff, scratch):
     observed = bool(verification and verification.get("status") == "verified"
                     and verification.get("url") == provider.url)
     if observed and conclusion == "success" and publication_status in ("completed", "deployed", "already-current"):
-        return dict(verification, publication_status=publication_status), True
+        return dict(verification, publication_status=publication_status, workflow_conclusion=conclusion), True
     if observed:
         status = ("accepted-processing-public-readback-observed" if publication_status == "accepted-processing"
                   else "public-readback-observed-publication-unconfirmed")
@@ -485,7 +500,8 @@ def provider_evidence(api, target, common, qualified, cutoff, scratch):
         status = "accepted-processing"
     else:
         status = "failed-or-unconfirmed"
-    return {"status": status, "publication_status": publication_status}, True
+    return {"status": status, "publication_status": publication_status, "workflow_conclusion": conclusion,
+            "publication_run": run_id, "publication_attempt": 1}, True
 
 
 def positive_id(value):
@@ -744,7 +760,7 @@ def protected_native_acceptance(api, common, current, cutoff, scratch):
 
 
 def render(common, desktop, web, qualified, *, current_desktop=None, current_web=None,
-           desktop_runtime=None, safari=None, pre_latest=False):
+           desktop_runtime=None, safari=None, pre_latest=False, desktop_attempts=None, target_report=None):
     from .safari_acceptance import device_table
 
     plan = validate_plan(common["release_plan"])
@@ -768,12 +784,14 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
     current_web = current_web or {}
     desktop_runtime = desktop_runtime or {}
     safari = safari or {}
+    desktop_attempts = desktop_attempts or {}
     for target in REQUIRED:
         fingerprint = ""
         runtime_accepted = False
         runtime_link = ""
         if target in TARGETS:
             item = desktop.get(target, {})
+            attempt = desktop_attempts.get(target, item)
             expected = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{asset_name(tag, target)}"
             historical = historical_desktop(plan, target, item, expected)
             if historical:
@@ -789,6 +807,10 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
                 fingerprint = f" Current SHA-256 `{live['sha256']}`."
             is_qualified = target != MACOS_TARGET or live_verified or historical
             is_built = True
+            authorized = ((historical or item.get("status") == "authorized-outcome-unconfirmed")
+                          and has_digest(item.get("publication_approval_sha256")))
+            uploaded = historical and item.get("action") == "uploaded"
+            processing = False
             packet = plan["desktop"]["archives"][target]
             retry = (f"Inspect this target only (tag `{tag}`, common run `{common['common_run_id']}`, "
                      f"supplier `{plan['desktop']['run_id']}:{plan['desktop']['attempt']}`, "
@@ -798,11 +820,12 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
                 retry = "Run the downloaded package startup and save/reopen checks for this target"
             elif item.get("action") == "absent-on-readback":
                 retry = "Recheck this asset before requesting separate scoped approval for the original archive"
-            elif target == MACOS_TARGET:
+            elif target == MACOS_TARGET and not is_qualified:
                 retry = ("Native QA only. Qualify a final Developer ID-signed and notarized ZIP, "
                          "including a normal downloaded launch, before any public delivery")
         else:
             item = web.get(target, {})
+            attempt = item
             expected = PROVIDERS[target].url
             historical = historical_web(common, qualified, target, item)
             live = current_web.get(target, {})
@@ -819,7 +842,11 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
             if digest:
                 point = "Current" if live_verified else "Historical"
                 fingerprint = f" {point} served asset and header SHA-256 `{digest}`."
-            is_qualified = is_built = qualified is not None
+            is_qualified = qualified is not None
+            is_built = is_qualified or matches(common.get("qualification"), {"packed_startup": "passed"})
+            authorized = item.get("scoped_approval_verified") is True
+            processing = item.get("publication_status") == "accepted-processing"
+            uploaded = processing or item.get("publication_status") in ("completed", "deployed")
             if not qualified:
                 retry = "Reconcile the exact tag's Web qualification before considering any retry"
             else:
@@ -837,7 +864,7 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
                 status = "read back on candidate Release" if pre_latest else "read back on current Release"
             else:
                 status = "read back on current provider revision"
-        elif target == MACOS_TARGET:
+        elif target == MACOS_TARGET and not is_qualified:
             status = "public qualification pending"
         elif historical and item.get("publication_status") == "already-current":
             status = "already current (no write) at observation"
@@ -863,6 +890,29 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
             status = "reported in the original attempt"
         else:
             status = "unconfirmed"
+        conclusion = attempt.get("workflow_conclusion")
+        publication_run = attempt.get("original_publication_run", attempt.get("publication_run"))
+        workflow_url = (f"https://github.com/{REPOSITORY}/actions/runs/{publication_run}/attempts/1"
+                        if positive_id(publication_run) else None)
+        if target_report is not None:
+            delivery_status = item.get("status", "missing-evidence")
+            readback_scope = None
+            if live_verified:
+                delivery_status = "runtime-accepted" if runtime_accepted else "public-readback-verified"
+                readback_scope = "candidate" if pre_latest and target in TARGETS else "current"
+            target_report[target] = {
+                "built": is_built, "qualified": is_qualified, "scoped_approval_verified": authorized,
+                "upload_confirmed": uploaded, "processing": processing,
+                "historical_readback_verified": historical, "public_readback_verified": live_verified,
+                "public_readback_scope": readback_scope,
+                "runtime_accepted": runtime_accepted,
+                "workflow_conclusion": conclusion, "workflow_operation": attempt.get("workflow_operation"),
+                "workflow_failed": conclusion in ("failure", "timed_out"),
+                "workflow_blocked": conclusion == "skipped" or item.get("status") == "blocked",
+                "workflow_url": workflow_url, "public_url": expected if live_verified else None,
+                "delivery_status": delivery_status,
+                "next_action": None if runtime_accepted else retry,
+            }
         ready = "yes" if is_qualified else "pending"
         link = f"[Historical endpoint]({expected})" if historical else "unavailable"
         built = "yes" if is_built else "pending"
@@ -872,20 +922,24 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
         else:
             live_link = "unverified"
         lines.append(f"| {target} | yes | {ready} | {built} | {status} | {link} | {live_link} |")
-        link = (f" [Workflow attempt](https://github.com/{REPOSITORY}/actions/runs/{item['publication_run']}/attempts/1)"
-                if positive_id(item.get("publication_run")) else "")
+        observed_run = item.get("publication_run")
+        link = (f" [Workflow attempt](https://github.com/{REPOSITORY}/actions/runs/{observed_run}/attempts/1)"
+                if positive_id(observed_run) else "")
+        workflow_link = ""
+        if conclusion in ("failure", "timed_out", "cancelled", "skipped") and workflow_url:
+            workflow_link = f" [Latest workflow ended with `{conclusion}`]({workflow_url})"
         if runtime_accepted:
             accepted.add(target)
             subject = "download runtime" if target in TARGETS else "physical Safari runtime"
             attribution = (" The public bytes match the original archive after an uncertain upload."
                            if item.get("action") == "observed-after-uncertain-upload" else "")
-            runtime_notes.append(f"- {target}, {subject} accepted.{fingerprint}{runtime_link}{attribution}")
+            runtime_notes.append(f"- {target}, {subject} accepted.{fingerprint}{runtime_link}{attribution}{workflow_link}")
             continue
         observation = ("runtime acceptance pending" if live_verified else
-                       "native QA is not public qualification" if target == MACOS_TARGET else
+                       "native QA is not public qualification" if target == MACOS_TARGET and not is_qualified else
                        "historical readback only" if historical else
                        "unverified-evidence" if item.get("status") == "verified" else item.get("status", "missing-evidence"))
-        unresolved.append(f"- {target}, {observation}.{fingerprint} {retry}.{link}")
+        unresolved.append(f"- {target}, {observation}.{fingerprint} {retry}.{link}{workflow_link}")
     if len(desktop_ids) > 1:
         unresolved.append("- Desktop readbacks name conflicting GitHub Release IDs; reconcile before retrying any asset.")
     for name in (MANIFEST, CHECKSUMS):
@@ -1048,9 +1102,11 @@ def main():
                     api, evidence_custody = archived_delivery_api(api, bundle, common)
                 except (KeyError, OSError, ValueError, RuntimeError) as error:
                     print(f"Retained delivery evidence unavailable: {type(error).__name__}: {error}", flush=True)
+        desktop_attempts = {}
         if args.refresh:
             try:
-                desktop = protected_desktop_receipts(api, selection, cutoff, root / "desktop-receipts")
+                desktop = protected_desktop_receipts(api, selection, cutoff, root / "desktop-receipts",
+                                                     attempts=desktop_attempts)
             except (OSError, ValueError, RuntimeError) as error:
                 print(f"Protected desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)
         else:
@@ -1123,16 +1179,18 @@ def main():
             except (OSError, ValueError, RuntimeError) as error:
                 current_desktop = {}
                 print(f"Current desktop evidence invalidated: {type(error).__name__}: {error}", flush=True)
+        targets = {}
         summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop,
                                  desktop_runtime=desktop_runtime, safari=safari, current_web=current_web,
-                                 pre_latest=pre_latest)
+                                 pre_latest=pre_latest, desktop_attempts=desktop_attempts, target_report=targets)
         if args.current_evidence:
             from .release_authority import canonical
 
             args.current_evidence.parent.mkdir(parents=True, exist_ok=True)
             args.current_evidence.write_bytes(canonical({
                 **identity(common), "complete": passed and not pre_latest,
-                "candidate_delivery_verified": passed and pre_latest, "web": current_web, "desktop": current_desktop,
+                "candidate_delivery_verified": passed and pre_latest, "targets": targets,
+                "web": current_web, "desktop": current_desktop,
                 "web_packet_custody": packet_evidence,
                 "delivery_evidence_custody": evidence_custody,
                 "desktop_runtime_runs": {target: row["runtime_run"] for target, row in desktop_runtime.items()

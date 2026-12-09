@@ -81,6 +81,14 @@ class DeliverySummaryCliTests(unittest.TestCase):
         selection = {"common": release, "common_origin": {"run": {"created_at": "2026-12-09T00:00:00Z"}}}
         packet = object()
         proof = {"status": "original-web-packet-restored"}
+
+        def provider(_api, target, *_):
+            if target == "web-firebase":
+                return ({"status": "failed-or-unconfirmed", "workflow_conclusion": "failure",
+                         "publication_run": 81, "publication_attempt": 1}, True)
+            return ({"status": "accepted-processing", "publication_status": "accepted-processing",
+                     "scoped_approval_verified": True, "publication_run": 82, "publication_attempt": 1}, True)
+
         with tempfile.TemporaryDirectory() as scratch:
             report, evidence = Path(scratch) / "summary.md", Path(scratch) / "evidence.json"
             command = ["delivery_summary.py", "--run", "30", "--refresh", "--archived-tag", TAG,
@@ -96,7 +104,7 @@ class DeliverySummaryCliTests(unittest.TestCase):
                 patch.object(summary, "qualification", side_effect=AssertionError("Actions qualification expired")),
                 patch.object(summary, "protected_desktop_receipts", return_value={}),
                 patch.object(summary, "observe_current_desktop", return_value={}),
-                patch.object(summary, "provider_evidence", return_value=({"status": "unverified-evidence"}, True)) as history,
+                patch.object(summary, "provider_evidence", side_effect=provider) as history,
                 patch.object(summary, "observe_current_web", return_value={}) as live,
             ):
                 with self.assertRaisesRegex(ValueError, "release plan is incomplete"):
@@ -105,7 +113,21 @@ class DeliverySummaryCliTests(unittest.TestCase):
             self.assertEqual({call.args[1] for call in history.call_args_list}, {"web-firebase", "web-itch"})
             self.assertIs(live.call_args.kwargs["retained_packet"], packet)
             self.assertIn("Delivery incomplete", report.read_text())
-            self.assertEqual(json.loads(evidence.read_text())["web_packet_custody"], proof)
+            raw = json.loads(evidence.read_text())
+            self.assertEqual(raw["web_packet_custody"], proof)
+            self.assertEqual(set(raw["targets"]), set(REQUIRED))
+            firebase = raw["targets"]["web-firebase"]
+            self.assertTrue(firebase["workflow_failed"])
+            self.assertFalse(firebase["scoped_approval_verified"])
+            self.assertFalse(firebase["upload_confirmed"])
+            self.assertFalse(firebase["public_readback_verified"])
+            self.assertTrue(firebase["workflow_url"].endswith("/81/attempts/1"))
+            itch = raw["targets"]["web-itch"]
+            self.assertTrue(itch["scoped_approval_verified"])
+            self.assertTrue(itch["upload_confirmed"])
+            self.assertTrue(itch["processing"])
+            self.assertFalse(itch["runtime_accepted"])
+            self.assertIn("Latest workflow ended with `failure`", report.read_text())
 
     def invoke_summary(self, receipt, *, unified_receipt=False):
         run = receipt["common_run_id"]
@@ -773,6 +795,11 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
 
 
 class HistoricalReconciliationTests(unittest.TestCase):
+    def test_receipt_matching_requires_an_explicit_null_when_expected(self):
+        self.assertFalse(summary.matches({}, {"provider_revision": None}))
+        self.assertTrue(summary.matches({"provider_revision": None}, {"provider_revision": None}))
+        self.assertFalse(summary.matches({"publication_attempt": True}, {"publication_attempt": 1}))
+
     def web_row(self, target, /, **overrides):
         return dict(dict(summary.identity(common()), **QUALIFIED, target=target, publication_run=62,
                          publication_attempt=1, status="verified", url=summary.PROVIDERS[target].url,
@@ -842,8 +869,12 @@ class HistoricalReconciliationTests(unittest.TestCase):
         ):
             observed = summary.observe_current_desktop(api, {"common": common()}, Path("fixture"), candidate=True)
         self.assertEqual(set(observed), {target})
-        report, complete = summary.render(common(), {}, {}, None, current_desktop=observed, pre_latest=True)
+        states = {}
+        report, complete = summary.render(common(), {}, {}, None, current_desktop=observed, pre_latest=True,
+                                          target_report=states)
         self.assertIn("read back on candidate Release", self.target_row(report, target))
+        self.assertEqual(states[target]["public_readback_scope"], "candidate")
+        self.assertFalse(states[target]["runtime_accepted"])
         self.assertFalse(complete)
 
     def test_protected_desktop_receipt_supports_fresh_readback_without_the_supplier(self):
@@ -877,6 +908,12 @@ class HistoricalReconciliationTests(unittest.TestCase):
                 api.pages.return_value = [attempt, dict(attempt, id=67, status="in_progress",
                                                         created_at="2026-12-10T00:05:00Z")]
                 self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder), {})
+                attempts = {}
+                with patch.object(summary, "authenticated_attempt", return_value=api.pages.return_value[1]):
+                    self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder,
+                                                                         attempts=attempts), {})
+                self.assertEqual(attempts[target]["publication_run"], 67)
+                self.assertEqual(attempts[target]["workflow_conclusion"], "in-progress")
                 api.pages.return_value = [attempt]
                 receipt.write_text(json.dumps(dict(row, source_tree="5" * 40)))
                 self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder), {})

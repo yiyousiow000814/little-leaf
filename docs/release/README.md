@@ -183,6 +183,11 @@ destinations. Stop before creating a tag for an unsupported scope.
   `LITTLE_LEAF_WEB_CURRENT_READBACK` switch uses the approved short-lived
   Hosting reader and the existing Butler key for `status`. The report
   retains fresh readback evidence for each independently verified target.
+  Its `report.json` includes a row for each of the five destinations, even
+  when evidence is incomplete. Qualification, scoped approval, upload
+  confirmation, processing, public readback, runtime acceptance and workflow
+  outcome are reported separately. A failed workflow can still have an
+  unconfirmed provider outcome.
   Overall delivery passes once both current Web targets have reviewed iPhone
   and iPad Safari results, all three current desktop downloads have runtime
   acceptance, and both desktop manifest attachments verify.
