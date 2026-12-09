@@ -2,7 +2,7 @@
 const {sourcePath}=require('../tooling/source_paths.js');
 // Fast, browser-free contract checks. Actual rendered gameplay is a separate CI gate.
 const assert = require('node:assert/strict');
-const {validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
+const {naturalPaymentTimeoutEvidence, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
 const {hash, canonical} = require('../rendering/wall_compatibility_helpers');
 const stages = Object.fromEntries(Object.entries({open: 0, staff: 1, staff_done: 2, decorate: 3, return: 4, order: 5, payment: 6, complete: 7})
   .map(([name, step]) => [name, {step, text: name, point: [100, 150], guide: [50, 100, 200, 64]}]));
@@ -484,6 +484,38 @@ async function checkStartupNavigation() {
     assert(cleared);
   } finally {Object.assign(global, savedTimers);}
 }
+
+{
+  const order = {revision: 11, served: 0, earned: 0, orders: [1],
+    guests: [{id: 1, phase: 'cooking', seated: true, elapsed: 23.776}]};
+  const paying = {revision: 26, wall_seconds: 261.528, served: 0, earned: 0,
+    browser: {visibility: 'visible', focused: true},
+    guests: [{id: 1, phase: 'paying', seated: false, elapsed: 0}]};
+  const start = {...order, wall_seconds: 117.722};
+  const advancing = naturalPaymentTimeoutEvidence([start, paying], order, 121, 271.25);
+  assert.deepEqual(advancing, {
+    watch_started_seconds: 121, timeout_seconds: 271.25, ordered_revision: 11,
+    acknowledged_revisions_observed_since_watch: 1, last_observed_revision: 26,
+    last_observed_seconds: 261.528, seconds_since_last_observed_ack: 9.722,
+    last_visible: true, last_focused: true, ordered_guest_phase: 'cooking',
+    last_ordered_guest_phase: 'paying', last_ordered_guest_elapsed: 0,
+    served_delta: 0, earned_delta: 0, status: 'ordered-guest-progress-observed',
+  });
+  const silent = naturalPaymentTimeoutEvidence([start], order, 121, 271.25);
+  assert.equal(silent.status, 'no-new-acknowledged-revision-observed');
+  assert.equal(silent.last_observed_revision, 11);
+  assert.equal(silent.last_ordered_guest_phase, null);
+  const identical = {...paying, guests: order.guests};
+  assert.equal(naturalPaymentTimeoutEvidence([start, identical], order, 121, 271.25).status,
+    'acknowledgements-without-observed-guest-progress');
+  const samePhaseLater = {...paying, guests: [{...order.guests[0], elapsed: 35}]};
+  assert.equal(naturalPaymentTimeoutEvidence([start, samePhaseLater], order, 121, 271.25).status,
+    'ordered-guest-progress-observed');
+  const otherGuest = {...paying, guests: [{id: 2, phase: 'leaving', elapsed: 10}]};
+  assert.equal(naturalPaymentTimeoutEvidence([start, otherGuest], order, 121, 271.25).status,
+    'acknowledgements-without-identifiable-ordered-guest');
+}
+
 checkStartupNavigation().then(() => {
   console.log('Fresh tutorial browser contract, source-binding and startup checks passed (browser runtime not exercised)');
 }).catch(error => {console.error(error); process.exitCode = 1;});

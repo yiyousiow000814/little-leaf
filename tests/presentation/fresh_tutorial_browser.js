@@ -238,6 +238,46 @@ async function captureStartupState(page) {
   finally {clearTimeout(timer);}
 }
 
+// Read-only failure evidence: recorded acknowledged saves describe observations,
+// not render frames, CPU speed, or proof that a guest got stuck.
+function naturalPaymentTimeoutEvidence(snapshots, ordered, startedSeconds, failedSeconds) {
+  const observations = snapshots.filter(s => s.wall_seconds >= startedSeconds && s.revision > ordered.revision);
+  const latest = observations.at(-1);
+  const phaseOrder = ['arriving', 'ordering', 'cooking', 'drinking', 'eating', 'paying', 'leaving'];
+  const orderedGuests = ordered.guests.filter(g => g.seated && ordered.orders.includes(g.id));
+  const anchor = orderedGuests.length === 1 ? orderedGuests[0] : null;
+  const guest = latest && anchor ? latest.guests.find(g => g.id === anchor.id) : null;
+  const phase = guest && phaseOrder.includes(guest.phase) ? guest.phase : null;
+  const elapsed = guest && Number.isFinite(guest.elapsed) ? guest.elapsed : null;
+  const baselinePhaseIndex = anchor ? phaseOrder.indexOf(anchor.phase) : -1;
+  const advanced = baselinePhaseIndex >= 0 && phase &&
+    (phaseOrder.indexOf(phase) > baselinePhaseIndex ||
+     (phase === anchor.phase && elapsed !== null && Number.isFinite(anchor.elapsed) && elapsed > anchor.elapsed));
+  const previous = snapshots.at(-1);
+  const earned = latest ? latest.earned - ordered.earned : null;
+  const served = latest ? latest.served - ordered.served : null;
+  return {
+    watch_started_seconds: startedSeconds,
+    timeout_seconds: failedSeconds,
+    ordered_revision: ordered.revision,
+    acknowledged_revisions_observed_since_watch: observations.length,
+    last_observed_revision: previous?.revision ?? null,
+    last_observed_seconds: previous?.wall_seconds ?? null,
+    seconds_since_last_observed_ack: Number.isFinite(previous?.wall_seconds)
+      ? Math.max(0, Math.round((failedSeconds - previous.wall_seconds) * 1000) / 1000) : null,
+    last_visible: previous?.browser?.visibility === 'visible',
+    last_focused: previous?.browser?.focused === true,
+    ordered_guest_phase: anchor && baselinePhaseIndex >= 0 ? anchor.phase : null,
+    last_ordered_guest_phase: phase,
+    last_ordered_guest_elapsed: elapsed,
+    served_delta: Number.isFinite(served) ? served : null,
+    earned_delta: Number.isFinite(earned) ? earned : null,
+    status: !latest ? 'no-new-acknowledged-revision-observed'
+      : !anchor || !phase || baselinePhaseIndex < 0 ? 'acknowledgements-without-identifiable-ordered-guest'
+      : advanced ? 'ordered-guest-progress-observed' : 'acknowledgements-without-observed-guest-progress',
+  };
+}
+
 async function main() {
   const arg = name => {
     const index = process.argv.indexOf('--' + name);
@@ -434,7 +474,22 @@ async function main() {
     const order = await waitState('independent-natural-order', s => hasSeatedOrder(s), 90000);
     check(order.tutorial.status === 'completed', 'Natural-service observation starts after the tutorial is dismissed');
     await page.screenshot({path: path.join(output, 'natural-order-after-tutorial.png'), timeout: Math.min(10000, budget.remaining())});
-    const paid = await waitState('natural-payment', s => s.served > order.served, 150000);
+    let paid;
+    const paymentWatchStartedSeconds = elapsed();
+    try {
+      paid = await waitState('natural-payment', s => s.served > order.served, 150000);
+    } catch (error) {
+      if (error?.message === 'Fresh tutorial service deadline exceeded' ||
+          error?.message?.startsWith?.('natural-payment did not reach the required genuine saved state ')) {
+        try {
+          report.natural_payment_timeout = naturalPaymentTimeoutEvidence(
+            report.snapshots, order, paymentWatchStartedSeconds, elapsed());
+        } catch (_) {
+          // Preserve the original Play failure even if report evidence is unavailable.
+        }
+      }
+      throw error;
+    }
     validateNaturalPayment(paid, order, layout, initial);
     check(true, 'Independent natural-service gate observed an actual order and genuine payment');
     report.natural_service = {status: 'passed', seconds: (Date.now() - naturalStarted) / 1000,
@@ -456,4 +511,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = {validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
+module.exports = {naturalPaymentTimeoutEvidence, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
