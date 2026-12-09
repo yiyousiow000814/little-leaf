@@ -52,6 +52,21 @@ func roundtrip(label:String):
  for i in before.staff.size():
   var old=before.staff[i];var restored=game.staff_states[i]
   check(restored.job_kind==old.job_kind and restored.job_step==old.job_step and restored.job_elapsed==old.job_elapsed,label+" active staff stage and elapsed unchanged "+str(i))
+func check_released_confirm_still_pending(first:int,second:int,first_before,label:String):
+ var cleaner=game.worker("cleaner")
+ var index=game.staff_states.find(cleaner)
+ check(index>=0,label+" retains the cleaner's stable roster slot")
+ if index<0:return
+ var cleared=["job_mess_id","job_guest_id","job_dish_id","job_token","station_id","table_face_id"]
+ check(cleaner.job_kind=="" and int(cleaner.job_step)==0 and float(cleaner.job_elapsed)==0.0 and cleared.all(func(key):return int(cleaner.get(key,-2))==-1),label+" leaves no active janitor claim or payload")
+ var invalid_route=Vector2i(-100,-100)
+ check(cleaner.path.is_empty() and int(cleaner.index)==0 and cleaner.destination==invalid_route and cleaner.table_face_cell==Vector2i(-1,-1),label+" clears the stale unstarted route and contact endpoint")
+ var stale_caches=["work_endpoint","validated_route_signature","work_route_key","work_route_lengths","work_wait_seconds"]
+ check(not stale_caches.any(func(key):return cleaner.has(key)),label+" leaves no cached previous claim")
+ check(not game.model.layout_held("staff",index) and game.model.layout_held("floor",first) and not game.model.layout_held("floor",second),label+" holds only the obstructed task, not the cleaner or second task")
+ check(game.floor_tasks.messes.has(first) and game.floor_tasks.messes.has(second) and game.floor_tasks.completed==0,label+" preserves both pending floor jobs and no completion")
+ if game.floor_tasks.messes.has(first):
+  check(canonical(game.floor_tasks.messes[first])==first_before,label+" preserves the original pending litter identity, token, geometry and custody")
 func compare_blocked_claim_apply(use_confirm:bool,started:bool):
  reset_fixture()
  var model=game.model
@@ -113,7 +128,11 @@ func compare_blocked_claim_apply(use_confirm:bool,started:bool):
  var reachable=not second_entry.is_empty() and game.floor_tasks.geometry.work_cells(second_entry,"sweeping").any(func(at):return not game._static_service_path(from,at).is_empty())
  check(blocked and reachable,"same plant blocks first litter and leaves a real walking route to the other's sweep face")
  if not blocked or not reachable:return
+ if use_confirm and not started:
+  check_released_confirm_still_pending(first,second,first_before,"immediate Confirm")
  roundtrip("paired cleanup obstruction "+str([use_confirm,started]))
+ if use_confirm and not started:
+  check_released_confirm_still_pending(first,second,first_before,"Confirm save reload before ticks")
  cleaner=game.worker("cleaner")
  if started:
   game._tick_live_service(.1);game.advance(.1)
