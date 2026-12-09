@@ -148,6 +148,34 @@ def provider_revision(target, receipt, *, hosting=None, itch_status=None):
     return {"build_id": receipt["itch_build_id"], "upload_id": current["uploadId"], "version": receipt["version"]}
 
 
+def revisit_provider(target, previous, *, hosting=None, itch_status=None):
+    """Reobserve the exact provider identity from an authenticated publication."""
+    basis = previous["current_readback_basis"]
+    revision = previous["provider_revision"]
+    if target == "web-firebase":
+        require(hosting is not None and all(isinstance(basis.get(key), str)
+                                          and re.fullmatch(r"[0-9a-f]{64}", basis[key]) for key in
+                                          ("candidate_hosting_config_sha256", "candidate_files_sha256")),
+                "Current Hosting observation requires the authenticated publication inventory and configuration")
+        receipt = dict(basis, hosting_release=revision["release"], hosting_version=revision["version"])
+    else:
+        require(target == "web-itch" and itch_status is not None, "No authenticated itch status reader")
+        receipt = {"state": "completed", "itch_build_id": revision["build_id"], "version": revision["version"],
+                   "expected_itch": {"upload_id": revision["upload_id"]}}
+    return provider_revision(target, receipt, hosting=hosting, itch_status=itch_status)
+
+
+def revisit_public(target, previous, variant, common, *, hosting=None, itch_status=None,
+                   entries=observe_public_entries):
+    revision = revisit_provider(target, previous, hosting=hosting, itch_status=itch_status)
+    public = entries(target, variant, common)
+    require(all(public[key] == previous.get(key) for key in ("selected_entry", "fixed_entry", "served_assets_sha256")),
+            "The live entry, bytes or effective headers differ from the authenticated observation")
+    require(revisit_provider(target, previous, hosting=hosting, itch_status=itch_status) == revision,
+            "Provider revision changed during public readback")
+    return dict(public, provider_revision=revision)
+
+
 def itch_reconciliation(status, receipt, version):
     from .publish_itch import channel
 

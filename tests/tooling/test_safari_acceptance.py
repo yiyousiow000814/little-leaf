@@ -13,9 +13,13 @@ from release.common_firebase import embedded_path
 from release.firebase_release_gate import REPOSITORY
 from release.release_authority import canonical
 from release.verify_web_destination import FIREBASE, ITCH
-from tests.tooling.test_delivery_summary_evidence import QUALIFIED, SOURCE, TAG, common
+from tests.tooling.test_delivery_summary_evidence import QUALIFIED, SOURCE, TAG, common as common_fixture
 
 NOW = datetime(2026, 12, 11, tzinfo=timezone.utc)
+
+
+def common():
+    return dict(common_fixture(), schema_version=3)
 
 
 def physical(device="iPhone", *, target="web-itch", at="2026-12-10T00:05:00Z"):
@@ -38,7 +42,8 @@ def publication(target="web-itch"):
     return dict(summary.identity(release), **QUALIFIED, target=target, status="verified", publication_attempt=1,
                 publication_run=62, publication_status="completed" if target == "web-itch" else "already-current",
                 url=ITCH if target == "web-itch" else FIREBASE, selected_entry=selected, fixed_entry=fixed,
-                provider_revision={"id": 12}, served_assets=assets,
+                provider_revision=({"build_id": 12, "upload_id": 8, "version": TAG[1:]} if target == "web-itch"
+                                   else {"release": "release-fixture", "version": "hosting-fixture"}), served_assets=assets,
                 served_assets_sha256=hashlib.sha256(canonical(assets)).hexdigest())
 
 

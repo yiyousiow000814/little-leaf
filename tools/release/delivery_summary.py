@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+from subprocess import TimeoutExpired
 import tempfile
 import time
 from urllib.error import HTTPError
@@ -242,7 +243,7 @@ def reconciled_itch_evidence(api, common, qualified, original_run_id, receipt_pa
                     "build_id": publication["itch_build_id"], "version": common["release_tag"][1:],
                     "upload_id": publication["expected_itch"]["upload_id"],
                 }), "Expected the original confirmed itch build")
-        return dict(evidence, publication_status="completed")
+        return dict(evidence, publication_status="completed", current_readback_basis={})
     require(state in {"accepted-processing", "upload-slot-changed", "provider-failed-or-unknown-state",
                       "original-baseline-still-current", "channel-changed-or-conflicting",
                       "exact-bytes-observed-upload-unattributed"},
@@ -309,7 +310,9 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
     observed = (all(value for value in revision.values())
                 and matches(verification, {"status": "verified", "url": provider.url, "provider_revision": revision}))
     if conclusion == "success" and observed and status in ("completed", "deployed", "already-current"):
-        return dict(verification, publication_status=status)
+        keys = () if itch else ("candidate_hosting_config_sha256", "candidate_files_sha256")
+        return dict(verification, publication_status=status,
+                    current_readback_basis={key: publication.get(key) for key in keys})
     if itch:
         recovered = reconciled_itch_evidence(api, common, qualified, run_id, folder / receipt_path, publication,
                                              cutoff, scratch / "reconciliation")
@@ -450,6 +453,62 @@ def web_readback_fingerprint(common, target, item):
     return digest if hashlib.sha256(canonical(assets)).hexdigest() == digest else None
 
 
+def observe_current_web(api, common, qualified, web, root, *, hosting=None, itch_status=None):
+    """Authenticate the original packet once, then independently read both live providers."""
+    from datetime import datetime, timezone
+    from .common_firebase import consume_qualified
+    from .verify_web_destination import revisit_provider, revisit_public
+
+    readers = {"web-firebase": hosting, "web-itch": itch_status}
+    ready = {target: item for target, item in web.items() if readers.get(target) is not None
+             and historical_web(common, qualified, target, item)
+             and isinstance(item.get("current_readback_basis"), dict)
+             and web_readback_fingerprint(common, target, item)}
+    if not ready:
+        return {}
+    variant = root / "packet"
+    manifest, origin = consume_qualified(api, qualified["qualification_run"], variant)
+    run, artifact = origin["run"], origin["artifact"]
+    require(matches(qualified, {"qualification_run": run["id"], "qualification_attempt": run["run_attempt"],
+                               "qualification_artifact": artifact["id"], "qualification_digest": artifact["digest"],
+                               "manifest_sha256": hashlib.sha256((variant / "firebase-variant-manifest.json").read_bytes()).hexdigest()})
+            and manifest["common_tag_reuse"]["common"] == common, "Current Web readback requires the original qualified packet")
+    live = {}
+    for target, item in ready.items():
+        try:
+            public = revisit_public(target, item, variant, common, hosting=hosting, itch_status=itch_status)
+            live[target] = dict(identity(common), **qualified, **public, target=target, status="current-verified",
+                                url=item["url"], publication_run=item["publication_run"],
+                                publication_attempt=item["publication_attempt"],
+                                observed_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"))
+        except (KeyError, OSError, ValueError, RuntimeError, TimeoutExpired) as error:
+            print(f"{target} current readback unavailable: {type(error).__name__}: {error}", flush=True)
+    for target in tuple(live):
+        try:
+            require(revisit_provider(target, ready[target], hosting=hosting, itch_status=itch_status)
+                    == live[target]["provider_revision"], "Current provider selection changed across readbacks")
+        except (KeyError, OSError, ValueError, RuntimeError, TimeoutExpired) as error:
+            del live[target]
+            print(f"{target} current readback invalidated: {type(error).__name__}: {error}", flush=True)
+    return live
+
+
+def web_runtime_matches(common, target, live, safari):
+    from .safari_acceptance import CHECKS, DEVICES
+
+    for device in DEVICES:
+        record = safari.get((target, device), {})
+        scope = record.get("scope", {})
+        expected = {key: live[key] for key in ("provider_revision", "selected_entry", "fixed_entry", "url",
+                                               "served_assets_sha256", "publication_run", "publication_attempt")}
+        row = scope.get("observation", {})
+        if (not matches(scope, identity(common)) or not matches(scope.get("web"), expected)
+                or not matches(row, {"target": target, "device": device})
+                or not matches(row.get("checks"), dict.fromkeys(CHECKS, True))):
+            return False
+    return True
+
+
 def historical_desktop(plan, target, item, url):
     return (
         (target != MACOS_TARGET or public_mac_qualified(item))
@@ -461,19 +520,33 @@ def historical_desktop(plan, target, item, url):
     )
 
 
+def current_github_release(api, tag):
+    row = api.read("releases/latest")
+    require(matches(row, {"tag_name": tag, "draft": False, "prerelease": False})
+            and positive_id(row.get("id")), "Current stable GitHub Release is not the requested tag")
+    return row["id"]
+
+
+def recheck_current_assets(api, release_id, verified):
+    current = {}
+    for name, row in verified.items():
+        try:
+            if row["release_id"] == release_id and locate(api, release_id, row, row["url"]) == row["existing_asset_id"]:
+                current[name] = row
+        except (OSError, ValueError, RuntimeError):
+            continue
+    if not all(target in current for target in TARGETS):
+        for name in (MANIFEST, CHECKSUMS):
+            current.pop(name, None)
+    return current
+
+
 def observe_current_desktop(api, selection, root, *, reported=None, readback=public_digest):
     """Read exact public desktop files independently on the current stable Release."""
     common = selection["common"]
     plan = validate_plan(common["release_plan"])
     tag = plan["release_tag"]
-
-    def latest():
-        row = api.read("releases/latest")
-        require(matches(row, {"tag_name": tag, "draft": False, "prerelease": False})
-                and positive_id(row.get("id")), "Current stable GitHub Release is not the requested tag")
-        return row["id"]
-
-    release_id = latest()
+    release_id = current_github_release(api, tag)
     reported = reported or {}
     verified = {}
     for target in TARGETS:
@@ -494,19 +567,10 @@ def observe_current_desktop(api, selection, root, *, reported=None, readback=pub
                 verified[target] = dict(row, release_id=release_id)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"{target} current desktop readback unavailable: {type(error).__name__}: {error}", flush=True)
-    aggregate_names = observe_desktop_aggregates(api, plan, release_id, verified, readback=readback)
-    verified.update(aggregate_names)
-    for target, row in tuple(verified.items()):
-        try:
-            if locate(api, release_id, row, row["url"]) != row["existing_asset_id"]:
-                del verified[target]
-        except (OSError, ValueError, RuntimeError):
-            del verified[target]
-    if not all(target in verified for target in TARGETS):
-        for name in aggregate_names:
-            verified.pop(name, None)
-    require(latest() == release_id, "Current Release changed during desktop readback")
-    return verified
+    verified.update(observe_desktop_aggregates(api, plan, release_id, verified, readback=readback))
+    current = recheck_current_assets(api, release_id, verified)
+    require(current_github_release(api, tag) == release_id, "Current Release changed during desktop readback")
+    return current
 
 
 def observe_desktop_aggregates(api, plan, release_id, verified, *, readback):
@@ -573,24 +637,30 @@ def protected_native_acceptance(api, common, current, cutoff, scratch):
     return result
 
 
-def render(common, desktop, web, qualified, *, current_desktop=None, desktop_runtime=None, safari=None):
+def render(common, desktop, web, qualified, *, current_desktop=None, current_web=None,
+           desktop_runtime=None, safari=None):
     from .safari_acceptance import device_table
 
     plan = validate_plan(common["release_plan"])
     tag, source = plan["release_tag"], plan["source_commit"]
     lines = [f"## Delivery for {tag}", "", f"Source commit `{source}`",
              f"Tag object `{plan['tag_object']}`", "",
-             ("Historical receipt links, live downloads and runtime acceptance describe their individual observations." if current_desktop else
+             ("Historical receipt links, live downloads and runtime acceptance describe their individual observations."
+              if current_desktop or current_web else
               "This report has no fresh, independently authenticated provider revision and cannot certify current delivery."),
              "", "| Target | Tagged | Qualified | Built | Historical publication | Historical readback | Current delivery |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     unresolved = []
     runtime_notes = []
+    accepted = set()
+    verified_aggregates = set()
     desktop_ids = set()
     desktop_count = 0
     qualified = qualified_packet(qualified)
     current_desktop = current_desktop or {}
+    current_web = current_web or {}
     desktop_runtime = desktop_runtime or {}
+    safari = safari or {}
     for target in REQUIRED:
         fingerprint = ""
         runtime_accepted = False
@@ -623,13 +693,23 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
                 retry = ("Native QA only. Qualify a final Developer ID-signed and notarized ZIP, "
                          "including a normal downloaded launch, before any public delivery")
         else:
-            live_verified = False
             item = web.get(target, {})
             expected = PROVIDERS[target].url
             historical = historical_web(common, qualified, target, item)
-            digest = web_readback_fingerprint(common, target, item) if historical else None
+            live = current_web.get(target, {})
+            live_verified = (historical and matches(live, dict(identity(common), **qualified, target=target,
+                             status="current-verified", url=expected))
+                             and live.get("provider_revision") == item.get("provider_revision")
+                             and matches(live, {key: item.get(key) for key in ("selected_entry", "fixed_entry",
+                                         "served_assets_sha256", "publication_run", "publication_attempt")})
+                             and web_readback_fingerprint(common, target, live) is not None)
+            runtime_accepted = live_verified and web_runtime_matches(common, target, live, safari)
+            if runtime_accepted:
+                runtime_link = " See both reviewed device observations below."
+            digest = web_readback_fingerprint(common, target, live if live_verified else item) if historical else None
             if digest:
-                fingerprint = f" Historical served asset and header SHA-256 `{digest}`."
+                point = "Current" if live_verified else "Historical"
+                fingerprint = f" {point} served asset and header SHA-256 `{digest}`."
             is_qualified = is_built = qualified is not None
             if not qualified:
                 retry = "Reconcile the exact tag's Web qualification before considering any retry"
@@ -637,12 +717,14 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
                 retry = (f"Inspect this target only (qualification `{qualified['qualification_run']}:"
                          f"{qualified['qualification_attempt']}`, artifact `{qualified['qualification_artifact']}`, "
                          f"digest `{qualified['qualification_digest']}`, manifest `{qualified['manifest_sha256']}`). ")
-                if item.get("publication_status") == "accepted-processing":
+                if live_verified:
+                    retry = "Record iPhone and iPad Safari results for this exact current provider revision"
+                elif item.get("publication_status") == "accepted-processing":
                     retry += "Inspect the existing upload; do not upload again while provider completion is unconfirmed"
                 else:
                     retry += "Recheck the current provider revision and exact readback; do not publish from this report"
         if live_verified:
-            status = "read back on current Release"
+            status = "read back on current Release" if target in TARGETS else "read back on current provider revision"
         elif target == MACOS_TARGET:
             status = "public qualification pending"
         elif historical and item.get("publication_status") == "already-current":
@@ -673,7 +755,9 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
         link = (f" [Workflow attempt](https://github.com/{REPOSITORY}/actions/runs/{item['publication_run']}/attempts/1)"
                 if positive_id(item.get("publication_run")) else "")
         if runtime_accepted:
-            runtime_notes.append(f"- {target}, download runtime accepted.{fingerprint}{runtime_link}")
+            accepted.add(target)
+            subject = "download runtime" if target in TARGETS else "physical Safari runtime"
+            runtime_notes.append(f"- {target}, {subject} accepted.{fingerprint}{runtime_link}")
             continue
         observation = ("runtime acceptance pending" if live_verified else
                        "native QA is not public qualification" if target == MACOS_TARGET else
@@ -690,6 +774,7 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
                 and positive_id(live.get("release_id"))
                 and all(current_desktop.get(target, {}).get("release_id") == live["release_id"] for target in TARGETS)):
             lines.extend(("", f"[Current {name} download verified]({url}) · SHA-256 `{live['sha256']}`"))
+            verified_aggregates.add(name)
             continue
         item = desktop.get(name, {})
         if (desktop_count == len(TARGETS) and len(desktop_ids) == 1
@@ -698,17 +783,17 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
                 and has_digest(item.get("sha256")) and positive_id(item.get("asset_id"))
                 and positive_id(item.get("bytes"))):
             lines.extend(("", f"[Historical {name} endpoint]({url})"))
+            unresolved.append(f"- {name} has historical evidence. Current public attachment requires readback.")
         else:
             unresolved.append(f"- {name} unavailable. Reconcile exact desktop evidence before a separately authorized manifest retry.")
     if runtime_notes:
         lines.extend(("", *runtime_notes))
+    complete = accepted == set(REQUIRED) and verified_aggregates == {MANIFEST, CHECKSUMS} and not unresolved
     lines.extend(("", "### iPhone and iPad Safari acceptance", "",
                   "Reviewed device observations refer to their exact Web publication attempt.", "",
-                  *device_table(safari or {}), "", "Delivery incomplete.", "", *unresolved))
-    # No current, authenticated generation issuer is wired into the checked-in
-    # readback workflow. An attempt-level receipt cannot promote this gate,
-    # regardless of extra fields in artifacts or whether all historical rows match.
-    return "\n".join(lines) + "\n", False
+                  *device_table(safari), "", "All five destinations verified." if complete else "Delivery incomplete.",
+                  "", *unresolved))
+    return "\n".join(lines) + "\n", complete
 
 
 def archived_selection(api, run, tag, *, desktop_target=None):
@@ -743,6 +828,7 @@ def main():
     parser.add_argument("--run", required=True, type=int)
     parser.add_argument("--refresh", action="store_true")
     parser.add_argument("--archived-tag")
+    parser.add_argument("--current-evidence", type=Path)
     args = parser.parse_args()
     require(args.archived_tag is None or args.refresh, "Archived common receipt is supported only by a protected report refresh")
     api = GitHub(os.environ["GH_TOKEN"])
@@ -833,8 +919,41 @@ def main():
                 safari = summarize(api, common, qualified, web, cutoff, root / "safari")
             except (OSError, ValueError, RuntimeError) as error:
                 print(f"Physical Safari evidence unavailable: {type(error).__name__}: {error}", flush=True)
+        current_web = {}
+        if args.refresh and qualified:
+            from .deploy_firebase_hosting import Transport
+            from .publish_itch import TARGET, butler
+
+            token = os.environ.get("FIREBASE_HOSTING_READ_TOKEN")
+            hosting = Transport(token, read_only=True) if token else None
+            itch_status = (lambda: butler("status", TARGET)) if os.environ.get("BUTLER_API_KEY") else None
+            try:
+                current_web = observe_current_web(api, common, qualified, web, root / "web-current",
+                                                  hosting=hosting, itch_status=itch_status)
+            except (KeyError, OSError, ValueError, RuntimeError) as error:
+                print(f"Current Web packet unavailable: {type(error).__name__}: {error}", flush=True)
+        if current_web and current_desktop:
+            plan = common["release_plan"]
+            try:
+                release_id = destination(api, plan)
+                current_desktop = recheck_current_assets(api, release_id, current_desktop)
+                require(current_github_release(api, plan["release_tag"]) == release_id,
+                        "Current GitHub Release changed during Web verification")
+            except (OSError, ValueError, RuntimeError) as error:
+                current_desktop = {}
+                print(f"Current desktop evidence invalidated: {type(error).__name__}: {error}", flush=True)
         summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop,
-                                 desktop_runtime=desktop_runtime, safari=safari)
+                                 desktop_runtime=desktop_runtime, safari=safari, current_web=current_web)
+        if args.current_evidence:
+            from .release_authority import canonical
+
+            args.current_evidence.parent.mkdir(parents=True, exist_ok=True)
+            args.current_evidence.write_bytes(canonical({
+                **identity(common), "complete": passed, "web": current_web, "desktop": current_desktop,
+                "desktop_runtime_runs": {target: row["runtime_run"] for target, row in desktop_runtime.items()
+                                         if target in current_desktop},
+                "reviewed_safari_runs": {f"{target}/{device}": record["run"] for (target, device), record in safari.items()},
+            }))
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             out.write(summary)
         require(passed, "The required release plan is incomplete")

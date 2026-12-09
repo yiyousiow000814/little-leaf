@@ -161,6 +161,15 @@ destinations. Stop before creating a tag for an unsupported scope.
   retain the asset digests and effective response headers. For itch, the
   verifier rereads the selected iframe after checking the bytes. The summary
   shows the inventory fingerprint as evidence from that publication attempt.
+- **Current Web readback.** A manual `summary` refresh independently checks
+  each current provider selection, reads the original qualified Web packet
+  and verifies the current public assets and headers again. The optional
+  `LITTLE_LEAF_WEB_CURRENT_READBACK` switch uses the approved short-lived
+  Hosting reader and the existing Butler key for `status`. The report
+  retains fresh readback evidence for each independently verified target.
+  Overall delivery passes once both current Web targets have reviewed iPhone
+  and iPad Safari results, all three current desktop downloads have runtime
+  acceptance, and both desktop manifest attachments verify.
 
 ### Physical Safari observations
 

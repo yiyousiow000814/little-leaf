@@ -159,6 +159,65 @@ class DeliverySummaryCliTests(unittest.TestCase):
 
 
 class DeliverySummaryEvidenceTests(unittest.TestCase):
+    def test_live_itch_readback_refuses_a_new_build_or_changed_public_assets(self):
+        from release.verify_web_destination import revisit_public
+
+        revision = {"build_id": 125, "upload_id": 89, "version": TAG[1:]}
+        public = {"selected_entry": "selected-fixture", "fixed_entry": "fixed-fixture", "served_assets_sha256": "a" * 64}
+        previous = dict(public, current_readback_basis={}, provider_revision=revision)
+
+        def status(build):
+            return {"target": "siowyiyou/little-leaf", "channels": [{"name": "html5", "uploadId": 89,
+                    "head": {"id": build, "userVersion": TAG[1:], "state": "completed"}}]}
+
+        entries = Mock(return_value=public)
+        read_channel = Mock(side_effect=[status(125), status(125)])
+        observed = revisit_public("web-itch", previous, Path("fixture"), common(), itch_status=read_channel,
+                                  entries=entries)
+        self.assertEqual(observed["provider_revision"], revision)
+        with self.assertRaisesRegex(ValueError, "not the completed current selection"):
+            revisit_public("web-itch", previous, Path("fixture"), common(), entries=entries,
+                           itch_status=Mock(side_effect=[status(125), status(126)]))
+        with self.assertRaisesRegex(ValueError, "effective headers differ"):
+            revisit_public("web-itch", previous, Path("fixture"), common(), itch_status=lambda: status(125),
+                           entries=Mock(return_value=dict(public, served_assets_sha256="c" * 64)))
+
+    def test_live_web_refresh_reuses_one_packet_and_invalidates_only_the_drifting_target(self):
+        from tests.tooling.test_safari_acceptance import common as release_fixture, publication
+
+        release = release_fixture()
+        raw = b'{"fixture":true}\n'
+        qualified = dict(QUALIFIED, manifest_sha256=hashlib.sha256(raw).hexdigest())
+        web = {target: dict(publication(target), **qualified, current_readback_basis={}) for target in summary.PROVIDERS}
+
+        def consume(api, run_id, root):
+            self.assertEqual(run_id, QUALIFIED["qualification_run"])
+            root.mkdir(parents=True)
+            (root / "firebase-variant-manifest.json").write_bytes(raw)
+            return ({"common_tag_reuse": {"common": release}},
+                    {"run": {"id": 19, "run_attempt": 1}, "artifact": {"id": 20, "digest": qualified["qualification_digest"]}})
+
+        def readback(target, previous, *_args, **_kwargs):
+            return {key: previous[key] for key in ("selected_entry", "fixed_entry", "served_assets_sha256",
+                                                    "served_assets", "provider_revision")}
+
+        def final(target, previous, **_kwargs):
+            if target == "web-itch":
+                raise ValueError("fixture: the itch build moved")
+            return previous["provider_revision"]
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("release.common_firebase.consume_qualified", side_effect=consume) as packet,
+            patch("release.verify_web_destination.revisit_public", side_effect=readback),
+            patch("release.verify_web_destination.revisit_provider", side_effect=final),
+        ):
+            live = summary.observe_current_web(Mock(), release, qualified, web, Path(folder), hosting=Mock(),
+                                               itch_status=Mock())
+        packet.assert_called_once()
+        self.assertEqual(set(live), {"web-firebase"})
+        self.assertEqual(live["web-firebase"]["status"], "current-verified")
+
     def test_public_readback_requires_active_provider_identity(self):
         host = Mock()
         release = "sites/little-leaf-41e5d/releases/matching"
@@ -638,6 +697,45 @@ class HistoricalReconciliationTests(unittest.TestCase):
             else:
                 self.assertIn("[Historical endpoint]", row)
             self.assertTrue(row.endswith("| unverified |"))
+
+    def test_all_five_destinations_require_current_readback_and_accepted_runtime(self):
+        from tests.tooling.test_safari_acceptance import common as release_fixture, physical, publication, safari
+
+        release = release_fixture()
+        web = {target: publication(target) for target in summary.PROVIDERS}
+        live_web = {target: dict(row, status="current-verified") for target, row in web.items()}
+        sessions = {(target, device): {"scope": safari.expected_scope(release, QUALIFIED, web[target],
+                                                                     physical(device, target=target)), "run": 71}
+                    for target in web for device in safari.DEVICES}
+        desktop = self.desktop_rows()
+        desktop[summary.MACOS_TARGET].update(signing=MACOS_DEVELOPER_ID, notarization="accepted and stapled",
+                                             local_gatekeeper="passed", developer_team_id="fixture",
+                                             notary_submission_id="fixture", notary_submission_sha256="a" * 64,
+                                             notary_log_sha256="b" * 64)
+        current = {name: dict(row, existing_asset_id=row["asset_id"], action="verified-present")
+                   for name, row in desktop.items()}
+        native = {target: dict(summary.identity(release), schema="little-leaf-desktop-download-acceptance-v1",
+                               status="runtime-accepted", profile="synthetic", startup="passed", cold_reopen=True,
+                               rendered_frames=[2, 3], runtime_attempt=1, runtime_run=88, asset=desktop[target],
+                               downloaded_gatekeeper="passed" if target == summary.MACOS_TARGET else "not-applicable")
+                  for target in TARGETS}
+        report, complete = summary.render(release, desktop, web, QUALIFIED, current_desktop=current,
+                                          current_web=live_web, desktop_runtime=native, safari=sessions)
+        self.assertTrue(complete)
+        self.assertIn("All five destinations verified.", report)
+        cases = [
+            {"current_web": {"web-firebase": live_web["web-firebase"]}},
+            {"current_web": dict(live_web, **{"web-itch": dict(live_web["web-itch"], provider_revision={"build_id": 13})})},
+            {"safari": {key: row for key, row in sessions.items() if key != ("web-itch", "iPad")}},
+            {"desktop_runtime": {}},
+            {"current_desktop": {name: row for name, row in current.items() if name != summary.CHECKSUMS}},
+        ]
+        for changes in cases:
+            with self.subTest(changes=changes.keys()):
+                defaults = {"current_desktop": current, "current_web": live_web, "desktop_runtime": native, "safari": sessions}
+                report, complete = summary.render(release, desktop, web, QUALIFIED, **(defaults | changes))
+                self.assertFalse(complete)
+                self.assertIn("Delivery incomplete.", report)
 
     def test_old_mac_and_aggregate_records_cannot_expose_download_links_or_claim_publish(self):
         desktop = self.desktop_rows()
