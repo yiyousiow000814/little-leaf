@@ -164,8 +164,22 @@ then restores only a missing target from those original bytes. An attachment
 requires its own publication approval. Capture the common snapshot while its
 Actions packet is still readable. A desktop recovery can read the signed
 snapshot after expiry and recheck the original tag, source, run and jobs.
-That snapshot grants no Web delivery eligibility. The custody code still
-needs an approved immutable store and a protected workflow caller.
+That snapshot supports desktop recovery. GitHub Release dispatch
+`custody-plan` emits a scope for review. Select `none` to plan the common
+snapshot or pick one desktop platform to plan that supplier's original ZIP.
+The protected `custody-retain` request requires that signed scope and the
+separate `LITTLE_LEAF_CUSTODY_WRITER` switch. Its short-lived identity comes
+from the approved `LITTLE_LEAF_CUSTODY_WIF_PROVIDER` and
+`LITTLE_LEAF_CUSTODY_SERVICE_ACCOUNT`.
+
+An owner supplies `LITTLE_LEAF_CUSTODY_DESTINATION` as
+`gcs.<project-number>.<minimum-retention-seconds>.<bucket-name>`. The bucket
+must enforce private access and a locked retention period beyond the original
+30-day Actions retention. The writer creates content-addressed objects with
+a create-only precondition, reads back the exact generation and verifies the
+byte length and SHA-256. It retains the verified receipt in the same bucket
+and reports its locator. The bucket and identity still require owner approval
+and real qualification.
 
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read

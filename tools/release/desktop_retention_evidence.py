@@ -145,8 +145,20 @@ def evidence_for(raw, scope, grant):
     return proof, url
 
 
+def archive_custody_receipt(receipt, operation, approval, store_original, read_escrow):
+    """Preserve the validated receipt alongside the original using the approved scope."""
+    authorize_signature(*approval, stage="publish", expected_scope=operation, now=datetime.now(timezone.utc))
+    digest = "sha256:" + hashlib.sha256(receipt).hexdigest()
+    stored = store_original(operation["custody_destination"], digest, receipt)
+    require(isinstance(stored, dict) and set(stored) == {"id", "retained_at"} and matches(stored["id"], LOCATOR),
+            "Custody provider did not confirm the retained evidence")
+    require(read_escrow(stored["id"], digest, len(receipt)) == receipt, "Custody receipt failed provider readback")
+    return canonical({"receipt": read_object(receipt), "receipt_escrow": stored,
+                      "receipt_digest": digest, "receipt_bytes": len(receipt)})
+
+
 def capture_original(api, selection, target, release_id, folder, *, destination_id,
-                     approval=None, store_original=None, read_escrow=None):
+                     approval=None, store_original=None, read_escrow=None, retain_receipt=False):
     """Copy the already-qualified outer ZIP to an approved immutable store.
 
     Without approval, return the exact operation for owner review without writing.
@@ -183,6 +195,8 @@ def capture_original(api, selection, target, release_id, folder, *, destination_
     validate(proof)
     operation = {"operation": "retain-original-desktop-packet", "custody_destination": destination_id,
                  "packet": proof}
+    if retain_receipt:
+        operation["retain_receipt"] = True
     if approval is None:
         return canonical(operation)
     require(callable(store_original) and callable(read_escrow), "Approved custody writer and reader required")
@@ -196,16 +210,22 @@ def capture_original(api, selection, target, release_id, folder, *, destination_
     require(stored is not None, "Custody provider did not confirm an immutable stored object")
     restored = read_escrow(stored["id"], scope["supplier_artifact_digest"], artifact["size_in_bytes"])
     require(type(restored) is bytes and restored == captured["payload"], "Original custody bytes failed provider readback")
-    return validate(proof)
+    receipt = validate(proof)
+    if retain_receipt:
+        return archive_custody_receipt(receipt, operation, approval, store_original, read_escrow)
+    return receipt
 
 
 def capture_common_snapshot(api, run_id, folder, *, destination_id, approval=None,
-                            store_original=None, read_escrow=None):
+                            store_original=None, read_escrow=None, retain_receipt=False, expected_tag=None):
     """Plan or retain the exact, desktop-only snapshot before common expiry."""
     require(matches(destination_id, LOCATOR), "Expected one reviewed custody destination")
     snapshot, scope = prepare_desktop_custody_common(api, run_id, folder)
+    require(expected_tag is None or scope["release_tag"] == expected_tag, "Custody snapshot belongs to another tag")
     artifact = read_object(snapshot)["artifact"]
     operation = {**scope, "operation": "retain-desktop-custody-common", "custody_destination": destination_id}
+    if retain_receipt:
+        operation["retain_receipt"] = True
     if approval is None:
         return canonical(operation)
     require(callable(store_original) and callable(read_escrow), "Approved custody writer and reader required")
@@ -221,7 +241,10 @@ def capture_common_snapshot(api, run_id, folder, *, destination_id, approval=Non
             "Common snapshot custody record is missing or outside its original retention window")
     require(read_escrow(stored["id"], packet_digest, len(snapshot)) == snapshot,
             "Common snapshot failed provider readback")
-    return canonical({"operation": operation, "escrow": stored})
+    receipt = canonical({"operation": operation, "escrow": stored, "snapshot_bytes": len(snapshot)})
+    if retain_receipt:
+        return archive_custody_receipt(receipt, operation, approval, store_original, read_escrow)
+    return receipt
 
 
 def extract_packet(payload, proof, scope, result):

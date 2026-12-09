@@ -17,7 +17,7 @@ on:
         required: false
         type: string
       desktop_target:
-        description: Exact target for a desktop-only recovery
+        description: Exact desktop target; none selects the common snapshot for custody
         type: choice
         default: none
         options: [none, windows-x64, macos-arm64, linux-x64, manifest]
@@ -25,7 +25,7 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, source-plan, source, desktop-write, summary]
+        options: [none, source-plan, source, desktop-write, summary, custody-plan, custody-retain]
       publication_grant:
         description: Base64 of the owner-signed canonical scope, for a protected write only
         type: string
@@ -360,6 +360,83 @@ jobs:
           path: ${{ runner.temp }}/unified-github-evidence/
           if-no-files-found: ignore
           retention-days: 30
+
+  desktop-custody-plan:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'custody-plan' && inputs.desktop_run_id != '' && inputs.tag != '' &&
+      inputs.desktop_target != 'manifest' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - &custody_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Plan retention of the exact common snapshot or original desktop packet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          TARGET: ${{ inputs.desktop_target }}
+          EXPECTED_TAG: ${{ inputs.tag }}
+        run: |
+          PYTHONPATH=tools python3 -m release.cloud_storage_custody --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
+            --target "$TARGET" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/desktop-custody/capture.json"
+      - &custody_evidence
+        name: Preserve the scope or independently read back retention receipt
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-desktop-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop-custody/capture.json
+          if-no-files-found: error
+          retention-days: 30
+
+  desktop-custody-retain:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'custody-retain' && inputs.desktop_run_id != '' && inputs.tag != '' &&
+      inputs.desktop_target != 'manifest' && inputs.publication_grant != '' && inputs.publication_signature != '' &&
+      vars.LITTLE_LEAF_CUSTODY_WRITER == 'enabled' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - *custody_checkout
+      - name: Obtain the approved short-lived custody identity
+        id: custody
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.LITTLE_LEAF_CUSTODY_WIF_PROVIDER }}
+          service_account: ${{ vars.LITTLE_LEAF_CUSTODY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/devstorage.read_write
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Preserve and read back only the approved custody object and receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          TARGET: ${{ inputs.desktop_target }}
+          EXPECTED_TAG: ${{ inputs.tag }}
+          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
+          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
+        run: |
+          PYTHONPATH=tools python3 -m release.cloud_storage_custody --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
+            --target "$TARGET" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/desktop-custody/capture.json" --write
+      - *custody_evidence
 
   delivery-summary:
     needs: desktop

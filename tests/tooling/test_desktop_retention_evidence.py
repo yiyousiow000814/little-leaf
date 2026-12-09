@@ -302,6 +302,26 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
                     self.api, 30, Path("fixture"), destination_id="custody", approval=(b"grant", b"signature"),
                     store_original=writer, read_escrow=self.escrow)
 
+            plan = retention.capture_common_snapshot(self.api, 30, Path("fixture"), destination_id="custody",
+                                                      retain_receipt=True)
+            self.assertIs(json.loads(plan)["retain_receipt"], True)
+            copies = {}
+
+            def store(_destination, expected, payload):
+                self.assertEqual(expected, "sha256:" + digest(payload))
+                locator = f"object.{len(copies)}"
+                copies[locator] = payload
+                return {"id": locator, "retained_at": stored["retained_at"]}
+
+            result = json.loads(retention.capture_common_snapshot(
+                self.api, 30, Path("fixture"), destination_id="custody", approval=(b"grant", b"signature"),
+                store_original=store, read_escrow=lambda locator, *_: copies[locator], retain_receipt=True))
+            self.assertEqual(copies[result["receipt"]["escrow"]["id"]], snapshot)
+            raw_receipt = copies[result["receipt_escrow"]["id"]]
+            self.assertEqual(json.loads(raw_receipt), result["receipt"])
+            self.assertEqual(result["receipt_digest"], "sha256:" + digest(raw_receipt))
+            self.assertEqual(signed.call_args.kwargs["expected_scope"], json.loads(plan))
+
     def test_original_absent_is_not_rebuilt_or_read_from_public(self):
         result = self.verify()
         self.assertEqual(result["status"], "blocked-original-unavailable")
