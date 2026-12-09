@@ -112,7 +112,7 @@ def desktop_proof(api, run_id, attempt, common, root):
     return report["outcomes"]
 
 
-def qualification(api, common, cutoff):
+def qualification(api, common, cutoff, scratch):
     tag = common["release_tag"]
     run = exact_run(api, QUALIFIER, f"Firebase common tag {tag}", cutoff)
     if not run:
@@ -120,8 +120,14 @@ def qualification(api, common, cutoff):
     require(run.get("conclusion") == "success" and exact_job(api, run, "common / released") == "success",
             "Web qualification failed")
     artifact = artifact_for(api, run, f"little-leaf-firebase-{common['source_commit']}-1")
-    return {"qualification_run": run["id"], "qualification_attempt": 1,
-            "qualification_artifact": artifact["id"], "qualification_digest": artifact["digest"]}
+    expected = {"qualification_run": run["id"], "qualification_attempt": 1,
+                "qualification_artifact": artifact["id"], "qualification_digest": artifact["digest"]}
+    folder = report_artifact(api, run, f"little-leaf-web-delivery-inputs-{run['id']}-1", scratch)
+    binding = load_json(folder / "unified-web-inputs.json") if folder else None
+    require(matches(binding, dict(identity(common), **expected))
+            and re.fullmatch(DIGEST, binding.get("manifest_sha256", "")),
+            "Web qualification is missing the original manifest and attempt binding")
+    return dict(expected, manifest_sha256=binding["manifest_sha256"])
 
 
 def provider_evidence(api, target, common, qualified, cutoff, scratch):
@@ -200,7 +206,8 @@ def render(common, desktop, web, qualified):
             else:
                 retry = (f"Deploy reviewed Firebase test build in `qualified-firebase-live` mode with "
                          f"`source_sha={source}`, `variant_run_id={queue}`, "
-                         f"`variant_artifact_id={qualified['qualification_artifact']}`, the original manifest digest, "
+                         f"`variant_artifact_id={qualified['qualification_artifact']}`, "
+                         f"`variant_manifest_sha256={qualified.get('manifest_sha256', 'see the bound Web inputs')}`, "
                          "and the reviewed previous release, version and configuration digest")
         status = "yes" if verified else ("yes" if item.get("status") == "uploaded-awaiting-verification" else "unconfirmed")
         ready = "yes" if is_qualified else "pending"
@@ -229,6 +236,25 @@ def main():
     parser.add_argument("--run", required=True, type=int)
     args = parser.parse_args()
     api = GitHub(os.environ["GH_TOKEN"])
+    if os.environ.get("COMMON_CONCLUSION") != "success":
+        from .release_metadata import RELEASE
+        from .common_tag import WORKFLOW
+        from .unified_plan import tag_object
+
+        run = api.read(f"actions/runs/{args.run}/attempts/1")
+        tag, source = run.get("head_branch", ""), run.get("head_sha", "")
+        require(matches(run, {"id": args.run, "run_attempt": 1, "path": WORKFLOW, "event": "push",
+                              "status": "completed"})
+                and run.get("repository", {}).get("full_name") == REPOSITORY
+                and run.get("head_repository", {}).get("full_name") == REPOSITORY
+                and re.fullmatch("v" + RELEASE, tag) and re.fullmatch("[0-9a-f]{40}", source),
+                "Unable to bind a failed tag workflow")
+        tag_object(api, tag, source)
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+            out.write(f"## Delivery for {tag}\n\nSource commit `{source}`\n\n"
+                      "Tagged. Common qualification failed. The release plan is incomplete. "
+                      "Review the original tag qualification and reconcile before any provider retry.\n")
+        require(False, "Common release qualification failed")
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         selection = consume(api, args.run, root / "common")
@@ -246,7 +272,7 @@ def main():
         completed = set()
         while time.monotonic() < deadline:
             try:
-                qualified = qualified or qualification(api, common, cutoff)
+                qualified = qualified or qualification(api, common, cutoff, root / "web-qualification")
             except (HTTPError, ValueError, RuntimeError) as error:
                 print(f"Web qualification evidence unavailable: {type(error).__name__}: {error}", flush=True)
                 break

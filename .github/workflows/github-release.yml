@@ -26,6 +26,7 @@ permissions:
 concurrency:
   group: github-release-${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
+  queue: max
 jobs:
   prepare:
     if: github.repository == 'yiyousiow000814/little-leaf' && ((github.event_name == 'workflow_dispatch' && inputs.desktop_run_id == '' && inputs.desktop_target == 'none' && inputs.tag != '') || (github.event_name == 'push' && github.event.created && !github.event.deleted))
@@ -234,7 +235,7 @@ jobs:
       always() && github.repository == 'yiyousiow000814/little-leaf' &&
       github.ref == 'refs/heads/main' && vars.LITTLE_LEAF_UNIFIED_RELEASE == 'enabled' && github.run_attempt == 1 &&
       github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')
+      startsWith(github.event.workflow_run.head_branch, 'v')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -248,4 +249,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COMMON_RUN: ${{ github.event.workflow_run.id }}
+          COMMON_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN"
