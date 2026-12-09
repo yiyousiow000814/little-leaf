@@ -162,6 +162,39 @@ destinations. Stop before creating a tag for an unsupported scope.
   verifier rereads the selected iframe after checking the bytes. The summary
   shows the inventory fingerprint as evidence from that publication attempt.
 
+### Physical Safari observations
+
+For each Web destination, run Safari on a physical iPhone and a physical
+iPad with approved synthetic test profiles. From the public launch page,
+record startup, create a disposable save, close Safari fully, reopen and
+verify that the same save loads. The recording should identify the device,
+OS and Safari versions, launch URL, loaded runtime entry and release marker.
+Use the fixed Firebase frame entry for the itch runtime. Keep real accounts
+and saves out of screenshots, recordings and disposable profiles.
+
+In the GitHub release workflow, `safari-plan` takes the exact tag and its
+common run ID with one Base64-encoded JSON observation. Supply
+`target` (`web-firebase` or `web-itch`), `device` (`iPhone` or `iPad`),
+`device_model`, `os_version`, `safari_version`, `method`
+(`manual-physical-safari`), `profile` (`synthetic-test`), UTC `observed_at`,
+`launch_url`, `runtime_entry`, `loaded_tag`, `loaded_source_commit`,
+`checks` (boolean `startup`, `synthetic_save` and `cold_reopen`),
+`evidence_url` (a GitHub attachment or repository Actions artifact URL),
+and the recording or archive's `evidence_sha256`.
+The workflow derives the scope from the latest authenticated publication
+receipt containing the provider revision and public inventory. An Actions
+artifact link is checked against its repository run, artifact ID and
+authenticated archive digest.
+
+The owner signs that scope after checking the original recording and its
+SHA-256. An independent Environment reviewer checks the same evidence
+in `safari-accept`. The operation is gated by
+`LITTLE_LEAF_SAFARI_ATTESTATION` and uses only read permissions. Summary
+refreshes show the newest verified device observation for each destination
+separately. Historical device evidence does not certify a newer provider
+selection or replace fresh Web readback. Simulator and desktop WebKit
+results stay with browser CI.
+
 ### Unified recovery and ownership
 
 In the GitHub release workflow, `tag-plan` accepts an explicitly proposed

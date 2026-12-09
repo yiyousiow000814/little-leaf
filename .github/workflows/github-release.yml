@@ -3,6 +3,10 @@ run-name: >-
   ${{ github.event_name == 'workflow_dispatch' &&
       (((inputs.unified_operation == 'tag-plan' || inputs.unified_operation == 'tag-create') &&
         format('Release {0} {1} from {2}', inputs.unified_operation, inputs.tag, inputs.source_sha)) ||
+       (inputs.unified_operation == 'safari-plan' &&
+        format('Safari device plan for {0} common run {1}', inputs.tag, inputs.desktop_run_id)) ||
+       (inputs.unified_operation == 'safari-accept' &&
+        format('Safari device evidence for {0} common run {1}', inputs.tag, inputs.desktop_run_id)) ||
        ((inputs.unified_operation == 'desktop-write' || inputs.unified_operation == 'custody-publish' ||
          inputs.unified_operation == 'custody-restore' || inputs.unified_operation == 'desktop-download-accept') &&
         format('Desktop {0} {1} run {2} target {3} file {4}', inputs.unified_operation, inputs.tag, inputs.desktop_run_id, inputs.desktop_target, inputs.manifest_file))) ||
@@ -36,7 +40,10 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept]
+        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept]
+      safari_observation:
+        description: Base64 physical Safari observation for one device and Web destination
+        type: string
       custody_recovery_inputs:
         description: Base64 JSON with the two retained receipt pointers, Release ID, and signed read grants for recovery
         type: string
@@ -45,7 +52,7 @@ on:
         type: string
         required: false
       publication_signature:
-        description: Base64 of the detached SSH signature, for a protected write only
+        description: Base64 of the detached SSH signature for the selected protected operation
         type: string
         required: false
       manifest_file:
@@ -705,6 +712,69 @@ jobs:
         with:
           name: little-leaf-public-desktop-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/public-desktop/runtime-acceptance.json
+          if-no-files-found: error
+          retention-days: 30
+
+  safari-plan:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'safari-plan' && inputs.tag != '' && inputs.desktop_run_id != '' &&
+      inputs.safari_observation != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - &safari_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Authenticate the Web revision for device evidence review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          SAFARI_OBSERVATION: ${{ inputs.safari_observation }}
+        run: PYTHONPATH=tools python3 -m release.safari_acceptance plan --tag "$RELEASE_TAG" --run "$COMMON_RUN" --output "$RUNNER_TEMP/safari-evidence"
+      - name: Retain the device scope for independent review
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-safari-scope-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/safari-evidence/scope.json
+          if-no-files-found: error
+          retention-days: 30
+
+  safari-accept:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      vars.LITTLE_LEAF_SAFARI_ATTESTATION == 'enabled' &&
+      inputs.unified_operation == 'safari-accept' && inputs.tag != '' && inputs.desktop_run_id != '' &&
+      inputs.safari_observation != '' && inputs.publication_grant != '' && inputs.publication_signature != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - *safari_checkout
+      - name: Verify the independent human review and signed device observation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          SAFARI_OBSERVATION: ${{ inputs.safari_observation }}
+          SAFARI_GRANT: ${{ inputs.publication_grant }}
+          SAFARI_SIGNATURE: ${{ inputs.publication_signature }}
+        run: PYTHONPATH=tools python3 -m release.safari_acceptance accept --tag "$RELEASE_TAG" --run "$COMMON_RUN" --output "$RUNNER_TEMP/safari-evidence"
+      - name: Retain the attestation and its original signed scope
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-safari-acceptance-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/safari-evidence/
           if-no-files-found: error
           retention-days: 30
 

@@ -573,7 +573,9 @@ def protected_native_acceptance(api, common, current, cutoff, scratch):
     return result
 
 
-def render(common, desktop, web, qualified, *, current_desktop=None, desktop_runtime=None):
+def render(common, desktop, web, qualified, *, current_desktop=None, desktop_runtime=None, safari=None):
+    from .safari_acceptance import device_table
+
     plan = validate_plan(common["release_plan"])
     tag, source = plan["release_tag"], plan["source_commit"]
     lines = [f"## Delivery for {tag}", "", f"Source commit `{source}`",
@@ -700,7 +702,9 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
             unresolved.append(f"- {name} unavailable. Reconcile exact desktop evidence before a separately authorized manifest retry.")
     if runtime_notes:
         lines.extend(("", *runtime_notes))
-    lines.extend(("", "Delivery incomplete. iPhone and iPad Safari acceptance requires separate device evidence.", "", *unresolved))
+    lines.extend(("", "### iPhone and iPad Safari acceptance", "",
+                  "Reviewed device observations refer to their exact Web publication attempt.", "",
+                  *device_table(safari or {}), "", "Delivery incomplete.", "", *unresolved))
     # No current, authenticated generation issuer is wired into the checked-in
     # readback workflow. An attempt-level receipt cannot promote this gate,
     # regardless of extra fields in artifacts or whether all historical rows match.
@@ -822,8 +826,15 @@ def main():
             time.sleep(15)
         desktop_runtime = (protected_native_acceptance(api, common, current_desktop, cutoff, root / "runtime")
                            if args.refresh and current_desktop else {})
+        safari = {}
+        if args.refresh:
+            from .safari_acceptance import summarize
+            try:
+                safari = summarize(api, common, qualified, web, cutoff, root / "safari")
+            except (OSError, ValueError, RuntimeError) as error:
+                print(f"Physical Safari evidence unavailable: {type(error).__name__}: {error}", flush=True)
         summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop,
-                                 desktop_runtime=desktop_runtime)
+                                 desktop_runtime=desktop_runtime, safari=safari)
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             out.write(summary)
         require(passed, "The required release plan is incomplete")
