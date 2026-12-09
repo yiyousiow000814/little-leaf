@@ -46,6 +46,9 @@ on:
       publication_signature:
         description: Base64 of the detached publication signature
         type: string
+      web_custody_inputs:
+        description: Base64 signed retained Web packet selection for an independent Firebase plan or write
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -54,7 +57,7 @@ concurrency:
   queue: max
 jobs:
   common-tag:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'qualified-firebase-live' || inputs.deployment_mode == 'unified-firebase-plan') && github.run_attempt == 1))
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'qualified-firebase-live' || inputs.deployment_mode == 'unified-firebase-plan') && inputs.web_custody_inputs == '' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -82,6 +85,9 @@ jobs:
           PREVIOUS_RELEASE: ${{ inputs.expected_previous_release }}
           PREVIOUS_VERSION: ${{ inputs.expected_previous_version }}
           PREVIOUS_CONFIG: ${{ inputs.expected_previous_config_sha256 }}
+          WEB_CUSTODY_INPUTS: ${{ inputs.web_custody_inputs }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
         run: |
           git fetch --no-tags origin main
           if [[ "$INDEPENDENT" == true ]]; then
@@ -98,6 +104,9 @@ jobs:
           PY
             flags=()
             if [[ "$UNIFIED_MODE" == true ]]; then flags+=(--unified-only); fi
+            if [[ -n "$WEB_CUSTODY_INPUTS" ]]; then
+              test "$UNIFIED_MODE" = true
+            fi
             python3 tools/release/common_firebase.py --run "$SELECTED_RUN" --output "$RUNNER_TEMP/common-firebase" "${flags[@]}"
             python3 - <<'PY'
           import json,os,pathlib,sys
@@ -178,14 +187,16 @@ jobs:
             ${{ runner.temp }}/firebase-receipt/deployment.json
             ${{ runner.temp }}/firebase-receipt/verification.json
             ${{ runner.temp }}/common-firebase/status.json
+            ${{ runner.temp }}/common-firebase/custody-recovery.json
           if-no-files-found: warn
           retention-days: 30
   unified-firebase-publication:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.deployment_mode == 'unified-firebase-write' && inputs.publication_grant != '' &&
-      inputs.publication_signature != '' && vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled'
+      ((inputs.deployment_mode == 'unified-firebase-write' && inputs.publication_grant != '' &&
+      inputs.publication_signature != '' && vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled') ||
+      (inputs.deployment_mode == 'unified-firebase-plan' && inputs.web_custody_inputs != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: little-leaf-release-publication
@@ -195,12 +206,24 @@ jobs:
       id-token: write
     steps:
       - *common_checkout
+      - name: Obtain read-only access to the exact retained Web packet
+        id: custody
+        if: inputs.web_custody_inputs != ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.LITTLE_LEAF_CUSTODY_WIF_PROVIDER }}
+          service_account: ${{ vars.LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/devstorage.read_only
+          create_credentials_file: false
+          export_environment_variables: false
       - *common_selection
       - name: Obtain the existing Hosting identity after protected approval
         id: auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with: *common_hosting_identity
-      - name: Apply one exact approved Hosting operation
+      - name: Inspect or apply one exact Hosting operation
         env:
           GH_TOKEN: ${{ github.token }}
           FIREBASE_HOSTING_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
@@ -211,19 +234,26 @@ jobs:
           PREVIOUS_CONFIG: ${{ inputs.expected_previous_config_sha256 }}
           PUBLICATION_GRANT: ${{ inputs.publication_grant }}
           PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
+          OPERATION: ${{ inputs.deployment_mode }}
         run: |
           set -euo pipefail
           umask 077
-          [[ "${#PUBLICATION_GRANT}" -le 131072 && "${#PUBLICATION_SIGNATURE}" -le 131072 ]]
-          grant_dir="$(mktemp -d)"
-          printf '%s' "$PUBLICATION_GRANT" | base64 --decode > "$grant_dir/publication.json"
-          printf '%s' "$PUBLICATION_SIGNATURE" | base64 --decode > "$grant_dir/publication.sig"
+          if [[ "$OPERATION" == unified-firebase-plan ]]; then
+            args=(--plan-unified)
+          else
+            [[ "${#PUBLICATION_GRANT}" -le 131072 && "${#PUBLICATION_SIGNATURE}" -le 131072 ]]
+            grant_dir="$(mktemp -d)"
+            printf '%s' "$PUBLICATION_GRANT" | base64 --decode > "$grant_dir/publication.json"
+            printf '%s' "$PUBLICATION_SIGNATURE" | base64 --decode > "$grant_dir/publication.sig"
+            args=(--publication-approval "$grant_dir/publication.json" --publication-signature "$grant_dir/publication.sig")
+          fi
           python3 tools/release/deploy_firebase_hosting.py --variant "$RUNNER_TEMP/common-firebase/variant" \
             --sha "$SOURCE_SHA" --manifest-sha256 "$MANIFEST_SHA" --output "$RUNNER_TEMP/firebase-receipt/deployment.json" \
             --staging-origin "$RUNNER_TEMP/common-firebase/origin.json" --expected-previous-release "$PREVIOUS_RELEASE" \
             --expected-previous-version "$PREVIOUS_VERSION" --expected-previous-config-sha256 "$PREVIOUS_CONFIG" \
-            --publication-approval "$grant_dir/publication.json" --publication-signature "$grant_dir/publication.sig"
+            "${args[@]}"
       - name: Read back the selected public Firebase bytes
+        if: inputs.deployment_mode == 'unified-firebase-write'
         env:
           FIREBASE_HOSTING_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: PYTHONPATH=tools python3 -m release.verify_web_destination --target web-firebase --packet "$RUNNER_TEMP/common-firebase" --publication-receipt "$RUNNER_TEMP/firebase-receipt/deployment.json" --output "$RUNNER_TEMP/firebase-receipt/verification.json"

@@ -178,7 +178,7 @@ def accepted_processing(status, build_id, version):
     return None
 
 
-def prepare_fixed_publication(approvals, staging_run, variant_digest, *, plan_only=False):
+def prepare_fixed_publication(approvals, staging_run, variant_digest, *, plan_only=False, retained_packet=None):
     from qualification.reuse_main_ci import GitHub
     from release.deploy_firebase_hosting import Transport
     from release.fixed_entry_evidence import MAX_MANIFEST, verify_qualified_fixed_entry
@@ -203,9 +203,10 @@ def prepare_fixed_publication(approvals, staging_run, variant_digest, *, plan_on
     review = None if plan_only else github_publication_review(
         github, int(os.environ['GITHUB_RUN_ID']), os.environ['GITHUB_SHA'], workflow=ITCH_PUBLICATION_WORKFLOW)
     with tempfile.TemporaryDirectory(prefix='little-leaf-itch-fixed-') as scratch:
+        variant, origin = retained_packet if retained_packet is not None else (Path(scratch)/'variant', None)
         fixed = verify_qualified_fixed_entry(
-            github, staging_run, Path(scratch)/'variant', read('fixed-manifest.json', MAX_MANIFEST),
-            read('readback.json'), read('readback.sig'), hosting)
+            github, staging_run, variant, read('fixed-manifest.json', MAX_MANIFEST),
+            read('readback.json'), read('readback.sig'), hosting, retained_origin=origin)
     if fixed.get('status') != 'observed-fixed-entry' or fixed['variant_manifest_sha256'] != variant_digest:
         raise ValueError('Verified fixed entry does not belong to this exact wrapper variant')
     approval = None if plan_only else (read('publication.json'), read('publication.sig'))
@@ -282,8 +283,12 @@ def main():
     if common and common.get('schema_version') == 3:
         if not variant or not args.receipt:
             raise ValueError('Unified itch publication requires the complete qualified wrapper variant and receipt output')
+        options = {}
+        if staging_origin.get('retained_web_recovery'):
+            options['retained_packet'] = (variant, staging_origin)
         hosting, fixed, approval, review = prepare_fixed_publication(
-            getattr(args, 'unified_approval', None), staging_origin['run']['id'], variant_digest, plan_only=plan_only)
+            getattr(args, 'unified_approval', None), staging_origin['run']['id'], variant_digest,
+            plan_only=plan_only, **options)
     elif plan_only or getattr(args, 'unified_approval', None) is not None:
         raise ValueError('Unified approval cannot authorize legacy publication')
     if not os.environ.get("BUTLER_API_KEY", "").strip():

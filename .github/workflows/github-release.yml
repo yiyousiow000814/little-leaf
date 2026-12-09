@@ -40,12 +40,12 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept]
+        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore]
       safari_observation:
         description: Base64 physical Safari observation for one device and Web destination
         type: string
       custody_recovery_inputs:
-        description: Base64 JSON with the two retained receipt pointers, Release ID, and signed read grants for recovery
+        description: Base64 JSON for the selected desktop or Web custody operation
         type: string
       publication_grant:
         description: Base64 of the owner-signed canonical scope for the selected protected operation
@@ -513,7 +513,8 @@ jobs:
       id-token: write
     steps:
       - *custody_checkout
-      - name: Obtain the approved short-lived custody identity
+      - &custody_writer
+        name: Obtain the approved short-lived custody identity
         id: custody
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
@@ -715,6 +716,88 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  web-custody-plan:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      (inputs.unified_operation == 'web-custody-plan' || inputs.unified_operation == 'web-custody-restore-plan') &&
+      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.custody_recovery_inputs != '' &&
+      vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - &web_custody_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &web_custody_run
+        name: Authenticate the exact Web qualification and requested custody scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION: ${{ inputs.unified_operation }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
+          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
+          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
+        run: |
+          git fetch --no-tags origin main
+          PYTHONPATH=tools python3 -m release.web_custody "$OPERATION" --tag "$RELEASE_TAG" --run "$COMMON_RUN" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/web-custody/evidence.json"
+      - &web_custody_evidence
+        name: Preserve the signed scope or original packet readback receipt
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-1
+          path: ${{ runner.temp }}/web-custody/evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
+  web-custody-retain:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'web-custody-retain' && inputs.desktop_run_id != '' && inputs.tag != '' &&
+      inputs.custody_recovery_inputs != '' && inputs.publication_grant != '' && inputs.publication_signature != '' &&
+      vars.LITTLE_LEAF_CUSTODY_WRITER == 'enabled' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - *web_custody_checkout
+      - *custody_writer
+      - *web_custody_run
+      - *web_custody_evidence
+
+  web-custody-restore:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'web-custody-restore' && inputs.desktop_run_id != '' && inputs.tag != '' &&
+      inputs.custody_recovery_inputs != '' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != '' &&
+      vars.LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - *web_custody_checkout
+      - *custody_reader
+      - *web_custody_run
+      - *web_custody_evidence
+
   safari-plan:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
@@ -830,7 +913,7 @@ jobs:
         run: |
           if [[ "$REFRESH" == true ]]; then
             git fetch --no-tags origin main
-            PYTHONPATH=tools python3 -m release.delivery_summary --run "$REVIEW_RUN" --refresh +              --current-evidence "$RUNNER_TEMP/current-delivery/report.json"
+            PYTHONPATH=tools python3 -m release.delivery_summary --run "$REVIEW_RUN" --refresh --current-evidence "$RUNNER_TEMP/current-delivery/report.json"
           else
             PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN"
           fi

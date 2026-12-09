@@ -254,9 +254,9 @@ then restores only a missing target from those original bytes. An attachment
 requires its own publication approval. Capture the common snapshot while its
 Actions packet is still readable. A desktop recovery can read the signed
 snapshot after expiry and recheck the original tag, source, run and jobs.
-That snapshot supports desktop recovery. The custody workflow can retain the
-originals as soon as the tag is qualified, including before a GitHub Release
-exists. The signed recovery and publication scopes identify the approved
+The custody workflow can retain the originals as soon as the tag is
+qualified, including before a GitHub Release exists. The signed recovery and
+publication scopes identify the approved
 Release when one is available. GitHub Release dispatch
 `custody-plan` emits a scope for review. Select `none` to plan the common
 snapshot or pick one desktop platform to plan that supplier's original ZIP.
@@ -273,6 +273,34 @@ a create-only precondition, reads back the exact generation and verifies the
 byte length and SHA-256. It retains the verified receipt in the same bucket
 and reports its locator. The bucket and identity still require owner approval
 and real qualification.
+
+Web custody uses the same bucket and create-only transport. With the exact
+tag and common run, pass Base64 JSON containing `qualification_run` to
+`web-custody-plan`. Its scope identifies the original first-attempt Firebase
+qualification archive, source, tree and manifest. `web-custody-retain`
+requires the signed scope and protected approval, copies the Actions ZIP
+before expiry, and reads back the bytes and receipt at their exact storage
+generations.
+
+To check recoverability for one Web destination, pass `qualification_run`,
+`target` (`web-firebase` or `web-itch`), `common_receipt` and `web_receipt`
+to `web-custody-restore-plan`. The pointers use the recorded `id`, `digest`
+and `bytes` of each receipt. Add the signed `read_grant` and `read_signature`
+for that scope and the signed `common_grant` and `common_signature` from
+the common snapshot before dispatching `web-custody-restore`. The protected
+reader checks the original capture approval, verifies the exact retrieved ZIP
+and revalidates both the common and Web qualification. This yields one
+target's recovery evidence.
+
+To use those original bytes in a provider operation, pass the same signed
+bundle as `web_custody_inputs` plus its exact `tag` and `common_run_id`.
+Firebase uses its existing unified plan or write operation with the original
+artifact ID, manifest hash and expected Hosting baseline. itch uses its
+existing fixed-entry plan, publication plan, write or reconciliation. Each
+provider workflow authenticates its protected review and the target-bound
+read scope before retrieving the original ZIP. The existing provider
+current-state, fixed-entry, publication approval and readback checks apply
+to a retry using custody.
 
 Desktop recovery uses the retained common and platform receipt pointers.
 Dispatch `custody-restore-plan` with the tag, common run and one desktop

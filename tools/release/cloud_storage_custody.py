@@ -21,7 +21,7 @@ from .release_authority import GITHUB_PUBLICATION_WORKFLOW, MAX_BYTES, canonical
 from .release_metadata import RELEASE
 from .unified_plan import timestamp, validate_plan
 from .verify_web_destination import NoRedirect
-from qualification.reuse_main_ci import GitHub
+from qualification.reuse_main_ci import GitHub, MAX_FIREBASE_ARTIFACT_BYTES
 
 ORIGIN = "https://storage.googleapis.com"
 DESTINATION = r"gcs\.([1-9][0-9]{0,19})\.([1-9][0-9]{0,9})\.([a-z0-9][a-z0-9-]{1,61}[a-z0-9])"
@@ -29,6 +29,7 @@ DIGEST = r"sha256:([0-9a-f]{64})"
 GENERATION = r"[1-9][0-9]{0,19}"
 PREFIX = "little-leaf/release-custody/v1/"
 MAX_METADATA = 64 * 1024
+MAX_CUSTODY_OBJECT = max(MAX_PACKET, MAX_FIREBASE_ARTIFACT_BYTES)
 SUPPLIER_RETENTION_SECONDS = 30 * 24 * 60 * 60
 
 
@@ -47,11 +48,11 @@ def approval_bytes(name):
     return base64.b64decode(encoded, validate=True)
 
 
-def retained_pointer(pointer):
+def retained_pointer(pointer, *, limit=MAX_RECEIPT):
     require(isinstance(pointer, dict) and set(pointer) == {"id", "digest", "bytes"}
             and matches(pointer["digest"], DIGEST)
             and matches(pointer["id"], r"gcs\." + pointer["digest"][7:] + r"\." + GENERATION)
-            and positive(pointer["bytes"], MAX_RECEIPT), "Expected an exact retained receipt generation")
+            and positive(pointer["bytes"], limit), "Expected an exact retained generation")
     return pointer
 
 
@@ -135,7 +136,7 @@ class CloudStorageCustody:
 
     def store_original(self, destination_id, digest, payload):
         name, path = self._object(digest)
-        require(destination_id == self.destination_id and 0 < len(payload) <= MAX_PACKET
+        require(destination_id == self.destination_id and 0 < len(payload) <= MAX_CUSTODY_OBJECT
                 and hashlib.sha256(payload).hexdigest() == digest.removeprefix("sha256:"),
                 "Custody destination or original bytes differ from the approved scope")
         self._check_bucket()
@@ -152,7 +153,7 @@ class CloudStorageCustody:
         name, path = self._object(digest)
         match = re.fullmatch(r"gcs\.([0-9a-f]{64})\.(" + GENERATION + r")", locator)
         require(match is not None and match[1] == digest.removeprefix("sha256:")
-                and type(size) is int and 0 < size <= MAX_PACKET, "Invalid exact Cloud Storage generation locator")
+                and type(size) is int and 0 < size <= MAX_CUSTODY_OBJECT, "Invalid exact Cloud Storage generation locator")
         self._check_bucket()
         selected = {"generation": match[2], "ifGenerationMatch": match[2]}
         metadata = json.loads(self._request("GET", path, selected))

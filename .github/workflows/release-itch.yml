@@ -39,6 +39,9 @@ on:
       publication_signature:
         description: Base64 of the detached itch publication signature
         type: string
+      web_custody_inputs:
+        description: Base64 signed retained Web selection for one protected itch operation
+        type: string
 # Same-page qualification precedes both independent platform publications.
 permissions:
   contents: read
@@ -81,7 +84,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   publish:
-    if: github.repository == 'yiyousiow000814/little-leaf' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' && startsWith(github.event.workflow_run.display_title, 'Firebase common tag v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.qualified_run_id != '' && github.run_attempt == 1))
+    if: github.repository == 'yiyousiow000814/little-leaf' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' && startsWith(github.event.workflow_run.display_title, 'Firebase common tag v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.web_custody_inputs == '' && inputs.qualified_run_id != '' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -96,11 +99,14 @@ jobs:
           path: coordinator
       - &common_selection
         name: Authenticate common source and complete same-page qualification; no export rerun
-        if: inputs.unified_operation != 'fixed-plan'
+        if: inputs.unified_operation != 'fixed-plan' || inputs.web_custody_inputs != ''
         id: common
         env:
           GH_TOKEN: ${{ github.token }}
           FIREBASE_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.qualified_run_id || github.event.workflow_run.id }}
+          WEB_CUSTODY_INPUTS: ${{ inputs.web_custody_inputs }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
         run: |
           git -C coordinator fetch --no-tags origin main
           python3 coordinator/tools/release/common_firebase.py --run "$FIREBASE_RUN" --platform itch --output "$RUNNER_TEMP/common-firebase"
@@ -178,6 +184,18 @@ jobs:
       id-token: write
     steps:
       - *common_checkout
+      - name: Obtain read-only access to the exact retained Web packet
+        id: custody
+        if: inputs.web_custody_inputs != ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.LITTLE_LEAF_CUSTODY_WIF_PROVIDER }}
+          service_account: ${{ vars.LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/devstorage.read_only
+          create_credentials_file: false
+          export_environment_variables: false
       - *common_selection
       - name: Require the original unified qualification before using Butler
         if: inputs.unified_operation != 'fixed-plan'
@@ -210,9 +228,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FIREBASE_HOSTING_READ_TOKEN: ${{ steps.auth.outputs.access_token }}
           FIREBASE_RUN: ${{ inputs.qualified_run_id }}
+          USE_CUSTODY: ${{ inputs.web_custody_inputs != '' }}
         run: |
           git fetch --no-tags origin main
-          PYTHONPATH=tools python3 -m release.fixed_entry_evidence --run "$FIREBASE_RUN" --output "$RUNNER_TEMP/itch-fixed-entry"
+          args=()
+          if [[ "$USE_CUSTODY" == true ]]; then args+=(--retained-packet "$RUNNER_TEMP/common-firebase"); fi
+          PYTHONPATH=tools python3 -m release.fixed_entry_evidence --run "$FIREBASE_RUN" --output "$RUNNER_TEMP/itch-fixed-entry" "${args[@]}"
       - name: Observe both providers and apply only the approved itch operation
         if: inputs.unified_operation == 'plan' || inputs.unified_operation == 'write'
         working-directory: coordinator
@@ -231,6 +252,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
+          if [[ -f "$RUNNER_TEMP/common-firebase/custody-recovery.json" ]]; then
+            mkdir -p "$RUNNER_TEMP/itch-publication"
+            cp "$RUNNER_TEMP/common-firebase/custody-recovery.json" "$RUNNER_TEMP/itch-publication/custody-recovery.json"
+          fi
           grant_dir="$(mktemp -d)"
           printf '%s' "$FIXED_MANIFEST" | base64 --decode > "$grant_dir/fixed-manifest.json"
           printf '%s' "$READBACK_GRANT" | base64 --decode > "$grant_dir/readback.json"
@@ -267,6 +292,10 @@ jobs:
           ORIGINAL_RUN: ${{ inputs.original_publication_run }}
         run: |
           [[ "$ORIGINAL_RUN" =~ ^[1-9][0-9]*$ ]]
+          if [[ -f "$RUNNER_TEMP/common-firebase/custody-recovery.json" ]]; then
+            mkdir -p "$RUNNER_TEMP/itch-reconciliation"
+            cp "$RUNNER_TEMP/common-firebase/custody-recovery.json" "$RUNNER_TEMP/itch-reconciliation/custody-recovery.json"
+          fi
           PYTHONPATH=coordinator/tools python3 -m release.verify_web_destination --target web-itch --packet "$RUNNER_TEMP/common-firebase" \
             --reconcile-itch-run "$ORIGINAL_RUN" --output "$RUNNER_TEMP/itch-reconciliation/verification.json"
       - name: Preserve read-only reconciliation
@@ -274,7 +303,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-itch-reconciliation-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/itch-reconciliation/verification.json
+          path: ${{ runner.temp }}/itch-reconciliation/
           if-no-files-found: warn
           retention-days: 30
       - name: Retain the fixed entry manifest and unsigned scope

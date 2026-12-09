@@ -36,8 +36,8 @@ def bundle_approval(bundle, scope):
     return base64.b64decode(grant, validate=True), base64.b64decode(signature, validate=True)
 
 
-def custody_inputs():
-    encoded = os.environ.get("CUSTODY_RECOVERY_INPUTS", "")
+def custody_inputs(name="CUSTODY_RECOVERY_INPUTS"):
+    encoded = os.environ.get(name, "")
     require(0 < len(encoded) <= 65536, "Expected bounded custody recovery inputs")
     return read_object(base64.b64decode(encoded, validate=True))
 

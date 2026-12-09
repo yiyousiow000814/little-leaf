@@ -295,7 +295,7 @@ def validate_packet(folder,manifest,marker):
     return proof
 
 
-def authenticate_packet(api,folder,manifest,origin,root):
+def authenticate_packet(api,folder,manifest,origin,root,*,retained_common=None):
     require('delivery_projection' not in manifest,'Authenticate the unchanged original archive before deriving delivery metadata')
     marker=json.loads((folder/'public/hosting-release.json').read_text());proof=validate_packet(folder,manifest,marker)
     context=proof['context']; run=api.read(f"actions/runs/{context['staging_run_id']}/attempts/{context['staging_attempt']}")
@@ -306,20 +306,24 @@ def authenticate_packet(api,folder,manifest,origin,root):
     require(any(job.get('name') == 'common / released' and job.get('conclusion') == 'success' for job in jobs)
         and all(job.get('status') == 'completed' and job.get('conclusion') in {'success','skipped'} for job in jobs),
         'Independent Firebase qualification did not succeed')
-    artifact=api.read(f"actions/artifacts/{origin['artifact']['id']}")
+    artifact = origin['artifact'] if retained_common is not None else api.read(f"actions/artifacts/{origin['artifact']['id']}")
     require(artifact == origin['artifact'] and artifact.get('expired') is False
         and artifact.get('name') == f"little-leaf-firebase-{manifest['source_commit']}-{context['staging_attempt']}"
         and artifact.get('workflow_run',{}).get('id') == run['id']
         and artifact['workflow_run'].get('head_sha') == run['head_sha'], 'Immutable Firebase archive differs')
-    # Re-read the immutable common archive, rather than trusting a packet's
-    # self-asserted copy of its manifest/qualification receipt.
-    import tempfile
-    from release.common_tag import consume
-    with tempfile.TemporaryDirectory() as temporary:
-        selected=consume(api,proof['common']['common_run_id'],Path(temporary)/'common')
-        require(selected['common'] == proof['common'] and selected['common_origin'] == proof['common_origin'],
-                'Packet differs from actual immutable common receipt')
-    common_origin=proof['common_origin'];common_artifact=api.read(f"actions/artifacts/{common_origin['artifact']['id']}")
+    # The custody caller has verified a signed common snapshot independently of the restored ZIP.
+    if retained_common is None:
+        import tempfile
+        from release.common_tag import consume
+        with tempfile.TemporaryDirectory() as temporary:
+            selected=consume(api,proof['common']['common_run_id'],Path(temporary)/'common')
+        common_artifact=api.read(f"actions/artifacts/{proof['common_origin']['artifact']['id']}")
+    else:
+        selected = retained_common
+        common_artifact = selected['common_origin']['artifact']
+    require(selected['common'] == proof['common'] and selected['common_origin'] == proof['common_origin'],
+            'Packet differs from actual immutable common receipt')
+    common_origin=proof['common_origin']
     require(common_artifact == common_origin['artifact'] and common_artifact.get('expired') is False
         and common_artifact.get('name') == 'little-leaf-common-release-'+manifest['source_commit']+'-1'
         and common_artifact.get('workflow_run',{}).get('id') == proof['common']['common_run_id'], 'Common archive differs')
@@ -422,7 +426,7 @@ def current_marker():
     return json.loads(data)
 
 
-def consume_qualified(api, selected_run, folder, root=None):
+def consume_qualified(api, selected_run, folder, root=None, *, original=None):
     if root is None:
         root=ROOT
     latest=api.read(f'actions/runs/{selected_run}')
@@ -437,9 +441,14 @@ def consume_qualified(api, selected_run, folder, root=None):
                if re.fullmatch('little-leaf-firebase-[0-9a-f]{40}-'+str(run['run_attempt']),a.get('name',''))]
     require(len(artifacts)==1,'Exact current-attempt Firebase artifact required')
     artifact=artifact_for(api,run,artifacts[0]['name'])
-    download(api,artifact,folder,qualified_run=run)
+    payload=download(api,artifact,folder,qualified_run=run)
+    if original is None:
+        payload = None
     manifest=json.loads((folder/'firebase-variant-manifest.json').read_text())
-    return manifest, authenticate_packet(api,folder,manifest,{'run':run,'artifact':artifact},root)
+    origin=authenticate_packet(api,folder,manifest,{'run':run,'artifact':artifact},root)
+    if original is not None:
+        original(payload)
+    return manifest, origin
 
 
 def main():
@@ -460,7 +469,14 @@ def main():
     else:selected_run=args.run
     original=args.output/('variant-original' if publication_path else 'variant')
     folder=original
-    manifest,origin=consume_qualified(api,selected_run,folder)
+    if os.environ.get('WEB_CUSTODY_INPUTS'):
+        from release.release_authority import canonical
+        from release.web_custody import restore_for_provider
+        require(not publication_path, 'Web custody recovery is an independent provider operation')
+        manifest,origin,recovery=restore_for_provider(api,'web-'+args.platform,selected_run,folder)
+        (args.output/'custody-recovery.json').write_bytes(canonical(recovery))
+    else:
+        manifest,origin=consume_qualified(api,selected_run,folder)
     run,artifact=origin['run'],origin['artifact']
     proof_path=folder/'evidence/common-tag-reuse.json'
     proof=json.loads(proof_path.read_bytes()) if proof_path.is_file() else {}

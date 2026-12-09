@@ -204,11 +204,22 @@ def collect_fixed_entry_evidence(*, read_approved_packet=None, hosting_api=None,
             "authorization_issued": False, "browser_verified": False}
 
 
-def _qualified_entry(github_api, qualification_run, variant):
+def _qualified_entry(github_api, qualification_run, variant, *, retained_origin=None):
     manifest_path = variant / "firebase-variant-manifest.json"
-    require(type(qualification_run) is int and qualification_run > 0 and not variant.exists(),
-            "Expected one Firebase supplier run and a fresh download directory")
-    variant_manifest, origin = consume_qualified(github_api, qualification_run, variant)
+    require(type(qualification_run) is int and qualification_run > 0, "Expected one Firebase supplier run")
+    if retained_origin is None:
+        require(not variant.exists(), "Expected a fresh download directory")
+        variant_manifest, origin = consume_qualified(github_api, qualification_run, variant)
+    else:
+        from .common_firebase import require_origin
+
+        variant_manifest, origin = json.loads(manifest_path.read_bytes()), retained_origin
+        require_origin(variant, variant_manifest, origin)
+        recovery = origin.get("retained_web_recovery", {})
+        require(recovery.get("status") == "original-web-packet-restored"
+                and recovery.get("scope", {}).get("target") == "web-itch"
+                and recovery.get("manifest_sha256") == digest(manifest_path.read_bytes())
+                and origin["run"]["id"] == qualification_run, "Expected the protected exact itch recovery selection")
     raw_variant = manifest_path.read_bytes()
     proof = variant_manifest["common_tag_reuse"]
     common = proof["common"]
@@ -238,9 +249,10 @@ def _readback_scope(identity, raw, head):
             "expected_hosting": head}
 
 
-def prepare_qualified_fixed_entry(github_api, qualification_run, variant, hosting_api, *, open_response=_public_open):
+def prepare_qualified_fixed_entry(github_api, qualification_run, variant, hosting_api, *, open_response=_public_open,
+                                  retained_origin=None):
     """Produce the canonical manifest and a scope for independent review."""
-    identity, staged = _qualified_entry(github_api, qualification_run, variant)
+    identity, staged = _qualified_entry(github_api, qualification_run, variant, retained_origin=retained_origin)
     path = identity["path"]
     require(REQUIRED_ASSETS <= staged.keys() and len(staged) <= MAX_FILES
             and all(FILE.fullmatch(name) for name in staged), "Invalid or incomplete fixed file inventory")
@@ -269,9 +281,9 @@ def prepare_qualified_fixed_entry(github_api, qualification_run, variant, hostin
 
 
 def verify_qualified_fixed_entry(github_api, qualification_run, variant, raw, approval, signature, hosting_api,
-                                 *, open_response=_public_open):
+                                 *, open_response=_public_open, retained_origin=None):
     """Bind a signed fixed-entry check to the original packet and active revision."""
-    identity, staged = _qualified_entry(github_api, qualification_run, variant)
+    identity, staged = _qualified_entry(github_api, qualification_run, variant, retained_origin=retained_origin)
     pin = {**identity, "fixed_manifest_sha256": digest(raw)}
     _, files, _ = _bind_packet(pin, raw)
     require({path.removeprefix(identity["path"]): record["sha256"] for path, record in files.items()} == staged,
@@ -291,11 +303,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--retained-packet", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="little-leaf-fixed-entry-") as scratch:
+        variant, origin = Path(scratch) / "variant", None
+        if args.retained_packet:
+            variant = args.retained_packet / "variant"
+            origin = json.loads((args.retained_packet / "origin.json").read_bytes())
         raw, scope = prepare_qualified_fixed_entry(
-            GitHub(os.environ["GH_TOKEN"]), args.run, Path(scratch) / "variant",
-            Transport(os.environ["FIREBASE_HOSTING_READ_TOKEN"], read_only=True))
+            GitHub(os.environ["GH_TOKEN"]), args.run, variant,
+            Transport(os.environ["FIREBASE_HOSTING_READ_TOKEN"], read_only=True), retained_origin=origin)
     args.output.mkdir(parents=True)
     (args.output / "fixed-manifest.json").write_bytes(raw)
     (args.output / "readback-scope.json").write_bytes(canonical(scope))
