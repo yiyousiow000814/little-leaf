@@ -330,7 +330,7 @@ def restore_previous(api, receipt, previous, original, previous_marker, save):
 
 
 def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_origin=None, expected_previous=None,
-           publication_approval=None):
+           publication_approval=None, plan_only=False):
     manifest, marker = verify_live_package(folder, source_sha, manifest_sha, staging_origin=staging_origin)
     common=manifest.get('status') == COMMON_LIVE_STATUS
     if expected_previous is not None:
@@ -339,9 +339,9 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
             raise ValueError('Bounded recovery requires an authenticated common-qualified live package')
     common_proof = manifest.get('common_tag_reuse', {}).get('common', {}) if common else {}
     unified = common_proof.get('schema_version') == 3
-    if unified and (publication_approval is None or expected_previous is None):
+    if unified and ((publication_approval is None and not plan_only) or expected_previous is None):
         raise ValueError('Unified Hosting requires signed scoped publication and an exact previous revision')
-    if not unified and publication_approval is not None:
+    if not unified and (publication_approval is not None or plan_only):
         raise ValueError('Unified approval cannot authorize legacy Hosting publication')
     additions = []
     if common:
@@ -454,10 +454,10 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     receipt.update(previous_files_sha256=record_digest(original), previous_file_count=len(original),
                    candidate_files_sha256=record_digest(paths), candidate_file_count=len(paths))
     save()
-    def authorize_hosting():
+    def hosting_scope():
         artifact = staging_origin['artifact']
         run = staging_origin['run']
-        scope = {
+        return {
             'operation': 'publish-firebase-unified-with-owned-rollback', 'site': SITE,
             'channel': common_proof['release_plan']['channel'], 'tag': common_proof['release_tag'],
             'tag_object': common_proof['release_plan']['tag_object'],
@@ -468,7 +468,6 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
             'expected_previous': expected_previous, 'previous_files_sha256': receipt['previous_files_sha256'],
             'candidate_files_sha256': receipt['candidate_files_sha256'], 'candidate_config_sha256': config_hash,
         }
-        return authorize(*publication_approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
     def baseline_unchanged():
         current = api.request('GET', previous['version'])
         return (release_head(api) == previous and current.get('name') == previous['version']
@@ -476,10 +475,16 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                 and config_digest(current.get('config')) == baseline_config_hash
                 and active_files(api, previous['version']) == original)
     if unified:
-        receipt['publication_approval_sha256'] = authorize_hosting()
-        save()
+        scope = hosting_scope()
         if not baseline_unchanged() or current_marker() != staging_origin['live_baseline']:
-            raise RuntimeError('Approved Hosting baseline changed before candidate creation')
+            raise RuntimeError('Hosting baseline changed before candidate creation')
+        if plan_only:
+            receipt.update(status='inspected-no-publication-approval', publication_scope=scope)
+            save()
+            return receipt
+        receipt['publication_approval_sha256'] = authorize(
+            *publication_approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
+        save()
     version = api.request('POST', SITE_PATH + '/versions', {'config': config}).get('name', '')
     if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
         raise ValueError('Unconfirmed version creation; do not retry blindly')
@@ -510,7 +515,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     deadline = getattr(api, 'deadline', None)
     if expected_previous is not None and deadline is not None and deadline-time.monotonic() < 480:
         raise RuntimeError('Insufficient smoke/restore budget before publication; live unchanged')
-    if unified and authorize_hosting() != receipt['publication_approval_sha256']:
+    if unified and authorize(*publication_approval, stage='publish', expected_scope=scope,
+                             now=datetime.now(timezone.utc)) != receipt['publication_approval_sha256']:
         raise RuntimeError('Hosting approval changed during candidate staging')
     receipt['status'] = 'release-outcome-pending';save()
     release = api.request('POST', SITE_PATH + '/releases?' + urlencode({'versionName': version}), {})
@@ -1092,6 +1098,7 @@ def main():
     parser.add_argument('--expected-previous-config-sha256')
     parser.add_argument('--publication-approval', type=Path)
     parser.add_argument('--publication-signature', type=Path)
+    parser.add_argument('--plan-unified', action='store_true')
     args = parser.parse_args()
     previous = approved_previous(getattr(args, 'expected_previous_release', None),
                                  getattr(args, 'expected_previous_version', None),
@@ -1101,6 +1108,10 @@ def main():
     approval_path = getattr(args, 'publication_approval', None)
     signature_path = getattr(args, 'publication_signature', None)
     publication_approval = None
+    plan_only = getattr(args, 'plan_unified', False)
+    if plan_only and (previous is None or args.verify_only or args.itch_test_entry or args.itch_preview
+                      or approval_path or signature_path):
+        raise ValueError('Unified Hosting planning is a separate read-only request with a reviewed prior revision')
     if approval_path or signature_path:
         if (not approval_path or not signature_path or previous is None
                 or args.verify_only or args.itch_test_entry or args.itch_preview
@@ -1147,8 +1158,11 @@ def main():
         result = deploy(args.variant, args.sha, args.manifest_sha256, args.output, api,
                         lambda marker: live_smoke(marker, deadline=api.deadline),
                         staging_origin=origin, expected_previous=previous,
-                        publication_approval=publication_approval)
-        print('Published selected test build at ' + result['hosting_url'] + '; account/device acceptance remains pending')
+                        publication_approval=publication_approval, plan_only=plan_only)
+        if plan_only:
+            print('Unified Hosting scope recorded from the exact live baseline; no provider write')
+        else:
+            print('Published selected test build at ' + result['hosting_url'] + '; account/device acceptance remains pending')
 
 
 if __name__ == '__main__':

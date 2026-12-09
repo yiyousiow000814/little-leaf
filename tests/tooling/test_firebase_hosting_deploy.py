@@ -358,13 +358,18 @@ class HostingTests(unittest.TestCase):
         with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
                 mock.patch('release.common_firebase.current_marker', return_value=baseline), \
                 mock.patch.object(hosting, 'authorize', side_effect=['1' * 64, '2' * 64]) as auth:
-            def deploy(approval=None):
+            def deploy(approval=None, plan_only=False):
                 return hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
-                                      staging_origin=origin, expected_previous=previous, publication_approval=approval)
+                                      staging_origin=origin, expected_previous=previous, publication_approval=approval,
+                                      plan_only=plan_only)
 
             with self.assertRaisesRegex(ValueError, 'requires signed scoped publication'):
                 deploy()
             self.assertEqual(api.calls, [])
+            proposed = deploy(plan_only=True)
+            self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
+            auth.assert_not_called()
+            self.output.unlink()
             with self.assertRaisesRegex(RuntimeError, 'approval changed during candidate staging'):
                 deploy((b'approval', b'signature'))
         self.assertEqual(api.releases, 0)
@@ -372,6 +377,7 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(auth.call_args_list[0].kwargs['expected_scope'], auth.call_args_list[1].kwargs['expected_scope'])
         scope = auth.call_args.kwargs['expected_scope']
         self.assertEqual(scope['expected_previous'], previous)
+        self.assertEqual(scope, proposed['publication_scope'])
         self.assertEqual(scope['variant_artifact'], 21)
         self.assertEqual(scope['candidate_config_sha256'], hosting.record_digest(api.created_config))
         self.assertEqual(json.loads(self.output.read_text())['status'], 'finalized-not-released')
