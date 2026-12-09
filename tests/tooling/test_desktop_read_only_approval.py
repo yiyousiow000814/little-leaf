@@ -202,3 +202,29 @@ class DesktopReadOnlyApprovalBoundary(unittest.TestCase):
         ):
             desktop.attach(self.api, "synthetic token", plan, file, record, upload=lost_response, journal=journal,
                            approval=(b"fixture grant", b"fixture signature"), common_identity={"run": RUN})
+
+    def test_attachment_records_accepted_id_before_the_public_download(self):
+        plan = self.selection["common"]["release_plan"]
+        record = {"name": desktop.asset_name(TAG, TARGETS[0]), "bytes": 6, "sha256": DIGEST}
+        url = f"https://github.com/{desktop.REPOSITORY}/releases/download/{TAG}/{record['name']}"
+        file, journal = Mock(), Mock()
+        file.stat.return_value.st_size = 6
+        response = {"id": 25, "state": "uploaded", "name": record["name"], "size": 6,
+                    "digest": "sha256:" + DIGEST, "browser_download_url": url}
+
+        def unavailable(*_):
+            self.assertEqual(journal.call_count, 2)
+            self.assertEqual(journal.call_args.args[0]["status"], "uploaded-awaiting-verification")
+            self.assertEqual(journal.call_args.args[0]["accepted_asset_id"], 25)
+            raise TimeoutError("download unavailable")
+
+        with (
+            patch.object(desktop, "destination", return_value=77),
+            patch.object(desktop, "locate", side_effect=[None, None, 25]),
+            patch.object(desktop, "digest", return_value=DIGEST),
+            patch.object(desktop, "authorize", return_value=DIGEST),
+            self.assertRaisesRegex(TimeoutError, "download unavailable"),
+        ):
+            desktop.attach(self.api, "synthetic token", plan, file, record, upload=Mock(return_value=response),
+                           journal=journal, readback=unavailable, approval=(b"fixture grant", b"fixture signature"),
+                           common_identity={"run": RUN})

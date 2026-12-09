@@ -205,8 +205,8 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
         require(digest(file) == record["sha256"] and file.stat().st_size == record["bytes"],
                 "Retained bytes changed before upload")
         require(approval is not None, "Signed asset publication approval required")
-        approval_sha = authorize(*approval, stage="publish",
-                                 expected_scope=publication_scope(plan, release_id, record, common_identity),
+        scope = publication_scope(plan, release_id, record, common_identity)
+        approval_sha = authorize(*approval, stage="publish", expected_scope=scope,
                                  now=datetime.now(timezone.utc))
         if name in (MANIFEST, CHECKSUMS):
             prefix = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/"
@@ -217,12 +217,14 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
         require(destination(api, plan) == release_id and locate(api, release_id, record, url) is None,
                 "Approved destination changed before upload; inspect the Release")
         if journal is not None:
-            journal({"status": "authorized-outcome-unconfirmed",
-                     "scope": publication_scope(plan, release_id, record, common_identity),
+            journal({"status": "authorized-outcome-unconfirmed", "scope": scope,
                      "publication_approval_sha256": approval_sha})
         response = upload(token, release_id, record["name"], file)
         require(matching_asset(response, record, url), "Upload outcome uncertain; inspect existing asset")
         asset_id = response["id"]
+        if journal is not None:
+            journal({"status": "uploaded-awaiting-verification", "scope": scope,
+                     "publication_approval_sha256": approval_sha, "accepted_asset_id": asset_id})
     else:
         asset_id = original
         approval_sha = None
@@ -297,6 +299,15 @@ def scope(event_name, github_ref, attempt, event, run_id, target, expected_tag):
 def canonical_plan(plan):
     return (json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
                        allow_nan=False) + "\n").encode("utf-8")
+
+
+def write_attachment_journal(path, row):
+    pending = path.with_suffix(".tmp")
+    try:
+        pending.write_bytes(canonical_plan(row))
+        pending.replace(path)
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, *, readback=public_digest,
@@ -443,7 +454,7 @@ def main():
             evidence = attach(api, os.environ["GH_TOKEN"], selection["common"]["release_plan"], archive, record,
                               upload=upload_asset, approval=(args.approval.read_bytes(), args.signature.read_bytes()),
                               common_identity=common_identity, verified_downloads=retained.get("verified_downloads"),
-                              journal=lambda row: journal.write_bytes(canonical_plan({**row, "protected_review": review})))
+                              journal=lambda row: write_attachment_journal(journal, {**row, "protected_review": review}))
             evidence["protected_review"] = review
             evidence.update(tag=plan["release_tag"], tag_object=plan["tag_object"], source_commit=plan["source_commit"],
                             source_tree=plan["source_tree"], common=common_identity)

@@ -941,6 +941,19 @@ class HistoricalReconciliationTests(unittest.TestCase):
                     observed.return_value = "0" * 64
                     self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder,
                                                                          readback=observed), {})
+                    journal.update(status="uploaded-awaiting-verification", accepted_asset_id=archive["asset_id"])
+                    (folder / "attachment-attempt.json").write_text(json.dumps(journal))
+                    observed.side_effect = TimeoutError("public bytes unavailable")
+                    waiting = summary.protected_desktop_receipts(api, selected, "fixture", folder, readback=observed)
+                    self.assertEqual(waiting[target]["status"], "uploaded-awaiting-verification")
+                    self.assertEqual(waiting[target]["accepted_asset_id"], archive["asset_id"])
+                    states = {}
+                    summary.render(release, waiting, {}, QUALIFIED, target_report=states)
+                    self.assertTrue(states[target]["upload_confirmed"])
+                    self.assertFalse(states[target]["public_readback_verified"])
+                    locate.return_value = archive["asset_id"] + 1
+                    self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder,
+                                                                         readback=observed), {})
 
             api.read.return_value = latest
             read = Mock(return_value=row["sha256"])

@@ -12,7 +12,8 @@ from .cloud_storage_custody import (CloudStorageCustody, approval_bytes, destina
 from .common_tag import consume_desktop_custody_common
 from .desktop_retention_evidence import APPROVAL, matches, positive, read_object, restore_original
 from .firebase_release_gate import REPOSITORY, require
-from .github_desktop_assets import TARGETS, attach, destination, locate, publication_scope, upload_asset
+from .github_desktop_assets import (TARGETS, attach, destination, locate, publication_scope, upload_asset,
+                                    write_attachment_journal)
 from .release_authority import authorize, canonical
 from .release_metadata import RELEASE
 from .unified_plan import validate_plan
@@ -122,7 +123,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="little-leaf-custody-restore-") as scratch:
             result = recover(api, store, scope, bundle_approval(bundle, "read"), bundle_approval(bundle, "common"),
                              Path(scratch) / "supplier", token=token, publication_approval=publication,
-                             journal=lambda row: journal.write_bytes(canonical({**row, "protected_review": review})))
+                             journal=lambda row: write_attachment_journal(journal, {**row, "protected_review": review}))
         evidence = {**result, "protected_review": review, "recovery_scope": scope}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(canonical(evidence))

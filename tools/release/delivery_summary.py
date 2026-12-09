@@ -141,7 +141,12 @@ def desktop_proof(api, run_id, attempt, common, root):
 def reconcile_desktop_attachment(api, common, target, item, binding, review, *, readback):
     """Read the exact public asset after a protected first attempt lost its outcome."""
     plan = validate_plan(common["release_plan"])
-    require(matches(item, {"status": "authorized-outcome-unconfirmed", "protected_review": review})
+    require(isinstance(item, dict), "Missing protected attachment journal")
+    state = item.get("status")
+    accepted = item.get("accepted_asset_id")
+    require((state == "uploaded-awaiting-verification" and positive_id(accepted)
+             or state == "authorized-outcome-unconfirmed" and "accepted_asset_id" not in item)
+            and matches(item, {"protected_review": review})
             and has_digest(item.get("publication_approval_sha256")), "Missing protected attachment journal")
     scope = item["scope"]
     record = scope["asset"]
@@ -154,12 +159,22 @@ def reconcile_desktop_attachment(api, common, target, item, binding, review, *, 
     release_id = destination(api, plan)
     require(release_id == scope["release_id"], "GitHub Release changed after the authorized attachment")
     asset = locate(api, release_id, record, url)
-    require((asset is None or readback(url, record["bytes"]) == record["sha256"])
-            and destination(api, plan) == release_id and locate(api, release_id, record, url) == asset,
+    require(accepted is None or asset is None or asset == accepted,
+            "The attachment ID differs from GitHub's original upload response")
+    action = "absent-on-readback"
+    if asset is not None:
+        try:
+            observed = readback(url, record["bytes"])
+        except OSError:
+            action = "public-readback-unavailable"
+        else:
+            require(observed == record["sha256"], "Public attachment bytes or selection changed during reconciliation")
+            state = "verified"
+            action = "uploaded" if accepted is not None else "observed-after-uncertain-upload"
+    require(destination(api, plan) == release_id and locate(api, release_id, record, url) == asset,
             "Public attachment bytes or selection changed during reconciliation")
-    state = "verified" if asset is not None else "authorized-outcome-unconfirmed"
     return {**record, **binding, "status": state, "url": url, "release_id": release_id, "asset_id": asset,
-            "action": "observed-after-uncertain-upload" if asset is not None else "absent-on-readback",
+            "accepted_asset_id": accepted, "action": action,
             "protected_review": review, "publication_approval_sha256": item["publication_approval_sha256"]}
 
 
@@ -807,9 +822,10 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
                 fingerprint = f" Current SHA-256 `{live['sha256']}`."
             is_qualified = target != MACOS_TARGET or live_verified or historical
             is_built = True
-            authorized = ((historical or item.get("status") == "authorized-outcome-unconfirmed")
+            authorized = ((historical or item.get("status") in ("authorized-outcome-unconfirmed",
+                                                               "uploaded-awaiting-verification"))
                           and has_digest(item.get("publication_approval_sha256")))
-            uploaded = historical and item.get("action") == "uploaded"
+            uploaded = positive_id(item.get("accepted_asset_id")) or (historical and item.get("action") == "uploaded")
             processing = False
             packet = plan["desktop"]["archives"][target]
             retry = (f"Inspect this target only (tag `{tag}`, common run `{common['common_run_id']}`, "
