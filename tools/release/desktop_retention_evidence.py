@@ -1,14 +1,13 @@
-"""Read-only reconciliation for one exact desktop download after retention expires.
+"""Capture and recover exact desktop packages through an approved custody store.
 
-No automatic caller, writer, credentials, or authorization issuer. The caller
-must supply an independently authenticated common selection (existing consume
-or a separately approved archival verifier), plus protected approval and
-durable-evidence readers. Arbitrary JSON and its matching digest are not an
-approval; this leaf intentionally owns no CLI or production trust adapter.
+Callers supply an independently authenticated common selection and protected
+storage adapters. Capture requires its own signed scope. Restoring an archive
+does not authorize publication.
 """
 
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import tempfile
@@ -17,7 +16,8 @@ from .common_tag import WORKFLOW as COMMON_WORKFLOW
 from .desktop_archive import DIGEST, MACOS_TARGET, SHA, TARGETS, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require, trusted_run
-from .github_desktop_assets import ARCHIVE, RECEIPT, asset_name, destination, locate
+from .github_desktop_assets import ARCHIVE, RECEIPT, archive_record, asset_name, attach, destination, locate, qualified_archive
+from .release_authority import authorize as authorize_signature, canonical
 from .release_metadata import RELEASE
 from .unified_plan import timestamp, validate_plan
 
@@ -145,26 +145,120 @@ def evidence_for(raw, scope, grant):
     return proof, url
 
 
-def check_packet(payload, proof, scope, scratch):
+def capture_original(api, selection, target, release_id, folder, *, destination_id,
+                     approval=None, store_original=None, read_escrow=None):
+    """Copy the already-qualified outer ZIP to an approved immutable store.
+
+    Without approval, return the exact operation for owner review without writing.
+    For capture, the caller provides a protected store identity and create-only writer.
+    The writer returns the immutable object ID and its provider creation time.
+    The returned receipt is usable only after the exact stored bytes read back.
+    """
+    require(matches(destination_id, LOCATOR), "Expected one reviewed custody destination")
+    plan, scope = scope_for(selection, target, release_id)
+    require(destination(api, plan) == release_id, "Approved Release or tag identity changed")
+    captured = {}
+
+    def original(artifact, payload, receipt_path):
+        captured.update(artifact=artifact, payload=payload, receipt_sha256=hashlib.sha256(receipt_path.read_bytes()).hexdigest())
+
+    _, record = qualified_archive(api, selection["common"], scope["common_created_at"], target, folder,
+                                  original=original)
+    artifact = captured["artifact"]
+    proof = {
+        "schema": EVIDENCE, "scope": scope,
+        "supplier": {"job_id": artifact["qualification_job_id"],
+                     "job_completed_at": artifact["qualification_completed_at"],
+                     "packet_created_at": artifact["created_at"], "packet_expires_at": artifact["expires_at"],
+                     "packet_bytes": artifact["size_in_bytes"]},
+        "archive": {**{key: record[key] for key in ("name", "sha256", "bytes")},
+                    "receipt_sha256": captured["receipt_sha256"]},
+        "public_asset": None, "escrow": None,
+    }
+    def validate(candidate):
+        raw = canonical(candidate)
+        evidence_for(raw, scope, {"evidence_sha256": hashlib.sha256(raw).hexdigest()})
+        return raw
+
+    validate(proof)
+    operation = {"operation": "retain-original-desktop-packet", "custody_destination": destination_id,
+                 "packet": proof}
+    if approval is None:
+        return canonical(operation)
+    require(callable(store_original) and callable(read_escrow), "Approved custody writer and reader required")
+    now = datetime.now(timezone.utc)
+    require(now < timestamp(artifact["expires_at"]), "Original supplier expired before custody copy")
+    authorize_signature(*approval, stage="publish", expected_scope=operation, now=now)
+    require(destination(api, plan) == release_id, "Approved Release or tag changed before custody copy")
+    stored = store_original(destination_id, scope["supplier_artifact_digest"], captured["payload"])
+    proof = {**proof, "escrow": stored}
+    validate(proof)
+    require(stored is not None, "Custody provider did not confirm an immutable stored object")
+    restored = read_escrow(stored["id"], scope["supplier_artifact_digest"], artifact["size_in_bytes"])
+    require(type(restored) is bytes and restored == captured["payload"], "Original custody bytes failed provider readback")
+    return validate(proof)
+
+
+def extract_packet(payload, proof, scope, result):
     nbytes = proof["supplier"]["packet_bytes"]
     require(type(payload) is bytes and len(payload) == nbytes, "Preserved original packet size differs")
+    extract_tree(payload, scope["supplier_artifact_digest"], result)
+    require({file.name for file in result.iterdir()} == {ARCHIVE, RECEIPT},
+            "Preserved packet inventory differs")
+    receipt_path = result / RECEIPT
+    require(0 < receipt_path.stat().st_size <= MAX_RECEIPT, "Preserved smoke receipt exceeds its budget")
+    raw = receipt_path.read_bytes()
+    inner = proof["archive"]
+    require(hashlib.sha256(raw).hexdigest() == inner["receipt_sha256"], "Original smoke receipt bytes differ")
+    report = read_object(raw)
+    archive = result / ARCHIVE
+    require(archive.stat().st_size == inner["bytes"] and
+            verify_receipt(archive, report, scope["target"], scope["source_commit"], scope["source_tree"],
+                           scope["supplier_run"], scope["supplier_attempt"], scope["toolchain_sha256"])
+            == inner["sha256"], "Preserved playable archive differs")
+    return archive, report
+
+
+def check_packet(payload, proof, scope, scratch):
     with tempfile.TemporaryDirectory(prefix="desktop-retention-", dir=scratch) as temp:
-        result = Path(temp) / "packet"
-        extract_tree(payload, scope["supplier_artifact_digest"], result)
-        require({file.name for file in result.iterdir()} == {ARCHIVE, RECEIPT},
-                "Preserved packet inventory differs")
-        receipt_path = result / RECEIPT
-        require(0 < receipt_path.stat().st_size <= MAX_RECEIPT, "Preserved smoke receipt exceeds its budget")
-        raw = receipt_path.read_bytes()
-        inner = proof["archive"]
-        require(0 < len(raw) <= MAX_RECEIPT and hashlib.sha256(raw).hexdigest() == inner["receipt_sha256"],
-                "Original smoke receipt bytes differ")
-        report = read_object(raw)
-        archive = result / ARCHIVE
-        require(archive.stat().st_size == inner["bytes"] and
-                verify_receipt(archive, report, scope["target"], scope["source_commit"], scope["source_tree"],
-                               scope["supplier_run"], scope["supplier_attempt"], scope["toolchain_sha256"])
-                == inner["sha256"], "Preserved playable archive differs")
+        extract_packet(payload, proof, scope, Path(temp) / "packet")
+
+
+def restore_original(api, selection, target, release_id, folder, *, authorize, read_evidence, read_escrow):
+    """Recover one missing archive for the existing signed attachment command."""
+    plan, scope = scope_for(selection, target, release_id)
+    grant = approve(scope, authorize)
+    proof, url = evidence_for(read_evidence(grant["evidence_id"], MAX_RECEIPT), scope, grant)
+    escrow = proof["escrow"]
+    require(grant["read_escrow"] and escrow is not None, "Original custody recovery is not approved")
+    qualification = plan["desktop"]["archives"][target]
+    job_id = proof["supplier"]["job_id"]
+    require(qualification.get("qualification_job_id", job_id) == job_id,
+            "Custody receipt identifies a different supplier job")
+
+    def require_absent():
+        require(destination(api, plan) == release_id and locate(api, release_id, proof["archive"], url) is None,
+                "Recovery cannot replace an existing asset or a changed Release")
+
+    require_absent()
+    payload = read_escrow(escrow["id"], scope["supplier_artifact_digest"], proof["supplier"]["packet_bytes"])
+    archive, report = extract_packet(payload, proof, scope, folder)
+    require_absent()
+    require(exact_equal(approve(scope, authorize), grant), "Custody approval changed during recovery")
+    return archive, archive_record(plan["release_tag"], target, archive, report, proof["archive"]["sha256"],
+                                   {**qualification, "qualification_job_id": job_id})
+
+
+def publish_restored(api, selection, target, release_id, folder, *, authorize, read_evidence, read_escrow,
+                     token, upload, publication_approval, readback):
+    """Run one independently approved upload using bytes from durable custody."""
+    archive, record = restore_original(api, selection, target, release_id, folder, authorize=authorize,
+                                       read_evidence=read_evidence, read_escrow=read_escrow)
+    origin = selection["common_origin"]
+    common_identity = {"run": origin["run"]["id"], "attempt": origin["run"]["run_attempt"],
+                       "artifact_id": origin["artifact"]["id"], "artifact_digest": origin["artifact"]["digest"]}
+    return attach(api, token, selection["common"]["release_plan"], archive, record, upload=upload,
+                  approval=publication_approval, common_identity=common_identity, readback=readback)
 
 
 def reconcile_desktop(api, selection, target, release_id, scratch, *,

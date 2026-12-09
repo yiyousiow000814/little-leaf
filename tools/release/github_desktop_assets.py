@@ -31,7 +31,7 @@ def asset_name(tag, target):
     return f"little-leaf-{tag}-{target}.zip"
 
 
-def qualified_archive(api, common, cutoff, target, folder):
+def qualified_archive(api, common, cutoff, target, folder, *, original=None):
     plan = validate_plan(common["release_plan"])
     source, tree = plan["source_commit"], plan["source_tree"]
     records = plan["desktop"]
@@ -43,7 +43,7 @@ def qualified_archive(api, common, cutoff, target, folder):
     require(artifact["id"] == selected["artifact_id"] and artifact["digest"] == selected["artifact_digest"]
             and selected.get("qualification_job_id", artifact["qualification_job_id"]) == artifact["qualification_job_id"]
             and all(current.get(key) == artifact.get(key) for key in (
-                "id", "name", "digest", "expired", "expires_at", "size_in_bytes", "workflow_run")),
+                "id", "name", "digest", "expired", "created_at", "expires_at", "size_in_bytes", "workflow_run")),
             "Original desktop artifact ID or digest changed")
     size = artifact["size_in_bytes"]
     require(type(size) is int and 0 < size <= 200 * 1024 * 1024, "Desktop packet exceeds its finite budget")
@@ -58,9 +58,16 @@ def qualified_archive(api, common, cutoff, target, folder):
             and toolchain_digest(*(base64.b64decode(lock["content"]) for lock in locks)) == plan["toolchain_sha256"],
             "Desktop toolchain differs from tagged source")
     archive_sha = verify_receipt(archive, receipt, target, source, tree, run_id, attempt, plan["toolchain_sha256"])
-    return archive, {"target": target, "name": asset_name(plan["release_tag"], target),
+    if original is not None:
+        original(artifact, payload, folder / RECEIPT)
+    return archive, archive_record(plan["release_tag"], target, archive, receipt, archive_sha,
+                                   {**selected, "qualification_job_id": artifact["qualification_job_id"]})
+
+
+def archive_record(tag, target, archive, receipt, archive_sha, qualification):
+    return {"target": target, "name": asset_name(tag, target),
                      "sha256": archive_sha, "bytes": archive.stat().st_size,
-                     "qualification": {**selected, "qualification_job_id": artifact["qualification_job_id"]},
+                     "qualification": qualification,
                      "runtime": {key: receipt[key] for key in (
                          "profile", "startup", "cold_reopen", "rendered_frames", "notice_count")},
                      "inventory": receipt["inventory"],

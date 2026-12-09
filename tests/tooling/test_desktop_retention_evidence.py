@@ -1,12 +1,13 @@
-"""Offline tests for exact desktop retention reconciliation without a writer."""
+"""Test desktop custody and recovery with fixture packets and provider doubles."""
 
 from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
 import io
 import json
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import struct
+import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -220,6 +221,64 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
             return retention.reconcile_desktop(
                 self.api, self.selection, target, 77, "/synthetic",
                 authorize=self.authority, read_evidence=self.evidence, read_public=self.public, read_escrow=self.escrow)
+
+    def test_custody_copies_original_then_recovers_without_supplier_or_publication(self):
+        supplier = self.proof["supplier"]
+        outer, inner, smoke = packet()
+        self.assertEqual(outer, self.outer)
+        object_info = {"id": "object.1", "retained_at": "2026-01-04T20:00:00Z"}
+        store_original = Mock(return_value=object_info)
+        self.escrow.return_value = outer
+        artifact = {"qualification_job_id": supplier["job_id"],
+                    "qualification_completed_at": supplier["job_completed_at"],
+                    "created_at": supplier["packet_created_at"], "expires_at": "2099-02-02T20:00:00Z",
+                    "size_in_bytes": len(outer)}
+        def download(_, common, cutoff, target, folder, *, original):
+            receipt = Mock()
+            receipt.read_bytes.return_value = smoke
+            original(artifact, outer, receipt)
+            return None, self.proof["archive"]
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(retention, "qualified_archive", side_effect=download), \
+                patch.object(retention, "authorize_signature") as signed, \
+                patch.object(desktop, "ENGINE_COPYRIGHT_SHA256", digest(COPYRIGHT)):
+            folder = Path(tmp)
+            plan = retention.capture_original(self.api, self.selection, TARGET, 77, folder / "plan",
+                                              destination_id="custody", store_original=store_original)
+            store_original.assert_not_called()
+            signed.assert_not_called()
+            saved = retention.capture_original(self.api, self.selection, TARGET, 77, folder / "capture",
+                                               destination_id="custody", approval=(b"approval", b"signature"),
+                                               store_original=store_original, read_escrow=self.escrow)
+            self.assertEqual(signed.call_args.kwargs["expected_scope"], json.loads(plan))
+            store_original.assert_called_once_with("custody", "sha256:" + digest(outer), outer)
+            self.proof = json.loads(saved)
+            archive, record = retention.restore_original(
+                self.api, self.selection, TARGET, 77, folder / "restore", authorize=self.authority,
+                read_evidence=self.evidence, read_escrow=self.escrow)
+            self.assertEqual(archive.read_bytes(), inner)
+            self.assertEqual(record["sha256"], digest(inner))
+            with patch.object(retention, "attach", return_value={"status": "verified"}) as upload:
+                write_grant = (b"write-approval", b"write-signature")
+                result = retention.publish_restored(
+                    self.api, self.selection, TARGET, 77, folder / "republish", authorize=self.authority,
+                    read_evidence=self.evidence, read_escrow=self.escrow, token="test-token", upload=Mock(),
+                    publication_approval=write_grant, readback=self.public)
+                self.assertEqual(result["status"], "verified")
+                self.assertEqual(upload.call_args.args[3].read_bytes(), inner)
+                self.assertEqual(upload.call_args.kwargs["approval"], write_grant)
+            self.present()
+            with self.assertRaisesRegex(ValueError, "cannot replace"):
+                retention.restore_original(self.api, self.selection, TARGET, 77, folder / "conflict",
+                                           authorize=self.authority, read_evidence=self.evidence,
+                                           read_escrow=self.escrow)
+            self.assertFalse((folder / "conflict").exists())
+            self.escrow.return_value = b"not the recorded original"
+            with self.assertRaisesRegex(ValueError, "failed provider readback"):
+                retention.capture_original(self.api, self.selection, TARGET, 77, folder / "bad-copy",
+                                           destination_id="custody", approval=(b"approval", b"signature"),
+                                           store_original=store_original, read_escrow=self.escrow)
+        self.assertTrue(all(not path.startswith("actions/") for path in self.api.calls))
 
     def test_original_absent_is_not_rebuilt_or_read_from_public(self):
         result = self.verify()

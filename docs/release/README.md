@@ -104,6 +104,14 @@ destinations. Stop before creating a tag for an unsupported scope.
 
 ### Unified recovery and ownership
 
+Desktop custody planning reads the original supplier artifact and prepares an
+exact, destination-bound approval scope. Approved capture copies the existing
+Actions ZIP and checks the bytes returned by the custody provider before
+issuing evidence. Recovery checks the sealed receipt and the exact Release,
+then restores only a missing target from those original bytes. An attachment
+requires its own publication approval. The custody code still needs an
+approved immutable store and a protected workflow caller.
+
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read
 back the public selected wrapper and matching tag-bound Firebase entry.

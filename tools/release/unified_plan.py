@@ -48,7 +48,7 @@ def desktop_artifact(api, path, run, target, cutoff):
             and datetime.now(timezone.utc) < timestamp(artifact.get("expires_at"))
             and type(artifact.get("id")) is int and artifact["id"] > 0,
             "Desktop archive was created late or is expired: " + target)
-    return {**artifact, "qualification_job_id": job["id"]}
+    return {**artifact, "qualification_job_id": job["id"], "qualification_completed_at": job["completed_at"]}
 
 
 def timestamp(value):
