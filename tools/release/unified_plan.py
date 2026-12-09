@@ -37,7 +37,8 @@ def desktop_artifact(api, path, run, target, cutoff):
     targets = [job for job in jobs if job.get("name") == f"desktop ({target}) / package"]
     require(len(targets) == 1, "Missing or ambiguous job for " + target)
     job = targets[0]
-    require(job.get("status") == "completed" and job.get("conclusion") == "success"
+    require(type(job.get("id")) is int and job["id"] > 0
+            and job.get("status") == "completed" and job.get("conclusion") == "success"
             and job.get("run_id") == run["id"] and job.get("run_attempt") == run["run_attempt"]
             and timestamp(job.get("completed_at")) <= timestamp(cutoff),
             "Desktop job did not qualify before the tag run: " + target)
@@ -47,7 +48,7 @@ def desktop_artifact(api, path, run, target, cutoff):
             and datetime.now(timezone.utc) < timestamp(artifact.get("expires_at"))
             and type(artifact.get("id")) is int and artifact["id"] > 0,
             "Desktop archive was created late or is expired: " + target)
-    return artifact
+    return {**artifact, "qualification_job_id": job["id"]}
 
 
 def timestamp(value):
@@ -63,7 +64,8 @@ def select_desktop(api, source, cutoff):
     archives = {}
     for target in TARGETS:
         artifact = desktop_artifact(api, path, run, target, cutoff)
-        archives[target] = {"artifact_id": artifact["id"], "artifact_digest": artifact["digest"]}
+        archives[target] = {"artifact_id": artifact["id"], "artifact_digest": artifact["digest"],
+                            "qualification_job_id": artifact["qualification_job_id"]}
     return {"run_id": run["id"], "attempt": run["run_attempt"], "archives": archives}
 
 

@@ -1,8 +1,4 @@
-"""Inspect exact desktop delivery inputs without publication authority.
-
-The internal attachment helper has no default writer; a future authenticated
-approval issuer must be separately reviewed before any workflow is armed.
-"""
+"""Inspect retained desktop bytes or execute one signed attachment operation."""
 
 import argparse
 import base64
@@ -22,7 +18,7 @@ from .common_tag import consume
 from .desktop_archive import MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
-from .release_authority import authorize
+from .release_authority import MAX_BYTES, authorize
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
 
 ARCHIVE = "desktop.zip"
@@ -45,6 +41,7 @@ def qualified_archive(api, common, cutoff, target, folder):
     artifact = desktop_artifact(api, path, run, target, cutoff)
     current = api.read(f"actions/artifacts/{artifact['id']}")
     require(artifact["id"] == selected["artifact_id"] and artifact["digest"] == selected["artifact_digest"]
+            and selected.get("qualification_job_id", artifact["qualification_job_id"]) == artifact["qualification_job_id"]
             and all(current.get(key) == artifact.get(key) for key in (
                 "id", "name", "digest", "expired", "expires_at", "size_in_bytes", "workflow_run")),
             "Original desktop artifact ID or digest changed")
@@ -63,7 +60,10 @@ def qualified_archive(api, common, cutoff, target, folder):
     archive_sha = verify_receipt(archive, receipt, target, source, tree, run_id, attempt, plan["toolchain_sha256"])
     return archive, {"target": target, "name": asset_name(plan["release_tag"], target),
                      "sha256": archive_sha, "bytes": archive.stat().st_size,
-                     "qualification": selected,
+                     "qualification": {**selected, "qualification_job_id": artifact["qualification_job_id"]},
+                     "runtime": {key: receipt[key] for key in (
+                         "profile", "startup", "cold_reopen", "rendered_frames", "notice_count")},
+                     "inventory": receipt["inventory"],
                      **{key: receipt[key] for key in ("signing", "notarization") if key in receipt}}
 
 
@@ -141,7 +141,25 @@ def require_public_aggregate():
         require_public_target(target)
 
 
-def attach(api, token, plan, file, record, *, upload=None, approval=None, readback=public_digest):
+def publication_scope(plan, release_id, record, common_identity):
+    return {
+        "operation": "attach-github-release-asset",
+        "channel": plan["channel"],
+        "release_id": release_id,
+        "tag": plan["release_tag"],
+        "tag_object": plan["tag_object"],
+        "source_commit": plan["source_commit"],
+        "source_tree": plan["source_tree"],
+        "toolchain_sha256": plan["toolchain_sha256"],
+        "common": common_identity,
+        "desktop": plan["desktop"],
+        "asset": record,
+        "expected_asset_id": None,
+    }
+
+
+def attach(api, token, plan, file, record, *, upload=None, approval=None, common_identity=None,
+           readback=public_digest):
     name = record["name"]
     require_public_target(record.get("target"))
     if name == asset_name(plan["release_tag"], MACOS_TARGET):
@@ -158,20 +176,9 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, readba
         require(digest(file) == record["sha256"] and file.stat().st_size == record["bytes"],
                 "Retained bytes changed before upload")
         require(approval is not None, "Signed asset publication approval required")
-        scope = {
-            "operation": "attach-github-release-asset",
-            "channel": plan["channel"],
-            "release_id": release_id,
-            "tag": plan["release_tag"],
-            "tag_object": plan["tag_object"],
-            "source_commit": plan["source_commit"],
-            "source_tree": plan["source_tree"],
-            "toolchain_sha256": plan["toolchain_sha256"],
-            "desktop": plan["desktop"],
-            "asset": record,
-            "expected_asset_id": None,
-        }
-        authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+        approval_sha = authorize(*approval, stage="publish",
+                                 expected_scope=publication_scope(plan, release_id, record, common_identity),
+                                 now=datetime.now(timezone.utc))
         require(destination(api, plan) == release_id and locate(api, release_id, record, url) is None,
                 "Approved destination changed before upload; inspect the Release")
         response = upload(token, release_id, record["name"], file)
@@ -179,12 +186,16 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, readba
         asset_id = response["id"]
     else:
         asset_id = original
+        approval_sha = None
     require(destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id
             and readback(url, record["bytes"]) == record["sha256"]
             and destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id,
             "The published download failed exact readback; inspect existing asset")
-    return dict(record, status="verified", asset_id=asset_id, release_id=release_id, url=url,
-                action="same-bytes" if original is not None else "uploaded")
+    evidence = dict(record, status="verified", asset_id=asset_id, release_id=release_id, url=url,
+                    action="same-bytes" if original is not None else "uploaded")
+    if approval_sha is not None:
+        evidence["publication_approval_sha256"] = approval_sha
+    return evidence
 
 
 def manifest_files(plan, verified):
@@ -249,7 +260,8 @@ def canonical_plan(plan):
                        allow_nan=False) + "\n").encode("utf-8")
 
 
-def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, *, readback=public_digest):
+def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, *, readback=public_digest,
+                     write_inputs=None):
     common = selection["common"]
     origin = selection["common_origin"]
     run, common_artifact = origin["run"], origin["artifact"]
@@ -264,6 +276,8 @@ def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, 
     release_id = destination(api, plan)
     prefix = f"https://github.com/{REPOSITORY}/releases/download/{expected_tag}/"
     archives, verified, retained = [], {}, []
+    common_identity = {"run": run["id"], "attempt": run["run_attempt"],
+                       "artifact_id": common_artifact["id"], "artifact_digest": common_artifact["digest"]}
 
     def observe(record):
         url = prefix + record["name"]
@@ -275,7 +289,7 @@ def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, 
         return url, asset_id
 
     for target in targets:
-        _, record = qualified_archive(api, common, run["created_at"], target, folder / target)
+        archive, record = qualified_archive(api, common, run["created_at"], target, folder / target)
         url, asset_id = observe(record)
         if target == MACOS_TARGET:
             require(scope_name != "manifest-retry",
@@ -287,6 +301,10 @@ def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, 
                 "Manifest retry requires every exact public desktop archive")
         archives.append(dict(record, url=url, existing_asset_id=asset_id,
                              action="verified-present" if asset_id is not None else "proposed-attach"))
+        if write_inputs is not None:
+            write_inputs[target] = (archive, record)
+        if asset_id is None:
+            archives[-1]["publication_scope"] = publication_scope(plan, release_id, record, common_identity)
         if asset_id is not None:
             verified[target] = dict(record, status="verified", url=url,
                                     release_id=release_id, asset_id=asset_id)
@@ -327,11 +345,20 @@ def main():
     parser.add_argument("--target", choices=(*TARGETS, "all", "manifest"), required=True)
     parser.add_argument("--expected-tag", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--approval", type=Path)
+    parser.add_argument("--signature", type=Path)
     args = parser.parse_args()
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
     scope_name, targets = scope(os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"],
                                os.environ["GITHUB_RUN_ATTEMPT"], event, args.run,
                                args.target, args.expected_tag)
+    writing = args.approval is not None or args.signature is not None
+    if writing:
+        require(args.approval and args.signature and scope_name == "target-retry"
+                and os.environ.get("GITHUB_WORKFLOW_REF")
+                == f"{REPOSITORY}/.github/workflows/github-release.yml@refs/heads/main",
+                "Single-target write requires the reviewed main Release workflow and both signed approval files")
+        require_public_target(args.target)
     api = GitHub(os.environ["GH_TOKEN"])
     with tempfile.TemporaryDirectory() as scratch:
         folder = Path(scratch)
@@ -346,12 +373,24 @@ def main():
                     if error.code != 404 or attempt == 12:
                         raise
                     time.sleep(5)
-        plan = inspect_delivery(api, selection, scope_name, targets, args.expected_tag, folder)
+        retained = {} if writing else None
+        plan = inspect_delivery(api, selection, scope_name, targets, args.expected_tag, folder, write_inputs=retained)
         raw = canonical_plan(plan)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_bytes(raw)
         print("Desktop bytes inspected; publication is not authorized. Plan SHA-256: "
               + hashlib.sha256(raw).hexdigest())
+        if writing:
+            require(args.approval.stat().st_size <= MAX_BYTES and args.signature.stat().st_size <= MAX_BYTES,
+                    "Oversized detached publication approval")
+            common_identity = {"run": plan["common_run"], "attempt": plan["common_attempt"],
+                               "artifact_id": plan["common_artifact_id"],
+                               "artifact_digest": plan["common_artifact_digest"]}
+            archive, record = retained[args.target]
+            evidence = attach(api, os.environ["GH_TOKEN"], selection["common"]["release_plan"], archive, record,
+                              upload=upload_asset, approval=(args.approval.read_bytes(), args.signature.read_bytes()),
+                              common_identity=common_identity)
+            args.output.with_name("delivery.json").write_bytes(canonical_plan(evidence))
 
 
 if __name__ == "__main__":

@@ -178,9 +178,9 @@ class UnifiedDeliveryTests(unittest.TestCase):
             }
             destination.metadata[attempt_path] = run
             destination.collections[attempt_path + "/jobs", "jobs"] = [
-                {"name": f"desktop ({target}) / package", "status": "completed", "conclusion": "success",
+                {"id": index, "name": f"desktop ({target}) / package", "status": "completed", "conclusion": "success",
                  "run_id": 106, "run_attempt": 2, "completed_at": "2026-01-03T00:00:00Z"}
-                for target in TARGETS
+                for index, target in enumerate(TARGETS, 1)
             ]
             records = []
             for target in TARGETS:
@@ -219,7 +219,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
                                    approval=(b"fixture", b"fixture"), readback=destination.download)
 
             attach_real = assets.attach
-            with patch.object(assets, "attach", side_effect=attach), patch.object(assets, "authorize"):
+            with patch.object(assets, "attach", side_effect=attach), patch.object(assets, "authorize", return_value="a" * 64):
                 first = root / "first"
                 first.mkdir()
                 desktop = assets.delivery(destination, common, CUTOFF, TARGETS, first, "fixture", publish_manifest=True)
@@ -331,7 +331,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
         api = Mock()
         run = existing.run(106, SOURCE, "main", workflow=WORKFLOW)
         run["run_attempt"] = 2
-        job = {"name": f"desktop ({target}) / package", "status": "completed", "conclusion": "success",
+        job = {"id": 11, "name": f"desktop ({target}) / package", "status": "completed", "conclusion": "success",
                "run_id": 106, "run_attempt": 2, "completed_at": "2026-01-03T00:00:00Z"}
         artifact = {"id": 20, "name": f"little-leaf-desktop-{target}-{SOURCE}-2",
                     "workflow_run": {"id": 106, "head_sha": SOURCE}, "expired": False,
