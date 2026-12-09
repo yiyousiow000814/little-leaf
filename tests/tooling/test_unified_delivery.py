@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import stat
 import struct
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -124,6 +125,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
         api = Mock()
         api.read.side_effect = read
         write = Mock(side_effect=create)
+        journal = Mock()
         plan = github_unified_source.prepare_source_release(api, selection, notes)
         scope = plan["publication_scope"]
         self.assertEqual(scope["expected_latest"], {"id": 80, "tag": "v0.1.10d"})
@@ -132,8 +134,12 @@ class UnifiedDeliveryTests(unittest.TestCase):
             github_unified_source.prepare_source_release(api, selection, notes, create=write)
         with patch.object(github_unified_source, "authorize", return_value="e" * 64) as authorize:
             approval = (b"grant", b"signature")
-            first = github_unified_source.prepare_source_release(api, selection, notes, create=write, approval=approval)
+            first = github_unified_source.prepare_source_release(
+                api, selection, notes, create=write, approval=approval, journal=journal)
             self.assertEqual(first["status"], "verified-created")
+            self.assertTrue(first["original_create_confirmed"])
+            journal.assert_called_once_with({"status": "source-create-outcome-unconfirmed", "tag": TAG,
+                                             "publication_scope": scope, "publication_approval_sha256": "e" * 64})
             authorize.assert_called_once()
             self.assertEqual(authorize.call_args.kwargs["expected_scope"], scope)
             self.assertEqual(github_unified_source.prepare_source_release(
@@ -144,7 +150,53 @@ class UnifiedDeliveryTests(unittest.TestCase):
             release = None
             authorize.side_effect = lambda *args, **kwargs: latest.update(id=81) or "e" * 64
             with self.assertRaisesRegex(ValueError, "baseline changed"):
-                github_unified_source.prepare_source_release(api, selection, notes, create=write, approval=approval)
+                github_unified_source.prepare_source_release(
+                    api, selection, notes, create=write, approval=approval, journal=journal)
+            write.assert_called_once()
+            authorize.side_effect = None
+            journal.reset_mock()
+
+            def publish():
+                return github_unified_source.prepare_source_release(
+                    api, selection, notes, create=write, approval=approval, journal=journal)
+
+            journal.side_effect = OSError("fixture receipt not writable")
+            with self.assertRaisesRegex(OSError, "receipt not writable"):
+                publish()
+            write.assert_called_once()
+            journal.reset_mock(side_effect=True)
+            write.reset_mock()
+
+            def lost_response(*args):
+                journal.assert_called_once()
+                self.assertEqual(journal.call_args.args[0]["status"], "source-create-outcome-unconfirmed")
+                create(*args)
+                raise subprocess.TimeoutExpired("gh release create", 120)
+
+            write.side_effect = lost_response
+            recovered = publish()
+            self.assertEqual(recovered["status"], "verified-after-uncertain-create")
+            self.assertEqual(recovered["release_id"], 91)
+            self.assertFalse(recovered["original_create_confirmed"])
+            write.assert_called_once()
+            release = None
+            write.reset_mock(side_effect=True)
+            write.side_effect = subprocess.TimeoutExpired("gh release create", 120)
+            journal.reset_mock()
+            with self.assertRaisesRegex(ValueError, "outcome is uncertain"):
+                publish()
+            journal.assert_called_once()
+            write.assert_called_once()
+
+            def lost_response_with_changed_latest(*args):
+                create(*args)
+                latest.update(id=82)
+                raise subprocess.TimeoutExpired("gh release create", 120)
+
+            write.reset_mock()
+            write.side_effect = lost_response_with_changed_latest
+            with self.assertRaisesRegex(ValueError, "outcome is uncertain"):
+                publish()
             write.assert_called_once()
 
     def test_source_review_reads_original_packages_before_release_exists(self):

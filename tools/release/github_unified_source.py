@@ -13,11 +13,12 @@ from urllib.error import HTTPError
 from .common_tag import consume
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import TARGETS, qualified_archive, require_public_target
+from .publication_journal import write_receipt
 from .release_authority import MAX_BYTES, authorize, canonical, github_publication_review, tag_scope
 from .unified_plan import tag_object, validate_plan
 
 
-def prepare_source_release(api, selection, notes, *, create=None, approval=None):
+def prepare_source_release(api, selection, notes, *, create=None, approval=None, journal=None):
     common = selection["common"]
     require(common.get("schema_version") == 3, "Unified source Release requires the authenticated common plan")
     plan = validate_plan(common["release_plan"])
@@ -67,13 +68,21 @@ def prepare_source_release(api, selection, notes, *, create=None, approval=None)
 
     require(approval is not None, "Signed source Release approval required")
     approval_digest = authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+    require(journal is not None, "Source Release creation requires an operation receipt")
     require(baseline() == latest and existing() is None, "Approved GitHub Release baseline changed before creation")
-    create(tag, source, title, notes)
+    receipt = {"status": "source-create-outcome-unconfirmed", "tag": tag,
+               "publication_scope": scope, "publication_approval_sha256": approval_digest}
+    journal(receipt)
+    confirmed = True
+    try:
+        create(tag, source, title, notes)
+    except (subprocess.SubprocessError, OSError):
+        confirmed = False
     release_id = existing()
     require(release_id is not None and baseline() == latest and existing() == release_id,
             "Source Release outcome is uncertain; inspect before retrying")
-    return {"status": "verified-created", "tag": tag, "release_id": release_id,
-            "publication_approval_sha256": approval_digest}
+    return {**receipt, "status": "verified-created" if confirmed else "verified-after-uncertain-create",
+            "release_id": release_id, "original_create_confirmed": confirmed}
 
 
 def review_packages(api, selection, folder):
@@ -133,6 +142,12 @@ def main():
 
     api = GitHub(os.environ["GH_TOKEN"])
     review = github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"]) if args.write else None
+
+    def save(result):
+        if review is not None:
+            result = {**result, "protected_review": review}
+        write_receipt(args.output, canonical(result))
+
     with tempfile.TemporaryDirectory(prefix="little-leaf-source-") as directory:
         root = Path(directory)
         selection = consume(api, args.run, root / "common")
@@ -145,13 +160,10 @@ def main():
             api, selection, base64.b64decode(os.environ["NOTES_BASE64"], validate=True),
             create=create_core if args.write else None,
             approval=(approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE"))
-            if args.write else None)
+            if args.write else None, journal=save if args.write else None)
         if packages is not None:
             result["qualified_packages"] = packages
-    if review is not None:
-        result["protected_review"] = review
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_bytes(canonical(result))
+    save(result)
 
 
 if __name__ == "__main__":

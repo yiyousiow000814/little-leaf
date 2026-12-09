@@ -240,6 +240,13 @@ the new bytes have been flushed. If the update fails, use the last complete
 receipt to inspect provider state before considering a separately approved
 retry.
 
+GitHub source Release creation also retains its exact approved scope before
+the create request. If the response is lost, the workflow independently
+checks the Release ID, tag, title, notes and Latest baseline. An exact
+match records a verified Release with the original create response
+unconfirmed. A missing or conflicting Release keeps the pending receipt
+for inspection.
+
 Once the release Environment and both signer policies are approved, dispatch
 `authority-plan` on main to download the two read-only probe scopes. Each
 scope binds the exact workflow source and tree and uses the
