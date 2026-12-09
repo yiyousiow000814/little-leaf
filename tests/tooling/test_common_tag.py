@@ -309,13 +309,63 @@ class PlatformTests(unittest.TestCase):
         self.assertIn('common_firebase.py',json.dumps(itch))
         self.assertIn('--firebase-variant',json.dumps(itch))
         self.assertNotIn('common-release/web',json.dumps(itch))
-        self.assertEqual(trigger(deploy)['workflow_run']['workflows'],['Release Web to itch.io','Qualify Firebase release'])
-        self.assertIn('--unified-only',json.dumps(deploy['jobs']['common-tag']))
-        self.assertIn("startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')",deploy['jobs']['common-tag']['if'])
-        self.assertIn('--itch-run',json.dumps(deploy['jobs']['common-tag']))
-        steps=deploy['jobs']['common-tag']['steps'];index=next(i for i,s in enumerate(steps) if 'google-github-actions/auth@' in s.get('uses',''))
-        self.assertTrue(any('common_firebase.py' in s.get('run','') for s in steps[:index]))
-        self.assertTrue(any('--verify-only' in s.get('run','') for s in steps[:index]))
+        self.assertEqual(trigger(deploy)['workflow_run']['workflows'], ['Release Web to itch.io'])
+        deploy_job = deploy['jobs']['common-tag']
+        self.assertNotIn('--unified-only', json.dumps(deploy_job))
+        self.assertIn("github.event.workflow_run.name == 'Release Web to itch.io'", deploy_job['if'])
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", deploy_job['if'])
+        self.assertIn("startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')", deploy_job['if'])
+        self.assertNotIn('Verify qualified itch ', deploy_job['if'])
+        self.assertNotIn('Qualify Firebase release', deploy_job['if'])
+        self.assertIn('--itch-run', json.dumps(deploy_job))
+        steps = deploy_job['steps']
+        index = next(i for i, s in enumerate(steps) if 'google-github-actions/auth@' in s.get('uses', ''))
+        selected = next(i for i, s in enumerate(steps) if s.get('id') == 'select')
+        safety = next(i for i, s in enumerate(steps) if s.get('name') == 'Enforce the disarmed unified Hosting boundary')
+        verify = next(i for i, s in enumerate(steps) if '--verify-only' in s.get('run', ''))
+        self.assertTrue(selected < safety < verify < index)
+        self.assertIn('common_firebase.py', steps[selected]['run'])
+        active_legacy = "steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified == 'false'"
+        self.assertEqual(steps[safety]['if'], "steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified != 'false'")
+        self.assertIn('exit 1', steps[safety]['run'])
+        self.assertEqual(steps[verify]['if'], active_legacy)
+        firebase_writers = [step for step in steps if 'FIREBASE_HOSTING_ACCESS_TOKEN' in step.get('env', {})]
+        self.assertEqual(len(firebase_writers), 1)
+        for step in [steps[index], *firebase_writers]:
+            self.assertEqual(step['if'], active_legacy + " && steps.select.outputs.already_current != 'true'")
+
+        self.assertIn("inputs.verify_only == true && format('Verify qualified itch {0}'", itch['run-name'])
+        self.assertIn("format('Retry qualified itch {0}'", itch['run-name'])
+        unsupported = itch['jobs']['reject_unsupported_verification_selection']
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.verify_only == true", unsupported['if'])
+        self.assertIn("(github.ref != 'refs/heads/main' || inputs.qualified_run_id == '' || github.run_attempt != 1)", unsupported['if'])
+        self.assertEqual(len(unsupported['steps']), 1)
+        self.assertIn('exit 1', unsupported['steps'][0]['run'])
+        self.assertNotIn('secrets', json.dumps(unsupported))
+        self.assertIn('inputs.verify_only != true', itch['jobs']['diagnose_status']['if'])
+        itch_steps = itch['jobs']['publish']['steps']
+        selected_itch = next(i for i, s in enumerate(itch_steps) if s.get('id') == 'common')
+        gate_itch = next(i for i, s in enumerate(itch_steps) if s.get('name') == 'Enforce the read-only unified rollout boundary')
+        self.assertLess(selected_itch, gate_itch)
+        self.assertEqual(itch_steps[gate_itch]['env'], {
+            'VERIFY_ONLY': '${{ inputs.verify_only == true }}',
+            'UNIFIED_PACKET': '${{ steps.common.outputs.unified }}',
+        })
+        for line in ('if [[ "$VERIFY_ONLY" == true && "$UNIFIED_PACKET" == true ]]; then exit 0; fi',
+                     'if [[ "$VERIFY_ONLY" == false && "$UNIFIED_PACKET" == false ]]; then exit 0; fi',
+                     'exit 1'):
+            self.assertIn(line, itch_steps[gate_itch]['run'])
+        write_itch = [s for s in itch_steps if 'BUTLER_API_KEY' in s.get('env', {})]
+        read_itch = [s for s in itch_steps if 'release.verify_web_destination' in s.get('run', '')]
+        self.assertEqual((len(write_itch), len(read_itch)), (1, 1))
+        self.assertEqual(write_itch[0]['if'], "inputs.verify_only != true && steps.common.outputs.unified == 'false'")
+        self.assertGreater(itch_steps.index(write_itch[0]), gate_itch)
+        self.assertEqual(read_itch[0]['if'], "inputs.verify_only == true && steps.common.outputs.unified == 'true'")
+        self.assertIn('--target web-itch', read_itch[0]['run'])
+        self.assertNotIn('BUTLER_API_KEY', json.dumps(read_itch[0]))
+        read_receipt = next(s for s in itch_steps if s.get('name') == 'Retain independent itch readback')
+        self.assertEqual(read_receipt['if'], "always() && inputs.verify_only == true && steps.common.outputs.unified == 'true'")
+        self.assertEqual(read_receipt['with']['if-no-files-found'], 'error')
         auth=steps[index]['with'];self.assertEqual(auth['access_token_lifetime'],'900s')
         self.assertEqual(auth['access_token_scopes'],'https://www.googleapis.com/auth/firebase.hosting')
         self.assertFalse(auth['create_credentials_file']);self.assertFalse(auth['export_environment_variables'])

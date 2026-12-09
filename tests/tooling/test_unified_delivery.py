@@ -15,6 +15,7 @@ import zipfile
 import yaml
 from release import common_tag
 from release import delivery_summary as summary
+from release import desktop_archive
 from release import github_desktop_assets as assets
 from release.desktop_archive import NOTICE, TARGETS, TOOLCHAIN_FILES, digest, inventory, toolchain_digest, verify_receipt
 from release.firebase_release_gate import REPOSITORY
@@ -27,6 +28,7 @@ SOURCE = "a" * 40
 TREE = "b" * 40
 OBJECT = "f" * 40
 CUTOFF = "2026-01-03T01:00:00Z"
+SYNTHETIC_ENGINE_COPYRIGHT = b"synthetic pinned engine copyright fixture\n"
 
 
 def common_fixture():
@@ -87,7 +89,12 @@ class TemporaryRelease:
 
 
 class UnifiedDeliveryTests(unittest.TestCase):
-    def package(self, root, target):
+    def setUp(self):
+        self.enterContext(patch.object(
+            desktop_archive, "ENGINE_COPYRIGHT_SHA256", hashlib.sha256(SYNTHETIC_ENGINE_COPYRIGHT).hexdigest(),
+        ))
+
+    def package(self, root, target, *, copyright=SYNTHETIC_ENGINE_COPYRIGHT, linux_mode=0o755):
         archive = root / (target + ".zip")
         with zipfile.ZipFile(archive, "w") as package:
             def write(name, data, mode=0o644):
@@ -117,8 +124,24 @@ class UnifiedDeliveryTests(unittest.TestCase):
             if target != "macos-arm64":
                 write("LittleLeafCafe.pck", b"GDPC fixture pack")
                 write(NOTICE, b"synthetic notice")
-            write(executable, binary, 0o755)
+                if copyright is not None:
+                    write(desktop_archive.ENGINE_COPYRIGHT, copyright)
+            write(executable, binary, linux_mode if target == "linux-x64" else 0o755)
         return archive
+
+    def test_desktop_zip_notice_and_linux_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for target in ("windows-x64", "linux-x64"):
+                with self.subTest(target=target):
+                    normal = inventory(self.package(root, target), target)
+                    self.assertIn(desktop_archive.ENGINE_COPYRIGHT, normal)
+                    for supplied, message in ((None, "both notices"), (b"altered", "Wrong engine copyright")):
+                        with self.subTest(target=target, supplied=supplied), self.assertRaisesRegex(ValueError, message):
+                            inventory(self.package(root, target, copyright=supplied), target)
+            for mode in (0o700, 0o644):
+                with self.subTest(mode=oct(mode)), self.assertRaisesRegex(ValueError, "Unix 0755"):
+                    inventory(self.package(root, "linux-x64", linux_mode=mode), "linux-x64")
 
     def packet(self, root):
         local, remote = root / "packet", {}

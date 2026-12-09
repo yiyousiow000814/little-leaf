@@ -135,45 +135,68 @@ def provider_evidence(api, target, common, qualified, cutoff, scratch):
     run = exact_run(api, provider.workflow, f"{provider.title} {qualified['qualification_run']}", cutoff)
     if not run:
         return {"status": "awaiting-publication"}, False
-    require(exact_job(api, run, provider.job) in ("success", "failure", "cancelled"), "Publisher did not run")
+    conclusion = exact_job(api, run, provider.job)
+    require(conclusion in ("success", "failure", "cancelled"), "Publisher did not run")
     run_id = run["id"]
     source = common["source_commit"]
+    publication_status = "unconfirmed"
     if target == "web-itch":
         folder = report_artifact(api, run, f"little-leaf-itch-verification-{run_id}-1", scratch / "verification")
         receipts = report_artifact(api, run, f"little-leaf-itch-publication-{source}-1", scratch / "publication")
         publication = load_json(receipts / "receipt.json") if receipts else None
-        if publication:
-            selected = publication["same_page_staging_origin"]
+        if publication is not None:
             require(matches(publication, {"tag": common["release_tag"], "source_commit": source,
                                           "common_qualification": common, "target": "siowyiyou/little-leaf:html5",
-                                          "workflow_run": str(run_id), "workflow_attempt": "1"})
-                    and matches(selected, {"run_id": qualified["qualification_run"], "attempt": 1,
-                                           "artifact_id": qualified["qualification_artifact"],
-                                           "artifact_digest": qualified["qualification_digest"]}),
+                                          "workflow_run": str(run_id), "workflow_attempt": "1",
+                                          "firebase_variant_manifest_sha256": qualified["manifest_sha256"]})
+                    and matches(publication.get("same_page_staging_origin"), {
+                        "run_id": qualified["qualification_run"], "attempt": 1,
+                        "artifact_id": qualified["qualification_artifact"],
+                        "artifact_digest": qualified["qualification_digest"],
+                    }),
                     "Itch publication was not bound to this qualification")
-        uploaded = publication and publication.get("state") in ("completed", "accepted-processing")
+            if publication.get("state") in ("completed", "accepted-processing"):
+                publication_status = publication["state"]
     else:
         folder = report_artifact(api, run, f"little-leaf-firebase-publication-{run_id}-1", scratch / "verification")
         publication = load_json(folder / "firebase-receipt/deployment.json") if folder else None
-        uploaded = publication and matches(publication.get("live_marker"), {
-            "tag": common["release_tag"], "source_commit": source, "source_tree": common["source_tree"],
-        }) and publication.get("status") in ("published-pending-smoke", "published-pending-hosted-acceptance",
-                                             "smoke-failed-inspection-required")
+        selection = load_json(folder / "common-firebase/status.json") if folder else None
+        if publication is not None:
+            require(matches(publication, {"source_commit": source, "source_tree": common["source_tree"],
+                                          "variant_manifest_sha256": qualified["manifest_sha256"],
+                                          "hosting_url": FIREBASE})
+                    and matches(publication.get("live_marker"), {
+                        "tag": common["release_tag"], "source_commit": source, "source_tree": common["source_tree"],
+                    }), "Firebase deployment was not bound to this qualification")
+            if (publication.get("status") == "published-pending-hosted-acceptance"
+                    and isinstance(publication.get("hosting_release"), str)
+                    and re.fullmatch(r"sites/little-leaf-41e5d/releases/[A-Za-z0-9_-]+", publication["hosting_release"])):
+                publication_status = "deployed"
+        elif matches(selection, {"status": "already-current", "source_commit": source,
+                                 "variant_manifest_sha256": qualified["manifest_sha256"],
+                                 "mutation_performed": False, "hosted_acceptance": False}):
+            publication_status = "already-current"
     verification_path = "verification.json" if target == "web-itch" else "firebase-receipt/verification.json"
     verification = load_json(folder / verification_path) if folder else None
-    if verification:
+    if verification is not None:
         require(matches(verification, dict(identity(common), **qualified, target=target,
                                             publication_run=run_id, publication_attempt=1))
                 and re.fullmatch(DIGEST, verification.get("manifest_sha256", "")),
                 "Public readback belongs to a different attempt, artifact, or release")
-        if verification.get("status") == "verified" and verification.get("url") == provider.url:
-            if publication:
-                manifest = publication.get("firebase_variant_manifest_sha256" if target == "web-itch"
-                                           else "variant_manifest_sha256")
-                require(manifest == verification["manifest_sha256"], "Publisher and live readback manifest differ")
-            if target == "web-firebase" or (publication and publication.get("state") == "completed"):
-                return verification, True
-    return {"status": "uploaded-awaiting-verification" if uploaded else "failed-or-unconfirmed"}, True
+    observed = bool(verification and verification.get("status") == "verified"
+                    and verification.get("url") == provider.url)
+    if observed and conclusion == "success" and publication_status in ("completed", "deployed", "already-current"):
+        return dict(verification, publication_status=publication_status), True
+    if observed:
+        status = ("accepted-processing-public-readback-observed" if publication_status == "accepted-processing"
+                  else "public-readback-observed-publication-unconfirmed")
+    elif publication_status in ("completed", "deployed"):
+        status = "uploaded-awaiting-verification"
+    elif publication_status == "accepted-processing":
+        status = "accepted-processing"
+    else:
+        status = "failed-or-unconfirmed"
+    return {"status": status, "publication_status": publication_status}, True
 
 
 def render(common, desktop, web, qualified):
@@ -201,6 +224,8 @@ def render(common, desktop, web, qualified):
             queue = qualified["qualification_run"] if qualified else None
             if not queue:
                 retry = "Review the exact tag's Web qualification before any provider retry"
+            elif target == "web-itch" and item.get("publication_status") == "accepted-processing":
+                retry = f"Inspect the existing upload for qualification `{queue}`; do not upload again while provider completion is unconfirmed"
             elif target == "web-itch":
                 retry = f"Release Web to itch.io with `qualified_run_id={queue}` and `verify_only=true` to inspect; use the same ID with `verify_only=false` only after confirming no prior upload"
             else:
@@ -209,7 +234,12 @@ def render(common, desktop, web, qualified):
                          f"`variant_artifact_id={qualified['qualification_artifact']}`, "
                          f"`variant_manifest_sha256={qualified.get('manifest_sha256', 'see the bound Web inputs')}`, "
                          "and the reviewed previous release, version and configuration digest")
-        status = "yes" if verified else ("yes" if item.get("status") == "uploaded-awaiting-verification" else "unconfirmed")
+        if verified and item.get("publication_status") == "already-current":
+            status = "already current (no write)"
+        elif item.get("publication_status") == "accepted-processing":
+            status = "accepted, processing"
+        else:
+            status = "yes" if verified or item.get("status") == "uploaded-awaiting-verification" else "unconfirmed"
         ready = "yes" if is_qualified else "pending"
         link = f"[Verified]({expected})" if verified else "pending"
         lines.append(f"| {target} | yes | {ready} | {ready} | {status} | {link} |")

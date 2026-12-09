@@ -15,6 +15,14 @@ TARGETS = {
     "linux-x64": ("ubuntu-24.04", "Linux Desktop x86_64", "LittleLeafCafe.x86_64"),
 }
 NOTICE = "GODOT-AA-LICENSE.txt"
+# The AA attribution already embeds the official MIT license verbatim.
+# The separate upstream register covers engine and bundled third-party attributions.
+ENGINE_COPYRIGHT = "GODOT-COPYRIGHT.txt"
+ENGINE_COPYRIGHT_URL = (
+    "https://raw.githubusercontent.com/godotengine/godot/"
+    "35e80b3a8822a9df9be390814b62f44c0a9c69e8/COPYRIGHT.txt"
+)
+ENGINE_COPYRIGHT_SHA256 = "b3330849267d56ddd3d62a513817506606c2195034411fe05859f0140bff9d8a"
 DIGEST = r"[0-9a-f]{64}"
 SHA = r"[0-9a-f]{40}"
 MAX_ARCHIVE = 1024 ** 3
@@ -85,10 +93,14 @@ def inventory(path, target, *, extract=None):
                     and contents + "/_CodeSignature/CodeResources" in members,
                     "Missing macOS pack, bundle information or ad hoc signature files")
         else:
-            require(set(members) == {executable, "LittleLeafCafe.pck", NOTICE},
-                    "Desktop ZIP must contain the executable, matching PCK, and notice")
+            require(set(members) == {executable, "LittleLeafCafe.pck", NOTICE, ENGINE_COPYRIGHT},
+                    "Desktop ZIP must contain the executable, matching PCK, and both notices")
         require(executable in members, "Desktop executable is absent")
-        if target != "windows-x64":
+        if target == "linux-x64":
+            member = members[executable]
+            require(member.create_system == 3 and stat.S_IMODE(member.external_attr >> 16) == 0o755,
+                    "Linux ZIP must preserve the executable's Unix 0755 mode")
+        elif target == "macos-arm64":
             require(members[executable].external_attr >> 16 & stat.S_IXUSR, "Executable permission missing")
         with archive.open(members[executable]) as stream:
             require(architecture(stream, target), "Desktop executable has the wrong architecture")
@@ -96,6 +108,8 @@ def inventory(path, target, *, extract=None):
         for name, entry in members.items():
             with archive.open(entry) as stream:
                 result[name] = {"bytes": entry.file_size, "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
+            if name == ENGINE_COPYRIGHT and target != "macos-arm64":
+                require(result[name]["sha256"] == ENGINE_COPYRIGHT_SHA256, "Wrong engine copyright inventory")
             if extract is not None:
                 output = extract.joinpath(*PurePosixPath(name).parts)
                 output.parent.mkdir(parents=True, exist_ok=True)

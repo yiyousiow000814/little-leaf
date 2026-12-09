@@ -1,5 +1,5 @@
 name: Release Web to itch.io
-run-name: ${{ github.event_name == 'workflow_run' && format('Release itch for qualification {0}', github.event.workflow_run.id) || github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Release itch for qualification {0}', github.event.workflow_run.id) || github.event_name == 'workflow_dispatch' && inputs.verify_only == true && format('Verify qualified itch {0}', inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
 on:
   workflow_run:
     workflows: [Qualify Firebase release]
@@ -22,9 +22,19 @@ permissions:
 concurrency:
   group: itch-production-html5
   cancel-in-progress: false
+  queue: max
 jobs:
+  reject_unsupported_verification_selection:
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'workflow_dispatch' && inputs.verify_only == true && (github.ref != 'refs/heads/main' || inputs.qualified_run_id == '' || github.run_attempt != 1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: Require an exact qualified run for read-only verification
+        run: |
+          echo '::error::Read-only verification requires main, a first-attempt request and an exact qualified run ID.'
+          exit 1
   diagnose_status:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.qualified_run_id == ''
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.verify_only != true && inputs.qualified_run_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -68,18 +78,30 @@ jobs:
         run: |
           git -C coordinator fetch --no-tags origin main
           python3 coordinator/tools/release/common_firebase.py --run "$FIREBASE_RUN" --platform itch --output "$RUNNER_TEMP/common-firebase"
+      - name: Enforce the read-only unified rollout boundary
+        env:
+          VERIFY_ONLY: ${{ inputs.verify_only == true }}
+          UNIFIED_PACKET: ${{ steps.common.outputs.unified }}
+        run: |
+          if [[ "$VERIFY_ONLY" == true && "$UNIFIED_PACKET" == true ]]; then exit 0; fi
+          if [[ "$VERIFY_ONLY" == false && "$UNIFIED_PACKET" == false ]]; then exit 0; fi
+          echo '::error::Unified Web writes are disarmed; read-only verification requires an authenticated unified packet.'
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: inputs.verify_only != true && steps.common.outputs.unified == 'false'
         with:
           ref: ${{ steps.common.outputs.source_sha }}
           fetch-depth: 0
           persist-credentials: false
           path: source
       - name: Fetch immutable prior tags for the existing channel ancestry fence
+        if: inputs.verify_only != true && steps.common.outputs.unified == 'false'
         run: git -C source fetch --tags origin
       - name: Install unchanged checksum-pinned Butler
+        if: inputs.verify_only != true && steps.common.outputs.unified == 'false'
         run: python3 coordinator/tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
       - name: Publish only this platform; existing duplicate/older/uncertain safeguards
-        if: inputs.verify_only != true
+        if: inputs.verify_only != true && steps.common.outputs.unified == 'false'
         working-directory: source
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
@@ -89,22 +111,22 @@ jobs:
           test -n "$BUTLER_API_KEY" || { echo '::error::Missing BUTLER_API_KEY. The owner must personally verify the existing authorized repository secret.'; exit 1; }
           python3 ../coordinator/tools/release/publish_itch.py --web "$RUNNER_TEMP/common-firebase/variant/itch-wrapper" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" --receipt "$RUNNER_TEMP/itch-publication/receipt.json" --firebase-variant "$RUNNER_TEMP/common-firebase/variant" --staging-origin "$RUNNER_TEMP/common-firebase/origin.json"
       - name: Verify the publicly selected wrapper and its exact hosted entry
-        if: steps.common.outputs.unified == 'true'
+        if: inputs.verify_only == true && steps.common.outputs.unified == 'true'
         run: PYTHONPATH=coordinator/tools python3 -m release.verify_web_destination --target web-itch --packet "$RUNNER_TEMP/common-firebase" --output "$RUNNER_TEMP/itch-publication/verification.json"
       - name: Preserve publication acceptance
-        if: always()
+        if: always() && inputs.verify_only != true && steps.common.outputs.unified == 'false'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-itch-publication-${{ steps.common.outputs.source_sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/itch-publication/receipt.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
 
       - name: Retain independent itch readback
-        if: always() && steps.common.outputs.unified == 'true'
+        if: always() && inputs.verify_only == true && steps.common.outputs.unified == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-itch-verification-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/itch-publication/verification.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30

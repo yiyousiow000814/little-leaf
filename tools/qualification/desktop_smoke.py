@@ -17,7 +17,10 @@ from macos_arm64_smoke import (
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from release.desktop_archive import NOTICE, TARGETS, digest, inventory, source_toolchain
+from release.desktop_archive import (
+    ENGINE_COPYRIGHT, ENGINE_COPYRIGHT_SHA256, ENGINE_COPYRIGHT_URL,
+    NOTICE, TARGETS, digest, inventory, source_toolchain,
+)
 
 
 def retain(folder, package, target, source, sha, tree, frames, notices, **extra):
@@ -127,9 +130,10 @@ def main():
         run([*common, "--export-release", preset, staged / executable], work, env, 420)
         (staged / executable).chmod(0o755)
         shutil.copyfile(notice, staged / NOTICE)
+        download(ENGINE_COPYRIGHT_URL, ENGINE_COPYRIGHT_SHA256, staged / ENGINE_COPYRIGHT)
         package = work / "download.zip"
         with zipfile.ZipFile(package, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
-            for name in sorted((executable, "LittleLeafCafe.pck", NOTICE)):
+            for name in sorted((executable, "LittleLeafCafe.pck", NOTICE, ENGINE_COPYRIGHT)):
                 archive.write(staged / name, name)
         original = digest(package)
         extracted = work / "extracted"

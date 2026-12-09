@@ -199,7 +199,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write
+      contents: read
       actions: read
     env:
       COMMON_RUN: ${{ github.event.workflow_run.id || inputs.desktop_run_id }}
@@ -209,24 +209,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Authenticate the exact tag and retained archives
+      - name: Inspect exact retained archives without publication credentials
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          PYTHONPATH=tools python3 -m release.github_desktop_assets --run "$COMMON_RUN" --target "$TARGET" --inspect --output "$RUNNER_TEMP/desktop-tag"
-          test "$(cat "$RUNNER_TEMP/desktop-tag")" = "$EXPECTED_TAG"
-      - name: Attach original ZIPs and verify the public downloads
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          PYTHONPATH=tools python3 -m release.github_desktop_assets --run "$COMMON_RUN" --target "$TARGET" --output "$RUNNER_TEMP/desktop-delivery/result.json"
-      - name: Retain desktop verification
-        if: always()
+          PYTHONPATH=tools python3 -m release.github_desktop_assets --run "$COMMON_RUN" --target "$TARGET" \
+            --expected-tag "$EXPECTED_TAG" --output "$RUNNER_TEMP/desktop-inspection/plan.json"
+      - name: Retain read-only desktop inspection
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: little-leaf-desktop-delivery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/desktop-delivery/result.json
-          if-no-files-found: warn
+          name: little-leaf-desktop-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop-inspection/plan.json
+          if-no-files-found: error
           retention-days: 30
 
   delivery-summary:

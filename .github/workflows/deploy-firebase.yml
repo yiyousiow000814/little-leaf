@@ -2,7 +2,7 @@ name: Deploy reviewed Firebase test build
 run-name: ${{ github.event_name == 'workflow_run' && format('Deploy Firebase from upstream {0}', github.event.workflow_run.id) || format('Firebase {0} from selection {1}', inputs.deployment_mode, inputs.variant_run_id) }}
 on:
   workflow_run:
-    workflows: [Release Web to itch.io, Qualify Firebase release]
+    workflows: [Release Web to itch.io]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -48,7 +48,7 @@ concurrency:
   queue: max
 jobs:
   common-tag:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && ((github.event.workflow_run.name == 'Release Web to itch.io' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (vars.LITTLE_LEAF_UNIFIED_RELEASE == 'enabled' && github.event.workflow_run.name == 'Qualify Firebase release' && github.event.workflow_run.event == 'workflow_run' && startsWith(github.event.workflow_run.display_title, 'Firebase common tag v')))) || (github.event_name == 'workflow_dispatch' && inputs.deployment_mode == 'qualified-firebase-live' && github.run_attempt == 1))
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && inputs.deployment_mode == 'qualified-firebase-live' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -65,7 +65,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM_RUN: ${{ github.event.workflow_run.id }}
-          FROM_QUALIFICATION: ${{ github.event.workflow_run.name == 'Qualify Firebase release' }}
           INDEPENDENT: ${{ github.event_name == 'workflow_dispatch' }}
           SELECTED_SOURCE: ${{ inputs.source_sha }}
           SELECTED_RUN: ${{ inputs.variant_run_id }}
@@ -101,19 +100,22 @@ jobs:
           assert manifest['source_commit']==os.environ['SELECTED_SOURCE']
           assert sha256(root/'variant/firebase-variant-manifest.json')==os.environ['SELECTED_MANIFEST']
           PY
-          elif [[ "$FROM_QUALIFICATION" == true ]]; then
-            python3 tools/release/common_firebase.py --run "$UPSTREAM_RUN" --unified-only --output "$RUNNER_TEMP/common-firebase"
           else
             python3 tools/release/common_firebase.py --itch-run "$UPSTREAM_RUN" --output "$RUNNER_TEMP/common-firebase"
           fi
+      - name: Enforce the disarmed unified Hosting boundary
+        if: steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified != 'false'
+        run: |
+          echo '::error::Unified Web writes are disarmed pending a reviewed cross-provider cutover.'
+          exit 1
       - name: Recheck full package independently before credentials
-        if: steps.select.outputs.legacy_bridge_skipped != 'true'
+        if: steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified == 'false'
         env:
           SOURCE_SHA: ${{ steps.select.outputs.source_sha }}
           MANIFEST_SHA: ${{ steps.select.outputs.manifest_sha256 }}
         run: python3 tools/release/deploy_firebase_hosting.py --variant "$RUNNER_TEMP/common-firebase/variant" --sha "$SOURCE_SHA" --manifest-sha256 "$MANIFEST_SHA" --output "$RUNNER_TEMP/firebase-receipt/deployment.json" --staging-origin "$RUNNER_TEMP/common-firebase/origin.json" --verify-only
       - name: Obtain only the existing Hosting workflow identity and scope
-        if: steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.already_current != 'true'
+        if: steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified == 'false' && steps.select.outputs.already_current != 'true'
         id: auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
@@ -126,7 +128,7 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
       - name: Publish only Firebase with current-live drift and rollback fences
-        if: steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.already_current != 'true'
+        if: steps.select.outputs.legacy_bridge_skipped != 'true' && steps.select.outputs.unified == 'false' && steps.select.outputs.already_current != 'true'
         env:
           FIREBASE_HOSTING_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           SOURCE_SHA: ${{ steps.select.outputs.source_sha }}
@@ -141,9 +143,6 @@ jobs:
             recovery=(--expected-previous-release "$PREVIOUS_RELEASE" --expected-previous-version "$PREVIOUS_VERSION" --expected-previous-config-sha256 "$PREVIOUS_CONFIG")
           fi
           python3 tools/release/deploy_firebase_hosting.py --variant "$RUNNER_TEMP/common-firebase/variant" --sha "$SOURCE_SHA" --manifest-sha256 "$MANIFEST_SHA" --output "$RUNNER_TEMP/firebase-receipt/deployment.json" --staging-origin "$RUNNER_TEMP/common-firebase/origin.json" "${recovery[@]}"
-      - name: Verify the actual public Firebase entries
-        if: steps.select.outputs.unified == 'true'
-        run: PYTHONPATH=tools python3 -m release.verify_web_destination --target web-firebase --packet "$RUNNER_TEMP/common-firebase" --output "$RUNNER_TEMP/firebase-receipt/verification.json"
       - name: Preserve this platform's partial, failed or completed outcome
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -151,7 +150,6 @@ jobs:
           name: little-leaf-firebase-publication-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/firebase-receipt/deployment.json
-            ${{ runner.temp }}/firebase-receipt/verification.json
             ${{ runner.temp }}/common-firebase/status.json
           if-no-files-found: warn
           retention-days: 30

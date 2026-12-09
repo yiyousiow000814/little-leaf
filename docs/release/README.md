@@ -2,82 +2,90 @@
 
 ## Unified tag delivery candidate
 
-The supported entry point after qualification and separate release approval is
-one new existing-format version tag on the exact reviewed commit in `main`.
-The unified candidate covers both Web destinations and Windows x64, macOS ARM64
-and Linux x64. iPhone and iPad Safari are Web acceptance surfaces. A source
-Release, a successful upload, and a verified destination are different stages.
+**Draft. Unified delivery is unavailable.** The candidate can inspect and
+qualify evidence, but it cannot publish unified Web builds or attach desktop
+downloads. Enabling `LITTLE_LEAF_UNIFIED_RELEASE` does not enable these writes.
+Keep it unset during review. The existing separately approved legacy stable
+Web route is unchanged. Do not push a tag to test the candidate, dispatch a
+legacy retry as a substitute, or mark the unified release ready.
 
-**Activation is pending.** Keep `LITTLE_LEAF_UNIFIED_RELEASE` unset while
-reviewing the candidate. Only the release owner may enable it after the reviewed
-main workflow, all package and public-entry readbacks, and the activation scope
-are approved. The current production route remains available while the
-candidate is disabled. A SHA prerelease or release with prerelease metadata is
-ineligible for the unified stable route. An isolated Preview needs approved,
-independently verified itch.io and Firebase destinations and matching desktop
-distribution. Those routes are unavailable. Stop before creating a tag for
-that scope. GitHub's prerelease flag controls GitHub metadata only.
+The future goal is one separately approved version tag on an exact eligible
+commit in `main`, delivering all five required targets: itch.io, Firebase,
+Windows x64, macOS ARM64 and Linux x64. iPhone and iPad Safari remain Web
+acceptance surfaces, not additional downloads. A source Release, an upload,
+a public byte match and actual player acceptance are distinct results. A
+qualified packet, a green PR or approval to review or merge is not approval
+to activate publishing, create a tag, retry a write or roll back.
 
-1. The release owner reviews version metadata, target scope, prior provider
-   baselines and the exact main commit. Wait for ordinary **Check and build
-   Web** and **Qualify exact-main desktop downloads** on that commit. The
-   latter exports once per platform, runs the extracted ZIP with two fresh
-   process launches against a synthetic profile, and retains the original ZIP
-   with its validation record. The Windows and Linux PR smoke runs only test
-   the package on their runners. Main is the release supplier.
-2. After approval, push that one tag. The common tag job verifies the existing
-   tag grammar, immutable ref and peeled commit, main history, mandatory CI,
-   exact tree, and original Web ZIP. It seals a plan for all five targets.
-   The desktop evidence must have completed before the tag workflow and must
-   still be available. The existing Firebase qualification then runs its full
-   focused and compiled save/cloud gates from the same Web package.
-3. The approved itch and Firebase jobs can run independently from that sole
-   qualified packet. Each keeps its version and source guards. The unified
-   Hosting route uses the original packet without the legacy itch-order
-   projection. Its deployed entry is independently read back. The selected
-   itch wrapper also depends on the matching hosted `/itch/` entry for play,
-   so verification can be pending even when the wrapper upload has succeeded.
-   GitHub attaches the retained desktop ZIPs to the existing source Release
-   and checks the exact bytes from the public URLs. The archive manifest and
-   SHA-256 list are attached once all three download checks succeed. The macOS
-   smoke checks the ARM64 executable and ad hoc signature. Developer ID
-   signing, notarization and distribution acceptance require separate evidence.
-4. Inspect the **Create GitHub Release** delivery summary for the tag, source,
-   verified URLs and blockers. A pending or failed required target keeps the
-   overall outcome incomplete. Run the approved Safari and browser acceptance
-   separately, with synthetic and copied-save profiles under their existing
-   gates. Exact HTTP entry readback does not establish that visual, runtime or
-   account acceptance passed.
+A Preview may have unfinished features, but the delivered build must be
+stable and playable and pass the normal gameplay, stability and save checks.
+A Preview may be public when separately approved. Preview scope, release
+channel, GitHub Latest promotion and approved destinations are separate
+decisions. Staging or isolation describes a destination, not what Preview
+means. Neither a Preview label nor a prerelease flag authorizes a change to
+any live destination, staging route or Latest.
+
+The unified Preview route is currently unavailable. An isolated rollout
+would need approved and verified separate Web destinations and matching
+desktop distribution. A SHA prerelease does not enter the unified stable
+plan, and GitHub's prerelease flag does not isolate the legacy live Web
+destinations. Stop before creating a tag for an unsupported scope.
+
+### Candidate evidence and approval boundary
+
+- **Exact source and retained packages.** The ordinary **Check and build
+  Web** run binds the integrated source and original Web package. A successful
+  **Qualify exact-main desktop downloads** push run on that same commit must
+  supply all three original ZIPs and their validation records. PR smokes on
+  all three platforms are test evidence only, not retained release suppliers.
+  The macOS ARM64 ad hoc signature proves neither Developer ID signing and
+  notarization nor Gatekeeper acceptance of a downloaded app.
+- **Read-only desktop plan.** The candidate inspects the existing Release,
+  revalidates the tag, exact source and tree, qualified run and retained
+  archives, and checks existing asset identities and public hashes. It emits
+  a canonical plan with a digest, not a delivery receipt. The plan binds the
+  release ID, requested scope, exact targets and package digests, supplier
+  run and attempt, and expected existing asset state. A conflict or expired
+  artifact blocks inspection; do not rebuild or replace the original bytes.
+  A manifest-only plan requires all three downloads already verified.
+- **Authority for any future write.** A future reviewed publishing path must
+  authenticate the release owner's approval of the exact plan and digest,
+  its immutable inputs and its stated operations. A workflow input, feature
+  flag, token or candidate-generated plan cannot grant approval by itself.
+  Before mutation the publisher must recheck the approved snapshot and stop
+  on drift. A manually retried asset or manifest is separate scope and needs
+  fresh explicit approval bound to that exact operation. No desktop publish
+  or retry path is available in this candidate.
+- **Web cutover.** The itch wrapper loads the mutable live Firebase `/itch/`
+  entry. Independently scheduled jobs would not make those writes safe:
+  the selected wrapper and hosted entry must match, including during an
+  interrupted rollout. Unified itch publication and direct unified Hosting
+  publication are disarmed pending a reviewed version-safe cutover. The
+  existing approved legacy Web workflow retains its prior order and gates.
+- **Player evidence.** Exact public entry bytes alone do not establish
+  startup, rendering, audio, save or account behavior. Keep iPhone and iPad
+  Safari checks separate and use approved isolated test profiles. A missing
+  required destination or acceptance result leaves overall delivery
+  incomplete.
 
 ### Unified recovery and ownership
 
-- **GitHub downloads.** Release engineering supplies the exact common tag run.
-  Use **Create GitHub Release** on `main` with `tag`, `desktop_run_id` and one
-  `desktop_target` set to `windows-x64`, `macos-arm64` or `linux-x64`. The
-  retry reads the originally selected archive, validates it, and only touches
-  that target. Existing same bytes are verified with no additional write.
-  A conflicting or uncertain asset requires inspection. A separate
-  `desktop_target=manifest` request checks all three existing downloads and
-  writes only the manifest and checksums. Expired or missing evidence stops
-  recovery. Never rebuild or replace a download for the original tag.
-- **itch.io.** The itch owner checks the exact qualified run and prior Butler
-  operation. **Release Web to itch.io** with its `qualified_run_id` and
-  `verify_only=true` checks the selected public entry without credentials or
-  publication. Change `verify_only` to false only for an approved, inspected
-  pre-upload failure. Processing or uncertain uploads require reconciliation
-  before any further write.
-- **Firebase.** The Hosting owner reviews the original qualifying run,
-  artifact ID and manifest digest, and records the current release, finalized
-  version and configuration digest. Use **Deploy reviewed Firebase test
-  build** in `qualified-firebase-live` with those exact inputs and the
-  original source. The retry affects Firebase only. Live chronology, drift
-  and rollback fences remain in force. An uncertain mutation requires
-  read-only reconciliation first.
-- **Acceptance.** QA owns the Safari and browser evidence. Release engineering
-  owns retained receipts and verifies every required target. The release owner
-  closes the plan only after evidence is complete. A reviewed repair or
-  separately approved later release is required when an immutable attempt
-  cannot be safely resumed.
+Only read-only inspection is available for this unified candidate. For an
+authenticated unified packet, **Release Web to itch.io** on `main` can read
+back the public selected wrapper and matching Firebase `/itch/` entry.
+Choose the original exact `qualified_run_id` and `verify_only=true` on a
+first-attempt request. Require the retained matching verification receipt;
+a missing or mismatching receipt fails, even if another job is green.
+The distinct **Verify qualified itch** run title does not enter the legacy
+Hosting publication bridge. This check does not use Butler publication
+credentials or write to either provider. A mismatch calls for inspection,
+not a repeated upload or a deployment workaround.
+
+Release engineering owns the retained evidence, QA owns browser/device
+acceptance, and the release owner reviews exact scope and authorization.
+Nothing here approves an isolated Preview, broader publication, or live
+recovery. For a separately authorized legacy release only, use the existing
+procedures below.
 
 The Windows attachment checks build on [draft PR #459](https://github.com/yiyousiow000814/little-leaf/pull/459).
 The summary state model builds on [draft PR #465](https://github.com/yiyousiow000814/little-leaf/pull/465).
@@ -269,9 +277,11 @@ These steps can update the live [itch.io channel](../../.github/workflows/releas
 and [Firebase Hosting](../../.github/workflows/deploy-firebase.yml), even for an
 exact-source prerelease tag. The GitHub prerelease flag does not isolate those
 sites from players. See the [single-tag Preview plan](../roadmap.md#current-state).
-If the approval is for an isolated Preview or any approved target has no
-verified delivery route, stop before creating the tag. A live Web-only release
-does not meet that scope.
+The steps below are for a separately approved legacy release only. They do
+not activate or qualify the unavailable unified path. If the approval is
+for an isolated Preview or any approved target has no verified delivery
+route, stop before creating the tag. A live Web-only release does not meet
+that scope.
 
 1. Update [the game version](../../game/project.godot) and [release notes](../../game/data/release_notes.json) in a reviewed PR. Both versions must match; release notes must be marked `released`, describe the changes, and have a nonfuture date.
 2. Wait for **Check and build Web** to pass on the intended commit. Review the Web build in a fresh browser profile and a separate copied-save profile. Leave real player data untouched.
@@ -335,4 +345,4 @@ Use the [roadmap](../roadmap.md) for current readiness and authorization. Histor
 
 ### Read-only itch diagnosis
 
-In the [itch workflow](../../.github/workflows/release-itch.yml), leave `qualified_run_id` empty for a read-only status check on `main`. A nonempty ID requests a publishing retry, not a diagnosis. Use that path only with release approval; a successful retry can enter the existing Hosting qualification. See [Shared tag qualification and independent platforms](#shared-tag-qualification-and-independent-platforms) for the required receipts. Neither request confirms player delivery. The diagnostic first runs checksum-pinned Butler `--version` and `status --help` without credentials, then uses the existing credential solely for `--json status siowyiyou/little-leaf:html5`. The artifact records numeric exit codes, whitelisted error categories and verified channel identity, without raw command output, headers, URLs or credential values. HTTP debug is stripped. A successful diagnostic job does not establish publication or authorize a publisher retry. Preserve its exact workflow run/attempt alongside the original failed release evidence.
+In the [itch workflow](../../.github/workflows/release-itch.yml), leave `qualified_run_id` empty and `verify_only` false for the existing read-only status check on `main`. A nonempty legacy ID with `verify_only=false` requests a publishing retry, not a diagnosis. Use that path only with specific release approval; a successful retry can enter the existing Hosting qualification. See [Shared tag qualification and independent platforms](#shared-tag-qualification-and-independent-platforms) for the required receipts. Neither legacy request confirms player delivery. The [unified readback](#unified-recovery-and-ownership) is a separate exact-packet check; it does not enter that publishing bridge. The diagnostic first runs checksum-pinned Butler `--version` and `status --help` without credentials, then uses the existing credential solely for `--json status siowyiyou/little-leaf:html5`. The artifact records numeric exit codes, whitelisted error categories and verified channel identity, without raw command output, headers, URLs or credential values. HTTP debug is stripped. A successful diagnostic job does not establish publication or authorize a publisher retry. Preserve its exact workflow run/attempt alongside the original failed release evidence.

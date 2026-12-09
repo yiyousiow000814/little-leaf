@@ -1,6 +1,7 @@
-"""Attach verified desktop ZIPs and verify their public download bytes.
+"""Inspect exact desktop delivery inputs without publication authority.
 
-The immutable attachment rules build on the Windows-only draft PR #459.
+The internal attachment helper has no default writer; a future authenticated
+approval issuer must be separately reviewed before any workflow is armed.
 """
 
 import argparse
@@ -128,12 +129,13 @@ def locate(api, release_id, record, url):
     return assets[0]["id"]
 
 
-def attach(api, token, plan, file, record, *, upload=upload_asset, readback=public_digest):
+def attach(api, token, plan, file, record, *, upload=None, readback=public_digest):
     release_id = destination(api, plan)
     url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
     original = locate(api, release_id, record, url)
     if original is None:
-        require(token and destination(api, plan) == release_id, "Write approval or Release identity missing")
+        require(upload is not None and token and destination(api, plan) == release_id,
+                "Explicit approved writer or Release identity missing")
         require(digest(file) == record["sha256"] and file.stat().st_size == record["bytes"],
                 "Retained bytes changed before upload")
         response = upload(token, release_id, record["name"], file)
@@ -149,6 +151,21 @@ def attach(api, token, plan, file, record, *, upload=upload_asset, readback=publ
                 action="same-bytes" if original is not None else "uploaded")
 
 
+def manifest_files(plan, verified):
+    downloads = [{key: value for key, value in verified[target].items() if key != "action"}
+                 for target in TARGETS]
+    payload = {
+        "schema": "little-leaf-download-manifest-v1", "release_tag": plan["release_tag"],
+        "tag_object": plan["tag_object"], "source_commit": plan["source_commit"], "source_tree": plan["source_tree"],
+        "supplier_run": plan["desktop"]["run_id"], "supplier_attempt": plan["desktop"]["attempt"],
+        "downloads": downloads,
+    }
+    return {
+        MANIFEST: (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+        CHECKSUMS: "".join(f"{row['sha256']}  {row['name']}\n" for row in downloads).encode("utf-8"),
+    }
+
+
 def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=False, manifest_only=False):
     plan = validate_plan(common["release_plan"])
     outcomes = {}
@@ -160,21 +177,10 @@ def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=Fa
             outcomes[target] = {"status": "failed", "error_type": type(error).__name__}
             print(f"{target}: {type(error).__name__}: {error}", flush=True)
     if publish_manifest and all(outcomes.get(target, {}).get("status") == "verified" for target in TARGETS):
-        downloads = [{key: value for key, value in outcomes[target].items() if key != "action"} for target in TARGETS]
-        payload = {
-            "schema": "little-leaf-download-manifest-v1", "release_tag": plan["release_tag"],
-            "tag_object": plan["tag_object"], "source_commit": plan["source_commit"], "source_tree": plan["source_tree"],
-            "supplier_run": plan["desktop"]["run_id"], "supplier_attempt": plan["desktop"]["attempt"],
-            "downloads": downloads,
-        }
-        files = {
-            MANIFEST: json.dumps(payload, indent=2, sort_keys=True) + "\n",
-            CHECKSUMS: "".join(f"{row['sha256']}  {row['name']}\n" for row in downloads),
-        }
-        for name, data in files.items():
+        for name, data in manifest_files(plan, outcomes).items():
             try:
                 file = folder / name
-                file.write_bytes(data.encode("utf-8"))
+                file.write_bytes(data)
                 outcomes[name] = attach(api, token, plan, file, {
                     "name": name, "sha256": digest(file), "bytes": file.stat().st_size,
                 })
@@ -184,60 +190,125 @@ def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=Fa
     return outcomes
 
 
+def scope(event_name, github_ref, attempt, event, run_id, target, expected_tag):
+    require(github_ref == "refs/heads/main" and attempt == "1",
+            "Desktop inspection requires the exact reviewed main workflow, attempt 1")
+    if event_name == "workflow_run":
+        entry = event.get("workflow_run") or {}
+        require(entry.get("event") == "push" and entry.get("conclusion") == "success"
+                and entry.get("id") == run_id and entry.get("head_branch") == expected_tag
+                and target == "all", "Automatic inspection must use the original successful tag run")
+        return "stable-tag-inspection", TARGETS
+    require(event_name == "workflow_dispatch" and target in (*TARGETS, "manifest"),
+            "Desktop recovery requires exactly one reviewed target")
+    entry = event.get("inputs") or {}
+    require(entry.get("tag") == expected_tag and entry.get("desktop_run_id") == str(run_id)
+            and entry.get("desktop_target") == target, "Retry inputs differ from the requested selection")
+    return ("manifest-retry", TARGETS) if target == "manifest" else ("target-retry", (target,))
+
+
+def canonical_plan(plan):
+    return (json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                       allow_nan=False) + "\n").encode("utf-8")
+
+
+def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, *, readback=public_digest):
+    common = selection["common"]
+    origin = selection["common_origin"]
+    run, common_artifact = origin["run"], origin["artifact"]
+    require(common["schema_version"] == 3, "Desktop inspection requires the unified tag plan")
+    plan = validate_plan(common["release_plan"])
+    require(common["release_tag"] == expected_tag == plan["release_tag"],
+            "Requested tag differs from the authenticated common tag")
+    targets = tuple(targets)
+    require((scope_name in ("stable-tag-inspection", "manifest-retry") and targets == tuple(TARGETS))
+            or (scope_name == "target-retry" and len(targets) == 1 and targets[0] in TARGETS),
+            "Unknown desktop inspection scope")
+    release_id = destination(api, plan)
+    prefix = f"https://github.com/{REPOSITORY}/releases/download/{expected_tag}/"
+    archives, verified, retained = [], {}, []
+
+    def observe(record):
+        url = prefix + record["name"]
+        asset_id = locate(api, release_id, record, url)
+        if asset_id is not None:
+            require(readback(url, record["bytes"]) == record["sha256"],
+                    "Existing public asset does not match qualified bytes")
+        retained.append((record, url, asset_id))
+        return url, asset_id
+
+    for target in targets:
+        _, record = qualified_archive(api, common, run["created_at"], target, folder / target)
+        url, asset_id = observe(record)
+        require(scope_name != "manifest-retry" or asset_id is not None,
+                "Manifest retry requires every exact public desktop archive")
+        archives.append(dict(record, url=url, existing_asset_id=asset_id,
+                             action="verified-present" if asset_id is not None else "proposed-attach"))
+        if asset_id is not None:
+            verified[target] = dict(record, status="verified", url=url,
+                                    release_id=release_id, asset_id=asset_id)
+
+    manifest = {"status": "not-in-scope", "files": []}
+    if scope_name != "target-retry":
+        if len(verified) != len(TARGETS):
+            manifest["status"] = "pending-verified-desktop-ids"
+        else:
+            manifest["status"] = "inspected"
+            for name, data in manifest_files(plan, verified).items():
+                record = {"name": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                url, asset_id = observe(record)
+                manifest["files"].append(dict(record, url=url, existing_asset_id=asset_id,
+                                              action="verified-present" if asset_id is not None else "proposed-attach"))
+    require(destination(api, plan) == release_id and
+            all(locate(api, release_id, record, url) == asset_id for record, url, asset_id in retained)
+            and destination(api, plan) == release_id, "Release selection changed during inspection")
+    return {
+        "schema": "little-leaf-desktop-inspection-v1",
+        "status": "inspected-no-publication-approval",
+        "repository": REPOSITORY, "scope": scope_name, "targets": list(targets),
+        "release_id": release_id, "release_tag": expected_tag, "tag_object": plan["tag_object"],
+        "source_commit": plan["source_commit"], "source_tree": plan["source_tree"],
+        "toolchain_sha256": plan["toolchain_sha256"],
+        "common_run": run["id"], "common_attempt": run["run_attempt"],
+        "common_artifact_id": common_artifact["id"], "common_artifact_digest": common_artifact["digest"],
+        "supplier_run": plan["desktop"]["run_id"], "supplier_attempt": plan["desktop"]["attempt"],
+        "archives": archives, "manifest": manifest,
+    }
+
+
 def main():
     from qualification.reuse_main_ci import GitHub
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--target", choices=(*TARGETS, "all", "manifest"), required=True)
+    parser.add_argument("--expected-tag", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--inspect", action="store_true")
     args = parser.parse_args()
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+    scope_name, targets = scope(os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"],
+                               os.environ["GITHUB_RUN_ATTEMPT"], event, args.run,
+                               args.target, args.expected_tag)
     api = GitHub(os.environ["GH_TOKEN"])
     with tempfile.TemporaryDirectory() as scratch:
         folder = Path(scratch)
         selection = consume(api, args.run, folder / "common")
-        receipt, run = selection["common"], selection["common_origin"]["run"]
-        require(receipt["schema_version"] == 3, "Desktop delivery requires the unified tag plan")
-        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
-        if os.environ["GITHUB_EVENT_NAME"] == "workflow_run":
-            require(event["workflow_run"]["id"] == args.run and args.target == "all",
-                    "Automatic desktop delivery must use the original tag run")
-        else:
-            require(os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch" and args.target != "all"
-                    and os.environ["GITHUB_REF"] == "refs/heads/main" and os.environ["GITHUB_RUN_ATTEMPT"] == "1",
-                    "Desktop recovery requires the exact reviewed main workflow and a scoped target")
-        targets = TARGETS if args.target in ("all", "manifest") else (args.target,)
-        token = os.environ["GH_TOKEN"] if not args.inspect else None
-        if args.inspect:
-            args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(receipt["release_tag"] + "\n")
-            return
-        if args.target == "all":
-            # The existing source-Release job runs independently. Wait only for
-            # explicit absence, and never create a second Release here.
+        if scope_name == "stable-tag-inspection":
+            # The source Release runs independently. Retry only exact absence.
             for attempt in range(13):
                 try:
-                    destination(api, receipt["release_plan"])
+                    destination(api, selection["common"]["release_plan"])
                     break
                 except HTTPError as error:
                     if error.code != 404 or attempt == 12:
                         raise
                     time.sleep(5)
-        outcomes = delivery(api, receipt, run["created_at"], targets, folder, token,
-                            publish_manifest=args.target in ("all", "manifest"),
-                            manifest_only=args.target == "manifest")
+        plan = inspect_delivery(api, selection, scope_name, targets, args.expected_tag, folder)
+        raw = canonical_plan(plan)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        result = {"tag": receipt["release_tag"], "tag_object": receipt["release_plan"]["tag_object"],
-                  "source_commit": receipt["source_commit"], "source_tree": receipt["source_tree"],
-                  "common_run": args.run, "publication_run": int(os.environ["GITHUB_RUN_ID"]),
-                  "publication_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]), "outcomes": outcomes}
-        args.output.write_text(json.dumps(result, indent=2) + "\n")
-        required = set(targets)
-        if args.target in ("all", "manifest"):
-            required.update((MANIFEST, CHECKSUMS))
-        require(all(outcomes.get(target, {}).get("status") == "verified" for target in required),
-                "Desktop delivery is incomplete; inspect the retained outcomes")
+        args.output.write_bytes(raw)
+        print("Desktop bytes inspected; publication is not authorized. Plan SHA-256: "
+              + hashlib.sha256(raw).hexdigest())
 
 
 if __name__ == "__main__":
