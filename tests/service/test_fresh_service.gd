@@ -186,6 +186,74 @@ func check_live_guest_sync_handoff():
  check(game.staff_sync_deltas==[0,1] and game.staff_sync_flags==[true,false],"standalone staff call still synchronizes its own guests")
  check(game.service_serial==old_serial+1 and game.service_guests.has(id) and is_same(game.service_guests[id].guest,guest),"standalone sync reinstates missing record from the live roster")
  await release_game(game)
+func legacy_counter_pickup_reload():
+ var game=Main.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.save_writes_suppressed=true
+ game.model._spawn_customer()
+ check(game.model.customers.size()==1,"legacy pickup fixture starts with one fresh diner")
+ if game.model.customers.size()!=1:
+  await release_game(game);return
+ var id=int(game.model.customers[0].id)
+ var pickup_index=-1
+ var pickup_seconds=float(game.SERVICE_STEPS.deliver_meal[0].seconds)
+ for frame in range(2000):
+  game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1
+  for index in range(game.staff_states.size()):
+   var staff=game.staff_states[index]
+   if staff.job_kind!="deliver_meal" or int(staff.job_guest_id)!=id or int(staff.job_step)!=0:continue
+   if float(staff.job_elapsed)>=pickup_seconds*.65 and float(staff.job_elapsed)<pickup_seconds:
+    pickup_index=index;break
+  if pickup_index>=0:break
+ check(pickup_index>=0 and game.service_guests.has(id),"real legacy delivery reaches the waiter handoff before pickup finishes")
+ if pickup_index<0 or not game.service_guests.has(id):
+  await release_game(game);return
+ var staff=game.staff_states[pickup_index]
+ var record=game.service_guests[id]
+ var counter_id=int(staff.station_id)
+ var token=int(staff.job_token)
+ var clock=float(staff.job_elapsed)
+ var position:Vector2=staff.pos
+ var before_payment=[game.model.served,game.model.total_earned]
+ check(str(game.model.get_item(counter_id).get("kind",""))=="counter" and int(record.meal_pass_id)==counter_id,"active delivery is bound to its legacy counter")
+ check_legacy_waiter_hand(record,pickup_index,token)
+ var path="user://legacy-pass-mid-contact.json"
+ game.model.service_snapshot=game._service_save_snapshot()
+ var saved=game.model.save(path)
+ check(saved,"real post-contact waiter state saves: "+game.model.last_error)
+ if not saved:
+  await release_game(game);return
+ var digest=FileAccess.get_sha256(path)
+ var loaded=game.model.load_save(path)
+ check(loaded,"real post-contact waiter state reloads: "+game.model.last_error)
+ if not loaded:
+  await release_game(game);return
+ game._restore_service_runtime()
+ var restored_present=pickup_index<game.staff_states.size() and game.service_guests.has(id)
+ check(restored_present,"reload restores original waiter index and guest record")
+ if not restored_present:
+  await release_game(game);return
+ var resumed=game.staff_states[pickup_index]
+ var restored=game.service_guests[id]
+ check(resumed.job_kind=="deliver_meal" and int(resumed.job_step)==0 and int(resumed.job_guest_id)==id and int(resumed.job_token)==token,"reload retains the same unfinished pickup step and token")
+ check(int(resumed.station_id)==counter_id and int(restored.meal_pass_id)==counter_id and is_equal_approx(float(resumed.job_elapsed),clock) and position.is_equal_approx(resumed.pos),"reload retains original counter, pickup clock and waiter position")
+ check_legacy_waiter_hand(restored,pickup_index,token)
+ check(int(game._service_target(resumed).get("id",-1))==counter_id and game._staff_payload(resumed,pickup_index)=="plate","restored waiter holds the plate and finishes pickup at the original counter")
+ check([game.model.served,game.model.total_earned]==before_payment,"pickup reload does not settle a payment")
+ var table_contact=false
+ for frame in range(2000):
+  game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1
+  if game.service_guests.has(id):
+   var current=game.service_guests[id]
+   if current.plate_owner=="table" and int(current.plate_target_id)==int(current.guest.table_id) and int(current.token)==token:table_contact=true
+  if game.model.served>before_payment[0]:break
+ check(table_contact,"resumed waiter brings the same order to its own table")
+ for frame in range(60):
+  game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1
+ check(game.model.served==before_payment[0]+1 and game.model.total_earned==before_payment[1]+game.model.MEAL_PAYMENT,"resumed diner settles exactly one meal")
+ check(FileAccess.get_sha256(path)==digest,"resuming the waiter leaves the generated source save untouched")
+ await release_game(game)
+func check_legacy_waiter_hand(record:Dictionary,index:int,token:int):
+ check(record.plate_owner=="staff" and int(record.plate_staff_index)==index and int(record.plate_target_id)==-1 and not record.pass_reserved and not record.meal_done and int(record.token)==token,"counter pickup has exactly one waiter hand, no target or reservation, and unfinished delivery")
 func run():
  root.size=Vector2i(1360,880)
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"isolated generated profile")
@@ -210,5 +278,6 @@ func run():
  await release_game(game)
  await completion_clock()
  await check_live_guest_sync_handoff()
+ await legacy_counter_pickup_reload()
  print("FRESH_SERVICE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"initial":initial,"first_payment_seconds":seconds,"player_save_used":false}))
  quit(0 if failures.is_empty() else 1)
