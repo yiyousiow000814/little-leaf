@@ -161,6 +161,92 @@ func compare_blocked_claim_apply(use_confirm:bool,started:bool):
  game._retry_layout_holds()
  finish(first);finish(second);advance(1.0)
  check(game.floor_tasks.messes.is_empty() and game.floor_tasks.completed==2,"both original messes complete exactly once after unblocking")
+func check_preexisting_held_sweep(first:int,index:int,elapsed:float,first_before,held_before,label:String):
+ var roster_ok=index>=0 and index<game.staff_states.size()
+ check(roster_ok,label+" retains the old cleaner roster index")
+ if not roster_ok:return
+ var worker=game.staff_states[index]
+ var entry=game.floor_tasks.messes.get(first,{})
+ check(worker.role=="cleaner" and worker.job_kind=="floor" and int(worker.job_mess_id)==first and int(worker.job_step)==0 and is_equal_approx(float(worker.job_elapsed),elapsed),label+" retains the old zero-progress sweep")
+ check(not entry.is_empty() and entry.trash_owner=="floor" and int(entry.trash_staff_index)==-1 and int(worker.job_token)==int(entry.token) and canonical(entry)==first_before,label+" preserves the floor-owned litter, token and shape")
+ check(game.model.layout_held("staff",index) and game.model.layout_held("floor",first) and canonical(game.model.service_snapshot.get("layout_hold",{}))==held_before,label+" preserves the same existing worker and floor holds")
+func preserve_preexisting_held_sweep():
+ reset_fixture()
+ var model=game.model
+ var cleaner=game.worker("cleaner")
+ var index=game.staff_states.find(cleaner)
+ var cell=Vector2i(4,6)
+ var first=litter(cell)
+ check(first>0 and index>=0,"historical hold fixture starts with an open litter spot and a cleaner")
+ if first<=0 or index<0:return
+ game.floor_tasks.assign(cleaner,index)
+ var elapsed=float(cleaner.job_elapsed)
+ var claimed=cleaner.job_kind=="floor" and int(cleaner.job_mess_id)==first and int(cleaner.job_step)==0 and elapsed==0.0
+ check(claimed,"historical hold fixture takes the real untouched sweep claim")
+ if not claimed:return
+ var first_before=canonical(game.floor_tasks.messes[first])
+ var second=litter(Vector2i(2,5),"crumbs")
+ if second<=0:return
+ var prior_items=model.items.duplicate(true)
+ var prior_service=game._service_save_snapshot()
+ var placed=model.place("plant",cell.x,cell.y,0,game.interaction._staff_positions())
+ check(placed and not model.decoration_session_active,"historical hold seed covers the litter outside the new Confirm-only rule: "+model.last_error)
+ if not placed or model.decoration_session_active:return
+ var plant_id=int(model.item_at(cell.x,cell.y).get("id",-1))
+ # No-Decorate planning validates the old candidate and derives the hold
+ # from real geometry and custody without changing any saved flags by hand.
+ var proposal=game.LayoutReconcile.plan(model,prior_items,prior_service)
+ check(proposal.ok,"production reconcile and codec create the held legacy state: "+str(proposal.get("error","")))
+ if not proposal.ok:return
+ var hold=proposal.service.get("layout_hold",{})
+ var held_before=canonical(hold)
+ var has_hold=hold.get("staff",[]).any(func(row):return int(row.index)==index) and hold.get("floor",[]).any(func(row):return int(row.id)==first)
+ check(has_hold and not hold.floor.any(func(row):return int(row.id)==second),"legacy serializer admits the paired hold without holding reachable litter")
+ if not has_hold:return
+ check(int(proposal.data.version)==game.SaveContract.STORAGE_VERSION,"paid legacy furniture produces a supported storage-version hold, not a hand-edited save")
+ game._publish_layout_plan(proposal)
+ var input_path="user://preexisting-untouched-sweep-held.json"
+ var saved=model.save(input_path)
+ check(saved,"save exact planner-generated prior hold: "+model.last_error)
+ if not saved:return
+ var digest=FileAccess.get_sha256(input_path)
+ var loaded=model.load_save(input_path)
+ check(loaded,"load the generated prior hold unchanged: "+model.last_error)
+ if not loaded:return
+ game._restore_service_runtime()
+ check(int(model.loaded_save_version)==game.SaveContract.STORAGE_VERSION,"old held state really loads under its supported version")
+ check_preexisting_held_sweep(first,index,elapsed,first_before,held_before,"loaded prior hold")
+ var landing=game.Model.ENTRY_LANDING
+ var style="cream_tile" if model.floor_style_at(landing)!="cream_tile" else "sage_tile"
+ game._toggle_edit()
+ check(game.editing and model.decoration_session_active,"ordinary Decorate opens for unrelated floor change")
+ if not game.editing:return
+ var painted=model.place_floor(landing,style)
+ check(painted,"valid owned floor finish changes without clearing obstruction")
+ if not painted:
+  game._cancel_edit();return
+ game._toggle_edit()
+ check(not game.editing and not model.decoration_session_active,"ordinary Confirm publishes unrelated floor change")
+ if game.editing:
+  game._cancel_edit();return
+ check(model.floor_style_at(landing)==style and not model.get_item(plant_id).is_empty(),"floor finish changed while the paid plant remains")
+ check_preexisting_held_sweep(first,index,elapsed,first_before,held_before,"unrelated confirmed edit")
+ roundtrip("preexisting legacy floor hold after unrelated applied finish")
+ check_preexisting_held_sweep(first,index,elapsed,first_before,held_before,"reloaded unrelated edit")
+ check(FileAccess.get_sha256(input_path)==digest,"unrelated Confirm and reload leave the original synthetic hold bytes unchanged")
+ game._toggle_edit()
+ check(game.editing,"ordinary Decorate opens to remove the existing obstruction")
+ if not game.editing:return
+ game.selected_id=plant_id;game._sell()
+ check(model.get_item(plant_id).is_empty(),"ordinary Decorate sells the held-litter obstruction")
+ if not model.get_item(plant_id).is_empty():
+  game._cancel_edit();return
+ game._toggle_edit()
+ check(not game.editing and not model.layout_held("staff",index) and not model.layout_held("floor",first),"ordinary Confirm releases both old hold rows when floor is clear")
+ if game.editing:
+  game._cancel_edit();return
+ finish(first);finish(second);advance(1.0)
+ check(game.floor_tasks.messes.is_empty() and game.floor_tasks.completed==2 and model.served==0 and model.total_earned==0,"both original messes finish once after thaw without a customer payment")
 func run():
  root.size=Vector2i(1360,880);game=Fixture.new();root.add_child(game);await process_frame
  game.set_process(false);game.illustration.set_process(false)
@@ -260,5 +346,6 @@ func run():
  for use_confirm in [false,true]:
   for started in [false,true]:
    compare_blocked_claim_apply(use_confirm,started)
+ preserve_preexisting_held_sweep()
  var report={"checks":checks,"failures":failures,"test":"blocked floor claims, real routing and staff simulation, generated save roundtrips","player_save_used":false}
  print("FLOOR_CLAIM_RETRY_RESULT ",JSON.stringify(report));quit(0 if failures.is_empty() else 1)
