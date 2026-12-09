@@ -17,7 +17,7 @@ from .common_tag import consume
 from .desktop_archive import DIGEST, MACOS_TARGET, TARGETS
 from .firebase_release_event import artifact_for, download
 from .firebase_release_gate import REPOSITORY, require
-from .github_desktop_assets import CHECKSUMS, MANIFEST, asset_name
+from .github_desktop_assets import CHECKSUMS, MANIFEST, asset_name, inspect_delivery, locate
 from .unified_plan import REQUIRED, validate_plan
 from .verify_web_destination import FIREBASE, ITCH
 
@@ -247,19 +247,54 @@ def historical_desktop(plan, target, item, url):
     )
 
 
-def render(common, desktop, web, qualified):
+def observe_current_desktop(api, selection, root):
+    """Read exact public desktop files independently on the current stable Release."""
+    common = selection["common"]
+    plan = validate_plan(common["release_plan"])
+    tag = plan["release_tag"]
+
+    def latest():
+        row = api.read("releases/latest")
+        require(matches(row, {"tag_name": tag, "draft": False, "prerelease": False})
+                and positive_id(row.get("id")), "Current stable GitHub Release is not the requested tag")
+        return row["id"]
+
+    release_id = latest()
+    verified = {}
+    for target in TARGETS:
+        try:
+            result = inspect_delivery(api, selection, "target-retry", (target,), tag, root / target)
+            row = result["archives"][0]
+            if (result["release_id"] == release_id and row["action"] == "verified-present"
+                    and positive_id(row["existing_asset_id"])):
+                verified[target] = row
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"{target} current desktop readback unavailable: {type(error).__name__}: {error}", flush=True)
+    for target, row in tuple(verified.items()):
+        try:
+            if locate(api, release_id, row, row["url"]) != row["existing_asset_id"]:
+                del verified[target]
+        except (OSError, ValueError, RuntimeError):
+            del verified[target]
+    require(latest() == release_id, "Current Release changed during desktop readback")
+    return verified
+
+
+def render(common, desktop, web, qualified, *, current_desktop=None):
     plan = validate_plan(common["release_plan"])
     tag, source = plan["release_tag"], plan["source_commit"]
     lines = [f"## Delivery for {tag}", "", f"Source commit `{source}`",
              f"Tag object `{plan['tag_object']}`", "",
-             "Exact readbacks below are historical observations from authenticated attempts. "
-             "This report has no fresh, independently authenticated provider revision and cannot certify current delivery.",
+             ("Historical receipt links and live observations are assessed separately. "
+              "A current download still requires runtime acceptance." if current_desktop else
+              "This report has no fresh, independently authenticated provider revision and cannot certify current delivery."),
              "", "| Target | Tagged | Qualified | Built | Historical publication | Historical readback | Current delivery |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     unresolved = []
     desktop_ids = set()
     desktop_count = 0
     qualified = qualified_packet(qualified)
+    current_desktop = current_desktop or {}
     for target in REQUIRED:
         if target in TARGETS:
             item = desktop.get(target, {})
@@ -268,17 +303,22 @@ def render(common, desktop, web, qualified):
             if historical:
                 desktop_count += 1
                 desktop_ids.add(item["release_id"])
-            is_qualified = target != MACOS_TARGET
+            live = current_desktop.get(target)
+            live_verified = matches(live, {"target": target, "url": expected, "action": "verified-present"})
+            is_qualified = target != MACOS_TARGET or live_verified
             is_built = True
             packet = plan["desktop"]["archives"][target]
             retry = (f"Inspect this target only (tag `{tag}`, common run `{common['common_run_id']}`, "
                      f"supplier `{plan['desktop']['run_id']}:{plan['desktop']['attempt']}`, "
                      f"artifact `{packet['artifact_id']}`, digest `{packet['artifact_digest']}`). "
                      "Do not upload, rebuild or substitute another package from this report")
-            if target == MACOS_TARGET:
+            if live_verified:
+                retry = "Run the downloaded package startup and save/reopen checks for this target"
+            elif target == MACOS_TARGET:
                 retry = ("Native QA only. Qualify a final Developer ID-signed and notarized ZIP, "
                          "including a normal downloaded launch, before any public delivery")
         else:
+            live_verified = False
             item = web.get(target, {})
             expected = PROVIDERS[target].url
             historical = historical_web(common, qualified, target, item)
@@ -293,7 +333,9 @@ def render(common, desktop, web, qualified):
                     retry += "Inspect the existing upload; do not upload again while provider completion is unconfirmed"
                 else:
                     retry += "Recheck the current provider revision and exact readback; do not publish from this report"
-        if target == MACOS_TARGET:
+        if live_verified:
+            status = "read back on current Release"
+        elif target == MACOS_TARGET:
             status = "public qualification pending"
         elif historical and item.get("publication_status") == "already-current":
             status = "already current (no write) at observation"
@@ -306,8 +348,10 @@ def render(common, desktop, web, qualified):
         ready = "yes" if is_qualified else "pending"
         link = f"[Historical endpoint]({expected})" if historical else "unavailable"
         built = "yes" if is_built else "pending"
-        lines.append(f"| {target} | yes | {ready} | {built} | {status} | {link} | unverified |")
-        observation = ("native QA is not public qualification" if target == MACOS_TARGET else
+        live_link = f"[Current bytes verified]({expected}); runtime pending" if live_verified else "unverified"
+        lines.append(f"| {target} | yes | {ready} | {built} | {status} | {link} | {live_link} |")
+        observation = ("runtime acceptance pending" if live_verified else
+                       "native QA is not public qualification" if target == MACOS_TARGET else
                        "historical readback only" if historical else
                        "unverified-evidence" if item.get("status") == "verified" else item.get("status", "missing-evidence"))
         unresolved.append(f"- {target}, {observation}. {retry}.")
@@ -356,6 +400,7 @@ def main():
                       "Tagged. Common qualification failed. The release plan is incomplete. "
                       "Review the original tag qualification and reconcile before any provider retry.\n")
         require(False, "Common release qualification failed")
+    deadline = time.monotonic() + 16 * 60
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         selection = consume(api, args.run, root / "common")
@@ -378,7 +423,11 @@ def main():
                                     common, root / "desktop")
         except (HTTPError, ValueError, RuntimeError) as error:
             print(f"Desktop readback evidence unavailable: {type(error).__name__}: {error}", flush=True)
-        deadline = time.monotonic() + 16 * 60
+        current_desktop = {}
+        try:
+            current_desktop = observe_current_desktop(api, selection, root / "desktop-current")
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"Current desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)
         completed = set()
         while time.monotonic() < deadline:
             try:
@@ -399,7 +448,7 @@ def main():
             if len(completed) == len(PROVIDERS):
                 break
             time.sleep(15)
-        summary, passed = render(common, desktop, web, qualified)
+        summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop)
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             out.write(summary)
         require(passed, "The required release plan is incomplete")

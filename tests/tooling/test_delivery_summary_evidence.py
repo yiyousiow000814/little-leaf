@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from release import common_tag
 from release import delivery_summary as summary
@@ -63,6 +63,8 @@ class DeliverySummaryCliTests(unittest.TestCase):
                 patch("qualification.reuse_main_ci.GitHub", return_value=object()),
                 patch.object(summary, "consume", return_value=selection) as consume,
                 patch.object(summary, "desktop_proof",
+                             side_effect=(lambda *_args: {}) if unified_receipt else reject_operation),
+                patch.object(summary, "observe_current_desktop",
                              side_effect=(lambda *_args: {}) if unified_receipt else reject_operation),
                 patch.object(summary, "qualification",
                              side_effect=(lambda *_args: QUALIFIED) if unified_receipt else reject_operation),
@@ -259,6 +261,33 @@ class HistoricalReconciliationTests(unittest.TestCase):
 
     def target_row(self, rendered, target):
         return next(row for row in rendered.splitlines() if row.startswith(f"| {target} |"))
+
+    def test_current_desktop_observation_fences_latest_and_independent_target_drift(self):
+        rows = self.desktop_rows()
+        latest = {"tag_name": TAG, "id": 11, "draft": False, "prerelease": False}
+        api = Mock()
+        api.read.return_value = latest
+
+        def inspect(_api, _selection, mode, targets, tag, _folder):
+            target, = targets
+            self.assertEqual((mode, tag), ("target-retry", TAG))
+            if target == "linux-x64":
+                raise ValueError("fixture: missing original")
+            row = rows[target]
+            return {"release_id": 11, "archives": [dict(row, action="verified-present", existing_asset_id=row["asset_id"])]}
+
+        with patch.object(summary, "inspect_delivery", side_effect=inspect), \
+                patch.object(summary, "locate", side_effect=lambda _, release, row, url: row["asset_id"] if row["target"] == "windows-x64" else None):
+            current = summary.observe_current_desktop(api, {"common": common()}, Path("fixture"))
+            self.assertEqual(list(current), ["windows-x64"])
+            rendered, complete = summary.render(common(), rows, {}, QUALIFIED, current_desktop=current)
+            self.assertFalse(complete)
+            self.assertIn("Current bytes verified", self.target_row(rendered, "windows-x64"))
+            self.assertIn("runtime pending", self.target_row(rendered, "windows-x64"))
+            self.assertTrue(self.target_row(rendered, "linux-x64").endswith("| unverified |"))
+            api.read.side_effect = [latest, dict(latest, tag_name="v0.1.12", id=12)]
+            with self.assertRaisesRegex(ValueError, "not the requested tag"):
+                summary.observe_current_desktop(api, {"common": common()}, Path("fixture"))
 
     def test_even_all_exact_attempts_cannot_claim_current_delivery(self):
         web = {target: self.web_row(target, observed_generation=42, current_verified=True)

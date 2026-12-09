@@ -101,6 +101,11 @@ destinations. Stop before creating a tag for an unsupported scope.
   Safari checks separate and use approved isolated test profiles. A missing
   required destination or acceptance result leaves overall delivery
   incomplete.
+- **Current desktop readback.** The summary independently checks the
+  requested stable Release is still GitHub Latest, reads each original
+  public download, and verifies its asset ID and digest. A newer release
+  leaves the earlier observations historical. Successful byte readback is
+  reported separately from downloaded-package runtime acceptance.
 
 ### Unified recovery and ownership
 
