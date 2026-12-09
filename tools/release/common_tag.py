@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from release.firebase_release_event import artifact_for, extract_tree, peel
 from release.firebase_release_gate import require, trusted_run, REPOSITORY
 from qualification.artifacts import sha256, validate_export_inventory
-from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, download_release_artifact, resolve
+from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, download_release_artifact, extract, resolve
 from release.release_metadata import NORMAL_RELEASE, RELEASE, version
 from release.desktop_archive import source_toolchain
 from release.unified_plan import REQUIRED, select_desktop, tag_object, validate_plan
@@ -110,7 +110,7 @@ def pre_tag_scope(api, root, tag):
     run, artifact = resolve(api, source, wait_seconds=0)
     with tempfile.TemporaryDirectory(prefix='little-leaf-pre-tag-') as scratch:
         web = Path(scratch)/'web'
-        extract_tree(download_release_artifact(api, artifact), artifact['digest'], web)
+        extract(download_release_artifact(api, artifact), artifact['digest'].removeprefix('sha256:'), web)
         bind_package(web, root, source, tree, run, tag)
         web_manifest_sha = sha256(web/'release-manifest.json')
     cutoff = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
