@@ -9,7 +9,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 # These two root paths are reserved for real profile data, not test fixtures.
 PROFILE_ROOTS = ("user-data", "player-data")
-GODOT_PROJECT_CACHE_ROOTS = ("game/.godot",)
+# Enforce only these reserved local output paths, not all ignore patterns.
+GENERATED_OUTPUT_ROOTS = ("game/.godot", "evidence")
 
 
 def tracked_path_count(roots, cwd=ROOT, env=None):
@@ -62,16 +63,16 @@ class TrackedPlayerProfilePolicyTests(unittest.TestCase):
                 tracked_profile_count()
 
 
-class TrackedGodotProjectCachePolicyTests(unittest.TestCase):
-    def test_game_editor_cache_is_not_tracked(self):
+class TrackedGeneratedOutputPolicyTests(unittest.TestCase):
+    def test_generated_output_roots_are_not_tracked(self):
         self.assertEqual(
-            tracked_path_count(GODOT_PROJECT_CACHE_ROOTS),
+            tracked_path_count(GENERATED_OUTPUT_ROOTS),
             0,
-            "Git tracks generated entries under game/.godot. "
-            "Keep Godot editor and import caches local.",
+            "Git tracks entries under reserved local outputs: game/.godot or root evidence. "
+            "Keep editor caches and generated QA evidence outside tracked source.",
         )
 
-    def test_exact_cache_pathspec_excludes_source_inputs(self):
+    def test_exact_output_pathspec_excludes_source_inputs(self):
         with TemporaryDirectory(prefix="little-leaf-index-") as scratch:
             root = Path(scratch)
             # Never use a caller's Git index, config, attributes, filters or hooks.
@@ -92,20 +93,27 @@ class TrackedGodotProjectCachePolicyTests(unittest.TestCase):
                 )
 
             git("init", "--quiet", "--template=")
-            (root / ".gitignore").write_text(".godot/\n", encoding="utf-8")
+            (root / ".gitignore").write_text(".godot/\n/evidence/\n", encoding="utf-8")
 
-            def stage(relative_path):
-                path = root / relative_path
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(b"synthetic index fixture\n")
-                git("add", "--force", "--", relative_path)
+            def stage(*relative_paths):
+                for relative_path in relative_paths:
+                    path = root / relative_path
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b"synthetic index fixture\n")
+                git("add", "--force", "--", *relative_paths)
 
-            stage("game/project.godot")
-            stage("game/assets/cache/furniture-atlas.png")
-            stage("game/assets/cache/furniture-atlas.png.import")
-            stage("game/scripts/gameplay/cafe_work_claims.gd.uid")
-            self.assertEqual(tracked_path_count(GODOT_PROJECT_CACHE_ROOTS, root, git_env), 0)
-            stage("game/.godot/editor/project_metadata.cfg")
-            self.assertEqual(tracked_path_count(GODOT_PROJECT_CACHE_ROOTS, root, git_env), 1)
-            stage("game/.godot/imported/example.ctex")
-            self.assertEqual(tracked_path_count(GODOT_PROJECT_CACHE_ROOTS, root, git_env), 2)
+            stage(
+                "game/project.godot",
+                "game/assets/cache/furniture-atlas.png",
+                "game/assets/cache/furniture-atlas.png.import",
+                "game/scripts/gameplay/cafe_work_claims.gd.uid",
+                "docs/testing/history/evidence/retained-receipt.json",
+            )
+            self.assertEqual(tracked_path_count(GENERATED_OUTPUT_ROOTS, root, git_env), 0)
+            stage("evidence/local-debug/profile with spaces/result.json")
+            self.assertEqual(tracked_path_count(GENERATED_OUTPUT_ROOTS, root, git_env), 1)
+            stage(
+                "game/.godot/editor/project_metadata.cfg",
+                "game/.godot/imported/example.ctex",
+            )
+            self.assertEqual(tracked_path_count(GENERATED_OUTPUT_ROOTS, root, git_env), 3)

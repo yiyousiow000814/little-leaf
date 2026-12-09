@@ -110,7 +110,99 @@ func inspect_stock_idle_sweep():
   var actual=split._idle_destination_from_workfaces(1,[],[first])
   check(actual==expected and split.static_service_paths.has(key) and split.static_service_paths[key]==base.static_service_paths[key],
    "exact split path honors an exclusion found only in the second array and records the selected route")
+  var dropped=stock_idle_fixture()
+  var without_faces=dropped._staff_idle_cell(1,[])
+  check(without_faces==first and without_faces!=expected and actual!=without_faces,
+   "known route fails the counterexample if the fast selector drops its workface array")
+  release_stock_idle_fixture(dropped)
  release_stock_idle_fixture(base);release_stock_idle_fixture(game);release_stock_idle_fixture(split)
+
+# The candidate's exact-type guard keeps this no-override reference on
+# the detached concatenation path. Both arms otherwise run the real scene.
+class DetachedMain extends "res://scripts/main.gd":
+ pass
+const FloorTasks=preload("res://scripts/gameplay/cafe_floor_tasks.gd")
+const EditPlan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
+const RuntimeCodec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
+
+func confirm_litter_bytes(entry)->String:
+ return JSON.stringify(RuntimeCodec.new().encode(entry))
+
+func confirm_motion_state(game,index:int)->Array:
+ var row:Dictionary=game.staff_states[index]
+ var memo=[]
+ for key in ["work_endpoint","validated_route_signature","work_route_key","work_route_lengths","work_wait_seconds","pass_validation","pass_search"]:
+  memo.append([key,row.has(key),row.get(key)])
+ return [game._current_service_snapshot(),row.destination,row.path,row.index,row.art_action,memo,
+  game.static_service_paths,game.static_service_trees,game.static_service_missed_origins,
+  game.model._navigation_signature,game.model.coins].duplicate(true)
+
+func run_paid_confirm_idle(game)->Array:
+ var model=game.model
+ for row in game.staff_states:row.node.queue_free()
+ game.staff_states.clear()
+ model.reset_new();model.ensure_basic_bin();model.operating_open=false
+ model.customers.clear();game.service_guests.clear();game.floor_tasks=FloorTasks.new(game)
+ game.dishwashing.dishes.clear();game.dishwashing.completed=0;game._update_people()
+ var index=-1
+ for i in game.staff_states.size():
+  var row:Dictionary=game.staff_states[i]
+  game._clear_service_job(row);row.path.clear();row.index=0
+  row.destination=Vector2i(-100,-100);row.on_duty=true;row.duty_pending=false
+  if index<0 and row.role=="cleaner":index=i
+ if index<0:return []
+ var cleaner:Dictionary=game.staff_states[index]
+ cleaner.pos=Vector2(4.5,5.5)
+ var cell=Vector2i(4,6)
+ var first=game.floor_tasks.spawn(cell,"banana")
+ if first<=0:return []
+ game.floor_tasks.assign(cleaner,index)
+ if cleaner.job_kind!="floor" or int(cleaner.job_mess_id)!=first or float(cleaner.job_elapsed)!=0.0:return []
+ var original=confirm_litter_bytes(game.floor_tasks.messes[first])
+ var actors=game.interaction._staff_positions()
+ var wallet:int=model.coins
+ var price:int=model.price_of("plant")
+ game._toggle_edit()
+ if not game.editing or not model.decoration_session_active:return []
+ var plan=EditPlan.new()
+ var placement=plan.prepare(model,"plant",-1,0,cell,actors,EditPlan.Context.DECORATE)
+ if not placement.ok or not plan.commit(model,placement,actors) or price<=0 or model.coins!=wallet-price:return []
+ game._toggle_edit()
+ if game.editing or model.decoration_session_active or model.item_at(cell.x,cell.y).get("kind")!="plant":return []
+ cleaner=game.staff_states[index]
+ if cleaner.job_kind!="" or not cleaner.path.is_empty() or model.layout_held("staff",index) or not model.layout_held("floor",first):return []
+ for key in ["work_endpoint","validated_route_signature","work_route_key","work_route_lengths","work_wait_seconds"]:
+  if cleaner.has(key):return []
+ var samples=[confirm_motion_state(game,index)]
+ if not game._service_target(cleaner).is_empty():return []
+ game.animation_time+=.05;game._animate_staff(.05)
+ if cleaner.job_kind!="" or cleaner.destination==Vector2i(-100,-100) or game.floor_tasks.completed!=0:return []
+ if not game.floor_tasks.messes.has(first) or confirm_litter_bytes(game.floor_tasks.messes[first])!=original:return []
+ samples.append(confirm_motion_state(game,index))
+ var second=game.floor_tasks.spawn(Vector2i(2,5),"crumbs")
+ if second<=0:return []
+ for i in range(350):
+  game._tick_live_service(.1);game.animation_time+=.1;game._animate_staff(.1)
+  samples.append(confirm_motion_state(game,index))
+  if not game.floor_tasks.messes.has(second):break
+ if game.floor_tasks.messes.has(second) or game.floor_tasks.completed!=1 or not game.floor_tasks.messes.has(first):return []
+ if confirm_litter_bytes(game.floor_tasks.messes[first])!=original or model.coins!=wallet-price:return []
+ return samples
+
+func inspect_paid_confirm_idle_arm(game,detached:bool)->Array:
+ root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.cafe_intro.set_process(false);game.cafe_intro.finish();game.set_music_enabled(false)
+ var real=game.model.get_script()==Model and game.save_writes_suppressed and "--fresh-review" in OS.get_cmdline_user_args()
+ real=real and (game.get_script()==DetachedMain if detached else game.get_script()==StockMain)
+ check(real,"paid Confirm fixture uses real Model and the intended selector branch under synthetic boot")
+ var observations=run_paid_confirm_idle(game) if real else []
+ check(observations.size()>2,"paid Confirm releases the untouched sweep, takes idle, and completes exactly the next reachable litter")
+ check(not FileAccess.file_exists(game.SAVE_FILE),"paid Confirm writes no regular startup save")
+ for player in game.audio_players.values():player.stop();player.stream=null
+ game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
+ for tween in get_processed_tweens():tween.kill()
+ game.queue_free();await process_frame;await process_frame
+ return observations
 
 func _initialize():run.call_deferred()
 func run():
@@ -165,8 +257,14 @@ func run():
  inspect_idle_snapshot_override(game)
  inspect_stock_idle_sweep()
  check(game.saves==0,"diagnosis and idle planning never save")
- print("STOVE_OPTIONAL_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
  for tween in get_processed_tweens():tween.kill()
- game.queue_free();await process_frame;await process_frame;quit(0 if failures.is_empty() else 1)
+ game.queue_free();await process_frame;await process_frame
+ seed(13017)
+ var stock=await inspect_paid_confirm_idle_arm(StockMain.new(),false)
+ seed(13017)
+ var detached=await inspect_paid_confirm_idle_arm(DetachedMain.new(),true)
+ check(not stock.is_empty() and stock==detached,"paid Confirm preserves route, choices, cache and every following cleanup step compared with detached selection")
+ print("STOVE_OPTIONAL_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
+ quit(0 if failures.is_empty() else 1)

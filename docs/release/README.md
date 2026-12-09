@@ -179,6 +179,14 @@ natural-payment failure remains retained evidence, not an established cause.
 
 ## Publish an approved version
 
+These steps can update the live [itch.io channel](../../.github/workflows/release-itch.yml)
+and [Firebase Hosting](../../.github/workflows/deploy-firebase.yml), even for an
+exact-source prerelease tag. The GitHub prerelease flag does not isolate those
+sites from players. See the [single-tag Preview plan](../roadmap.md#current-state).
+If the approval is for an isolated Preview or any approved target has no
+verified delivery route, stop before creating the tag. A live Web-only release
+does not meet that scope.
+
 1. Update [the game version](../../game/project.godot) and [release notes](../../game/data/release_notes.json) in a reviewed PR. Both versions must match; release notes must be marked `released`, describe the changes, and have a nonfuture date.
 2. Wait for **Check and build Web** to pass on the intended commit. Review the Web build in a fresh browser profile and a separate copied-save profile. Leave real player data untouched.
 3. Only after publication is approved, create and push one new tag, such as **`v0.1.6`**, at that exact reviewed commit already in `main` history. Later changes on `main` do not block this fixed tag. Never move or reuse a release tag.

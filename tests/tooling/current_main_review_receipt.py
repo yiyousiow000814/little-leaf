@@ -2,14 +2,14 @@
 
 # Update by review only after matching the exact raw Main bytes to reviewed
 # engine evidence. This record must not be generated from the checkout.
-# Targetless idle no-copy candidate, ordinary PR run attempt 1, exact synthetic merge.
-# Godot 4.6.3 Mail claim/render/UI passed 17/75/118 checks; Storage UI/Intro
-# passed 685/1749 checks. All 12 required native suites passed 4,482 checks.
-# The separate stove suite passed 56 checks. All nine headless engine archives
-# were verified against the run's ZIP digests and exact source summaries.
-# Stove shard 4 artifact 16234624657 summary SHA-256:
-# a939013668f13860be0f2f673e8be4b6d54a3cd187cf249236d254dec884abb3
-# Headless synthetic behavior only, not timing, browser, full CI, or historical pixels.
-CURRENT_MAIN_SHA256 = "48a19270c0a8b68ce4023bf4ba16660c0dafae4dce376a255655890021cf973c"
-ENGINE_TESTED_COMMIT = "9ba7ebafa1c85b5e4ffe5638658ef48902e43bd3"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48197501298"
+# #489 Decorate untouched floor-claim recovery, ordinary PR attempt 1, exact synthetic merge.
+# Godot 4.6.3: Floor claim retry passed 215 checks, and all 12 required native
+# suites passed 4,482 checks. All nine archive bytes, sizes and SHA-256 hashes
+# matched their API/job identities, manifests and exact source. No diagnostics
+# or real player data.
+# Floor claim shard 8 artifact 16243317715 engine summary SHA-256:
+# 2d00a3e2ae22e8207c9cbd00f1f82b61035f29b7e6397d195407c9d1bd6d8d21
+# Headless synthetic behavior only, not browser, full CI, Atlas or historical pixels.
+CURRENT_MAIN_SHA256 = "389603f41bb05c1e0ed27af95e77955aefd73bd8c47bbd95cbe0860af097d4f4"
+ENGINE_TESTED_COMMIT = "93f770cae5b46671ef1403cf3326a0de9df36f23"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48216048818"
