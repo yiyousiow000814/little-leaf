@@ -152,7 +152,9 @@ destinations. Stop before creating a tag for an unsupported scope.
   requested stable Release is still GitHub Latest, reads each original
   public download, and verifies its asset ID and digest. A newer release
   leaves the earlier observations historical. Successful byte readback is
-  reported separately from downloaded-package runtime acceptance.
+  reported separately from downloaded-package runtime acceptance. When
+  all three packages match, the summary also reconstructs the expected
+  manifest and SHA-256 list and checks both public attachments.
 - **Web public readback.** The Firebase and itch workflows check the selected
   entry against the qualified manifest, including the fixed Firebase directory
   alias and every served asset in the selected release surfaces. Receipts

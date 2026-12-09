@@ -19,7 +19,7 @@ from .desktop_archive import DIGEST, MACOS_TARGET, TARGETS
 from .firebase_release_event import artifact_for, download
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import (CHECKSUMS, MANIFEST, asset_name, destination, inspect_delivery, locate,
-                                    public_digest, public_mac_qualified)
+                                    manifest_files, public_digest, public_mac_qualified)
 from .release_authority import github_publication_review
 from .unified_plan import REQUIRED, timestamp, validate_plan
 from .verify_web_destination import FIREBASE, ITCH
@@ -494,14 +494,41 @@ def observe_current_desktop(api, selection, root, *, reported=None, readback=pub
                 verified[target] = dict(row, release_id=release_id)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"{target} current desktop readback unavailable: {type(error).__name__}: {error}", flush=True)
+    aggregate_names = observe_desktop_aggregates(api, plan, release_id, verified, readback=readback)
+    verified.update(aggregate_names)
     for target, row in tuple(verified.items()):
         try:
             if locate(api, release_id, row, row["url"]) != row["existing_asset_id"]:
                 del verified[target]
         except (OSError, ValueError, RuntimeError):
             del verified[target]
+    if not all(target in verified for target in TARGETS):
+        for name in aggregate_names:
+            verified.pop(name, None)
     require(latest() == release_id, "Current Release changed during desktop readback")
     return verified
+
+
+def observe_desktop_aggregates(api, plan, release_id, verified, *, readback):
+    if not all(target in verified for target in TARGETS):
+        return {}
+    expected = manifest_files(plan, {target: dict(verified[target], status="verified",
+                                                  asset_id=verified[target]["existing_asset_id"])
+                                     for target in TARGETS})
+    result = {}
+    for name, data in expected.items():
+        url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{name}"
+        record = {"name": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        try:
+            asset_id = locate(api, release_id, record, url)
+            require(positive_id(asset_id) and destination(api, plan) == release_id
+                    and readback(url, record["bytes"]) == record["sha256"] and destination(api, plan) == release_id,
+                    "Public aggregate differs from the exact current desktop packages")
+            result[name] = dict(record, url=url, release_id=release_id, existing_asset_id=asset_id,
+                                action="verified-present")
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"{name} current readback unavailable: {type(error).__name__}: {error}", flush=True)
+    return result
 
 
 def native_acceptance_matches(common, target, live, receipt):
@@ -655,6 +682,13 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
         unresolved.append("- Desktop readbacks name conflicting GitHub Release IDs; reconcile before retrying any asset.")
     for name in (MANIFEST, CHECKSUMS):
         url = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{name}"
+        live = current_desktop.get(name)
+        if (matches(live, {"action": "verified-present", "name": name, "url": url})
+                and positive_id(live.get("existing_asset_id")) and has_digest(live.get("sha256"))
+                and positive_id(live.get("release_id"))
+                and all(current_desktop.get(target, {}).get("release_id") == live["release_id"] for target in TARGETS)):
+            lines.extend(("", f"[Current {name} download verified]({url}) · SHA-256 `{live['sha256']}`"))
+            continue
         item = desktop.get(name, {})
         if (desktop_count == len(TARGETS) and len(desktop_ids) == 1
                 and matches(item, {"status": "verified", "url": url, "name": name,

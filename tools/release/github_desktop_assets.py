@@ -26,6 +26,10 @@ ARCHIVE = "desktop.zip"
 RECEIPT = "receipt.json"
 MANIFEST = "little-leaf-downloads.json"
 CHECKSUMS = "SHA256SUMS.txt"
+ARCHIVE_EVIDENCE = ("target", "name", "sha256", "bytes", "qualification", "runtime", "inventory")
+SIGNING_EVIDENCE = ("signing", "notarization", "local_gatekeeper", "developer_team_id", "notary_submission_id",
+                    "notary_submission_sha256", "notary_log_sha256", "protected_signing_review")
+DOWNLOAD_EVIDENCE = (*ARCHIVE_EVIDENCE, *SIGNING_EVIDENCE, "status", "asset_id", "release_id", "url")
 
 
 def asset_name(tag, target):
@@ -76,9 +80,7 @@ def archive_record(tag, target, archive, receipt, archive_sha, qualification):
                      "runtime": {key: receipt[key] for key in (
                          "profile", "startup", "cold_reopen", "rendered_frames", "notice_count")},
                      "inventory": receipt["inventory"],
-                     **{key: receipt[key] for key in ("signing", "notarization", "local_gatekeeper",
-                        "developer_team_id", "notary_submission_id", "notary_submission_sha256",
-                        "notary_log_sha256", "protected_signing_review") if key in receipt}}
+                     **{key: receipt[key] for key in SIGNING_EVIDENCE if key in receipt}}
 
 
 def public_digest(url, size, *, output=None):
@@ -233,8 +235,7 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
 
 def manifest_files(plan, verified):
     require_public_aggregate(verified)
-    downloads = [{key: value for key, value in verified[target].items()
-                  if key not in {"action", "publication_approval_sha256"}}
+    downloads = [{key: verified[target][key] for key in DOWNLOAD_EVIDENCE if key in verified[target]}
                  for target in TARGETS]
     payload = {
         "schema": "little-leaf-download-manifest-v1", "release_tag": plan["release_tag"],

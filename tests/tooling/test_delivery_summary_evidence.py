@@ -554,6 +554,31 @@ class HistoricalReconciliationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "not the requested tag"):
                     summary.observe_current_desktop(api, selected, folder, reported=reported, readback=read)
 
+    def test_current_desktop_aggregates_are_checked_against_the_current_exact_downloads(self):
+        release = common()
+        plan = release["release_plan"]
+        rows = {target: row for target, row in self.desktop_rows().items() if target in TARGETS}
+        rows[summary.MACOS_TARGET].update(signing=MACOS_DEVELOPER_ID, notarization="accepted and stapled",
+                                          local_gatekeeper="passed", developer_team_id="fixture",
+                                          notary_submission_id="fixture", notary_submission_sha256="a" * 64,
+                                          notary_log_sha256="b" * 64)
+        expected = summary.manifest_files(plan, rows)
+        current = {target: dict(row, action="verified-present", existing_asset_id=row["asset_id"],
+                                publication_run=17) for target, row in rows.items()}
+
+        def readback(url, size):
+            name = url.rsplit("/", 1)[-1]
+            self.assertEqual(size, len(expected[name]))
+            return hashlib.sha256(expected[name]).hexdigest() if name == summary.MANIFEST else "0" * 64
+
+        with patch.object(summary, "locate", return_value=501), patch.object(summary, "destination", return_value=11):
+            aggregates = summary.observe_desktop_aggregates(Mock(), plan, 11, current, readback=readback)
+        self.assertEqual(set(aggregates), {summary.MANIFEST})
+        text, complete = summary.render(release, {}, {}, QUALIFIED, current_desktop={**current, **aggregates})
+        self.assertIn("Current little-leaf-downloads.json download verified", text)
+        self.assertNotIn("Current SHA256SUMS.txt download verified", text)
+        self.assertFalse(complete)
+
     def test_only_distribution_qualified_macos_receipt_can_be_historical(self):
         mac = summary.MACOS_TARGET
         row = self.desktop_rows()[mac]
