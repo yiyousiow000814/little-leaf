@@ -10,8 +10,8 @@ import re
 
 from .desktop_archive import SHA
 from .firebase_release_gate import REPOSITORY, require
-from .release_authority import (GITHUB_PUBLICATION_ENVIRONMENT, GITHUB_PUBLICATION_WORKFLOW, MAX_BYTES, STAGES,
-                                authorize, canonical, configured_reviewers, github_publication_review)
+from .release_authority import (GITHUB_PUBLICATION_WORKFLOW, MAX_BYTES, STAGES,
+                                MissingEnvironmentApproval, authorize, canonical, github_publication_review)
 from .unified_plan import timestamp
 
 
@@ -31,6 +31,16 @@ def reject(raw, signature, stage, scope, now, reason):
         require(reason in str(error), "Authority probe rejected the input for an unexpected reason")
         return
     raise ValueError("Release authority unexpectedly accepted a rejection case")
+
+
+def probe_unreviewed(api, run, source):
+    """Check this attempt against the live approval history before the protected job."""
+    try:
+        github_publication_review(api, run, source)
+    except MissingEnvironmentApproval:
+        return {"status": "rejected-before-environment-review", "run_id": run,
+                "run_attempt": 1, "source_commit": source}
+    raise ValueError("The pre-review probe already has a protected GitHub approval")
 
 
 def probe(api, run, source, stage, raw, signature, *, now):
@@ -76,11 +86,13 @@ def main():
             "Authority probe requires the original main dispatch")
     api = GitHub(os.environ["GH_TOKEN"])
     source = os.environ["GITHUB_SHA"]
+    run = int(os.environ["GITHUB_RUN_ID"])
     if args.operation == "plan":
-        configured_reviewers(api, GITHUB_PUBLICATION_ENVIRONMENT)
+        pre_review = probe_unreviewed(api, run, source)
         result = {stage: probe_scope(api, source, stage) for stage in sorted(STAGES)}
+        result["pre_review_check"] = pre_review
     else:
-        result = probe(api, int(os.environ["GITHUB_RUN_ID"]), source, args.operation,
+        result = probe(api, run, source, args.operation,
                        approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE"),
                        now=datetime.now(timezone.utc))
     args.output.parent.mkdir(parents=True, exist_ok=True)

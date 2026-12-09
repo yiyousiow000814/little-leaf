@@ -27,6 +27,10 @@ MACOS_SIGNING_WORKFLOW = ".github/workflows/qualify-desktop.yml"
 MACOS_SIGNING_ENVIRONMENT = "little-leaf-macos-signing"
 
 
+class MissingEnvironmentApproval(ValueError):
+    """Verified workflow and Environment have no matching review history."""
+
+
 def github_publication_review(api, run_id, head_sha, *, workflow=GITHUB_PUBLICATION_WORKFLOW):
     """Verify an independent Environment approval for this exact first attempt."""
     require(workflow in {GITHUB_PUBLICATION_WORKFLOW, FIREBASE_PUBLICATION_WORKFLOW, ITCH_PUBLICATION_WORKFLOW},
@@ -73,7 +77,9 @@ def _github_environment_review(api, run_id, head_sha, *, workflow, event, enviro
     relevant = [review for review in history if any(
         env.get("id") == env_id and env.get("name") == environment_name
         for env in review.get("environments", []))]
-    require(relevant and all(review.get("state") == "approved" for review in relevant),
+    if not relevant:
+        raise MissingEnvironmentApproval("No protected GitHub approval for the expected Environment")
+    require(all(review.get("state") == "approved" for review in relevant),
             "Expected unconflicted protected GitHub approval")
     reviewers = [review.get("user", {}).get("id") for review in relevant]
     require(all(type(value) is int and value in configured and value not in actors for value in reviewers),

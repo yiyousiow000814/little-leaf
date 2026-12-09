@@ -332,16 +332,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Check the protected Environment and derive the exact main scopes
+      - name: Verify this run is refused before review and derive the exact main scopes
         env:
           GH_TOKEN: ${{ github.token }}
         run: PYTHONPATH=tools python3 -m release.release_authority_probe plan --output "$RUNNER_TEMP/release-authority/scopes.json"
-      - &authority_evidence
-        name: Retain read-only release authority evidence
-        if: inputs.unified_operation == 'authority-plan' || steps.authority_probe.outcome == 'success'
+      - name: Retain the pre-review rejection and scopes
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: little-leaf-authority-plan-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/release-authority/
           if-no-files-found: error
           retention-days: 30
@@ -361,14 +359,19 @@ jobs:
     steps:
       - *authority_checkout
       - name: Verify protected review and exercise the enrolled approval verifier
-        id: authority_probe
         env:
           GH_TOKEN: ${{ github.token }}
           OPERATION: ${{ inputs.unified_operation }}
           PUBLICATION_GRANT: ${{ inputs.publication_grant }}
           PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
         run: PYTHONPATH=tools python3 -m release.release_authority_probe "${OPERATION#authority-}" --output "$RUNNER_TEMP/release-authority/probe.json"
-      - *authority_evidence
+      - name: Retain the independently reviewed authority result
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-authority/probe.json
+          if-no-files-found: error
+          retention-days: 30
 
   unified-tag-create:
     if: >-

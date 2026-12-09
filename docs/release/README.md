@@ -239,8 +239,11 @@ Once the release Environment and both signer policies are approved, dispatch
 scope binds the exact workflow source and tree and uses the
 `verify-release-authority` operation. Sign each with its existing stage and
 namespace, then pass the canonical envelope and detached signature to
-`authority-pre-tag` or `authority-publish` on that same main commit. The job
-authenticates GitHub's independent review and records acceptance of the
+`authority-pre-tag` or `authority-publish` on that same main commit. Before
+the protected job starts, the first job uses GitHub's approval history to
+verify that the exact run is rejected for missing Environment approval. It
+retains that result in `scopes.json`. The protected job authenticates GitHub's
+independent review of the same run and records acceptance of the
 correct grant and rejection of missing signatures, changed scope, the other
 stage, tampered signed bytes and the expiry boundary. It uses only read
 permissions and needs no release tag, provider credentials or writer switch.

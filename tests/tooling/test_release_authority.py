@@ -28,6 +28,16 @@ class ProtectedGitHubReviewTest(unittest.TestCase):
                 "actions/runs/3/approvals": [approved]}
         api.read.side_effect = rows.__getitem__
         self.assertEqual(authority.github_publication_review(api, 3, source)["reviewer_ids"], [10])
+        with self.assertRaisesRegex(ValueError, "already has a protected GitHub approval"):
+            probe.probe_unreviewed(api, 3, source)
+        rows["actions/runs/3/approvals"] = []
+        self.assertEqual(probe.probe_unreviewed(api, 3, source), {
+            "status": "rejected-before-environment-review", "run_id": 3,
+            "run_attempt": 1, "source_commit": source,
+        })
+        with self.assertRaisesRegex(ValueError, "another workflow or source"):
+            probe.probe_unreviewed(api, 3, "b" * 40)
+        rows["actions/runs/3/approvals"] = [approved]
         with self.assertRaisesRegex(ValueError, "another workflow"):
             authority.github_publication_review(api, 3, source, workflow=authority.FIREBASE_PUBLICATION_WORKFLOW)
         run["path"] = authority.FIREBASE_PUBLICATION_WORKFLOW
@@ -50,7 +60,7 @@ class ProtectedGitHubReviewTest(unittest.TestCase):
         signing_env = {"id": 13, "name": authority.MACOS_SIGNING_ENVIRONMENT}
         rows[f"environments/{authority.MACOS_SIGNING_ENVIRONMENT}"] = dict(signing_env, protection_rules=[rule])
         run.update(path=authority.MACOS_SIGNING_WORKFLOW, event="push")
-        with self.assertRaisesRegex(ValueError, "unconflicted"):
+        with self.assertRaisesRegex(ValueError, "No protected GitHub approval"):
             authority.github_macos_signing_review(api, 3, source)
         rows["actions/runs/3/approvals"] = [dict(approved, environments=[signing_env])]
         self.assertEqual(authority.github_macos_signing_review(api, 3, source)["environment_id"], 13)
