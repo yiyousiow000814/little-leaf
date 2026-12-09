@@ -17,6 +17,7 @@ from release.firebase_release_gate import require, trusted_run, REPOSITORY
 from qualification.artifacts import sha256, validate_export_inventory
 from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, download_release_artifact
 from release.release_metadata import RELEASE, version
+from release.desktop_archive import source_toolchain
 from release.unified_plan import REQUIRED, select_desktop, tag_object, validate_plan
 
 WORKFLOW = '.github/workflows/ci.yml'
@@ -122,7 +123,7 @@ def create(folder, root, tag, environment):
         receipt['schema_version'] = 3
         receipt['release_plan'].update(
             tag_object=object_sha, channel='stable', required_targets=list(REQUIRED),
-            toolchain_sha256=sha256(root/'tools/ci/toolchain.json'),
+            toolchain_sha256=source_toolchain(root),
             desktop=select_desktop(api, source, run['created_at']),
             targets=dict.fromkeys(REQUIRED, 'platform-gates-required'),
         )

@@ -16,7 +16,7 @@ import yaml
 from release import common_tag
 from release import delivery_summary as summary
 from release import github_desktop_assets as assets
-from release.desktop_archive import NOTICE, TARGETS, digest, inventory, verify_receipt
+from release.desktop_archive import NOTICE, TARGETS, TOOLCHAIN_FILES, digest, inventory, toolchain_digest, verify_receipt
 from release.firebase_release_gate import REPOSITORY
 from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, validate_plan
 from release.verify_web_destination import FIREBASE, ITCH, verified_entries
@@ -142,10 +142,11 @@ class UnifiedDeliveryTests(unittest.TestCase):
             root = Path(directory)
             qualified_paths = {}
             lock = b'{"version":"synthetic"}'
-            plan["toolchain_sha256"] = hashlib.sha256(lock).hexdigest()
-            destination.metadata[f"contents/tools/ci/toolchain.json?ref={SOURCE}"] = {
-                "encoding": "base64", "content": base64.b64encode(lock).decode(),
-            }
+            plan["toolchain_sha256"] = toolchain_digest(lock, lock)
+            for path in TOOLCHAIN_FILES:
+                destination.metadata[f"contents/{path}?ref={SOURCE}"] = {
+                    "encoding": "base64", "content": base64.b64encode(lock).decode(),
+                }
             run = existing.run(106, SOURCE, "main", workflow=WORKFLOW)
             run["run_attempt"] = 2
             attempt_path = "actions/runs/106/attempts/2"

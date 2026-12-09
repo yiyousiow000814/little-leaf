@@ -17,7 +17,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from .common_tag import consume
-from .desktop_archive import TARGETS, digest, verify_receipt
+from .desktop_archive import TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
@@ -53,9 +53,10 @@ def qualified_archive(api, common, cutoff, target, folder):
     require({path.name for path in folder.iterdir()} == {ARCHIVE, RECEIPT}, "Unexpected desktop packet inventory")
     archive = folder / ARCHIVE
     receipt = json.loads((folder / RECEIPT).read_bytes())
-    lock = api.read(f"contents/tools/ci/toolchain.json?ref={source}")
-    require(lock.get("encoding") == "base64" and hashlib.sha256(base64.b64decode(lock["content"])).hexdigest()
-            == plan["toolchain_sha256"], "Desktop toolchain differs from tagged source")
+    locks = [api.read(f"contents/{path}?ref={source}") for path in TOOLCHAIN_FILES]
+    require(all(lock.get("encoding") == "base64" for lock in locks)
+            and toolchain_digest(*(base64.b64decode(lock["content"]) for lock in locks)) == plan["toolchain_sha256"],
+            "Desktop toolchain differs from tagged source")
     archive_sha = verify_receipt(archive, receipt, target, source, tree, run_id, attempt, plan["toolchain_sha256"])
     return archive, {"target": target, "name": asset_name(plan["release_tag"], target),
                      "sha256": archive_sha, "bytes": archive.stat().st_size,

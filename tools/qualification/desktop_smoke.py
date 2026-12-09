@@ -17,7 +17,7 @@ from macos_arm64_smoke import (
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-from release.desktop_archive import NOTICE, TARGETS, digest, inventory
+from release.desktop_archive import NOTICE, TARGETS, digest, inventory, source_toolchain
 
 
 def retain(folder, package, target, source, sha, tree, frames, notices, **extra):
@@ -31,7 +31,7 @@ def retain(folder, package, target, source, sha, tree, frames, notices, **extra)
         "source_commit": sha, "source_tree": tree,
         "run_id": int(os.environ.get("GITHUB_RUN_ID", "0")),
         "run_attempt": int(os.environ.get("GITHUB_RUN_ATTEMPT", "0")),
-        "toolchain_sha256": digest(source / "tools/ci/toolchain.json"),
+        "toolchain_sha256": source_toolchain(source),
         "archive_sha256": before, "inventory": inventory(archive, target),
         "profile": "synthetic", "startup": "passed", "cold_reopen": True,
         "rendered_frames": frames, "notice_count": notices, **extra,
@@ -105,6 +105,7 @@ def main():
     require(sha == os.environ["EXPECTED_SHA"] and not subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT), "Expected clean, exact source")
     lock = json.loads((ROOT / "tools/ci/toolchain.json").read_bytes())
+    lock["native_editors"] = json.loads((ROOT / "tools/ci/desktop-toolchain.json").read_bytes())
     with tempfile.TemporaryDirectory(prefix="little-leaf-native-") as scratch:
         work = Path(scratch)
         with (work / "source.zip").open("xb") as archive:

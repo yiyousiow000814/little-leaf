@@ -18,6 +18,17 @@ NOTICE = "GODOT-AA-LICENSE.txt"
 DIGEST = r"[0-9a-f]{64}"
 SHA = r"[0-9a-f]{40}"
 MAX_ARCHIVE = 1024 ** 3
+TOOLCHAIN_FILES = ("tools/ci/toolchain.json", "tools/ci/desktop-toolchain.json")
+
+
+def toolchain_digest(core, desktop):
+    hashes = (hashlib.sha256(data).digest() for data in (core, desktop))
+    return hashlib.sha256(b"".join(hashes)).hexdigest()
+
+
+def source_toolchain(root):
+    return toolchain_digest(*(root.joinpath(path).read_bytes() for path in TOOLCHAIN_FILES))
+
 
 
 def digest(path):

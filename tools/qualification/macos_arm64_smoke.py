@@ -238,6 +238,7 @@ def main():
             "Expected clean checkout of the selected PR commit")
     tree = command("git", "rev-parse", "HEAD^{tree}", cwd=source)
     lock = json.loads((source / "tools/ci/toolchain.json").read_bytes())
+    lock["native_editors"] = json.loads((source / "tools/ci/desktop-toolchain.json").read_bytes())
     with tempfile.TemporaryDirectory(prefix="little-leaf-macos-", dir=os.environ["RUNNER_TEMP"]) as scratch:
         work = Path(scratch)
         archive = work / "source.tar"

@@ -20,7 +20,7 @@
 
 - **REL01 release entry point:** [PR #457](https://github.com/yiyousiow000814/little-leaf/pull/457) binds the release plan to the existing common tag qualification receipt. Activation requires a separately approved tag at an exact qualified main commit. Each Web platform retains its independent delivery gates, and desktop release targets remain unavailable.
 
-- **REL01–REL15 candidate:** The [unified release guide](release/README.md#unified-tag-delivery-candidate) records the candidate gates and ownership. Live activation and isolated Preview remain pending.
+- **REL01–REL15 candidate:** [Draft PR #494](https://github.com/yiyousiow000814/little-leaf/pull/494) and the [unified release guide](release/README.md#unified-tag-delivery-candidate) record the candidate gates and ownership. Live activation and isolated Preview remain pending.
 
 ### 持续有效的产品范围补充
 
