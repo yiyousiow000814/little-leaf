@@ -2,6 +2,7 @@ extends SceneTree
 const Fixture=preload("res://tests/fixtures/role_fixture.gd")
 const Tasks=preload("res://scripts/gameplay/cafe_floor_tasks.gd")
 const Codec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
+const EditPlan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
 var game
 var checks=0
 var failures=[]
@@ -51,6 +52,115 @@ func roundtrip(label:String):
  for i in before.staff.size():
   var old=before.staff[i];var restored=game.staff_states[i]
   check(restored.job_kind==old.job_kind and restored.job_step==old.job_step and restored.job_elapsed==old.job_elapsed,label+" active staff stage and elapsed unchanged "+str(i))
+func check_released_confirm_still_pending(first:int,second:int,first_before,label:String):
+ var cleaner=game.worker("cleaner")
+ var index=game.staff_states.find(cleaner)
+ check(index>=0,label+" retains the cleaner's stable roster slot")
+ if index<0:return
+ var cleared=["job_mess_id","job_guest_id","job_dish_id","job_token","station_id","table_face_id"]
+ check(cleaner.job_kind=="" and int(cleaner.job_step)==0 and float(cleaner.job_elapsed)==0.0 and cleared.all(func(key):return int(cleaner.get(key,-2))==-1),label+" leaves no active janitor claim or payload")
+ var invalid_route=Vector2i(-100,-100)
+ check(cleaner.path.is_empty() and int(cleaner.index)==0 and cleaner.destination==invalid_route and cleaner.table_face_cell==Vector2i(-1,-1),label+" clears the stale unstarted route and contact endpoint")
+ var stale_caches=["work_endpoint","validated_route_signature","work_route_key","work_route_lengths","work_wait_seconds"]
+ check(not stale_caches.any(func(key):return cleaner.has(key)),label+" leaves no cached previous claim")
+ check(not game.model.layout_held("staff",index) and game.model.layout_held("floor",first) and not game.model.layout_held("floor",second),label+" holds only the obstructed task, not the cleaner or second task")
+ check(game.floor_tasks.messes.has(first) and game.floor_tasks.messes.has(second) and game.floor_tasks.completed==0,label+" preserves both pending floor jobs and no completion")
+ if game.floor_tasks.messes.has(first):
+  check(canonical(game.floor_tasks.messes[first])==first_before,label+" preserves the original pending litter identity, token, geometry and custody")
+func compare_blocked_claim_apply(use_confirm:bool,started:bool):
+ reset_fixture()
+ var model=game.model
+ var cleaner=game.worker("cleaner")
+ var cell=Vector2i(4,6)
+ var first=litter(cell)
+ var index=game.staff_states.find(cleaner)
+ check(first>0 and index>=0,"paired setup has one cleaner and first litter")
+ if first<=0 or index<0:return
+ game.floor_tasks.assign(cleaner,index)
+ check(cleaner.job_kind=="floor" and int(cleaner.job_mess_id)==first and float(cleaner.job_elapsed)==0.0,"real allocator reserves first litter before contact")
+ if cleaner.job_kind!="floor" or int(cleaner.job_mess_id)!=first:return
+ if started:
+  # Run actual station movement/contact until partway into the sweep.
+  for tick in range(250):
+   game.advance(.05)
+   if float(cleaner.job_elapsed)>=.25 or int(cleaner.job_step)!=0:break
+ var elapsed=float(cleaner.job_elapsed)
+ var initial_owner=game.floor_tasks.messes.get(first,{})
+ var at_setup=cleaner.job_kind=="floor" and int(cleaner.job_mess_id)==first and int(cleaner.job_step)==0 and initial_owner.get("trash_owner")=="floor"
+ at_setup=at_setup and (elapsed>0.0 and elapsed<float(Tasks.STEPS[0].seconds) if started else elapsed==0.0)
+ check(at_setup,"paired setup reached the intended real pre-contact or partial-sweep clock "+str([use_confirm,started,elapsed]))
+ if not at_setup:return
+ var first_before=canonical(initial_owner)
+ var second=litter(Vector2i(2,5),"crumbs")
+ if second<=0:return
+ var actors=game.interaction._staff_positions()
+ var wallet=model.coins
+ var price=model.price_of("plant")
+ var placed=false
+ if use_confirm:
+  game._toggle_edit()
+  check(game.editing and model.decoration_session_active,"ordinary Decorate opens for the paid obstruction")
+  if not game.editing:return
+  var plan=EditPlan.new()
+  var receipt=plan.prepare(model,"plant",-1,0,cell,actors,EditPlan.Context.DECORATE)
+  placed=receipt.ok and plan.commit(model,receipt,actors)
+  check(placed,"shop placement plan accepts and commits: "+str(receipt.error))
+ else:
+  placed=model.place("plant",cell.x,cell.y,0,actors)
+  check(placed,"direct model control accepts the same paid plant: "+model.last_error)
+ if not placed:
+  if use_confirm:game._cancel_edit()
+  return
+ check(model.coins==wallet-price,"paid plant debits the ordinary list price")
+ var furniture_id=int(model.item_at(cell.x,cell.y).get("id",-1))
+ if use_confirm:
+  game._toggle_edit()
+  check(not game.editing and not model.decoration_session_active,"ordinary Confirm publishes paid obstruction: "+model.last_error)
+  if game.editing:
+   game._cancel_edit();return
+ cleaner=game.worker("cleaner")
+ var from=Vector2i(cleaner.pos.floor())
+ # A held worker is deliberately rejected by the work availability helper.
+ # Prove the other target's geometry/route independently of that policy.
+ var first_entry=game.floor_tasks.messes.get(first,{})
+ var second_entry=game.floor_tasks.messes.get(second,{})
+ var blocked=not first_entry.is_empty() and game.floor_tasks.geometry.work_cells(first_entry,"sweeping").is_empty()
+ var reachable=not second_entry.is_empty() and game.floor_tasks.geometry.work_cells(second_entry,"sweeping").any(func(at):return not game._static_service_path(from,at).is_empty())
+ check(blocked and reachable,"same plant blocks first litter and leaves a real walking route to the other's sweep face")
+ if not blocked or not reachable:return
+ if use_confirm and not started:
+  check_released_confirm_still_pending(first,second,first_before,"immediate Confirm")
+ roundtrip("paired cleanup obstruction "+str([use_confirm,started]))
+ if use_confirm and not started:
+  check_released_confirm_still_pending(first,second,first_before,"Confirm save reload before ticks")
+ cleaner=game.worker("cleaner")
+ if started:
+  game._tick_live_service(.1);game.advance(.1)
+  check(cleaner.job_kind=="floor" and int(cleaner.job_mess_id)==first and is_equal_approx(float(cleaner.job_elapsed),elapsed) and game.floor_tasks.completed==0,"progressed cleanup keeps owner and exact clock while blocked")
+  check(cleaner.art_action not in ["sweeping","mopping"],"blocked progressed cleanup does not animate through the plant")
+ else:
+  for tick in range(350):
+   game._tick_live_service(.1);game.advance(.1)
+   if not game.floor_tasks.messes.has(second):break
+  check(not game.floor_tasks.messes.has(second) and game.floor_tasks.completed==1,"untouched claim must not strand cleaner after "+("Decorate Confirm" if use_confirm else "direct placement"))
+  check(game.floor_tasks.messes.has(first) and canonical(game.floor_tasks.messes[first])==first_before,"deferred litter retains original geometry, token and custody")
+ if use_confirm:
+  game._toggle_edit()
+  check(game.editing and model.decoration_session_active,"ordinary Decorate opens to sell the obstruction")
+  if not game.editing:return
+  game.selected_id=furniture_id;game._sell()
+  check(model.get_item(furniture_id).is_empty(),"ordinary Decorate sale removes the plant")
+  if not model.get_item(furniture_id).is_empty():
+   game._cancel_edit();return
+  game._toggle_edit()
+  check(not game.editing and not model.decoration_session_active,"ordinary Confirm publishes cleared floor")
+  if game.editing:
+   game._cancel_edit();return
+ else:
+  check(model.remove(furniture_id,false),"direct model control clears the same obstruction")
+ game._retry_layout_holds()
+ finish(first);finish(second);advance(1.0)
+ check(game.floor_tasks.messes.is_empty() and game.floor_tasks.completed==2,"both original messes complete exactly once after unblocking")
 func run():
  root.size=Vector2i(1360,880);game=Fixture.new();root.add_child(game);await process_frame
  game.set_process(false);game.illustration.set_process(false)
@@ -147,5 +257,8 @@ func run():
    game.advance(.1)
    if record.floor_cleaned:break
   check(record.floor_cleaned and record.trash_owner=="disposed" and record.spill_cleaned,"legacy floor retries and finishes after obstruction removal "+str(preclaimed))
+ for use_confirm in [false,true]:
+  for started in [false,true]:
+   compare_blocked_claim_apply(use_confirm,started)
  var report={"checks":checks,"failures":failures,"test":"blocked floor claims, real routing and staff simulation, generated save roundtrips","player_save_used":false}
  print("FLOOR_CLAIM_RETRY_RESULT ",JSON.stringify(report));quit(0 if failures.is_empty() else 1)
