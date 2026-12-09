@@ -16,6 +16,8 @@ Normal play reads and writes local saves. Use a separate profile and copied save
 
 ## Test
 
+The [CI verification and efficiency record](ci-verification-backlog.md) covers platform QA, Atlas parity, the music-panel benchmark, Main timing and retired diagnostics.
+
 With Python 3 and the [pinned Godot version](../../tools/ci/toolchain.json) on Linux or macOS:
 
 ```sh
