@@ -822,6 +822,30 @@ class HistoricalReconciliationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "not the requested tag"):
                 summary.observe_current_desktop(api, {"common": common()}, Path("fixture"))
 
+    def test_candidate_desktop_verification_does_not_require_latest(self):
+        rows = self.desktop_rows()
+        target = "windows-x64"
+        row = rows[target]
+        api = Mock()
+
+        def inspect(_api, _selected, _mode, targets, _tag, _folder):
+            if targets != (target,):
+                raise ValueError("fixture: missing target")
+            return {"release_id": 11, "archives": [dict(row, action="verified-present",
+                                                       existing_asset_id=row["asset_id"])]}
+
+        with (
+            patch.object(summary, "destination", return_value=11),
+            patch.object(summary, "current_github_release", side_effect=AssertionError("Latest is a different release")),
+            patch.object(summary, "locate", return_value=row["asset_id"]),
+            patch.object(summary, "inspect_delivery", side_effect=inspect),
+        ):
+            observed = summary.observe_current_desktop(api, {"common": common()}, Path("fixture"), candidate=True)
+        self.assertEqual(set(observed), {target})
+        report, complete = summary.render(common(), {}, {}, None, current_desktop=observed, pre_latest=True)
+        self.assertIn("read back on candidate Release", self.target_row(report, target))
+        self.assertFalse(complete)
+
     def test_protected_desktop_receipt_supports_fresh_readback_without_the_supplier(self):
         target = "linux-x64"
         release = common()
@@ -962,6 +986,7 @@ class HistoricalReconciliationTests(unittest.TestCase):
             self.assertTrue(row.endswith("| unverified |"))
 
     def test_all_five_destinations_require_current_readback_and_accepted_runtime(self):
+        from release import unified_latest as promotion
         from tests.tooling.test_safari_acceptance import common as release_fixture, physical, publication, safari
 
         release = release_fixture()
@@ -986,6 +1011,19 @@ class HistoricalReconciliationTests(unittest.TestCase):
                                           current_web=live_web, desktop_runtime=native, safari=sessions)
         self.assertTrue(complete)
         self.assertIn("All five destinations verified.", report)
+        api = Mock()
+        api.read.return_value = {"status": "ahead"}
+        with (
+            patch.object(promotion, "candidate_release", return_value={"id": 11}),
+            patch.object(promotion, "latest_baseline", return_value={"id": 10, "tag": "v0.1.10d", "source_commit": TREE}),
+        ):
+            scope = promotion.plan_promotion(api, release, current, live_web, native, sessions)
+            self.assertEqual(scope["expected_latest"]["id"], 10)
+            self.assertEqual(set(scope["desktop"]), {*TARGETS, summary.MANIFEST, summary.CHECKSUMS})
+            self.assertEqual(set(scope["web"]), {"web-firebase", "web-itch"})
+            self.assertEqual(len(scope["safari_acceptance"]), 4)
+            with self.assertRaisesRegex(ValueError, "all five destinations"):
+                promotion.plan_promotion(api, release, current, live_web, {}, sessions)
         cases = [
             {"current_web": {"web-firebase": live_web["web-firebase"]}},
             {"current_web": dict(live_web, **{"web-itch": dict(live_web["web-itch"], provider_revision={"build_id": 13})})},

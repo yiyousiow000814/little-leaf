@@ -71,12 +71,10 @@ destinations. Stop before creating a tag for an unsupported scope.
   annotation before issuing qualification evidence.
   Before mutation the publisher must recheck the approved snapshot and stop
   on drift. A manually retried asset or manifest is separate scope and needs
-  fresh explicit approval bound to that exact operation. No desktop publish
-  or retry path is exposed by the workflow. The attachment command accepts
-  a signed approval for one exact operation from the reviewed main Release
-  workflow. macOS additionally requires the exact signed, notarized and
-  stapled ZIP from its qualified supplier. All writers still need a reviewed
-  workflow caller with a protected identity.
+  fresh explicit approval bound to that exact operation. The attachment
+  command accepts a signed approval for one exact operation from the
+  reviewed main Release workflow. macOS additionally requires the exact
+  signed, notarized and stapled ZIP from its qualified supplier.
 - **Unified GitHub operations.** In the existing GitHub Release workflow,
   `source-plan` reads the exact common run, rendered notes hash, tag object and
   current Latest for review. The protected `source` operation requires a matching
@@ -88,6 +86,18 @@ destinations. Stop before creating a tag for an unsupported scope.
   independent Environment approval for that workflow run before executing the
   signed operation. The legacy reconciler excludes unified tags from Latest
   promotion, including when a legacy run arrives afterwards.
+- **Latest review.** `latest-plan` verifies public downloads on the exact
+  candidate Release before it becomes Latest. The plan requires all five
+  current delivery and runtime checks, including both verified desktop
+  manifest attachments and the separate iPhone and iPad results for each
+  Web target. The signed scope binds the candidate Release ID, source and
+  notes, five destination identities, package fingerprints, acceptance
+  runs and the observed current Latest. The protected `latest-publish`
+  operation repeats those checks under the same release queue. It requires
+  matching approval, a newer stable version and eligible source history,
+  and independently reads back the resulting Latest. For expired originals,
+  use `latest-custody-plan` with the signed `custody-summary` bundle, and
+  supply the same bundle with the promotion approval.
 - **Web cutover.** The legacy wrapper still loads `/itch/`. Unified staging
   binds the wrapper and its compiled Firebase frame to
   `/itch/releases/<tag>/<source>/`. The shared packet validates the exact

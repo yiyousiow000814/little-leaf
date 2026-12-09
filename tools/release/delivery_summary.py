@@ -610,12 +610,15 @@ def recheck_current_assets(api, release_id, verified):
     return current
 
 
-def observe_current_desktop(api, selection, root, *, reported=None, readback=public_digest):
-    """Read exact public desktop files independently on the current stable Release."""
+def observe_current_desktop(api, selection, root, *, reported=None, readback=public_digest, candidate=False):
+    """Read exact public desktop files on Latest or on the explicit promotion candidate."""
     common = selection["common"]
     plan = validate_plan(common["release_plan"])
     tag = plan["release_tag"]
-    release_id = current_github_release(api, tag)
+    def selected_release():
+        return destination(api, plan) if candidate else current_github_release(api, tag)
+
+    release_id = selected_release()
     reported = reported or {}
     verified = {}
     for target in TARGETS:
@@ -638,7 +641,7 @@ def observe_current_desktop(api, selection, root, *, reported=None, readback=pub
             print(f"{target} current desktop readback unavailable: {type(error).__name__}: {error}", flush=True)
     verified.update(observe_desktop_aggregates(api, plan, release_id, verified, readback=readback))
     current = recheck_current_assets(api, release_id, verified)
-    require(current_github_release(api, tag) == release_id, "Current Release changed during desktop readback")
+    require(selected_release() == release_id, "Selected Release changed during desktop readback")
     return current
 
 
@@ -707,12 +710,13 @@ def protected_native_acceptance(api, common, current, cutoff, scratch):
 
 
 def render(common, desktop, web, qualified, *, current_desktop=None, current_web=None,
-           desktop_runtime=None, safari=None):
+           desktop_runtime=None, safari=None, pre_latest=False):
     from .safari_acceptance import device_table
 
     plan = validate_plan(common["release_plan"])
     tag, source = plan["release_tag"], plan["source_commit"]
-    lines = [f"## Delivery for {tag}", "", f"Source commit `{source}`",
+    purpose = "Latest candidate verification" if pre_latest else "Delivery"
+    lines = [f"## {purpose} for {tag}", "", f"Source commit `{source}`",
              f"Tag object `{plan['tag_object']}`", "",
              ("Historical receipt links, live downloads and runtime acceptance describe their individual observations."
               if current_desktop or current_web else
@@ -793,7 +797,10 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
                 else:
                     retry += "Recheck the current provider revision and exact readback; do not publish from this report"
         if live_verified:
-            status = "read back on current Release" if target in TARGETS else "read back on current provider revision"
+            if target in TARGETS:
+                status = "read back on candidate Release" if pre_latest else "read back on current Release"
+            else:
+                status = "read back on current provider revision"
         elif target == MACOS_TARGET:
             status = "public qualification pending"
         elif historical and item.get("publication_status") == "already-current":
@@ -866,9 +873,10 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
     if runtime_notes:
         lines.extend(("", *runtime_notes))
     complete = accepted == set(REQUIRED) and verified_aggregates == {MANIFEST, CHECKSUMS} and not unresolved
+    complete_message = "All five candidate destinations verified for Latest review." if pre_latest else "All five destinations verified."
     lines.extend(("", "### iPhone and iPad Safari acceptance", "",
                   "Reviewed device observations refer to their exact Web publication attempt.", "",
-                  *device_table(safari), "", "All five destinations verified." if complete else "Delivery incomplete.",
+                  *device_table(safari), "", complete_message if complete else "Delivery incomplete.",
                   "", *unresolved))
     return "\n".join(lines) + "\n", complete
 
@@ -936,8 +944,12 @@ def main():
     parser.add_argument("--refresh", action="store_true")
     parser.add_argument("--archived-tag")
     parser.add_argument("--current-evidence", type=Path)
+    parser.add_argument("--latest-plan", type=Path)
+    parser.add_argument("--expected-tag")
     args = parser.parse_args()
     require(args.archived_tag is None or args.refresh, "Archived common receipt is supported only by a protected report refresh")
+    pre_latest = args.latest_plan is not None
+    require(not pre_latest or (args.refresh and args.expected_tag), "Latest planning requires an exact tag and refresh")
     api = GitHub(os.environ["GH_TOKEN"])
     if not args.refresh and os.environ.get("COMMON_CONCLUSION") != "success":
         from .release_metadata import RELEASE
@@ -964,6 +976,8 @@ def main():
         selection = (archived_selection(api, args.run, args.archived_tag) if args.archived_tag is not None
                      else consume(api, args.run, root / "common"))
         common, common_run = selection["common"], selection["common_origin"]["run"]
+        require(args.expected_tag is None or args.expected_tag == common["release_tag"],
+                "Selected common run belongs to another tag")
         schema = common["schema_version"]
         if type(schema) is not int or schema != 3:
             if type(schema) is int and schema in (1, 2):
@@ -1011,7 +1025,8 @@ def main():
         try:
             current_desktop = observe_current_desktop(api, selection, root / "desktop-current",
                                                      reported={key: row for key, row in desktop.items()
-                                                               if positive_id(row.get("publication_run"))})
+                                                               if positive_id(row.get("publication_run"))},
+                                                     candidate=pre_latest)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"Current desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)
         completed = set()
@@ -1064,19 +1079,21 @@ def main():
             try:
                 release_id = destination(api, plan)
                 current_desktop = recheck_current_assets(api, release_id, current_desktop)
-                require(current_github_release(api, plan["release_tag"]) == release_id,
+                require(pre_latest or current_github_release(api, plan["release_tag"]) == release_id,
                         "Current GitHub Release changed during Web verification")
             except (OSError, ValueError, RuntimeError) as error:
                 current_desktop = {}
                 print(f"Current desktop evidence invalidated: {type(error).__name__}: {error}", flush=True)
         summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop,
-                                 desktop_runtime=desktop_runtime, safari=safari, current_web=current_web)
+                                 desktop_runtime=desktop_runtime, safari=safari, current_web=current_web,
+                                 pre_latest=pre_latest)
         if args.current_evidence:
             from .release_authority import canonical
 
             args.current_evidence.parent.mkdir(parents=True, exist_ok=True)
             args.current_evidence.write_bytes(canonical({
-                **identity(common), "complete": passed, "web": current_web, "desktop": current_desktop,
+                **identity(common), "complete": passed and not pre_latest,
+                "candidate_delivery_verified": passed and pre_latest, "web": current_web, "desktop": current_desktop,
                 "web_packet_custody": packet_evidence,
                 "delivery_evidence_custody": evidence_custody,
                 "desktop_runtime_runs": {target: row["runtime_run"] for target, row in desktop_runtime.items()
@@ -1086,6 +1103,13 @@ def main():
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             out.write(summary)
         require(passed, "The required release plan is incomplete")
+        if pre_latest:
+            from .release_authority import canonical
+            from .unified_latest import plan_promotion
+
+            promotion = plan_promotion(api, common, current_desktop, current_web, desktop_runtime, safari)
+            args.latest_plan.parent.mkdir(parents=True, exist_ok=True)
+            args.latest_plan.write_bytes(canonical(promotion))
 
 
 if __name__ == "__main__":
