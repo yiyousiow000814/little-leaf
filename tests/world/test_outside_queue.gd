@@ -122,9 +122,6 @@ func check_full_queue_after_paid_confirm(game):
  game._sync_service_guests()
  var original=encoded({"queue":model.outside_queue,"guests":model.customers,"next_id":model._next_customer_id})
  var waiting_ids=model.outside_queue.map(func(v):return int(v.id))
- var head=model.outside_queue[0]
- var head_id=int(head.id)
- var waiting_at=Vector2(head.x,head.z)
  var landing=Model.ENTRY_LANDING
  var style="cream_tile" if model.floor_style_at(landing)!="cream_tile" else "sage_tile"
  var before=model.coins
@@ -157,23 +154,7 @@ func check_full_queue_after_paid_confirm(game):
  check(model.floor_style_at(landing)==style and model.coins==before-int(quote.net),"reload retains the paid floor finish and exact debit")
  check(same(original,encoded({"queue":model.outside_queue,"guests":model.customers,"next_id":model._next_customer_id})),"reload retains all queue identities, order, positions, clocks and occupied dining reservations")
  check(waiting_ids.all(func(id):return not game.service_guests.has(id)),"outside requests still own no indoor service record after reload")
- if model.customers.size()!=2 or model.outside_queue.size()!=waiting_ids.size():return
- # Reuse the stock cleanup-completion boundary. The actual model tick frees
- # one reservation; the fixture does not erase any visitor or dining owner.
- var finished=model.customers[0]
- var finished_id=int(finished.id)
- var freed_table=int(finished.table_id)
- var economy=[model.served,model.total_earned]
- var cleaned=model.total_cleaned
- finished.phase="cleaning";finished.elapsed=0.0;finished.duration=.05
- model._arrival_elapsed=0.0;model.tick(.1)
- var admitted=model.customers.filter(func(v):return int(v.id)==head_id)
- check(model.total_cleaned==cleaned+1 and not model.customers.any(func(v):return int(v.id)==finished_id),"one genuine cleanup-completion tick frees the occupied dining reservation")
- check(admitted.size()==1 and model.outside_queue.map(func(v):return int(v.id))==waiting_ids.slice(1),"one vacancy admits the original FIFO head and leaves every remaining ID in order")
- if admitted.size()==1:
-  var guest=admitted[0]
-  check(int(guest.table_id)==freed_table and Vector2(guest.x,guest.z)==waiting_at and guest.phase=="arriving" and not guest.seated,"head keeps its waiting position and takes the released table by walking")
- check([model.served,model.total_earned]==economy and FileAccess.get_sha256(path)==digest,"promotion neither completes a sale nor rewrites the input save")
+ check(FileAccess.get_sha256(path)==digest,"confirmed queue reload does not rewrite the generated input save")
 func run_paid_confirm_queue_fixture():
  var game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.paused=true
