@@ -1,5 +1,12 @@
 # Itch trusted-preview candidate
 
+> **Historical candidate and test record.** Follow the [maintained release guide](README.md#shared-tag-qualification-and-independent-platforms)
+> for current release steps. The [current Web boot guard](../../platform/web/little_leaf_firebase_boot.mjs)
+> permits stable account play only from the reviewed own-origin `/itch/` or
+> `/itch/index.html` entry with both exact iframe ancestors. Root account play
+> remains top-level only. The dated isolated preview route below is a separate
+> test surface, not authorization for a new or version-pinned account path.
+
 ## Same-page account play candidate — 2026-10-11
 
 The user confirmed Google authentication followed by continued play inside the

@@ -19,7 +19,19 @@ The cold-reopen test requires a vault confirmation paired with controller accept
 
 The failed Simulator runs selected ordinary Main Web source `f8d11df88c110dc8f2c8f3f0006d0cc5f0032dd5` and tree `df471bea583e5369d37c90c31fafa9e4c30cc26e` from run 47874025961, attempt 1, artifact 16086085017. The historical harness expected archive SHA-256 `68ae8fa362df1e684063acd8d2dcf1a9f8293c987a78591c84e04eb825a9ac33`. The failures establish the automation boundary for that setup.
 
-The smallest next test is the first probe below on an approved hosted ARM64 macOS runner with an iPhone 16 Simulator and then an iPad Pro 11-inch (M4) Simulator. Use a freshly created simulator per invocation, Xcode 26.2 build 17C52, its installed iOS 26.2 Simulator runtime, Appium 3.4.0 and XCUITest 12.22.8 listening on loopback. Start with the original pinned setup and stop at any unavailable prerequisite. The probe ends after establishing a Safari session, local navigation and WebGL2 readback. Repeat with a new simulator and the same verified export, omitting `--probe-only`, after that passes.
+Start with the separate, opt-in native-first session preflight. Both iPhone runs stopped within session creation, but the Appium browser-mode request also tries to attach Safari WebKit and navigate before returning. The historical iPad failure had no exact substage. This diagnostic starts a native Home-screen session, opens Mobile Safari, selects one context with the exact Safari bundle ID, starts WebKit automation, and reads a synthetic loopback page. It does not acquire a game build, run WebGL2, touch a game canvas, access an account, or prove Safari save compatibility.
+
+For a separately approved run, use one clean standard GitHub-hosted `macos-15` ARM64 job, no pre-booted simulator, read-only checkout with persistent credentials disabled, no secrets or personal devices, and the pinned Xcode 26.2 build 17C52 and installed iOS 26.2 Simulator runtime. This is the runner class that reached session setup in the earlier jobs, not proof of current image or capacity. Provision Appium 3.4.0 and XCUITest 12.22.8 from the reviewed official npm inputs in job-private `RUNNER_TEMP`. Retain installer integrity and resolved dependency evidence; the preflight's version checks do not verify registry provenance. Use the provisioned paths below. The flag is for running inside the approved job, not for granting approval to dispatch it. Start with `iphone`; run the same command in a separately isolated job with `ipad` only after the iPhone setup can be characterized.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode_26.2.app/Contents/Developer
+export APPIUM_HOME="$RUNNER_TEMP/little-leaf-ci03/driver"
+python3 tools/qualification/safari_session_preflight.py \
+  --appium "$RUNNER_TEMP/little-leaf-ci03/appium/node_modules/.bin/appium" \
+  --platform iphone --approve-disposable-simulator
+```
+
+The preflight owns and disposes its newly created Simulator and uses loopback for Appium and the synthetic page. Keep only its sanitized JSON stage and classification; do not retain raw WebDriver replies. A successful `LOOPBACK_STAGE_ONLY` is one setup observation, not game acceptance. After it passes, start a fresh simulator for the separate game `--probe-only` command below (Safari, local navigation and WebGL2), and run the full game test only after that passes. No updated Apple Simulator or physical Safari run has yet been verified.
 
 Use the ordinary Web ZIP from Main run 48233804058, attempt 1, artifact 16251742651 while available. Read the Actions run and artifact metadata and verify the downloaded archive SHA-256 `fd5b0d41b0b86e482941588934d501d9c8e512ce4859f2c63842a3bcb17c25ec` before extracting into a new scratch directory. The diagnostic rechecks the manifest and every served file. Collect the JSON receipt and sanitized failure stage. Dispose only of the simulator created for the test. [Exact Web archive](https://github.com/yiyousiow000814/little-leaf/actions/runs/48233804058/artifacts/16251742651)
 
@@ -96,6 +108,8 @@ gh run list -R "$repo" -w 'Check and build Web' -b main -e push -s success -L 6 
   --json databaseId,createdAt,startedAt,updatedAt,headSha
 gh api --paginate "repos/$repo/actions/runs/$run_id/jobs" --jq '.jobs[]'
 ```
+
+The optional `python3 tools/ci/engine_shards.py compare-main5-timing` command compares the existing plan with a historical five-shard calibration on recorded inputs. It does not launch tests, change any default assignment, create qualification evidence or establish a live Main time gain.
 
 ## CI11 Retired QA inventory
 
