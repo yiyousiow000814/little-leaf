@@ -383,6 +383,24 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(scope['previous_live_marker_sha256'], hosting.record_digest({'source_commit': 'd' * 40}))
         self.assertEqual(json.loads(self.output.read_text())['status'], 'finalized-not-released')
 
+        self.output.unlink()
+        request = api.request
+
+        def interrupted_creation(method, path, data=None, upload=False):
+            if method == 'POST' and path == hosting.SITE_PATH + '/versions':
+                self.assertEqual(json.loads(self.output.read_text())['status'], 'version-create-outcome-pending')
+                raise RuntimeError('simulated version creation response lost')
+            return request(method, path, data, upload=upload)
+
+        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
+                mock.patch('release.common_firebase.current_marker', return_value=baseline), \
+                mock.patch.object(hosting, 'authorize', return_value='1' * 64), \
+                mock.patch.object(api, 'request', side_effect=interrupted_creation):
+            with self.assertRaisesRegex(RuntimeError, 'version creation response lost'):
+                deploy((b'approval', b'signature'))
+        self.assertNotIn('hosting_version', json.loads(self.output.read_text()))
+        self.assertEqual(api.releases, 0)
+
         api.original_files = dict(api.files)
         api.config = api.created_config
         previous = self.recovery_baseline(api)

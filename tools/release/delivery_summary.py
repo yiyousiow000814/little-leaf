@@ -343,7 +343,7 @@ def reconciled_itch_evidence(api, common, qualified, original_run_id, receipt_pa
 
 
 def reconciled_firebase_evidence(api, common, qualified, original_run_id, receipt_path, publication, cutoff, scratch):
-    from .verify_web_destination import FIREBASE_BASELINE_STATES, firebase_reconciliation_status
+    from .verify_web_destination import FIREBASE_BASELINE_STATES, firebase_prepared_version_status, firebase_reconciliation_status
 
     title = f"Firebase unified-firebase-reconcile from selection {qualified['qualification_run']} publication {original_run_id}"
     run = exact_run(api, PROVIDERS["web-firebase"].workflow, title, cutoff, event="workflow_dispatch", latest=True)
@@ -377,6 +377,11 @@ def reconciled_firebase_evidence(api, common, qualified, original_run_id, receip
                 and firebase_reconciliation_status(publication, baseline) == evidence["status"]
                 and matches(evidence, {"baseline_marker_sha256": publication.get("previous_live_marker_sha256")}),
                 "Firebase previous-version observation differs from the original receipt")
+    if "prepared_hosting_version" in evidence or "prepared_hosting_status" in evidence:
+        require(evidence["status"] == "original-hosting-baseline-current"
+                and evidence.get("prepared_hosting_status") ==
+                firebase_prepared_version_status(publication, evidence.get("prepared_hosting_version")),
+                "Prepared version observation differs from the original Hosting attempt")
     require(evidence["status"] in {*FIREBASE_BASELINE_STATES, "hosting-head-unavailable", "hosting-restore-outcome-unconfirmed",
                                    "original-hosting-write-unconfirmed", "hosting-release-changed-or-conflicting"},
             "Unknown Firebase reconciliation result")
@@ -908,7 +913,16 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
         elif historical and item.get("publication_status") == "reconciled-unattributed":
             status = "exact itch delivery observed, upload unattributed"
         elif item.get("status") == "original-hosting-baseline-current":
+            preparation = {
+                "creation-unconfirmed": "candidate creation unconfirmed",
+                "incomplete": "original candidate still staging",
+                "unavailable": "original candidate unavailable",
+                "finalized-exact": "exact candidate finalized and unselected",
+                "finalized-conflict": "finalized candidate conflicts",
+            }.get(item.get("prepared_hosting_status"))
             status = "original Hosting baseline still current"
+            if preparation:
+                status += f", {preparation}"
         elif item.get("status") == "original-hosting-baseline-restored":
             status = "original Hosting baseline restored"
         elif item.get("status") == "original-hosting-baseline-reselected":
@@ -955,6 +969,9 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
             if "baseline_provider_revision" in item:
                 target_report[target]["baseline_provider_revision"] = item["baseline_provider_revision"]
                 target_report[target]["baseline_marker_sha256"] = item["baseline_marker_sha256"]
+            if "prepared_hosting_version" in item:
+                target_report[target]["prepared_hosting_version"] = item["prepared_hosting_version"]
+                target_report[target]["prepared_hosting_status"] = item["prepared_hosting_status"]
             if type(item.get("original_build_id_confirmed")) is bool:
                 target_report[target]["original_build_id_confirmed"] = item["original_build_id_confirmed"]
         ready = "yes" if is_qualified else "pending"

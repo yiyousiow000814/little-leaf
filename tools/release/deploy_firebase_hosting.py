@@ -234,6 +234,12 @@ class NoRedirect(HTTPRedirectHandler):
         raise RuntimeError('Unexpected redirect; credentials were not forwarded')
 
 
+class HostingHTTPError(RuntimeError):
+    def __init__(self, status):
+        super().__init__(f'Hosting API request failed (HTTP {status}); no automatic mutation retry')
+        self.status = status
+
+
 class Transport:
     def __init__(self, token, deadline=None, *, read_only=False):
         if not token:
@@ -266,7 +272,7 @@ class Transport:
                 raw = response.read()
                 return {} if upload or not raw else json.loads(raw)
         except HTTPError as error:
-            raise RuntimeError('Hosting API request failed (HTTP ' + str(error.code) + '); no automatic mutation retry') from None
+            raise HostingHTTPError(error.code) from None
         except (URLError, TimeoutError):
             raise RuntimeError('Hosting API outcome uncertain; inspect receipt before retrying') from None
 
@@ -510,6 +516,7 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
             return receipt
         receipt['publication_approval_sha256'] = authorize(
             *publication_approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
+        receipt['status'] = 'version-create-outcome-pending'
         save()
     version = api.request('POST', SITE_PATH + '/versions', {'config': config}).get('name', '')
     if not isinstance(version, str) or not VERSION_RE.fullmatch(version):

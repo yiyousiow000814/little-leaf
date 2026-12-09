@@ -370,6 +370,58 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                 reconcile_firebase(api, 62, changed, common(), Path("fixture"), hosting=hosting, observe_public=public)
             self.assertNotIn("url", changed)
 
+    def test_firebase_reads_the_original_prepared_version_when_the_live_baseline_did_not_switch(self):
+        from release.deploy_firebase_hosting import HostingHTTPError
+
+        receipt, _, config, files = self.firebase_pending()
+        head = {"release": receipt["previous_hosting_release"], "version": receipt["previous_hosting_version"]}
+        marker = {"source_commit": "a" * 40}
+        receipt.update(status="staging", preserved_hosting_config_sha256=record_digest(config),
+                       previous_files_sha256=record_digest(files), previous_live_marker_sha256=record_digest(marker))
+        candidate_id = receipt["hosting_version"]
+        hosting, current, public = Mock(), Mock(), Mock()
+        with (
+            patch("release.verify_web_destination.original_publication_receipt", return_value=(receipt, current)),
+            patch("release.deploy_firebase_hosting.release_head", return_value=head),
+            patch("release.deploy_firebase_hosting.active_files") as read_files,
+            patch("release.common_firebase.current_marker", return_value=marker),
+        ):
+            def check(provider_status, expected, *, candidate_files=files, error=None):
+                def version(method, path):
+                    self.assertEqual(method, "GET")
+                    if path == head["version"]:
+                        return {"name": path, "status": "FINALIZED", "config": config}
+                    self.assertEqual(path, candidate_id)
+                    if error is not None:
+                        raise error
+                    return {"name": path, "status": provider_status, "config": config}
+
+                hosting.request.side_effect = version
+                read_files.side_effect = lambda api, name: files if name == head["version"] else candidate_files
+                report = dict(summary.identity(common()), **QUALIFIED)
+                reconcile_firebase(Mock(), 62, report, common(), Path("fixture"), hosting=hosting, observe_public=public)
+                self.assertEqual(report["status"], "original-hosting-baseline-current")
+                self.assertEqual(report["prepared_hosting_status"], expected)
+                self.assertNotIn("provider_revision", report)
+                targets = {}
+                summary.render(common(), {}, {"web-firebase": report}, QUALIFIED, target_report=targets)
+                self.assertEqual(targets["web-firebase"]["prepared_hosting_status"], expected)
+                self.assertFalse(targets["web-firebase"]["public_readback_verified"])
+
+            check("FINALIZED", "finalized-exact")
+            check("FINALIZED", "finalized-conflict", candidate_files={"/index.html": "b" * 64})
+            check("CREATED", "incomplete")
+            check(None, "unavailable", error=HostingHTTPError(404))
+            with self.assertRaises(HostingHTTPError):
+                check(None, "unavailable", error=HostingHTTPError(403))
+            receipt.pop("hosting_version")
+            receipt["status"] = "version-create-outcome-pending"
+            hosting.request.reset_mock()
+            check(None, "creation-unconfirmed")
+            hosting.request.assert_called_once_with("GET", head["version"])
+            self.assertEqual(current.call_count, 5)
+            public.assert_not_called()
+
     def test_summary_uses_only_a_reconciled_firebase_revision_bound_to_the_exact_original_receipt(self):
         receipt, revision, _, _ = self.firebase_pending()
         review = {"run_id": 63}
@@ -398,6 +450,21 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                                  receipt["candidate_files_sha256"])
                 proof.write_text(json.dumps(dict(evidence, original_receipt_sha256="f" * 64)))
                 with self.assertRaisesRegex(ValueError, "different attempt or receipt"):
+                    summary.reconciled_firebase_evidence(Mock(), common(), QUALIFIED, 62, original, receipt, "cutoff", root)
+                baseline = {"release": receipt["previous_hosting_release"], "version": receipt["previous_hosting_version"]}
+                staged = {"version": receipt["hosting_version"], "provider_status": "FINALIZED",
+                          "config_sha256": receipt["candidate_hosting_config_sha256"],
+                          "files_sha256": receipt["candidate_files_sha256"]}
+                reconciled = dict(evidence, status="original-hosting-baseline-current", baseline_provider_revision=baseline,
+                                  baseline_marker_sha256=None, prepared_hosting_version=staged,
+                                  prepared_hosting_status="finalized-exact")
+                proof.write_text(json.dumps(reconciled))
+                self.assertEqual(summary.reconciled_firebase_evidence(
+                    Mock(), common(), QUALIFIED, 62, original, receipt, "cutoff", root
+                )["publication_status"], "unconfirmed")
+                staged["files_sha256"] = "f" * 64
+                proof.write_text(json.dumps(reconciled))
+                with self.assertRaisesRegex(ValueError, "differs from the original Hosting attempt"):
                     summary.reconciled_firebase_evidence(Mock(), common(), QUALIFIED, 62, original, receipt, "cutoff", root)
 
     def test_reconciliation_cli_passes_the_scoped_archive_reader_to_existing_verifier(self):

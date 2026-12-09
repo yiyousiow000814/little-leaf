@@ -460,6 +460,11 @@ original version separately from a confirmed write response. When a rollback
 response is lost, it checks the originally approved baseline configuration,
 file inventory and public marker. An exact old version can be observed under
 a new release ID without attributing the rollback to the original request.
+A still-current baseline also triggers a read of the original staged version
+ID, when known. The report distinguishes incomplete or unavailable staging
+from an exact finalized candidate or a conflicting finalized candidate. An
+unconfirmed creation with no ID stays unresolved. These observations remain
+read-only and never count as publication or authorize a retry.
 A changed baseline or newer publication requires inspection.
 If the original receipt expired, use `evidence-custody-firebase-reconcile-plan`
 to sign a catalog read scoped to that exact write, and supply

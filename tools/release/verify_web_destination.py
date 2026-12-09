@@ -274,6 +274,56 @@ FIREBASE_BASELINE_STATES = ("original-hosting-baseline-current", "original-hosti
 FIREBASE_ROLLBACK_ATTEMPTS = ("restore-outcome-pending", "restore-response-unconfirmed", "previous-version-restored")
 
 
+def firebase_prepared_version_status(receipt, observation):
+    """Classify a staged version using only the original signed write's identities."""
+    from .deploy_firebase_hosting import VERSION_RE
+
+    version = receipt.get("hosting_version")
+    if observation == {} and version is None and receipt.get("status") == "version-create-outcome-pending":
+        return "creation-unconfirmed"
+    require(isinstance(version, str) and VERSION_RE.fullmatch(version)
+            and version != receipt.get("previous_hosting_version")
+            and isinstance(observation, dict) and observation.get("version") == version,
+            "Prepared Hosting observation belongs to another version")
+    state = observation.get("provider_status")
+    if state != "FINALIZED":
+        require(set(observation) == {"version", "provider_status"}
+                and state in ("CREATED", "ABANDONED", "DELETED", "EXPIRED", "NOT_FOUND"),
+                "Unknown prepared Hosting version state")
+        return "incomplete" if state == "CREATED" else "unavailable"
+    require(set(observation) == {"version", "provider_status", "config_sha256", "files_sha256"}
+            and all(isinstance(observation[key], str) and re.fullmatch(r"[0-9a-f]{64}", observation[key])
+                    for key in ("config_sha256", "files_sha256")),
+            "Finalized Hosting candidate lacks exact configuration and file hashes")
+    if (observation["config_sha256"] == receipt.get("candidate_hosting_config_sha256")
+            and observation["files_sha256"] == receipt.get("candidate_files_sha256")):
+        return "finalized-exact"
+    return "finalized-conflict"
+
+
+def observe_prepared_hosting_version(hosting, receipt):
+    from .deploy_firebase_hosting import HostingHTTPError, VERSION_RE, active_files, record_digest
+
+    version = receipt.get("hosting_version")
+    if version is None:
+        return {}
+    require(isinstance(version, str) and VERSION_RE.fullmatch(version)
+            and version != receipt.get("previous_hosting_version"), "Invalid prepared Hosting version identity")
+    try:
+        record = hosting.request("GET", version)
+    except HostingHTTPError as error:
+        if error.status != 404:
+            raise
+        return {"version": version, "provider_status": "NOT_FOUND"}
+    require(record.get("name") == version, "Provider returned another prepared Hosting version")
+    observation = {"version": version, "provider_status": record.get("status")}
+    if observation["provider_status"] == "FINALIZED":
+        require(isinstance(record.get("config"), dict), "Missing finalized Hosting configuration")
+        observation.update(config_sha256=record_digest(record["config"]),
+                           files_sha256=record_digest(active_files(hosting, version)))
+    return observation
+
+
 def firebase_reconciliation_status(receipt, head):
     """Classify the live selection without attributing an unconfirmed write."""
     from .deploy_firebase_hosting import RELEASE_RE, VERSION_RE
@@ -314,6 +364,7 @@ def reconcile_firebase(api, original_run_id, report, common, variant, *, hosting
             "Original Firebase write lacks its exact publication approval")
     head = release_head(hosting)
     state = firebase_reconciliation_status(receipt, head)
+    preparation = {}
     if state in FIREBASE_BASELINE_STATES:
         baseline = {"hosting_release": head["release"], "hosting_version": head["version"],
                     "candidate_hosting_config_sha256": receipt.get("preserved_hosting_config_sha256"),
@@ -323,11 +374,16 @@ def reconcile_firebase(api, original_run_id, report, common, variant, *, hosting
         if marker_sha is not None or state == "original-hosting-baseline-reselected":
             require(has_digest(marker_sha) and record_digest(current_marker()) == marker_sha,
                     "Public Firebase baseline marker differs from the original verified version")
+        if state == "original-hosting-baseline-current" and (receipt.get("hosting_version") is not None
+                or receipt.get("status") == "version-create-outcome-pending"):
+            observed = observe_prepared_hosting_version(hosting, receipt)
+            preparation = {"prepared_hosting_version": observed,
+                           "prepared_hosting_status": firebase_prepared_version_status(receipt, observed)}
         require(release_head(hosting) == head, "Firebase baseline changed during reconciliation")
     if state != "awaiting-public-bytes":
         require_latest()
         if state in FIREBASE_BASELINE_STATES:
-            report.update(baseline_provider_revision=head, baseline_marker_sha256=marker_sha)
+            report.update(baseline_provider_revision=head, baseline_marker_sha256=marker_sha, **preparation)
         report.update(status=state)
         return
     expected = dict(receipt, hosting_release=head["release"])
