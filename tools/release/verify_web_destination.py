@@ -54,16 +54,19 @@ class SelectedGame(HTMLParser):
                 self.sources.add(value)
 
 
-def verified_entries(target, variant, *, fetch=read):
+def verified_entries(target, variant, *, common=None, fetch=read):
+    from .common_firebase import embedded_path
+
+    subpath = embedded_path(common or {}).lstrip("/")
     def same(relative, url):
         expected = (variant / relative).read_bytes()
         require(fetch(url, len(expected)) == expected, "Public version or entry bytes differ")
 
     files = ("hosting-release.json", "index.html")
     if target == "web-firebase":
-        for subpath in ("", "itch/"):
+        for prefix in ("", subpath):
             for file in files:
-                same("public/" + subpath + file, FIREBASE + subpath + file)
+                same("public/" + prefix + file, FIREBASE + prefix + file)
         return FIREBASE
     require(target == "web-itch", "Unknown Web destination")
     parser = SelectedGame()
@@ -71,7 +74,7 @@ def verified_entries(target, variant, *, fetch=read):
     require(len(parser.sources) == 1, "The public itch page has no unambiguous selected game iframe")
     same("itch-wrapper/index.html", parser.sources.pop())
     for file in files:
-        same("public/itch/" + file, FIREBASE + "itch/" + file)
+        same("public/" + subpath + file, FIREBASE + subpath + file)
     return ITCH
 
 
@@ -105,7 +108,7 @@ def main():
         deadline = time.monotonic() + 90
         while True:
             try:
-                report.update(url=verified_entries(target, variant), status="verified")
+                report.update(url=verified_entries(target, variant, common=common), status="verified")
                 break
             except (URLError, OSError, ValueError):
                 remaining = deadline - time.monotonic()

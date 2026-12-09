@@ -15,6 +15,7 @@ from release.firebase_release_gate import require, trusted_run, REPOSITORY
 from qualification.artifacts import sha256
 from qualification.reuse_main_ci import GitHub
 from release.common_tag import authenticate, chronology, git, valid_order
+from release.release_metadata import fixed_itch_path
 
 STATUS='common-tag-firebase-qualified'
 WORKFLOW='.github/workflows/release-firebase.yml'
@@ -27,6 +28,12 @@ ANCESTORS=['https://html-classic.itch.zone', 'https://siowyiyou.itch.io']
 PROJECTION_FILES=['public/index.html','public/hosting-release.json',
     'public/itch/index.html','public/itch/hosting-release.json']
 ORIGINAL='evidence/common-delivery-original/'
+
+
+def embedded_path(common):
+    if common.get('schema_version') == 3:
+        return fixed_itch_path(common['release_tag'], common['source_commit'])
+    return '/itch/'
 
 
 def qualified_path(folder,projection,name):
@@ -42,33 +49,40 @@ def surface_inventory(folder, surface, projection=None):
 
 def validate_same_page(folder,manifest,proof,flow,projection=None):
     same=proof.get('same_page',{})
+    common=proof['common']
+    runtime_path=embedded_path(common)
+    surface='public'+runtime_path.rstrip('/')
+    if common.get('schema_version') == 3:
+        require(not projection and flow.get('itch_runtime_path') == runtime_path
+                and manifest.get('runtime_path') == runtime_path,
+                'Fixed entry requires unprojected qualification of its exact path')
     require(same.get('compiled_entry_sha256') == flow.get('itch_entry_sha256')
         and re.fullmatch('[0-9a-f]{64}',same.get('compiled_entry_sha256',''))
         and flow.get('itch_test_entry') is True and flow.get('itch_ancestor_origins') == ANCESTORS
-        and same.get('embedded_sha256') == surface_inventory(folder,'public/itch',projection)
+        and same.get('embedded_sha256') == surface_inventory(folder,surface,projection)
         and same.get('wrapper_sha256') == surface_inventory(folder,'itch-wrapper'),
         'Exact compiled same-page entry and complete delivery surfaces required')
-    base=manifest['base_web_manifest'];common=proof['common']
-    for surface in ['public/itch','itch-wrapper']:
+    base=manifest['base_web_manifest']
+    for runtime in [surface,'itch-wrapper']:
         for name in ['index.js','index.wasm','index.pck']:
-            require(sha256(folder/surface/name) == base['files'][name]['sha256'], 'Same-page runtime bytes changed')
-    marker=json.loads(qualified_path(folder,projection,'public/itch/hosting-release.json').read_text())
+            require(sha256(folder/runtime/name) == base['files'][name]['sha256'], 'Same-page runtime bytes changed')
+    marker=json.loads(qualified_path(folder,projection,surface+'/hosting-release.json').read_text())
     require(marker.get('source_commit') == common['source_commit'] and marker.get('source_tree') == common['source_tree']
         and marker.get('version') == common['version'] and marker.get('tag') == common['release_tag']
         and marker.get('release_order') == common['release_order']
         and marker.get('runtime_origin') == 'https://little-leaf-41e5d.firebaseapp.com'
-        and marker.get('runtime_path') == '/itch/' and marker.get('test_surface') == 'trusted-itch-frame',
+        and marker.get('runtime_path') == runtime_path and marker.get('test_surface') == 'trusted-itch-frame',
         'Exact common same-page loaded marker required')
-    require(qualified_path(folder,projection,'public/itch/index.html').read_text().count('window.__littleLeafRelease='+json.dumps(marker).replace('<','\\u003c')+';') == 1,
+    require(qualified_path(folder,projection,surface+'/index.html').read_text().count('window.__littleLeafRelease='+json.dumps(marker).replace('<','\\u003c')+';') == 1,
         'Embedded loaded marker differs')
     require('release-manifest.json' not in same['wrapper_sha256']
         and set(same['wrapper_sha256']) == set(base['files'])
         and all(same['wrapper_sha256'][name] == value['sha256'] for name,value in base['files'].items() if name!='index.html'),
         'Wrapper must retain every original member except the derived entry')
     policy='frame-ancestors https://html-classic.itch.zone https://siowyiyou.itch.io'
-    additions=[{'source':'/itch/','headers':[{'key':'Content-Security-Policy','value':policy},{'key':'Cache-Control','value':'no-cache'}]},
-        {'source':'/itch/index.html','headers':[{'key':'Content-Security-Policy','value':policy}]},
-        {'source':'/itch/hosting-release.json','headers':[{'key':'Cache-Control','value':'no-store'}]}]
+    additions=[{'source':runtime_path,'headers':[{'key':'Content-Security-Policy','value':policy},{'key':'Cache-Control','value':'no-cache'}]},
+        {'source':runtime_path+'index.html','headers':[{'key':'Content-Security-Policy','value':policy}]},
+        {'source':runtime_path+'hosting-release.json','headers':[{'key':'Cache-Control','value':'no-store'}]}]
     headers=json.loads((folder/'firebase.json').read_text())['hosting']['headers']
     require(manifest.get('hosting_header_additions') == additions
         and all(headers.count(value)==1 for value in additions), 'Reviewed same-page header additions required')
@@ -107,6 +121,8 @@ def publication_matches(publication,manifest, *, allow_processing=False):
 def project_delivery(folder,publication_path,origin):
     """The only post-qualification change is actual completed channel chronology."""
     path=folder/'firebase-variant-manifest.json';raw=path.read_bytes();manifest=json.loads(raw)
+    require(manifest['common_tag_reuse']['common'].get('schema_version') != 3,
+            'Fixed entry must not be rewritten for itch chronology')
     require('delivery_projection' not in manifest,'No repeated metadata projection')
     publication=json.loads(publication_path.read_bytes());linked=publication_matches(publication,manifest)
     require(linked.get('artifact_id')==origin['artifact']['id'] and linked.get('artifact_digest')==origin['artifact']['digest']
@@ -212,7 +228,7 @@ def seal(root,coordinator,output,manifest,selection,context,inputs,records,flow,
         'new_engine_suite_run':False,'new_ordinary_browser_matrix_run':False,
         'production_security_changes':False,'hosted_acceptance':False,
         'same_page':{'compiled_entry_sha256':flow['itch_entry_sha256'],
-            'embedded_sha256':surface_inventory(output,'public/itch'),
+            'embedded_sha256':surface_inventory(output,'public'+embedded_path(selection['common']).rstrip('/')),
             'wrapper_sha256':surface_inventory(output,'itch-wrapper')}}
     manifest['common_tag_reuse']=proof
     (target/'common-tag-reuse.json').write_text(json.dumps(proof,indent=2)+'\n')

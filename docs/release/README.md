@@ -70,12 +70,15 @@ destinations. Stop before creating a tag for an unsupported scope.
   on drift. A manually retried asset or manifest is separate scope and needs
   fresh explicit approval bound to that exact operation. No desktop publish
   or retry path is available in this candidate.
-- **Web cutover.** The itch wrapper loads the mutable live Firebase `/itch/`
-  entry. Independently scheduled jobs would not make those writes safe:
-  the selected wrapper and hosted entry must match, including during an
-  interrupted rollout. Unified itch publication and direct unified Hosting
-  publication are disarmed pending a reviewed version-safe cutover. The
-  existing approved legacy Web workflow retains its prior order and gates.
+- **Web cutover.** The legacy wrapper still loads `/itch/`. Unified staging
+  binds the wrapper and its compiled Firebase frame to
+  `/itch/releases/<tag>/<source>/`. The shared packet validates the exact
+  tested path, files and frame headers. Future Hosting overlays preserve
+  existing fixed directories and reject conflicting contents before creating
+  a provider version. The fixed entry must be published and verified before
+  itch selects its wrapper. This preparation, hosted verification and
+  recovery still need isolated delivery evidence. Unified writers remain
+  disarmed and the legacy workflow retains its prior order and gates.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
   is not a publishing command and has no trusted approval reader wired by
   default. With an authenticated, separately approved fixed packet, it can
@@ -95,7 +98,7 @@ destinations. Stop before creating a tag for an unsupported scope.
 
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read
-back the public selected wrapper and matching Firebase `/itch/` entry.
+back the public selected wrapper and matching tag-bound Firebase entry.
 Choose the original exact `qualified_run_id` and `verify_only=true` on a
 first-attempt request. Require the retained matching verification receipt;
 a missing or mismatching receipt fails, even if another job is green.

@@ -26,12 +26,12 @@ if __name__ == "__main__":
 
 from release.released_live_provenance import STATUS as RELEASED_LIVE_STATUS, validate_released_live, validate_origin
 from release.common_firebase import STATUS as COMMON_LIVE_STATUS, validate_packet as validate_common_packet, require_origin as require_common_origin
+from release.release_metadata import FIXED_ITCH_PREFIX
 
 SITE = 'little-leaf-41e5d'
 ORIGIN = 'https://' + SITE + '.firebaseapp.com/'
 API = 'https://firebasehosting.googleapis.com/v1beta1/'
 SITE_PATH = 'sites/' + SITE
-FIXED_ITCH_PREFIX = '/itch/releases/'
 VERSION_RE = re.compile(r'sites/' + SITE + r'/versions/[A-Za-z0-9_-]+')
 RELEASE_RE = re.compile(r'sites/' + SITE + r'/releases/[A-Za-z0-9_-]+')
 CONFIG = {'headers': [
