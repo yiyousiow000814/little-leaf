@@ -4,9 +4,10 @@ import hashlib
 import io
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import zipfile
 
+from qualification import windows_retained_packet as sealed_windows
 from qualification.reuse_main_ci import GitHub
 from release import github_windows_asset as windows
 
@@ -108,6 +109,41 @@ class WindowsAttachmentTests(unittest.TestCase):
 
     def attach(self, **kwargs):
         return windows.attach_windows(self.api, self.selection, self.supplier, **kwargs)
+
+    def test_original_producer_zip_survives_retention_and_consumer(self):
+        original = sealed_windows.PackageBytes(
+            self.data, self.files["LittleLeaf.exe"], self.files["LittleLeaf.pck"])
+        expected = original.fingerprints()
+        changed = sealed_windows.PackageBytes(
+            self.data, original.executable, original.pack + b"changed").fingerprints()
+        preconditions = dict(tag=self.tag, commit=self.commit, tree=self.tree, run_id=21,
+                             attempt=2, inventory=self.manifest, tag_pattern=windows.TAG)
+        # Represent only a prospective artifact, never a real approval or run.
+        retain = Mock(side_effect=lambda payload, receipt: archive(
+            {windows.PAYLOAD: payload, windows.RECEIPT: receipt}))
+
+        def candidate(package, evidence):
+            return retain(*sealed_windows.prepare_retained_packet(package, evidence, **preconditions))
+
+        for invalid in (None, sealed_windows.SmokeSeal(expected, expected, None),
+                        sealed_windows.SmokeSeal(expected, expected, changed)):
+            with self.subTest(evidence=invalid), self.assertRaisesRegex(ValueError, "changed across native checks"):
+                candidate(original, invalid)
+        legacy = sealed_windows.PackageBytes(
+            archive(dict(self.files, **{"manifest.json": json.dumps(self.manifest)})),
+            original.executable, original.pack)
+        with self.assertRaisesRegex(ValueError, "Missing or duplicate bound ZIP"):
+            candidate(legacy, sealed_windows.SmokeSeal(*([legacy.fingerprints()] * 3)))
+        retain.assert_not_called()
+
+        self.packet = candidate(original, sealed_windows.SmokeSeal(expected, expected, expected))
+        self.assertIs(retain.call_args.args[0], original.archive)
+        self.artifact.update(digest=digest(self.packet), size_in_bytes=len(self.packet))
+        self.selection = replace(self.selection, artifact_digest=self.artifact["digest"])
+        payload, actual_digest = windows._qualified_zip(self.api, self.selection, self.supplier)
+        self.assertEqual((payload, actual_digest), (original.archive, digest(original.archive)))
+        self.assertFalse(any(call.args[0].startswith("releases/") for call in self.read_mock.call_args_list))
+        self.connection.assert_not_called()
 
     def test_cli_dry_run_uses_read_only_path(self):
         args = ["--dry-run", "--tag", self.tag, "--commit", self.commit, "--tag-object", self.tag_object,
