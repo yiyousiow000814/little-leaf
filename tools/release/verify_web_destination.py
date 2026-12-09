@@ -57,12 +57,21 @@ class SelectedGame(HTMLParser):
 def verified_entries(target, variant, *, common=None, fetch=read):
     from .common_firebase import embedded_path
 
-    subpath = embedded_path(common or {}).lstrip("/")
+    common = common or {}
+    subpath = embedded_path(common).lstrip("/")
+    unified = common.get("schema_version") == 3
     def same(relative, url):
-        expected = (variant / relative).read_bytes()
-        require(fetch(url, len(expected)) == expected, "Public version or entry bytes differ")
+        path = variant / relative
+        size = path.stat().st_size
+        require(0 < size <= 256 * 1024 * 1024, "Qualified response exceeds its size limit")
+        with path.open("rb") as stream:
+            expected = hashlib.file_digest(stream, "sha256").digest()
+        received = fetch(url, size)
+        require(len(received) == size and hashlib.sha256(received).digest() == expected,
+                "Public version or entry bytes differ")
 
-    files = ("hosting-release.json", "index.html")
+    runtime_files = ("index.js", "index.wasm", "index.pck") if unified else ()
+    files = ("hosting-release.json", "index.html", *runtime_files)
     if target == "web-firebase":
         for prefix in ("", subpath):
             for file in files:
@@ -72,7 +81,9 @@ def verified_entries(target, variant, *, common=None, fetch=read):
     parser = SelectedGame()
     parser.feed(fetch(ITCH, 2 * 1024 * 1024).decode())
     require(len(parser.sources) == 1, "The public itch page has no unambiguous selected game iframe")
-    same("itch-wrapper/index.html", parser.sources.pop())
+    selected = parser.sources.pop().removesuffix("index.html")
+    for name in ("index.html", *runtime_files):
+        same("itch-wrapper/" + name, selected + name)
     for file in files:
         same("public/" + subpath + file, FIREBASE + subpath + file)
     return ITCH
