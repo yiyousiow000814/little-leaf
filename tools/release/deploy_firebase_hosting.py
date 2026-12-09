@@ -31,6 +31,7 @@ SITE = 'little-leaf-41e5d'
 ORIGIN = 'https://' + SITE + '.firebaseapp.com/'
 API = 'https://firebasehosting.googleapis.com/v1beta1/'
 SITE_PATH = 'sites/' + SITE
+FIXED_ITCH_PREFIX = '/itch/releases/'
 VERSION_RE = re.compile(r'sites/' + SITE + r'/versions/[A-Za-z0-9_-]+')
 RELEASE_RE = re.compile(r'sites/' + SITE + r'/releases/[A-Za-z0-9_-]+')
 CONFIG = {'headers': [
@@ -417,13 +418,24 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     # Hash compressed bytes as required by the official Hosting upload protocol.
     original = active_files(api, previous['version'])
     compressed, paths = {}, dict(original)
+    # A published wrapper can still select any of these directories after a
+    # partial rollout. Keep the entire directory sealed, including its inventory.
+    retained_entries = {
+        tuple(path[len(FIXED_ITCH_PREFIX):].split('/', 2)[:2])
+        for path in original if path.startswith(FIXED_ITCH_PREFIX)
+    }
     for path in sorted((folder / 'public').rglob('*')):
         if not path.is_file():
             continue
         payload = gzip.compress(path.read_bytes(), mtime=0)
         hash_value = hashlib.sha256(payload).hexdigest()
+        relative = '/' + path.relative_to(folder / 'public').as_posix()
+        if (relative.startswith(FIXED_ITCH_PREFIX)
+                and tuple(relative[len(FIXED_ITCH_PREFIX):].split('/', 2)[:2]) in retained_entries
+                and original.get(relative) != hash_value):
+            raise ValueError('Existing fixed itch entry inventory must remain immutable; live unchanged')
         compressed[hash_value] = payload
-        paths['/' + path.relative_to(folder / 'public').as_posix()] = hash_value
+        paths[relative] = hash_value
     receipt.update(previous_files_sha256=record_digest(original), previous_file_count=len(original),
                    candidate_files_sha256=record_digest(paths), candidate_file_count=len(paths))
     save()

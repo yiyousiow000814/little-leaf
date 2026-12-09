@@ -295,6 +295,7 @@ class HostingTests(unittest.TestCase):
 
     def test_root_preserves_complete_paginated_baseline_and_existing_itch(self):
         api = FakeAPI();api.paginated = True
+        api.original_files[hosting.FIXED_ITCH_PREFIX + 'v0.1.10/' + SHA + '/index.html'] = 'a' * 64
         receipt = self.deploy(api)
         root_paths = {'/' + path.relative_to(self.package / 'public').as_posix()
                       for path in (self.package / 'public').rglob('*') if path.is_file()}
@@ -312,6 +313,21 @@ class HostingTests(unittest.TestCase):
         self.assertTrue(any('pageToken=second' in path for _, path, *_ in api.calls))
         uploaded = {path.rsplit('/', 1)[1] for _, path, _, upload in api.calls if upload}
         self.assertTrue(uploaded.isdisjoint(api.original_files.values()))
+
+    def test_common_deploy_cannot_replace_or_extend_a_published_fixed_entry(self):
+        base = hosting.FIXED_ITCH_PREFIX + 'v0.1.10/' + SHA + '/'
+        for name in ('index.html', 'extra.js'):
+            with self.subTest(name=name):
+                api = FakeAPI()
+                api.original_files[base + 'index.html'] = 'a' * 64
+                candidate = self.package / 'public' / (base + name).lstrip('/')
+                candidate.parent.mkdir(parents=True, exist_ok=True)
+                candidate.write_bytes(b'candidate content')
+                with self.assertRaisesRegex(ValueError, 'fixed itch entry inventory'):
+                    self.common_deploy(api)
+                self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
+                self.output.unlink()
+                candidate.unlink()
 
     def common_deploy(self, api, additions=None, smoke=None, expected_previous=None):
         manifest = {'status': hosting.COMMON_LIVE_STATUS,

@@ -13,7 +13,7 @@ import json
 import re
 from urllib.request import Request, build_opener
 
-from .deploy_firebase_hosting import FRAME_POLICY, ORIGIN, active_files, release_head
+from .deploy_firebase_hosting import FIXED_ITCH_PREFIX, FRAME_POLICY, ORIGIN, active_files, release_head
 from .release_metadata import RELEASE
 from .verify_web_destination import NoRedirect
 
@@ -90,7 +90,7 @@ def _bind_packet(approval, raw):
             and all(positive(identity[k]) for k in ("common_run", "common_attempt", "variant_run", "variant_attempt", "variant_artifact"))
             and identity["common_attempt"] == 1 and identity["target"] == TARGET
             and identity["scope"] == SCOPE and identity["origin"] == ORIGIN.rstrip("/")
-            and identity["path"] == "/itch/releases/" + tag + "/" + source + "/",
+            and identity["path"] == FIXED_ITCH_PREFIX + tag + "/" + source + "/",
             "Exact origin, tag, source, scope, path and attempt required")
     path = identity["path"]
     files, alias = manifest["files"], manifest["alias"]
