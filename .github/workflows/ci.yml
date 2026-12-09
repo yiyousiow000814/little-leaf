@@ -48,6 +48,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_TAG_CREATED: ${{ github.event.created }}
+          UNIFIED_RELEASE: ${{ vars.LITTLE_LEAF_UNIFIED_RELEASE }}
         run: |
           python3 tools/qualification/reuse_main_ci.py --sha "$GITHUB_SHA" --tag "$RELEASE_TAG" --output "$RUNNER_TEMP/common-release"
           python3 tools/release/common_tag.py create --folder "$RUNNER_TEMP/common-release" --tag "$RELEASE_TAG"

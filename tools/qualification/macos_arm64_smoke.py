@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build and smoke-test one Mac candidate on a disposable hosted ARM64 runner."""
 
+import argparse
 import hashlib
 import json
 import mmap
@@ -19,7 +20,6 @@ PRESET = "macOS ARM64"
 BUNDLE_ID = "studio.littleleaf.cafe"
 BUNDLE_VERSION = "0.1.11"
 ENGINE = "4.6.3.stable.official.7d41c59c4"
-MAC_EDITOR_SHA256 = "30630f3e9b11e10b35c1f90ba8814185dcec43fae1a48345159be7552c64bfe8"
 IMPORT_SETTING = "textures/vram_compression/import_etc2_astc"
 GODOT_NOTICE = "GODOT-AA-LICENSE.txt"
 SAVE = "little_leaf_cafe_layout_motion_v15.json"
@@ -66,9 +66,9 @@ def isolated(root):
 def install_tools(lock, work, builder):
     require(lock["godot"]["version"] == "4.6.3", "Review the macOS editor pin for the new toolchain")
     templates = lock["templates"]
-    editor_url = templates["url"].rsplit("/", 1)[0] + "/Godot_v4.6.3-stable_macos.universal.zip"
+    editor_pin = lock["native_editors"]["macos-arm64"]
     editor_zip = work / "editor.zip"
-    download(editor_url, MAC_EDITOR_SHA256, editor_zip)
+    download(editor_pin["url"], editor_pin["sha256"], editor_zip)
     command("/usr/bin/ditto", "-x", "-k", editor_zip, work / "editor")
     editor = work / "editor/Godot.app/Contents/MacOS/Godot"
     require(command("/usr/bin/arch", "-arm64", editor, "--version", env=builder) == ENGINE,
@@ -169,15 +169,16 @@ def bundle_identity(app):
             for path in sorted(app.rglob("*")) if path.is_file()}
 
 
-def exercise(executable, environment, neutral):
-    data = Path(environment["HOME"]) / "Library/Application Support/Godot/app_userdata/Little Leaf Cafe"
+def exercise(executable, environment, neutral, *, data=None, launch=run_godot):
+    if data is None:
+        data = Path(environment["HOME"]) / "Library/Application Support/Godot/app_userdata/Little Leaf Cafe"
     save = data / SAVE
     receipt = data / "diagnostics/runtime_diagnostics.json"
     require(not data.exists(), "Runtime profile already exists")
 
     def start():
         receipt.unlink(missing_ok=True)
-        output = run_godot(executable, ["--resolution", "1024x720", "--audio-driver", "Dummy",
+        output = launch(executable, ["--resolution", "1024x720", "--audio-driver", "Dummy",
                            "--max-fps", "60", "--quit-after", "240", "--",
                            "--capture-diagnostics", "--skip-tutorial"], environment, neutral, 95)
         require("NATIVE_READY" in output, "Packaged app startup marker missing")
@@ -226,6 +227,9 @@ def verify_app(app, stage, work, neutral):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--retain", type=Path)
+    args = parser.parse_args()
     require(os.uname().sysname == "Darwin" and os.uname().machine == "arm64"
             and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted",
             "Use the hosted macOS ARM64 runner")
@@ -262,8 +266,13 @@ def main():
         result = verify_app(apps[0], game, work, neutral)
         result.update(source=sha, tree=tree, engine=ENGINE, staged_project_sha256=staged_project_sha,
                       archive_sha256=package_sha, template_arm64_sha256=template_slice_sha,
-                      editor_archive_sha256=MAC_EDITOR_SHA256,
+                      editor_archive_sha256=lock["native_editors"]["macos-arm64"]["sha256"],
                       templates_archive_sha256=lock["templates"]["sha256"])
+        if args.retain:
+            from desktop_smoke import retain
+            retain(args.retain, package, "macos-arm64", source, sha, tree,
+                   result["rendered_frames_fresh_and_reopen"], result["notices"],
+                   signing=result["signing"], notarization=result["notarization"])
         print("MACOS_ARM64_SMOKE_PASS " + json.dumps(result, sort_keys=True), flush=True)
 
 

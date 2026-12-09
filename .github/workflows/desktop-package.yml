@@ -1,0 +1,42 @@
+name: Build and smoke-test desktop package
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ fromJSON('{"windows-x64":"windows-2025","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04"}')[inputs.target] }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - name: Export, inspect and cold-reopen the download
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          EXPECTED_SHA: ${{ inputs.source_sha }}
+        run: |
+          case "$TARGET" in
+            macos-arm64) python3 tools/qualification/macos_arm64_smoke.py --retain "$RUNNER_TEMP/desktop" ;;
+            windows-x64|linux-x64) python tools/qualification/desktop_smoke.py --target "$TARGET" --retain "$RUNNER_TEMP/desktop" ;;
+            *) exit 1 ;;
+          esac
+      - name: Retain the tested ZIP and receipt
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-desktop-${{ inputs.target }}-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

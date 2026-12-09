@@ -1,0 +1,20 @@
+name: Qualify exact-main desktop downloads
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    if: github.repository == 'yiyousiow000814/little-leaf'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [windows-x64, macos-arm64, linux-x64]
+    name: desktop (${{ matrix.target }})
+    uses: ./.github/workflows/desktop-package.yml
+    with:
+      target: ${{ matrix.target }}
+      source_sha: ${{ github.sha }}
