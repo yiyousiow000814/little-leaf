@@ -32,7 +32,7 @@ def run_blocks():
 
 class MetadataGateTests(unittest.TestCase):
     def run_prepare(self, mutation=None, tag="v0.1.9", event="workflow_dispatch", version="0.1.9", tags=None,
-                    prefix="", carrier="", event_sha="c" * 40):
+                    prefix="", carrier="", event_sha="c" * 40, operation="none"):
         notes = {"schema_version": 1, "version": version, "status": "released",
                  "date": "2000-01-01", "new": ["Inbox letters."], "fixed": ["Save recovery."]}
         if mutation:
@@ -57,7 +57,7 @@ class MetadataGateTests(unittest.TestCase):
         source = run_blocks()[0].split("python3 - <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / "outputs"
-            env = {"RELEASE_TAG": tag, "EVENT_NAME": event, "EVENT_SHA": event_sha,
+            env = {"RELEASE_TAG": tag, "EVENT_NAME": event, "EVENT_SHA": event_sha, "UNIFIED_OPERATION": operation,
                    "GITHUB_REPOSITORY": "owner/repo", "GITHUB_OUTPUT": str(output)}
             with patch.dict(os.environ, env), patch("subprocess.check_output", side_effect=git):
                 try:
@@ -136,6 +136,15 @@ class MetadataGateTests(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         self.assertIn("needs: prepare\n    if: needs.prepare.outputs.legacy == 'true'", workflow)
         self.assertIn("promote_latest:\n    needs: release", workflow)
+
+    def test_unified_source_planning_never_enables_legacy_publication(self):
+        from release.release_authority import SCHEMA
+
+        result = self.run_prepare(carrier=SCHEMA, operation="source-plan")
+        self.assertEqual(result["legacy"], "false")
+        self.assertTrue(base64.b64decode(result["notes"]).startswith(b"## New Features"))
+        with self.assertRaisesRegex(ValueError, "annotated approval carrier"):
+            self.run_prepare(operation="source-plan")
 
 
 @unittest.skipUnless(shutil.which("bash"), "Bash is required for runner shell tests")

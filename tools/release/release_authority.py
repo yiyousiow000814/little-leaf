@@ -19,6 +19,42 @@ SCHEMA = "little-leaf-release-authorization-v1"
 STAGES = {"pre-tag", "publish"}
 MAX_BYTES = 64 * 1024
 MAX_VALID_SECONDS = 24 * 60 * 60
+GITHUB_PUBLICATION_ENVIRONMENT = "little-leaf-release-publication"
+GITHUB_PUBLICATION_WORKFLOW = ".github/workflows/github-release.yml"
+
+
+def github_publication_review(api, run_id, head_sha):
+    """Verify an independent Environment approval for this exact first attempt."""
+    require(type(run_id) is int and run_id > 0, "Expected exact GitHub write run")
+    path = f"actions/runs/{run_id}"
+    run = api.read(path + "/attempts/1")
+    require(run.get("id") == run_id and type(run.get("id")) is int
+            and run.get("run_attempt") == 1 and type(run.get("run_attempt")) is int
+            and run.get("event") == "workflow_dispatch" and run.get("head_branch") == "main"
+            and run.get("path") == GITHUB_PUBLICATION_WORKFLOW and run.get("head_sha") == head_sha
+            and run.get("repository", {}).get("full_name") == REPOSITORY
+            and run.get("head_repository", {}).get("full_name") == REPOSITORY,
+            "GitHub publication approval belongs to another workflow or source")
+    environment = api.read(f"environments/{GITHUB_PUBLICATION_ENVIRONMENT}")
+    env_id = environment.get("id")
+    require(type(env_id) is int and env_id > 0 and environment.get("name") == GITHUB_PUBLICATION_ENVIRONMENT,
+            "Reviewed GitHub publication Environment is unavailable")
+    rules = [row for row in environment.get("protection_rules", []) if row.get("type") == "required_reviewers"]
+    require(len(rules) == 1 and rules[0].get("prevent_self_review") is True and rules[0].get("reviewers"),
+            "Publication Environment must require an independent review")
+    actors = (run.get("actor", {}).get("id"), run.get("triggering_actor", {}).get("id"))
+    require(all(type(value) is int and value > 0 for value in actors), "Expected authenticated workflow requesters")
+    history = api.read(path + "/approvals")
+    relevant = [review for review in history if any(
+        env.get("id") == env_id and env.get("name") == GITHUB_PUBLICATION_ENVIRONMENT
+        for env in review.get("environments", []))]
+    require(relevant and all(review.get("state") == "approved" for review in relevant),
+            "Expected unconflicted protected GitHub publication approval")
+    reviewers = [review.get("user", {}).get("id") for review in relevant]
+    require(all(type(value) is int and value > 0 and value not in actors for value in reviewers),
+            "GitHub publication must be approved by a different person")
+    return {"run_id": run_id, "run_attempt": 1, "environment_id": env_id,
+            "reviewer_ids": sorted(set(reviewers))}
 
 
 def tag_scope(receipt):

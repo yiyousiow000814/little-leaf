@@ -5,9 +5,38 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from tools.release import release_authority as authority
+
+
+class ProtectedGitHubReviewTest(unittest.TestCase):
+    def test_exact_run_requires_independent_environment_approval(self):
+        api = Mock()
+        source = "a" * 40
+        env = {"id": 12, "name": authority.GITHUB_PUBLICATION_ENVIRONMENT}
+        rule = {"type": "required_reviewers", "prevent_self_review": True, "reviewers": [{"type": "User"}]}
+        run = {"id": 3, "run_attempt": 1, "event": "workflow_dispatch", "head_branch": "main", "head_sha": source,
+               "path": authority.GITHUB_PUBLICATION_WORKFLOW, "repository": {"full_name": authority.REPOSITORY},
+               "head_repository": {"full_name": authority.REPOSITORY}, "actor": {"id": 8},
+               "triggering_actor": {"id": 9}}
+        approved = {"environments": [env], "state": "approved", "user": {"id": 10}}
+        rows = {"actions/runs/3/attempts/1": run,
+                f"environments/{authority.GITHUB_PUBLICATION_ENVIRONMENT}": dict(env, protection_rules=[rule]),
+                "actions/runs/3/approvals": [approved]}
+        api.read.side_effect = rows.__getitem__
+        self.assertEqual(authority.github_publication_review(api, 3, source)["reviewer_ids"], [10])
+        for history in ([], [dict(approved, user={"id": 8})],
+                        [dict(approved, environments=[dict(env, id=13)])],
+                        [approved, dict(approved, state="rejected")]):
+            with self.subTest(history=history):
+                rows["actions/runs/3/approvals"] = history
+                with self.assertRaises(ValueError):
+                    authority.github_publication_review(api, 3, source)
+        rows["actions/runs/3/approvals"] = [approved]
+        rule["prevent_self_review"] = False
+        with self.assertRaisesRegex(ValueError, "independent review"):
+            authority.github_publication_review(api, 3, source)
 
 
 @unittest.skipUnless(shutil.which("ssh-keygen"), "OpenSSH release verifier unavailable")

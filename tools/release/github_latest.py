@@ -11,6 +11,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from release.release_metadata import release_key
+from release.release_authority import SCHEMA
 
 def key(tag):
  if not isinstance(tag, str) or not tag.startswith('v'):return None
@@ -24,13 +25,13 @@ def latest(repo):
  if result.returncode and re.match(r'^HTTP/[^ ]+ 404(?:\s|$)',text):return None
  if result.returncode or not re.match(r'^HTTP/[^ ]+ 200(?:\s|$)',text):raise ValueError('Cannot establish current Latest')
  return json.loads(text.split('\n\n',1)[1])
-def select(pages,current):
+def select(pages,current,excluded=()):
  if not isinstance(pages,list) or any(not isinstance(page,list) for page in pages):raise ValueError('Incomplete release pagination')
  candidates=[]
  for page in pages:
   for item in page:
    if not isinstance(item,dict) or type(item.get('draft')) is not bool or type(item.get('prerelease')) is not bool:raise ValueError('Incomplete release inventory')
-   if not item['draft'] and not item['prerelease'] and key(item.get('tag_name')) is not None:candidates.append(item)
+   if not item['draft'] and not item['prerelease'] and key(item.get('tag_name')) is not None and item['tag_name'] not in excluded:candidates.append(item)
  if current is not None:
   if not isinstance(current,dict) or current.get('draft') is not False or current.get('prerelease') is not False or key(current.get('tag_name')) is None:raise ValueError('Unrecognized Latest requires review')
  if not candidates:return None
@@ -51,9 +52,13 @@ def qualify(tag,git=run):
  if datetime.date.fromisoformat(notes['date'])>datetime.datetime.now(datetime.timezone.utc).date():raise ValueError('Future release date')
  return obj
 
+def unified_tags():
+ rows=run('git','for-each-ref','--format=%(refname:lstrip=2)%00%(contents:subject)','refs/tags').splitlines()
+ return {tag for row in rows for tag,_,subject in [row.partition('\0')] if subject==SCHEMA}
+
 def reconcile(repo):
  pages=json.loads(run('gh','api','--paginate','--slurp',f'repos/{repo}/releases?per_page=100'))
- candidate=select(pages,latest(repo))
+ candidate=select(pages,latest(repo),unified_tags())
  if candidate is None:return 'Latest already at or above every eligible published release.'
  tag=candidate['tag_name'];obj=qualify(tag)
  if run('gh','api',f'repos/{repo}/git/ref/tags/{tag}','--jq','.object.sha')!=obj:raise ValueError('Tag moved before Latest promotion')

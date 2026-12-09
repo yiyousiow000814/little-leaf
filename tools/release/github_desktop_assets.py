@@ -18,7 +18,7 @@ from .common_tag import consume
 from .desktop_archive import MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
-from .release_authority import MAX_BYTES, authorize
+from .release_authority import MAX_BYTES, authorize, github_publication_review
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
 
 ARCHIVE = "desktop.zip"
@@ -419,6 +419,7 @@ def main():
         print("Desktop bytes inspected; publication is not authorized. Plan SHA-256: "
               + hashlib.sha256(raw).hexdigest())
         if writing:
+            review = github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"])
             require(args.approval.stat().st_size <= MAX_BYTES and args.signature.stat().st_size <= MAX_BYTES,
                     "Oversized detached publication approval")
             common_identity = {"run": plan["common_run"], "attempt": plan["common_attempt"],
@@ -428,6 +429,7 @@ def main():
             evidence = attach(api, os.environ["GH_TOKEN"], selection["common"]["release_plan"], archive, record,
                               upload=upload_asset, approval=(args.approval.read_bytes(), args.signature.read_bytes()),
                               common_identity=common_identity, verified_downloads=retained.get("verified_downloads"))
+            evidence["protected_review"] = review
             args.output.with_name("delivery.json").write_bytes(canonical_plan(evidence))
 
 

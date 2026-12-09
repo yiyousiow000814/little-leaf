@@ -77,6 +77,17 @@ destinations. Stop before creating a tag for an unsupported scope.
   workflow. macOS additionally requires the exact signed, notarized and
   stapled ZIP from its qualified supplier. All writers still need a reviewed
   workflow caller with a protected identity.
+- **Unified GitHub operations.** In the existing GitHub Release workflow,
+  `source-plan` reads the exact common run, rendered notes hash, tag object and
+  current Latest for review. The protected `source` operation requires a matching
+  signed grant and reads back the Release without changing Latest. The protected
+  `desktop-write` operation accepts one independently approved target or manifest
+  attachment. The write job requires the owner-reviewed
+  `little-leaf-release-publication` Environment, its pinned publish signer policy
+  and the separate `LITTLE_LEAF_GITHUB_WRITER` enablement. It authenticates the
+  independent Environment approval for that workflow run before executing the
+  signed operation. The legacy reconciler excludes unified tags from Latest
+  promotion, including when a legacy run arrives afterwards.
 - **Web cutover.** The legacy wrapper still loads `/itch/`. Unified staging
   binds the wrapper and its compiled Firebase frame to
   `/itch/releases/<tag>/<source>/`. The shared packet validates the exact

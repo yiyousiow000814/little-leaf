@@ -21,6 +21,24 @@ on:
         type: choice
         default: none
         options: [none, windows-x64, macos-arm64, linux-x64, manifest]
+      unified_operation:
+        description: Plan a source Release or request one protected GitHub operation
+        type: choice
+        default: none
+        options: [none, source-plan, source, desktop-write]
+      publication_grant:
+        description: Base64 of the owner-signed canonical scope, for a protected write only
+        type: string
+        required: false
+      publication_signature:
+        description: Base64 of the detached SSH signature, for a protected write only
+        type: string
+        required: false
+      manifest_file:
+        description: For one approved aggregate attachment only
+        type: choice
+        default: none
+        options: [none, little-leaf-downloads.json, SHA256SUMS.txt]
 permissions:
   contents: read
 concurrency:
@@ -29,7 +47,12 @@ concurrency:
   queue: max
 jobs:
   prepare:
-    if: github.repository == 'yiyousiow000814/little-leaf' && ((github.event_name == 'workflow_dispatch' && inputs.desktop_run_id == '' && inputs.desktop_target == 'none' && inputs.tag != '') || (github.event_name == 'push' && github.event.created && !github.event.deleted))
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.desktop_target == 'none'
+      && inputs.tag != '' && ((inputs.unified_operation == 'none' && inputs.desktop_run_id == '') ||
+      ((inputs.unified_operation == 'source-plan' || inputs.unified_operation == 'source') && inputs.desktop_run_id != ''))) ||
+      (github.event_name == 'push' && github.event.created && !github.event.deleted))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -51,6 +74,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_SHA: ${{ github.sha }}
+          UNIFIED_OPERATION: ${{ inputs.unified_operation }}
         shell: bash
         run: |
           python3 - <<'PY'
@@ -75,9 +99,13 @@ jobs:
           # legacy source Release / Latest chain, even when the feature flag
           # is off or the grant fails validation.
           carrier = git('for-each-ref', '--format=%(contents:subject)', ref)
-          if carrier == 'little-leaf-release-authorization-v1':
+          unified = carrier == 'little-leaf-release-authorization-v1'
+          unified_request = os.environ.get('UNIFIED_OPERATION') in ('source-plan', 'source')
+          if unified and not unified_request:
               print('Unified source Release is pending separate publication approval')
               raise SystemExit(0)
+          if unified_request and not unified:
+              raise ValueError('Unified source Release requires an annotated approval carrier')
           # Read data, never execute scripts from the tagged game source.
           prefix = 'game/' if git('ls-tree', '--name-only', sha, 'game/project.godot') == 'game/project.godot' else ''
           project = git('show', sha + ':' + prefix + 'project.godot')
@@ -132,7 +160,7 @@ jobs:
           lines.extend(['------', '', '## Changelog', '- chore: record ' + tag + ' source at ' + sha + '.', '', 'Full Changelog: ' + changelog, '', 'Source: ' + sha + '.', '', 'This GitHub Release records tagged source; platform approval and deployment are separate.'])
           encoded = base64.b64encode(('\n'.join(lines) + '\n').encode()).decode()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower()), ('legacy', 'true')]:
+              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower()), ('legacy', str(not unified).lower())]:
                   out.write(key + '=' + value + '\n')
           PY
   release:
@@ -203,7 +231,8 @@ jobs:
       vars.LITTLE_LEAF_UNIFIED_RELEASE == 'enabled' && github.run_attempt == 1 &&
       ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.desktop_run_id != '' && inputs.desktop_target != 'none' &&
+      (github.event_name == 'workflow_dispatch' && inputs.unified_operation == 'none' &&
+      inputs.desktop_run_id != '' && inputs.desktop_target != 'none' &&
       inputs.tag != '' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -230,6 +259,106 @@ jobs:
           name: little-leaf-desktop-plan-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/desktop-inspection/plan.json
           if-no-files-found: error
+          retention-days: 30
+
+  unified-source-plan:
+    needs: prepare
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'source-plan' && needs.prepare.outputs.legacy == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read exact qualification and GitHub baseline for owner review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          EXPECTED_TAG: ${{ needs.prepare.outputs.tag }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.sha }}
+          TAG_OBJECT: ${{ needs.prepare.outputs.tag_object }}
+          NOTES_BASE64: ${{ needs.prepare.outputs.notes }}
+        run: |
+          PYTHONPATH=tools python3 -m release.github_unified_source --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
+            --source "$SOURCE_SHA" --tag-object "$TAG_OBJECT" --output "$RUNNER_TEMP/unified-source/plan.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-source-publication-plan-${{ github.run_id }}
+          path: ${{ runner.temp }}/unified-source/plan.json
+          if-no-files-found: error
+          retention-days: 30
+
+  unified-github-publication:
+    needs: prepare
+    if: >-
+      always() && github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      vars.LITTLE_LEAF_GITHUB_WRITER == 'enabled' &&
+      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.publication_grant != '' &&
+      inputs.publication_signature != '' &&
+      ((inputs.unified_operation == 'source' && needs.prepare.result == 'success' &&
+      needs.prepare.outputs.legacy == 'false' && inputs.manifest_file == 'none') ||
+      (inputs.unified_operation == 'desktop-write' && inputs.desktop_target != 'none' &&
+      ((inputs.desktop_target == 'manifest' && inputs.manifest_file != 'none') ||
+      (inputs.desktop_target != 'manifest' && inputs.manifest_file == 'none'))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: github-release-latest
+      cancel-in-progress: false
+      queue: max
+    environment: little-leaf-release-publication
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Execute the exact signed GitHub operation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          EXPECTED_TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.desktop_target }}
+          OPERATION: ${{ inputs.unified_operation }}
+          MANIFEST_FILE: ${{ inputs.manifest_file }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.sha }}
+          TAG_OBJECT: ${{ needs.prepare.outputs.tag_object }}
+          NOTES_BASE64: ${{ needs.prepare.outputs.notes }}
+          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
+          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
+        run: |
+          set -euo pipefail
+          export PYTHONPATH=tools
+          evidence="$RUNNER_TEMP/unified-github-evidence"
+          if [[ "$OPERATION" == source ]]; then
+            python3 -m release.github_unified_source --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
+              --source "$SOURCE_SHA" --tag-object "$TAG_OBJECT" --output "$evidence/source.json" --write
+          else
+            umask 077
+            [[ "${#PUBLICATION_GRANT}" -le 131072 && "${#PUBLICATION_SIGNATURE}" -le 131072 ]]
+            grant_dir="$(mktemp -d)"
+            printf '%s' "$PUBLICATION_GRANT" | base64 --decode > "$grant_dir/approval.json"
+            printf '%s' "$PUBLICATION_SIGNATURE" | base64 --decode > "$grant_dir/approval.sig"
+            args=()
+            if [[ "$MANIFEST_FILE" != none ]]; then args=(--manifest-file "$MANIFEST_FILE"); fi
+            python3 -m release.github_desktop_assets --run "$COMMON_RUN" --target "$TARGET" \
+              --expected-tag "$EXPECTED_TAG" --output "$evidence/desktop-plan.json" \
+              --approval "$grant_dir/approval.json" --signature "$grant_dir/approval.sig" "${args[@]}"
+          fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: little-leaf-github-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/unified-github-evidence/
+          if-no-files-found: ignore
           retention-days: 30
 
   delivery-summary:

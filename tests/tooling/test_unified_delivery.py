@@ -10,6 +10,7 @@ import struct
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 import zipfile
 
 import yaml
@@ -17,6 +18,7 @@ from release import common_tag
 from release import delivery_summary as summary
 from release import desktop_archive
 from release import github_desktop_assets as assets
+from release import github_unified_source
 from release.desktop_archive import NOTICE, TARGETS, TOOLCHAIN_FILES, digest, inventory, toolchain_digest, verify_receipt
 from release.firebase_release_gate import REPOSITORY
 from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, validate_plan
@@ -93,6 +95,56 @@ class UnifiedDeliveryTests(unittest.TestCase):
         self.enterContext(patch.object(
             desktop_archive, "ENGINE_COPYRIGHT_SHA256", hashlib.sha256(SYNTHETIC_ENGINE_COPYRIGHT).hexdigest(),
         ))
+
+    def test_unified_source_release_is_scoped_and_preserves_latest(self):
+        destination = TemporaryRelease()
+        latest = {"id": 80, "tag_name": "v0.1.10d", "draft": False, "prerelease": False}
+        release = None
+        notes = b"exact release notes\n"
+        selection = {"common": dict(common_fixture(), schema_version=3),
+                     "common_origin": {"run": {"id": 30}, "artifact": {
+                         "id": 40, "digest": "sha256:" + "1" * 64}}}
+
+        def read(path):
+            if path == "releases/latest":
+                return dict(latest)
+            if path == "releases/tags/" + TAG:
+                if release is None:
+                    raise HTTPError(path, 404, "missing", {}, None)
+                return dict(release)
+            return destination.read(path)
+
+        def create(tag, source, title, body):
+            nonlocal release
+            self.assertEqual((tag, source, body), (TAG, SOURCE, notes))
+            release = {"id": 91, "tag_name": tag, "draft": False, "prerelease": False,
+                       "name": title, "body": body.decode().rstrip("\n")}
+
+        api = Mock()
+        api.read.side_effect = read
+        write = Mock(side_effect=create)
+        plan = github_unified_source.prepare_source_release(api, selection, notes)
+        scope = plan["publication_scope"]
+        self.assertEqual(scope["expected_latest"], {"id": 80, "tag": "v0.1.10d"})
+        self.assertFalse(scope["make_latest"])
+        with self.assertRaisesRegex(ValueError, "Signed"):
+            github_unified_source.prepare_source_release(api, selection, notes, create=write)
+        with patch.object(github_unified_source, "authorize", return_value="e" * 64) as authorize:
+            approval = (b"grant", b"signature")
+            first = github_unified_source.prepare_source_release(api, selection, notes, create=write, approval=approval)
+            self.assertEqual(first["status"], "verified-created")
+            authorize.assert_called_once()
+            self.assertEqual(authorize.call_args.kwargs["expected_scope"], scope)
+            self.assertEqual(github_unified_source.prepare_source_release(
+                api, selection, notes, create=write, approval=approval)["status"], "verified-existing")
+            write.assert_called_once()
+            with self.assertRaisesRegex(ValueError, "Existing source Release differs"):
+                github_unified_source.prepare_source_release(api, selection, b"changed", create=write, approval=approval)
+            release = None
+            authorize.side_effect = lambda *args, **kwargs: latest.update(id=81) or "e" * 64
+            with self.assertRaisesRegex(ValueError, "baseline changed"):
+                github_unified_source.prepare_source_release(api, selection, notes, create=write, approval=approval)
+            write.assert_called_once()
 
     def package(self, root, target, *, copyright=SYNTHETIC_ENGINE_COPYRIGHT, linux_mode=0o755):
         archive = root / (target + ".zip")

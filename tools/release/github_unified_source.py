@@ -1,0 +1,128 @@
+"""Plan or create the source Release for one qualified unified tag."""
+
+import argparse
+import base64
+from datetime import datetime, timezone
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from urllib.error import HTTPError
+
+from .common_tag import consume
+from .firebase_release_gate import REPOSITORY, require
+from .release_authority import MAX_BYTES, authorize, canonical, github_publication_review
+from .unified_plan import tag_object, validate_plan
+
+
+def prepare_source_release(api, selection, notes, *, create=None, approval=None):
+    common = selection["common"]
+    require(common.get("schema_version") == 3, "Unified source Release requires the authenticated common plan")
+    plan = validate_plan(common["release_plan"])
+    tag, source = plan["release_tag"], plan["source_commit"]
+    origin = selection["common_origin"]
+    require(type(notes) is bytes and 0 < len(notes) <= 256 * 1024, "Expected bounded rendered release notes")
+    title = f"Little Leaf {tag}"
+    notes_text = notes.decode("utf-8")
+
+    def existing():
+        try:
+            row = api.read(f"releases/tags/{tag}")
+        except HTTPError as error:
+            if error.code == 404:
+                error.close()
+                return None
+            raise
+        require(type(row.get("id")) is int and row["id"] > 0
+                and row.get("tag_name") == tag and row.get("draft") is False and row.get("prerelease") is False
+                and row.get("name") == title and isinstance(row.get("body"), str)
+                and row["body"].rstrip("\n") == notes_text.rstrip("\n"),
+                "Existing source Release differs; preserve it and inspect before retrying")
+        return row["id"]
+
+    def baseline():
+        require(tag_object(api, tag, source) == plan["tag_object"], "Approved source tag changed")
+        latest = api.read("releases/latest")
+        require(type(latest.get("id")) is int and latest["id"] > 0 and isinstance(latest.get("tag_name"), str)
+                and latest.get("draft") is False and latest.get("prerelease") is False,
+                "Expected an independently established stable Latest")
+        return {"id": latest["id"], "tag": latest["tag_name"]}
+
+    latest = baseline()
+    release_id = existing()
+    if release_id is not None:
+        require(baseline() == latest and existing() == release_id, "Existing source Release changed during readback")
+        return {"status": "verified-existing", "tag": tag, "release_id": release_id}
+
+    scope = {"operation": "create-unified-github-source-release", "tag": tag,
+             "tag_object": plan["tag_object"], "source_commit": source, "source_tree": plan["source_tree"],
+             "channel": plan["channel"], "common_run": origin["run"]["id"],
+             "common_artifact_id": origin["artifact"]["id"], "common_artifact_digest": origin["artifact"]["digest"],
+             "title": title, "notes_sha256": hashlib.sha256(notes).hexdigest(),
+             "expected_release_id": None, "expected_latest": latest, "make_latest": False}
+    if create is None:
+        return {"status": "inspected-no-publication-approval", "publication_scope": scope}
+
+    require(approval is not None, "Signed source Release approval required")
+    approval_digest = authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+    require(baseline() == latest and existing() is None, "Approved GitHub Release baseline changed before creation")
+    create(tag, source, title, notes)
+    release_id = existing()
+    require(release_id is not None and baseline() == latest and existing() == release_id,
+            "Source Release outcome is uncertain; inspect before retrying")
+    return {"status": "verified-created", "tag": tag, "release_id": release_id,
+            "publication_approval_sha256": approval_digest}
+
+
+def main():
+    from qualification.reuse_main_ci import GitHub
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", type=int, required=True)
+    parser.add_argument("--tag", required=True)
+    parser.add_argument("--source", required=True)
+    parser.add_argument("--tag-object", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    require(os.environ.get("GITHUB_WORKFLOW_REF")
+            == f"{REPOSITORY}/.github/workflows/github-release.yml@refs/heads/main"
+            and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+            and os.environ.get("GITHUB_RUN_ATTEMPT") == "1",
+            "Unified source Release requires the reviewed main workflow")
+
+    def create_core(tag, source, title, notes):
+        with tempfile.TemporaryDirectory(prefix="little-leaf-source-notes-") as directory:
+            file = Path(directory) / "notes.md"
+            file.write_bytes(notes)
+            subprocess.run(["gh", "release", "create", tag, "--repo", REPOSITORY, "--verify-tag",
+                            "--target", source, "--latest=false", "--title", title, "--notes-file", str(file)],
+                           check=True, timeout=120)
+
+    def approval_bytes(name):
+        encoded = os.environ.get(name, "")
+        require(0 < len(encoded) <= 2 * MAX_BYTES, "Missing or oversized source Release grant")
+        return base64.b64decode(encoded, validate=True)
+
+    api = GitHub(os.environ["GH_TOKEN"])
+    review = github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"]) if args.write else None
+    with tempfile.TemporaryDirectory(prefix="little-leaf-source-") as directory:
+        selection = consume(api, args.run, Path(directory) / "common")
+        common = selection["common"]
+        require(common["release_tag"] == args.tag and common["source_commit"] == args.source
+                and common["release_plan"].get("tag_object") == args.tag_object,
+                "Rendered notes identify another common qualification")
+        result = prepare_source_release(
+            api, selection, base64.b64decode(os.environ["NOTES_BASE64"], validate=True),
+            create=create_core if args.write else None,
+            approval=(approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE"))
+            if args.write else None)
+    if review is not None:
+        result["protected_review"] = review
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes(canonical(result))
+
+
+if __name__ == "__main__":
+    main()
