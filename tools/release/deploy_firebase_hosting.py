@@ -27,7 +27,7 @@ if __name__ == "__main__":
 from release.released_live_provenance import STATUS as RELEASED_LIVE_STATUS, validate_released_live, validate_origin
 from release.common_firebase import STATUS as COMMON_LIVE_STATUS, validate_packet as validate_common_packet, require_origin as require_common_origin
 from release.release_metadata import FIXED_ITCH_PREFIX
-from release.release_authority import authorize
+from release.release_authority import MAX_BYTES, authorize
 
 SITE = 'little-leaf-41e5d'
 ORIGIN = 'https://' + SITE + '.firebaseapp.com/'
@@ -341,6 +341,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     unified = common_proof.get('schema_version') == 3
     if unified and (publication_approval is None or expected_previous is None):
         raise ValueError('Unified Hosting requires signed scoped publication and an exact previous revision')
+    if not unified and publication_approval is not None:
+        raise ValueError('Unified approval cannot authorize legacy Hosting publication')
     additions = []
     if common:
         proposed = manifest.get('hosting_header_additions')
@@ -1088,12 +1090,28 @@ def main():
     parser.add_argument('--expected-previous-release')
     parser.add_argument('--expected-previous-version')
     parser.add_argument('--expected-previous-config-sha256')
+    parser.add_argument('--publication-approval', type=Path)
+    parser.add_argument('--publication-signature', type=Path)
     args = parser.parse_args()
     previous = approved_previous(getattr(args, 'expected_previous_release', None),
                                  getattr(args, 'expected_previous_version', None),
                                  getattr(args, 'expected_previous_config_sha256', None))
     if previous is not None and (args.itch_test_entry or args.itch_preview):
         raise ValueError('Previous-version recovery is separate from preview/test-entry modes')
+    approval_path = getattr(args, 'publication_approval', None)
+    signature_path = getattr(args, 'publication_signature', None)
+    publication_approval = None
+    if approval_path or signature_path:
+        if (not approval_path or not signature_path or previous is None
+                or args.verify_only or args.itch_test_entry or args.itch_preview
+                or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
+                or os.environ.get('GITHUB_RUN_ATTEMPT') != '1'
+                or os.environ.get('GITHUB_WORKFLOW_REF') !=
+                'yiyousiow000814/little-leaf/.github/workflows/deploy-firebase.yml@refs/heads/main'
+                or not 0 < approval_path.stat().st_size <= MAX_BYTES
+                or not 0 < signature_path.stat().st_size <= MAX_BYTES):
+            raise ValueError('Exact main Hosting publication requires both approval files and a reviewed prior revision')
+        publication_approval = approval_path.read_bytes(), signature_path.read_bytes()
     origin = json.loads(args.staging_origin.read_text()) if args.staging_origin else None
     if args.itch_test_entry:
         if args.itch_preview or origin is None:
@@ -1128,7 +1146,8 @@ def main():
                         deadline=time.monotonic()+840 if previous is not None else None)
         result = deploy(args.variant, args.sha, args.manifest_sha256, args.output, api,
                         lambda marker: live_smoke(marker, deadline=api.deadline),
-                        staging_origin=origin, expected_previous=previous)
+                        staging_origin=origin, expected_previous=previous,
+                        publication_approval=publication_approval)
         print('Published selected test build at ' + result['hosting_url'] + '; account/device acceptance remains pending')
 
 
