@@ -33,8 +33,8 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def command(*args, **kwargs):
-    return subprocess.check_output(args, text=True, stderr=subprocess.STDOUT, timeout=60, **kwargs).strip()
+def command(*args, timeout=60, **kwargs):
+    return subprocess.check_output(args, text=True, stderr=subprocess.STDOUT, timeout=timeout, **kwargs).strip()
 
 
 def digest(path):
@@ -201,7 +201,45 @@ def exercise(executable, environment, neutral, *, data=None, launch=run_godot):
     return [fresh["rendered_frames"], reopened["rendered_frames"]]
 
 
-def verify_app(app, stage, work, neutral, expected_version):
+def verify_developer_id(app, team):
+    command("/usr/bin/codesign", "--verify", "--deep", "--strict", app)
+    details = command("/usr/bin/codesign", "-d", "--verbose=4", app)
+    require(re.search(r"(?m)^Authority=Developer ID Application: .+$", details)
+            and re.search(r"(?m)^TeamIdentifier=" + re.escape(team) + "$", details)
+            and re.search(r"(?m)^CodeDirectory .*\(runtime\)", details)
+            and re.search(r"(?m)^Timestamp=.+$", details),
+            "Expected timestamped hardened Developer ID signature from the approved team")
+
+
+def notarize_archive(app, work, certificate, team, profile):
+    # Keychain provisioning is owned by a separately approved signing job.
+    # This command accepts an installed identity and profile name, never secrets.
+    command("/usr/bin/codesign", "--force", "--options", "runtime", "--timestamp",
+            "--sign", certificate, app)
+    verify_developer_id(app, team)
+    submission = work / "notary-submission.zip"
+    command("/usr/bin/ditto", "-c", "-k", "--keepParent", "--sequesterRsrc", app, submission)
+    submission_sha = digest(submission)
+    result = json.loads(command("/usr/bin/xcrun", "notarytool", "submit", submission,
+                                "--keychain-profile", profile, "--wait", "--output-format", "json",
+                                timeout=900))
+    submission_id = result.get("id", "")
+    require(result.get("status") == "Accepted"
+            and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", submission_id),
+            "Notary submission was not accepted; reconcile before submitting again")
+    log = command("/usr/bin/xcrun", "notarytool", "log", submission_id, "--keychain-profile", profile)
+    proof = json.loads(log)
+    require(proof.get("jobId") == submission_id and proof.get("status") == "Accepted"
+            and proof.get("sha256") == submission_sha and proof.get("issues") in (None, []),
+            "Apple notary log disagrees with the submitted ZIP or contains issues")
+    command("/usr/bin/xcrun", "stapler", "staple", app)
+    final = work / "LittleLeafCafe-distribution.zip"
+    command("/usr/bin/ditto", "-c", "-k", "--keepParent", "--sequesterRsrc", app, final)
+    return final, {"notary_submission_id": submission_id, "notary_submission_sha256": submission_sha,
+                   "notary_log_sha256": hashlib.sha256(log.encode()).hexdigest(), "developer_team_id": team}
+
+
+def verify_app(app, stage, work, neutral, expected_version, *, distribution=None):
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == BUNDLE_ID, "Unexpected bundle ID")
@@ -211,6 +249,11 @@ def verify_app(app, stage, work, neutral, expected_version):
     require(command("/usr/bin/lipo", "-archs", executable) == "arm64", "Main executable is not ARM64-only")
     packs = list((contents / "Resources").glob("*.pck"))
     require(len(packs) == 1 and not list(contents.rglob("override.cfg")), "Unexpected project pack or override")
+    if distribution:
+        verify_developer_id(app, distribution["developer_team_id"])
+        command("/usr/bin/xcrun", "stapler", "validate", app)
+        command("/usr/bin/xattr", "-w", "com.apple.quarantine", "0081;00000000;LittleLeafCI;", app)
+        command("/usr/bin/syspolicy_check", "distribution", app)
     before = bundle_identity(app)
     notice_count = check_pack(packs[0], stage)
     shutil.rmtree(stage)
@@ -218,17 +261,29 @@ def verify_app(app, stage, work, neutral, expected_version):
     require(before == bundle_identity(app), "Package changed between validation stages")
     command("/usr/bin/codesign", "--verify", "--strict", app)
     signature = command("/usr/bin/codesign", "-dv", app)
-    require(re.search(r"(?m)^Signature=adhoc$", signature), "Expected verified ad hoc signature")
+    if not distribution:
+        require(re.search(r"(?m)^Signature=adhoc$", signature), "Expected verified ad hoc signature")
     return {"architecture": "arm64", "bundle_id": BUNDLE_ID, "bundle_version": expected_version,
             "files": before, "notices": notice_count, "native_ogg_loops": len(NATIVE_LOOPS),
             "rendered_frames_fresh_and_reopen": frames, "synthetic_save_reopen": True,
-            "signing": "ad hoc verified", "notarization": "not requested"}
+            **({"signing": "Developer ID Application", "notarization": "accepted and stapled",
+                "local_gatekeeper": "passed", **distribution} if distribution else
+               {"signing": "ad hoc verified", "notarization": "not requested"})}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retain", type=Path)
+    parser.add_argument("--developer-id-sha1")
+    parser.add_argument("--developer-team")
+    parser.add_argument("--notary-profile")
     args = parser.parse_args()
+    distribution_requested = any((args.developer_id_sha1, args.developer_team, args.notary_profile))
+    if distribution_requested:
+        require(args.retain and re.fullmatch(r"[0-9A-Fa-f]{40}", args.developer_id_sha1 or "")
+                and re.fullmatch(r"[A-Z0-9]{10}", args.developer_team or "")
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", args.notary_profile or ""),
+                "Distribution requires an installed Developer ID, approved team, notary profile and custody output")
     require(os.uname().sysname == "Darwin" and os.uname().machine == "arm64"
             and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted",
             "Use the hosted macOS ARM64 runner")
@@ -267,12 +322,21 @@ def main():
         run_godot(editor, [*common, "--editor", "--import"], builder, neutral, 300)
         package = work / "LittleLeafCafe.zip"
         run_godot(editor, [*common, "--export-release", PRESET, package], builder, neutral, 300)
-        package_sha = digest(package)
-        print(f"MACOS_ARM64_ARCHIVE_CREATED {package_sha}", flush=True)
         command("/usr/bin/ditto", "-x", "-k", package, work / "package")
         apps = list((work / "package").glob("*.app"))
         require(len(apps) == 1, "Expected exactly one packaged app")
-        result = verify_app(apps[0], game, work, neutral, versions[0])
+        distribution = None
+        if distribution_requested:
+            package, distribution = notarize_archive(apps[0], work, args.developer_id_sha1,
+                                                      args.developer_team, args.notary_profile)
+            final = work / "final-package"
+            command("/usr/bin/ditto", "-x", "-k", package, final)
+            apps = list(final.glob("*.app"))
+            require(len(apps) == 1, "Expected one app from the final stapled distribution ZIP")
+        package_sha = digest(package)
+        print(f"MACOS_ARM64_ARCHIVE_CREATED {package_sha}", flush=True)
+        result = verify_app(apps[0], game, work, neutral, versions[0], distribution=distribution)
+        require(digest(package) == package_sha, "Final ZIP changed during runtime acceptance")
         result.update(source=sha, tree=tree, engine=ENGINE, staged_project_sha256=staged_project_sha,
                       archive_sha256=package_sha, template_arm64_sha256=template_slice_sha,
                       editor_archive_sha256=lock["native_editors"]["macos-arm64"]["sha256"],
@@ -281,7 +345,8 @@ def main():
             from desktop_smoke import retain
             retain(args.retain, package, "macos-arm64", source, sha, tree,
                    result["rendered_frames_fresh_and_reopen"], result["notices"],
-                   signing=result["signing"], notarization=result["notarization"])
+                   signing=result["signing"], notarization=result["notarization"],
+                   **(dict(distribution, local_gatekeeper=result["local_gatekeeper"]) if distribution else {}))
         print("MACOS_ARM64_SMOKE_PASS " + json.dumps(result, sort_keys=True), flush=True)
 
 
