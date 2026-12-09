@@ -120,11 +120,71 @@ func run():
  check(not game.editing and game.model.items==original and game.model.coins==wallet,"top X restores sold furniture and funds and exits")
  game.compact_ui.hud.cancel_edit_action()
  check(game.model.items==original and game.model.coins==wallet,"repeated X cannot restore or refund twice")
+ # The existing generated profile keeps the real controller; its save override counts writes.
+ game.save_success=true
+ root.size=Vector2i(1360,880)
+ # Close through normal controller logic; the test's input target is the Decorate toolbar.
+ if game.model.operating_open:game._toggle_business()
+ check(not game.model.operating_open,"sell-all fixture closes the café before pointer tests")
+ await sell_all_and_finish(game,Vector2i(1360,880),false)
+ await sell_all_and_finish(game,Vector2i(390,844),false)
+ await sell_all_and_finish(game,Vector2i(390,844),true)
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
  game.queue_free();await process_frame
  print("DECORATION_REFUND_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"observations":observations,"player_save_used":false,"interrupted_session":"baseline restored on successful reload"}))
  quit(0 if failures.is_empty() else 1)
+
+func click_toolbar(game:TestMain,button:Control):
+ game._update_ui()
+ for _frame in range(4):await process_frame
+ var center=button.get_global_rect().get_center()
+ var motion=InputEventMouseMotion.new();motion.position=center;motion.global_position=center;root.push_input(motion,true)
+ for pressed in [true,false]:
+  var event=InputEventMouseButton.new();event.position=center;event.global_position=center;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;root.push_input(event,true)
+ for _frame in range(4):await process_frame
+func sell_all_and_finish(game:TestMain,view:Vector2i,apply:bool):
+ root.size=view
+ game.settings.hide()
+ var ui=game.compact_ui
+ ui._hide_popups()
+ ui.cancel_modal_pointer()
+ var label=str(view)+(" sell all / Apply" if apply else " sell all / Cancel")
+ var model=game.model
+ var baseline=model.items.duplicate(true)
+ var groups=model.dining_sets.duplicate(true)
+ var wallet:int=model.coins
+ var next_id:int=model._next_item_id
+ var saves:int=game.saves
+ var had_register_unplaced:bool=model.register_unplaced
+ await click_toolbar(game,game.edit_button)
+ var ready:bool=game.editing and model.decoration_session_active and model.closed_build_ready() and not baseline.is_empty()
+ check(ready,label+" starts a real closed, idle Decorate session (editing=%s, session=%s, open=%s, idle=%s, items=%d)"%
+  [game.editing,model.decoration_session_active,model.operating_open,model.closed_build_ready(),baseline.size()])
+ if not ready:return
+ var expected_wallet=wallet
+ # Seed only the selected ID; the normal controller sells the item or linked set.
+ for _sale in baseline.size():
+  if model.items.is_empty():break
+  var id:int=model.items[0].id
+  var count:int=model.items.size()
+  game.selected_id=id
+  expected_wallet+=model.logical_refund(id)
+  game._sell()
+  var sold:bool=model.get_item(id).is_empty() and model.items.size()<count and model.coins==expected_wallet and game.selected_id<0
+  check(sold,label+" controller sells %d once and clears selection"%id)
+  if not sold:break
+ var empty_draft:bool=model.items.is_empty() and model.dining_sets.is_empty() and game.editing and model.decoration_session_active
+ check(empty_draft,label+" sale of the last item leaves the transaction open")
+ if not empty_draft:return
+ var cancel:Button=ui.hud.edit_cancel
+ check(not ui.context.visible and cancel.is_visible_in_tree() and not cancel.disabled,label+" toolbar X remains available without an item context")
+ await click_toolbar(game,game.edit_button if apply else cancel)
+ check(not game.editing and not model.decoration_session_active and not cancel.visible,label+" toolbar pointer finishes Decorate")
+ if apply:
+  check(model.items.is_empty() and model.dining_sets.is_empty() and model.coins==expected_wallet and model._next_item_id==next_id and game.saves==saves+1,label+" Apply commits all sales and keeps the refund exactly once")
+ else:
+  check(model.items==baseline and model.dining_sets==groups and model.coins==wallet and model._next_item_id==next_id and model.register_unplaced==had_register_unplaced and game.saves==saves,label+" X restores exact furnishings, linked sets, wallet and IDs")
 
 func session_transactions():
  var m=fresh();check(m.place("table_set",8,6),"baseline second dining group for legal old sale");var original=m.items.duplicate(true);var wallet=m.coins;var next_id=m._next_item_id

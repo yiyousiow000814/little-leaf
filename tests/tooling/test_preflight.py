@@ -47,7 +47,21 @@ class PreflightTests(unittest.TestCase):
             script = root / "tools/ci/preflight.py"
             script.parent.mkdir(parents=True)
             shutil.copyfile(preflight.__file__, script)
-            env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(root.parent)}
+            # Do not inherit a caller's index, configuration, templates or hooks.
+            env = {name: value for name, value in os.environ.items()
+                   if not name.startswith("GIT_")}
+            env.update(
+                GIT_CEILING_DIRECTORIES=str(root.parent), GIT_CONFIG_NOSYSTEM="1",
+                GIT_CONFIG_GLOBAL=os.devnull, GIT_ATTR_NOSYSTEM="1",
+                HOME=str(root), XDG_CONFIG_HOME=str(root), USERPROFILE=str(root),
+            )
+
+            def git(*args):
+                subprocess.run(
+                    ["git", "-c", f"core.attributesFile={os.devnull}",
+                     "-c", f"core.hooksPath={root / 'no-hooks'}", *args],
+                    cwd=root, env=env, check=True,
+                )
 
             def run_preflight():
                 return subprocess.run(
@@ -62,13 +76,26 @@ class PreflightTests(unittest.TestCase):
 
             input_file = root / "fixture"
             input_file.touch()
-            subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
-            subprocess.run(["git", "add", "fixture"], cwd=root, env=env, check=True)
+            git("init", "--quiet", "--template=")
+            git("add", "--", "fixture")
             input_file.unlink()
             missing = run_preflight()
             self.assertEqual(missing.returncode, 1)
             self.assertIn("tracked path 'fixture' is missing", missing.stderr)
             self.assertNotIn("Preflight passed", missing.stdout)
+
+    def test_checkout_index_read_disables_fsmonitor_for_this_command(self):
+        root = Path(__file__).resolve().parent
+        with (
+            patch.object(preflight, "ROOT", root),
+            patch.object(preflight.subprocess, "check_output",
+                         side_effect=[os.fsencode(root) + b"\n",
+                                      os.fsencode(Path(__file__).name) + b"\0"]) as git,
+        ):
+            preflight.require_checkout()
+        git.assert_called_with(
+            ["git", "-c", "core.fsmonitor=", "ls-files", "--cached", "-z"], cwd=root
+        )
 
     def test_missing_tool_blocks_ordinary_preflight_before_checks(self):
         with (

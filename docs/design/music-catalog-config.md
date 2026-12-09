@@ -1,8 +1,10 @@
 # Authoring the music catalog
 
-Edit `game/data/music_catalog.json`, not filenames or music-panel code. This is
-project configuration, not an in-game editor, remote service or player save.
-The user requested one row per named song with its recordings/versions together.
+Edit the [maintained catalog data](../../game/data/music_catalog.json), not filenames
+or music-panel code. This is project configuration, not an in-game editor, remote
+service or player save. The catalog defines the current songs and recordings; the
+[verification fixture](#verify-a-config-change) checks their metadata. The user
+requested one row per named song with its recordings and versions together.
 
 ## Add or edit a song
 
@@ -31,6 +33,10 @@ The user requested one row per named song with its recordings/versions together.
   entirely, remove its catalog entry and update any contextual reference while
   preserving its assets and provenance. Automatic, service/busy switching and
   Decorate ownership still belong to the runtime.
+
+## Historical edition notes
+
+These notes describe an earlier catalog, not current membership.
 
 Harmony contains both original recordings with Version 1/Version 2 labels.
 Sunshine Skip contains the original176 Default and150 premium recordings. The
@@ -79,6 +85,7 @@ coverage omissions, not proof that they caused the measured stall. The prior
 bd12 CI/native results remain bound to bd12; corrected-source CI, rendered
 coverage, performance and user acceptance must be reported separately.
 
+The following inventory predates the later soundtrack removals recorded below.
 Downloads contains eight of the nine live catalog song families. Harmony's
 Version1/Version2 OGG files remain present in the repository and catalog; their
 absence from Downloads does not remove them from the game. No new candidate
@@ -194,7 +201,7 @@ The source-only recovery retains the original four-corner rollback and all audio
 
 ## Current source integration (2026-10-14, visual acceptance pending)
 
-The current candidate is the independent desktop/portrait/landscape Music panel,
+The October 14, 2026 candidate used independent desktop, portrait and landscape Music panel layouts ([maintained implementation](../../game/scripts/ui/cafe_music_panel.gd), [layout fixture](../../tests/presentation/test_music_panel.gd); neither establishes visual acceptance),
 with the r27 ornamental foliage restored after the rejected plain r26 frame.
 Original retained raster assets are unchanged; a source-UV rounded frame mask
 removes unwanted outer seams without replacing intended corner ornament. Phone

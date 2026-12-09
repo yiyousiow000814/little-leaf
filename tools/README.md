@@ -13,9 +13,24 @@ From the repository root in a full Git checkout, run:
 python3 tools/ci/preflight.py
 ```
 
-Have Git, Bash, Node.js and GNU `timeout` (from coreutils) on `PATH`, and
-PyYAML installed for the Python 3 interpreter running the command. The
-[preflight script](ci/preflight.py) runs the same fast checks as ordinary CI.
+Have Python 3.11 or newer, Git, Bash, Node.js and GNU `timeout` (from
+coreutils) on `PATH`, and install PyYAML for the Python interpreter running
+the command.
+
+On macOS, [install GNU coreutils with Homebrew](https://formulae.brew.sh/formula/coreutils)
+(`brew install coreutils`). If only `gtimeout` is on `PATH`, expose the
+unprefixed command for this invocation without changing your shell settings:
+
+```sh
+PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH" python3 tools/ci/preflight.py
+```
+
+On Windows, use a Linux shell such as Ubuntu under
+[WSL](https://learn.microsoft.com/en-us/windows/wsl/install) for full local
+preflight coverage. Native Windows `timeout.exe` is not GNU `timeout` and
+does not satisfy the Linux shell check.
+
+The [preflight script](ci/preflight.py) runs the same fast checks as ordinary CI.
 It prints `Preflight passed` and exits 0 after every check succeeds. A missing
 tool, missing checkout data or failed check exits nonzero. A downloaded archive
 without Git metadata or a sparse checkout missing tracked files is blocked.

@@ -96,6 +96,16 @@ Only a newly created valid version tag from reviewed main history can create a
 common qualification. PRs, main pushes, manual status requests and synthetic
 test packages cannot create qualification or publish via this route. A named
 platform retry consumes existing qualification and never rebuilds it.
+
+The tag job records one release plan in its existing `common.json` receipt.
+The plan binds the tag, exact main commit and tree, original qualification
+archive digest, Web manifest hash and final packed startup log hash. Both Web
+consumers verify that binding. itch.io and Firebase Hosting still require their
+existing platform gates. Windows x64, macOS and Linux are unavailable for tagged
+delivery. The Windows export preset has smoke coverage and still needs
+release-specific desktop qualification. Desktop release asset attachment is
+tracked separately under REL05.
+
 GitHub source Releases/Latest,
 hosted Google acceptance and gameplay acceptance remain separate facts. See
 [GitHub workflow-run semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)
@@ -231,4 +241,4 @@ Use the [roadmap](../roadmap.md) for current readiness and authorization. Histor
 
 ### Read-only itch diagnosis
 
-The release workflow's manual dispatch on `main` runs only the fixed-channel status diagnostic; tag publishing remains separate. It first runs checksum-pinned Butler `--version` and `status --help` without credentials, then uses the existing credential solely for `--json status siowyiyou/little-leaf:html5`. The artifact records numeric exit codes, whitelisted error categories and verified channel identity, without raw command output, headers, URLs or credential values. HTTP debug is stripped. A successful diagnostic job does not establish publication or authorize a publisher retry. Preserve its exact workflow run/attempt alongside the original failed release evidence.
+In the [itch workflow](../../.github/workflows/release-itch.yml), leave `qualified_run_id` empty for a read-only status check on `main`. A nonempty ID requests a publishing retry, not a diagnosis. Use that path only with release approval; a successful retry can enter the existing Hosting qualification. See [Shared tag qualification and independent platforms](#shared-tag-qualification-and-independent-platforms) for the required receipts. Neither request confirms player delivery. The diagnostic first runs checksum-pinned Butler `--version` and `status --help` without credentials, then uses the existing credential solely for `--json status siowyiyou/little-leaf:html5`. The artifact records numeric exit codes, whitelisted error categories and verified channel identity, without raw command output, headers, URLs or credential values. HTTP debug is stripped. A successful diagnostic job does not establish publication or authorize a publisher retry. Preserve its exact workflow run/attempt alongside the original failed release evidence.

@@ -63,7 +63,10 @@ def require_checkout():
         )
         if Path(os.fsdecode(top.rstrip(b"\r\n"))).resolve() != ROOT:
             raise SystemExit("Preflight blocked: use a full Little Leaf Git checkout.")
-        tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        # Empty disables both older pathname-based Git and newer Boolean Git.
+        tracked = subprocess.check_output(
+            ["git", "-c", "core.fsmonitor=", "ls-files", "--cached", "-z"], cwd=ROOT
+        )
     except FileNotFoundError:
         raise SystemExit("Preflight blocked: git must be on PATH.") from None
     except subprocess.CalledProcessError:

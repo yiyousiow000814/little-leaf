@@ -1,6 +1,7 @@
 extends SceneTree
 ## Presentation stances must never become authority for Decorate validation.
 ## All state and saves belong to the disposable generated profile.
+const AudioDrain=preload("res://tests/fixtures/audio_mixer_drain.gd")
 class TestMain extends "res://scripts/main.gd":
  var saves=0
  func _load_startup():save_writes_suppressed=true;fresh_start=true;MinimalStart.apply(model)
@@ -97,11 +98,23 @@ func run():
  check(model.coins==wallet-55,"physical enclosure charges exactly one wall")
  check(not model._wall_reachable(model.built_walls,model.items,model.owned_parcels).has(Vector2i(7,6)),"operational graph still reports the enclosed room")
  nonworsening_cases()
- print("BUILD_ACTOR_POSITIONS_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"poses":evidence,"player_save_used":false,"native_render_verified":false}))
  for player in game.audio_players.values():player.stop();player.stream=null
- game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
+ # Door/window commits now use the existing desktop placement voices.
+ var voices: Array[AudioStreamPlayer] = []
+ voices.assign(game.settings_controls.native_sfx_voices)
+ if voices.is_empty():voices.append(game.settings_controls.sfx_player)
+ for voice in voices:
+  voice.stop();voice.stream=null
  for tween in get_processed_tweens():tween.kill()
- game.queue_free();await process_frame;quit(0 if failures.is_empty() else 1)
+ game.queue_free()
+ await process_frame
+ await process_frame
+ var audio_drain = await AudioDrain.wait_for_mixer_cycles(self)
+ check(audio_drain.ok,"audio teardown observes two mixer cycles within 1s")
+ check(not voices.any(func(voice):return is_instance_valid(voice)),"scene exit releases every owned SFX voice")
+ print("AUDIO_TEARDOWN_RESULT ",JSON.stringify(audio_drain))
+ print("BUILD_ACTOR_POSITIONS_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"poses":evidence,"player_save_used":false,"native_render_verified":false}))
+ quit(0 if failures.is_empty() else 1)
 
 func nonworsening_cases():
  var m=game.Model.new();m.items.clear();m.dining_sets.clear();m.customers.clear();m.coins=10000;m._notify()
