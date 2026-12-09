@@ -96,27 +96,39 @@ def temporary(*_args, **_kwargs):
     yield "/isolated"
 
 
-def packet(*, attempt=2, extra=False):
+def packet(*, attempt=2, extra=False, target=TARGET):
     binary = bytearray(64)
-    binary[:7] = b"\x7fELF\x02\x01\x01"
-    struct.pack_into("<HH", binary, 16, 2, 0x3E)
-    members = {desktop.TARGETS[TARGET][2]: bytes(binary), "LittleLeafCafe.pck": b"synthetic pack",
-               desktop.NOTICE: b"synthetic notice", desktop.ENGINE_COPYRIGHT: COPYRIGHT}
+    if target == desktop.MACOS_TARGET:
+        binary[:8] = b"\xcf\xfa\xed\xfe\x0c\0\0\x01"
+        app = "LittleLeaf.app/Contents/"
+        executable = app + "MacOS/LittleLeafCafe"
+        members = {executable: bytes(binary), app + "Resources/LittleLeafCafe.pck": b"synthetic pack",
+                   app + "Info.plist": b"synthetic bundle info",
+                   app + "_CodeSignature/CodeResources": b"synthetic signature fixture"}
+        signing = {"signing": "ad hoc verified", "notarization": "not requested"}
+    else:
+        assert target == TARGET
+        binary[:7] = b"\x7fELF\x02\x01\x01"
+        struct.pack_into("<HH", binary, 16, 2, 0x3E)
+        executable = desktop.TARGETS[TARGET][2]
+        members = {executable: bytes(binary), "LittleLeafCafe.pck": b"synthetic pack",
+                   desktop.NOTICE: b"synthetic notice", desktop.ENGINE_COPYRIGHT: COPYRIGHT}
+        signing = {}
     held = io.BytesIO()
     with zipfile.ZipFile(held, "w") as archive:
         for name, data in members.items():
             row = zipfile.ZipInfo(name)
             row.create_system = 3
-            row.external_attr = (0o100755 if name.endswith(".x86_64") else 0o100644) << 16
+            row.external_attr = (0o100755 if name == executable else 0o100644) << 16
             archive.writestr(row, data)
     archive = held.getvalue()
     smoke = json_bytes({
-        "schema": "little-leaf-desktop-qualification-v1", "target": TARGET,
+        "schema": "little-leaf-desktop-qualification-v1", "target": target,
         "source_commit": SOURCE, "source_tree": TREE, "run_id": 106, "run_attempt": attempt,
         "toolchain_sha256": TOOLCHAIN, "archive_sha256": digest(archive),
         "inventory": {name: {"bytes": len(value), "sha256": digest(value)} for name, value in members.items()},
         "rendered_frames": [10, 11], "profile": "synthetic", "startup": "passed",
-        "cold_reopen": True, "notice_count": 2,
+        "cold_reopen": True, "notice_count": 2, **signing,
     })
     outer = io.BytesIO()
     with zipfile.ZipFile(outer, "w") as result:
@@ -175,11 +187,11 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
         self.authority = Mock(side_effect=self.current_grant)
         self.evidence = Mock(side_effect=lambda _id, _size: json_bytes(self.proof))
 
-    def set_packet(self, outer, inner, smoke):
+    def set_packet(self, outer, inner, smoke, *, target=TARGET):
         self.outer = outer
-        self.selection["common"]["release_plan"]["desktop"]["archives"][TARGET]["artifact_digest"] = "sha256:" + digest(outer)
-        _, scope = retention.scope_for(self.selection, TARGET, 77)
-        basename = "little-leaf-" + TAG + "-" + TARGET + ".zip"
+        self.selection["common"]["release_plan"]["desktop"]["archives"][target]["artifact_digest"] = "sha256:" + digest(outer)
+        _, scope = retention.scope_for(self.selection, target, 77)
+        basename = "little-leaf-" + TAG + "-" + target + ".zip"
         self.url = f"https://github.com/{REPOSITORY}/releases/download/{TAG}/{basename}"
         self.proof = {
             "schema": retention.EVIDENCE, "scope": scope,
@@ -200,13 +212,13 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
         return {"schema": retention.APPROVAL, "scope": scope, "evidence_id": "approved-id.1",
                 "evidence_sha256": digest(json_bytes(self.proof)), "read_public": True, "read_escrow": True}
 
-    def verify(self):
+    def verify(self, target=TARGET):
         memory = {}
         with patch.object(retention, "Path", lambda p: MemoryNode(memory, p)), \
              patch.object(retention.tempfile, "TemporaryDirectory", temporary), \
              patch.object(desktop, "ENGINE_COPYRIGHT_SHA256", digest(COPYRIGHT)):
             return retention.reconcile_desktop(
-                self.api, self.selection, TARGET, 77, "/synthetic",
+                self.api, self.selection, target, 77, "/synthetic",
                 authorize=self.authority, read_evidence=self.evidence, read_public=self.public, read_escrow=self.escrow)
 
     def test_original_absent_is_not_rebuilt_or_read_from_public(self):
@@ -226,6 +238,20 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
         self.assertFalse(result["supplier_substituted"])
         self.assertEqual(result["verified_asset_id"], 42)
         self.assertEqual(result["download_url"], self.url)
+        self.public.assert_called_once_with(self.url, self.proof["archive"]["bytes"])
+        self.escrow.assert_not_called()
+
+    def test_mac_readback_after_expiry_confirms_bytes_not_public_qualification(self):
+        target = desktop.MACOS_TARGET
+        self.set_packet(*packet(target=target), target=target)
+        self.public.return_value = self.proof["archive"]["sha256"]
+        self.present()
+        result = self.verify(target)
+        self.assertEqual(result["status"], "bytes-match-public-macos-unqualified")
+        self.assertEqual(result["archive_sha256"], self.proof["archive"]["sha256"])
+        self.assertIsNone(result["verified_asset_id"])
+        self.assertIsNone(result["download_url"])
+        self.assertFalse(result["publication_authorized"])
         self.public.assert_called_once_with(self.url, self.proof["archive"]["bytes"])
         self.escrow.assert_not_called()
 
@@ -293,6 +319,20 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
         self.assertIsNone(result["download_url"])
         self.assertFalse(result["publication_authorized"])
         self.escrow.assert_called_once_with("test-original-packet", "sha256:"+digest(self.outer), len(self.outer))
+        self.public.assert_not_called()
+
+    def test_preserved_mac_archive_is_native_qa_only_even_after_exact_revalidation(self):
+        target = desktop.MACOS_TARGET
+        self.set_packet(*packet(target=target), target=target)
+        self.proof["escrow"] = {"id": "test-original-packet", "retained_at": "2026-01-02T21:00:00Z"}
+        self.escrow.return_value = self.outer
+        result = self.verify(target)
+        self.assertEqual(result["status"], "retained-native-macos-qa-only")
+        self.assertEqual(result["archive_sha256"], self.proof["archive"]["sha256"])
+        self.assertIsNone(result["verified_asset_id"])
+        self.assertIsNone(result["download_url"])
+        self.assertFalse(result["publication_authorized"])
+        self.escrow.assert_called_once()
         self.public.assert_not_called()
 
     def test_missing_retained_bytes_stays_blocked_and_unapproved_escrow_is_not_read(self):

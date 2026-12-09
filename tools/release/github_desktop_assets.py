@@ -18,7 +18,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from .common_tag import consume
-from .desktop_archive import TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
+from .desktop_archive import MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
@@ -129,7 +129,24 @@ def locate(api, release_id, record, url):
     return assets[0]["id"]
 
 
+def require_public_target(target):
+    # Exact v1 Mac bytes only prove native QA. No public qualification issuer is wired.
+    require(target != MACOS_TARGET, "Public macOS qualification requires the final signed and notarized archive")
+
+
+def require_public_aggregate():
+    for target in TARGETS:
+        require_public_target(target)
+
+
 def attach(api, token, plan, file, record, *, upload=None, readback=public_digest):
+    name = record["name"]
+    require_public_target(record.get("target"))
+    if name == asset_name(plan["release_tag"], MACOS_TARGET):
+        require_public_target(MACOS_TARGET)
+    if name in (MANIFEST, CHECKSUMS):
+        # Old aggregate bytes are not proof that every required download is qualified.
+        require_public_aggregate()
     release_id = destination(api, plan)
     url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
     original = locate(api, release_id, record, url)
@@ -152,6 +169,7 @@ def attach(api, token, plan, file, record, *, upload=None, readback=public_diges
 
 
 def manifest_files(plan, verified):
+    require_public_aggregate()
     downloads = [{key: value for key, value in verified[target].items() if key != "action"}
                  for target in TARGETS]
     payload = {
@@ -240,6 +258,12 @@ def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, 
     for target in targets:
         _, record = qualified_archive(api, common, run["created_at"], target, folder / target)
         url, asset_id = observe(record)
+        if target == MACOS_TARGET:
+            require(scope_name != "manifest-retry",
+                    "Manifest retry requires public macOS qualification, not native QA")
+            archives.append(dict(record, url=None, existing_asset_id=asset_id,
+                                 action="blocked-public-macos-qualification"))
+            continue
         require(scope_name != "manifest-retry" or asset_id is not None,
                 "Manifest retry requires every exact public desktop archive")
         archives.append(dict(record, url=url, existing_asset_id=asset_id,

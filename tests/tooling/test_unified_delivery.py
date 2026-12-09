@@ -157,7 +157,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
         remote[ITCH] = f'<iframe src="{wrapper}"></iframe>'.encode()
         return local, remote
 
-    def test_simulated_tag_full_delivery_partial_failure_and_exact_recovery(self):
+    def test_simulated_tag_blocks_public_mac_and_recovers_linux_exactly(self):
         common = common_fixture()
         plan = validate_plan(common["release_plan"])
         destination = TemporaryRelease()
@@ -222,17 +222,21 @@ class UnifiedDeliveryTests(unittest.TestCase):
                 first = root / "first"
                 first.mkdir()
                 desktop = assets.delivery(destination, common, CUTOFF, TARGETS, first, "fixture", publish_manifest=True)
-                self.assertEqual(len(destination.files), 5)
+                self.assertEqual(len(destination.files), 2)
+                self.assertEqual(desktop["macos-arm64"]["status"], "failed")
+                self.assertNotIn(assets.MANIFEST, destination.files)
+                self.assertNotIn(assets.CHECKSUMS, destination.files)
+                self.assertIn(assets.asset_name(TAG, "windows-x64"), destination.files)
                 retry = assets.delivery(destination, common, CUTOFF, ["linux-x64"], root / "retry", "fixture")
                 self.assertEqual(retry["linux-x64"]["action"], "same-bytes")
-                self.assertEqual(len(destination.files), 5)
+                self.assertEqual(len(destination.files), 2)
                 artifact_id = plan["desktop"]["archives"]["linux-x64"]["artifact_id"]
                 archive_path = f"actions/artifacts/{artifact_id}/zip"
                 original_payload = destination.metadata[archive_path]
                 destination.metadata[archive_path] = b"!" + original_payload[1:]
                 wrong = assets.delivery(destination, common, CUTOFF, ["linux-x64"], root / "wrong-digest", "fixture")
                 self.assertEqual(wrong["linux-x64"]["status"], "failed")
-                self.assertEqual(len(destination.files), 5)
+                self.assertEqual(len(destination.files), 2)
                 destination.metadata[archive_path] = original_payload
             web = {}
             packet, remote = self.packet(root)
@@ -249,7 +253,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
             self.assertFalse(complete)
             self.assertIn("Web qualification before considering any retry", rendered)
             self.assertNotIn("qualification `19:1`, artifact `20`", rendered)
-            self.assertEqual(rendered.count("[Historical endpoint]"), 3)
+            self.assertEqual(rendered.count("[Historical endpoint]"), 2)
 
             qualification = dict(partial_qualification, qualification_attempt=1,
                                  qualification_digest="sha256:" + "d" * 64, manifest_sha256="a" * 64)
@@ -260,7 +264,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
             rendered, complete = summary.render(common, desktop, web, qualification)
             self.assertFalse(complete)
             self.assertIn("qualification `19:1`, artifact `20`", rendered)
-            self.assertEqual(rendered.count("[Historical endpoint]"), 4)
+            self.assertEqual(rendered.count("[Historical endpoint]"), 3)
 
             remote[marker_url] = original
             web["web-firebase"] = dict(summary.identity(common), **qualification, target="web-firebase",
@@ -271,7 +275,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
             self.assertFalse(complete)
             self.assertIn("no fresh, independently authenticated provider revision", rendered)
             self.assertIn("Delivery incomplete", rendered)
-            self.assertEqual(rendered.count("[Historical endpoint]"), 5)
+            self.assertEqual(rendered.count("[Historical endpoint]"), 4)
             self.assertEqual(rendered.count("| unverified |"), 5)
 
             archive, record = qualified_paths["linux-x64"]
@@ -279,7 +283,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
             after["digest"] = "sha256:" + "a" * 64
             with self.assertRaisesRegex(ValueError, "conflicting"):
                 attach_real(destination, "fixture", plan, archive, record, upload=destination.upload, readback=destination.download)
-            self.assertEqual(len(destination.files), 5)
+            self.assertEqual(len(destination.files), 2)
 
     def test_reject_missing_unsupported_and_preview_scope(self):
         for target in REQUIRED:

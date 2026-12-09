@@ -1,5 +1,4 @@
 """Offline boundaries for the unarmed GitHub desktop inspection entrypoint."""
-import hashlib
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
@@ -88,18 +87,63 @@ class DesktopReadOnlyApprovalBoundary(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown desktop inspection scope"):
             self.inspect("target-retry", TARGETS)
 
-    def test_manifest_retry_requires_all_public_bytes_and_inspects_both_exact_files(self):
-        with self.assertRaisesRegex(ValueError, "Manifest retry requires"):
-            self.inspect("manifest-retry", TARGETS)
+    def test_exact_mac_bytes_can_be_observed_but_do_not_qualify_manifest(self):
         self.verified = {desktop.asset_name(TAG, name): 20 + i for i, name in enumerate(TARGETS)}
-        plan = self.inspect("manifest-retry", TARGETS)
+        plan = self.inspect("stable-tag-inspection", TARGETS)
         self.assertEqual(self.public.call_count, len(TARGETS))
-        self.assertEqual(plan["manifest"]["status"], "inspected")
-        self.assertEqual([p["name"] for p in plan["manifest"]["files"]],
-                         [desktop.MANIFEST, desktop.CHECKSUMS])
-        self.assertEqual(plan["manifest"]["files"][1]["sha256"], hashlib.sha256(
-            "".join(f"{DIGEST}  {desktop.asset_name(TAG, name)}\n" for name in TARGETS).encode()
-        ).hexdigest())
+        mac = next(row for row in plan["archives"] if row["target"] == "macos-arm64")
+        self.assertIsNone(mac["url"])
+        self.assertEqual(mac["existing_asset_id"], self.verified[mac["name"]])
+        self.assertEqual(mac["action"], "blocked-public-macos-qualification")
+        self.assertEqual(plan["manifest"]["status"], "pending-verified-desktop-ids")
+        with self.assertRaisesRegex(ValueError, "Manifest retry requires public macOS"):
+            self.inspect("manifest-retry", TARGETS)
+
+    def test_mac_attachment_stops_before_any_read_or_write_even_with_existing_bytes(self):
+        upload, readback = Mock(), Mock()
+        for record in (
+            {"name": desktop.asset_name(TAG, "macos-arm64")},
+            {"name": desktop.asset_name(TAG, "linux-x64"), "target": "macos-arm64"},
+        ):
+            with self.subTest(record=record), self.assertRaisesRegex(ValueError, "Public macOS qualification"):
+                desktop.attach(self.api, "synthetic token", self.selection["common"]["release_plan"],
+                               Path("/synthetic"), record, upload=upload, readback=readback)
+        self.api.read.assert_not_called()
+        upload.assert_not_called()
+        readback.assert_not_called()
+
+    def test_legacy_aggregate_cannot_be_synthesized(self):
+        plan = self.selection["common"]["release_plan"]
+        legacy = {target: dict(self.package(self.api, self.selection["common"], "2026-01-03T01:00:00Z",
+                                            target, Path("/synthetic"))[1], status="verified")
+                  for target in TARGETS}
+        with self.assertRaisesRegex(ValueError, "Public macOS qualification"):
+            desktop.manifest_files(plan, legacy)
+
+    def test_preexisting_aggregate_attachment_cannot_report_verified(self):
+        plan = self.selection["common"]["release_plan"]
+        upload, readback = Mock(), Mock(return_value=DIGEST)
+        with patch.object(desktop, "destination", return_value=77) as destination, \
+                patch.object(desktop, "locate", return_value=19) as locate:
+            for name in (desktop.MANIFEST, desktop.CHECKSUMS):
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "Public macOS qualification"):
+                    desktop.attach(self.api, "synthetic token", plan, Path("/synthetic"),
+                                   {"name": name, "sha256": DIGEST, "bytes": 5},
+                                   upload=upload, readback=readback)
+        destination.assert_not_called()
+        locate.assert_not_called()
+        self.api.read.assert_not_called()
+        upload.assert_not_called()
+        readback.assert_not_called()
+
+    def test_unqualified_mac_does_not_block_independent_windows_or_linux_readback(self):
+        self.verified = {desktop.asset_name(TAG, target): 20 + i for i, target in enumerate(TARGETS)}
+        for target in ("windows-x64", "linux-x64"):
+            with self.subTest(target=target):
+                plan = self.inspect("target-retry", (target,))
+                self.assertEqual(plan["archives"][0]["action"], "verified-present")
+                self.assertTrue(plan["archives"][0]["url"].endswith(desktop.asset_name(TAG, target)))
+                self.assertEqual(plan["manifest"], {"status": "not-in-scope", "files": []})
 
     def test_last_archive_failure_public_conflict_and_tag_drift_fail_closed(self):
         def corrupt(api, common, cutoff, target, folder):

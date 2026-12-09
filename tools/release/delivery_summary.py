@@ -14,7 +14,7 @@ import time
 from urllib.error import HTTPError
 
 from .common_tag import consume
-from .desktop_archive import TARGETS, DIGEST
+from .desktop_archive import DIGEST, MACOS_TARGET, TARGETS
 from .firebase_release_event import artifact_for, download
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import CHECKSUMS, MANIFEST, asset_name
@@ -238,7 +238,8 @@ def historical_web(common, qualified, target, item):
 
 def historical_desktop(plan, target, item, url):
     return (
-        matches(item, {"target": target, "name": asset_name(plan["release_tag"], target),
+        target != MACOS_TARGET  # v1 Mac evidence is native QA only.
+        and matches(item, {"target": target, "name": asset_name(plan["release_tag"], target),
                        "status": "verified", "url": url})
         and matches(item.get("qualification"), plan["desktop"]["archives"][target])
         and has_digest(item.get("sha256"))
@@ -267,17 +268,21 @@ def render(common, desktop, web, qualified):
             if historical:
                 desktop_count += 1
                 desktop_ids.add(item["release_id"])
-            is_qualified = True
+            is_qualified = target != MACOS_TARGET
+            is_built = True
             packet = plan["desktop"]["archives"][target]
             retry = (f"Inspect this target only (tag `{tag}`, common run `{common['common_run_id']}`, "
                      f"supplier `{plan['desktop']['run_id']}:{plan['desktop']['attempt']}`, "
                      f"artifact `{packet['artifact_id']}`, digest `{packet['artifact_digest']}`). "
                      "Do not upload, rebuild or substitute another package from this report")
+            if target == MACOS_TARGET:
+                retry = ("Native QA only. Qualify a final Developer ID-signed and notarized ZIP, "
+                         "including a normal downloaded launch, before any public delivery")
         else:
             item = web.get(target, {})
             expected = PROVIDERS[target].url
             historical = historical_web(common, qualified, target, item)
-            is_qualified = qualified is not None
+            is_qualified = is_built = qualified is not None
             if not qualified:
                 retry = "Reconcile the exact tag's Web qualification before considering any retry"
             else:
@@ -288,7 +293,9 @@ def render(common, desktop, web, qualified):
                     retry += "Inspect the existing upload; do not upload again while provider completion is unconfirmed"
                 else:
                     retry += "Recheck the current provider revision and exact readback; do not publish from this report"
-        if historical and item.get("publication_status") == "already-current":
+        if target == MACOS_TARGET:
+            status = "public qualification pending"
+        elif historical and item.get("publication_status") == "already-current":
             status = "already current (no write) at observation"
         elif item.get("publication_status") == "accepted-processing":
             status = "accepted, processing"
@@ -298,8 +305,10 @@ def render(common, desktop, web, qualified):
             status = "unconfirmed"
         ready = "yes" if is_qualified else "pending"
         link = f"[Historical endpoint]({expected})" if historical else "unavailable"
-        lines.append(f"| {target} | yes | {ready} | {ready} | {status} | {link} | unverified |")
-        observation = ("historical readback only" if historical else
+        built = "yes" if is_built else "pending"
+        lines.append(f"| {target} | yes | {ready} | {built} | {status} | {link} | unverified |")
+        observation = ("native QA is not public qualification" if target == MACOS_TARGET else
+                       "historical readback only" if historical else
                        "unverified-evidence" if item.get("status") == "verified" else item.get("status", "missing-evidence"))
         unresolved.append(f"- {target}, {observation}. {retry}.")
     if len(desktop_ids) > 1:

@@ -181,12 +181,34 @@ class HistoricalReconciliationTests(unittest.TestCase):
         rendered, complete = summary.render(common(), self.desktop_rows(), web, QUALIFIED)
         self.assertFalse(complete)
         self.assertIn("Delivery incomplete", rendered)
-        self.assertIn("Historical little-leaf-downloads.json endpoint", rendered)
+        self.assertNotIn("Historical little-leaf-downloads.json endpoint", rendered)
         self.assertNotIn("All required destinations verified", rendered)
         for target in REQUIRED:
             row = self.target_row(rendered, target)
-            self.assertIn("[Historical endpoint]", row)
+            if target == summary.MACOS_TARGET:
+                self.assertIn("| pending | yes |", row)
+                self.assertNotIn("[Historical endpoint]", row)
+                self.assertIn("Native QA only", rendered)
+            else:
+                self.assertIn("[Historical endpoint]", row)
             self.assertTrue(row.endswith("| unverified |"))
+
+    def test_old_mac_and_aggregate_records_cannot_expose_download_links_or_claim_publish(self):
+        desktop = self.desktop_rows()
+        mac = summary.MACOS_TARGET
+        for status in ("verified", "uploaded-awaiting-verification"):
+            with self.subTest(status=status):
+                desktop[mac].update(status=status, publication_status="accepted-processing")
+                rendered, complete = summary.render(common(), desktop, {}, QUALIFIED)
+                self.assertFalse(complete)
+                self.assertIn("| public qualification pending | unavailable | unverified |",
+                              self.target_row(rendered, mac))
+                self.assertNotIn("accepted, processing", self.target_row(rendered, mac))
+                self.assertNotIn(desktop[mac]["url"], rendered)
+                for name in (summary.MANIFEST, summary.CHECKSUMS):
+                    self.assertNotIn(desktop[name]["url"], rendered)
+                for target in ("windows-x64", "linux-x64"):
+                    self.assertIn("[Historical endpoint]", self.target_row(rendered, target))
 
     def test_stale_conflicting_or_missing_web_receipt_is_unavailable_as_history(self):
         for overrides in ({"publication_attempt": 2}, {"qualification_digest": "sha256:" + "9" * 64},

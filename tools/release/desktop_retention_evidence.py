@@ -14,7 +14,7 @@ import re
 import tempfile
 
 from .common_tag import WORKFLOW as COMMON_WORKFLOW
-from .desktop_archive import DIGEST, SHA, TARGETS, verify_receipt
+from .desktop_archive import DIGEST, MACOS_TARGET, SHA, TARGETS, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require, trusted_run
 from .github_desktop_assets import ARCHIVE, RECEIPT, asset_name, destination, locate
@@ -189,7 +189,8 @@ def reconcile_desktop(api, selection, target, release_id, scratch, *,
                 "Existing asset lacks exact approved public readback evidence")
         require(read_public(url, archive["bytes"]) == archive["sha256"],
                 "Existing public bytes differ from the original smoke-qualified archive")
-        status = "verified-present-read-only"
+        status = ("bytes-match-public-macos-unqualified" if target == MACOS_TARGET
+                  else "verified-present-read-only")
     else:
         status = "blocked-original-unavailable"
         if proof["escrow"] is not None and grant["read_escrow"] and callable(read_escrow):
@@ -197,7 +198,8 @@ def reconcile_desktop(api, selection, target, release_id, scratch, *,
                                   proof["supplier"]["packet_bytes"])
             if payload is not None:
                 check_packet(payload, proof, scope, scratch)
-                status = "retained-verified-not-uploaded"
+                status = ("retained-native-macos-qa-only" if target == MACOS_TARGET
+                          else "retained-verified-not-uploaded")
     require(destination(api, plan) == release_id and locate(api, release_id, archive, url) == present
             and destination(api, plan) == release_id,
             "Approved Release or asset changed during read-only reconciliation")

@@ -9,9 +9,11 @@ from pathlib import PurePosixPath
 
 from .firebase_release_gate import require
 
+MACOS_TARGET = "macos-arm64"
+
 TARGETS = {
     "windows-x64": ("windows-2025", "Windows Desktop x86_64", "LittleLeafCafe.exe"),
-    "macos-arm64": ("macos-15", "macOS ARM64", None),
+    MACOS_TARGET: ("macos-15", "macOS ARM64", None),
     "linux-x64": ("ubuntu-24.04", "Linux Desktop x86_64", "LittleLeafCafe.x86_64"),
 }
 NOTICE = "GODOT-AA-LICENSE.txt"
@@ -136,7 +138,8 @@ def verify_receipt(archive, receipt, target, source, tree, run, attempt, toolcha
             and receipt.get("profile") == "synthetic" and receipt.get("startup") == "passed"
             and receipt.get("cold_reopen") is True and type(receipt.get("notice_count")) is int
             and receipt["notice_count"] > 0, "Desktop runtime or notices are unqualified")
-    if target == "macos-arm64":
+    if target == MACOS_TARGET:
+        # v1 binds the native QA ZIP, not a notarized public download.
         require(receipt.get("signing") == "ad hoc verified" and receipt.get("notarization") == "not requested",
                 "macOS signing status is ambiguous")
     return expected["archive_sha256"]
