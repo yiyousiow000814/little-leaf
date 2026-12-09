@@ -332,7 +332,7 @@ def reconciled_itch_evidence(api, common, qualified, original_run_id, receipt_pa
 
 
 def reconciled_firebase_evidence(api, common, qualified, original_run_id, receipt_path, publication, cutoff, scratch):
-    from .verify_web_destination import firebase_reconciliation_status
+    from .verify_web_destination import FIREBASE_BASELINE_STATES, firebase_reconciliation_status
 
     title = f"Firebase unified-firebase-reconcile from selection {qualified['qualification_run']} publication {original_run_id}"
     run = exact_run(api, PROVIDERS["web-firebase"].workflow, title, cutoff, event="workflow_dispatch", latest=True)
@@ -360,8 +360,13 @@ def reconciled_firebase_evidence(api, common, qualified, original_run_id, receip
         keys = ("candidate_hosting_config_sha256", "candidate_files_sha256")
         return dict(evidence, publication_status="reconciled-current",
                     current_readback_basis={key: publication.get(key) for key in keys})
-    require(evidence["status"] in {"hosting-head-unavailable", "original-hosting-baseline-current",
-                                   "original-hosting-baseline-restored", "hosting-restore-outcome-unconfirmed",
+    if evidence["status"] in FIREBASE_BASELINE_STATES:
+        baseline = evidence.get("baseline_provider_revision")
+        require(isinstance(baseline, dict) and set(baseline) == {"release", "version"}
+                and firebase_reconciliation_status(publication, baseline) == evidence["status"]
+                and matches(evidence, {"baseline_marker_sha256": publication.get("previous_live_marker_sha256")}),
+                "Firebase previous-version observation differs from the original receipt")
+    require(evidence["status"] in {*FIREBASE_BASELINE_STATES, "hosting-head-unavailable", "hosting-restore-outcome-unconfirmed",
                                    "original-hosting-write-unconfirmed", "hosting-release-changed-or-conflicting"},
             "Unknown Firebase reconciliation result")
     return dict(evidence, publication_status="unconfirmed")
@@ -890,6 +895,8 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
             status = "original Hosting baseline still current"
         elif item.get("status") == "original-hosting-baseline-restored":
             status = "original Hosting baseline restored"
+        elif item.get("status") == "original-hosting-baseline-reselected":
+            status = "original Hosting baseline observed after uncertain rollback"
         elif item.get("status") == "hosting-release-changed-or-conflicting":
             status = "current Hosting release conflicts"
         elif item.get("publication_status") == "accepted-processing":
@@ -929,6 +936,9 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
                 "delivery_status": delivery_status,
                 "next_action": None if runtime_accepted else retry,
             }
+            if "baseline_provider_revision" in item:
+                target_report[target]["baseline_provider_revision"] = item["baseline_provider_revision"]
+                target_report[target]["baseline_marker_sha256"] = item["baseline_marker_sha256"]
         ready = "yes" if is_qualified else "pending"
         link = f"[Historical endpoint]({expected})" if historical else "unavailable"
         built = "yes" if is_built else "pending"

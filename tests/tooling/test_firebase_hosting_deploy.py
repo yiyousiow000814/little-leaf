@@ -380,6 +380,7 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(scope, proposed['publication_scope'])
         self.assertEqual(scope['variant_artifact'], 21)
         self.assertEqual(scope['candidate_config_sha256'], hosting.record_digest(api.created_config))
+        self.assertEqual(scope['previous_live_marker_sha256'], hosting.record_digest({'source_commit': 'd' * 40}))
         self.assertEqual(json.loads(self.output.read_text())['status'], 'finalized-not-released')
 
         api.original_files = dict(api.files)
@@ -430,19 +431,32 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(api.releases, 1)
 
     def test_uncertain_restore_uses_get_only_and_never_retransmits(self):
-        api = FakeAPI(); expected = self.recovery_baseline(api); request = api.request
-        def uncertain(method, path, data=None, upload=False):
-            value = request(method, path, data, upload)
-            if method=='POST' and '/releases?' in path and parse_qs(urlsplit(path).query)['versionName']==[OLD]:
-                raise RuntimeError('simulated lost restore response')
-            return value
-        api.request = uncertain
-        with self.assertRaisesRegex(RuntimeError, 'Hosted marker verification failed'):
-            self.common_deploy(api, smoke=lambda _: False, expected_previous=expected)
-        receipt = json.loads(self.output.read_text())
-        self.assertEqual(api.head, OLD); self.assertEqual(api.releases, 2)
-        self.assertEqual(receipt['rollback_observed_head']['version'], OLD)
-        self.assertEqual(receipt['rollback_status'], 'inspection-required')
+        for inspection_fails in (False, True):
+            with self.subTest(inspection_fails=inspection_fails):
+                api = FakeAPI()
+                expected = self.recovery_baseline(api)
+                request = api.request
+                self.output = self.root / f"restore-{inspection_fails}" / "deployment.json"
+
+                def uncertain(method, path, data=None, upload=False):
+                    if inspection_fails and api.releases == 2 and method == 'GET':
+                        raise RuntimeError('simulated lost provider readback')
+                    value = request(method, path, data, upload)
+                    if method == 'POST' and '/releases?' in path and parse_qs(urlsplit(path).query)['versionName'] == [OLD]:
+                        raise RuntimeError('simulated lost restore response')
+                    return value
+
+                api.request = uncertain
+                with self.assertRaisesRegex(RuntimeError, 'Hosted marker verification failed'):
+                    self.common_deploy(api, smoke=lambda _: False, expected_previous=expected)
+                receipt = json.loads(self.output.read_text())
+                self.assertEqual(api.head, OLD)
+                self.assertEqual(api.releases, 2)
+                self.assertEqual(receipt['rollback_status'], 'restore-response-unconfirmed')
+                if inspection_fails:
+                    self.assertNotIn('rollback_observed_head', receipt)
+                else:
+                    self.assertEqual(receipt['rollback_observed_head']['version'], OLD)
 
     def test_insufficient_restore_budget_stops_before_any_live_release(self):
         api = FakeAPI(); api.deadline = hosting.time.monotonic()+30

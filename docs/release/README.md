@@ -449,8 +449,11 @@ For a Firebase write with an uncertain outcome, run
 run IDs. The protected workflow uses the approved Hosting reader. It checks
 the live release and finalized version, configuration, file inventory and
 public assets against the original prepared packet. It reports a matching
-original version separately from a confirmed write response. A changed
-baseline, an uncertain restore or a newer publication requires inspection.
+original version separately from a confirmed write response. When a rollback
+response is lost, it checks the originally approved baseline configuration,
+file inventory and public marker. An exact old version can be observed under
+a new release ID without attributing the rollback to the original request.
+A changed baseline or newer publication requires inspection.
 If the original receipt expired, use `evidence-custody-firebase-reconcile-plan`
 to sign a catalog read scoped to that exact write, and supply
 `firebase_reconciliation_grant` and `firebase_reconciliation_signature`

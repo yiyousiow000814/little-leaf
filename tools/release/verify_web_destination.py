@@ -269,6 +269,9 @@ def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status
 
 FIREBASE_CANDIDATE_STATES = ("release-outcome-pending", "published-pending-smoke",
                              "published-pending-hosted-acceptance", "smoke-failed-inspection-required", "already-current")
+FIREBASE_BASELINE_STATES = ("original-hosting-baseline-current", "original-hosting-baseline-restored",
+                           "original-hosting-baseline-reselected")
+FIREBASE_ROLLBACK_ATTEMPTS = ("restore-outcome-pending", "restore-response-unconfirmed", "previous-version-restored")
 
 
 def firebase_reconciliation_status(receipt, head):
@@ -284,9 +287,10 @@ def firebase_reconciliation_status(receipt, head):
     rollback = receipt.get("rollback_status")
     if head == previous and state != "already-current":
         return "original-hosting-baseline-current"
-    if (state == "restored-after-smoke-failure" and rollback == "previous-version-restored"
-            and head == dict(previous, release=receipt.get("rollback_release"))):
-        return "original-hosting-baseline-restored"
+    if rollback in FIREBASE_ROLLBACK_ATTEMPTS and head["version"] == previous["version"]:
+        if head["release"] == receipt.get("rollback_release"):
+            return "original-hosting-baseline-restored"
+        return "original-hosting-baseline-reselected"
     if rollback is not None:
         return "hosting-restore-outcome-unconfirmed"
     if state not in FIREBASE_CANDIDATE_STATES:
@@ -299,8 +303,9 @@ def firebase_reconciliation_status(receipt, head):
 
 
 def reconcile_firebase(api, original_run_id, report, common, variant, *, hosting, observe_public=observe_public_entries):
+    from .common_firebase import current_marker
     from .delivery_summary import has_digest, require_firebase_receipt
-    from .deploy_firebase_hosting import release_head
+    from .deploy_firebase_hosting import record_digest, release_head
 
     receipt, require_latest = original_publication_receipt(api, "web-firebase", original_run_id, report)
     require_firebase_receipt(receipt, common, report)
@@ -309,14 +314,20 @@ def reconcile_firebase(api, original_run_id, report, common, variant, *, hosting
             "Original Firebase write lacks its exact publication approval")
     head = release_head(hosting)
     state = firebase_reconciliation_status(receipt, head)
-    if state in ("original-hosting-baseline-current", "original-hosting-baseline-restored"):
+    if state in FIREBASE_BASELINE_STATES:
         baseline = {"hosting_release": head["release"], "hosting_version": head["version"],
                     "candidate_hosting_config_sha256": receipt.get("preserved_hosting_config_sha256"),
                     "candidate_files_sha256": receipt.get("previous_files_sha256")}
         provider_revision("web-firebase", baseline, hosting=hosting)
+        marker_sha = receipt.get("previous_live_marker_sha256")
+        if marker_sha is not None or state == "original-hosting-baseline-reselected":
+            require(has_digest(marker_sha) and record_digest(current_marker()) == marker_sha,
+                    "Public Firebase baseline marker differs from the original verified version")
         require(release_head(hosting) == head, "Firebase baseline changed during reconciliation")
-        require_latest()
     if state != "awaiting-public-bytes":
+        require_latest()
+        if state in FIREBASE_BASELINE_STATES:
+            report.update(baseline_provider_revision=head, baseline_marker_sha256=marker_sha)
         report.update(status=state)
         return
     expected = dict(receipt, hosting_release=head["release"])

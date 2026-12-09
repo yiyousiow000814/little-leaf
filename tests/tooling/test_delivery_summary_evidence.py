@@ -297,6 +297,50 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
         confirmed = dict(receipt, status="restored-after-smoke-failure", rollback_status="previous-version-restored",
                          rollback_release=restored["release"])
         self.assertEqual(firebase_reconciliation_status(confirmed, restored), "original-hosting-baseline-restored")
+        unconfirmed = dict(receipt, rollback_status="restore-response-unconfirmed")
+        self.assertEqual(firebase_reconciliation_status(unconfirmed, restored), "original-hosting-baseline-reselected")
+        prepared = dict(receipt, rollback_status="restore-outcome-pending", rollback_release=restored["release"])
+        self.assertEqual(firebase_reconciliation_status(prepared, restored), "original-hosting-baseline-restored")
+
+    def test_firebase_rechecks_reselected_baseline_after_a_lost_restore_response(self):
+        from release.deploy_firebase_hosting import record_digest
+
+        receipt, head, config, files = self.firebase_pending()
+        marker = {"source_commit": "a" * 40}
+        restored = dict(head, version=receipt["previous_hosting_version"])
+        receipt.update(rollback_status="restore-response-unconfirmed",
+                       preserved_hosting_config_sha256=record_digest(config), previous_files_sha256=record_digest(files),
+                       previous_live_marker_sha256=record_digest(marker))
+        hosting, still_latest, candidate = Mock(), Mock(), Mock()
+        hosting.request.return_value = {"name": restored["version"], "status": "FINALIZED", "config": config}
+        report = dict(summary.identity(common()), **QUALIFIED)
+        with (
+            patch("release.verify_web_destination.original_publication_receipt", return_value=(receipt, still_latest)),
+            patch("release.deploy_firebase_hosting.release_head", return_value=restored),
+            patch("release.deploy_firebase_hosting.active_files", return_value=files),
+            patch("release.common_firebase.current_marker", return_value=marker) as read_marker,
+        ):
+            reconcile_firebase(Mock(), 62, report, common(), Path("fixture"), hosting=hosting, observe_public=candidate)
+            self.assertEqual(report["status"], "original-hosting-baseline-reselected")
+            self.assertEqual(report["baseline_provider_revision"], restored)
+            self.assertNotIn("provider_revision", report)
+            targets = {}
+            summary.render(common(), {}, {"web-firebase": report}, QUALIFIED, target_report=targets)
+            self.assertEqual(targets["web-firebase"]["baseline_provider_revision"], restored)
+            self.assertFalse(targets["web-firebase"]["public_readback_verified"])
+            self.assertTrue(all(args.args[0] == "GET" for args in hosting.request.call_args_list))
+            candidate.assert_not_called()
+            still_latest.assert_called_once()
+            read_marker.return_value = {"source_commit": "b" * 40}
+            changed = dict(summary.identity(common()), **QUALIFIED)
+            with self.assertRaisesRegex(ValueError, "baseline marker differs"):
+                reconcile_firebase(Mock(), 62, changed, common(), Path("fixture"), hosting=hosting, observe_public=candidate)
+            self.assertNotIn("baseline_provider_revision", changed)
+            read_marker.return_value = marker
+            still_latest.side_effect = ValueError("A newer request superseded the rollback receipt")
+            with self.assertRaisesRegex(ValueError, "superseded"):
+                reconcile_firebase(Mock(), 62, changed, common(), Path("fixture"), hosting=hosting, observe_public=candidate)
+            self.assertNotIn("baseline_provider_revision", changed)
 
     def test_firebase_readback_verifies_the_prepared_version_without_claiming_the_lost_response(self):
         receipt, head, config, files = self.firebase_pending()

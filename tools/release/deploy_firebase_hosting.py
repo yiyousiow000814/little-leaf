@@ -318,8 +318,13 @@ def restore_previous(api, receipt, previous, original, previous_marker, save):
         restored = api.request('POST', SITE_PATH + '/releases?' + urlencode({'versionName': previous['version']}), {})
     except Exception:
         receipt['rollback_status'] = 'restore-response-unconfirmed'
-        receipt['rollback_observed_head'] = release_head(api)
         save()
+        try:
+            receipt['rollback_observed_head'] = release_head(api)
+        except (OSError, ValueError, RuntimeError):
+            pass
+        else:
+            save()
         raise
     if (not RELEASE_RE.fullmatch(restored.get('name', ''))
             or restored.get('version', {}).get('name') != previous['version']):
@@ -386,7 +391,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
         receipt.update(tag=common_proof['release_tag'], tag_object=common_proof['release_plan']['tag_object'],
                        common_run=common_proof['common_run_id'], qualification_run=run['id'],
                        qualification_attempt=run['run_attempt'], qualification_artifact=artifact['id'],
-                       qualification_digest=artifact['digest'])
+                       qualification_digest=artifact['digest'],
+                       previous_live_marker_sha256=record_digest(staging_origin['live_baseline']))
     receipt_write_failed = False
     def save():
         nonlocal receipt_write_failed
@@ -478,6 +484,7 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
             'variant_attempt': run['run_attempt'], 'variant_artifact': artifact['id'],
             'variant_artifact_digest': artifact['digest'], 'variant_manifest_sha256': manifest_sha,
             'expected_previous': expected_previous, 'previous_files_sha256': receipt['previous_files_sha256'],
+            'previous_live_marker_sha256': receipt['previous_live_marker_sha256'],
             'candidate_files_sha256': receipt['candidate_files_sha256'], 'candidate_config_sha256': config_hash,
         }
     def baseline_unchanged():
@@ -560,7 +567,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
             try:
                 restore_previous(api, receipt, previous, original, staging_origin['live_baseline'], save)
             except Exception as error:
-                receipt.update(rollback_status='inspection-required', rollback_error_type=type(error).__name__)
+                receipt.setdefault('rollback_status', 'inspection-required')
+                receipt['rollback_error_type'] = type(error).__name__
                 failure.add_note('Previous-version recovery requires inspection (' + type(error).__name__ + ')')
                 if not receipt_write_failed:
                     try:
