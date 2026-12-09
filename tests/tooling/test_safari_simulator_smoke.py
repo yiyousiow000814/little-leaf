@@ -147,5 +147,73 @@ class SafariSaveWitnessTests(unittest.TestCase):
         self.assertFalse(smoke.matches_reopen(opened, dict(restored, open=False)))
 
 
+class SafariIdentityTests(unittest.TestCase):
+    uid = "12345678-1111-2222-3333-123456789012"
+    other = "87654321-1111-2222-3333-123456789012"
+
+    def test_pinned_driver_requires_actual_unnamespaced_uid(self):
+        actual = {"udid": self.uid, "platformName": "iOS", "browserName": "Safari", "automationName": "XCUITest"}
+        self.assertTrue(smoke.bound_safari_capabilities(actual, self.uid))
+        self.assertTrue(smoke.bound_safari_capabilities(
+            dict(actual, **{"appium:udid": self.uid, "platformVersion": "26.2.0"}), self.uid))
+        parsed = [
+            {k: v for k, v in actual.items() if k != "udid"},
+            {**{k: v for k, v in actual.items() if k != "udid"}, "appium:udid": self.uid},
+            dict(actual, udid=self.other, **{"appium:udid": self.uid}),
+            dict(actual, **{"appium:udid": self.other}),
+            dict(actual, platformName="Android"),
+            dict(actual, platformVersion="26.1"),
+            dict(actual, browserName="Chrome"),
+            dict(actual, automationName="WebDriver"),
+            dict(actual, **{"appium:automationName": "Other"}),
+        ]
+        for response in parsed:
+            with self.subTest(response=response):
+                self.assertFalse(smoke.bound_safari_capabilities(response, self.uid))
+
+    def test_full_context_list_binds_unique_safari_bundle_and_unambiguous_id(self):
+        safari = {"id": "WEBVIEW_200.1", "bundleId": smoke.SAFARI, "title": "Safari", "url": "about:blank"}
+        other = {"id": "WEBVIEW_314.1", "bundleId": "com.example.not-safari", "title": "", "url": ""}
+        required = smoke.safari_session_request(self.uid, "http://127.0.0.1:80/probe")
+        self.assertIs(required["appium:fullContextList"], True)
+        self.assertEqual(required["appium:udid"], self.uid)
+        self.assertEqual(required["appium:automationName"], "XCUITest")
+        self.assertEqual(smoke.safari_context([other, safari]), safari["id"])
+        for replies in (
+            ["NATIVE_APP", safari["id"]],
+            [other],
+            [safari, safari],
+            [safari, dict(other, id=safari["id"])],
+            [safari, {"bundleId": smoke.SAFARI}],
+            [dict(safari, id="WEBVIEW")],
+            [dict(safari, id="WEBVIEW_")],
+            [dict(safari, id="WEBVIEW_200.1\\bad")],
+            [{"id": safari["id"]}],
+        ):
+            with self.subTest(replies=replies):
+                self.assertIsNone(smoke.safari_context(replies))
+
+    def test_simctl_requires_pinned_runtime_and_actual_model_type(self):
+        iphone = {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-16", "name": "iPhone 16"}
+        ipad = {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-11-inch-M4-8GB",
+                "name": "iPad Pro 11-inch (M4)"}
+
+        def check(device_type, row_type, *, runtime=smoke.RUNTIME, types=None):
+            inventory = {"devices": {runtime: [{"name": device_type["name"], "udid": self.uid, "state": "Booted",
+                                               "deviceTypeIdentifier": row_type}]},
+                         "devicetypes": [iphone, ipad] if types is None else types}
+            return smoke.observed_simulator(inventory, self.uid, device_type["name"])
+
+        for device, wrong in ((iphone, ipad), (ipad, iphone)):
+            with self.subTest(device=device):
+                self.assertEqual(check(device, device["identifier"]), (smoke.RUNTIME, device["identifier"]))
+                self.assertIsNone(check(device, wrong["identifier"]))
+                self.assertIsNone(check(device, None))
+                self.assertIsNone(check(device, device["identifier"],
+                                        runtime="com.apple.CoreSimulator.SimRuntime.iOS-26-1"))
+                self.assertIsNone(check(device, device["identifier"], types=[]))
+                self.assertIsNone(check(device, device["identifier"], types=[device, device]))
+
+
 if __name__ == "__main__":
     unittest.main()

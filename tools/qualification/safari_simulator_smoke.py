@@ -35,6 +35,8 @@ let out = (request.results ?? []).compactMap { r -> [String: Any]? in
 print(String(data: try JSONSerialization.data(withJSONObject:out),encoding:.utf8)!)
 """
 SAFARI = "com.apple.mobilesafari"
+RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-26-2"
+UID = re.compile(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")
 REQUIRED_EXPORT_FILES = {"index.html", "index.js", "index.pck", "index.wasm"}
 
 
@@ -83,6 +85,70 @@ def reopen_point(rows, width, height):
     if len(targets) == 1:
         return [round(width * targets[0]["x"]), round(height * targets[0]["y"])]
     return None
+
+
+def bound_safari_capabilities(capabilities, expected_udid):
+    if not isinstance(capabilities, dict) or not isinstance(expected_udid, str) or not UID.fullmatch(expected_udid):
+        return False
+
+    def equal(name, expected):
+        value = capabilities.get(name)
+        return isinstance(value, str) and value.lower() == expected.lower()
+
+    # XCUITest's actual selected target is caps.udid. A namespaced request
+    # echo cannot stand in for it or mask a contradiction.
+    return (
+        equal("browserName", "safari") and equal("platformName", "ios")
+        and equal("udid", expected_udid)
+        and ("platformVersion" not in capabilities or capabilities.get("platformVersion") in ("26.2", "26.2.0"))
+        and ("appium:udid" not in capabilities or equal("appium:udid", expected_udid))
+        and (equal("automationName", "xcuitest") or equal("appium:automationName", "xcuitest"))
+        and all(name not in capabilities or equal(name, "xcuitest")
+                for name in ("automationName", "appium:automationName"))
+    )
+
+
+def safari_context(values):
+    # fullContextList objects carry the app identity. Legacy ID strings do not.
+    if not isinstance(values, list) or not all(isinstance(value, dict) for value in values):
+        return None
+    matches = [value for value in values if value.get("bundleId") == SAFARI]
+    if len(matches) != 1:
+        return None
+    selected = matches[0].get("id")
+    if (not isinstance(selected, str) or not re.fullmatch(r"WEBVIEW_[A-Za-z0-9_.-]{1,128}", selected)
+            or sum(value.get("id") == selected for value in values) != 1):
+        return None
+    return selected
+
+
+def observed_simulator(inventory, expected_udid, expected_model):
+    """Bind the selected booted Simulator to the native runtime and canonical type."""
+    if not isinstance(inventory, dict):
+        return None
+    types, groups = inventory.get("devicetypes"), inventory.get("devices")
+    if (not isinstance(types, list) or not all(isinstance(device, dict) for device in types)
+            or not isinstance(groups, dict) or not all(isinstance(devices, list)
+                and all(isinstance(device, dict) for device in devices) for devices in groups.values())):
+        return None
+    type_ids = [device["identifier"] for device in types
+                if device.get("name") == expected_model and isinstance(device.get("identifier"), str)]
+    selected = [(runtime, device) for runtime, devices in groups.items()
+                for device in devices if device.get("udid") == expected_udid]
+    if (len(type_ids) != 1 or len(selected) != 1 or selected[0][0] != RUNTIME
+            or selected[0][1].get("state") != "Booted" or selected[0][1].get("name") != expected_model
+            or selected[0][1].get("deviceTypeIdentifier") != type_ids[0]):
+        return None
+    return selected[0][0], type_ids[0]
+
+
+def safari_session_request(udid, probe_url):
+    return {
+        "platformName": "iOS", "browserName": "Safari",
+        "appium:automationName": "XCUITest", "appium:udid": udid,
+        "appium:safariInitialUrl": probe_url, "appium:newCommandTimeout": 180,
+        "appium:fullContextList": True,
+    }
 
 
 def cold_reopen(context, mobile, wait, attach, navigate):
@@ -175,23 +241,24 @@ def main():
     a = p.parse_args()
     if not (re.fullmatch(r"[0-9a-f]{40}", a.sha) and re.fullmatch(r"[0-9a-f]{40}", a.tree)
             and re.fullmatch(r"[0-9]+", a.run) and re.fullmatch(r"[0-9]+", a.attempt)
-            and re.fullmatch(r"[A-Fa-f0-9-]{36}", a.udid)):
+            and UID.fullmatch(a.udid)):
         p.error("Expected exact source, run, attempt and simulator UDID")
-    if (os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or sys.platform != "darwin"
+    if (os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("RUNNER_ENVIRONMENT") != "github-hosted"
+            or sys.platform != "darwin"
             or subprocess.check_output(["uname", "-m"], text=True).strip() != "arm64"):
         p.error("Use the approved hosted macOS ARM64 runner")
     inventory = json.loads(subprocess.check_output(
-        ["xcrun", "simctl", "list", "devices", "booted", "--json"], text=True))
+        ["xcrun", "simctl", "list", "--json"], text=True))
     expected = "iPhone 16" if a.platform == "iphone" else "iPad Pro 11-inch (M4)"
-    selected = [(runtime, d) for runtime, devices in inventory["devices"].items()
-                for d in devices if d["udid"] == a.udid and d["name"] == expected]
-    if len(selected) != 1 or selected[0][1]["state"] != "Booted":
-        p.error("Expected the matching booted simulator")
+    device = observed_simulator(inventory, a.udid, expected)
+    if device is None:
+        p.error("Expected the matching booted iOS 26.2 simulator type")
+    runtime, device_type = device
     files, manifest_sha = verify_export(a.web.resolve(), a.sha, a.tree, a.run, a.attempt)
     report = {
         "evidence": "Apple Simulator Mobile Safari only", "physical_device": False,
         "hosting_or_auth": False, "platform": a.platform, "model": expected,
-        "runtime": selected[0][0], "source": a.sha, "tree": a.tree,
+        "runtime": runtime, "device_type_identifier": device_type, "source": a.sha, "tree": a.tree,
         "workflow_run": a.run, "workflow_attempt": a.attempt,
         "export_manifest_sha256": manifest_sha,
     }
@@ -243,9 +310,7 @@ def main():
             time.sleep(.3)
         raise RuntimeError(label)
     def safari():
-        values=get("/contexts")
-        webctx=[v for v in values if isinstance(v,str) and v.startswith("WEBVIEW")]
-        return webctx[0] if len(webctx)==1 else None
+        return safari_context(get("/contexts"))
     def context(name):
         post("/context", {"name": name})
 
@@ -295,21 +360,16 @@ def main():
         return reopen_point(rows, w, h)
     try:
         stage="SIM_SESSION_CREATE_FAILED"
-        request = {
-            "platformName": "iOS", "browserName": "Safari",
-            "appium:automationName": "XCUITest", "appium:udid": a.udid,
-            "appium:safariInitialUrl": origin + "/probe", "appium:newCommandTimeout": 180,
-        }
+        request = safari_session_request(a.udid, origin + "/probe")
         r = wire("POST", "/session", {"capabilities": {"alwaysMatch": request}})
         stage="SIM_SESSION_CAPABILITIES_INVALID"
-        sid=r["sessionId"]
-        capabilities = r["capabilities"]
-        require(capabilities.get("browserName", "").lower() == "safari", stage)
-        reported_udid = capabilities.get("appium:udid", capabilities.get("udid"))
-        if reported_udid is not None:
-            require(reported_udid.lower() == a.udid.lower(), stage)
+        candidate_sid = r.get("sessionId") if isinstance(r, dict) else None
+        require(isinstance(candidate_sid, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", candidate_sid), stage)
+        sid = candidate_sid
+        require(bound_safari_capabilities(r.get("capabilities"), a.udid), stage)
         stage = "SIM_INITIAL_CONTEXT_FAILED"
         attach()
+        report["session_target_and_safari_bundle_verified"] = True
         stage="SIM_LOOPBACK_PROBE_FAILED"
         try: nav("/probe")
         except (RuntimeError, AssertionError) as error: raise RuntimeError("SIM_LOOPBACK_NAVIGATION_FAILED") from error
