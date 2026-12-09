@@ -6,6 +6,7 @@ Node fixtures. Neither mode builds, downloads release artifacts, or publishes.
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -55,14 +56,48 @@ def commands(release=False, tag=""):
             yield check, ["node", *check.split()]
 
 
+def require_checkout():
+    try:
+        top = subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel"], cwd=ROOT, stderr=subprocess.DEVNULL
+        )
+        if Path(os.fsdecode(top.rstrip(b"\r\n"))).resolve() != ROOT:
+            raise SystemExit("Preflight blocked: use a full Little Leaf Git checkout.")
+        # Empty disables both older pathname-based Git and newer Boolean Git.
+        tracked = subprocess.check_output(
+            ["git", "-c", "core.fsmonitor=", "ls-files", "--cached", "-z"], cwd=ROOT
+        )
+    except FileNotFoundError:
+        raise SystemExit("Preflight blocked: git must be on PATH.") from None
+    except subprocess.CalledProcessError:
+        raise SystemExit("Preflight blocked: use a full Little Leaf Git checkout.") from None
+
+    if not tracked:
+        raise SystemExit("Preflight blocked: the checkout has no tracked files.")
+    for name in os.fsdecode(tracked[:-1]).split("\0"):
+        if not (ROOT / name).is_file():
+            raise SystemExit(
+                f"Preflight blocked: tracked path {name!r} is missing. "
+                "Restore it or use a full checkout."
+            )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", action="store_true", help="Run focused release contracts, not the complete fast guard")
     args = parser.parse_args(argv)
     started = time.monotonic()
+    if not args.release:
+        require_checkout()
+        for tool in ("bash", "node", "timeout"):
+            if shutil.which(tool) is None:
+                raise SystemExit(f"Preflight blocked: {tool} must be on PATH.")
     for name, command in commands(args.release, os.environ.get("RELEASE_TAG", "")):
         print("Preflight: " + name, flush=True)
-        result = subprocess.run(command, cwd=ROOT)
+        try:
+            result = subprocess.run(command, cwd=ROOT)
+        except OSError as exc:
+            raise SystemExit(f"Preflight blocked: could not start {name}: {exc}") from None
         if result.returncode:
             raise SystemExit(f"Preflight failed: {name} (exit {result.returncode})")
     print(f"Preflight passed in {time.monotonic() - started:.2f}s. No build or release qualification.")

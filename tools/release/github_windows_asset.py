@@ -65,6 +65,16 @@ def _verify_tag(api, selection):
             "Release tag object or commit differs from the approved source")
 
 
+def _source_tree(api, selection):
+    commit = api.read(f"git/commits/{selection.commit}")
+    require(isinstance(commit, dict), "Could not bind the exact tagged Git source tree")
+    tree = commit.get("tree")
+    require(commit.get("sha") == selection.commit and isinstance(tree, dict)
+            and hash_value(tree.get("sha"), 40),
+            "Could not bind the exact tagged Git source tree")
+    return tree["sha"]
+
+
 def _retained_artifact(api, selection, supplier):
     workflow = api.read("actions/workflows/" + supplier.workflow.rsplit("/", 1)[1])
     require(workflow.get("path") == supplier.workflow and positive(workflow.get("id")),
@@ -90,7 +100,8 @@ def _retained_artifact(api, selection, supplier):
             and artifact.get("digest") == selection.artifact_digest
             and origin.get("id") == selection.run_id and origin.get("head_sha") == selection.commit,
             "Retained Windows artifact identity or digest differs")
-    return download_release_artifact(api, artifact)
+    source_tree = _source_tree(api, selection)
+    return download_release_artifact(api, artifact), source_tree
 
 
 def _members(data):
@@ -98,10 +109,11 @@ def _members(data):
         return archive.namelist()
 
 
-def _verify_windows_files(root, selection):
+def _verify_windows_files(root, selection, source_tree):
     manifest = validate_export_inventory(root)
     require(manifest.get("platform") == PLATFORM and manifest.get("source_commit") == selection.commit
-            and manifest.get("tag") == selection.tag, "Windows ZIP inventory identity differs")
+            and manifest.get("tag") == selection.tag and manifest.get("source_tree") == source_tree,
+            "Windows ZIP inventory identity differs")
     files = manifest["files"]
     executables = [name for name in files if name.lower().endswith(".exe")]
     require(len(executables) == 1, "Expected one Windows executable")
@@ -129,7 +141,7 @@ def _qualified_zip(api, selection, supplier):
     require(re.fullmatch(r"\.github/workflows/[a-zA-Z0-9_.-]+\.ya?ml", supplier.workflow)
             and supplier.job, "Reviewed Windows supplier workflow and job are required")
     _verify_tag(api, selection)
-    packet = _retained_artifact(api, selection, supplier)
+    packet, source_tree = _retained_artifact(api, selection, supplier)
     require(sorted(_members(packet)) == sorted((PAYLOAD, RECEIPT)),
             "Expected only the retained Windows ZIP and its qualification receipt")
     with tempfile.TemporaryDirectory(prefix="little-leaf-windows-") as temporary:
@@ -161,7 +173,7 @@ def _qualified_zip(api, selection, supplier):
                     for name in _members(data)), "Unsafe Windows ZIP member name")
         inner = Path(temporary) / "windows"
         extract_tree(data, digest, inner)
-        _verify_windows_files(inner, selection)
+        _verify_windows_files(inner, selection, source_tree)
     return data, digest
 
 

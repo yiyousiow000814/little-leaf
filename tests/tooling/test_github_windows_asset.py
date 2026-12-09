@@ -27,13 +27,15 @@ def archive(files, comment=b""):
 class WindowsAttachmentTests(unittest.TestCase):
     def setUp(self):
         self.tag, self.commit, self.tag_object = "v1.2.3", "a" * 40, "b" * 40
+        self.tree = "d" * 40
+        self.commit_record = {"sha": self.commit, "tree": {"sha": self.tree}}
         self.supplier = windows.Supplier(".github/workflows/windows-qualification.yml", "Qualify Windows")
         exe = bytearray(64)
         exe[:2] = b"MZ"
         exe[60] = 64
         self.files = {"LittleLeaf.exe": bytes(exe) + b"PE\0\0\x64\x86", "LittleLeaf.pck": b"GDPCfixture"}
         self.manifest = {"platform": windows.PLATFORM, "tag": self.tag, "source_commit": self.commit,
-                         "files": {name: {"sha256": digest(data)[7:], "bytes": len(data)}
+                         "source_tree": self.tree, "files": {name: {"sha256": digest(data)[7:], "bytes": len(data)}
                                    for name, data in self.files.items()}}
         self.run = {
             "id": 21, "run_attempt": 2, "workflow_id": 7, "path": self.supplier.workflow,
@@ -88,6 +90,7 @@ class WindowsAttachmentTests(unittest.TestCase):
         return {
             f"git/ref/tags/{self.tag}": self.ref,
             f"git/tags/{self.tag_object}": self.ref_commit,
+            f"git/commits/{self.commit}": self.commit_record,
             "actions/workflows/windows-qualification.yml": self.workflow,
             "actions/runs/21/attempts/2": self.run,
             "actions/runs/21/attempts/2/jobs?per_page=100&page=1": {"jobs": [self.job]},
@@ -251,6 +254,48 @@ class WindowsAttachmentTests(unittest.TestCase):
         self.package()
         with self.assertRaisesRegex(ValueError, "inventory identity"):
             self.attach()
+
+    def test_rejects_wrong_or_missing_manifest_tree_with_valid_zip_digests(self):
+        for tree in (None, "e" * 40):
+            with self.subTest(tree=tree):
+                if tree is None:
+                    self.manifest.pop("source_tree", None)
+                else:
+                    self.manifest["source_tree"] = tree
+                self.package()
+                self.read_mock.reset_mock()
+                with self.assertRaisesRegex(ValueError, "inventory identity"):
+                    self.attach()
+                paths = [call.args[0] for call in self.read_mock.call_args_list]
+                self.assertEqual(paths.count(f"git/commits/{self.commit}"), 1)
+                self.assertNotIn(f"releases/tags/{self.tag}", paths)
+                self.connection.assert_not_called()
+
+    def test_refuses_missing_or_malformed_canonical_tree_before_binary(self):
+        for record in (None, [], {"sha": self.commit}, {"sha": self.commit, "tree": []},
+                       {"sha": self.commit, "tree": {"sha": "bad"}},
+                       {"sha": "e" * 40, "tree": {"sha": self.tree}}):
+            with self.subTest(record=record):
+                self.commit_record = record
+                self.read_mock.reset_mock()
+                with self.assertRaisesRegex(ValueError, "exact tagged Git source tree"):
+                    self.attach()
+                paths = [call.args[0] for call in self.read_mock.call_args_list]
+                self.assertEqual(paths[-2:], ["actions/artifacts/31", f"git/commits/{self.commit}"])
+                self.assertEqual(paths.count(f"git/commits/{self.commit}"), 1)
+                self.assertNotIn("actions/artifacts/31/zip", paths)
+                self.assertNotIn(f"releases/tags/{self.tag}", paths)
+                self.connection.assert_not_called()
+
+    def test_non_tagged_producer_stops_before_tree_lookup_or_destination(self):
+        self.run["head_branch"] = "main"
+        with self.assertRaisesRegex(ValueError, "run, attempt, tag or source"):
+            self.attach()
+        paths = [call.args[0] for call in self.read_mock.call_args_list]
+        for path in (f"git/commits/{self.commit}", "actions/artifacts/31",
+                     "actions/artifacts/31/zip", f"releases/tags/{self.tag}"):
+            self.assertNotIn(path, paths)
+        self.connection.assert_not_called()
 
     def test_rejects_wrong_pe_architecture_even_with_matching_hashes(self):
         self.files["LittleLeaf.exe"] = self.files["LittleLeaf.exe"][:-2] + b"\x4c\x01"

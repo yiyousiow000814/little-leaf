@@ -214,7 +214,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = current_main_receipt.CURRENT_MAIN_SHA256
             if name == "tests/presentation/test_intro_lifecycle_headless.gd":
                 self.assertEqual(captured_sha, "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693")
-                expected = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
+                expected = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
                 expected = "faf545583c523baf7413fc2ed27fd65038319a851f544bb84f751a966387fc93"
@@ -229,7 +229,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected["game/scripts/ui/cafe_shop_ui.gd"] = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
         expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
-        expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
+        expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
         expected["game/data/prebaked_atlas_manifest.json"] = "faf545583c523baf7413fc2ed27fd65038319a851f544bb84f751a966387fc93"
@@ -255,7 +255,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, re.escape(intro)):
                 self.check_current_postimages()
 
-            expected[intro] = "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957"
+            expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
             expected[sfx] = review.REVIEWED_POSTIMAGES[sfx]
             with self.assertRaisesRegex(AssertionError, re.escape(sfx)):
                 self.check_current_postimages()
@@ -266,7 +266,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             "game/scripts/main.gd": current_main_receipt.CURRENT_MAIN_SHA256,
             "tests/audio/test_feedback_sfx.gd": CURRENT_FEEDBACK_SFX_SHA,
             "tests/presentation/test_intro_lifecycle_headless.gd":
-                "980dd75b0c50c5c38e4858eb754da1a1e08d31d0182ae01e3948827218f70957",
+                "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad",
         }
 
         def captured_digest(path):
