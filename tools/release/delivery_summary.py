@@ -199,65 +199,118 @@ def provider_evidence(api, target, common, qualified, cutoff, scratch):
     return {"status": status, "publication_status": publication_status}, True
 
 
+def positive_id(value):
+    return type(value) is int and value > 0
+
+
+def has_digest(value):
+    return isinstance(value, str) and re.fullmatch(DIGEST, value) is not None
+
+
+def historical_web(common, qualified, target, item):
+    """Revalidate the sealed packet at the report boundary, not current state."""
+    if not isinstance(qualified, dict) or not isinstance(item, dict):
+        return False
+    expected = {key: qualified.get(key) for key in (
+        "qualification_run", "qualification_attempt", "qualification_artifact",
+        "qualification_digest", "manifest_sha256")}
+    return (
+        all(positive_id(expected[key]) for key in ("qualification_run", "qualification_artifact"))
+        and matches(expected, {"qualification_attempt": 1})
+        and isinstance(expected["qualification_digest"], str)
+        and re.fullmatch("sha256:" + DIGEST, expected["qualification_digest"])
+        and has_digest(expected["manifest_sha256"])
+        and positive_id(item.get("publication_run"))
+        and matches(item, dict(identity(common), **expected, target=target, status="verified",
+                               url=PROVIDERS[target].url, publication_attempt=1))
+        and item.get("publication_status") in (
+            ("completed",) if target == "web-itch" else ("deployed", "already-current"))
+    )
+
+
+def historical_desktop(plan, target, item, url):
+    return (
+        matches(item, {"target": target, "name": asset_name(plan["release_tag"], target),
+                       "status": "verified", "url": url})
+        and matches(item.get("qualification"), plan["desktop"]["archives"][target])
+        and has_digest(item.get("sha256"))
+        and all(positive_id(item.get(key)) for key in ("asset_id", "release_id", "bytes"))
+    )
+
+
 def render(common, desktop, web, qualified):
     plan = validate_plan(common["release_plan"])
     tag, source = plan["release_tag"], plan["source_commit"]
     lines = [f"## Delivery for {tag}", "", f"Source commit `{source}`",
-             f"Tag object `{plan['tag_object']}`", "", "| Target | Tagged | Qualified | Built | Uploaded or deployed | Verified |",
-             "| --- | --- | --- | --- | --- | --- |"]
+             f"Tag object `{plan['tag_object']}`", "",
+             "Exact readbacks below are historical observations from authenticated attempts. "
+             "This report has no fresh, independently authenticated provider revision and cannot certify current delivery.",
+             "", "| Target | Tagged | Qualified | Built | Historical publication | Historical readback | Current delivery |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
     unresolved = []
-    manifest_digests = {record["manifest_sha256"] for record in web.values() if record.get("status") == "verified"}
+    desktop_ids = set()
+    desktop_count = 0
     for target in REQUIRED:
         if target in TARGETS:
             item = desktop.get(target, {})
             expected = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{asset_name(tag, target)}"
-            verified = (item.get("status") == "verified" and item.get("url") == expected
-                        and item.get("qualification") == plan["desktop"]["archives"][target]
-                        and re.fullmatch(DIGEST, item.get("sha256", "")))
+            historical = historical_desktop(plan, target, item, expected)
+            if historical:
+                desktop_count += 1
+                desktop_ids.add(item["release_id"])
             is_qualified = True
-            retry = f"Create GitHub Release with `tag={tag}`, `desktop_run_id={common['common_run_id']}`, and `desktop_target={target}`"
+            packet = plan["desktop"]["archives"][target]
+            retry = (f"Inspect this target only (tag `{tag}`, common run `{common['common_run_id']}`, "
+                     f"supplier `{plan['desktop']['run_id']}:{plan['desktop']['attempt']}`, "
+                     f"artifact `{packet['artifact_id']}`, digest `{packet['artifact_digest']}`). "
+                     "Do not upload, rebuild or substitute another package from this report")
         else:
             item = web.get(target, {})
             expected = PROVIDERS[target].url
-            verified = item.get("status") == "verified" and item.get("url") == expected and len(manifest_digests) == 1
+            historical = historical_web(common, qualified, target, item)
             is_qualified = qualified is not None
-            queue = qualified["qualification_run"] if qualified else None
-            if not queue:
-                retry = "Review the exact tag's Web qualification before any provider retry"
-            elif target == "web-itch" and item.get("publication_status") == "accepted-processing":
-                retry = f"Inspect the existing upload for qualification `{queue}`; do not upload again while provider completion is unconfirmed"
-            elif target == "web-itch":
-                retry = f"Release Web to itch.io with `qualified_run_id={queue}` and `verify_only=true` to inspect; use the same ID with `verify_only=false` only after confirming no prior upload"
+            if not qualified:
+                retry = "Reconcile the exact tag's Web qualification before considering any retry"
             else:
-                retry = (f"Deploy reviewed Firebase test build in `qualified-firebase-live` mode with "
-                         f"`source_sha={source}`, `variant_run_id={queue}`, "
-                         f"`variant_artifact_id={qualified['qualification_artifact']}`, "
-                         f"`variant_manifest_sha256={qualified.get('manifest_sha256', 'see the bound Web inputs')}`, "
-                         "and the reviewed previous release, version and configuration digest")
-        if verified and item.get("publication_status") == "already-current":
-            status = "already current (no write)"
+                retry = (f"Inspect this target only (qualification `{qualified['qualification_run']}:"
+                         f"{qualified['qualification_attempt']}`, artifact `{qualified['qualification_artifact']}`, "
+                         f"digest `{qualified['qualification_digest']}`, manifest `{qualified['manifest_sha256']}`). ")
+                if item.get("publication_status") == "accepted-processing":
+                    retry += "Inspect the existing upload; do not upload again while provider completion is unconfirmed"
+                else:
+                    retry += "Recheck the current provider revision and exact readback; do not publish from this report"
+        if historical and item.get("publication_status") == "already-current":
+            status = "already current (no write) at observation"
         elif item.get("publication_status") == "accepted-processing":
             status = "accepted, processing"
+        elif historical or item.get("status") == "uploaded-awaiting-verification":
+            status = "reported in the original attempt"
         else:
-            status = "yes" if verified or item.get("status") == "uploaded-awaiting-verification" else "unconfirmed"
+            status = "unconfirmed"
         ready = "yes" if is_qualified else "pending"
-        link = f"[Verified]({expected})" if verified else "pending"
-        lines.append(f"| {target} | yes | {ready} | {ready} | {status} | {link} |")
-        if not verified:
-            unresolved.append(f"- {target}, {item.get('status', 'missing-evidence')}. {retry}.")
+        link = f"[Historical endpoint]({expected})" if historical else "unavailable"
+        lines.append(f"| {target} | yes | {ready} | {ready} | {status} | {link} | unverified |")
+        observation = ("historical readback only" if historical else
+                       "unverified-evidence" if item.get("status") == "verified" else item.get("status", "missing-evidence"))
+        unresolved.append(f"- {target}, {observation}. {retry}.")
+    if len(desktop_ids) > 1:
+        unresolved.append("- Desktop readbacks name conflicting GitHub Release IDs; reconcile before retrying any asset.")
     for name in (MANIFEST, CHECKSUMS):
         url = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{name}"
-        if matches(desktop.get(name), {"status": "verified", "url": url}):
-            lines.extend(("", f"[{name}]({url})"))
+        item = desktop.get(name, {})
+        if (desktop_count == len(TARGETS) and len(desktop_ids) == 1
+                and matches(item, {"status": "verified", "url": url, "name": name,
+                                   "release_id": next(iter(desktop_ids))})
+                and has_digest(item.get("sha256")) and positive_id(item.get("asset_id"))
+                and positive_id(item.get("bytes"))):
+            lines.extend(("", f"[Historical {name} endpoint]({url})"))
         else:
-            unresolved.append(f"- {name} pending. Use Create GitHub Release with `tag={tag}`, "
-                              f"`desktop_run_id={common['common_run_id']}`, and `desktop_target=manifest` "
-                              "after all desktop downloads verify.")
-    lines.extend(("", "Delivery incomplete. iPhone and iPad Safari acceptance requires separate device evidence."
-                  if unresolved else "All required destinations verified. iPhone and iPad Safari acceptance is tracked separately."))
-    if unresolved:
-        lines.extend(("", *unresolved))
-    return "\n".join(lines) + "\n", not unresolved
+            unresolved.append(f"- {name} unavailable. Reconcile exact desktop evidence before a separately authorized manifest retry.")
+    lines.extend(("", "Delivery incomplete. iPhone and iPad Safari acceptance requires separate device evidence.", "", *unresolved))
+    # No current, authenticated generation issuer is wired into the checked-in
+    # readback workflow. An attempt-level receipt cannot promote this gate,
+    # regardless of extra fields in artifacts or whether all historical rows match.
+    return "\n".join(lines) + "\n", False
 
 
 def main():

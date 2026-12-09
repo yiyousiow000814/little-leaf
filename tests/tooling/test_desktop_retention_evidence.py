@@ -1,0 +1,318 @@
+"""Offline tests for exact desktop retention reconciliation without a writer."""
+
+from contextlib import contextmanager
+from copy import deepcopy
+import hashlib
+import io
+import json
+from pathlib import PurePosixPath
+import struct
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+import zipfile
+
+from release import desktop_archive as desktop
+from release import desktop_retention_evidence as retention
+from release.firebase_release_gate import REPOSITORY
+from release.unified_plan import REQUIRED
+
+TAG = "v0.1.11"
+TARGET = "linux-x64"
+SOURCE = "b" * 40
+TREE = "c" * 40
+TAG_OBJECT = "d" * 40
+TOOLCHAIN = "3" * 64
+CUTOFF = "2026-01-03T01:00:00Z"
+COPYRIGHT = b"test-only synthetic official copyright fixture\n"
+
+
+def digest(to_hash):
+    return hashlib.sha256(to_hash).hexdigest()
+
+
+def json_bytes(value):
+    return json.dumps(value, sort_keys=True, allow_nan=False).encode()
+
+
+class MemoryNode:
+    # Allow tests to exercise the production extractor/inventory with no file I/O.
+    def __init__(self, entries, path=""):
+        self.entries = entries
+        self.path = PurePosixPath(path)
+        self.name = self.path.name
+        self.handle = None
+
+    def __truediv__(self, child):
+        return type(self)(self.entries, self.path / child)
+
+    @property
+    def parent(self):
+        return type(self)(self.entries, self.path.parent)
+
+    def mkdir(self, parents=False, exist_ok=False):
+        if self.path in self.entries and not exist_ok:
+            raise FileExistsError(self.path)
+        self.entries[self.path] = None
+
+    def read_bytes(self):
+        return self.entries[self.path]
+
+    def write_bytes(self, raw):
+        self.entries[self.path] = raw
+
+    def open(self, mode):
+        assert mode == "rb"
+        return io.BytesIO(self.read_bytes())
+
+    def stat(self):
+        return SimpleNamespace(st_size=len(self.read_bytes()))
+
+    def iterdir(self):
+        return (type(self)(self.entries, path) for path in self.entries
+                if path != self.path and path.parent == self.path)
+
+    # ZipFile accepts file objects and calls seek/tell/read; this wraps the exact bytes.
+    def stream(self):
+        if self.handle is None:
+            self.handle = self.open("rb")
+        return self.handle
+
+    def read(self, *args):
+        return self.stream().read(*args)
+
+    def seek(self, *args):
+        return self.stream().seek(*args)
+
+    def tell(self):
+        return self.stream().tell()
+
+    def seekable(self):
+        return True
+
+
+@contextmanager
+def temporary(*_args, **_kwargs):
+    yield "/isolated"
+
+
+def packet(*, attempt=2, extra=False):
+    binary = bytearray(64)
+    binary[:7] = b"\x7fELF\x02\x01\x01"
+    struct.pack_into("<HH", binary, 16, 2, 0x3E)
+    members = {desktop.TARGETS[TARGET][2]: bytes(binary), "LittleLeafCafe.pck": b"synthetic pack",
+               desktop.NOTICE: b"synthetic notice", desktop.ENGINE_COPYRIGHT: COPYRIGHT}
+    held = io.BytesIO()
+    with zipfile.ZipFile(held, "w") as archive:
+        for name, data in members.items():
+            row = zipfile.ZipInfo(name)
+            row.create_system = 3
+            row.external_attr = (0o100755 if name.endswith(".x86_64") else 0o100644) << 16
+            archive.writestr(row, data)
+    archive = held.getvalue()
+    smoke = json_bytes({
+        "schema": "little-leaf-desktop-qualification-v1", "target": TARGET,
+        "source_commit": SOURCE, "source_tree": TREE, "run_id": 106, "run_attempt": attempt,
+        "toolchain_sha256": TOOLCHAIN, "archive_sha256": digest(archive),
+        "inventory": {name: {"bytes": len(value), "sha256": digest(value)} for name, value in members.items()},
+        "rendered_frames": [10, 11], "profile": "synthetic", "startup": "passed",
+        "cold_reopen": True, "notice_count": 2,
+    })
+    outer = io.BytesIO()
+    with zipfile.ZipFile(outer, "w") as result:
+        result.writestr("desktop.zip", archive)
+        result.writestr("receipt.json", smoke)
+        if extra:
+            result.writestr("unexpected.dat", b"another packet format")
+    return outer.getvalue(), archive, smoke
+
+
+class ReleaseReads:
+    def __init__(self):
+        self.calls = []
+        self.release_id = 77
+        self.asset = None
+        self.ref_object = TAG_OBJECT
+
+    def read(self, path):
+        self.calls.append(path)
+        if path == f"git/ref/tags/{TAG}":
+            return {"object": {"type": "tag", "sha": self.ref_object}}
+        if path == "git/tags/" + self.ref_object:
+            return {"object": {"type": "commit", "sha": SOURCE}}
+        if path == f"releases/tags/{TAG}":
+            return {"id": self.release_id, "tag_name": TAG, "draft": False, "prerelease": False}
+        if path == "releases/77/assets?per_page=100&page=1":
+            return [] if self.asset is None else [dict(self.asset)]
+        raise AssertionError("Unexpected non-release lookup: " + path)
+
+
+class DesktopRetentionEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.api = ReleaseReads()
+        self.selection = {
+            "common": {"schema_version": 3, "release_tag": TAG, "source_commit": SOURCE,
+                       "source_tree": TREE, "common_run_id": 30,
+                       "release_plan": {"release_tag": TAG, "tag_object": TAG_OBJECT, "source_commit": SOURCE,
+                        "source_tree": TREE, "toolchain_sha256": TOOLCHAIN, "channel": "stable",
+                        "required_targets": list(REQUIRED), "desktop": {
+                            "run_id": 106, "attempt": 2, "archives": {
+                                t: {"artifact_id": index, "artifact_digest": "sha256:"+"4"*64}
+                                for index, t in enumerate(desktop.TARGETS, 100)}}}},
+            "common_origin": {
+                "run": {"id": 30, "run_attempt": 1, "created_at": CUTOFF, "head_branch": TAG,
+                        "head_sha": SOURCE, "path": retention.COMMON_WORKFLOW, "event": "push",
+                        "status": "completed", "conclusion": "success",
+                        "repository": {"full_name": REPOSITORY}, "head_repository": {"full_name": REPOSITORY}},
+                "artifact": {"id": 40, "digest": "sha256:"+"5"*64,
+                             "name": "little-leaf-common-release-"+SOURCE+"-1",
+                             "workflow_run": {"id": 30, "head_sha": SOURCE}},
+            },
+        }
+        self.set_packet(*packet())
+        self.public = Mock(return_value=self.proof["archive"]["sha256"])
+        self.escrow = Mock(return_value=None)
+        self.authority = Mock(side_effect=self.current_grant)
+        self.evidence = Mock(side_effect=lambda _id, _size: json_bytes(self.proof))
+
+    def set_packet(self, outer, inner, smoke):
+        self.outer = outer
+        self.selection["common"]["release_plan"]["desktop"]["archives"][TARGET]["artifact_digest"] = "sha256:" + digest(outer)
+        _, scope = retention.scope_for(self.selection, TARGET, 77)
+        basename = "little-leaf-" + TAG + "-" + TARGET + ".zip"
+        self.url = f"https://github.com/{REPOSITORY}/releases/download/{TAG}/{basename}"
+        self.proof = {
+            "schema": retention.EVIDENCE, "scope": scope,
+            "supplier": {"job_id": 808, "job_completed_at": "2026-01-02T20:00:00Z",
+                         "packet_created_at": "2026-01-02T20:00:00Z", "packet_expires_at": "2026-02-02T20:00:00Z",
+                         "packet_bytes": len(outer)},
+            "archive": {"name": basename, "sha256": digest(inner), "bytes": len(inner), "receipt_sha256": digest(smoke)},
+            "public_asset": None, "escrow": None,
+        }
+
+    def present(self):
+        self.proof["public_asset"] = {"id": 42, "url": self.url}
+        self.api.asset = {"id": 42, "state": "uploaded", "name": self.proof["archive"]["name"],
+                          "size": self.proof["archive"]["bytes"], "digest": "sha256:"+self.proof["archive"]["sha256"],
+                          "browser_download_url": self.url}
+
+    def current_grant(self, scope):
+        return {"schema": retention.APPROVAL, "scope": scope, "evidence_id": "approved-id.1",
+                "evidence_sha256": digest(json_bytes(self.proof)), "read_public": True, "read_escrow": True}
+
+    def verify(self):
+        memory = {}
+        with patch.object(retention, "Path", lambda p: MemoryNode(memory, p)), \
+             patch.object(retention.tempfile, "TemporaryDirectory", temporary), \
+             patch.object(desktop, "ENGINE_COPYRIGHT_SHA256", digest(COPYRIGHT)):
+            return retention.reconcile_desktop(
+                self.api, self.selection, TARGET, 77, "/synthetic",
+                authorize=self.authority, read_evidence=self.evidence, read_public=self.public, read_escrow=self.escrow)
+
+    def test_original_absent_is_not_rebuilt_or_read_from_public(self):
+        result = self.verify()
+        self.assertEqual(result["status"], "blocked-original-unavailable")
+        self.assertIsNone(result["download_url"])
+        self.assertFalse(result["publication_authorized"])
+        self.public.assert_not_called()
+        self.escrow.assert_not_called()
+        self.assertTrue(all(not p.startswith("actions/") for p in self.api.calls))
+
+    def test_existing_exact_historical_id_is_read_only_despite_original_expiry(self):
+        self.present()
+        result = self.verify()
+        self.assertEqual(result["status"], "verified-present-read-only")
+        self.assertFalse(result["publication_authorized"])
+        self.assertFalse(result["supplier_substituted"])
+        self.assertEqual(result["verified_asset_id"], 42)
+        self.assertEqual(result["download_url"], self.url)
+        self.public.assert_called_once_with(self.url, self.proof["archive"]["bytes"])
+        self.escrow.assert_not_called()
+
+    def test_missing_evidence_binds_neither_new_asset_nor_upload(self):
+        self.present()
+        self.proof["public_asset"] = None
+        with self.assertRaisesRegex(ValueError, "exact approved public"):
+            self.verify()
+        self.public.assert_not_called()
+
+    def test_changed_release_asset_and_bytes_are_not_current_proof(self):
+        self.present()
+        for mode in ("tag", "release", "asset_id", "bytes"):
+            with self.subTest(mode=mode):
+                old = deepcopy(vars(self.api))
+
+                def change(_url, _count):
+                    if mode == "tag":
+                        self.api.ref_object = "e" * 40
+                    if mode == "release":
+                        self.api.release_id = 99
+                    if mode == "asset_id":
+                        self.api.asset["id"] = 99
+                    return "6" * 64 if mode == "bytes" else self.proof["archive"]["sha256"]
+
+                self.public.side_effect = change
+                with self.assertRaises(ValueError):
+                    self.verify()
+                vars(self.api).update(old)
+
+    def test_wrong_or_unavailable_grant_declines_before_read(self):
+        self.authority.side_effect = None
+        for invalid in (None, True, {"schema": retention.APPROVAL, "scope": {}},
+                        dict(self.current_grant(self.proof["scope"]), scope=dict(self.proof["scope"], supplier_attempt=1))):
+            self.authority.return_value = invalid
+            with self.assertRaisesRegex(ValueError, "Authenticated, target-bound"):
+                self.verify()
+        self.evidence.assert_not_called()
+        self.assertFalse(self.api.calls)
+
+    def test_corrupt_receipt_and_ordinary_pr_supplier_do_not_read_release(self):
+        raw = json_bytes(self.proof)
+        self.evidence.side_effect = None
+        self.evidence.return_value = raw + b"\n"
+        with self.assertRaisesRegex(ValueError, "approved pin"):
+            self.verify()
+        self.selection["common_origin"]["run"]["event"] = "pull_request"
+        with self.assertRaisesRegex(ValueError, "trusted workflow"):
+            self.verify()
+        self.assertFalse(self.api.calls)
+
+    def test_approval_changes_during_read_do_not_emit_verified_result(self):
+        self.present()
+        grant = self.current_grant(self.proof["scope"])
+        self.authority.side_effect = [grant, dict(grant, evidence_id="replacement")]
+        with self.assertRaisesRegex(ValueError, "approval changed"):
+            self.verify()
+        self.public.assert_called_once()
+
+    def test_preserved_original_checks_actual_outer_and_native_archive_validators(self):
+        self.proof["escrow"] = {"id": "test-original-packet", "retained_at": "2026-01-02T21:00:00Z"}
+        self.escrow.return_value = self.outer
+        result = self.verify()
+        self.assertEqual(result["status"], "retained-verified-not-uploaded")
+        self.assertIsNone(result["download_url"])
+        self.assertFalse(result["publication_authorized"])
+        self.escrow.assert_called_once_with("test-original-packet", "sha256:"+digest(self.outer), len(self.outer))
+        self.public.assert_not_called()
+
+    def test_missing_retained_bytes_stays_blocked_and_unapproved_escrow_is_not_read(self):
+        self.proof["escrow"] = {"id": "test-original-packet", "retained_at": "2026-01-02T21:00:00Z"}
+        self.assertEqual(self.verify()["status"], "blocked-original-unavailable")
+        self.escrow.assert_called_once()
+        self.escrow.reset_mock()
+        self.authority.side_effect = lambda scope: dict(self.current_grant(scope), read_escrow=False)
+        self.assertEqual(self.verify()["status"], "blocked-original-unavailable")
+        self.escrow.assert_not_called()
+
+    def test_wrong_preserved_byte_content_packet_inventory_and_attempt_fail(self):
+        for family in ("bytes", "inventory", "attempt"):
+            with self.subTest(family=family):
+                self.set_packet(*packet(attempt=1 if family == "attempt" else 2, extra=family == "inventory"))
+                self.proof["escrow"] = {"id": "test-original-packet", "retained_at": "2026-01-02T21:00:00Z"}
+                self.escrow.return_value = self.outer if family != "bytes" else b"x" + self.outer[1:]
+                with self.assertRaisesRegex(ValueError, {
+                    "bytes": "Artifact ZIP digest mismatch", "inventory": "Preserved packet inventory differs",
+                    "attempt": "Desktop smoke source, attempt"
+                }[family]):
+                    self.verify()
+        self.public.assert_not_called()

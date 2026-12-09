@@ -150,3 +150,85 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
         self.assertEqual(row["status"], "public-readback-observed-publication-unconfirmed")
         row, _ = self.evidence("web-itch", itch={"state": "completed"}, publisher="cancelled")
         self.assertEqual(row["status"], "public-readback-observed-publication-unconfirmed")
+
+
+class HistoricalReconciliationTests(unittest.TestCase):
+    def web_row(self, target, /, **overrides):
+        return dict(dict(summary.identity(common()), **QUALIFIED, target=target, publication_run=62,
+                         publication_attempt=1, status="verified", url=summary.PROVIDERS[target].url,
+                         publication_status="completed" if target == "web-itch" else "deployed"), **overrides)
+
+    def desktop_rows(self):
+        release = common()
+        base = f"https://github.com/{summary.REPOSITORY}/releases/download/{TAG}/"
+        rows = {}
+        for index, target in enumerate(TARGETS, 401):
+            name = summary.asset_name(TAG, target)
+            rows[target] = {"target": target, "name": name, "asset_id": index, "release_id": 11,
+                            "status": "verified", "url": base + name, "sha256": "e" * 64, "bytes": 100,
+                            "qualification": release["release_plan"]["desktop"]["archives"][target]}
+        for index, name in enumerate((summary.MANIFEST, summary.CHECKSUMS), 500):
+            rows[name] = {"name": name, "asset_id": index, "release_id": 11, "status": "verified",
+                          "url": base + name, "sha256": "f" * 64, "bytes": 40}
+        return rows
+
+    def target_row(self, rendered, target):
+        return next(row for row in rendered.splitlines() if row.startswith(f"| {target} |"))
+
+    def test_even_all_exact_attempts_cannot_claim_current_delivery(self):
+        web = {target: self.web_row(target, observed_generation=42, current_verified=True)
+               for target in summary.PROVIDERS}
+        rendered, complete = summary.render(common(), self.desktop_rows(), web, QUALIFIED)
+        self.assertFalse(complete)
+        self.assertIn("Delivery incomplete", rendered)
+        self.assertIn("Historical little-leaf-downloads.json endpoint", rendered)
+        self.assertNotIn("All required destinations verified", rendered)
+        for target in REQUIRED:
+            row = self.target_row(rendered, target)
+            self.assertIn("[Historical endpoint]", row)
+            self.assertTrue(row.endswith("| unverified |"))
+
+    def test_stale_conflicting_or_missing_web_receipt_is_unavailable_as_history(self):
+        for overrides in ({"publication_attempt": 2}, {"qualification_digest": "sha256:" + "9" * 64},
+                          {"qualification_attempt": True}, {"manifest_sha256": "f" * 64},
+                          {"tag_object": "b" * 40}, {"target": "web-itch"}, {"publication_run": False}):
+            with self.subTest(overrides=overrides):
+                web = {"web-firebase": self.web_row("web-firebase", **overrides),
+                       "web-itch": self.web_row("web-itch")}
+                rendered, complete = summary.render(common(), {}, web, QUALIFIED)
+                self.assertFalse(complete)
+                self.assertNotIn("[Historical endpoint]", self.target_row(rendered, "web-firebase"))
+                self.assertIn("[Historical endpoint]", self.target_row(rendered, "web-itch"))
+                self.assertIn("web-firebase, unverified-evidence", rendered)
+        for web, qualification in (({}, QUALIFIED), ({"web-firebase": self.web_row("web-firebase")}, None)):
+            rendered, _ = summary.render(common(), {}, web, qualification)
+            self.assertIn("| unavailable | unverified |", self.target_row(rendered, "web-firebase"))
+
+    def test_processing_cannot_be_promoted_by_verified_label_or_attached_generation(self):
+        web = {"web-itch": self.web_row("web-itch", publication_status="accepted-processing",
+                                       observed_generation=42, current_verified=True)}
+        rendered, complete = summary.render(common(), {}, web, QUALIFIED)
+        self.assertFalse(complete)
+        row = self.target_row(rendered, "web-itch")
+        self.assertIn("accepted, processing", row)
+        self.assertNotIn("[Historical endpoint]", row)
+        self.assertIn("do not upload again", rendered)
+        self.assertNotIn("verify_only=false", rendered)
+
+    def test_desktop_manifest_stays_unavailable_on_generation_conflict(self):
+        desktop = self.desktop_rows()
+        desktop[next(iter(TARGETS))]["release_id"] = 12
+        rendered, complete = summary.render(common(), desktop, {}, QUALIFIED)
+        self.assertFalse(complete)
+        self.assertIn("conflicting GitHub Release IDs", rendered)
+        self.assertNotIn("Historical little-leaf-downloads.json endpoint", rendered)
+        self.assertIn("little-leaf-downloads.json unavailable", rendered)
+
+    def test_readonly_retry_describes_exact_scope_without_suggesting_writes(self):
+        rendered, _ = summary.render(common(), {}, {}, QUALIFIED)
+        self.assertIn("qualification `19:1`, artifact `20`", rendered)
+        self.assertIn(QUALIFIED["qualification_digest"], rendered)
+        self.assertIn("supplier `106:1`", rendered)
+        self.assertIn("Do not upload, rebuild or substitute", rendered)
+        self.assertNotIn("Create GitHub Release", rendered)
+        self.assertNotIn("qualified-firebase-live", rendered)

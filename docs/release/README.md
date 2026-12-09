@@ -48,6 +48,8 @@ destinations. Stop before creating a tag for an unsupported scope.
   run and attempt, and expected existing asset state. A conflict or expired
   artifact blocks inspection; do not rebuild or replace the original bytes.
   A manifest-only plan requires all three downloads already verified.
+  A public hash check of an existing download does not restore an expired
+  supplier archive or qualify replacement bytes.
 - **Authority for any future write.** A future reviewed publishing path must
   authenticate the release owner's approval of the exact plan and digest,
   its immutable inputs and its stated operations. A workflow input, feature
@@ -62,6 +64,15 @@ destinations. Stop before creating a tag for an unsupported scope.
   interrupted rollout. Unified itch publication and direct unified Hosting
   publication are disarmed pending a reviewed version-safe cutover. The
   existing approved legacy Web workflow retains its prior order and gates.
+- **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
+  is not a publishing command and has no trusted approval reader wired by
+  default. With an authenticated, separately approved fixed packet, it can
+  observe the exact entry, asset bytes and effective headers against one
+  active Hosting release. That observation is not an authorization, a
+  browser pass or a promise of future availability. Unified Web and desktop
+  publishing stay disabled until the relevant trusted approval issuer and
+  scoped delivery checks are reviewed and verified. Fixed Web delivery also
+  requires actual browser startup and save readback on the approved route.
 - **Player evidence.** Exact public entry bytes alone do not establish
   startup, rendering, audio, save or account behavior. Keep iPhone and iPad
   Safari checks separate and use approved isolated test profiles. A missing
