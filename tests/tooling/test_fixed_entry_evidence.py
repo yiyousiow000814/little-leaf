@@ -3,6 +3,8 @@ from email.message import Message
 import gzip
 import io
 import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -122,6 +124,45 @@ class FixedEntryTests(unittest.TestCase):
         self.assertEqual(self.opened[-1], fixed.ORIGIN.rstrip("/") + self.path)
         self.assertEqual(len(self.opened), len(self.assets) + 1)
         self.assertEqual([verb for verb, _ in self.hosting.calls], ["GET"] * 4)
+
+    def test_qualified_adapter_rejects_different_staged_file_before_hosting(self):
+        identity = self.identity
+        common = {"schema_version": 3, "release_tag": identity["tag"],
+                  "release_plan": {"tag_object": identity["tag_object"]},
+                  "version": identity["version"], "source_commit": identity["source_commit"],
+                  "source_tree": identity["source_tree"], "common_run_id": identity["common_run"],
+                  "common_attempt": identity["common_attempt"],
+                  "web_manifest_sha256": identity["source_web_manifest_sha256"]}
+        proof = {"common": common, "common_origin": {"artifact": {"digest": identity["common_artifact_digest"]}},
+                 "same_page": {"embedded_sha256": {name: rec["sha256"] for name, rec in self.packet["files"].items()}}}
+        variant_manifest = {"common_tag_reuse": proof}
+        raw_variant = fixed.canonical(variant_manifest)
+        self.packet["identity"]["variant_manifest_sha256"] = fixed.digest(raw_variant)
+        origin = {"run": {"id": identity["variant_run"], "run_attempt": identity["variant_attempt"]},
+                  "artifact": {"id": identity["variant_artifact"], "digest": identity["variant_artifact_digest"]}}
+
+        def consume(_, run, folder):
+            self.assertEqual(run, identity["variant_run"])
+            folder.mkdir()
+            (folder/"firebase-variant-manifest.json").write_bytes(raw_variant)
+            return variant_manifest, origin
+
+        with tempfile.TemporaryDirectory() as scratch, patch.object(fixed, "consume_qualified", side_effect=consume), \
+                patch.object(fixed, "authorize", return_value="0" * 64) as authorize:
+            variant = Path(scratch)
+            wrong = copy.deepcopy(self.packet)
+            wrong["files"]["index.wasm"]["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "exact qualified embedded files"):
+                fixed.verify_qualified_fixed_entry(None, identity["variant_run"], variant/"wrong",
+                                                   fixed.canonical(wrong), b"approval", b"signature",
+                                                   self.hosting, open_response=self._open)
+            self.assertEqual(self.hosting.calls, [])
+            authorize.assert_not_called()
+            result = fixed.verify_qualified_fixed_entry(None, identity["variant_run"], variant/"exact",
+                                                       fixed.canonical(self.packet), b"approval", b"signature",
+                                                       self.hosting, open_response=self._open)
+            self.assertEqual(result["status"], "observed-fixed-entry")
+            self.assertEqual(result["readback_approval_sha256"], "0" * 64)
 
     def test_wrong_scope_or_variant_attempt_fails_before_network(self):
         for key, change in (("target", "web-itch"), ("variant_attempt", 8), ("source_tree", "8" * 40)):

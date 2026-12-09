@@ -11,9 +11,12 @@ a cryptographic attestation, a current-availability promise or a browser pass.
 import hashlib
 import json
 import re
+from datetime import datetime, timezone
 from urllib.request import Request, build_opener
 
+from .common_firebase import consume_qualified, embedded_path
 from .deploy_firebase_hosting import FRAME_POLICY, ORIGIN, active_files, release_head
+from .release_authority import authorize
 from .release_metadata import RELEASE, fixed_itch_path
 from .verify_web_destination import NoRedirect
 
@@ -198,3 +201,48 @@ def collect_fixed_entry_evidence(*, read_approved_packet=None, hosting_api=None,
             "hosting_version": before["version"], "fixed_manifest_sha256": digest(raw),
             "asset_inventory_sha256": digest(canonical({"files": files, "alias": alias})),
             "authorization_issued": False, "browser_verified": False}
+
+
+def verify_qualified_fixed_entry(github_api, qualification_run, variant, raw, approval, signature, hosting_api,
+                                 *, open_response=_public_open):
+    """Bind a signed fixed-entry check to the unchanged authenticated common packet.
+
+    The coordinator supplies API clients and a new destination for the exact
+    artifact download. A signed manifest cannot replace the staged inventory.
+    """
+    manifest_path = variant / "firebase-variant-manifest.json"
+    require(type(qualification_run) is int and qualification_run > 0 and not variant.exists(),
+            "Expected one Firebase supplier run and a fresh download directory")
+    variant_manifest, origin = consume_qualified(github_api, qualification_run, variant)
+    raw_variant = manifest_path.read_bytes()
+    proof = variant_manifest["common_tag_reuse"]
+    common = proof["common"]
+    require(common.get("schema_version") == 3 and not variant_manifest.get("delivery_projection"),
+            "Expected original unified fixed-entry packet")
+    run, artifact = origin["run"], origin["artifact"]
+    runtime_path = embedded_path(common)
+    identity = {
+        "target": TARGET, "scope": SCOPE, "origin": ORIGIN.rstrip("/"), "path": runtime_path,
+        "tag": common["release_tag"], "tag_object": common["release_plan"]["tag_object"],
+        "version": common["version"], "source_commit": common["source_commit"], "source_tree": common["source_tree"],
+        "common_run": common["common_run_id"], "common_attempt": common["common_attempt"],
+        "common_artifact_digest": proof["common_origin"]["artifact"]["digest"],
+        "source_web_manifest_sha256": common["web_manifest_sha256"],
+        "variant_run": run["id"], "variant_attempt": run["run_attempt"],
+        "variant_artifact": artifact["id"], "variant_artifact_digest": artifact["digest"],
+        "variant_manifest_sha256": digest(raw_variant),
+    }
+    fixed_sha = digest(raw)
+    pin = {**identity, "fixed_manifest_sha256": fixed_sha}
+    _, files, _ = _bind_packet(pin, raw)
+    staged = proof["same_page"]["embedded_sha256"]
+    require({path.removeprefix(runtime_path): record["sha256"] for path, record in files.items()} == staged,
+            "Signed fixed manifest differs from the exact qualified embedded files")
+    scope = {"operation": "verify-itch-prepared-entry", "entry": pin}
+    acceptance = authorize(approval, signature, stage="publish", expected_scope=scope,
+                           now=datetime.now(timezone.utc))
+    observation = collect_fixed_entry_evidence(
+        read_approved_packet=lambda target: (pin, raw) if target == TARGET else None,
+        hosting_api=hosting_api, open_response=open_response,
+    )
+    return {**observation, "readback_approval_sha256": acceptance}

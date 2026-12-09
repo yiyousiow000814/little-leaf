@@ -63,13 +63,19 @@ destinations. Stop before creating a tag for an unsupported scope.
   token or candidate-generated plan cannot grant approval by itself.
   The release owner still needs to enroll the public keys through a reviewed
   policy change and protect that policy and the writer workflow on main.
-  There is no active publishing caller. Tag creation must verify the pre-tag
-  grant before it writes a ref. The common tag check revalidates it before
-  issuing qualification evidence.
+  On the exact clean eligible checkout with full history and freshly fetched
+  main, `common_tag.py pre-tag` inspects the unused proposed tag and existing
+  suppliers and writes the canonical scope. Supplying the corresponding
+  detached approval also emits the annotation for a protected tag creator.
+  The command never writes a Git ref. The common tag check revalidates the
+  annotation before issuing qualification evidence.
   Before mutation the publisher must recheck the approved snapshot and stop
   on drift. A manually retried asset or manifest is separate scope and needs
   fresh explicit approval bound to that exact operation. No desktop publish
-  or retry path is available in this candidate.
+  or retry path is exposed by the workflow. The attachment command accepts
+  a signed approval for one exact Windows or Linux operation from the
+  reviewed main Release workflow. It still needs an approved workflow
+  caller with a protected writer identity.
 - **Web cutover.** The legacy wrapper still loads `/itch/`. Unified staging
   binds the wrapper and its compiled Firebase frame to
   `/itch/releases/<tag>/<source>/`. The shared packet validates the exact
@@ -81,8 +87,9 @@ destinations. Stop before creating a tag for an unsupported scope.
   disarmed and the legacy workflow retains its prior order and gates.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
   is not a publishing command and has no trusted approval reader wired by
-  default. With an authenticated, separately approved fixed packet, it can
-  observe the exact entry, asset bytes and effective headers against one
+  default. The qualified reader downloads the authentic common supplier
+  variant, matches the signed fixed manifest to its embedded inventory and
+  observes the exact entry, asset bytes and effective headers against one
   active Hosting release. That observation is not an authorization, a
   browser pass or a promise of future availability. Unified Web and desktop
   publishing stay disabled until the relevant trusted approval issuer and

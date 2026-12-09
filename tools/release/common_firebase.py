@@ -422,6 +422,24 @@ def current_marker():
     return json.loads(data)
 
 
+def consume_qualified(api, selected_run, folder, root=ROOT):
+    latest=api.read(f'actions/runs/{selected_run}')
+    trusted_run(latest,WORKFLOW,('workflow_run',))
+    # Preserve strict origin equality with the canonical attempt response.
+    run=api.read(f"actions/runs/{selected_run}/attempts/{latest['run_attempt']}")
+    trusted_run(run,WORKFLOW,('workflow_run',))
+    require(run['id']==selected_run and run['run_attempt']==latest['run_attempt']
+            and run['head_sha']==latest['head_sha'] and run['head_branch']==latest['head_branch'],
+            'Pinned qualification attempt differs from latest run')
+    artifacts=[a for a in api.pages(f'actions/runs/{selected_run}/artifacts','artifacts')
+               if re.fullmatch('little-leaf-firebase-[0-9a-f]{40}-'+str(run['run_attempt']),a.get('name',''))]
+    require(len(artifacts)==1,'Exact current-attempt Firebase artifact required')
+    artifact=artifact_for(api,run,artifacts[0]['name'])
+    download(api,artifact,folder,qualified_run=run)
+    manifest=json.loads((folder/'firebase-variant-manifest.json').read_text())
+    return manifest, authenticate_packet(api,folder,manifest,{'run':run,'artifact':artifact},root)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     selected=parser.add_mutually_exclusive_group(required=True)
@@ -438,22 +456,10 @@ def main():
         selected_run=publication.get('same_page_staging_origin',{}).get('run_id')
         require(type(selected_run) is int and selected_run>0,'Exact qualified Firebase origin required')
     else:selected_run=args.run
-    latest=api.read(f'actions/runs/{selected_run}')
-    trusted_run(latest,WORKFLOW,('workflow_run',))
-    # The latest-run and attempt endpoints use different jobs/logs URLs.
-    # Construct origin from the same canonical view used by authentication;
-    # never rewrite API objects or relax its strict equality comparison.
-    run=api.read(f"actions/runs/{selected_run}/attempts/{latest['run_attempt']}")
-    trusted_run(run,WORKFLOW,('workflow_run',))
-    require(run['id']==selected_run and run['run_attempt']==latest['run_attempt']
-            and run['head_sha']==latest['head_sha'] and run['head_branch']==latest['head_branch'],
-            'Pinned qualification attempt differs from latest run')
-    artifacts=[a for a in api.pages(f'actions/runs/{selected_run}/artifacts','artifacts') if re.fullmatch('little-leaf-firebase-[0-9a-f]{40}-'+str(run['run_attempt']),a.get('name',''))]
-    require(len(artifacts)==1,'Exact current-attempt Firebase artifact required')
-    artifact=artifact_for(api,run,artifacts[0]['name'])
-    original=args.output/('variant-original' if publication_path else 'variant');download(api,artifact,original,qualified_run=run)
-    folder=original;manifest=json.loads((folder/'firebase-variant-manifest.json').read_text())
-    origin=authenticate_packet(api,folder,manifest,{'run':run,'artifact':artifact},ROOT)
+    original=args.output/('variant-original' if publication_path else 'variant')
+    folder=original
+    manifest,origin=consume_qualified(api,selected_run,folder)
+    run,artifact=origin['run'],origin['artifact']
     proof_path=folder/'evidence/common-tag-reuse.json'
     proof=json.loads(proof_path.read_bytes()) if proof_path.is_file() else {}
     unified=proof.get('common',{}).get('schema_version')==3
