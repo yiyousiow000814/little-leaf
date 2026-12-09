@@ -208,16 +208,24 @@ def itch_reconciliation(status, receipt, version):
 
 def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status, fetch=read,
                    observe_public=observe_public_entries):
-    from .delivery_summary import authenticated_attempt, exact_job, matches, report_artifact, require_itch_receipt
+    from .delivery_summary import (authenticated_attempt, exact_job, exact_run, matches, report_artifact,
+                                   require_itch_receipt)
     from .release_authority import ITCH_PUBLICATION_WORKFLOW, github_publication_review
 
     number = report["qualification_run"]
     workflow = api.read("actions/workflows/release-itch.yml")
     require(workflow.get("path") == ITCH_PUBLICATION_WORKFLOW, "Unexpected itch evidence workflow")
-    run = authenticated_attempt(api, original_run_id, workflow,
-                                f"Unified itch write for qualification {number}", "workflow_dispatch")
+    title = f"Unified itch write for qualification {number}"
+    run = authenticated_attempt(api, original_run_id, workflow, title, "workflow_dispatch")
     require(exact_job(api, run, "unified-itch-publication") in ("success", "failure", "cancelled"),
             "No original protected itch publication attempt")
+
+    def require_latest():
+        latest = exact_run(api, "release-itch.yml", title, run["created_at"], event="workflow_dispatch", latest=True)
+        require(latest is not None and latest["id"] == original_run_id,
+                "A newer itch publication attempt superseded this receipt")
+
+    require_latest()
     with tempfile.TemporaryDirectory(prefix="little-leaf-itch-publication-") as scratch:
         folder = report_artifact(api, run, f"little-leaf-itch-unified-{original_run_id}-1", Path(scratch))
         require(folder is not None, "Original itch publication receipt has expired or is missing")
@@ -235,6 +243,7 @@ def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status
     public = observe_public("web-itch", variant, common, fetch=fetch)
     require(itch_reconciliation(itch_status(), receipt, common["version"]) == observed,
             "Itch selection changed during reconciliation")
+    require_latest()
     report.update(observed, **public, url=ITCH,
                   status=("verified" if observed["original_build_id_confirmed"]
                           else "exact-bytes-observed-upload-unattributed"))
@@ -281,9 +290,17 @@ def main():
     try:
         if args.reconcile_itch_run is not None:
             from qualification.reuse_main_ci import GitHub
+            from .delivery_summary import identity
             from .publish_itch import TARGET, butler
             require(target == "web-itch", "Select only the original itch attempt for read-only reconciliation")
-            reconcile_itch(GitHub(os.environ["GH_TOKEN"]), args.reconcile_itch_run, report, common, variant,
+            api = GitHub(os.environ["GH_TOKEN"])
+            if os.environ.get("EVIDENCE_CUSTODY_INPUTS"):
+                from .delivery_evidence_custody import archived_itch_reconciliation_api
+
+                api, pointer = archived_itch_reconciliation_api(api, identity(common), report["qualification_run"],
+                                                                 args.reconcile_itch_run)
+                report["archived_original_receipt_catalog"] = pointer
+            reconcile_itch(api, args.reconcile_itch_run, report, common, variant,
                            itch_status=lambda: butler("status", TARGET))
             return
         deadline = time.monotonic() + 90

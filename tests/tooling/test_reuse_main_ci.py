@@ -346,6 +346,7 @@ class WorkflowTests(unittest.TestCase):
         publish_condition = publishing.split('    runs-on:', 1)[0]
         self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.qualified_run_id != '' && github.run_attempt == 1", publish_condition)
         self.assertIn("inputs.web_custody_inputs == ''", publish_condition)
+        self.assertIn("inputs.evidence_custody_inputs == ''", publish_condition)
         self.assertIn("inputs.qualified_run_id == ''",diagnostic)
         self.assertIn('ref: ${{ steps.common.outputs.source_sha }}',publishing)
         self.assertLess(publishing.index('git -C coordinator fetch --no-tags origin main'),

@@ -42,6 +42,58 @@ def fixture():
 
 
 class DeliveryEvidenceCustodyTests(unittest.TestCase):
+    def test_reading_a_retained_itch_receipt_requires_its_own_protected_workflow(self):
+        env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ATTEMPT": "1",
+               "GITHUB_WORKFLOW_REF": f"{REPOSITORY}/{custody.GITHUB_PUBLICATION_WORKFLOW}@refs/heads/main"}
+        with patch.dict(custody.os.environ, env, clear=True), patch.object(custody, "CloudStorageCustody") as store:
+            with self.assertRaisesRegex(ValueError, "protected original-main reconciliation"):
+                custody.archived_itch_reconciliation_api(Mock(), COMMON, 52, 63)
+        store.assert_not_called()
+
+    def test_reconciliation_scope_reads_only_the_original_itch_receipt_from_a_mixed_catalog(self):
+        safari, saf_artifact, safari_zip, base_scope, _ = fixture()
+        itch = dict(safari, id=63, path=custody.ITCH_PUBLICATION_WORKFLOW,
+                    display_title="Unified itch write for qualification 52")
+        body = canonical({"state": "completed", "itch_build_id": 17})
+        wrapped = io.BytesIO()
+        with ZipFile(wrapped, "w") as archive:
+            archive.writestr("receipt.json", body)
+        itch_zip = wrapped.getvalue()
+        artifact = dict(saf_artifact, id=64, name="little-leaf-itch-unified-63-1",
+                        workflow_run={"id": 63, "head_sha": itch["head_sha"]},
+                        digest="sha256:" + hashlib.sha256(itch_zip).hexdigest(), size_in_bytes=len(itch_zip))
+        entries = base_scope["entries"] + [{"run": {key: itch[key] for key in custody.RUN_FIELDS},
+                                           "artifact": {key: artifact[key] for key in custody.ARTIFACT_FIELDS}}]
+        api, store = Mock(), StoreFixture()
+        responses = {"actions/artifacts/62/zip": safari_zip, "actions/artifacts/64/zip": itch_zip,
+                     "actions/runs/42/attempts/1": {"id": 42, "head_sha": "b" * 40, "conclusion": "success",
+                      "created_at": "2026-12-02T00:00:00Z", "updated_at": "2026-12-02T00:02:00Z"}}
+        api.read.side_effect = lambda path, **kwargs: responses[path]
+        api.pages.return_value = []
+        with (
+            tempfile.TemporaryDirectory() as scratch,
+            patch.object(custody, "datetime") as clock,
+            patch.object(custody, "authorize", return_value="e" * 64),
+            patch.object(custody, "tag_object", return_value=COMMON["tag_object"]),
+            patch("release.desktop_retention_evidence.authorize_signature", return_value="e" * 64),
+            patch.object(summary, "exact_job", return_value="success"),
+            patch.object(custody, "github_publication_review", return_value=REVIEW),
+        ):
+            clock.now.return_value = custody.timestamp("2026-12-02T00:01:00Z")
+            captured = custody.capture(api, store, dict(base_scope, entries=entries), APPROVAL, REVIEW)
+            pointer = {"id": captured["receipt_escrow"]["id"], "digest": captured["receipt_digest"],
+                       "bytes": captured["receipt_bytes"]}
+            scope = custody.itch_reconciliation_scope({"evidence_receipt": pointer}, DESTINATION, COMMON, 52, 63)
+            clock.now.return_value = custody.timestamp("2026-12-10T00:01:00Z")
+            reader = custody.open_catalog(api, store, scope, APPROVAL)
+            folder = Path(scratch)
+            self.assertIsNone(reader.retained_report(safari, NAME, folder / "safari"))
+            restored = summary.report_artifact(reader, itch, artifact["name"], folder / "itch")
+            self.assertEqual((restored / "receipt.json").read_bytes(), body)
+            for changed in ({"original_publication_run": 61}, {"qualification_run": 53}):
+                with self.subTest(change=changed), self.assertRaisesRegex(ValueError, "selected original itch"):
+                    custody.open_catalog(api, store, scope | changed, APPROVAL)
+
     def test_plan_accepts_only_original_receipts_from_approved_workflows(self):
         run, artifact, _, scope, _ = fixture()
         api = Mock()

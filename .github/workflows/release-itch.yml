@@ -42,6 +42,9 @@ on:
       web_custody_inputs:
         description: Base64 signed retained Web selection for one protected itch operation
         type: string
+      evidence_custody_inputs:
+        description: Base64 signed catalog read for the original protected itch upload during reconciliation
+        type: string
 # Same-page qualification precedes both independent platform publications.
 permissions:
   contents: read
@@ -60,7 +63,7 @@ jobs:
           echo '::error::Read-only verification requires main, a first-attempt request and an exact qualified run ID.'
           exit 1
   diagnose_status:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.verify_only != true && inputs.qualified_run_id == ''
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.verify_only != true && inputs.qualified_run_id == '' && inputs.evidence_custody_inputs == '' && inputs.web_custody_inputs == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -84,7 +87,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   publish:
-    if: github.repository == 'yiyousiow000814/little-leaf' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' && startsWith(github.event.workflow_run.display_title, 'Firebase common tag v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.qualified_run_id != '' && github.run_attempt == 1 && inputs.web_custody_inputs == ''))
+    if: github.repository == 'yiyousiow000814/little-leaf' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' && startsWith(github.event.workflow_run.display_title, 'Firebase common tag v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.qualified_run_id != '' && github.run_attempt == 1 && inputs.web_custody_inputs == '' && inputs.evidence_custody_inputs == ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -168,6 +171,7 @@ jobs:
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.verify_only != true &&
       inputs.qualified_run_id != '' &&
+      (inputs.evidence_custody_inputs == '' || inputs.unified_operation == 'reconcile') &&
       ((inputs.unified_operation == 'reconcile' && inputs.original_publication_run != '') ||
       (vars.LITTLE_LEAF_ITCH_HOSTING_READER != '' &&
       (inputs.unified_operation == 'fixed-plan' || (inputs.fixed_manifest != '' &&
@@ -184,9 +188,9 @@ jobs:
       id-token: write
     steps:
       - *common_checkout
-      - name: Obtain read-only access to the exact retained Web packet
+      - name: Obtain read-only access to the approved retained Web artifacts
         id: custody
-        if: inputs.web_custody_inputs != ''
+        if: inputs.web_custody_inputs != '' || inputs.evidence_custody_inputs != ''
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
           workload_identity_provider: ${{ vars.LITTLE_LEAF_CUSTODY_WIF_PROVIDER }}
@@ -290,6 +294,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
           ORIGINAL_RUN: ${{ inputs.original_publication_run }}
+          EVIDENCE_CUSTODY_INPUTS: ${{ inputs.evidence_custody_inputs }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
         run: |
           [[ "$ORIGINAL_RUN" =~ ^[1-9][0-9]*$ ]]
           if [[ -f "$RUNNER_TEMP/common-firebase/custody-recovery.json" ]]; then

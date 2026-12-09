@@ -192,6 +192,38 @@ class DeliverySummaryCliTests(unittest.TestCase):
 
 
 class DeliverySummaryEvidenceTests(unittest.TestCase):
+    def test_reconciliation_cli_passes_the_scoped_archive_reader_to_existing_verifier(self):
+        from release import verify_web_destination as verification
+
+        release = dict(common(), schema_version=3, version=TAG[1:])
+        reader, pointer = object(), {"id": "catalog-fixture"}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            evidence = root / "variant" / "evidence"
+            evidence.mkdir(parents=True)
+            (evidence / "common-tag-reuse.json").write_text(json.dumps({"common": release}))
+            (root / "variant" / "firebase-variant-manifest.json").write_text("{}")
+            origin = {"common_authenticated": True, "run": {"id": 19, "run_attempt": 1},
+                      "artifact": {"id": 20, "digest": QUALIFIED["qualification_digest"]}}
+            (root / "origin.json").write_text(json.dumps(origin))
+            output = root / "result.json"
+            argv = ["verify_web_destination", "--target", "web-itch", "--packet", str(root),
+                    "--reconcile-itch-run", "62", "--output", str(output)]
+            env = {"GH_TOKEN": "fixture", "GITHUB_RUN_ID": "63", "GITHUB_RUN_ATTEMPT": "1",
+                   "EVIDENCE_CUSTODY_INPUTS": "approved fixture"}
+            with (
+                patch.object(sys, "argv", argv),
+                patch.dict(os.environ, env, clear=True),
+                patch("qualification.reuse_main_ci.GitHub", return_value=Mock()) as github,
+                patch("release.delivery_evidence_custody.archived_itch_reconciliation_api",
+                      return_value=(reader, pointer)) as archived,
+                patch.object(verification, "reconcile_itch") as reconcile,
+            ):
+                verification.main()
+            archived.assert_called_once_with(github.return_value, summary.identity(release), 19, 62)
+            self.assertIs(reconcile.call_args.args[0], reader)
+            self.assertEqual(json.loads(output.read_text())["archived_original_receipt_catalog"], pointer)
+
     def test_live_itch_readback_refuses_a_new_build_or_changed_public_assets(self):
         from release.verify_web_destination import revisit_public
 
@@ -535,8 +567,10 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
             root = Path(directory)
             (root / "receipt.json").write_text(json.dumps({"protected_review": review}))
             expected = {"status": "awaiting-public-bytes", "original_build_id_confirmed": True}
-            with patch.object(summary, "authenticated_attempt", return_value={"head_sha": SOURCE, "path": workflow}), \
+            run = {"id": 62, "head_sha": SOURCE, "path": workflow, "created_at": "2026-12-01T00:00:00Z"}
+            with patch.object(summary, "authenticated_attempt", return_value=run), \
                     patch.object(summary, "exact_job", return_value="failure"), \
+                    patch.object(summary, "exact_run", return_value=run), \
                     patch.object(summary, "report_artifact", return_value=root), \
                     patch.object(summary, "require_itch_receipt"), \
                     patch("release.release_authority.github_publication_review", return_value=review), \
@@ -548,6 +582,49 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                 self.assertFalse(report["mutation_performed"])
                 self.assertNotIn("url", report)
                 self.assertNotIn("provider_revision", report)
+
+    def test_reconciliation_refuses_a_superseded_upload_before_contacting_the_provider(self):
+        release = dict(common(), version=TAG[1:])
+        run = {"id": 62, "head_sha": SOURCE, "path": ".github/workflows/release-itch.yml",
+               "created_at": "2026-12-01T00:00:00Z"}
+        api, itch = Mock(), Mock()
+        api.read.return_value = {"path": run["path"]}
+        with (
+            patch.object(summary, "authenticated_attempt", return_value=run),
+            patch.object(summary, "exact_job", return_value="success"),
+            patch.object(summary, "exact_run", return_value=dict(run, id=63, status="in_progress")),
+            patch.object(summary, "report_artifact") as receipt,
+        ):
+            with self.assertRaisesRegex(ValueError, "superseded this receipt"):
+                reconcile_itch(api, 62, dict(summary.identity(release), **QUALIFIED), release, Path("unused"), itch_status=itch)
+        receipt.assert_not_called()
+        itch.assert_not_called()
+
+    def test_reconciliation_withholds_verification_if_a_newer_write_starts_during_readback(self):
+        release = dict(common(), version=TAG[1:])
+        report = dict(summary.identity(release), **QUALIFIED)
+        run = {"id": 62, "head_sha": SOURCE, "path": ".github/workflows/release-itch.yml",
+               "created_at": "2026-12-01T00:00:00Z"}
+        api = Mock()
+        api.read.return_value = {"path": run["path"]}
+        review = {"run_id": 62}
+        outcome = {"status": "awaiting-public-bytes", "original_build_id_confirmed": True}
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "receipt.json").write_text(json.dumps({"protected_review": review}))
+            with (
+                patch.object(summary, "authenticated_attempt", return_value=run),
+                patch.object(summary, "exact_job", return_value="success"),
+                patch.object(summary, "exact_run", side_effect=[run, dict(run, id=63)]),
+                patch.object(summary, "report_artifact", return_value=root),
+                patch.object(summary, "require_itch_receipt"),
+                patch("release.release_authority.github_publication_review", return_value=review),
+                patch("release.verify_web_destination.itch_reconciliation", return_value=outcome),
+            ):
+                with self.assertRaisesRegex(ValueError, "superseded this receipt"):
+                    reconcile_itch(api, 62, report, release, root, itch_status=Mock(), observe_public=Mock(return_value={}))
+            self.assertFalse(report["mutation_performed"])
+            self.assertNotIn("url", report)
 
     def test_latest_dispatch_does_not_fall_back_to_an_older_completed_attempt(self):
         api = Mock()

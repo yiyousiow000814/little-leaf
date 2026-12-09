@@ -377,6 +377,17 @@ existing provider, desktop and device verifiers revalidate their contents.
 The historical receipts still require independent current provider readback.
 Missing records and conflicts leave the affected destination unverified.
 
+If the original itch upload receipt expired, use
+`evidence-custody-itch-reconcile-plan` with the tag, common run,
+`evidence_receipt`, `qualification_run` and `original_publication_run`.
+Provide the signed scope as `itch_reconciliation_grant` and
+`itch_reconciliation_signature` alongside the catalog pointer in
+`evidence_custody_inputs` on the protected itch `reconcile` dispatch.
+Use the separate `web_custody_inputs` grant if the Web packet expired too.
+Reconciliation binds the archived receipt to the exact protected upload and
+checks the current provider build and public bytes. A newer write attempt
+before or during readback prevents verification of the older receipt.
+
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read
 back the public selected wrapper and matching tag-bound Firebase entry.
