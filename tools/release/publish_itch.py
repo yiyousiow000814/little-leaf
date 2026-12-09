@@ -199,6 +199,8 @@ def main():
     common_path = getattr(args,'common_receipt',None)
     if common_path:common=json.loads(common_path.read_text())
     if common is not None:
+        if common.get('schema_version') == 3:
+            raise ValueError('Unified wrapper requires protected publication and fresh fixed Hosting entry readback')
         from release.common_tag import STATUS, valid_order
         if (common.get('status') != STATUS or common.get('source_commit') != args.sha
                 or common.get('release_tag') != args.tag or common.get('version') != manifest['version']

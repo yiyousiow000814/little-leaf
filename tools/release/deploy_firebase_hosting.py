@@ -27,6 +27,7 @@ if __name__ == "__main__":
 from release.released_live_provenance import STATUS as RELEASED_LIVE_STATUS, validate_released_live, validate_origin
 from release.common_firebase import STATUS as COMMON_LIVE_STATUS, validate_packet as validate_common_packet, require_origin as require_common_origin
 from release.release_metadata import FIXED_ITCH_PREFIX
+from release.release_authority import authorize
 
 SITE = 'little-leaf-41e5d'
 ORIGIN = 'https://' + SITE + '.firebaseapp.com/'
@@ -328,13 +329,18 @@ def restore_previous(api, receipt, previous, original, previous_marker, save):
     save()
 
 
-def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_origin=None, expected_previous=None):
+def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_origin=None, expected_previous=None,
+           publication_approval=None):
     manifest, marker = verify_live_package(folder, source_sha, manifest_sha, staging_origin=staging_origin)
     common=manifest.get('status') == COMMON_LIVE_STATUS
     if expected_previous is not None:
         if (not common or approved_previous(expected_previous.get('release'), expected_previous.get('version'),
                                             expected_previous.get('config_sha256')) != expected_previous):
             raise ValueError('Bounded recovery requires an authenticated common-qualified live package')
+    common_proof = manifest.get('common_tag_reuse', {}).get('common', {}) if common else {}
+    unified = common_proof.get('schema_version') == 3
+    if unified and (publication_approval is None or expected_previous is None):
+        raise ValueError('Unified Hosting requires signed scoped publication and an exact previous revision')
     additions = []
     if common:
         proposed = manifest.get('hosting_header_additions')
@@ -352,7 +358,12 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                     raise ValueError('Exact unique producer Hosting header values required')
                 headers[header['key']] = header['value']
             additions.append({'glob': row['source'], 'headers': headers})
-        if record_digest(additions) != record_digest(ITCH_HEADERS):
+        expected_headers = ITCH_HEADERS
+        if unified:
+            from release.common_firebase import embedded_path
+            path = embedded_path(common_proof)
+            expected_headers = [dict(row, glob=path+row['glob'].removeprefix('/itch/')) for row in ITCH_HEADERS]
+        if record_digest(additions) != record_digest(expected_headers):
             raise ValueError('Common same-page release requires the exact reviewed Hosting headers')
     if common:
         from release.common_firebase import current_marker
@@ -397,6 +408,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                 row = headers[matches[0]]
                 if not isinstance(row.get('headers'), dict):
                     raise ValueError('Complete managed Hosting header values required')
+                if unified and any(row['headers'].get(key) != value for key, value in addition['headers'].items()):
+                    raise ValueError('Cannot replace an existing fixed itch entry header policy')
                 row['headers'].update(addition['headers'])
             else:
                 headers.append(copy.deepcopy(addition))
@@ -439,12 +452,32 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     receipt.update(previous_files_sha256=record_digest(original), previous_file_count=len(original),
                    candidate_files_sha256=record_digest(paths), candidate_file_count=len(paths))
     save()
+    def authorize_hosting():
+        artifact = staging_origin['artifact']
+        run = staging_origin['run']
+        scope = {
+            'operation': 'publish-firebase-unified-with-owned-rollback', 'site': SITE,
+            'channel': common_proof['release_plan']['channel'], 'tag': common_proof['release_tag'],
+            'tag_object': common_proof['release_plan']['tag_object'],
+            'source_commit': source_sha, 'source_tree': marker['source_tree'],
+            'common_run': common_proof['common_run_id'], 'variant_run': run['id'],
+            'variant_attempt': run['run_attempt'], 'variant_artifact': artifact['id'],
+            'variant_artifact_digest': artifact['digest'], 'variant_manifest_sha256': manifest_sha,
+            'expected_previous': expected_previous, 'previous_files_sha256': receipt['previous_files_sha256'],
+            'candidate_files_sha256': receipt['candidate_files_sha256'], 'candidate_config_sha256': config_hash,
+        }
+        return authorize(*publication_approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
     def baseline_unchanged():
         current = api.request('GET', previous['version'])
         return (release_head(api) == previous and current.get('name') == previous['version']
                 and current.get('status') == 'FINALIZED'
                 and config_digest(current.get('config')) == baseline_config_hash
                 and active_files(api, previous['version']) == original)
+    if unified:
+        receipt['publication_approval_sha256'] = authorize_hosting()
+        save()
+        if not baseline_unchanged() or current_marker() != staging_origin['live_baseline']:
+            raise RuntimeError('Approved Hosting baseline changed before candidate creation')
     version = api.request('POST', SITE_PATH + '/versions', {'config': config}).get('name', '')
     if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
         raise ValueError('Unconfirmed version creation; do not retry blindly')
@@ -470,12 +503,14 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
         raise RuntimeError('Finalized candidate inventory or configuration differs; live release untouched')
     if not baseline_unchanged():
         raise RuntimeError('Another release changed during staging; live release untouched')
-    receipt['status'] = 'release-outcome-pending';save()
     if common and current_marker()!=staging_origin['live_baseline']:
         raise RuntimeError('Live marker changed during staging; release refused')
     deadline = getattr(api, 'deadline', None)
     if expected_previous is not None and deadline is not None and deadline-time.monotonic() < 480:
         raise RuntimeError('Insufficient smoke/restore budget before publication; live unchanged')
+    if unified and authorize_hosting() != receipt['publication_approval_sha256']:
+        raise RuntimeError('Hosting approval changed during candidate staging')
+    receipt['status'] = 'release-outcome-pending';save()
     release = api.request('POST', SITE_PATH + '/releases?' + urlencode({'versionName': version}), {})
     if (not RELEASE_RE.fullmatch(release.get('name', ''))
             or release.get('version', {}).get('name') != version or release.get('type') != 'DEPLOY'):

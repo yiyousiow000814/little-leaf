@@ -341,6 +341,41 @@ class HostingTests(unittest.TestCase):
     def recovery_baseline(self, api):
         return {'release': api.release_name, 'version': OLD, 'config_sha256': hosting.record_digest(api.config)}
 
+    def test_unified_hosting_requires_signed_exact_scope_before_staging_and_before_switch(self):
+        api = FakeAPI()
+        runtime = hosting.FIXED_ITCH_PREFIX + 'v0.1.10/' + SHA + '/'
+        additions = copy.deepcopy(PACKET_HEADERS)
+        for row in additions:
+            row['source'] = runtime + row['source'].removeprefix('/itch/')
+        common = {'schema_version': 3, 'release_tag': 'v0.1.10', 'source_commit': SHA, 'common_run_id': 18,
+                  'release_plan': {'channel': 'stable', 'tag_object': 'f' * 40}}
+        manifest = {'status': hosting.COMMON_LIVE_STATUS, 'hosting_header_additions': additions,
+                    'common_tag_reuse': {'common': common}}
+        baseline = {'source_commit': 'd' * 40}
+        origin = {'live_baseline': baseline, 'run': {'id': 20, 'run_attempt': 1},
+                  'artifact': {'id': 21, 'digest': 'sha256:' + 'a' * 64}}
+        previous = self.recovery_baseline(api)
+        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
+                mock.patch('release.common_firebase.current_marker', return_value=baseline), \
+                mock.patch.object(hosting, 'authorize', side_effect=['1' * 64, '2' * 64]) as auth:
+            def deploy(approval=None):
+                return hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
+                                      staging_origin=origin, expected_previous=previous, publication_approval=approval)
+
+            with self.assertRaisesRegex(ValueError, 'requires signed scoped publication'):
+                deploy()
+            self.assertEqual(api.calls, [])
+            with self.assertRaisesRegex(RuntimeError, 'approval changed during candidate staging'):
+                deploy((b'approval', b'signature'))
+        self.assertEqual(api.releases, 0)
+        self.assertEqual(api.head, OLD)
+        self.assertEqual(auth.call_args_list[0].kwargs['expected_scope'], auth.call_args_list[1].kwargs['expected_scope'])
+        scope = auth.call_args.kwargs['expected_scope']
+        self.assertEqual(scope['expected_previous'], previous)
+        self.assertEqual(scope['variant_artifact'], 21)
+        self.assertEqual(scope['candidate_config_sha256'], hosting.record_digest(api.created_config))
+        self.assertEqual(json.loads(self.output.read_text())['status'], 'finalized-not-released')
+
     def test_owned_failed_smoke_restores_exact_previous_version_once_and_still_fails(self):
         api = FakeAPI(); expected = self.recovery_baseline(api)
         with mock.patch.object(hosting, 'live_smoke', return_value=True) as verify_old:
