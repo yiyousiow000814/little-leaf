@@ -280,6 +280,9 @@ class UnifiedDeliveryTests(unittest.TestCase):
             frame = "frame-ancestors https://html-classic.itch.zone https://siowyiyou.itch.io"
             effective = {url: [("Content-Security-Policy", frame), ("Cache-Control", "no-cache")]
                          for url in (FIREBASE + fixed, FIREBASE + fixed + "index.html")}
+            effective[FIREBASE] = [("Cache-Control", "max-age=3600")]
+            effective[FIREBASE + "index.html"] = [("Cache-Control", "no-cache")]
+            effective[FIREBASE + "hosting-release.json"] = [("Cache-Control", "no-store")]
             effective[FIREBASE + fixed + "hosting-release.json"] = [("Cache-Control", "no-store")]
             for url in (FIREBASE + "index.wasm", FIREBASE + fixed + "index.wasm"):
                 effective[url] = [("Content-Type", "application/wasm")]
@@ -297,7 +300,9 @@ class UnifiedDeliveryTests(unittest.TestCase):
                 return observe_public_entries(target, local, common, fetch=lambda url, limit: remote[url],
                                               open_response=open_public)
 
-            self.assertEqual(verify("web-firebase")["selected_entry"], FIREBASE)
+            firebase = verify("web-firebase")
+            self.assertEqual(firebase["selected_entry"], FIREBASE)
+            self.assertEqual(firebase["served_assets"][FIREBASE]["headers"]["cache-control"], ["max-age=3600"])
             itch = verify("web-itch")
             self.assertEqual(itch["selected_entry"], wrapper + "index.html")
             self.assertIn(FIREBASE + fixed + "little_leaf_firebase.js", itch["served_assets"])
@@ -313,6 +318,14 @@ class UnifiedDeliveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Public payload bytes differ"):
                 verify("web-itch")
             self.assertEqual(verify("web-firebase")["selected_entry"], FIREBASE)
+            effective[FIREBASE + "index.html"] = [("Cache-Control", "max-age=3600")]
+            with self.assertRaisesRegex(ValueError, "Firebase index.html must use no-cache"):
+                verify("web-firebase")
+            effective[FIREBASE + "index.html"] = [("Cache-Control", "no-cache")]
+            effective[FIREBASE + "hosting-release.json"].append(("Cache-Control", "max-age=3600"))
+            with self.assertRaisesRegex(ValueError, "Firebase release marker must use no-store"):
+                verify("web-firebase")
+            effective[FIREBASE + "hosting-release.json"] = [("Cache-Control", "no-store")]
             effective[FIREBASE + fixed].append(("X-Frame-Options", "DENY"))
             with self.assertRaisesRegex(ValueError, "frame entry header policy differs"):
                 verify("web-firebase")

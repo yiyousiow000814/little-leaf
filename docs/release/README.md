@@ -168,7 +168,9 @@ destinations. Stop before creating a tag for an unsupported scope.
 - **Web public readback.** The Firebase and itch workflows check the selected
   entry against the qualified manifest, including the fixed Firebase directory
   alias and every served asset in the selected release surfaces. Receipts
-  retain the asset digests and effective response headers. For itch, the
+  retain the asset digests and effective response headers. Firebase verifies
+  `no-cache` on `/index.html` and `no-store` on `/hosting-release.json`, with
+  the root alias recorded separately. For itch, the
   verifier rereads the selected iframe after checking the bytes. The summary
   shows the inventory fingerprint as evidence from that publication attempt.
 - **Current Web readback.** A manual `summary` refresh independently checks

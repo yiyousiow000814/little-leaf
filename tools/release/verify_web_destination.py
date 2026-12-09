@@ -90,8 +90,16 @@ def observe_public_entries(target, variant, common, *, fetch=read, open_response
         require(0 < record["size"] <= MAX_FILE and total_bytes <= 1024 * 1024 * 1024,
                 "Public observation exceeds the qualified size limit")
         headers = _verify_payload(reader, url, record)
-        if url.startswith(FIREBASE) and name.endswith(".wasm"):
-            require(headers["content-type"] == ["application/wasm"], "Public WASM media type differs")
+        if url.startswith(FIREBASE):
+            if name.endswith(".wasm"):
+                require(headers["content-type"] == ["application/wasm"], "Public WASM media type differs")
+            if prefix == "public/":
+                # Hosting treats "/" as a separate alias. The explicit HTML rule
+                # applies to the named file, and the marker must never be cached.
+                if name == "index.html" and url != FIREBASE:
+                    require(headers["cache-control"] == ["no-cache"], "Firebase index.html must use no-cache")
+                if name == "hosting-release.json":
+                    require(headers["cache-control"] == ["no-store"], "Firebase release marker must use no-store")
         if prefix == "public/" + subpath:
             if name == "index.html":
                 _check_entry_headers(headers)
