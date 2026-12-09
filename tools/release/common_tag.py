@@ -21,8 +21,9 @@ from qualification.artifacts import sha256, validate_export_inventory
 from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, download_release_artifact, extract, resolve
 from release.release_metadata import NORMAL_RELEASE, RELEASE, version
 from release.desktop_archive import source_toolchain
-from release.unified_plan import REQUIRED, select_desktop, tag_object, validate_plan
-from release.release_authority import MAX_BYTES, SCHEMA, authorize, authorize_tag, canonical, tag_annotation, tag_scope
+from release.unified_plan import REQUIRED, qualified_desktop, select_desktop, tag_object, validate_plan
+from release.release_authority import (MAX_BYTES, SCHEMA, authorize, authorize_tag, canonical,
+                                       signed_tag_scope, tag_annotation, tag_scope)
 
 WORKFLOW = '.github/workflows/ci.yml'
 STATUS = 'common-tag-qualified'
@@ -125,6 +126,28 @@ def pre_tag_scope(api, root, tag):
     })
 
 
+def approved_suppliers(root, tag, source, environment, *, api=None):
+    carrier = git(root, 'for-each-ref', '--format=%(contents:subject)', 'refs/tags/'+tag)
+    if carrier != SCHEMA and environment.get('UNIFIED_RELEASE') != 'enabled':
+        return None
+    api = api or GitHub(environment.get('GH_TOKEN', ''))
+    object_sha = tag_object(api, tag, source)
+    require(git(root, 'rev-parse', 'refs/tags/'+tag) == object_sha, 'Local and remote tag objects differ')
+    require(re.fullmatch('[1-9][0-9]*', environment.get('GITHUB_RUN_ID', '')),
+            'Expected the original GitHub tag run')
+    run_id = int(environment['GITHUB_RUN_ID'])
+    run = api.read(f'actions/runs/{run_id}/attempts/1')
+    require(run.get('head_sha') == source and run.get('head_branch') == tag
+            and run.get('id') == run_id and run.get('run_attempt') == 1
+            and run.get('event') == 'push' and run.get('path') == WORKFLOW
+            and run.get('head_repository', {}).get('full_name') == REPOSITORY
+            and run.get('repository', {}).get('full_name') == REPOSITORY, 'Unexpected tag creation run')
+    scope, digest = signed_tag_scope(api, object_sha, tag, source, run)
+    require(scope.get('source_tree') == git(root, 'rev-parse', 'HEAD^{tree}'),
+            'Approved tree differs from the source checkout')
+    return scope, digest, run['created_at'], object_sha
+
+
 def create(folder, root, tag, environment):
     source = git(root, 'rev-parse', 'HEAD'); tree = git(root, 'rev-parse', 'HEAD^{tree}')
     require(bool(tag) and environment.get('GITHUB_REPOSITORY') == REPOSITORY
@@ -153,27 +176,24 @@ def create(folder, root, tag, environment):
         'packed_startup_log_sha256':sha256(folder/'packed-startup.log'),
         'tag_creation_event':True, 'platform_publication_required':False}
     receipt['release_plan'] = release_plan(receipt)
-    carrier = git(root, 'for-each-ref', '--format=%(contents:subject)', 'refs/tags/'+tag)
-    if carrier == SCHEMA or environment.get('UNIFIED_RELEASE') == 'enabled':
+    approved = approved_suppliers(root, tag, source, environment)
+    if approved:
         notes = json.loads((root/'game/data/release_notes.json').read_text())
         require(notes.get('prerelease', False) is False and '-pre.' not in tag,
                 'Unified Preview is unavailable until isolated Web routes are approved')
-        api = GitHub(environment.get('GH_TOKEN', ''))
-        object_sha = tag_object(api, tag, source)
-        require(git(root, 'rev-parse', 'refs/tags/'+tag) == object_sha, 'Local and remote tag objects differ')
-        run = api.read(f"actions/runs/{receipt['common_run_id']}/attempts/1")
-        require(run.get('head_sha') == source and run.get('head_branch') == tag
-                and run.get('id') == receipt['common_run_id'] and run.get('run_attempt') == 1
-                and run.get('event') == 'push', 'Unexpected tag creation run')
+        scope, digest, cutoff, object_sha = approved
+        desktop = scope['desktop']
         receipt['schema_version'] = 3
         receipt['release_plan'].update(
             tag_object=object_sha, channel='stable', required_targets=list(REQUIRED),
             toolchain_sha256=source_toolchain(root),
-            desktop=select_desktop(api, source, run['created_at']),
+            desktop=qualified_desktop(api, source, cutoff, desktop['run_id'], desktop['attempt']),
             targets=dict.fromkeys(REQUIRED, 'platform-gates-required'),
         )
         validate_plan(receipt['release_plan'])
-        receipt['pre_tag_approval_sha256'] = authorize_tag(api, receipt, run)
+        require(canonical(scope) == canonical(tag_scope(receipt)),
+                'Tag approval differs from the independently observed release scope')
+        receipt['pre_tag_approval_sha256'] = digest
     (folder/'common.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
     return receipt
 

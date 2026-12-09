@@ -106,34 +106,56 @@ def require_jobs(jobs):
         raise ValueError('A mandatory CI job did not succeed')
 
 
-def resolve(api, sha, wait_seconds=1200, *, clock=time.monotonic, sleep=time.sleep):
+def workflow_id(api):
     workflow = api.read('actions/workflows/ci.yml')
     if workflow.get('path') != WORKFLOW or workflow.get('state') != 'active':
         raise ValueError('The trusted main CI workflow is unavailable')
+    return workflow['id']
+
+
+def qualified_artifact(api, run, sha):
+    if run['status'] != 'completed' or run['conclusion'] != 'success':
+        raise ValueError(f"Exact main CI {run['id']} failed; require a successful qualifying build")
+    require_jobs(api.pages(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs", 'jobs'))
+    expected = f"little-leaf-web-{sha}-{run['run_attempt']}"
+    artifacts = [a for a in api.pages(f"actions/runs/{run['id']}/artifacts", 'artifacts')
+                 if a.get('name') == expected]
+    if len(artifacts) != 1 or artifacts[0].get('expired'):
+        raise ValueError('The exact qualified Web artifact is missing or expired')
+    artifact = artifacts[0]
+    if (type(artifact.get('id')) is not int or artifact['id'] <= 0
+            or artifact.get('workflow_run', {}).get('id') != run['id']
+            or artifact.get('workflow_run', {}).get('head_sha') != sha):
+        raise ValueError('Artifact belongs to a different qualification run/source')
+    if not re.fullmatch(r'sha256:[0-9a-f]{64}', artifact.get('digest', '')):
+        raise ValueError('An immutable artifact SHA256 digest is mandatory')
+    return artifact
+
+
+def resolve_approved(api, sha, grant):
+    run_id, attempt = grant['qualification_run_id'], grant['qualification_attempt']
+    if any(type(value) is not int or value <= 0 for value in (run_id, attempt)):
+        raise ValueError('Approved Web run and attempt IDs must be positive integers')
+    run = api.read(f'actions/runs/{run_id}/attempts/{attempt}')
+    if not trusted(run, sha, workflow_id(api)) or run.get('id') != run_id or run.get('run_attempt') != attempt:
+        raise ValueError('Approved Web run does not match the exact trusted source and attempt')
+    artifact = qualified_artifact(api, run, sha)
+    if artifact['id'] != grant['artifact_id'] or artifact['digest'] != grant['artifact_digest']:
+        raise ValueError('Approved Web artifact identity changed')
+    return run, artifact
+
+
+def resolve(api, sha, wait_seconds=1200, *, clock=time.monotonic, sleep=time.sleep):
+    identifier = workflow_id(api)
     deadline = clock() + wait_seconds
     absent_deadline = clock() + min(wait_seconds, 60)
     while True:
         runs = [r for r in api.pages('actions/workflows/ci.yml/runs?head_sha=' + sha, 'workflow_runs')
-                if trusted(r, sha, workflow['id'])]
+                if trusted(r, sha, identifier)]
         if runs:
             run = max(runs, key=lambda r: r['id'])
             if run['status'] == 'completed':
-                if run['conclusion'] != 'success':
-                    raise ValueError(f"Exact main CI {run['id']} failed; require a successful qualifying build")
-                require_jobs(api.pages(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs", 'jobs'))
-                expected = f"little-leaf-web-{sha}-{run['run_attempt']}"
-                artifacts = [a for a in api.pages(f"actions/runs/{run['id']}/artifacts", 'artifacts')
-                             if a.get('name') == expected]
-                if len(artifacts) != 1 or artifacts[0].get('expired'):
-                    raise ValueError('The exact qualified Web artifact is missing or expired')
-                artifact = artifacts[0]
-                if (type(artifact.get('id')) is not int or artifact['id'] <= 0
-                        or artifact.get('workflow_run', {}).get('id') != run['id']
-                        or artifact.get('workflow_run', {}).get('head_sha') != sha):
-                    raise ValueError('Artifact belongs to a different qualification run/source')
-                if not re.fullmatch(r'sha256:[0-9a-f]{64}', artifact.get('digest', '')):
-                    raise ValueError('An immutable artifact SHA256 digest is mandatory')
-                return run, artifact
+                return run, qualified_artifact(api, run, sha)
         elif clock() >= absent_deadline:
             raise ValueError('No exact main CI exists; run Check and build Web on this main commit first')
         if clock() >= deadline:
@@ -243,13 +265,20 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     api = GitHub(os.environ.get('GH_TOKEN', ''))
-    run, artifact = resolve(api, args.sha, args.wait_seconds)
+    approved = None
+    if args.tag:
+        from release.common_tag import approved_suppliers
+        approved = approved_suppliers(ROOT, args.tag, args.sha, os.environ, api=api)
+    run, artifact = (resolve_approved(api, args.sha, approved[0]['web']) if approved
+                     else resolve(api, args.sha, args.wait_seconds))
     digest = artifact['digest'].removeprefix('sha256:')
     data = download_release_artifact(api, artifact)
     web = output / 'web'
     extract(data, digest, web)
     manifest = bind_package(web, ROOT, args.sha, git('rev-parse', 'HEAD^{tree}'), run, args.tag)
     original_manifest = sha256(web / 'release-manifest.json')
+    if approved and original_manifest != approved[0]['web']['qualified_manifest_sha256']:
+        raise ValueError('Approved qualified Web manifest changed')
     packed_smoke(web, output)
     # Only release metadata is added. Every qualified runtime/asset byte stays exact.
     receipt = {'schema_version': 1, 'repository': REPOSITORY, 'workflow': WORKFLOW,

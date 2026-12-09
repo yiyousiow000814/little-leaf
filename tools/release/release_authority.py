@@ -107,11 +107,19 @@ def tag_annotation(raw, signature):
 
 def authorize_tag(api, receipt, run):
     """Authenticate the pre-tag grant carried by the immutable annotated tag."""
-    plan = receipt["release_plan"]
-    tag = api.read("git/tags/" + plan["tag_object"])
-    require(tag.get("sha") == plan["tag_object"] and tag.get("tag") == receipt["release_tag"]
+    scope, digest = signed_tag_scope(api, receipt["release_plan"]["tag_object"],
+                                     receipt["release_tag"], receipt["source_commit"], run)
+    require(canonical(scope) == canonical(tag_scope(receipt)),
+            "Tag approval differs from the independently observed release scope")
+    return digest
+
+
+def signed_tag_scope(api, object_id, release_tag, source, run):
+    """Authenticate the grant before using its supplier identifiers as selectors."""
+    tag = api.read("git/tags/" + object_id)
+    require(tag.get("sha") == object_id and tag.get("tag") == release_tag
             and tag.get("object", {}).get("type") == "commit"
-            and tag["object"].get("sha") == receipt["source_commit"],
+            and tag["object"].get("sha") == source,
             "Expected the exact annotated approved release tag")
     message = tag.get("message")
     require(isinstance(message, str) and len(message) <= 4 * MAX_BYTES,
@@ -122,8 +130,13 @@ def authorize_tag(api, receipt, run):
         raw, signature = (base64.b64decode(line, validate=True) for line in lines[1:])
     except ValueError as error:
         raise ValueError("Invalid tag approval encoding") from error
-    return authorize(raw, signature, stage="pre-tag", expected_scope=tag_scope(receipt),
-                     now=timestamp(run["created_at"]))
+    envelope = json.loads(raw)
+    scope = envelope.get("scope") if isinstance(envelope, dict) else None
+    digest = authorize(raw, signature, stage="pre-tag", expected_scope=scope, now=timestamp(run["created_at"]))
+    require(scope.get("operation") == "create-unified-tag" and scope.get("channel") == "stable"
+            and scope.get("tag") == release_tag and scope.get("source_commit") == source,
+            "Signed grant belongs to another tag, source or operation")
+    return scope, digest
 
 
 def canonical(value):

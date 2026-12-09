@@ -1,5 +1,12 @@
 name: Create GitHub Release
-run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.unified_operation == 'desktop-write' || inputs.unified_operation == 'custody-publish' || inputs.unified_operation == 'custody-restore' || inputs.unified_operation == 'desktop-download-accept') && format('Desktop {0} {1} run {2} target {3} file {4}', inputs.unified_operation, inputs.tag, inputs.desktop_run_id, inputs.desktop_target, inputs.manifest_file) || 'Create GitHub Release' }}
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' &&
+      (((inputs.unified_operation == 'tag-plan' || inputs.unified_operation == 'tag-create') &&
+        format('Release {0} {1} from {2}', inputs.unified_operation, inputs.tag, inputs.source_sha)) ||
+       ((inputs.unified_operation == 'desktop-write' || inputs.unified_operation == 'custody-publish' ||
+         inputs.unified_operation == 'custody-restore' || inputs.unified_operation == 'desktop-download-accept') &&
+        format('Desktop {0} {1} run {2} target {3} file {4}', inputs.unified_operation, inputs.tag, inputs.desktop_run_id, inputs.desktop_target, inputs.manifest_file))) ||
+      'Create GitHub Release' }}
 # Source metadata and qualified desktop downloads use the same per-tag write queue.
 on:
   push:
@@ -10,8 +17,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing vX.Y.Z or vX.Y.Z[a-z] tag (never created or moved here)
+        description: Exact release tag, proposed only for the tag-plan and tag-create operations
         required: false
+        type: string
+      source_sha:
+        description: Exact eligible main commit proposed for the tag
         type: string
       desktop_run_id:
         description: Original common tag run ID for a protected operation or evidence refresh
@@ -26,12 +36,12 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept]
+        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept]
       custody_recovery_inputs:
         description: Base64 JSON with the two retained receipt pointers, Release ID, and signed read grants for recovery
         type: string
       publication_grant:
-        description: Base64 of the owner-signed canonical scope, for a protected write only
+        description: Base64 of the owner-signed canonical scope for the selected protected operation
         type: string
         required: false
       publication_signature:
@@ -264,6 +274,80 @@ jobs:
           path: ${{ runner.temp }}/desktop-inspection/plan.json
           if-no-files-found: error
           retention-days: 30
+
+  unified-tag-plan:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'tag-plan' && inputs.tag != '' && inputs.source_sha != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - &tag_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the main source and all exact suppliers for owner review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TAG: ${{ inputs.tag }}
+        run: PYTHONPATH=tools python3 -m release.github_release_tag plan --tag "$TAG" --source "$SOURCE_SHA" --output "$RUNNER_TEMP/tag-evidence"
+      - &tag_evidence
+        name: Retain tag scope and any provider readback
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tag-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+  unified-tag-create:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'tag-create' && vars.LITTLE_LEAF_TAG_WRITER == 'enabled' &&
+      inputs.tag != '' && inputs.source_sha != '' && inputs.publication_grant != '' && inputs.publication_signature != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - *tag_checkout
+      - name: Authenticate the independently reviewed pre-tag grant
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TAG: ${{ inputs.tag }}
+          PRE_TAG_GRANT: ${{ inputs.publication_grant }}
+          PRE_TAG_SIGNATURE: ${{ inputs.publication_signature }}
+        run: PYTHONPATH=tools python3 -m release.github_release_tag validate --tag "$TAG" --source "$SOURCE_SHA" --output "$RUNNER_TEMP/tag-evidence"
+      - name: Obtain the repository-scoped tag App token
+        id: tag-app
+        uses: actions/create-github-app-token@f8d387b68d61c58ab83c6c016672934102569859 # v3.0.0
+        with:
+          app-id: ${{ vars.LITTLE_LEAF_TAG_APP_ID }}
+          private-key: ${{ secrets.LITTLE_LEAF_TAG_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      - name: Recheck scope, create one annotated tag and read it back
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_APP_TOKEN: ${{ steps.tag-app.outputs.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          TAG: ${{ inputs.tag }}
+          PRE_TAG_GRANT: ${{ inputs.publication_grant }}
+          PRE_TAG_SIGNATURE: ${{ inputs.publication_signature }}
+        run: PYTHONPATH=tools python3 -m release.github_release_tag create --tag "$TAG" --source "$SOURCE_SHA" --output "$RUNNER_TEMP/tag-evidence"
+      - *tag_evidence
 
   unified-source-plan:
     needs: prepare

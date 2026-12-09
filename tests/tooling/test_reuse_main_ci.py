@@ -32,6 +32,8 @@ class API:
             digest='sha256:' + 'c' * 64, workflow_run={'id': 7, 'head_sha': SHA})]
 
     def read(self, path):
+        if path == 'actions/runs/7/attempts/2':
+            return self.runs[0]
         return dict(id=3, path=reuse.WORKFLOW, state='active')
 
     def pages(self, path, key):
@@ -97,6 +99,16 @@ class QualificationTests(unittest.TestCase):
     def test_latest_failed_run_does_not_fall_back_to_old_green(self):
         api = API(); failed = run(); failed.update(id=8, conclusion='failure'); api.runs.append(failed)
         with self.assertRaises(ValueError): reuse.resolve(api, SHA, 0)
+
+    def test_tag_uses_the_approved_attempt_and_rejects_a_substitute(self):
+        api = API()
+        api.runs.append(run() | {'id': 8, 'status': 'in_progress'})
+        approved = dict(qualification_run_id=7, qualification_attempt=2, artifact_id=11,
+                        artifact_digest=api.artifacts[0]['digest'])
+        self.assertEqual(reuse.resolve_approved(api, SHA, approved), (api.runs[0], api.artifacts[0]))
+        for changes in ({'artifact_id': 12}, {'artifact_digest': 'sha256:' + '0' * 64}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'artifact identity changed'):
+                reuse.resolve_approved(api, SHA, approved | changes)
 
     def test_redirect_never_forwards_github_authorization(self):
         request = urllib.request.Request('https://api.github.com/artifact', headers={'Authorization': 'Bearer fake'})

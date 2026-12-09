@@ -70,7 +70,13 @@ def select_desktop(api, source, cutoff):
     runs = api.pages(f"actions/workflows/qualify-desktop.yml/runs?branch=main&event=push&head_sha={source}", "workflow_runs")
     require(len(runs) == 1, "Expected one exact-main desktop qualification run before tagging")
     selected = runs[0]
-    path, run = desktop_run(api, selected["id"], selected["run_attempt"], source)
+    return qualified_desktop(api, source, cutoff, selected["id"], selected["run_attempt"])
+
+
+def qualified_desktop(api, source, cutoff, run_id, attempt):
+    require(all(type(value) is int and value > 0 for value in (run_id, attempt)),
+            "Expected positive desktop qualification run and attempt IDs")
+    path, run = desktop_run(api, run_id, attempt, source)
     archives = {}
     for target in TARGETS:
         artifact = desktop_artifact(api, path, run, target, cutoff)

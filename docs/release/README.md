@@ -156,6 +156,27 @@ destinations. Stop before creating a tag for an unsupported scope.
 
 ### Unified recovery and ownership
 
+In the GitHub release workflow, `tag-plan` accepts an explicitly proposed
+stable tag and the full eligible main commit SHA. It reads the existing Web
+and desktop qualifications and emits the precise pre-tag scope for review.
+The separate `tag-create` operation requires an independent Environment
+review and the matching signed pre-tag scope. It checks the original
+supplier artifacts and tag availability again before a single push, then
+reads back the tag object, annotation and commit.
+Tag qualification then uses the exact signed Web and desktop supplier
+attempts, even when another qualification starts on the same commit.
+
+The workflow uses a separately approved GitHub App installation, scoped to
+the repository and Contents write access, to let the normal tag-push
+qualification start. The App ID and private key are configured through
+`LITTLE_LEAF_TAG_APP_ID` and the protected
+`LITTLE_LEAF_TAG_APP_PRIVATE_KEY`. `LITTLE_LEAF_TAG_WRITER` separately gates
+that operation. Before enabling it, protect release refs so only the
+approved tag App may create them and updates or deletions are blocked.
+A failed push retains the proposed object and unconfirmed
+status for operator readback. Tag creation leaves publication for a separate
+signature and approval.
+
 The exact-main macOS distribution supplier has a separate
 `little-leaf-macos-signing` Environment. An enabled
 `LITTLE_LEAF_MACOS_DISTRIBUTION_SIGNER` selects that job on the first main
