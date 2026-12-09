@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import re
+import time
+from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -100,7 +102,16 @@ def main():
         "publication_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
     }
     try:
-        report.update(url=verified_entries(target, variant), status="verified")
+        deadline = time.monotonic() + 90
+        while True:
+            try:
+                report.update(url=verified_entries(target, variant), status="verified")
+                break
+            except (URLError, OSError, ValueError):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                time.sleep(min(10, remaining))
     finally:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n")

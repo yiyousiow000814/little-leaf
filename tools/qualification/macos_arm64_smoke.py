@@ -18,7 +18,6 @@ from pathlib import Path
 
 PRESET = "macOS ARM64"
 BUNDLE_ID = "studio.littleleaf.cafe"
-BUNDLE_VERSION = "0.1.11"
 ENGINE = "4.6.3.stable.official.7d41c59c4"
 IMPORT_SETTING = "textures/vram_compression/import_etc2_astc"
 GODOT_NOTICE = "GODOT-AA-LICENSE.txt"
@@ -202,11 +201,11 @@ def exercise(executable, environment, neutral, *, data=None, launch=run_godot):
     return [fresh["rendered_frames"], reopened["rendered_frames"]]
 
 
-def verify_app(app, stage, work, neutral):
+def verify_app(app, stage, work, neutral, expected_version):
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == BUNDLE_ID, "Unexpected bundle ID")
-    require(info.get("CFBundleVersion") == info.get("CFBundleShortVersionString") == BUNDLE_VERSION,
+    require(info.get("CFBundleVersion") == info.get("CFBundleShortVersionString") == expected_version,
             "Unexpected numeric bundle versions")
     executable = contents / "MacOS" / info["CFBundleExecutable"]
     require(command("/usr/bin/lipo", "-archs", executable) == "arm64", "Main executable is not ARM64-only")
@@ -220,7 +219,7 @@ def verify_app(app, stage, work, neutral):
     command("/usr/bin/codesign", "--verify", "--strict", app)
     signature = command("/usr/bin/codesign", "-dv", app)
     require(re.search(r"(?m)^Signature=adhoc$", signature), "Expected verified ad hoc signature")
-    return {"architecture": "arm64", "bundle_id": BUNDLE_ID, "bundle_version": BUNDLE_VERSION,
+    return {"architecture": "arm64", "bundle_id": BUNDLE_ID, "bundle_version": expected_version,
             "files": before, "notices": notice_count, "native_ogg_loops": len(NATIVE_LOOPS),
             "rendered_frames_fresh_and_reopen": frames, "synthetic_save_reopen": True,
             "signing": "ad hoc verified", "notarization": "not requested"}
@@ -248,6 +247,15 @@ def main():
         project = game / "project.godot"
         project.write_text(stage_project_settings(project.read_text(encoding="utf-8")), encoding="utf-8")
         staged_project_sha = digest(project)
+        versions = re.findall(r'^config/version="([0-9]+\.[0-9]+\.[0-9]+)(?:[a-z]|-pre(?:\.[0-9a-f]{8})?)?"$',
+                              project.read_text(encoding="utf-8"), re.M)
+        require(len(versions) == 1, "Expected one source release version for macOS bundle metadata")
+        preset = game / "export_presets.cfg"
+        before, options = preset.read_text(encoding="utf-8").split("[preset.5.options]", 1)
+        options, count = re.subn(r'(?m)^(application/(?:short_version|version))="[^"]+"$',
+                                 lambda field: f'{field[1]}="{versions[0]}"', options)
+        require(count == 2, "Expected both macOS bundle version fields")
+        preset.write_text(before + "[preset.5.options]" + options, encoding="utf-8")
         shutil.copyfile(source / "docs/art-audio/third-party" / GODOT_NOTICE, game / GODOT_NOTICE)
 
         builder = isolated(work / "builder-home")
@@ -263,7 +271,7 @@ def main():
         command("/usr/bin/ditto", "-x", "-k", package, work / "package")
         apps = list((work / "package").glob("*.app"))
         require(len(apps) == 1, "Expected exactly one packaged app")
-        result = verify_app(apps[0], game, work, neutral)
+        result = verify_app(apps[0], game, work, neutral, versions[0])
         result.update(source=sha, tree=tree, engine=ENGINE, staged_project_sha256=staged_project_sha,
                       archive_sha256=package_sha, template_arm64_sha256=template_slice_sha,
                       editor_archive_sha256=lock["native_editors"]["macos-arm64"]["sha256"],
