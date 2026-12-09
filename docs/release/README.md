@@ -73,9 +73,10 @@ destinations. Stop before creating a tag for an unsupported scope.
   on drift. A manually retried asset or manifest is separate scope and needs
   fresh explicit approval bound to that exact operation. No desktop publish
   or retry path is exposed by the workflow. The attachment command accepts
-  a signed approval for one exact Windows or Linux operation from the
-  reviewed main Release workflow. It still needs an approved workflow
-  caller with a protected writer identity.
+  a signed approval for one exact operation from the reviewed main Release
+  workflow. macOS additionally requires the exact signed, notarized and
+  stapled ZIP from its qualified supplier. All writers still need a reviewed
+  workflow caller with a protected identity.
 - **Web cutover.** The legacy wrapper still loads `/itch/`. Unified staging
   binds the wrapper and its compiled Firebase frame to
   `/itch/releases/<tag>/<source>/`. The shared packet validates the exact

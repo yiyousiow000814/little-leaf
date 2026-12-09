@@ -15,7 +15,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from .common_tag import consume
-from .desktop_archive import MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
+from .desktop_archive import MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
 from .release_authority import MAX_BYTES, authorize
@@ -133,14 +133,23 @@ def locate(api, release_id, record, url):
     return assets[0]["id"]
 
 
-def require_public_target(target):
-    # Exact v1 Mac bytes only prove native QA. No public qualification issuer is wired.
-    require(target != MACOS_TARGET, "Public macOS qualification requires the final signed and notarized archive")
+def public_mac_qualified(record):
+    return (record.get("target") == MACOS_TARGET and record.get("signing") == MACOS_DEVELOPER_ID
+            and record.get("notarization") == "accepted and stapled" and record.get("local_gatekeeper") == "passed"
+            and all(record.get(key) for key in ("developer_team_id", "notary_submission_id",
+                                               "notary_submission_sha256", "notary_log_sha256")))
 
 
-def require_public_aggregate():
-    for target in TARGETS:
-        require_public_target(target)
+def require_public_target(target, record=None):
+    require(target != MACOS_TARGET or public_mac_qualified(record or {}),
+            "Public macOS qualification requires the final signed and notarized archive")
+
+
+def require_public_aggregate(verified):
+    require_public_target(MACOS_TARGET, verified.get(MACOS_TARGET))
+    require(all(verified.get(target, {}).get("status") == "verified"
+                and verified[target].get("target") == target for target in TARGETS),
+            "Manifest requires independent readback of all three exact downloads")
 
 
 def publication_scope(plan, release_id, record, common_identity):
@@ -160,15 +169,16 @@ def publication_scope(plan, release_id, record, common_identity):
     }
 
 
-def attach(api, token, plan, file, record, *, upload=None, approval=None, common_identity=None,
+def attach(api, token, plan, file, record, *, upload=None, approval=None, common_identity=None, verified_downloads=None,
            readback=public_digest):
     name = record["name"]
-    require_public_target(record.get("target"))
+    require_public_target(record.get("target"), record)
     if name == asset_name(plan["release_tag"], MACOS_TARGET):
-        require_public_target(MACOS_TARGET)
+        require_public_target(MACOS_TARGET, record)
     if name in (MANIFEST, CHECKSUMS):
-        # Old aggregate bytes are not proof that every required download is qualified.
-        require_public_aggregate()
+        expected = manifest_files(plan, verified_downloads or {})[name]
+        require(len(expected) == record["bytes"] and hashlib.sha256(expected).hexdigest() == record["sha256"],
+                "Aggregate bytes must describe exactly the independently verified downloads")
     release_id = destination(api, plan)
     url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
     original = locate(api, release_id, record, url)
@@ -181,6 +191,12 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
         approval_sha = authorize(*approval, stage="publish",
                                  expected_scope=publication_scope(plan, release_id, record, common_identity),
                                  now=datetime.now(timezone.utc))
+        if name in (MANIFEST, CHECKSUMS):
+            prefix = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/"
+            require(all(item["release_id"] == release_id and item["url"] == prefix + item["name"]
+                        and locate(api, release_id, item, item["url"]) == item["asset_id"]
+                        for item in (verified_downloads[target] for target in TARGETS)),
+                    "Verified desktop assets changed before manifest upload")
         require(destination(api, plan) == release_id and locate(api, release_id, record, url) is None,
                 "Approved destination changed before upload; inspect the Release")
         response = upload(token, release_id, record["name"], file)
@@ -201,8 +217,9 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
 
 
 def manifest_files(plan, verified):
-    require_public_aggregate()
-    downloads = [{key: value for key, value in verified[target].items() if key != "action"}
+    require_public_aggregate(verified)
+    downloads = [{key: value for key, value in verified[target].items()
+                  if key not in {"action", "publication_approval_sha256"}}
                  for target in TARGETS]
     payload = {
         "schema": "little-leaf-download-manifest-v1", "release_tag": plan["release_tag"],
@@ -233,7 +250,7 @@ def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=Fa
                 file.write_bytes(data)
                 outcomes[name] = attach(api, token, plan, file, {
                     "name": name, "sha256": digest(file), "bytes": file.stat().st_size,
-                })
+                }, verified_downloads=outcomes)
             except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
                 outcomes[name] = {"status": "failed", "error_type": type(error).__name__}
                 print(f"{name}: {type(error).__name__}: {error}", flush=True)
@@ -293,7 +310,7 @@ def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, 
     for target in targets:
         archive, record = qualified_archive(api, common, run["created_at"], target, folder / target)
         url, asset_id = observe(record)
-        if target == MACOS_TARGET:
+        if target == MACOS_TARGET and not public_mac_qualified(record):
             require(scope_name != "manifest-retry",
                     "Manifest retry requires public macOS qualification, not native QA")
             archives.append(dict(record, url=None, existing_asset_id=asset_id,
@@ -322,6 +339,14 @@ def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, 
                 url, asset_id = observe(record)
                 manifest["files"].append(dict(record, url=url, existing_asset_id=asset_id,
                                               action="verified-present" if asset_id is not None else "proposed-attach"))
+                if write_inputs is not None and scope_name == "manifest-retry":
+                    path = folder / name
+                    path.write_bytes(data)
+                    write_inputs[name] = (path, record)
+                if asset_id is None:
+                    manifest["files"][-1]["publication_scope"] = publication_scope(plan, release_id, record, common_identity)
+            if write_inputs is not None and scope_name == "manifest-retry":
+                write_inputs["verified_downloads"] = verified
     require(destination(api, plan) == release_id and
             all(locate(api, release_id, record, url) == asset_id for record, url, asset_id in retained)
             and destination(api, plan) == release_id, "Release selection changed during inspection")
@@ -349,6 +374,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--approval", type=Path)
     parser.add_argument("--signature", type=Path)
+    parser.add_argument("--manifest-file", choices=(MANIFEST, CHECKSUMS))
     args = parser.parse_args()
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
     scope_name, targets = scope(os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"],
@@ -356,11 +382,14 @@ def main():
                                args.target, args.expected_tag)
     writing = args.approval is not None or args.signature is not None
     if writing:
-        require(args.approval and args.signature and scope_name == "target-retry"
+        require(args.approval and args.signature
+                and ((scope_name == "target-retry" and args.manifest_file is None)
+                     or (scope_name == "manifest-retry" and args.manifest_file is not None))
                 and os.environ.get("GITHUB_WORKFLOW_REF")
                 == f"{REPOSITORY}/.github/workflows/github-release.yml@refs/heads/main",
-                "Single-target write requires the reviewed main Release workflow and both signed approval files")
-        require_public_target(args.target)
+                "One exact write requires the reviewed main Release workflow and both signed approval files")
+    else:
+        require(args.manifest_file is None, "Manifest file selection is only for a signed operation")
     api = GitHub(os.environ["GH_TOKEN"])
     with tempfile.TemporaryDirectory() as scratch:
         folder = Path(scratch)
@@ -388,10 +417,10 @@ def main():
             common_identity = {"run": plan["common_run"], "attempt": plan["common_attempt"],
                                "artifact_id": plan["common_artifact_id"],
                                "artifact_digest": plan["common_artifact_digest"]}
-            archive, record = retained[args.target]
+            archive, record = retained[args.manifest_file or args.target]
             evidence = attach(api, os.environ["GH_TOKEN"], selection["common"]["release_plan"], archive, record,
                               upload=upload_asset, approval=(args.approval.read_bytes(), args.signature.read_bytes()),
-                              common_identity=common_identity)
+                              common_identity=common_identity, verified_downloads=retained.get("verified_downloads"))
             args.output.with_name("delivery.json").write_bytes(canonical_plan(evidence))
 
 
