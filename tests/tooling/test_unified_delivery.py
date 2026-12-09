@@ -244,17 +244,35 @@ class UnifiedDeliveryTests(unittest.TestCase):
             web["web-firebase"] = {"status": "uploaded-awaiting-verification"}
             web["web-itch"] = {"status": "verified", "url": verified_entries(
                 "web-itch", packet, fetch=lambda url, limit: remote[url]), "manifest_sha256": "a" * 64}
-            qualification = {"qualification_run": 19, "qualification_artifact": 20}
+            partial_qualification = {"qualification_run": 19, "qualification_artifact": 20}
+            rendered, complete = summary.render(common, desktop, web, partial_qualification)
+            self.assertFalse(complete)
+            self.assertIn("Web qualification before considering any retry", rendered)
+            self.assertNotIn("qualification `19:1`, artifact `20`", rendered)
+            self.assertEqual(rendered.count("[Historical endpoint]"), 3)
+
+            qualification = dict(partial_qualification, qualification_attempt=1,
+                                 qualification_digest="sha256:" + "d" * 64, manifest_sha256="a" * 64)
+            web["web-itch"] = dict(summary.identity(common), **qualification, target="web-itch",
+                                  publication_run=61, publication_attempt=1, publication_status="completed",
+                                  status="verified", url=verified_entries(
+                                      "web-itch", packet, fetch=lambda url, limit: remote[url]))
             rendered, complete = summary.render(common, desktop, web, qualification)
             self.assertFalse(complete)
-            self.assertIn("variant_run_id=19", rendered)
-            self.assertIn("Delivery incomplete", rendered)
+            self.assertIn("qualification `19:1`, artifact `20`", rendered)
+            self.assertEqual(rendered.count("[Historical endpoint]"), 4)
+
             remote[marker_url] = original
-            web["web-firebase"] = {"status": "verified", "url": verified_entries(
-                "web-firebase", packet, fetch=lambda url, limit: remote[url]), "manifest_sha256": "a" * 64}
+            web["web-firebase"] = dict(summary.identity(common), **qualification, target="web-firebase",
+                                      publication_run=62, publication_attempt=1, publication_status="deployed",
+                                      status="verified", url=verified_entries(
+                                          "web-firebase", packet, fetch=lambda url, limit: remote[url]))
             rendered, complete = summary.render(common, desktop, web, qualification)
-            self.assertTrue(complete)
-            self.assertEqual(rendered.count("[Verified]"), 5)
+            self.assertFalse(complete)
+            self.assertIn("no fresh, independently authenticated provider revision", rendered)
+            self.assertIn("Delivery incomplete", rendered)
+            self.assertEqual(rendered.count("[Historical endpoint]"), 5)
+            self.assertEqual(rendered.count("| unverified |"), 5)
 
             archive, record = qualified_paths["linux-x64"]
             after = destination.files[record["name"]][0]

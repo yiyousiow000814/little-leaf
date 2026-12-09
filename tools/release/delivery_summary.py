@@ -207,26 +207,34 @@ def has_digest(value):
     return isinstance(value, str) and re.fullmatch(DIGEST, value) is not None
 
 
-def historical_web(common, qualified, target, item):
-    """Revalidate the sealed packet at the report boundary, not current state."""
-    if not isinstance(qualified, dict) or not isinstance(item, dict):
-        return False
-    expected = {key: qualified.get(key) for key in (
+def qualified_packet(qualified):
+    """Return only a complete typed qualifier binding for the summary."""
+    if not isinstance(qualified, dict):
+        return None
+    packet = {key: qualified.get(key) for key in (
         "qualification_run", "qualification_attempt", "qualification_artifact",
         "qualification_digest", "manifest_sha256")}
+    if (not all(positive_id(packet[key]) for key in ("qualification_run", "qualification_artifact"))
+            or not matches(packet, {"qualification_attempt": 1})
+            or not isinstance(packet["qualification_digest"], str)
+            or not re.fullmatch("sha256:" + DIGEST, packet["qualification_digest"])
+            or not has_digest(packet["manifest_sha256"])):
+        return None
+    return packet
+
+
+def historical_web(common, qualified, target, item):
+    """Revalidate the sealed packet at the report boundary, not current state."""
+    expected = qualified_packet(qualified)
     return (
-        all(positive_id(expected[key]) for key in ("qualification_run", "qualification_artifact"))
-        and matches(expected, {"qualification_attempt": 1})
-        and isinstance(expected["qualification_digest"], str)
-        and re.fullmatch("sha256:" + DIGEST, expected["qualification_digest"])
-        and has_digest(expected["manifest_sha256"])
+        expected is not None
+        and isinstance(item, dict)
         and positive_id(item.get("publication_run"))
         and matches(item, dict(identity(common), **expected, target=target, status="verified",
                                url=PROVIDERS[target].url, publication_attempt=1))
         and item.get("publication_status") in (
             ("completed",) if target == "web-itch" else ("deployed", "already-current"))
     )
-
 
 def historical_desktop(plan, target, item, url):
     return (
@@ -250,6 +258,7 @@ def render(common, desktop, web, qualified):
     unresolved = []
     desktop_ids = set()
     desktop_count = 0
+    qualified = qualified_packet(qualified)
     for target in REQUIRED:
         if target in TARGETS:
             item = desktop.get(target, {})

@@ -232,3 +232,15 @@ class HistoricalReconciliationTests(unittest.TestCase):
         self.assertIn("Do not upload, rebuild or substitute", rendered)
         self.assertNotIn("Create GitHub Release", rendered)
         self.assertNotIn("qualified-firebase-live", rendered)
+
+    def test_partial_or_malformed_qualification_cannot_expose_retry_guidance(self):
+        web = {"web-firebase": self.web_row("web-firebase")}
+        for incomplete in ({}, {"qualification_run": 19, "qualification_artifact": 20},
+                           dict(QUALIFIED, qualification_attempt=True),
+                           dict(QUALIFIED, qualification_digest="invalid"), ["untrusted"]):
+            with self.subTest(incomplete=incomplete):
+                rendered, complete = summary.render(common(), {}, web, incomplete)
+                self.assertFalse(complete)
+                self.assertIn("| pending | pending | unconfirmed | unavailable | unverified |",
+                              self.target_row(rendered, "web-firebase"))
+                self.assertNotIn("qualification `19:1`, artifact `20`", rendered)
