@@ -1,5 +1,6 @@
 """Offline delivery-summary adapter tests; never call a writer or live provider."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ from release import common_tag
 from release import delivery_summary as summary
 from release.deploy_firebase_hosting import record_digest
 from release.unified_plan import REQUIRED, TARGETS
-from release.verify_web_destination import FIREBASE, ITCH, provider_revision
+from release.verify_web_destination import FIREBASE, ITCH, itch_reconciliation, provider_revision, reconcile_itch
 
 SOURCE = "a" * 40
 TREE = "b" * 40
@@ -300,6 +301,7 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                 with patch.object(summary, "exact_run", return_value=run) as lookup, \
                         patch.object(summary, "exact_job", return_value="success"), \
                         patch.object(summary, "report_artifact", return_value=root), \
+                        patch.object(summary, "reconciled_itch_evidence", return_value=None), \
                         patch.object(summary, "github_publication_review", return_value=review):
                     row, _ = summary.provider_evidence(None, target, release, QUALIFIED, "fixture", root)
                     self.assertEqual(lookup.call_args.kwargs, {"event": "workflow_dispatch", "latest": True})
@@ -314,6 +316,80 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                     receipt.write_text(json.dumps(dict(publication, protected_review=dict(review, reviewer_ids=[11]))))
                     with self.assertRaisesRegex(ValueError, "matching protected review"):
                         summary.provider_evidence(None, target, release, QUALIFIED, "fixture", root)
+
+    def test_itch_reconciliation_distinguishes_pending_unknown_and_replaced_upload(self):
+        baseline = {"id": 101, "userVersion": "0.1.10d", "state": "completed"}
+        original = {"expected_itch": {"upload_id": 89, "head": baseline}, "itch_build_id": 125}
+        selected = {"id": 125, "userVersion": TAG[1:], "state": "completed"}
+        channel = {"name": "html5", "uploadId": 89, "head": baseline}
+        status = {"target": "siowyiyou/little-leaf", "channels": [channel]}
+
+        def observe(receipt=original):
+            return itch_reconciliation(status, receipt, TAG[1:])
+
+        self.assertEqual(observe()["status"], "original-baseline-still-current")
+        channel["pending"] = dict(selected, state="processing")
+        self.assertEqual(observe()["status"], "accepted-processing")
+        channel.update(pending=None, head=selected)
+        self.assertEqual(observe()["status"], "awaiting-public-bytes")
+        self.assertTrue(observe()["original_build_id_confirmed"])
+        self.assertFalse(observe({"expected_itch": original["expected_itch"]})["original_build_id_confirmed"])
+        channel["head"] = dict(selected, id=126)
+        self.assertEqual(observe()["status"], "channel-changed-or-conflicting")
+        channel["uploadId"] = 90
+        self.assertEqual(observe()["status"], "upload-slot-changed")
+
+    def test_reconciliation_links_exact_original_receipt_and_cannot_attribute_unknown_build(self):
+        release = common()
+        revision = {"build_id": 125, "upload_id": 89, "version": TAG[1:]}
+        publication = {"itch_build_id": 125, "expected_itch": {"upload_id": 89}}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt = root / "original.json"
+            receipt.write_text(json.dumps(publication))
+            proof = dict(summary.identity(release), **QUALIFIED, target="web-itch", publication_run=77,
+                         publication_attempt=1, original_publication_run=62, mutation_performed=False,
+                         original_receipt_sha256=hashlib.sha256(receipt.read_bytes()).hexdigest(),
+                         provider_revision=revision, status="verified", url=ITCH, original_build_id_confirmed=True)
+            with patch.object(summary, "exact_run", return_value={"id": 77, "status": "completed"}), \
+                    patch.object(summary, "exact_job", return_value="success"), \
+                    patch.object(summary, "report_artifact", return_value=root):
+                report_path = root / "verification.json"
+                report_path.write_text(json.dumps(proof))
+                row = summary.reconciled_itch_evidence(None, release, QUALIFIED, 62, receipt, publication, "fixture", root)
+                self.assertEqual(row["publication_status"], "completed")
+                rendered, complete = summary.render(release, {}, {"web-itch": row}, QUALIFIED)
+                self.assertIn("historical readback only", rendered)
+                self.assertFalse(complete)
+                with self.assertRaisesRegex(ValueError, "original confirmed itch build"):
+                    summary.reconciled_itch_evidence(None, release, QUALIFIED, 62, receipt, {}, "fixture", root)
+                with self.assertRaisesRegex(ValueError, "different attempt or receipt"):
+                    summary.reconciled_itch_evidence(None, release, QUALIFIED, 63, receipt, publication, "fixture", root)
+
+    def test_reconciliation_does_not_record_bytes_after_the_channel_moves(self):
+        release = dict(common(), version=TAG[1:])
+        report = dict(summary.identity(release), **QUALIFIED)
+        review = {"run_id": 62, "run_attempt": 1, "environment_id": 8, "reviewer_ids": [10]}
+        workflow = ".github/workflows/release-itch.yml"
+        api = Mock()
+        api.read.return_value = {"path": workflow}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "receipt.json").write_text(json.dumps({"protected_review": review}))
+            expected = {"status": "awaiting-public-bytes", "original_build_id_confirmed": True}
+            with patch.object(summary, "authenticated_attempt", return_value={"head_sha": SOURCE, "path": workflow}), \
+                    patch.object(summary, "exact_job", return_value="failure"), \
+                    patch.object(summary, "report_artifact", return_value=root), \
+                    patch.object(summary, "require_itch_receipt"), \
+                    patch("release.release_authority.github_publication_review", return_value=review), \
+                    patch("release.verify_web_destination.verified_entries", return_value=ITCH), \
+                    patch("release.verify_web_destination.itch_reconciliation",
+                          side_effect=[expected, {"status": "channel-changed-or-conflicting"}]):
+                with self.assertRaisesRegex(ValueError, "selection changed"):
+                    reconcile_itch(api, 62, report, release, root, itch_status=lambda: {})
+                self.assertFalse(report["mutation_performed"])
+                self.assertNotIn("url", report)
+                self.assertNotIn("provider_revision", report)
 
     def test_latest_dispatch_does_not_fall_back_to_an_older_completed_attempt(self):
         api = Mock()

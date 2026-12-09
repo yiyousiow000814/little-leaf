@@ -1,5 +1,5 @@
 name: Release Web to itch.io
-run-name: ${{ github.event_name == 'workflow_run' && format('Release itch for qualification {0}', github.event.workflow_run.id) || github.event_name == 'workflow_dispatch' && inputs.unified_operation != 'none' && format('Unified itch {0} for qualification {1}', inputs.unified_operation, inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.verify_only == true && format('Verify qualified itch {0}', inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Release itch for qualification {0}', github.event.workflow_run.id) || github.event_name == 'workflow_dispatch' && inputs.unified_operation == 'reconcile' && format('Unified itch reconcile for qualification {0} from publication {1}', inputs.qualified_run_id, inputs.original_publication_run) || github.event_name == 'workflow_dispatch' && inputs.unified_operation != 'none' && format('Unified itch {0} for qualification {1}', inputs.unified_operation, inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.verify_only == true && format('Verify qualified itch {0}', inputs.qualified_run_id) || github.event_name == 'workflow_dispatch' && inputs.qualified_run_id != '' && format('Retry qualified itch {0}', inputs.qualified_run_id) || 'Release Web to itch.io' }}
 on:
   workflow_run:
     workflows: [Qualify Firebase release]
@@ -20,7 +20,10 @@ on:
         description: Observe a fixed entry, scope an itch operation, or publish its exact wrapper
         default: none
         type: choice
-        options: [none, fixed-plan, plan, write]
+        options: [none, fixed-plan, plan, write, reconcile]
+      original_publication_run:
+        description: Original protected itch write run for read-only reconciliation
+        type: string
       fixed_manifest:
         description: Base64 of the exact qualified fixed-entry manifest
         type: string
@@ -158,12 +161,14 @@ jobs:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.verify_only != true &&
-      inputs.qualified_run_id != '' && vars.LITTLE_LEAF_ITCH_HOSTING_READER != '' &&
+      inputs.qualified_run_id != '' &&
+      ((inputs.unified_operation == 'reconcile' && inputs.original_publication_run != '') ||
+      (vars.LITTLE_LEAF_ITCH_HOSTING_READER != '' &&
       (inputs.unified_operation == 'fixed-plan' || (inputs.fixed_manifest != '' &&
       inputs.readback_grant != '' && inputs.readback_signature != '' &&
       (inputs.unified_operation == 'plan' || (inputs.unified_operation == 'write' &&
       vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled' && inputs.publication_grant != '' &&
-      inputs.publication_signature != ''))))
+      inputs.publication_signature != ''))))))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: little-leaf-release-publication
@@ -186,6 +191,7 @@ jobs:
           git fetch --tags origin
           python3 tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
       - name: Obtain short-lived access to read the approved fixed Hosting entry
+        if: inputs.unified_operation != 'reconcile'
         id: auth
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
@@ -208,7 +214,7 @@ jobs:
           git fetch --no-tags origin main
           PYTHONPATH=tools python3 -m release.fixed_entry_evidence --run "$FIREBASE_RUN" --output "$RUNNER_TEMP/itch-fixed-entry"
       - name: Observe both providers and apply only the approved itch operation
-        if: inputs.unified_operation != 'fixed-plan'
+        if: inputs.unified_operation == 'plan' || inputs.unified_operation == 'write'
         working-directory: coordinator
         env:
           GH_TOKEN: ${{ github.token }}
@@ -246,11 +252,29 @@ jobs:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
         run: PYTHONPATH=coordinator/tools python3 -m release.verify_web_destination --target web-itch --packet "$RUNNER_TEMP/common-firebase" --publication-receipt "$RUNNER_TEMP/itch-publication/receipt.json" --output "$RUNNER_TEMP/itch-publication/verification.json"
       - name: Preserve scoped itch observation and acceptance
-        if: always() && inputs.unified_operation != 'fixed-plan'
+        if: always() && (inputs.unified_operation == 'plan' || inputs.unified_operation == 'write')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-itch-unified-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/itch-publication/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Reconcile the original itch upload against current provider state and public bytes
+        if: inputs.unified_operation == 'reconcile'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ORIGINAL_RUN: ${{ inputs.original_publication_run }}
+        run: |
+          [[ "$ORIGINAL_RUN" =~ ^[1-9][0-9]*$ ]]
+          PYTHONPATH=coordinator/tools python3 -m release.verify_web_destination --target web-itch --packet "$RUNNER_TEMP/common-firebase" \
+            --reconcile-itch-run "$ORIGINAL_RUN" --output "$RUNNER_TEMP/itch-reconciliation/verification.json"
+      - name: Preserve read-only reconciliation
+        if: always() && inputs.unified_operation == 'reconcile'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-itch-reconciliation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/itch-reconciliation/verification.json
           if-no-files-found: warn
           retention-days: 30
       - name: Retain the fixed entry manifest and unsigned scope

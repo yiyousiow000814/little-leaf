@@ -345,6 +345,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled'", unified)
         self.assertIn("inputs.unified_operation != 'fixed-plan'", unified)
         self.assertLess(unified.index('test "$UNIFIED_PACKET" = true'), unified.index('BUTLER_API_KEY:'))
+        self.assertIn("if: inputs.unified_operation == 'plan' || inputs.unified_operation == 'write'", unified)
+        reconciliation = unified.split('- name: Reconcile the original itch upload', 1)[1]
+        self.assertIn("--reconcile-itch-run", reconciliation)
+        self.assertNotIn('publish_itch.py', reconciliation)
 
 
 if __name__ == '__main__':

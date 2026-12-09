@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import tempfile
 import time
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -117,12 +118,76 @@ def provider_revision(target, receipt, *, hosting=None, itch_status=None):
     return {"build_id": receipt["itch_build_id"], "upload_id": current["uploadId"], "version": receipt["version"]}
 
 
+def itch_reconciliation(status, receipt, version):
+    from .publish_itch import channel
+
+    current = channel(status)
+    baseline = receipt["expected_itch"]
+    known_id = receipt.get("itch_build_id")
+    upload_id = current["uploadId"]
+    require(type(baseline.get("upload_id")) is int and type(upload_id) is int and upload_id > 0
+            and type(baseline["head"].get("id")) is int,
+            "Expected the approved original itch upload slot and baseline")
+    if upload_id != baseline["upload_id"]:
+        return {"status": "upload-slot-changed"}
+    head = current.get("head") or {}
+    pending = current.get("pending")
+    selected = pending or head
+    build_id = selected.get("id")
+    if (type(build_id) is int and build_id > 0 and build_id != baseline["head"]["id"]
+            and (known_id is None or known_id == build_id) and selected.get("userVersion") == version):
+        result = {"provider_revision": {"build_id": build_id, "upload_id": upload_id, "version": version},
+                  "original_build_id_confirmed": known_id == build_id}
+        if selected.get("state") in ("queued", "processing"):
+            return dict(result, status="accepted-processing")
+        if not pending and selected.get("state") == "completed":
+            return dict(result, status="awaiting-public-bytes")
+        return dict(result, status="provider-failed-or-unknown-state")
+    if not pending and all(head.get(key) == value for key, value in baseline["head"].items()):
+        return {"status": "original-baseline-still-current"}
+    return {"status": "channel-changed-or-conflicting"}
+
+
+def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status, fetch=read):
+    from .delivery_summary import authenticated_attempt, exact_job, matches, report_artifact, require_itch_receipt
+    from .release_authority import ITCH_PUBLICATION_WORKFLOW, github_publication_review
+
+    number = report["qualification_run"]
+    workflow = api.read("actions/workflows/release-itch.yml")
+    require(workflow.get("path") == ITCH_PUBLICATION_WORKFLOW, "Unexpected itch evidence workflow")
+    run = authenticated_attempt(api, original_run_id, workflow,
+                                f"Unified itch write for qualification {number}", "workflow_dispatch")
+    require(exact_job(api, run, "unified-itch-publication") in ("success", "failure", "cancelled"),
+            "No original protected itch publication attempt")
+    with tempfile.TemporaryDirectory(prefix="little-leaf-itch-publication-") as scratch:
+        folder = report_artifact(api, run, f"little-leaf-itch-unified-{original_run_id}-1", Path(scratch))
+        require(folder is not None, "Original itch publication receipt has expired or is missing")
+        raw = (folder / "receipt.json").read_bytes()
+    receipt = json.loads(raw)
+    require_itch_receipt(receipt, common, report)
+    review = github_publication_review(api, original_run_id, run["head_sha"], workflow=run["path"])
+    require(matches(receipt.get("protected_review"), review), "Original itch publication review does not match")
+    report.update(original_publication_run=original_run_id, original_receipt_sha256=hashlib.sha256(raw).hexdigest(),
+                  mutation_performed=False)
+    observed = itch_reconciliation(itch_status(), receipt, common["version"])
+    if observed["status"] != "awaiting-public-bytes":
+        report.update(observed)
+        return
+    url = verified_entries("web-itch", variant, common=common, fetch=fetch)
+    require(itch_reconciliation(itch_status(), receipt, common["version"]) == observed,
+            "Itch selection changed during reconciliation")
+    report.update(observed, url=url, status=("verified" if observed["original_build_id_confirmed"]
+                                            else "exact-bytes-observed-upload-unattributed"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=("web-itch", "web-firebase"), required=True)
     parser.add_argument("--packet", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--publication-receipt", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--publication-receipt", type=Path)
+    mode.add_argument("--reconcile-itch-run", type=int)
     args = parser.parse_args()
     origin = json.loads((args.packet / "origin.json").read_bytes())
     variant = args.packet / "variant"
@@ -154,6 +219,13 @@ def main():
         from .publish_itch import TARGET, butler
         observe_provider = lambda: provider_revision(target, receipt, itch_status=lambda: butler("status", TARGET))
     try:
+        if args.reconcile_itch_run is not None:
+            from qualification.reuse_main_ci import GitHub
+            from .publish_itch import TARGET, butler
+            require(target == "web-itch", "Select only the original itch attempt for read-only reconciliation")
+            reconcile_itch(GitHub(os.environ["GH_TOKEN"]), args.reconcile_itch_run, report, common, variant,
+                           itch_status=lambda: butler("status", TARGET))
+            return
         deadline = time.monotonic() + 90
         while True:
             try:

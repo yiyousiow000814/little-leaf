@@ -5,6 +5,7 @@ The state model and exact-identity matching are adapted from draft PR #465.
 
 import argparse
 from dataclasses import dataclass
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -65,13 +66,18 @@ def exact_run(api, workflow_file, key, cutoff, *, event="workflow_run", latest=F
     if not candidates or (not latest and candidates[0].get("status") != "completed"):
         return None
     candidate = candidates[0]
-    run = api.read(f"actions/runs/{candidate['id']}/attempts/1")
-    require(matches(run, {"id": candidate["id"], "run_attempt": 1,
-                          "workflow_id": workflow["id"], "event": event, "path": path,
-                          "head_branch": "main", "display_title": key})
+    return authenticated_attempt(api, candidate["id"], workflow, key, event, completed=not latest)
+
+
+def authenticated_attempt(api, run_id, workflow, title, event, *, completed=True):
+    require(positive_id(run_id), "Expected an exact workflow run ID")
+    run = api.read(f"actions/runs/{run_id}/attempts/1")
+    require(matches(run, {"id": run_id, "run_attempt": 1,
+                          "workflow_id": workflow["id"], "event": event, "path": workflow["path"],
+                          "head_branch": "main", "display_title": title})
             and run.get("repository", {}).get("full_name") == REPOSITORY
             and run.get("head_repository", {}).get("full_name") == REPOSITORY
-            and (latest or run.get("status") == "completed"),
+            and (not completed or run.get("status") == "completed"),
             "Untrusted original verification attempt")
     return run
 
@@ -135,6 +141,46 @@ def qualification(api, common, cutoff, scratch):
     return dict(expected, manifest_sha256=binding["manifest_sha256"])
 
 
+def require_itch_receipt(publication, common, qualified):
+    fixed = publication.get("fixed_entry_observation")
+    exact = dict(identity(common), variant_run=qualified["qualification_run"],
+                 variant_attempt=qualified["qualification_attempt"], variant_artifact=qualified["qualification_artifact"],
+                 variant_artifact_digest=qualified["qualification_digest"], variant_manifest_sha256=qualified["manifest_sha256"])
+    require(has_digest(publication.get("publication_approval_sha256")) and matches(fixed, exact) and matches(publication, {
+        "target": "siowyiyou/little-leaf:html5", "tag": common["release_tag"], "source_commit": common["source_commit"],
+    }), "Protected itch receipt belongs to another qualification")
+
+
+def reconciled_itch_evidence(api, common, qualified, original_run_id, receipt_path, publication, cutoff, scratch):
+    title = f"Unified itch reconcile for qualification {qualified['qualification_run']} from publication {original_run_id}"
+    run = exact_run(api, PROVIDERS["web-itch"].workflow, title, cutoff, event="workflow_dispatch", latest=True)
+    if (run is None or run.get("status") != "completed"
+            or exact_job(api, run, "unified-itch-publication") != "success"):
+        return None
+    run_id = run["id"]
+    folder = report_artifact(api, run, f"little-leaf-itch-reconciliation-{run_id}-1", scratch)
+    evidence = load_json(folder / "verification.json") if folder else None
+    require(matches(evidence, dict(identity(common), **qualified, target="web-itch", publication_run=run_id,
+                                  publication_attempt=1, original_publication_run=original_run_id,
+                                  original_receipt_sha256=hashlib.sha256(receipt_path.read_bytes()).hexdigest(),
+                                  mutation_performed=False)),
+            "Reconciliation belongs to a different attempt or receipt")
+    state = evidence.get("status")
+    if state == "verified":
+        require(positive_id(publication.get("itch_build_id"))
+                and matches(evidence, {"original_build_id_confirmed": True, "url": ITCH})
+                and matches(evidence.get("provider_revision"), {
+                    "build_id": publication["itch_build_id"], "version": common["release_tag"][1:],
+                    "upload_id": publication["expected_itch"]["upload_id"],
+                }), "Expected the original confirmed itch build")
+        return dict(evidence, publication_status="completed")
+    require(state in {"accepted-processing", "upload-slot-changed", "provider-failed-or-unknown-state",
+                      "original-baseline-still-current", "channel-changed-or-conflicting",
+                      "exact-bytes-observed-upload-unattributed"},
+            "Unknown itch reconciliation result")
+    return dict(evidence, publication_status="accepted-processing" if state == "accepted-processing" else "unconfirmed")
+
+
 def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
     """Authenticate the latest completed protected request for this qualification."""
     provider = PROVIDERS[target]
@@ -165,13 +211,7 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
     require(matches(publication.get("protected_review"), review), "Publication receipt lacks matching protected review")
     signed = has_digest(publication.get("publication_approval_sha256"))
     if itch:
-        fixed = publication.get("fixed_entry_observation")
-        exact = dict(identity(common), variant_run=number, variant_attempt=qualified["qualification_attempt"],
-                     variant_artifact=qualified["qualification_artifact"], variant_artifact_digest=qualified["qualification_digest"],
-                     variant_manifest_sha256=qualified["manifest_sha256"])
-        require(signed and matches(fixed, exact) and matches(publication, {
-            "target": "siowyiyou/little-leaf:html5", "tag": common["release_tag"], "source_commit": common["source_commit"],
-        }), "Protected itch receipt belongs to another qualification")
+        require_itch_receipt(publication, common, qualified)
         outcome = publication.get("state")
         if outcome in ("completed", "accepted-processing"):
             require(positive_id(publication.get("itch_build_id")), "Expected an exact itch build ID")
@@ -201,6 +241,11 @@ def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
                 and matches(verification, {"status": "verified", "url": provider.url, "provider_revision": revision}))
     if conclusion == "success" and observed and status in ("completed", "deployed", "already-current"):
         return dict(verification, publication_status=status)
+    if itch:
+        recovered = reconciled_itch_evidence(api, common, qualified, run_id, folder / receipt_path, publication,
+                                             cutoff, scratch / "reconciliation")
+        if recovered is not None:
+            return recovered
     if status in ("completed", "deployed", "already-current"):
         return dict(ref, status="uploaded-awaiting-verification", publication_status=status)
     if status == "accepted-processing":
@@ -428,6 +473,8 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
             status = "blocked"
         elif item.get("status") == "publication-in-progress":
             status = "workflow in progress"
+        elif item.get("status") == "exact-bytes-observed-upload-unattributed":
+            status = "exact bytes observed, upload unattributed"
         elif historical or item.get("status") == "uploaded-awaiting-verification":
             status = "reported in the original attempt"
         else:

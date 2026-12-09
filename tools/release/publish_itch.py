@@ -304,20 +304,24 @@ def main():
         approval_sha = authorize_fixed_push(hosting, fixed, approval, common, previous_status, inventory)
         expected_itch = fixed_push_scope(fixed, common, previous_status, inventory)["expected_itch"]
         args.receipt.parent.mkdir(parents=True, exist_ok=True)
-        args.receipt.write_text(json.dumps({
+        provisional = {
             "target": TARGET, "tag": args.tag, "source_commit": args.sha,
             "state": "upload-outcome-unconfirmed", "live_playable_verified": False,
             "variant_manifest_sha256": variant_digest, "itch_wrapper_sha256": inventory,
             "expected_itch": expected_itch,
             "publication_approval_sha256": approval_sha, "protected_review": review,
             "fixed_entry_observation": fixed,
-        }, indent=2) + "\n", encoding="utf-8")
+        }
+        args.receipt.write_text(json.dumps(provisional, indent=2) + "\n", encoding="utf-8")
     # One attempt only. A timeout may have uploaded successfully; never retry blindly.
     result = butler("push", str(args.web), TARGET, "--userversion", version, "--no-auto-wrap")
     build_id = result.get("buildId")
     if (type(build_id) is not int or build_id <= 0 or result.get("channel") != "html5"
             or result.get("dryRun") or result.get("skipped")):
         raise RuntimeError("Upload outcome is unconfirmed; inspect itch before retrying")
+    if fixed:
+        provisional.update(itch_build_id=build_id, version=version)
+        args.receipt.write_text(json.dumps(provisional, indent=2) + "\n", encoding="utf-8")
     print(f"Uploaded itch build {build_id}; verifying provider acceptance", flush=True)
     deadline = time.monotonic() + 600
     while time.monotonic() < deadline:

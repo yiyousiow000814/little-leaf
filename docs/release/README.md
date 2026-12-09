@@ -126,6 +126,13 @@ destinations. Stop before creating a tag for an unsupported scope.
   itch public readback checks the expected upload slot and selected build. These
   observations describe that attempt. Current Web runtime and device acceptance
   require fresh evidence.
+- **Uncertain itch upload.** Use `reconcile` in the itch workflow with the
+  original protected publication run and qualification run. It reads the
+  authoritative upload slot, queued and selected build, and the publicly served
+  package. If the original response supplied a build ID, a verified match
+  resolves that attempt. When only the public bytes match, the report records
+  that observation with upload attribution still open. Reconciliation sends no
+  upload, including when the current channel differs or the old baseline remains.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
   is not a publishing command and has no trusted approval reader wired by
   default. The qualified reader downloads the authentic common supplier
