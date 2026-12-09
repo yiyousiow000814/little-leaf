@@ -438,6 +438,16 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
                                  token="synthetic", publication_approval=publication)
             self.assertEqual(attach.call_count, 2)
 
+            report_scope = recovery.desktop_report_scope(
+                destination_id, TAG, 30, common, desktop_receipts=dict.fromkeys(desktop.TARGETS, desktop_ref))
+            store.inspect_escrow.return_value = {**packet_ref, "retained_at": retained_at,
+                                                 "retention_expires_at": expires}
+            state = recovery.observe_desktop_custody(self.api, store, self.selection, report_scope)
+            self.assertEqual(set(state), {TARGET})
+            self.assertEqual(state[TARGET]["capture_run"], review["run_id"])
+            self.assertEqual(state[TARGET]["archive"]["sha256"], self.proof["archive"]["sha256"])
+            store.inspect_escrow.assert_called_once_with(packet_ref["id"], packet_ref["digest"], packet_ref["bytes"])
+
     def test_original_absent_is_not_rebuilt_or_read_from_public(self):
         result = self.verify()
         self.assertEqual(result["status"], "blocked-original-unavailable")

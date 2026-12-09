@@ -129,6 +129,25 @@ class DeliverySummaryCliTests(unittest.TestCase):
             self.assertFalse(itch["runtime_accepted"])
             self.assertIn("Latest workflow ended with `failure`", report.read_text())
 
+            with (
+                patch.dict(os.environ, {"GH_TOKEN": "test", "GITHUB_STEP_SUMMARY": str(report)}, clear=True),
+                patch.object(sys, "argv", command),
+                patch("qualification.reuse_main_ci.GitHub"),
+                patch("release.cloud_storage_recovery.custody_inputs", return_value={}),
+                patch("release.safari_acceptance.summarize", return_value={}),
+                patch.object(summary, "archived_selection", return_value=selection),
+                patch.object(summary, "qualification", return_value=None),
+                patch.object(summary, "protected_desktop_receipts", return_value={}),
+                patch.object(summary, "observe_current_desktop", return_value={}),
+                patch.object(summary, "render", return_value=("All delivery gates passed.\n", True)),
+                self.assertRaisesRegex(ValueError, "release plan is incomplete"),
+            ):
+                summary.main()
+            raw = json.loads(evidence.read_text())
+            self.assertFalse(raw["complete"])
+            self.assertFalse(raw["original_package_custody_verified"])
+            self.assertIn("Original package custody still requires readback", report.read_text())
+
     def invoke_summary(self, receipt, *, unified_receipt=False):
         run = receipt["common_run_id"]
         selection = {"common": receipt, "common_origin": {"run": {"created_at": "2026-12-09T00:00:00Z"}}}
@@ -1085,19 +1104,35 @@ class HistoricalReconciliationTests(unittest.TestCase):
                                           current_web=live_web, desktop_runtime=native, safari=sessions)
         self.assertTrue(complete)
         self.assertIn("All five destinations verified.", report)
+        snapshot = {"destination": "example", "receipt": {"id": "common.1"}}
+        retained = {target: {"archive": current[target]} for target in TARGETS}
+        selection = {"common": release, "snapshot_custody": snapshot, "desktop_custody": retained}
+        web_packet = {"status": "original-web-packet-restored", **summary.identity(release), **QUALIFIED,
+                      "scope": {"custody_destination": snapshot["destination"], "common_receipt": snapshot["receipt"],
+                                "web_receipt": {"id": "web.1"}, "tag": TAG, "common_run_id": release["common_run_id"],
+                                "qualification_run": QUALIFIED["qualification_run"]},
+                      "packet": {"digest": QUALIFIED["qualification_digest"]}}
+        custody = summary.verified_custody(selection, web_packet, current, live_web)
+        self.assertTrue(summary.complete_custody(custody))
+        wrong = {**current, "linux-x64": {**current["linux-x64"], "sha256": "0" * 64}}
+        self.assertFalse(summary.complete_custody(summary.verified_custody(selection, web_packet, wrong, live_web)))
+        self.assertFalse(summary.complete_custody(summary.verified_custody(selection, None, current, live_web)))
         api = Mock()
         api.read.return_value = {"status": "ahead"}
         with (
             patch.object(promotion, "candidate_release", return_value={"id": 11}),
             patch.object(promotion, "latest_baseline", return_value={"id": 10, "tag": "v0.1.10d", "source_commit": TREE}),
         ):
-            scope = promotion.plan_promotion(api, release, current, live_web, native, sessions)
+            scope = promotion.plan_promotion(api, release, current, live_web, native, sessions, custody)
             self.assertEqual(scope["expected_latest"]["id"], 10)
+            self.assertEqual(scope["custody"], custody)
             self.assertEqual(set(scope["desktop"]), {*TARGETS, summary.MANIFEST, summary.CHECKSUMS})
             self.assertEqual(set(scope["web"]), {"web-firebase", "web-itch"})
             self.assertEqual(len(scope["safari_acceptance"]), 4)
             with self.assertRaisesRegex(ValueError, "all five destinations"):
-                promotion.plan_promotion(api, release, current, live_web, {}, sessions)
+                promotion.plan_promotion(api, release, current, live_web, {}, sessions, custody)
+            with self.assertRaisesRegex(ValueError, "Original custody evidence"):
+                promotion.plan_promotion(api, release, current, live_web, native, sessions, {})
         cases = [
             {"current_web": {"web-firebase": live_web["web-firebase"]}},
             {"current_web": dict(live_web, **{"web-itch": dict(live_web["web-itch"], provider_revision={"build_id": 13})})},

@@ -16,6 +16,8 @@ def fixture():
              "release": {"id": 24},
              "expected_latest": {"id": 23, "tag": "v0.1.10d", "tag_object": "b" * 40, "source_commit": "d" * 40},
              "desktop": dict.fromkeys(latest.DOWNLOADS), "web": dict.fromkeys(latest.WEB_TARGETS),
+             "custody": {"common": {"capture_run": 4}, "web": {"qualification_run": 5},
+                         "desktop": {target: {"capture_run": 3} for target in latest.TARGETS}},
              "native_acceptance": dict.fromkeys(latest.TARGETS),
              "safari_acceptance": {f"{target}/{device}": 7 for target in latest.WEB_TARGETS for device in DEVICES}}
     new = {"id": 24, "tag": scope["tag"], "tag_object": scope["tag_object"], "source_commit": scope["source_commit"]}
@@ -70,6 +72,8 @@ class UnifiedLatestTests(unittest.TestCase):
             path = Path(scratch) / "receipt.json"
             with self.assertRaisesRegex(ValueError, "all five destinations"):
                 latest.promote(Mock(), dict(scope, web={}), (b"", b""), {}, path, update=update)
+            with self.assertRaisesRegex(ValueError, "reviewed custody evidence"):
+                latest.promote(Mock(), dict(scope, custody={}), (b"", b""), {}, path, update=update)
             recheck.assert_not_called()
             with (
                 patch.object(latest, "latest_baseline", return_value=scope["expected_latest"]),

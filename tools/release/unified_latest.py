@@ -51,9 +51,9 @@ def candidate_release(api, plan):
     return {"id": release_id, "title": row["name"], "notes_sha256": hashlib.sha256(row["body"].encode()).hexdigest()}
 
 
-def plan_promotion(api, common, desktop, web, desktop_runtime, safari):
+def plan_promotion(api, common, desktop, web, desktop_runtime, safari, custody):
     """Bind the five fresh delivery observations to an exact Latest operation."""
-    from .delivery_summary import identity, matches, native_acceptance_matches, web_runtime_matches
+    from .delivery_summary import complete_custody, identity, matches, native_acceptance_matches, web_runtime_matches
     from .safari_acceptance import DEVICES
 
     plan = common["release_plan"]
@@ -74,6 +74,8 @@ def plan_promotion(api, common, desktop, web, desktop_runtime, safari):
                 for target in TARGETS)
             and all(web_runtime_matches(common, target, web[target], safari) for target in WEB_TARGETS),
             "Current runtime acceptance is required for all five destinations")
+    require(complete_custody(custody),
+            "Original custody evidence is required for Web and all three desktop packages")
     assets = {name: {key: desktop[name][key] for key in ("name", "url", "existing_asset_id", "sha256", "bytes")}
               for name in (*TARGETS, MANIFEST, CHECKSUMS)}
     hosted = {target: {key: row[key] for key in ("url", "selected_entry", "fixed_entry", "provider_revision",
@@ -85,7 +87,7 @@ def plan_promotion(api, common, desktop, web, desktop_runtime, safari):
     return dict(identity(common), operation=OPERATION, channel=plan["channel"], repository=REPOSITORY,
                 release=release, expected_latest=latest, desktop=assets, web=hosted,
                 native_acceptance={target: desktop_runtime[target]["runtime_run"] for target in TARGETS},
-                safari_acceptance=devices)
+                safari_acceptance=devices, custody=custody)
 
 
 def recheck_candidate(api, scope):
@@ -100,6 +102,7 @@ def recheck_candidate(api, scope):
 
 
 def promote(api, scope, approval, review, evidence, *, update):
+    from .delivery_summary import complete_custody
     from .safari_acceptance import DEVICES
 
     require(scope.get("operation") == OPERATION and scope.get("repository") == REPOSITORY
@@ -108,6 +111,8 @@ def promote(api, scope, approval, review, evidence, *, update):
             and set(scope.get("safari_acceptance", {})) == {f"{target}/{device}" for target in WEB_TARGETS
                                                           for device in DEVICES},
             "Expected the verified stable Latest scope for all five destinations")
+    require(complete_custody(scope.get("custody", {})),
+            "Expected the reviewed custody evidence before Latest promotion")
     recheck_candidate(api, scope)
     latest = latest_baseline(api)
     expected = scope["expected_latest"]

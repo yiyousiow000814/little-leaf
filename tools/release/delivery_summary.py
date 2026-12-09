@@ -993,7 +993,7 @@ def archived_selection(api, run, tag, *, desktop_target=None):
     from datetime import datetime, timezone
     from .cloud_storage_custody import (CloudStorageCustody, desktop_download_scope, desktop_report_scope,
                                         protected_custody_review)
-    from .cloud_storage_recovery import bundle_approval, custody_inputs, read_common_selection
+    from .cloud_storage_recovery import bundle_approval, custody_inputs, observe_desktop_custody, read_common_selection
     from .release_authority import authorize
 
     review = protected_custody_review(api)
@@ -1001,7 +1001,8 @@ def archived_selection(api, run, tag, *, desktop_target=None):
     destination_id = os.environ["CUSTODY_DESTINATION"]
     pointer = bundle.get("common_receipt")
     if desktop_target is None:
-        scope = desktop_report_scope(destination_id, tag, run, pointer)
+        scope = desktop_report_scope(destination_id, tag, run, pointer,
+                                     desktop_receipts=bundle.get("desktop_receipts"))
         operation = "summary"
     else:
         scope = desktop_download_scope(destination_id, tag, run, pointer, desktop_target)
@@ -1011,6 +1012,8 @@ def archived_selection(api, run, tag, *, desktop_target=None):
     selection = read_common_selection(api, store, scope, bundle_approval(bundle, "common"))
     require(matches(selection["common"], {"release_tag": tag, "common_run_id": run}),
             "Archived common qualification differs from the approved report scope")
+    if "desktop_receipts" in scope:
+        selection["desktop_custody"] = observe_desktop_custody(api, store, selection, scope)
     print(f"Authenticated archived common qualification under protected run {review['run_id']}", flush=True)
     return selection
 
@@ -1043,6 +1046,44 @@ def archived_delivery_api(api, bundle, common):
     scope = summary_scope(bundle, destination_id, identity(common))
     store = CloudStorageCustody(destination_id, os.environ["CUSTODY_ACCESS_TOKEN"])
     return open_catalog(api, store, scope, bundle_approval(bundle, "evidence_summary")), scope["evidence_receipt"]
+
+
+def verified_custody(selection, web_packet, desktop, web):
+    common = selection["common"]
+    snapshot = selection.get("snapshot_custody")
+    desktop_custody = {}
+    for target, retained in selection.get("desktop_custody", {}).items():
+        current = desktop.get(target, {})
+        if not current or matches(retained["archive"], {key: current.get(key) for key in ("name", "sha256", "bytes")}):
+            desktop_custody[target] = retained
+    web_custody = None
+    if snapshot and matches(web_packet, {"status": "original-web-packet-restored"}):
+        scope = web_packet.get("scope", {})
+        packet = web_packet.get("packet", {})
+        if (matches(scope, {"common_run_id": common["common_run_id"], "tag": common["release_tag"],
+                            "custody_destination": snapshot["destination"], "common_receipt": snapshot["receipt"]})
+                and matches(web_packet, {key: common["release_plan"][key]
+                                         for key in ("source_commit", "source_tree", "tag_object")})
+                and all(matches(row, {
+                    "qualification_run": scope.get("qualification_run"),
+                    "qualification_artifact": web_packet.get("qualification_artifact"),
+                    "qualification_attempt": web_packet.get("qualification_attempt"),
+                    "qualification_digest": packet.get("digest"),
+                    "manifest_sha256": web_packet.get("manifest_sha256")}) for row in web.values())):
+            web_custody = {"receipt": scope["web_receipt"], "packet": packet,
+                           "qualification_run": scope["qualification_run"],
+                           "qualification_artifact": web_packet["qualification_artifact"]}
+    return {"common": snapshot, "desktop": desktop_custody, "web": web_custody}
+
+
+def complete_custody(custody):
+    if not isinstance(custody, dict):
+        return False
+    desktop = custody.get("desktop")
+    return (isinstance(custody.get("common"), dict) and bool(custody["common"])
+            and isinstance(custody.get("web"), dict) and bool(custody["web"])
+            and isinstance(desktop, dict) and set(desktop) == set(TARGETS)
+            and all(isinstance(row, dict) and bool(row) for row in desktop.values()))
 
 
 def main():
@@ -1196,16 +1237,27 @@ def main():
                 current_desktop = {}
                 print(f"Current desktop evidence invalidated: {type(error).__name__}: {error}", flush=True)
         targets = {}
-        summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop,
+        summary, delivered = render(common, desktop, web, qualified, current_desktop=current_desktop,
                                  desktop_runtime=desktop_runtime, safari=safari, current_web=current_web,
                                  pre_latest=pre_latest, desktop_attempts=desktop_attempts, target_report=targets)
+        custody = verified_custody(selection, packet_evidence, current_desktop, current_web)
+        recoverable = complete_custody(custody)
+        for target in targets:
+            targets[target]["original_custody_verified"] = (target in custody["desktop"] if target in TARGETS
+                                                           else custody["web"] is not None)
+        passed = delivered and recoverable
+        if not recoverable:
+            missing = [target for target in TARGETS if target not in custody["desktop"]]
+            missing.extend(name for name in ("common", "web") if custody[name] is None)
+            summary += "\nOriginal package custody still requires readback for " + ", ".join(missing) + ".\n"
         if args.current_evidence:
             from .release_authority import canonical
 
             args.current_evidence.parent.mkdir(parents=True, exist_ok=True)
             args.current_evidence.write_bytes(canonical({
                 **identity(common), "complete": passed and not pre_latest,
-                "candidate_delivery_verified": passed and pre_latest, "targets": targets,
+                "candidate_delivery_verified": delivered and pre_latest, "targets": targets,
+                "original_package_custody": custody, "original_package_custody_verified": recoverable,
                 "web": current_web, "desktop": current_desktop,
                 "web_packet_custody": packet_evidence,
                 "delivery_evidence_custody": evidence_custody,
@@ -1220,7 +1272,7 @@ def main():
             from .release_authority import canonical
             from .unified_latest import plan_promotion
 
-            promotion = plan_promotion(api, common, current_desktop, current_web, desktop_runtime, safari)
+            promotion = plan_promotion(api, common, current_desktop, current_web, desktop_runtime, safari, custody)
             args.latest_plan.parent.mkdir(parents=True, exist_ok=True)
             args.latest_plan.write_bytes(canonical(promotion))
 

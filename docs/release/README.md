@@ -91,17 +91,20 @@ destinations. Stop before creating a tag for an unsupported scope.
   signed operation. The legacy reconciler excludes unified tags from Latest
   promotion, including when a legacy run arrives afterwards.
 - **Latest review.** `latest-plan` verifies public downloads on the exact
-  candidate Release before it becomes Latest. The plan requires all five
+  candidate Release before it becomes Latest. Use `latest-custody-plan` to
+  produce the signed promotion scope from an approved custody summary bundle.
+  The plan requires all five
   current delivery and runtime checks, including both verified desktop
   manifest attachments and the separate iPhone and iPad results for each
-  Web target. The signed scope binds the candidate Release ID, source and
+  Web target. It also requires readback of the common snapshot, the original
+  Web packet and all three desktop storage generations. The signed scope
+  binds the candidate Release ID, source and
   notes, five destination identities, package fingerprints, acceptance
-  runs and the observed current Latest. The protected `latest-publish`
+  runs, custody generations and the observed current Latest. The protected `latest-publish`
   operation repeats those checks under the same release queue. It requires
   matching approval, a newer stable version and eligible source history,
-  and independently reads back the resulting Latest. For expired originals,
-  use `latest-custody-plan` with the signed `custody-summary` bundle, and
-  supply the same bundle with the promotion approval.
+  and independently reads back the resulting Latest. Supply the same custody
+  bundle with the promotion approval.
 - **Web cutover.** The legacy wrapper still loads `/itch/`. Unified staging
   binds the wrapper and its compiled Firebase frame to
   `/itch/releases/<tag>/<source>/`. The shared packet validates the exact
@@ -396,6 +399,13 @@ If the common Actions packet expired, use the protected read-only
 `common_receipt` pointer with `common_grant` and `common_signature` for the
 snapshot, and `summary_grant` and `summary_signature` for the
 `summary_read_scope` emitted by common snapshot retention.
+For full release custody readback, include `desktop_receipts` keyed by
+`windows-x64`, `macos-arm64` and `linux-x64`, with an exact retained receipt
+pointer for each. Use `custody-summary-plan` with the common and desktop
+pointers to obtain the combined scope to sign as `summary_grant` and
+`summary_signature`. The summary verifies each original capture receipt and
+locked archive generation. Its package SHA-256 must match any verified
+public ZIP for that target.
 To use the original Web ZIP too, include `qualification_run` and
 `web_receipt`. Run `web-custody-summary-plan` with the receipt pointers to
 derive a separate Web summary read scope, then include the signed

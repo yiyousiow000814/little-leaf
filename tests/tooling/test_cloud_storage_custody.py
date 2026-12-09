@@ -83,6 +83,14 @@ class CloudStorageCustodyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             self.store.read_escrow(stored["id"], self.digest, len(self.payload))
 
+    def test_custody_inspection_checks_locked_generation_without_reading_media(self):
+        locator = "gcs." + self.digest[7:] + ".456"
+        inspected = self.store.inspect_escrow(locator, self.digest, len(self.payload))
+        self.assertEqual(inspected["id"], locator)
+        self.assertEqual(inspected["retained_at"], self.object["timeCreated"])
+        self.assertEqual(inspected["retention_expires_at"], self.object["retentionExpirationTime"])
+        self.assertTrue(all(verb == "GET" and query.get("alt") != "media" for verb, _, query in self.calls))
+
     def test_mismatched_bucket_lock_and_packet_refused_before_write(self):
         self.bucket["retentionPolicy"]["isLocked"] = False
         with self.assertRaisesRegex(ValueError, "locked private retention"):

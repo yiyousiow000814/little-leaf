@@ -8,11 +8,11 @@ import os
 from pathlib import Path
 import tempfile
 
-from .cloud_storage_custody import (CloudStorageCustody, approval_bytes, destination_parts, protected_custody_review,
-                                    retained_pointer)
+from .cloud_storage_custody import (CloudStorageCustody, approval_bytes, desktop_report_scope, destination_parts,
+                                    protected_custody_review, retained_pointer)
 from .common_tag import consume_desktop_custody_common, desktop_custody_common_scope
-from .desktop_retention_evidence import (APPROVAL, exact_equal, matches, positive, read_object, restore_original,
-                                         verify_custody_capture)
+from .desktop_retention_evidence import (APPROVAL, evidence_for, exact_equal, matches, positive, read_object,
+                                         restore_original, scope_for, verify_custody_capture)
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import (TARGETS, attach, destination, locate, publication_scope, upload_asset,
                                     write_attachment_journal)
@@ -67,7 +67,47 @@ def read_common_selection(api, store, scope, common_approval):
                                          "supplier_expires_at": artifact.get("expires_at")})
             and timestamp(artifact["created_at"]) <= timestamp(snapshot_receipt["escrow"]["retained_at"])
             < timestamp(expires_at), "Common snapshot was not retained within its original supplier window")
+    selection["snapshot_custody"] = {"destination": scope["custody_destination"], "receipt": pointer,
+                                     "capture_run": snapshot_receipt["protected_review"]["run_id"],
+                                     "snapshot": {"id": snapshot_receipt["escrow"]["id"],
+                                                  "digest": "sha256:" + snapshot_scope["snapshot_sha256"],
+                                                  "bytes": snapshot_receipt["snapshot_bytes"]}}
     return selection
+
+
+def read_desktop_capture(api, store, destination_id, pointer):
+    receipt = read_object(store.read_escrow(pointer["id"], pointer["digest"], pointer["bytes"]))
+    operation, packet = receipt.get("operation"), receipt.get("packet")
+    require(isinstance(packet, dict) and isinstance(packet.get("supplier"), dict)
+            and exact_equal(operation, {"operation": "retain-original-desktop-packet",
+                                        "custody_destination": destination_id, "retain_receipt": True,
+                                        "packet": {**packet, "escrow": None}}),
+            "Expected the exact signed capture scope for the original desktop packet")
+    verify_custody_capture(api, receipt, operation, "desktop-custody-retain", packet["supplier"]["packet_expires_at"])
+    return packet, receipt["protected_review"]["run_id"]
+
+
+def observe_desktop_custody(api, store, selection, scope):
+    retained = {}
+    for target, pointer in scope.get("desktop_receipts", {}).items():
+        try:
+            packet, capture_run = read_desktop_capture(api, store, scope["custody_destination"], pointer)
+            plan, expected = scope_for(selection, target, None)
+            raw = canonical(packet)
+            proof, _ = evidence_for(raw, expected, {"evidence_sha256": hashlib.sha256(raw).hexdigest()})
+            job = proof["supplier"]["job_id"]
+            require(plan["desktop"]["archives"][target].get("qualification_job_id", job) == job,
+                    "Custody receipt identifies a different supplier job")
+            escrow = proof["escrow"]
+            inspected = store.inspect_escrow(escrow["id"], expected["supplier_artifact_digest"],
+                                             proof["supplier"]["packet_bytes"])
+            require(timestamp(inspected["retained_at"]) == timestamp(escrow["retained_at"]),
+                    "Original desktop storage generation time changed")
+            retained[target] = {"receipt": pointer, "capture_run": capture_run, "packet": inspected,
+                                "archive": proof["archive"], "supplier_artifact_id": expected["supplier_artifact_id"]}
+        except (KeyError, TypeError, OSError, ValueError, RuntimeError) as error:
+            print(f"{target} custody readback unavailable: {type(error).__name__}: {error}", flush=True)
+    return retained
 
 
 def recover(api, store, scope, read_approval, common_approval, folder, *, token=None, publication_approval=None,
@@ -83,14 +123,7 @@ def recover(api, store, scope, read_approval, common_approval, folder, *, token=
     require(plan["release_tag"] == scope["tag"] and common["common_run_id"] == scope["common_run_id"]
             and destination(api, plan) == release_id, "Current GitHub Release does not match custody approval")
     desktop = scope["desktop_receipt"]
-    receipt = read_object(store.read_escrow(desktop["id"], desktop["digest"], desktop["bytes"]))
-    operation, packet = receipt.get("operation"), receipt.get("packet")
-    require(isinstance(packet, dict) and isinstance(packet.get("supplier"), dict)
-            and exact_equal(operation, {"operation": "retain-original-desktop-packet",
-                                        "custody_destination": scope["custody_destination"], "retain_receipt": True,
-                                        "packet": {**packet, "escrow": None}}),
-            "Expected the exact signed capture scope for the original desktop packet")
-    verify_custody_capture(api, receipt, operation, "desktop-custody-retain", packet["supplier"]["packet_expires_at"])
+    packet, _ = read_desktop_capture(api, store, scope["custody_destination"], desktop)
     raw_packet = canonical(packet)
     packet_digest = hashlib.sha256(raw_packet).hexdigest()
 
@@ -125,14 +158,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=int)
     parser.add_argument("--tag", required=True)
-    parser.add_argument("--target", required=True, choices=TARGETS)
+    parser.add_argument("--target", required=True, choices=("none", *TARGETS))
     parser.add_argument("--destination", required=True)
     parser.add_argument("--output", required=True, type=Path)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--summary-plan", action="store_true")
     mode.add_argument("--restore", action="store_true")
     mode.add_argument("--publish", action="store_true")
     args = parser.parse_args()
     bundle = custody_inputs()
+    if args.summary_plan:
+        require(args.target == "none", "Select all desktop targets for the custody summary scope")
+        scope = desktop_report_scope(args.destination, args.tag, args.run, bundle.get("common_receipt"),
+                                     desktop_receipts=bundle.get("desktop_receipts"))
+        require("desktop_receipts" in scope, "Supply the exact three desktop custody receipts")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_bytes(canonical(scope))
+        return
     scope = read_scope(bundle, args.destination, args.tag, args.run, args.target)
     evidence = scope
     if args.restore or args.publish:

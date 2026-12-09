@@ -42,7 +42,7 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, authority-plan, authority-pre-tag, authority-publish, tag-plan, tag-create, source-plan, source, desktop-write, summary, latest-plan, latest-custody-plan, latest-publish, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan, evidence-custody-plan, evidence-custody-retain, evidence-custody-summary-plan, evidence-custody-itch-reconcile-plan, evidence-custody-firebase-reconcile-plan]
+        options: [none, authority-plan, authority-pre-tag, authority-publish, tag-plan, tag-create, source-plan, source, desktop-write, summary, latest-plan, latest-custody-plan, latest-publish, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary-plan, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan, evidence-custody-plan, evidence-custody-retain, evidence-custody-summary-plan, evidence-custody-itch-reconcile-plan, evidence-custody-firebase-reconcile-plan]
       safari_observation:
         description: Base64 physical Safari observation for one device and Web destination
         type: string
@@ -519,7 +519,9 @@ jobs:
       inputs.desktop_run_id != '' && inputs.tag != '' && inputs.desktop_target != 'manifest' &&
       vars.LITTLE_LEAF_CUSTODY_DESTINATION != '' &&
       (inputs.unified_operation == 'custody-plan' ||
-      (inputs.unified_operation == 'custody-restore-plan' && inputs.desktop_target != 'none' && inputs.custody_recovery_inputs != ''))
+      (inputs.custody_recovery_inputs != '' &&
+      ((inputs.unified_operation == 'custody-restore-plan' && inputs.desktop_target != 'none') ||
+       (inputs.unified_operation == 'custody-summary-plan' && inputs.desktop_target == 'none'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -530,7 +532,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Plan retention of the exact common snapshot or original desktop packet
+      - name: Plan original package retention or readback
         env:
           GH_TOKEN: ${{ github.token }}
           CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
@@ -541,9 +543,13 @@ jobs:
           CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
         run: |
           module=release.cloud_storage_custody
-          if [[ "$OPERATION" == custody-restore-plan ]]; then module=release.cloud_storage_recovery; fi
+          args=()
+          case "$OPERATION" in
+            custody-restore-plan) module=release.cloud_storage_recovery ;;
+            custody-summary-plan) module=release.cloud_storage_recovery; args=(--summary-plan) ;;
+          esac
           PYTHONPATH=tools python3 -m "$module" --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
-            --target "$TARGET" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/desktop-custody/capture.json"
+            --target "$TARGET" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/desktop-custody/capture.json" "${args[@]}"
       - &custody_evidence
         name: Preserve the scope or independently read back retention receipt
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -1070,6 +1076,7 @@ jobs:
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
       inputs.unified_operation == 'latest-publish' && inputs.tag != '' && inputs.desktop_run_id != '' &&
+      inputs.custody_recovery_inputs != '' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != '' &&
       inputs.publication_grant != '' && inputs.publication_signature != '' &&
       vars.LITTLE_LEAF_GITHUB_WRITER == 'enabled' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled'
     runs-on: ubuntu-24.04
@@ -1100,9 +1107,7 @@ jobs:
           CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
         run: |
           git fetch --no-tags origin main
-          args=()
-          if [[ -n "$CUSTODY_RECOVERY_INPUTS" ]]; then args=(--archived-tag "$EXPECTED_TAG"); fi
-          PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --expected-tag "$EXPECTED_TAG" --latest-plan "$RUNNER_TEMP/current-delivery/latest.json" --current-evidence "$RUNNER_TEMP/current-delivery/report.json" "${args[@]}"
+          PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG" --expected-tag "$EXPECTED_TAG" --latest-plan "$RUNNER_TEMP/current-delivery/latest.json" --current-evidence "$RUNNER_TEMP/current-delivery/report.json"
       - name: Verify the independent approval and apply the exact Latest operation
         env:
           GH_TOKEN: ${{ github.token }}

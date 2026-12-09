@@ -56,11 +56,16 @@ def retained_pointer(pointer, *, limit=MAX_RECEIPT):
     return pointer
 
 
-def desktop_report_scope(destination_id, tag, run, common_receipt):
+def desktop_report_scope(destination_id, tag, run, common_receipt, *, desktop_receipts=None):
     destination_parts(destination_id)
     require(matches(tag, "v" + RELEASE) and positive(run), "Expected the exact archived tag and common run")
-    return {"operation": "read-archived-desktop-delivery-summary", "custody_destination": destination_id,
-            "tag": tag, "common_run_id": run, "common_receipt": retained_pointer(common_receipt)}
+    scope = {"operation": "read-archived-desktop-delivery-summary", "custody_destination": destination_id,
+             "tag": tag, "common_run_id": run, "common_receipt": retained_pointer(common_receipt)}
+    if desktop_receipts is not None:
+        require(isinstance(desktop_receipts, dict) and set(desktop_receipts) == set(TARGETS),
+                "Expected one retained receipt for each original desktop target")
+        scope["desktop_receipts"] = {target: retained_pointer(desktop_receipts[target]) for target in TARGETS}
+    return scope
 
 
 def desktop_download_scope(destination_id, tag, run, common_receipt, target):
@@ -149,7 +154,7 @@ class CloudStorageCustody:
         generation = self._generation(record, name, len(payload))
         return {"id": f"gcs.{digest.removeprefix('sha256:')}.{generation}", "retained_at": record["timeCreated"]}
 
-    def read_escrow(self, locator, digest, size):
+    def _checked_escrow(self, locator, digest, size):
         name, path = self._object(digest)
         match = re.fullmatch(r"gcs\.([0-9a-f]{64})\.(" + GENERATION + r")", locator)
         require(match is not None and match[1] == digest.removeprefix("sha256:")
@@ -158,8 +163,17 @@ class CloudStorageCustody:
         selected = {"generation": match[2], "ifGenerationMatch": match[2]}
         metadata = json.loads(self._request("GET", path, selected))
         require(self._generation(metadata, name, size) == match[2], "Custody generation changed during readback")
+        return path, selected, metadata
+
+    def inspect_escrow(self, locator, digest, size):
+        _, _, metadata = self._checked_escrow(locator, digest, size)
+        return {"id": locator, "digest": digest, "bytes": size, "retained_at": metadata["timeCreated"],
+                "retention_expires_at": metadata["retentionExpirationTime"]}
+
+    def read_escrow(self, locator, digest, size):
+        path, selected, _ = self._checked_escrow(locator, digest, size)
         payload = self._request("GET", path, {**selected, "alt": "media"}, limit=size)
-        require(len(payload) == size and hashlib.sha256(payload).hexdigest() == match[1],
+        require(len(payload) == size and hashlib.sha256(payload).hexdigest() == digest[7:],
                 "Custody generation bytes differ from the original SHA-256")
         return payload
 
