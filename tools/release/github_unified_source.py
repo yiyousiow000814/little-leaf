@@ -12,7 +12,8 @@ from urllib.error import HTTPError
 
 from .common_tag import consume
 from .firebase_release_gate import REPOSITORY, require
-from .release_authority import MAX_BYTES, authorize, canonical, github_publication_review
+from .github_desktop_assets import TARGETS, qualified_archive, require_public_target
+from .release_authority import MAX_BYTES, authorize, canonical, github_publication_review, tag_scope
 from .unified_plan import tag_object, validate_plan
 
 
@@ -53,7 +54,7 @@ def prepare_source_release(api, selection, notes, *, create=None, approval=None)
     release_id = existing()
     if release_id is not None:
         require(baseline() == latest and existing() == release_id, "Existing source Release changed during readback")
-        return {"status": "verified-existing", "tag": tag, "release_id": release_id}
+        return {"status": "verified-existing", "tag": tag, "release_id": release_id, "expected_latest": latest}
 
     scope = {"operation": "create-unified-github-source-release", "tag": tag,
              "tag_object": plan["tag_object"], "source_commit": source, "source_tree": plan["source_tree"],
@@ -73,6 +74,31 @@ def prepare_source_release(api, selection, notes, *, create=None, approval=None)
             "Source Release outcome is uncertain; inspect before retrying")
     return {"status": "verified-created", "tag": tag, "release_id": release_id,
             "publication_approval_sha256": approval_digest}
+
+
+def review_packages(api, selection, folder):
+    """Read the original packages for the existing source publication review."""
+    common = selection["common"]
+    plan = validate_plan(common["release_plan"])
+    approval = tag_scope(common)
+    origin = selection["common_origin"]
+    cutoff = origin["run"]["created_at"]
+    packages = {}
+    for target in TARGETS:
+        _, record = qualified_archive(api, common, cutoff, target, folder / target)
+        require_public_target(target, record)
+        packages[target] = record
+    require(tag_object(api, plan["release_tag"], plan["source_commit"]) == plan["tag_object"],
+            "Approved tag changed during package review")
+    return {
+        "tag": plan["release_tag"], "tag_object": plan["tag_object"], "source_commit": plan["source_commit"],
+        "source_tree": plan["source_tree"], "channel": plan["channel"], "destinations": approval["destinations"],
+        "desktop": packages, "desktop_supplier": plan["desktop"],
+        "web": {"supplier": approval["web"], "common_manifest_sha256": common["web_manifest_sha256"],
+                "common_run": origin["run"]["id"], "common_attempt": origin["run"]["run_attempt"],
+                "common_artifact_id": origin["artifact"]["id"], "common_artifact_digest": origin["artifact"]["digest"],
+                "destination_revision": "requires-separate-firebase-and-itch-provider-plans"},
+    }
 
 
 def main():
@@ -108,16 +134,20 @@ def main():
     api = GitHub(os.environ["GH_TOKEN"])
     review = github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"]) if args.write else None
     with tempfile.TemporaryDirectory(prefix="little-leaf-source-") as directory:
-        selection = consume(api, args.run, Path(directory) / "common")
+        root = Path(directory)
+        selection = consume(api, args.run, root / "common")
         common = selection["common"]
         require(common["release_tag"] == args.tag and common["source_commit"] == args.source
                 and common["release_plan"].get("tag_object") == args.tag_object,
                 "Rendered notes identify another common qualification")
+        packages = None if args.write else review_packages(api, selection, root / "desktop")
         result = prepare_source_release(
             api, selection, base64.b64decode(os.environ["NOTES_BASE64"], validate=True),
             create=create_core if args.write else None,
             approval=(approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE"))
             if args.write else None)
+        if packages is not None:
+            result["qualified_packages"] = packages
     if review is not None:
         result["protected_review"] = review
     args.output.parent.mkdir(parents=True, exist_ok=True)

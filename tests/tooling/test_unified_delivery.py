@@ -147,6 +147,38 @@ class UnifiedDeliveryTests(unittest.TestCase):
                 github_unified_source.prepare_source_release(api, selection, notes, create=write, approval=approval)
             write.assert_called_once()
 
+    def test_source_review_reads_original_packages_before_release_exists(self):
+        common = dict(common_fixture(), version=TAG[1:], web_manifest_sha256="a" * 64,
+                      qualification={"qualification_run_id": 29, "qualification_attempt": 1,
+                                     "artifact_id": 39, "artifact_digest": "sha256:" + "2" * 64,
+                                     "qualified_manifest_sha256": "3" * 64})
+        api = TemporaryRelease()
+        selected = {"common": common, "common_origin": {
+            "run": {"id": 30, "run_attempt": 1, "created_at": CUTOFF},
+            "artifact": {"id": 40, "digest": "sha256:" + "1" * 64}}}
+        folder = Path("fixture")
+
+        def qualified(_api, _common, _cutoff, target, root):
+            return root / "desktop.zip", {
+                "target": target, "sha256": "a" * 64, "bytes": 88,
+                **{key: "fixture" for key in ("developer_team_id", "notary_submission_id",
+                                              "notary_submission_sha256", "notary_log_sha256")},
+                "signing": assets.MACOS_DEVELOPER_ID, "notarization": "accepted and stapled",
+                "local_gatekeeper": "passed"}
+
+        with patch.object(github_unified_source, "qualified_archive", side_effect=qualified) as original:
+            packet = github_unified_source.review_packages(api, selected, folder)
+            self.assertEqual([call.args for call in original.call_args_list],
+                             [(api, common, CUTOFF, target, folder / target) for target in TARGETS])
+            self.assertEqual(set(packet["destinations"]), set(REQUIRED))
+            self.assertEqual(set(packet["desktop"]), set(TARGETS))
+            self.assertEqual(packet["tag_object"], OBJECT)
+            self.assertEqual(packet["web"]["common_artifact_id"], 40)
+            self.assertEqual(packet["web"]["supplier"]["artifact_id"], 39)
+            original.side_effect = lambda *args: (folder / "desktop.zip", {"target": args[3]})
+            with self.assertRaisesRegex(ValueError, "Public macOS qualification"):
+                github_unified_source.review_packages(api, selected, folder)
+
     def package(self, root, target, *, copyright=SYNTHETIC_ENGINE_COPYRIGHT, linux_mode=0o755):
         archive = root / (target + ".zip")
         with zipfile.ZipFile(archive, "w") as package:

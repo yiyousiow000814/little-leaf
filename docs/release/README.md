@@ -77,7 +77,11 @@ destinations. Stop before creating a tag for an unsupported scope.
   signed, notarized and stapled ZIP from its qualified supplier.
 - **Unified GitHub operations.** In the existing GitHub Release workflow,
   `source-plan` reads the exact common run, rendered notes hash, tag object and
-  current Latest for review. The protected `source` operation requires a matching
+  current Latest for review. It lists all five destinations, identifies the
+  qualified common Web packet and reads the original three desktop archives
+  for their SHA-256, member inventory and runtime evidence. Prepare the
+  Firebase and itch plans separately to establish their exact provider states.
+  The protected `source` operation requires a matching
   signed grant and reads back the Release without changing Latest. The protected
   `desktop-write` operation accepts one independently approved target or manifest
   attachment. The write job requires the owner-reviewed

@@ -363,7 +363,7 @@ jobs:
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
       inputs.unified_operation == 'source-plan' && needs.prepare.outputs.legacy == 'false'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -371,7 +371,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Read exact qualification and GitHub baseline for owner review
+      - name: Read exact packages and GitHub baseline for owner review
         env:
           GH_TOKEN: ${{ github.token }}
           COMMON_RUN: ${{ inputs.desktop_run_id }}
