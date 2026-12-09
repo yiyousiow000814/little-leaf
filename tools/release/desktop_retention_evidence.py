@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from .common_tag import WORKFLOW as COMMON_WORKFLOW
+from .common_tag import WORKFLOW as COMMON_WORKFLOW, consume_desktop_custody_common, prepare_desktop_custody_common
 from .desktop_archive import DIGEST, MACOS_TARGET, SHA, TARGETS, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require, trusted_run
@@ -199,6 +199,31 @@ def capture_original(api, selection, target, release_id, folder, *, destination_
     return validate(proof)
 
 
+def capture_common_snapshot(api, run_id, folder, *, destination_id, approval=None,
+                            store_original=None, read_escrow=None):
+    """Plan or retain the exact, desktop-only snapshot before common expiry."""
+    require(matches(destination_id, LOCATOR), "Expected one reviewed custody destination")
+    snapshot, scope = prepare_desktop_custody_common(api, run_id, folder)
+    artifact = read_object(snapshot)["artifact"]
+    operation = {**scope, "operation": "retain-desktop-custody-common", "custody_destination": destination_id}
+    if approval is None:
+        return canonical(operation)
+    require(callable(store_original) and callable(read_escrow), "Approved custody writer and reader required")
+    now = datetime.now(timezone.utc)
+    expiry = timestamp(artifact["expires_at"])
+    require(now < expiry, "Common Actions package expired before snapshot custody")
+    authorize_signature(*approval, stage="publish", expected_scope=operation, now=now)
+    packet_digest = "sha256:" + scope["snapshot_sha256"]
+    stored = store_original(destination_id, packet_digest, snapshot)
+    require(isinstance(stored, dict) and set(stored) == {"id", "retained_at"}
+            and matches(stored["id"], LOCATOR)
+            and timestamp(artifact["created_at"]) <= timestamp(stored["retained_at"]) < expiry,
+            "Common snapshot custody record is missing or outside its original retention window")
+    require(read_escrow(stored["id"], packet_digest, len(snapshot)) == snapshot,
+            "Common snapshot failed provider readback")
+    return canonical({"operation": operation, "escrow": stored})
+
+
 def extract_packet(payload, proof, scope, result):
     nbytes = proof["supplier"]["packet_bytes"]
     require(type(payload) is bytes and len(payload) == nbytes, "Preserved original packet size differs")
@@ -259,6 +284,15 @@ def publish_restored(api, selection, target, release_id, folder, *, authorize, r
                        "artifact_id": origin["artifact"]["id"], "artifact_digest": origin["artifact"]["digest"]}
     return attach(api, token, selection["common"]["release_plan"], archive, record, upload=upload,
                   approval=publication_approval, common_identity=common_identity, readback=readback)
+
+
+def publish_from_desktop_custody(api, common_snapshot, common_approval, target, release_id, folder, *,
+                                 authorize, read_evidence, read_escrow, token, upload,
+                                 publication_approval, readback):
+    selection = consume_desktop_custody_common(api, common_snapshot, common_approval)
+    return publish_restored(api, selection, target, release_id, folder, authorize=authorize,
+                            read_evidence=read_evidence, read_escrow=read_escrow, token=token,
+                            upload=upload, publication_approval=publication_approval, readback=readback)
 
 
 def reconcile_desktop(api, selection, target, release_id, scratch, *,

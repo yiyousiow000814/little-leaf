@@ -280,6 +280,28 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
                                            store_original=store_original, read_escrow=self.escrow)
         self.assertTrue(all(not path.startswith("actions/") for path in self.api.calls))
 
+    def test_common_snapshot_custody_binds_exact_bytes_and_provider(self):
+        snapshot = json_bytes({"artifact": {"created_at": "2026-01-03T00:00:00Z", "expires_at": "2099-02-03T00:00:00Z"}})
+        scope = {"operation": "read-desktop-custody-common", "snapshot_sha256": digest(snapshot), "common_run_id": 30}
+        stored = {"id": "common.1", "retained_at": "2026-01-04T00:00:00Z"}
+        writer = Mock(return_value=stored)
+        self.escrow.return_value = snapshot
+        with patch.object(retention, "prepare_desktop_custody_common", return_value=(snapshot, scope)), \
+                patch.object(retention, "authorize_signature") as signed:
+            plan = retention.capture_common_snapshot(self.api, 30, Path("fixture"), destination_id="custody")
+            writer.assert_not_called()
+            result = retention.capture_common_snapshot(
+                self.api, 30, Path("fixture"), destination_id="custody", approval=(b"grant", b"signature"),
+                store_original=writer, read_escrow=self.escrow)
+            self.assertEqual(json.loads(plan), signed.call_args.kwargs["expected_scope"])
+            self.assertEqual(json.loads(result)["escrow"], stored)
+            writer.assert_called_once_with("custody", "sha256:" + digest(snapshot), snapshot)
+            self.escrow.return_value = b"another original"
+            with self.assertRaisesRegex(ValueError, "failed provider readback"):
+                retention.capture_common_snapshot(
+                    self.api, 30, Path("fixture"), destination_id="custody", approval=(b"grant", b"signature"),
+                    store_original=writer, read_escrow=self.escrow)
+
     def test_original_absent_is_not_rebuilt_or_read_from_public(self):
         result = self.verify()
         self.assertEqual(result["status"], "blocked-original-unavailable")

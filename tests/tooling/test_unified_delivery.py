@@ -416,6 +416,29 @@ class UnifiedDeliveryTests(unittest.TestCase):
         receipt["pre_tag_approval_sha256"] = "c" * 64
         with patch.object(common_tag, "authorize_tag", return_value="c" * 64):
             common_tag.authenticate(api, receipt, 30)
+            artifact = {"id": 700, "digest": "sha256:" + "d" * 64, "name": f"little-leaf-common-release-{SOURCE}-1",
+                        "workflow_run": {"id": 30, "head_sha": SOURCE}}
+            with patch.object(common_tag, "consume", return_value={"common": receipt, "common_origin": {"artifact": artifact}}):
+                snapshot, scope = common_tag.prepare_desktop_custody_common(api, 30, Path("synthetic"))
+            rows["actions/artifacts/20"]["expired"] = True
+            with self.assertRaisesRegex(ValueError, "archive differs or expired"):
+                common_tag.authenticate(api, receipt, 30)
+            api.read.reset_mock()
+            with patch.object(common_tag, "authorize", side_effect=ValueError("untrusted signature")):
+                with self.assertRaisesRegex(ValueError, "untrusted signature"):
+                    common_tag.consume_desktop_custody_common(api, snapshot, (b"grant", b"signature"))
+                api.read.assert_not_called()
+            with patch.object(common_tag, "authorize") as verify_scope:
+                selection = common_tag.consume_desktop_custody_common(api, snapshot, (b"grant", b"signature"))
+                self.assertEqual(verify_scope.call_args.kwargs["expected_scope"], scope)
+                self.assertEqual(selection["kind"], "desktop-custody-common")
+                self.assertEqual(selection["common_origin"]["artifact"], artifact)
+                self.assertFalse(any(call.args[0].startswith("actions/artifacts/") for call in api.read.call_args_list))
+                rows["actions/runs/10/attempts/1"]["head_branch"] = "feature"
+                with self.assertRaisesRegex(ValueError, "exact-main qualification differs"):
+                    common_tag.consume_desktop_custody_common(api, snapshot, (b"grant", b"signature"))
+                rows["actions/runs/10/attempts/1"]["head_branch"] = "main"
+            rows["actions/artifacts/20"]["expired"] = False
         receipt["release_plan"]["tag_object"] = "e" * 40
         with self.assertRaisesRegex(ValueError, "immutable tag"):
             common_tag.authenticate(api, receipt, 30)

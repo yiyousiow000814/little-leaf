@@ -179,6 +179,10 @@ def create(folder, root, tag, environment):
 
 
 def authenticate(api, receipt, run_id):
+    return _authenticate(api, receipt, run_id, desktop_custody=False)
+
+
+def _authenticate(api, receipt, run_id, *, desktop_custody):
     schema = receipt.get('schema_version')
     require(type(schema) is int and schema in (1, 2, 3) and receipt.get('status') == STATUS
             and receipt.get('repository') == REPOSITORY and receipt.get('workflow') == WORKFLOW
@@ -217,12 +221,13 @@ def authenticate(api, receipt, run_id):
             and q.get('mandatory_gate_success') is True and q.get('packed_startup') == 'passed'
             and q.get('qualified_payload_unchanged') is True, 'Original exact-main qualification differs')
     require_jobs(api.pages(f"actions/runs/{original['id']}/attempts/{original['run_attempt']}/jobs",'jobs'))
-    artifact=api.read(f"actions/artifacts/{q['artifact_id']}")
-    require(artifact.get('expired') is False and artifact.get('digest') == q['artifact_digest']
-            and artifact.get('name') == f"little-leaf-web-{source}-{q['qualification_attempt']}"
-            and artifact.get('workflow_run',{}).get('id') == original['id']
-            and artifact['workflow_run'].get('head_sha') == source,
-            'Original immutable qualification archive differs or expired')
+    if not desktop_custody:
+        artifact=api.read(f"actions/artifacts/{q['artifact_id']}")
+        require(artifact.get('expired') is False and artifact.get('digest') == q['artifact_digest']
+                and artifact.get('name') == f"little-leaf-web-{source}-{q['qualification_attempt']}"
+                and artifact.get('workflow_run',{}).get('id') == original['id']
+                and artifact['workflow_run'].get('head_sha') == source,
+                'Original immutable qualification archive differs or expired')
     if schema == 1:
         # Existing immutable receipts remain usable for the authorized Web retries.
         require('release_plan' not in receipt, 'Legacy common receipt cannot contain a release plan')
@@ -267,6 +272,55 @@ def consume(api, run_id, output):
         'release_run_id':run_id}
     (output/'selection.json').write_text(json.dumps(selection,indent=2)+'\n',encoding='utf-8')
     return selection
+
+
+def prepare_desktop_custody_common(api, run_id, output):
+    """Produce a reviewable common snapshot while the original packet is available."""
+    selected = consume(api, run_id, output)
+    receipt = selected['common']
+    require(receipt['schema_version'] == 3, 'Desktop custody requires a unified release')
+    snapshot = canonical({'schema': 'little-leaf-desktop-custody-common-v1',
+                          'receipt': receipt, 'artifact': selected['common_origin']['artifact']})
+    return snapshot, desktop_custody_common_scope(snapshot, receipt, selected['common_origin']['artifact'])
+
+
+def desktop_custody_common_scope(snapshot, receipt, artifact):
+    return {'operation': 'read-desktop-custody-common',
+            'snapshot_sha256': hashlib.sha256(snapshot).hexdigest(),
+            'common_run_id': receipt['common_run_id'], 'common_artifact_id': artifact['id'],
+            'common_artifact_digest': artifact['digest'], 'release_tag': receipt['release_tag'],
+            'tag_object': receipt['release_plan']['tag_object'],
+            'source_commit': receipt['source_commit'], 'source_tree': receipt['source_tree']}
+
+
+def consume_desktop_custody_common(api, snapshot, approval):
+    """Reauthenticate a signed archival receipt for desktop recovery only.
+
+    The scoped approval pins the snapshot captured by the live consumer. Ref,
+    workflow, attempt, jobs and the original pre-tag signature are still
+    checked. This path supplies no Web bytes or live Web qualification.
+    """
+    require(type(snapshot) is bytes and 0 < len(snapshot) <= 128 * 1024,
+            'Expected bounded desktop custody common snapshot')
+    data = json.loads(snapshot)
+    require(isinstance(data, dict) and canonical(data) == snapshot
+            and set(data) == {'schema', 'receipt', 'artifact'}
+            and data['schema'] == 'little-leaf-desktop-custody-common-v1',
+            'Unrecognized desktop custody common snapshot')
+    receipt, artifact = data['receipt'], data['artifact']
+    require(isinstance(receipt, dict) and receipt.get('schema_version') == 3
+            and isinstance(artifact, dict) and type(artifact.get('id')) is int and artifact['id'] > 0
+            and isinstance(artifact.get('digest'), str) and re.fullmatch(r'sha256:[0-9a-f]{64}', artifact['digest']),
+            'Archived common identity is incomplete')
+    scope = desktop_custody_common_scope(snapshot, receipt, artifact)
+    authorize(*approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
+    run, _ = _authenticate(api, receipt, receipt['common_run_id'], desktop_custody=True)
+    require(artifact.get('name') == 'little-leaf-common-release-' + run['head_sha'] + '-1'
+            and artifact.get('workflow_run', {}).get('id') == run['id']
+            and artifact['workflow_run'].get('head_sha') == run['head_sha'],
+            'Archived common artifact belongs to another run or source')
+    return {'kind': 'desktop-custody-common', 'common': receipt,
+            'common_origin': {'run': run, 'artifact': artifact}}
 
 
 def verify_local(root, folder, selection, api):
