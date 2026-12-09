@@ -253,6 +253,10 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
                                                store_original=store_original, read_escrow=self.escrow)
             self.assertEqual(signed.call_args.kwargs["expected_scope"], json.loads(plan))
             store_original.assert_called_once_with("custody", "sha256:" + digest(outer), outer)
+            with patch.object(retention, "destination", side_effect=AssertionError("unexpected public Release access")):
+                private = retention.capture_original(self.api, self.selection, TARGET, None, folder / "private",
+                                                       destination_id="custody")
+                self.assertIsNone(json.loads(private)["packet"]["scope"]["release_id"])
             self.proof = json.loads(saved)
             archive, record = retention.restore_original(
                 self.api, self.selection, TARGET, 77, folder / "restore", authorize=self.authority,
@@ -345,6 +349,7 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
         common = retain(json_bytes({"operation": scope, "escrow": {"id": snapshot["id"]},
                                    "snapshot_bytes": snapshot["bytes"]}))
         packet_ref = retain(self.outer)
+        self.proof["scope"]["release_id"] = None
         self.proof["escrow"] = {"id": packet_ref["id"], "retained_at": "2026-01-04T20:00:00Z"}
         desktop_ref = retain(json_bytes(self.proof))
         bundle = {"release_id": 77, "common_receipt": common, "desktop_receipt": desktop_ref}

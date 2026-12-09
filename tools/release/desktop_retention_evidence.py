@@ -19,7 +19,7 @@ from .firebase_release_gate import REPOSITORY, require, trusted_run
 from .github_desktop_assets import ARCHIVE, RECEIPT, archive_record, asset_name, attach, destination, locate, qualified_archive
 from .release_authority import authorize as authorize_signature, canonical
 from .release_metadata import RELEASE
-from .unified_plan import timestamp, validate_plan
+from .unified_plan import tag_object, timestamp, validate_plan
 
 APPROVAL = "little-leaf-desktop-retention-read-only-v1"
 EVIDENCE = "little-leaf-desktop-retention-evidence-v1"
@@ -60,7 +60,8 @@ def read_object(raw):
 
 
 def scope_for(selection, target, release_id):
-    require(positive(release_id) and target in TARGETS, "One exact desktop target and Release ID required")
+    require((release_id is None or positive(release_id)) and target in TARGETS,
+            "One exact desktop target and optional bound Release ID required")
     common, origin = selection["common"], selection["common_origin"]
     run, artifact = origin["run"], origin["artifact"]
     require(type(common.get("schema_version")) is int and common["schema_version"] == 3,
@@ -114,8 +115,10 @@ def evidence_for(raw, scope, grant):
             and hashlib.sha256(raw).hexdigest() == grant["evidence_sha256"],
             "Protected retention receipt bytes differ from the approved pin")
     proof = read_object(raw)
+    capture_scope = {**scope, "release_id": None}
+    private_capture = proof.get("public_asset") is None and exact_equal(proof.get("scope"), capture_scope)
     require(set(proof) == {"schema", "scope", "supplier", "archive", "public_asset", "escrow"}
-            and proof["schema"] == EVIDENCE and exact_equal(proof["scope"], scope),
+            and proof["schema"] == EVIDENCE and (exact_equal(proof["scope"], scope) or private_capture),
             "Retention receipt belongs to another common run, supplier, or release target")
     cutoff = timestamp(scope["common_created_at"])
     producer = proof["supplier"]
@@ -168,7 +171,15 @@ def capture_original(api, selection, target, release_id, folder, *, destination_
     """
     require(matches(destination_id, LOCATOR), "Expected one reviewed custody destination")
     plan, scope = scope_for(selection, target, release_id)
-    require(destination(api, plan) == release_id, "Approved Release or tag identity changed")
+
+    def verify_capture_source():
+        if release_id is None:
+            require(tag_object(api, plan["release_tag"], plan["source_commit"]) == plan["tag_object"],
+                    "Approved custody tag object changed")
+        else:
+            require(destination(api, plan) == release_id, "Approved Release or tag identity changed")
+
+    verify_capture_source()
     captured = {}
 
     def original(artifact, payload, receipt_path):
@@ -203,7 +214,7 @@ def capture_original(api, selection, target, release_id, folder, *, destination_
     now = datetime.now(timezone.utc)
     require(now < timestamp(artifact["expires_at"]), "Original supplier expired before custody copy")
     authorize_signature(*approval, stage="publish", expected_scope=operation, now=now)
-    require(destination(api, plan) == release_id, "Approved Release or tag changed before custody copy")
+    verify_capture_source()
     stored = store_original(destination_id, scope["supplier_artifact_digest"], captured["payload"])
     proof = {**proof, "escrow": stored}
     validate(proof)

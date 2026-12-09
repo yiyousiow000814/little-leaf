@@ -16,7 +16,7 @@ from urllib.request import Request, build_opener
 from .common_tag import consume
 from .desktop_retention_evidence import MAX_PACKET, capture_common_snapshot, capture_original
 from .firebase_release_gate import REPOSITORY, require
-from .github_desktop_assets import TARGETS, destination
+from .github_desktop_assets import TARGETS
 from .release_authority import GITHUB_PUBLICATION_WORKFLOW, MAX_BYTES, canonical, github_publication_review
 from .unified_plan import timestamp, validate_plan
 from .verify_web_destination import NoRedirect
@@ -164,8 +164,7 @@ def main():
             selection = consume(api, args.run, folder / "common")
             plan = validate_plan(selection["common"]["release_plan"])
             require(plan["release_tag"] == args.tag, "Custody selection belongs to another tag")
-            release_id = destination(api, plan)
-            evidence = capture_original(api, selection, args.target, release_id, folder / "supplier", **options)
+            evidence = capture_original(api, selection, args.target, None, folder / "supplier", **options)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.write:
         result = json.loads(evidence)

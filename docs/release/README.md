@@ -164,7 +164,10 @@ then restores only a missing target from those original bytes. An attachment
 requires its own publication approval. Capture the common snapshot while its
 Actions packet is still readable. A desktop recovery can read the signed
 snapshot after expiry and recheck the original tag, source, run and jobs.
-That snapshot supports desktop recovery. GitHub Release dispatch
+That snapshot supports desktop recovery. The custody workflow can retain the
+originals as soon as the tag is qualified, including before a GitHub Release
+exists. The signed recovery and publication scopes identify the approved
+Release when one is available. GitHub Release dispatch
 `custody-plan` emits a scope for review. Select `none` to plan the common
 snapshot or pick one desktop platform to plan that supplier's original ZIP.
 The protected `custody-retain` request requires that signed scope and the
