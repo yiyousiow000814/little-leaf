@@ -40,6 +40,39 @@ QUALIFIED = {"qualification_run": 19, "qualification_attempt": 1,
 
 
 class DeliverySummaryCliTests(unittest.TestCase):
+    def test_archived_summary_prepares_retained_web_once_and_preserves_partial_evidence(self):
+        from tests.tooling.test_safari_acceptance import common as release_fixture
+
+        release = release_fixture()
+        selection = {"common": release, "common_origin": {"run": {"created_at": "2026-12-09T00:00:00Z"}}}
+        packet = object()
+        proof = {"status": "original-web-packet-restored"}
+        with tempfile.TemporaryDirectory() as scratch:
+            report, evidence = Path(scratch) / "summary.md", Path(scratch) / "evidence.json"
+            command = ["delivery_summary.py", "--run", "30", "--refresh", "--archived-tag", TAG,
+                       "--current-evidence", str(evidence)]
+            with (
+                patch.dict(os.environ, {"GH_TOKEN": "test", "GITHUB_STEP_SUMMARY": str(report)}, clear=True),
+                patch.object(sys, "argv", command),
+                patch("qualification.reuse_main_ci.GitHub", return_value=Mock()),
+                patch("release.cloud_storage_recovery.custody_inputs", return_value={"web_receipt": "approved fixture"}),
+                patch("release.safari_acceptance.summarize", return_value={}),
+                patch.object(summary, "archived_selection", return_value=selection),
+                patch.object(summary, "archived_web_selection", return_value=(packet, QUALIFIED, proof)) as archived,
+                patch.object(summary, "qualification", side_effect=AssertionError("Actions qualification expired")),
+                patch.object(summary, "protected_desktop_receipts", return_value={}),
+                patch.object(summary, "observe_current_desktop", return_value={}),
+                patch.object(summary, "provider_evidence", return_value=({"status": "unverified-evidence"}, True)) as history,
+                patch.object(summary, "observe_current_web", return_value={}) as live,
+            ):
+                with self.assertRaisesRegex(ValueError, "release plan is incomplete"):
+                    summary.main()
+            archived.assert_called_once()
+            self.assertEqual({call.args[1] for call in history.call_args_list}, {"web-firebase", "web-itch"})
+            self.assertIs(live.call_args.kwargs["retained_packet"], packet)
+            self.assertIn("Delivery incomplete", report.read_text())
+            self.assertEqual(json.loads(evidence.read_text())["web_packet_custody"], proof)
+
     def invoke_summary(self, receipt, *, unified_receipt=False):
         run = receipt["common_run_id"]
         selection = {"common": receipt, "common_origin": {"run": {"created_at": "2026-12-09T00:00:00Z"}}}
@@ -217,6 +250,36 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
         packet.assert_called_once()
         self.assertEqual(set(live), {"web-firebase"})
         self.assertEqual(live["web-firebase"]["status"], "current-verified")
+
+    def test_current_web_refresh_uses_verified_custody_without_an_actions_artifact(self):
+        from tests.tooling.test_safari_acceptance import common as release_fixture, publication
+
+        release = release_fixture()
+        raw = b'{"fixture":true}\n'
+        qualified = dict(QUALIFIED, manifest_sha256=hashlib.sha256(raw).hexdigest())
+        history = dict(publication("web-itch"), **qualified, current_readback_basis={})
+        public = {key: history[key] for key in ("selected_entry", "fixed_entry", "served_assets",
+                                                "served_assets_sha256", "provider_revision")}
+        api = Mock()
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("release.common_firebase.consume_qualified", side_effect=AssertionError("Actions ZIP expired")),
+            patch("release.verify_web_destination.revisit_public", return_value=public) as reread,
+            patch("release.verify_web_destination.revisit_provider", return_value=history["provider_revision"]),
+        ):
+            path = Path(folder)
+            (path / "firebase-variant-manifest.json").write_bytes(raw)
+            manifest = {"common_tag_reuse": {"common": release}}
+            origin = {"run": {"id": 19, "run_attempt": 1}, "artifact": {"id": 20, "digest": qualified["qualification_digest"]}}
+            packet = summary.WebPacket(path, manifest, origin)
+            observed = summary.observe_current_web(api, release, qualified, {"web-itch": history},
+                                                   path / "fresh", itch_status=Mock(), retained_packet=packet)
+            self.assertEqual(observed["web-itch"]["status"], "current-verified")
+            self.assertEqual(reread.call_args.args[2], packet.path)
+            wrong = dict(qualified, manifest_sha256="0" * 64)
+            with self.assertRaisesRegex(ValueError, "original qualified packet"):
+                summary.observe_current_web(api, release, wrong, {"web-itch": history | wrong}, path / "fresh",
+                                            itch_status=Mock(), retained_packet=packet)
 
     def test_public_readback_requires_active_provider_identity(self):
         host = Mock()

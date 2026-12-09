@@ -24,6 +24,7 @@ from .unified_plan import tag_object, timestamp
 TARGETS = ("web-firebase", "web-itch")
 CAPTURE = "retain-original-web-packet"
 RECOVERY = "restore-original-web-packet"
+REPORT = "read-original-web-packet-for-summary"
 SCHEMA = "little-leaf-retained-web-qualification-v1"
 
 
@@ -36,12 +37,16 @@ def selection_scope(bundle, destination_id, tag, common_run):
             "qualification_run": qualification}
 
 
+def report_scope(bundle, destination_id, tag, common_run):
+    return {**selection_scope(bundle, destination_id, tag, common_run), "operation": REPORT,
+            "common_receipt": retained_pointer(bundle.get("common_receipt")),
+            "web_receipt": retained_pointer(bundle.get("web_receipt"))}
+
+
 def recovery_scope(bundle, destination_id, tag, common_run):
     target = bundle.get("target")
     require(target in TARGETS, "Expected one Web recovery target")
-    return {**selection_scope(bundle, destination_id, tag, common_run), "operation": RECOVERY, "target": target,
-            "common_receipt": retained_pointer(bundle.get("common_receipt")),
-            "web_receipt": retained_pointer(bundle.get("web_receipt"))}
+    return {**report_scope(bundle, destination_id, tag, common_run), "operation": RECOVERY, "target": target}
 
 
 def sha_bytes(data):
@@ -113,6 +118,8 @@ def retained_object(stored, artifact):
 def restore(api, store, scope, approval, common_approval, folder, *, root=ROOT):
     from .delivery_summary import exact_job
 
+    require((scope.get("operation") == RECOVERY and scope.get("target") in TARGETS)
+            or (scope.get("operation") == REPORT and "target" not in scope), "Unexpected Web custody purpose")
     read_sha = authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
     retained = scope["web_receipt"]
     receipt = read_object(store.read_escrow(retained["id"], retained["digest"], retained["bytes"]))
@@ -184,7 +191,8 @@ def restore_for_provider(api, target, qualification_run, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("web-custody-plan", "web-custody-retain",
-                                              "web-custody-restore-plan", "web-custody-restore"))
+                                              "web-custody-restore-plan", "web-custody-restore",
+                                              "web-custody-summary-plan"))
     parser.add_argument("--tag", required=True)
     parser.add_argument("--run", type=int, required=True)
     parser.add_argument("--destination", required=True)
@@ -192,10 +200,12 @@ def main():
     args = parser.parse_args()
     bundle = custody_inputs()
     recovering = args.operation.startswith("web-custody-restore")
-    scope = (recovery_scope if recovering else selection_scope)(bundle, args.destination, args.tag, args.run)
-    if args.operation == "web-custody-restore-plan":
-        result = scope
+    if args.operation == "web-custody-summary-plan":
+        result = report_scope(bundle, args.destination, args.tag, args.run)
+    elif args.operation == "web-custody-restore-plan":
+        result = recovery_scope(bundle, args.destination, args.tag, args.run)
     else:
+        scope = (recovery_scope if recovering else selection_scope)(bundle, args.destination, args.tag, args.run)
         api = GitHub(os.environ["GH_TOKEN"])
         with tempfile.TemporaryDirectory(prefix="little-leaf-web-custody-") as scratch:
             folder = Path(scratch) / "qualified"

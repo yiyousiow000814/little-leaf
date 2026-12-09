@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 from release import web_custody as custody
 from release import fixed_entry_evidence as fixed
+from release import delivery_summary as summary
 from release.firebase_release_gate import REPOSITORY
 from release.release_authority import canonical
 
@@ -62,6 +63,39 @@ class StoreFixture:
 
 
 class WebCustodyTests(unittest.TestCase):
+    def test_archived_summary_requires_its_own_scope_and_preserves_the_qualification(self):
+        common, manifest, payload, _, operation = fixture()
+        pointer = {"id": f"gcs.{'1' * 64}.4", "digest": "sha256:" + "1" * 64, "bytes": 234}
+        bundle = {"qualification_run": 52, "common_receipt": pointer, "web_receipt": pointer,
+                  "target": "web-itch"}
+        scope = custody.report_scope(bundle, DESTINATION, TAG, 51)
+        retry = custody.recovery_scope(bundle, DESTINATION, TAG, 51)
+        self.assertNotIn("target", scope)
+        self.assertEqual(retry["target"], "web-itch")
+        self.assertNotEqual(retry["operation"], scope["operation"])
+        artifact = operation["artifact"]
+        origin = {"run": {"id": 52, "run_attempt": 1}, "artifact": artifact}
+        receipt = {"qualification_artifact": artifact["id"], "qualification_attempt": 1,
+                   "manifest_sha256": operation["manifest_sha256"]}
+
+        def restore(*args):
+            selected, _, _, folder = args[2:]
+            self.assertEqual(selected, scope)
+            custody.extract_tree(payload, artifact["digest"], folder, firebase_packet=True)
+            return manifest, origin, receipt
+
+        with (
+            tempfile.TemporaryDirectory() as scratch,
+            patch.dict(custody.os.environ, {"CUSTODY_DESTINATION": DESTINATION, "CUSTODY_ACCESS_TOKEN": "test"}),
+            patch("release.cloud_storage_recovery.bundle_approval", return_value=APPROVAL) as signed,
+            patch.object(custody, "restore", side_effect=restore),
+        ):
+            packet, qualified, evidence = summary.archived_web_selection(Mock(), bundle, common, Path(scratch) / "restored")
+            self.assertEqual(packet.origin, origin)
+            self.assertEqual(evidence, receipt)
+            self.assertEqual(qualified["qualification_digest"], artifact["digest"])
+            self.assertEqual([call.args[1] for call in signed.call_args_list], ["web_summary", "common"])
+
     def test_itch_fixed_entry_can_validate_the_retained_variant_without_redownloading_it(self):
         common, manifest, _, _, operation = fixture()
         common.update(version=TAG[1:], common_attempt=1, web_manifest_sha256="7" * 64)

@@ -40,7 +40,7 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore]
+        options: [none, tag-plan, tag-create, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan]
       safari_observation:
         description: Base64 physical Safari observation for one device and Web destination
         type: string
@@ -623,15 +623,41 @@ jobs:
       inputs.unified_operation == 'custody-summary' && inputs.desktop_run_id != '' && inputs.tag != '' &&
       inputs.custody_recovery_inputs != '' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: little-leaf-release-publication
     permissions:
       contents: read
       actions: read
       id-token: write
     steps:
-      - *custody_checkout
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - *custody_reader
+      - &summary_hosting_reader
+        name: Obtain short-lived Hosting read access
+        id: hosting-reader
+        if: >-
+          github.event_name == 'workflow_dispatch' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled' &&
+          vars.LITTLE_LEAF_ITCH_HOSTING_READER != ''
+        continue-on-error: true
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: little-leaf-41e5d
+          workload_identity_provider: projects/865267465971/locations/global/workloadIdentityPools/github-little-leaf/providers/github
+          service_account: ${{ vars.LITTLE_LEAF_ITCH_HOSTING_READER }}
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/firebase.hosting
+          create_credentials_file: false
+          export_environment_variables: false
+      - &summary_status_client
+        name: Install the pinned itch provider status client
+        id: status-client
+        if: github.event_name == 'workflow_dispatch' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled'
+        continue-on-error: true
+        run: python3 tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
       - name: Read the approved archived common qualification and latest delivery evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -640,7 +666,20 @@ jobs:
           CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
           COMMON_RUN: ${{ inputs.desktop_run_id }}
           EXPECTED_TAG: ${{ inputs.tag }}
-        run: PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG"
+          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.hosting-reader.outputs.access_token }}
+          BUTLER_API_KEY: ${{ steps.status-client.outcome == 'success' && secrets.BUTLER_API_KEY || '' }}
+        run: |
+          git fetch --no-tags origin main
+          PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG" --current-evidence "$RUNNER_TEMP/current-delivery/report.json"
+      - &summary_current_evidence
+        name: Retain the independent current delivery observations
+        if: always() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-current-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/current-delivery/report.json
+          if-no-files-found: warn
+          retention-days: 30
 
   desktop-download-prepare:
     if: >-
@@ -720,7 +759,8 @@ jobs:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      (inputs.unified_operation == 'web-custody-plan' || inputs.unified_operation == 'web-custody-restore-plan') &&
+      (inputs.unified_operation == 'web-custody-plan' || inputs.unified_operation == 'web-custody-restore-plan' ||
+      inputs.unified_operation == 'web-custody-summary-plan') &&
       inputs.desktop_run_id != '' && inputs.tag != '' && inputs.custody_recovery_inputs != '' &&
       vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
     runs-on: ubuntu-24.04
@@ -880,27 +920,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Obtain short-lived Hosting read access
-        id: hosting-reader
-        if: >-
-          github.event_name == 'workflow_dispatch' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled' &&
-          vars.LITTLE_LEAF_ITCH_HOSTING_READER != ''
-        continue-on-error: true
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
-        with:
-          project_id: little-leaf-41e5d
-          workload_identity_provider: projects/865267465971/locations/global/workloadIdentityPools/github-little-leaf/providers/github
-          service_account: ${{ vars.LITTLE_LEAF_ITCH_HOSTING_READER }}
-          token_format: access_token
-          access_token_lifetime: 900s
-          access_token_scopes: https://www.googleapis.com/auth/firebase.hosting
-          create_credentials_file: false
-          export_environment_variables: false
-      - name: Install the pinned itch provider status client
-        id: status-client
-        if: github.event_name == 'workflow_dispatch' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled'
-        continue-on-error: true
-        run: python3 tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
+      - *summary_hosting_reader
+      - *summary_status_client
       - name: Report all five required targets with verified links
         env:
           GH_TOKEN: ${{ github.token }}
@@ -917,11 +938,4 @@ jobs:
           else
             PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN"
           fi
-      - name: Retain the independent current delivery observations
-        if: always() && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-current-delivery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/current-delivery/report.json
-          if-no-files-found: warn
-          retention-days: 30
+      - *summary_current_evidence

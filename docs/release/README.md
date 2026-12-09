@@ -345,13 +345,19 @@ entry emitted by the common snapshot capture. The workflow reads private
 custody in preparation and passes only the publicly downloaded ZIP and its
 verification receipt to the native runner.
 
-If the common Actions packet also expired, use the protected read-only
+If the common Actions packet expired, use the protected read-only
 `custody-summary` dispatch. Supply the original run and tag, and pass the
 `common_receipt` pointer with `common_grant` and `common_signature` for the
 snapshot, and `summary_grant` and `summary_signature` for the
-`summary_read_scope` emitted by common snapshot retention. Optional storage
-or GitHub writer flags do not affect this report. Archived desktop evidence
-does not supply Web runtime or physical-device acceptance.
+`summary_read_scope` emitted by common snapshot retention.
+To use the original Web ZIP too, include `qualification_run` and
+`web_receipt`. Run `web-custody-summary-plan` with the receipt pointers to
+derive a separate Web summary read scope, then include the signed
+`web_summary_grant` and `web_summary_signature` in the summary bundle.
+The refresh authenticates that archive once and reuses it for both current
+Web readbacks. Each provider's publication and runtime receipts are still
+required. Missing or expired receipts leave the affected destination
+unverified.
 
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read

@@ -36,6 +36,13 @@ class Provider:
     url: str
 
 
+@dataclass(frozen=True)
+class WebPacket:
+    path: Path
+    manifest: dict
+    origin: dict
+
+
 PROVIDERS = {
     "web-itch": Provider("release-itch.yml", "publish", "Release itch for qualification", ITCH),
     "web-firebase": Provider("deploy-firebase.yml", "common-tag", "Deploy Firebase from upstream", FIREBASE),
@@ -453,7 +460,18 @@ def web_readback_fingerprint(common, target, item):
     return digest if hashlib.sha256(canonical(assets)).hexdigest() == digest else None
 
 
-def observe_current_web(api, common, qualified, web, root, *, hosting=None, itch_status=None):
+def web_packet_identity(packet, common):
+    run, artifact = packet.origin["run"], packet.origin["artifact"]
+    require(packet.manifest["common_tag_reuse"]["common"] == common,
+            "Current Web readback requires the original qualified common source")
+    binding = qualified_packet({"qualification_run": run["id"], "qualification_attempt": run["run_attempt"],
+                               "qualification_artifact": artifact["id"], "qualification_digest": artifact["digest"],
+                               "manifest_sha256": hashlib.sha256((packet.path / "firebase-variant-manifest.json").read_bytes()).hexdigest()})
+    require(binding is not None, "The original first-attempt Web packet identity is incomplete")
+    return binding
+
+
+def observe_current_web(api, common, qualified, web, root, *, hosting=None, itch_status=None, retained_packet=None):
     """Authenticate the original packet once, then independently read both live providers."""
     from datetime import datetime, timezone
     from .common_firebase import consume_qualified
@@ -466,17 +484,18 @@ def observe_current_web(api, common, qualified, web, root, *, hosting=None, itch
              and web_readback_fingerprint(common, target, item)}
     if not ready:
         return {}
-    variant = root / "packet"
-    manifest, origin = consume_qualified(api, qualified["qualification_run"], variant)
-    run, artifact = origin["run"], origin["artifact"]
-    require(matches(qualified, {"qualification_run": run["id"], "qualification_attempt": run["run_attempt"],
-                               "qualification_artifact": artifact["id"], "qualification_digest": artifact["digest"],
-                               "manifest_sha256": hashlib.sha256((variant / "firebase-variant-manifest.json").read_bytes()).hexdigest()})
-            and manifest["common_tag_reuse"]["common"] == common, "Current Web readback requires the original qualified packet")
+    if retained_packet is None:
+        variant = root / "packet"
+        manifest, origin = consume_qualified(api, qualified["qualification_run"], variant)
+        packet = WebPacket(variant, manifest, origin)
+    else:
+        packet = retained_packet
+    require(matches(qualified, web_packet_identity(packet, common)),
+            "Current Web readback requires the original qualified packet")
     live = {}
     for target, item in ready.items():
         try:
-            public = revisit_public(target, item, variant, common, hosting=hosting, itch_status=itch_status)
+            public = revisit_public(target, item, packet.path, common, hosting=hosting, itch_status=itch_status)
             live[target] = dict(identity(common), **qualified, **public, target=target, status="current-verified",
                                 url=item["url"], publication_run=item["publication_run"],
                                 publication_attempt=item["publication_attempt"],
@@ -822,6 +841,25 @@ def archived_selection(api, run, tag, *, desktop_target=None):
     return selection
 
 
+def archived_web_selection(api, bundle, common, output):
+    from .cloud_storage_custody import CloudStorageCustody
+    from .cloud_storage_recovery import bundle_approval
+    from .web_custody import report_scope, restore
+
+    destination_id = os.environ["CUSTODY_DESTINATION"]
+    scope = report_scope(bundle, destination_id, common["release_tag"], common["common_run_id"])
+    store = CloudStorageCustody(destination_id, os.environ["CUSTODY_ACCESS_TOKEN"])
+    manifest, origin, evidence = restore(api, store, scope, bundle_approval(bundle, "web_summary"),
+                                         bundle_approval(bundle, "common"), output)
+    packet = WebPacket(output, manifest, origin)
+    qualified = web_packet_identity(packet, common)
+    require(matches(evidence, {"qualification_artifact": qualified["qualification_artifact"],
+                              "qualification_attempt": qualified["qualification_attempt"],
+                              "manifest_sha256": qualified["manifest_sha256"]}),
+            "Archived Web evidence differs from the restored qualification")
+    return packet, qualified, evidence
+
+
 def main():
     from qualification.reuse_main_ci import GitHub
     parser = argparse.ArgumentParser(description=__doc__)
@@ -870,6 +908,19 @@ def main():
             require(False, "The required unified release plan is incomplete")
         cutoff = common_run["created_at"]
         desktop, web, qualified = {}, {}, None
+        retained_packet, packet_evidence = None, None
+        use_retained_web = False
+        if args.archived_tag is not None:
+            from .cloud_storage_recovery import custody_inputs
+
+            bundle = custody_inputs()
+            use_retained_web = "web_receipt" in bundle
+            if use_retained_web:
+                try:
+                    retained_packet, qualified, packet_evidence = archived_web_selection(
+                        api, bundle, common, root / "web-restored")
+                except (KeyError, OSError, ValueError, RuntimeError) as error:
+                    print(f"Retained Web qualification unavailable: {type(error).__name__}: {error}", flush=True)
         if args.refresh:
             try:
                 desktop = protected_desktop_receipts(api, selection, cutoff, root / "desktop-receipts")
@@ -891,7 +942,8 @@ def main():
         completed = set()
         while time.monotonic() < deadline:
             try:
-                qualified = qualified or qualification(api, common, cutoff, root / "web-qualification")
+                if not use_retained_web:
+                    qualified = qualified or qualification(api, common, cutoff, root / "web-qualification")
             except (HTTPError, ValueError, RuntimeError) as error:
                 print(f"Web qualification evidence unavailable: {type(error).__name__}: {error}", flush=True)
                 break
@@ -929,7 +981,7 @@ def main():
             itch_status = (lambda: butler("status", TARGET)) if os.environ.get("BUTLER_API_KEY") else None
             try:
                 current_web = observe_current_web(api, common, qualified, web, root / "web-current",
-                                                  hosting=hosting, itch_status=itch_status)
+                                                  hosting=hosting, itch_status=itch_status, retained_packet=retained_packet)
             except (KeyError, OSError, ValueError, RuntimeError) as error:
                 print(f"Current Web packet unavailable: {type(error).__name__}: {error}", flush=True)
         if current_web and current_desktop:
@@ -950,6 +1002,7 @@ def main():
             args.current_evidence.parent.mkdir(parents=True, exist_ok=True)
             args.current_evidence.write_bytes(canonical({
                 **identity(common), "complete": passed, "web": current_web, "desktop": current_desktop,
+                "web_packet_custody": packet_evidence,
                 "desktop_runtime_runs": {target: row["runtime_run"] for target, row in desktop_runtime.items()
                                          if target in current_desktop},
                 "reviewed_safari_runs": {f"{target}/{device}": record["run"] for (target, device), record in safari.items()},
