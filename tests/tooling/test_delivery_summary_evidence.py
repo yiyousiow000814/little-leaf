@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 from release import common_tag
 from release import delivery_summary as summary
 from release.deploy_firebase_hosting import record_digest
+from release.desktop_archive import MACOS_DEVELOPER_ID
 from release.unified_plan import REQUIRED, TARGETS
 from release.verify_web_destination import FIREBASE, ITCH, itch_reconciliation, provider_revision, reconcile_itch
 
@@ -67,7 +68,7 @@ class DeliverySummaryCliTests(unittest.TestCase):
                 patch.object(summary, "desktop_proof",
                              side_effect=(lambda *_args: {}) if unified_receipt else reject_operation),
                 patch.object(summary, "observe_current_desktop",
-                             side_effect=(lambda *_args: {}) if unified_receipt else reject_operation),
+                             side_effect=(lambda *_args, **_kwargs: {}) if unified_receipt else reject_operation),
                 patch.object(summary, "qualification",
                              side_effect=(lambda *_args: QUALIFIED) if unified_receipt else reject_operation),
                 patch.object(summary, "provider_evidence",
@@ -120,6 +121,35 @@ class DeliverySummaryCliTests(unittest.TestCase):
         self.assertEqual(rendered.count("[Historical endpoint]"), 2)
         self.assertEqual(rendered.count("| unverified |"), 5)
         self.assertIn("public qualification pending", rendered)
+
+    def test_archived_summary_requires_exact_read_grant_before_fetching_custody(self):
+        received = {"common": common()}
+        pointer = {"id": f"gcs.{'3' * 64}.45", "digest": f"sha256:{'3' * 64}", "bytes": 160}
+        bundle = {"common_receipt": pointer}
+        env = {"CUSTODY_DESTINATION": "gcs.123.2678400.approved-custody", "CUSTODY_ACCESS_TOKEN": "test"}
+        approvals = {"summary": (b"summary", b"signature"), "common": (b"common", b"signature")}
+        api = Mock()
+        with patch.dict(os.environ, env), \
+                patch("release.cloud_storage_custody.protected_custody_review", return_value={"run_id": 81}), \
+                patch("release.cloud_storage_recovery.custody_inputs", return_value=bundle), \
+                patch("release.cloud_storage_recovery.bundle_approval", side_effect=lambda _, stage: approvals[stage]), \
+                patch("release.cloud_storage_custody.CloudStorageCustody") as store, \
+                patch("release.cloud_storage_recovery.read_common_selection", return_value=received) as read, \
+                patch("release.release_authority.authorize") as authorize:
+            authorize.side_effect = ValueError("Unauthorized archive report")
+            with self.assertRaisesRegex(ValueError, "Unauthorized archive report"):
+                summary.archived_selection(api, 30, TAG)
+            store.assert_not_called()
+            read.assert_not_called()
+            authorize.side_effect = None
+            self.assertIs(summary.archived_selection(api, 30, TAG), received)
+            scope = authorize.call_args.kwargs["expected_scope"]
+            self.assertEqual(scope["operation"], "read-archived-desktop-delivery-summary")
+            self.assertEqual(scope["common_receipt"], pointer)
+            self.assertEqual(read.call_args.args, (api, store.return_value, scope, approvals["common"]))
+            read.return_value = {"common": dict(common(), common_run_id=31)}
+            with self.assertRaisesRegex(ValueError, "differs from the approved report"):
+                summary.archived_selection(api, 30, TAG)
 
 
 class DeliverySummaryEvidenceTests(unittest.TestCase):
@@ -463,6 +493,72 @@ class HistoricalReconciliationTests(unittest.TestCase):
             api.read.side_effect = [latest, dict(latest, tag_name="v0.1.12", id=12)]
             with self.assertRaisesRegex(ValueError, "not the requested tag"):
                 summary.observe_current_desktop(api, {"common": common()}, Path("fixture"))
+
+    def test_protected_desktop_receipt_supports_fresh_readback_without_the_supplier(self):
+        target = "linux-x64"
+        release = common()
+        latest = {"tag_name": TAG, "id": 11, "draft": False, "prerelease": False}
+        selected = {"common": release, "common_origin": {"run": {"id": 30, "run_attempt": 1},
+                    "artifact": {"id": 99, "digest": "sha256:" + "c" * 64}}}
+        review = {"run_id": 66, "run_attempt": 1, "environment_id": 9, "reviewer_ids": [13]}
+        row = dict(self.desktop_rows()[target], action="uploaded", publication_approval_sha256="d" * 64,
+                   tag=TAG, tag_object="f" * 40, source_commit=SOURCE, source_tree=TREE, protected_review=review,
+                   common={"run": 30, "attempt": 1, "artifact_id": 99, "artifact_digest": "sha256:" + "c" * 64})
+        api = Mock()
+        api.read.return_value = {"path": ".github/workflows/github-release.yml", "state": "active"}
+        attempt = {"id": 66, "status": "completed", "created_at": "2026-12-10T00:00:00Z",
+                   "display_title": f"Desktop custody-publish {TAG} run 30 target {target} file none",
+                   "head_sha": SOURCE, "path": ".github/workflows/github-release.yml"}
+        api.pages.return_value = [attempt]
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            receipt = folder / "capture.json"
+            receipt.write_text(json.dumps(row))
+            with patch.object(summary, "authenticated_attempt", return_value=attempt), \
+                    patch.object(summary, "exact_job", return_value="success") as job, \
+                    patch.object(summary, "report_artifact", return_value=folder) as artifact, \
+                    patch.object(summary, "github_publication_review", return_value=review):
+                reported = summary.protected_desktop_receipts(api, selected, "fixture", folder)
+                self.assertEqual(reported[target]["publication_run"], 66)
+                self.assertEqual(job.call_args.args[2], "desktop-custody-publish")
+                self.assertEqual(artifact.call_args.args[2], "little-leaf-desktop-custody-publish-66-1")
+                api.pages.return_value = [attempt, dict(attempt, id=67, status="in_progress",
+                                                        created_at="2026-12-10T00:05:00Z")]
+                self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder), {})
+                api.pages.return_value = [attempt]
+                receipt.write_text(json.dumps(dict(row, source_tree="5" * 40)))
+                self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder), {})
+
+            api.read.return_value = latest
+            read = Mock(return_value=row["sha256"])
+            with patch.object(summary, "inspect_delivery", side_effect=ValueError("original Actions artifact expired")) as inspect, \
+                    patch.object(summary, "destination", return_value=11), \
+                    patch.object(summary, "locate", return_value=row["asset_id"]):
+                current = summary.observe_current_desktop(api, selected, folder, reported=reported, readback=read)
+                self.assertEqual(list(current), [target])
+                report, complete = summary.render(release, reported, {}, QUALIFIED, current_desktop=current)
+                self.assertIn(f"Current SHA-256 `{row['sha256']}`", report)
+                self.assertFalse(complete)
+                read.assert_called_once_with(row["url"], row["bytes"])
+                self.assertNotIn((target,), [call.args[3] for call in inspect.call_args_list])
+                read.return_value = "0" * 64
+                self.assertEqual(summary.observe_current_desktop(
+                    api, selected, folder, reported=reported, readback=read), {})
+                api.read.return_value = dict(latest, tag_name="v0.1.12")
+                with self.assertRaisesRegex(ValueError, "not the requested tag"):
+                    summary.observe_current_desktop(api, selected, folder, reported=reported, readback=read)
+
+    def test_only_distribution_qualified_macos_receipt_can_be_historical(self):
+        mac = summary.MACOS_TARGET
+        row = self.desktop_rows()[mac]
+        row.update(signing=MACOS_DEVELOPER_ID, notarization="accepted and stapled",
+                   local_gatekeeper="passed", developer_team_id="TEAM42", notary_submission_id="fixture-submission",
+                   notary_submission_sha256="a" * 64, notary_log_sha256="b" * 64)
+        rendered, complete = summary.render(common(), {mac: row}, {}, QUALIFIED)
+        self.assertIn("[Historical endpoint]", self.target_row(rendered, mac))
+        self.assertFalse(complete)
+        row["local_gatekeeper"] = "not run"
+        self.assertNotIn("[Historical endpoint]", self.target_row(summary.render(common(), {mac: row}, {}, QUALIFIED)[0], mac))
 
     def test_even_all_exact_attempts_cannot_claim_current_delivery(self):
         web = {target: self.web_row(target, observed_generation=42, current_verified=True)

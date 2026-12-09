@@ -203,6 +203,21 @@ writer switch, and the separately signed attachment scope. Existing identical
 assets are verified without another upload. Conflicting bytes or a changed
 Release stop recovery for inspection.
 
+`summary` finds the latest protected publication or custody run for each
+desktop target and authenticates its receipt against the exact common
+qualification and reviewer evidence. A fresh public readback checks the
+stable Latest Release, attachment ID, byte length and SHA-256. This path can
+verify current download bytes when the original supplier ZIP is unavailable.
+Downloaded-package runtime acceptance remains separate.
+
+If the common Actions packet also expired, use the protected read-only
+`custody-summary` dispatch. Supply the original run and tag, and pass the
+`common_receipt` pointer with `common_grant` and `common_signature` for the
+snapshot, and `summary_grant` and `summary_signature` for the
+`summary_read_scope` emitted by common snapshot retention. Optional storage
+or GitHub writer flags do not affect this report. Archived desktop evidence
+does not supply Web runtime or physical-device acceptance.
+
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read
 back the public selected wrapper and matching tag-bound Firebase entry.

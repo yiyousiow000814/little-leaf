@@ -7,12 +7,13 @@ import os
 from pathlib import Path
 import tempfile
 
-from .cloud_storage_custody import CloudStorageCustody, DIGEST, GENERATION, approval_bytes, destination_parts
+from .cloud_storage_custody import (CloudStorageCustody, approval_bytes, destination_parts, protected_custody_review,
+                                    retained_pointer)
 from .common_tag import consume_desktop_custody_common
-from .desktop_retention_evidence import APPROVAL, MAX_RECEIPT, matches, positive, read_object, restore_original
+from .desktop_retention_evidence import APPROVAL, matches, positive, read_object, restore_original
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import TARGETS, attach, destination, locate, publication_scope, upload_asset
-from .release_authority import GITHUB_PUBLICATION_WORKFLOW, authorize, canonical, github_publication_review
+from .release_authority import authorize, canonical
 from .release_metadata import RELEASE
 from .unified_plan import validate_plan
 from qualification.reuse_main_ci import GitHub
@@ -22,16 +23,10 @@ def read_scope(bundle, destination_id, tag, run, target):
     destination_parts(destination_id)
     require(matches(tag, "v" + RELEASE) and positive(run) and target in TARGETS
             and positive(bundle.get("release_id")), "Expected one exact desktop recovery target and Release")
-    pointers = {}
-    for field in ("common_receipt", "desktop_receipt"):
-        pointer = bundle.get(field)
-        require(isinstance(pointer, dict) and set(pointer) == {"id", "digest", "bytes"}
-                and matches(pointer["digest"], DIGEST)
-                and matches(pointer["id"], r"gcs\." + pointer["digest"][7:] + r"\." + GENERATION)
-                and positive(pointer["bytes"], MAX_RECEIPT), "Expected an exact retained receipt generation")
-        pointers[field] = pointer
     return {"operation": "restore-desktop-custody", "custody_destination": destination_id, "tag": tag,
-            "common_run_id": run, "target": target, "release_id": bundle["release_id"], **pointers}
+            "common_run_id": run, "target": target, "release_id": bundle["release_id"],
+            "common_receipt": retained_pointer(bundle.get("common_receipt")),
+            "desktop_receipt": retained_pointer(bundle.get("desktop_receipt"))}
 
 
 def bundle_approval(bundle, scope):
@@ -41,11 +36,13 @@ def bundle_approval(bundle, scope):
     return base64.b64decode(grant, validate=True), base64.b64decode(signature, validate=True)
 
 
-def recover(api, store, scope, read_approval, common_approval, folder, *, token=None, publication_approval=None):
-    def approve_read():
-        return authorize(*read_approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+def custody_inputs():
+    encoded = os.environ.get("CUSTODY_RECOVERY_INPUTS", "")
+    require(0 < len(encoded) <= 65536, "Expected bounded custody recovery inputs")
+    return read_object(base64.b64decode(encoded, validate=True))
 
-    approved = approve_read()
+
+def read_common_selection(api, store, scope, common_approval):
     pointer = scope["common_receipt"]
     snapshot_receipt = read_object(store.read_escrow(pointer["id"], pointer["digest"], pointer["bytes"]))
     snapshot_scope = snapshot_receipt["operation"]
@@ -56,7 +53,15 @@ def recover(api, store, scope, read_approval, common_approval, folder, *, token=
             "Common custody receipt differs from the reviewed recovery selection")
     snapshot = store.read_escrow(snapshot_receipt["escrow"]["id"], "sha256:" + snapshot_scope["snapshot_sha256"],
                                  snapshot_receipt["snapshot_bytes"])
-    selection = consume_desktop_custody_common(api, snapshot, common_approval)
+    return consume_desktop_custody_common(api, snapshot, common_approval)
+
+
+def recover(api, store, scope, read_approval, common_approval, folder, *, token=None, publication_approval=None):
+    def approve_read():
+        return authorize(*read_approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+
+    approved = approve_read()
+    selection = read_common_selection(api, store, scope, common_approval)
     common, origin = selection["common"], selection["common_origin"]
     plan = validate_plan(common["release_plan"])
     release_id = scope["release_id"]
@@ -101,20 +106,13 @@ def main():
     mode.add_argument("--restore", action="store_true")
     mode.add_argument("--publish", action="store_true")
     args = parser.parse_args()
-    encoded = os.environ.get("CUSTODY_RECOVERY_INPUTS", "")
-    require(0 < len(encoded) <= 65536, "Expected bounded custody recovery inputs")
-    bundle = read_object(base64.b64decode(encoded, validate=True))
+    bundle = custody_inputs()
     scope = read_scope(bundle, args.destination, args.tag, args.run, args.target)
     evidence = scope
     if args.restore or args.publish:
-        require(os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-                and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-                and os.environ.get("GITHUB_WORKFLOW_REF") ==
-                f"{REPOSITORY}/{GITHUB_PUBLICATION_WORKFLOW}@refs/heads/main",
-                "Custody recovery requires a protected exact-main workflow attempt")
         token = os.environ["GH_TOKEN"]
         api = GitHub(token)
-        review = github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"])
+        review = protected_custody_review(api)
         store = CloudStorageCustody(args.destination, os.environ["CUSTODY_ACCESS_TOKEN"])
         publication = (approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE")) if args.publish else None
         with tempfile.TemporaryDirectory(prefix="little-leaf-custody-restore-") as scratch:

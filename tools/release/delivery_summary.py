@@ -18,7 +18,8 @@ from .common_tag import consume
 from .desktop_archive import DIGEST, MACOS_TARGET, TARGETS
 from .firebase_release_event import artifact_for, download
 from .firebase_release_gate import REPOSITORY, require
-from .github_desktop_assets import CHECKSUMS, MANIFEST, asset_name, inspect_delivery, locate
+from .github_desktop_assets import (CHECKSUMS, MANIFEST, asset_name, destination, inspect_delivery, locate,
+                                    public_digest, public_mac_qualified)
 from .release_authority import github_publication_review
 from .unified_plan import REQUIRED, timestamp, validate_plan
 from .verify_web_destination import FIREBASE, ITCH
@@ -121,6 +122,73 @@ def desktop_proof(api, run_id, attempt, common, root):
     require(matches(report, dict(identity(common), publication_run=run_id, publication_attempt=attempt)),
             "Desktop delivery evidence belongs to a different release")
     return report["outcomes"]
+
+
+def protected_desktop_receipts(api, selection, cutoff, scratch):
+    """Find authenticated desktop receipts for this tag and original common attempt."""
+    common = selection["common"]
+    release = identity(common)
+    origin = selection["common_origin"]
+    archived = origin["artifact"]
+    binding = {key: value for key, value in release.items() if key != "common_run"}
+    binding["common"] = {"run": origin["run"]["id"], "attempt": origin["run"]["run_attempt"],
+                         "artifact_id": archived["id"], "artifact_digest": archived["digest"]}
+    path = "github-release.yml"
+    workflow = api.read(f"actions/workflows/{path}")
+    require(matches(workflow, {"path": ".github/workflows/" + path, "state": "active"}),
+            "Expected the active protected GitHub Release workflow")
+    operations = {}
+    for operation in ("desktop-write", "custody-publish", "custody-restore"):
+        title = f"Desktop {operation} {release['tag']} run {release['common_run']} target"
+        for target in TARGETS:
+            operations[f"{title} {target} file none"] = target, operation
+        if operation == "desktop-write":
+            for name in (MANIFEST, CHECKSUMS):
+                operations[f"{title} manifest file {name}"] = name, operation
+    rows = api.pages(f"actions/workflows/{path}/runs?branch=main&event=workflow_dispatch&created=%3E%3D{cutoff}",
+                     "workflow_runs")
+    groups = {}
+    for candidate in rows:
+        title = candidate.get("display_title")
+        if title in operations:
+            name, _ = operations[title]
+            groups.setdefault(name, []).append(candidate)
+    evidence = {}
+    for name, candidates in groups.items():
+        try:
+            newest = max(timestamp(row["created_at"]) for row in candidates)
+            latest = [row for row in candidates if timestamp(row["created_at"]) == newest]
+            require(len(latest) == 1, "Ambiguous protected desktop evidence")
+            candidate = latest[0]
+            if candidate.get("status") != "completed":
+                continue
+            title = candidate["display_title"]
+            _, operation = operations[title]
+            run_id = candidate["id"]
+            run = authenticated_attempt(api, run_id, workflow, title, "workflow_dispatch")
+            direct = operation == "desktop-write"
+            job = "unified-github-publication" if direct else f"desktop-{operation}"
+            if exact_job(api, run, job) != "success":
+                continue
+            artifact = f"little-leaf-github-publication-{run_id}-1" if direct else f"little-leaf-desktop-{operation}-{run_id}-1"
+            folder = report_artifact(api, run, artifact, scratch / str(run_id))
+            item = load_json(folder / ("delivery.json" if direct else "capture.json")) if folder else None
+            if item is None or item.get("status") != "verified":
+                continue
+            review = github_publication_review(api, run_id, run["head_sha"], workflow=run["path"])
+            require(matches(item, binding) and matches(item.get("protected_review"), review),
+                    "Desktop receipt has a different qualification or protected approval")
+            if item.get("action") == "uploaded":
+                require(operation != "custody-restore" and has_digest(item.get("publication_approval_sha256")),
+                        "Desktop upload receipt lacks scoped approval")
+            else:
+                require(item.get("action") == "same-bytes", "Unrecognized desktop receipt outcome")
+            expected_name = asset_name(release["tag"], name) if name in TARGETS else name
+            require(matches(item, {"name": expected_name}), "Desktop receipt belongs to another target")
+            evidence[name] = dict(item, publication_run=run_id, publication_attempt=1)
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"{name} protected desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)
+    return evidence
 
 
 def qualification(api, common, cutoff, scratch):
@@ -364,7 +432,7 @@ def historical_web(common, qualified, target, item):
 
 def historical_desktop(plan, target, item, url):
     return (
-        target != MACOS_TARGET  # v1 Mac evidence is native QA only.
+        (target != MACOS_TARGET or public_mac_qualified(item))
         and matches(item, {"target": target, "name": asset_name(plan["release_tag"], target),
                        "status": "verified", "url": url})
         and matches(item.get("qualification"), plan["desktop"]["archives"][target])
@@ -373,7 +441,7 @@ def historical_desktop(plan, target, item, url):
     )
 
 
-def observe_current_desktop(api, selection, root):
+def observe_current_desktop(api, selection, root, *, reported=None, readback=public_digest):
     """Read exact public desktop files independently on the current stable Release."""
     common = selection["common"]
     plan = validate_plan(common["release_plan"])
@@ -386,9 +454,19 @@ def observe_current_desktop(api, selection, root):
         return row["id"]
 
     release_id = latest()
+    reported = reported or {}
     verified = {}
     for target in TARGETS:
         try:
+            if target in reported:
+                row = reported[target]
+                url = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{asset_name(tag, target)}"
+                require(historical_desktop(plan, target, row, url) and row["release_id"] == release_id
+                        and destination(api, plan) == release_id and locate(api, release_id, row, url) == row["asset_id"]
+                        and readback(url, row["bytes"]) == row["sha256"] and destination(api, plan) == release_id,
+                        "Desktop receipt differs from the current public download")
+                verified[target] = dict(row, existing_asset_id=row["asset_id"], action="verified-present")
+                continue
             result = inspect_delivery(api, selection, "target-retry", (target,), tag, root / target)
             row = result["archives"][0]
             if (result["release_id"] == release_id and row["action"] == "verified-present"
@@ -422,6 +500,7 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
     qualified = qualified_packet(qualified)
     current_desktop = current_desktop or {}
     for target in REQUIRED:
+        fingerprint = ""
         if target in TARGETS:
             item = desktop.get(target, {})
             expected = f"https://github.com/{REPOSITORY}/releases/download/{tag}/{asset_name(tag, target)}"
@@ -431,7 +510,9 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
                 desktop_ids.add(item["release_id"])
             live = current_desktop.get(target)
             live_verified = matches(live, {"target": target, "url": expected, "action": "verified-present"})
-            is_qualified = target != MACOS_TARGET or live_verified
+            if live_verified and has_digest(live.get("sha256")):
+                fingerprint = f" Current SHA-256 `{live['sha256']}`."
+            is_qualified = target != MACOS_TARGET or live_verified or historical
             is_built = True
             packet = plan["desktop"]["archives"][target]
             retry = (f"Inspect this target only (tag `{tag}`, common run `{common['common_run_id']}`, "
@@ -490,7 +571,7 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
                        "native QA is not public qualification" if target == MACOS_TARGET else
                        "historical readback only" if historical else
                        "unverified-evidence" if item.get("status") == "verified" else item.get("status", "missing-evidence"))
-        unresolved.append(f"- {target}, {observation}. {retry}.{link}")
+        unresolved.append(f"- {target}, {observation}.{fingerprint} {retry}.{link}")
     if len(desktop_ids) > 1:
         unresolved.append("- Desktop readbacks name conflicting GitHub Release IDs; reconcile before retrying any asset.")
     for name in (MANIFEST, CHECKSUMS):
@@ -511,12 +592,33 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
     return "\n".join(lines) + "\n", False
 
 
+def archived_selection(api, run, tag):
+    from datetime import datetime, timezone
+    from .cloud_storage_custody import CloudStorageCustody, desktop_report_scope, protected_custody_review
+    from .cloud_storage_recovery import bundle_approval, custody_inputs, read_common_selection
+    from .release_authority import authorize
+
+    review = protected_custody_review(api)
+    bundle = custody_inputs()
+    destination_id = os.environ["CUSTODY_DESTINATION"]
+    scope = desktop_report_scope(destination_id, tag, run, bundle.get("common_receipt"))
+    authorize(*bundle_approval(bundle, "summary"), stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+    store = CloudStorageCustody(destination_id, os.environ["CUSTODY_ACCESS_TOKEN"])
+    selection = read_common_selection(api, store, scope, bundle_approval(bundle, "common"))
+    require(matches(selection["common"], {"release_tag": tag, "common_run_id": run}),
+            "Archived common qualification differs from the approved report scope")
+    print(f"Authenticated archived common qualification under protected run {review['run_id']}", flush=True)
+    return selection
+
+
 def main():
     from qualification.reuse_main_ci import GitHub
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=int)
     parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--archived-tag")
     args = parser.parse_args()
+    require(args.archived_tag is None or args.refresh, "Archived common receipt is supported only by a protected report refresh")
     api = GitHub(os.environ["GH_TOKEN"])
     if not args.refresh and os.environ.get("COMMON_CONCLUSION") != "success":
         from .release_metadata import RELEASE
@@ -540,7 +642,8 @@ def main():
     deadline = time.monotonic() + 16 * 60
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
-        selection = consume(api, args.run, root / "common")
+        selection = (archived_selection(api, args.run, args.archived_tag) if args.archived_tag is not None
+                     else consume(api, args.run, root / "common"))
         common, common_run = selection["common"], selection["common_origin"]["run"]
         schema = common["schema_version"]
         if type(schema) is not int or schema != 3:
@@ -555,7 +658,12 @@ def main():
             require(False, "The required unified release plan is incomplete")
         cutoff = common_run["created_at"]
         desktop, web, qualified = {}, {}, None
-        if not args.refresh:
+        if args.refresh:
+            try:
+                desktop = protected_desktop_receipts(api, selection, cutoff, root / "desktop-receipts")
+            except (OSError, ValueError, RuntimeError) as error:
+                print(f"Protected desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)
+        else:
             try:
                 desktop = desktop_proof(api, int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]),
                                         common, root / "desktop")
@@ -563,7 +671,9 @@ def main():
                 print(f"Desktop readback evidence unavailable: {type(error).__name__}: {error}", flush=True)
         current_desktop = {}
         try:
-            current_desktop = observe_current_desktop(api, selection, root / "desktop-current")
+            current_desktop = observe_current_desktop(api, selection, root / "desktop-current",
+                                                     reported={key: row for key, row in desktop.items()
+                                                               if positive_id(row.get("publication_run"))})
         except (OSError, ValueError, RuntimeError) as error:
             print(f"Current desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)
         completed = set()

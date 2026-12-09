@@ -14,10 +14,11 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, build_opener
 
 from .common_tag import consume
-from .desktop_retention_evidence import MAX_PACKET, capture_common_snapshot, capture_original
+from .desktop_retention_evidence import MAX_PACKET, MAX_RECEIPT, capture_common_snapshot, capture_original, matches, positive
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import TARGETS
 from .release_authority import GITHUB_PUBLICATION_WORKFLOW, MAX_BYTES, canonical, github_publication_review
+from .release_metadata import RELEASE
 from .unified_plan import timestamp, validate_plan
 from .verify_web_destination import NoRedirect
 from qualification.reuse_main_ci import GitHub
@@ -44,6 +45,30 @@ def approval_bytes(name):
     encoded = os.environ.get(name, "")
     require(0 < len(encoded) <= 2 * MAX_BYTES, "Expected a bounded signed custody grant")
     return base64.b64decode(encoded, validate=True)
+
+
+def retained_pointer(pointer):
+    require(isinstance(pointer, dict) and set(pointer) == {"id", "digest", "bytes"}
+            and matches(pointer["digest"], DIGEST)
+            and matches(pointer["id"], r"gcs\." + pointer["digest"][7:] + r"\." + GENERATION)
+            and positive(pointer["bytes"], MAX_RECEIPT), "Expected an exact retained receipt generation")
+    return pointer
+
+
+def desktop_report_scope(destination_id, tag, run, common_receipt):
+    destination_parts(destination_id)
+    require(matches(tag, "v" + RELEASE) and positive(run), "Expected the exact archived tag and common run")
+    return {"operation": "read-archived-desktop-delivery-summary", "custody_destination": destination_id,
+            "tag": tag, "common_run_id": run, "common_receipt": retained_pointer(common_receipt)}
+
+
+def protected_custody_review(api):
+    require(os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+            and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
+            and os.environ.get("GITHUB_WORKFLOW_REF") ==
+            f"{REPOSITORY}/{GITHUB_PUBLICATION_WORKFLOW}@refs/heads/main",
+            "Custody access requires a protected exact-main workflow attempt")
+    return github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"])
 
 
 class CloudStorageCustody:
@@ -144,12 +169,7 @@ def main():
     destination_parts(args.destination)
     api = GitHub(os.environ["GH_TOKEN"])
     if args.write:
-        require(os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-                and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
-                and os.environ.get("GITHUB_WORKFLOW_REF") ==
-                f"{REPOSITORY}/{GITHUB_PUBLICATION_WORKFLOW}@refs/heads/main",
-                "Custody writes require a protected exact-main workflow attempt")
-        review = github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"])
+        review = protected_custody_review(api)
         store = CloudStorageCustody(args.destination, os.environ["CUSTODY_ACCESS_TOKEN"])
         options = {"approval": (approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE")),
                    "store_original": store.store_original, "read_escrow": store.read_escrow}
@@ -173,6 +193,9 @@ def main():
             result["common_read_scope"] = {key: value for key, value in operation.items()
                                            if key not in ("custody_destination", "retain_receipt")}
             result["common_read_scope"]["operation"] = "read-desktop-custody-common"
+            result["summary_read_scope"] = desktop_report_scope(
+                args.destination, args.tag, args.run, {"id": result["receipt_escrow"]["id"],
+                "digest": result["receipt_digest"], "bytes": result["receipt_bytes"]})
         args.output.write_bytes(canonical({**result, "protected_review": review}))
         print(f"Custody receipt verified at {result['receipt_escrow']['id']}, digest {result['receipt_digest']}")
     else:

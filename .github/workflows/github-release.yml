@@ -1,4 +1,5 @@
 name: Create GitHub Release
+run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.unified_operation == 'desktop-write' || inputs.unified_operation == 'custody-publish' || inputs.unified_operation == 'custody-restore') && format('Desktop {0} {1} run {2} target {3} file {4}', inputs.unified_operation, inputs.tag, inputs.desktop_run_id, inputs.desktop_target, inputs.manifest_file) || 'Create GitHub Release' }}
 # Source metadata and qualified desktop downloads use the same per-tag write queue.
 on:
   push:
@@ -25,7 +26,7 @@ on:
         description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish]
+        options: [none, source-plan, source, desktop-write, summary, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary]
       custody_recovery_inputs:
         description: Base64 JSON with the two retained receipt pointers, Release ID, and signed read grants for recovery
         type: string
@@ -521,6 +522,32 @@ jobs:
       - *custody_reader
       - *custody_restore
       - *custody_evidence
+
+  desktop-custody-summary:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      inputs.unified_operation == 'custody-summary' && inputs.desktop_run_id != '' && inputs.tag != '' &&
+      inputs.custody_recovery_inputs != '' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: little-leaf-release-publication
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - *custody_checkout
+      - *custody_reader
+      - name: Read the approved archived common qualification and latest delivery evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
+          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
+          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
+          COMMON_RUN: ${{ inputs.desktop_run_id }}
+          EXPECTED_TAG: ${{ inputs.tag }}
+        run: PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG"
 
   delivery-summary:
     needs: desktop

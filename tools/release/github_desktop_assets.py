@@ -431,6 +431,8 @@ def main():
                               upload=upload_asset, approval=(args.approval.read_bytes(), args.signature.read_bytes()),
                               common_identity=common_identity, verified_downloads=retained.get("verified_downloads"))
             evidence["protected_review"] = review
+            evidence.update(tag=plan["release_tag"], tag_object=plan["tag_object"], source_commit=plan["source_commit"],
+                            source_tree=plan["source_tree"], common=common_identity)
             args.output.with_name("delivery.json").write_bytes(canonical_plan(evidence))
 
 
