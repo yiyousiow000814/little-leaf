@@ -703,6 +703,8 @@ func _save():
 	return true
 
 func _input(event):
+	if cafe_intro!=null and cafe_intro.active and web_lifecycle!=null and web_lifecycle.consume_canceled_session_press(event):
+		get_viewport().set_input_as_handled();return
 	if cafe_intro!=null and cafe_intro.handle_input(event):
 		get_viewport().set_input_as_handled();return
 	if web_lifecycle!=null and web_lifecycle.handle_input(event):

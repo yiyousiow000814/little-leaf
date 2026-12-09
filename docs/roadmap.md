@@ -25,8 +25,18 @@
 - **装饰与存档：**X 取消整个装饰会话（含出售），✓ 才一次应用；有未存进度才每 5 秒自动保存，手动和生命周期保存仍即时触发。[装饰事务与存档裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L127-L129)
 - **账户、仓库与邮件：**Google 登录以已确认云存档为准，不静默上传本地或回退；帮助下的数字 UID 是可复制的公开编号，不是存档认证身份。先交付已拥有物品的仓库，再接邮件领奖，不等于提前完成整个 0.1.17。[账户裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L98-L110) · [仓库与邮件裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L21-L23)
 - **界面与美术：**FPS 上限保留 30/60；Show stats 默认关，区分实测 FPS 与上限。公交站用 D 配色，前提是符合原风格；这不是上线批准。[画面与 UI 裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L246-L262) · [FPS 选项](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L312)
-- **预览：**正式标记的预览绑定当时最新且已验证可发布的整合源码；本次整理不创建 tag 或发布。[预览身份和发布要求](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L190-L198) · [发布流程](release/README.md)
+- **Preview cadence and scope (plan):** When more than 10 distinct, verified improvements have merged since the last fully delivered Preview, prepare one new Preview for the newest qualified integrated commit on `main`. Count an improvement once, not per PR, retry or test.
+  - **One tag, all required targets:** One separately approved, exact-source Preview tag should automatically deliver that Preview to Web (itch.io and Firebase, each with its existing gates) and all required qualified desktop downloads in its approved plan (Windows x64, macOS ARM64 and Linux x64 as applicable). iPhone and iPad Safari acceptance belongs to Web and is not a separate native build. Do not drop a required target just because it is not ready.
+  - **Delivery and approval:** Keep the Preview pending and carry the count forward until every required target is verified delivered and its required acceptance checks pass; a tag, source-only Release, CI run or partial upload does not reset it. Preview approval is scoped to its approved targets; it is not stable or broader public release approval and does not bypass any existing gate. This is a plan, not evidence of desktop tag support or permission to create a tag or publish. [Earlier Preview decision](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L190-L198) · [Current release gates](release/README.md#publish-an-approved-version)
 
+
+### Character and music presentation plan
+
+- **0.1.11: Keep the current 2D isometric characters.** Preserve existing appearances, clothing, equipment, work props and save compatibility. The 3D character pipeline (01.01) is paused with no release slot. This does not delete existing assets or pause unrelated scenery work.
+- **0.1.11: Compact Music panel.** Plan a smaller, simpler panel as UI polish without displacing the current service and bug-fix gates. Keep the existing tracks, recordings, playback controls, volume settings and save behavior. Keep controls usable on desktop and Web, including touch.
+- **0.1.18: Modular 2D clothing and equipment.** Target new variety alongside the original-style art work. Keep wearables aligned with character facing and motion, with readable role cues, correct front/back layering and consistent contacts. This supersedes the October 13 requirement that wardrobe outcomes 03.01 through 03.08 wait for 3D. [PR129](https://github.com/yiyousiow000814/little-leaf/pull/129) remains historical and closed.
+
+These are planning targets under the [existing version plan](#original-requirements), not implementation or release approval.
 
 ### How to use current requirements and historical evidence
 
@@ -1052,16 +1062,7 @@ These four are open implementation drafts, not absent PR coverage and not separa
 
 ### Granular10a candidate update notes and maintenance ledger
 
-| Runtime item | Code | Tests | Merged | Released | Visual |
-| --- | --- | --- | --- | --- | --- |
-| Save/session/update and combined startup113 | 🟢 GREEN — Candidate runtime implemented;101 ancestry retained once | 🟢 GREEN — f690 compiled Firebase29 and old-save17 passed; current326a12e tree matches276 tested production blobs. No release claim | 🔴 RED —113 NOT merged;326a12e pushed, merge cancelled; renewed user approval required | No runtime release | 🟡 YELLOW — Final production visual acceptance pending |
-| Square overview123 | 🟢 GREEN — Camera/input implementation candidate exists | 🟡 YELLOW —215browser input checks reported; atlas/production acceptance pending | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| itch entry124 | 🟢 GREEN — Local/account-entry shell implemented; migration not implemented | 🟢 GREEN — Full CI38017916050 passed atcd28a9c; hosted Google remains pending | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| Guest-only hidden126 | 🟢 GREEN — Guest policy/callback candidate implemented; cloud credit0 | 🟡 YELLOW —1817focused checks reported; headed export matrix pending | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| Combined FPS128 — USER-OWNED | 🟢 GREEN — Both related optimizations in833e3d5; no assistant implementation | 🟡 YELLOW — Pixel/draw comparison reported; combined timing unmeasured; await user, no assistant measurements | No, open draft | No | 🟡 YELLOW — Final production visual acceptance pending |
-| Historical predecessor101 | 🟢 GREEN — Save/session candidate source exists, included by113 | 🟡 YELLOW — Historical scoped evidence; do not double-count acceptance | 🟢 GREEN — Merged as af68d236d56173e49860612c006f999ef2d1d4d5; preserve source history once | No | 🟡 YELLOW — Final production visual acceptance pending |
-
-PR101 is merged as af68d236. PR113 is conflict-resolved at326a12e but NOT merged, awaiting renewed user approval;123/124/126/128 remain open drafts. No runtime release is claimed. Exact101 release_notes.json is source evidence: its status=released field is NOT publication evidence. Its0.1.10 history remains historical released behavior, not newly introduced10a work.
+The [frozen 10a candidate matrix and PR handoff](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L1349-L1358) record the October source and statuses, not current verification or publication. PR #101's `release_notes.json` is source evidence; its `status=released` field does not prove publication. The recorded #113 merge cancellation requires renewed user approval; do not infer approval from a new commit, test, or source metadata. PR #128 remains user-owned in this handoff: assistants must not implement or run its performance measurements without new user authorization.
 
 | ID | Player-facing change / technical maintenance | Implementation PR | Verified status | Remaining acceptance |
 | --- | --- | --- | --- | --- |

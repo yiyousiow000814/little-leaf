@@ -37,18 +37,56 @@ def direct_dependency_names(bundle):
     return names
 
 def operations(stdout):
+    lines = stdout.splitlines()
+    # This exact Noble security transaction can transiently break dbus while
+    # dbus-daemon and dbus-bin are unpacked. Defer accepting its two markers
+    # until the entire signed plan has the exact seven install/configure rows.
+    dbus_before = "1.14.10-4ubuntu4.1"
+    dbus_after = "1.14.10-4ubuntu4.2"
+    dbus_arches = {
+        "dbus": "amd64", "dbus-daemon": "amd64", "dbus-bin": "amd64",
+        "dbus-system-bus-common": "all", "dbus-session-bus-common": "all",
+        "dbus-user-session": "amd64", "libdbus-1-3": "amd64",
+    }
+    dbus_to = {pkg: f"({dbus_after} Ubuntu:24.04/noble-security [{arch}])"
+               for pkg, arch in dbus_arches.items()}
+    dbus_inst = {pkg: f"Inst {pkg} [{dbus_before}] {target}" for pkg, target in dbus_to.items()}
+    dbus_markers = {dbus_inst[pkg] + " [dbus:amd64 ]": pkg for pkg in ("dbus-daemon", "dbus-bin")}
+    deferred = set()
     result = {}
-    for line in stdout.splitlines():
+    for line in lines:
         if re.match(r"^(Remv|Purg) ", line):
             raise ValueError("Package removal is out of scope")
         if not line.startswith("Inst "):
             continue
-        # APT may append an empty transient dependency-status marker after the version.
-        # Nonempty annotations and all other unexpected syntax still fail closed.
+        # Only empty annotations are ordinarily permitted.
+        if line in dbus_markers:
+            pkg = dbus_markers[line]
+            deferred.add(pkg)
+            line = dbus_inst[pkg]
         m = re.fullmatch(r"Inst ([\w.+:-]+)(?: \[([^\]]+)\])? \(([^ ]+)(?: .*)?\)(?: \[\])?", line)
         if not m or m[1] in result:
             raise ValueError("Unrecognized or duplicate APT operation: " + line)
         result[m[1]] = {"from": m[2], "to": m[3]}
+    if deferred:
+        last_install, first_configure = -1, len(lines)
+        for pkg, inst in dbus_inst.items():
+            allowed = {inst, inst + " []"}
+            if pkg in deferred:
+                allowed.add(inst + " [dbus:amd64 ]")
+            # Include architecture-qualified aliases in duplicate detection, but
+            # only the exact historical operation rows can satisfy the closure.
+            inst_rows = [(i, row) for i, row in enumerate(lines) if row.startswith("Inst ")
+                         and row.split(" ", 2)[1].split(":", 1)[0] == pkg]
+            conf_rows = [(i, row) for i, row in enumerate(lines) if row.startswith("Conf ")
+                         and row.split(" ", 2)[1].split(":", 1)[0] == pkg]
+            if (len(inst_rows) != 1 or inst_rows[0][1] not in allowed or len(conf_rows) != 1
+                    or conf_rows[0][1] != f"Conf {pkg} {dbus_to[pkg]}"):
+                raise ValueError("Incomplete or changed transient DBus transaction: " + pkg)
+            last_install = max(last_install, inst_rows[0][0])
+            first_configure = min(first_configure, conf_rows[0][0])
+        if first_configure <= last_install:
+            raise ValueError("Transient DBus configuration before the full install group")
     return result
 
 def isolated_config(root):

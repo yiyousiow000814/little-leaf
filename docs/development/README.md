@@ -4,25 +4,25 @@
 
 Codex contributors start with the root [AGENTS.md](../../AGENTS.md); it links this guide without duplicating the detailed instructions.
 
-The [all-version roadmap](../roadmap.md) is the single canonical editing home for product scope, dependencies and current status through 0.3.2, including the separate 10a changes and all 76 outcomes for 0.1.11. Read its current-state section before historical evidence. Library master v3 remains a historical snapshot and has not been synchronized to the merged repository roadmap; a refreshed document export is a separate requested action, not another editable plan.
+The [roadmap](../roadmap.md#current-state) is the single canonical editing home for product scope, dependencies and status. Read its current-state section before consulting historical evidence. Library master v3 remains a historical snapshot and has not been synchronized to the merged repository roadmap; a refreshed document export is a separate requested action, not another editable plan.
 
 This page contains developer instructions and the technical reference directory. Feature contracts describe their stated source/date; they do not maintain competing release status. The [archive](../testing/history/README.md) preserves historical approvals, failed evidence and source recovery.
 
 ## Run
 
-Open `game/project.godot` in Godot **4.6.3**, use **GL Compatibility**, and press **F5**. From the repository root, `godot --path game` also starts the game.
+Open `game/project.godot` in the [pinned Godot version](../../tools/ci/toolchain.json) and press **F5**. The project already selects **GL Compatibility**; leave that setting unchanged. From the repository root, `godot --path game` also starts the game.
 
 Normal play reads and writes local saves. Use a separate profile and copied saves for experiments.
 
 ## Test
 
-With Python 3 and Godot 4.6.3 on Linux or macOS:
+With Python 3 and the [pinned Godot version](../../tools/ci/toolchain.json) on Linux or macOS:
 
 ```sh
 python3 tests/run_integration_candidate.py --help
 ```
 
-Choose the smallest check that observes the affected behavior, then use `--only` followed by those existing test names and `--output` with a new disposable directory. Set `GODOT_BIN` if the executable is not named `godot`, and use `python` instead of `python3` where it is the Python 3 command.
+Choose the smallest suite that observes the affected behavior. Adapt the [focused engine example](../../tests/README.md#verification) to that suite ID and a fresh disposable output directory. Set `GODOT_BIN` if the executable is not named `godot`, and use `python` instead of `python3` where it is the Python 3 command.
 
 Deeper diagnostics must answer a specific symptom or hypothesis; deeper does not mean enabling every test, profiler or recording. Expand only for a failure, dependency interaction or unresolved concern. Preserve important save-integrity checks and follow required release gates separately. Once relevant checks pass, continue the task instead of blanket reruns.
 
@@ -75,6 +75,9 @@ Focused0.1.11 cleanup review covered the canonical suite resolver, family resour
 Open or update one coherent PR for each confirmed related finding. Reviewed cleanup, organization and optimization may merge under explicit user authority; gameplay and artwork acceptance remain separate. Report actual verification, merge and release inclusion independently.
 
 ## Branch and review hygiene
+
+Run the [local preflight](../../tools/README.md#local-preflight-before-opening-a-pr)
+before opening a PR and record its result in the PR body.
 
 Keep each work branch tied to a focused PR. State its purpose, base, scope, validation, and any dependent PRs. Retire completed or superseded branches after their source and useful evidence are durably preserved.
 
