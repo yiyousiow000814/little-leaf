@@ -139,13 +139,21 @@ def capture(api, store, scope, approval, review):
 
 def summary_scope(bundle, destination, release):
     destination_parts(destination)
-    return {"operation": REPORT, "custody_destination": destination, "release": release,
-            "evidence_receipt": retained_pointer(bundle.get("evidence_receipt"))}
+    scope = {"operation": REPORT, "custody_destination": destination, "release": release}
+    if "evidence_receipts" not in bundle:
+        return {**scope, "evidence_receipt": retained_pointer(bundle.get("evidence_receipt"))}
+    pointers = bundle["evidence_receipts"]
+    require("evidence_receipt" not in bundle and isinstance(pointers, list) and 0 < len(pointers) <= MAX_ENTRIES,
+            "Expected one bounded delivery catalog selection")
+    ordered = sorted((retained_pointer(pointer) for pointer in pointers), key=lambda pointer: pointer["id"])
+    require(len({pointer["id"] for pointer in ordered}) == len(ordered), "Duplicate delivery catalog pointer")
+    return {**scope, "evidence_receipts": ordered}
 
 
 def reconciliation_scope(bundle, destination, release, target, qualification_run, original_run):
     require(positive(qualification_run) and positive(original_run),
             "Expected the exact Web qualification and original provider write")
+    require("evidence_receipts" not in bundle, "Provider reconciliation requires one exact delivery catalog")
     return {**summary_scope(bundle, destination, release), "operation": RECONCILIATION[target][0], "target": target,
             "qualification_run": qualification_run, "original_publication_run": original_run}
 
@@ -184,16 +192,9 @@ class RetainedDeliveryReports:
         return output
 
 
-def open_catalog(api, store, scope, approval):
+def catalog_entries(api, store, scope, pointer):
     from .delivery_summary import exact_job
 
-    purpose = scope.get("operation")
-    require(purpose in (REPORT, ITCH_RECONCILE, FIREBASE_RECONCILE), "Unexpected delivery evidence custody purpose")
-    def approve_read():
-        return authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
-
-    approve_read()
-    pointer = scope["evidence_receipt"]
     catalog = read_object(store.read_escrow(pointer["id"], pointer["digest"], pointer["bytes"]))
     operation = catalog["operation"]
     require(operation.get("schema") == SCHEMA and operation.get("operation") == CAPTURE
@@ -224,6 +225,30 @@ def open_catalog(api, store, scope, approval):
                 and timestamp(artifact["created_at"]) <= timestamp(stored["retained_at"]) < timestamp(artifact["expires_at"]),
                 "Retained delivery receipt locator or original identity differs")
         index[key] = recorded, saved
+    return index
+
+
+def open_catalog(api, store, scope, approval):
+    purpose = scope.get("operation")
+    require(purpose in (REPORT, ITCH_RECONCILE, FIREBASE_RECONCILE), "Unexpected delivery evidence custody purpose")
+    selection = summary_scope(scope, scope["custody_destination"], scope["release"])
+    if "evidence_receipts" in selection:
+        require(purpose == REPORT and exact_equal(scope["evidence_receipts"], selection["evidence_receipts"]),
+                "Expected the exact ordered delivery catalogs for a summary")
+        pointers = selection["evidence_receipts"]
+    else:
+        pointers = [selection["evidence_receipt"]]
+
+    def approve_read():
+        return authorize(*approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+
+    index = {}
+    for pointer in pointers:
+        approve_read()
+        for key, entry in catalog_entries(api, store, scope, pointer).items():
+            require(key not in index or exact_equal(index[key], entry),
+                    "Retained catalogs disagree on the same GitHub receipt")
+            index[key] = entry
     if purpose != REPORT:
         target = scope.get("target")
         require(target in RECONCILIATION and RECONCILIATION[target][0] == purpose,

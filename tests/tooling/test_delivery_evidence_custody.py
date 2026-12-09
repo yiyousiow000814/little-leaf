@@ -42,6 +42,69 @@ def fixture():
 
 
 class DeliveryEvidenceCustodyTests(unittest.TestCase):
+    def test_summary_reads_expired_receipts_from_separate_approved_catalogs(self):
+        run, artifact, payload, first, report = fixture()
+        later = dict(run, id=63, display_title="Later Safari receipt")
+        later_name = "little-leaf-safari-acceptance-63-1"
+        second_item = {"run": {key: later[key] for key in custody.RUN_FIELDS},
+                       "artifact": dict(first["entries"][0]["artifact"], id=64, name=later_name,
+                                        workflow_run={"id": 63, "head_sha": later["head_sha"]})}
+        second = dict(first, entries=[*first["entries"], second_item])
+        conflicting_attempt = dict(second_item, run=first["entries"][0]["run"],
+                                   artifact=dict(first["entries"][0]["artifact"], id=65))
+        conflict = dict(first, entries=[conflicting_attempt])
+        responses = {f"actions/artifacts/{number}/zip": payload for number in (62, 64, 65)}
+        responses["actions/runs/42/attempts/1"] = {
+            "id": 42, "head_sha": "b" * 40, "conclusion": "success",
+            "created_at": "2026-12-02T00:00:00Z", "updated_at": "2026-12-02T00:02:00Z",
+        }
+        api, store = Mock(), StoreFixture()
+        api.read.side_effect = lambda path, **kwargs: responses[path]
+        api.pages.return_value = []
+        with (
+            tempfile.TemporaryDirectory() as scratch,
+            patch.object(custody, "datetime") as clock,
+            patch.object(custody, "authorize", return_value="e" * 64) as authorize,
+            patch.object(custody, "tag_object", return_value=COMMON["tag_object"]),
+            patch("release.desktop_retention_evidence.authorize_signature", return_value="e" * 64),
+            patch.object(summary, "exact_job", return_value="success"),
+            patch.object(custody, "github_publication_review", return_value=REVIEW),
+        ):
+            clock.now.return_value = custody.timestamp("2026-12-02T00:01:00Z")
+            pointers = []
+            for selected in (first, second, conflict):
+                captured = custody.capture(api, store, selected, APPROVAL, REVIEW)
+                pointers.append({"id": captured["receipt_escrow"]["id"], "digest": captured["receipt_digest"],
+                                 "bytes": captured["receipt_bytes"]})
+            clock.now.return_value = custody.timestamp("2026-12-10T00:01:00Z")
+            api.read.reset_mock()
+            bundle = {"evidence_receipts": [pointers[1], pointers[0]], "evidence_summary_grant": "Z3JhbnQ=",
+                      "evidence_summary_signature": "c2lnbmF0dXJl"}
+            scope = custody.summary_scope(bundle, DESTINATION, COMMON)
+            self.assertEqual(scope["evidence_receipts"], sorted(pointers[:2], key=lambda item: item["id"]))
+            with (
+                patch.dict(custody.os.environ, {"CUSTODY_DESTINATION": DESTINATION, "CUSTODY_ACCESS_TOKEN": "fixture"}),
+                patch("release.cloud_storage_custody.CloudStorageCustody", return_value=store),
+                patch.object(summary, "identity", return_value=COMMON),
+            ):
+                reader, used = summary.archived_delivery_api(api, bundle, {})
+            self.assertEqual(used, scope["evidence_receipts"])
+            folder = Path(scratch)
+            for row, name in ((run, artifact["name"]), (later, later_name)):
+                restored = summary.report_artifact(reader, row, name, folder / name)
+                self.assertEqual(summary.load_json(restored / "safari-acceptance.json"), report)
+            self.assertIsNone(summary.report_artifact(reader, dict(later, id=66),
+                                                      "little-leaf-safari-acceptance-66-1", folder / "missing"))
+            self.assertTrue(all("/zip" not in call.args[0] for call in api.read.call_args_list))
+            self.assertTrue(any(call.kwargs.get("expected_scope") == scope for call in authorize.call_args_list))
+            with self.assertRaisesRegex(ValueError, "same GitHub receipt"):
+                custody.open_catalog(api, store, custody.summary_scope(
+                    {"evidence_receipts": [pointers[0], pointers[2]]}, DESTINATION, COMMON), APPROVAL)
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                custody.summary_scope({"evidence_receipts": [pointers[0]] * 2}, DESTINATION, COMMON)
+            with self.assertRaisesRegex(ValueError, "one exact delivery catalog"):
+                custody.reconciliation_scope(bundle, DESTINATION, COMMON, "web-itch", 52, 63)
+
     def test_reading_a_retained_itch_receipt_requires_its_own_protected_workflow(self):
         env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ATTEMPT": "1",
                "GITHUB_WORKFLOW_REF": f"{REPOSITORY}/{custody.GITHUB_PUBLICATION_WORKFLOW}@refs/heads/main"}

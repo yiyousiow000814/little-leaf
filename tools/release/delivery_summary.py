@@ -1090,7 +1090,8 @@ def archived_delivery_api(api, bundle, common):
     destination_id = os.environ["CUSTODY_DESTINATION"]
     scope = summary_scope(bundle, destination_id, identity(common))
     store = CloudStorageCustody(destination_id, os.environ["CUSTODY_ACCESS_TOKEN"])
-    return open_catalog(api, store, scope, bundle_approval(bundle, "evidence_summary")), scope["evidence_receipt"]
+    locators = scope["evidence_receipts"] if "evidence_receipts" in scope else scope["evidence_receipt"]
+    return open_catalog(api, store, scope, bundle_approval(bundle, "evidence_summary")), locators
 
 
 def verified_custody(selection, web_packet, desktop, web):
@@ -1187,6 +1188,7 @@ def main():
         desktop, web, qualified = {}, {}, None
         retained_packet, packet_evidence = None, None
         evidence_custody = None
+        evidence_custody_blocked = False
         use_retained_web = False
         if args.archived_tag is not None:
             from .cloud_storage_recovery import custody_inputs
@@ -1199,10 +1201,11 @@ def main():
                         api, bundle, common, root / "web-restored")
                 except (KeyError, OSError, ValueError, RuntimeError) as error:
                     print(f"Retained Web qualification unavailable: {type(error).__name__}: {error}", flush=True)
-            if "evidence_receipt" in bundle:
+            if "evidence_receipt" in bundle or "evidence_receipts" in bundle:
                 try:
                     api, evidence_custody = archived_delivery_api(api, bundle, common)
                 except (KeyError, OSError, ValueError, RuntimeError) as error:
+                    evidence_custody_blocked = True
                     print(f"Retained delivery evidence unavailable: {type(error).__name__}: {error}", flush=True)
         desktop_attempts = {}
         if args.refresh:
@@ -1290,7 +1293,9 @@ def main():
         for target in targets:
             targets[target]["original_custody_verified"] = (target in custody["desktop"] if target in TARGETS
                                                            else custody["web"] is not None)
-        passed = delivered and recoverable
+        passed = delivered and recoverable and not evidence_custody_blocked
+        if evidence_custody_blocked:
+            summary += "\nThe selected delivery receipt catalogs could not be authenticated.\n"
         if not recoverable:
             missing = [target for target in TARGETS if target not in custody["desktop"]]
             missing.extend(name for name in ("common", "web") if custody[name] is None)
@@ -1306,6 +1311,7 @@ def main():
                 "web": current_web, "desktop": current_desktop,
                 "web_packet_custody": packet_evidence,
                 "delivery_evidence_custody": evidence_custody,
+                "delivery_evidence_custody_blocked": evidence_custody_blocked,
                 "desktop_runtime_runs": {target: row["runtime_run"] for target, row in desktop_runtime.items()
                                          if target in current_desktop},
                 "reviewed_safari_runs": {f"{target}/{device}": record["run"] for (target, device), record in safari.items()},

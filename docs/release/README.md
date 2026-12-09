@@ -445,6 +445,11 @@ Preserve the returned catalog pointer.
 
 For a protected `custody-summary`, add that pointer as `evidence_receipt`
 and use `evidence-custody-summary-plan` to derive the catalog read scope.
+When receipts were captured at different times, use `evidence_receipts` with
+the original catalog pointers in the summary plan. This lets a report use
+earlier accepted targets and a later recovered target after their Actions
+receipts expire. Each catalog is authenticated separately. Overlapping
+catalogs must agree on the same run, artifact and storage generation.
 Include its signed `evidence_summary_grant` and `evidence_summary_signature`
 alongside the common snapshot and optional Web packet grants. The report
 still selects the applicable runs through the current GitHub inventory.
