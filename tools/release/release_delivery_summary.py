@@ -1,7 +1,8 @@
 """Render offline delivery state from tag-bound platform evidence.
 
 Live-proof records come only from a caller that authenticated those
-observations. This module never authenticates raw JSON, contacts a provider,
+observations and the approved scope. A common v2 capability plan is not that
+approval. This module never authenticates raw JSON, contacts a provider,
 publishes, or authorizes release. Ordinary CI and Release objects are not inputs.
 """
 import re
@@ -18,19 +19,41 @@ def matches(proof, identity):
     return isinstance(proof, dict) and all(proof.get(k) == v for k, v in identity.items())
 
 
-def delivery_summary(*, tag, source_commit, source_tree, targets,
+def _required_targets(approved_scope, identity):
+    """Validate the normalized shape; authentication is outside this module."""
+    if not matches(approved_scope, identity):
+        raise ValueError("Required targets must come from the exact approved release scope")
+    purpose = approved_scope.get("purpose")
+    targets = approved_scope.get("required_targets")
+    if (not isinstance(targets, (tuple, list)) or not targets
+            or not all(t in WEB_TARGETS + DESKTOP_TARGETS for t in targets)
+            or len(set(targets)) != len(targets)
+            or not set(WEB_TARGETS).issubset(targets)):
+        raise ValueError("Approved scope is missing required Web surfaces or has invalid targets")
+    if purpose == "web-only":
+        if set(targets) != set(WEB_TARGETS):
+            raise ValueError("Web-only scope cannot select desktop")
+    elif purpose == "preview-web-exe":
+        if "windows-x64" not in targets:
+            raise ValueError("Web plus EXE scope requires Windows x64")
+    elif purpose == "preview-multi":
+        if not set(DESKTOP_TARGETS).intersection(targets):
+            raise ValueError("Multi-platform Preview requires at least one approved desktop")
+    else:
+        raise ValueError("Unsupported approved release scope")
+    return tuple(t for t in WEB_TARGETS + DESKTOP_TARGETS if t in targets)
+
+
+def delivery_summary(*, tag, source_commit, source_tree, approved_scope,
                      qualification=None, receipts=None, verified_live=None):
-    """Take explicit targets and already authenticated provider observations."""
+    """Render only the required targets from a previously authenticated scope."""
     if (not isinstance(tag, str) or not re.fullmatch("v" + RELEASE, tag)
             or not isinstance(source_commit, str) or not SHA.fullmatch(source_commit)
             or not isinstance(source_tree, str) or not SHA.fullmatch(source_tree)
             or ("-pre." in tag and tag.rsplit(".", 1)[1] != source_commit[:8])):
         raise ValueError("Expected exact release tag, source commit and source tree")
-    if (not isinstance(targets, (tuple, list)) or not targets
-            or not all(t in WEB_TARGETS + DESKTOP_TARGETS for t in targets)
-            or len(set(targets)) != len(targets)):
-        raise ValueError("Expected a unique explicit platform list")
     identity = dict(tag=tag, source_commit=source_commit, source_tree=source_tree)
+    targets = _required_targets(approved_scope, identity)
     receipts = {} if receipts is None else receipts
     verified_live = {} if verified_live is None else verified_live
     if (not isinstance(receipts, dict) or not isinstance(verified_live, dict)

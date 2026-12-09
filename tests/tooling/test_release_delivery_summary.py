@@ -12,7 +12,15 @@ class DeliverySummaryTests(unittest.TestCase):
         self.qualification = dict(self.identity, status="qualified", manifest_sha256=self.digest)
 
     def report(self, **updates):
-        return delivery_summary(**dict(self.identity, targets=self.targets, **updates))
+        inputs = dict(self.identity, approved_scope=self.scope())
+        inputs.update(updates)
+        return delivery_summary(**inputs)
+
+    def scope(self, purpose="web-only", required_targets=None, **overrides):
+        plan = dict(self.identity, purpose=purpose,
+                    required_targets=self.targets if required_targets is None else required_targets)
+        plan.update(overrides)
+        return plan
 
     def witness(self, target, outcome, **updates):
         return dict(dict(self.identity, status=outcome, platform=target,
@@ -102,17 +110,77 @@ class DeliverySummaryTests(unittest.TestCase):
                        delivery_id=str(raw["itch_build_id"]),
                        publication_run_id=fixture.release["id"],
                        publication_run_attempt=fixture.release["run_attempt"])
-        inputs = dict(identity, targets=("itch",), qualification=qualification,
+        inputs = dict(identity, approved_scope=dict(identity, purpose="web-only", required_targets=("firebase", "itch")),
+                      qualification=qualification,
                       receipts={"itch": receipt})
         self.assertEqual(delivery_summary(**inputs),
                          "## Delivery status for v0.1.10b\nOverall: qualifying\n"
-                         "- itch: awaiting-live-check\n")
+                         "- firebase: awaiting-publication\n- itch: awaiting-live-check\n")
         self.assertIn("- itch: unverified", delivery_summary(**inputs, verified_live={"itch": raw}))
 
     def test_desktop_unavailable_and_invalid_tag_rejected(self):
-        report = delivery_summary(**self.identity, targets=["windows-x64"],
-                                  qualification=self.qualification)
+        report = self.report(approved_scope=self.scope("preview-web-exe", self.targets + ("windows-x64",)),
+                             qualification=self.qualification)
         self.assertIn("- windows-x64: unavailable", report)
         self.assertNotIn("Overall: delivered", report)
         with self.assertRaises(ValueError):
-            delivery_summary(**dict(self.identity, tag="v0.1.11-pre.87654321"), targets=["itch"])
+            self.report(tag="v0.1.11-pre.87654321")
+
+    def test_web_evidence_cannot_omit_approved_desktop(self):
+        plan = self.scope("preview-web-exe", ("macos-arm64", "itch", "windows-x64", "firebase"))
+        result = self.report(approved_scope=plan, qualification=self.qualification, receipts={
+            target: self.witness(target, "published") for target in self.targets
+        }, verified_live={
+            target: self.witness(target, "live-playable") for target in self.targets
+        })
+        self.assertIn("Overall: partially-delivered", result)
+        self.assertIn("- windows-x64: unavailable", result)
+        self.assertIn("- macos-arm64: unavailable", result)
+        self.assertNotIn("Overall: delivered", result)
+
+    def test_invalid_or_absent_approved_scope_fails_closed(self):
+        for plan in (
+            None, self.scope("preview-web-exe"), self.scope("preview-multi"),
+            self.scope(required_targets=("itch",)),
+            self.scope("web-only", self.targets + ("linux-x64",)),
+            self.scope("preview-web-exe", self.targets + ("windows-x64", "windows-x64")),
+            self.scope("preview-web-exe", self.targets + ("windows-x64", "not-official")),
+            self.scope(source_commit="f" * 40), self.scope(source_tree="f" * 40),
+            self.scope(tag="v0.1.10"), self.scope(purpose="unknown"),
+            dict(self.identity, targets={"web-itch": "platform-gates-required",
+                                         "web-firebase": "platform-gates-required",
+                                         "windows-x64": "unavailable"}),
+        ):
+            with self.subTest(plan=plan), self.assertRaises(ValueError):
+                self.report(approved_scope=plan, qualification=self.qualification)
+        with self.assertRaises(TypeError):
+            delivery_summary(**self.identity, targets=self.targets)
+
+    def test_required_web_target_with_no_observation_is_not_dropped(self):
+        report = self.report(qualification=self.qualification, receipts={
+            "itch": self.witness("itch", "published"),
+        }, verified_live={"itch": self.witness("itch", "live-playable")})
+        self.assertIn("Overall: partially-delivered", report)
+        self.assertIn("- firebase: awaiting-publication", report)
+
+    def test_multi_web_and_macos_need_no_windows_but_cannot_omit_mac(self):
+        plan = self.scope("preview-multi", self.targets + ("macos-arm64",))
+        common = dict(qualification=self.qualification, receipts={
+            target: self.witness(target, "published") for target in self.targets
+        }, verified_live={
+            target: self.witness(target, "live-playable") for target in self.targets
+        })
+        result = self.report(approved_scope=plan, **common)
+        self.assertIn("Overall: partially-delivered", result)
+        self.assertIn("- macos-arm64: unavailable", result)
+        self.assertNotIn("- windows-x64:", result)
+        self.assertNotIn("Overall: delivered", result)
+        self.assertIn("Overall: delivered", self.report(**common))
+
+    def test_multi_web_and_linux_need_no_windows_or_mac(self):
+        plan = self.scope("preview-multi", self.targets + ("linux-x64",))
+        result = self.report(approved_scope=plan)
+        self.assertIn("- linux-x64: unavailable", result)
+        self.assertNotIn("- windows-x64:", result)
+        self.assertNotIn("- macos-arm64:", result)
+        self.assertNotIn("Overall: delivered", result)
