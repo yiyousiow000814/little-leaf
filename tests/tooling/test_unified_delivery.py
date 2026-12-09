@@ -205,6 +205,35 @@ class UnifiedDeliveryTests(unittest.TestCase):
             self.assertEqual(verified_entries("web-firebase", local, common=common, fetch=lambda url, _: remote[url]),
                              FIREBASE)
 
+    def test_unified_itch_write_fence_rechecks_both_provider_revisions(self):
+        from release import publish_itch
+
+        status = {"target": "siowyiyou/little-leaf", "channels": [
+            {"name": "html5", "uploadId": 10, "head": {"id": 11, "state": "completed", "userVersion": "0.1.10"}}
+        ]}
+        fixed = {"hosting_release": "release", "hosting_version": "version", "variant_artifact": 12,
+                 "variant_artifact_digest": "sha256:" + "a" * 64, "variant_manifest_sha256": "b" * 64,
+                 "fixed_manifest_sha256": "c" * 64}
+        hosting = {"release": "release", "version": "version"}
+        with patch("release.release_authority.authorize", return_value="d" * 64) as authorize, \
+                patch("release.deploy_firebase_hosting.release_head", return_value=hosting) as release_head, \
+                patch.object(publish_itch, "butler", return_value=status) as butler:
+            def check():
+                return publish_itch.authorize_fixed_push(None, fixed, (b"approval", b"signature"),
+                                                        common_fixture(), status, {"index.html": "e" * 64})
+
+            self.assertEqual(check(), "d" * 64)
+            self.assertEqual(authorize.call_args.kwargs["expected_scope"]["expected_hosting"], hosting)
+            release_head.return_value = dict(hosting, version="different")
+            with self.assertRaisesRegex(RuntimeError, "revision changed"):
+                check()
+            release_head.return_value = hosting
+            butler.return_value = {"target": status["target"], "channels": [
+                dict(status["channels"][0], pending={"id": 13, "state": "processing"})
+            ]}
+            with self.assertRaisesRegex(RuntimeError, "revision changed"):
+                check()
+
     def test_simulated_tag_blocks_public_mac_and_recovers_linux_exactly(self):
         common = common_fixture()
         plan = validate_plan(common["release_plan"])
