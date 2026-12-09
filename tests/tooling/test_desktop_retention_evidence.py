@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import Mock, patch
 import zipfile
 
+from release import cloud_storage_recovery as recovery
 from release import desktop_archive as desktop
 from release import desktop_retention_evidence as retention
 from release.firebase_release_gate import REPOSITORY
@@ -321,6 +322,67 @@ class DesktopRetentionEvidenceTests(unittest.TestCase):
             self.assertEqual(json.loads(raw_receipt), result["receipt"])
             self.assertEqual(result["receipt_digest"], "sha256:" + digest(raw_receipt))
             self.assertEqual(signed.call_args.kwargs["expected_scope"], json.loads(plan))
+
+    def test_protected_cloud_recovery_uses_exact_generations_and_independent_publication(self):
+        objects = {}
+
+        def retain(raw):
+            fingerprint = digest(raw)
+            pointer = {"id": f"gcs.{fingerprint}.{len(objects) + 1}",
+                       "digest": "sha256:" + fingerprint, "bytes": len(raw)}
+            objects[pointer["id"]] = (pointer, raw)
+            return pointer
+
+        def read(locator, fingerprint, size):
+            pointer, raw = objects[locator]
+            self.assertEqual((fingerprint, size), (pointer["digest"], pointer["bytes"]))
+            return raw
+
+        snapshot = retain(b"authenticated common snapshot fixture")
+        destination_id = "gcs.123.2678400.approved-custody"
+        scope = {"custody_destination": destination_id, "release_tag": TAG, "common_run_id": 30,
+                 "operation": "retain-desktop-custody-common", "snapshot_sha256": snapshot["digest"][7:]}
+        common = retain(json_bytes({"operation": scope, "escrow": {"id": snapshot["id"]},
+                                   "snapshot_bytes": snapshot["bytes"]}))
+        packet_ref = retain(self.outer)
+        self.proof["escrow"] = {"id": packet_ref["id"], "retained_at": "2026-01-04T20:00:00Z"}
+        desktop_ref = retain(json_bytes(self.proof))
+        bundle = {"release_id": 77, "common_receipt": common, "desktop_receipt": desktop_ref}
+        request = recovery.read_scope(bundle, destination_id, TAG, 30, TARGET)
+        store = Mock()
+        store.read_escrow.side_effect = read
+        read_approval, common_approval = (b"read", b"sig"), (b"common", b"sig")
+        publication = (b"publish", b"sig")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(desktop, "ENGINE_COPYRIGHT_SHA256", digest(COPYRIGHT)), \
+                patch.object(recovery, "authorize", return_value="a" * 64) as signed, \
+                patch.object(recovery, "consume_desktop_custody_common", return_value=self.selection) as consume, \
+                patch.object(recovery, "attach", return_value={"status": "verified"}) as attach:
+            folder = Path(tmp)
+            signed.side_effect = ValueError("Unauthorized recovery")
+            with self.assertRaisesRegex(ValueError, "Unauthorized recovery"):
+                recovery.recover(self.api, store, request, read_approval, common_approval, folder / "unauthorized")
+            store.read_escrow.assert_not_called()
+            signed.side_effect = None
+            plan = recovery.recover(self.api, store, request, read_approval, common_approval, folder / "plan")
+            self.assertEqual(plan["status"], "original-restored-awaiting-publication")
+            self.assertEqual(plan["publication_scope"]["asset"]["sha256"], self.proof["archive"]["sha256"])
+            self.assertEqual(consume.call_args.args[2], common_approval)
+            self.assertEqual(signed.call_args.kwargs["expected_scope"], request)
+            attach.assert_not_called()
+            result = recovery.recover(self.api, store, request, read_approval, common_approval, folder / "write",
+                                      token="synthetic", publication_approval=publication)
+            self.assertEqual(result["status"], "verified")
+            self.assertEqual(attach.call_args.kwargs["approval"], publication)
+            self.assertEqual(attach.call_args.kwargs["expected_release_id"], 77)
+            self.assertEqual(attach.call_args.args[3].read_bytes(), (folder / "plan" / "desktop.zip").read_bytes())
+            self.present()
+            recovery.recover(self.api, store, request, read_approval, common_approval, folder / "already-current")
+            self.assertIsNone(attach.call_args.kwargs["upload"])
+            self.api.asset["digest"] = "sha256:" + "0" * 64
+            with self.assertRaisesRegex(ValueError, "conflicting"):
+                recovery.recover(self.api, store, request, read_approval, common_approval, folder / "conflict",
+                                 token="synthetic", publication_approval=publication)
+            self.assertEqual(attach.call_count, 2)
 
     def test_original_absent_is_not_rebuilt_or_read_from_public(self):
         result = self.verify()

@@ -272,8 +272,9 @@ def check_packet(payload, proof, scope, scratch):
         extract_packet(payload, proof, scope, Path(temp) / "packet")
 
 
-def restore_original(api, selection, target, release_id, folder, *, authorize, read_evidence, read_escrow):
-    """Recover one missing archive for the existing signed attachment command."""
+def restore_original(api, selection, target, release_id, folder, *, authorize, read_evidence, read_escrow,
+                     allow_existing=False):
+    """Recover one original archive for the existing signed attachment command."""
     plan, scope = scope_for(selection, target, release_id)
     grant = approve(scope, authorize)
     proof, url = evidence_for(read_evidence(grant["evidence_id"], MAX_RECEIPT), scope, grant)
@@ -284,14 +285,14 @@ def restore_original(api, selection, target, release_id, folder, *, authorize, r
     require(qualification.get("qualification_job_id", job_id) == job_id,
             "Custody receipt identifies a different supplier job")
 
-    def require_absent():
-        require(destination(api, plan) == release_id and locate(api, release_id, proof["archive"], url) is None,
-                "Recovery cannot replace an existing asset or a changed Release")
+    require(destination(api, plan) == release_id, "Approved Release changed before recovery")
+    initial_asset_id = locate(api, release_id, proof["archive"], url)
+    require(initial_asset_id is None or allow_existing, "Recovery cannot replace an existing asset")
 
-    require_absent()
     payload = read_escrow(escrow["id"], scope["supplier_artifact_digest"], proof["supplier"]["packet_bytes"])
     archive, report = extract_packet(payload, proof, scope, folder)
-    require_absent()
+    require(destination(api, plan) == release_id and locate(api, release_id, proof["archive"], url) == initial_asset_id,
+            "Approved asset or Release changed during recovery")
     require(exact_equal(approve(scope, authorize), grant), "Custody approval changed during recovery")
     return archive, archive_record(plan["release_tag"], target, archive, report, proof["archive"]["sha256"],
                                    {**qualification, "qualification_job_id": job_id})

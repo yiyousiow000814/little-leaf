@@ -181,6 +181,25 @@ byte length and SHA-256. It retains the verified receipt in the same bucket
 and reports its locator. The bucket and identity still require owner approval
 and real qualification.
 
+Desktop recovery uses the retained common and platform receipt pointers.
+Dispatch `custody-restore-plan` with the tag, common run and one desktop
+target. Supply `custody_recovery_inputs` as base64 JSON with `release_id`,
+`common_receipt`, and `desktop_receipt`. Each pointer carries the reported
+receipt generation ID, digest, and byte length as `id`, `digest`, and `bytes`.
+For `custody-restore`, add the base64 signed recovery scope and signature as
+`read_grant` and `read_signature`, and the signed common read scope from
+the snapshot capture as `common_grant` and `common_signature`.
+The protected reader identity comes from
+`LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT`. The workflow revalidates the
+original archive and current Release, then emits an exact attachment scope
+for an absent asset or verifies an already-present download.
+
+To deliver an absent asset, `custody-publish` reads the same approved
+generations again and requires independent Environment review, the GitHub
+writer switch, and the separately signed attachment scope. Existing identical
+assets are verified without another upload. Conflicting bytes or a changed
+Release stop recovery for inspection.
+
 Only read-only inspection is available for this unified candidate. For an
 authenticated unified packet, **Release Web to itch.io** on `main` can read
 back the public selected wrapper and matching tag-bound Firebase entry.

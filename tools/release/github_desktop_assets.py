@@ -177,7 +177,7 @@ def publication_scope(plan, release_id, record, common_identity):
 
 
 def attach(api, token, plan, file, record, *, upload=None, approval=None, common_identity=None, verified_downloads=None,
-           readback=public_digest):
+           readback=public_digest, expected_release_id=None):
     name = record["name"]
     require_public_target(record.get("target"), record)
     if name == asset_name(plan["release_tag"], MACOS_TARGET):
@@ -187,6 +187,7 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
         require(len(expected) == record["bytes"] and hashlib.sha256(expected).hexdigest() == record["sha256"],
                 "Aggregate bytes must describe exactly the independently verified downloads")
     release_id = destination(api, plan)
+    require(expected_release_id is None or release_id == expected_release_id, "Approved GitHub Release changed before attachment")
     url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
     original = locate(api, release_id, record, url)
     if original is None:

@@ -169,6 +169,11 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.write:
         result = json.loads(evidence)
+        if args.target == "none":
+            operation = result["receipt"]["operation"]
+            result["common_read_scope"] = {key: value for key, value in operation.items()
+                                           if key not in ("custody_destination", "retain_receipt")}
+            result["common_read_scope"]["operation"] = "read-desktop-custody-common"
         args.output.write_bytes(canonical({**result, "protected_review": review}))
         print(f"Custody receipt verified at {result['receipt_escrow']['id']}, digest {result['receipt_digest']}")
     else:
