@@ -1,11 +1,14 @@
 """Offline delivery-summary adapter tests; never call a writer or live provider."""
 
 import json
+import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
+from release import common_tag
 from release import delivery_summary as summary
 from release.unified_plan import REQUIRED, TARGETS
 from release.verify_web_destination import FIREBASE, ITCH
@@ -31,6 +34,88 @@ def common():
 QUALIFIED = {"qualification_run": 19, "qualification_attempt": 1,
              "qualification_artifact": 20, "qualification_digest": "sha256:" + "d" * 64,
              "manifest_sha256": MANIFEST}
+
+
+class DeliverySummaryCliTests(unittest.TestCase):
+    def invoke_summary(self, receipt, *, unified_receipt=False):
+        run = receipt["common_run_id"]
+        selection = {"common": receipt, "common_origin": {"run": {"created_at": "2026-12-09T00:00:00Z"}}}
+
+        def reject_operation(*_args, **_kwargs):
+            self.fail("This report must not access a provider or desktop artifact")
+
+        def historical_provider(_api, target, *_args):
+            provider = summary.PROVIDERS[target]
+            return ({
+                **summary.identity(receipt), **QUALIFIED, "target": target, "status": "verified",
+                "url": provider.url, "publication_run": 62, "publication_attempt": 1,
+                "publication_status": "completed" if target == "web-itch" else "deployed",
+            }, True)
+
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "summary.md"
+            env = {"GH_TOKEN": "synthetic-unused", "COMMON_CONCLUSION": "success",
+                   "GITHUB_RUN_ID": "81", "GITHUB_RUN_ATTEMPT": "1",
+                   "GITHUB_STEP_SUMMARY": str(report)}
+            with (
+                patch.dict(os.environ, env, clear=True),
+                patch.object(sys, "argv", ["delivery_summary.py", "--run", str(run)]),
+                patch("qualification.reuse_main_ci.GitHub", return_value=object()),
+                patch.object(summary, "consume", return_value=selection) as consume,
+                patch.object(summary, "desktop_proof",
+                             side_effect=(lambda *_args: {}) if unified_receipt else reject_operation),
+                patch.object(summary, "qualification",
+                             side_effect=(lambda *_args: QUALIFIED) if unified_receipt else reject_operation),
+                patch.object(summary, "provider_evidence",
+                             side_effect=historical_provider if unified_receipt else reject_operation),
+                patch.object(summary.time, "monotonic", return_value=0),
+                patch.object(summary.time, "sleep", side_effect=reject_operation),
+            ):
+                with self.assertRaisesRegex(ValueError, "release plan is incomplete"):
+                    summary.main()
+                self.assertEqual(consume.call_args.args[1], run)
+            return report.read_text(encoding="utf-8") if report.is_file() else ""
+
+    def test_legacy_receipt_never_succeeds_as_a_unified_report(self):
+        for schema, tag in ((1, TAG), (2, TAG), (2, "v0.1.11-pre.aaaaaaaa")):
+            with self.subTest(schema=schema, tag=tag):
+                receipt = {
+                    "schema_version": schema, "status": common_tag.STATUS,
+                    "repository": common_tag.REPOSITORY, "workflow": common_tag.WORKFLOW,
+                    "release_tag": tag, "version": tag[1:], "source_commit": SOURCE,
+                    "source_tree": TREE, "common_run_id": 30, "common_attempt": 1,
+                    "tag_creation_event": True, "platform_publication_required": False,
+                    "release_order": {"kind": "main-first-parent", "repository": common_tag.REPOSITORY,
+                                      "anchor": "e" * 40, "sequence": 7, "chain_sha256": "f" * 64},
+                    "qualification": {
+                        "schema_version": 1, "repository": common_tag.REPOSITORY,
+                        "workflow": common_tag.WORKFLOW, "qualification_run_id": 10,
+                        "qualification_attempt": 1, "artifact_id": 20, "artifact_digest": "sha256:" + "d" * 64,
+                        "qualified_manifest_sha256": "f" * 64, "source_commit": SOURCE, "source_tree": TREE,
+                        "version": tag[1:], "tag": tag, "mandatory_gate_success": True,
+                        "packed_startup": "passed", "qualified_payload_unchanged": True,
+                    },
+                    "web_manifest_sha256": "1" * 64, "packed_startup_log_sha256": "2" * 64,
+                }
+                if schema == 2:
+                    receipt["release_plan"] = common_tag.release_plan(receipt)
+                rendered = self.invoke_summary(receipt)
+                self.assertIn(f"Delivery for {tag}", rendered)
+                self.assertIn("legacy Web-only", rendered)
+                self.assertIn("Release readiness and current delivery are unverified", rendered)
+                self.assertIn("Latest was not assessed", rendered)
+                self.assertNotIn("https://", rendered)
+
+    def test_invalid_schema_cannot_be_reported_as_legacy_or_unified(self):
+        for schema in (True, "2", 3.0, 4, None):
+            with self.subTest(schema=schema):
+                self.assertEqual(self.invoke_summary(dict(common(), schema_version=schema)), "")
+
+    def test_exact_v3_receipts_still_render_historical_only(self):
+        rendered = self.invoke_summary(dict(common(), schema_version=3), unified_receipt=True)
+        self.assertEqual(rendered.count("[Historical endpoint]"), 2)
+        self.assertEqual(rendered.count("| unverified |"), 5)
+        self.assertIn("public qualification pending", rendered)
 
 
 class DeliverySummaryEvidenceTests(unittest.TestCase):

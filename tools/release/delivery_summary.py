@@ -360,8 +360,17 @@ def main():
         root = Path(temp)
         selection = consume(api, args.run, root / "common")
         common, common_run = selection["common"], selection["common_origin"]["run"]
-        if common["schema_version"] != 3:
-            return
+        schema = common["schema_version"]
+        if type(schema) is not int or schema != 3:
+            if type(schema) is int and schema in (1, 2):
+                # consume() authenticated the original Web-only receipt. A
+                # unified summary must not turn that into a green report job.
+                with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+                    out.write(f"## Delivery for {common['release_tag']}\n\n"
+                              f"Source commit `{common['source_commit']}`\n\n"
+                              "Tagged. The original receipt is legacy Web-only; no unified plan was qualified. "
+                              "Release readiness and current delivery are unverified. Latest was not assessed.\n")
+            require(False, "The required unified release plan is incomplete")
         cutoff = common_run["created_at"]
         desktop, web, qualified = {}, {}, None
         try:
