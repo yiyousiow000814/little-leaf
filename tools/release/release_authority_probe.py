@@ -50,10 +50,13 @@ def probe(api, run, source, stage, raw, signature, *, now):
     envelope = json.loads(raw)
     other = "publish" if stage == "pre-tag" else "pre-tag"
     wrong_scope = dict(scope, operation="different-release-operation")
+    other_source = "b" if source[0] == "a" else "a"
+    wrong_source = dict(scope, source_commit=other_source + source[1:])
     changed_payload = canonical(dict(envelope, scope=wrong_scope))
     applicability = "differs from the independently observed release scope"
     cases = {
         "missing-signature": (raw, b"", stage, scope, now, "Missing or oversized"),
+        "wrong-source": (raw, signature, stage, wrong_source, now, applicability),
         "wrong-scope": (raw, signature, stage, wrong_scope, now, applicability),
         "wrong-stage": (raw, signature, other, scope, now, applicability),
         "modified-signed-payload": (changed_payload, signature, stage, wrong_scope, now, "invalid or untrusted"),

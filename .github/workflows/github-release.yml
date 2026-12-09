@@ -365,7 +365,7 @@ jobs:
           PUBLICATION_GRANT: ${{ inputs.publication_grant }}
           PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
         run: PYTHONPATH=tools python3 -m release.release_authority_probe "${OPERATION#authority-}" --output "$RUNNER_TEMP/release-authority/probe.json"
-      - name: Retain the independently reviewed authority result
+      - name: Retain the owner-approved authority result
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -387,7 +387,7 @@ jobs:
       actions: read
     steps:
       - *tag_checkout
-      - name: Authenticate the independently reviewed pre-tag grant
+      - name: Authenticate the owner-approved pre-tag grant
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ inputs.source_sha }}
@@ -990,7 +990,7 @@ jobs:
           COMMON_RUN: ${{ inputs.desktop_run_id }}
           SAFARI_OBSERVATION: ${{ inputs.safari_observation }}
         run: PYTHONPATH=tools python3 -m release.safari_acceptance plan --tag "$RELEASE_TAG" --run "$COMMON_RUN" --output "$RUNNER_TEMP/safari-evidence"
-      - name: Retain the device scope for independent review
+      - name: Retain the device scope for owner review
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-safari-scope-${{ github.run_id }}-1
@@ -1013,7 +1013,7 @@ jobs:
       actions: read
     steps:
       - *safari_checkout
-      - name: Verify the independent human review and signed device observation
+      - name: Verify the owner review and signed device observation
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
@@ -1111,7 +1111,7 @@ jobs:
         run: |
           git fetch --no-tags origin main
           PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG" --expected-tag "$EXPECTED_TAG" --latest-plan "$RUNNER_TEMP/current-delivery/latest.json" --current-evidence "$RUNNER_TEMP/current-delivery/report.json"
-      - name: Verify the independent approval and apply the exact Latest operation
+      - name: Verify the owner approval and apply the exact Latest operation
         env:
           GH_TOKEN: ${{ github.token }}
           FIREBASE_HOSTING_READ_TOKEN: ${{ steps.hosting-reader.outputs.access_token }}

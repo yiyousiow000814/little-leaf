@@ -83,11 +83,11 @@ destinations. Stop before creating a tag for an unsupported scope.
   Firebase and itch plans separately to establish their exact provider states.
   The protected `source` operation requires a matching
   signed grant and reads back the Release without changing Latest. The protected
-  `desktop-write` operation accepts one independently approved target or manifest
+  `desktop-write` operation accepts one owner-approved target or manifest
   attachment. The write job requires the owner-reviewed
-  `little-leaf-release-publication` Environment, its pinned publish signer policy
+  `little-leaf-release-publication` Environment, the pinned owner key
   and the separate `LITTLE_LEAF_GITHUB_WRITER` enablement. It authenticates the
-  independent Environment approval for that workflow run before executing the
+  owner's Environment approval for that workflow run before executing the
   signed operation. The legacy reconciler excludes unified tags from Latest
   promotion, including when a legacy run arrives afterwards.
 - **Latest review.** `latest-plan` verifies public downloads on the exact
@@ -117,7 +117,7 @@ destinations. Stop before creating a tag for an unsupported scope.
 - **Unified Hosting dispatch.** `unified-firebase-plan` reads the active
   release, version, files and configuration and emits the exact publication
   scope without sending writes. `unified-firebase-write` requires that scope
-  signed by the enrolled authority, an independently reviewed first attempt
+  signed by the enrolled owner, an owner-approved first attempt
   in `little-leaf-release-publication` and the separate
   `LITTLE_LEAF_UNIFIED_WEB_WRITER` switch. A current marker with matching
   provider files and configuration skips publication. Web runtime and
@@ -223,9 +223,8 @@ receipt containing the provider revision and public inventory. An Actions
 artifact link is checked against its repository run, artifact ID and
 authenticated archive digest.
 
-The owner signs that scope after checking the original recording and its
-SHA-256. An independent Environment reviewer checks the same evidence
-in `safari-accept`. The operation is gated by
+The owner checks the original recording and its SHA-256, signs the scope
+and approves the exact run in the `safari-accept` Environment. The operation is gated by
 `LITTLE_LEAF_SAFARI_ATTESTATION` and uses only read permissions. Summary
 refreshes show the newest verified device observation for each destination
 separately. Historical device evidence does not certify a newer provider
@@ -247,7 +246,20 @@ match records a verified Release with the original create response
 unconfirmed. A missing or conflicting Release keeps the pending receipt
 for inspection.
 
-Once the release Environment and both signer policies are approved, dispatch
+Configure `little-leaf-release-publication` to require review by the repository
+owner alone, allow the owner to review a run they opened, disable administrator
+bypass and limit deployments to `main`. The owner manually approves the exact
+run in GitHub. An agent may prepare scopes and request a run. Only the owner can
+give the signed grant and approve the Environment job.
+
+The owner keeps one dedicated SSH private key offline. Review its public key
+and record it on `main` in `tools/release/allowed-signers` as
+`little-leaf-release <SSH public key>`. Separate namespaces
+`little-leaf-pre-tag-v1` and `little-leaf-publish-v1` and separately signed
+scopes keep tagging and publication approvals distinct. Keys and credentials
+stay with the owner or in their designated protected secret storage.
+
+Once the Environment and owner public key are enrolled, dispatch
 `authority-plan` on main to download the two read-only probe scopes. Each
 scope binds the exact workflow source and tree and uses the
 `verify-release-authority` operation. Sign each with its existing stage and
@@ -255,19 +267,19 @@ namespace, then pass the canonical envelope and detached signature to
 `authority-pre-tag` or `authority-publish` on that same main commit. Before
 the protected job starts, the first job uses GitHub's approval history to
 verify that the exact run is rejected for missing Environment approval. It
-retains that result in `scopes.json`. The protected job authenticates GitHub's
-independent review of the same run and records acceptance of the
-correct grant and rejection of missing signatures, changed scope, the other
-stage, tampered signed bytes and the expiry boundary. It uses only read
+retains that result in `scopes.json`. The protected job authenticates the
+owner's approval of the same run and records acceptance of the correct grant
+and rejection of missing signatures, a different source, changed scope, the
+other stage, tampered signed bytes and the expiry boundary. It uses only read
 permissions and needs no release tag, provider credentials or writer switch.
-Keep the two original workflow attempts as authority evidence. A reviewer
+Keep the two original workflow attempts as authority evidence. The owner
 can reject a separate probe request to exercise the Environment denial.
 
 In the GitHub release workflow, `tag-plan` accepts an explicitly proposed
 stable tag and the full eligible main commit SHA. It reads the existing Web
 and desktop qualifications and emits the precise pre-tag scope for review.
-The separate `tag-create` operation requires an independent Environment
-review and the matching signed pre-tag scope. It checks the original
+The separate `tag-create` operation requires the owner's Environment approval
+and the matching signed pre-tag scope. It checks the original
 supplier artifacts and tag availability again before a single push, then
 reads back the tag object, annotation and commit.
 Tag qualification then uses the exact signed Web and desktop supplier
@@ -287,10 +299,9 @@ signature and approval.
 The exact-main macOS distribution supplier has a separate
 `little-leaf-macos-signing` Environment. An enabled
 `LITTLE_LEAF_MACOS_DISTRIBUTION_SIGNER` selects that job on the first main
-push attempt. The job checks the actual independent Environment review for
-the source commit before handling Apple credentials. The protected signing
-and publication Environments must name their individual reviewers and
-prevent self-review. The signing configuration
+push attempt. The job checks the owner's Environment approval for the source
+commit before handling Apple credentials. Configure this Environment for
+owner-only review and `main` using the same settings as publication. The signing configuration
 binds the fingerprint and team with `LITTLE_LEAF_MACOS_DEVELOPER_ID_SHA1`
 and `LITTLE_LEAF_MACOS_DEVELOPER_TEAM_ID`, and the App Store Connect key
 and issuer with `LITTLE_LEAF_MACOS_NOTARY_KEY_ID` and
@@ -329,7 +340,7 @@ must enforce private access and a locked retention period beyond the original
 a create-only precondition, reads back the exact generation and verifies the
 byte length and SHA-256. It retains the verified receipt in the same bucket
 and reports its locator. Desktop and common snapshot receipts retain the
-original capture grant, signature, approval time and independent review.
+original capture grant, signature, approval time and owner review.
 Recovery authenticates the original completed capture job and verifies the
 signed scope at its original approval time before reading the stored packet.
 The bucket and identity still require owner approval and real qualification.
@@ -376,7 +387,7 @@ original archive and current Release, then emits an exact attachment scope
 for an absent asset or verifies an already-present download.
 
 To deliver an absent asset, `custody-publish` reads the same approved
-generations again and requires independent Environment review, the GitHub
+generations again and requires the owner's Environment approval, the GitHub
 writer switch, and the separately signed attachment scope. Existing identical
 assets are verified without another upload. Conflicting bytes or a changed
 Release stop recovery for inspection.
@@ -497,8 +508,8 @@ A changed baseline or newer publication requires inspection.
 If reconciliation finds an exact finalized candidate while the original
 baseline is still current, supply its original write run as
 `original_publication_run` on `unified-firebase-plan`. The recovery scope
-includes the original receipt hash and finalized Hosting version. Once
-independently reviewed and signed, submit that scope with the same original
+includes the original receipt hash and finalized Hosting version. Once the
+owner signs and approves it, submit that scope with the same original
 run on `unified-firebase-write`. The writer confirms that this is the newest
 request and that the original attempt immediately precedes it. It rechecks
 the finalized configuration and complete inventory, then activates that

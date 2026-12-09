@@ -32,7 +32,7 @@ class MissingEnvironmentApproval(ValueError):
 
 
 def github_publication_review(api, run_id, head_sha, *, workflow=GITHUB_PUBLICATION_WORKFLOW):
-    """Verify an independent Environment approval for this exact first attempt."""
+    """Verify the owner's Environment approval for this exact first attempt."""
     require(workflow in {GITHUB_PUBLICATION_WORKFLOW, FIREBASE_PUBLICATION_WORKFLOW, ITCH_PUBLICATION_WORKFLOW},
             "Unknown protected publication workflow")
     return _github_environment_review(api, run_id, head_sha, workflow=workflow,
@@ -45,18 +45,19 @@ def github_macos_signing_review(api, run_id, head_sha):
                                       event="push", environment_name=MACOS_SIGNING_ENVIRONMENT)
 
 
-def configured_reviewers(api, environment_name):
+def owner_environment(api, environment_name, owner_id):
     environment = api.read(f"environments/{environment_name}")
     env_id = environment.get("id")
     require(type(env_id) is int and env_id > 0 and environment.get("name") == environment_name,
             "Reviewed GitHub Environment is unavailable")
     rules = [row for row in environment.get("protection_rules", []) if row.get("type") == "required_reviewers"]
-    require(len(rules) == 1 and rules[0].get("prevent_self_review") is True and rules[0].get("reviewers"),
-            "GitHub Environment must require an independent review")
-    configured = [row.get("reviewer", {}).get("id") for row in rules[0]["reviewers"] if row.get("type") == "User"]
-    require(configured and all(type(value) is int and value > 0 for value in configured),
-            "The protected Environment must name its authorized individual reviewers")
-    return env_id, configured
+    require(len(rules) == 1 and rules[0].get("prevent_self_review") is False,
+            "GitHub Environment must require explicit review and let the sole owner review a run they opened")
+    reviewers = rules[0].get("reviewers", [])
+    require(len(reviewers) == 1 and reviewers[0].get("type") == "User"
+            and reviewers[0].get("reviewer", {}).get("id") == owner_id,
+            "The protected Environment must name only the repository owner as required reviewer")
+    return env_id
 
 
 def _github_environment_review(api, run_id, head_sha, *, workflow, event, environment_name):
@@ -70,9 +71,11 @@ def _github_environment_review(api, run_id, head_sha, *, workflow, event, enviro
             and run.get("repository", {}).get("full_name") == REPOSITORY
             and run.get("head_repository", {}).get("full_name") == REPOSITORY,
             "GitHub approval belongs to another workflow or source")
-    env_id, configured = configured_reviewers(api, environment_name)
-    actors = (run.get("actor", {}).get("id"), run.get("triggering_actor", {}).get("id"))
-    require(all(type(value) is int and value > 0 for value in actors), "Expected authenticated workflow requesters")
+    owner = run["repository"].get("owner", {})
+    owner_id = owner.get("id")
+    require(type(owner_id) is int and owner_id > 0 and owner.get("type") == "User"
+            and owner.get("login") == REPOSITORY.split("/")[0], "Expected the authenticated repository owner")
+    env_id = owner_environment(api, environment_name, owner_id)
     history = api.read(path + "/approvals")
     relevant = [review for review in history if any(
         env.get("id") == env_id and env.get("name") == environment_name
@@ -82,10 +85,9 @@ def _github_environment_review(api, run_id, head_sha, *, workflow, event, enviro
     require(all(review.get("state") == "approved" for review in relevant),
             "Expected unconflicted protected GitHub approval")
     reviewers = [review.get("user", {}).get("id") for review in relevant]
-    require(all(type(value) is int and value in configured and value not in actors for value in reviewers),
-            "GitHub operation must be approved by a configured reviewer independent of the requesters")
-    return {"run_id": run_id, "run_attempt": 1, "environment_id": env_id,
-            "reviewer_ids": sorted(set(reviewers))}
+    require(all(type(value) is int and value == owner_id for value in reviewers),
+            "GitHub operation must be explicitly approved by the repository owner")
+    return {"run_id": run_id, "run_attempt": 1, "environment_id": env_id, "reviewer_ids": [owner_id]}
 
 
 def tag_scope(receipt):
@@ -173,9 +175,8 @@ def authorize(raw, signature, *, stage, expected_scope, now):
     require(issued <= now < expires and 0 < (expires - issued).total_seconds() <= MAX_VALID_SECONDS,
             "Release approval is stale, future-dated, or valid for too long")
 
-    # Separate pins let a reviewer authorize tagging without granting writes.
-    # Never accept this path, the signer identity or the namespace as inputs.
-    policy = Path(__file__).resolve().with_name(f"allowed-signers-{stage}")
+    # The owner uses one offline key. The envelope and namespace still bind each stage.
+    policy = Path(__file__).resolve().with_name("allowed-signers")
     require(policy.is_file() and not policy.is_symlink(),
             "Reviewed release signer policy is unavailable")
     with tempfile.TemporaryDirectory(prefix="little-leaf-approval-") as scratch:

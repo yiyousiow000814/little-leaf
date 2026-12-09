@@ -251,7 +251,7 @@ def _readback_scope(identity, raw, head):
 
 def prepare_qualified_fixed_entry(github_api, qualification_run, variant, hosting_api, *, open_response=_public_open,
                                   retained_origin=None):
-    """Produce the canonical manifest and a scope for independent review."""
+    """Produce the canonical manifest and a scope for owner review."""
     identity, staged = _qualified_entry(github_api, qualification_run, variant, retained_origin=retained_origin)
     path = identity["path"]
     require(REQUIRED_ASSETS <= staged.keys() and len(staged) <= MAX_FILES

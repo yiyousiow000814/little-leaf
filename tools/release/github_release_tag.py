@@ -29,7 +29,7 @@ def approved_review(api):
     require(os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
             and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
             and os.environ.get("GITHUB_WORKFLOW_REF") == f"{REPOSITORY}/{GITHUB_PUBLICATION_WORKFLOW}@refs/heads/main",
-            "Tag creation requires an independently reviewed first-attempt main workflow")
+            "Tag creation requires owner approval of the first-attempt main workflow")
     return github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"])
 
 
