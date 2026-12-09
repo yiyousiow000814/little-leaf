@@ -171,81 +171,6 @@ func expected_inner_board(music)->Rect2:
  var insets=expected_content_insets()
  return music.panel.get_global_rect().grow_individual(-insets.x,-insets.y,-insets.z,-insets.w)
 
-# Bin only on X. A positive-area intersection must share an X band.
-# Include both endpoints so boundary and rounding cases reach Godot's predicate.
-# Clamp outliers into the edge bands to keep the index bounded.
-func frame_x_band(x:float)->int:
- return floori(clampf(x / 32.0,0.0,63.0))
-
-func frame_can_bin(rect:Rect2)->bool:
- return rect.is_finite() and is_finite(rect.end.x) and rect.size.x>=0.0
-
-func frame_forbidden_bands(rects:Array[Rect2],first_bands:PackedInt32Array)->Dictionary:
- var bands:Dictionary={}
- for index in rects.size():
-  var rect:=rects[index]
-  if not frame_can_bin(rect):
-   first_bands.clear()
-   return {}
-  var first:=frame_x_band(rect.position.x)
-  first_bands.append(first)
-  for band in range(first,frame_x_band(rect.end.x)+1):
-   if not bands.has(band):bands[band]=[]
-   bands[band].append(index)
- return bands
-
-func exhaustive_frame_hits(ink:Rect2,rects:Array[Rect2])->Array[int]:
- var hits:Array[int]=[]
- for index in rects.size():
-  if ink.intersection(rects[index]).has_area():hits.append(index)
- return hits
-
-func filtered_frame_hits(ink:Rect2,rects:Array[Rect2],bands:Dictionary,first_bands:PackedInt32Array)->Array[int]:
- if first_bands.size()!=rects.size() or not frame_can_bin(ink):
-  return exhaustive_frame_hits(ink,rects)
- var hits:Array[int]=[]
- var first:=frame_x_band(ink.position.x)
- for band in range(first,frame_x_band(ink.end.x)+1):
-  if not bands.has(band):continue
-  for index in bands[band]:
-   # Visit each candidate only in its first shared band.
-   if band==maxi(first,first_bands[index]) and ink.intersection(rects[index]).has_area():
-    hits.append(index)
- hits.sort()
- return hits
-
-func check_frame_filter():
- var rects:Array[Rect2]=[
-  Rect2(92,0,20,10),Rect2(129,0,10,10),Rect2(15,0,100,10),
-  Rect2(31.75,0,2,10),Rect2(32,0,0,10),Rect2(35,10,10,10),
-  Rect2(35,20,10,10),Rect2(20000,0,50,10),Rect2(-30,0,30,10),
-  Rect2(92,0,20,10),
- ]
- var first_bands:=PackedInt32Array()
- var bands:=frame_forbidden_bands(rects,first_bands)
- var probes:Array[Rect2]=[
-  Rect2(30,0,99,10),Rect2(32,0,1,10),Rect2(40,0,1,0),
-  Rect2(34,10,12,10),Rect2(500,0,1,5),Rect2(20030,0,1,5),
-  Rect2(-15,0,1,5),Rect2(INF,0,1,10),
- ]
- var expected:Array=[
-  [0,2,3,9],[2,3],[],[5],[],[7],[8],[],
- ]
- for index in probes.size():
-  var old_hits:=exhaustive_frame_hits(probes[index],rects)
-  check(filtered_frame_hits(probes[index],rects,bands,first_bands)==old_hits and old_hits==expected[index],
-    "Botanical frame filter preserves ordered exact overlaps for probe "+str(index))
- rects.append(Rect2(INF,0,1,10))
- first_bands.clear()
- bands=frame_forbidden_bands(rects,first_bands)
- check(first_bands.is_empty() and filtered_frame_hits(probes[0],rects,bands,first_bands)==exhaustive_frame_hits(probes[0],rects),
-   "Botanical frame filter preserves exhaustive behavior for unsupported bounds")
- rects.clear()
- first_bands.clear()
- bands=frame_forbidden_bands(rects,first_bands)
- check(filtered_frame_hits(probes[0],rects,bands,first_bands).is_empty(),
-   "Botanical frame filter handles an empty forbidden list")
-
 func check_decorative_ink(music,tag:String):
  check_board_blend(music,tag)
  # Generic Control bounds miss transformed meshes and custom drawing. Inspect
@@ -294,15 +219,14 @@ func check_decorative_ink(music,tag:String):
    if music.scroll.is_ancestor_of(control):forbidden=forbidden.intersection(music.scroll.get_global_rect())
    forbidden_rects.append(forbidden)
    forbidden_controls.append(control as Control)
-  var first_bands:=PackedInt32Array()
-  var bands:=frame_forbidden_bands(forbidden_rects,first_bands)
   for ink:Rect2 in frame_ink:
    check(panel_bounds.encloses(ink),"Reference botanical ink stays within board "+tag)
-   var hits:=filtered_frame_hits(ink,forbidden_rects,bands,first_bands)
-   # Count the same logical pairs, including every spatially excluded miss.
-   checks+=forbidden_rects.size()-hits.size()
-   for forbidden_index in hits:
-    check(false,"Reference botanical ink avoids control "+str(forbidden_controls[forbidden_index].name)+" "+tag)
+   # Count every original comparison and let check() account for each failure.
+   checks+=forbidden_rects.size()
+   for forbidden_index in forbidden_rects.size():
+    if ink.intersection(forbidden_rects[forbidden_index]).has_area():
+     checks-=1
+     check(false,"Reference botanical ink avoids control "+str(forbidden_controls[forbidden_index].name)+" "+tag)
 
 func step_artwork(music,seconds:float):
  for tween in [music.record_mark._transition,music.board_material._transition,music.premium_feedback.pulse]:
@@ -685,7 +609,6 @@ func check_palette_batches(music):
  check(music.board_material.TRANSITION_SECONDS==1.0 and music.record_mark.TRANSITION_SECONDS==1.0,"Edition batching preserves the one-second reveal")
 
 func run():
- check_frame_filter()
  game=TestMain.new();root.add_child(game);game.set_process(false);game.paused=true
  game.set_meta("hud_reduce_motion",false)
  if game.cafe_intro!=null:game.cafe_intro.finish()

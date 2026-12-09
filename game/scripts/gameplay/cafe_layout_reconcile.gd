@@ -220,6 +220,30 @@ static func _hold_group(group:Array,hosts:Dictionary,hold:Dictionary,actual:Dict
     var refs=_held_refs(value,["sink_id"],hosts,hold,actual)
     hold.dishes.append({"id":node.id,"sink_id":int(refs.get("sink_id",-1))})
    "floor":hold.floor.append({"id":node.id,"token":value.token,"refs":_held_refs(value,Hold.FLOOR_FIELDS,hosts,hold,actual)})
+static func _release_untouched_blocked_sweeps(model,service:Dictionary,prior_hold:Dictionary,reachable:Dictionary):
+ var tasks=Hold._map(service.get("floor_tasks",{}).get("messes",[]),"id")
+ var held_staff={};var held_floor={}
+ for row in prior_hold.get("staff",[]):held_staff[int(row.index)]=true
+ for row in prior_hold.get("floor",[]):held_floor[int(row.id)]=true
+ for index in service.staff.size():
+  var worker:Dictionary=service.staff[index]
+  if worker.job_kind!="floor" or float(worker.job_elapsed)!=0.0 or held_staff.has(index):continue
+  var step=int(worker.job_step)
+  if step not in [0,1] or int(worker.station_id)!=-1 or int(worker.get("table_face_id",-1))!=-1:continue
+  if int(worker.get("job_guest_id",-1))!=-1 or int(worker.get("job_dish_id",-1))!=-1:continue
+  var id=int(worker.job_mess_id);var task:Dictionary=tasks.get(id,{})
+  if task.is_empty() or held_floor.has(id) or int(task.token)!=int(worker.job_token):continue
+  if task.trash_owner!="floor" or task.floor_spill or task.floor_cleaned or task.floor_debris!=("banana" if step==0 else "crumbs"):continue
+  if not task.spill_cleaned or float(task.spill_remaining)!=0.0:continue
+  if int(task.trash_staff_index)!=-1 or int(task.trash_target_id)!=-1:continue
+  var cell:Vector2i=task.floor_cell
+  # Reuse Apply's own blocked-floor predicate. A freed reservation lets
+  # the unchanged floor task suspend without taking the cleaner with it.
+  if _floor(model,cell) and reachable.has(cell):continue
+  worker.merge({"job_guest_id":-1,"job_mess_id":-1,"job_dish_id":-1,"job_token":-1,
+   "job_kind":"","job_step":0,"job_elapsed":0.0,"station_id":-1,
+   "table_face_id":-1,"table_face_cell":Vector2i(-1,-1),
+   "path":[],"index":0,"destination":NONE},true)
 static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
  var codec=Codec.new();var original=_state(model,snapshot)
  var checked=codec.validate(codec.encode(original),prior_items,model.cooks,model.PHASES,Contract.LAYOUT_HOLD_VERSION if snapshot.has("layout_hold") else Contract.VERSION,model.staff_roster(),model.duty_counts)
@@ -228,8 +252,10 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
  if not projected.ok:return projected
  var shadow=_copy(model);var state=projected.state
  shadow.customers.assign(state.customers);shadow.service_snapshot=state.service
- var nodes=_nodes(state);var groups=_groups(nodes);var hosts=Hold._map(projected.items,"id")
  var reachable=shadow._wall_reachable(shadow.built_walls,shadow.items,shadow.owned_parcels)
+ if model.decoration_session_active:
+  _release_untouched_blocked_sweeps(shadow,state.service,Hold.registry(snapshot),reachable)
+ var nodes=_nodes(state);var groups=_groups(nodes);var hosts=Hold._map(projected.items,"id")
  var used={};var loads={};var pending=[];var hold=Hold.empty();var reserved={}
  # Surviving bindings retain priority even when another host in their
  # component is missing. Replacements cannot steal a held owner's equipment.

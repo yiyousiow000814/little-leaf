@@ -61,16 +61,19 @@ Use generated profiles and synthetic identities, block unnecessary external requ
 
 ## CI scheduling and qualification
 
-The [reusable Web workflow](../../.github/workflows/build-web.yml) is the source
-of truth for native-engine shard routing. The `engine_plan` step assigns more
-shards to full ordinary PRs than to `main` pushes. The `engine` job gate skips
-shards for eligible lightweight docs PRs.
+The [reusable Web workflow](../../.github/workflows/build-web.yml) owns the CI
+routing rules. Open the workflow run's **Summary** in GitHub Actions and look
+for **Selected CI plan** under the guard job. It shows the selected route, the
+effective native engine shard count, and where required preflight runs. See the
+final gate for the result. Release qualification remains separate.
 
-On full runs, `tools/ci/engine_suite_times.json` is used only to schedule all
-canonical suites. Timing weights never select coverage or change deadlines.
-New suites retain the existing fallback weight and remain mandatory. Same-source,
-same-run/attempt shard completeness and failed-diagnostic checks remain unchanged.
-Refresh measured weights when the suite mix changes rather than adding runners.
+The [engine shard planner](../../tools/ci/engine_shards.py) selects measured
+weights for the workflow's chosen shard count. Weights affect scheduling only,
+not coverage or deadlines; new suites use the fallback weight and remain
+mandatory. The [complete CI evidence requirements](../../tools/README.md#parallel-complete-ci)
+still require complete, exact-source and same-run/attempt shard evidence and
+reject failed diagnostics. Refresh measured weights when the suite mix changes
+rather than adding runners.
 
 The historical October 13 refresh used the larger per-suite measurement from
 successful main run
@@ -154,4 +157,4 @@ no extra QA-only remote ref/manual matrix is used to manufacture that timing.
 
 ## Compatibility browser identity
 
-Both wall-format compatibility cases install the same official Chrome154.0.8037.97 Debian package from `tools/ci/chrome.json`, verify its SHA256 before activation, then verify the actual `/opt/google/chrome/chrome` version before launching Playwright's sandboxed `chrome` channel. Runner-image Chrome updates therefore cannot split one qualification across versions. The separate Chrome lock preserves the historical Godot/Butler lock byte for byte. Aggregate source/browser equality remains mandatory; a missing download, wrong checksum or wrong version fails rather than selecting an unpinned fallback. Refresh this exact pin through a reviewed change when updating the compatibility toolchain.
+Both wall-format compatibility cases install the same official Chrome Debian package pinned in the [Chrome compatibility lock](../../tools/ci/chrome.json), verify its SHA256 before activation, then verify the actual `/opt/google/chrome/chrome` version before launching Playwright's sandboxed `chrome` channel. Runner-image Chrome updates therefore cannot split one qualification across versions. The separate Chrome lock preserves the historical Godot/Butler lock byte for byte. Aggregate source/browser equality remains mandatory; a missing download, wrong checksum or wrong version fails rather than selecting an unpinned fallback. Refresh this exact pin through a reviewed change when updating the compatibility toolchain.

@@ -80,6 +80,13 @@ jobs:
           esac
           printf 'count=%s\nmatrix=%s\n' "$count" "$matrix" >> "$GITHUB_OUTPUT"
           printf 'ordinary_pr=%s\n' "$ORDINARY_PR" >> "$GITHUB_OUTPUT"
+      - name: Summarize the selected CI plan
+        env:
+          CI_SCOPE: ${{ steps.scope.outputs.scope }}
+          ORDINARY_PR: ${{ steps.engine_plan.outputs.ordinary_pr }}
+          ENGINE_COUNT: ${{ steps.engine_plan.outputs.count }}
+          ENGINE_MATRIX: ${{ steps.engine_plan.outputs.matrix }}
+        run: python3 tools/ci/pr_ci_scope.py --summarize-plan
       - name: Verify metadata and CI guard tests
         id: inline_preflight
         if: steps.scope.outputs.scope != 'full' || steps.engine_plan.outputs.ordinary_pr != 'true'

@@ -2,12 +2,14 @@
 
 # Update by review only after matching the exact raw Main bytes to reviewed
 # engine evidence. This record must not be generated from the checkout.
-# Idle fallback checkout-claim reuse, isolated first-party native QA push, attempt 1.
-# Godot 4.6.3 Mail claim/render/UI passed 17/75/118 checks; Storage UI/Intro
-# passed 685/1672 checks. All 12 native suites passed 4,395 checks total.
-# Headless synthetic behavior only, not historical pixel evidence.
-# Exact printed engine summary SHA-256:
-# 5376de7594545c2b9d7332d826aa659f37bbadf53b4418681009be3e0e8656e0
-CURRENT_MAIN_SHA256 = "b793c1cc499ae239c81db1ab5c263e9fb1b371c4de6c623b0decd2c943fc1815"
-ENGINE_TESTED_COMMIT = "af30665dc9548bbaf264eabb86929fe9a0cc3aee"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48027432106"
+# #489 Decorate untouched floor-claim recovery, ordinary PR attempt 1, exact synthetic merge.
+# Godot 4.6.3: Floor claim retry passed 215 checks, and all 12 required native
+# suites passed 4,482 checks. All nine archive bytes, sizes and SHA-256 hashes
+# matched their API/job identities, manifests and exact source. No diagnostics
+# or real player data.
+# Floor claim shard 8 artifact 16243317715 engine summary SHA-256:
+# 2d00a3e2ae22e8207c9cbd00f1f82b61035f29b7e6397d195407c9d1bd6d8d21
+# Headless synthetic behavior only, not browser, full CI, Atlas or historical pixels.
+CURRENT_MAIN_SHA256 = "389603f41bb05c1e0ed27af95e77955aefd73bd8c47bbd95cbe0860af097d4f4"
+ENGINE_TESTED_COMMIT = "93f770cae5b46671ef1403cf3326a0de9df36f23"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48216048818"

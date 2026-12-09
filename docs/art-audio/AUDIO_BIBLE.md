@@ -19,7 +19,7 @@ The following **untested alternatives** are dated audit proposals, not mandatory
 | Window-box morning | Nylon guitar, short clarinet answers, upright bass and sparse brushes; 96 BPM, 4/4, proposed 32-bar / 80-second loop. Brief calls and rests leave room for play; a later busy variation could add rhythm on the same phrase grid. |
 | Rain beneath the awning | Gentle piano, woody marimba, bass clarinet and plucked bass; 6/8 at dotted-quarter 72 BPM, proposed 48-bar / 80-second loop. A sheltered, reflective mood with a contrasting middle phrase. |
 
-For new creative work, agree the direction and scope, establish a usable permitted toolchain, then produce an editable pilot and review its actual audio. Follow later explicit user authorization when continuing accepted source, loop adaptation or integration; do not reopen creative approval merely because historical metadata remains pending. Instrument names describe intent, not licensed assets already available. Timing, arrangement and mix values are proposals, not automatic final standards.
+For new creative work, agree the direction and scope, establish a usable permitted toolchain, then produce an editable pilot and review its actual audio. Follow later explicit user authorization when continuing accepted source, loop adaptation or integration; do not reopen creative approval merely because historical metadata remains pending. The Corner Cafe study's Pending label is creation-time history; consult the [music reference register](reference-studies/music-reference-register.json) for recorded decisions on the exact recording. Instrument names describe intent, not licensed assets already available. Timing, arrangement and mix values are proposals, not automatic final standards.
 
 ## BGM and SFX production
 

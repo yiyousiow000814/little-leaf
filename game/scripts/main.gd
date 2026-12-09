@@ -432,13 +432,15 @@ func _publish_layout_plan(proposal:Dictionary):
 		var fields=saved.duplicate(true);fields.erase("guest_id");record.merge(fields,true)
 	for index in staff_states.size():
 		var staff=staff_states[index];var saved=proposal.service.staff[index]
-		var changed=false
+		var released_sweep=staff.job_kind=="floor" and saved.job_kind==""
+		var changed=released_sweep
 		for key in ["pos","destination","path","station_id","table_face_id","table_face_cell"]:
 			if staff.get(key)!=saved.get(key):changed=true
 		staff.merge(saved,true)
 		if changed:
 			for key in ["work_endpoint","validated_route_signature","work_route_key","work_route_lengths","pass_validation","pass_search"]:staff.erase(key)
-		if model.layout_held("staff",index):
+		if released_sweep:staff.erase("work_wait_seconds")
+		if released_sweep or model.layout_held("staff",index):
 			staff.erase("work_endpoint");_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
 	floor_tasks.restore(proposal.service.floor_tasks);dishwashing.restore(proposal.service.dishwashing)
@@ -703,6 +705,8 @@ func _save():
 	return true
 
 func _input(event):
+	if cafe_intro!=null and cafe_intro.active and web_lifecycle!=null and web_lifecycle.consume_canceled_session_press(event):
+		get_viewport().set_input_as_handled();return
 	if cafe_intro!=null and cafe_intro.handle_input(event):
 		get_viewport().set_input_as_handled();return
 	if web_lifecycle!=null and web_lifecycle.handle_input(event):

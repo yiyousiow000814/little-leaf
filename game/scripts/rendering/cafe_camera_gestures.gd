@@ -60,7 +60,7 @@ func _touch(event:InputEventScreenTouch)->bool:
 		emulated_press_pending=false
 		if not blocked_before_dispatch and not _popup_open() and game.interaction._point_in_view(event.position) and not game.interaction._over_ui(event.position):
 			world_touches[event.index]=true
-		if touches.size()>=2 and game.interaction!=null and game.interaction._left_down:
+		if touches.size()>=2 and ((game.interaction!=null and game.interaction._left_down) or (game.build_tools!=null and game.build_tools._pressed)):
 			# Even a second finger on UI invalidates a held world edit. It must
 			# never leave the first release able to commit the furniture.
 			touch_edit_canceled=true

@@ -338,7 +338,8 @@ func _commit_opening():
 	if mode in ["door","window","move_opening"]:ok=action_plan.commit(game.model,action_quote)
 	if ok:
 		successful_key=selected_key;successful_point=pointer
-		if mode=="move_opening":opening_source_id=-1;game.settings_controls.play_sfx("place")
+		if mode=="move_opening":opening_source_id=-1
+		game.settings_controls.play_sfx("place")
 		_changed()
 	_cache_key="";_render_attachments=[];refresh(pointer)
 
