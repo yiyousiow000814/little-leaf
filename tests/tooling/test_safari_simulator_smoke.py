@@ -18,7 +18,8 @@ class SafariSimulatorSmokeTests(unittest.TestCase):
         self.identity = ("a" * 40, "b" * 40, "123", "1")
         self.manifest = dict(zip(
             ("source_commit", "source_tree", "workflow_run", "workflow_attempt"), self.identity))
-        self.manifest.update(packed_smoke="passed", toolchain_verification="checksum-pinned-official-archives")
+        self.manifest.update(schema_version=1, packed_smoke="passed",
+                             toolchain_verification="checksum-pinned-official-archives")
         self.manifest["files"] = {}
         for name in smoke.REQUIRED_EXPORT_FILES:
             data = name.encode()
@@ -53,7 +54,7 @@ class SafariSimulatorSmokeTests(unittest.TestCase):
 
     def test_cold_reopen_requires_safari_to_stop_before_launch(self):
         driver = Mock()
-        driver.mobile.side_effect = [True, 1, None, 4]
+        driver.mobile.side_effect = [4, True, 1, None, 4]
 
         def wait(predicate, _timeout, label):
             if not predicate():
@@ -62,6 +63,7 @@ class SafariSimulatorSmokeTests(unittest.TestCase):
         smoke.cold_reopen(driver.context, driver.mobile, wait, driver.attach, driver.navigate)
         self.assertEqual(driver.mock_calls, [
             call.context("NATIVE_APP"),
+            call.mobile("queryAppState", bundleId=smoke.SAFARI),
             call.mobile("terminateApp", bundleId=smoke.SAFARI),
             call.mobile("queryAppState", bundleId=smoke.SAFARI),
             call.mobile("launchApp", bundleId=smoke.SAFARI, asAppUnderTest=False),
@@ -71,11 +73,17 @@ class SafariSimulatorSmokeTests(unittest.TestCase):
         ])
 
         driver.reset_mock()
-        driver.mobile.side_effect = [False, 3]
+        driver.mobile.side_effect = [4, True, 3]
         with self.assertRaisesRegex(RuntimeError, "SIM_SAFARI_STILL_RUNNING"):
             smoke.cold_reopen(driver.context, driver.mobile, wait, driver.attach, driver.navigate)
         driver.navigate.assert_not_called()
         driver.attach.assert_not_called()
+
+        driver.reset_mock()
+        driver.mobile.side_effect = [1]
+        with self.assertRaisesRegex(RuntimeError, "SIM_SAFARI_NOT_FOREGROUND_BEFORE_STOP"):
+            smoke.cold_reopen(driver.context, driver.mobile, wait, driver.attach, driver.navigate)
+        driver.navigate.assert_not_called()
 
 
 if __name__ == "__main__":

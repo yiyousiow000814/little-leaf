@@ -52,6 +52,8 @@ def verify_export(web, sha, tree, run, attempt):
     if (manifest["source_commit"], manifest["source_tree"], manifest["workflow_run"],
             manifest["workflow_attempt"], manifest["packed_smoke"]) != (sha, tree, run, attempt, "passed"):
         raise ValueError("Ordinary Web manifest does not match the expected source, run and attempt")
+    if manifest.get("schema_version") != 1:
+        raise ValueError("Expected the reviewed ordinary Web manifest schema")
     if manifest.get("toolchain_verification") != "checksum-pinned-official-archives":
         raise ValueError("Expected a checksum-pinned toolchain")
     records = manifest["files"]
@@ -85,7 +87,8 @@ def reopen_point(rows, width, height):
 
 def cold_reopen(context, mobile, wait, attach, navigate):
     context("NATIVE_APP")
-    mobile("terminateApp", bundleId=SAFARI)
+    require(mobile("queryAppState", bundleId=SAFARI) == 4, "SIM_SAFARI_NOT_FOREGROUND_BEFORE_STOP")
+    require(mobile("terminateApp", bundleId=SAFARI) is True, "SIM_SAFARI_STOP_NOT_CONFIRMED")
     wait(lambda: mobile("queryAppState", bundleId=SAFARI) == 1, 15, "SIM_SAFARI_STILL_RUNNING")
     mobile("launchApp", bundleId=SAFARI, asAppUnderTest=False)
     wait(lambda: mobile("queryAppState", bundleId=SAFARI) == 4, 15, "SIM_SAFARI_NOT_ACTIVE")
@@ -289,6 +292,7 @@ def main():
             try: wire("DELETE","/session/"+sid)
             except Exception: pass
         server.shutdown()
+        server.server_close()
 
 if __name__ == "__main__":
     main()
