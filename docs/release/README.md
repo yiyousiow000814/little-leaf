@@ -117,6 +117,15 @@ destinations. Stop before creating a tag for an unsupported scope.
   reader identity in the repository variable `LITTLE_LEAF_ITCH_HOSTING_READER`. The separate
   `verify_only` request reads the publicly selected wrapper and its hosted
   entry after upload or when investigating an uncertain outcome.
+- **Delivery status refresh.** Dispatch the GitHub release workflow with
+  `unified_operation: summary` and the existing common tag run ID to read
+  delivery evidence without writes. The Web report selects the newest completed
+  protected publication request for each platform, checks the approval history and
+  qualification identities, and links the original attempt. Firebase public
+  readback checks the exact provider release, version, inventory and configuration.
+  itch public readback checks the expected upload slot and selected build. These
+  observations describe that attempt. Current Web runtime and device acceptance
+  require fresh evidence.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
   is not a publishing command and has no trusted approval reader wired by
   default. The qualified reader downloads the authentic common supplier

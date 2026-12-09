@@ -18,7 +18,8 @@ from .desktop_archive import DIGEST, MACOS_TARGET, TARGETS
 from .firebase_release_event import artifact_for, download
 from .firebase_release_gate import REPOSITORY, require
 from .github_desktop_assets import CHECKSUMS, MANIFEST, asset_name, inspect_delivery, locate
-from .unified_plan import REQUIRED, validate_plan
+from .release_authority import github_publication_review
+from .unified_plan import REQUIRED, timestamp, validate_plan
 from .verify_web_destination import FIREBASE, ITCH
 
 QUALIFIER = "release-firebase.yml"
@@ -50,23 +51,27 @@ def matches(evidence, expected):
                                               for key, value in expected.items())
 
 
-def exact_run(api, workflow_file, key, cutoff):
+def exact_run(api, workflow_file, key, cutoff, *, event="workflow_run", latest=False):
     workflow = api.read(f"actions/workflows/{workflow_file}")
     path = f".github/workflows/{workflow_file}"
     require(workflow.get("path") == path and workflow.get("state") == "active", "Inactive verification supplier")
-    rows = api.pages(f"actions/workflows/{workflow_file}/runs?branch=main&event=workflow_run&created=%3E%3D{cutoff}",
+    rows = api.pages(f"actions/workflows/{workflow_file}/runs?branch=main&event={event}&created=%3E%3D{cutoff}",
                      "workflow_runs")
     candidates = [row for row in rows if row.get("display_title") == key]
+    if latest and candidates:
+        newest = max(timestamp(row["created_at"]) for row in candidates)
+        candidates = [row for row in candidates if timestamp(row["created_at"]) == newest]
     require(len(candidates) <= 1, "Ambiguous verification supplier")
-    if not candidates or candidates[0].get("status") != "completed":
+    if not candidates or (not latest and candidates[0].get("status") != "completed"):
         return None
     candidate = candidates[0]
     run = api.read(f"actions/runs/{candidate['id']}/attempts/1")
-    require(matches(run, {"id": candidate["id"], "run_attempt": 1, "status": "completed",
-                          "workflow_id": workflow["id"], "event": "workflow_run", "path": path,
+    require(matches(run, {"id": candidate["id"], "run_attempt": 1,
+                          "workflow_id": workflow["id"], "event": event, "path": path,
                           "head_branch": "main", "display_title": key})
             and run.get("repository", {}).get("full_name") == REPOSITORY
-            and run.get("head_repository", {}).get("full_name") == REPOSITORY,
+            and run.get("head_repository", {}).get("full_name") == REPOSITORY
+            and (latest or run.get("status") == "completed"),
             "Untrusted original verification attempt")
     return run
 
@@ -130,7 +135,83 @@ def qualification(api, common, cutoff, scratch):
     return dict(expected, manifest_sha256=binding["manifest_sha256"])
 
 
+def protected_web_evidence(api, target, common, qualified, cutoff, scratch):
+    """Authenticate the latest completed protected request for this qualification."""
+    provider = PROVIDERS[target]
+    number = qualified["qualification_run"]
+    itch = target == "web-itch"
+    title = f"Unified itch write for qualification {number}" if itch else f"Firebase unified-firebase-write from selection {number}"
+    run = exact_run(api, provider.workflow, title, cutoff, event="workflow_dispatch", latest=True)
+    if run is None:
+        return None
+    run_id = run["id"]
+    ref = {"publication_run": run_id, "publication_attempt": 1}
+    if run.get("status") != "completed":
+        return dict(ref, status="publication-in-progress", publication_status="unconfirmed")
+    conclusion = exact_job(api, run, "unified-itch-publication" if itch else "unified-firebase-publication")
+    if conclusion == "skipped":
+        return dict(ref, status="blocked", publication_status="unconfirmed")
+    require(conclusion in ("success", "failure", "cancelled"), "Protected publisher did not finish")
+    name = f"little-leaf-itch-unified-{run_id}-1" if itch else f"little-leaf-firebase-publication-{run_id}-1"
+    folder = report_artifact(api, run, name, scratch)
+    receipt_path = "receipt.json" if itch else "firebase-receipt/deployment.json"
+    verification_path = "verification.json" if itch else "firebase-receipt/verification.json"
+    publication = None if folder is None else load_json(folder / receipt_path)
+    status = "failed-or-unconfirmed"
+    if publication is None:
+        return dict(ref, status=status, publication_status="unconfirmed")
+
+    review = github_publication_review(api, run_id, run["head_sha"], workflow=run["path"])
+    require(matches(publication.get("protected_review"), review), "Publication receipt lacks matching protected review")
+    signed = has_digest(publication.get("publication_approval_sha256"))
+    if itch:
+        fixed = publication.get("fixed_entry_observation")
+        exact = dict(identity(common), variant_run=number, variant_attempt=qualified["qualification_attempt"],
+                     variant_artifact=qualified["qualification_artifact"], variant_artifact_digest=qualified["qualification_digest"],
+                     variant_manifest_sha256=qualified["manifest_sha256"])
+        require(signed and matches(fixed, exact) and matches(publication, {
+            "target": "siowyiyou/little-leaf:html5", "tag": common["release_tag"], "source_commit": common["source_commit"],
+        }), "Protected itch receipt belongs to another qualification")
+        outcome = publication.get("state")
+        if outcome in ("completed", "accepted-processing"):
+            require(positive_id(publication.get("itch_build_id")), "Expected an exact itch build ID")
+            status = outcome
+    else:
+        binding = dict(identity(common), **{key: value for key, value in qualified.items() if key != "manifest_sha256"},
+                       variant_manifest_sha256=qualified["manifest_sha256"], hosting_url=FIREBASE)
+        require(matches(publication, binding), "Protected Firebase receipt belongs to another qualification")
+        outcome = publication.get("status")
+        if outcome in ("published-pending-hosted-acceptance", "already-current"):
+            require(re.fullmatch(r"sites/little-leaf-41e5d/releases/[A-Za-z0-9_-]+", publication.get("hosting_release", ""))
+                    and re.fullmatch(r"sites/little-leaf-41e5d/versions/[A-Za-z0-9_-]+", publication.get("hosting_version", "")),
+                    "Expected exact active Firebase release and version")
+        if outcome == "published-pending-hosted-acceptance" and signed:
+            status = "deployed"
+        if outcome == "already-current" and publication.get("mutation_performed") is False:
+            status = "already-current"
+
+    verification = load_json(folder / verification_path)
+    if verification is not None:
+        require(matches(verification, dict(identity(common), **qualified, **ref, target=target)),
+                "Protected public readback belongs to another qualification or request")
+    revision = ({"build_id": publication.get("itch_build_id"), "version": common["release_tag"][1:],
+                 "upload_id": publication.get("expected_itch", {}).get("upload_id")} if itch else
+                {"release": publication.get("hosting_release"), "version": publication.get("hosting_version")})
+    observed = (all(value for value in revision.values())
+                and matches(verification, {"status": "verified", "url": provider.url, "provider_revision": revision}))
+    if conclusion == "success" and observed and status in ("completed", "deployed", "already-current"):
+        return dict(verification, publication_status=status)
+    if status in ("completed", "deployed", "already-current"):
+        return dict(ref, status="uploaded-awaiting-verification", publication_status=status)
+    if status == "accepted-processing":
+        return dict(ref, status=status, publication_status=status)
+    return dict(ref, status="authorized-outcome-unconfirmed" if signed else status, publication_status="unconfirmed")
+
+
 def provider_evidence(api, target, common, qualified, cutoff, scratch):
+    protected = protected_web_evidence(api, target, common, qualified, cutoff, scratch / "protected")
+    if protected is not None:
+        return protected, protected["status"] != "publication-in-progress"
     provider = PROVIDERS[target]
     run = exact_run(api, provider.workflow, f"{provider.title} {qualified['qualification_run']}", cutoff)
     if not run:
@@ -341,6 +422,12 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
             status = "already current (no write) at observation"
         elif item.get("publication_status") == "accepted-processing":
             status = "accepted, processing"
+        elif item.get("status") == "authorized-outcome-unconfirmed":
+            status = "authorized, outcome unconfirmed"
+        elif item.get("status") == "blocked":
+            status = "blocked"
+        elif item.get("status") == "publication-in-progress":
+            status = "workflow in progress"
         elif historical or item.get("status") == "uploaded-awaiting-verification":
             status = "reported in the original attempt"
         else:
@@ -350,11 +437,13 @@ def render(common, desktop, web, qualified, *, current_desktop=None):
         built = "yes" if is_built else "pending"
         live_link = f"[Current bytes verified]({expected}); runtime pending" if live_verified else "unverified"
         lines.append(f"| {target} | yes | {ready} | {built} | {status} | {link} | {live_link} |")
+        link = (f" [Workflow attempt](https://github.com/{REPOSITORY}/actions/runs/{item['publication_run']}/attempts/1)"
+                if positive_id(item.get("publication_run")) else "")
         observation = ("runtime acceptance pending" if live_verified else
                        "native QA is not public qualification" if target == MACOS_TARGET else
                        "historical readback only" if historical else
                        "unverified-evidence" if item.get("status") == "verified" else item.get("status", "missing-evidence"))
-        unresolved.append(f"- {target}, {observation}. {retry}.")
+        unresolved.append(f"- {target}, {observation}. {retry}.{link}")
     if len(desktop_ids) > 1:
         unresolved.append("- Desktop readbacks name conflicting GitHub Release IDs; reconcile before retrying any asset.")
     for name in (MANIFEST, CHECKSUMS):
@@ -379,9 +468,10 @@ def main():
     from qualification.reuse_main_ci import GitHub
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=int)
+    parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
     api = GitHub(os.environ["GH_TOKEN"])
-    if os.environ.get("COMMON_CONCLUSION") != "success":
+    if not args.refresh and os.environ.get("COMMON_CONCLUSION") != "success":
         from .release_metadata import RELEASE
         from .common_tag import WORKFLOW
         from .unified_plan import tag_object
@@ -418,11 +508,12 @@ def main():
             require(False, "The required unified release plan is incomplete")
         cutoff = common_run["created_at"]
         desktop, web, qualified = {}, {}, None
-        try:
-            desktop = desktop_proof(api, int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]),
-                                    common, root / "desktop")
-        except (HTTPError, ValueError, RuntimeError) as error:
-            print(f"Desktop readback evidence unavailable: {type(error).__name__}: {error}", flush=True)
+        if not args.refresh:
+            try:
+                desktop = desktop_proof(api, int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                                        common, root / "desktop")
+            except (HTTPError, ValueError, RuntimeError) as error:
+                print(f"Desktop readback evidence unavailable: {type(error).__name__}: {error}", flush=True)
         current_desktop = {}
         try:
             current_desktop = observe_current_desktop(api, selection, root / "desktop-current")
@@ -446,6 +537,8 @@ def main():
                         completed.add(target)
                         print(f"{target} evidence unavailable: {type(error).__name__}: {error}", flush=True)
             if len(completed) == len(PROVIDERS):
+                break
+            if args.refresh:
                 break
             time.sleep(15)
         summary, passed = render(common, desktop, web, qualified, current_desktop=current_desktop)

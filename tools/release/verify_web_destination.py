@@ -89,11 +89,40 @@ def verified_entries(target, variant, *, common=None, fetch=read):
     return ITCH
 
 
+def provider_revision(target, receipt, *, hosting=None, itch_status=None):
+    """Bind public bytes to the exact provider revision before and after readback."""
+    if target == "web-firebase":
+        from .deploy_firebase_hosting import active_files, record_digest, release_head
+        head = release_head(hosting)
+        require(head == {"release": receipt.get("hosting_release"), "version": receipt.get("hosting_version")},
+                "Current Firebase release differs from this attempt")
+        version = hosting.request("GET", head["version"])
+        require(version.get("name") == head["version"] and version.get("status") == "FINALIZED"
+                and isinstance(version.get("config"), dict)
+                and record_digest(version.get("config")) == receipt.get("candidate_hosting_config_sha256")
+                and record_digest(active_files(hosting, head["version"])) == receipt.get("candidate_files_sha256"),
+                "Current Firebase version inventory or configuration differs")
+        return head
+
+    from .publish_itch import channel, completed
+    require(target == "web-itch" and receipt.get("state") in ("completed", "accepted-processing")
+            and type(receipt.get("itch_build_id")) is int and receipt["itch_build_id"] > 0,
+            "Expected a confirmed itch upload identity")
+    status = itch_status()
+    current = channel(status)
+    require(type(current["uploadId"]) is int and current["uploadId"] > 0
+            and current["uploadId"] == receipt.get("expected_itch", {}).get("upload_id")
+            and not current.get("pending") and completed(status, receipt["itch_build_id"], receipt["version"]),
+            "Expected itch build is not the completed current selection")
+    return {"build_id": receipt["itch_build_id"], "upload_id": current["uploadId"], "version": receipt["version"]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=("web-itch", "web-firebase"), required=True)
     parser.add_argument("--packet", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--publication-receipt", type=Path)
     args = parser.parse_args()
     origin = json.loads((args.packet / "origin.json").read_bytes())
     variant = args.packet / "variant"
@@ -115,11 +144,25 @@ def main():
         "publication_run": int(os.environ["GITHUB_RUN_ID"]),
         "publication_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
     }
+    receipt = json.loads(args.publication_receipt.read_bytes()) if args.publication_receipt else None
+    observe_provider = None
+    if receipt is not None and target == "web-firebase":
+        from .deploy_firebase_hosting import Transport
+        hosting = Transport(os.environ["FIREBASE_HOSTING_ACCESS_TOKEN"], read_only=True)
+        observe_provider = lambda: provider_revision(target, receipt, hosting=hosting)
+    elif receipt is not None:
+        from .publish_itch import TARGET, butler
+        observe_provider = lambda: provider_revision(target, receipt, itch_status=lambda: butler("status", TARGET))
     try:
         deadline = time.monotonic() + 90
         while True:
             try:
-                report.update(url=verified_entries(target, variant, common=common), status="verified")
+                before = observe_provider() if observe_provider else None
+                url = verified_entries(target, variant, common=common)
+                if observe_provider:
+                    require(observe_provider() == before, "Provider revision changed during public readback")
+                    report["provider_revision"] = before
+                report.update(url=url, status="verified")
                 break
             except (URLError, OSError, ValueError):
                 remaining = deadline - time.monotonic()

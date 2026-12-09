@@ -10,8 +10,9 @@ from unittest.mock import Mock, patch
 
 from release import common_tag
 from release import delivery_summary as summary
+from release.deploy_firebase_hosting import record_digest
 from release.unified_plan import REQUIRED, TARGETS
-from release.verify_web_destination import FIREBASE, ITCH
+from release.verify_web_destination import FIREBASE, ITCH, provider_revision
 
 SOURCE = "a" * 40
 TREE = "b" * 40
@@ -121,6 +122,33 @@ class DeliverySummaryCliTests(unittest.TestCase):
 
 
 class DeliverySummaryEvidenceTests(unittest.TestCase):
+    def test_public_readback_requires_active_provider_identity(self):
+        host = Mock()
+        release = "sites/little-leaf-41e5d/releases/matching"
+        version = "sites/little-leaf-41e5d/versions/matching"
+        config = {"headers": []}
+        files = {"/index.html": "a" * 64}
+        receipt = {"hosting_release": release, "hosting_version": version,
+                   "candidate_hosting_config_sha256": record_digest(config),
+                   "candidate_files_sha256": record_digest(files)}
+        host.request.return_value = {"name": version, "status": "FINALIZED", "config": config}
+        with patch("release.deploy_firebase_hosting.release_head", return_value={"release": release, "version": version}), \
+                patch("release.deploy_firebase_hosting.active_files", return_value=files) as active:
+            self.assertEqual(provider_revision("web-firebase", receipt, hosting=host),
+                             {"release": release, "version": version})
+            active.return_value = {}
+            with self.assertRaisesRegex(ValueError, "inventory or configuration differs"):
+                provider_revision("web-firebase", receipt, hosting=host)
+        status = {"target": "siowyiyou/little-leaf", "channels": [{"name": "html5", "uploadId": 89,
+                   "head": {"id": 125, "userVersion": TAG[1:], "state": "completed"}}]}
+        itch = {"state": "accepted-processing", "itch_build_id": 125, "version": TAG[1:],
+                "expected_itch": {"upload_id": 89}}
+        self.assertEqual(provider_revision("web-itch", itch, itch_status=lambda: status),
+                         {"build_id": 125, "upload_id": 89, "version": TAG[1:]})
+        status["channels"][0]["head"]["id"] = 126
+        with self.assertRaisesRegex(ValueError, "not the completed current selection"):
+            provider_revision("web-itch", itch, itch_status=lambda: status)
+
     def evidence(self, target, *, publisher="success", deployment=None, selection=None,
                  itch=None, observation=None, include_readback=True):
         release = common()
@@ -158,7 +186,8 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                     self.fail("Unexpected synthetic artifact: " + name)
                 return output if output.is_dir() else None
 
-            with patch.object(summary, "exact_run", return_value={"id": 62}), \
+            with patch.object(summary, "protected_web_evidence", return_value=None), \
+                    patch.object(summary, "exact_run", return_value={"id": 62}), \
                     patch.object(summary, "exact_job", return_value=publisher), \
                     patch.object(summary, "report_artifact", side_effect=artifact):
                 return summary.provider_evidence(None, target, release, QUALIFIED, "fixture", root)
@@ -235,6 +264,76 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
     def test_itch_cannot_be_verified_without_exact_publisher(self):
         row, _ = self.evidence("web-itch")
         self.assertEqual(row["status"], "public-readback-observed-publication-unconfirmed")
+
+    def test_protected_provider_acceptance_is_bound_and_remains_historical(self):
+        release = common()
+        source_identity = summary.identity(release)
+        review = {"run_id": 62, "run_attempt": 1, "environment_id": 8, "reviewer_ids": [10]}
+        ref = {"publication_run": 62, "publication_attempt": 1}
+        firebase = dict(self.real_deployment(), **{
+            **{key: val for key, val in QUALIFIED.items() if key != "manifest_sha256"},
+            **{key: val for key, val in source_identity.items() if key not in ("source_commit", "source_tree")},
+            "hosting_version": "sites/little-leaf-41e5d/versions/test",
+        })
+        itch = {"target": "siowyiyou/little-leaf:html5", "tag": TAG, "source_commit": SOURCE,
+                "state": "accepted-processing", "itch_build_id": 125, "expected_itch": {"upload_id": 89},
+                "fixed_entry_observation": dict(source_identity, variant_run=19, variant_attempt=1,
+                    variant_artifact=20, variant_artifact_digest=QUALIFIED["qualification_digest"],
+                    variant_manifest_sha256=MANIFEST)}
+        for target, publication in (("web-firebase", firebase), ("web-itch", itch)):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                prefix = root if target == "web-itch" else root / "firebase-receipt"
+                prefix.mkdir(exist_ok=True)
+                receipt = prefix / ("receipt.json" if target == "web-itch" else "deployment.json")
+                evidence = prefix / "verification.json"
+                provider = summary.PROVIDERS[target]
+                workflow = ".github/workflows/" + provider.workflow
+                run = {"id": 62, "head_sha": SOURCE, "path": workflow, "status": "completed"}
+                receipt.write_text(json.dumps(dict(publication, protected_review=review,
+                                                   publication_approval_sha256="a" * 64)))
+                revision = ({"build_id": 125, "upload_id": 89, "version": TAG[1:]} if target == "web-itch" else
+                            {"release": firebase["hosting_release"], "version": firebase["hosting_version"]})
+                verified = dict(source_identity, **QUALIFIED, **ref, status="verified", target=target, url=provider.url,
+                                provider_revision=revision)
+                evidence.write_text(json.dumps(verified))
+                with patch.object(summary, "exact_run", return_value=run) as lookup, \
+                        patch.object(summary, "exact_job", return_value="success"), \
+                        patch.object(summary, "report_artifact", return_value=root), \
+                        patch.object(summary, "github_publication_review", return_value=review):
+                    row, _ = summary.provider_evidence(None, target, release, QUALIFIED, "fixture", root)
+                    self.assertEqual(lookup.call_args.kwargs, {"event": "workflow_dispatch", "latest": True})
+                    self.assertEqual(row["status"], "accepted-processing" if target == "web-itch" else "verified")
+                    rendered, complete = summary.render(release, {}, {target: row}, QUALIFIED)
+                    self.assertFalse(complete)
+                    self.assertIn("| unverified |", rendered)
+                    self.assertIn("/actions/runs/62/attempts/1", rendered)
+                    evidence.write_text(json.dumps(dict(verified, publication_run=61)))
+                    with self.assertRaisesRegex(ValueError, "another qualification or request"):
+                        summary.provider_evidence(None, target, release, QUALIFIED, "fixture", root)
+                    receipt.write_text(json.dumps(dict(publication, protected_review=dict(review, reviewer_ids=[11]))))
+                    with self.assertRaisesRegex(ValueError, "matching protected review"):
+                        summary.provider_evidence(None, target, release, QUALIFIED, "fixture", root)
+
+    def test_latest_dispatch_does_not_fall_back_to_an_older_completed_attempt(self):
+        api = Mock()
+        key = "Unified itch write for qualification 19"
+        path = ".github/workflows/release-itch.yml"
+        workflow = {"state": "active", "path": path, "id": 4}
+        older = {"id": 62, "display_title": key, "created_at": "2026-12-01T00:00:00Z", "status": "completed"}
+        newer = dict(older, id=63, created_at="2026-12-01T00:01:00Z", status="in_progress")
+        run = dict(newer, run_attempt=1, workflow_id=4, event="workflow_dispatch", path=path, head_branch="main",
+                   repository={"full_name": summary.REPOSITORY}, head_repository={"full_name": summary.REPOSITORY})
+        api.read.side_effect = [workflow, run]
+        api.pages.return_value = [newer, older]
+        self.assertEqual(summary.exact_run(api, "release-itch.yml", key, "2026-12-01T00:00:00Z",
+                                           event="workflow_dispatch", latest=True), run)
+        self.assertEqual(api.read.call_args.args, ("actions/runs/63/attempts/1",))
+        with patch.object(summary, "exact_run", return_value=run), patch.object(summary, "exact_job") as job:
+            outcome, done = summary.provider_evidence(api, "web-itch", common(), QUALIFIED, "fixture", Path("."))
+            self.assertEqual(outcome["status"], "publication-in-progress")
+            self.assertFalse(done)
+            job.assert_not_called()
         row, _ = self.evidence("web-itch", itch={"state": "completed"}, publisher="cancelled")
         self.assertEqual(row["status"], "public-readback-observed-publication-unconfirmed")
 

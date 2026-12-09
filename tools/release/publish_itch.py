@@ -302,12 +302,13 @@ def main():
                 indent=2) + "\n", encoding="utf-8")
             return
         approval_sha = authorize_fixed_push(hosting, fixed, approval, common, previous_status, inventory)
+        expected_itch = fixed_push_scope(fixed, common, previous_status, inventory)["expected_itch"]
         args.receipt.parent.mkdir(parents=True, exist_ok=True)
         args.receipt.write_text(json.dumps({
             "target": TARGET, "tag": args.tag, "source_commit": args.sha,
             "state": "upload-outcome-unconfirmed", "live_playable_verified": False,
             "variant_manifest_sha256": variant_digest, "itch_wrapper_sha256": inventory,
-            "expected_itch": fixed_push_scope(fixed, common, previous_status, inventory)["expected_itch"],
+            "expected_itch": expected_itch,
             "publication_approval_sha256": approval_sha, "protected_review": review,
             "fixed_entry_observation": fixed,
         }, indent=2) + "\n", encoding="utf-8")
@@ -336,7 +337,7 @@ def main():
                 receipt['provider_observation'] = processing
             if fixed:
                 receipt.update(publication_approval_sha256=approval_sha, fixed_entry_observation=fixed,
-                               protected_review=review)
+                               protected_review=review, expected_itch=expected_itch)
             if type(order) is int and 0 < order <= 9007199254740991:
                 receipt['itch_channel_version'] = order
             if args.receipt:

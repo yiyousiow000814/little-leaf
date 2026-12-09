@@ -13,7 +13,7 @@ on:
         required: false
         type: string
       desktop_run_id:
-        description: Original common tag run ID for a desktop-only recovery
+        description: Original common tag run ID for a protected operation or evidence refresh
         required: false
         type: string
       desktop_target:
@@ -22,10 +22,10 @@ on:
         default: none
         options: [none, windows-x64, macos-arm64, linux-x64, manifest]
       unified_operation:
-        description: Plan a source Release or request one protected GitHub operation
+        description: Request a read-only plan, protected GitHub operation or delivery status refresh
         type: choice
         default: none
-        options: [none, source-plan, source, desktop-write]
+        options: [none, source-plan, source, desktop-write, summary]
       publication_grant:
         description: Base64 of the owner-signed canonical scope, for a protected write only
         type: string
@@ -365,9 +365,10 @@ jobs:
     needs: desktop
     if: >-
       always() && github.repository == 'yiyousiow000814/little-leaf' &&
-      github.ref == 'refs/heads/main' && vars.LITTLE_LEAF_UNIFIED_RELEASE == 'enabled' && github.run_attempt == 1 &&
-      github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
-      startsWith(github.event.workflow_run.head_branch, 'v')
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      ((github.event_name == 'workflow_run' && vars.LITTLE_LEAF_UNIFIED_RELEASE == 'enabled' &&
+      github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.unified_operation == 'summary' && inputs.desktop_run_id != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -382,4 +383,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           COMMON_RUN: ${{ github.event.workflow_run.id }}
           COMMON_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-        run: PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN"
+          REVIEW_RUN: ${{ inputs.desktop_run_id }}
+          REFRESH: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [[ "$REFRESH" == true ]]; then
+            PYTHONPATH=tools python3 -m release.delivery_summary --run "$REVIEW_RUN" --refresh
+          else
+            PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN"
+          fi

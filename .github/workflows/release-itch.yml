@@ -240,13 +240,24 @@ jobs:
           python3 tools/release/publish_itch.py --web "$variant/itch-wrapper" --tag "$RELEASE_TAG" --sha "$RELEASE_SHA" \
             --receipt "$RUNNER_TEMP/itch-publication/receipt.json" --firebase-variant "$variant" \
             --staging-origin "$RUNNER_TEMP/common-firebase/origin.json" --unified-approval "$grant_dir" "${args[@]}"
+      - name: Read back the selected public itch wrapper and fixed entry
+        if: inputs.unified_operation == 'write'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: PYTHONPATH=coordinator/tools python3 -m release.verify_web_destination --target web-itch --packet "$RUNNER_TEMP/common-firebase" --publication-receipt "$RUNNER_TEMP/itch-publication/receipt.json" --output "$RUNNER_TEMP/itch-publication/verification.json"
       - name: Preserve scoped itch observation and acceptance
-        if: always()
+        if: always() && inputs.unified_operation != 'fixed-plan'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-itch-unified-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/itch-publication/receipt.json
-            ${{ runner.temp }}/itch-fixed-entry/
+          path: ${{ runner.temp }}/itch-publication/
           if-no-files-found: warn
+          retention-days: 30
+      - name: Retain the fixed entry manifest and unsigned scope
+        if: inputs.unified_operation == 'fixed-plan'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-itch-fixed-entry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/itch-fixed-entry/
+          if-no-files-found: error
           retention-days: 30

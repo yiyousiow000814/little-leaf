@@ -176,6 +176,7 @@ jobs:
           name: little-leaf-firebase-publication-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/firebase-receipt/deployment.json
+            ${{ runner.temp }}/firebase-receipt/verification.json
             ${{ runner.temp }}/common-firebase/status.json
           if-no-files-found: warn
           retention-days: 30
@@ -222,6 +223,10 @@ jobs:
             --staging-origin "$RUNNER_TEMP/common-firebase/origin.json" --expected-previous-release "$PREVIOUS_RELEASE" \
             --expected-previous-version "$PREVIOUS_VERSION" --expected-previous-config-sha256 "$PREVIOUS_CONFIG" \
             --publication-approval "$grant_dir/publication.json" --publication-signature "$grant_dir/publication.sig"
+      - name: Read back the selected public Firebase bytes
+        env:
+          FIREBASE_HOSTING_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: PYTHONPATH=tools python3 -m release.verify_web_destination --target web-firebase --packet "$RUNNER_TEMP/common-firebase" --publication-receipt "$RUNNER_TEMP/firebase-receipt/deployment.json" --output "$RUNNER_TEMP/firebase-receipt/verification.json"
       - *common_receipt
   deploy:
     if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.deployment_mode == 'live' || inputs.deployment_mode == 'itch-preview')

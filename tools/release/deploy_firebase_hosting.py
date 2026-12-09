@@ -381,6 +381,12 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                'automatic_rollback_allowed': expected_previous is not None}
     if protected_review is not None:
         receipt['protected_review'] = protected_review
+    if unified:
+        run, artifact = staging_origin['run'], staging_origin['artifact']
+        receipt.update(tag=common_proof['release_tag'], tag_object=common_proof['release_plan']['tag_object'],
+                       common_run=common_proof['common_run_id'], qualification_run=run['id'],
+                       qualification_attempt=run['run_attempt'], qualification_artifact=artifact['id'],
+                       qualification_digest=artifact['digest'])
     receipt_write_failed = False
     def save():
         nonlocal receipt_write_failed
