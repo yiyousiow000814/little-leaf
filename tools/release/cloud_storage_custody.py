@@ -62,6 +62,12 @@ def desktop_report_scope(destination_id, tag, run, common_receipt):
             "tag": tag, "common_run_id": run, "common_receipt": retained_pointer(common_receipt)}
 
 
+def desktop_download_scope(destination_id, tag, run, common_receipt, target):
+    require(target in TARGETS, "Expected one desktop download acceptance target")
+    return {**desktop_report_scope(destination_id, tag, run, common_receipt),
+            "operation": "read-archived-desktop-download-acceptance", "target": target}
+
+
 def protected_custody_review(api):
     require(os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
             and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
@@ -196,6 +202,11 @@ def main():
             result["summary_read_scope"] = desktop_report_scope(
                 args.destination, args.tag, args.run, {"id": result["receipt_escrow"]["id"],
                 "digest": result["receipt_digest"], "bytes": result["receipt_bytes"]})
+            result["download_acceptance_scopes"] = {
+                target: desktop_download_scope(args.destination, args.tag, args.run,
+                                               result["summary_read_scope"]["common_receipt"], target)
+                for target in TARGETS
+            }
         args.output.write_bytes(canonical({**result, "protected_review": review}))
         print(f"Custody receipt verified at {result['receipt_escrow']['id']}, digest {result['receipt_digest']}")
     else:

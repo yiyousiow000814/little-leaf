@@ -219,6 +219,13 @@ notarization ticket, and Gatekeeper distribution assessment against the
 downloaded application. No export or repackaging is involved. The report
 refresh uses this runtime receipt only while the current Release ID, asset
 ID, package size and SHA-256 still match.
+When the common Actions packet has expired, include its retained
+`common_receipt` and signed `common_grant` and `common_signature` in
+`custody_recovery_inputs`. Also include the `acceptance_grant` and
+`acceptance_signature` for the selected platform's `download_acceptance_scopes`
+entry emitted by the common snapshot capture. The workflow reads private
+custody in preparation and passes only the publicly downloaded ZIP and its
+verification receipt to the native runner.
 
 If the common Actions packet also expired, use the protected read-only
 `custody-summary` dispatch. Supply the original run and tag, and pass the

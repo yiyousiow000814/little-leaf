@@ -16,7 +16,7 @@ from qualification.macos_arm64_smoke import BUNDLE_ID, bundle_identity, command,
 from qualification.reuse_main_ci import GitHub
 from release.cloud_storage_custody import protected_custody_review
 from release.common_tag import consume
-from release.delivery_summary import historical_desktop, identity, protected_desktop_receipts
+from release.delivery_summary import archived_selection, historical_desktop, identity, protected_desktop_receipts
 from release.desktop_archive import MACOS_TARGET, MAX_ARCHIVE, TARGETS, digest, inventory
 from release.firebase_release_gate import REPOSITORY, require
 from release.github_desktop_assets import asset_name, destination, locate, public_digest
@@ -103,7 +103,8 @@ def main():
         if args.prepare_run is not None:
             api = GitHub(os.environ["GH_TOKEN"])
             review = protected_custody_review(api)
-            selected = consume(api, args.prepare_run, work / "common")
+            selected = (archived_selection(api, args.prepare_run, args.tag, desktop_target=args.target)
+                        if os.environ.get("CUSTODY_RECOVERY_INPUTS") else consume(api, args.prepare_run, work / "common"))
             require(selected["common"]["release_tag"] == args.tag, "Public download acceptance belongs to another tag")
             record = prepare(api, selected, args.target, work / "receipts", args.evidence)
             result = {**record, "protected_review": review}

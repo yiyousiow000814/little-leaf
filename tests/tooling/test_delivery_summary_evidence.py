@@ -127,7 +127,8 @@ class DeliverySummaryCliTests(unittest.TestCase):
         pointer = {"id": f"gcs.{'3' * 64}.45", "digest": f"sha256:{'3' * 64}", "bytes": 160}
         bundle = {"common_receipt": pointer}
         env = {"CUSTODY_DESTINATION": "gcs.123.2678400.approved-custody", "CUSTODY_ACCESS_TOKEN": "test"}
-        approvals = {"summary": (b"summary", b"signature"), "common": (b"common", b"signature")}
+        approvals = {"summary": (b"summary", b"signature"), "common": (b"common", b"signature"),
+                     "acceptance": (b"acceptance", b"signature")}
         api = Mock()
         with patch.dict(os.environ, env), \
                 patch("release.cloud_storage_custody.protected_custody_review", return_value={"run_id": 81}), \
@@ -147,6 +148,11 @@ class DeliverySummaryCliTests(unittest.TestCase):
             self.assertEqual(scope["operation"], "read-archived-desktop-delivery-summary")
             self.assertEqual(scope["common_receipt"], pointer)
             self.assertEqual(read.call_args.args, (api, store.return_value, scope, approvals["common"]))
+            self.assertIs(summary.archived_selection(api, 30, TAG, desktop_target="linux-x64"), received)
+            download_scope = authorize.call_args.kwargs["expected_scope"]
+            self.assertEqual(download_scope["operation"], "read-archived-desktop-download-acceptance")
+            self.assertEqual(download_scope["target"], "linux-x64")
+            self.assertEqual(authorize.call_args.args, approvals["acceptance"])
             read.return_value = {"common": dict(common(), common_run_id=31)}
             with self.assertRaisesRegex(ValueError, "differs from the approved report"):
                 summary.archived_selection(api, 30, TAG)

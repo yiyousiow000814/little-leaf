@@ -510,7 +510,9 @@ def protected_native_acceptance(api, common, current, cutoff, scratch):
                  f"{common['common_run_id']} target {target} file none")
         try:
             run = exact_run(api, "github-release.yml", title, cutoff, event="workflow_dispatch", latest=True)
-            if run is None or run.get("status") != "completed" or exact_job(api, run, "desktop-download-acceptance") != "success":
+            if (run is None or run.get("status") != "completed"
+                    or exact_job(api, run, "desktop-download-prepare") != "success"
+                    or exact_job(api, run, "desktop-download-acceptance") != "success"):
                 continue
             run_id = run["id"]
             folder = report_artifact(api, run, f"little-leaf-public-desktop-acceptance-{run_id}-1", scratch / target)
@@ -649,17 +651,24 @@ def render(common, desktop, web, qualified, *, current_desktop=None, desktop_run
     return "\n".join(lines) + "\n", False
 
 
-def archived_selection(api, run, tag):
+def archived_selection(api, run, tag, *, desktop_target=None):
     from datetime import datetime, timezone
-    from .cloud_storage_custody import CloudStorageCustody, desktop_report_scope, protected_custody_review
+    from .cloud_storage_custody import (CloudStorageCustody, desktop_download_scope, desktop_report_scope,
+                                        protected_custody_review)
     from .cloud_storage_recovery import bundle_approval, custody_inputs, read_common_selection
     from .release_authority import authorize
 
     review = protected_custody_review(api)
     bundle = custody_inputs()
     destination_id = os.environ["CUSTODY_DESTINATION"]
-    scope = desktop_report_scope(destination_id, tag, run, bundle.get("common_receipt"))
-    authorize(*bundle_approval(bundle, "summary"), stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
+    pointer = bundle.get("common_receipt")
+    if desktop_target is None:
+        scope = desktop_report_scope(destination_id, tag, run, pointer)
+        operation = "summary"
+    else:
+        scope = desktop_download_scope(destination_id, tag, run, pointer, desktop_target)
+        operation = "acceptance"
+    authorize(*bundle_approval(bundle, operation), stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
     store = CloudStorageCustody(destination_id, os.environ["CUSTODY_ACCESS_TOKEN"])
     selection = read_common_selection(api, store, scope, bundle_approval(bundle, "common"))
     require(matches(selection["common"], {"release_tag": tag, "common_run_id": run}),
