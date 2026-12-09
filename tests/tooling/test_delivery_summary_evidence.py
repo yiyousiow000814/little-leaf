@@ -881,6 +881,30 @@ class HistoricalReconciliationTests(unittest.TestCase):
                 receipt.write_text(json.dumps(dict(row, source_tree="5" * 40)))
                 self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder), {})
 
+                job.return_value = "failure"
+                archive = self.desktop_rows()[target]
+                journal = {
+                    "status": "authorized-outcome-unconfirmed", "protected_review": review,
+                    "publication_approval_sha256": "d" * 64,
+                    "scope": summary.publication_scope(release["release_plan"], 11, archive, row["common"]),
+                }
+                (folder / "attachment-attempt.json").write_text(json.dumps(journal))
+                observed = Mock(return_value=archive["sha256"])
+                with patch.object(summary, "destination", return_value=11), patch.object(summary, "locate") as locate:
+                    locate.return_value = archive["asset_id"]
+                    uncertain = summary.protected_desktop_receipts(api, selected, "fixture", folder, readback=observed)
+                    self.assertEqual(uncertain[target]["publication_run"], 66)
+                    self.assertEqual(uncertain[target]["action"], "observed-after-uncertain-upload")
+                    observed.assert_called_once_with(archive["url"], archive["bytes"])
+                    locate.return_value = None
+                    absent = summary.protected_desktop_receipts(api, selected, "fixture", folder, readback=observed)
+                    self.assertEqual(absent[target]["status"], "authorized-outcome-unconfirmed")
+                    self.assertIsNone(absent[target]["asset_id"])
+                    locate.return_value = archive["asset_id"]
+                    observed.return_value = "0" * 64
+                    self.assertEqual(summary.protected_desktop_receipts(api, selected, "fixture", folder,
+                                                                         readback=observed), {})
+
             api.read.return_value = latest
             read = Mock(return_value=row["sha256"])
             with patch.object(summary, "inspect_delivery", side_effect=ValueError("original Actions artifact expired")) as inspect, \

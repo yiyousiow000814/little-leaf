@@ -56,7 +56,8 @@ def read_common_selection(api, store, scope, common_approval):
     return consume_desktop_custody_common(api, snapshot, common_approval)
 
 
-def recover(api, store, scope, read_approval, common_approval, folder, *, token=None, publication_approval=None):
+def recover(api, store, scope, read_approval, common_approval, folder, *, token=None, publication_approval=None,
+            journal=None):
     def approve_read():
         return authorize(*read_approval, stage="publish", expected_scope=scope, now=datetime.now(timezone.utc))
 
@@ -87,7 +88,8 @@ def recover(api, store, scope, read_approval, common_approval, folder, *, token=
     if publication_approval is not None or locate(api, release_id, record, url) is not None:
         result = attach(api, token, plan, archive, record,
                         upload=upload_asset if publication_approval is not None else None,
-                        approval=publication_approval, common_identity=common_identity, expected_release_id=release_id)
+                        approval=publication_approval, common_identity=common_identity, expected_release_id=release_id,
+                        journal=journal)
     else:
         result = {"status": "original-restored-awaiting-publication", "asset": record,
                   "publication_scope": publication_scope(plan, release_id, record, common_identity)}
@@ -115,9 +117,12 @@ def main():
         review = protected_custody_review(api)
         store = CloudStorageCustody(args.destination, os.environ["CUSTODY_ACCESS_TOKEN"])
         publication = (approval_bytes("PUBLICATION_GRANT"), approval_bytes("PUBLICATION_SIGNATURE")) if args.publish else None
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        journal = args.output.with_name("attachment-attempt.json")
         with tempfile.TemporaryDirectory(prefix="little-leaf-custody-restore-") as scratch:
             result = recover(api, store, scope, bundle_approval(bundle, "read"), bundle_approval(bundle, "common"),
-                             Path(scratch) / "supplier", token=token, publication_approval=publication)
+                             Path(scratch) / "supplier", token=token, publication_approval=publication,
+                             journal=lambda row: journal.write_bytes(canonical({**row, "protected_review": review})))
         evidence = {**result, "protected_review": review, "recovery_scope": scope}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(canonical(evidence))

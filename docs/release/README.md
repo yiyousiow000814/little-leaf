@@ -338,6 +338,14 @@ stable Latest Release, attachment ID, byte length and SHA-256. This path can
 verify current download bytes when the original supplier ZIP is unavailable.
 Downloaded-package runtime acceptance remains separate.
 
+Before either desktop writer sends an attachment request, it records the exact
+signed scope and protected review in the workflow artifact. If the response or
+readback is lost, the next summary can use that journal from the newest
+protected attempt. Matching provider metadata and publicly downloaded bytes
+verify the attachment without attributing it to a particular upload. An absent
+asset leaves the request unconfirmed. Recheck the selected Release and request
+separate approval before any retry.
+
 After a scoped desktop publication, dispatch `desktop-download-accept`
 with the exact tag, common run and platform. The protected, read-only job
 authenticates the publication receipt and hashes the actual public download

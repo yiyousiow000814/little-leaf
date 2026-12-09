@@ -19,8 +19,8 @@ from .common_tag import consume
 from .desktop_archive import DIGEST, MACOS_TARGET, TARGETS
 from .firebase_release_event import artifact_for, download
 from .firebase_release_gate import REPOSITORY, require
-from .github_desktop_assets import (CHECKSUMS, MANIFEST, asset_name, destination, inspect_delivery, locate,
-                                    manifest_files, public_digest, public_mac_qualified)
+from .github_desktop_assets import (CHECKSUMS, MANIFEST, asset_name, canonical_plan, destination, inspect_delivery, locate,
+                                    manifest_files, publication_scope, public_digest, public_mac_qualified)
 from .release_authority import github_publication_review
 from .unified_plan import REQUIRED, timestamp, validate_plan
 from .verify_web_destination import FIREBASE, ITCH
@@ -138,7 +138,32 @@ def desktop_proof(api, run_id, attempt, common, root):
     return report["outcomes"]
 
 
-def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None):
+def reconcile_desktop_attachment(api, common, target, item, binding, review, *, readback):
+    """Read the exact public asset after a protected first attempt lost its outcome."""
+    plan = validate_plan(common["release_plan"])
+    require(matches(item, {"status": "authorized-outcome-unconfirmed", "protected_review": review})
+            and has_digest(item.get("publication_approval_sha256")), "Missing protected attachment journal")
+    scope = item["scope"]
+    record = scope["asset"]
+    url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{asset_name(plan['release_tag'], target)}"
+    require(historical_desktop(plan, target, dict(record, status="verified", url=url, asset_id=1,
+                                                  release_id=scope["release_id"]), url)
+            and canonical_plan(scope) == canonical_plan(publication_scope(plan, scope["release_id"], record,
+                                                                          binding["common"])),
+            "Attachment journal differs from the exact original desktop package")
+    release_id = destination(api, plan)
+    require(release_id == scope["release_id"], "GitHub Release changed after the authorized attachment")
+    asset = locate(api, release_id, record, url)
+    require((asset is None or readback(url, record["bytes"]) == record["sha256"])
+            and destination(api, plan) == release_id and locate(api, release_id, record, url) == asset,
+            "Public attachment bytes or selection changed during reconciliation")
+    state = "verified" if asset is not None else "authorized-outcome-unconfirmed"
+    return {**record, **binding, "status": state, "url": url, "release_id": release_id, "asset_id": asset,
+            "action": "observed-after-uncertain-upload" if asset is not None else "absent-on-readback",
+            "protected_review": review, "publication_approval_sha256": item["publication_approval_sha256"]}
+
+
+def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None, readback=public_digest):
     """Find authenticated desktop receipts for this tag and original common attempt."""
     common = selection["common"]
     release = identity(common)
@@ -183,14 +208,23 @@ def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None):
             run = authenticated_attempt(api, run_id, workflow, title, "workflow_dispatch")
             direct = operation == "desktop-write"
             job = "unified-github-publication" if direct else f"desktop-{operation}"
-            if exact_job(api, run, job) != "success":
+            result = exact_job(api, run, job)
+            if result not in ("success", "failure", "cancelled"):
                 continue
             artifact = f"little-leaf-github-publication-{run_id}-1" if direct else f"little-leaf-desktop-{operation}-{run_id}-1"
             folder = report_artifact(api, run, artifact, scratch / str(run_id))
             item = load_json(folder / ("delivery.json" if direct else "capture.json")) if folder else None
+            review = github_publication_review(api, run_id, run["head_sha"], workflow=run["path"])
+            if result != "success":
+                if operation == "custody-restore" or name not in TARGETS or folder is None:
+                    continue
+                journal = load_json(folder / "attachment-attempt.json")
+                if journal is not None:
+                    row = reconcile_desktop_attachment(api, common, name, journal, binding, review, readback=readback)
+                    evidence[name] = dict(row, publication_run=run_id, publication_attempt=1)
+                continue
             if item is None or item.get("status") != "verified":
                 continue
-            review = github_publication_review(api, run_id, run["head_sha"], workflow=run["path"])
             require(matches(item, binding) and matches(item.get("protected_review"), review),
                     "Desktop receipt has a different qualification or protected approval")
             if item.get("action") == "uploaded":
@@ -201,7 +235,7 @@ def protected_desktop_receipts(api, selection, cutoff, scratch, *, names=None):
             expected_name = asset_name(release["tag"], name) if name in TARGETS else name
             require(matches(item, {"name": expected_name}), "Desktop receipt belongs to another target")
             evidence[name] = dict(item, publication_run=run_id, publication_attempt=1)
-        except (OSError, ValueError, RuntimeError) as error:
+        except (KeyError, TypeError, OSError, ValueError, RuntimeError) as error:
             print(f"{name} protected desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)
     return evidence
 
@@ -762,6 +796,8 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
                      "Do not upload, rebuild or substitute another package from this report")
             if live_verified and not runtime_accepted:
                 retry = "Run the downloaded package startup and save/reopen checks for this target"
+            elif item.get("action") == "absent-on-readback":
+                retry = "Recheck this asset before requesting separate scoped approval for the original archive"
             elif target == MACOS_TARGET:
                 retry = ("Native QA only. Qualify a final Developer ID-signed and notarized ZIP, "
                          "including a normal downloaded launch, before any public delivery")
@@ -841,7 +877,9 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
         if runtime_accepted:
             accepted.add(target)
             subject = "download runtime" if target in TARGETS else "physical Safari runtime"
-            runtime_notes.append(f"- {target}, {subject} accepted.{fingerprint}{runtime_link}")
+            attribution = (" The public bytes match the original archive after an uncertain upload."
+                           if item.get("action") == "observed-after-uncertain-upload" else "")
+            runtime_notes.append(f"- {target}, {subject} accepted.{fingerprint}{runtime_link}{attribution}")
             continue
         observation = ("runtime acceptance pending" if live_verified else
                        "native QA is not public qualification" if target == MACOS_TARGET else
@@ -1025,7 +1063,8 @@ def main():
         try:
             current_desktop = observe_current_desktop(api, selection, root / "desktop-current",
                                                      reported={key: row for key, row in desktop.items()
-                                                               if positive_id(row.get("publication_run"))},
+                                                               if row.get("status") == "verified"
+                                                               and positive_id(row.get("publication_run"))},
                                                      candidate=pre_latest)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"Current desktop evidence unavailable: {type(error).__name__}: {error}", flush=True)

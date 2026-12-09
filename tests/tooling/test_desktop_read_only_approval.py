@@ -177,3 +177,28 @@ class DesktopReadOnlyApprovalBoundary(unittest.TestCase):
                 desktop.attach(self.api, "synthetic token", self.selection["common"]["release_plan"],
                                Path("/synthetic"), record)
             upload.assert_not_called()
+
+    def test_failed_attachment_retains_signed_scope_before_request(self):
+        plan = self.selection["common"]["release_plan"]
+        record = {"name": desktop.asset_name(TAG, TARGETS[0]), "bytes": 6, "sha256": DIGEST}
+        file = Mock()
+        file.stat.return_value.st_size = 6
+        journal = Mock()
+
+        def lost_response(*_):
+            journal.assert_called_once_with({
+                "status": "authorized-outcome-unconfirmed",
+                "scope": desktop.publication_scope(plan, 77, record, {"run": RUN}),
+                "publication_approval_sha256": DIGEST,
+            })
+            raise TimeoutError("response lost")
+
+        with (
+            patch.object(desktop, "destination", return_value=77),
+            patch.object(desktop, "locate", return_value=None),
+            patch.object(desktop, "digest", return_value=DIGEST),
+            patch.object(desktop, "authorize", return_value=DIGEST),
+            self.assertRaisesRegex(TimeoutError, "response lost"),
+        ):
+            desktop.attach(self.api, "synthetic token", plan, file, record, upload=lost_response, journal=journal,
+                           approval=(b"fixture grant", b"fixture signature"), common_identity={"run": RUN})

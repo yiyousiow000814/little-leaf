@@ -186,7 +186,7 @@ def publication_scope(plan, release_id, record, common_identity):
 
 
 def attach(api, token, plan, file, record, *, upload=None, approval=None, common_identity=None, verified_downloads=None,
-           readback=public_digest, expected_release_id=None):
+           readback=public_digest, expected_release_id=None, journal=None):
     name = record["name"]
     require_public_target(record.get("target"), record)
     if name == asset_name(plan["release_tag"], MACOS_TARGET):
@@ -216,6 +216,10 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
                     "Verified desktop assets changed before manifest upload")
         require(destination(api, plan) == release_id and locate(api, release_id, record, url) is None,
                 "Approved destination changed before upload; inspect the Release")
+        if journal is not None:
+            journal({"status": "authorized-outcome-unconfirmed",
+                     "scope": publication_scope(plan, release_id, record, common_identity),
+                     "publication_approval_sha256": approval_sha})
         response = upload(token, release_id, record["name"], file)
         require(matching_asset(response, record, url), "Upload outcome uncertain; inspect existing asset")
         asset_id = response["id"]
@@ -435,9 +439,11 @@ def main():
                                "artifact_id": plan["common_artifact_id"],
                                "artifact_digest": plan["common_artifact_digest"]}
             archive, record = retained[args.manifest_file or args.target]
+            journal = args.output.with_name("attachment-attempt.json")
             evidence = attach(api, os.environ["GH_TOKEN"], selection["common"]["release_plan"], archive, record,
                               upload=upload_asset, approval=(args.approval.read_bytes(), args.signature.read_bytes()),
-                              common_identity=common_identity, verified_downloads=retained.get("verified_downloads"))
+                              common_identity=common_identity, verified_downloads=retained.get("verified_downloads"),
+                              journal=lambda row: journal.write_bytes(canonical_plan({**row, "protected_review": review})))
             evidence["protected_review"] = review
             evidence.update(tag=plan["release_tag"], tag_object=plan["tag_object"], source_commit=plan["source_commit"],
                             source_tree=plan["source_tree"], common=common_identity)
