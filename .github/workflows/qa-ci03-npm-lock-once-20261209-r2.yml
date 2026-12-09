@@ -1,0 +1,226 @@
+name: CI03 one-shot npm lock receipt 20261209 r2
+on:
+  push:
+    branches: [qa/ci03-npm-lock-once-20261209-r2]
+    paths: [.github/workflows/qa-ci03-npm-lock-once-20261209-r2.yml]
+permissions: {}
+jobs:
+  lock:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/qa/ci03-npm-lock-once-20261209-r2' &&
+      github.event.created == false && github.event.deleted == false &&
+      github.event.before == '00376bfc013a2bb72d85f4c25c0a24179d787ee2' &&
+      github.event.after == github.sha &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Resolve metadata only for two targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=HOST_SETUP
+          trap 'status=$?; printf "CI03_LOCK_SETUP_FAILED %s exit=%s\n" "$stage" "$status" >&2' ERR
+          mark() { stage="$1"; printf 'CI03_LOCK_SETUP_STAGE %s\n' "$stage"; }
+          mark HOST_SETUP
+          umask 077
+          root="$(mktemp -d "$RUNNER_TEMP/little-leaf-ci03-lock.XXXXXXXX")"
+          out="$root/receipt"
+          mkdir -p "$out/linux-x64" "$out/darwin-arm64" "$root/home" "$root/node"
+          : > "$root/user.npmrc"
+          : > "$root/global.npmrc"
+          cd "$root"
+          cleanup() { rm -rf -- "$root"; }
+          trap cleanup EXIT
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          mark NODE_DOWNLOAD
+          file=node-v22.23.4-linux-x64.tar.xz
+          curl --disable --noproxy '*' --fail --silent --show-error --proto '=https' \
+            --connect-timeout 15 --max-time 90 \
+            "https://nodejs.org/dist/v22.23.4/$file" -o "$root/$file"
+          mark NODE_SHA256
+          printf '1805bcd35e6815559bd2eb97db438d3fdb0eb3a5e6a977b7c1badca76337e9ce  %s\n' "$root/$file" | sha256sum --check --status
+          mark NODE_UNPACK
+          tar -xJf "$root/$file" -C "$root/node" --strip-components=1
+          pinned="$root/node/bin"
+          mark NODE_VERSION
+          test "$("$pinned/node" --version)" = v22.23.4
+          npm() {
+            env -i HOME="$root/home" PATH="$pinned:/usr/bin:/bin" LANG=C.UTF-8 \
+              GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+              GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.allow GIT_CONFIG_VALUE_0=never \
+              "$pinned/node" "$root/node/lib/node_modules/npm/bin/npm-cli.js" \
+              --userconfig="$root/user.npmrc" --globalconfig="$root/global.npmrc" \
+              --registry=https://registry.npmjs.org --ignore-scripts --no-audit --no-fund \
+              --git=/usr/bin/false --cache="$root/npm-cache" --fetch-retries=1 "$@"
+          }
+          mark NPM_CONFIG_AND_VERSION
+          test "$(npm --version)" = 10.9.9
+          mark REGISTRY_METADATA
+          for exact in appium/3.4.0 appium-xcuitest-driver/12.22.8; do
+            name="${exact%%/*}"
+            curl --disable --noproxy '*' --fail --silent --show-error --proto '=https' \
+              --connect-timeout 15 --max-time 30 \
+              "https://registry.npmjs.org/$exact" -o "$root/$name.json"
+          done
+          cat > "$out/linux-x64/package.json" <<'MANIFEST'
+          {
+            "name": "little-leaf-ci03-private-toolbox",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "appium": "3.4.0",
+              "appium-xcuitest-driver": "12.22.8"
+            }
+          }
+          MANIFEST
+          cp "$out/linux-x64/package.json" "$out/darwin-arm64/package.json"
+          for spec in linux:x64 darwin:arm64; do
+            os="${spec%%:*}"
+            cpu="${spec#*:}"
+            target="$out/$os-$cpu"
+            test ! -e "$target/package-lock.json"
+            mark "LOCK_RESOLVE_$os-$cpu"
+            (cd "$target"; npm install --package-lock-only --lockfile-version=3 --engine-strict --os="$os" --cpu="$cpu" >"$root/$os-npm.log" 2>&1) || {
+              code="$(sed -nE 's/^npm (error|ERR!) code (E[A-Z0-9_]+)$/\2/p' "$root/$os-npm.log" | head -n 1)"
+              printf 'ERROR: lock-only resolution failed for %s/%s (npm code %s)\n' "$os" "$cpu" "${code:-UNCLASSIFIED}" >&2
+              exit 1
+            }
+            test -s "$target/package-lock.json"
+            test ! -e "$target/node_modules"
+          done
+          mark RECEIPT_VALIDATE_AND_EMIT
+          python3 - "$root" <<'PY'
+          import base64
+          import binascii
+          import gzip
+          import hashlib
+          import io
+          import json
+          import os
+          import pathlib
+          import re
+          import sys
+          import tarfile
+          import urllib.parse
+          
+          root = pathlib.Path(sys.argv[1])
+          out = root / "receipt"
+          exact = {"appium": "3.4.0", "appium-xcuitest-driver": "12.22.8"}
+          toolbox = "little-leaf-ci03-private-toolbox"
+          
+          def check(condition, label):
+              if not condition:
+                  raise SystemExit("ERROR: " + label)
+          
+          def sri(value):
+              if not isinstance(value, str) or not value.startswith("sha512-"):
+                  return False
+              try:
+                  return len(base64.b64decode(value[7:], validate=True)) == 64
+              except (ValueError, binascii.Error):
+                  return False
+          
+          def registry_tarball(value):
+              try:
+                  u = urllib.parse.urlsplit(value)
+                  return (u.scheme == "https" and u.netloc == "registry.npmjs.org"
+                          and u.path.endswith(".tgz") and not (u.query or u.fragment))
+              except (ValueError, TypeError):
+                  return False
+          
+          def sha(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          
+          direct = {}
+          for key, version in exact.items():
+              package = json.loads((root / (key + ".json")).read_bytes())
+              dist = package.get("dist", {})
+              expected = f"https://registry.npmjs.org/{key}/-/{key}-{version}.tgz"
+              check(package.get("name") == key and package.get("version") == version
+                    and dist.get("tarball") == expected and sri(dist.get("integrity")),
+                    "unexpected direct registry identity")
+              direct[key] = {"version": version, "tarball": expected, "integrity": dist["integrity"],
+                             "registry_metadata_sha256": sha(root / (key + ".json"))}
+          
+          report = {"purpose": "lock metadata only", "node": "22.23.4", "npm": "10.9.9",
+                    "registry": "https://registry.npmjs.org", "architecture_executed": "linux-x64",
+                    "node_archive_sha256": "1805bcd35e6815559bd2eb97db438d3fdb0eb3a5e6a977b7c1badca76337e9ce",
+                    "npm_lifecycle_scripts_executed": False, "installed_node_modules": False,
+                    "apple_runtime_verified": False, "direct_registry": direct, "targets": {}}
+          for target in ("linux-x64", "darwin-arm64"):
+              d = out / target
+              manifest = json.loads((d / "package.json").read_bytes())
+              lock = json.loads((d / "package-lock.json").read_bytes())
+              packages = lock.get("packages", {})
+              root_entry = packages.get("", {})
+              check(manifest == {"name": toolbox, "version": "1.0.0", "private": True,
+                                 "dependencies": exact} and lock.get("lockfileVersion") == 3
+                    and lock.get("name") == toolbox and root_entry.get("name") == toolbox
+                    and root_entry.get("dependencies") == exact
+                    and not any(root_entry.get(k) for k in
+                                ("devDependencies", "peerDependencies", "optionalDependencies", "workspaces")),
+                    "unexpected lock manifest or root")
+              for key, expected in direct.items():
+                  entry = packages.get("node_modules/" + key, {})
+                  check(all(entry.get(k) == expected[v] for k, v in
+                            (("version", "version"), ("resolved", "tarball"), ("integrity", "integrity"))),
+                        "top-level lock metadata does not match exact registry receipt")
+              hooks = []
+              for key, entry in packages.items():
+                  if key == "":
+                      continue
+                  check(key.startswith("node_modules/") and not any(x in ("", ".", "..") for x in key.split("/"))
+                        and not entry.get("link") and not entry.get("inBundle")
+                        and registry_tarball(entry.get("resolved")) and sri(entry.get("integrity")),
+                        "unreviewed linked, bundled, external or integrity-missing entry")
+                  if entry.get("hasInstallScript") is True:
+                      hooks.append(key)
+              report["targets"][target] = {
+                  "packages": len(packages) - 1, "manifest_sha256": sha(d / "package.json"),
+                  "lock_sha256": sha(d / "package-lock.json"),
+                  "install_hooks_for_separate_review": sorted(hooks),
+                  "dependency_closure_installed": False,
+              }
+          (out / "lock-receipt.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          # Emit only the five allowlisted receipt files plus their checksums.
+          names = ("darwin-arm64/package-lock.json", "darwin-arm64/package.json",
+                   "linux-x64/package-lock.json", "linux-x64/package.json", "lock-receipt.json")
+          raw_limit, zip_limit, chunk_width = 700 * 1024, 256 * 1024, 1000
+          files = {}
+          for name in names:
+              path = out / name
+              check(path.is_file() and not path.is_symlink() and path.stat().st_size <= raw_limit,
+                    "lock receipt is not a bounded regular file")
+              files[name] = path.read_bytes()
+          files["SHA256SUMS"] = "".join(
+              hashlib.sha256(files[name]).hexdigest() + "  " + name + "\n" for name in names
+          ).encode("ascii")
+          check(sum(map(len, files.values())) <= raw_limit, "raw lock receipt exceeds log limit")
+          tar_buffer = io.BytesIO()
+          with tarfile.open(fileobj=tar_buffer, mode="w", format=tarfile.USTAR_FORMAT) as bundle:
+              for name, blob in sorted(files.items()):
+                  member = tarfile.TarInfo(name)
+                  member.mode, member.size, member.mtime = 0o644, len(blob), 0
+                  bundle.addfile(member, io.BytesIO(blob))
+          raw = tar_buffer.getvalue()
+          check(len(raw) <= raw_limit, "raw lock archive exceeds log limit")
+          compressed_buffer = io.BytesIO()
+          with gzip.GzipFile(fileobj=compressed_buffer, filename="", mode="wb", mtime=0) as output:
+              output.write(raw)
+          compressed = compressed_buffer.getvalue()
+          check(len(compressed) <= zip_limit, "compressed lock archive exceeds log limit")
+          context = [os.environ.get(k, "") for k in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")]
+          check(re.fullmatch(r"[a-f0-9]{40}", context[0]) and re.fullmatch(r"[1-9][0-9]{0,19}", context[1])
+                and context[2] == "1", "invalid lock log provenance")
+          encoded = base64.b64encode(compressed).decode("ascii")
+          chunks = [encoded[i:i + chunk_width] for i in range(0, len(encoded), chunk_width)]
+          zip_sha, raw_sha = (hashlib.sha256(blob).hexdigest() for blob in (compressed, raw))
+          print("CI03_LOCK_BEGIN v1", *context, len(raw), len(compressed), zip_sha, raw_sha, len(chunks), flush=True)
+          for index, chunk in enumerate(chunks, 1):
+              print(f"CI03_LOCK_CHUNK {index:04d}/{len(chunks):04d} {chunk}", flush=True)
+          print("CI03_LOCK_END v1", zip_sha, raw_sha, len(chunks), flush=True)
+          PY
