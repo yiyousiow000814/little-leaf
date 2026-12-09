@@ -157,6 +157,34 @@ class UnifiedDeliveryTests(unittest.TestCase):
         remote[ITCH] = f'<iframe src="{wrapper}"></iframe>'.encode()
         return local, remote
 
+    def test_fixed_web_readback_requires_actual_runtime_files_on_each_provider(self):
+        common = dict(common_fixture(), schema_version=3)
+        fixed = "itch/releases/" + TAG + "/" + SOURCE + "/"
+        with tempfile.TemporaryDirectory() as directory:
+            local, remote = self.packet(Path(directory))
+            root = local / "public"
+            (root / fixed).mkdir(parents=True)
+            for name in ("index.html", "hosting-release.json"):
+                data = (root / "itch" / name).read_bytes()
+                (root / fixed / name).write_bytes(data)
+                remote[FIREBASE + fixed + name] = data
+                remote[FIREBASE + "itch/" + name] = b"previous wrapper still uses this entry"
+            wrapper = "https://html-classic.itch.zone/html/123/"
+            for name in ("index.js", "index.wasm", "index.pck"):
+                data = name.encode()
+                (root / fixed / name).write_bytes(data)
+                (root / name).write_bytes(data)
+                (local / "itch-wrapper" / name).write_bytes(data)
+                remote[FIREBASE + fixed + name] = remote[FIREBASE + name] = remote[wrapper + name] = data
+            for target, expected in (("web-firebase", FIREBASE), ("web-itch", ITCH)):
+                self.assertEqual(verified_entries(target, local, common=common, fetch=lambda url, _: remote[url]),
+                                 expected)
+            remote[wrapper + "index.pck"] = b"wrong pck"
+            with self.assertRaisesRegex(ValueError, "Public version or entry bytes differ"):
+                verified_entries("web-itch", local, common=common, fetch=lambda url, _: remote[url])
+            self.assertEqual(verified_entries("web-firebase", local, common=common, fetch=lambda url, _: remote[url]),
+                             FIREBASE)
+
     def test_simulated_tag_blocks_public_mac_and_recovers_linux_exactly(self):
         common = common_fixture()
         plan = validate_plan(common["release_plan"])
