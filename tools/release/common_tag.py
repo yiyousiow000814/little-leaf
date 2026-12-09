@@ -22,7 +22,7 @@ from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, down
 from release.release_metadata import NORMAL_RELEASE, RELEASE, version
 from release.desktop_archive import source_toolchain
 from release.unified_plan import REQUIRED, select_desktop, tag_object, validate_plan
-from release.release_authority import MAX_BYTES, authorize, authorize_tag, canonical, tag_annotation, tag_scope
+from release.release_authority import MAX_BYTES, SCHEMA, authorize, authorize_tag, canonical, tag_annotation, tag_scope
 
 WORKFLOW = '.github/workflows/ci.yml'
 STATUS = 'common-tag-qualified'
@@ -153,7 +153,8 @@ def create(folder, root, tag, environment):
         'packed_startup_log_sha256':sha256(folder/'packed-startup.log'),
         'tag_creation_event':True, 'platform_publication_required':False}
     receipt['release_plan'] = release_plan(receipt)
-    if environment.get('UNIFIED_RELEASE') == 'enabled':
+    carrier = git(root, 'for-each-ref', '--format=%(contents:subject)', 'refs/tags/'+tag)
+    if carrier == SCHEMA or environment.get('UNIFIED_RELEASE') == 'enabled':
         notes = json.loads((root/'game/data/release_notes.json').read_text())
         require(notes.get('prerelease', False) is False and '-pre.' not in tag,
                 'Unified Preview is unavailable until isolated Web routes are approved')

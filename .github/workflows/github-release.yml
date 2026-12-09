@@ -38,6 +38,7 @@ jobs:
       tag_object: ${{ steps.notes.outputs.tag_object }}
       notes: ${{ steps.notes.outputs.notes }}
       prerelease: ${{ steps.notes.outputs.prerelease }}
+      legacy: ${{ steps.notes.outputs.legacy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +71,13 @@ jobs:
               raise ValueError('Invalid source or tag object')
           if os.environ['EVENT_NAME'] == 'push' and sha != os.environ['EVENT_SHA']:
               raise ValueError('Tag no longer matches the triggering source')
+          # A unified tag grants preparation only. It must never enter the
+          # legacy source Release / Latest chain, even when the feature flag
+          # is off or the grant fails validation.
+          carrier = git('for-each-ref', '--format=%(contents:subject)', ref)
+          if carrier == 'little-leaf-release-authorization-v1':
+              print('Unified source Release is pending separate publication approval')
+              raise SystemExit(0)
           # Read data, never execute scripts from the tagged game source.
           prefix = 'game/' if git('ls-tree', '--name-only', sha, 'game/project.godot') == 'game/project.godot' else ''
           project = git('show', sha + ':' + prefix + 'project.godot')
@@ -124,11 +132,12 @@ jobs:
           lines.extend(['------', '', '## Changelog', '- chore: record ' + tag + ' source at ' + sha + '.', '', 'Full Changelog: ' + changelog, '', 'Source: ' + sha + '.', '', 'This GitHub Release records tagged source; platform approval and deployment are separate.'])
           encoded = base64.b64encode(('\n'.join(lines) + '\n').encode()).decode()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower())]:
+              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower()), ('legacy', 'true')]:
                   out.write(key + '=' + value + '\n')
           PY
   release:
     needs: prepare
+    if: needs.prepare.outputs.legacy == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

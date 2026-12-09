@@ -31,7 +31,8 @@ def run_blocks():
 
 
 class MetadataGateTests(unittest.TestCase):
-    def run_prepare(self, mutation=None, tag="v0.1.9", event="workflow_dispatch", version="0.1.9", tags=None, prefix=""):
+    def run_prepare(self, mutation=None, tag="v0.1.9", event="workflow_dispatch", version="0.1.9", tags=None,
+                    prefix="", carrier="", event_sha="c" * 40):
         notes = {"schema_version": 1, "version": version, "status": "released",
                  "date": "2000-01-01", "new": ["Inbox letters."], "fixed": ["Save recovery."]}
         if mutation:
@@ -42,6 +43,8 @@ class MetadataGateTests(unittest.TestCase):
                 return OBJECT
             if command == ["rev-parse", "--verify", "refs/tags/" + tag + "^{commit}"]:
                 return SHA
+            if command == ["for-each-ref", "--format=%(contents:subject)", "refs/tags/" + tag]:
+                return carrier
             if command == ["ls-tree", "--name-only", SHA, "game/project.godot"]:
                 return "game/project.godot" if prefix else ""
             if command == ["show", SHA + ":" + prefix + "project.godot"]:
@@ -54,10 +57,15 @@ class MetadataGateTests(unittest.TestCase):
         source = run_blocks()[0].split("python3 - <<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder) / "outputs"
-            env = {"RELEASE_TAG": tag, "EVENT_NAME": event, "EVENT_SHA": "c" * 40,
+            env = {"RELEASE_TAG": tag, "EVENT_NAME": event, "EVENT_SHA": event_sha,
                    "GITHUB_REPOSITORY": "owner/repo", "GITHUB_OUTPUT": str(output)}
             with patch.dict(os.environ, env), patch("subprocess.check_output", side_effect=git):
-                exec(compile(source, "release-prepare", "exec"), {})
+                try:
+                    exec(compile(source, "release-prepare", "exec"), {})
+                except SystemExit as error:
+                    self.assertEqual(error.code, 0)
+                    self.assertFalse(output.exists())
+                    return {}
             return dict(line.split("=", 1) for line in output.read_text().splitlines())
 
     def test_exact_tag_source_and_stable_previous_tag(self):
@@ -66,6 +74,7 @@ class MetadataGateTests(unittest.TestCase):
         self.assertEqual(result["sha"], SHA)
         self.assertEqual(result["tag_object"], OBJECT)
         self.assertEqual(result["prerelease"], "false")
+        self.assertEqual(result["legacy"], "true")
         notes = base64.b64decode(result["notes"]).decode()
         self.assertIn("## New Features\n- Inbox letters.", notes)
         self.assertIn("## Bug Fixes\n- Save recovery.", notes)
@@ -117,6 +126,16 @@ class MetadataGateTests(unittest.TestCase):
     def test_reject_tag_moved_since_push(self):
         with self.assertRaisesRegex(ValueError, "triggering source"):
             self.run_prepare(event="push")
+
+    def test_unified_tag_cannot_enter_legacy_release_jobs(self):
+        from release.release_authority import SCHEMA
+
+        for event in ("push", "workflow_dispatch"):
+            with self.subTest(event=event):
+                self.assertEqual(self.run_prepare(carrier=SCHEMA, event=event, event_sha=SHA), {})
+        workflow = WORKFLOW.read_text()
+        self.assertIn("needs: prepare\n    if: needs.prepare.outputs.legacy == 'true'", workflow)
+        self.assertIn("promote_latest:\n    needs: release", workflow)
 
 
 @unittest.skipUnless(shutil.which("bash"), "Bash is required for runner shell tests")
