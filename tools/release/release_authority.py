@@ -21,17 +21,21 @@ MAX_BYTES = 64 * 1024
 MAX_VALID_SECONDS = 24 * 60 * 60
 GITHUB_PUBLICATION_ENVIRONMENT = "little-leaf-release-publication"
 GITHUB_PUBLICATION_WORKFLOW = ".github/workflows/github-release.yml"
+FIREBASE_PUBLICATION_WORKFLOW = ".github/workflows/deploy-firebase.yml"
+ITCH_PUBLICATION_WORKFLOW = ".github/workflows/release-itch.yml"
 
 
-def github_publication_review(api, run_id, head_sha):
+def github_publication_review(api, run_id, head_sha, *, workflow=GITHUB_PUBLICATION_WORKFLOW):
     """Verify an independent Environment approval for this exact first attempt."""
+    require(workflow in {GITHUB_PUBLICATION_WORKFLOW, FIREBASE_PUBLICATION_WORKFLOW, ITCH_PUBLICATION_WORKFLOW},
+            "Unknown protected publication workflow")
     require(type(run_id) is int and run_id > 0, "Expected exact GitHub write run")
     path = f"actions/runs/{run_id}"
     run = api.read(path + "/attempts/1")
     require(run.get("id") == run_id and type(run.get("id")) is int
             and run.get("run_attempt") == 1 and type(run.get("run_attempt")) is int
             and run.get("event") == "workflow_dispatch" and run.get("head_branch") == "main"
-            and run.get("path") == GITHUB_PUBLICATION_WORKFLOW and run.get("head_sha") == head_sha
+            and run.get("path") == workflow and run.get("head_sha") == head_sha
             and run.get("repository", {}).get("full_name") == REPOSITORY
             and run.get("head_repository", {}).get("full_name") == REPOSITORY,
             "GitHub publication approval belongs to another workflow or source")

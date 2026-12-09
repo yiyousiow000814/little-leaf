@@ -26,6 +26,12 @@ class ProtectedGitHubReviewTest(unittest.TestCase):
                 "actions/runs/3/approvals": [approved]}
         api.read.side_effect = rows.__getitem__
         self.assertEqual(authority.github_publication_review(api, 3, source)["reviewer_ids"], [10])
+        with self.assertRaisesRegex(ValueError, "another workflow"):
+            authority.github_publication_review(api, 3, source, workflow=authority.FIREBASE_PUBLICATION_WORKFLOW)
+        run["path"] = authority.FIREBASE_PUBLICATION_WORKFLOW
+        self.assertEqual(authority.github_publication_review(
+            api, 3, source, workflow=authority.FIREBASE_PUBLICATION_WORKFLOW)["reviewer_ids"], [10])
+        run["path"] = authority.GITHUB_PUBLICATION_WORKFLOW
         for history in ([], [dict(approved, user={"id": 8})],
                         [dict(approved, environments=[dict(env, id=13)])],
                         [approved, dict(approved, state="rejected")]):

@@ -382,6 +382,21 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(scope['candidate_config_sha256'], hosting.record_digest(api.created_config))
         self.assertEqual(json.loads(self.output.read_text())['status'], 'finalized-not-released')
 
+        api.original_files = dict(api.files)
+        api.config = api.created_config
+        previous = self.recovery_baseline(api)
+        origin['live_baseline'] = self.marker
+        api.calls.clear()
+        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
+                mock.patch('release.common_firebase.current_marker', return_value=self.marker):
+            self.output.unlink()
+            self.assertEqual(deploy(plan_only=True)['status'], 'already-current')
+            self.output.unlink()
+            api.original_files['/index.js'] = 'f' * 64
+            with self.assertRaisesRegex(ValueError, 'marker conflicts'):
+                deploy(plan_only=True)
+        self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
+
     def test_owned_failed_smoke_restores_exact_previous_version_once_and_still_fails(self):
         api = FakeAPI(); expected = self.recovery_baseline(api)
         with mock.patch.object(hosting, 'live_smoke', return_value=True) as verify_old:

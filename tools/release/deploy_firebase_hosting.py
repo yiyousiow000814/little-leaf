@@ -27,7 +27,8 @@ if __name__ == "__main__":
 from release.released_live_provenance import STATUS as RELEASED_LIVE_STATUS, validate_released_live, validate_origin
 from release.common_firebase import STATUS as COMMON_LIVE_STATUS, validate_packet as validate_common_packet, require_origin as require_common_origin
 from release.release_metadata import FIXED_ITCH_PREFIX
-from release.release_authority import MAX_BYTES, authorize
+from qualification.reuse_main_ci import GitHub
+from release.release_authority import FIREBASE_PUBLICATION_WORKFLOW, MAX_BYTES, authorize, github_publication_review
 
 SITE = 'little-leaf-41e5d'
 ORIGIN = 'https://' + SITE + '.firebaseapp.com/'
@@ -234,14 +235,17 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class Transport:
-    def __init__(self, token, deadline=None):
+    def __init__(self, token, deadline=None, *, read_only=False):
         if not token:
             raise ValueError('Missing short-lived workflow access token')
         self.token = token
         self.deadline = deadline
+        self.read_only = read_only
         self.opener = build_opener(NoRedirect())
 
     def request(self, method, path, data=None, upload=False):
+        if self.read_only and (method != 'GET' or upload):
+            raise ValueError('Hosting inspection permits only readback')
         remaining = self.deadline - time.monotonic() if self.deadline is not None else 180
         if remaining <= 0:
             raise RuntimeError('Hosting operation budget exhausted; no request sent')
@@ -330,7 +334,7 @@ def restore_previous(api, receipt, previous, original, previous_marker, save):
 
 
 def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_origin=None, expected_previous=None,
-           publication_approval=None, plan_only=False):
+           publication_approval=None, plan_only=False, protected_review=None):
     manifest, marker = verify_live_package(folder, source_sha, manifest_sha, staging_origin=staging_origin)
     common=manifest.get('status') == COMMON_LIVE_STATUS
     if expected_previous is not None:
@@ -375,6 +379,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                'source_tree': marker['source_tree'], 'variant_manifest_sha256': manifest_sha,
                'hosting_url': ORIGIN, 'live_marker': marker, 'hosted_acceptance': 'not-yet-tested',
                'automatic_rollback_allowed': expected_previous is not None}
+    if protected_review is not None:
+        receipt['protected_review'] = protected_review
     receipt_write_failed = False
     def save():
         nonlocal receipt_write_failed
@@ -478,6 +484,13 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
         scope = hosting_scope()
         if not baseline_unchanged() or current_marker() != staging_origin['live_baseline']:
             raise RuntimeError('Hosting baseline changed before candidate creation')
+        if marker == staging_origin['live_baseline']:
+            if paths != original or config != baseline_config:
+                raise ValueError('Current Hosting marker conflicts with its files or configuration')
+            receipt.update(status='already-current', hosting_version=previous['version'],
+                           hosting_release=previous['release'], mutation_performed=False)
+            save()
+            return receipt
         if plan_only:
             receipt.update(status='inspected-no-publication-approval', publication_scope=scope)
             save()
@@ -1108,6 +1121,7 @@ def main():
     approval_path = getattr(args, 'publication_approval', None)
     signature_path = getattr(args, 'publication_signature', None)
     publication_approval = None
+    protected_review = None
     plan_only = getattr(args, 'plan_unified', False)
     if plan_only and (previous is None or args.verify_only or args.itch_test_entry or args.itch_preview
                       or approval_path or signature_path):
@@ -1118,11 +1132,14 @@ def main():
                 or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
                 or os.environ.get('GITHUB_RUN_ATTEMPT') != '1'
                 or os.environ.get('GITHUB_WORKFLOW_REF') !=
-                'yiyousiow000814/little-leaf/.github/workflows/deploy-firebase.yml@refs/heads/main'
+                f'yiyousiow000814/little-leaf/{FIREBASE_PUBLICATION_WORKFLOW}@refs/heads/main'
                 or not 0 < approval_path.stat().st_size <= MAX_BYTES
                 or not 0 < signature_path.stat().st_size <= MAX_BYTES):
             raise ValueError('Exact main Hosting publication requires both approval files and a reviewed prior revision')
         publication_approval = approval_path.read_bytes(), signature_path.read_bytes()
+        protected_review = github_publication_review(
+            GitHub(os.environ['GH_TOKEN']), int(os.environ['GITHUB_RUN_ID']),
+            os.environ['GITHUB_SHA'], workflow=FIREBASE_PUBLICATION_WORKFLOW)
     origin = json.loads(args.staging_origin.read_text()) if args.staging_origin else None
     if args.itch_test_entry:
         if args.itch_preview or origin is None:
@@ -1154,12 +1171,16 @@ def main():
         print('Published one-day preview at ' + result['hosting_url'] + '; exact auth hostname approval remains pending')
     else:
         api = Transport(os.environ.get('FIREBASE_HOSTING_ACCESS_TOKEN'),
-                        deadline=time.monotonic()+840 if previous is not None else None)
+                        deadline=time.monotonic()+840 if previous is not None else None,
+                        read_only=plan_only)
         result = deploy(args.variant, args.sha, args.manifest_sha256, args.output, api,
                         lambda marker: live_smoke(marker, deadline=api.deadline),
                         staging_origin=origin, expected_previous=previous,
-                        publication_approval=publication_approval, plan_only=plan_only)
-        if plan_only:
+                        publication_approval=publication_approval, plan_only=plan_only,
+                        protected_review=protected_review)
+        if result['status'] == 'already-current':
+            print('The exact Hosting inventory and marker are already current; no provider write')
+        elif plan_only:
             print('Unified Hosting scope recorded from the exact live baseline; no provider write')
         else:
             print('Published selected test build at ' + result['hosting_url'] + '; account/device acceptance remains pending')

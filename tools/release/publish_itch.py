@@ -178,15 +178,16 @@ def accepted_processing(status, build_id, version):
     return None
 
 
-def prepare_fixed_publication(approvals, staging_run, variant_digest):
+def prepare_fixed_publication(approvals, staging_run, variant_digest, *, plan_only=False):
     from qualification.reuse_main_ci import GitHub
     from release.deploy_firebase_hosting import Transport
     from release.fixed_entry_evidence import MAX_MANIFEST, verify_qualified_fixed_entry
     from release.firebase_release_gate import REPOSITORY
-    from release.release_authority import MAX_BYTES
+    from release.release_authority import ITCH_PUBLICATION_WORKFLOW, MAX_BYTES, github_publication_review
 
     if (approvals is None or os.environ.get('GITHUB_WORKFLOW_REF') !=
-            f'{REPOSITORY}/.github/workflows/release-itch.yml@refs/heads/main'
+            f'{REPOSITORY}/{ITCH_PUBLICATION_WORKFLOW}@refs/heads/main'
+            or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
             or os.environ.get('GITHUB_RUN_ATTEMPT') != '1'):
         raise ValueError('Unified wrapper requires protected publication and fresh fixed Hosting entry readback')
 
@@ -197,25 +198,25 @@ def prepare_fixed_publication(approvals, staging_run, variant_digest):
             raise ValueError('Missing or oversized itch approval input')
         return data
 
-    hosting = Transport(os.environ.get('FIREBASE_HOSTING_READ_TOKEN', ''))
+    hosting = Transport(os.environ.get('FIREBASE_HOSTING_READ_TOKEN', ''), read_only=True)
     github = GitHub(os.environ.get('GH_TOKEN', ''))
+    review = None if plan_only else github_publication_review(
+        github, int(os.environ['GITHUB_RUN_ID']), os.environ['GITHUB_SHA'], workflow=ITCH_PUBLICATION_WORKFLOW)
     with tempfile.TemporaryDirectory(prefix='little-leaf-itch-fixed-') as scratch:
         fixed = verify_qualified_fixed_entry(
             github, staging_run, Path(scratch)/'variant', read('fixed-manifest.json', MAX_MANIFEST),
             read('readback.json'), read('readback.sig'), hosting)
     if fixed.get('status') != 'observed-fixed-entry' or fixed['variant_manifest_sha256'] != variant_digest:
         raise ValueError('Verified fixed entry does not belong to this exact wrapper variant')
-    return hosting, fixed, (read('publication.json'), read('publication.sig'))
+    approval = None if plan_only else (read('publication.json'), read('publication.sig'))
+    return hosting, fixed, approval, review
 
 
-def authorize_fixed_push(hosting, fixed, approval, common, status, inventory):
-    from release.deploy_firebase_hosting import release_head
-    from release.release_authority import authorize
-
+def fixed_push_scope(fixed, common, status, inventory):
     current = channel(status)
     if current.get('pending') or (current.get('head') or {}).get('state') != 'completed':
         raise ValueError('Unified itch publication requires a settled baseline with no pending build')
-    scope = {
+    return {
         'operation': 'publish-itch-wrapper', 'target': TARGET, 'channel': common['release_plan']['channel'],
         'tag': common['release_tag'], 'tag_object': common['release_plan']['tag_object'],
         'source_commit': common['source_commit'], 'source_tree': common['source_tree'],
@@ -228,8 +229,15 @@ def authorize_fixed_push(hosting, fixed, approval, common, status, inventory):
         'expected_hosting': {'release': fixed['hosting_release'], 'version': fixed['hosting_version']},
         'fixed_manifest_sha256': fixed['fixed_manifest_sha256'],
     }
+
+
+def authorize_fixed_push(hosting, fixed, approval, common, status, inventory):
+    from release.deploy_firebase_hosting import release_head
+    from release.release_authority import authorize
+
+    scope = fixed_push_scope(fixed, common, status, inventory)
     receipt = authorize(*approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
-    if (release_head(hosting) != scope['expected_hosting'] or channel(butler('status', TARGET)) != current):
+    if (release_head(hosting) != scope['expected_hosting'] or channel(butler('status', TARGET)) != channel(status)):
         raise RuntimeError('Approved itch or Hosting revision changed before upload')
     return receipt
 
@@ -244,6 +252,7 @@ def main():
     parser.add_argument("--firebase-variant", type=Path, help="Authenticated full qualification packet with its embedded wrapper")
     parser.add_argument("--staging-origin", type=Path, help="Fresh authenticated staging origin")
     parser.add_argument("--unified-approval", type=Path, help="Protected scope and fixed-entry approval bundle")
+    parser.add_argument("--unified-plan", action="store_true", help="Read the approved entry and current channel without uploading")
     args = parser.parse_args()
     variant=getattr(args,'firebase_variant',None)
     origin_path=getattr(args,'staging_origin',None)
@@ -267,12 +276,15 @@ def main():
                 or not valid_order(common.get('release_order'))):
             raise ValueError('Exact authenticated common qualification required')
     fixed = None
+    plan_only = getattr(args, 'unified_plan', False)
+    if plan_only and not args.receipt:
+        raise ValueError('Unified itch planning requires an evidence output')
     if common and common.get('schema_version') == 3:
-        if not variant:
-            raise ValueError('Unified itch publication requires the complete qualified wrapper variant')
-        hosting, fixed, approval = prepare_fixed_publication(
-            getattr(args, 'unified_approval', None), staging_origin['run']['id'], variant_digest)
-    elif getattr(args, 'unified_approval', None) is not None:
+        if not variant or not args.receipt:
+            raise ValueError('Unified itch publication requires the complete qualified wrapper variant and receipt output')
+        hosting, fixed, approval, review = prepare_fixed_publication(
+            getattr(args, 'unified_approval', None), staging_origin['run']['id'], variant_digest, plan_only=plan_only)
+    elif plan_only or getattr(args, 'unified_approval', None) is not None:
         raise ValueError('Unified approval cannot authorize legacy publication')
     if not os.environ.get("BUTLER_API_KEY", "").strip():
         raise RuntimeError("Missing BUTLER_API_KEY. The owner must personally set GitHub Actions Secrets; never paste a key into chat or a commit")
@@ -281,8 +293,24 @@ def main():
     if common is not None:check_common_previous(previous_status,version,args.sha)
     else:check_previous(previous_status,version,args.sha)
     if fixed:
-        approval_sha = authorize_fixed_push(hosting, fixed, approval, common, previous_status,
-                                            packet_wrapper_inventory(variant))
+        inventory = packet_wrapper_inventory(variant)
+        if plan_only:
+            scope = fixed_push_scope(fixed, common, previous_status, inventory)
+            args.receipt.parent.mkdir(parents=True, exist_ok=True)
+            args.receipt.write_text(json.dumps({"status": "inspected-no-publication-approval",
+                "publication_scope": scope, "fixed_entry_observation": fixed, "mutation_performed": False},
+                indent=2) + "\n", encoding="utf-8")
+            return
+        approval_sha = authorize_fixed_push(hosting, fixed, approval, common, previous_status, inventory)
+        args.receipt.parent.mkdir(parents=True, exist_ok=True)
+        args.receipt.write_text(json.dumps({
+            "target": TARGET, "tag": args.tag, "source_commit": args.sha,
+            "state": "upload-outcome-unconfirmed", "live_playable_verified": False,
+            "variant_manifest_sha256": variant_digest, "itch_wrapper_sha256": inventory,
+            "expected_itch": fixed_push_scope(fixed, common, previous_status, inventory)["expected_itch"],
+            "publication_approval_sha256": approval_sha, "protected_review": review,
+            "fixed_entry_observation": fixed,
+        }, indent=2) + "\n", encoding="utf-8")
     # One attempt only. A timeout may have uploaded successfully; never retry blindly.
     result = butler("push", str(args.web), TARGET, "--userversion", version, "--no-auto-wrap")
     build_id = result.get("buildId")
@@ -307,7 +335,8 @@ def main():
             if processing:
                 receipt['provider_observation'] = processing
             if fixed:
-                receipt.update(publication_approval_sha256=approval_sha, fixed_entry_observation=fixed)
+                receipt.update(publication_approval_sha256=approval_sha, fixed_entry_observation=fixed,
+                               protected_review=review)
             if type(order) is int and 0 < order <= 9007199254740991:
                 receipt['itch_channel_version'] = order
             if args.receipt:

@@ -97,6 +97,22 @@ destinations. Stop before creating a tag for an unsupported scope.
   itch selects its wrapper. This preparation, hosted verification and
   recovery still need isolated delivery evidence. Unified writers remain
   disarmed and the legacy workflow retains its prior order and gates.
+- **Unified Hosting dispatch.** `unified-firebase-plan` reads the active
+  release, version, files and configuration and emits the exact publication
+  scope without sending writes. `unified-firebase-write` requires that scope
+  signed by the enrolled authority, an independently reviewed first attempt
+  in `little-leaf-release-publication` and the separate
+  `LITTLE_LEAF_UNIFIED_WEB_WRITER` switch. A current marker with matching
+  provider files and configuration skips publication. Web runtime and
+  device acceptance remain separate.
+- **Unified itch dispatch.** In the itch workflow, `plan` reads the signed
+  fixed-entry manifest and the current Butler channel to produce the exact
+  publication scope. The protected `write` operation verifies a separate
+  signature over that scope and rechecks both provider revisions before the
+  one permitted upload. The workflow requires an approved short-lived Hosting
+  reader identity in `LITTLE_LEAF_ITCH_HOSTING_READER`. The separate
+  `verify_only` request reads the publicly selected wrapper and its hosted
+  entry after upload or when investigating an uncertain outcome.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
   is not a publishing command and has no trusted approval reader wired by
   default. The qualified reader downloads the authentic common supplier
