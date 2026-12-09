@@ -418,19 +418,24 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
             argv = ["verify_web_destination", "--target", "web-itch", "--packet", str(root),
                     "--reconcile-itch-run", "62", "--output", str(output)]
             env = {"GH_TOKEN": "fixture", "GITHUB_RUN_ID": "63", "GITHUB_RUN_ATTEMPT": "1",
-                   "EVIDENCE_CUSTODY_INPUTS": "approved fixture"}
+                   "GITHUB_SHA": SOURCE, "EVIDENCE_CUSTODY_INPUTS": "approved fixture"}
+            review = {"run_id": 63}
             with (
                 patch.object(sys, "argv", argv),
                 patch.dict(os.environ, env, clear=True),
                 patch("qualification.reuse_main_ci.GitHub", return_value=Mock()) as github,
+                patch("release.release_authority.github_publication_review", return_value=review) as reviewed,
                 patch("release.delivery_evidence_custody.archived_reconciliation_api",
                       return_value=(reader, pointer)) as archived,
                 patch.object(verification, "reconcile_itch") as reconcile,
             ):
                 verification.main()
             archived.assert_called_once_with(github.return_value, summary.identity(release), "web-itch", 19, 62)
+            reviewed.assert_called_once_with(github.return_value, 63, SOURCE, workflow=".github/workflows/release-itch.yml")
             self.assertIs(reconcile.call_args.args[0], reader)
-            self.assertEqual(json.loads(output.read_text())["archived_original_receipt_catalog"], pointer)
+            report = json.loads(output.read_text())
+            self.assertEqual(report["archived_original_receipt_catalog"], pointer)
+            self.assertEqual(report["reconciliation_review"], review)
 
     def test_live_itch_readback_refuses_a_new_build_or_changed_public_assets(self):
         from release.verify_web_destination import revisit_public
@@ -732,15 +737,30 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
         self.assertEqual(observe()["status"], "awaiting-public-bytes")
         self.assertTrue(observe()["original_build_id_confirmed"])
         self.assertFalse(observe({"expected_itch": original["expected_itch"]})["original_build_id_confirmed"])
+        receipt = {"state": "upload-outcome-unconfirmed", "expected_itch": original["expected_itch"]}
+        latest_request = Mock()
+        public = {"selected_entry": "fixture-public-entry", "served_assets_sha256": "c" * 64}
+        report = {}
+        with (
+            patch("release.verify_web_destination.original_publication_receipt", return_value=(receipt, latest_request)),
+            patch.object(summary, "require_itch_receipt"),
+        ):
+            reconcile_itch(Mock(), 62, report, dict(common(), version=TAG[1:]), Path("fixture"),
+                           itch_status=lambda: status, observe_public=Mock(return_value=public))
+        self.assertEqual(report["status"], "verified")
+        self.assertFalse(report["original_build_id_confirmed"])
+        self.assertEqual(report["provider_revision"]["build_id"], 125)
+        latest_request.assert_called_once()
         channel["head"] = dict(selected, id=126)
         self.assertEqual(observe()["status"], "channel-changed-or-conflicting")
         channel["uploadId"] = 90
         self.assertEqual(observe()["status"], "upload-slot-changed")
 
     def test_reconciliation_links_exact_original_receipt_and_cannot_attribute_unknown_build(self):
-        release = common()
+        release = dict(common(), schema_version=3, version=TAG[1:])
         revision = {"build_id": 125, "upload_id": 89, "version": TAG[1:]}
         publication = {"itch_build_id": 125, "expected_itch": {"upload_id": 89}}
+        review = {"run_id": 77}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             receipt = root / "original.json"
@@ -748,10 +768,13 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
             proof = dict(summary.identity(release), **QUALIFIED, target="web-itch", publication_run=77,
                          publication_attempt=1, original_publication_run=62, mutation_performed=False,
                          original_receipt_sha256=hashlib.sha256(receipt.read_bytes()).hexdigest(),
-                         provider_revision=revision, status="verified", url=ITCH, original_build_id_confirmed=True)
-            with patch.object(summary, "exact_run", return_value={"id": 77, "status": "completed"}), \
+                         provider_revision=revision, status="verified", url=ITCH, original_build_id_confirmed=True,
+                         reconciliation_review=review)
+            run = {"id": 77, "status": "completed", "head_sha": SOURCE, "path": ".github/workflows/release-itch.yml"}
+            with patch.object(summary, "exact_run", return_value=run), \
                     patch.object(summary, "exact_job", return_value="success"), \
-                    patch.object(summary, "report_artifact", return_value=root):
+                    patch.object(summary, "report_artifact", return_value=root), \
+                    patch.object(summary, "github_publication_review", return_value=review):
                 report_path = root / "verification.json"
                 report_path.write_text(json.dumps(proof))
                 row = summary.reconciled_itch_evidence(None, release, QUALIFIED, 62, receipt, publication, "fixture", root)
@@ -759,10 +782,42 @@ class DeliverySummaryEvidenceTests(unittest.TestCase):
                 rendered, complete = summary.render(release, {}, {"web-itch": row}, QUALIFIED)
                 self.assertIn("historical readback only", rendered)
                 self.assertFalse(complete)
-                with self.assertRaisesRegex(ValueError, "original confirmed itch build"):
+                with self.assertRaisesRegex(ValueError, "approved itch slot"):
                     summary.reconciled_itch_evidence(None, release, QUALIFIED, 62, receipt, {}, "fixture", root)
                 with self.assertRaisesRegex(ValueError, "different attempt or receipt"):
                     summary.reconciled_itch_evidence(None, release, QUALIFIED, 63, receipt, publication, "fixture", root)
+                unknown = {"state": "upload-outcome-unconfirmed", "expected_itch": {"upload_id": 89, "head": {"id": 124}}}
+                receipt.write_text(json.dumps(unknown))
+                fixed = FIREBASE + "itch/releases/" + TAG + "/" + SOURCE + "/"
+                selected = "https://html-classic.itch.zone/html/123/index.html"
+                assets = {fixed: {"fixture": True}, selected: {"fixture": True}}
+                from release.release_authority import canonical
+                proof.update(original_receipt_sha256=hashlib.sha256(receipt.read_bytes()).hexdigest(),
+                             original_build_id_confirmed=False, selected_entry=selected, fixed_entry=fixed,
+                             served_assets=assets, served_assets_sha256=hashlib.sha256(canonical(assets)).hexdigest())
+                report_path.write_text(json.dumps(proof))
+                row = summary.reconciled_itch_evidence(None, release, QUALIFIED, 62, receipt, unknown, "fixture", root)
+                self.assertTrue(summary.historical_web(release, QUALIFIED, "web-itch", row))
+                self.assertEqual(row["publication_status"], "reconciled-unattributed")
+                self.assertIs(row["original_build_id_confirmed"], False)
+                states = {}
+                summary.render(release, {}, {"web-itch": row}, QUALIFIED, target_report=states)
+                self.assertFalse(states["web-itch"]["upload_confirmed"])
+                self.assertFalse(states["web-itch"]["public_readback_verified"])
+                from release.verify_web_destination import revisit_provider
+                channel = {"name": "html5", "uploadId": 89,
+                           "head": {"id": 125, "userVersion": TAG[1:], "state": "completed"}}
+                provider = {"target": "siowyiyou/little-leaf", "channels": [channel]}
+                self.assertEqual(revisit_provider("web-itch", row, itch_status=lambda: provider), revision)
+                channel["head"]["id"] = 126
+                with self.assertRaisesRegex(ValueError, "not the completed current selection"):
+                    revisit_provider("web-itch", row, itch_status=lambda: provider)
+                with self.assertRaisesRegex(ValueError, "unattributed"):
+                    summary.reconciled_itch_evidence(None, release, QUALIFIED, 62, receipt,
+                                                     dict(unknown, itch_build_id=126), "fixture", root)
+                report_path.write_text(json.dumps(dict(proof, reconciliation_review={"run_id": 78})))
+                with self.assertRaisesRegex(ValueError, "different attempt or receipt"):
+                    summary.reconciled_itch_evidence(None, release, QUALIFIED, 62, receipt, unknown, "fixture", root)
 
     def test_reconciliation_does_not_record_bytes_after_the_channel_moves(self):
         release = dict(common(), version=TAG[1:])

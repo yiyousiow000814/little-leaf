@@ -310,20 +310,31 @@ def reconciled_itch_evidence(api, common, qualified, original_run_id, receipt_pa
     run_id = run["id"]
     folder = report_artifact(api, run, f"little-leaf-itch-reconciliation-{run_id}-1", scratch)
     evidence = load_json(folder / "verification.json") if folder else None
+    review = github_publication_review(api, run_id, run["head_sha"], workflow=run["path"])
     require(matches(evidence, dict(identity(common), **qualified, target="web-itch", publication_run=run_id,
                                   publication_attempt=1, original_publication_run=original_run_id,
                                   original_receipt_sha256=hashlib.sha256(receipt_path.read_bytes()).hexdigest(),
-                                  mutation_performed=False)),
+                                  reconciliation_review=review, mutation_performed=False)),
             "Reconciliation belongs to a different attempt or receipt")
     state = evidence.get("status")
     if state == "verified":
-        require(positive_id(publication.get("itch_build_id"))
-                and matches(evidence, {"original_build_id_confirmed": True, "url": ITCH})
-                and matches(evidence.get("provider_revision"), {
-                    "build_id": publication["itch_build_id"], "version": common["release_tag"][1:],
-                    "upload_id": publication["expected_itch"]["upload_id"],
-                }), "Expected the original confirmed itch build")
-        return dict(evidence, publication_status="completed", current_readback_basis={})
+        revision = evidence.get("provider_revision")
+        baseline = publication.get("expected_itch", {})
+        require(matches(evidence, {"url": ITCH}) and positive_id(baseline.get("upload_id"))
+                and matches(revision, {"version": common["release_tag"][1:], "upload_id": baseline["upload_id"]})
+                and positive_id(revision.get("build_id")), "Expected the approved itch slot and exact current build")
+        confirmed = evidence.get("original_build_id_confirmed")
+        if confirmed is True:
+            require(matches(revision, {"build_id": publication.get("itch_build_id")}),
+                    "Expected the original confirmed itch build")
+            return dict(evidence, publication_status="completed", current_readback_basis={})
+        require(confirmed is False and "itch_build_id" not in publication
+                and publication.get("state") == "upload-outcome-unconfirmed"
+                and positive_id(baseline.get("head", {}).get("id"))
+                and revision["build_id"] != baseline["head"]["id"]
+                and web_readback_fingerprint(common, "web-itch", evidence),
+                "Expected exact selected bytes after an unattributed itch upload")
+        return dict(evidence, publication_status="reconciled-unattributed", current_readback_basis={})
     require(state in {"accepted-processing", "upload-slot-changed", "provider-failed-or-unknown-state",
                       "original-baseline-still-current", "channel-changed-or-conflicting",
                       "exact-bytes-observed-upload-unattributed"},
@@ -558,7 +569,10 @@ def historical_web(common, qualified, target, item):
         and matches(item, dict(identity(common), **expected, target=target, status="verified",
                                url=PROVIDERS[target].url, publication_attempt=1))
         and item.get("publication_status") in (
-            ("completed",) if target == "web-itch" else ("deployed", "already-current", "reconciled-current"))
+            ("completed", "reconciled-unattributed") if target == "web-itch"
+            else ("deployed", "already-current", "reconciled-current"))
+        and (item.get("publication_status") != "reconciled-unattributed"
+             or matches(item, {"original_build_id_confirmed": False}))
     )
 
 
@@ -891,6 +905,8 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
             status = "already current (no write) at observation"
         elif historical and item.get("publication_status") == "reconciled-current":
             status = "original prepared version observed"
+        elif historical and item.get("publication_status") == "reconciled-unattributed":
+            status = "exact itch delivery observed, upload unattributed"
         elif item.get("status") == "original-hosting-baseline-current":
             status = "original Hosting baseline still current"
         elif item.get("status") == "original-hosting-baseline-restored":
@@ -939,6 +955,8 @@ def render(common, desktop, web, qualified, *, current_desktop=None, current_web
             if "baseline_provider_revision" in item:
                 target_report[target]["baseline_provider_revision"] = item["baseline_provider_revision"]
                 target_report[target]["baseline_marker_sha256"] = item["baseline_marker_sha256"]
+            if type(item.get("original_build_id_confirmed")) is bool:
+                target_report[target]["original_build_id_confirmed"] = item["original_build_id_confirmed"]
         ready = "yes" if is_qualified else "pending"
         link = f"[Historical endpoint]({expected})" if historical else "unavailable"
         built = "yes" if is_built else "pending"

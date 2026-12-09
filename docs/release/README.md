@@ -147,8 +147,11 @@ destinations. Stop before creating a tag for an unsupported scope.
   original protected publication run and qualification run. It reads the
   authoritative upload slot, queued and selected build, and the publicly served
   package. If the original response supplied a build ID, a verified match
-  resolves that attempt. When only the public bytes match, the report records
-  that observation with upload attribution still open. Reconciliation sends no
+  resolves that attempt. If the response was lost, the settled approved slot,
+  exact selected version and matching public bytes can establish current
+  delivery with upload attribution still open. The summary reads the same
+  provider revision and bytes again before accepting current delivery.
+  Physical Safari acceptance still binds to that revision. Reconciliation sends no
   upload, including when the current channel differs or the old baseline remains.
 - **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
   is not a publishing command and has no trusted approval reader wired by

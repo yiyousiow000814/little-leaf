@@ -256,15 +256,14 @@ def reconcile_itch(api, original_run_id, report, common, variant, *, itch_status
     require_itch_receipt(receipt, common, report)
     observed = itch_reconciliation(itch_status(), receipt, common["version"])
     if observed["status"] != "awaiting-public-bytes":
+        require_latest()
         report.update(observed)
         return
     public = observe_public("web-itch", variant, common, fetch=fetch)
     require(itch_reconciliation(itch_status(), receipt, common["version"]) == observed,
             "Itch selection changed during reconciliation")
     require_latest()
-    report.update(observed, **public, url=ITCH,
-                  status=("verified" if observed["original_build_id_confirmed"]
-                          else "exact-bytes-observed-upload-unattributed"))
+    report.update(observed, **public, url=ITCH, status="verified")
 
 
 FIREBASE_CANDIDATE_STATES = ("release-outcome-pending", "published-pending-smoke",
@@ -383,12 +382,16 @@ def main():
         if args.reconcile_itch_run is not None or args.reconcile_firebase_run is not None:
             from qualification.reuse_main_ci import GitHub
             from .delivery_summary import identity
+            from .release_authority import FIREBASE_PUBLICATION_WORKFLOW, ITCH_PUBLICATION_WORKFLOW, github_publication_review
 
             itch = args.reconcile_itch_run is not None
             original = args.reconcile_itch_run if itch else args.reconcile_firebase_run
             require(target == ("web-itch" if itch else "web-firebase"),
                     "Select only the original target attempt for read-only reconciliation")
             api = GitHub(os.environ["GH_TOKEN"])
+            report["reconciliation_review"] = github_publication_review(
+                api, report["publication_run"], os.environ["GITHUB_SHA"],
+                workflow=ITCH_PUBLICATION_WORKFLOW if itch else FIREBASE_PUBLICATION_WORKFLOW)
             if os.environ.get("EVIDENCE_CUSTODY_INPUTS"):
                 from .delivery_evidence_custody import archived_reconciliation_api
 
@@ -401,10 +404,6 @@ def main():
                 reconcile_itch(api, original, report, common, variant, itch_status=lambda: butler("status", TARGET))
             else:
                 from .deploy_firebase_hosting import Transport
-                from .release_authority import FIREBASE_PUBLICATION_WORKFLOW, github_publication_review
-
-                report["reconciliation_review"] = github_publication_review(
-                    api, report["publication_run"], os.environ["GITHUB_SHA"], workflow=FIREBASE_PUBLICATION_WORKFLOW)
                 reconcile_firebase(api, original, report, common, variant,
                                    hosting=Transport(os.environ["FIREBASE_HOSTING_READ_TOKEN"], read_only=True))
             return
