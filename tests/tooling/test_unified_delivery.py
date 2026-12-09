@@ -1,6 +1,9 @@
 """Simulate one complete tag-to-delivery request with synthetic destinations."""
 
+import base64
 import hashlib
+import io
+import json
 from pathlib import Path
 import stat
 import struct
@@ -43,11 +46,18 @@ class TemporaryRelease:
 
     def __init__(self):
         self.files = {}
+        self.metadata = {}
+        self.collections = {}
 
     def url(self, name):
         return f"https://github.com/{REPOSITORY}/releases/download/{TAG}/{name}"
 
-    def read(self, path):
+    def read(self, path, binary=False, *, artifact_bytes=None):
+        if path in self.metadata:
+            data = self.metadata[path]
+            if binary:
+                assert len(data) == artifact_bytes
+            return data
         if path == "git/ref/tags/" + TAG:
             return {"object": {"type": "tag", "sha": OBJECT}}
         if path == "git/tags/" + OBJECT:
@@ -57,6 +67,9 @@ class TemporaryRelease:
         if path == "releases/1/assets?per_page=100&page=1":
             return [record for record, _ in self.files.values()]
         raise AssertionError(path)
+
+    def pages(self, path, key):
+        return self.collections[(path, key)]
 
     def upload(self, token, release, name, path):
         assert token == "fixture" and release == 1 and name not in self.files
@@ -128,24 +141,75 @@ class UnifiedDeliveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             qualified_paths = {}
+            lock = b'{"version":"synthetic"}'
+            plan["toolchain_sha256"] = hashlib.sha256(lock).hexdigest()
+            destination.metadata[f"contents/tools/ci/toolchain.json?ref={SOURCE}"] = {
+                "encoding": "base64", "content": base64.b64encode(lock).decode(),
+            }
+            run = existing.run(106, SOURCE, "main", workflow=WORKFLOW)
+            run["run_attempt"] = 2
+            attempt_path = "actions/runs/106/attempts/2"
+            destination.metadata["actions/workflows/qualify-desktop.yml"] = {
+                "id": 9, "path": WORKFLOW, "state": "active",
+            }
+            destination.metadata[attempt_path] = run
+            destination.collections[attempt_path + "/jobs", "jobs"] = [
+                {"name": f"desktop ({target}) / package", "status": "completed", "conclusion": "success",
+                 "run_id": 106, "run_attempt": 2, "completed_at": "2026-01-03T00:00:00Z"}
+                for target in TARGETS
+            ]
+            records = []
             for target in TARGETS:
                 archive = self.package(root, target)
                 record = {"target": target, "name": assets.asset_name(TAG, target),
-                          "sha256": digest(archive), "bytes": archive.stat().st_size,
-                          "qualification": plan["desktop"]["archives"][target]}
+                          "sha256": digest(archive), "bytes": archive.stat().st_size}
+                receipt = {"schema": "little-leaf-desktop-qualification-v1", "target": target,
+                           "source_commit": SOURCE, "source_tree": TREE, "run_id": 106, "run_attempt": 2,
+                           "toolchain_sha256": plan["toolchain_sha256"], "archive_sha256": record["sha256"],
+                           "inventory": inventory(archive, target), "profile": "synthetic",
+                           "startup": "passed", "cold_reopen": True, "rendered_frames": [20, 20],
+                           "notice_count": 1}
+                if target == "macos-arm64":
+                    receipt.update(signing="ad hoc verified", notarization="not requested")
+                wrapper = io.BytesIO()
+                with zipfile.ZipFile(wrapper, "w") as packet:
+                    packet.write(archive, "desktop.zip")
+                    packet.writestr("receipt.json", json.dumps(receipt))
+                payload = wrapper.getvalue()
+                selection = plan["desktop"]["archives"][target]
+                selection["artifact_digest"] = "sha256:" + hashlib.sha256(payload).hexdigest()
+                artifact_id = selection["artifact_id"]
+                artifact = {"id": artifact_id, "size_in_bytes": len(payload), "digest": selection["artifact_digest"],
+                            "name": f"little-leaf-desktop-{target}-{SOURCE}-2", "expired": False,
+                            "workflow_run": {"id": 106, "head_sha": SOURCE},
+                            "created_at": "2026-01-03T00:00:00Z", "expires_at": "2099-01-03T00:00:00Z"}
+                records.append(artifact)
+                destination.metadata[f"actions/artifacts/{artifact_id}"] = artifact
+                destination.metadata[f"actions/artifacts/{artifact_id}/zip"] = payload
+                record["qualification"] = selection
                 qualified_paths[target] = archive, record
+            destination.collections["actions/runs/106/artifacts", "artifacts"] = records
 
             def attach(api, token, plan, path, record):
                 return attach_real(api, token, plan, path, record, upload=destination.upload, readback=destination.download)
 
             attach_real = assets.attach
-            with patch.object(assets, "qualified_archive", side_effect=lambda api, common, cutoff, target, folder:
-                              qualified_paths[target]), patch.object(assets, "attach", side_effect=attach):
-                desktop = assets.delivery(destination, common, CUTOFF, TARGETS, root, "fixture", publish_manifest=True)
+            with patch.object(assets, "attach", side_effect=attach):
+                first = root / "first"
+                first.mkdir()
+                desktop = assets.delivery(destination, common, CUTOFF, TARGETS, first, "fixture", publish_manifest=True)
                 self.assertEqual(len(destination.files), 5)
-                retry = assets.delivery(destination, common, CUTOFF, ["linux-x64"], root, "fixture")
+                retry = assets.delivery(destination, common, CUTOFF, ["linux-x64"], root / "retry", "fixture")
                 self.assertEqual(retry["linux-x64"]["action"], "same-bytes")
                 self.assertEqual(len(destination.files), 5)
+                artifact_id = plan["desktop"]["archives"]["linux-x64"]["artifact_id"]
+                archive_path = f"actions/artifacts/{artifact_id}/zip"
+                original_payload = destination.metadata[archive_path]
+                destination.metadata[archive_path] = b"!" + original_payload[1:]
+                wrong = assets.delivery(destination, common, CUTOFF, ["linux-x64"], root / "wrong-digest", "fixture")
+                self.assertEqual(wrong["linux-x64"]["status"], "failed")
+                self.assertEqual(len(destination.files), 5)
+                destination.metadata[archive_path] = original_payload
             web = {}
             packet, remote = self.packet(root)
             marker_url = FIREBASE + "hosting-release.json"
