@@ -67,11 +67,13 @@ for **Selected CI plan** under the guard job. It shows the selected route, the
 effective native engine shard count, and where required preflight runs. See the
 final gate for the result. Release qualification remains separate.
 
-On full runs, `tools/ci/engine_suite_times.json` is used only to schedule all
-canonical suites. Timing weights never select coverage or change deadlines.
-New suites retain the existing fallback weight and remain mandatory. Same-source,
-same-run/attempt shard completeness and failed-diagnostic checks remain unchanged.
-Refresh measured weights when the suite mix changes rather than adding runners.
+The [engine shard planner](../../tools/ci/engine_shards.py) selects measured
+weights for the workflow's chosen shard count. Weights affect scheduling only,
+not coverage or deadlines; new suites use the fallback weight and remain
+mandatory. The [complete CI evidence requirements](../../tools/README.md#parallel-complete-ci)
+still require complete, exact-source and same-run/attempt shard evidence and
+reject failed diagnostics. Refresh measured weights when the suite mix changes
+rather than adding runners.
 
 The historical October 13 refresh used the larger per-suite measurement from
 successful main run

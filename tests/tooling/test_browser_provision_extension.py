@@ -164,7 +164,7 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
                                              else line for line in captured.splitlines()),
             "dual missing suffix source": captured.replace(dual, "Ubuntu:24.04/noble-updates"),
             "dual reversed pockets": captured.replace(dual, security + ", Ubuntu:24.04/noble-updates"),
-            "unresolved configure": captured + "\nConf other Broken",
+            "unresolved configure": captured + "\nConf other broken",
             "unmet dependencies": captured + "\nThe following packages have unmet dependencies:",
             "held package change": captured + "\nThe following held packages will be changed:",
             "final solver error": captured + "\nE: Unable to correct problems, you have held broken packages.",

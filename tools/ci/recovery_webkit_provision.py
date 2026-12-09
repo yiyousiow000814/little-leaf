@@ -66,7 +66,7 @@ def operations(stdout):
             raise ValueError("Package removal is out of scope")
         if (line.startswith(("E:", "The following packages have unmet dependencies:",
                              "The following held packages will be changed:"))
-                or re.fullmatch(r"Conf [\w.+:-]+ Broken(?: .*)?", line)):
+                or re.fullmatch(r"Conf [\w.+:-]+ broken(?: .*)?", line)):
             raise ValueError("APT solver reported an unresolved or held operation: " + line)
         if not line.startswith("Inst "):
             continue
