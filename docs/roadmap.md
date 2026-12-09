@@ -1047,7 +1047,7 @@ This is the shared 10a specification entrypoint: the previous master index only 
 
 Startup experiments [#102](https://github.com/yiyousiow000814/little-leaf/pull/102) and [#110](https://github.com/yiyousiow000814/little-leaf/pull/110) remain rejected. [#98](https://github.com/yiyousiow000814/little-leaf/pull/98), [#109](https://github.com/yiyousiow000814/little-leaf/pull/109) and [#111](https://github.com/yiyousiow000814/little-leaf/pull/111) are diagnostic/historical measurement homes, not independent release dependencies. The original first/second gesture, explicit skip, pause/recovery and save-order requirements remain in #113.
 
-Latest coordinator confirmation2026-10-10: seven documentation PRs merged; exact main93a4221b passed [CI38015938265](https://github.com/yiyousiow000814/little-leaf/actions/runs/38015938265), with Firebase-specific steps skipped. This qualifies the documented main CI scope only. It does not establish10a runtime implementation merged/released or production Firebase acceptance.
+See the [October coordinator CI confirmation](testing/history/010a-coordinator-ci-confirmation-2026-10-10.md#october-10a-coordinator-ci-confirmation) for the dated report.
 
 ### Player-facing additions staged on10a base113 — each separate from the76-outcome11 list
 
