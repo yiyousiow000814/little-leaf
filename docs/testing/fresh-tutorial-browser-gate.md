@@ -6,14 +6,14 @@ localhost origin with no saved state. It does not install an engine hook, change
 launch arguments, skip the intro/tutorial, seed storage, accelerate time, create
 guests, or call gameplay methods.
 
-The gate waits for the ordinary intro and initial autosave while the café is
-closed. It clicks the actual Open, Staff, Staff Done, Decorate, return, and final
-Done controls. It requires screenshots and OCR of the guide at those stages,
-a naturally seated guest receiving an order, the meal-on-the-way cue, genuine first
-payment, and completion through the real final control. Acknowledged production
-save snapshots are read only. Across the journey, earned money must equal real
-meals, the wallet must reconcile with those earnings and normal wages, furniture
-must remain unchanged, and the guide cannot complete before payment.
+The gate waits for the ordinary intro and initial autosave while the cafe is
+closed. It checks the rendered guide text and clicks the actual Open, Staff,
+Staff Done, Decorate, return, Next and final Done controls. Completing the guide
+does not require a guest order or payment. After dismissal, the same fresh
+browser journey must still observe a naturally seated guest's order and a
+subsequent genuine payment. Acknowledged production save snapshots are read
+only. Earned money must equal real meals, the wallet must reconcile with normal
+wages, and furniture must remain unchanged.
 
 The source of coordinates is `test_interactive_tutorial.gd`'s `web_layout`
 receipt at 1360 × 880. This receipt contains only control centers, guide bounds,
@@ -40,18 +40,14 @@ xvfb-run -a node tests/presentation/fresh_tutorial_browser.js \
   --engine-report "$RUNNER_TEMP/engine-evidence/summary.json"
 ```
 
-Use the workflow's checksum-pinned Godot and official Web template, pinned
-Playwright 1.63.0, sandboxed Chrome under Xvfb, and Tesseract English. Startup,
-opening, arrival, order and genuine payment retain their 220-second service cap
-and all existing per-stage deadlines. Only a payment observed before that cap
-starts a separate completion allowance: 25 seconds for the title, 25 seconds for
-exact Done OCR, and 30 seconds for the completed save, at most 80 seconds total.
-The real final click and final screenshot must also fit that allowance. It cannot
-be restarted; the complete journey is capped at 300 seconds. The six-minute CI
-step includes retained-image OCR, setup and cleanup; the job remains 55 minutes.
-Normal autosave latency is over
-15 seconds; tutorial transitions also save normally. Expect roughly two minutes
-of real gameplay including startup and the initial closed autosave.
+Follow the [reusable Web workflow's Play job](../../.github/workflows/build-web.yml)
+for the exact provisioned tools and step deadlines. The
+[current harness](../../tests/presentation/fresh_tutorial_browser.js)
+owns the independent OCR, save, completion and natural-service deadlines.
+Reaching the final guide card starts the one-time completion allowance.
+After the completed save and screenshot, the natural-service checks still run
+within the harness's original overall deadline. A passing guide dismissal is
+not a passing Play result.
 
 The report, OCR text, stage screenshots, and failure screenshot are retained in
 `web-build/evidence/fresh-tutorial-browser/`. Existing compatibility, Inbox,
@@ -73,10 +69,15 @@ button crop is the44×44 target centered on the existing native-derived point,
 fully inside the source-bound card. A detached canvas repeats each original
 pixel2× for OCR; the raw screenshot remains available. The button must read
 exactly `Done`, so `Dor`, similar spellings and unrelated text cannot pass.
-The original real click, durable completed-state check and unchanged payment
-balance check still follow. Retained CI #101 pixels supply positive and
-title-only negative image regressions; recognition tests alone do not establish
-successful dismissal in a browser.
+The real click and durable completed-state check still follow. Retained CI #101
+pixels supply positive and title-only negative image regressions; recognition
+tests alone do not establish successful dismissal in a browser.
+
+## Historical verification evidence
+
+The earlier payment-gated implementation and its moving-cue diagnostics below
+are preserved for their original runs. They do not describe the current Play
+job, replace its required checks, or establish current acceptance.
 
 CI run 37823116282 reached genuine payment at 211.731 seconds, but its remaining
 220-second shared budget expired before Done OCR could attempt recognition.
