@@ -12,6 +12,7 @@ DIAGNOSTICS = {"tools/diagnostics/diagnose_itch_status.py",
                "tools/diagnostics/current_handoff_route.py"}
 TOOLING_TEST = re.compile(r"tests/tooling/test_[A-Za-z0-9_]+\.py")
 JOBS = ("preflight", "engine", "historical", "build", "crazygames", "play", "browser", "compatibility", "firebase")
+PARALLEL_EVENTS = {"pull_request", "push", "workflow_dispatch"}
 
 
 def allowed(path):
@@ -72,7 +73,7 @@ def classify(env, event, git):
 def preflight_join(env):
     scope, ordinary = env.get("CI_SCOPE"), env.get("PARALLEL_CI")
     if (scope not in ("lightweight", "full") or ordinary not in ("true", "false")
-            or (ordinary == "true" and env.get("GITHUB_EVENT_NAME") not in ("pull_request", "push", "workflow_dispatch"))
+            or (ordinary == "true" and env.get("GITHUB_EVENT_NAME") not in PARALLEL_EVENTS)
             or (scope == "lightweight" and (ordinary != "true" or env.get("GITHUB_EVENT_NAME") != "pull_request"))):
         return False
     inline, sibling, binding = (env.get(k) for k in ("INLINE_PREFLIGHT", "PREFLIGHT", "PREFLIGHT_BINDING"))

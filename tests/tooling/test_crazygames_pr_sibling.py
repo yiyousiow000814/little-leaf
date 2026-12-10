@@ -81,6 +81,9 @@ class SiblingTests(unittest.TestCase):
             for n in proof.STAGES:(ev/(n+'.log')).write_text('SCENE_READY furniture=1' if n=='packed-smoke' else 'good')
             a.write_text('different variant');self.assertRaises(ValueError,proof.bind,root,env,'record');a.write_text(data)
             proof.bind(root,env,'record');proof.bind(root,env,'verify')
+            for event in ('push', 'workflow_dispatch'):
+                proof.bind(root, env | {'GITHUB_EVENT_NAME': event}, 'verify')
+            self.assertRaises(ValueError, proof.bind, root, env | {'GITHUB_EVENT_NAME': 'pull_request_target'}, 'verify')
             for k,v in [('VARIANT_ID','9'),('CI_INPUTS_ID','9'),('GITHUB_RUN_ATTEMPT','3'),('GITHUB_SHA','0'*40)]:
                 self.assertRaises(ValueError,proof.bind,root,{**env,k:v},'verify')
             for path in [wm,sf,ev/'export.log',ev/'packed-smoke.log',packet]:

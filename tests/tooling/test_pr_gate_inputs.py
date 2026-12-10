@@ -37,8 +37,10 @@ class PrGateInputsTests(unittest.TestCase):
                     file.write_text(name)
                 transfer(root, lane, 'record', BINDING)
                 transfer(root, lane, 'verify', BINDING)
+                for event in ('push', 'workflow_dispatch'):
+                    transfer(root, lane, 'verify', BINDING | {'GITHUB_EVENT_NAME': event})
                 for key, mismatch in {
-                    'GITHUB_EVENT_NAME': 'push',
+                    'GITHUB_EVENT_NAME': 'pull_request_target',
                     'GITHUB_SHA': 'c' * 40,
                     'GITHUB_RUN_ID': '12',
                     'GITHUB_RUN_ATTEMPT': '1',

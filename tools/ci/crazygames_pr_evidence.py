@@ -1,4 +1,4 @@
-"""Bind the sibling's original variant evidence to the exact ordinary PR inputs."""
+"""Bind the sibling's original variant evidence to the exact ordinary CI inputs."""
 import argparse
 import hashlib
 import json
@@ -6,6 +6,11 @@ import os
 from pathlib import Path
 import re
 import subprocess
+
+if __package__:
+    from .pr_ci_scope import PARALLEL_EVENTS
+else:
+    from pr_ci_scope import PARALLEL_EVENTS
 
 STAGES = ('sdk-contract', 'import', 'ack', 'playable-gate', 'dirty-cadence', 'music', 'export', 'packed-smoke')
 NAME = 'pr-sibling-receipt.json'
@@ -31,9 +36,9 @@ def bind(root, env, phase):
     r = json.loads(report.read_bytes())
     m = json.loads(ordinary.read_bytes())
     token = {k: env[k] for k in ('GITHUB_SHA', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'CI_INPUTS_ID', 'VARIANT_ID')}
-    require(env.get('GITHUB_EVENT_NAME') == 'pull_request' and re.fullmatch('[0-9a-f]{40}', token['GITHUB_SHA'])
+    require(env.get('GITHUB_EVENT_NAME') in PARALLEL_EVENTS and re.fullmatch('[0-9a-f]{40}', token['GITHUB_SHA'])
             and all(re.fullmatch('[1-9][0-9]*', v) for k, v in token.items() if k != 'GITHUB_SHA')
-            and token['CI_INPUTS_ID'] != token['VARIANT_ID'], 'Exact PR and immutable artifact identifiers required')
+            and token['CI_INPUTS_ID'] != token['VARIANT_ID'], 'Exact CI source and immutable artifact identifiers required')
     tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip()
     require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == token['GITHUB_SHA']
             and m['source_commit'] == r['source_commit'] == token['GITHUB_SHA'] and m['source_tree'] == r['source_tree'] == tree

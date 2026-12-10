@@ -101,7 +101,7 @@ class CrazyGamesStageHandoffTests(unittest.TestCase):
     def test_rejects_foreign_receipts_and_ordinary_bytes(self):
         self.prepare()
         for key, value in {"GITHUB_RUN_ID": "43", "GITHUB_RUN_ATTEMPT": "1",
-                           "GITHUB_EVENT_NAME": "push", "GITHUB_SHA": "c" * 40}.items():
+                           "GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_SHA": "c" * 40}.items():
             with self.subTest(key=key), patch.dict("os.environ", {key: value}):
                 with self.assertRaises(ValueError):
                     handoff.restore(self.build, self.packet)
