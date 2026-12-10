@@ -1992,16 +1992,29 @@ func _staff_heading(staff:Dictionary,blended_heading:Vector2) -> Vector2:
 static func _kitchen_visual_action(action:String,staff:bool,role:String)->String:
 	return "idle" if staff and role=="chef" and action=="plating" else action
 
+const CHARACTER_SHIRTS := ["9cbbbd","c98e83","d6b16b","a9b78a","739c7f","b99578","91b2ad","b68b92"]
+const STAFF_SHIRT_INDEX := {"waiter":1,"cleaner":2,"cashier":3}
+
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef",depth_part:Dictionary={},shared_solution:DirectionalCharacter.EvaluatedPose=null,packed_owner:String=""):
 	var species=posmod(id,3);var away=bool(pose.get("view_back",look.x+look.y<-.5))
-	var shirt=["9cbbbd","c98e83","d6b16b","a9b78a"][id%4] if not staff else {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}.get(role,"739c7f")
+	var shirt_id := posmod(id,4) if not staff else 4 + int(STAFF_SHIRT_INDEX.get(role,0))
+	var shirt: String = CHARACTER_SHIRTS[shirt_id]
 	var options=pose.duplicate()
 	if not depth_part.is_empty():
 		options["hide_reach"]=bool(depth_part.get("hide_reach",false))
 		options["reach_overlay"]=bool(depth_part.get("reach_overlay",false))
 	# Keep the existing ready-meal handoff timing, without a plating gesture.
 	var visual_action=_kitchen_visual_action(action,staff,role)
-	options.merge({"role":role if staff else "customer","shirt":shirt,"action":visual_action,"progress":progress,"payload":payload,"tool":tool,"reach":reach,"seat_mix":float(pose.get("seat_mix",1.0 if seated else 0.0)),"blink":is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13,"chef_hat":staff and role=="chef"},true)
+	options["role"]=role if staff else "customer"
+	options["shirt"]=shirt
+	options["action"]=visual_action
+	options["progress"]=progress
+	options["payload"]=payload
+	options["tool"]=tool
+	options["reach"]=reach
+	options["seat_mix"]=float(pose.get("seat_mix",1.0 if seated else 0.0))
+	options["blink"]=is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13
+	options["chef_hat"]=staff and role=="chef"
 	var phase = float(pose.get("phase", 0))
 	# Relaxed standby consumes no action-clock geometry. Keep its live contact
 	# metadata current without rebuilding unchanged native commands.
@@ -2028,7 +2041,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		options.cooking_elapsed=0.0
 		options.cooking_remaining=-1.0
 		options.blend=0.0
-	if _packed_actor_active and not packed_owner.is_empty() and _packed_actor_target.present(self, packed_owner, _art_transform, p, species, away, staff, moving, phase, options):
+	if _packed_actor_active and not packed_owner.is_empty() and _packed_actor_target.present(self, packed_owner, _art_transform, p, species, shirt_id, away, staff, moving, phase, options):
 		return
 	var callback = _paint_native_character.bind(p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options, shared_solution)
 	var shape := ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options]

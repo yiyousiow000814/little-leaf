@@ -10,15 +10,30 @@ const PoseShader = preload("res://shaders/packed_actor_pose.gdshader")
 const TABLE_WIDTH := 1024
 const MAX_ACTORS := 256
 const MAX_TEMPLATES := 96
+const SEATED_ACTIONS := ["ordering", "waiting_meal", "waiting_drink"]
+const STANDING_ACTIONS := ["walking", "idle", "standby", "carrying_to_pass", "carrying_plate", "carrying_drink", "carrying_dishes"]
+const REGULAR_PAYLOADS := ["none", "plate", "drink", "dishes"]
+const PAYLOAD_IDS := {"none": 0, "plate": 1, "drink": 2, "dishes": 3, "trash": 4}
 enum Part {
 	SHADOW, REAR_CASE, REAR_HANDLE, REAR_TRAY, REAR_SHAFT, REAR_BRUSH, REAR_GRIP,
 	FAR_ARM, FAR_LEG, FAR_SOLE, FAR_ACCENT, NEAR_LEG, TORSO, NEAR_SOLE, NEAR_ACCENT,
 	APPAREL, STRAP, FRONT_CASE, NEAR_ARM, PROP,
 	FRONT_HANDLE, FRONT_TRAY, FRONT_SHAFT, FRONT_BRUSH, FRONT_GRIP, NEAR_GRIP, HEAD,
 }
-const PART_COUNT := Part.HEAD + 1
+# Painter order and transform ownership are independent. Body parts share one
+# transform, as do front/rear tool slots that cannot coexist in a template.
+enum Pose {
+	SHADOW, BODY, FAR_ARM, FAR_LEG, FAR_SOLE, FAR_ACCENT, NEAR_LEG, NEAR_SOLE,
+	NEAR_ACCENT, NEAR_ARM, PROP, HANDLE, TRAY, SHAFT, BRUSH, FAR_GRIP, NEAR_GRIP,
+}
+const PART_POSE := [
+	Pose.SHADOW, Pose.BODY, Pose.HANDLE, Pose.TRAY, Pose.SHAFT, Pose.BRUSH, Pose.FAR_GRIP,
+	Pose.FAR_ARM, Pose.FAR_LEG, Pose.FAR_SOLE, Pose.FAR_ACCENT, Pose.NEAR_LEG, Pose.BODY, Pose.NEAR_SOLE, Pose.NEAR_ACCENT,
+	Pose.BODY, Pose.BODY, Pose.BODY, Pose.NEAR_ARM, Pose.PROP,
+	Pose.HANDLE, Pose.TRAY, Pose.SHAFT, Pose.BRUSH, Pose.FAR_GRIP, Pose.NEAR_GRIP, Pose.BODY,
+]
 const POSE_STRIDE := 3
-const POSE_BYTES := PART_COUNT * POSE_STRIDE * 8
+const POSE_BYTES := (Pose.NEAR_GRIP + 1) * POSE_STRIDE * 8
 const SHAFT_LENGTH := 16.0
 
 class Geometry:
@@ -29,8 +44,8 @@ class Geometry:
 
 class Actor:
 	var stop_at := 0
-	var meshes: Dictionary = {}
-	var last_style: Array
+	var meshes: Dictionary[int, ArrayMesh] = {}
+	var template_id := -1
 	var mesh: ArrayMesh
 	var pose := Character.EvaluatedPose.new()
 	var pose_written := false
@@ -39,9 +54,11 @@ class Actor:
 	var blink := false
 	var frame := -1
 	var offset: int
+	var first_texel: int
 
 	func _init(byte_offset: int) -> void:
 		offset = byte_offset
+		first_texel = byte_offset >> 3
 
 class Slot extends Node2D:
 	var item := RenderingServer.canvas_item_create()
@@ -68,7 +85,7 @@ var _packet: Array[Geometry] = []
 var _supported := true
 var _mesh_surfaces: Dictionary = {}
 var _aa_vertices: Dictionary = {}
-var _templates: Dictionary = {}
+var _templates: Dictionary[int, Array] = {}
 var _bake_basis := 0.0
 var _author := Character.new()
 var _actors: Dictionary[String, Actor] = {}
@@ -158,14 +175,14 @@ func dispose() -> void:
 	_slots.clear()
 
 
-func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, species: int, back: bool, staff: bool, walking: bool, phase: float, options: Dictionary) -> bool:
+func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, species: int, shirt_id: int, back: bool, staff: bool, walking: bool, phase: float, options: Dictionary) -> bool:
 	var action: String = options.action
 	var payload: String = options.payload
 	var seat_mix: float = options.seat_mix
-	var quiet_seated := seat_mix == 1.0 and not walking and not staff and payload == "none" and action in ["ordering", "waiting_meal", "waiting_drink"]
-	var unseated := seat_mix == 0.0 and action in ["walking", "idle", "standby", "carrying_to_pass", "carrying_plate", "carrying_drink", "carrying_dishes"]
+	var quiet_seated := seat_mix == 1.0 and not walking and not staff and payload == "none" and action in SEATED_ACTIONS
+	var unseated := seat_mix == 0.0 and action in STANDING_ACTIONS
 	var sweeping: bool = seat_mix == 0.0 and staff and action == "sweeping" and options.tool == "broom" and payload in ["none", "trash"]
-	var regular: bool = (quiet_seated or unseated) and options.tool == "none" and payload in ["none", "plate", "drink", "dishes"]
+	var regular: bool = (quiet_seated or unseated) and options.tool == "none" and payload in REGULAR_PAYLOADS
 	if ((not regular and not sweeping) or options.get("dismounting", false)
 			or options.get("hide_reach", false) or options.get("reach_overlay", false)):
 		missed += 1
@@ -182,13 +199,17 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 	if not is_equal_approx(basis, _bake_basis):
 		missed += 1
 		return false
-	var style := [species, options.shirt, back, staff, options.chef_hat, staff and options.role == "waiter", quiet_seated, payload, sweeping]
-	if not _templates.has(style):
+	var chef_hat: bool = options.chef_hat
+	var waiter: bool = staff and options.role == "waiter"
+	var flags := int(back) | (int(staff) << 1) | (int(chef_hat) << 2) | (int(waiter) << 3) | (int(quiet_seated) << 4) | (int(sweeping) << 5)
+	# Two species bits, three shirt bits, then ordered-part and payload variants.
+	var template_id := species | (shirt_id << 2) | (flags << 5) | (int(PAYLOAD_IDS[payload]) << 11)
+	if not _templates.has(template_id):
 		if _templates.size() >= MAX_TEMPLATES:
 			missed += 1
 			return false
-		_templates[style] = _compile_template(artist, placement, style)
-	var template: Array = _templates[style]
+		_templates[template_id] = _compile_template(artist, placement, species, options.shirt, back, staff, chef_hat, waiter, quiet_seated, payload, sweeping)
+	var template: Array = _templates[template_id]
 	if template.is_empty():
 		missed += 1
 		return false
@@ -212,13 +233,13 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 		return false
 	actor.frame = _frame
 	actor.stop_at = _frame + 120
-	if actor.mesh == null or actor.last_style != style:
-		if not actor.meshes.has(style):
+	if actor.mesh == null or actor.template_id != template_id:
+		if not actor.meshes.has(template_id):
 			if actor.meshes.size() >= 8:
 				actor.meshes.clear()
-			actor.meshes[style] = _make_template_mesh(template, actor.offset >> 3)
-		actor.mesh = actor.meshes[style]
-		actor.last_style = style
+			actor.meshes[template_id] = _make_template_mesh(template, actor.first_texel)
+		actor.mesh = actor.meshes[template_id]
+		actor.template_id = template_id
 		actor.pose_written = false
 		var open: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, false, options.chef_hat, false)]
 		var shut: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, true, options.chef_hat, false)]
@@ -226,12 +247,12 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 		actor.blink = not bool(options.blink)
 	if actor.blink != bool(options.blink):
 		actor.blink = bool(options.blink)
-		_palette[(actor.offset >> 3) + Part.HEAD * POSE_STRIDE + 2] = actor.blink_offset if actor.blink else Vector2.ZERO
+		_palette[(actor.first_texel) + Pose.BODY * POSE_STRIDE + 2] = actor.blink_offset if actor.blink else Vector2.ZERO
 		_palette_dirty = true
 	if not quiet_seated or not actor.pose_written or actor.anchor != at:
 		var blend := clampf(float(options.get("blend", 1.0 if walking else 0.0)), 0.0, 1.0)
 		Character.evaluate_pose(actor.pose, at, back, false, walking, phase, staff, options, action, float(options.progress), payload, options.tool, seat_mix, (sin(phase*TAU)*2.0 if walking else 0.0)*blend*(1.0-seat_mix), not sweeping)
-		_write_transforms(actor, at, back, sweeping)
+		_write_transforms(actor, at, back, sweeping, payload != "none" and not sweeping)
 		actor.pose_written = true
 		actor.anchor = at
 		_palette_dirty = true
@@ -256,7 +277,7 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 	return true
 
 
-func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool) -> void:
+func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, has_prop: bool) -> void:
 	var pose := actor.pose
 	var legs := pose.legs
 	var body: Vector2 = at + legs.body
@@ -264,35 +285,30 @@ func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool) ->
 	var near_axis: Vector2 = legs.near_axis
 	var far_ankle: Vector2 = body + legs.far_foot
 	var near_ankle: Vector2 = body + legs.near_foot
-	var first := actor.offset >> 3
-	_write_part(first, Part.SHADOW, at, Vector2.RIGHT)
-	_write_part(first, Part.REAR_CASE, body, Vector2.RIGHT)
-	_write_part(first, Part.FAR_ARM, body + pose.far_shoulder, (pose.far_tip - pose.far_shoulder).normalized())
-	_write_part(first, Part.FAR_LEG, body + legs.far_hip, ((legs.far_foot as Vector2) - legs.far_hip).normalized())
-	_write_part(first, Part.FAR_SOLE, far_ankle, far_axis)
-	_write_part(first, Part.FAR_ACCENT, far_ankle + _shoe_accent_offset(far_axis, back), far_axis)
-	_write_part(first, Part.NEAR_LEG, body + legs.near_hip, ((legs.near_foot as Vector2) - legs.near_hip).normalized())
-	_write_part(first, Part.TORSO, body, Vector2.RIGHT)
-	_write_part(first, Part.NEAR_SOLE, near_ankle, near_axis)
-	_write_part(first, Part.NEAR_ACCENT, near_ankle + _shoe_accent_offset(near_axis, back), near_axis)
-	_write_part(first, Part.APPAREL, body, Vector2.RIGHT)
-	_write_part(first, Part.STRAP, body, Vector2.RIGHT)
-	_write_part(first, Part.FRONT_CASE, body, Vector2.RIGHT)
-	_write_part(first, Part.NEAR_ARM, body + pose.near_shoulder, (pose.near_tip - pose.near_shoulder).normalized())
-	_write_part(first, Part.PROP, body + pose.carry, Vector2.RIGHT)
-	_write_part(first, Part.HEAD, body, Vector2.RIGHT)
+	var first := actor.first_texel
+	_write_part(first, Pose.SHADOW, at, Vector2.RIGHT)
+	_write_part(first, Pose.FAR_ARM, body + pose.far_shoulder, (pose.far_tip - pose.far_shoulder).normalized())
+	_write_part(first, Pose.FAR_LEG, body + legs.far_hip, ((legs.far_foot as Vector2) - legs.far_hip).normalized())
+	_write_part(first, Pose.FAR_SOLE, far_ankle, far_axis)
+	_write_part(first, Pose.FAR_ACCENT, far_ankle + _shoe_accent_offset(far_axis, back), far_axis)
+	_write_part(first, Pose.NEAR_LEG, body + legs.near_hip, ((legs.near_foot as Vector2) - legs.near_hip).normalized())
+	_write_part(first, Pose.BODY, body, Vector2.RIGHT)
+	_write_part(first, Pose.NEAR_SOLE, near_ankle, near_axis)
+	_write_part(first, Pose.NEAR_ACCENT, near_ankle + _shoe_accent_offset(near_axis, back), near_axis)
+	_write_part(first, Pose.NEAR_ARM, body + pose.near_shoulder, (pose.near_tip - pose.near_shoulder).normalized())
+	if has_prop:
+		_write_part(first, Pose.PROP, body + pose.carry, Vector2.RIGHT)
 	if sweeping:
 		var sweep := pose.cleaning_pose
 		var axis: Vector2 = sweep.axis
 		var tray: Vector2 = body + sweep.pan
 		var brush: Vector2 = body + sweep.brush
-		var first_tool: int = Part.REAR_HANDLE if back else Part.FRONT_HANDLE
-		_write_segment(first, first_tool, body + pose.far_tip, tray + axis * 3.5 + Vector2(0,-2))
-		_write_part(first, first_tool + 1, tray, Vector2.RIGHT)
-		_write_segment(first, first_tool + 2, body + sweep.shaft_top, brush)
-		_write_part(first, first_tool + 3, brush, Vector2.RIGHT)
-		_write_part(first, first_tool + 4, body + pose.far_tip, Vector2.RIGHT)
-		_write_part(first, Part.NEAR_GRIP, body + pose.near_tip, Vector2.RIGHT)
+		_write_segment(first, Pose.HANDLE, body + pose.far_tip, tray + axis * 3.5 + Vector2(0,-2))
+		_write_part(first, Pose.TRAY, tray, Vector2.RIGHT)
+		_write_segment(first, Pose.SHAFT, body + sweep.shaft_top, brush)
+		_write_part(first, Pose.BRUSH, brush, Vector2.RIGHT)
+		_write_part(first, Pose.FAR_GRIP, body + pose.far_tip, Vector2.RIGHT)
+		_write_part(first, Pose.NEAR_GRIP, body + pose.near_tip, Vector2.RIGHT)
 
 
 func _write_part(first: int, part: int, origin: Vector2, axis: Vector2) -> void:
@@ -311,49 +327,49 @@ static func _shoe_accent_offset(axis: Vector2, back: bool) -> Vector2:
 	return Vector2.ZERO if back else (-axis.orthogonal() - Vector2.DOWN) * .55
 
 
-func _compile_template(artist: Node2D, placement: Transform2D, style: Array) -> Array:
+func _compile_template(artist: Node2D, placement: Transform2D, species: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, seated: bool, payload: String, sweeping: bool) -> Array:
 	# Only a new discrete costume/face template calls authored drawing.
 	template_compilations += 1
 	transform = Transform2D(placement.x, placement.y, Vector2.ZERO)
 	_author.a = artist
 	_author.origin = Vector2.ZERO
-	_author.back = style[2]
+	_author.back = back
 	_author.profile = false
 	var tablet := Character.WaiterTabletArt.new()
-	tablet.enabled = style[5]
-	tablet.back = style[2]
-	var fur: String = Character.FUR[style[0]]
-	var shadow := "b77d42" if style[0] == 1 else "ded2b0"
-	var length := Character.SEATED_LEG_REACH if style[6] else Character.LEG_LENGTH
-	var sweep_parts := _sweep_parts(artist, style[2], style[7] == "trash", fur, shadow) if style[8] else []
+	tablet.enabled = waiter
+	tablet.back = back
+	var fur: String = Character.FUR[species]
+	var shadow := "b77d42" if species == 1 else "ded2b0"
+	var length := Character.SEATED_LEG_REACH if seated else Character.LEG_LENGTH
+	var sweep_parts := _sweep_parts(artist, back, payload == "trash", fur, shadow) if sweeping else []
 	var callbacks := [
-		_author.ellipse.bind(Vector2(2 if style[6] else 0,2), Vector2(10,3.1), Color(.37,.42,.29,.12)),
+		_author.ellipse.bind(Vector2(2 if seated else 0,2), Vector2(10,3.1), Color(.37,.42,.29,.12)),
 		tablet.draw_case.bind(artist, Vector2.ZERO) if tablet.back else Callable(),
-		sweep_parts[0] if style[8] and style[2] else Callable(),
-		sweep_parts[1] if style[8] and style[2] else Callable(),
-		sweep_parts[2] if style[8] and style[2] else Callable(),
-		sweep_parts[3] if style[8] and style[2] else Callable(),
-		sweep_parts[4] if style[8] and style[2] else Callable(),
+		sweep_parts[0] if sweeping and back else Callable(),
+		sweep_parts[1] if sweeping and back else Callable(),
+		sweep_parts[2] if sweeping and back else Callable(),
+		sweep_parts[3] if sweeping and back else Callable(),
+		sweep_parts[4] if sweeping and back else Callable(),
 		_author.paw.bind(Vector2.ZERO, Vector2.RIGHT * 10.5, shadow, 4.4),
 		_author.leg.bind(Vector2.ZERO, Vector2.RIGHT * length, "938b6c", 3.8, 0.0, Vector2.RIGHT),
 		_author.shoe.bind(Vector2.ZERO, false, Vector2.RIGHT, 1),
 		_author.shoe.bind(Vector2.ZERO, false, Vector2.RIGHT, 2),
 		_author.leg.bind(Vector2.ZERO, Vector2.RIGHT * length, "a19774", 4.1, 0.0, Vector2.RIGHT),
-		_author.draw_torso.bind(style[0], style[1]),
+		_author.draw_torso.bind(species, shirt),
 		_author.shoe.bind(Vector2.ZERO, true, Vector2.RIGHT, 1),
 		_author.shoe.bind(Vector2.ZERO, true, Vector2.RIGHT, 2),
-		_author.draw_apparel.bind(style[0], style[3]),
+		_author.draw_apparel.bind(species, staff),
 		tablet.draw_strap.bind(artist, Vector2.ZERO),
 		tablet.draw_case.bind(artist, Vector2.ZERO) if not tablet.back else Callable(),
 		_author.paw.bind(Vector2.ZERO, Vector2.RIGHT * 10.5, fur, 4.8),
-		artist._action_prop.bind(Vector2.ZERO, Vector2.ZERO, "walking", 0.0, style[7], "none") if not style[8] else Callable(),
-		sweep_parts[0] if style[8] and not style[2] else Callable(),
-		sweep_parts[1] if style[8] and not style[2] else Callable(),
-		sweep_parts[2] if style[8] and not style[2] else Callable(),
-		sweep_parts[3] if style[8] and not style[2] else Callable(),
-		sweep_parts[4] if style[8] and not style[2] else Callable(),
-		sweep_parts[5] if style[8] else Callable(),
-		artist._paint_retained_head.bind(style[0], style[2], false, style[4], false, 3 if style[2] else 0, true),
+		artist._action_prop.bind(Vector2.ZERO, Vector2.ZERO, "walking", 0.0, payload, "none") if not sweeping else Callable(),
+		sweep_parts[0] if sweeping and not back else Callable(),
+		sweep_parts[1] if sweeping and not back else Callable(),
+		sweep_parts[2] if sweeping and not back else Callable(),
+		sweep_parts[3] if sweeping and not back else Callable(),
+		sweep_parts[4] if sweeping and not back else Callable(),
+		sweep_parts[5] if sweeping else Callable(),
+		artist._paint_retained_head.bind(species, back, false, chef_hat, false, 3 if back else 0, true),
 	]
 	var parts := []
 	_supported = true
@@ -404,7 +420,7 @@ func _make_template_mesh(parts: Array, first: int) -> ArrayMesh:
 			colors.append_array(primitive.colors)
 			var is_shaft := i in [Part.REAR_HANDLE, Part.REAR_SHAFT, Part.FRONT_HANDLE, Part.FRONT_SHAFT]
 			for point in primitive.points:
-				selectors.append(float(first + POSE_STRIDE * i))
+				selectors.append(float(first + POSE_STRIDE * PART_POSE[i]))
 				selectors.append(2.0 if i == Part.HEAD else (1.0 if is_shaft and point.x > SHAFT_LENGTH * .5 else 0.0))
 
 	var arrays := []

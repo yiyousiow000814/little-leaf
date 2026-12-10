@@ -23,15 +23,19 @@ const HIP_COVER=1.25
 const WALK_CLEARANCE_ACCENT=.60
 const WALK_WEIGHT_RISE=.32
 
-static func walking_lift_accent(settings:Dictionary,walking:bool,side_profile:bool,slot:String)->float:
- if not walking or side_profile or not bool(settings.get("grounded_feet",false)):return 0.0
- if bool(settings.get("dismounting",false)) or float(settings.get("seat_mix",0.0))>0.0:return 0.0
- if str(settings.get("action","idle"))!="walking" or str(settings.get("payload","none"))!="none" or str(settings.get("tool","none"))!="none":return 0.0
- if bool(settings.get(slot+"_stance",true)) or float(settings.get("speed",0.0))<=0.0:return 0.0
- var lift=maxf(0.0,float(settings.get(slot+"_lift",0.0)))
+static func _has_walking_accent(settings: Dictionary, walking: bool, side_profile: bool) -> bool:
+ return walking and not side_profile and bool(settings.get("grounded_feet",false)) and not bool(settings.get("dismounting",false)) and float(settings.get("seat_mix",0.0))<=0.0 and str(settings.get("action","idle"))=="walking" and str(settings.get("payload","none"))=="none" and str(settings.get("tool","none"))=="none" and float(settings.get("speed",0.0))>0.0
+
+static func _foot_lift_accent(stance: bool, lift: float, blend: float) -> float:
+ if stance:return 0.0
+ lift=maxf(0.0,lift)
  # Extra corner clearance is already supplied by the contact controller.
  # Fade this purely visual accent out rather than amplify those high steps.
- return WALK_CLEARANCE_ACCENT*minf(lift,1.0)*(1.0-smoothstep(1.0,2.0,lift))*clampf(float(settings.get("blend",0.0)),0.0,1.0)
+ return WALK_CLEARANCE_ACCENT*minf(lift,1.0)*(1.0-smoothstep(1.0,2.0,lift))*blend
+
+static func walking_lift_accent(settings:Dictionary,walking:bool,side_profile:bool,slot:String)->float:
+ if not _has_walking_accent(settings,walking,side_profile):return 0.0
+ return _foot_lift_accent(bool(settings.get(slot+"_stance",true)),float(settings.get(slot+"_lift",0.0)),clampf(float(settings.get("blend",0.0)),0.0,1.0))
 
 static func seated_hip(near:bool,facing_back:bool)->Vector2:
  # Short figurine legs share the chair plane and project beyond its front edge.
@@ -56,20 +60,27 @@ static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bo
  var far_slot=""
  if bool(settings.get("grounded_feet",false)) and not bool(settings.get("dismounting",false)) and not side_profile:
   var mirror=float(settings.get("mirror",1.0))
-  near_slot="left" if near_hip.x*mirror<0.0 else "right"
-  far_slot="right" if near_slot=="left" else "left"
+  var near_is_left: bool = near_hip.x*mirror<0.0
+  near_slot="left" if near_is_left else "right"
+  far_slot="right" if near_is_left else "left"
   # The floor's near/far depth turns continuously, even when the intact
   # torso selects another of its four drawings. Keep sockets at that depth
   # so a facing change alone cannot make the body hop by 1.5 pixels.
   var rest_axis:Vector2=settings.rest_axis
-  near_hip.y=(settings[near_slot+"_rest"] as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
-  far_hip.y=(settings[far_slot+"_rest"] as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
-  var near_center:Vector2=settings[near_slot+"_foot"]
-  var far_center:Vector2=settings[far_slot+"_foot"]
-  var near_accent=walking_lift_accent(settings,walking,side_profile,near_slot)
-  var far_accent=walking_lift_accent(settings,walking,side_profile,far_slot)
+  near_hip.y=(settings["left_rest" if near_is_left else "right_rest"] as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
+  far_hip.y=(settings["right_rest" if near_is_left else "left_rest"] as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
+  var near_center:Vector2=settings["left_foot" if near_is_left else "right_foot"]
+  var far_center:Vector2=settings["right_foot" if near_is_left else "left_foot"]
+  var near_accent := 0.0
+  var far_accent := 0.0
+  if _has_walking_accent(settings,walking,side_profile):
+   var blend := clampf(float(settings.get("blend",0.0)),0.0,1.0)
+   var left := _foot_lift_accent(bool(settings.get("left_stance",true)),float(settings.get("left_lift",0.0)),blend)
+   var right := _foot_lift_accent(bool(settings.get("right_stance",true)),float(settings.get("right_lift",0.0)),blend)
+   near_accent = left if near_is_left else right
+   far_accent = right if near_is_left else left
   near_center.y-=near_accent;far_center.y-=far_accent
-  near_axis=settings[near_slot+"_axis"];far_axis=settings[far_slot+"_axis"]
+  near_axis=settings["left_axis" if near_is_left else "right_axis"];far_axis=settings["right_axis" if near_is_left else "left_axis"]
   near_center.x*=mirror;far_center.x*=mirror;near_axis.x*=mirror;far_axis.x*=mirror
   var near_ankle=near_center-near_axis*1.5
   var far_ankle=far_center-far_axis*1.5
@@ -105,17 +116,22 @@ static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bo
   var angle=sin(phase*TAU)*.18*blend if walking else 0.0
   near_angle=-angle;far_angle=angle
   body.y=-absf(sin(phase*TAU))*.40*blend if walking else 0.0
- body=body.lerp(Vector2(2,-5.5),seated)
- near_hip=near_hip.lerp(seated_hip(true,facing_back),seated)
- far_hip=far_hip.lerp(seated_hip(false,facing_back),seated)
+ if seated>0.0:
+  body=body.lerp(Vector2(2,-5.5),seated)
+  near_hip=near_hip.lerp(seated_hip(true,facing_back),seated)
+  far_hip=far_hip.lerp(seated_hip(false,facing_back),seated)
  # Two short legs project along the seat perspective, as in the figure's
  # annotated pose. Feet remain suspended; no extra knee/shin anatomy is added.
- var seat_axis=Vector2(1,-.5 if facing_back else .5).normalized()
- near_axis=near_axis.lerp(seat_axis,seated).normalized();far_axis=far_axis.lerp(seat_axis,seated).normalized()
+ var seat_axis=Vector2(1,-.5 if facing_back else .5).normalized() if seated>0.0 else Vector2.ZERO
+ if seated>0.0:
+  near_axis=near_axis.lerp(seat_axis,seated).normalized();far_axis=far_axis.lerp(seat_axis,seated).normalized()
+ else:
+  near_axis=near_axis.normalized();far_axis=far_axis.normalized()
  var near_foot=near_hip+Vector2(sin(near_angle),cos(near_angle))*LEG_LENGTH
  var far_foot=far_hip+Vector2(sin(far_angle),cos(far_angle))*LEG_LENGTH
- near_foot=near_foot.lerp(near_hip+seat_axis*SEATED_LEG_REACH,seated)
- far_foot=far_foot.lerp(far_hip+seat_axis*SEATED_LEG_REACH,seated)
+ if seated>0.0:
+  near_foot=near_foot.lerp(near_hip+seat_axis*SEATED_LEG_REACH,seated)
+  far_foot=far_foot.lerp(far_hip+seat_axis*SEATED_LEG_REACH,seated)
  return {"body":body,"near_hip":near_hip,"far_hip":far_hip,"near_foot":near_foot,"far_foot":far_foot,"near_axis":near_axis,"far_axis":far_axis,"near_slot":near_slot,"far_slot":far_slot}
 
 static func body_offset(settings:Dictionary,walking:bool,phase:float) -> Vector2:
