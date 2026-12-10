@@ -149,6 +149,14 @@ def portrait(species: int, view: int, blink: bool, chef: bool, blocked: bool) ->
     if back:
         crown = [(-13,-39),(-10,-47),(-3,-50),(4,-50),(11,-46),(13,-40),
                  (11,-32),(7,-27),(0,-25.8),(-8,-27),(-12,-31)]
+    # Rabbit: finer jaw and full upper cheeks. Fox: tapered muzzle and a
+    # stronger brow. Bear: broad, low cheeks with a short rounded chin.
+    if species == 0:
+        crown = [(x*(.90 if y>-33 else 1),y) for x,y in crown]
+    elif species == 1:
+        crown = [(x*(.81 if y>-30 else 1),y+(.6 if y<-42 else 0)) for x,y in crown]
+    else:
+        crown = [(x*(1.06 if y>-40 else .94),y+(.85 if y<-44 else 0)) for x,y in crown]
     h.shape(crown,*fur)
     if not back:
         if species == 1:
@@ -161,6 +169,9 @@ def portrait(species: int, view: int, blink: bool, chef: bool, blocked: bool) ->
         eyes = [5.6] if side else [-.2,7.3] if view==0 else [1.0,8.2]
         for x in eyes:
             h.eye(x,-39.6,blink,blocked)
+            if not blink and not blocked:
+                h.line([(x-1.4,-42.45),(x-.4,-42.87),(x+.62,-42.68)],
+                       ["#a68669","#a45f3f","#a0815f"][species],.42)
         muzzle = 11.2 if side else 9.2
         h.ellipse(muzzle,-34.6,1.48,1.02,"#ac7868" if species==0 else "#92664d","#593c33")
         h.line([(muzzle,-33.8),(muzzle-.45,-32.2),(muzzle-1.84,-31.75),(muzzle-2.65,-32.13)],"#986e58",.42)

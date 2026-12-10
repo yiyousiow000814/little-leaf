@@ -136,6 +136,7 @@ var blink=false
 var chef_hat=false
 var blocked=false
 var head_attention=0.0
+var review_art: Resource
 var waiter_tablet=WaiterTabletArt.new()
 func dot(p:Vector2,r:Vector2,c):a._face_ellipse(origin+p,r,c)
 func line(p:Vector2,q:Vector2,c,w=1.0):
@@ -157,7 +158,9 @@ func ellipse(p:Vector2,r:Vector2,c):
  a.ellipse(origin+p,r,c)
 func paw(start:Vector2,tip:Vector2,c,width=4.7):
  var finish=start+(tip-start).normalized()*10.5
- a._round_limb(origin+start,origin+finish,c,width)
+ if review_art!=null and review_art.wardrobe!=null:
+  review_art.draw_limb(a,origin+start,origin+finish,width,Color(c),false)
+ else:a._round_limb(origin+start,origin+finish,c,width)
  return finish
 func far_overlay_paw(start:Vector2,tip:Vector2,color,width:float,species:int,head_offset=Vector2.ZERO):
  for part in ArmOcclusion.visible_far_arm(start,tip,width,back,profile,species,head_offset):
@@ -171,6 +174,9 @@ static func shoe_outline(ankle:Vector2,axis:Vector2)->Array:
 func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
  var axis:Vector2=axis_override if axis_override.length_squared()>.01 else (Vector2.RIGHT if profile else Vector2(1,-.48 if back else .48).normalized())
  var center=ankle+axis*1.5;var across=axis.orthogonal()
+ if review_art!=null and review_art.wardrobe!=null:
+  review_art.draw_shoe(a,origin+center,axis,back,near)
+  return
  var local=a.has_method("art_local_begin") and a.use_local_character_geometry and (a.canvas_stream.active or a.native_draw_target!=null)
  var placement=Transform2D.IDENTITY
  var stroke_origin=origin
@@ -190,11 +196,17 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
   a.line(stroke_origin+(vamp-across*1.15),stroke_origin+(vamp+across*1.15),"b1a782",.7)
  if local:a.art_local_end(placement)
 func leg(hip:Vector2,ankle:Vector2,color,width:float,_seat_mix:float,_axis:Vector2):
- a._round_limb(origin+hip,origin+ankle,color,width)
+ if review_art!=null and review_art.wardrobe!=null:
+  review_art.draw_limb(a,origin+hip,origin+ankle,width,Color(color),true)
+ else:a._round_limb(origin+hip,origin+ankle,color,width)
 
 func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
  a=artist;origin=at;back=facing_back;profile=side_profile;swing=sin(phase*TAU)*2.0 if walking else 0.0
+ review_art=artist.art_kit if "art_kit" in artist else null
  var fur=FUR[species];var shadow="b77d42" if species==1 else "ded2b0";var cloth=str(settings.get("shirt",CLOTH[species]))
+ if review_art!=null and review_art.wardrobe!=null:
+  fur=["f0dab8","d59156","dbb98f"][species]
+  shadow=["d2b494","b27650","baa080"][species]
  var action=str(settings.get("action","idle"));var t=float(settings.get("progress",0));var payload=str(settings.get("payload","none"));var tool=str(settings.get("tool","none"))
  # Defensive presentation boundary: an old/direct caller can still pass a
  # kitchen phase. A customer waiting for food has empty hands, never a spatula.
@@ -370,7 +382,9 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    # the guest. Only this moving head uses source geometry; idle stays cached.
    var head_origin=origin
    origin+=Vector2(-.25,.85)*head_attention
-   head(species)
+   if review_art!=null and review_art.wardrobe!=null:
+    a._draw_head(origin,species,back,blink,chef_hat,blocked,2 if profile else (3 if back else 0))
+   else:head(species)
    origin=head_origin
   else:a._draw_head(origin+(dining_pose.head_offset if not dining_pose.is_empty() else Vector2.ZERO),species,back,blink,chef_hat,blocked,2 if profile else (3 if back else 0))
   if not dining_pose.is_empty() and not back and (not hide or not dining_pose.over_table):DiningPose.draw(a,origin,dining_pose,fur,shadow)
@@ -545,6 +559,9 @@ func profile_head(species:int):
 func draw_torso(species:int,cloth:String):
  if not back and species==1:tail(false)
  if not back and species==0:ellipse(Vector2(-9,-13),Vector2(3.4,3.3),"f6ebce")
+ if review_art!=null and review_art.wardrobe!=null:
+  review_art.draw_torso(a,origin,species,cloth,back,profile)
+  return
  # The same intact outline also masks far-arm worktop overlays.
  shape(ArmOcclusion.torso_points(back,profile),cloth,3.5)
  # Three-quarter torso: shoulder line, side panel and hem all share the view.

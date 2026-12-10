@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="" load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/rendering/cafe_art_kit.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/art_review/oak.png" id="oak"]
@@ -12,6 +12,10 @@
 [ext_resource type="Texture2D" path="res://assets/art_review/joinery.png" id="joinery"]
 [ext_resource type="Texture2D" path="res://assets/art_review/register.png" id="register"]
 [ext_resource type="Texture2D" path="res://assets/art_review/attire.png" id="attire"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wardrobe.png" id="wardrobe"]
+[ext_resource type="Texture2D" path="res://assets/art_review/tableware.png" id="tableware"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wall-art.png" id="wall_art"]
+[ext_resource type="Texture2D" path="res://assets/art_review/garden.png" id="garden"]
 
 [resource]
 script = ExtResource("1")
@@ -26,3 +30,7 @@ shrub = ExtResource("shrub")
 joinery = ExtResource("joinery")
 register = ExtResource("register")
 attire = ExtResource("attire")
+wardrobe = ExtResource("wardrobe")
+tableware = ExtResource("tableware")
+wall_art = ExtResource("wall_art")
+garden = ExtResource("garden")

@@ -1738,7 +1738,8 @@ func draw_review_shrub(world: Vector2, variety: int) -> bool:
 	var width := (48.0 + float(variety % 3) * 9.0) * s
 	var area := Rect2(root - Vector2(width * .5, width * .56), Vector2(width, width * .61))
 	if render_bounds_visible(area):
-		art_draw_texture_rect_region(art_kit.shrub,area,Rect2(Vector2.ZERO,art_kit.shrub.get_size()),col(Color.WHITE))
+		var texture: Texture2D = art_kit.garden if variety%3==2 and art_kit.garden!=null else art_kit.shrub
+		art_draw_texture_rect_region(texture,area,Rect2(Vector2.ZERO,texture.get_size()),col(Color.WHITE))
 	return true
 func _tree(p: Vector2,s: float):
 	# Stable authored variants use the existing tree identities (source scales).
@@ -2286,6 +2287,9 @@ func hit_item(screen: Vector2) -> int:
 	return -1
 
 func _cup(bottom:Vector2,filled=true,surface_shadow=true):
+	if art_kit!=null and art_kit.tableware!=null:
+		art_kit.draw_glass(self,bottom,clampf(float(filled),0,1),surface_shadow)
+		return
 	# One small clear tumbler, amber juice, planted base and quiet highlight.
 	if surface_shadow:ellipse(bottom+Vector2(.5,.5),Vector2(4.2,1.6),Color(.34,.39,.25,.14))
 	rounded_poly([bottom+Vector2(-3.7,-9),bottom+Vector2(3.7,-9),bottom+Vector2(2.8,0),bottom+Vector2(-2.8,0)],1,"e1e9d1")
@@ -2512,8 +2516,14 @@ func _station_payloads(item_id: int,kind: String,rotation: int=0):
 		if kind=="beverage" and str(record.get("drink_owner","")) in ["beverage","station"] and int(record.get("drink_station_id",-1))==item_id:
 			var surface=_drink_surface_point(rotation)
 			var filled=1.0 if str(record.drink_owner)=="station" else 0.0
+			var filling := false
 			for staff in game.staff_states:
-				if int(staff.get("art_guest_id",-1))==int(record.guest.id) and str(staff.art_action)=="preparing_drink":filled=clampf(float(staff.art_phase),0,1)
+				if int(staff.get("art_guest_id",-1))==int(record.guest.id) and str(staff.art_action)=="preparing_drink":
+					filled=clampf(float(staff.art_phase),0,1)
+					filling=true
+			# A reserved station has no visible glass until the worker begins filling.
+			if art_kit!=null and art_kit.tableware!=null and record.drink_owner=="beverage" and not filling:
+				continue
 			_cup(surface,filled)
 
 func _stove_food_remaining(item_id:int) -> float:
@@ -2594,6 +2604,9 @@ func _stove_pan_point(rotation:int) -> Vector2:
 	return FurnitureArt.stove_food_surface(rotation)
 
 func _plate(at:Vector2,remaining=1.0,dirty=false):
+	if art_kit!=null and art_kit.tableware!=null and _plate_clip.is_empty():
+		art_kit.draw_plate(self,at,remaining,dirty)
+		return
 	# Readable cafe lunch: rice, a grilled cutlet, greens and carrot coins.
 	# The ceramic remains after the ingredients are eaten, then is collected.
 	ellipse(at+Vector2(.5,1.2),Vector2(14.0,6.4),Color(.48,.42,.28,.14))
@@ -2837,6 +2850,7 @@ func _paint_character_body_part(part: String, species: int, cloth: String, staff
 	painter.a = self
 	painter.back = back
 	painter.profile = profile
+	painter.review_art = art_kit
 	if part == "torso":painter.draw_torso(species, cloth)
 	else:
 		var baked_apron := staff and art_kit!=null and art_kit.attire!=null

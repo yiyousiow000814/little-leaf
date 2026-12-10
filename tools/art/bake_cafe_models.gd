@@ -7,11 +7,11 @@ const PPU := 39.0 * sqrt(2.0)
 const HEIGHT_UNIT := PPU * sqrt(0.75)
 const LOCAL := 34.0 / 39.0
 const CHAIR := 25.0 / 39.0
-const WOOD := "b77b4e"
-const WOOD_DARK := "85563c"
-const HONEY := "d6a06b"
-const CREAM := "f2e1b9"
-const ENAMEL := "91ab9a"
+const WOOD := "ad754e"
+const WOOD_DARK := "704a36"
+const HONEY := "d09a66"
+const CREAM := "dfcfaa"
+const ENAMEL := "708c75"
 const METAL := "aebdb3"
 const BRASS := "be9351"
 const INK := "4d554c"
@@ -139,17 +139,41 @@ func _rim(label: String, center: Vector2, heights: Array, radii: Array, color: S
 	mesh.generate_normals()
 	_piece(label,mesh.commit(),Vector3.ZERO,color)
 
+func _bent(label: String, p: Vector3, q: Vector3, r: Vector3, s: Vector3, radius: float, color: String, taper := 1.0) -> void:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for step in 18:
+		for side in 12:
+			for corner in [[step,side],[step+1,side],[step+1,side+1],[step,side],[step+1,side+1],[step,side+1]]:
+				var t: float = corner[0]/18.0
+				var u := 1.0-t
+				var tangent := (u*u*(q-p)+2.0*u*t*(r-q)+t*t*(s-r)).normalized()
+				var right := tangent.cross(Vector3.BACK).normalized()
+				if right.length_squared()<.01:right = tangent.cross(Vector3.RIGHT).normalized()
+				var up := right.cross(tangent)
+				var angle: float = corner[1]*TAU/12.0
+				var normal := cos(angle)*right + sin(angle)*up
+				var center := u*u*u*p+3.0*u*u*t*q+3.0*u*t*t*r+t*t*t*s
+				mesh.set_normal(normal)
+				mesh.add_vertex(center+normal*radius*lerpf(taper,1.0,t))
+	_piece(label,mesh.commit(),Vector3.ZERO,color)
+
 func _table() -> void:
 	# Preserve the dining surface height and four support contacts.
 	var height: float = Dining.table_height(33)
 	for x in [-.25,.25]:
 		for z in [-.25,.25]:
-			_rod("Splayed_ash_leg",_at(x*1.14,z*1.14,0),_at(x,z,24),.043,WOOD_DARK,.62)
-			_oval("Turned_collar",x,z,17,20,.051,BRASS,1.02)
+			_bent("Cabriole_leg",_at(x*1.14,z*1.14,0),_at(x*.49,z*.49,9),_at(x*1.34,z*1.34,16),_at(x,z,24),.048,WOOD_DARK,.52)
+			_oval("Foot_sabot",x*1.14,z*1.14,.1,1.55,.029,BRASS,.92)
+	for sign_value in [-1.0,1.0]:
+		_bent("Arched_stretcher",_at(-.19,sign_value*.19,7),_at(-.06,sign_value*.22,11),
+			_at(.06,sign_value*.22,11),_at(.19,sign_value*.19,7),.019,WOOD,.72)
 	_oval("Round_apron",0,0,height-6.2,height-2.4,.391,WOOD_DARK,.92,.89)
 	_oval("Ogee_lower_edge",0,0,height-3.0,height-1.2,.444,WOOD,.955,.89)
 	_oval("Roundover",0,0,height-1.55,height-.45,.455,HONEY,.984,.89)
-	_oval("Breadboard_top",0,0,height-.55,height,.446,"ce975f",1.017,.89)
+	_oval("Breadboard_top",0,0,height-.55,height,.446,"bb8353",1.017,.89)
+	_rim("Maple_inlay_band",Vector2.ZERO,[height+.019,height+.02],
+		[Vector2(.403,.36),Vector2(.406,.362)],"d7a676")
 	# Inlaid stave gaps stop before the roundover.
 	for x in [-.22,-.07,.09,.24]:
 		var limit := sqrt(.426*.426 - x*x)*.89
@@ -162,18 +186,21 @@ func _chair(back: bool, bench := false) -> void:
 	var seat := 18.0 if not bench else 19.0
 	if back:
 		var rail := .28*s if not bench else .25*s
-		for x in [-.39,.39]:
-			_rod("Bentwood_upright",_at(x*width*s,rail,seat-1),_at(x*width*s,rail+.027,34),.026,WOOD_DARK,.88)
-		_box("Curved_crest",0,rail+.025,29,34.7,width*s,.074,WOOD,.034)
-		_box("Padded_back_inset",0,rail-.008,29.5,33.65,width*s*.78,.039,"9eb09b",.021)
+		var edge := width*s*.46
+		_bent("Continuous_bentwood_hoop",_at(-edge,rail,seat-1),_at(-edge*1.6,rail+.025,42),
+			_at(edge*1.6,rail+.025,42),_at(edge,rail,seat-1),.027,WOOD,.86)
+		_bent("Inside_crest_inlay",_at(-edge*.91,rail-.01,27),_at(-edge*.66,rail+.018,36),
+			_at(edge*.66,rail+.018,36),_at(edge*.91,rail-.01,27),.013,"d9a372",.88)
 		for x in [-.17,.17]:
-			_rod("Spindle",_at(x*s,rail,seat),_at(x*s,rail+.025,30),.012,HONEY)
+			_bent("Shaped_spindle",_at(x*s,rail,seat),_at(x*s*.50,rail-.024,23),
+				_at(x*s*.68,rail+.054,28),_at(x*s,rail+.026,34),.013,HONEY,.80)
 		return
 	for x in [-.28,.28] if not bench else [-.34,.34]:
 		for z in [-.28,.28] if not bench else [-.21,.21]:
 			_rod("Tapered_leg",_at(x*s*1.10,z*s*1.10,0),_at(x*s,z*s,seat-2),.024,WOOD_DARK,.66)
 	_box("Steam_bent_seat_frame",0,0,seat-4.4,seat-1,width*s,depth*s,WOOD,.045)
-	_box("Sage_upholstered_seat",0,0,seat-2.1,seat,width*s*.89,depth*s*.88,"95a88d",.048)
+	_box("Corded_upholstery_edge",0,0,seat-2.2,seat-1.1,width*s*.90,depth*s*.89,"8e513f",.047)
+	_soft("Tailored_velvet_cushion",0,-.006,seat-1.38,width*s*.88,depth*s*.87,2.84,"ab6c58")
 
 func _cabinet(height: float, color := ENAMEL, top := CREAM, open_top := false) -> void:
 	_box("Recessed_plinth",0,0,0,2.4,.89,.89,WOOD_DARK,.02)
@@ -185,6 +212,8 @@ func _cabinet(height: float, color := ENAMEL, top := CREAM, open_top := false) -
 	for x in [-.235,.235]:
 		_box("Raised_door_panel",x,.494,4,height-4,.412,.036,color,.014)
 		_box("Shaker_inset",x,.514,6,height-6,.333,.014,"b7bc9a" if color==ENAMEL else "bf9566",.007)
+		for seam in [-.109,-.055,0,.055,.109]:
+			_box("Milled_panel_bead",x+seam,.523,6.2,height-6.2,.007,.006,color,.002)
 		_rod("Brass_pull",_at(x-.048,.531,height-7),_at(x+.048,.531,height-7),.012,BRASS)
 	if not open_top:
 		_box("Rounded_counter_slab",0,0,height-2.3,height,.996,.996,top,.028)
@@ -206,7 +235,7 @@ func _dispenser() -> void:
 	_box("Cast_lid",x,z,44.0,46,.412,.331,"637d73",.045)
 	_oval("Lid_vent",x,z,46,47,.055,BRASS)
 	_rod("Brass_tap",_at(.17*LOCAL,.054*LOCAL,34),_at(.17*LOCAL,.235*LOCAL,34),.019,BRASS)
-	_rod("Downward_nozzle",_at(.17*LOCAL,.235*LOCAL,34),_at(.17*LOCAL,.24*LOCAL,30.5),.017,BRASS)
+	_rod("Downward_nozzle",_at(.17*LOCAL,.235*LOCAL,34),_at(.17*LOCAL,.25*LOCAL,30.4),.017,BRASS)
 	_rod("Tap_handle",_at(.17*LOCAL,.085*LOCAL,35),_at(.17*LOCAL,.085*LOCAL,39),.018,INK)
 	_soft("Tap_grip",.17*LOCAL,.085*LOCAL,39,.043,.043,2.6,"9eb29c")
 

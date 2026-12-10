@@ -30,6 +30,22 @@ static func face(view,host:Dictionary,a:float,b:float,low:float,high:float,origi
 			var u0=(.5+(start-tile)*95.0)/104.0;var u1=(.5+(finish-tile)*95.0)/104.0
 			quad(view,[p(view,host,start,low,offset),p(view,host,finish,low,offset),p(view,host,finish,high,offset),p(view,host,start,high,offset)],
 				tinted(light,alpha,tint),[Vector2(u0,1-low/height),Vector2(u1,1-low/height),Vector2(u1,1-high/height),Vector2(u0,1-high/height)],surface)
+			if kit.wall_art!=null and host.shell and host.height=="full":
+				var location := world(host,float(tile)+.5)
+				var along := floori(location.x if host.axis=="x" else location.y)
+				if along in [3,6,8]:
+					var left := maxf(start,tile+.18)
+					var right := minf(finish,tile+.82)
+					var bottom := maxf(low,59.0)
+					var top := minf(high,99.0)
+					if right>left and top>bottom:
+						var ul := (left-tile-.18)/.64
+						var ur := (right-tile-.18)/.64
+						var vb := (99.0-bottom)/40.0
+						var vt := (99.0-top)/40.0
+						quad(view,[p(view,host,left,bottom,offset),p(view,host,right,bottom,offset),
+							p(view,host,right,top,offset),p(view,host,left,top,offset)],
+							tinted(light,alpha,tint),[Vector2(ul,vb),Vector2(ur,vb),Vector2(ur,vt),Vector2(ul,vt)],kit.wall_art)
 		return
 	if host.material=="original":
 		original_base="e0e7d0" if host.axis=="x" else "cfdbc2"

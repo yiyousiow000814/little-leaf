@@ -12,6 +12,10 @@ extends Resource
 @export var joinery: Texture2D
 @export var register: Texture2D
 @export var attire: Texture2D
+@export var wardrobe: Texture2D
+@export var tableware: Texture2D
+@export var wall_art: Texture2D
+@export var garden: Texture2D
 @export var cap_color := Color("d6bb8c")
 @export var end_color := Color("8a7956")
 @export var window_frame := Color("725139")
@@ -36,3 +40,47 @@ func draw_apron(view: Node2D, back: bool, profile: bool) -> void:
 	var source := Rect2(direction * 80, 0, 80, 80)
 	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_texture_rect_region(
 		view, attire, Rect2(-10, -28, 20, 20), source, view.col(Color.WHITE))
+
+func _sprite(view: Node2D, texture: Texture2D, at: Rect2, source: Rect2, tint: Color) -> void:
+	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_texture_rect_region(
+		view, texture, at, source, view.col(tint))
+
+func _wardrobe_cell(column: int, row: int) -> Rect2:
+	return Rect2(column * 128, row * 128, 128, 128)
+
+func draw_torso(view: Node2D, origin: Vector2, species: int, cloth: String, back: bool, profile: bool) -> void:
+	var direction := 2 if back else (1 if profile else 0)
+	var tint := Color(cloth).lerp(Color("fff6da"),.28)
+	_sprite(view,wardrobe,Rect2(origin+Vector2(-13,-32),Vector2(26,25)),_wardrobe_cell(direction,species),tint)
+
+func draw_limb(view: Node2D, start: Vector2, finish: Vector2, strength: float, tint: Color, leg: bool) -> void:
+	var axis := finish-start
+	if axis.length_squared()<.0001:
+		return
+	var saved: Transform2D = view._art_transform
+	view._set_art_matrix(saved * Transform2D(axis.angle(),start))
+	_sprite(view,wardrobe,Rect2(-strength*.5,-strength*.5,axis.length()+strength,strength),
+		_wardrobe_cell(3,int(leg)),tint.lightened(.12))
+	view._set_art_matrix(saved)
+
+func draw_shoe(view: Node2D, center: Vector2, axis: Vector2, back: bool, near: bool) -> void:
+	var saved: Transform2D = view._art_transform
+	view._set_art_matrix(saved * Transform2D(axis.angle(),center))
+	_sprite(view,wardrobe,Rect2(-4,-2.3,8.25,4.6),_wardrobe_cell(4,int(back)),
+		Color.WHITE if near else Color("d8d1bf"))
+	view._set_art_matrix(saved)
+
+func draw_plate(view: Node2D, center: Vector2, amount: float, dirty: bool) -> void:
+	var serving := 4 if dirty or is_zero_approx(amount) else (5 if amount<0.0 else clampi(floori((1.0-amount)*4.0),0,3))
+	_sprite(view,tableware,Rect2(center+Vector2(-16,-8),Vector2(32,18)),Rect2(serving*128,0,128,72),Color.WHITE)
+
+func draw_glass(view: Node2D, bottom: Vector2, amount: float, shadow: bool) -> void:
+	var full := amount>=.999
+	var slot := int(full)+2*int(shadow)
+	_sprite(view,tableware,Rect2(bottom+Vector2(-6,-12),Vector2(12,15)),Rect2(slot*48,72,48,60),Color.WHITE)
+	if amount>.01 and not full:
+		var surface := -.8-5.8*amount
+		var width := 2.3+.55*amount
+		view.rounded_poly([bottom+Vector2(-width,surface),bottom+Vector2(width,surface),
+			bottom+Vector2(2.2,-.8),bottom+Vector2(-2.2,-.8)],.5,"d79a4e")
+		view.ellipse(bottom+Vector2(0,surface),Vector2(width,1.05),"f1ba74")
