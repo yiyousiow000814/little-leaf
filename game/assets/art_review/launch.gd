@@ -10,6 +10,6 @@ func _launch() -> void:
 		push_error("Launch the café art preview with --fresh-review to suppress saves.")
 		quit(2)
 		return
-	Illustration.review_kit = load("res://assets/art_review/cafe_art_kit.tres")
+	Illustration.review_kit = load("res://assets/art_review/painted_cafe.tres")
 	if change_scene_to_file("res://main.tscn") != OK:
 		quit(1)

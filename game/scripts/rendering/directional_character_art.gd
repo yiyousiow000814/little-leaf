@@ -137,6 +137,7 @@ var chef_hat=false
 var blocked=false
 var head_attention=0.0
 var review_art: Resource
+var painted_rabbit := false
 var waiter_tablet=WaiterTabletArt.new()
 func dot(p:Vector2,r:Vector2,c):a._face_ellipse(origin+p,r,c)
 func line(p:Vector2,q:Vector2,c,w=1.0):
@@ -158,7 +159,9 @@ func ellipse(p:Vector2,r:Vector2,c):
  a.ellipse(origin+p,r,c)
 func paw(start:Vector2,tip:Vector2,c,width=4.7):
  var finish=start+(tip-start).normalized()*10.5
- if review_art!=null and review_art.wardrobe!=null:
+ if painted_rabbit:
+  review_art.draw_rabbit_paw(a,origin+start,origin+finish,false,width<4.7)
+ elif review_art!=null and review_art.wardrobe!=null:
   review_art.draw_limb(a,origin+start,origin+finish,width,Color(c),false)
  else:a._round_limb(origin+start,origin+finish,c,width)
  return finish
@@ -174,6 +177,9 @@ static func shoe_outline(ankle:Vector2,axis:Vector2)->Array:
 func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
  var axis:Vector2=axis_override if axis_override.length_squared()>.01 else (Vector2.RIGHT if profile else Vector2(1,-.48 if back else .48).normalized())
  var center=ankle+axis*1.5;var across=axis.orthogonal()
+ if painted_rabbit:
+  review_art.draw_rabbit_foot(a,origin+center,axis,near)
+  return
  if review_art!=null and review_art.wardrobe!=null:
   review_art.draw_shoe(a,origin+center,axis,back,near)
   return
@@ -196,13 +202,16 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
   a.line(stroke_origin+(vamp-across*1.15),stroke_origin+(vamp+across*1.15),"b1a782",.7)
  if local:a.art_local_end(placement)
 func leg(hip:Vector2,ankle:Vector2,color,width:float,_seat_mix:float,_axis:Vector2):
- if review_art!=null and review_art.wardrobe!=null:
+ if painted_rabbit:
+  review_art.draw_rabbit_paw(a,origin+hip,origin+ankle,true,width<4.0)
+ elif review_art!=null and review_art.wardrobe!=null:
   review_art.draw_limb(a,origin+hip,origin+ankle,width,Color(color),true)
  else:a._round_limb(origin+hip,origin+ankle,color,width)
 
 func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
  a=artist;origin=at;back=facing_back;profile=side_profile;swing=sin(phase*TAU)*2.0 if walking else 0.0
  review_art=artist.art_kit if "art_kit" in artist else null
+ painted_rabbit=species==0 and review_art!=null and review_art.rabbit!=null
  var fur=FUR[species];var shadow="b77d42" if species==1 else "ded2b0";var cloth=str(settings.get("shirt",CLOTH[species]))
  if review_art!=null and review_art.wardrobe!=null:
   fur=["f0dab8","d59156","dbb98f"][species]
@@ -309,7 +318,7 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   leg(far_hip,far_foot,"938b6c",3.8,seat_mix,legs.far_axis);shoe(far_foot,false,legs.far_axis)
   leg(near_hip,near_foot,"a19774",4.1,seat_mix,legs.near_axis)
  if not overlay:
-  if not retain_body_part("torso",species,cloth,staff):draw_torso(species,cloth)
+  if not retain_body_part("torso",species,cloth,staff):draw_torso(species,cloth,staff)
   shoe(near_foot,true,legs.near_axis)
   if not retain_body_part("apparel",species,cloth,staff):draw_apparel(species,staff)
  if not overlay and waiter_tablet.enabled:
@@ -556,7 +565,11 @@ func profile_head(species:int):
 
  if chef_hat:hat(species)
 
-func draw_torso(species:int,cloth:String):
+func draw_torso(species:int,cloth:String,staff:bool=false):
+ if species==0 and review_art!=null and review_art.rabbit!=null:
+  if not back:review_art.draw_rabbit_tail(a,origin+Vector2(-11,-9))
+  review_art.draw_rabbit_body(a,origin,staff or cloth=="c98e83",back,profile)
+  return
  if not back and species==1:tail(false)
  if not back and species==0:ellipse(Vector2(-9,-13),Vector2(3.4,3.3),"f6ebce")
  if review_art!=null and review_art.wardrobe!=null:
@@ -576,6 +589,9 @@ func draw_torso(species:int,cloth:String):
   line(Vector2(-5,-14),Vector2(7,-12.8),Color(cloth).lightened(.23),.75)
 
 func draw_apparel(species:int,staff:bool):
+ if species==0 and review_art!=null and review_art.rabbit!=null:
+  if back:review_art.draw_rabbit_tail(a,origin+Vector2(-3,-7))
+  return
  if staff:
   if back:
    line(Vector2(-7,-18),Vector2(7,-19),"eadfc0",1.6)

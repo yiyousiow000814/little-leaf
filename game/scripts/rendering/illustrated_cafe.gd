@@ -2077,6 +2077,9 @@ func _apron_legacy(body:Vector2):
 	rounded_poly([body+Vector2(-3,-19),body+Vector2(3,-19),body+Vector2(2.5,-15),body+Vector2(-2.5,-15)],1,"d5d8b9")
 
 func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked:bool,view:int=-1):
+	if species==0 and art_kit!=null and art_kit.rabbit!=null:
+		art_kit.draw_rabbit_head(self,p,away,view==2)
+		return
 	var cached=use_cached_heads and is_equal_approx(opacity,1.0) and head_atlas.is_ready() and art_cache_covers(Rect2(p+HeadAtlas.ART_RECT.position,HeadAtlas.ART_RECT.size),HeadAtlas.BAKE_SCALE)
 	# Keep the same native group in both representations. Crossing the atlas
 	# resolution limit then reuses its children instead of deleting a vector
@@ -2131,6 +2134,7 @@ func _table_vase_point(table_id:int) -> Vector2:
 
 func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef") -> Vector2:
 	var bounds=DirectionalCharacter.head_bounds(posmod(id,3),false,staff and role=="chef")
+	if posmod(id,3)==0 and art_kit!=null and art_kit.rabbit!=null:bounds=Rect2(-18,-51,36,27)
 	var body=DirectionalCharacter.body_offset(pose,moving,float(pose.get("phase",0)))
 	# The oval sits beside the upper-right ear/hat, not directly overhead.
 	# Mirror only the owner's body offset; this UI placement stays screen-right.
@@ -2851,9 +2855,9 @@ func _paint_character_body_part(part: String, species: int, cloth: String, staff
 	painter.back = back
 	painter.profile = profile
 	painter.review_art = art_kit
-	if part == "torso":painter.draw_torso(species, cloth)
+	if part == "torso":painter.draw_torso(species, cloth, staff)
 	else:
-		var baked_apron := staff and art_kit!=null and art_kit.attire!=null
+		var baked_apron := staff and art_kit!=null and art_kit.attire!=null and (species!=0 or art_kit.rabbit==null)
 		painter.draw_apparel(species, staff and not baked_apron)
 		if baked_apron:art_kit.draw_apron(self,back,profile)
 

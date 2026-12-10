@@ -13,6 +13,7 @@ extends Resource
 @export var register: Texture2D
 @export var attire: Texture2D
 @export var wardrobe: Texture2D
+@export var rabbit: Texture2D
 @export var tableware: Texture2D
 @export var wall_art: Texture2D
 @export var garden: Texture2D
@@ -84,3 +85,38 @@ func draw_glass(view: Node2D, bottom: Vector2, amount: float, shadow: bool) -> v
 		view.rounded_poly([bottom+Vector2(-width,surface),bottom+Vector2(width,surface),
 			bottom+Vector2(2.2,-.8),bottom+Vector2(-2.2,-.8)],.5,"d79a4e")
 		view.ellipse(bottom+Vector2(0,surface),Vector2(width,1.05),"f1ba74")
+
+# Painted parts use the existing character-local anchors. The silhouette
+# overlaps the upper limb, so a planted sprite reads as a short animal paw.
+func rabbit_face(back: bool, profile: bool) -> int:
+	return (2 if profile else 3) if back else (1 if profile else 0)
+
+func draw_rabbit_head(view: Node2D, at: Vector2, back: bool, profile: bool) -> void:
+	_sprite(view, rabbit, Rect2(at + Vector2(-18,-51),Vector2(36,27)),
+		_wardrobe_cell(rabbit_face(back,profile),0), Color.WHITE)
+
+func draw_rabbit_body(view: Node2D, at: Vector2, uniform: bool, back: bool, profile: bool) -> void:
+	_sprite(view, rabbit, Rect2(at + Vector2(-13,-30),Vector2(26,26)),
+		_wardrobe_cell(rabbit_face(back,profile),2 if uniform else 1), Color.WHITE)
+
+func draw_rabbit_paw(view: Node2D, shoulder: Vector2, contact: Vector2, leg: bool, dark: bool) -> void:
+	var axis := contact - shoulder
+	if axis.length_squared() < .0001:
+		return
+	var saved: Transform2D = view._art_transform
+	view._set_art_matrix(saved * Transform2D(axis.angle() - PI/2.0,shoulder))
+	var width := 9.0 if leg else 6.6
+	_sprite(view,rabbit,Rect2(-width*.5,0,width,axis.length()+1.4),
+		_wardrobe_cell(int(leg),3), Color("cbbb9f") if dark else Color.WHITE)
+	view._set_art_matrix(saved)
+
+func draw_rabbit_foot(view: Node2D, at: Vector2, axis: Vector2, near: bool) -> void:
+	var saved: Transform2D = view._art_transform
+	view._set_art_matrix(saved * Transform2D(axis.angle(),at))
+	_sprite(view,rabbit,Rect2(-4.5,-2.4,9,4.8),_wardrobe_cell(2,3),
+		Color.WHITE if near else Color("cbbb9f"))
+	view._set_art_matrix(saved)
+
+func draw_rabbit_tail(view: Node2D, at: Vector2) -> void:
+	_sprite(view,rabbit,Rect2(at + Vector2(-4,-4),Vector2(8,8)),
+		_wardrobe_cell(3,3), Color.WHITE)
