@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "8ea9ff7f4206ab6d2724663825d661d2a50b8e47d32c029a56e503db19b41f7a"
+CURRENT_ATLAS_MANIFEST_SHA = "befb4c1e2ce72078668cf0606f1d2b34ca0668e0ea96623a1f3aae03f9e2032d"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,39 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 numeric trash disposal, CPU ellipse compilation and bounded zoom reuse original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "cc7f72ab8382f339be65783401a4a4465f42b6e2/tree 79001c51a27696a4158439050102154eaad7e8a0, "
+        "parity receipt SHA256 444f239b7dc030e2d9160c9c1796f9f362bfa25dcaa0361507db1468e49457ce, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_ellipse_geometry.gd",
+                "d2f4851158a0f1bfaed15da7eb840300b1df12863ea44c169fcb3143a44cc38e",
+                "d65626de73564a09a743307bc4a8f4137aa803390fb76e935428db3a003c62ca",
+            ),
+            (
+                "scripts/rendering/cafe_packed_actor_target.gd",
+                "0fbf874635f66b68c99282e5379d1d514f94ff8179b631c11af775ed8cc1fb31",
+                "162c18581ec4baccc3d930162ee1d77134be5456c241def418ed4fff5c97b61c",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "e9c53ea750f211ab497411334ccd51aa4e47c6da4c26d1f646e93987ca327db1",
+                "3891d0d6278be8fb8a7aba5668904459e067cabde74a66212cb5b647dd481c1c",
+            ),
+            (
+                "shaders/packed_actor_pose.gdshader",
+                "f632aef95a704ba4a1b76894543cbaaeec33d78fe02ae6d99276914f03661408",
+                "30c3fffff8f2c3a7b165941e50e2a38ad63ea76b09a8be128b4c4256928078da",
+            ),
+        ),
+        "8ea9ff7f4206ab6d2724663825d661d2a50b8e47d32c029a56e503db19b41f7a",
+        source_count=87,
+    ),
     AtlasRollback(
         "; PERF03 packed fallback pool expiry and bubble allocations original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
