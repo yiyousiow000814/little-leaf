@@ -14,6 +14,11 @@ Historical review notes, test evidence and source-recovery records. Statements a
 
 - [Original10a/11 coverage index](10a-011-pr-coverage.md) retains all76 original review homes and integration/count rules.
 
+## October 10a/11 implementation PR coverage
+
+- [Coordinator CI confirmation](010a-coordinator-ci-confirmation-2026-10-10.md#october-10a-coordinator-ci-confirmation) records the exact source and CI scope.
+- The original [branching decision and PR reconciliation](https://github.com/yiyousiow000814/little-leaf/blob/b5e21e919142f902cfcc66feaf8d0cad43611228/docs/roadmap.md#latest-explicit-workflow-decision-one-principal-pr-per-related-item) and [implementation coverage inventory](https://github.com/yiyousiow000814/little-leaf/blob/b5e21e919142f902cfcc66feaf8d0cad43611228/docs/roadmap.md#required-10a11-implementation-pr-coverage) preserve the October PR statuses, ownership and evidence. Use the [current roadmap](../../roadmap.md#current-state) for maintained status.
+
 ## October 10a candidate draft records
 
 The rows below are the original pre-merge records of [PR #123](https://github.com/yiyousiow000814/little-leaf/pull/123), [PR #124](https://github.com/yiyousiow000814/little-leaf/pull/124) and [PR #128](https://github.com/yiyousiow000814/little-leaf/pull/128), all verified merged. Their recorded requirements, observations and owner constraints remain evidence; merge does not establish hosted, device, performance or release acceptance. The original closing paragraph below describes [the full four-row snapshot](https://github.com/yiyousiow000814/little-leaf/blob/a0ac04860377aa881d538946827d344ada1dabf4/docs/roadmap.md#L1052-L1061); the still-open #126 remains in the [roadmap subsection](../../roadmap.md#player-facing-additions-staged-on10a-base113--each-separate-from-the76-outcome11-list).
