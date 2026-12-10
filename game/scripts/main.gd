@@ -1014,7 +1014,7 @@ func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_
 		var action=str(SERVICE_STEPS[staff.job_kind][int(staff.job_step)].action)
 		valid=not record.is_empty() and floor_tasks.geometry.work_cells(record,action).has(cell) and floor_tasks.geometry.space_available(cell)
 	elif kind=="table":
-		valid=model.table_service_cells(target,model.items,_workface_layout(frame_claims)).has(cell)
+		valid=model.ordinary_table_service_face(target,cell,_workface_layout(frame_claims))
 		if staff.job_kind=="order" and service_guests.has(int(staff.job_guest_id)):valid=valid or model.order_rear_cell(target,service_guests[int(staff.job_guest_id)].guest,_workface_layout(frame_claims))==cell
 	elif kind=="bin":valid=model.bin_service_cells(target,null,_workface_layout(frame_claims)).has(cell)
 	elif kind in ["stove","beverage","sink","counter","register"]:
@@ -1127,6 +1127,11 @@ func _work_route_length(staff:Dictionary,staff_index:int,from:Vector2i,cell:Vect
 		var route=_staff_route(staff_index,cell) if staff_index>=0 else _static_service_path(from,cell)
 		staff.work_route_lengths[cell]=route.size() if not route.is_empty() or from==cell else -1
 	return int(staff.work_route_lengths[cell])
+
+func _work_route_is_warm(staff:Dictionary,geometry:Variant)->bool:
+	if geometry==null:return false
+	var key:Array=staff.get("work_route_key",[])
+	return key.size()==2 and key[0]==geometry and key[1]==Vector2i(staff.pos.floor()) and staff.work_route_lengths.has(staff.destination)
 
 func _order_face_route_length(staff:Dictionary,staff_index:int,from:Vector2i,cell:Vector2i,claimed:Array,intent:Dictionary,frame_claims:Dictionary)->int:
 	if intent.is_empty():intent=_work_intent(staff,_service_target(staff),cell)
@@ -2335,10 +2340,15 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				active_station_peers=active
 			for other_index in active_station_peers:
 				if other_index==index or model.layout_held("staff",other_index): continue
-				var other=staff_states[other_index]
+				var other:Dictionary=staff_states[other_index]
+				var has_priority=float(other.job_elapsed)>0.0 or (other_index<index and float(staff.job_elapsed)<=0.0)
+				# A lower-priority peer cannot block this action. Preserve cold
+				# contact reads that seed route or layout evidence for later turns.
+				if not has_priority and front_claims.workface_layout!=null and front_claims.checkout_cells!=null and _work_route_is_warm(other,front_claims.route_geometry):
+					continue
 				var other_claim=_staff_work_claim(other,other.destination,front_claims,other_index)
-				if other_claim.is_empty() or other_claim.resource!=front_claims[index].resource:continue
-				if float(other.job_elapsed)>0.0 or (other_index<index and float(staff.job_elapsed)<=0.0): station_busy=true; break
+				if has_priority and not other_claim.is_empty() and other_claim.resource==front_claims[index].resource:
+					station_busy=true;break
 		if station_busy: continue
 		if str(step.kind)!="table": worked_stations[station_key]=true
 		if staff.job_kind=="take_payment":

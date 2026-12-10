@@ -24,6 +24,8 @@
 
 - **CI10 Main Web CI** ([PR #502](https://github.com/yiyousiow000814/little-leaf/pull/502)). The timing record compares five and nine native shards and tracks full Guard-to-Gate duration separately from runner queueing.
 
+- **Full-scene Web rendering** ([PR #506](https://github.com/yiyousiow000814/little-leaf/pull/506)). The Web floor-stroke optimization is merged. [PR #507](https://github.com/yiyousiow000814/little-leaf/pull/507) evaluates the independent staff simulation follow-up. The 60 FPS target, asset expansion and physical-device qualification remain open.
+
 ### 持续有效的产品范围补充
 
 - **装饰与存档：**X 取消整个装饰会话（含出售），✓ 才一次应用；有未存进度才每 5 秒自动保存，手动和生命周期保存仍即时触发。[装饰事务与存档裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L127-L129)
