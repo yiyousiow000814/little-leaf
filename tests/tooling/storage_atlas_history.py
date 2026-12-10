@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "b7bf11001fe62eb30c39472193c4a5d636ff75d78e7587dfbf58ef3102255bde"
+CURRENT_ATLAS_MANIFEST_SHA = "9e0cbe3df2a1d479ddfe756b121a6c6f9c6073eb40fb58e3414676981b867355"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -26,17 +26,12 @@ ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
         "; asset-based cafe art preview original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
-        "2f0a0128e8b96bddfed4d64c0221a291a5f47887/tree 87b9b38f855b7062cb4d6136168ee448982a0835, "
-        "parity receipt SHA256 0b37654c3f062b3b4f5c3062c9ac5c4b75cba14285affd4ba96c45b77c6d3133, "
+        "5e940262d774136b54c10f4bfaa9c99a4cf753c9/tree db434b14d1dd35242821aa30d8d1a46221546879, "
+        "parity receipt SHA256 55c58b28105e95691b24e0f1a667966e8052df791e0e35ee49ac566cd7c1aff7, "
         "independent 9-image RGBA receipt SHA256 "
         "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
         "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
         (
-            (
-                "assets/exterior/bus_stop_c/common-back.tres",
-                "530d5314b476cf7332c91abb7fbc59eba59a3b13ab29284f5ad268b4118bc347",
-                "21f89d31f3e8855559ed1cc4a6ac2e1553f293e66cfb5ecbe5d594bae516a4d6",
-            ),
             (
                 "scripts/rendering/cafe_background_cache.gd",
                 "c52a428b9d00f9f809f41b430da299e0969c3b615ca8a5807a8762c2557ef2fb",
