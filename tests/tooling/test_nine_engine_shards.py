@@ -32,15 +32,15 @@ class NineEngineShardsTests(unittest.TestCase):
             self.assertIn('--count "$ENGINE_COUNT"', command['run'])
         with tempfile.TemporaryDirectory() as td:
             dest = Path(td) / 'out'
-            for event, count in (('true', 9), ('false', 5)):
+            for pr, ordinary, count in (('true', 'false', 9), ('false', 'true', 9), ('false', 'false', 5)):
                 subprocess.run(['bash', '-c', selection['run']], check=True,
-                               env={**os.environ, 'ORDINARY_PR': event, 'GITHUB_OUTPUT': str(dest)})
+                               env={**os.environ, 'ORDINARY_PR': pr, 'ORDINARY_CI': ordinary, 'GITHUB_OUTPUT': str(dest)})
                 output = dict(row.split('=', 1) for row in dest.read_text().splitlines())
                 self.assertEqual(int(output['count']), count)
                 self.assertEqual(json.loads(output['matrix']), list(range(count)))
                 dest.unlink()
             refused = subprocess.run(['bash', '-c', selection['run']], capture_output=True,
-                                    env={**os.environ, 'ORDINARY_PR': '', 'GITHUB_OUTPUT': str(dest)})
+                                    env={**os.environ, 'ORDINARY_PR': '', 'ORDINARY_CI': 'true', 'GITHUB_OUTPUT': str(dest)})
             self.assertNotEqual(refused.returncode, 0)
             self.assertFalse(dest.exists())
 
