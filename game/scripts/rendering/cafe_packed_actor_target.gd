@@ -49,6 +49,7 @@ class Actor:
 	var item := RenderingServer.canvas_item_create()
 	var material := ShaderMaterial.new()
 	var parent_item: RID
+	var slot: Slot
 	var visible := false
 	var stop_at := 0
 	var template_id: Vector4i
@@ -80,6 +81,7 @@ var contact_progress := NAN
 var contacts: Array = []
 var _source_textures: Array[Texture2D] = []
 var _atlas: ImageTexture
+var _pick_image: Image
 var _origins: Array[Vector2] = []
 var _atlas_size: Vector2
 var _white: Vector2
@@ -91,6 +93,7 @@ var _supported := true
 var _mesh_surfaces: Dictionary = {}
 var _aa_vertices: Dictionary = {}
 var _templates: Dictionary[Vector4i, ArrayMesh] = {}
+var _pick_meshes: Dictionary[Vector4i, Array] = {}
 var _template_sizes: Dictionary[Vector4i, int] = {}
 var template_data_bytes := 0
 var _bake_basis := 0.0
@@ -157,6 +160,8 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	_atlas_size = Vector2(atlas.get_size())
 	_white = (Vector2(dot) + Vector2(.5, .5)) / _atlas_size
 	_atlas = ImageTexture.create_from_image(atlas)
+	_pick_image = atlas.duplicate() as Image
+	_pick_image.convert(Image.FORMAT_LA8)
 	_source_textures = [head, moving]
 	if _rows == 0:
 		_rows = 1
@@ -166,6 +171,7 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	_this_frame.clear()
 	_actors.clear()
 	_templates.clear()
+	_pick_meshes.clear()
 	_template_sizes.clear()
 	template_data_bytes = 0
 	_bake_basis = 0.0
@@ -178,6 +184,7 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 func _retarget_basis(basis: float) -> void:
 	_bake_basis = basis
 	_templates.clear()
+	_pick_meshes.clear()
 	_template_sizes.clear()
 	_mesh_surfaces.clear()
 	_aa_vertices.clear()
@@ -386,11 +393,19 @@ func _ensure_template(template_id: Vector4i, bake: Callable) -> bool:
 	var bytes := 0
 	for packets: Array in parts:
 		for geometry: Geometry in packets:
-			bytes += 16 * geometry.points.size() + 8 * geometry.uv.size()
-			bytes += 16 * geometry.colors.size() + 4 * geometry.indices.size()
+			bytes += 20 * geometry.points.size() + 8 * geometry.uv.size()
+			bytes += 4 * geometry.colors.size() + 4 * geometry.indices.size()
 	if not _reserve_template_space(bytes):
 		return false
-	_templates[template_id] = _make_template_mesh(parts)
+	var mesh := _make_template_mesh(parts, template_id)
+	if mesh == null:
+		return false
+	var pick: Array = _pick_meshes[template_id]
+	bytes += pick[0].size()
+	if not _reserve_template_space(bytes):
+		_pick_meshes.erase(template_id)
+		return false
+	_templates[template_id] = mesh
 	_template_sizes[template_id] = bytes
 	template_data_bytes += bytes
 	return true
@@ -413,6 +428,7 @@ func _reserve_template_space(bytes: int) -> bool:
 		template_data_bytes -= _template_sizes.get(template_id, 0)
 		_template_sizes.erase(template_id)
 		_templates.erase(template_id)
+		_pick_meshes.erase(template_id)
 		if _templates.size() < MAX_TEMPLATES and template_data_bytes + bytes <= MAX_TEMPLATE_DATA_BYTES:
 			return true
 	return false
@@ -433,12 +449,76 @@ func _submit(artist: Node2D, actor: Actor, placement: Transform2D) -> void:
 	if actor.parent_item != parent:
 		RenderingServer.canvas_item_set_parent(actor.item, parent)
 		actor.parent_item = parent
+		actor.slot = slot
 		depth_changes += 1
 	if not actor.visible:
 		RenderingServer.canvas_item_set_visible(actor.item, true)
 		actor.visible = true
 	_this_frame.append(actor)
 	accepted += 1
+
+
+func pick_state(first: int, end: int, state: int) -> int:
+	state = hash([state, _frame, _last_frame.size()])
+	for actor in _last_frame:
+		if not is_instance_valid(actor.slot):
+			return hash([state, -1])
+		var order: int = actor.slot.get_meta(&"native_painter_order", -1)
+		if order >= first and order < end:
+			state = hash([state, order, actor.frame, actor.visible, actor.slot.visible,
+				actor.slot.get_global_transform_with_canvas(), actor.slot.modulate, actor.slot.self_modulate])
+	return state
+
+
+func pick_hit(picker, screen: Vector2, opacity: float, first: int, end: int) -> int:
+	if _pick_image == null or _last_frame.size() != accepted:
+		return picker.UNKNOWN
+	var images := {_atlas: _pick_image}
+	var uncertain := false
+	for actor in _last_frame:
+		if not is_instance_valid(actor.slot) or actor.frame != _frame or not actor.visible:
+			return picker.UNKNOWN
+		var order: int = actor.slot.get_meta(&"native_painter_order", -1)
+		if order < 0:
+			return picker.UNKNOWN
+		if order < first or order >= end or not actor.slot.is_visible_in_tree():
+			continue
+		var xf := actor.slot.get_global_transform_with_canvas()
+		if not xf.is_finite() or is_zero_approx(xf.determinant()):
+			return picker.UNKNOWN
+		var point := xf.affine_inverse() * screen
+		# The render server uses the same fixed local bounds for the shader-
+		# deformed mesh, independent of the pose or original source packet.
+		if not Rect2(-100, -150, 200, 250).has_point(point):
+			continue
+		var stored: Array = _pick_meshes.get(actor.template_id, [])
+		if stored.is_empty():
+			return picker.UNKNOWN
+		var encoded: PackedByteArray = stored[0]
+		var arrays = bytes_to_var(encoded.decompress(stored[1],FileAccess.COMPRESSION_FASTLZ))
+		if not arrays is Array or arrays.size() != Mesh.ARRAY_MAX:
+			return picker.UNKNOWN
+		var source: PackedVector2Array = arrays[Mesh.ARRAY_VERTEX]
+		var vertices := PackedVector2Array()
+		vertices.resize(source.size())
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV].duplicate()
+		var selectors: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+		for i in source.size():
+			var address := actor.first_texel + int(selectors[i*2])
+			var kind := selectors[i*2+1]
+			var local := source[i]
+			if kind > 1.5:
+				uv[i] += _palette[address+2]
+			elif kind > 0.5:
+				local.x += _palette[address+2].x
+			var axis := _palette[address+1]
+			vertices[i] = _palette[address] + axis*local.x + Vector2(-axis.y,axis.x)*local.y
+		var hit: int = picker._triangles_hit(vertices, arrays[Mesh.ARRAY_COLOR], arrays[Mesh.ARRAY_INDEX], point,
+			opacity * actor.slot.modulate.a, _atlas, uv, images, 1.0/255.0)
+		if hit == picker.HIT:
+			return hit
+		uncertain = uncertain or hit == picker.UNKNOWN
+	return picker.UNKNOWN if uncertain else picker.CLEAR
 
 
 func _write_walker(first: int, legs: Character.WalkingLegs, back: bool, swing: float) -> void:
@@ -585,7 +665,7 @@ static func _bake_part(paint: Callable) -> void:
 	paint.call()
 
 
-func _make_template_mesh(parts: Array) -> ArrayMesh:
+func _make_template_mesh(parts: Array, template_id: Vector4i) -> ArrayMesh:
 	mesh_builds += 1
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -614,6 +694,11 @@ func _make_template_mesh(parts: Array) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	var flags := Mesh.ARRAY_FLAG_USE_2D_VERTICES | (Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var pick_bytes := var_to_bytes(arrays)
+	var compressed := pick_bytes.compress(FileAccess.COMPRESSION_FASTLZ)
+	if compressed.is_empty():
+		return null
+	_pick_meshes[template_id] = [compressed, pick_bytes.size()]
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 	mesh.custom_aabb = AABB(Vector3(-100, -150, -1), Vector3(200, 250, 2))
 	return mesh

@@ -1239,7 +1239,7 @@ func _draw():
 		_packed_actor_target.dispose()
 		_packed_actor_target.queue_free()
 		_packed_actor_target = null
-	if use_packed_actors and canvas_stream.active and use_native_object_nodes and not capture_render_contacts and not character_pick_geometry.query_active() and self_modulate==Color.WHITE and modulate==Color.WHITE:
+	if use_packed_actors and canvas_stream.active and use_native_object_nodes and not capture_render_contacts and self_modulate==Color.WHITE and modulate==Color.WHITE:
 		if _packed_actor_target == null:
 			_packed_actor_target = preload("res://scripts/rendering/cafe_packed_actor_target.gd").new()
 			add_child(_packed_actor_target)
@@ -2788,8 +2788,10 @@ func _record_character_pick_frame():
 	if is_instance_valid(game) and game.get("interaction")!=null and game.interaction.get("manual_cleanup")!=null:game.interaction.manual_cleanup.presented()
 
 func _record_character_pick_submission():
-	if _packed_actor_active and _packed_actor_target.accepted > 0:return
 	character_pick_geometry.submitting(self)
+
+func packed_character_pick_target() -> Node2D:
+	return _packed_actor_target if _packed_actor_active and _packed_actor_target.accepted > 0 else null
 
 func ground_hit_alpha_state()->Array:
 	return furniture_art.static_atlas.hit_alpha_state()

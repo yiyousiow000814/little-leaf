@@ -74,6 +74,8 @@ func _state(art)->int:
 	for nodes in [art.native_object_nodes,art.native_world_shapes]:
 		for order in nodes:
 			if _in_world_span(art,int(order)) and is_instance_valid(nodes[order]):state=_node_state(nodes[order],state)
+	var packed = art.packed_character_pick_target() if art.has_method("packed_character_pick_target") else null
+	if packed != null:state=packed.pick_state(art.ground_occlusion_start,art.ground_occlusion_end,state)
 	return state
 
 func submitting(art):
@@ -115,6 +117,11 @@ func occludes(art,screen:Vector2)->bool:
 				last_uncertain=true;return true
 			var result=_node_hit(node,screen,art.modulate.a,images)
 			if result!=CLEAR:last_uncertain=result==UNKNOWN;return true
+	var packed = art.packed_character_pick_target() if art.has_method("packed_character_pick_target") else null
+	if packed != null:
+		var result: int = packed.pick_hit(self,screen,art.modulate.a,art.ground_occlusion_start,art.ground_occlusion_end)
+		last_uncertain=result==UNKNOWN
+		return result!=CLEAR
 	return false
 
 func _node_hit(node:Node2D,screen:Vector2,opacity:float,images:Dictionary)->int:
@@ -210,7 +217,8 @@ func _mesh_hit(mesh:Mesh,point:Vector2,opacity:float,fringe=0.0,geometry_scale=1
 		if result!=CLEAR:return result
 	return CLEAR
 
-func _triangles_hit(vertices,colors,indices,point:Vector2,opacity:float,texture:Texture2D=null,uvs=null,images:Dictionary={})->int:
+func _triangles_hit(vertices,colors,indices,point:Vector2,opacity:float,texture:Texture2D=null,uvs=null,images:Dictionary={},alpha_slop:float=0.0)->int:
+	var uncertain:=false
 	var count=indices.size() if indices!=null and not indices.is_empty() else vertices.size()
 	for i in range(0,count-2,3):
 		var ids=[indices[i],indices[i+1],indices[i+2]] if indices!=null and not indices.is_empty() else [i,i+1,i+2]
@@ -222,15 +230,16 @@ func _triangles_hit(vertices,colors,indices,point:Vector2,opacity:float,texture:
 		var alpha=1.0
 		if colors!=null and not colors.is_empty():
 			alpha=colors[0].a if colors.size()==1 else u*colors[ids[0]].a+v*colors[ids[1]].a+w*colors[ids[2]].a
-		if alpha*opacity<=ALPHA:continue
+		if alpha*opacity<=ALPHA-alpha_slop:continue
 		if texture!=null:
 			if uvs==null or uvs.size()!=vertices.size():return UNKNOWN
 			var uv:Vector2=u*uvs[ids[0]]+v*uvs[ids[1]]+w*uvs[ids[2]]
 			var sampled=_texture_alpha(texture,uv*texture.get_size()-Vector2(.5,.5),images)
 			if sampled<0:return UNKNOWN
 			alpha*=sampled
-		if alpha*opacity>ALPHA:return HIT
-	return CLEAR
+		if alpha*opacity>ALPHA+alpha_slop:return HIT
+		if alpha_slop>0.0 and absf(alpha*opacity-ALPHA)<=alpha_slop:uncertain=true
+	return UNKNOWN if uncertain else CLEAR
 
 func _texture_hit(args:Array,point:Vector2,opacity:float,images:Dictionary)->int:
 	var rect:Rect2=args[1];var source:Rect2=args[2]
