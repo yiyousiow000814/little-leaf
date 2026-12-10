@@ -180,6 +180,14 @@ def portrait(species: int, view: int, blink: bool, chef: bool, blocked: bool) ->
         h.shape([(-9.0,y-1.4),(-3,y-.6),(4,y-1.1),(8.4,y-2.05),(8.4,y+1.75),
                  (1,y+2.8),(-5,y+2.8),(-8.8,y+2)],"#fff6dc","#dfc9a8")
         h.line([(-6.1,y+.72),(-3,y+1.4),(3.8,y+1.24),(6.8,y+.48)],"#cfb58d",.38)
+    else:
+        # A tied neckerchief is part of the rigid head sprite. Keep it above
+        # the shoulders and outside the gameplay hand/payload envelope.
+        scarf = [("#bc7d68","#8f514d"),("#aac4b2","#687f73"),("#d9ac60","#ac764e")][species]
+        h.shape([(-4.0,-27.75),(1,-26.8),(6.75,-28),(6.9,-25.85),(4.9,-24.0),
+                 (1,-23.55),(-2.7,-24.2),(-4.2,-25.6)],*scarf)
+        knot = -2.5 if back else 4.8
+        h.ellipse(knot,-25.45,1.06,.8,scarf[0],scarf[1])
     return h.image
 
 
@@ -241,25 +249,28 @@ def bake_joinery(dest: Path) -> None:
 
 
 def bake_attire(dest: Path) -> None:
-    image = Image.new("RGBA",(240,160))
-    for staff in (0,1):
-        for view in range(3):
-            cell = Image.new("RGBA",(80,80))
-            draw = ImageDraw.Draw(cell)
-            if staff and view!=2:
-                draw.rounded_rectangle((29,37,58,54),radius=4,fill="#d3ae7bdc",outline="#a9875fc4",width=2)
-                draw.line((32,40,55,40),fill="#f6dfb9f3",width=2)
-                draw.line((39,51,40,46,43,43,47,46),fill="#7f9172",width=2)
-            elif view==2:
-                draw.line((19,34,35,39,61,34),fill="#694637b8",width=4)
-                draw.line((21,31,35,37,60,31),fill="#e0a47be0",width=4)
-                draw.ellipse((34,34,44,43),fill="#7f5d48ba")
-            else:
-                draw.line((24,18,39,28,55,18),fill="#694637ba",width=3)
-                draw.line((24,15,39,25,55,15),fill="#f0dab3e8",width=2)
-                draw.ellipse((38,27,44,33),fill="#f6d797f0",outline="#976d49")
-            image.paste(cell, (80*view,80*staff))
-    image.save(dest/"attire.png", optimize=True)
+    image = Image.new("RGBA",(240,80))
+    for view in range(3):
+        cell = Image.new("RGBA",(160,160))
+        draw = ImageDraw.Draw(cell)
+        if view==2:
+            draw.line((33,77,81,84,139,67),fill="#c09876",width=11)
+            draw.line((33,74,81,81,139,65),fill="#ead2a1",width=6)
+            draw.ellipse((73,72,92,88),fill="#d6ac7d",outline="#a98560",width=2)
+            draw.line((80,85,72,106),fill="#dfc199",width=6)
+            draw.line((88,85,92,106),fill="#caa682",width=5)
+        else:
+            right = 128 if view==0 else 108
+            draw.polygon([(51,23),(right-25,30),(right,114),(46,112)],fill="#ccb28c")
+            draw.rounded_rectangle((48,29,right-3,110),radius=13,fill="#ecdcba")
+            draw.arc((52,86,right-6,112),2,180, fill="#b69a75",width=3)
+            draw.line((47,13,55,46),fill="#d9b48c",width=7)
+            draw.line((right-35,16,right-29,49),fill="#dbb691",width=7)
+            draw.rounded_rectangle((61,63,right-15,91),radius=6,fill="#d7bc95",outline="#b89973",width=2)
+            draw.line((66,66,right-20,66),fill="#fbebce",width=3)
+            draw.line((72,86,75,77,82,72,88,76),fill="#7f9172",width=3)
+        image.paste(cell.resize((80,80),Image.Resampling.LANCZOS),(80*view,0))
+    image.save(dest/"attire.png",optimize=True)
 
 
 def bake_surfaces(sources: Path, dest: Path) -> None:

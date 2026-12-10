@@ -2839,8 +2839,9 @@ func _paint_character_body_part(part: String, species: int, cloth: String, staff
 	painter.profile = profile
 	if part == "torso":painter.draw_torso(species, cloth)
 	else:
-		painter.draw_apparel(species, staff)
-		if art_kit!=null:art_kit.draw_attire(self,staff,back,profile)
+		var baked_apron := staff and art_kit!=null and art_kit.attire!=null
+		painter.draw_apparel(species, staff and not baked_apron)
+		if baked_apron:art_kit.draw_apron(self,back,profile)
 
 func draw_scaled_contours(mesh:ArrayMesh,ground:Vector2,scale:float):
 	_submit_native_world_shape(&"scaled_contours",[mesh,scale],canvas_stream.transform*Transform2D(0,ground))

@@ -31,10 +31,8 @@ func draw_register_screen(view: Node2D, point: Vector2, turn: int) -> void:
 	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_texture_rect_region(
 		view, register, Rect2(point + Vector2(-18, -48), CELL / 4.0), source, view.col(Color.WHITE))
 
-func draw_attire(view: Node2D, staff: bool, back: bool, profile: bool) -> void:
-	if attire == null:
-		return
+func draw_apron(view: Node2D, back: bool, profile: bool) -> void:
 	var direction := 2 if back else (1 if profile else 0)
-	var source := Rect2(direction * 80, int(staff) * 80, 80, 80)
+	var source := Rect2(direction * 80, 0, 80, 80)
 	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_texture_rect_region(
 		view, attire, Rect2(-10, -28, 20, 20), source, view.col(Color.WHITE))
