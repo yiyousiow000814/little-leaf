@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "2ae181c9db7cb9a9fe30f32d007efe7ac15ad78a85daa446f1571510d6c7b39e"
+CURRENT_ATLAS_MANIFEST_SHA = "03239f93b73186477f4a5dd049781b3654bb9b2e1a7eb1558eaec3a69271a289"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,34 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 shared stance clearance and packed sweep reuse original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "bb408dd47337e415c2ed236ae5755e9b1eb147a5/tree 28167355ccc471698e21bb9fc690babd00741484, "
+        "parity receipt SHA256 3f2b80420bfe0b6739c29037b01caf159541f319f94c8326289134d6eddc3813, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_packed_actor_target.gd",
+                "5c7235416556959ab43bc8e769bb3fe31a4f425fe41eecd4066ecfd4061161d7",
+                "bdabb6579ac21c1b2d3acc56948c4d5210c9d14b0e46d07ef68a626cebac705a",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "f1ea6c8328796693e6c90fc9f501b8268875d8bcb0d356b3bbfa535fa42b0172",
+                "e9c53ea750f211ab497411334ccd51aa4e47c6da4c26d1f646e93987ca327db1",
+            ),
+            (
+                "scripts/rendering/shared_work_stance.gd",
+                "628bb8977df1c79bfe7d659153444ab3cbd34c992c3d068e3d9f9e54c6da8354",
+                "8e35abaff3bdabf6259023a9bb8733e533ad859e3d0f1de0b2f36c1208c355c2",
+            ),
+        ),
+        "2ae181c9db7cb9a9fe30f32d007efe7ac15ad78a85daa446f1571510d6c7b39e",
+        source_count=87,
+    ),
     AtlasRollback(
         "; PERF03 zoom refill throughput original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
