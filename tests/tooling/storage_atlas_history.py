@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e"
+CURRENT_ATLAS_MANIFEST_SHA = "b7bf11001fe62eb30c39472193c4a5d636ff75d78e7587dfbf58ef3102255bde"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,69 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; asset-based cafe art preview original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "2f0a0128e8b96bddfed4d64c0221a291a5f47887/tree 87b9b38f855b7062cb4d6136168ee448982a0835, "
+        "parity receipt SHA256 0b37654c3f062b3b4f5c3062c9ac5c4b75cba14285affd4ba96c45b77c6d3133, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "assets/exterior/bus_stop_c/common-back.tres",
+                "530d5314b476cf7332c91abb7fbc59eba59a3b13ab29284f5ad268b4118bc347",
+                "21f89d31f3e8855559ed1cc4a6ac2e1553f293e66cfb5ecbe5d594bae516a4d6",
+            ),
+            (
+                "scripts/rendering/cafe_background_cache.gd",
+                "c52a428b9d00f9f809f41b430da299e0969c3b615ca8a5807a8762c2557ef2fb",
+                "11cb8b2ff175dc354533c1ce043c53520ea062797aca7a837c168520549d14fd",
+            ),
+            (
+                "scripts/rendering/cafe_background_native.gd",
+                "29a0b586f3e85a5b93c42b0929b445cd59445bddc999de6c846b7c375f69c6e5",
+                "ddfd9e41b72d48e1506f03f980fa98b3ec7f13945f1899d0ae98daae46d0d03d",
+            ),
+            (
+                "scripts/rendering/cafe_character_pick_geometry.gd",
+                "38543cc71affe0c81cbe6ecd6af637f309ecb674c4e25c1540a480d82ddcc78d",
+                "4dee5fdaaf6145f02fc0154d5997b791441aa390d0bd548cec80b5fbfe286bf3",
+            ),
+            (
+                "scripts/rendering/cafe_prebaked_atlas.gd",
+                "49f2f6a2d35e374e1e7ae4ec1117d042b5efd2d1a9e2d25ad076f6d55173d681",
+                "3f81a90da4349ebbc98824ede26d132256a98977581f3e3cf1dcae4a86489157",
+            ),
+            (
+                "scripts/rendering/cafe_shape_2d.gd",
+                "6374906ab62e1c03f70185773a2ca66a15663e9b614ddbd8b0da64be13edda86",
+                "1a50c97cfe511b76ee9df4450670a63384064a1e3c32ea8db67d00be438967ed",
+            ),
+            (
+                "scripts/rendering/cafe_shell_draw_cache.gd",
+                "0c617a8147254d3d88016b73a0d1493702529bd08be0b571d4e3a36c44a6d08f",
+                "80f881a500b93cfd77ae2a03b50fb0f69062fe6d7ef0254e3b705d56c7dcc209",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "aaffed2a2a8589e1c6a961589958913fc1fc4ab6792d4ddf81c5ae7e5218e11e",
+                "4fc0f0308b630f4939318d540a9af343fb56f218afb5c92832f96c07d3e9e39c",
+            ),
+            (
+                "scripts/rendering/illustrated_ground.gd",
+                "72abe6f3f98e3e4cf9ed0a52c99b585f7c0eda574c1976c1d8c11e5face2a6fc",
+                "32a906a874b1d34614a78a5225461601199516a284866942aa7dccf76f3739aa",
+            ),
+            (
+                "scripts/rendering/illustrated_openings.gd",
+                "e88f106dfcaa8b12eda9440340d7c0a327c88b1027d74c8c1287584570b2ebee",
+                "068253f3f5ee43f419831697476f14221ffa61938e1c39b097095a85f84e3493",
+            ),
+        ),
+        "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e",
+        source_count=85,
+    ),
     AtlasRollback(
         "; PERF03 Web indexed floor strokes original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
