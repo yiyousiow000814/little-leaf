@@ -1248,7 +1248,7 @@ func _draw():
 	if use_packed_actors and canvas_stream.active and use_native_object_nodes and not capture_render_contacts and self_modulate==Color.WHITE and modulate==Color.WHITE:
 		if _packed_actor_target == null:
 			_packed_actor_target = preload("res://scripts/rendering/cafe_packed_actor_target.gd").new()
-			add_child(_packed_actor_target)
+			_insert_native_canvas_child(_packed_actor_target, -1)
 			_packed_actor_target.hide()
 		_packed_actor_active = _packed_actor_target.begin(head_atlas.texture, moving_atlas.texture)
 	elif _packed_actor_target != null:

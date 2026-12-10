@@ -97,6 +97,25 @@ func run():
 	await process_frame
 	check(not is_instance_valid(stale) and not is_instance_valid(stale_child), "retired group releases its child tree")
 	check(not is_instance_valid(unused_shape), "retired loose command releases its canvas item")
+	artist.native_world_shapes.erase(90000)
+	still_current.free()
+
+	artist.queue_redraw()
+	await process_frame
+	await process_frame
+	var prior_slots: Array[Node] = artist.get_children().filter(func(node): return int(node.get_meta(&"native_painter_order", -1)) >= 0)
+	check(not prior_slots.is_empty(), "late packed opt-in starts with existing native painter siblings")
+	artist.use_packed_actors = true
+	artist.queue_redraw()
+	await process_frame
+	await process_frame
+	var target: Node2D = artist._packed_actor_target
+	check(target != null and not target.visible, "packed encoder is present and hidden after late opt-in")
+	if target != null:
+		for slot in prior_slots:
+			if is_instance_valid(slot):
+				check(target.get_index() < slot.get_index(), "hidden encoder does not shift ranked canvas insertion past an existing painter sibling")
+				break
 
 	game.queue_free()
 	await process_frame
