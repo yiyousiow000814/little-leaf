@@ -1,0 +1,9 @@
+{
+  "name": "little-leaf-ci03-private-toolbox",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "appium": "3.4.0",
+    "appium-xcuitest-driver": "12.12.2"
+  }
+}

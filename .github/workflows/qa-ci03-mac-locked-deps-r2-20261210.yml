@@ -1,0 +1,22 @@
+name: CI03 locked Mac dependencies (entrypoint fix)
+on: create
+permissions:
+  contents: read
+jobs:
+  dependency-receipt:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' &&
+      github.event_name == 'create' && github.event.ref_type == 'branch' &&
+      github.event.ref == 'qa/ci03-mac-locked-deps-r2-20261210' && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/qa/ci03-mac-locked-deps-r2-20261210' &&
+      github.actor == github.repository_owner
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify locked dependency installation and registration
+        shell: bash
+        run: bash tools/qa/ci03-mac-locked-deps-20261210/run.sh
