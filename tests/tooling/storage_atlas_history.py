@@ -20,9 +20,37 @@ class AtlasRollback(NamedTuple):
     source_count: int | None = None
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "0cf955dc8fb719287df70c2c91a4da72f59386d9777faaecc8705921a70c55a9"
+CURRENT_ATLAS_MANIFEST_SHA = "6f1f2dfca0b79a8de54cfa10de99290f930f4da86ed768f5bc87e2ffbd599733"
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 shared actor templates original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "b00fa4057aa70634f8dc5fcb7c5c83f739a68abc/tree e83a2eb151151378025cb22dbecf7c75a368c047, "
+        "parity receipt SHA256 d45468409479ab93f8075d5336d479362f7ccbf7642d10ca77ae0754a201e669, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_packed_actor_target.gd",
+                "da50302076b3ebd59f16af1fcaafa7e3744369ec0d212cf00ac6de5ebf824484",
+                "4bc673e0c6e09b912a48ee1fc74a6c7784f7e19b926f57190d8576e616606198",
+            ),
+            (
+                "scripts/rendering/illustrated_motion.gd",
+                "33cd9f419f7e53ddbf5270fafb09bbe50db919c7b2e9466978a7423817dda36f",
+                "58c5758bb5ee560e6e755bdd60b6af70458c014f93aa43b7bb0c48f4f7606b25",
+            ),
+            (
+                "shaders/packed_actor_pose.gdshader",
+                "30c3fffff8f2c3a7b165941e50e2a38ad63ea76b09a8be128b4c4256928078da",
+                "4fccdbcacf7af40496f8514b1360f2348ddbaaad55377d16992e4e37c6cdca20",
+            ),
+        ),
+        "0cf955dc8fb719287df70c2c91a4da72f59386d9777faaecc8705921a70c55a9",
+        source_count=87,
+    ),
     AtlasRollback(
         "; PERF03 direct live motion original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
