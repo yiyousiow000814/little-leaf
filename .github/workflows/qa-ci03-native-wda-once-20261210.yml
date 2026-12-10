@@ -1,0 +1,26 @@
+# Offline review input only. Do not publish or trigger without exact approval.
+name: CI03 locked native-only Mac preflight
+on: create
+permissions:
+  contents: read
+jobs:
+  native-stage:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' &&
+      github.event_name == 'create' && github.event.ref_type == 'branch' &&
+      github.event.ref == 'qa/ci03-native-wda-once-20261210' && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/qa/ci03-native-wda-once-20261210' &&
+      github.actor == github.repository_owner
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check locked dependencies and native session only
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          bash tools/qa/ci03-native-wda-once-20261210/run.sh
