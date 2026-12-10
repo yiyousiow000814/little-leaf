@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e"
+CURRENT_ATLAS_MANIFEST_SHA = "5ae91cb55abc270758951e27826008e4fc975eefb031f522424eddbc3752409f"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,34 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 independent shared stance original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "396f82461b58e875770b45624434c72de53e8d94/tree e49598175aa3bb7c70defd761098d150efb7cd3a, "
+        "parity receipt SHA256 fb12c568d82e22bc4a5df39aeea49ee5b88b4ade6ba0a01525e7252cea22d883, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "assets/exterior/bus_stop_c/common-back.tres",
+                "530d5314b476cf7332c91abb7fbc59eba59a3b13ab29284f5ad268b4118bc347",
+                "21f89d31f3e8855559ed1cc4a6ac2e1553f293e66cfb5ecbe5d594bae516a4d6",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "c2871a4b13c351313489b2bc2687636cd27f690e6e29e5d027c145dc719e41b7",
+                "4fc0f0308b630f4939318d540a9af343fb56f218afb5c92832f96c07d3e9e39c",
+            ),
+            (
+                "scripts/rendering/shared_work_stance.gd",
+                "628bb8977df1c79bfe7d659153444ab3cbd34c992c3d068e3d9f9e54c6da8354",
+                "8e35abaff3bdabf6259023a9bb8733e533ad859e3d0f1de0b2f36c1208c355c2",
+            ),
+        ),
+        "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e",
+        source_count=85,
+    ),
     AtlasRollback(
         "; PERF03 Web indexed floor strokes original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
