@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "befb4c1e2ce72078668cf0606f1d2b34ca0668e0ea96623a1f3aae03f9e2032d"
+CURRENT_ATLAS_MANIFEST_SHA = "2ae181c9db7cb9a9fe30f32d007efe7ac15ad78a85daa446f1571510d6c7b39e"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,24 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 zoom refill throughput original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "3dd24fd1b3000f77a79ca6b6c6058e712615e0ea/tree 97a1b49855d7fad8cb37650a79d11270caec7b10, "
+        "parity receipt SHA256 247669ddbcde145f618f55eedec841100d8cbc384c4053de1d46c578f0d910b4, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_packed_actor_target.gd",
+                "bdabb6579ac21c1b2d3acc56948c4d5210c9d14b0e46d07ef68a626cebac705a",
+                "0fbf874635f66b68c99282e5379d1d514f94ff8179b631c11af775ed8cc1fb31",
+            ),
+        ),
+        "befb4c1e2ce72078668cf0606f1d2b34ca0668e0ea96623a1f3aae03f9e2032d",
+        source_count=87,
+    ),
     AtlasRollback(
         "; PERF03 numeric trash disposal, CPU ellipse compilation and bounded zoom reuse original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
