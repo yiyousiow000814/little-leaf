@@ -16,3 +16,4 @@
 *.svg -text
 tools/auth_preview_pause/**/*.mjs -text
 tests/fixtures/firebase-legacy-b8b80ee.js -text
+game/assets/exterior/bus_stop_c/common-back.tres -text

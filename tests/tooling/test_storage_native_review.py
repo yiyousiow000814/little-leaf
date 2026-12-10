@@ -309,7 +309,10 @@ class StorageNativeReviewTests(unittest.TestCase):
                 self.assertEqual(len(sources), row.source_count, row.marker)
             for name, qualified, previous in row.sources:
                 self.assertEqual(sources[name], qualified, name)
-                sources[name] = previous
+                if previous is None:
+                    del sources[name]
+                else:
+                    sources[name] = previous
             manifest = {**manifest, "provenance": prior, "source_sha256": sources}
             self.assertEqual(review.digest((json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()),
                              row.prior_manifest_sha256, row.marker)

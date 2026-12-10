@@ -2,6 +2,7 @@ extends SceneTree
 const Pick=preload("res://scripts/rendering/cafe_character_pick_geometry.gd")
 const Native=preload("res://scripts/rendering/cafe_native_draw_node.gd")
 const Shape=preload("res://scripts/rendering/cafe_shape_2d.gd")
+const Packed=preload("res://scripts/rendering/cafe_packed_actor_target.gd")
 class CountingPick extends Pick:
 	var state_calls=0
 	var node_visits=0
@@ -20,6 +21,7 @@ class Owner extends Node2D:
 	var floor_tasks=Ledger.new()
 	func ground_mess_identity(_ledger,_id):return {}
 class Stream extends RefCounted:
+	var cursor=0
 	var active=false
 	var frame_id=1
 class Art extends Node2D:
@@ -36,6 +38,11 @@ class Art extends Node2D:
 	var ui_scale=1.0
 	var pan_offset=Vector2.ZERO
 	var alpha_revision=0
+	var packed: Packed
+	func packed_character_pick_target() -> Node2D:return packed
+	func _insert_native_canvas_child(child:Node2D,order:int) -> void:
+		child.set_meta(&"native_painter_order",order)
+		add_child(child)
 	func ground_hit_alpha_state()->Array:return [alpha_revision]
 func _initialize():run.call_deferred()
 func check(value,label):
@@ -143,6 +150,7 @@ func run():
 	check(pick.state_calls==before_calls and pick.occludes(art,Vector2.ZERO) and pick.last_uncertain,"expired query does no traversal and fails closed")
 	pick.close_query();pick.submitting(art);pick.presented(art)
 	check(pick.state_calls==before_calls and pick.presented_frame==-1,"cancel invalidates receipt and disables deep frame work")
+	packed_receipt_cases()
 	print("CHARACTER_PICK_GEOMETRY_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"synthetic_commands_only":true,"native_render_verified":false,"player_save_used":false}))
 	quit(0 if failures.is_empty() else 1)
 
@@ -242,3 +250,47 @@ func hidden_subtree_cases(pick,art,node,shape):
 	art.alpha_revision+=1
 	check(pick.occludes(art,Vector2.ZERO) and pick.last_uncertain,"atlas alpha invalidation rejects a previous presentation receipt")
 	node.shapes.erase(hidden);hidden.queue_free()
+
+func packed_receipt_cases():
+	var pick := Pick.new()
+	var owner := Owner.new()
+	var art := Art.new()
+	root.add_child(owner)
+	owner.add_child(art)
+	art.game = owner
+	var packed := Packed.new()
+	art.add_child(packed)
+	packed.hide()
+	art.packed = packed
+	var atlas := Image.create_empty(8,8,false,Image.FORMAT_RGBA8)
+	var texture := ImageTexture.create_from_image(atlas)
+	check(packed.begin(texture,texture), "packed renderer initializes a real CPU atlas and pose palette")
+	var primitive := Packed.Geometry.new()
+	primitive.points = PackedVector2Array([Vector2.ZERO,Vector2(12,0),Vector2(0,12)])
+	primitive.colors = PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE])
+	primitive.uv = PackedVector2Array([packed._white,packed._white,packed._white])
+	primitive.indices = PackedInt32Array([0,1,2])
+	var packets: Array = []
+	for part in Packed.PART_POSE.size():
+		packets.append([primitive] if part==Packed.Part.HEAD else [])
+	var key := Vector4i.ZERO
+	check(packed._ensure_template(key,func():return packets), "picker shares a compiled mesh and its indexed CPU geometry")
+	var actor := Packed.Actor.new(0)
+	actor.template_id = key
+	actor.mesh = packed._templates[key]
+	actor.frame = packed._frame
+	RenderingServer.canvas_item_add_mesh(actor.item,actor.mesh.get_rid(),Transform2D.IDENTITY,Color.WHITE,packed._atlas.get_rid())
+	packed._write_part(actor.first_texel,Packed.Pose.BODY,Vector2(6,3),Vector2.RIGHT)
+	packed._submit(art,actor,Transform2D(0,Vector2(10,10)))
+	packed.finish()
+	present(pick,art,null)
+	check(pick.occludes(art,Vector2(19,16)) and not pick.last_uncertain, "packed frame tests posed triangles inside the world span")
+	check(not pick.occludes(art,Vector2(12,12)), "packed triangle has clear space inside its mesh bounds")
+	actor.slot.position.x += 20
+	check(pick.occludes(art,Vector2(12,12)) and pick.last_uncertain, "changed packed placement invalidates the old receipt")
+	present(pick,art,null)
+	check(pick.occludes(art,Vector2(39,16)) and not pick.last_uncertain, "fresh packed placement has a new silhouette")
+	art.ground_occlusion_end = 0
+	present(pick,art,null)
+	check(not pick.occludes(art,Vector2(39,16)), "packed item outside the half-open span cannot block cleanup")
+	owner.free()
