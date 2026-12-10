@@ -21,7 +21,7 @@ var floor_stroke_scale := -1.0
 var _ordered_floor: AAStrokes
 var _ordered_floor_scale := -1.0
 var _last_floor_scale := -1.0
-var _compatibility: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+var _web_compatibility: bool = OS.has_feature("web") and RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var floor_content_key := ""
 var floor_strokes: Array[Dictionary] = []
 var pavement_grid := PackedVector2Array()
@@ -189,7 +189,7 @@ func _prepare_ordered_floor(scale: float) -> void:
 
 
 func _can_draw_ordered_floor(artist) -> bool:
-	if not _compatibility or not artist.has_method("draw_ordered_triangles"):
+	if not _web_compatibility or not artist.has_method("draw_ordered_triangles"):
 		return false
 	if not artist.canvas_stream.active or not artist.use_native_object_nodes:
 		return false
