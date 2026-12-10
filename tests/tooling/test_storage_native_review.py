@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from tests.tooling import current_main_review_receipt as current_main_receipt
 
-from tests.tooling.storage_atlas_history import ATLAS_ROLLBACKS
+from tests.tooling.storage_atlas_history import ATLAS_ROLLBACKS, CURRENT_ATLAS_MANIFEST_SHA
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("storage_native_review", ROOT / "tools/diagnostics/storage_native_review.py")
@@ -217,7 +217,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
-                expected = "faf545583c523baf7413fc2ed27fd65038319a851f544bb84f751a966387fc93"
+                expected = CURRENT_ATLAS_MANIFEST_SHA
             if name == "tests/audio/test_feedback_sfx.gd":
                 # Desktop overlap verification is newer than the immutable Storage capture.
                 self.assertEqual(captured_sha, "67e2f6cc113b2b41dc6521c7035fb1001e2d4e665604bee131ca5d9b8cfd3305")
@@ -232,7 +232,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
-        expected["game/data/prebaked_atlas_manifest.json"] = "faf545583c523baf7413fc2ed27fd65038319a851f544bb84f751a966387fc93"
+        expected["game/data/prebaked_atlas_manifest.json"] = CURRENT_ATLAS_MANIFEST_SHA
         def current(path):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
