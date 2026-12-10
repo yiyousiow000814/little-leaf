@@ -164,8 +164,6 @@ func _ready():
 	_connect_model_events()
 	_rebuild_room()
 	_rebuild_furniture()
-	if Illustration.review_kit==null and "--cafe-art-review" in OS.get_cmdline_user_args():
-		Illustration.review_kit=load("res://assets/art_review/cafe_art_kit.tres")
 	illustration=Illustration.new()
 	illustration.game=self
 	add_child(illustration)
