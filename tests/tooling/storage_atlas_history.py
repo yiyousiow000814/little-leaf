@@ -4,7 +4,7 @@ Use a new first row only when a reviewed canonical replay changes the current
 manifest through a known suffix and replacement of existing producer hashes.
 The reviewer binds the exact source/tree and pixel-proof receipt to that row and
 pins the previously accepted manifest digest. New producer-set operations need
-an explicit guarded review, not an approximation with these replacement rows.
+an explicit guarded review. A reviewed addition records None as its prior digest.
 
 The verifier can only reverse the reviewed chain. It never derives new pins from
 the live manifest or treats a well-formed, unrecorded suffix as a receipt.
@@ -12,17 +12,60 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "18bfe1011319893e5b69d032f258444ef79fec633f6456b81f185ce0126a551b"
+CURRENT_ATLAS_MANIFEST_SHA = "8ea9ff7f4206ab6d2724663825d661d2a50b8e47d32c029a56e503db19b41f7a"
 
 class AtlasRollback(NamedTuple):
     marker: str
     accepted_suffix: str | tuple[str, ...]
-    sources: tuple[tuple[str, str, str], ...]
+    sources: tuple[tuple[str, str, str | None], ...]
     prior_manifest_sha256: str
     source_count: int | None = None
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 packed fallback pool expiry and bubble allocations original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "7177d3c1dd5fc03255e1ba126b4a0cff6b76b239/tree 35ad04e4cb225fac4b4f24e32f2975b4cedad978, "
+        "parity receipt SHA256 af30dceb8439623ba0a73084b38afa88bc2f577b038615a48fdff6a70646f05e, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_character_pick_geometry.gd",
+                "180ae09a83e8ca470de99348a97fb16f869d546dec3167c417828734a8faead7",
+                "4dee5fdaaf6145f02fc0154d5997b791441aa390d0bd548cec80b5fbfe286bf3",
+            ),
+            (
+                "scripts/rendering/cafe_packed_actor_target.gd",
+                "162c18581ec4baccc3d930162ee1d77134be5456c241def418ed4fff5c97b61c",
+                None,
+            ),
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "e3276b3d8e5127b6fc51bc0a9821d3c969705303d0a6576f1aca1e72471a369f",
+                "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "3891d0d6278be8fb8a7aba5668904459e067cabde74a66212cb5b647dd481c1c",
+                "4fc0f0308b630f4939318d540a9af343fb56f218afb5c92832f96c07d3e9e39c",
+            ),
+            (
+                "scripts/rendering/illustrated_motion.gd",
+                "33cd9f419f7e53ddbf5270fafb09bbe50db919c7b2e9466978a7423817dda36f",
+                "5da17e8aef3491d9470c49d42f4d3df5cd9c2d23e5f5dbb393b89e9c839df6ab",
+            ),
+            (
+                "shaders/packed_actor_pose.gdshader",
+                "30c3fffff8f2c3a7b165941e50e2a38ad63ea76b09a8be128b4c4256928078da",
+                None,
+            ),
+        ),
+        "18bfe1011319893e5b69d032f258444ef79fec633f6456b81f185ce0126a551b",
+        source_count=87,
+    ),
     AtlasRollback(
         "; PERF03 default bubble cache allocation fix and painter insertion original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
