@@ -20,9 +20,37 @@ class AtlasRollback(NamedTuple):
     source_count: int | None = None
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "34f6760eb74423e8cf933512cc5a6702ff9e3d4f3c1d08981bb1895e0df768e5"
+CURRENT_ATLAS_MANIFEST_SHA = "4ea51bcc6167d9fb228a92cc22db6c12dee427156e5b71b7eea3dce9212baf14"
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 world bubbles, painter insertion and packed picking original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "700fcf4924ecfb696a47c5458b650e0c4dd63845/tree 907be22250c8175f7a80c3508857efd0845ae2e7, "
+        "parity receipt SHA256 558759e47d6585794563da9136332e0004ac1c36c82bd59f4c2e693561c4994c, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_character_pick_geometry.gd",
+                "180ae09a83e8ca470de99348a97fb16f869d546dec3167c417828734a8faead7",
+                "4dee5fdaaf6145f02fc0154d5997b791441aa390d0bd548cec80b5fbfe286bf3",
+            ),
+            (
+                "scripts/rendering/cafe_packed_actor_target.gd",
+                "162c18581ec4baccc3d930162ee1d77134be5456c241def418ed4fff5c97b61c",
+                "7fa0709b9d54e2ec377976844ebbca3664083473a78f01f5af75bba3a8f84dba",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "41f8ab574dc24ec63af2fb6716789137a59da6a193e37678fa284d620d92bd24",
+                "b1b1be94716f03926f39ab7b0c5adb495f75f10fd0fada3192dc48c19d624296",
+            ),
+        ),
+        "34f6760eb74423e8cf933512cc5a6702ff9e3d4f3c1d08981bb1895e0df768e5",
+        source_count=87,
+    ),
     AtlasRollback(
         "; PERF03 seated actor pose and zoom original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
