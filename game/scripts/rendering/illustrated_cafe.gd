@@ -2251,22 +2251,11 @@ func _bubble_anchor_for_body(id:int,staff:bool,body:Vector2,mirror:float,role:St
 	# Keep the text upright and mirror only the owner's body offset.
 	return Vector2((body.x+bounds.get_center().x)*mirror+32.0,body.y+bounds.position.y-7.0)
 
-class BubbleCommands:
-	var frame := -1
-	var placement := Transform2D.IDENTITY
-	var raster := Transform2D.IDENTITY
-	var center := Vector2.ZERO
-	var symbol := ""
-	var ellipse_mesh := false
-	var tint := 1.0
-	var modulate := Color.WHITE
-	var shapes: Array[WorldShape] = []
-
-
 # The world painter already owns these commands. Keep their original canvas
 # transforms and raster-space vertices, including the fractional AA positions.
-var _bubble_commands: Dictionary[int, BubbleCommands] = {}
+var _bubble_commands: Dictionary[int, Dictionary] = {}
 const MAX_RETAINED_BUBBLES := 128
+const EMPTY_BUBBLE_COMMANDS := {}
 
 
 func _draw_world_bubble(p: Vector2, words: String) -> void:
@@ -2274,19 +2263,19 @@ func _draw_world_bubble(p: Vector2, words: String) -> void:
 		bubble(p,words)
 		return
 	var first: int = canvas_stream.cursor
-	var entry: BubbleCommands = _bubble_commands.get(first)
+	var entry: Dictionary = _bubble_commands.get(first, EMPTY_BUBBLE_COMMANDS)
 	var frame: int = canvas_stream.frame_id
-	if entry != null and entry.frame == frame-1 and entry.center == p and entry.symbol == words and entry.placement == _art_transform and entry.raster == _stroke_to_raster and entry.tint == opacity and entry.modulate == self_modulate and entry.ellipse_mesh == use_retained_ellipse_geometry:
+	if not entry.is_empty() and entry.frame == frame-1 and entry.center == p and entry.symbol == words and entry.placement == _art_transform and entry.raster == _stroke_to_raster and entry.tint == opacity and entry.modulate == self_modulate and entry.ellipse_mesh == use_retained_ellipse_geometry:
 		for shape in entry.shapes:
 			shape.set_meta(&"generation",frame)
 		canvas_stream.cursor += entry.shapes.size()
 		entry.frame = frame
 		return
 	bubble(p,words)
-	if entry == null:
+	if entry.is_empty():
 		if _bubble_commands.size() >= MAX_RETAINED_BUBBLES:
 			_bubble_commands.erase(_bubble_commands.keys()[0])
-		entry = BubbleCommands.new()
+		entry = {"shapes":[]}
 		_bubble_commands[first] = entry
 	entry.frame = frame
 	entry.placement = _art_transform
@@ -2903,6 +2892,33 @@ func _insert_native_canvas_child(child: Node2D, order: int) -> void:
 	move_child(child, destination)
 	_painter_orders.insert(destination, order)
 
+# Keep native fallback commands across brief zooms and nearby cast changes.
+const PACKED_NATIVE_IDLE_FRAMES := 180
+const PACKED_NATIVE_SWEEP_INTERVAL := 8
+const PACKED_NATIVE_SWEEP_LIMIT := 12
+
+
+func _collect_idle_native_nodes(frame: int) -> void:
+	var cutoff := frame - PACKED_NATIVE_IDLE_FRAMES
+	var remaining := PACKED_NATIVE_SWEEP_LIMIT
+	for order in native_object_nodes.keys():
+		var owner: Node2D = native_object_nodes[order]
+		if owner.generation < cutoff:
+			native_object_nodes.erase(order)
+			owner.queue_free()
+			remaining -= 1
+			if remaining == 0:
+				break
+	remaining = PACKED_NATIVE_SWEEP_LIMIT
+	for order in native_world_shapes.keys():
+		var shape: WorldShape = native_world_shapes[order]
+		if int(shape.get_meta(&"generation", -1)) < cutoff:
+			native_world_shapes.erase(order)
+			shape.queue_free()
+			remaining -= 1
+			if remaining == 0:
+				break
+
 func _finish_native_objects() -> void:
 	for order in native_world_shapes:
 		var shape = native_world_shapes[order]
@@ -2910,6 +2926,9 @@ func _finish_native_objects() -> void:
 	for node in native_object_nodes.values():
 		node.visible = node.generation == canvas_stream.frame_id and canvas_stream.active
 		if capture_render_contacts and node.visible:render_contacts.append_array(node.contacts)
+	var frame: int = canvas_stream.frame_id
+	if use_packed_actors and frame % PACKED_NATIVE_SWEEP_INTERVAL == 0:
+		_collect_idle_native_nodes(frame)
 
 func paint_native_object(target: Node2D, callback: Callable) -> void:
 	# Helpers keep the original geometry and raster stroke rules. Only the

@@ -73,6 +73,31 @@ func run():
 	check(not Body.can_retain_scalable_body(appearance), "rejected body uses scale-aware native fallback")
 	Body.unsupported_body_shapes.erase(appearance)
 
+	# The world and object painters keep independent slots at the same order.
+	# Aging either slot must release its CanvasItems without evicting current art.
+	var stale := Body.new()
+	var stale_child := Shape.new()
+	stale.add_child(stale_child)
+	var still_current := Shape.new()
+	var unused_shape := Shape.new()
+	artist.add_child(stale)
+	artist.add_child(still_current)
+	artist.add_child(unused_shape)
+	var frame: int = artist.PACKED_NATIVE_IDLE_FRAMES + 5
+	stale.generation = 2
+	unused_shape.set_meta(&"generation", 2)
+	still_current.set_meta(&"generation", frame)
+	artist.native_object_nodes[90000] = stale
+	artist.native_world_shapes[90000] = still_current
+	artist.native_world_shapes[90001] = unused_shape
+	artist._collect_idle_native_nodes(frame)
+	check(not artist.native_object_nodes.has(90000), "old native group leaves the painter pool")
+	check(not artist.native_world_shapes.has(90001), "old loose command leaves the painter pool")
+	check(artist.native_world_shapes.get(90000) == still_current, "current command survives at the same order")
+	await process_frame
+	check(not is_instance_valid(stale) and not is_instance_valid(stale_child), "retired group releases its child tree")
+	check(not is_instance_valid(unused_shape), "retired loose command releases its canvas item")
+
 	game.queue_free()
 	await process_frame
 	print("CAMERA_GEOMETRY_LIFETIME_RESULT ", JSON.stringify({"checks": checks, "failures": failures}))
