@@ -1052,6 +1052,10 @@ func ellipse(p: Vector2,size: Vector2,c):
 			# Rigid groups still merge their complete ordered geometry together.
 			var rigid_group=native_draw_target!=null and native_draw_target._rigid_key_supported()
 			if uniform_basis and not rigid_group:
+				if native_draw_target == _packed_actor_target and native_draw_target != null:
+					_packed_actor_target.submit_ellipse(ellipse_geometry.scalable_arrays(local, tint), native_command_transform)
+					art_local_end(saved)
+					return
 				var scalable=ellipse_geometry.get_scalable_mesh(local,size,tint)
 				if scalable!=null:
 					if native_draw_target!=null:native_draw_target.submit_shape(&"retained_aa_mesh",[scalable],native_command_transform)
@@ -2118,7 +2122,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		options.cooking_elapsed=0.0
 		options.cooking_remaining=-1.0
 		options.blend=0.0
-	if _packed_actor_active and not packed_owner.is_empty() and _packed_actor_target.present(self, packed_owner, _art_transform, p, species, shirt_id, away, staff, moving, phase, options):
+	if _packed_actor_active and not packed_owner.is_empty() and _packed_actor_target.present(self, packed_owner, _art_transform, p, species, shirt_id, away, staff, moving, phase, options, shared_solution):
 		return
 	var callback = _paint_native_character.bind(p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options, shared_solution)
 	var shape := ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options]

@@ -58,9 +58,24 @@ func get_scalable_mesh(points: PackedVector2Array, size: Vector2, tint: Color) -
 	var key = [size, tint]
 	if scalable_meshes.has(key):
 		return scalable_meshes[key]
+	var arrays := scalable_arrays(points, tint)
+	if arrays.is_empty():
+		return null
+	var mesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(
+		Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES
+	)
+	if scalable_meshes.size() >= LIMIT:
+		scalable_meshes.erase(scalable_meshes.keys()[0])
+	scalable_meshes[key] = mesh
+	builds += 1
+	return mesh
+
+
+static func scalable_arrays(points: PackedVector2Array, tint: Color) -> Array:
 	var triangles = Geometry2D.triangulate_polygon(points)
 	if triangles.is_empty():
-		return null
+		return []
 	var colors = PackedColorArray()
 	colors.resize(points.size())
 	colors.fill(tint)
@@ -81,12 +96,4 @@ func get_scalable_mesh(points: PackedVector2Array, size: Vector2, tint: Color) -
 	arrays[Mesh.ARRAY_COLOR] = core.colors
 	arrays[Mesh.ARRAY_TEX_UV] = offsets
 	arrays[Mesh.ARRAY_INDEX] = core.indices
-	var mesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(
-		Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES
-	)
-	if scalable_meshes.size() >= LIMIT:
-		scalable_meshes.erase(scalable_meshes.keys()[0])
-	scalable_meshes[key] = mesh
-	builds += 1
-	return mesh
+	return arrays

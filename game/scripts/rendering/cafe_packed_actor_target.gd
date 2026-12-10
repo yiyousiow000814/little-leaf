@@ -10,13 +10,15 @@ const Strokes = preload("res://scripts/rendering/retained_aa_strokes.gd")
 const PoseShader = preload("res://shaders/packed_actor_pose.gdshader")
 const TABLE_WIDTH := 1024
 const MAX_ACTORS := 256
-const ZOOM_TEMPLATES_PER_FRAME := 4
+const COLD_TEMPLATES_PER_FRAME := 2
 const MAX_TEMPLATES := 96
 const MAX_TEMPLATE_DATA_BYTES := 8 * 1024 * 1024
 const SEATED_ACTIONS := ["ordering", "waiting_meal", "waiting_drink"]
 const STANDING_ACTIONS := ["walking", "idle", "standby", "carrying_to_pass", "carrying_plate", "carrying_drink", "carrying_dishes"]
 const REGULAR_PAYLOADS := ["none", "plate", "drink", "dishes"]
 const PAYLOAD_IDS := {"none": 0, "plate": 1, "drink": 2, "dishes": 3, "trash": 4}
+enum Work { NONE, SWEEP, PAN, PAN_BODY, PAN_REACH }
+
 enum Part {
 	SHADOW, REAR_CASE, REAR_HANDLE, REAR_TRAY, REAR_SHAFT, REAR_BRUSH, REAR_GRIP,
 	FAR_ARM, FAR_LEG, FAR_SOLE, FAR_ACCENT, NEAR_LEG, TORSO, NEAR_SOLE, NEAR_ACCENT,
@@ -44,6 +46,7 @@ class Geometry:
 	var colors: PackedColorArray
 	var uv: PackedVector2Array
 	var indices: PackedInt32Array
+	var posed_pan := false
 
 class Actor:
 	var item := RenderingServer.canvas_item_create()
@@ -95,14 +98,16 @@ var _aa_vertices: Dictionary = {}
 var _templates: Dictionary[Vector4i, ArrayMesh] = {}
 var _pick_meshes: Dictionary[Vector4i, Array] = {}
 var _template_sizes: Dictionary[Vector4i, int] = {}
+# One previous zoom basis can keep unused packets under the same total limit.
+var _alternate_templates: Dictionary[Vector4i, Array] = {}
+var _alternate_basis := 0.0
+var _alternate_bytes := 0
 var template_data_bytes := 0
 var _bake_basis := 0.0
 var _previous_basis := 0.0
 var _frame_basis := 0.0
 var _mixed_frame_basis := false
-var _refilling_zoom := false
-var _zoom_budget := 0
-var _deferred_zoom_template := false
+var _cold_budget := COLD_TEMPLATES_PER_FRAME
 var _author := Character.new()
 var _walking_legs := Character.WalkingLegs.new()
 var _last_frame: Array[Actor] = []
@@ -130,6 +135,7 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	upload_bytes = 0
 	mesh_submissions = 0
 	depth_changes = 0
+	_cold_budget = COLD_TEMPLATES_PER_FRAME
 	var observed := 0.0 if _mixed_frame_basis else _frame_basis
 	_frame_basis = 0.0
 	_mixed_frame_basis = false
@@ -142,8 +148,6 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 		if observed>0.0 and not is_equal_approx(observed,_bake_basis) and is_equal_approx(observed,_previous_basis):
 			_retarget_basis(observed)
 		_previous_basis = observed
-		_zoom_budget = ZOOM_TEMPLATES_PER_FRAME
-		_deferred_zoom_template = false
 		return true
 	var left := head.get_image()
 	var right := moving.get_image()
@@ -176,27 +180,41 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	template_data_bytes = 0
 	_bake_basis = 0.0
 	_previous_basis = 0.0
-	_refilling_zoom = false
+	_alternate_templates.clear()
+	_alternate_basis = 0.0
+	_alternate_bytes = 0
 	_free_offsets.clear()
 	_page_tail = 0
 	return true
 
 func _retarget_basis(basis: float) -> void:
-	_bake_basis = basis
+	var previous := _alternate_templates
+	var previous_bytes := _alternate_bytes
+	_alternate_templates = {}
+	_alternate_bytes = template_data_bytes - previous_bytes
+	for key in _templates:
+		_alternate_templates[key] = [_templates[key], _pick_meshes.get(key, []), _template_sizes.get(key, 0)]
 	_templates.clear()
 	_pick_meshes.clear()
 	_template_sizes.clear()
+	if is_equal_approx(basis, _alternate_basis):
+		for key in previous:
+			var packet: Array = previous[key]
+			_templates[key] = packet[0]
+			if packet[0] != null:
+				_pick_meshes[key] = packet[1]
+				_template_sizes[key] = packet[2]
+	else:
+		template_data_bytes -= previous_bytes
+	_alternate_basis = _bake_basis
+	_bake_basis = basis
 	_mesh_surfaces.clear()
 	_aa_vertices.clear()
-	template_data_bytes = 0
 	for actor in _actors.values():
 		actor.mesh = null
-	_refilling_zoom = true
 
 
 func finish() -> void:
-	if _refilling_zoom and not _deferred_zoom_template:
-		_refilling_zoom = false
 	for actor in _last_frame:
 		if actor.frame != _frame:
 			actor.visible = false
@@ -239,7 +257,7 @@ func dispose() -> void:
 	_actors.clear()
 
 
-func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, species: int, shirt_id: int, back: bool, staff: bool, walking: bool, phase: float, options: Dictionary) -> bool:
+func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, species: int, shirt_id: int, back: bool, staff: bool, walking: bool, phase: float, options: Dictionary, shared: Character.EvaluatedPose=null) -> bool:
 	var action: String = options.action
 	var payload: String = options.payload
 	var seat_mix: float = options.seat_mix
@@ -247,17 +265,31 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 	var unseated := seat_mix == 0.0 and action in STANDING_ACTIONS
 	var sweeping: bool = seat_mix == 0.0 and staff and action == "sweeping" and options.tool == "broom" and payload in ["none", "trash"]
 	var regular: bool = (quiet_seated or unseated) and options.tool == "none" and payload in REGULAR_PAYLOADS
-	if ((not regular and not sweeping) or options.get("dismounting", false)
-			or options.get("hide_reach", false) or options.get("reach_overlay", false)):
+	var pan: bool = staff and seat_mix == 0.0 and action in ["disposing_trash", "carrying_trash"] and (options.tool == "dustpan" or payload == "trash")
+	var overlay: bool = options.get("reach_overlay", false)
+	var hide: bool = options.get("hide_reach", false)
+	if (not regular and not sweeping and not pan) or options.get("dismounting", false) or ((hide or overlay) and not pan):
 		missed += 1
 		return false
-	var actor := _admit(artist, key, placement, species, shirt_id, options.shirt, back, staff, options.chef_hat, staff and options.role == "waiter", quiet_seated, payload, sweeping, options.blink)
+	var work := Work.SWEEP if sweeping else Work.NONE
+	if pan:
+		work = Work.PAN_REACH if overlay else Work.PAN_BODY if hide else Work.PAN
+	var actor := _admit(artist, key + ":reach" if overlay else key, placement, species, shirt_id, options.shirt, back, staff, options.chef_hat, staff and options.role == "waiter", quiet_seated, payload, work, options.blink)
 	if actor == null:
 		return false
 	if not quiet_seated or not actor.pose_written or actor.anchor != at:
 		var blend := clampf(float(options.get("blend", 1.0 if walking else 0.0)), 0.0, 1.0)
-		Character.evaluate_pose(actor.pose, at, back, false, walking, phase, staff, options, action, float(options.progress), payload, options.tool, seat_mix, (sin(phase*TAU)*2.0 if walking else 0.0)*blend*(1.0-seat_mix), not sweeping)
-		_write_transforms(actor, at, back, sweeping, payload != "none" and not sweeping)
+		var solution := shared if shared != null else actor.pose
+		if shared == null or not solution.ready:
+			Character.evaluate_pose(solution, at, back, false, walking, phase, staff, options, action, float(options.progress), payload, options.tool, seat_mix, (sin(phase*TAU)*2.0 if walking else 0.0)*blend*(1.0-seat_mix), not sweeping and not pan)
+		var body: Vector2 = at + solution.legs.body
+		if work == Work.PAN_REACH:
+			_write_part(actor.first_texel, Pose.NEAR_ARM, body + solution.near_shoulder,
+				(solution.near_tip - solution.near_shoulder).normalized())
+		else:
+			_write_transforms(actor, at, back, sweeping, payload != "none" and not sweeping and not pan, solution)
+		if pan and work != Work.PAN_BODY:
+			_write_pan(actor.first_texel, body, solution, back)
 		actor.pose_written = true
 		actor.anchor = at
 		_palette_dirty = true
@@ -266,7 +298,7 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 
 
 func present_seated_guest(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, blink: bool, action: String, motion: Motion, mirror: float) -> Vector2:
-	var actor := _admit(artist, key, placement, species, shirt_id, shirt, back, false, false, false, true, "none", false, blink)
+	var actor := _admit(artist, key, placement, species, shirt_id, shirt, back, false, false, false, true, "none", Work.NONE, blink)
 	if actor == null:
 		return Vector2.INF
 	if not actor.pose_written or actor.anchor != Vector2.ZERO:
@@ -285,7 +317,7 @@ func present_seated_guest(artist: Node2D, key: String, placement: Transform2D, s
 
 
 func present_walker(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, blink: bool, state: Motion.Actor, mirror: float) -> bool:
-	var actor := _admit(artist, key, placement, species, shirt_id, shirt, back, staff, chef_hat, waiter, false, "none", false, blink)
+	var actor := _admit(artist, key, placement, species, shirt_id, shirt, back, staff, chef_hat, waiter, false, "none", Work.NONE, blink)
 	if actor == null:
 		return false
 	Motion.walking_legs(state, mirror, _walking_legs)
@@ -298,7 +330,7 @@ func present_walker(artist: Node2D, key: String, placement: Transform2D, species
 	return true
 
 
-func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, quiet_seated: bool, payload: String, sweeping: bool, blink: bool) -> Actor:
+func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, quiet_seated: bool, payload: String, work: Work, blink: bool) -> Actor:
 	var outer := artist.get_global_transform_with_canvas() * placement
 	var basis := outer.x.length()
 	# AA geometry is baked for one uniform raster scale at a time.
@@ -314,7 +346,7 @@ func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, s
 	if not is_equal_approx(basis, _bake_basis):
 		missed += 1
 		return null
-	var flags := int(back) | (int(staff) << 1) | (int(chef_hat) << 2) | (int(waiter) << 3) | (int(quiet_seated) << 4) | (int(sweeping) << 5)
+	var flags := int(back) | (int(staff) << 1) | (int(chef_hat) << 2) | (int(waiter) << 3) | (int(quiet_seated) << 4) | (int(work) << 5)
 	var template_id := _template_key(species, shirt_id, flags, PAYLOAD_IDS[payload])
 	var actor: Actor = _actors.get(key)
 	if actor != null and actor.frame == _frame:
@@ -325,9 +357,15 @@ func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, s
 			if _templates[template_id] == null:
 				missed += 1
 				return null
-		elif not _ensure_template(template_id, _compile_template.bind(artist, placement, species, shirt, back, staff, chef_hat, waiter, quiet_seated, payload, sweeping)):
-			missed += 1
-			return null
+		else:
+			# Excess cold variants use the intact native painter this frame.
+			if _cold_budget == 0:
+				missed += 1
+				return null
+			_cold_budget -= 1
+			if not _ensure_template(template_id, _compile_template.bind(artist, placement, species, shirt, back, staff, chef_hat, waiter, quiet_seated, payload, work)):
+				missed += 1
+				return null
 	if actor == null:
 		if _free_offsets.is_empty() and _page_tail >= MAX_ACTORS * POSE_BYTES:
 			missed += 1
@@ -379,11 +417,6 @@ static func _template_key(species: int, clothing: int, layout: int, equipment: i
 func _ensure_template(template_id: Vector4i, bake: Callable) -> bool:
 	if _templates.has(template_id):
 		return _templates[template_id] != null
-	if _refilling_zoom:
-		if _zoom_budget==0:
-			_deferred_zoom_template = true
-			return false
-		_zoom_budget -= 1
 	if not _reserve_template_space(0):
 		return false
 	var parts: Array = bake.call()
@@ -412,10 +445,17 @@ func _ensure_template(template_id: Vector4i, bake: Callable) -> bool:
 
 
 func _reserve_template_space(bytes: int) -> bool:
-	if _templates.size() < MAX_TEMPLATES and template_data_bytes + bytes <= MAX_TEMPLATE_DATA_BYTES:
+	if _template_has_space(bytes):
 		return true
 	if bytes > MAX_TEMPLATE_DATA_BYTES:
 		return false
+	for key in _alternate_templates.keys():
+		var discarded: int = _alternate_templates[key][2]
+		_alternate_templates.erase(key)
+		_alternate_bytes -= discarded
+		template_data_bytes -= discarded
+		if _template_has_space(bytes):
+			return true
 	# Scan only on a cold miss under pressure. Current actor commands retain
 	# their exact mesh, even if that actor is between visible frames.
 	var in_use: Dictionary[Vector4i, bool] = {}
@@ -429,9 +469,13 @@ func _reserve_template_space(bytes: int) -> bool:
 		_template_sizes.erase(template_id)
 		_templates.erase(template_id)
 		_pick_meshes.erase(template_id)
-		if _templates.size() < MAX_TEMPLATES and template_data_bytes + bytes <= MAX_TEMPLATE_DATA_BYTES:
+		if _template_has_space(bytes):
 			return true
 	return false
+
+
+func _template_has_space(bytes: int) -> bool:
+	return _templates.size() + _alternate_templates.size() < MAX_TEMPLATES and template_data_bytes + bytes <= MAX_TEMPLATE_DATA_BYTES
 
 
 func _submit(artist: Node2D, actor: Actor, placement: Transform2D) -> void:
@@ -507,6 +551,9 @@ func pick_hit(picker, screen: Vector2, opacity: float, first: int, end: int) -> 
 			var address := actor.first_texel + int(selectors[i*2])
 			var kind := selectors[i*2+1]
 			var local := source[i]
+			if kind > 2.5:
+				vertices[i] = _palette[address] + _pan_vertex(local, _palette[address+2])
+				continue
 			if kind > 1.5:
 				uv[i] += _palette[address+2]
 			elif kind > 0.5:
@@ -533,8 +580,8 @@ func _write_walker(first: int, legs: Character.WalkingLegs, back: bool, swing: f
 	_write_body(first, body, legs.far_hip, legs.near_hip, legs.far_foot, legs.near_foot, legs.far_axis, legs.near_axis, back)
 
 
-func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, has_prop: bool) -> void:
-	var pose := actor.pose
+func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, has_prop: bool, evaluated: Character.EvaluatedPose=null) -> void:
+	var pose := evaluated if evaluated != null else actor.pose
 	var legs := pose.legs
 	var body: Vector2 = at + legs.body
 	var first := actor.first_texel
@@ -555,6 +602,81 @@ func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, ha
 		_write_part(first, Pose.BRUSH, brush, Vector2.RIGHT)
 		_write_part(first, Pose.FAR_GRIP, body + pose.far_tip, Vector2.RIGHT)
 		_write_part(first, Pose.NEAR_GRIP, body + pose.near_tip, Vector2.RIGHT)
+
+
+func _write_pan(first: int, body: Vector2, pose: Character.EvaluatedPose, back: bool) -> void:
+	var pan := pose.disposal_pose
+	if pan.is_empty():
+		pan = Character.CleaningPose.carried_pan(pose.near_tip,back,0.0,false)
+	var center: Vector2 = body + pan.pan
+	var axis: Vector2 = pan.axis
+	_write_segment(first, Pose.HANDLE, body + pan.hand, center + axis*3.5 + Vector2(0,-2))
+	_write_part(first, Pose.TRAY, center, Vector2.RIGHT)
+	_palette[first + POSE_STRIDE * Pose.TRAY + 2] = axis
+	_write_segment(first, Pose.SHAFT, center + _pan_corner(0,axis), center + _pan_corner(1,axis))
+	_write_segment(first, Pose.BRUSH, center + _pan_corner(3,axis), center + _pan_corner(2,axis))
+	_write_part(first, Pose.NEAR_GRIP, body + pose.near_tip, Vector2.RIGHT)
+
+
+# The tray is projected onto the ground plane with a fixed vertical lip.
+# Each mesh vertex is a corner number and a signed AA join distance.
+static func _pan_corner(corner: int, axis: Vector2) -> Vector2:
+	var inner := corner >= 4
+	var index := corner & 3
+	var across := Vector2(-axis.y,axis.x)*Vector2(1,.42)
+	var back := index>=2
+	var width := (3.0 if inner else 4.0) if back else (5.0 if inner else 6.0)
+	var sign := 1.0 if index in [1,2] else -1.0
+	return axis*(3.5 if back else -3.5) + across*(width*sign) + Vector2(0,(-1.2 if inner else -2.0) if back else 0.0)
+
+
+static func _pan_vertex(vertex: Vector2, axis: Vector2) -> Vector2:
+	var corner := int(vertex.x)
+	var point := _pan_corner(corner,axis)
+	if vertex.y == 0.0:
+		return point
+	var base := corner & 4
+	var next := _pan_corner(base+((corner+1)&3),axis)
+	var previous := _pan_corner(base+((corner+3)&3),axis)
+	return point + Outline.edge((next-point).normalized(),(point-previous).normalized())*vertex.y
+
+
+func _pan_crumbs() -> void:
+	for offset in [Vector2(-2,-1),Vector2(1,-1.5),Vector2(3,-.5)]:
+		_author.ellipse(offset,Vector2(1.45,.95),"aa895d")
+
+
+func _pan_contours(basis: float) -> Array[Geometry]:
+	var baked := Outline.new()
+	var width := Outline.f32(.7 * maxf(1.0,basis))
+	var half := width*.5/maxf(1.0,basis)
+	var feather := (Outline.f32(1.25*width) if width < 1.0 else 1.25)/maxf(1.0,basis)
+	for layer in 2:
+		var tint := Color("78958a") if layer == 0 else Color("a7beb0")
+		var base := layer*4
+		var fill := PackedVector2Array()
+		for corner in 4:
+			fill.append(Vector2(base+corner,0))
+		baked.append_triangles(fill,PackedColorArray([tint,tint,tint,tint]),PackedInt32Array([0,1,2,0,2,3]))
+		var clear := Color(tint,0.0)
+		for strip in 3:
+			var points := PackedVector2Array()
+			var colors := PackedColorArray()
+			for corner in 5:
+				var index := base+(corner&3)
+				points.append(Vector2(index,-half if strip == 2 else half))
+				points.append(Vector2(index,-half if strip == 0 else (half+feather if strip == 1 else -half-feather)))
+				colors.append(tint)
+				colors.append(tint if strip == 0 else clear)
+			baked.append_strip(points,colors)
+	var result := Geometry.new()
+	result.points = baked.vertices
+	result.colors = baked.colors
+	result.uv.resize(result.points.size())
+	result.uv.fill(_white)
+	result.indices = baked.indices
+	result.posed_pan = true
+	return [result]
 
 
 func _write_body(first: int, body: Vector2, far_hip: Vector2, near_hip: Vector2, far_foot: Vector2, near_foot: Vector2, far_axis: Vector2, near_axis: Vector2, back: bool) -> void:
@@ -585,7 +707,8 @@ static func _shoe_accent_offset(axis: Vector2, back: bool) -> Vector2:
 	return Vector2.ZERO if back else (-axis.orthogonal() - Vector2.DOWN) * .55
 
 
-func _compile_template(artist: Node2D, placement: Transform2D, species: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, seated: bool, payload: String, sweeping: bool) -> Array:
+func _compile_template(artist: Node2D, placement: Transform2D, species: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, seated: bool, payload: String, work: Work) -> Array:
+	var sweeping := work == Work.SWEEP
 	# Only a new discrete costume/face template calls authored drawing.
 	template_compilations += 1
 	transform = Transform2D(placement.x, placement.y, Vector2.ZERO)
@@ -629,7 +752,26 @@ func _compile_template(artist: Node2D, placement: Transform2D, species: int, shi
 		sweep_parts[5] if sweeping else Callable(),
 		artist._paint_retained_head.bind(species, back, false, chef_hat, false, 3 if back else 0, true),
 	]
-	return _compile_parts(artist, callbacks)
+	if work == Work.PAN_BODY:
+		callbacks[Part.NEAR_ARM] = Callable()
+		callbacks[Part.PROP] = Callable()
+		return _compile_parts(artist, callbacks)
+	if work != Work.PAN and work != Work.PAN_REACH:
+		return _compile_parts(artist, callbacks)
+	if work == Work.PAN_REACH:
+		var arm: Callable = callbacks[Part.NEAR_ARM]
+		callbacks.fill(Callable())
+		callbacks[Part.NEAR_ARM] = arm
+	callbacks[Part.PROP] = Callable()
+	callbacks[Part.FRONT_HANDLE] = _author.line.bind(Vector2.ZERO, Vector2.RIGHT * SHAFT_LENGTH, "809c8e", 1.8)
+	callbacks[Part.FRONT_SHAFT] = _author.line.bind(Vector2.ZERO, Vector2.RIGHT * SHAFT_LENGTH, "d2d9bf", 1.0)
+	callbacks[Part.FRONT_BRUSH] = _author.line.bind(Vector2.ZERO, Vector2.RIGHT * SHAFT_LENGTH, "668277", 1.3)
+	callbacks[Part.NEAR_GRIP] = _author.ellipse.bind(Vector2.ZERO, Vector2(2.1,2.1), fur)
+	callbacks[Part.FRONT_GRIP] = _pan_crumbs if payload == "trash" else Callable()
+	var parts := _compile_parts(artist, callbacks)
+	if not parts.is_empty():
+		parts[Part.FRONT_TRAY] = _pan_contours(_bake_basis)
+	return parts
 
 
 func _compile_parts(artist: Node2D, callbacks: Array) -> Array:
@@ -672,7 +814,10 @@ func _make_template_mesh(parts: Array, template_id: Vector4i) -> ArrayMesh:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	var selectors := PackedFloat32Array()
+	var pan := (template_id.z >> 5) in [Work.PAN, Work.PAN_REACH]
 	for i in parts.size():
+		var part: int = Pose.TRAY if pan and i==Part.FRONT_GRIP else PART_POSE[i]
+		var is_shaft := i in [Part.REAR_HANDLE, Part.REAR_SHAFT, Part.FRONT_HANDLE, Part.FRONT_SHAFT] or (pan and i==Part.FRONT_BRUSH)
 		for primitive: Geometry in parts[i]:
 			var base := vertices.size()
 			for j in primitive.indices:
@@ -680,10 +825,9 @@ func _make_template_mesh(parts: Array, template_id: Vector4i) -> ArrayMesh:
 			vertices.append_array(primitive.points)
 			uv.append_array(primitive.uv)
 			colors.append_array(primitive.colors)
-			var is_shaft := i in [Part.REAR_HANDLE, Part.REAR_SHAFT, Part.FRONT_HANDLE, Part.FRONT_SHAFT]
 			for point in primitive.points:
-				selectors.append(float(POSE_STRIDE * PART_POSE[i]))
-				selectors.append(2.0 if i == Part.HEAD else (1.0 if is_shaft and point.x > SHAFT_LENGTH * .5 else 0.0))
+				selectors.append(float(POSE_STRIDE * part))
+				selectors.append(3.0 if primitive.posed_pan else 2.0 if i == Part.HEAD else (1.0 if is_shaft and point.x > SHAFT_LENGTH * .5 else 0.0))
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -737,6 +881,23 @@ func uses_scalable_body() -> bool:
 func _rigid_key_supported() -> bool:
 	return false
 
+# The ellipse compiler already has the CPU geometry. Reading a temporary
+# ArrayMesh back here forces a GPU synchronization in Web Compatibility.
+func submit_ellipse(arrays: Array, placement: Transform2D) -> void:
+	if not _supported:
+		return
+	if arrays.is_empty():
+		_supported = false
+		return
+	var scale := maxf((global_transform * placement).x.length(), 1.0)
+	var factor := minf(.7 * scale, 1.0) / scale
+	var points: PackedVector2Array = arrays[Mesh.ARRAY_VERTEX]
+	var offsets: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for i in points.size():
+		points[i] += offsets[i] * factor
+	_append(points, arrays[Mesh.ARRAY_COLOR], PackedVector2Array(), arrays[Mesh.ARRAY_INDEX], placement, Color.WHITE)
+
+
 func submit_shape(method: StringName, args: Array, placement: Transform2D) -> void:
 	if not _supported:
 		return
@@ -768,7 +929,8 @@ func submit_shape(method: StringName, args: Array, placement: Transform2D) -> vo
 				if _mesh_surfaces.size() >= 256:
 					_mesh_surfaces.clear()
 					_aa_vertices.clear()
-				_mesh_surfaces[stamp] = mesh.surface_get_arrays(0)
+				var decoded := mesh.surface_get_arrays(0)
+				_mesh_surfaces[stamp] = decoded
 			var arrays: Array = _mesh_surfaces[stamp]
 			var surface_points = arrays[Mesh.ARRAY_VERTEX]
 			var points := PackedVector2Array()

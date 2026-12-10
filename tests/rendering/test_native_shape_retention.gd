@@ -1,6 +1,7 @@
 extends SceneTree
 const Native=preload("res://scripts/rendering/cafe_native_draw_node.gd")
 const PackedActor=preload("res://scripts/rendering/cafe_packed_actor_target.gd")
+const Outline=preload("res://scripts/rendering/ordered_pocket_triangles.gd")
 const Character=preload("res://scripts/rendering/directional_character_art.gd")
 class Artist extends Node2D:
 	var opacity=1.0
@@ -66,6 +67,8 @@ func run():
 	check(object.painted_revision==2 and object.draw_count==2,"changed native appearance completes one new draw")
 	artist.free()
 	check_shared_actor_templates()
+	check_tilted_pan_contours()
+	check_zoom_template_reuse()
 	print("NATIVE_SHAPE_RETENTION_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)
 
@@ -110,3 +113,43 @@ func synthetic_body(attachment:bool) -> Array:
 	for part in PackedActor.PART_POSE.size():
 		parts.append([triangle] if part==PackedActor.Part.TORSO or (attachment and part==PackedActor.Part.PROP) else [])
 	return parts
+
+func check_zoom_template_reuse() -> void:
+	var packed := PackedActor.new()
+	var key := Vector4i.ZERO
+	packed._bake_basis = 1.0
+	check(packed._ensure_template(key, synthetic_body.bind(false)), "base zoom has a template")
+	var base: ArrayMesh = packed._templates[key]
+	packed._retarget_basis(1.2)
+	check(packed._ensure_template(key, synthetic_body.bind(false)), "second zoom has its own exact-scale template")
+	var second: ArrayMesh = packed._templates[key]
+	var builds := packed.mesh_builds
+	var bytes := packed.template_data_bytes
+	for cycle in 5:
+		packed._retarget_basis(1.0)
+		check(packed._templates[key] == base, "returning to the first scale reuses its original mesh")
+		packed._retarget_basis(1.2)
+		check(packed._templates[key] == second, "returning to the second scale reuses its original mesh")
+	check(packed.mesh_builds == builds and packed.template_data_bytes == bytes, "reusing two scales neither recompiles nor grows the cache")
+	check(bytes <= PackedActor.MAX_TEMPLATE_DATA_BYTES, "both scales share one cache budget")
+	packed.free()
+
+
+func check_tilted_pan_contours() -> void:
+	var packed := PackedActor.new()
+	for angle in [-.88, -.31, 0.0, .18, .44, .88]:
+		var axis := Vector2.RIGHT.rotated(angle)
+		var across := Vector2(-axis.y,axis.x)*Vector2(1,.42)
+		var mouth := -axis*3.5
+		var back := axis*3.5
+		for zoom in [.8,1.0,1.2,2.0]:
+			var scale: float = maxf(1.0,zoom)
+			var source := Outline.new()
+			source.append_contour(Transform2D(0,Vector2.ONE*scale,0,Vector2.ZERO)*PackedVector2Array([mouth-across*6,mouth+across*6,back+across*4+Vector2(0,-2),back-across*4+Vector2(0,-2)]),Color("78958a"),.7*scale)
+			source.append_contour(Transform2D(0,Vector2.ONE*scale,0,Vector2.ZERO)*PackedVector2Array([mouth-across*5,mouth+across*5,back+across*3+Vector2(0,-1.2),back-across*3+Vector2(0,-1.2)]),Color("a7beb0"),.7*scale)
+			var template: PackedActor.Geometry = packed._pan_contours(zoom)[0]
+			var error := 0.0
+			for i in source.vertices.size():
+				error = maxf(error, source.vertices[i].distance_to(PackedActor._pan_vertex(template.points[i],axis)*scale))
+			check(error < .00005 and template.colors == source.colors, "packed tray keeps both authored contours and their native AA joins")
+	packed.free()
