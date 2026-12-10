@@ -46,6 +46,7 @@ class ServerRecorder extends RefCounted:
 	func canvas_item_set_draw_index(rid,value):operations.append(["index",rid,value])
 	func canvas_item_set_visible(rid,value):operations.append(["visible",rid,value])
 	func canvas_item_set_transform(rid,value):operations.append(["canvas_transform",rid,value])
+	func canvas_item_set_default_texture_repeat(rid,value):operations.append(["texture_repeat",rid,value])
 	func canvas_item_clear(_rid):commands=[]
 	func canvas_item_add_set_transform(_rid,value):commands.append(["transform",value])
 	func canvas_item_add_rect(_rid,rect,color):commands.append(["rect",rect,color])
