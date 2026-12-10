@@ -131,12 +131,11 @@ var a
 var origin=Vector2.ZERO
 var back=false
 var profile=false
-var swing=0.0
 var blink=false
 var chef_hat=false
 var blocked=false
 var head_attention=0.0
-var waiter_tablet=WaiterTabletArt.new()
+var waiter_tablet: WaiterTabletArt
 func dot(p:Vector2,r:Vector2,c):a._face_ellipse(origin+p,r,c)
 func line(p:Vector2,q:Vector2,c,w=1.0):
  if a.has_method("art_local_begin") and a.use_local_character_geometry and (a.canvas_stream.active or a.native_draw_target!=null):
@@ -192,25 +191,33 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
 func leg(hip:Vector2,ankle:Vector2,color,width:float,_seat_mix:float,_axis:Vector2):
  a._round_limb(origin+hip,origin+ankle,color,width)
 
-func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
- a=artist;origin=at;back=facing_back;profile=side_profile;swing=sin(phase*TAU)*2.0 if walking else 0.0
- var fur=FUR[species];var shadow="b77d42" if species==1 else "ded2b0";var cloth=str(settings.get("shirt",CLOTH[species]))
- var action=str(settings.get("action","idle"));var t=float(settings.get("progress",0));var payload=str(settings.get("payload","none"));var tool=str(settings.get("tool","none"))
- # Defensive presentation boundary: an old/direct caller can still pass a
- # kitchen phase. A customer waiting for food has empty hands, never a spatula.
- if not staff and action=="cooking":action="waiting_meal";tool="none"
- var overlay=bool(settings.get("reach_overlay",false));var hide=bool(settings.get("hide_reach",false))
- blink=bool(settings.get("blink",false));chef_hat=bool(settings.get("chef_hat",false));blocked=action=="blocked"
- var seat_mix=clampf(float(settings.get("seat_mix",0.0)),0,1)
- var blend=0.0 if bool(settings.get("dismounting",false)) else clampf(float(settings.get("blend",1.0 if walking else 0.0)),0,1)*(1.0-seat_mix)
- swing*=blend
+class EvaluatedPose:
+ var ready := false
+ var legs: Dictionary
+ var near_shoulder: Vector2
+ var far_shoulder: Vector2
+ var near_tip: Vector2
+ var far_tip: Vector2
+ var carry: Vector2
+ var dining_pose: Dictionary
+ var cooking_pose: Dictionary
+ var washing_pose: Dictionary
+ var drop_pose: Dictionary
+ var cleaning_pose: Dictionary
+ var disposal_pose: Dictionary
+ var wiping_pose: Dictionary
+ var payment_pose: Dictionary
+ var tablet := WaiterTabletArt.new()
+
+var _immediate_pose := EvaluatedPose.new()
+
+static func evaluate_pose(result: EvaluatedPose, at: Vector2, back: bool, profile: bool, walking: bool, phase: float, staff: bool, settings: Dictionary, action: String, t: float, payload: String, tool: String, seat_mix: float, swing: float) -> void:
  var legs=leg_pose(settings,walking,phase,back,profile)
  if staff and action=="cooking":
   # A small upper-body weight transfer drives the scoop while the shoes stay
   # planted. Solve the short legs back to their original ground anchors.
   legs=CookingPose.apply_body_weight(legs,float(settings.get("cooking_elapsed",0.0)),LEG_LENGTH,float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
- origin+=legs.body
- if not overlay:ellipse(Vector2(2*seat_mix,2)-legs.body,Vector2(10,3.1),Color(.37,.42,.29,.12))
+ var posed_origin: Vector2 = at + legs.body
  # Far arm and far leg are behind the torso; near parts are in front.
  var far_shoulder=Vector2(-1,-25.5) if profile else (Vector2(-6,-26.5) if back else Vector2(6,-26.5))
  var near_shoulder=Vector2(1,-23.5) if profile else (Vector2(7,-24) if back else Vector2(-7,-24))
@@ -225,57 +232,105 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
  elif action in ["mopping","sweeping"]:near_target=near_shoulder+Vector2(7,4+sin(t*TAU*2))
  if relaxed:near_target=near_shoulder+Vector2.DOWN
  var near_tip=near_shoulder+(near_target-near_shoulder).normalized()*10.5
- waiter_tablet.update(staff,str(settings.get("role","")),action,payload,tool,t,back,near_shoulder,far_shoulder)
- if waiter_tablet.ordering:
-  near_tip=waiter_tablet.near_hand;far_tip=waiter_tablet.far_hand
+ result.tablet.update(staff,str(settings.get("role","")),action,payload,tool,t,back,near_shoulder,far_shoulder)
+ if result.tablet.ordering:
+  near_tip=result.tablet.near_hand;far_tip=result.tablet.far_hand
  var dining_pose={}
  if not staff and action=="eating" and seat_mix>.99 and payload=="none":
-  dining_pose=DiningPose.pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(30,-40))-origin,t,back,near_tip if back else far_tip,float(settings.get("mirror",1.0)))
+  dining_pose=DiningPose.pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(30,-40))-posed_origin,t,back,near_tip if back else far_tip,float(settings.get("mirror",1.0)))
   if dining_pose.use_near:near_tip=dining_pose.hand
   else:far_tip=dining_pose.hand
  var cooking_pose={}
  if staff and action=="cooking":
   if bool(settings.get("cooking_grip",false)):
-   cooking_pose=CookingPose.grip_pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(18,-36))-origin,float(settings.get("cooking_elapsed",0.0)),float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
+   cooking_pose=CookingPose.grip_pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(18,-36))-posed_origin,float(settings.get("cooking_elapsed",0.0)),float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
    if cooking_pose.use_near:near_tip=cooking_pose.hand
    else:
     far_tip=cooking_pose.hand
     near_tip=near_shoulder+Vector2.DOWN*10.5
   else:
-   cooking_pose=CookingPose.pose(near_shoulder,settings.get("reach",Vector2(18,-36))-origin,float(settings.get("cooking_elapsed",0.0)),float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
+   cooking_pose=CookingPose.pose(near_shoulder,settings.get("reach",Vector2(18,-36))-posed_origin,float(settings.get("cooking_elapsed",0.0)),float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
    cooking_pose["use_near"]=true
    near_tip=cooking_pose.hand
  var washing_pose={}
  var drop_pose={}
  if action=="dropping_dishes" and settings.has("sink_drop_center"):
-  drop_pose=SinkWashArt.drop_pose(near_shoulder,far_shoulder,settings.sink_drop_center-origin,t)
+  drop_pose=SinkWashArt.drop_pose(near_shoulder,far_shoulder,settings.sink_drop_center-posed_origin,t)
   near_tip=drop_pose.near.hand;far_tip=drop_pose.far.hand
  if action=="washing" and settings.has("washing_basis"):
   var reference:Dictionary=settings.get("washing_grip_reference",{}).duplicate()
-  if not reference.is_empty():reference.center-=origin
-  washing_pose=SinkWashArt.pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(10,-24))-origin,settings.washing_basis,float(settings.get("washing_seconds",0.0)),reference)
+  if not reference.is_empty():reference.center-=posed_origin
+  washing_pose=SinkWashArt.pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(10,-24))-posed_origin,settings.washing_basis,float(settings.get("washing_seconds",0.0)),reference)
   near_tip=washing_pose.near.hand;far_tip=washing_pose.far.hand
  var cleaning_pose={}
  var disposal_pose={}
  var wiping_pose={}
  var payment_pose={}
  if action in ["paying","taking_payment"]:
-  payment_pose=CheckoutArt.payment_pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(18,-31))-origin,t,action=="taking_payment")
+  payment_pose=CheckoutArt.payment_pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(18,-31))-posed_origin,t,action=="taking_payment")
   if payment_pose.use_near:near_tip=payment_pose.hand
   else:far_tip=payment_pose.hand
  if action=="wiping" and tool=="cloth":
-  wiping_pose=CleaningPose.table_pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(18,-34))-origin,t)
+  wiping_pose=CleaningPose.table_pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(18,-34))-posed_origin,t)
   if wiping_pose.use_near:near_tip=wiping_pose.hand
   else:far_tip=wiping_pose.hand
  if action in ["sweeping","mopping"]:
-  var ground:Vector2=settings.get("reach",Vector2(22,2))-origin+Vector2(3,-3)
+  var ground:Vector2=settings.get("reach",Vector2(22,2))-posed_origin+Vector2(3,-3)
   cleaning_pose=CleaningPose.floor_pose(near_shoulder,far_shoulder,ground,back,t,action=="sweeping")
   near_tip=cleaning_pose.near_hand
   if action=="sweeping":far_tip=cleaning_pose.far_hand
  if action=="disposing_trash":
-  var bin_rim:Vector2=settings.get("reach",Vector2(18,-32))-origin+Vector2(3,-3)
+  var bin_rim:Vector2=settings.get("reach",Vector2(18,-32))-posed_origin+Vector2(3,-3)
   disposal_pose=CleaningPose.local_disposal_pose(near_tip,back,t) if bool(settings.get("local_trash_disposal",false)) else CleaningPose.disposal_pose(near_shoulder,near_tip,bin_rim,back,t)
   near_tip=disposal_pose.hand
+ result.legs = legs
+ result.near_shoulder = near_shoulder
+ result.far_shoulder = far_shoulder
+ result.near_tip = near_tip
+ result.far_tip = far_tip
+ result.carry = carry
+ result.dining_pose = dining_pose
+ result.cooking_pose = cooking_pose
+ result.washing_pose = washing_pose
+ result.drop_pose = drop_pose
+ result.cleaning_pose = cleaning_pose
+ result.disposal_pose = disposal_pose
+ result.wiping_pose = wiping_pose
+ result.payment_pose = payment_pose
+ result.ready = true
+
+func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={},shared:EvaluatedPose=null):
+ a=artist;origin=at;back=facing_back;profile=side_profile
+ var fur=FUR[species];var shadow="b77d42" if species==1 else "ded2b0";var cloth=str(settings.get("shirt",CLOTH[species]))
+ var action=str(settings.get("action","idle"));var t=float(settings.get("progress",0));var payload=str(settings.get("payload","none"));var tool=str(settings.get("tool","none"))
+ # Defensive presentation boundary: an old/direct caller can still pass a
+ # kitchen phase. A customer waiting for food has empty hands, never a spatula.
+ if not staff and action=="cooking":action="waiting_meal";tool="none"
+ var overlay=bool(settings.get("reach_overlay",false));var hide=bool(settings.get("hide_reach",false))
+ blink=bool(settings.get("blink",false));chef_hat=bool(settings.get("chef_hat",false));blocked=action=="blocked"
+ var seat_mix=clampf(float(settings.get("seat_mix",0.0)),0,1)
+ var blend=0.0 if bool(settings.get("dismounting",false)) else clampf(float(settings.get("blend",1.0 if walking else 0.0)),0,1)*(1.0-seat_mix)
+ var swing: float = (sin(phase*TAU)*2.0 if walking else 0.0)*blend
+ var evaluated := shared if shared != null else _immediate_pose
+ if shared == null or not evaluated.ready:
+  evaluate_pose(evaluated,at,back,profile,walking,phase,staff,settings,action,t,payload,tool,seat_mix,swing)
+ waiter_tablet=evaluated.tablet
+ origin+=evaluated.legs.body
+ if not overlay:ellipse(Vector2(2*seat_mix,2)-evaluated.legs.body,Vector2(10,3.1),Color(.37,.42,.29,.12))
+ var legs := evaluated.legs
+ var near_shoulder := evaluated.near_shoulder
+ var far_shoulder := evaluated.far_shoulder
+ var near_tip := evaluated.near_tip
+ var far_tip := evaluated.far_tip
+ var carry := evaluated.carry
+ var dining_pose := evaluated.dining_pose
+ var cooking_pose := evaluated.cooking_pose
+ var washing_pose := evaluated.washing_pose
+ var drop_pose := evaluated.drop_pose
+ var cleaning_pose := evaluated.cleaning_pose
+ var disposal_pose := evaluated.disposal_pose
+ var wiping_pose := evaluated.wiping_pose
+ var payment_pose := evaluated.payment_pose
  if not overlay and waiter_tablet.enabled and back:
   waiter_tablet.draw_tablet(a,origin)
   waiter_tablet.draw_case(a,origin)

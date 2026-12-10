@@ -85,6 +85,10 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 func sample(key: Variant) -> Dictionary:
 	return _pose(_actors[key] if _actors.has(key) else _new_actor(Vector2.ZERO))
 
+func blended_heading(key: Variant) -> Vector2:
+	var actor: Dictionary = _actors.get(key, {})
+	return actor.heading if float(actor.get("blend", 0.0)) > .02 else Vector2.ZERO
+
 func settled(key:Variant)->bool:
 	if not _actors.has(key):return false
 	var actor:Dictionary=_actors[key]
@@ -123,20 +127,30 @@ func _pose(actor: Dictionary) -> Dictionary:
 	var floor := project(actor.position)
 	var left_ground: Vector2 = actor.left.ground - floor
 	var right_ground: Vector2 = actor.right.ground - floor
+	var heading: Vector2 = actor.heading
+	var projected := project(heading)
+	var direction := projected.normalized()
+	var depth := clampf(direction.x * direction.y * 2.5, -1.0, 1.0)
+	var rest_axis := Vector2(projected.x, projected.y * 0.96).normalized()
+	var rest_offset := rest_axis * 1.5
 	var phase: float = actor.phase
+	var right_phase := _wrap_phase(phase + 0.5)
+	var left: Dictionary = actor.left
+	var right: Dictionary = actor.right
 	return {"speed":actor.speed, "heading":actor.heading, "phase":phase, "distance":actor.distance,
 		"blend":actor.blend, "grounded_feet":actor.has_heading,
 		"support_exchanges":actor.support_exchanges,
-		"left_rest":_rest_center(-1.0,actor.heading), "right_rest":_rest_center(1.0,actor.heading), "rest_axis":_shoe_axis(actor.heading),
+		"left_rest":Vector2(-3.7, -1.75 + depth * 0.75) + rest_offset,
+		"right_rest":Vector2(3.7, -1.75 - depth * 0.75) + rest_offset, "rest_axis":rest_axis,
 		"left_ground":left_ground, "right_ground":right_ground,
-		"left_foot":left_ground - Vector2(0.0, actor.left.lift),
-		"right_foot":right_ground - Vector2(0.0, actor.right.lift),
-		"left_axis":actor.left.axis, "right_axis":actor.right.axis,
-		"left_lift":actor.left.lift, "right_lift":actor.right.lift,
-		"left_plant":actor.left.plant, "right_plant":actor.right.plant,
-		"left_phase":phase, "right_phase":_wrap_phase(phase + 0.5),
-		"left_stance":not actor.left.settling and actor.left.lift < EPSILON and (not actor.was_moving or phase < STANCE_FRACTION - EPSILON),
-		"right_stance":not actor.right.settling and actor.right.lift < EPSILON and (not actor.was_moving or _wrap_phase(phase + 0.5) < STANCE_FRACTION - EPSILON)}
+		"left_foot":left_ground - Vector2(0.0, left.lift),
+		"right_foot":right_ground - Vector2(0.0, right.lift),
+		"left_axis":left.axis, "right_axis":right.axis,
+		"left_lift":left.lift, "right_lift":right.lift,
+		"left_plant":left.plant, "right_plant":right.plant,
+		"left_phase":phase, "right_phase":right_phase,
+		"left_stance":not left.settling and left.lift < EPSILON and (not actor.was_moving or phase < STANCE_FRACTION - EPSILON),
+		"right_stance":not right.settling and right.lift < EPSILON and (not actor.was_moving or right_phase < STANCE_FRACTION - EPSILON)}
 
 func _advance_feet(actor: Dictionary, start: Vector2, travel: Vector2, direction: Vector2) -> void:
 	var advance := Vector2(travel.x, travel.y * 2.0).length() / STRIDE_PIXELS
