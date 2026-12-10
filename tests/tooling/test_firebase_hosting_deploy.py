@@ -342,163 +342,6 @@ class HostingTests(unittest.TestCase):
     def recovery_baseline(self, api):
         return {'release': api.release_name, 'version': OLD, 'config_sha256': hosting.record_digest(api.config)}
 
-    def test_unified_hosting_requires_signed_exact_scope_before_staging_and_before_switch(self):
-        api = FakeAPI()
-        runtime = hosting.FIXED_ITCH_PREFIX + 'v0.1.10/' + SHA + '/'
-        additions = copy.deepcopy(PACKET_HEADERS)
-        for row in additions:
-            row['source'] = runtime + row['source'].removeprefix('/itch/')
-        common = {'schema_version': 3, 'release_tag': 'v0.1.10', 'source_commit': SHA, 'common_run_id': 18,
-                  'release_plan': {'channel': 'stable', 'tag_object': 'f' * 40}}
-        manifest = {'status': hosting.COMMON_LIVE_STATUS, 'hosting_header_additions': additions,
-                    'common_tag_reuse': {'common': common}}
-        baseline = {'source_commit': 'd' * 40}
-        origin = {'live_baseline': baseline, 'run': {'id': 20, 'run_attempt': 1},
-                  'artifact': {'id': 21, 'digest': 'sha256:' + 'a' * 64}}
-        previous = self.recovery_baseline(api)
-        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
-                mock.patch('release.common_firebase.current_marker', return_value=baseline), \
-                mock.patch.object(hosting, 'authorize', side_effect=['1' * 64, '2' * 64]) as auth:
-            def deploy(approval=None, plan_only=False):
-                return hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
-                                      staging_origin=origin, expected_previous=previous, publication_approval=approval,
-                                      plan_only=plan_only)
-
-            with self.assertRaisesRegex(ValueError, 'requires signed scoped publication'):
-                deploy()
-            self.assertEqual(api.calls, [])
-            proposed = deploy(plan_only=True)
-            self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
-            auth.assert_not_called()
-            self.output.unlink()
-            with self.assertRaisesRegex(RuntimeError, 'approval changed during candidate staging'):
-                deploy((b'approval', b'signature'))
-        self.assertEqual(api.releases, 0)
-        self.assertEqual(api.head, OLD)
-        self.assertEqual(auth.call_args_list[0].kwargs['expected_scope'], auth.call_args_list[1].kwargs['expected_scope'])
-        scope = auth.call_args.kwargs['expected_scope']
-        self.assertEqual(scope['expected_previous'], previous)
-        self.assertEqual(scope, proposed['publication_scope'])
-        self.assertEqual(scope['variant_artifact'], 21)
-        self.assertEqual(scope['candidate_config_sha256'], hosting.record_digest(api.created_config))
-        self.assertEqual(scope['previous_live_marker_sha256'], hosting.record_digest({'source_commit': 'd' * 40}))
-        self.assertEqual(json.loads(self.output.read_text())['status'], 'finalized-not-released')
-
-        self.output.unlink()
-        request = api.request
-
-        def interrupted_creation(method, path, data=None, upload=False):
-            if method == 'POST' and path == hosting.SITE_PATH + '/versions':
-                self.assertEqual(json.loads(self.output.read_text())['status'], 'version-create-outcome-pending')
-                raise RuntimeError('simulated version creation response lost')
-            return request(method, path, data, upload=upload)
-
-        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
-                mock.patch('release.common_firebase.current_marker', return_value=baseline), \
-                mock.patch.object(hosting, 'authorize', return_value='1' * 64), \
-                mock.patch.object(api, 'request', side_effect=interrupted_creation):
-            with self.assertRaisesRegex(RuntimeError, 'version creation response lost'):
-                deploy((b'approval', b'signature'))
-        self.assertNotIn('hosting_version', json.loads(self.output.read_text()))
-        self.assertEqual(api.releases, 0)
-
-        api.original_files = dict(api.files)
-        api.config = api.created_config
-        previous = self.recovery_baseline(api)
-        origin['live_baseline'] = self.marker
-        api.calls.clear()
-        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
-                mock.patch('release.common_firebase.current_marker', return_value=self.marker):
-            self.output.unlink()
-            self.assertEqual(deploy(plan_only=True)['status'], 'already-current')
-            self.output.unlink()
-            api.original_files['/index.js'] = 'f' * 64
-            with self.assertRaisesRegex(ValueError, 'marker conflicts'):
-                deploy(plan_only=True)
-        self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
-
-    def test_protected_recovery_releases_the_original_finalized_version_without_restaging(self):
-        from tests.tooling.test_unified_delivery import common_fixture
-
-        api = FakeAPI()
-        common = dict(common_fixture(), schema_version=3)
-        marker = dict(self.marker, tag=common['release_tag'])
-        run = {'id': 20, 'run_attempt': 1}
-        artifact = {'id': 21, 'digest': 'sha256:' + 'a' * 64}
-        baseline = {'source_commit': 'd' * 40}
-        origin = {'live_baseline': baseline, 'run': run, 'artifact': artifact}
-        runtime = hosting.FIXED_ITCH_PREFIX + common['release_tag'] + '/' + SHA + '/'
-        additions = [dict(row, source=runtime + row['source'].removeprefix('/itch/')) for row in PACKET_HEADERS]
-        manifest = {'status': hosting.COMMON_LIVE_STATUS, 'hosting_header_additions': additions,
-                    'common_tag_reuse': {'common': common}}
-        previous = self.recovery_baseline(api)
-        reviewed = {'run_id': 31}
-        old_receipt = {}
-        still_latest = mock.Mock()
-        receipt_hash = 'c' * 64
-
-        def history(_api, target, run_id, evidence, *, following_run):
-            self.assertEqual((target, run_id, evidence['qualification_run']), ('web-firebase', 30, 20))
-            self.assertIn(following_run, (None, 31))
-            evidence.update(original_publication_run=30, original_receipt_sha256=receipt_hash)
-            return old_receipt, still_latest
-
-        def deploy(**options):
-            self.output.unlink(missing_ok=True)
-            return hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
-                                  staging_origin=origin, expected_previous=previous, **options)
-
-        with (
-            mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, marker)),
-            mock.patch('release.common_firebase.current_marker', return_value=baseline),
-            mock.patch.object(hosting, 'authorize', side_effect=['1' * 64, '2' * 64]) as authorize,
-            mock.patch.dict(os.environ, {'GH_TOKEN': 'fixture', 'EVIDENCE_CUSTODY_INPUTS': ''}),
-            mock.patch('release.verify_web_destination.original_publication_receipt', side_effect=history),
-        ):
-            with self.assertRaisesRegex(RuntimeError, 'approval changed'):
-                deploy(publication_approval=(b'initial', b'signature'))
-            old_receipt.update(json.loads(self.output.read_text()))
-            self.assertEqual(old_receipt['hosting_version'], NEW)
-            self.assertEqual(api.head, OLD)
-            api.calls.clear()
-
-            def plan():
-                return deploy(plan_only=True, resume_run=30)['publication_scope']
-
-            planned = plan()
-            self.assertEqual(planned['operation'], 'publish-firebase-finalized-version-with-owned-rollback')
-            self.assertEqual(planned['resume'], {'original_publication_run': 30,
-                                                 'original_receipt_sha256': receipt_hash, 'hosting_version': NEW})
-            self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
-            api.files['/conflict'] = '7' * 64
-            with self.assertRaisesRegex(ValueError, 'no matching finalized candidate'):
-                plan()
-            del api.files['/conflict']
-
-            def sign(raw, _signature, *, expected_scope, **kwargs):
-                self.assertEqual(expected_scope, planned)
-                if raw != b'recovery':
-                    raise ValueError('Approval does not cover this recovery')
-                return '3' * 64
-
-            authorize.side_effect = sign
-            def write(grant):
-                return deploy(resume_run=30, protected_review=reviewed, publication_approval=(grant, b'signature'))
-
-            with self.assertRaisesRegex(ValueError, 'does not cover'):
-                write(b'initial')
-            still_latest.side_effect = [None, ValueError('Superseded by a new write')]
-            with self.assertRaisesRegex(ValueError, 'Superseded'):
-                write(b'recovery')
-            self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
-            still_latest.side_effect = None
-            result = write(b'recovery')
-            self.assertEqual(result['hosting_version'], NEW)
-            self.assertEqual(result['original_receipt_sha256'], receipt_hash)
-            self.assertEqual(result['status'], 'published-pending-hosted-acceptance')
-            self.assertEqual([(method, path) for method, path, *_ in api.calls if method != 'GET'],
-                             [('POST', hosting.SITE_PATH + '/releases?versionName=sites%2Flittle-leaf-41e5d%2Fversions%2Fnew')])
-
     def test_owned_failed_smoke_restores_exact_previous_version_once_and_still_fails(self):
         api = FakeAPI(); expected = self.recovery_baseline(api)
         with mock.patch.object(hosting, 'live_smoke', return_value=True) as verify_old:
@@ -856,7 +699,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(text.index('--verify-only'), text.index('uses: google-github-actions/auth@'))
         self.assertNotIn('credentials_json:', text)
         self.assertNotIn('firebase deploy', text)
-        self.assertNotIn('secrets.', text)
+        legacy, tag_web = text.split('  tag-web:', 1)
+        self.assertNotIn('secrets.', legacy)
+        self.assertEqual(tag_web.count('secrets.'), 1)
+        self.assertIn('secrets.BUTLER_API_KEY', tag_web)
         self.assertIn("run['head_repository']['full_name'] == repository", text)
         self.assertIn("artifact['workflow_run']['id'] == run['id']", text)
 

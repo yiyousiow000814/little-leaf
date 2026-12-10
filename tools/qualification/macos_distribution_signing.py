@@ -1,4 +1,4 @@
-"""Provision an ephemeral macOS signing identity after authenticated workflow review."""
+"""Provision an ephemeral macOS signing identity on the exact main supplier."""
 
 import argparse
 import base64
@@ -14,9 +14,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from qualification.reuse_main_ci import GitHub
 from release.firebase_release_gate import REPOSITORY, require
-from release.release_authority import canonical, github_macos_signing_review
 
 SECURITY = "/usr/bin/security"
 PROFILE = "little-leaf-notary"
@@ -91,14 +89,11 @@ def main():
             and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
             and platform.system() == "Darwin" and platform.machine() == "arm64",
             "macOS signing is reserved for a protected first-attempt main supplier")
-    api = GitHub(os.environ.pop("GH_TOKEN"))
-    review = github_macos_signing_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"])
     with tempfile.TemporaryDirectory(prefix="little-leaf-signing-", dir=os.environ["RUNNER_TEMP"]) as scratch:
         provision_and_sign(Path(scratch), args.retain)
     receipt_file = args.retain / "receipt.json"
     receipt = json.loads(receipt_file.read_bytes())
     require(receipt.get("signing") == "Developer ID Application", "Expected final distribution qualification")
-    receipt_file.write_bytes(canonical({**receipt, "protected_signing_review": review}))
 
 
 if __name__ == "__main__":

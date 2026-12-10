@@ -1,9 +1,7 @@
-"""Inspect retained desktop bytes or execute one signed attachment operation."""
+"""Attach and verify exact qualified desktop packages for an owner-pushed tag."""
 
 import argparse
-from contextlib import nullcontext
 import base64
-from datetime import datetime, timezone
 import hashlib
 import http.client
 import json
@@ -20,7 +18,6 @@ from .desktop_archive import MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAI
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
 from .publication_journal import write_receipt
-from .release_authority import MAX_BYTES, authorize, github_publication_review
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
 
 ARCHIVE = "desktop.zip"
@@ -29,7 +26,7 @@ MANIFEST = "little-leaf-downloads.json"
 CHECKSUMS = "SHA256SUMS.txt"
 ARCHIVE_EVIDENCE = ("target", "name", "sha256", "bytes", "qualification", "runtime", "inventory")
 SIGNING_EVIDENCE = ("signing", "notarization", "local_gatekeeper", "developer_team_id", "notary_submission_id",
-                    "notary_submission_sha256", "notary_log_sha256", "protected_signing_review")
+                    "notary_submission_sha256", "notary_log_sha256")
 DOWNLOAD_EVIDENCE = (*ARCHIVE_EVIDENCE, *SIGNING_EVIDENCE, "status", "asset_id", "release_id", "url")
 
 
@@ -41,10 +38,11 @@ def qualified_archive(api, common, cutoff, target, folder, *, original=None):
     plan = validate_plan(common["release_plan"])
     source, tree = plan["source_commit"], plan["source_tree"]
     records = plan["desktop"]
+    require(target in records["archives"], records.get("blocked", "No original qualified package for " + target))
     run_id, attempt = records["run_id"], records["attempt"]
     path, run = desktop_run(api, run_id, attempt, source)
     selected = records["archives"][target]
-    artifact = desktop_artifact(api, path, run, target, cutoff)
+    artifact = desktop_artifact(api, path, run, target, records.get("observed_at", cutoff))
     current = api.read(f"actions/artifacts/{artifact['id']}")
     require(artifact["id"] == selected["artifact_id"] and artifact["digest"] == selected["artifact_digest"]
             and selected.get("qualification_job_id", artifact["qualification_job_id"]) == artifact["qualification_job_id"]
@@ -59,10 +57,9 @@ def qualified_archive(api, common, cutoff, target, folder, *, original=None):
     require({path.name for path in folder.iterdir()} == {ARCHIVE, RECEIPT}, "Unexpected desktop packet inventory")
     archive = folder / ARCHIVE
     receipt = json.loads((folder / RECEIPT).read_bytes())
-    if artifact.get("macos_signing_review") is not None or receipt.get("signing") == MACOS_DEVELOPER_ID:
-        require(artifact.get("macos_signing_review") is not None and receipt.get("signing") == MACOS_DEVELOPER_ID
-                and receipt.get("protected_signing_review") == artifact["macos_signing_review"],
-                "macOS archive does not carry the protected Developer ID signing review")
+    if target == MACOS_TARGET:
+        require(artifact.get("macos_distribution") == (receipt.get("signing") == MACOS_DEVELOPER_ID),
+                "macOS archive signing mode differs from its exact supplier job")
     locks = [api.read(f"contents/{path}?ref={source}") for path in TOOLCHAIN_FILES]
     require(all(lock.get("encoding") == "base64" for lock in locks)
             and toolchain_digest(*(base64.b64decode(lock["content"]) for lock in locks)) == plan["toolchain_sha256"],
@@ -123,8 +120,8 @@ def destination(api, plan):
     require(tag_object(api, tag, plan["source_commit"]) == plan["tag_object"], "Approved tag object differs")
     release = api.read(f"releases/tags/{tag}")
     require(type(release.get("id")) is int and release["id"] > 0 and release.get("tag_name") == tag
-            and release.get("draft") is False and release.get("prerelease") is False,
-            "Expected an existing stable GitHub Release for the immutable tag")
+            and release.get("draft") is False and release.get("prerelease") is (plan["channel"] == "preview"),
+            "Expected an existing GitHub Release for the immutable tag and channel")
     return release["id"]
 
 
@@ -169,24 +166,7 @@ def require_public_aggregate(verified):
             "Manifest requires independent readback of all three exact downloads")
 
 
-def publication_scope(plan, release_id, record, common_identity):
-    return {
-        "operation": "attach-github-release-asset",
-        "channel": plan["channel"],
-        "release_id": release_id,
-        "tag": plan["release_tag"],
-        "tag_object": plan["tag_object"],
-        "source_commit": plan["source_commit"],
-        "source_tree": plan["source_tree"],
-        "toolchain_sha256": plan["toolchain_sha256"],
-        "common": common_identity,
-        "desktop": plan["desktop"],
-        "asset": record,
-        "expected_asset_id": None,
-    }
-
-
-def attach(api, token, plan, file, record, *, upload=None, approval=None, common_identity=None, verified_downloads=None,
+def attach(api, token, plan, file, record, *, upload=None, verified_downloads=None,
            readback=public_digest, expected_release_id=None, journal=None):
     name = record["name"]
     require_public_target(record.get("target"), record)
@@ -205,10 +185,6 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
                 "Explicit approved writer or Release identity missing")
         require(digest(file) == record["sha256"] and file.stat().st_size == record["bytes"],
                 "Retained bytes changed before upload")
-        require(approval is not None, "Signed asset publication approval required")
-        scope = publication_scope(plan, release_id, record, common_identity)
-        approval_sha = authorize(*approval, stage="publish", expected_scope=scope,
-                                 now=datetime.now(timezone.utc))
         if name in (MANIFEST, CHECKSUMS):
             prefix = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/"
             require(all(item["release_id"] == release_id and item["url"] == prefix + item["name"]
@@ -218,25 +194,20 @@ def attach(api, token, plan, file, record, *, upload=None, approval=None, common
         require(destination(api, plan) == release_id and locate(api, release_id, record, url) is None,
                 "Approved destination changed before upload; inspect the Release")
         if journal is not None:
-            journal({"status": "authorized-outcome-unconfirmed", "scope": scope,
-                     "publication_approval_sha256": approval_sha})
+            journal({"status": "upload-outcome-unconfirmed", "asset": record, "release_id": release_id})
         response = upload(token, release_id, record["name"], file)
         require(matching_asset(response, record, url), "Upload outcome uncertain; inspect existing asset")
         asset_id = response["id"]
         if journal is not None:
-            journal({"status": "uploaded-awaiting-verification", "scope": scope,
-                     "publication_approval_sha256": approval_sha, "accepted_asset_id": asset_id})
+            journal({"status": "uploaded-awaiting-verification", "asset": record, "release_id": release_id, "accepted_asset_id": asset_id})
     else:
         asset_id = original
-        approval_sha = None
     require(destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id
             and readback(url, record["bytes"]) == record["sha256"]
             and destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id,
             "The published download failed exact readback; inspect existing asset")
     evidence = dict(record, status="verified", asset_id=asset_id, release_id=release_id, url=url,
                     action="same-bytes" if original is not None else "uploaded")
-    if approval_sha is not None:
-        evidence["publication_approval_sha256"] = approval_sha
     return evidence
 
 
@@ -258,13 +229,25 @@ def manifest_files(plan, verified):
 
 def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=False, manifest_only=False):
     plan = validate_plan(common["release_plan"])
+    folder.mkdir(parents=True, exist_ok=True)
     outcomes = {}
     for target in targets:
+        if target not in plan["desktop"]["archives"]:
+            outcomes[target] = {"status": "blocked", "reason": plan["desktop"].get(
+                "blocked", "No original qualified archive was retained for this target")}
+            continue
         try:
             archive, record = qualified_archive(api, common, cutoff, target, folder / target)
-            outcomes[target] = attach(api, None if manifest_only else token, plan, archive, record)
+            if target == MACOS_TARGET and not public_mac_qualified(record):
+                outcomes[target] = dict(record, status="blocked", reason="Developer ID notarization and Gatekeeper qualification unavailable")
+                continue
+            outcomes[target] = attach(
+                api, None if manifest_only else token, plan, archive, record,
+                upload=None if manifest_only else upload_asset,
+                journal=lambda row: write_receipt(folder / target / "publication.json", canonical_plan(row)),
+            )
         except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
-            outcomes[target] = {"status": "failed", "error_type": type(error).__name__}
+            outcomes[target] = {"status": "failed", "reason": str(error)}
             print(f"{target}: {type(error).__name__}: {error}", flush=True)
     if publish_manifest and all(outcomes.get(target, {}).get("status") == "verified" for target in TARGETS):
         for name, data in manifest_files(plan, outcomes).items():
@@ -273,28 +256,11 @@ def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=Fa
                 file.write_bytes(data)
                 outcomes[name] = attach(api, token, plan, file, {
                     "name": name, "sha256": digest(file), "bytes": file.stat().st_size,
-                }, verified_downloads=outcomes)
+                }, upload=upload_asset, verified_downloads=outcomes)
             except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
                 outcomes[name] = {"status": "failed", "error_type": type(error).__name__}
                 print(f"{name}: {type(error).__name__}: {error}", flush=True)
     return outcomes
-
-
-def scope(event_name, github_ref, attempt, event, run_id, target, expected_tag):
-    require(github_ref == "refs/heads/main" and attempt == "1",
-            "Desktop inspection requires the exact reviewed main workflow, attempt 1")
-    if event_name == "workflow_run":
-        entry = event.get("workflow_run") or {}
-        require(entry.get("event") == "push" and entry.get("conclusion") == "success"
-                and entry.get("id") == run_id and entry.get("head_branch") == expected_tag
-                and target == "all", "Automatic inspection must use the original successful tag run")
-        return "stable-tag-inspection", TARGETS
-    require(event_name == "workflow_dispatch" and target in (*TARGETS, "manifest"),
-            "Desktop recovery requires exactly one reviewed target")
-    entry = event.get("inputs") or {}
-    require(entry.get("tag") == expected_tag and entry.get("desktop_run_id") == str(run_id)
-            and entry.get("desktop_target") == target, "Retry inputs differ from the requested selection")
-    return ("manifest-retry", TARGETS) if target == "manifest" else ("target-retry", (target,))
 
 
 def canonical_plan(plan):
@@ -302,159 +268,43 @@ def canonical_plan(plan):
                        allow_nan=False) + "\n").encode("utf-8")
 
 
-def write_attachment_journal(path, row):
-    write_receipt(path, canonical_plan(row))
-
-
-def inspect_delivery(api, selection, scope_name, targets, expected_tag, folder, *, readback=public_digest,
-                     write_inputs=None):
-    common = selection["common"]
-    origin = selection["common_origin"]
-    run, common_artifact = origin["run"], origin["artifact"]
-    require(common["schema_version"] == 3, "Desktop inspection requires the unified tag plan")
-    plan = validate_plan(common["release_plan"])
-    require(common["release_tag"] == expected_tag == plan["release_tag"],
-            "Requested tag differs from the authenticated common tag")
-    targets = tuple(targets)
-    require((scope_name in ("stable-tag-inspection", "manifest-retry") and targets == tuple(TARGETS))
-            or (scope_name == "target-retry" and len(targets) == 1 and targets[0] in TARGETS),
-            "Unknown desktop inspection scope")
-    release_id = destination(api, plan)
-    prefix = f"https://github.com/{REPOSITORY}/releases/download/{expected_tag}/"
-    archives, verified, retained = [], {}, []
-    common_identity = {"run": run["id"], "attempt": run["run_attempt"],
-                       "artifact_id": common_artifact["id"], "artifact_digest": common_artifact["digest"]}
-
-    def observe(record):
-        url = prefix + record["name"]
-        asset_id = locate(api, release_id, record, url)
-        if asset_id is not None:
-            require(readback(url, record["bytes"]) == record["sha256"],
-                    "Existing public asset does not match qualified bytes")
-        retained.append((record, url, asset_id))
-        return url, asset_id
-
-    for target in targets:
-        archive, record = qualified_archive(api, common, run["created_at"], target, folder / target)
-        url, asset_id = observe(record)
-        if target == MACOS_TARGET and not public_mac_qualified(record):
-            require(scope_name != "manifest-retry",
-                    "Manifest retry requires public macOS qualification, not native QA")
-            archives.append(dict(record, url=None, existing_asset_id=asset_id,
-                                 action="blocked-public-macos-qualification"))
-            continue
-        require(scope_name != "manifest-retry" or asset_id is not None,
-                "Manifest retry requires every exact public desktop archive")
-        archives.append(dict(record, url=url, existing_asset_id=asset_id,
-                             action="verified-present" if asset_id is not None else "proposed-attach"))
-        if write_inputs is not None:
-            write_inputs[target] = (archive, record)
-        if asset_id is None:
-            archives[-1]["publication_scope"] = publication_scope(plan, release_id, record, common_identity)
-        if asset_id is not None:
-            verified[target] = dict(record, status="verified", url=url,
-                                    release_id=release_id, asset_id=asset_id)
-
-    manifest = {"status": "not-in-scope", "files": []}
-    if scope_name != "target-retry":
-        if len(verified) != len(TARGETS):
-            manifest["status"] = "pending-verified-desktop-ids"
-        else:
-            manifest["status"] = "inspected"
-            for name, data in manifest_files(plan, verified).items():
-                record = {"name": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-                url, asset_id = observe(record)
-                manifest["files"].append(dict(record, url=url, existing_asset_id=asset_id,
-                                              action="verified-present" if asset_id is not None else "proposed-attach"))
-                if write_inputs is not None and scope_name == "manifest-retry":
-                    path = folder / name
-                    path.write_bytes(data)
-                    write_inputs[name] = (path, record)
-                if asset_id is None:
-                    manifest["files"][-1]["publication_scope"] = publication_scope(plan, release_id, record, common_identity)
-            if write_inputs is not None and scope_name == "manifest-retry":
-                write_inputs["verified_downloads"] = verified
-    require(destination(api, plan) == release_id and
-            all(locate(api, release_id, record, url) == asset_id for record, url, asset_id in retained)
-            and destination(api, plan) == release_id, "Release selection changed during inspection")
-    return {
-        "schema": "little-leaf-desktop-inspection-v1",
-        "status": "inspected-no-publication-approval",
-        "repository": REPOSITORY, "scope": scope_name, "targets": list(targets),
-        "release_id": release_id, "release_tag": expected_tag, "tag_object": plan["tag_object"],
-        "source_commit": plan["source_commit"], "source_tree": plan["source_tree"],
-        "toolchain_sha256": plan["toolchain_sha256"],
-        "common_run": run["id"], "common_attempt": run["run_attempt"],
-        "common_artifact_id": common_artifact["id"], "common_artifact_digest": common_artifact["digest"],
-        "supplier_run": plan["desktop"]["run_id"], "supplier_attempt": plan["desktop"]["attempt"],
-        "archives": archives, "manifest": manifest,
-    }
-
-
 def main():
     from qualification.reuse_main_ci import GitHub
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", type=int, required=True)
-    parser.add_argument("--target", choices=(*TARGETS, "all", "manifest"), required=True)
-    parser.add_argument("--expected-tag", required=True)
+    parser.add_argument("--run", required=True, type=int)
+    parser.add_argument("--tag", required=True)
+    parser.add_argument("--target", choices=("all", *TARGETS), default="all")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--approval", type=Path)
-    parser.add_argument("--signature", type=Path)
-    parser.add_argument("--manifest-file", choices=(MANIFEST, CHECKSUMS))
     args = parser.parse_args()
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
-    scope_name, targets = scope(os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"],
-                               os.environ["GITHUB_RUN_ATTEMPT"], event, args.run,
-                               args.target, args.expected_tag)
-    writing = args.approval is not None or args.signature is not None
-    if writing:
-        require(args.approval and args.signature
-                and ((scope_name == "target-retry" and args.manifest_file is None)
-                     or (scope_name == "manifest-retry" and args.manifest_file is not None))
-                and os.environ.get("GITHUB_WORKFLOW_REF")
-                == f"{REPOSITORY}/.github/workflows/github-release.yml@refs/heads/main",
-                "One exact write requires the reviewed main Release workflow and both signed approval files")
-    else:
-        require(args.manifest_file is None, "Manifest file selection is only for a signed operation")
-    api = GitHub(os.environ["GH_TOKEN"])
-    with tempfile.TemporaryDirectory() as scratch:
-        folder = Path(scratch)
-        selection = consume(api, args.run, folder / "common")
-        if scope_name == "stable-tag-inspection":
-            # The source Release runs independently. Retry only exact absence.
-            for attempt in range(13):
-                try:
-                    destination(api, selection["common"]["release_plan"])
-                    break
-                except HTTPError as error:
-                    if error.code != 404 or attempt == 12:
-                        raise
-                    time.sleep(5)
-        retained = {} if writing else None
-        plan = inspect_delivery(api, selection, scope_name, targets, args.expected_tag, folder, write_inputs=retained)
-        raw = canonical_plan(plan)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_bytes(raw)
-        print("Desktop bytes inspected; publication is not authorized. Plan SHA-256: "
-              + hashlib.sha256(raw).hexdigest())
-        if writing:
-            review = github_publication_review(api, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_SHA"])
-            require(args.approval.stat().st_size <= MAX_BYTES and args.signature.stat().st_size <= MAX_BYTES,
-                    "Oversized detached publication approval")
-            common_identity = {"run": plan["common_run"], "attempt": plan["common_attempt"],
-                               "artifact_id": plan["common_artifact_id"],
-                               "artifact_digest": plan["common_artifact_digest"]}
-            archive, record = retained[args.manifest_file or args.target]
-            journal = args.output.with_name("attachment-attempt.json")
-            evidence = attach(api, os.environ["GH_TOKEN"], selection["common"]["release_plan"], archive, record,
-                              upload=upload_asset, approval=(args.approval.read_bytes(), args.signature.read_bytes()),
-                              common_identity=common_identity, verified_downloads=retained.get("verified_downloads"),
-                              journal=lambda row: write_attachment_journal(journal, {**row, "protected_review": review}))
-            evidence["protected_review"] = review
-            evidence.update(tag=plan["release_tag"], tag_object=plan["tag_object"], source_commit=plan["source_commit"],
-                            source_tree=plan["source_tree"], common=common_identity)
-            args.output.with_name("delivery.json").write_bytes(canonical_plan(evidence))
+    require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
+            and os.environ.get("GITHUB_REF") == "refs/heads/main"
+            and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
+            and os.environ.get("GITHUB_EVENT_NAME") in {"workflow_run", "workflow_dispatch"},
+            "Desktop delivery requires the authenticated main release workflow")
+    token = os.environ["GH_TOKEN"]
+    api = GitHub(token)
+    with tempfile.TemporaryDirectory(prefix="little-leaf-release-") as temp:
+        work = Path(temp)
+        selection = consume(api, args.run, work / "common")
+        common = selection["common"]
+        require(common["schema_version"] == 3 and common["release_tag"] == args.tag,
+                "Desktop delivery requires the original common run for this exact tag")
+        cutoff = selection["common_origin"]["run"]["created_at"]
+        targets = TARGETS if args.target == "all" else (args.target,)
+        outcomes = delivery(api, common, cutoff, targets, work / "desktop", token,
+                            publish_manifest=args.target == "all")
+        if args.target != "all" and outcomes[args.target]["status"] == "verified":
+            aggregate = delivery(api, common, cutoff, TARGETS, work / "readback", token,
+                                 publish_manifest=True, manifest_only=True)
+            outcomes.update({name: aggregate[name] for name in (MANIFEST, CHECKSUMS) if name in aggregate})
+        args.output.mkdir(parents=True, exist_ok=True)
+        for journal in (work / "desktop").glob("*/publication.json"):
+            (args.output / (journal.parent.name + "-publication.json")).write_bytes(journal.read_bytes())
+        (args.output / "desktop.json").write_bytes(canonical_plan({
+            "tag": args.tag, "tag_object": common["release_plan"]["tag_object"],
+            "common_run": args.run, "source_commit": common["source_commit"], "targets": outcomes,
+        }))
 
 
 if __name__ == "__main__":

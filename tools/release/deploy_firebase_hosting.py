@@ -29,7 +29,6 @@ from release.common_firebase import STATUS as COMMON_LIVE_STATUS, validate_packe
 from release.release_metadata import FIXED_ITCH_PREFIX
 from release.publication_journal import write_receipt
 from qualification.reuse_main_ci import GitHub
-from release.release_authority import FIREBASE_PUBLICATION_WORKFLOW, MAX_BYTES, authorize, github_publication_review
 
 SITE = 'little-leaf-41e5d'
 ORIGIN = 'https://' + SITE + '.firebaseapp.com/'
@@ -345,38 +344,8 @@ def restore_previous(api, receipt, previous, original, previous_marker, save):
     save()
 
 
-def prepared_recovery(api, common, current, previous, original_run, *, following_run=None):
-    from release.delivery_summary import has_digest, identity, require_firebase_receipt
-    from release.verify_web_destination import (firebase_prepared_version_status, firebase_reconciliation_status,
-                                               observe_prepared_hosting_version, original_publication_receipt)
-
-    history_api = GitHub(os.environ['GH_TOKEN'])
-    evidence = {'qualification_run': current['qualification_run']}
-    if os.environ.get('EVIDENCE_CUSTODY_INPUTS'):
-        from release.delivery_evidence_custody import archived_reconciliation_api
-
-        history_api, pointer = archived_reconciliation_api(
-            history_api, identity(common), 'web-firebase', current['qualification_run'], original_run)
-        evidence['archived_original_receipt_catalog'] = pointer
-    old, check_history = original_publication_receipt(
-        history_api, 'web-firebase', original_run, evidence, following_run=following_run)
-    required = ('qualification_run', 'qualification_attempt', 'qualification_artifact', 'qualification_digest')
-    require_firebase_receipt(old, common, {**{key: current[key] for key in required},
-                                          'manifest_sha256': current['variant_manifest_sha256']})
-    hashes = ('preserved_hosting_config_sha256', 'previous_files_sha256', 'previous_live_marker_sha256',
-              'candidate_hosting_config_sha256', 'candidate_files_sha256')
-    if (not has_digest(old.get('publication_approval_sha256'))
-            or old.get('status') not in ('staging', 'finalized-not-released', 'release-outcome-pending')
-            or firebase_reconciliation_status(old, previous) != 'original-hosting-baseline-current'
-            or any(old.get(key) != current[key] for key in hashes)
-            or firebase_prepared_version_status(old, observe_prepared_hosting_version(api, old)) != 'finalized-exact'):
-        raise ValueError('Original Hosting attempt has no matching finalized candidate on the exact baseline')
-    check_history()
-    return evidence, old['hosting_version'], check_history
-
-
 def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_origin=None, expected_previous=None,
-           publication_approval=None, plan_only=False, protected_review=None, resume_run=None):
+           tag_delivery=False):
     manifest, marker = verify_live_package(folder, source_sha, manifest_sha, staging_origin=staging_origin)
     common=manifest.get('status') == COMMON_LIVE_STATUS
     if expected_previous is not None:
@@ -385,13 +354,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
             raise ValueError('Bounded recovery requires an authenticated common-qualified live package')
     common_proof = manifest.get('common_tag_reuse', {}).get('common', {}) if common else {}
     unified = common_proof.get('schema_version') == 3
-    if unified and ((publication_approval is None and not plan_only) or expected_previous is None):
-        raise ValueError('Unified Hosting requires signed scoped publication and an exact previous revision')
-    if not unified and (publication_approval is not None or plan_only or resume_run is not None):
-        raise ValueError('Unified approval cannot authorize legacy Hosting publication')
-    if resume_run is not None and (type(resume_run) is not int or resume_run <= 0
-            or (not plan_only and protected_review is None)):
-        raise ValueError('Resuming a Hosting candidate requires its protected original run')
+    if unified != tag_delivery:
+        raise ValueError('Fixed-entry Hosting delivery requires the original owner tag workflow')
     additions = []
     if common:
         proposed = manifest.get('hosting_header_additions')
@@ -424,8 +388,6 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                'source_tree': marker['source_tree'], 'variant_manifest_sha256': manifest_sha,
                'hosting_url': ORIGIN, 'live_marker': marker, 'hosted_acceptance': 'not-yet-tested',
                'automatic_rollback_allowed': expected_previous is not None}
-    if protected_review is not None:
-        receipt['protected_review'] = protected_review
     if unified:
         run, artifact = staging_origin['run'], staging_origin['artifact']
         receipt.update(tag=common_proof['release_tag'], tag_object=common_proof['release_plan']['tag_object'],
@@ -474,6 +436,9 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
         return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
                                          ensure_ascii=False, allow_nan=False).encode()).hexdigest()
     baseline_config_hash = config_digest(baseline_config)
+    if tag_delivery:
+        expected_previous = {**previous, 'config_sha256': baseline_config_hash}
+        receipt['automatic_rollback_allowed'] = True
     config_hash = config_digest(config)
     if expected_previous is not None and {**previous, 'config_sha256': baseline_config_hash} != expected_previous:
         raise ValueError('Approved previous release/version/configuration drifted; live unchanged')
@@ -509,31 +474,13 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     receipt.update(previous_files_sha256=record_digest(original), previous_file_count=len(original),
                    candidate_files_sha256=record_digest(paths), candidate_file_count=len(paths))
     save()
-    def hosting_scope():
-        artifact = staging_origin['artifact']
-        run = staging_origin['run']
-        return {
-            'operation': 'publish-firebase-unified-with-owned-rollback', 'site': SITE,
-            'channel': common_proof['release_plan']['channel'], 'tag': common_proof['release_tag'],
-            'tag_object': common_proof['release_plan']['tag_object'],
-            'source_commit': source_sha, 'source_tree': marker['source_tree'],
-            'common_run': common_proof['common_run_id'], 'variant_run': run['id'],
-            'variant_attempt': run['run_attempt'], 'variant_artifact': artifact['id'],
-            'variant_artifact_digest': artifact['digest'], 'variant_manifest_sha256': manifest_sha,
-            'expected_previous': expected_previous, 'previous_files_sha256': receipt['previous_files_sha256'],
-            'previous_live_marker_sha256': receipt['previous_live_marker_sha256'],
-            'candidate_files_sha256': receipt['candidate_files_sha256'], 'candidate_config_sha256': config_hash,
-        }
     def baseline_unchanged():
         current = api.request('GET', previous['version'])
         return (release_head(api) == previous and current.get('name') == previous['version']
                 and current.get('status') == 'FINALIZED'
                 and config_digest(current.get('config')) == baseline_config_hash
                 and active_files(api, previous['version']) == original)
-    check_history = None
-    version = None
     if unified:
-        scope = hosting_scope()
         if not baseline_unchanged() or current_marker() != staging_origin['live_baseline']:
             raise RuntimeError('Hosting baseline changed before candidate creation')
         if marker == staging_origin['live_baseline']:
@@ -543,51 +490,32 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                            hosting_release=previous['release'], mutation_performed=False)
             save()
             return receipt
-        if resume_run is not None:
-            origin_evidence, version, check_history = prepared_recovery(
-                api, common_proof, receipt, previous, resume_run,
-                following_run=None if plan_only else protected_review['run_id'])
-            recovery = {key: origin_evidence[key] for key in ('original_publication_run', 'original_receipt_sha256')}
-            receipt.update(recovery, hosting_version=version, status='finalized-not-released')
-            if 'archived_original_receipt_catalog' in origin_evidence:
-                receipt['archived_original_receipt_catalog'] = origin_evidence['archived_original_receipt_catalog']
-            scope.update(operation='publish-firebase-finalized-version-with-owned-rollback',
-                         resume={**recovery, 'hosting_version': version})
-        if plan_only:
-            receipt.update(status='inspected-no-publication-approval', publication_scope=scope)
-            save()
-            return receipt
-        receipt['publication_approval_sha256'] = authorize(
-            *publication_approval, stage='publish', expected_scope=scope, now=datetime.now(timezone.utc))
-        if version is None:
-            receipt['status'] = 'version-create-outcome-pending'
+        receipt['status'] = 'version-create-outcome-pending'
         save()
-    if version is None:
-        version = api.request('POST', SITE_PATH + '/versions', {'config': config}).get('name', '')
-        if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
-            raise ValueError('Unconfirmed version creation; do not retry blindly')
-        receipt.update({'status': 'staging', 'hosting_version': version});save()
-        result = api.request('POST', version + ':populateFiles', {'files': paths})
-        upload_url = 'https://upload-firebasehosting.googleapis.com/upload/' + version + '/files'
-        required = result.get('uploadRequiredHashes', [])
-        if (result.get('uploadUrl') != upload_url or not isinstance(required, list)
-                or len(set(required)) != len(required) or not set(required).issubset(compressed)):
-            raise ValueError('Untrusted upload response; nothing outside the exact approved site will be sent')
-        for hash_value in required:
-            api.request('POST', upload_url + '/' + hash_value, compressed[hash_value], upload=True)
-        if not baseline_unchanged():
-            raise RuntimeError('Existing Hosting inventory or configuration changed; candidate not finalized')
-        finalized = api.request('PATCH', version + '?update_mask=status', {'status': 'FINALIZED'})
-        if finalized.get('name') != version or finalized.get('status') != 'FINALIZED':
-            raise ValueError('New Hosting version was not finalized; live release untouched')
-        receipt['status'] = 'finalized-not-released';save()
+
+    version = api.request('POST', SITE_PATH + '/versions', {'config': config}).get('name', '')
+    if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
+        raise ValueError('Unconfirmed version creation; do not retry blindly')
+    receipt.update({'status': 'staging', 'hosting_version': version});save()
+    result = api.request('POST', version + ':populateFiles', {'files': paths})
+    upload_url = 'https://upload-firebasehosting.googleapis.com/upload/' + version + '/files'
+    required = result.get('uploadRequiredHashes', [])
+    if (result.get('uploadUrl') != upload_url or not isinstance(required, list)
+            or len(set(required)) != len(required) or not set(required).issubset(compressed)):
+        raise ValueError('Untrusted upload response; nothing outside the exact approved site will be sent')
+    for hash_value in required:
+        api.request('POST', upload_url + '/' + hash_value, compressed[hash_value], upload=True)
+    if not baseline_unchanged():
+        raise RuntimeError('Existing Hosting inventory or configuration changed; candidate not finalized')
+    finalized = api.request('PATCH', version + '?update_mask=status', {'status': 'FINALIZED'})
+    if finalized.get('name') != version or finalized.get('status') != 'FINALIZED':
+        raise ValueError('New Hosting version was not finalized; live release untouched')
+    receipt['status'] = 'finalized-not-released';save()
     candidate = api.request('GET', version)
     if (candidate.get('name') != version or candidate.get('status') != 'FINALIZED'
             or config_digest(candidate.get('config')) != config_hash
             or active_files(api, version) != paths):
         raise RuntimeError('Finalized candidate inventory or configuration differs; live release untouched')
-    if check_history is not None:
-        check_history()
     if not baseline_unchanged():
         raise RuntimeError('Another release changed during staging; live release untouched')
     if common and current_marker()!=staging_origin['live_baseline']:
@@ -595,9 +523,6 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     deadline = getattr(api, 'deadline', None)
     if expected_previous is not None and deadline is not None and deadline-time.monotonic() < 480:
         raise RuntimeError('Insufficient smoke/restore budget before publication; live unchanged')
-    if unified and authorize(*publication_approval, stage='publish', expected_scope=scope,
-                             now=datetime.now(timezone.utc)) != receipt['publication_approval_sha256']:
-        raise RuntimeError('Hosting approval changed during candidate staging')
     receipt['status'] = 'release-outcome-pending';save()
     release = api.request('POST', SITE_PATH + '/releases?' + urlencode({'versionName': version}), {})
     if (not RELEASE_RE.fullmatch(release.get('name', ''))
@@ -1177,41 +1102,12 @@ def main():
     parser.add_argument('--expected-previous-release')
     parser.add_argument('--expected-previous-version')
     parser.add_argument('--expected-previous-config-sha256')
-    parser.add_argument('--publication-approval', type=Path)
-    parser.add_argument('--publication-signature', type=Path)
-    parser.add_argument('--plan-unified', action='store_true')
-    parser.add_argument('--resume-run', type=int)
     args = parser.parse_args()
     previous = approved_previous(getattr(args, 'expected_previous_release', None),
                                  getattr(args, 'expected_previous_version', None),
                                  getattr(args, 'expected_previous_config_sha256', None))
     if previous is not None and (args.itch_test_entry or args.itch_preview):
         raise ValueError('Previous-version recovery is separate from preview/test-entry modes')
-    approval_path = getattr(args, 'publication_approval', None)
-    signature_path = getattr(args, 'publication_signature', None)
-    publication_approval = None
-    protected_review = None
-    plan_only = getattr(args, 'plan_unified', False)
-    resume_run = getattr(args, 'resume_run', None)
-    if resume_run is not None and not (plan_only or approval_path):
-        raise ValueError('A prepared-version recovery requires a separate unified plan or write')
-    if plan_only and (previous is None or args.verify_only or args.itch_test_entry or args.itch_preview
-                      or approval_path or signature_path):
-        raise ValueError('Unified Hosting planning is a separate read-only request with a reviewed prior revision')
-    if approval_path or signature_path:
-        if (not approval_path or not signature_path or previous is None
-                or args.verify_only or args.itch_test_entry or args.itch_preview
-                or os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
-                or os.environ.get('GITHUB_RUN_ATTEMPT') != '1'
-                or os.environ.get('GITHUB_WORKFLOW_REF') !=
-                f'yiyousiow000814/little-leaf/{FIREBASE_PUBLICATION_WORKFLOW}@refs/heads/main'
-                or not 0 < approval_path.stat().st_size <= MAX_BYTES
-                or not 0 < signature_path.stat().st_size <= MAX_BYTES):
-            raise ValueError('Exact main Hosting publication requires both approval files and a reviewed prior revision')
-        publication_approval = approval_path.read_bytes(), signature_path.read_bytes()
-        protected_review = github_publication_review(
-            GitHub(os.environ['GH_TOKEN']), int(os.environ['GITHUB_RUN_ID']),
-            os.environ['GITHUB_SHA'], workflow=FIREBASE_PUBLICATION_WORKFLOW)
     origin = json.loads(args.staging_origin.read_text()) if args.staging_origin else None
     if args.itch_test_entry:
         if args.itch_preview or origin is None:
@@ -1243,17 +1139,12 @@ def main():
         print('Published one-day preview at ' + result['hosting_url'] + '; exact auth hostname approval remains pending')
     else:
         api = Transport(os.environ.get('FIREBASE_HOSTING_ACCESS_TOKEN'),
-                        deadline=time.monotonic()+840 if previous is not None else None,
-                        read_only=plan_only)
+                        deadline=time.monotonic()+840 if previous is not None else None)
         result = deploy(args.variant, args.sha, args.manifest_sha256, args.output, api,
                         lambda marker: live_smoke(marker, deadline=api.deadline),
-                        staging_origin=origin, expected_previous=previous,
-                        publication_approval=publication_approval, plan_only=plan_only,
-                        protected_review=protected_review, resume_run=resume_run)
+                        staging_origin=origin, expected_previous=previous)
         if result['status'] == 'already-current':
             print('The exact Hosting inventory and marker are already current; no provider write')
-        elif plan_only:
-            print('Unified Hosting scope recorded from the exact live baseline; no provider write')
         else:
             print('Published selected test build at ' + result['hosting_url'] + '; account/device acceptance remains pending')
 

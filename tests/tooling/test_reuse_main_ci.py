@@ -32,8 +32,6 @@ class API:
             digest='sha256:' + 'c' * 64, workflow_run={'id': 7, 'head_sha': SHA})]
 
     def read(self, path):
-        if path == 'actions/runs/7/attempts/2':
-            return self.runs[0]
         return dict(id=3, path=reuse.WORKFLOW, state='active')
 
     def pages(self, path, key):
@@ -99,16 +97,6 @@ class QualificationTests(unittest.TestCase):
     def test_latest_failed_run_does_not_fall_back_to_old_green(self):
         api = API(); failed = run(); failed.update(id=8, conclusion='failure'); api.runs.append(failed)
         with self.assertRaises(ValueError): reuse.resolve(api, SHA, 0)
-
-    def test_tag_uses_the_approved_attempt_and_rejects_a_substitute(self):
-        api = API()
-        api.runs.append(run() | {'id': 8, 'status': 'in_progress'})
-        approved = dict(qualification_run_id=7, qualification_attempt=2, artifact_id=11,
-                        artifact_digest=api.artifacts[0]['digest'])
-        self.assertEqual(reuse.resolve_approved(api, SHA, approved), (api.runs[0], api.artifacts[0]))
-        for changes in ({'artifact_id': 12}, {'artifact_digest': 'sha256:' + '0' * 64}):
-            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'artifact identity changed'):
-                reuse.resolve_approved(api, SHA, approved | changes)
 
     def test_redirect_never_forwards_github_authorization(self):
         request = urllib.request.Request('https://api.github.com/artifact', headers={'Authorization': 'Bearer fake'})
@@ -326,9 +314,8 @@ class WorkflowTests(unittest.TestCase):
             'little-leaf-itch-publication-', 'actions: read']:
             self.assertIn(required, text)
         self.assertNotIn('actions: write', text)
-        legacy, unified = text.split('  unified-itch-publication:', 1)
-        self.assertNotIn('id-token:', legacy)
-        diagnostic, publishing = legacy.split('  publish:', 1)
+        self.assertNotIn('id-token:', text)
+        diagnostic, publishing = text.split('  publish:', 1)
         self.assertEqual(publishing.count('BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}'), 1)
         self.assertEqual(diagnostic.count('BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}'), 1)
         self.assertIn("github.event_name == 'workflow_dispatch'", diagnostic)
@@ -344,9 +331,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("inputs.qualified_run_id != ''",publishing)
         # A rerun must be refused by the job before Butler credentials or upload.
         publish_condition = publishing.split('    runs-on:', 1)[0]
-        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.unified_operation == 'none' && inputs.qualified_run_id != '' && github.run_attempt == 1", publish_condition)
-        self.assertIn("inputs.web_custody_inputs == ''", publish_condition)
-        self.assertIn("inputs.evidence_custody_inputs == ''", publish_condition)
+        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.qualified_run_id != '' && github.run_attempt == 1", publish_condition)
         self.assertIn("inputs.qualified_run_id == ''",diagnostic)
         self.assertIn('ref: ${{ steps.common.outputs.source_sha }}',publishing)
         self.assertLess(publishing.index('git -C coordinator fetch --no-tags origin main'),
@@ -355,14 +340,6 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(publishing.index('ref: ${{ steps.common.outputs.source_sha }}'),publishing.index('BUTLER_API_KEY:'))
         self.assertNotIn('common_tag.py consume',publishing)
         self.assertNotIn('reuse_main_ci.py',publishing)
-        self.assertIn('environment: little-leaf-release-publication', unified)
-        self.assertIn("vars.LITTLE_LEAF_UNIFIED_WEB_WRITER == 'enabled'", unified)
-        self.assertIn("inputs.unified_operation != 'fixed-plan'", unified)
-        self.assertLess(unified.index('test "$UNIFIED_PACKET" = true'), unified.index('BUTLER_API_KEY:'))
-        self.assertIn("if: inputs.unified_operation == 'plan' || inputs.unified_operation == 'write'", unified)
-        reconciliation = unified.split('- name: Reconcile the original itch upload', 1)[1]
-        self.assertIn("--reconcile-itch-run", reconciliation)
-        self.assertNotIn('publish_itch.py', reconciliation)
 
 
 if __name__ == '__main__':

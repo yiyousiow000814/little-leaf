@@ -132,19 +132,6 @@ def qualified_artifact(api, run, sha):
     return artifact
 
 
-def resolve_approved(api, sha, grant):
-    run_id, attempt = grant['qualification_run_id'], grant['qualification_attempt']
-    if any(type(value) is not int or value <= 0 for value in (run_id, attempt)):
-        raise ValueError('Approved Web run and attempt IDs must be positive integers')
-    run = api.read(f'actions/runs/{run_id}/attempts/{attempt}')
-    if not trusted(run, sha, workflow_id(api)) or run.get('id') != run_id or run.get('run_attempt') != attempt:
-        raise ValueError('Approved Web run does not match the exact trusted source and attempt')
-    artifact = qualified_artifact(api, run, sha)
-    if artifact['id'] != grant['artifact_id'] or artifact['digest'] != grant['artifact_digest']:
-        raise ValueError('Approved Web artifact identity changed')
-    return run, artifact
-
-
 def resolve(api, sha, wait_seconds=1200, *, clock=time.monotonic, sleep=time.sleep):
     identifier = workflow_id(api)
     deadline = clock() + wait_seconds
@@ -265,20 +252,13 @@ def main():
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     api = GitHub(os.environ.get('GH_TOKEN', ''))
-    approved = None
-    if args.tag:
-        from release.common_tag import approved_suppliers
-        approved = approved_suppliers(ROOT, args.tag, args.sha, os.environ, api=api)
-    run, artifact = (resolve_approved(api, args.sha, approved[0]['web']) if approved
-                     else resolve(api, args.sha, args.wait_seconds))
+    run, artifact = resolve(api, args.sha, args.wait_seconds)
     digest = artifact['digest'].removeprefix('sha256:')
     data = download_release_artifact(api, artifact)
     web = output / 'web'
     extract(data, digest, web)
     manifest = bind_package(web, ROOT, args.sha, git('rev-parse', 'HEAD^{tree}'), run, args.tag)
     original_manifest = sha256(web / 'release-manifest.json')
-    if approved and original_manifest != approved[0]['web']['qualified_manifest_sha256']:
-        raise ValueError('Approved qualified Web manifest changed')
     packed_smoke(web, output)
     # Only release metadata is added. Every qualified runtime/asset byte stays exact.
     receipt = {'schema_version': 1, 'repository': REPOSITORY, 'workflow': WORKFLOW,

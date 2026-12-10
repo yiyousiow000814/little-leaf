@@ -14,13 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qualification.desktop_smoke import exercise_x64
 from qualification.macos_arm64_smoke import BUNDLE_ID, bundle_identity, command, exercise, isolated, verify_distribution
 from qualification.reuse_main_ci import GitHub
-from release.cloud_storage_custody import protected_custody_review
 from release.common_tag import consume
-from release.delivery_summary import archived_selection, historical_desktop, identity, protected_desktop_receipts
 from release.desktop_archive import MACOS_TARGET, MAX_ARCHIVE, TARGETS, digest, inventory
 from release.firebase_release_gate import REPOSITORY, require
-from release.github_desktop_assets import asset_name, destination, locate, public_digest
-from release.release_authority import canonical
+from release.github_desktop_assets import canonical_plan, destination, locate, public_digest, qualified_archive, require_public_target
 from release.unified_plan import validate_plan
 
 
@@ -28,19 +25,20 @@ def prepare(api, selection, target, scratch, output, *, download=public_digest):
     common = selection["common"]
     plan = validate_plan(common["release_plan"])
     cutoff = selection["common_origin"]["run"]["created_at"]
-    receipts = protected_desktop_receipts(api, selection, cutoff, scratch, names={target})
-    record = receipts.get(target, {})
-    url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{asset_name(plan['release_tag'], target)}"
-    require(historical_desktop(plan, target, record, url) and record["bytes"] <= MAX_ARCHIVE,
-            "Expected an authenticated, qualified publication receipt for the exact target")
-    release_id, asset_id = record["release_id"], record["asset_id"]
-    require(destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id,
-            "Approved public asset ID or Release changed before download")
+    _, record = qualified_archive(api, common, cutoff, target, scratch)
+    require_public_target(target, record)
+    require(record["bytes"] <= MAX_ARCHIVE, "Public download exceeds qualified archive budget")
+    release_id = destination(api, plan)
+    url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
+    asset_id = locate(api, release_id, record, url)
+    require(asset_id is not None, "Original qualified public attachment is unavailable")
+    record.update(release_id=release_id, asset_id=asset_id, url=url, status="verified")
     output.mkdir(parents=True)
     require(download(url, record["bytes"], output=output / "download.zip") == record["sha256"]
             and destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id,
             "Public download or provider revision differs from the qualified archive")
-    return {**identity(common), "asset": record}
+    return {"tag": plan["release_tag"], "tag_object": plan["tag_object"], "common_run": common["common_run_id"],
+            "source_commit": common["source_commit"], "asset": record}
 
 
 def exercise_macos(extracted, work, record, tag):
@@ -102,19 +100,16 @@ def main():
         work = Path(directory)
         if args.prepare_run is not None:
             api = GitHub(os.environ["GH_TOKEN"])
-            review = protected_custody_review(api)
-            selected = (archived_selection(api, args.prepare_run, args.tag, desktop_target=args.target)
-                        if os.environ.get("CUSTODY_RECOVERY_INPUTS") else consume(api, args.prepare_run, work / "common"))
+            selected = consume(api, args.prepare_run, work / "common")
             require(selected["common"]["release_tag"] == args.tag, "Public download acceptance belongs to another tag")
-            record = prepare(api, selected, args.target, work / "receipts", args.evidence)
-            result = {**record, "protected_review": review}
+            result = prepare(api, selected, args.target, work / "supplier", args.evidence)
         else:
             prepared = json.loads((args.evidence / "download.json").read_bytes())
             require(prepared["asset"]["target"] == args.target, "Prepared package belongs to another target")
             result = check_download(prepared, args.evidence / "download.zip", work)
             result.update(runtime_run=int(os.environ["GITHUB_RUN_ID"]), runtime_attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_bytes(canonical(result))
+    args.output.write_bytes(canonical_plan(result))
 
 
 if __name__ == "__main__":

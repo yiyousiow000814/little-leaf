@@ -2,521 +2,68 @@
 
 ## Unified tag delivery candidate
 
-**Draft. Unified delivery is unavailable.** The candidate can inspect and
-qualify evidence, but it cannot publish unified Web builds or attach desktop
-downloads. Enabling `LITTLE_LEAF_UNIFIED_RELEASE` does not enable these writes.
-Keep it unset during review. The existing separately approved legacy stable
-Web route is unchanged. Do not push a tag to test the candidate, dispatch a
-legacy retry as a substitute, or mark the unified release ready.
+The owner explicitly approves a version and pushes its one version tag. The
+tag must match the reviewed release notes and an exact commit on first-parent
+`main`. The tag qualification reuses the complete main Web CI run and
+startup-tests its packed game. Ordinary PRs and main pushes can qualify and
+retain builds. They cannot publish. Moving a tag or rerunning its original
+qualification does not create a new release request.
 
-The future goal is one separately approved version tag on an exact eligible
-commit in `main`, delivering all five required targets: itch.io, Firebase,
-Windows x64, macOS ARM64 and Linux x64. iPhone and iPad Safari remain Web
-acceptance surfaces, not additional downloads. A source Release, an upload,
-a public byte match and actual player acceptance are distinct results. A
-qualified packet, a green PR or approval to review or merge is not approval
-to activate publishing, create a tag, retry a write or roll back.
+| Work package | REL IDs | Pipeline |
+| --- | --- | --- |
+| A · Release entry | REL01, REL06 | Check owner tag creation, version, source ancestry, tree, immutable ref and exact-main CI. |
+| B · Platform builds | REL02–REL04 | Use pinned Web and desktop tools and the existing x64 and ARM64 exports. |
+| C · Original bytes | REL07, REL13, REL14 | Retain qualified packages and attempt receipts in Actions. Attach desktop ZIPs by their original digests. |
+| D · Delivery | REL05, REL08, REL09 | Publish GitHub downloads independently of Web. Verify the fixed Firebase entry before switching itch. Retry one target against its original run. |
+| E · Verification | REL10–REL12 | Read provider revisions, public bytes, links, package hashes and runtime outcomes in one five-target report. |
+| F · Cleanup | REL15 | Keep the legacy paths available until the replacement has passed real delivery and recovery. |
 
-A Preview may have unfinished features, but the delivered build must be
-stable and playable and pass the normal gameplay, stability and save checks.
-A Preview may be public when separately approved. Preview scope, release
-channel, GitHub Latest promotion and approved destinations are separate
-decisions. Staging or isolation describes a destination, not what Preview
-means. Neither a Preview label nor a prerelease flag authorizes a change to
-any live destination, staging route or Latest.
+Stable releases use `vX.Y.Z` or the existing lowercase hotfix suffix.
+A SHA-tagged Preview uses `vX.Y.Z-pre.<shortSHA>` and must match that source
+prefix. The tagged notes declare the channel. Preview remains a prerelease,
+and an incomplete release never changes stable Latest.
 
-The unified Preview route is currently unavailable. An isolated rollout
-would need approved and verified separate Web destinations and matching
-desktop distribution. A SHA prerelease does not enter the unified stable
-plan, and GitHub's prerelease flag does not isolate the legacy live Web
-destinations. Stop before creating a tag for an unsupported scope.
+### Delivery and recovery
 
-### Candidate evidence and approval boundary
+For a new tag, **Check and build Web** retains the original common packet.
+**Create GitHub Release** validates that receipt, creates its source Release,
+and attaches the original qualified ZIPs. An identical public download
+succeeds without an upload. A conflicting existing asset stops that target.
+The download manifest and SHA-256 list are created once every desktop asset
+has been independently read back. Public download acceptance runs each
+available desktop ZIP on its native runner with a synthetic profile.
 
-- **Exact source and retained packages.** The ordinary **Check and build
-  Web** run binds the integrated source and original Web package. A successful
-  **Qualify exact-main desktop downloads** push run on that same commit must
-  supply all three original ZIPs and their validation records. PR smokes on
-  all three platforms are test evidence only, not retained release suppliers.
-  The macOS ARM64 ad hoc signature proves neither Developer ID signing and
-  notarization nor Gatekeeper acceptance of a downloaded app.
-- **Read-only desktop plan.** The candidate inspects the existing Release,
-  revalidates the tag, exact source and tree, qualified run and retained
-  archives, and checks existing asset identities and public hashes. It emits
-  a canonical plan with a digest, not a delivery receipt. The plan binds the
-  release ID, requested scope, exact targets and package digests, supplier
-  run and attempt, and expected existing asset state. A conflict or expired
-  artifact blocks inspection; do not rebuild or replace the original bytes.
-  A manifest-only plan requires all three downloads already verified.
-  A public hash check of an existing download does not restore an expired
-  supplier archive or qualify replacement bytes.
-- **Owner approval.** Unified common qualification reads the owner's pre-tag
-  approval from an authenticated GitHub Actions record. The scope includes the
-  exact main commit and tree, version, channel, destinations and original
-  supplier identities. The annotated tag carries three lines:
-  `little-leaf-release-authorization-v1`, the Base64 canonical release grant
-  and the Base64 decimal approval run ID. GitHub must identify the repository
-  owner as the original tag pusher. Before a write, the publisher verifies a
-  separate owner record for the exact tag object, artifacts, operation and
-  expected destination state and rechecks that state. Grants expire within
-  24 hours. A retry needs its own current, scoped approval. The verifier
-  rejects workflow inputs, feature flags and unrelated CI runs as proof.
-  macOS still requires the final Developer ID signed, notarized and stapled
-  ZIP from its qualified supplier.
-- **Unified GitHub operations.** In the existing GitHub Release workflow,
-  `source-plan` reads the exact common run, rendered notes hash, tag object and
-  current Latest for review. It lists all five destinations, identifies the
-  qualified common Web packet and reads the original three desktop archives
-  for their SHA-256, member inventory and runtime evidence. Prepare the
-  Firebase and itch plans separately to establish their exact provider states.
-  The protected `source` operation requires a matching
-  owner-approved grant and reads back the Release without changing Latest. The protected
-  `desktop-write` operation accepts one owner-approved target or manifest
-  attachment. The job requires the separate `LITTLE_LEAF_GITHUB_WRITER` switch
-  and verifies the owner request and GitHub approval record before writing.
-  The legacy reconciler excludes unified tags from Latest promotion, including
-  when a legacy run arrives afterwards.
-- **Latest review.** `latest-plan` verifies public downloads on the exact
-  candidate Release before it becomes Latest. Use `latest-custody-plan` to
-  produce the approved promotion scope from an approved custody summary bundle.
-  The plan requires all five
-  current delivery and runtime checks, including both verified desktop
-  manifest attachments and the separate iPhone and iPad results for each
-  Web target. It also requires readback of the common snapshot, the original
-  Web packet and all three desktop storage generations. The approved scope
-  binds the candidate Release ID, source and
-  notes, five destination identities, package fingerprints, acceptance
-  runs, custody generations and the observed current Latest. The protected `latest-publish`
-  operation repeats those checks under the same release queue. It requires
-  matching approval, a newer stable version and eligible source history,
-  and independently reads back the resulting Latest. Supply the same custody
-  bundle with the promotion approval.
-- **Web cutover.** The legacy wrapper still loads `/itch/`. Unified staging
-  binds the wrapper and its compiled Firebase frame to
-  `/itch/releases/<tag>/<source>/`. The shared packet validates the exact
-  tested path, files and frame headers. Future Hosting overlays preserve
-  existing fixed directories and reject conflicting contents before creating
-  a provider version. The fixed entry must be published and verified before
-  itch selects its wrapper. This preparation, hosted verification and
-  recovery still need isolated delivery evidence. Unified writers remain
-  disarmed and the legacy workflow retains its prior order and gates.
-- **Unified Hosting dispatch.** `unified-firebase-plan` reads the active
-  release, version, files and configuration and emits the exact publication
-  scope without sending writes. `unified-firebase-write` requires that scope
-  approved in a GitHub owner approval run, an owner-requested first attempt and the separate
-  `LITTLE_LEAF_UNIFIED_WEB_WRITER` switch. A current marker with matching
-  provider files and configuration skips publication. Web runtime and
-  device acceptance remain separate.
-- **Unified itch dispatch.** In the itch workflow, `fixed-plan` reads the
-  complete fixed directory, verifies its public bytes against the qualified
-  packet and produces the fixed manifest and unsigned readback scope. The
-  approved scope is bound to the observed Hosting release and version.
-  Then `plan` reads the approved fixed-entry manifest, the current Butler
-  channel and the game iframe selected by the public itch page. The protected
-  `write` operation verifies a separate GitHub approval run for that scope and rechecks
-  both provider revisions and public iframe selection before the one permitted
-  upload. An inaccessible page or ambiguous iframe stops the operation.
-  The workflow requires an approved short-lived Hosting
-  reader identity in the repository variable `LITTLE_LEAF_ITCH_HOSTING_READER`. The separate
-  `verify_only` request reads the publicly selected wrapper and its hosted
-  entry after upload or when investigating an uncertain outcome.
-- **Delivery status refresh.** Dispatch the GitHub release workflow with
-  `unified_operation: summary` and the existing common tag run ID to read
-  delivery evidence without writes. The Web report selects the newest completed
-  protected publication request for each platform, checks the approval history and
-  qualification identities, and links the original attempt. Firebase public
-  readback checks the exact provider release, version, inventory and configuration.
-  itch public readback checks the expected upload slot and selected build. These
-  observations describe that attempt. Current Web runtime and device acceptance
-  require fresh evidence.
-- **Uncertain itch upload.** Use `reconcile` in the itch workflow with the
-  original protected publication run and qualification run. It reads the
-  authoritative upload slot, queued and selected build, and the publicly served
-  package. If the original response supplied a build ID, a verified match
-  resolves that attempt. If the response was lost, the settled approved slot,
-  exact selected version and matching public bytes can establish current
-  delivery with upload attribution still open. The summary reads the same
-  provider revision and bytes again before accepting current delivery.
-  Physical Safari acceptance still binds to that revision. Reconciliation sends no
-  upload, including when the current channel differs or the old baseline remains.
-- **Read-only fixed-entry evidence.** The [fixed-entry verifier](../../tools/release/fixed_entry_evidence.py)
-  is not a publishing command and has no trusted approval reader wired by
-  default. The qualified reader downloads the authentic common supplier
-  variant, matches the approved fixed manifest to its embedded inventory and
-  observes the exact entry, asset bytes and effective headers against one
-  active Hosting release. That observation is not an authorization, a
-  browser pass or a promise of future availability. Unified Web and desktop
-  publishing stay disabled until the relevant trusted approval issuer and
-  scoped delivery checks are reviewed and verified. Fixed Web delivery also
-  requires actual browser startup and save readback on the approved route.
-- **Player evidence.** Exact public entry bytes alone do not establish
-  startup, rendering, audio, save or account behavior. Keep iPhone and iPad
-  Safari checks separate and use approved isolated test profiles. A missing
-  required destination or acceptance result leaves overall delivery
-  incomplete.
-- **Current desktop readback.** The summary independently checks the
-  requested stable Release is still GitHub Latest, reads each original
-  public download, and verifies its asset ID and digest. A newer release
-  leaves the earlier observations historical. Successful byte readback is
-  reported separately from downloaded-package runtime acceptance. When
-  all three packages match, the summary also reconstructs the expected
-  manifest and SHA-256 list and checks both public attachments.
-- **Web public readback.** The Firebase and itch workflows check the selected
-  entry against the qualified manifest, including the fixed Firebase directory
-  alias and every served asset in the selected release surfaces. Receipts
-  retain the asset digests and effective response headers. Firebase verifies
-  `no-cache` on `/index.html` and `no-store` on `/hosting-release.json`, with
-  the root alias recorded separately. For itch, the
-  verifier rereads the selected iframe after checking the bytes. The summary
-  shows the inventory fingerprint as evidence from that publication attempt.
-- **Current Web readback.** A manual `summary` refresh independently checks
-  each current provider selection, reads the original qualified Web packet
-  and verifies the current public assets and headers again. The optional
-  `LITTLE_LEAF_WEB_CURRENT_READBACK` switch uses the approved short-lived
-  Hosting reader and the existing Butler key for `status`. The report
-  retains fresh readback evidence for each independently verified target.
-  Its `report.json` includes a row for each of the five destinations, even
-  when evidence is incomplete. Qualification, scoped approval, upload
-  confirmation, processing, public readback, runtime acceptance and workflow
-  outcome are reported separately. A failed workflow can still have an
-  unconfirmed provider outcome.
-  Overall delivery passes once both current Web targets have reviewed iPhone
-  and iPad Safari results, all three current desktop downloads have runtime
-  acceptance, and both desktop manifest attachments verify.
+**Qualify Firebase release** uses the same common packet for the distinct
+Firebase and itch qualifications. The Hosting writer preserves older
+versioned entries and the old `/itch/` files. It verifies the complete fixed
+entry and its effective frame headers before itch can select the new wrapper.
+A failed or processing itch upload leaves already verified Firebase delivery
+available.
 
-### Physical Safari observations
+For a desktop retry, select the exact tag and original **Check and build
+Web** tag run in **Create GitHub Release**, and choose one desktop target.
+For a Web retry, choose `tag-retry` in **Deploy reviewed Firebase test
+build**, enter the exact tag and original **Qualify Firebase release** run,
+and choose one Web target. The retry first checks the provider and preserved
+receipts. A current verified target is left alone. A conflicting or uncertain
+write is reported for inspection. If the original artifact has expired, the
+retry reports it as unavailable. It does not export replacement bytes.
 
-For each Web destination, run Safari on a physical iPhone and a physical
-iPad with approved synthetic test profiles. From the public launch page,
-record startup, create a disposable save, close Safari fully, reopen and
-verify that the same save loads. The recording should identify the device,
-OS and Safari versions, launch URL, loaded runtime entry and release marker.
-Use the fixed Firebase frame entry for the itch runtime. Keep real accounts
-and saves out of screenshots, recordings and disposable profiles.
+### Reading the verification report
 
-In the GitHub release workflow, `safari-plan` takes the exact tag and its
-common run ID with one Base64-encoded JSON observation. Supply
-`target` (`web-firebase` or `web-itch`), `device` (`iPhone` or `iPad`),
-`device_model`, `os_version`, `safari_version`, `method`
-(`manual-physical-safari`), `profile` (`synthetic-test`), UTC `observed_at`,
-`launch_url`, `runtime_entry`, `loaded_tag`, `loaded_source_commit`,
-`checks` (boolean `startup`, `synthetic_save` and `cold_reopen`),
-`evidence_url` (a GitHub attachment or repository Actions artifact URL),
-and the recording or archive's `evidence_sha256`.
-The workflow derives the scope from the latest authenticated publication
-receipt containing the provider revision and public inventory. An Actions
-artifact link is checked against its repository run, artifact ID and
-authenticated archive digest.
+The same five-target report is emitted after the Web and desktop branches
+or a target retry. It links the source and original workflow evidence,
+distinguishes processing and missing evidence, and reports publicly verified
+downloads separately from runtime acceptance. macOS ad hoc native smoke is
+qualification evidence only. A public macOS archive requires Developer ID,
+notarization, stapling and verification of the downloaded app. If Apple
+credentials are unavailable, the macOS distribution row is blocked.
 
-The owner checks the original recording and its SHA-256, approves the
-exact grant in GitHub and requests `safari-accept`. The operation is gated by
-`LITTLE_LEAF_SAFARI_ATTESTATION` and uses only read permissions. Summary
-refreshes show the newest verified device observation for each destination
-separately. Historical device evidence does not certify a newer provider
-selection or replace fresh Web readback. Simulator and desktop WebKit
-results stay with browser CI.
-
-### Unified recovery and ownership
-
-Firebase, itch and GitHub attachment writers record the pending operation
-before sending it. Each receipt update replaces the previous file only after
-the new bytes have been flushed. If the update fails, use the last complete
-receipt to inspect provider state before considering a separately approved
-retry.
-
-GitHub source Release creation also retains its exact approved scope before
-the create request. If the response is lost, the workflow independently
-checks the Release ID, tag, title, notes and Latest baseline. An exact
-match records a verified Release with the original create response
-unconfirmed. A missing or conflicting Release keeps the pending receipt
-for inspection.
-
-The owner approves a canonical grant by running
-[Record Little Leaf owner approval](../../.github/workflows/release-owner-approval.yml)
-on `main` with the SHA-256 of the exact grant file. The grant contains
-`schema`, `repository`, `stage`, `scope`, `issued_at` and `expires_at`.
-Use `little-leaf-release-authorization-v1` and UTC ISO-8601 timestamps. Make
-a separate grant for each pre-tag, publication or recovery operation. The
-grant is compact, ASCII JSON with sorted keys and one trailing newline.
-The read-only approval workflow uses no secrets or write permissions. It
-records the digest in the GitHub run name. The verifier checks the repository
-owner who initiated the first attempt, the workflow path, `main`, the exact
-digest, job completion and grant window through the Actions API. The tool may
-dispatch an approval on the owner's behalf only after the owner explicitly
-approves the exact stage and grant digest. GitHub attributes such a request to
-the authenticated account. It does not identify who operated that session.
-
-When dispatching a release verifier or writer, supply the Base64 grant in
-`publication_grant` and the Base64 decimal approval run ID in
-`publication_signature`. For example, use the bytes of the decimal ID
-without a trailing newline. The legacy `*_signature` input and receipt
-field names now carry this same run reference. Existing workflow protection
-settings and writer switches continue to apply where configured.
-
-For a read-only authority test, use `authority-plan` to obtain the exact
-main scopes. After approval of each grant, dispatch `authority-pre-tag` and
-`authority-publish` from the same main commit. The probes preserve evidence
-of acceptance and test that an ordinary dispatch, a missing reference, wrong
-source, wrong scope or stage, conflicting digest, and an expired grant all
-fail. The probes need no release tag, publishing flag or provider credential.
-
-For a release, `tag-plan` takes the proposed stable tag and exact eligible
-main commit SHA. Once the pre-tag grant is approved, `tag-prepare` recomputes
-the scope and returns the authorized annotation, without creating a ref.
-After explicit tag approval, the owner pushes only that annotated tag using
-the normal GitHub session. The local `github_release_tag.py create` command
-rechecks the grant, source and supplier availability, pushes only a new tag,
-and reads the ref and annotation back. The tag-triggered workflow checks the
-owner's push and validates the exact tag object and approved suppliers again.
-No tag operation grants publication or changes Latest.
-
-The exact-main macOS distribution supplier has a separate
-`little-leaf-macos-signing` Environment. An enabled
-`LITTLE_LEAF_MACOS_DISTRIBUTION_SIGNER` selects that job on the first main
-push attempt. The job checks the owner's Environment approval for the source
-commit before handling Apple credentials. Configure this Environment for
-owner-only review and `main`. The signing configuration
-binds the fingerprint and team with `LITTLE_LEAF_MACOS_DEVELOPER_ID_SHA1`
-and `LITTLE_LEAF_MACOS_DEVELOPER_TEAM_ID`, and the App Store Connect key
-and issuer with `LITTLE_LEAF_MACOS_NOTARY_KEY_ID` and
-`LITTLE_LEAF_MACOS_NOTARY_ISSUER_ID`. The corresponding protected secrets
-are `LITTLE_LEAF_MACOS_SIGNING_P12_BASE64`,
-`LITTLE_LEAF_MACOS_SIGNING_P12_PASSWORD`, and
-`LITTLE_LEAF_MACOS_NOTARY_KEY_BASE64`. The signing job uses an ephemeral
-keychain on a hosted ARM64 runner. It records the submission ID and the
-submitted ZIP digest before waiting for Apple, then staples and tests the
-final archive. Unified tag preparation requires the protected supplier
-attempt. Activation and real Apple validation require owner approval.
-
-Desktop custody planning reads the original supplier artifact and prepares an
-exact, destination-bound approval scope. Approved capture copies the existing
-Actions ZIP and checks the bytes returned by the custody provider before
-issuing evidence. Recovery checks the sealed receipt and the exact Release,
-then restores only a missing target from those original bytes. An attachment
-requires its own publication approval. Capture the common snapshot while its
-Actions packet is still readable. A desktop recovery can read the approved
-snapshot after expiry and recheck the original tag, source, run and jobs.
-The custody workflow can retain the originals as soon as the tag is
-qualified, including before a GitHub Release exists. The signed recovery and
-publication scopes identify the approved
-Release when one is available. GitHub Release dispatch
-`custody-plan` emits a scope for review. Select `none` to plan the common
-snapshot or pick one desktop platform to plan that supplier's original ZIP.
-The protected `custody-retain` request requires that approved scope and the
-separate `LITTLE_LEAF_CUSTODY_WRITER` switch. Its short-lived identity comes
-from the approved `LITTLE_LEAF_CUSTODY_WIF_PROVIDER` and
-`LITTLE_LEAF_CUSTODY_SERVICE_ACCOUNT`.
-
-An owner supplies `LITTLE_LEAF_CUSTODY_DESTINATION` as
-`gcs.<project-number>.<minimum-retention-seconds>.<bucket-name>`. The bucket
-must enforce private access and a locked retention period beyond the original
-30-day Actions retention. The writer creates content-addressed objects with
-a create-only precondition, reads back the exact generation and verifies the
-byte length and SHA-256. It retains the verified receipt in the same bucket
-and reports its locator. Desktop and common snapshot receipts retain the
-original capture grant, GitHub approval run reference, approval time and owner request.
-Recovery authenticates the original completed capture job and verifies the
-approved scope at its original approval time before reading the stored packet.
-The bucket and identity still require owner approval and real qualification.
-
-Web custody uses the same bucket and create-only transport. With the exact
-tag and common run, pass Base64 JSON containing `qualification_run` to
-`web-custody-plan`. Its scope identifies the original first-attempt Firebase
-qualification archive, source, tree and manifest. `web-custody-retain`
-requires the approved scope and protected approval, copies the Actions ZIP
-before expiry, and reads back the bytes and receipt at their exact storage
-generations.
-
-To check recoverability for one Web destination, pass `qualification_run`,
-`target` (`web-firebase` or `web-itch`), `common_receipt` and `web_receipt`
-to `web-custody-restore-plan`. The pointers use the recorded `id`, `digest`
-and `bytes` of each receipt. Add the approved `read_grant` and `read_signature`
-for that scope and the approved `common_grant` and `common_signature` from
-the common snapshot before dispatching `web-custody-restore`. The protected
-reader checks the original capture approval, verifies the exact retrieved ZIP
-and revalidates both the common and Web qualification. This yields one
-target's recovery evidence.
-
-To use those original bytes in a provider operation, pass the same signed
-bundle as `web_custody_inputs` plus its exact `tag` and `common_run_id`.
-Firebase uses its existing unified plan or write operation with the original
-artifact ID, manifest hash and expected Hosting baseline. itch uses its
-existing fixed-entry plan, publication plan, write or reconciliation. Each
-provider workflow authenticates its protected review and the target-bound
-read scope before retrieving the original ZIP. The existing provider
-current-state, fixed-entry, publication approval and readback checks apply
-to a retry using custody.
-
-Desktop recovery uses the retained common and platform receipt pointers.
-Dispatch `custody-restore-plan` with the tag, common run and one desktop
-target. Supply `custody_recovery_inputs` as base64 JSON with `release_id`,
-`common_receipt`, and `desktop_receipt`. Each pointer carries the reported
-receipt generation ID, digest, and byte length as `id`, `digest`, and `bytes`.
-For `custody-restore`, add the base64 approved recovery grant and run reference as
-`read_grant` and `read_signature`, and the approved common read scope from
-the snapshot capture as `common_grant` and `common_signature`.
-The protected reader identity comes from
-`LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT`. The workflow revalidates the
-original archive and current Release, then emits an exact attachment scope
-for an absent asset or verifies an already-present download.
-
-To deliver an absent asset, `custody-publish` reads the same approved
-generations again and requires the owner's recorded GitHub approval, the GitHub
-writer switch, and a separate approved attachment grant. Existing identical
-assets are verified without another upload. Conflicting bytes or a changed
-Release stop recovery for inspection.
-
-`summary` finds the latest protected publication or custody run for each
-desktop target and authenticates its receipt against the exact common
-qualification and reviewer evidence. A fresh public readback checks the
-stable Latest Release, attachment ID, byte length and SHA-256. This path can
-verify current download bytes when the original supplier ZIP is unavailable.
-Downloaded-package runtime acceptance remains separate.
-
-Before either desktop writer sends an attachment request, it records the exact
-approved scope and protected review in the workflow artifact. If the response or
-readback is lost, the next summary can use that journal from the newest
-protected attempt. The writer records a confirmed attachment ID before public
-readback. Without a response, matching provider metadata and downloaded bytes
-verify the attachment without attributing it to a particular upload. An absent
-asset leaves the current outcome unconfirmed. Recheck the selected Release and
-request separate approval before any retry.
-
-After a scoped desktop publication, dispatch `desktop-download-accept`
-with the exact tag, common run and platform. The protected, read-only job
-authenticates the publication receipt and hashes the actual public download
-before starting it on a native runner. It checks startup, a synthetic save
-and cold reopen. macOS additionally verifies Developer ID, the stapled
-notarization ticket, and Gatekeeper distribution assessment against the
-downloaded application. No export or repackaging is involved. The report
-refresh uses this runtime receipt only while the current Release ID, asset
-ID, package size and SHA-256 still match.
-When the common Actions packet has expired, include its retained
-`common_receipt` and signed `common_grant` and `common_signature` in
-`custody_recovery_inputs`. Also include the `acceptance_grant` and
-`acceptance_signature` for the selected platform's `download_acceptance_scopes`
-entry emitted by the common snapshot capture. The workflow reads private
-custody in preparation and passes only the publicly downloaded ZIP and its
-verification receipt to the native runner.
-
-If the common Actions packet expired, use the protected read-only
-`custody-summary` dispatch. Supply the original run and tag, and pass the
-`common_receipt` pointer with `common_grant` and `common_signature` for the
-snapshot, and `summary_grant` and `summary_signature` for the
-`summary_read_scope` emitted by common snapshot retention.
-For full release custody readback, include `desktop_receipts` keyed by
-`windows-x64`, `macos-arm64` and `linux-x64`, with an exact retained receipt
-pointer for each. Use `custody-summary-plan` with the common and desktop
-pointers to obtain the combined scope to sign as `summary_grant` and
-`summary_signature`. The summary verifies each original capture receipt and
-locked archive generation. Its package SHA-256 must match any verified
-public ZIP for that target.
-To use the original Web ZIP too, include `qualification_run` and
-`web_receipt`. Run `web-custody-summary-plan` with the receipt pointers to
-derive a separate Web summary read scope, then include the approved
-`web_summary_grant` and `web_summary_signature` in the summary bundle.
-The refresh authenticates that archive once and reuses it for both current
-Web readbacks. Each provider's publication and runtime receipts are still
-required.
-
-Before the delivery and runtime receipt artifacts expire, run
-`evidence-custody-plan` for the exact stable tag and common run with
-`custody_recovery_inputs` containing an `evidence` list of `run_id` and
-artifact `name` pairs. Select the original Firebase, itch, desktop, and
-device acceptance receipts needed for the report. The protected
-`evidence-custody-retain` operation uses its own approved scope to copy each
-original Actions receipt ZIP and confirm its exact storage generation.
-Preserve the returned catalog pointer.
-
-For a protected `custody-summary`, add that pointer as `evidence_receipt`
-and use `evidence-custody-summary-plan` to derive the catalog read scope.
-When receipts were captured at different times, use `evidence_receipts` with
-the original catalog pointers in the summary plan. This lets a report use
-earlier accepted targets and a later recovered target after their Actions
-receipts expire. Each catalog is authenticated separately. Overlapping
-catalogs must agree on the same run, artifact and storage generation.
-Include its signed `evidence_summary_grant` and `evidence_summary_signature`
-alongside the common snapshot and optional Web packet grants. The report
-still selects the applicable runs through the current GitHub inventory.
-The catalog supplies bytes only for the exact selected runs, and the
-existing provider, desktop and device verifiers revalidate their contents.
-The historical receipts still require independent current provider readback.
-Before issuing the summary or Latest plan, the report rechecks which
-protected request is newest for each Web target. A newly queued write leaves
-the earlier receipt available as historical evidence and withholds current
-verification for that target. The approved Latest scope records the original
-publication runs, including when readback came from a later reconciliation.
-The protected writer checks both runs again immediately before promotion.
-It also reads the current provider revisions and re-downloads the selected
-public entries to compare their hashes and effective headers with the approved
-scope. The unchanged Latest baseline and a still-valid approval are required
-after these reads.
-Missing records and conflicts leave the affected destination unverified.
-
-If the original itch upload receipt expired, use
-`evidence-custody-itch-reconcile-plan` with the tag, common run,
-`evidence_receipt`, `qualification_run` and `original_publication_run`.
-Provide the approved scope as `itch_reconciliation_grant` and
-`itch_reconciliation_signature` alongside the catalog pointer in
-`evidence_custody_inputs` on the protected itch `reconcile` dispatch.
-Use the separate `web_custody_inputs` grant if the Web packet expired too.
-Reconciliation binds the archived receipt to the exact protected upload and
-checks the current provider build and public bytes. A newer write attempt
-before or during readback prevents verification of the older receipt.
-
-For a Firebase write with an uncertain outcome, run
-`unified-firebase-reconcile` with the original qualification and publication
-run IDs. The protected workflow uses the approved Hosting reader. It checks
-the live release and finalized version, configuration, file inventory and
-public assets against the original prepared packet. It reports a matching
-original version separately from a confirmed write response. When a rollback
-response is lost, it checks the originally approved baseline configuration,
-file inventory and public marker. An exact old version can be observed under
-a new release ID without attributing the rollback to the original request.
-A still-current baseline also triggers a read of the original staged version
-ID, when known. The report distinguishes incomplete or unavailable staging
-from an exact finalized candidate or a conflicting finalized candidate. An
-unconfirmed creation with no ID stays unresolved. These observations remain
-read-only and never count as publication or authorize a retry.
-A changed baseline or newer publication requires inspection.
-If reconciliation finds an exact finalized candidate while the original
-baseline is still current, supply its original write run as
-`original_publication_run` on `unified-firebase-plan`. The recovery scope
-includes the original receipt hash and finalized Hosting version. Once the
-owner records approval, submit that scope with the same original
-run on `unified-firebase-write`. The writer confirms that this is the newest
-request and that the original attempt immediately precedes it. It rechecks
-the finalized configuration and complete inventory, then activates that
-version in one request. It skips new version creation, file upload and
-finalization and retains the existing smoke, rollback and public readback
-checks.
-If the original receipt expired, use `evidence-custody-firebase-reconcile-plan`
-to sign a catalog read scoped to that exact write, and supply
-`firebase_reconciliation_grant` and `firebase_reconciliation_signature`
-with the pointer as `evidence_custody_inputs` for reconciliation or protected
-finalized-version recovery. The separate
-`web_custody_inputs` grant can restore an expired qualification packet.
-
-Only read-only inspection is available for this unified candidate. For an
-authenticated unified packet, **Release Web to itch.io** on `main` can read
-back the public selected wrapper and matching tag-bound Firebase entry.
-Choose the original exact `qualified_run_id` and `verify_only=true` on a
-first-attempt request. Require the retained matching verification receipt;
-a missing or mismatching receipt fails, even if another job is green.
-The distinct **Verify qualified itch** run title does not enter the legacy
-Hosting publication bridge. This check does not use Butler publication
-credentials or write to either provider. A mismatch calls for inspection,
-not a repeated upload or a deployment workaround.
-
-Release engineering owns the retained evidence, QA owns browser/device
-acceptance, and the release owner reviews exact scope and authorization.
-Nothing here approves an isolated Preview, broader publication, or live
-recovery. For a separately authorized legacy release only, use the existing
-procedures below.
-
-The Windows attachment checks build on [draft PR #459](https://github.com/yiyousiow000814/little-leaf/pull/459).
-The summary state model builds on [draft PR #465](https://github.com/yiyousiow000814/little-leaf/pull/465).
-The common tag plan and desktop preset definitions come from main.
+Firebase's unauthenticated browser start is tested without accessing player
+data. Authenticated cloud save/reopen and physical iPhone and iPad Safari
+results remain separate and are reported as unverified when no actual
+acceptance evidence exists. Chromium or a synthetic fixture does not stand
+in for physical Safari.
 
 ## Shared tag qualification and independent platforms
 

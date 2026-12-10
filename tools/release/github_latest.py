@@ -11,7 +11,6 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from release.release_metadata import release_key
-from release.release_authority import SCHEMA
 
 def key(tag):
  if not isinstance(tag, str) or not tag.startswith('v'):return None
@@ -54,7 +53,10 @@ def qualify(tag,git=run):
 
 def unified_tags():
  rows=run('git','for-each-ref','--format=%(refname:lstrip=2)%00%(contents:subject)','refs/tags').splitlines()
- return {tag for row in rows for tag,_,subject in [row.partition('\0')] if subject==SCHEMA}
+ return {tag for row in rows for tag,_,subject in [row.partition('\0')] if key(tag) is not None and (
+  subject=='little-leaf-release-authorization-v1' or subprocess.run(
+   ['git','cat-file','-e',f'refs/tags/{tag}^{{commit}}:tools/release/tag_web_delivery.py'],
+   capture_output=True).returncode==0)}
 
 def reconcile(repo):
  pages=json.loads(run('gh','api','--paginate','--slurp',f'repos/{repo}/releases?per_page=100'))

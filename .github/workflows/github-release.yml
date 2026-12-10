@@ -1,19 +1,5 @@
 name: Create GitHub Release
-run-name: >-
-  ${{ github.event_name == 'workflow_dispatch' &&
-      ((startsWith(inputs.unified_operation, 'authority-') &&
-        format('Release {0} at {1}', inputs.unified_operation, github.sha)) ||
-       ((inputs.unified_operation == 'tag-plan' || inputs.unified_operation == 'tag-prepare') &&
-        format('Release {0} {1} from {2}', inputs.unified_operation, inputs.tag, inputs.source_sha)) ||
-       (inputs.unified_operation == 'safari-plan' &&
-        format('Safari device plan for {0} common run {1}', inputs.tag, inputs.desktop_run_id)) ||
-       (inputs.unified_operation == 'safari-accept' &&
-        format('Safari device evidence for {0} common run {1}', inputs.tag, inputs.desktop_run_id)) ||
-       ((inputs.unified_operation == 'desktop-write' || inputs.unified_operation == 'custody-publish' ||
-         inputs.unified_operation == 'custody-restore' || inputs.unified_operation == 'desktop-download-accept') &&
-        format('Desktop {0} {1} run {2} target {3} file {4}', inputs.unified_operation, inputs.tag, inputs.desktop_run_id, inputs.desktop_target, inputs.manifest_file))) ||
-      'Create GitHub Release' }}
-# Source metadata and qualified desktop downloads use the same per-tag write queue.
+run-name: ${{ github.event_name == 'workflow_run' && format('Little Leaf downloads {0} all', github.event.workflow_run.id) || (inputs.common_run && format('Little Leaf downloads {0} {1}', inputs.common_run, inputs.target) || 'Create GitHub Release') }}
 on:
   push:
     tags: ['v*']
@@ -23,45 +9,17 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Exact release tag, proposed only for the tag-plan and tag-prepare operations
-        required: false
+        description: Existing release tag
+        required: true
         type: string
-      source_sha:
-        description: Exact eligible main commit proposed for the tag
+      common_run:
+        description: Original successful tag qualification run for one desktop retry
         type: string
-      desktop_run_id:
-        description: Original common tag run ID for a protected operation or evidence refresh
-        required: false
-        type: string
-      desktop_target:
-        description: Exact desktop target; none selects the common snapshot for custody
+      target:
+        description: One desktop target for a delivery retry
         type: choice
         default: none
-        options: [none, windows-x64, macos-arm64, linux-x64, manifest]
-      unified_operation:
-        description: Request a read-only plan, protected GitHub operation or delivery status refresh
-        type: choice
-        default: none
-        options: [none, authority-plan, authority-pre-tag, authority-publish, tag-plan, tag-prepare, source-plan, source, desktop-write, summary, latest-plan, latest-custody-plan, latest-publish, custody-plan, custody-retain, custody-restore-plan, custody-restore, custody-publish, custody-summary-plan, custody-summary, desktop-download-accept, safari-plan, safari-accept, web-custody-plan, web-custody-retain, web-custody-restore-plan, web-custody-restore, web-custody-summary-plan, evidence-custody-plan, evidence-custody-retain, evidence-custody-summary-plan, evidence-custody-itch-reconcile-plan, evidence-custody-firebase-reconcile-plan]
-      safari_observation:
-        description: Base64 physical Safari observation for one device and Web destination
-        type: string
-      custody_recovery_inputs:
-        description: Base64 JSON for the selected desktop or Web custody operation
-        type: string
-      publication_grant:
-        description: Base64 of the canonical grant covered by the owner's approval run
-        type: string
-        required: false
-      publication_signature:
-        description: Base64 of the decimal GitHub owner approval run ID
-        type: string
-        required: false
-      manifest_file:
-        description: For one approved aggregate attachment only
-        type: choice
-        default: none
-        options: [none, little-leaf-downloads.json, SHA256SUMS.txt]
+        options: [none, windows-x64, macos-arm64, linux-x64]
 permissions:
   contents: read
 concurrency:
@@ -71,20 +29,24 @@ concurrency:
 jobs:
   prepare:
     if: >-
-      github.repository == 'yiyousiow000814/little-leaf' &&
-      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.desktop_target == 'none'
-      && inputs.tag != '' && ((inputs.unified_operation == 'none' && inputs.desktop_run_id == '') ||
-      ((inputs.unified_operation == 'source-plan' || inputs.unified_operation == 'source') && inputs.desktop_run_id != ''))) ||
-      (github.event_name == 'push' && github.event.created && !github.event.deleted))
+      github.repository == 'yiyousiow000814/little-leaf' && github.run_attempt == 1 &&
+      ((github.event_name == 'push' && github.actor == github.repository_owner && github.event.created && !github.event.deleted) ||
+       (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) ||
+       (github.ref == 'refs/heads/main' && github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+        startsWith(github.event.workflow_run.head_branch, 'v')))
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       tag: ${{ steps.notes.outputs.tag }}
       sha: ${{ steps.notes.outputs.sha }}
       tag_object: ${{ steps.notes.outputs.tag_object }}
       notes: ${{ steps.notes.outputs.notes }}
       prerelease: ${{ steps.notes.outputs.prerelease }}
-      legacy: ${{ steps.notes.outputs.legacy }}
+      common_run: ${{ steps.notes.outputs.common_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,13 +56,15 @@ jobs:
       - name: Validate exact tagged metadata and render notes
         id: notes
         env:
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_SHA: ${{ github.sha }}
-          UNIFIED_OPERATION: ${{ inputs.unified_operation }}
+          COMMON_RUN: ${{ inputs.common_run || github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+          RETRY_TARGET: ${{ inputs.target || 'none' }}
         shell: bash
         run: |
-          python3 - <<'PY'
+          PYTHONPATH=tools python3 - <<'PY'
           import base64, datetime, json, os, re, subprocess
           release_pattern = r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)([a-z]?)"
           sha_pattern = r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-pre\.([0-9a-f]{8})"
@@ -118,17 +82,29 @@ jobs:
               raise ValueError('Invalid source or tag object')
           if os.environ['EVENT_NAME'] == 'push' and sha != os.environ['EVENT_SHA']:
               raise ValueError('Tag no longer matches the triggering source')
-          # A unified tag grants preparation only. It must never enter the
-          # legacy source Release / Latest chain, even when the feature flag
-          # is off or the grant fails validation.
-          carrier = git('for-each-ref', '--format=%(contents:subject)', ref)
-          unified = carrier == 'little-leaf-release-authorization-v1'
-          unified_request = os.environ.get('UNIFIED_OPERATION') in ('source-plan', 'source')
-          if unified and not unified_request:
-              print('Unified source Release is pending separate publication approval')
+          common_run = os.environ.get('COMMON_RUN', '')
+          automatic = os.environ['EVENT_NAME'] == 'workflow_run'
+          new_entry = subprocess.run(['git', 'cat-file', '-e', sha + ':tools/release/tag_web_delivery.py'],
+                                     capture_output=True).returncode == 0
+          if automatic or common_run:
+              from pathlib import Path
+              from tempfile import TemporaryDirectory
+              from qualification.reuse_main_ci import GitHub
+              from release.common_tag import consume
+              if not re.fullmatch(r'[1-9][0-9]*', common_run):
+                  raise ValueError('Original tag qualification run required')
+              if not automatic and os.environ['RETRY_TARGET'] == 'none':
+                  raise ValueError('Select one desktop retry target')
+              with TemporaryDirectory() as folder:
+                  common = consume(GitHub(os.environ['GH_TOKEN']), int(common_run), Path(folder) / 'common')['common']
+              if not new_entry or common.get('schema_version') != 3:
+                  raise SystemExit(0)
+              if common['release_tag'] != tag or common['source_commit'] != sha or common['release_plan']['tag_object'] != tag_object:
+                  raise ValueError('Common qualification differs from the requested tag')
+          elif new_entry:
+              if os.environ['EVENT_NAME'] == 'workflow_dispatch':
+                  raise ValueError('Supply the original tag qualification run and a retry target')
               raise SystemExit(0)
-          if unified_request and not unified:
-              raise ValueError('Unified source Release requires an annotated approval carrier')
           # Read data, never execute scripts from the tagged game source.
           prefix = 'game/' if git('ls-tree', '--name-only', sha, 'game/project.godot') == 'game/project.godot' else ''
           project = git('show', sha + ':' + prefix + 'project.godot')
@@ -183,12 +159,12 @@ jobs:
           lines.extend(['------', '', '## Changelog', '- chore: record ' + tag + ' source at ' + sha + '.', '', 'Full Changelog: ' + changelog, '', 'Source: ' + sha + '.', '', 'This GitHub Release records tagged source; platform approval and deployment are separate.'])
           encoded = base64.b64encode(('\n'.join(lines) + '\n').encode()).decode()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower()), ('legacy', str(not unified).lower())]:
+              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower()), ('common_run', common_run)]:
                   out.write(key + '=' + value + '\n')
           PY
   release:
     needs: prepare
-    if: needs.prepare.outputs.legacy == 'true'
+    if: needs.prepare.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -227,7 +203,8 @@ jobs:
           echo "Created $RELEASE_TAG from $SOURCE_SHA. No platform deployment was performed." >> "$GITHUB_STEP_SUMMARY"
 
   promote_latest:
-    needs: release
+    needs: [prepare, release]
+    if: needs.prepare.outputs.common_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -249,856 +226,103 @@ jobs:
         run: python3 tools/release/github_latest.py
 
   desktop:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      vars.LITTLE_LEAF_UNIFIED_RELEASE == 'enabled' && github.run_attempt == 1 &&
-      ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.unified_operation == 'none' &&
-      inputs.desktop_run_id != '' && inputs.desktop_target != 'none' &&
-      inputs.tag != '' && github.run_attempt == 1))
+    needs: [prepare, release]
+    if: needs.prepare.outputs.common_run != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-    env:
-      COMMON_RUN: ${{ github.event.workflow_run.id || inputs.desktop_run_id }}
-      TARGET: ${{ github.event_name == 'workflow_run' && 'all' || inputs.desktop_target }}
-      EXPECTED_TAG: ${{ github.event.workflow_run.head_branch || inputs.tag }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Inspect exact retained archives without publication credentials
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          PYTHONPATH=tools python3 -m release.github_desktop_assets --run "$COMMON_RUN" --target "$TARGET" \
-            --expected-tag "$EXPECTED_TAG" --output "$RUNNER_TEMP/desktop-inspection/plan.json"
-      - name: Retain read-only desktop inspection
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-desktop-plan-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/desktop-inspection/plan.json
-          if-no-files-found: error
-          retention-days: 30
-
-  unified-tag-plan:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'tag-plan' && inputs.tag != '' && inputs.source_sha != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - &tag_checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify the main source and all exact suppliers for owner review
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          TAG: ${{ inputs.tag }}
-        run: PYTHONPATH=tools python3 -m release.github_release_tag plan --tag "$TAG" --source "$SOURCE_SHA" --output "$RUNNER_TEMP/tag-evidence"
-      - &tag_evidence
-        name: Retain tag scope and any provider readback
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/tag-evidence/
-          if-no-files-found: warn
-          retention-days: 30
-
-  unified-authority-plan:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      (inputs.unified_operation == 'authority-plan' || inputs.unified_operation == 'authority-pre-tag' ||
-       inputs.unified_operation == 'authority-publish')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - &authority_checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Verify that a dispatch alone lacks approval and derive the exact main scopes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: PYTHONPATH=tools python3 -m release.release_authority_probe plan --output "$RUNNER_TEMP/release-authority/scopes.json"
-      - name: Retain the pre-review rejection and scopes
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-authority-plan-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/release-authority/
-          if-no-files-found: error
-          retention-days: 30
-
-  unified-authority-probe:
-    needs: unified-authority-plan
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      (inputs.unified_operation == 'authority-pre-tag' || inputs.unified_operation == 'authority-publish')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - *authority_checkout
-      - name: Authenticate the owner approval run and exercise negative cases
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OPERATION: ${{ inputs.unified_operation }}
-          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
-          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
-        run: PYTHONPATH=tools python3 -m release.release_authority_probe "${OPERATION#authority-}" --output "$RUNNER_TEMP/release-authority/probe.json"
-      - name: Retain the owner-approved authority result
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/release-authority/probe.json
-          if-no-files-found: error
-          retention-days: 30
-
-  unified-tag-prepare:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'tag-prepare' &&
-      inputs.tag != '' && inputs.source_sha != '' && inputs.publication_grant != '' && inputs.publication_signature != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - *tag_checkout
-      - name: Authenticate the pre-tag grant and render the exact tag annotation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          TAG: ${{ inputs.tag }}
-          PRE_TAG_GRANT: ${{ inputs.publication_grant }}
-          PRE_TAG_SIGNATURE: ${{ inputs.publication_signature }}
-        run: PYTHONPATH=tools python3 -m release.github_release_tag validate --tag "$TAG" --source "$SOURCE_SHA" --output "$RUNNER_TEMP/tag-evidence"
-      - *tag_evidence
-
-  unified-source-plan:
-    needs: prepare
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'source-plan' && needs.prepare.outputs.legacy == 'false'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Read exact packages and GitHub baseline for owner review
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          EXPECTED_TAG: ${{ needs.prepare.outputs.tag }}
-          SOURCE_SHA: ${{ needs.prepare.outputs.sha }}
-          TAG_OBJECT: ${{ needs.prepare.outputs.tag_object }}
-          NOTES_BASE64: ${{ needs.prepare.outputs.notes }}
-        run: |
-          PYTHONPATH=tools python3 -m release.github_unified_source --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
-            --source "$SOURCE_SHA" --tag-object "$TAG_OBJECT" --output "$RUNNER_TEMP/unified-source/plan.json"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-source-publication-plan-${{ github.run_id }}
-          path: ${{ runner.temp }}/unified-source/plan.json
-          if-no-files-found: error
-          retention-days: 30
-
-  unified-github-publication:
-    needs: prepare
-    if: >-
-      always() && github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      vars.LITTLE_LEAF_GITHUB_WRITER == 'enabled' &&
-      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.publication_grant != '' &&
-      inputs.publication_signature != '' &&
-      ((inputs.unified_operation == 'source' && needs.prepare.result == 'success' &&
-      needs.prepare.outputs.legacy == 'false' && inputs.manifest_file == 'none') ||
-      (inputs.unified_operation == 'desktop-write' && inputs.desktop_target != 'none' &&
-      ((inputs.desktop_target == 'manifest' && inputs.manifest_file != 'none') ||
-      (inputs.desktop_target != 'manifest' && inputs.manifest_file == 'none'))))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    concurrency:
-      group: github-release-latest
-      cancel-in-progress: false
-      queue: max
-    environment: little-leaf-release-publication
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Execute the exact signed GitHub operation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          EXPECTED_TAG: ${{ inputs.tag }}
-          TARGET: ${{ inputs.desktop_target }}
-          OPERATION: ${{ inputs.unified_operation }}
-          MANIFEST_FILE: ${{ inputs.manifest_file }}
-          SOURCE_SHA: ${{ needs.prepare.outputs.sha }}
-          TAG_OBJECT: ${{ needs.prepare.outputs.tag_object }}
-          NOTES_BASE64: ${{ needs.prepare.outputs.notes }}
-          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
-          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
-        run: |
-          set -euo pipefail
-          export PYTHONPATH=tools
-          evidence="$RUNNER_TEMP/unified-github-evidence"
-          if [[ "$OPERATION" == source ]]; then
-            python3 -m release.github_unified_source --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
-              --source "$SOURCE_SHA" --tag-object "$TAG_OBJECT" --output "$evidence/source.json" --write
-          else
-            umask 077
-            [[ "${#PUBLICATION_GRANT}" -le 131072 && "${#PUBLICATION_SIGNATURE}" -le 131072 ]]
-            grant_dir="$(mktemp -d)"
-            printf '%s' "$PUBLICATION_GRANT" | base64 --decode > "$grant_dir/approval.json"
-            printf '%s' "$PUBLICATION_SIGNATURE" | base64 --decode > "$grant_dir/approval.sig"
-            args=()
-            if [[ "$MANIFEST_FILE" != none ]]; then args=(--manifest-file "$MANIFEST_FILE"); fi
-            python3 -m release.github_desktop_assets --run "$COMMON_RUN" --target "$TARGET" \
-              --expected-tag "$EXPECTED_TAG" --output "$evidence/desktop-plan.json" \
-              --approval "$grant_dir/approval.json" --signature "$grant_dir/approval.sig" "${args[@]}"
-          fi
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        if: always()
-        with:
-          name: little-leaf-github-publication-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/unified-github-evidence/
-          if-no-files-found: ignore
-          retention-days: 30
-
-  desktop-custody-plan:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.desktop_target != 'manifest' &&
-      vars.LITTLE_LEAF_CUSTODY_DESTINATION != '' &&
-      (inputs.unified_operation == 'custody-plan' ||
-      (inputs.custody_recovery_inputs != '' &&
-      ((inputs.unified_operation == 'custody-restore-plan' && inputs.desktop_target != 'none') ||
-       (inputs.unified_operation == 'custody-summary-plan' && inputs.desktop_target == 'none'))))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - &custody_checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Plan original package retention or readback
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          TARGET: ${{ inputs.desktop_target }}
-          EXPECTED_TAG: ${{ inputs.tag }}
-          OPERATION: ${{ inputs.unified_operation }}
-          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
-        run: |
-          module=release.cloud_storage_custody
-          args=()
-          case "$OPERATION" in
-            custody-restore-plan) module=release.cloud_storage_recovery ;;
-            custody-summary-plan) module=release.cloud_storage_recovery; args=(--summary-plan) ;;
-          esac
-          PYTHONPATH=tools python3 -m "$module" --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
-            --target "$TARGET" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/desktop-custody/capture.json" "${args[@]}"
-      - &custody_evidence
-        name: Preserve the scope or independently read back retention receipt
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-desktop-${{ inputs.unified_operation }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/desktop-custody/capture.json
-          if-no-files-found: error
-          retention-days: 30
-
-  desktop-custody-retain:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'custody-retain' && inputs.desktop_run_id != '' && inputs.tag != '' &&
-      inputs.desktop_target != 'manifest' && inputs.publication_grant != '' && inputs.publication_signature != '' &&
-      vars.LITTLE_LEAF_CUSTODY_WRITER == 'enabled' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - *custody_checkout
-      - &custody_writer
-        name: Obtain the approved short-lived custody identity
-        id: custody
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
-        with:
-          workload_identity_provider: ${{ vars.LITTLE_LEAF_CUSTODY_WIF_PROVIDER }}
-          service_account: ${{ vars.LITTLE_LEAF_CUSTODY_SERVICE_ACCOUNT }}
-          token_format: access_token
-          access_token_lifetime: 900s
-          access_token_scopes: https://www.googleapis.com/auth/devstorage.read_write
-          create_credentials_file: false
-          export_environment_variables: false
-      - name: Preserve and read back only the approved custody object and receipt
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          TARGET: ${{ inputs.desktop_target }}
-          EXPECTED_TAG: ${{ inputs.tag }}
-          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
-          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
-        run: |
-          PYTHONPATH=tools python3 -m release.cloud_storage_custody --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
-            --target "$TARGET" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/desktop-custody/capture.json" --write
-      - *custody_evidence
-
-  desktop-custody-restore:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'custody-restore' &&
-      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.custody_recovery_inputs != '' &&
-      inputs.desktop_target != 'none' && inputs.desktop_target != 'manifest' &&
-      vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - *custody_checkout
-      - &custody_reader
-        name: Obtain the approved short-lived read-only custody identity
-        id: custody
-        if: >-
-          (inputs.unified_operation != 'desktop-download-accept' && inputs.unified_operation != 'latest-publish') ||
-          inputs.custody_recovery_inputs != ''
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
-        with:
-          workload_identity_provider: ${{ vars.LITTLE_LEAF_CUSTODY_WIF_PROVIDER }}
-          service_account: ${{ vars.LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT }}
-          token_format: access_token
-          access_token_lifetime: 900s
-          access_token_scopes: https://www.googleapis.com/auth/devstorage.read_only
-          create_credentials_file: false
-          export_environment_variables: false
-      - &custody_restore
-        name: Recover the approved original and apply the requested operation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          TARGET: ${{ inputs.desktop_target }}
-          EXPECTED_TAG: ${{ inputs.tag }}
-          OPERATION: ${{ inputs.unified_operation }}
-          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
-          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
-        run: |
-          operation=--restore
-          if [[ "$OPERATION" == custody-publish ]]; then operation=--publish; fi
-          PYTHONPATH=tools python3 -m release.cloud_storage_recovery --run "$COMMON_RUN" --tag "$EXPECTED_TAG" \
-            --target "$TARGET" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/desktop-custody/capture.json" "$operation"
-      - *custody_evidence
-
-  desktop-custody-publish:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'custody-publish' && vars.LITTLE_LEAF_GITHUB_WRITER == 'enabled' &&
-      inputs.publication_grant != '' && inputs.publication_signature != '' &&
-      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.custody_recovery_inputs != '' &&
-      inputs.desktop_target != 'none' && inputs.desktop_target != 'manifest' &&
-      vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    concurrency:
-      group: github-release-latest
-      cancel-in-progress: false
-      queue: max
-    environment: little-leaf-release-publication
-    permissions:
-      contents: write
-      actions: read
-      id-token: write
-    steps:
-      - *custody_checkout
-      - *custody_reader
-      - *custody_restore
-      - *custody_evidence
-
-  desktop-custody-summary:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      (inputs.unified_operation == 'custody-summary' || inputs.unified_operation == 'latest-custody-plan') &&
-      inputs.desktop_run_id != '' && inputs.tag != '' &&
-      inputs.custody_recovery_inputs != '' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - *custody_reader
-      - &summary_hosting_reader
-        name: Obtain short-lived Hosting read access
-        id: hosting-reader
-        if: >-
-          github.event_name == 'workflow_dispatch' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled' &&
-          vars.LITTLE_LEAF_ITCH_HOSTING_READER != ''
-        continue-on-error: true
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
-        with:
-          project_id: little-leaf-41e5d
-          workload_identity_provider: projects/865267465971/locations/global/workloadIdentityPools/github-little-leaf/providers/github
-          service_account: ${{ vars.LITTLE_LEAF_ITCH_HOSTING_READER }}
-          token_format: access_token
-          access_token_lifetime: 900s
-          access_token_scopes: https://www.googleapis.com/auth/firebase.hosting
-          create_credentials_file: false
-          export_environment_variables: false
-      - &summary_status_client
-        name: Install the pinned itch provider status client
-        id: status-client
-        if: github.event_name == 'workflow_dispatch' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled'
-        continue-on-error: true
-        run: python3 tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
-      - name: Read the approved archived common qualification and latest delivery evidence
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          EXPECTED_TAG: ${{ inputs.tag }}
-          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.hosting-reader.outputs.access_token }}
-          BUTLER_API_KEY: ${{ steps.status-client.outcome == 'success' && secrets.BUTLER_API_KEY || '' }}
-          LATEST_PLAN: ${{ inputs.unified_operation == 'latest-custody-plan' }}
-        run: |
-          git fetch --no-tags origin main
-          args=()
-          if [[ "$LATEST_PLAN" == true ]]; then args=(--latest-plan "$RUNNER_TEMP/current-delivery/latest.json" --expected-tag "$EXPECTED_TAG"); fi
-          PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG" --current-evidence "$RUNNER_TEMP/current-delivery/report.json" "${args[@]}"
-      - &summary_current_evidence
-        name: Retain the independent current delivery observations
-        if: always() && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-current-delivery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/current-delivery/
-          if-no-files-found: warn
-          retention-days: 30
-
-  desktop-download-prepare:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'desktop-download-accept' && inputs.desktop_run_id != '' && inputs.tag != '' &&
-      (inputs.desktop_target == 'windows-x64' || inputs.desktop_target == 'linux-x64' || inputs.desktop_target == 'macos-arm64')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
+    timeout-minutes: 25
     outputs:
-      download_artifact: ${{ steps.archive.outputs.artifact-id }}
-    steps:
-      - *custody_checkout
-      - *custody_reader
-      - name: Authenticate the publication receipt and download the public archive
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          TAG: ${{ inputs.tag }}
-          TARGET: ${{ inputs.desktop_target }}
-        run: |
-          python3 tools/qualification/desktop_download_acceptance.py --target "$TARGET" \
-            --prepare-run "$COMMON_RUN" --tag "$TAG" --evidence "$RUNNER_TEMP/public-desktop" \
-            --output "$RUNNER_TEMP/public-desktop/download.json"
-      - name: Transfer the exact downloaded archive to the native runner
-        id: archive
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-public-desktop-input-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/public-desktop/
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 1
-
-  desktop-download-acceptance:
-    needs: desktop-download-prepare
-    if: needs.desktop-download-prepare.result == 'success' && needs.desktop-download-prepare.outputs.download_artifact != ''
-    runs-on: ${{ fromJSON('{"windows-x64":"windows-2025","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04"}')[inputs.desktop_target] }}
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - *custody_checkout
-      - name: Read the verified download by its exact workflow artifact ID
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          artifact-ids: ${{ needs.desktop-download-prepare.outputs.download_artifact }}
-          path: ${{ runner.temp }}/public-desktop
-      - name: Test startup and cold reopen from the public download
-        shell: bash
-        env:
-          TARGET: ${{ inputs.desktop_target }}
-        run: |
-          python_cli=python3
-          if [[ "$RUNNER_OS" == Windows ]]; then python_cli=python; fi
-          "$python_cli" tools/qualification/desktop_download_acceptance.py --target "$TARGET" \
-            --evidence "$RUNNER_TEMP/public-desktop" --output "$RUNNER_TEMP/public-desktop/runtime-acceptance.json"
-      - name: Retain public download acceptance evidence
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-public-desktop-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/public-desktop/runtime-acceptance.json
-          if-no-files-found: error
-          retention-days: 30
-
-  web-custody-plan:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      (inputs.unified_operation == 'web-custody-plan' || inputs.unified_operation == 'web-custody-restore-plan' ||
-      inputs.unified_operation == 'web-custody-summary-plan') &&
-      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.custody_recovery_inputs != '' &&
-      vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - &web_custody_checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - &web_custody_run
-        name: Authenticate the exact Web qualification and requested custody scope
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OPERATION: ${{ inputs.unified_operation }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          RELEASE_TAG: ${{ inputs.tag }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
-          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
-          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
-          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
-        run: |
-          git fetch --no-tags origin main
-          PYTHONPATH=tools python3 -m release.web_custody "$OPERATION" --tag "$RELEASE_TAG" --run "$COMMON_RUN" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/web-custody/evidence.json"
-      - &web_custody_evidence
-        name: Preserve the approved scope or original packet readback receipt
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-1
-          path: ${{ runner.temp }}/web-custody/evidence.json
-          if-no-files-found: error
-          retention-days: 30
-
-  web-custody-retain:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'web-custody-retain' && inputs.desktop_run_id != '' && inputs.tag != '' &&
-      inputs.custody_recovery_inputs != '' && inputs.publication_grant != '' && inputs.publication_signature != '' &&
-      vars.LITTLE_LEAF_CUSTODY_WRITER == 'enabled' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - *web_custody_checkout
-      - *custody_writer
-      - *web_custody_run
-      - *web_custody_evidence
-
-  web-custody-restore:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'web-custody-restore' && inputs.desktop_run_id != '' && inputs.tag != '' &&
-      inputs.custody_recovery_inputs != '' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != '' &&
-      vars.LITTLE_LEAF_CUSTODY_READER_SERVICE_ACCOUNT != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - *web_custody_checkout
-      - *custody_reader
-      - *web_custody_run
-      - *web_custody_evidence
-
-  evidence-custody-plan:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      (inputs.unified_operation == 'evidence-custody-plan' || inputs.unified_operation == 'evidence-custody-summary-plan' ||
-      inputs.unified_operation == 'evidence-custody-itch-reconcile-plan' ||
-      inputs.unified_operation == 'evidence-custody-firebase-reconcile-plan') &&
-      inputs.desktop_run_id != '' && inputs.tag != '' && inputs.custody_recovery_inputs != '' &&
-      vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - *custody_checkout
-      - &evidence_custody_run
-        name: Authenticate the original delivery receipt archive selection
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OPERATION: ${{ inputs.unified_operation }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          RELEASE_TAG: ${{ inputs.tag }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
-          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
-          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
-          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
-        run: PYTHONPATH=tools python3 -m release.delivery_evidence_custody "$OPERATION" --tag "$RELEASE_TAG" --run "$COMMON_RUN" --destination "$CUSTODY_DESTINATION" --output "$RUNNER_TEMP/delivery-custody/evidence.json"
-      - &evidence_custody_artifact
-        name: Preserve the scoped custody plan or catalog locator
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-${{ inputs.unified_operation }}-${{ github.run_id }}-1
-          path: ${{ runner.temp }}/delivery-custody/evidence.json
-          if-no-files-found: error
-          retention-days: 30
-
-  evidence-custody-retain:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'evidence-custody-retain' && inputs.desktop_run_id != '' && inputs.tag != '' &&
-      inputs.custody_recovery_inputs != '' && inputs.publication_grant != '' && inputs.publication_signature != '' &&
-      vars.LITTLE_LEAF_CUSTODY_WRITER == 'enabled' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - *custody_checkout
-      - *custody_writer
-      - *evidence_custody_run
-      - *evidence_custody_artifact
-
-  safari-plan:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'safari-plan' && inputs.tag != '' && inputs.desktop_run_id != '' &&
-      inputs.safari_observation != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - &safari_checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Authenticate the Web revision for device evidence review
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          SAFARI_OBSERVATION: ${{ inputs.safari_observation }}
-        run: PYTHONPATH=tools python3 -m release.safari_acceptance plan --tag "$RELEASE_TAG" --run "$COMMON_RUN" --output "$RUNNER_TEMP/safari-evidence"
-      - name: Retain the device scope for owner review
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-safari-scope-${{ github.run_id }}-1
-          path: ${{ runner.temp }}/safari-evidence/scope.json
-          if-no-files-found: error
-          retention-days: 30
-
-  safari-accept:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      vars.LITTLE_LEAF_SAFARI_ATTESTATION == 'enabled' &&
-      inputs.unified_operation == 'safari-accept' && inputs.tag != '' && inputs.desktop_run_id != '' &&
-      inputs.safari_observation != '' && inputs.publication_grant != '' && inputs.publication_signature != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: little-leaf-release-publication
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - *safari_checkout
-      - name: Verify the owner review and signed device observation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          SAFARI_OBSERVATION: ${{ inputs.safari_observation }}
-          SAFARI_GRANT: ${{ inputs.publication_grant }}
-          SAFARI_SIGNATURE: ${{ inputs.publication_signature }}
-        run: PYTHONPATH=tools python3 -m release.safari_acceptance accept --tag "$RELEASE_TAG" --run "$COMMON_RUN" --output "$RUNNER_TEMP/safari-evidence"
-      - name: Retain the attestation and its original approved scope
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-safari-acceptance-${{ github.run_id }}-1
-          path: ${{ runner.temp }}/safari-evidence/
-          if-no-files-found: error
-          retention-days: 30
-
-  delivery-summary:
-    needs: desktop
-    if: >-
-      always() && github.repository == 'yiyousiow000814/little-leaf' &&
-      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
-      ((github.event_name == 'workflow_run' && vars.LITTLE_LEAF_UNIFIED_RELEASE == 'enabled' &&
-      github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v')) ||
-      (github.event_name == 'workflow_dispatch' && inputs.desktop_run_id != '' &&
-      (inputs.unified_operation == 'summary' || (inputs.unified_operation == 'latest-plan' && inputs.tag != ''))))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - *summary_hosting_reader
-      - *summary_status_client
-      - name: Report all five required targets with verified links
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMON_RUN: ${{ github.event.workflow_run.id }}
-          COMMON_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          REVIEW_RUN: ${{ inputs.desktop_run_id }}
-          REFRESH: ${{ github.event_name == 'workflow_dispatch' }}
-          LATEST_PLAN: ${{ inputs.unified_operation == 'latest-plan' }}
-          EXPECTED_TAG: ${{ inputs.tag }}
-          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.hosting-reader.outputs.access_token }}
-          BUTLER_API_KEY: ${{ steps.status-client.outcome == 'success' && secrets.BUTLER_API_KEY || '' }}
-        run: |
-          if [[ "$REFRESH" == true ]]; then
-            git fetch --no-tags origin main
-            args=()
-            if [[ "$LATEST_PLAN" == true ]]; then args=(--latest-plan "$RUNNER_TEMP/current-delivery/latest.json" --expected-tag "$EXPECTED_TAG"); fi
-            PYTHONPATH=tools python3 -m release.delivery_summary --run "$REVIEW_RUN" --refresh --current-evidence "$RUNNER_TEMP/current-delivery/report.json" "${args[@]}"
-          else
-            PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN"
-          fi
-      - *summary_current_evidence
-
-  unified-latest-promotion:
-    if: >-
-      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      inputs.unified_operation == 'latest-publish' && inputs.tag != '' && inputs.desktop_run_id != '' &&
-      inputs.custody_recovery_inputs != '' && vars.LITTLE_LEAF_CUSTODY_DESTINATION != '' &&
-      inputs.publication_grant != '' && inputs.publication_signature != '' &&
-      vars.LITTLE_LEAF_GITHUB_WRITER == 'enabled' && vars.LITTLE_LEAF_WEB_CURRENT_READBACK == 'enabled'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    concurrency:
-      group: github-release-latest
-      cancel-in-progress: false
-      queue: max
-    environment: little-leaf-release-publication
+      verified_targets: ${{ steps.deliver.outputs.verified_targets }}
     permissions:
       contents: write
       actions: read
-      id-token: write
     steps:
-      - *web_custody_checkout
-      - *custody_reader
-      - *summary_hosting_reader
-      - *summary_status_client
-      - name: Recheck all five destinations and reproduce the exact Latest scope
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Attach and independently download-check the original packages
+        id: deliver
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_TAG: ${{ inputs.tag }}
-          COMMON_RUN: ${{ inputs.desktop_run_id }}
-          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.hosting-reader.outputs.access_token }}
-          BUTLER_API_KEY: ${{ steps.status-client.outcome == 'success' && secrets.BUTLER_API_KEY || '' }}
-          CUSTODY_ACCESS_TOKEN: ${{ steps.custody.outputs.access_token }}
-          CUSTODY_DESTINATION: ${{ vars.LITTLE_LEAF_CUSTODY_DESTINATION }}
-          CUSTODY_RECOVERY_INPUTS: ${{ inputs.custody_recovery_inputs }}
+          COMMON_RUN: ${{ needs.prepare.outputs.common_run }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET: ${{ inputs.target != 'none' && inputs.target || 'all' }}
         run: |
-          git fetch --no-tags origin main
-          PYTHONPATH=tools python3 -m release.delivery_summary --run "$COMMON_RUN" --refresh --archived-tag "$EXPECTED_TAG" --expected-tag "$EXPECTED_TAG" --latest-plan "$RUNNER_TEMP/current-delivery/latest.json" --current-evidence "$RUNNER_TEMP/current-delivery/report.json"
-      - name: Verify the owner approval and apply the exact Latest operation
+          PYTHONPATH=tools python3 -m release.github_desktop_assets --run "$COMMON_RUN" --tag "$TAG" \
+            --target "$TARGET" --output "$RUNNER_TEMP/desktop-delivery"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows = json.loads((Path(os.environ['RUNNER_TEMP']) / 'desktop-delivery/desktop.json').read_bytes())['targets']
+          names = [name for name in ('windows-x64', 'macos-arm64', 'linux-x64')
+                   if rows.get(name, {}).get('status') == 'verified']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write('verified_targets=' + json.dumps(names, separators=(',', ':')) + '\n')
+          PY
+      - name: Retain desktop verification and upload receipts
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-desktop-delivery-${{ needs.prepare.outputs.common_run }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/desktop-delivery/
+          if-no-files-found: warn
+          retention-days: 90
+
+  report:
+    needs: [prepare, desktop, downloaded-runtime]
+    if: always() && needs.prepare.outputs.common_run != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Report five destinations for this tag
         env:
           GH_TOKEN: ${{ github.token }}
-          FIREBASE_HOSTING_READ_TOKEN: ${{ steps.hosting-reader.outputs.access_token }}
-          BUTLER_API_KEY: ${{ steps.status-client.outcome == 'success' && secrets.BUTLER_API_KEY || '' }}
-          PUBLICATION_GRANT: ${{ inputs.publication_grant }}
-          PUBLICATION_SIGNATURE: ${{ inputs.publication_signature }}
-        run: PYTHONPATH=tools python3 -m release.unified_latest --scope "$RUNNER_TEMP/current-delivery/latest.json" --output "$RUNNER_TEMP/current-delivery/latest-receipt.json"
-      - *summary_current_evidence
+          COMMON_RUN: ${{ needs.prepare.outputs.common_run }}
+        run: PYTHONPATH=tools python3 -m release.delivery_summary --common-run "$COMMON_RUN" --output "$RUNNER_TEMP/delivery-report"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-delivery-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery-report/delivery-report.json
+          if-no-files-found: error
+          retention-days: 90
+
+  downloaded-runtime:
+    needs: [prepare, desktop]
+    if: needs.desktop.outputs.verified_targets != '' && needs.desktop.outputs.verified_targets != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.desktop.outputs.verified_targets) }}
+    runs-on: ${{ fromJSON('{"windows-x64":"windows-2025","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04"}')[matrix.target] }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify actual public download and start and cold-reopen it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMON_RUN: ${{ needs.prepare.outputs.common_run }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          PACKAGE="$RUNNER_TEMP/actual-package"
+          python tools/qualification/desktop_download_acceptance.py --target "$TARGET" --prepare-run "$COMMON_RUN" \
+            --tag "$TAG" --evidence "$PACKAGE" --output "$PACKAGE/download.json"
+          python tools/qualification/desktop_download_acceptance.py --target "$TARGET" \
+            --evidence "$PACKAGE" --output "$RUNNER_TEMP/desktop-runtime/acceptance.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-download-runtime-${{ matrix.target }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/desktop-runtime/acceptance.json
+          if-no-files-found: error
+          retention-days: 90

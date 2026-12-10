@@ -292,7 +292,7 @@ def main():
         require(args.retain and re.fullmatch(r"[0-9A-Fa-f]{40}", args.developer_id_sha1 or "")
                 and re.fullmatch(r"[A-Z0-9]{10}", args.developer_team or "")
                 and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", args.notary_profile or ""),
-                "Distribution requires an installed Developer ID, approved team, notary profile and custody output")
+                "Distribution requires an installed Developer ID, approved team, notary profile and retained archive output")
     require(os.uname().sysname == "Darwin" and os.uname().machine == "arm64"
             and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted",
             "Use the hosted macOS ARM64 runner")

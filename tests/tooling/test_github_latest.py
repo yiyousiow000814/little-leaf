@@ -26,7 +26,7 @@ class LatestTests(unittest.TestCase):
    self.assertEqual(len(published),3);self.assertEqual(current['tag_name'],'v0.1.11')
   self.assertEqual(select([[release('v0.1.10a'),release('v0.1.11')]],release('v0.1.10'))['tag_name'],'v0.1.11')
  def test_workflow_only_serializes_promotion(self):
-  s=(ROOT/'.github/workflows/github-release.yml').read_text();self.assertIn('group: github-release-${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }}',s);self.assertIn('group: github-release-latest',s);self.assertIn('queue: max',s);self.assertIn('--latest=false',s);self.assertIn('needs: release',s)
+  s=(ROOT/'.github/workflows/github-release.yml').read_text();self.assertIn('group: github-release-${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }}',s);self.assertIn('group: github-release-latest',s);self.assertIn('queue: max',s);self.assertIn('--latest=false',s);self.assertIn('needs: [prepare, release]',s)
  def test_exact_metadata_and_main_ancestry(self):
   calls=[]
   def git(*args):
