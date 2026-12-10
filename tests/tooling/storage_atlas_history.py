@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "c479d381ac5aec8af18e9ba2b0982256260c2dc474d32a84a2487fb7fe7a7601"
+CURRENT_ATLAS_MANIFEST_SHA = "926066e710cdcdb660f6b73eedbf7ab8e99df37ef4c7ee099dfa3595f5504e25"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,34 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; professional cafe showcase original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "ee1936dd2097e5c440ee39ddcae80c7545ddb343/tree 81e1ea159bbb8fe37f4cd3f3a59a88792ecb7588, "
+        "parity receipt SHA256 4fbd27e30932e51d7e7aa0daa81e8721bf1ec6c26aa3038a5ac03a8ba525054a, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "3ec1f639711ed0c34588ef4fba842f2a2884d27a4c769b3241a37643ccf3c65e",
+                "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "27a1f8c9f03b6cb7f83e2c7a7d6f480b10f55997449f1a2e4a6cb24241cc519d",
+                "98be40fe7850035c829b86d354c4745bacee1ea039a2271d794a844634798e5c",
+            ),
+            (
+                "scripts/rendering/illustrated_openings.gd",
+                "d90de4bcf69601a0c2fec7b005c8b663bb05f3cb5362d2c47932da206441806d",
+                "3a193cd0d0ae2809e64ee521cf892c7eee4df1fa107b02348e1e8046d75cb9c0",
+            ),
+        ),
+        "c479d381ac5aec8af18e9ba2b0982256260c2dc474d32a84a2487fb7fe7a7601",
+        source_count=85,
+    ),
     AtlasRollback(
         "; single clothing layer original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
