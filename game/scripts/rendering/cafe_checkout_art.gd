@@ -66,12 +66,15 @@ static func draw_register(f,artist:Node2D,p:Vector2,rotation:int,id:int):
  # Checkout uses a plain customer-facing panel, not the generic storage
  # cabinet's doors/handles. Keep its palette and terminal orientation;
  # no drawer seam is painted through the rear views either.
- f.box(0,0,f.CABINET_TILE_SPAN,f.CABINET_TILE_SPAN,0,29,"e7d7ad","b7a77e","968965","b7a77e")
- f.box(0,-.10,.43,.38,29,33,"8faaa0","759487","637f73")
- f.box(0,-.47,.22,.08,29,30,"c8d5bc","8ca092","728a7d")
- f.top_ellipse(0,-.48,30,.037,.020,"e4d99e")
- f.box(0,.48,.22,.12,29,31,"d4c995","a2976c","8b835f")
- f.top_ellipse(0,.51,31.2,.045,.024,"779d88")
+ var kit: Resource = artist.art_kit if "art_kit" in artist else null
+ var baked: bool = kit!=null and kit.draw_register(artist,p,f.turn)
+ if not baked:
+  f.box(0,0,f.CABINET_TILE_SPAN,f.CABINET_TILE_SPAN,0,29,"e7d7ad","b7a77e","968965","b7a77e")
+  f.box(0,-.10,.43,.38,29,33,"8faaa0","759487","637f73")
+  f.box(0,-.47,.22,.08,29,30,"c8d5bc","8ca092","728a7d")
+  f.top_ellipse(0,-.48,30,.037,.020,"e4d99e")
+  f.box(0,.48,.22,.12,29,31,"d4c995","a2976c","8b835f")
+  f.top_ellipse(0,.51,31.2,.045,.024,"779d88")
  var state=register_visual_state(artist,id)
  var light=state.light;var recent=state.recent
  # Local -Z is the employee side. Keep the keys on that side of the
@@ -83,6 +86,9 @@ static func draw_register(f,artist:Node2D,p:Vector2,rotation:int,id:int):
  var parts=["receipt","screen","keys"] if employee_visible else ["keys","screen","receipt"]
  for part in parts:
   if part=="keys":
+   if baked:
+    f.top_ellipse(.145,-.1,33.3,.024,.024,light)
+    continue
    for x in [-.085,0,.085]:
     for z in [-.22,-.15]:
      # A shallow side and smaller face separate the keys from the till base
@@ -96,6 +102,9 @@ static func draw_register(f,artist:Node2D,p:Vector2,rotation:int,id:int):
     var extension=.12
     f.face([f.point(-.05,.15,33.25),f.point(.07,.15,33.25),f.point(.07,.15+extension,33.25),f.point(-.05,.15+extension,33.25)],"fff5d8",.25)
   else:
+   if baked:
+    kit.draw_register_screen(artist,p,f.turn)
+    continue
    f.box(0,.035,.34,.10,33,39,"a4bbb0","668476","567064")
    if employee_visible:
     f.face([f.point(-.13,-.021,34),f.point(.13,-.021,34),f.point(.13,-.021,37.8),f.point(-.13,-.021,37.8)],"526f62",.5)

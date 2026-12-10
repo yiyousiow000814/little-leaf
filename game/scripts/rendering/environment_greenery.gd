@@ -135,6 +135,8 @@ func draw_tree(a,ground:Vector2,scale:float,variant:String):
 	a.ellipse(ground+Vector2(2,0),Vector2(31,9)*scale,Color(.45,.57,.32,.12))
 	draw_layers(a,trees[variant],ground,scale,tree_bounds[variant],"tree:"+variant)
 func draw_pocket(a,p:Vector2,variant:int):
+	if a.has_method("draw_review_shrub") and a.draw_review_shrub(p,variant):
+		return
 	var index=posmod(variant,pockets.size())
 	draw_layers(a,pockets[index],a.iso(p.x,p.y),a.ui_scale*a.zoom*.75,pocket_bounds[index],"pocket:"+str(index))
 

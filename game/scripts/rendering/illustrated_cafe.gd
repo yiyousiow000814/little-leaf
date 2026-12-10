@@ -1730,6 +1730,16 @@ func _scenery_tree_visible_at(world:Vector2)->bool:
 	return parcel.is_empty() or not parcel.visible
 func _scenery_tree(world:Vector2,scale:float):
 	if _scenery_tree_visible_at(world):_tree(iso(world.x,world.y),scale)
+func draw_review_shrub(world: Vector2, variety: int) -> bool:
+	if art_kit==null or art_kit.shrub==null:
+		return false
+	var s: float = ui_scale * zoom
+	var root := iso(world.x, world.y)
+	var width := (48.0 + float(variety % 3) * 9.0) * s
+	var area := Rect2(root - Vector2(width * .5, width * .56), Vector2(width, width * .61))
+	if render_bounds_visible(area):
+		art_draw_texture_rect_region(art_kit.shrub,area,Rect2(Vector2.ZERO,art_kit.shrub.get_size()),col(Color.WHITE))
+	return true
 func _tree(p: Vector2,s: float):
 	# Stable authored variants use the existing tree identities (source scales).
 	# The rear tree is mirrored; the corner sapling is slightly narrower. These
@@ -2828,7 +2838,9 @@ func _paint_character_body_part(part: String, species: int, cloth: String, staff
 	painter.back = back
 	painter.profile = profile
 	if part == "torso":painter.draw_torso(species, cloth)
-	else:painter.draw_apparel(species, staff)
+	else:
+		painter.draw_apparel(species, staff)
+		if art_kit!=null:art_kit.draw_attire(self,staff,back,profile)
 
 func draw_scaled_contours(mesh:ArrayMesh,ground:Vector2,scale:float):
 	_submit_native_world_shape(&"scaled_contours",[mesh,scale],canvas_stream.transform*Transform2D(0,ground))

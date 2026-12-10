@@ -245,6 +245,14 @@ static func casing_front(host:Dictionary)->Vector2:
 	# by the next wall slice at some zoom/pan phases. Keep the same front plane.
 	if host.has("visual_front"):return front(host)
 	return front(host)+(host.normal.normalized()*.008 if not host.shell else -host.normal.normalized()*.01)
+static func frame_quad(view, points: Array, color: Color, kit, across: bool) -> void:
+	if kit==null or kit.joinery==null:
+		quad(view,points,color)
+		return
+	var uvs := [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]
+	if across:uvs = [Vector2.ZERO,Vector2.DOWN,Vector2.ONE,Vector2.RIGHT]
+	quad(view,points,Color(1.0,1.0,1.0,color.a),uvs,kit.joinery)
+
 static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHITE):
 	var host:Dictionary=opening.host;var axis:Vector2=(host.b-host.a).normalized()
 	var near=casing_front(host)
@@ -262,17 +270,20 @@ static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHIT
 	if part in ["start","end"]:
 		var endpoint=a if part=="start" else b
 		var left=endpoint-axis*half+near;var right=endpoint+axis*half+near
-		quad(view,[view.iso(left.x,left.y,low),view.iso(right.x,right.y,low),view.iso(right.x,right.y,high+4),view.iso(left.x,left.y,high+4)],color)
+		frame_quad(view,[view.iso(left.x,left.y,low),view.iso(right.x,right.y,low),view.iso(right.x,right.y,high+4),view.iso(left.x,left.y,high+4)],color,kit,false)
 	else:
 		var start=float(opening.get("frame_from",-half));var finish=float(opening.get("frame_to",a.distance_to(b)+half))
 		var left=a+axis*start+near;var right=a+axis*finish+near
-		quad(view,[view.iso(left.x,left.y,high+4),view.iso(right.x,right.y,high+4),view.iso(right.x,right.y,high-1),view.iso(left.x,left.y,high-1)],color)
+		frame_quad(view,[view.iso(left.x,left.y,high+4),view.iso(right.x,right.y,high+4),view.iso(right.x,right.y,high-1),view.iso(left.x,left.y,high-1)],color,kit,true)
 		if opening.kind=="window":
 			var glass_a=a+axis*clampf(start,0,a.distance_to(b));var glass_b=a+axis*clampf(finish,0,a.distance_to(b))
 			var af=glass_a+front(host);var bf=glass_b+front(host);var ab=glass_a+far;var bb=glass_b+far
 			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bf.x,bf.y,high),view.iso(af.x,af.y,high)],Color(.68,.84,.79,.18*alpha))
 			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bb.x,bb.y,low),view.iso(ab.x,ab.y,low)],Color("edf0d8")*Color(1,1,1,alpha))
-			quad(view,[view.iso(left.x,left.y,low+1),view.iso(right.x,right.y,low+1),view.iso(right.x,right.y,low-3),view.iso(left.x,left.y,low-3)],tinted(color,alpha,tint))
+			frame_quad(view,[view.iso(left.x,left.y,low+1),view.iso(right.x,right.y,low+1),view.iso(right.x,right.y,low-3),view.iso(left.x,left.y,low-3)],tinted(color,alpha,tint),kit,true)
+			if kit!=null and kit.joinery!=null:
+				var mid := lerpf(low,high,.57)
+				frame_quad(view,[view.iso(af.x,af.y,mid+1),view.iso(bf.x,bf.y,mid+1),view.iso(bf.x,bf.y,mid-1),view.iso(af.x,af.y,mid-1)],color,kit,true)
 static func threshold(view,opening:Dictionary):
 	if opening.kind!="door":return
 	var host:Dictionary=opening.host;var a:Vector2=opening.a;var b:Vector2=opening.b
