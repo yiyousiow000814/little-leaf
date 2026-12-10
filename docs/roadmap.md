@@ -1049,7 +1049,7 @@ This is the shared 10a specification entrypoint: the previous master index only 
 
 Startup experiments [#102](https://github.com/yiyousiow000814/little-leaf/pull/102) and [#110](https://github.com/yiyousiow000814/little-leaf/pull/110) remain rejected. [#98](https://github.com/yiyousiow000814/little-leaf/pull/98), [#109](https://github.com/yiyousiow000814/little-leaf/pull/109) and [#111](https://github.com/yiyousiow000814/little-leaf/pull/111) are diagnostic/historical measurement homes, not independent release dependencies. The original first/second gesture, explicit skip, pause/recovery and save-order requirements remain in #113.
 
-Latest coordinator confirmation2026-10-10: seven documentation PRs merged; exact main93a4221b passed [CI38015938265](https://github.com/yiyousiow000814/little-leaf/actions/runs/38015938265), with Firebase-specific steps skipped. This qualifies the documented main CI scope only. It does not establish10a runtime implementation merged/released or production Firebase acceptance.
+See the [October coordinator CI confirmation](testing/history/010a-coordinator-ci-confirmation-2026-10-10.md#october-10a-coordinator-ci-confirmation) for the dated report.
 
 ### Player-facing additions staged on10a base113 — each separate from the76-outcome11 list
 
@@ -2654,40 +2654,13 @@ Principal implementation PR: reconcile against PartV; no contract PR counted. Ac
 
 ### Latest explicit workflow decision: one principal PR per related item
 
-User decision received through parent on 2026-10-10: one coherent related feature/change per PR, including its code, tests and fixes. Experimental revisions and successor fixes stay within that principal feature PR. The total plan links one principal implementation PR per related item. Historical PRs remain exact evidence/dependency references, never additional completed features.
-
-Existing overlaps require an ancestry and dependency audit before consolidation. Preserve history, attribution and test/visual receipts; select the principal PR, record absorbed/superseded sources, include each dependency-relative delta once, and verify the resulting exact head. This instruction does not authorize this audit to merge, close or publish PRs.
-
-Routing uses principal PR125 at439aba98, which includes127 through normal fast-forward. Web38017158949 and navigation38017158811 passed. Production routing/reception activation remains pending; do not repeat consolidation or count127 as a separate feature.
-
-- FPS experiments share one performance PR. #128 is the currently known implementation candidate; further experiments/fixes stay with the coordinated performance item. Roughly3.37% /34-to-35FPS does not pass60/120FPS acceptance.
-
-Save/session/startup principal successor is PR113. PR101 is merged as af68d236d56173e49860612c006f999ef2d1d4d5. PR113 conflict resolution is pushed at326a12e22df10f4c6238ed3d5af5a174694584e6, tree5b66359e0318c822f70a55f36684eb259dc8cdbb matching the tested combined tree across276 production blobs. PR113 is NOT merged; the attempted merge was cancelled and requires renewed user approval. Do not independently merge or consolidate; no deployment.
-
-- Editor #91/#103/#106 stack: select one principal PR for coherent editor work, record cabinet/furniture dependencies once and retain the exact ancestry audit. Direct pickup #104 has a distinct behavior/acceptance contract; preserve its released floor-disposal integration condition.
+Apply [branch and review hygiene](development/README.md#branch-and-review-hygiene) to current work.
+The [October workflow record](testing/history/README.md#october-10a11-implementation-pr-coverage) preserves the original decision and reconciled PR examples.
 
 #### Required 10a/11 implementation PR coverage
 
-Each related item in the master must name its principal implementation PR, exact head, code, focused tests, visual/Web acceptance, status and next action. Documentation PRs do not provide implementation coverage: #93/#112/#117-122 are contract/history references. Where runtime implementation has no opened PR, write not opened, with missing work and owner request. An active owner whose PR has not reached the parent is awaiting owner PR/result; do not infer either completion or absence.
-
-| Related item | Coverage / required next action |
-| --- | --- |
-| 10a save/session/update/startup | Principal successor113;101 mergedaf68d236. 113 retarget resolved at326a12e; production tree matches tested276 blobs.113 NOT merged: attempted merge cancelled, renewed approval required. No independent consolidation or deployment. |
-| 10a diagnostics/audio (PR114 music QA paused) | #114-116 historical references; parent verifies principal coverage per distinct item/current head; music is regression/compatibility coverage: functional checks passed, no demonstrated playback defect; historical sampling insufficiency was QA/environmental |
-| 11 cabinets/stove/editor/paint/perimeter | #91/#103/#106 runtime stack; consolidate editor iterations, identify coherent furniture dependencies and count ancestry once |
-| 11 direct stove pickup | #104 candidate; preserve released floor-disposal/old-counter behavior and resolve context conflict |
-| 11 head/flower and scale | #100/#94 candidates/studies; render/visual approval pending; experiments are not separate completed features |
-| 11 routing and reception | Principal125 at439aba98 includes127; Web and navigation CI passed. Production activation/reception acceptance remains incomplete; no release. |
-| 11 staff window, outfits, shoes | Customer outfits: Draft PR129 at1109c78b71b35580861b4164b31439456caa444e, local focused tests passed, Web pending. Staff/shoes remain separate owner work; retain staff-theme rejection/art/persistence gaps. |
-| 11 sink full wash-cycle occlusion | Dedicated correction implementation PR not opened in verified inventory; baseline sink tests do not prove visual acceptance |
-| 11 Settings ordering/Log-in-Help/X-close/sign-in centering | Implementation PR not opened in verified inventory; #120 is documentation only |
-| 11 fresh trash-bin inventory/migration | Dedicated implementation PR not opened in verified inventory; released bin-independent cleanup and #104 counter removal do not cover it |
-| 11 bus trips/lane behavior and missing seam/bench/sign/curb refinements | Implementation PR not opened in verified inventory; static bus/vehicle hiding and contract prose do not implement these outcomes |
-| Separate hosted account/hidden business/square camera/FPS gates | #124/#126/#123/principal performance #128 candidates respectively; outside76, actual exact-source surface acceptance pending |
-
-The detailed76 checklist is the code/test/visual/missing-work evidence. Reconcile newer owner results before treating an older audit gap as current. One principal implementation PR per related item; documentation PRs never substitute for implementation.
-
-Correction to historical routing/FPS wording in the preceding evidence: #125 has absorbed #127 through fast-forward439aba98; #128 head833e3d5 contains both related optimizations. No main merge; combined timing unmeasured. Preserve absorbed PR history rather than counting it separately.
+Use [current scope and acceptance](#current-state) for maintained status and the [0.1.11 outcomes](#outcomes-011) for product requirements.
+See the [October PR inventory](testing/history/README.md#october-10a11-implementation-pr-coverage) for the original coverage evidence.
 
 ### Four cross-release gates, outside 76
 
