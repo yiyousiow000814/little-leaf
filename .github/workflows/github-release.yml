@@ -255,26 +255,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  report:
-    needs: [prepare, desktop]
-    if: always() && needs.prepare.outputs.common_run != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
       - name: Report five destinations for this tag
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          COMMON_RUN: ${{ needs.prepare.outputs.common_run }}
-        run: PYTHONPATH=tools python3 -m release.delivery_summary --common-run "$COMMON_RUN" --output "$RUNNER_TEMP/delivery-report"
+        run: |
+          EVIDENCE="$RUNNER_TEMP/desktop-delivery/desktop.json"
+          if [[ -f "$EVIDENCE" ]]; then
+            PYTHONPATH=tools python3 -m release.delivery_summary --evidence "$EVIDENCE" --output "$RUNNER_TEMP/delivery-report"
+          fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
         with:
           name: little-leaf-delivery-report-${{ github.run_id }}
           path: ${{ runner.temp }}/delivery-report/delivery-report.json
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 90

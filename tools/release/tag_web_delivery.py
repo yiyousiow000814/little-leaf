@@ -194,6 +194,8 @@ def main():
                 outcomes[target] = {"status": "failed", "reason": str(error)}
         record(args.output / "web.json", {"tag": args.tag, "source_commit": common["source_commit"],
                "tag_object": common["release_plan"]["tag_object"], "common_run": common["common_run_id"],
+               "channel": common["release_plan"]["channel"],
+               "common_created_at": manifest["common_tag_reuse"]["common_origin"]["run"]["created_at"],
                "qualification_run": args.run, "targets": outcomes})
 
 

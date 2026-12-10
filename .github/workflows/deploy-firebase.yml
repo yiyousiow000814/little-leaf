@@ -558,7 +558,7 @@ jobs:
         run: |
           EVIDENCE="$RUNNER_TEMP/web-delivery/web.json"
           if [[ -f "$EVIDENCE" ]]; then
-            PYTHONPATH=tools python3 -m release.delivery_summary --web-evidence "$EVIDENCE" --output "$RUNNER_TEMP/delivery-report"
+            PYTHONPATH=tools python3 -m release.delivery_summary --evidence "$EVIDENCE" --output "$RUNNER_TEMP/delivery-report"
           fi
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()

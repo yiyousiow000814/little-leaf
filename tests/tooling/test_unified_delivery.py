@@ -17,7 +17,7 @@ import yaml
 from release import common_tag
 from release import desktop_archive
 from release import github_desktop_assets as assets
-from release import publish_itch, tag_web_delivery
+from release import delivery_summary, publish_itch, tag_web_delivery
 from release.desktop_archive import NOTICE, TARGETS, TOOLCHAIN_FILES, digest, inventory, toolchain_digest, verify_receipt
 from release.firebase_release_gate import REPOSITORY
 from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, select_desktop, validate_plan
@@ -87,6 +87,24 @@ class UnifiedDeliveryTests(unittest.TestCase):
         self.enterContext(patch.object(
             desktop_archive, "ENGINE_COPYRIGHT_SHA256", hashlib.sha256(SYNTHETIC_ENGINE_COPYRIGHT).hexdigest(),
         ))
+
+    def test_delivery_report_keeps_independent_provider_outcomes(self):
+        identity = {"tag": TAG, "tag_object": OBJECT, "source_commit": SOURCE, "common_run": 30,
+                    "channel": "stable", "common_created_at": CUTOFF}
+        desktop = {**identity, "targets": {"windows-x64": {"status": "accepted"},
+                   "linux-x64": {"status": "failed"}, "macos-arm64": {"status": "skipped"}}}
+        web = {**identity, "qualification_run": 40, "targets": {"web-itch": {"status": "unknown"},
+               "web-firebase": {"status": "accepted"}}}
+        with patch.object(delivery_summary, "trusted_runs", side_effect=[
+                [{"id": 50, "display_title": "Little Leaf downloads 30 all"},
+                 {"id": 52, "display_title": "Little Leaf downloads 30 windows-x64"}],
+                [{"id": 51, "display_title": "Little Leaf Web 40 all"}]]), \
+                patch.object(delivery_summary, "read_artifact", side_effect=[desktop, OSError(), web]):
+            report = delivery_summary.collect(Mock(), identity)
+        self.assertFalse(report["complete"])
+        self.assertEqual({name: row["status"] for name, row in report["targets"].items()},
+                         {"windows-x64": "accepted", "linux-x64": "failed", "macos-arm64": "skipped",
+                          "web-firebase": "accepted", "web-itch": "unknown"})
 
     def test_itch_finishes_on_butler_acknowledgment_without_polling(self):
         current = {"uploadId": 3, "head": {"id": 20, "userVersion": "0.1.10", "state": "completed"}}

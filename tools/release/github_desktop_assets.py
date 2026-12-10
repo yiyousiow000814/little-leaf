@@ -2,15 +2,12 @@
 
 import argparse
 import base64
-import hashlib
 import http.client
 import json
 import os
 from pathlib import Path
 import tempfile
-import time
 from urllib.parse import urlencode
-from urllib.error import HTTPError
 
 from .common_tag import consume
 from .desktop_archive import MACOS_AD_HOC, MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
@@ -135,6 +132,8 @@ def locate(api, release_id, record, url):
         raise ValueError("Release asset inventory exceeds its pagination budget")
     if not assets:
         return None
+    if len(assets) == 1 and (assets[0].get("state") != "uploaded" or not assets[0].get("digest")):
+        raise UnknownDelivery("GitHub has an asset at this name without a confirmed upload and digest")
     require(len(assets) == 1 and matching_asset(assets[0], record, url),
             "Existing asset has conflicting or unverifiable bytes; inspect the Release")
     return assets[0]["id"]
@@ -159,24 +158,12 @@ def require_macos_label(tag, record):
             "macOS download filename and label must match its qualification")
 
 
-def require_public_aggregate(tag, verified):
-    require(all(verified.get(target, {}).get("status") == "accepted"
-                and verified[target].get("target") == target for target in TARGETS),
-            "Manifest requires GitHub acceptance for all three exact packages")
-    require_macos_label(tag, verified[MACOS_TARGET])
-
-
-def attach(api, token, plan, file, record, *, upload=None, verified_downloads=None,
-           journal=None):
+def attach(api, token, plan, file, record, *, upload=None, journal=None):
     name = record["name"]
     tag = plan["release_tag"]
     if record.get("target") == MACOS_TARGET or name in (asset_name(tag, MACOS_TARGET),
                                                          asset_name(tag, MACOS_TARGET, experimental=True)):
         require_macos_label(tag, record)
-    if name in (MANIFEST, CHECKSUMS):
-        expected = manifest_files(plan, verified_downloads or {})[name]
-        require(len(expected) == record["bytes"] and hashlib.sha256(expected).hexdigest() == record["sha256"],
-                "Aggregate bytes must describe exactly the accepted asset receipts")
     release_id = destination(api, plan)
     url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
     original = locate(api, release_id, record, url)
@@ -207,9 +194,12 @@ def attach(api, token, plan, file, record, *, upload=None, verified_downloads=No
     return evidence
 
 
-def manifest_files(plan, verified):
-    require_public_aggregate(plan["release_tag"], verified)
-    downloads = [{key: verified[target][key] for key in DOWNLOAD_EVIDENCE if key in verified[target]}
+def manifest_files(plan, accepted):
+    require(all(accepted.get(target, {}).get("status") == "accepted"
+                and accepted[target].get("target") == target for target in TARGETS),
+            "Manifest requires GitHub acceptance for all three exact packages")
+    require_macos_label(plan["release_tag"], accepted[MACOS_TARGET])
+    downloads = [{key: accepted[target][key] for key in DOWNLOAD_EVIDENCE if key in accepted[target]}
                  for target in TARGETS]
     payload = {
         "schema": "little-leaf-download-manifest-v1", "release_tag": plan["release_tag"],
@@ -251,7 +241,7 @@ def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=Fa
                 file.write_bytes(data)
                 outcomes[name] = attach(api, token, plan, file, {
                     "name": name, "sha256": digest(file), "bytes": file.stat().st_size,
-                }, upload=upload_asset, verified_downloads=outcomes)
+                }, upload=upload_asset)
             except UnknownDelivery as error:
                 outcomes[name] = {"status": "unknown", "reason": str(error)}
             except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
@@ -297,6 +287,7 @@ def main():
         (args.output / "desktop.json").write_bytes(canonical_plan({
             "tag": args.tag, "tag_object": common["release_plan"]["tag_object"],
             "common_run": args.run, "source_commit": common["source_commit"], "targets": outcomes,
+            "channel": common["release_plan"]["channel"], "common_created_at": cutoff,
         }))
 
 
