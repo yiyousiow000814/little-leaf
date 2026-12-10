@@ -20,6 +20,8 @@
 
 - **REL01 release entry point:** [PR #457](https://github.com/yiyousiow000814/little-leaf/pull/457) binds the release plan to the existing common tag qualification receipt. Activation requires a separately approved tag at an exact qualified main commit. Each Web platform retains its independent delivery gates, and desktop release targets remain unavailable.
 
+- **REL01–REL15 unified release pipeline** ([PR #494](https://github.com/yiyousiow000814/little-leaf/pull/494), [release guide](release/README.md#unified-tag-delivery-candidate)). One owner-pushed version tag triggers delivery. Each target finishes at provider acknowledgment. Preview and stable remain distinct. The first tagged delivery and live recovery evidence are pending.
+
 ### 持续有效的产品范围补充
 
 - **装饰与存档：**X 取消整个装饰会话（含出售），✓ 才一次应用；有未存进度才每 5 秒自动保存，手动和生命周期保存仍即时触发。[装饰事务与存档裁定](https://github.com/yiyousiow000814/little-leaf/blob/e10a02e2bc73c7c5a30933a6c4d5ec3fc574b8c0/docs/roadmap.md#L127-L129)

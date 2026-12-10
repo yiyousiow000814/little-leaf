@@ -1,0 +1,87 @@
+name: Build and smoke-test desktop package
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+      retain:
+        required: true
+        type: boolean
+      distribution:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    if: inputs.distribution == false
+    runs-on: ${{ fromJSON('{"windows-x64":"windows-2025","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04"}')[inputs.target] }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - name: Export, inspect and cold-reopen the download
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+          EXPECTED_SHA: ${{ inputs.source_sha }}
+        run: |
+          case "$TARGET" in
+            macos-arm64) python3 tools/qualification/macos_arm64_smoke.py --retain "$RUNNER_TEMP/desktop" ;;
+            windows-x64|linux-x64) python tools/qualification/desktop_smoke.py --target "$TARGET" --retain "$RUNNER_TEMP/desktop" ;;
+            *) exit 1 ;;
+          esac
+      - name: Retain the tested ZIP and receipt
+        if: inputs.retain
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-desktop-${{ inputs.target }}-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  package-macos-distribution:
+    if: >-
+      inputs.distribution == true && inputs.target == 'macos-arm64' && inputs.retain == true &&
+      github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 && inputs.source_sha == github.sha
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: little-leaf-macos-signing
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - name: Qualify the signed, notarized and stapled original
+        env:
+          EXPECTED_SHA: ${{ inputs.source_sha }}
+          MACOS_DEVELOPER_ID_SHA1: ${{ vars.LITTLE_LEAF_MACOS_DEVELOPER_ID_SHA1 }}
+          MACOS_DEVELOPER_TEAM_ID: ${{ vars.LITTLE_LEAF_MACOS_DEVELOPER_TEAM_ID }}
+          MACOS_SIGNING_P12_BASE64: ${{ secrets.LITTLE_LEAF_MACOS_SIGNING_P12_BASE64 }}
+          MACOS_SIGNING_P12_PASSWORD: ${{ secrets.LITTLE_LEAF_MACOS_SIGNING_P12_PASSWORD }}
+          MACOS_NOTARY_KEY_BASE64: ${{ secrets.LITTLE_LEAF_MACOS_NOTARY_KEY_BASE64 }}
+          MACOS_NOTARY_KEY_ID: ${{ vars.LITTLE_LEAF_MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ vars.LITTLE_LEAF_MACOS_NOTARY_ISSUER_ID }}
+        run: python3 tools/qualification/macos_distribution_signing.py --retain "$RUNNER_TEMP/desktop"
+      - name: Retain the original signed archive and its qualification
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-desktop-${{ inputs.target }}-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

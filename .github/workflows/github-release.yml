@@ -1,30 +1,52 @@
 name: Create GitHub Release
-# GitHub metadata only. Platform publishing is a separate workflow.
+run-name: ${{ github.event_name == 'workflow_run' && format('Little Leaf downloads {0} all', github.event.workflow_run.id) || (inputs.common_run && format('Little Leaf downloads {0} {1}', inputs.common_run, inputs.target) || 'Create GitHub Release') }}
 on:
   push:
     tags: ['v*']
+  workflow_run:
+    workflows: [Check and build Web]
+    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing vX.Y.Z or vX.Y.Z[a-z] tag (never created or moved here)
+        description: Existing release tag
         required: true
         type: string
+      common_run:
+        description: Original successful tag qualification run for one desktop retry
+        type: string
+      target:
+        description: One desktop target for a delivery retry
+        type: choice
+        default: none
+        options: [none, windows-x64, macos-arm64, linux-x64]
 permissions:
   contents: read
 concurrency:
-  group: github-release-${{ inputs.tag || github.ref_name }}
+  group: github-release-${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
+  queue: max
 jobs:
   prepare:
-    if: github.repository == 'yiyousiow000814/little-leaf' && (github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted))
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.run_attempt == 1 &&
+      ((github.event_name == 'push' && github.actor == github.repository_owner && github.event.created && !github.event.deleted) ||
+       (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) ||
+       (github.ref == 'refs/heads/main' && github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+        startsWith(github.event.workflow_run.head_branch, 'v')))
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       tag: ${{ steps.notes.outputs.tag }}
       sha: ${{ steps.notes.outputs.sha }}
       tag_object: ${{ steps.notes.outputs.tag_object }}
       notes: ${{ steps.notes.outputs.notes }}
       prerelease: ${{ steps.notes.outputs.prerelease }}
+      common_run: ${{ steps.notes.outputs.common_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,12 +56,15 @@ jobs:
       - name: Validate exact tagged metadata and render notes
         id: notes
         env:
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.workflow_run.head_branch || github.ref_name }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_SHA: ${{ github.sha }}
+          COMMON_RUN: ${{ inputs.common_run || github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}
+          RETRY_TARGET: ${{ inputs.target || 'none' }}
         shell: bash
         run: |
-          python3 - <<'PY'
+          PYTHONPATH=tools python3 - <<'PY'
           import base64, datetime, json, os, re, subprocess
           release_pattern = r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)([a-z]?)"
           sha_pattern = r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-pre\.([0-9a-f]{8})"
@@ -57,6 +82,29 @@ jobs:
               raise ValueError('Invalid source or tag object')
           if os.environ['EVENT_NAME'] == 'push' and sha != os.environ['EVENT_SHA']:
               raise ValueError('Tag no longer matches the triggering source')
+          common_run = os.environ.get('COMMON_RUN', '')
+          automatic = os.environ['EVENT_NAME'] == 'workflow_run'
+          new_entry = subprocess.run(['git', 'cat-file', '-e', sha + ':tools/release/tag_web_delivery.py'],
+                                     capture_output=True).returncode == 0
+          if automatic or common_run:
+              from pathlib import Path
+              from tempfile import TemporaryDirectory
+              from qualification.reuse_main_ci import GitHub
+              from release.common_tag import consume
+              if not re.fullmatch(r'[1-9][0-9]*', common_run):
+                  raise ValueError('Original tag qualification run required')
+              if not automatic and os.environ['RETRY_TARGET'] == 'none':
+                  raise ValueError('Select one desktop retry target')
+              with TemporaryDirectory() as folder:
+                  common = consume(GitHub(os.environ['GH_TOKEN']), int(common_run), Path(folder) / 'common')['common']
+              if not new_entry or common.get('schema_version') != 3:
+                  raise SystemExit(0)
+              if common['release_tag'] != tag or common['source_commit'] != sha or common['release_plan']['tag_object'] != tag_object:
+                  raise ValueError('Common qualification differs from the requested tag')
+          elif new_entry:
+              if os.environ['EVENT_NAME'] == 'workflow_dispatch':
+                  raise ValueError('Supply the original tag qualification run and a retry target')
+              raise SystemExit(0)
           # Read data, never execute scripts from the tagged game source.
           prefix = 'game/' if git('ls-tree', '--name-only', sha, 'game/project.godot') == 'game/project.godot' else ''
           project = git('show', sha + ':' + prefix + 'project.godot')
@@ -111,11 +159,12 @@ jobs:
           lines.extend(['------', '', '## Changelog', '- chore: record ' + tag + ' source at ' + sha + '.', '', 'Full Changelog: ' + changelog, '', 'Source: ' + sha + '.', '', 'This GitHub Release records tagged source; platform approval and deployment are separate.'])
           encoded = base64.b64encode(('\n'.join(lines) + '\n').encode()).decode()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower())]:
+              for key, value in [('tag', tag), ('sha', sha), ('tag_object', tag_object), ('notes', encoded), ('prerelease', str(prerelease).lower()), ('common_run', common_run)]:
                   out.write(key + '=' + value + '\n')
           PY
   release:
     needs: prepare
+    if: needs.prepare.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -154,7 +203,8 @@ jobs:
           echo "Created $RELEASE_TAG from $SOURCE_SHA. No platform deployment was performed." >> "$GITHUB_STEP_SUMMARY"
 
   promote_latest:
-    needs: release
+    needs: [prepare, release]
+    if: needs.prepare.outputs.common_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -174,3 +224,50 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 tools/release/github_latest.py
+
+  desktop:
+    needs: [prepare, release]
+    if: needs.prepare.outputs.common_run != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Attach the original qualified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMON_RUN: ${{ needs.prepare.outputs.common_run }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          TARGET: ${{ inputs.target != 'none' && inputs.target || 'all' }}
+        run: |
+          PYTHONPATH=tools python3 -m release.github_desktop_assets --run "$COMMON_RUN" --tag "$TAG" \
+            --target "$TARGET" --output "$RUNNER_TEMP/desktop-delivery"
+      - name: Retain desktop delivery receipts
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-desktop-delivery-${{ needs.prepare.outputs.common_run }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/desktop-delivery/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Report five destinations for this tag
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EVIDENCE="$RUNNER_TEMP/desktop-delivery/desktop.json"
+          if [[ -f "$EVIDENCE" ]]; then
+            PYTHONPATH=tools python3 -m release.delivery_summary --evidence "$EVIDENCE" --output "$RUNNER_TEMP/delivery-report"
+          fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: little-leaf-delivery-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery-report/delivery-report.json
+          if-no-files-found: ignore
+          retention-days: 90
