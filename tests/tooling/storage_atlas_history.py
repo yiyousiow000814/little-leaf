@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "5ae91cb55abc270758951e27826008e4fc975eefb031f522424eddbc3752409f"
+CURRENT_ATLAS_MANIFEST_SHA = "517de24b08a96912a40d31273c798860f383d8ed78ff5198860d91e7b0c07853"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -26,17 +26,12 @@ ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
         "; PERF03 independent shared stance original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
-        "396f82461b58e875770b45624434c72de53e8d94/tree e49598175aa3bb7c70defd761098d150efb7cd3a, "
-        "parity receipt SHA256 fb12c568d82e22bc4a5df39aeea49ee5b88b4ade6ba0a01525e7252cea22d883, "
+        "4ecc0788512870dac1a74327400cf483d2062d6b/tree 5a61df26b5c5f3dc7b85598cba3f9e889718f628, "
+        "parity receipt SHA256 68a3243c17733c92574e8c3417b26efac180c3c838d5a4cdb93a990c39ef6616, "
         "independent 9-image RGBA receipt SHA256 "
         "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
         "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
         (
-            (
-                "assets/exterior/bus_stop_c/common-back.tres",
-                "530d5314b476cf7332c91abb7fbc59eba59a3b13ab29284f5ad268b4118bc347",
-                "21f89d31f3e8855559ed1cc4a6ac2e1553f293e66cfb5ecbe5d594bae516a4d6",
-            ),
             (
                 "scripts/rendering/illustrated_cafe.gd",
                 "c2871a4b13c351313489b2bc2687636cd27f690e6e29e5d027c145dc719e41b7",
