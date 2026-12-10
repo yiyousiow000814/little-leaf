@@ -18,6 +18,10 @@ var pavement_stroke_rebuilds := 0
 var floor_stroke_rebuilds := 0
 var pavement_stroke_scale := -1.0
 var floor_stroke_scale := -1.0
+var _ordered_floor: AAStrokes
+var _ordered_floor_scale := -1.0
+var _last_floor_scale := -1.0
+var _compatibility: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var floor_content_key := ""
 var floor_strokes: Array[Dictionary] = []
 var pavement_grid := PackedVector2Array()
@@ -145,6 +149,7 @@ func _build_floor(model):
 	floor_mesh=_make_mesh(vertices,colors,indices)
 	floor_stroke_mesh=null
 	floor_stroke_scale=-1.0
+	_ordered_floor=null
 
 func prepare_pavement_strokes(scale: float):
 	assert(is_finite(scale) and scale>0.0)
@@ -164,6 +169,40 @@ func prepare_floor_strokes(scale: float):
 	floor_stroke_mesh=strokes.make_mesh()
 	floor_stroke_scale=scale
 	floor_stroke_rebuilds+=1
+
+func _prepare_ordered_floor(scale: float) -> void:
+	if _ordered_floor != null and _ordered_floor_scale == scale:
+		return
+	var strokes := AAStrokes.new()
+	var half := PackedByteArray()
+	half.resize(2)
+	for batch in floor_strokes:
+		# Compatibility's native AA primitives transport colors as binary16.
+		# The indexed canvas command accepts floats, so match that boundary.
+		var tint: Color = batch.color
+		for channel in 4:
+			half.encode_half(0, tint[channel])
+			tint[channel] = half.decode_half(0)
+		strokes.add_multiline(batch.lines, tint, float(batch.width) / scale)
+	_ordered_floor = strokes
+	_ordered_floor_scale = scale
+
+
+func _can_draw_ordered_floor(artist) -> bool:
+	if not _compatibility or not artist.has_method("draw_ordered_triangles"):
+		return false
+	if not artist.canvas_stream.active or not artist.use_native_object_nodes:
+		return false
+	if artist.native_draw_target != null or artist.material != null or artist.use_parent_material:
+		return false
+	# The native primitive quantizes after modulating its inherited color.
+	var canvas: CanvasItem = artist
+	while canvas != null:
+		if canvas.modulate != Color.WHITE:
+			return false
+		canvas = canvas.get_parent_item()
+	return artist.self_modulate == Color.WHITE
+
 
 func _begin(artist) -> float:
 	var scale: float=artist.tile.x/39.0
@@ -185,9 +224,14 @@ func draw_pavement(artist):
 func draw_floor(artist):
 	var scale := _begin(artist)
 	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_mesh(artist,floor_mesh,null)
+	var stable_scale = scale == _last_floor_scale
+	_last_floor_scale = scale
 	if use_stroke_mesh:
 		prepare_floor_strokes(scale)
 		preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_mesh(artist,floor_stroke_mesh,null)
+	elif stable_scale and not floor_strokes.is_empty() and _can_draw_ordered_floor(artist):
+		_prepare_ordered_floor(scale)
+		artist.draw_ordered_triangles(_ordered_floor)
 	else:
 		for batch in floor_strokes:
 			if not batch.lines.is_empty():preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_multiline(artist,batch.lines,batch.color,float(batch.width)/scale,true)

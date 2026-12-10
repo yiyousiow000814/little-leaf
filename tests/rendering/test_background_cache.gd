@@ -76,11 +76,21 @@ func check_ground_model_lifetime():
 	ground.prepare(first)
 	var before=ground.floor_rebuilds
 	var original_mesh=ground.floor_mesh
+	ground._prepare_ordered_floor(1.0)
+	var original_strokes=ground._ordered_floor
+	check(not original_strokes.indices.is_empty(),"floor strokes compile to indexed triangles")
+	ground._prepare_ordered_floor(1.0)
+	check(ground._ordered_floor==original_strokes,"unchanged scale reuses the same ordered floor resource")
+	ground._prepare_ordered_floor(1.2)
+	check(ground._ordered_floor!=original_strokes,"scale changes rebuild the screen-width strokes")
 	var second=preload("res://scripts/core/cafe_model.gd").new();second.revision=7
 	second.floor_finishes["0,0"]={"style":"sage_tile","paid_cost":0}
 	ground.prepare(second)
 	check(ground.floor_rebuilds==before+1 and ground.floor_mesh!=original_mesh,"equal-revision new model rebuilds different terrain")
 	check(ground.floor_content_key==ground._floor_content_key(second),"replacement terrain content is current")
+	check(ground._ordered_floor==null,"floor replacement invalidates the prior indexed strokes")
+	ground._prepare_ordered_floor(1.2)
+	var current_strokes=ground._ordered_floor
 	var current_mesh=ground.floor_mesh
 	before=ground.floor_rebuilds
 	var unchanged=preload("res://scripts/core/cafe_model.gd").new();unchanged.revision=7;unchanged.floor_finishes=second.floor_finishes.duplicate(true)
@@ -88,6 +98,8 @@ func check_ground_model_lifetime():
 	check(ground.floor_rebuilds==before and ground.floor_mesh==current_mesh,"equal-revision new model reuses identical terrain")
 	unchanged.coins+=100;unchanged.revision+=1;ground.prepare(unchanged)
 	check(ground.floor_rebuilds==before and ground.floor_mesh==current_mesh,"non-terrain revision reuses floor mesh")
+	ground._prepare_ordered_floor(1.2)
+	check(ground._ordered_floor==current_strokes,"non-terrain revisions reuse ordered floor strokes")
 	var lifetime=weakref(unchanged)
 	unchanged=null
 	check(lifetime.get_ref()==null,"ground cache does not retain replaced model lifetime")
