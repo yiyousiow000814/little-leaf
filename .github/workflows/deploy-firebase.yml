@@ -24,8 +24,8 @@ on:
         type: choice
         options: [tag-retry, live, qualified-firebase-live, itch-preview, auth-pause-update, auth-pause-rollback, hosting-config-read, itch-test-entry]
       source_sha:
-        description: Exact reviewed Firebase candidate commit; may be an approved unmerged preview
-        required: true
+        description: Exact reviewed Firebase commit for a legacy mode or diagnostic
+        required: false
         type: string
       variant_run_id:
         description: Successful source-staging workflow run containing the selected artifact
@@ -58,7 +58,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   common-tag:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && inputs.deployment_mode == 'qualified-firebase-live' && github.run_attempt == 1))
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && inputs.deployment_mode == 'qualified-firebase-live' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -497,6 +497,9 @@ jobs:
         inputs.release_tag != '' && inputs.retry_target != 'none'))
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    concurrency:
+      group: ${{ inputs.retry_target == 'web-firebase' && 'firebase-tag-retry' || 'itch-production-html5' }}
+      cancel-in-progress: false
     permissions:
       contents: read
       actions: read
@@ -510,8 +513,11 @@ jobs:
         run: git fetch --no-tags origin main
       - name: Install unchanged checksum-pinned Butler
         if: github.event_name == 'workflow_run' || inputs.retry_target == 'web-itch'
+        continue-on-error: true
         run: python3 tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
       - name: Install the existing pinned browser test version
+        id: release-browser
+        continue-on-error: true
         run: |
           npm install --prefix "$RUNNER_TEMP/release-browser" --ignore-scripts --no-audit --no-fund playwright@1.63.0
           "$RUNNER_TEMP/release-browser/node_modules/.bin/playwright" install --with-deps chromium
@@ -536,7 +542,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag || github.event.workflow_run.head_branch }}
           TARGET: ${{ inputs.retry_target || 'all' }}
           STAGE_TITLE: ${{ github.event.workflow_run.display_title }}
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/release-browser/node_modules/playwright
+          PLAYWRIGHT_MODULE: ${{ steps.release-browser.outcome == 'success' && format('{0}/release-browser/node_modules/playwright', runner.temp) || '' }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
             RELEASE_TAG="${STAGE_TITLE#Stage tagged Web }"
