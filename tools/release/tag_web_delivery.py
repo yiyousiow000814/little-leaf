@@ -6,7 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from subprocess import TimeoutExpired
+from subprocess import SubprocessError
 import tempfile
 import time
 from urllib.parse import urlencode
@@ -141,7 +141,7 @@ def itch(api, folder, manifest, origin, common, hosting, output, run_id, firebas
     record(path, dict(receipt, state="upload-outcome-unconfirmed"))
     try:
         build_id = upload_build(web, version)
-    except (OSError, ValueError, RuntimeError, TimeoutExpired) as error:
+    except (OSError, ValueError, RuntimeError, SubprocessError) as error:
         raise UnknownDelivery("Butler did not confirm the upload; inspect its channel before retrying") from error
     receipt.update(state="accepted", itch_build_id=build_id)
     record(path, receipt)
@@ -176,27 +176,30 @@ def main():
                 and origin["run"]["run_attempt"] == 1, "Expected the original owner-tag packet and exact version")
         run_id = int(os.environ["GITHUB_RUN_ID"])
         outcomes = {}
+        evidence = {"tag": args.tag, "source_commit": common["source_commit"],
+                    "tag_object": common["release_plan"]["tag_object"], "common_run": common["common_run_id"],
+                    "channel": common["release_plan"]["channel"],
+                    "common_created_at": manifest["common_tag_reuse"]["common_origin"]["run"]["created_at"],
+                    "qualification_run": args.run, "targets": outcomes}
         for target in TARGETS:
             if args.target not in {"all", target}:
                 continue
             if hosting is None:
                 outcomes[target] = {"status": "skipped", "reason": "The existing Hosting credential is unavailable"}
-                continue
-            try:
-                inputs = (api, folder, manifest, origin, common, hosting, args.output, run_id)
-                if target == "web-firebase":
-                    outcomes[target] = firebase(*inputs)
-                else:
-                    outcomes[target] = itch(*inputs, outcomes.get("web-firebase", {}))
-            except UnknownDelivery as error:
-                outcomes[target] = {"status": "unknown", "reason": str(error)}
-            except (OSError, ValueError, RuntimeError, TimeoutExpired) as error:
-                outcomes[target] = {"status": "failed", "reason": str(error)}
-        record(args.output / "web.json", {"tag": args.tag, "source_commit": common["source_commit"],
-               "tag_object": common["release_plan"]["tag_object"], "common_run": common["common_run_id"],
-               "channel": common["release_plan"]["channel"],
-               "common_created_at": manifest["common_tag_reuse"]["common_origin"]["run"]["created_at"],
-               "qualification_run": args.run, "targets": outcomes})
+            else:
+                try:
+                    inputs = (api, folder, manifest, origin, common, hosting, args.output, run_id)
+                    if target == "web-firebase":
+                        outcomes[target] = firebase(*inputs)
+                    else:
+                        outcomes[target] = itch(*inputs, outcomes.get("web-firebase", {}))
+                except UnknownDelivery as error:
+                    outcomes[target] = {"status": "unknown", "reason": str(error)}
+                except SubprocessError:
+                    outcomes[target] = {"status": "failed", "reason": "A local delivery command failed"}
+                except (OSError, ValueError, RuntimeError) as error:
+                    outcomes[target] = {"status": "failed", "reason": str(error)}
+            record(args.output / "web.json", evidence)
 
 
 if __name__ == "__main__":
