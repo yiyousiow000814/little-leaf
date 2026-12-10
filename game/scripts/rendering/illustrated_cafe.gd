@@ -1458,12 +1458,12 @@ func _draw():
 			if e.type=="staff":
 				var held:Vector2=carry_hand_offsets.get(key,Vector2(17*face,-23))
 				pose["carry_hand"]=Vector2(held.x*face,held.y)
-				# Presentation reads the existing work clock; it never changes the
-				# recipe duration, normalized completion progress, or saved state.
-				pose["cooking_strength"]=0.0 if _cooking_reduced_motion() or _stove_heat_state(int(d.get("station_id",-1))).is_empty() else cooking_motion_strength
-				pose["cooking_elapsed"]=float(d.get("job_elapsed",0.0))
-				var cooking_progress=float(d.get("art_phase",0.0))
-				pose["cooking_remaining"]=float(pose.cooking_elapsed)*(1.0-cooking_progress)/cooking_progress if cooking_progress>.000001 else -1.0
+				if str(d.get("art_action","idle"))=="cooking":
+					# Only the cooking painter reads the stove clock and heat state.
+					pose["cooking_strength"]=0.0 if _cooking_reduced_motion() or _stove_heat_state(int(d.get("station_id",-1))).is_empty() else cooking_motion_strength
+					pose["cooking_elapsed"]=float(d.get("job_elapsed",0.0))
+					var cooking_progress=float(d.get("art_phase",0.0))
+					pose["cooking_remaining"]=float(pose.cooking_elapsed)*(1.0-cooking_progress)/cooking_progress if cooking_progress>.000001 else -1.0
 			pose["hide_reach"]=bool(e.get("hide_reach",false))
 			pose["reach_overlay"]=bool(e.get("reach_overlay",false))
 			art_transform(p,0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
@@ -1946,10 +1946,15 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	var species=posmod(id,3);var away=bool(pose.get("view_back",look.x+look.y<-.5))
 	var shirt=["9cbbbd","c98e83","d6b16b","a9b78a"][id%4] if not staff else {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}.get(role,"739c7f")
 	var options=pose.duplicate()
+	# The renderer receives facing and phase separately. Keep the foot geometry
+	# and omit locomotion bookkeeping that the painter never reads.
+	for field in ["heading","phase","distance","support_exchanges","left_ground","right_ground",
+			"left_plant","right_plant","left_phase","right_phase","view_back"]:
+		options.erase(field)
 	# Keep the existing ready-meal handoff timing, without a plating gesture.
 	var visual_action=_kitchen_visual_action(action,staff,role)
 	options.merge({"role":role if staff else "customer","shirt":shirt,"action":visual_action,"progress":progress,"payload":payload,"tool":tool,"reach":reach,"seat_mix":float(pose.get("seat_mix",1.0 if seated else 0.0)),"blink":is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13,"chef_hat":staff and role=="chef"},true)
-	var phase = float(pose.get("phase", 0))
+	var phase = float(pose.get("phase", 0)) if moving else 0.0
 	# Relaxed standby consumes no action-clock geometry. Keep its live contact
 	# metadata current without rebuilding unchanged native commands.
 	var retained_standby=staff and not moving and not seated and action=="standby" and payload=="none" and tool=="none" and float(options.seat_mix)==0.0
@@ -1971,10 +1976,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	var retain_contact_clock: bool = retained_standby or quiet_guest or quiet_sweep
 	var visual_progress: float = .75 if quiet_sweep else (0.0 if retain_contact_clock else progress)
 	if retain_contact_clock:options.progress=visual_progress
-	if quiet_sweep:
-		options.cooking_elapsed=0.0
-		options.cooking_remaining=-1.0
-		options.blend=0.0
+	if quiet_sweep:options.blend=0.0
 	var callback = _paint_native_character.bind(p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options)
 	if retain_native_local_object(callback, ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options], _art_transform):
 		var owner=native_object_nodes[canvas_stream.cursor-1]

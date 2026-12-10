@@ -41,7 +41,8 @@ func check(value,label):
 func _initialize():run.call_deferred()
 func submit(art,t,state={}):
  art.canvas_stream.active=true;art.canvas_stream.cursor=0
- var pose={"seat_mix":float(state.get("seat_mix",1.0 if bool(state.get("seated",false)) else 0.0))}
+ var pose:Dictionary=state.get("pose",{}).duplicate()
+ pose["seat_mix"]=float(state.get("seat_mix",1.0 if bool(state.get("seated",false)) else 0.0))
  art.character(Vector2.ZERO,int(state.get("id",0)),bool(state.get("staff",true)),bool(state.get("moving",false)),bool(state.get("seated",false)),str(state.get("action","standby")),t,Vector2(18,-28),Vector2(1,0),str(state.get("payload","none")),str(state.get("tool","none")),pose,"waiter")
 func compare_completed(art,owner,t):
  var expected=owner.paint.get_bound_arguments().duplicate(true)
@@ -89,6 +90,41 @@ func run():
   await process_frame
   check(owner.paint_revision==revision and owner.draw_count==draws,"Stationary standby clock does not repaint")
   compare_completed(art,owner,t)
+ # The stationary artist must ignore motion bookkeeping while keeping actual
+ # foot contact, walk phase and facing in the native draw identity.
+ var stationary_pose={"phase":.2,"distance":3.0,"support_exchanges":1,"left_ground":Vector2(2,3)}
+ submit(art,.5,{"pose":stationary_pose})
+ await process_frame;await process_frame
+ var stationary_revision=owner.paint_revision
+ var stationary_draws=owner.draw_count
+ var stationary_commands=owner.get_meta("proof_commands")
+ stationary_pose.merge({"phase":.7,"distance":20.0,"support_exchanges":5,"left_ground":Vector2(4,8)},true)
+ submit(art,.5,{"pose":stationary_pose})
+ await process_frame;await process_frame
+ check(owner.paint_revision==stationary_revision and owner.draw_count==stationary_draws,"Stationary motion bookkeeping does not redraw the actor")
+ check(owner.get_meta("proof_commands")==stationary_commands,"Stationary motion bookkeeping preserves every submitted command")
+ check(owner.contacts.size()==1 and owner.contacts[0].progress==.5,"Normalizing motion bookkeeping preserves completed contacts")
+ submit(art,.5,{"pose":stationary_pose,"moving":true})
+ await process_frame;await process_frame
+ var moving_revision=owner.paint_revision
+ stationary_pose.phase=.9
+ submit(art,.5,{"pose":stationary_pose,"moving":true})
+ await process_frame;await process_frame
+ check(owner.paint_revision==moving_revision+1,"Moving phase still redraws the actor")
+ var facing_revision=owner.paint_revision
+ stationary_pose.view_back=true
+ submit(art,.5,{"pose":stationary_pose,"moving":true})
+ await process_frame;await process_frame
+ check(owner.paint_revision==facing_revision+1,"A real facing change still redraws the actor")
+ var planted_pose=art.motion.sample("draw-key-test")
+ planted_pose.grounded_feet=true
+ submit(art,.5,{"pose":planted_pose})
+ await process_frame;await process_frame
+ var planted_revision=owner.paint_revision
+ planted_pose.left_foot+=Vector2(3,0)
+ submit(art,.5,{"pose":planted_pose})
+ await process_frame;await process_frame
+ check(owner.paint_revision==planted_revision+1,"A real foot position change still redraws the actor")
  # Every boundary outside the exact predicate must preserve ordinary invalidation.
  for state in [{"moving":true},{"seated":true},{"payload":"plate"},{"tool":"cloth"},{"action":"taking_order"},{"staff":false},{"seat_mix":.01}]:
   submit(art,.2,state);var before=owner.paint_revision
