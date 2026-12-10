@@ -92,7 +92,12 @@ def main():
         MANIFEST.write_text(json.dumps({'version':1,'engine':'4.6.3','provenance':args.provenance,'source_sha256':current_sources,'atlases':assets},indent=2)+'\n')
     manifest = json.loads(MANIFEST.read_text())
     assert manifest['version'] == 1 and manifest['engine'] == '4.6.3'
-    assert current_sources == manifest['source_sha256'], 'Atlas procedural dependencies changed: regenerate and verify RGBA before updating manifest'
+    verified_sources = manifest['source_sha256']
+    if current_sources != verified_sources:
+        changed = sorted(name for name in current_sources.keys() | verified_sources.keys()
+                         if current_sources.get(name) != verified_sources.get(name))
+        raise AssertionError('Atlas procedural dependencies changed: ' + ', '.join(changed)
+                             + '. Regenerate and verify RGBA before updating manifest')
     for name, info in assets.items():
         assert all(manifest['atlases'][name][key] == value for key,value in info.items()), f'{name} pixels/imports changed: regenerate and verify'
     print(json.dumps({'status':'passed','sources':len(current_sources),'atlases':3,'encoded_bytes':sum(a['encoded_bytes'] for a in assets.values()),'rgba_bytes':sum(a['rgba_bytes'] for a in assets.values())}))
