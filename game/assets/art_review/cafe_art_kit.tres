@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/rendering/cafe_art_kit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art_review/oak.png" id="oak"]
+[ext_resource type="Texture2D" path="res://assets/art_review/lawn.png" id="lawn"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wall.png" id="wall"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wall-half.png" id="wall_half"]
+[ext_resource type="Texture2D" path="res://assets/art_review/furniture.png" id="furniture"]
+[ext_resource type="Texture2D" path="res://assets/art_review/heads.png" id="heads"]
+[ext_resource type="Texture2D" path="res://assets/art_review/oak-tree.png" id="oak_tree"]
+
+[resource]
+script = ExtResource("1")
+oak = ExtResource("oak")
+lawn = ExtResource("lawn")
+wall = ExtResource("wall")
+wall_half = ExtResource("wall_half")
+furniture = ExtResource("furniture")
+heads = ExtResource("heads")
+oak_tree = ExtResource("oak_tree")

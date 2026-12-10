@@ -197,7 +197,7 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 		else:
 			painter.draw_rect(Rect2(Vector2.ZERO, size), Color("c6d5ad"))
 		painter.art_transform(artist.origin, 0, Vector2.ONE * (artist.tile.x / 39.0))
-		painter.draw_mesh(artist.grass_mesh, null)
+		painter.draw_mesh(artist.grass_mesh, artist.grass_texture() if artist.has_method("grass_texture") else null)
 		painter.art_transform(Vector2.ZERO)
 		Neighborhood.draw_ground(painter, parking_owned)
 		artist.ground_art.draw_pavement(painter)

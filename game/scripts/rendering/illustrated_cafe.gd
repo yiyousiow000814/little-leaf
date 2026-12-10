@@ -126,6 +126,24 @@ const BusStopPedestrians=preload("res://scripts/world/bus_stop_pedestrians.gd")
 var bus_stop_pedestrians=BusStopPedestrians.new()
 const GroundArt=preload("res://scripts/rendering/illustrated_ground.gd")
 var ground_art=GroundArt.new()
+var art_kit: Resource
+static var review_kit: Resource
+
+func use_art_kit(kit: Resource) -> void:
+	art_kit=kit
+	ground_art.oak_material=kit.oak
+	var loader=preload("res://scripts/rendering/cafe_prebaked_atlas.gd")
+	var furniture=FurnitureArt.static_atlas
+	if not furniture.is_ready() and kit.furniture!=null:
+		loader.try_load(furniture,"furniture",furniture.size,kit.furniture)
+	if not head_atlas.is_ready() and kit.heads!=null:
+		loader.try_load(head_atlas,"heads",HeadAtlas.SIZE,kit.heads)
+	grass_mesh=null
+	texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
+	queue_redraw()
+
+func grass_texture() -> Texture2D:
+	return art_kit.lawn if art_kit!=null else null
 # Test-only comparison switch; normal rendering always uses cached ground.
 var use_batched_ground=true
 var furniture_art=FurnitureArt.new()
@@ -309,6 +327,7 @@ func _ground_cell_visible(x: float,z: float,view: Rect2) -> bool:
 	return Rect2(center-tile,tile*2).intersects(view)
 
 func _ready():
+	if review_kit!=null:use_art_kit(review_kit)
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
 	use_cached_moving_art=not "--legacy-moving-art" in OS.get_cmdline_user_args()
@@ -1588,7 +1607,7 @@ func _draw_wall_slice(piece:Dictionary,alpha:float,tint:Color,wall_queries=null)
 	# values, including neighboring end/corner cuts and draft openings. Keep
 	# neither whole-model copies nor a persistent layout cache in every slice.
 	var preparation=OpeningArt.built_preparation(self,piece,render_wall_attachments,wall_queries)
-	var shape=["wall-slice",piece.wall_t0,piece.wall_t1,piece.wall_end,
+	var shape=["wall-slice",art_kit,piece.wall_t0,piece.wall_t1,piece.wall_end,
 		preparation,alpha,tint,origin]
 	# The retained callback owns derived geometry only, never model/draft arrays.
 	var prepared_piece={"wall_t0":piece.wall_t0,"wall_t1":piece.wall_t1,"wall_end":piece.wall_end,"wall_preparation":preparation}
@@ -1632,13 +1651,21 @@ func _grass(size: Vector2):
 	# panning, zooming and resizing. Road, pavement and finishes cover it later.
 	art_transform(origin,0,Vector2.ONE*(tile.x/39.0))
 	if use_grass_mesh:
-		art_draw_mesh(grass_mesh,null)
+		art_draw_mesh(grass_mesh,grass_texture())
 	else:
 		art_draw_multiline(_grass_left,col(Color(.44,.57,.30,.33)),.75,true)
 		art_draw_multiline(_grass_right,col(Color(.53,.64,.37,.30)),.70,true)
 	art_transform(Vector2.ZERO)
 
 func prepare_grass(_size: Vector2):
+	if grass_texture()!=null:
+		if grass_mesh==null:
+			var lower=float(ExteriorExtent.GRASS_MIN)
+			var upper=float(ExteriorExtent.GRASS_MAX)
+			var bounds=Rect2(Vector2.ONE*lower,Vector2.ONE*(upper-lower))
+			grass_mesh=GroundArt.textured_plane(bounds,6.0)
+			grass_mesh_rebuilds+=1
+		return
 	if _grass_left.is_empty():
 		# One finite field around the entire 18x18 map, with broad camera margins.
 		# Integer hashes supply stable gaps, offset, height and occasional paired
@@ -1714,6 +1741,10 @@ func _tree(p: Vector2,s: float):
 	if not render_bounds_visible(crown_bounds.merge(shadow_bounds)):return
 	# Its old two-pixel shadow offset is screen-relative, so keep it live.
 	ellipse(p+Vector2(2,0),Vector2(35,11)*s,Color(.45,.57,.32,.12))
+	if art_kit!=null and art_kit.oak_tree!=null:
+		var target:=Rect2(p+Vector2(-62,-145)*s,Vector2(124,148)*s)
+		art_draw_texture_rect_region(art_kit.oak_tree,target,Rect2(Vector2.ZERO,art_kit.oak_tree.get_size()),col(Color.WHITE))
+		return
 	if use_cached_moving_art and is_equal_approx(opacity,1.0) and moving_atlas.is_ready():
 		var rect:Rect2=moving_atlas.rectangles["tree"]
 		var stretch:=Vector2(s*horizontal_scale,s)
@@ -2688,7 +2719,7 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 	var outer = get_global_transform_with_canvas()
 	var appearance = [shape, tile, ui_scale, zoom, outer.x, outer.y, opacity,
 		use_cached_heads, head_atlas.texture, use_cached_moving_art, moving_atlas.texture,
-		furniture_art.cache_enabled, furniture_art.static_atlas.texture]
+		furniture_art.cache_enabled, furniture_art.static_atlas.texture, art_kit]
 	node.configure(self, callback, appearance, placement)
 	return true
 

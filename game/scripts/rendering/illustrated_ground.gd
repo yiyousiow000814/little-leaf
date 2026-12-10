@@ -12,6 +12,14 @@ const AAStrokes=preload("res://scripts/rendering/retained_aa_strokes.gd")
 var use_stroke_mesh := false
 var pavement_mesh: ArrayMesh
 var floor_mesh: ArrayMesh
+var oak_mesh: ArrayMesh
+var oak_material: Texture2D:
+	set(value):
+		if value==oak_material:return
+		oak_material=value
+		revision=-2147483647
+		floor_content_key=""
+		oak_mesh=null
 var pavement_stroke_mesh: ArrayMesh
 var floor_stroke_mesh: ArrayMesh
 var pavement_stroke_rebuilds := 0
@@ -65,6 +73,26 @@ func _quad(vertices: PackedVector2Array,colors: PackedColorArray,indices: Packed
 		vertices.append(p);colors.append(color)
 	for i in [0,1,2,0,2,3]:indices.append(start+i)
 
+static func textured_plane(bounds:Rect2, period:float) -> ArrayMesh:
+	var vertices:=PackedVector2Array()
+	var uv:=PackedVector2Array()
+	for at in [bounds.position,Vector2(bounds.end.x,bounds.position.y),bounds.end,Vector2(bounds.position.x,bounds.end.y)]:
+		vertices.append(point(at.x,at.y))
+		uv.append(at/period)
+	return _textured_mesh(vertices,uv,PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE,Color.WHITE]),PackedInt32Array([0,1,2,0,2,3]))
+
+static func _textured_mesh(vertices:PackedVector2Array,uv:PackedVector2Array,colors:PackedColorArray,indices:PackedInt32Array) -> ArrayMesh:
+	if vertices.is_empty():return null
+	var arrays: Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_TEX_UV]=uv
+	arrays[Mesh.ARRAY_COLOR]=colors
+	arrays[Mesh.ARRAY_INDEX]=indices
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	return mesh
+
 func prepare(model):
 	if pavement_mesh==null:_build_pavement()
 	if model_ref==null or model_ref.get_ref()!=model or revision!=int(model.revision):
@@ -116,6 +144,10 @@ func _build_floor(model):
 	var vertices := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
+	var oak_vertices:=PackedVector2Array()
+	var oak_uvs:=PackedVector2Array()
+	var oak_colors:=PackedColorArray()
+	var oak_indices:=PackedInt32Array()
 	floor_grid.clear();floor_marks.clear();floor_cells.clear();floor_strokes.clear()
 	floor_edges=[PackedVector2Array(),PackedVector2Array()]
 	var layers={}
@@ -127,6 +159,16 @@ func _build_floor(model):
 			# Ownership makes land usable; only an installed finish covers grass.
 			if style=="":continue
 			floor_cells.append(cell)
+			if style=="warm_oak" and oak_material!=null:
+				var start:=oak_vertices.size()
+				for corner in [Vector2(x,z),Vector2(x+1,z),Vector2(x+1,z+1),Vector2(x,z+1)]:
+					oak_vertices.append(point(corner.x,corner.y))
+					oak_uvs.append(corner/5.0)
+					# Soft daylight across the plane, baked with the existing cell mesh.
+					var light:=clampf(.87+(corner.x+corner.y)*.009,.87,1.03)
+					oak_colors.append(Color(light,minf(light+.015,1.0),minf(light+.025,1.0)))
+				for i in [0,1,2,0,2,3]:oak_indices.append(start+i)
+				continue
 			var palette=floor_palette(style)
 			if not layers.has(style):layers[style]={"grid":PackedVector2Array(),"edges":[PackedVector2Array(),PackedVector2Array()]}
 			var layer=layers[style]
@@ -147,6 +189,7 @@ func _build_floor(model):
 		floor_strokes.append({"lines":layer.grid,"color":floor_line(str(style)),"width":.65})
 	floor_strokes.append({"lines":floor_marks,"color":Color(.69,.56,.35,.13),"width":.6})
 	floor_mesh=_make_mesh(vertices,colors,indices)
+	oak_mesh=_textured_mesh(oak_vertices,oak_uvs,oak_colors,oak_indices)
 	floor_stroke_mesh=null
 	floor_stroke_scale=-1.0
 	_ordered_floor=null
@@ -223,7 +266,10 @@ func draw_pavement(artist):
 
 func draw_floor(artist):
 	var scale := _begin(artist)
-	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_mesh(artist,floor_mesh,null)
+	if oak_material==null or floor_mesh.get_surface_count()>0:
+		preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_mesh(artist,floor_mesh,null)
+	if oak_mesh!=null:
+		preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_mesh(artist,oak_mesh,oak_material)
 	var stable_scale = scale == _last_floor_scale
 	_last_floor_scale = scale
 	if use_stroke_mesh:

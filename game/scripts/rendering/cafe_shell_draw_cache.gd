@@ -10,7 +10,8 @@ class Painter extends RefCounted:
 	var game
 	var ui_scale
 	var commands=[]
-	func _init(view):source=view;game=view.game;ui_scale=view.ui_scale
+	var art_kit:Resource
+	func _init(view):source=view;game=view.game;ui_scale=view.ui_scale;art_kit=view.art_kit if "art_kit" in view else null
 	func iso(x,z,h=0.0):return source.iso(x,z,h)
 	func poly(points,color):commands.append(["poly",points,color])
 	func line(a,b,color,width=1.0):commands.append(["line",a,b,color,width])
@@ -24,7 +25,7 @@ func draw(view,host:Dictionary,attachments:Array,base_color,panel_color):
 	# solid_panels -> cuts resolves walls only inside the attachments loop.
 	# The supplied host still captures wall-induced shell length/run changes.
 	var opening_walls=[] if attachments.is_empty() else view.game.model.built_walls
-	var key=[host,attachments,opening_walls,view.origin,view.tile,view.ui_scale,view.zoom,view.game.wall_detail,base_color,panel_color]
+	var key=[host,attachments,opening_walls,view.origin,view.tile,view.ui_scale,view.zoom,view.game.wall_detail,base_color,panel_color,view.art_kit if "art_kit" in view else null]
 	if not entries.has(slot) or entries[slot].key!=key:
 		var painter=Painter.new(view)
 		OpeningArt.draw_shell(painter,host,attachments,base_color,panel_color)

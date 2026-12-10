@@ -154,7 +154,7 @@ func command_hit(method:StringName,args:Array,point:Vector2,opacity:float,transf
 			var width=float(material.get_shader_parameter("stroke_width")) if method==&"retained_aa_mesh" and material is ShaderMaterial else .7
 			var geometry_scale=float(material.get_shader_parameter("geometry_scale")) if method==&"scaled_contours" and material is ShaderMaterial else 1.0
 			return _mesh_hit(args[0],point,opacity,minf(width*scale,1.0)/scale if method==&"retained_aa_mesh" else 1.0,geometry_scale)
-		&"wall_solid_quads":
+		&"wall_solid_quads",&"wall_textured_quads":
 			# Keep the original polygon boundary check before triangle tolerance.
 			var vertices:PackedVector2Array=args[1];var colors:PackedColorArray=args[2]
 			for start in range(0,vertices.size(),4):

@@ -17,6 +17,7 @@ var command_count = 0
 var used = false
 var previous_scale = -1.0
 var previous_grass: Mesh
+var previous_lawn: Texture2D
 
 
 class Painter:
@@ -117,6 +118,7 @@ func release():
 	used = false
 	previous_scale = -1.0
 	previous_grass = null
+	previous_lawn = null
 	material = null
 
 
@@ -221,14 +223,17 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 	)
 	# Grass uses its original world-space tapered mesh, including its original
 	# scale-dependent feather. Keep it outside the screen-width shader.
-	if previous_scale != scale or previous_grass != artist.grass_mesh:
+	var lawn: Texture2D=artist.grass_texture() if artist.has_method("grass_texture") else null
+	if previous_scale != scale or previous_grass != artist.grass_mesh or previous_lawn != lawn:
+		RenderingServer.canvas_item_set_default_texture_repeat(canvas,RenderingServer.CANVAS_ITEM_TEXTURE_REPEAT_ENABLED if lawn!=null else RenderingServer.CANVAS_ITEM_TEXTURE_REPEAT_DEFAULT)
 		RenderingServer.canvas_item_clear(canvas)
 		RenderingServer.canvas_item_add_mesh(
 			canvas,
 			artist.grass_mesh.get_rid(),
 			Transform2D(0, Vector2.ONE * scale, 0, Vector2.ZERO),
-			Color.WHITE
+			Color.WHITE,lawn.get_rid() if lawn!=null else RID()
 		)
+		previous_lawn=lawn
 		previous_scale = scale
 		previous_grass = artist.grass_mesh
 	RenderingServer.canvas_item_set_visible(canvas, true)

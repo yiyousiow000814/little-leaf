@@ -15,9 +15,22 @@ static func p(view,host:Dictionary,t:float,h:float,offset:Vector2)->Vector2:
 static func quad(view,points:Array,color,uvs:Array=[],texture:Texture2D=null):
 	var tint=Color(color);preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_polygon(view,PackedVector2Array(points),PackedColorArray([tint,tint,tint,tint]),PackedVector2Array(uvs),texture)
 static func tinted(value,alpha:float,tint:Color)->Color:return Color(value)*Color(tint.r,tint.g,tint.b,alpha*tint.a)
+static func review_kit(view):
+	return view.art_kit if "art_kit" in view else null
+
 static func face(view,host:Dictionary,a:float,b:float,low:float,high:float,original_base="cfdbc2",original_panel="819874",alpha=1.0,tint=Color.WHITE):
 	if b<=a+.00001 or high<=low+.00001:return
 	var offset=front(host);var height=128.0 if host.height=="full" else 58.0
+	var kit=review_kit(view)
+	if host.material=="original" and kit!=null:
+		var surface: Texture2D=kit.wall if host.height=="full" else kit.wall_half
+		var light:=Color.WHITE if host.axis=="x" else Color(.89,.91,.84)
+		for tile in range(floori(a),ceili(b)):
+			var start=maxf(a,tile);var finish=minf(b,tile+1)
+			var u0=(.5+(start-tile)*95.0)/104.0;var u1=(.5+(finish-tile)*95.0)/104.0
+			quad(view,[p(view,host,start,low,offset),p(view,host,finish,low,offset),p(view,host,finish,high,offset),p(view,host,start,high,offset)],
+				tinted(light,alpha,tint),[Vector2(u0,1-low/height),Vector2(u1,1-low/height),Vector2(u1,1-high/height),Vector2(u0,1-high/height)],surface)
+		return
 	if host.material=="original":
 		original_base="e0e7d0" if host.axis=="x" else "cfdbc2"
 		original_panel="91a27d" if host.axis=="x" else "819874"
@@ -32,14 +45,26 @@ static func face(view,host:Dictionary,a:float,b:float,low:float,high:float,origi
 	for tile in range(floori(a),ceili(b)):
 		var start=maxf(a,tile);var finish=minf(b,tile+1)
 		quad(view,[p(view,host,start,low,offset),p(view,host,finish,low,offset),p(view,host,finish,high,offset),p(view,host,start,high,offset)],tinted(Color.WHITE,alpha,tint),[Vector2(start-tile,1-low/height),Vector2(finish-tile,1-low/height),Vector2(finish-tile,1-high/height),Vector2(start-tile,1-high/height)],texture)
+# The palette strip is white, so caps and ends can use the face's texture
+# and remain in the same ordered draw command.
+static func wall_trim(view,host:Dictionary,points:Array,tint:Color):
+	var kit=review_kit(view)
+	if kit==null or host.material!="original":
+		quad(view,points,tint)
+		return
+	var sample:=Vector2(100.5/104.0,.5)
+	quad(view,points,tint,[sample,sample,sample,sample],kit.wall if host.height=="full" else kit.wall_half)
+
 static func cap(view,host:Dictionary,a:float,b:float,alpha=1.0,tint=Color.WHITE,back_a:float=NAN,back_b:float=NAN):
 	var h=128.0 if host.height=="full" else 58.0
-	var color="fff1d0" if host.material=="original" else WallArt.PALETTES[host.material].cap
-	quad(view,[p(view,host,a,h,front(host)),p(view,host,b,h,front(host)),p(view,host,b if is_nan(back_b) else back_b,h,back(host)),p(view,host,a if is_nan(back_a) else back_a,h,back(host))],tinted(color,alpha,tint))
+	var kit=review_kit(view)
+	var color=(kit.cap_color if kit!=null else "fff1d0") if host.material=="original" else WallArt.PALETTES[host.material].cap
+	wall_trim(view,host,[p(view,host,a,h,front(host)),p(view,host,b,h,front(host)),p(view,host,b if is_nan(back_b) else back_b,h,back(host)),p(view,host,a if is_nan(back_a) else back_a,h,back(host))],tinted(color,alpha,tint))
 static func end_face(view,host:Dictionary,t:float,low:float,high:float,alpha=1.0,tint=Color.WHITE):
 	if high<=low+.00001:return
-	var color="b8c7a8" if host.material=="original" else WallArt.PALETTES[host.material].end
-	quad(view,[p(view,host,t,low,front(host)),p(view,host,t,low,back(host)),p(view,host,t,high,back(host)),p(view,host,t,high,front(host))],tinted(color,alpha,tint))
+	var kit=review_kit(view)
+	var color=(kit.end_color if kit!=null else "b8c7a8") if host.material=="original" else WallArt.PALETTES[host.material].end
+	wall_trim(view,host,[p(view,host,t,low,front(host)),p(view,host,t,low,back(host)),p(view,host,t,high,back(host)),p(view,host,t,high,front(host))],tinted(color,alpha,tint))
 static func segment_selection_geometry(view,host:Dictionary)->Dictionary:
 	# Outline the visible faces of the complete wall product, using its actual
 	# thickness. These are selection edges, not new gaps or interior wall faces.
@@ -128,18 +153,24 @@ class SolidSlice:
 	var points:=PackedVector2Array()
 	var colors:=PackedColorArray()
 	var indices:=PackedInt32Array()
+	var uv:=PackedVector2Array()
+	var texture:Texture2D
+	var art_kit:Resource
 	var valid:=true
-	func _init(view):source=view
+	func _init(view):source=view;art_kit=view.art_kit if "art_kit" in view else null
 	func iso(x,z,h=0.0):return source.iso(x,z,h)
 	func art_draw_polygon(vertices:PackedVector2Array,tints:PackedColorArray,uvs:PackedVector2Array,texture:Texture2D):
 		if not valid:return
-		if texture!=null or not uvs.is_empty() or vertices.size()!=4 or tints.size()!=4:
+		if vertices.size()!=4 or tints.size()!=4 or (not points.is_empty() and self.texture!=texture):
+			valid=false;return
+		if (not uvs.is_empty() and uvs.size()!=4) or (uvs.is_empty() and texture!=null):
 			valid=false;return
 		var triangles:=Geometry2D.triangulate_polygon(vertices)
 		if triangles.size()!=6:
 			valid=false;return
 		var offset:=points.size()
-		points.append_array(vertices);colors.append_array(tints)
+		self.texture=texture
+		points.append_array(vertices);colors.append_array(tints);uv.append_array(uvs)
 		for index in triangles:indices.append(offset+index)
 
 static func try_native_solid_slice(view,piece:Dictionary,alpha:float,tint:Color)->bool:
@@ -147,7 +178,10 @@ static func try_native_solid_slice(view,piece:Dictionary,alpha:float,tint:Color)
 	var run:=SolidSlice.new(view)
 	draw_built_piece(run,piece,[],alpha,tint)
 	if not run.valid or run.indices.is_empty():return false
-	view.native_draw_target.submit_shape(&"wall_solid_quads",[run.indices,run.points,run.colors],view.native_command_transform)
+	if run.texture==null:
+		view.native_draw_target.submit_shape(&"wall_solid_quads",[run.indices,run.points,run.colors],view.native_command_transform)
+	else:
+		view.native_draw_target.submit_shape(&"wall_textured_quads",[run.indices,run.points,run.colors,run.uv,run.texture],view.native_command_transform)
 	return true
 
 static func draw_built_piece(view,piece:Dictionary,attachments:Array,alpha=1.0,tint=Color.WHITE):
@@ -217,7 +251,8 @@ static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHIT
 	var far=back(host);var a:Vector2=opening.a;var b:Vector2=opening.b
 	var low=float(opening.bottom);var high=float(opening.top)
 	var half=frame_half_width(opening)
-	var color=Color("597d60")*Color(tint.r,tint.g,tint.b,alpha*tint.a)
+	var kit=review_kit(view)
+	var color=(kit.window_frame if kit!=null else Color("597d60"))*Color(tint.r,tint.g,tint.b,alpha*tint.a)
 	var reveal=Color("dce2c9")*Color(tint.r,tint.g,tint.b,alpha*tint.a)
 	# Reveal is inside the aperture but overlaps the frame's one-pixel lower
 	# lip. Draw it before all casing slices, never from a later jamb entry.

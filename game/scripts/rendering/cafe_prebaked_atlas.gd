@@ -7,14 +7,14 @@ const PATHS = {
 	"heads":"res://assets/cache/heads-atlas.png"
 }
 
-static func try_load(atlas, name: String, expected_size: Vector2i) -> bool:
+static func try_load(atlas, name: String, expected_size: Vector2i, surface: Texture2D = null) -> bool:
 	# Diagnostic legacy/mipmap paths remain available for source comparisons.
 	if "--runtime-atlases" in OS.get_cmdline_user_args():return false
 	if name == "furniture" and atlas.use_mipmaps_for_qa:return false
 	var path: String = PATHS[name]
-	if not ResourceLoader.exists(path, "Texture2D"):return false
+	if surface==null and not ResourceLoader.exists(path, "Texture2D"):return false
 	var started = Time.get_ticks_usec()
-	var texture = load(path) as Texture2D
+	var texture = surface if surface!=null else load(path) as Texture2D
 	if texture == null or Vector2i(texture.get_size()) != expected_size:return false
 	atlas.texture = texture
 	if name == "furniture":
