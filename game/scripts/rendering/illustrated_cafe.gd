@@ -1543,7 +1543,7 @@ func _draw():
 				# Text stays upright when the actor faces left. Position and gap use
 				# the same local scale as the animal, including zoom/detail mode.
 				art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-				bubble(anchor,bubble_symbol)
+				_draw_world_bubble(anchor,bubble_symbol)
 			art_transform(Vector2.ZERO)
 	if ground_occlusion_start>=0 and canvas_stream.active and use_native_object_nodes:ground_occlusion_end=canvas_stream.cursor
 	if game.editing and game.build_tools!=null:
@@ -2093,6 +2093,56 @@ func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role
 	# The oval sits beside the upper-right ear/hat, not directly overhead.
 	# Mirror only the owner's body offset; this UI placement stays screen-right.
 	return Vector2((body.x+bounds.get_center().x)*float(pose.get("mirror",1.0))+32.0,body.y+bounds.position.y-7.0)
+
+class BubbleCommands:
+	var frame := -1
+	var placement := Transform2D.IDENTITY
+	var raster := Transform2D.IDENTITY
+	var center := Vector2.ZERO
+	var symbol := ""
+	var ellipse_mesh := false
+	var tint := 1.0
+	var modulate := Color.WHITE
+	var shapes: Array[WorldShape] = []
+
+
+# The world painter already owns these commands. Keep their original canvas
+# transforms and raster-space vertices, including the fractional AA positions.
+var _bubble_commands: Dictionary[int, BubbleCommands] = {}
+const MAX_RETAINED_BUBBLES := 128
+
+
+func _draw_world_bubble(p: Vector2, words: String) -> void:
+	if not canvas_stream.active or not use_native_object_nodes or native_draw_target != null or _plate_transform != Transform2D.IDENTITY or not _plate_clip.is_empty():
+		bubble(p,words)
+		return
+	var first: int = canvas_stream.cursor
+	var entry: BubbleCommands = _bubble_commands.get(first)
+	var frame: int = canvas_stream.frame_id
+	if entry != null and entry.frame == frame-1 and entry.center == p and entry.symbol == words and entry.placement == _art_transform and entry.raster == _stroke_to_raster and entry.tint == opacity and entry.modulate == self_modulate and entry.ellipse_mesh == use_retained_ellipse_geometry:
+		for shape in entry.shapes:
+			shape.set_meta(&"generation",frame)
+		canvas_stream.cursor += entry.shapes.size()
+		entry.frame = frame
+		return
+	bubble(p,words)
+	if entry == null:
+		if _bubble_commands.size() >= MAX_RETAINED_BUBBLES:
+			_bubble_commands.erase(_bubble_commands.keys()[0])
+		entry = BubbleCommands.new()
+		_bubble_commands[first] = entry
+	entry.frame = frame
+	entry.placement = _art_transform
+	entry.raster = _stroke_to_raster
+	entry.center = p
+	entry.symbol = words
+	entry.tint = opacity
+	entry.modulate = self_modulate
+	entry.ellipse_mesh = use_retained_ellipse_geometry
+	entry.shapes.clear()
+	for order in range(first,canvas_stream.cursor):
+		entry.shapes.append(native_world_shapes[order])
+
 
 func bubble(p: Vector2,words: String):
 	ellipse(p,Vector2(13,10),"fff6d9")
@@ -2666,17 +2716,24 @@ func _submit_native_world_shape(method: StringName, arguments: Array, placement:
 		shape.self_modulate = self_modulate
 	shape.configure(method, arguments, placement)
 
+var _painter_orders: Array[int] = []
+var _painter_order_frame := -1
+
+
 func _insert_native_canvas_child(child: Node2D, order: int) -> void:
-	# Native CanvasItems derive their draw order from the scene tree. Setting
-	# only the RenderingServer index is overwritten when Godot processes a
-	# newly added sibling, exposing one incorrectly ordered rendered frame.
-	child.set_meta("native_painter_order", order)
+	# Scene-tree order supplies the native painter index. Reuse the sorted
+	# counts for this draw without touching unchanged siblings.
+	if _painter_order_frame != canvas_stream.frame_id or _painter_orders.size() != get_child_count():
+		_painter_order_frame = canvas_stream.frame_id
+		_painter_orders.clear()
+		for sibling in get_children():
+			_painter_orders.append(int(sibling.get_meta(&"native_painter_order", -1)))
+		_painter_orders.sort()
+	var destination := _painter_orders.bsearch(order, false)
+	child.set_meta(&"native_painter_order", order)
 	add_child(child)
-	var destination = 0
-	for sibling in get_children():
-		if sibling != child and int(sibling.get_meta("native_painter_order", -1)) <= order:
-			destination += 1
 	move_child(child, destination)
+	_painter_orders.insert(destination, order)
 
 func _finish_native_objects() -> void:
 	for order in native_world_shapes:
