@@ -425,13 +425,19 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		var is_guest=entry.has("guest")
 		var actor=entry.guest if is_guest else entry
 		var key="guest_%s"%actor.id if is_guest else str(actor.key)
-		var pose=motion.sample(key) if is_guest else street_pedestrians.motion.sample(key)
-		var heading=pose.heading if pose.blend>.02 else actor.get("heading",Vector2.ZERO)
-		var facing=character_facings.get(key,{"back":heading.x+heading.y<0,"mirror":-1.0 if heading.x-heading.y<-.01 else 1.0})
-		var face=float(facing.mirror)
+		var source: MotionArt = motion if is_guest else street_pedestrians.motion
+		var state := source.state(key)
+		var moving: bool = state != null and state.blend>.02
+		var heading: Vector2 = state.heading if moving else actor.get("heading",Vector2.ZERO)
+		var facing: Dictionary = character_facings.get(key,{})
+		var face := float(facing.get("mirror",-1.0 if heading.x-heading.y<-.01 else 1.0))
+		var back := bool(facing.get("back",heading.x+heading.y<0))
+		var id := int(actor.id if is_guest else actor.appearance)
 		art_transform(iso(entry.position.x,entry.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-		pose["mirror"]=face;pose["view_back"]=bool(facing.back)
-		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose,"chef",{},null,"street/"+key)
+		if not moving or not _try_packed_walker(id,false,"chef","street/"+key,state,face,back):
+			var pose := source.sample(key)
+			pose["mirror"]=face;pose["view_back"]=back
+			character(Vector2.ZERO,id,false,moving,false,"walking",0,Vector2(18,-28),heading,"none","none",pose,"chef",{},null,"street/"+key)
 		art_transform(Vector2.ZERO)
 	while next_tree<scenery_trees.size():
 		_draw_depth_tree(scenery_trees[next_tree])
@@ -445,12 +451,16 @@ func _draw_depth_tree(entry:Dictionary):
 func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 	if not show_people:return
 	for actor in bus_stop_pedestrians.entries(origin,tile,render_view_rect(),under_roof):
-		var pose=bus_stop_pedestrians.motion.sample(actor.key)
-		var heading=pose.heading if pose.blend>.02 else actor.heading
-		var face=-1.0 if heading.x-heading.y<-.01 else 1.0
+		var state: MotionArt.Actor = bus_stop_pedestrians.motion.state(actor.key)
+		var moving: bool = state != null and state.blend>.02
+		var heading: Vector2 = state.heading if moving else actor.heading
+		var face := -1.0 if heading.x-heading.y<-.01 else 1.0
+		var back := heading.x+heading.y<0
 		art_transform(iso(actor.position.x,actor.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-		pose["mirror"]=face;pose["view_back"]=heading.x+heading.y<0
-		character(Vector2.ZERO,actor.appearance,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose,"chef",{},null,"bus/"+str(actor.key))
+		if not moving or not _try_packed_walker(actor.appearance,false,"chef","bus/"+str(actor.key),state,face,back):
+			var pose: Dictionary = bus_stop_pedestrians.motion.sample(actor.key)
+			pose["mirror"]=face;pose["view_back"]=back
+			character(Vector2.ZERO,actor.appearance,false,moving,false,"walking",0,Vector2(18,-28),heading,"none","none",pose,"chef",{},null,"bus/"+str(actor.key))
 		art_transform(Vector2.ZERO)
 
 func _prune_departed_guest_motion():
@@ -1461,6 +1471,9 @@ func _draw():
 			var d=e.entry
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
+			if _packed_actor_active and _draw_plain_walker(e, d, key, p, draw_scale):
+				art_transform(Vector2.ZERO)
+				continue
 			var evaluated: Dictionary = actor_poses.get(key, {})
 			if evaluated.is_empty():
 				evaluated = _evaluate_indoor_actor(e, draw_scale)
@@ -1527,6 +1540,37 @@ func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
 		_wall_manifest_entries.append_array(OpeningArt.depth_entries(opening))
 	for wall in _wall_manifest_walls:
 		_wall_manifest_entries.append_array(OpeningArt.built_depth_entries(wall))
+
+
+func _draw_plain_walker(entity: Dictionary, source: Dictionary, key: String, anchor: Vector2, scale: float) -> bool:
+	# Actors with service props, bubbles or split-depth contacts keep the full
+	# presentation path. The walking shortcut consumes the same motion state.
+	if entity.get("hide_reach", false) or entity.get("reach_overlay", false) or source.get("art_payload","none")!="none" or source.get("art_tool","none")!="none":
+		return false
+	var staff: bool = entity.type=="staff"
+	var id := int(entity.get("index",source.get("id",1)))
+	if staff:
+		if source.get("art_action","idle")!="walking" or not source.get("on_duty",true):
+			return false
+	elif source.get("seated",false) or float(seat_blends.get(id,0.0))!=0.0 or source.phase in ["checkout_wait","paying","ordering"] or _drink_in_hand(source,entity.service_record) or (game.has_method("_guest_bubble_symbol") and game._guest_bubble_symbol(source)!=""):
+		return false
+	var state := motion.state(key)
+	if state==null or not state.has_heading or state.blend<=.02:
+		return false
+	var heading := _staff_heading(source,state.heading) if staff else state.heading
+	var facing: Dictionary = character_facings.get(key,{})
+	var face := float(facing.get("mirror",-1.0 if heading.x-heading.y<-.01 else 1.0))
+	var back := bool(facing.get("back",heading.x+heading.y<0))
+	art_transform(anchor,0,Vector2(face,1)*scale)
+	return _try_packed_walker(id,staff,str(source.get("art_role",source.get("role","chef"))),key,state,face,back)
+
+
+func _try_packed_walker(id: int, staff: bool, role: String, key: String, state: MotionArt.Actor, face: float, back: bool) -> bool:
+	if not _packed_actor_active or state==null or not state.has_heading:
+		return false
+	var shirt_id := posmod(id,4) if not staff else 4 + int(STAFF_SHIRT_INDEX.get(role,0))
+	var blink := fposmod(game.animation_time+id*1.73,4.6)<.13
+	return _packed_actor_target.present_walker(self,key,_art_transform,posmod(id,3),shirt_id,CHARACTER_SHIRTS[shirt_id],back,staff,staff and role=="chef",staff and role=="waiter",blink,state,face)
 
 
 func _evaluate_indoor_actor(e: Dictionary, draw_scale: float) -> Dictionary:

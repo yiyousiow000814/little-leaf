@@ -3,6 +3,7 @@ extends Node2D
 ## drawable leaf nodes. The artist uses this target only while compiling a packet.
 
 const HeadAtlas = preload("res://scripts/rendering/character_head_atlas.gd")
+const Motion = preload("res://scripts/rendering/illustrated_motion.gd")
 const Character = preload("res://scripts/rendering/directional_character_art.gd")
 const Outline = preload("res://scripts/rendering/ordered_pocket_triangles.gd")
 const Strokes = preload("res://scripts/rendering/retained_aa_strokes.gd")
@@ -43,6 +44,9 @@ class Geometry:
 	var indices: PackedInt32Array
 
 class Actor:
+	var item := RenderingServer.canvas_item_create()
+	var parent_item: RID
+	var visible := false
 	var stop_at := 0
 	var meshes: Dictionary[int, ArrayMesh] = {}
 	var template_id := -1
@@ -60,14 +64,14 @@ class Actor:
 		offset = byte_offset
 		first_texel = byte_offset >> 3
 
-class Slot extends Node2D:
-	var item := RenderingServer.canvas_item_create()
-	var mesh: ArrayMesh
-	var frame := -1
-
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE:
 			RenderingServer.free_rid(item)
+
+
+class Slot extends Node2D:
+	var frame := -1
+
 
 var paint_opacity := 1.0
 var contact_progress := NAN
@@ -88,6 +92,9 @@ var _aa_vertices: Dictionary = {}
 var _templates: Dictionary[int, Array] = {}
 var _bake_basis := 0.0
 var _author := Character.new()
+var _walking_legs := Character.WalkingLegs.new()
+var _last_frame: Array[Actor] = []
+var _this_frame: Array[Actor] = []
 var _actors: Dictionary[String, Actor] = {}
 var _slots: Dictionary[int, Slot] = {}
 var _palette := PackedVector2Array()
@@ -100,6 +107,8 @@ var missed := 0
 var upload_bytes := 0
 var template_compilations := 0
 var mesh_builds := 0
+var mesh_submissions := 0
+var depth_changes := 0
 
 func begin(head: Texture2D, moving: Texture2D) -> bool:
 	_frame += 1
@@ -107,9 +116,11 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	accepted = 0
 	missed = 0
 	upload_bytes = 0
+	mesh_submissions = 0
+	depth_changes = 0
 	if head == null or moving == null:
 		return false
-	if _source_textures == [head, moving]:
+	if not _source_textures.is_empty() and _source_textures[0] == head and _source_textures[1] == moving:
 		return true
 	var left := head.get_image()
 	var right := moving.get_image()
@@ -133,28 +144,35 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 		_table.set_image(Image.create_empty(TABLE_WIDTH, 1, false, Image.FORMAT_RGF))
 	_material.shader = PoseShader
 	_material.set_shader_parameter("pose_table", _table)
+	_last_frame.clear()
+	_this_frame.clear()
 	_actors.clear()
 	_templates.clear()
 	_bake_basis = 0.0
 	_free_offsets.clear()
 	_page_tail = 0
-	for slot in _slots.values():
-		slot.mesh = null
 	return true
 
 func finish() -> void:
-	for order in _slots.keys():
-		var slot: Slot = _slots[order]
-		if slot.visible != (slot.frame == _frame):
-			slot.visible = slot.frame == _frame
-		if slot.frame < _frame - 120:
-			_slots.erase(order)
-			slot.queue_free()
+	for actor in _last_frame:
+		if actor.frame != _frame:
+			actor.visible = false
+			RenderingServer.canvas_item_set_visible(actor.item, false)
+	var available := _last_frame
+	_last_frame = _this_frame
+	_this_frame = available
+	_this_frame.clear()
 	if _frame % 120 == 0:
 		for key in _actors.keys():
-			if _actors[key].stop_at < _frame:
-				_free_offsets.append(_actors[key].offset)
+			var actor: Actor = _actors[key]
+			if actor.stop_at < _frame:
+				_free_offsets.append(actor.offset)
 				_actors.erase(key)
+		for order in _slots.keys():
+			var slot: Slot = _slots[order]
+			if slot.frame < _frame - 120:
+				_slots.erase(order)
+				slot.queue_free()
 	if not _palette_dirty:
 		return
 	var bytes := _palette.to_byte_array()
@@ -173,6 +191,9 @@ func dispose() -> void:
 		slot.hide()
 		slot.queue_free()
 	_slots.clear()
+	_last_frame.clear()
+	_this_frame.clear()
+	_actors.clear()
 
 
 func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, species: int, shirt_id: int, back: bool, staff: bool, walking: bool, phase: float, options: Dictionary) -> bool:
@@ -187,37 +208,62 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 			or options.get("hide_reach", false) or options.get("reach_overlay", false)):
 		missed += 1
 		return false
+	var actor := _admit(artist, key, placement, species, shirt_id, options.shirt, back, staff, options.chef_hat, staff and options.role == "waiter", quiet_seated, payload, sweeping, options.blink)
+	if actor == null:
+		return false
+	if not quiet_seated or not actor.pose_written or actor.anchor != at:
+		var blend := clampf(float(options.get("blend", 1.0 if walking else 0.0)), 0.0, 1.0)
+		Character.evaluate_pose(actor.pose, at, back, false, walking, phase, staff, options, action, float(options.progress), payload, options.tool, seat_mix, (sin(phase*TAU)*2.0 if walking else 0.0)*blend*(1.0-seat_mix), not sweeping)
+		_write_transforms(actor, at, back, sweeping, payload != "none" and not sweeping)
+		actor.pose_written = true
+		actor.anchor = at
+		_palette_dirty = true
+	_submit(artist, actor, placement)
+	return true
+
+
+func present_walker(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, blink: bool, state: Motion.Actor, mirror: float) -> bool:
+	var actor := _admit(artist, key, placement, species, shirt_id, shirt, back, staff, chef_hat, waiter, false, "none", false, blink)
+	if actor == null:
+		return false
+	Motion.walking_legs(state, mirror, _walking_legs)
+	Character.solve_walking_legs(_walking_legs, back)
+	_write_walker(actor.first_texel, _walking_legs, back, (sin(state.phase * TAU) * 2.0) * clampf(state.blend, 0.0, 1.0))
+	actor.pose_written = true
+	actor.anchor = Vector2.ZERO
+	_palette_dirty = true
+	_submit(artist, actor, placement)
+	return true
+
+
+func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, quiet_seated: bool, payload: String, sweeping: bool, blink: bool) -> Actor:
 	var outer := artist.get_global_transform_with_canvas() * placement
 	var basis := outer.x.length()
 	# The captured AA geometry belongs to a uniform raster scale. A camera
 	# zoom uses the existing path until this representation supports its AA.
 	if not artist.use_cached_heads or not artist.use_cached_moving_art or basis > 3.0 or basis <= 0.0 or not is_equal_approx(basis, outer.y.length()) or not is_zero_approx(outer.x.dot(outer.y)):
 		missed += 1
-		return false
+		return null
 	if _bake_basis == 0.0:
 		_bake_basis = basis
 	if not is_equal_approx(basis, _bake_basis):
 		missed += 1
-		return false
-	var chef_hat: bool = options.chef_hat
-	var waiter: bool = staff and options.role == "waiter"
+		return null
 	var flags := int(back) | (int(staff) << 1) | (int(chef_hat) << 2) | (int(waiter) << 3) | (int(quiet_seated) << 4) | (int(sweeping) << 5)
 	# Two species bits, three shirt bits, then ordered-part and payload variants.
 	var template_id := species | (shirt_id << 2) | (flags << 5) | (int(PAYLOAD_IDS[payload]) << 11)
-	if not _templates.has(template_id):
-		if _templates.size() >= MAX_TEMPLATES:
-			missed += 1
-			return false
-		_templates[template_id] = _compile_template(artist, placement, species, options.shirt, back, staff, chef_hat, waiter, quiet_seated, payload, sweeping)
-	var template: Array = _templates[template_id]
-	if template.is_empty():
-		missed += 1
-		return false
 	var actor: Actor = _actors.get(key)
+	if actor != null and actor.frame == _frame:
+		missed += 1
+		return null
+	if actor == null or actor.template_id != template_id:
+		if not _ensure_template(artist, placement, template_id, species, shirt, back, staff, chef_hat, waiter, quiet_seated, payload, sweeping):
+			missed += 1
+			return null
 	if actor == null:
 		if _free_offsets.is_empty() and _page_tail >= MAX_ACTORS * POSE_BYTES:
 			missed += 1
-			return false
+			return null
 		var byte_offset := _page_tail
 		if _free_offsets.is_empty():
 			_page_tail += POSE_BYTES
@@ -227,75 +273,85 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 		else:
 			byte_offset = _free_offsets.pop_back()
 		actor = Actor.new(byte_offset)
+		RenderingServer.canvas_item_set_material(actor.item, _material.get_rid())
+		RenderingServer.canvas_item_set_default_texture_filter(actor.item, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_LINEAR)
 		_actors[key] = actor
-	if actor.frame == _frame:
-		missed += 1
-		return false
 	actor.frame = _frame
 	actor.stop_at = _frame + 120
 	if actor.mesh == null or actor.template_id != template_id:
 		if not actor.meshes.has(template_id):
 			if actor.meshes.size() >= 8:
 				actor.meshes.clear()
-			actor.meshes[template_id] = _make_template_mesh(template, actor.first_texel)
+			actor.meshes[template_id] = _make_template_mesh(_templates[template_id], actor.first_texel)
 		actor.mesh = actor.meshes[template_id]
 		actor.template_id = template_id
+		RenderingServer.canvas_item_clear(actor.item)
+		RenderingServer.canvas_item_add_mesh(actor.item, actor.mesh.get_rid(), Transform2D.IDENTITY, Color.WHITE, _atlas.get_rid())
+		mesh_submissions += 1
 		actor.pose_written = false
-		var open: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, false, options.chef_hat, false)]
-		var shut: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, true, options.chef_hat, false)]
+		var open: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, false, chef_hat, false)]
+		var shut: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, true, chef_hat, false)]
 		actor.blink_offset = (shut.position - open.position) / _atlas_size
-		actor.blink = not bool(options.blink)
-	if actor.blink != bool(options.blink):
-		actor.blink = bool(options.blink)
+		actor.blink = not blink
+	if actor.blink != blink:
+		actor.blink = blink
 		_palette[(actor.first_texel) + Pose.BODY * POSE_STRIDE + 2] = actor.blink_offset if actor.blink else Vector2.ZERO
 		_palette_dirty = true
-	if not quiet_seated or not actor.pose_written or actor.anchor != at:
-		var blend := clampf(float(options.get("blend", 1.0 if walking else 0.0)), 0.0, 1.0)
-		Character.evaluate_pose(actor.pose, at, back, false, walking, phase, staff, options, action, float(options.progress), payload, options.tool, seat_mix, (sin(phase*TAU)*2.0 if walking else 0.0)*blend*(1.0-seat_mix), not sweeping)
-		_write_transforms(actor, at, back, sweeping, payload != "none" and not sweeping)
-		actor.pose_written = true
-		actor.anchor = at
-		_palette_dirty = true
+	return actor
+
+
+func _ensure_template(artist: Node2D, placement: Transform2D, template_id: int, species: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, seated: bool, payload: String, sweeping: bool) -> bool:
+	if not _templates.has(template_id):
+		if _templates.size() >= MAX_TEMPLATES:
+			return false
+		_templates[template_id] = _compile_template(artist, placement, species, shirt, back, staff, chef_hat, waiter, seated, payload, sweeping)
+	return not _templates[template_id].is_empty()
+
+
+func _submit(artist: Node2D, actor: Actor, placement: Transform2D) -> void:
 	var order: int = artist.canvas_stream.cursor
 	var slot: Slot = _slots.get(order)
 	if slot == null:
 		slot = Slot.new()
 		artist._insert_native_canvas_child(slot, order)
-		RenderingServer.canvas_item_set_parent(slot.item, slot.get_canvas_item())
-		RenderingServer.canvas_item_set_material(slot.item, _material.get_rid())
-		RenderingServer.canvas_item_set_default_texture_filter(slot.item, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_LINEAR)
 		_slots[order] = slot
 	artist.canvas_stream.cursor += 1
 	slot.frame = _frame
 	if slot.transform != placement:
 		slot.transform = placement
-	if slot.mesh != actor.mesh:
-		RenderingServer.canvas_item_clear(slot.item)
-		RenderingServer.canvas_item_add_mesh(slot.item, actor.mesh.get_rid(), Transform2D.IDENTITY, Color.WHITE, _atlas.get_rid())
-		slot.mesh = actor.mesh
+	var parent := slot.get_canvas_item()
+	if actor.parent_item != parent:
+		RenderingServer.canvas_item_set_parent(actor.item, parent)
+		actor.parent_item = parent
+		depth_changes += 1
+	if not actor.visible:
+		RenderingServer.canvas_item_set_visible(actor.item, true)
+		actor.visible = true
+	_this_frame.append(actor)
 	accepted += 1
-	return true
+
+
+func _write_walker(first: int, legs: Character.WalkingLegs, back: bool, swing: float) -> void:
+	var body := legs.body
+	var far_shoulder := Vector2(-6, -26.5) if back else Vector2(6, -26.5)
+	var near_shoulder := Vector2(7, -24) if back else Vector2(-7, -24)
+	var far_tip := far_shoulder + Vector2(-1 - swing, 10).normalized() * 10.5
+	var near_tip := near_shoulder + ((near_shoulder + Vector2(1 + swing, 10)) - near_shoulder).normalized() * 10.5
+	_write_part(first, Pose.SHADOW, Vector2.ZERO, Vector2.RIGHT)
+	_write_part(first, Pose.FAR_ARM, body + far_shoulder, (far_tip - far_shoulder).normalized())
+	_write_part(first, Pose.NEAR_ARM, body + near_shoulder, (near_tip - near_shoulder).normalized())
+	_write_body(first, body, legs.far_hip, legs.near_hip, legs.far_foot, legs.near_foot, legs.far_axis, legs.near_axis, back)
 
 
 func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, has_prop: bool) -> void:
 	var pose := actor.pose
 	var legs := pose.legs
 	var body: Vector2 = at + legs.body
-	var far_axis: Vector2 = legs.far_axis
-	var near_axis: Vector2 = legs.near_axis
-	var far_ankle: Vector2 = body + legs.far_foot
-	var near_ankle: Vector2 = body + legs.near_foot
 	var first := actor.first_texel
 	_write_part(first, Pose.SHADOW, at, Vector2.RIGHT)
 	_write_part(first, Pose.FAR_ARM, body + pose.far_shoulder, (pose.far_tip - pose.far_shoulder).normalized())
-	_write_part(first, Pose.FAR_LEG, body + legs.far_hip, ((legs.far_foot as Vector2) - legs.far_hip).normalized())
-	_write_part(first, Pose.FAR_SOLE, far_ankle, far_axis)
-	_write_part(first, Pose.FAR_ACCENT, far_ankle + _shoe_accent_offset(far_axis, back), far_axis)
-	_write_part(first, Pose.NEAR_LEG, body + legs.near_hip, ((legs.near_foot as Vector2) - legs.near_hip).normalized())
-	_write_part(first, Pose.BODY, body, Vector2.RIGHT)
-	_write_part(first, Pose.NEAR_SOLE, near_ankle, near_axis)
-	_write_part(first, Pose.NEAR_ACCENT, near_ankle + _shoe_accent_offset(near_axis, back), near_axis)
 	_write_part(first, Pose.NEAR_ARM, body + pose.near_shoulder, (pose.near_tip - pose.near_shoulder).normalized())
+	_write_body(first, body, legs.far_hip, legs.near_hip, legs.far_foot, legs.near_foot, legs.far_axis, legs.near_axis, back)
 	if has_prop:
 		_write_part(first, Pose.PROP, body + pose.carry, Vector2.RIGHT)
 	if sweeping:
@@ -309,6 +365,18 @@ func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, ha
 		_write_part(first, Pose.BRUSH, brush, Vector2.RIGHT)
 		_write_part(first, Pose.FAR_GRIP, body + pose.far_tip, Vector2.RIGHT)
 		_write_part(first, Pose.NEAR_GRIP, body + pose.near_tip, Vector2.RIGHT)
+
+
+func _write_body(first: int, body: Vector2, far_hip: Vector2, near_hip: Vector2, far_foot: Vector2, near_foot: Vector2, far_axis: Vector2, near_axis: Vector2, back: bool) -> void:
+	var far_ankle := body + far_foot
+	var near_ankle := body + near_foot
+	_write_part(first, Pose.FAR_LEG, body + far_hip, (far_foot - far_hip).normalized())
+	_write_part(first, Pose.FAR_SOLE, far_ankle, far_axis)
+	_write_part(first, Pose.FAR_ACCENT, far_ankle + _shoe_accent_offset(far_axis, back), far_axis)
+	_write_part(first, Pose.NEAR_LEG, body + near_hip, (near_foot - near_hip).normalized())
+	_write_part(first, Pose.BODY, body, Vector2.RIGHT)
+	_write_part(first, Pose.NEAR_SOLE, near_ankle, near_axis)
+	_write_part(first, Pose.NEAR_ACCENT, near_ankle + _shoe_accent_offset(near_axis, back), near_axis)
 
 
 func _write_part(first: int, part: int, origin: Vector2, axis: Vector2) -> void:

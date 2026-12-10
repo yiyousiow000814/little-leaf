@@ -66,6 +66,7 @@ class Actor:
 	var distance: float = 0.0
 	var blend: float = 0.0
 	var was_moving: bool = false
+	var resting := false
 	var support_exchanges: int = 0
 	var left_support_need: float
 	var right_support_need: float
@@ -87,6 +88,7 @@ class Actor:
 		result.distance = distance
 		result.blend = blend
 		result.was_moving = was_moving
+		result.resting = resting
 		result.support_exchanges = support_exchanges
 		return result
 
@@ -105,6 +107,36 @@ static func _rest_center(side: float, heading: Vector2) -> Vector2:
 	var depth := clampf(direction.x * direction.y * 2.5, -1.0, 1.0)
 	return Vector2(side * 3.7, -1.75 - side * depth * 0.75) + axis * 1.5
 
+func state(key: Variant) -> Actor:
+	return _actors.get(key)
+
+static func walking_legs(actor: Actor, mirror: float, result: CharacterGeometry.WalkingLegs) -> void:
+	var floor := project(actor.position)
+	var projected := project(actor.heading)
+	var unit := projected.normalized()
+	var depth := clampf(unit.x * unit.y * 2.5, -1.0, 1.0)
+	var axis := Vector2(projected.x, projected.y * 0.96).normalized()
+	var offset := axis * 1.5
+	var left := actor.left
+	var right := actor.right
+	result.mirror = mirror
+	result.rest_axis = axis
+	result.left_rest = Vector2(-3.7, -1.75 + depth * 0.75) + offset
+	result.right_rest = Vector2(3.7, -1.75 - depth * 0.75) + offset
+	result.left_axis = left.axis
+	result.right_axis = right.axis
+	result.left_foot = left.ground - floor - Vector2(0.0, left.lift)
+	result.right_foot = right.ground - floor - Vector2(0.0, right.lift)
+	result.left_accent = 0.0
+	result.right_accent = 0.0
+	if actor.speed > 0.0:
+		var blend := clampf(actor.blend, 0.0, 1.0)
+		result.left_accent = CharacterGeometry._foot_lift_accent(_stance(left, actor.phase, actor.was_moving), left.lift, blend)
+		result.right_accent = CharacterGeometry._foot_lift_accent(_stance(right, _wrap_phase(actor.phase + 0.5), actor.was_moving), right.lift, blend)
+
+static func _stance(foot: Foot, phase: float, moving: bool) -> bool:
+	return not foot.settling and foot.lift < EPSILON and (not moving or phase < STANCE_FRACTION - EPSILON)
+
 func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 	if not world_pos.is_finite(): return
 	var actor: Actor = _actors.get(key)
@@ -113,6 +145,8 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 		return
 	if delta <= 0.0 or not is_finite(delta): return
 	var old_pos: Vector2 = actor.position
+	if actor.resting and world_pos == old_pos: return
+	actor.resting = false
 	var travel := world_pos - old_pos
 	var distance := travel.length()
 	if distance > TELEPORT_DISTANCE:
@@ -154,12 +188,13 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 	else:
 		actor.speed = 0.0
 		actor.blend = float(actor.blend) * exp(-12.0 * delta)
-		if actor.has_heading: _settle_feet(actor, delta)
+		var settling := actor.has_heading and _settle_feet(actor, delta)
 		actor.was_moving = false
-		if actor.has_heading:
+		if settling:
 			_update_support_needs(actor)
 			_raise_return_feet(actor)
 		if actor.blend < 0.0001: actor.blend = 0.0
+		actor.resting = not settling and actor.blend == 0.0
 
 func sample(key: Variant) -> Dictionary:
 	var actor: Actor = _actors.get(key)
@@ -225,8 +260,8 @@ func _pose(actor: Actor) -> Dictionary:
 		"left_lift":left.lift, "right_lift":right.lift,
 		"left_plant":left.plant, "right_plant":right.plant,
 		"left_phase":phase, "right_phase":right_phase,
-		"left_stance":not left.settling and left.lift < EPSILON and (not actor.was_moving or phase < STANCE_FRACTION - EPSILON),
-		"right_stance":not right.settling and right.lift < EPSILON and (not actor.was_moving or right_phase < STANCE_FRACTION - EPSILON)}
+		"left_stance":_stance(left, phase, actor.was_moving),
+		"right_stance":_stance(right, right_phase, actor.was_moving)}
 
 func _advance_feet(actor: Actor, start: Vector2, travel: Vector2, direction: Vector2) -> void:
 	var advance := Vector2(travel.x, travel.y * 2.0).length() / STRIDE_PIXELS
@@ -367,7 +402,7 @@ func _rebase_swing(foot: Foot, phase: float, position: Vector2, direction: Vecto
 	foot.lift_start_phase = phase
 	foot.lift_start_height = foot.lift
 
-func _settle_feet(actor: Actor, delta: float) -> void:
+func _settle_feet(actor: Actor, delta: float) -> bool:
 	var active: Foot = actor.right if actor.right.settling else (actor.left if actor.left.settling else null)
 	if active == null:
 		# Finish the airborne foot first; the other shoe supports the body.
@@ -385,7 +420,7 @@ func _settle_feet(actor: Actor, delta: float) -> void:
 			active.settle_lift = foot.lift
 			active.swing_axis = foot.axis
 			break
-	if active == null: return
+	if active == null: return false
 	active.settle_elapsed += delta
 	var t := clampf(active.settle_elapsed / SETTLE_SECONDS, 0.0, 1.0)
 	var eased := smoothstep(0.0, 1.0, t)
@@ -396,6 +431,7 @@ func _settle_feet(actor: Actor, delta: float) -> void:
 		active.lift = 0.0
 		active.settling = false
 		active.plant += 1
+	return true
 
 static func _wrap_phase(phase: float) -> float:
 	var result := fposmod(phase, 1.0)
