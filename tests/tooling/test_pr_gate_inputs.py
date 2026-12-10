@@ -83,7 +83,7 @@ class PrGateInputsTests(unittest.TestCase):
             job = jobs[producer]
             steps = job['steps']
             upload = next(step for step in steps if step.get('id') == 'compact')
-            self.assertEqual(upload['if'], "needs.guard.outputs.ordinary_pr == 'true'")
+            self.assertEqual(upload['if'], "needs.guard.outputs.parallel_ci == 'true'")
             paths = {p.removeprefix('${{ runner.temp }}/') for p in upload['with']['path'].splitlines()}
             self.assertEqual(paths, ALLOWED[lane] | {f'pr-gate-{lane}.json'})
             diagnostics = {p.removeprefix('${{ runner.temp }}/') for p in archive.splitlines()}
@@ -105,7 +105,7 @@ class PrGateInputsTests(unittest.TestCase):
             download = next(step for step in gate if step.get('name') == f'Collect exact {lane} compact gate inputs')
             self.assertEqual(download['with']['artifact-ids'], '${{ needs.' + producer + '.outputs.compact_id }}')
             self.assertEqual(download['with']['digest-mismatch'], 'error')
-            self.assertIn("needs.guard.outputs.ordinary_pr == 'true'", download['if'])
+            self.assertIn("needs.guard.outputs.parallel_ci == 'true'", download['if'])
             verify = gate[gate.index(download) + 1]
             self.assertEqual(verify['env'], {
                 'FULL_ARTIFACT_ID': '${{ needs.' + producer + '.outputs.inputs_id }}',
@@ -113,7 +113,7 @@ class PrGateInputsTests(unittest.TestCase):
             })
             fallback = gate[gate.index(verify) + 1]
             self.assertEqual(fallback['if'],
-                             f"always() && needs.{producer}.result == 'success' && needs.guard.outputs.ordinary_pr != 'true'")
+                             f"always() && needs.{producer}.result == 'success' && needs.guard.outputs.parallel_ci != 'true'")
             self.assertLess(gate.index(verify), next(i for i, step in enumerate(gate) if step.get('id') == 'sibling_verify'))
 
     def test_producers_have_no_other_consumers_of_compact_inputs(self):

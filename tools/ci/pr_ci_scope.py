@@ -70,10 +70,10 @@ def classify(env, event, git):
 
 
 def preflight_join(env):
-    scope, ordinary = env.get("CI_SCOPE"), env.get("ORDINARY_PR")
+    scope, ordinary = env.get("CI_SCOPE"), env.get("PARALLEL_CI")
     if (scope not in ("lightweight", "full") or ordinary not in ("true", "false")
-            or (ordinary == "true" and env.get("GITHUB_EVENT_NAME") != "pull_request")
-            or (scope == "lightweight" and ordinary != "true")):
+            or (ordinary == "true" and env.get("GITHUB_EVENT_NAME") not in ("pull_request", "push", "workflow_dispatch"))
+            or (scope == "lightweight" and (ordinary != "true" or env.get("GITHUB_EVENT_NAME") != "pull_request"))):
         return False
     inline, sibling, binding = (env.get(k) for k in ("INLINE_PREFLIGHT", "PREFLIGHT", "PREFLIGHT_BINDING"))
     if scope == "full" and ordinary == "true":
@@ -96,7 +96,7 @@ def lightweight_gate(env):
 def plan_summary(env):
     heading = "## Selected CI plan\n\n"
     unavailable = heading + "Plan unavailable. Workflow outputs are missing or invalid.\n"
-    scope, ordinary = env.get("CI_SCOPE"), env.get("ORDINARY_PR")
+    scope, ordinary = env.get("CI_SCOPE"), env.get("PARALLEL_CI")
     if (scope not in ("lightweight", "full") or ordinary not in ("true", "false")
             or (scope == "lightweight" and ordinary != "true")):
         return unavailable
@@ -112,7 +112,7 @@ def plan_summary(env):
     if scope == "lightweight":
         route, shards, preflight = "Lightweight PR", "0 (skipped)", "Guard job"
     elif ordinary == "true":
-        route, shards, preflight = "Full CI (ordinary PR)", str(len(matrix)), "Separate preflight job"
+        route, shards, preflight = "Full CI (ordinary parallel route)", str(len(matrix)), "Separate preflight job"
     else:
         route, shards, preflight = "Full CI (non-ordinary route)", str(len(matrix)), "Guard job"
     return (

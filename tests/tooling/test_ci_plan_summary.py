@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def plan(scope="full", ordinary="true", count=3):
     return {
         "CI_SCOPE": scope,
-        "ORDINARY_PR": ordinary,
+        "PARALLEL_CI": ordinary,
         "ENGINE_COUNT": str(count),
         "ENGINE_MATRIX": json.dumps(list(range(count))),
     }
@@ -28,11 +28,11 @@ class PlanSummaryTests(unittest.TestCase):
         self.assertIn("Native engine shards: 0 (skipped)", summary)
         self.assertIn("Required preflight: Guard job", summary)
 
-    def test_full_ordinary_pr_uses_separate_preflight_and_reads_shard_count(self):
+    def test_full_parallel_ci_uses_separate_preflight_and_reads_shard_count(self):
         for count in (3, 7):
             with self.subTest(count=count):
                 summary = plan_summary(plan(count=count))
-                self.assertIn("CI route: Full CI (ordinary PR)", summary)
+                self.assertIn("CI route: Full CI (ordinary parallel route)", summary)
                 self.assertIn(f"Native engine shards: {count}\n", summary)
                 self.assertIn("Required preflight: Separate preflight job", summary)
 
@@ -48,8 +48,8 @@ class PlanSummaryTests(unittest.TestCase):
                    for missing_key in valid]
         invalid = [
             {"CI_SCOPE": "passed"},
-            {"ORDINARY_PR": "unknown"},
-            {"CI_SCOPE": "lightweight", "ORDINARY_PR": "false"},
+            {"PARALLEL_CI": "unknown"},
+            {"CI_SCOPE": "lightweight", "PARALLEL_CI": "false"},
             {"ENGINE_COUNT": "0"},
             {"ENGINE_COUNT": "03"},
             {"ENGINE_COUNT": "4"},
