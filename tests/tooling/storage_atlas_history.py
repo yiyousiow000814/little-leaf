@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "9e0cbe3df2a1d479ddfe756b121a6c6f9c6073eb40fb58e3414676981b867355"
+CURRENT_ATLAS_MANIFEST_SHA = "59c13d4a3cbfb0cf13e198cf047e3d13f0233604f52974f9af5bb43b98886c9f"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,39 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; modeled cafe review art original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "7952b82194c4c84e012b485301aa98c012dd958a/tree e710145105397072d11414f931994f63aa0ae29c, "
+        "parity receipt SHA256 15a48debfffc386233c06532eba0c66157f477ce4e3ed35ad346e63dcffa6ac8, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_checkout_art.gd",
+                "f768825366650a8e137144bc36760352f3bd53a779a85554cc3e9ec6421c88c3",
+                "66d1cb9c1e236962e2f70fdb66ed9fe30f08d0a163cebf907e34557dcc31d143",
+            ),
+            (
+                "scripts/rendering/environment_greenery.gd",
+                "0085a97db64c08f09db955bfdaec1f437a6b8f5d8de58238d12135fcd2b5cd85",
+                "f289e815bc2269fc37366bf85940383eec62a5f85fa2c25fc6baf5597ec69d77",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "75b0fc083d860f33c01f4d72eda2c61086c1d242a574a765f673e78e1724ee09",
+                "aaffed2a2a8589e1c6a961589958913fc1fc4ab6792d4ddf81c5ae7e5218e11e",
+            ),
+            (
+                "scripts/rendering/illustrated_openings.gd",
+                "3a193cd0d0ae2809e64ee521cf892c7eee4df1fa107b02348e1e8046d75cb9c0",
+                "e88f106dfcaa8b12eda9440340d7c0a327c88b1027d74c8c1287584570b2ebee",
+            ),
+        ),
+        "9e0cbe3df2a1d479ddfe756b121a6c6f9c6073eb40fb58e3414676981b867355",
+        source_count=85,
+    ),
     AtlasRollback(
         "; asset-based cafe art preview original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
