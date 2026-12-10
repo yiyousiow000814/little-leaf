@@ -24,7 +24,7 @@
 
 - **CI10 Main Web CI** ([PR #502](https://github.com/yiyousiow000814/little-leaf/pull/502)). The timing record compares five and nine native shards and tracks full Guard-to-Gate duration separately from runner queueing.
 
-- **Full-scene Web rendering** ([PR #506](https://github.com/yiyousiow000814/little-leaf/pull/506)). The Web floor-stroke optimization is merged. [PR #507](https://github.com/yiyousiow000814/little-leaf/pull/507) evaluates the independent staff simulation follow-up. The 60 FPS target, asset expansion and physical-device qualification remain open.
+- **Full-scene Web rendering** ([PR #506](https://github.com/yiyousiow000814/little-leaf/pull/506)). The Web floor-stroke optimization is merged. The staff simulation follow-up merged in [PR #507](https://github.com/yiyousiow000814/little-leaf/pull/507). [Draft PR #508](https://github.com/yiyousiow000814/little-leaf/pull/508) has the opt-in café art preview and measured rendering cost. The 60 FPS target, art approval and physical-device qualification remain open.
 
 ### 持续有效的产品范围补充
 
