@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "18bfe1011319893e5b69d032f258444ef79fec633f6456b81f185ce0126a551b"
+CURRENT_ATLAS_MANIFEST_SHA = "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,24 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 Web indexed floor strokes original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "4f0b67b97a60826ca5426b5fca2f7a07405411da/tree 05da94421769c598c991577601d352d10b0fcdc9, "
+        "parity receipt SHA256 84f1a8a48668d042a461221e0cc8d3f3698749c68b2ba8b091774a8e1b6e8e8e, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/illustrated_ground.gd",
+                "32a906a874b1d34614a78a5225461601199516a284866942aa7dccf76f3739aa",
+                "6b54b7b3cad894d9d91ad547af3275bd51eabbadbc1fcccc65286b43e82bc04a",
+            ),
+        ),
+        "18bfe1011319893e5b69d032f258444ef79fec633f6456b81f185ce0126a551b",
+        source_count=85,
+    ),
     AtlasRollback(
         "; PERF03 default bubble cache allocation fix and painter insertion original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
