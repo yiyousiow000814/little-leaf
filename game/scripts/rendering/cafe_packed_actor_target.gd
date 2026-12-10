@@ -10,7 +10,7 @@ const Strokes = preload("res://scripts/rendering/retained_aa_strokes.gd")
 const PoseShader = preload("res://shaders/packed_actor_pose.gdshader")
 const TABLE_WIDTH := 1024
 const MAX_ACTORS := 256
-const COLD_TEMPLATES_PER_FRAME := 2
+const ZOOM_TEMPLATES_PER_FRAME := 4
 const MAX_TEMPLATES := 96
 const MAX_TEMPLATE_DATA_BYTES := 8 * 1024 * 1024
 const SEATED_ACTIONS := ["ordering", "waiting_meal", "waiting_drink"]
@@ -107,7 +107,9 @@ var _bake_basis := 0.0
 var _previous_basis := 0.0
 var _frame_basis := 0.0
 var _mixed_frame_basis := false
-var _cold_budget := COLD_TEMPLATES_PER_FRAME
+var _refilling_zoom := false
+var _zoom_budget := 0
+var _deferred_zoom_template := false
 var _author := Character.new()
 var _walking_legs := Character.WalkingLegs.new()
 var _last_frame: Array[Actor] = []
@@ -135,7 +137,6 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	upload_bytes = 0
 	mesh_submissions = 0
 	depth_changes = 0
-	_cold_budget = COLD_TEMPLATES_PER_FRAME
 	var observed := 0.0 if _mixed_frame_basis else _frame_basis
 	_frame_basis = 0.0
 	_mixed_frame_basis = false
@@ -148,6 +149,8 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 		if observed>0.0 and not is_equal_approx(observed,_bake_basis) and is_equal_approx(observed,_previous_basis):
 			_retarget_basis(observed)
 		_previous_basis = observed
+		_zoom_budget = ZOOM_TEMPLATES_PER_FRAME
+		_deferred_zoom_template = false
 		return true
 	var left := head.get_image()
 	var right := moving.get_image()
@@ -180,6 +183,7 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	template_data_bytes = 0
 	_bake_basis = 0.0
 	_previous_basis = 0.0
+	_refilling_zoom = false
 	_alternate_templates.clear()
 	_alternate_basis = 0.0
 	_alternate_bytes = 0
@@ -212,9 +216,12 @@ func _retarget_basis(basis: float) -> void:
 	_aa_vertices.clear()
 	for actor in _actors.values():
 		actor.mesh = null
+	_refilling_zoom = true
 
 
 func finish() -> void:
+	if _refilling_zoom and not _deferred_zoom_template:
+		_refilling_zoom = false
 	for actor in _last_frame:
 		if actor.frame != _frame:
 			actor.visible = false
@@ -358,11 +365,12 @@ func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, s
 				missed += 1
 				return null
 		else:
-			# Excess cold variants use the intact native painter this frame.
-			if _cold_budget == 0:
-				missed += 1
-				return null
-			_cold_budget -= 1
+			if _refilling_zoom:
+				if _zoom_budget == 0:
+					_deferred_zoom_template = true
+					missed += 1
+					return null
+				_zoom_budget -= 1
 			if not _ensure_template(template_id, _compile_template.bind(artist, placement, species, shirt, back, staff, chef_hat, waiter, quiet_seated, payload, work)):
 				missed += 1
 				return null
