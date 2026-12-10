@@ -14,7 +14,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from .common_tag import consume
-from .desktop_archive import MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
+from .desktop_archive import MACOS_AD_HOC, MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
 from .publication_journal import write_receipt
@@ -25,13 +25,14 @@ RECEIPT = "receipt.json"
 MANIFEST = "little-leaf-downloads.json"
 CHECKSUMS = "SHA256SUMS.txt"
 ARCHIVE_EVIDENCE = ("target", "name", "sha256", "bytes", "qualification", "runtime", "inventory")
-SIGNING_EVIDENCE = ("signing", "notarization", "local_gatekeeper", "developer_team_id", "notary_submission_id",
-                    "notary_submission_sha256", "notary_log_sha256")
+APPLE_EVIDENCE = ("local_gatekeeper", "developer_team_id", "notary_submission_id", "notary_submission_sha256", "notary_log_sha256")
+SIGNING_EVIDENCE = ("distribution_label", "signing", "notarization", *APPLE_EVIDENCE)
 DOWNLOAD_EVIDENCE = (*ARCHIVE_EVIDENCE, *SIGNING_EVIDENCE, "status", "asset_id", "release_id", "url")
 
 
-def asset_name(tag, target):
-    return f"little-leaf-{tag}-{target}.zip"
+def asset_name(tag, target, *, experimental=False):
+    suffix = "-experimental-unnotarized" if experimental else ""
+    return f"little-leaf-{tag}-{target}{suffix}.zip"
 
 
 def qualified_archive(api, common, cutoff, target, folder, *, original=None):
@@ -72,13 +73,17 @@ def qualified_archive(api, common, cutoff, target, folder, *, original=None):
 
 
 def archive_record(tag, target, archive, receipt, archive_sha, qualification):
-    return {"target": target, "name": asset_name(tag, target),
+    label = {}
+    if target == MACOS_TARGET:
+        label["distribution_label"] = macos_release_label(receipt)
+    experimental = target == MACOS_TARGET and receipt.get("signing") == MACOS_AD_HOC
+    return {"target": target, "name": asset_name(tag, target, experimental=experimental),
                      "sha256": archive_sha, "bytes": archive.stat().st_size,
                      "qualification": qualification,
                      "runtime": {key: receipt[key] for key in (
                          "profile", "startup", "cold_reopen", "rendered_frames", "notice_count")},
                      "inventory": receipt["inventory"],
-                     **{key: receipt[key] for key in SIGNING_EVIDENCE if key in receipt}}
+                     **{key: receipt[key] for key in SIGNING_EVIDENCE if key in receipt}, **label}
 
 
 def public_digest(url, size, *, output=None):
@@ -147,31 +152,39 @@ def locate(api, release_id, record, url):
     return assets[0]["id"]
 
 
-def public_mac_qualified(record):
-    return (record.get("target") == MACOS_TARGET and record.get("signing") == MACOS_DEVELOPER_ID
+def macos_release_label(record):
+    if record.get("signing") == MACOS_AD_HOC and record.get("notarization") == "not requested":
+        require(not any(key in record for key in APPLE_EVIDENCE),
+                "An ad hoc package cannot carry formal Apple distribution evidence")
+        return "Experimental, unnotarized (ad hoc signed)"
+    require(record.get("signing") == MACOS_DEVELOPER_ID
             and record.get("notarization") == "accepted and stapled" and record.get("local_gatekeeper") == "passed"
-            and all(record.get(key) for key in ("developer_team_id", "notary_submission_id",
-                                               "notary_submission_sha256", "notary_log_sha256")))
+            and all(record.get(key) for key in APPLE_EVIDENCE),
+            "Expected a qualified macOS signing mode")
+    return "Developer ID signed and notarized"
 
 
-def require_public_target(target, record=None):
-    require(target != MACOS_TARGET or public_mac_qualified(record or {}),
-            "Public macOS qualification requires the final signed and notarized archive")
+def require_macos_label(tag, record):
+    require(record.get("target") == MACOS_TARGET
+            and record.get("distribution_label") == macos_release_label(record)
+            and record.get("name") == asset_name(tag, MACOS_TARGET, experimental=record.get("signing") == MACOS_AD_HOC),
+            "macOS download filename and label must match its qualification")
 
 
-def require_public_aggregate(verified):
-    require_public_target(MACOS_TARGET, verified.get(MACOS_TARGET))
+def require_public_aggregate(tag, verified):
     require(all(verified.get(target, {}).get("status") == "verified"
                 and verified[target].get("target") == target for target in TARGETS),
             "Manifest requires independent readback of all three exact downloads")
+    require_macos_label(tag, verified[MACOS_TARGET])
 
 
 def attach(api, token, plan, file, record, *, upload=None, verified_downloads=None,
            readback=public_digest, expected_release_id=None, journal=None):
     name = record["name"]
-    require_public_target(record.get("target"), record)
-    if name == asset_name(plan["release_tag"], MACOS_TARGET):
-        require_public_target(MACOS_TARGET, record)
+    tag = plan["release_tag"]
+    if record.get("target") == MACOS_TARGET or name in (asset_name(tag, MACOS_TARGET),
+                                                         asset_name(tag, MACOS_TARGET, experimental=True)):
+        require_macos_label(tag, record)
     if name in (MANIFEST, CHECKSUMS):
         expected = manifest_files(plan, verified_downloads or {})[name]
         require(len(expected) == record["bytes"] and hashlib.sha256(expected).hexdigest() == record["sha256"],
@@ -212,7 +225,7 @@ def attach(api, token, plan, file, record, *, upload=None, verified_downloads=No
 
 
 def manifest_files(plan, verified):
-    require_public_aggregate(verified)
+    require_public_aggregate(plan["release_tag"], verified)
     downloads = [{key: verified[target][key] for key in DOWNLOAD_EVIDENCE if key in verified[target]}
                  for target in TARGETS]
     payload = {
@@ -238,9 +251,6 @@ def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=Fa
             continue
         try:
             archive, record = qualified_archive(api, common, cutoff, target, folder / target)
-            if target == MACOS_TARGET and not public_mac_qualified(record):
-                outcomes[target] = dict(record, status="blocked", reason="Developer ID notarization and Gatekeeper qualification unavailable")
-                continue
             outcomes[target] = attach(
                 api, None if manifest_only else token, plan, archive, record,
                 upload=None if manifest_only else upload_asset,

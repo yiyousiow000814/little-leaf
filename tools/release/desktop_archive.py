@@ -11,6 +11,7 @@ from .firebase_release_gate import require
 
 MACOS_TARGET = "macos-arm64"
 MACOS_DEVELOPER_ID = "Developer ID Application"
+MACOS_AD_HOC = "ad hoc verified"
 
 TARGETS = {
     "windows-x64": ("windows-2025", "Windows Desktop x86_64", "LittleLeafCafe.exe"),
@@ -153,6 +154,6 @@ def verify_receipt(archive, receipt, target, source, tree, run, attempt, toolcha
                     and receipt["notary_submission_sha256"] != expected["archive_sha256"],
                     "Complete Apple receipt and final ZIP local Gatekeeper check required")
         else:
-            require(receipt.get("signing") == "ad hoc verified" and receipt.get("notarization") == "not requested",
+            require(receipt.get("signing") == MACOS_AD_HOC and receipt.get("notarization") == "not requested",
                     "macOS signing status is ambiguous")
     return expected["archive_sha256"]

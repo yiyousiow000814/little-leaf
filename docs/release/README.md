@@ -57,10 +57,12 @@ replacement bytes.
 The same five-target report is emitted after the Web and desktop branches
 or a target retry. It links the source and original workflow evidence,
 distinguishes processing and missing evidence, and reports publicly verified
-downloads separately from runtime acceptance. macOS ad hoc native smoke is
-qualification evidence only. A public macOS archive requires Developer ID,
-notarization, stapling and verification of the downloaded app. If Apple
-credentials are unavailable, the macOS distribution row is blocked.
+downloads separately from runtime acceptance. The default macOS ARM64 download
+is ad hoc signed and labeled experimental and unnotarized in its filename,
+manifest, and report. It passes native startup and synthetic save/reopen checks
+on the qualified and downloaded ZIPs. macOS may block opening the app with
+Gatekeeper. Developer ID signing, notarization, stapling, and downloaded
+Gatekeeper validation are available through the optional Apple signing job.
 
 Firebase's unauthenticated browser start is tested without accessing player
 data. Authenticated cloud save/reopen and physical iPhone and iPad Safari

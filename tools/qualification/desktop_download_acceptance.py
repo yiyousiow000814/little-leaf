@@ -12,12 +12,12 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qualification.desktop_smoke import exercise_x64
-from qualification.macos_arm64_smoke import BUNDLE_ID, bundle_identity, command, exercise, isolated, verify_distribution
+from qualification.macos_arm64_smoke import BUNDLE_ID, bundle_identity, command, exercise, isolated, verify_ad_hoc, verify_distribution
 from qualification.reuse_main_ci import GitHub
 from release.common_tag import consume
-from release.desktop_archive import MACOS_TARGET, MAX_ARCHIVE, TARGETS, digest, inventory
+from release.desktop_archive import MACOS_AD_HOC, MACOS_TARGET, MAX_ARCHIVE, TARGETS, digest, inventory
 from release.firebase_release_gate import REPOSITORY, require
-from release.github_desktop_assets import canonical_plan, destination, locate, public_digest, qualified_archive, require_public_target
+from release.github_desktop_assets import canonical_plan, destination, locate, public_digest, qualified_archive, require_macos_label
 from release.unified_plan import validate_plan
 
 
@@ -26,7 +26,8 @@ def prepare(api, selection, target, scratch, output, *, download=public_digest):
     plan = validate_plan(common["release_plan"])
     cutoff = selection["common_origin"]["run"]["created_at"]
     _, record = qualified_archive(api, common, cutoff, target, scratch)
-    require_public_target(target, record)
+    if target == MACOS_TARGET:
+        require_macos_label(plan["release_tag"], record)
     require(record["bytes"] <= MAX_ARCHIVE, "Public download exceeds qualified archive budget")
     release_id = destination(api, plan)
     url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
@@ -58,7 +59,10 @@ def exercise_macos(extracted, work, record, tag):
     executable = app / "Contents/MacOS" / executable_name
     require(executable.is_file(), "Downloaded macOS executable is missing")
     require(command("/usr/bin/lipo", "-archs", executable) == "arm64", "Downloaded macOS executable must be ARM64")
-    verify_distribution(app, record["developer_team_id"])
+    if record["signing"] == MACOS_AD_HOC:
+        verify_ad_hoc(app)
+    else:
+        verify_distribution(app, record["developer_team_id"])
     before = bundle_identity(app)
     neutral = work / "neutral"
     neutral.mkdir()
@@ -75,9 +79,12 @@ def check_download(evidence, package, work):
     extracted = work / "extracted"
     files = inventory(package, target, extract=None if target == MACOS_TARGET else extracted)
     require(files == record["inventory"], "Public ZIP inventory differs from the original qualification")
+    gatekeeper = "not-applicable"
     if target == MACOS_TARGET:
+        require_macos_label(evidence["tag"], record)
         command("/usr/bin/ditto", "-x", "-k", package, extracted)
         frames = exercise_macos(extracted, work, record, evidence["tag"])
+        gatekeeper = "not-tested-unnotarized" if record["signing"] == MACOS_AD_HOC else "passed"
     else:
         frames = exercise_x64(extracted, target, work, restricted=True)
         require({path.relative_to(extracted).as_posix(): digest(path) for path in extracted.rglob("*") if path.is_file()}
@@ -85,7 +92,7 @@ def check_download(evidence, package, work):
     require(digest(package) == record["sha256"], "Public ZIP changed during runtime acceptance")
     return {**evidence, "schema": "little-leaf-desktop-download-acceptance-v1", "status": "runtime-accepted",
             "profile": "synthetic", "startup": "passed", "cold_reopen": True, "rendered_frames": frames,
-            "downloaded_gatekeeper": "passed" if target == MACOS_TARGET else "not-applicable"}
+            "downloaded_gatekeeper": gatekeeper}
 
 
 def main():

@@ -250,6 +250,12 @@ def verify_distribution(app, team):
     command("/usr/bin/syspolicy_check", "distribution", app)
 
 
+def verify_ad_hoc(app):
+    command("/usr/bin/codesign", "--verify", "--strict", app)
+    signature = command("/usr/bin/codesign", "-dv", app)
+    require(re.search(r"(?m)^Signature=adhoc$", signature), "Expected verified ad hoc signature")
+
+
 def verify_app(app, stage, work, neutral, expected_version, *, distribution=None):
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
@@ -267,10 +273,10 @@ def verify_app(app, stage, work, neutral, expected_version, *, distribution=None
     shutil.rmtree(stage)
     frames = exercise(executable, isolated(work / "runtime-home"), neutral)
     require(before == bundle_identity(app), "Package changed between validation stages")
-    command("/usr/bin/codesign", "--verify", "--strict", app)
-    signature = command("/usr/bin/codesign", "-dv", app)
-    if not distribution:
-        require(re.search(r"(?m)^Signature=adhoc$", signature), "Expected verified ad hoc signature")
+    if distribution:
+        command("/usr/bin/codesign", "--verify", "--strict", app)
+    else:
+        verify_ad_hoc(app)
     return {"architecture": "arm64", "bundle_id": BUNDLE_ID, "bundle_version": expected_version,
             "files": before, "notices": notice_count, "native_ogg_loops": len(NATIVE_LOOPS),
             "rendered_frames_fresh_and_reopen": frames, "synthetic_save_reopen": True,

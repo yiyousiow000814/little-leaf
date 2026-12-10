@@ -151,7 +151,10 @@ def markdown(report):
         link = f"[Public entry]({url})" if url else ""
         if row.get("run_id"):
             link += f" [Workflow run](https://github.com/{REPOSITORY}/actions/runs/{row['run_id']})"
-        lines.append(f"| {target} | {row['status']} | {link.strip()} |")
+        status = row["status"]
+        if row.get("distribution_label"):
+            status += f" · {row['distribution_label']}"
+        lines.append(f"| {target} | {status} | {link.strip()} |")
     lines.extend(["", "Five-target runtime delivery: " + ("verified" if report["complete"] else "incomplete"),
                   "", f"Physical Safari: iPhone {report['physical_safari']['iphone']}; "
                   f"iPad {report['physical_safari']['ipad']}"])

@@ -130,6 +130,29 @@ class UnifiedDeliveryTests(unittest.TestCase):
         self.assertEqual(read.call_args.args[3], "linux-x64")
         publish.assert_called_once()
 
+    def test_delivery_uploads_the_original_experimental_macos_archive(self):
+        remote = TemporaryRelease()
+        target = desktop_archive.MACOS_TARGET
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            archive = self.package(folder, target)
+            receipt = {"signing": desktop_archive.MACOS_AD_HOC, "notarization": "not requested",
+                       "profile": "synthetic", "startup": "passed", "cold_reopen": True,
+                       "rendered_frames": [10, 20], "notice_count": 1, "inventory": inventory(archive, target)}
+            record = assets.archive_record(TAG, target, archive, receipt, digest(archive), {})
+            attach = assets.attach
+            with patch.object(assets, "qualified_archive", return_value=(archive, record)), \
+                    patch.object(assets, "upload_asset", side_effect=remote.upload) as upload, \
+                    patch.object(assets, "attach", side_effect=lambda *args, **kwargs: attach(
+                        *args, readback=remote.download, **kwargs)):
+                original = assets.delivery(remote, common_fixture(), CUTOFF, (target,), folder, "fixture")[target]
+                retry = assets.delivery(remote, common_fixture(), CUTOFF, (target,), folder, "fixture")[target]
+            self.assertEqual(original["status"], "verified")
+            self.assertTrue(original["name"].endswith("-experimental-unnotarized.zip"))
+            self.assertEqual(retry["action"], "same-bytes")
+            self.assertEqual(remote.files[original["name"]][1], archive.read_bytes())
+            upload.assert_called_once()
+
     def package(self, root, target, *, copyright=SYNTHETIC_ENGINE_COPYRIGHT, linux_mode=0o755):
         archive = root / (target + ".zip")
         with zipfile.ZipFile(archive, "w") as package:
@@ -222,6 +245,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
             for index, target in enumerate(TARGETS, 1)
         }
         rows["macos-arm64"].update(signing="Developer ID Application", notarization="accepted and stapled",
+                                    distribution_label="Developer ID signed and notarized",
                                     local_gatekeeper="passed", developer_team_id="ABC123DE45",
                                     notary_submission_id="12345678-1234-1234-1234-1234567890ab",
                                     notary_submission_sha256="9" * 64, notary_log_sha256="8" * 64)
@@ -230,6 +254,19 @@ class UnifiedDeliveryTests(unittest.TestCase):
         rows["windows-x64"].pop("publication_approval_sha256")
         self.assertEqual(assets.manifest_files(plan, rows), first)
         self.assertEqual(len(json.loads(first[assets.MANIFEST])["downloads"]), 3)
+        mac = rows["macos-arm64"]
+        mac.update(signing=desktop_archive.MACOS_AD_HOC, notarization="not requested",
+                   distribution_label="Experimental, unnotarized (ad hoc signed)")
+        with self.assertRaisesRegex(ValueError, "cannot carry formal"):
+            assets.manifest_files(plan, rows)
+        for key in assets.APPLE_EVIDENCE:
+            mac.pop(key)
+        with self.assertRaisesRegex(ValueError, "filename and label"):
+            assets.manifest_files(plan, rows)
+        mac["name"] = assets.asset_name(TAG, "macos-arm64", experimental=True)
+        experimental = assets.manifest_files(plan, rows)
+        self.assertIn(mac["name"].encode(), experimental[assets.CHECKSUMS])
+        self.assertIn(mac["distribution_label"].encode(), experimental[assets.MANIFEST])
         rows["linux-x64"]["status"] = "uploaded"
         with self.assertRaisesRegex(ValueError, "independent readback"):
             assets.manifest_files(plan, rows)
