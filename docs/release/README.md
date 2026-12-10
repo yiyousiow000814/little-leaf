@@ -1,6 +1,74 @@
 # GitHub Web builds and releases
 
+## Unified tag delivery candidate
+
+The owner explicitly approves a version and pushes its one version tag. The
+tag must match the reviewed release notes and an exact commit on first-parent
+`main`. The tag qualification reuses the complete main Web CI run and
+startup-tests its packed game. Ordinary PRs and main pushes can qualify and
+retain builds. They cannot publish. Moving a tag or rerunning its original
+qualification does not create a new release request.
+
+| Work package | REL IDs | Pipeline |
+| --- | --- | --- |
+| A · Release entry | REL01, REL06 | Check owner tag creation, version, source ancestry, tree, immutable ref and exact-main CI. |
+| B · Platform builds | REL02–REL04 | Use pinned Web and desktop tools and the existing x64 and ARM64 exports. |
+| C · Original bytes | REL07, REL13, REL14 | Retain qualified packages and attempt receipts in Actions. Attach desktop ZIPs by their original digests. |
+| D · Delivery | REL05, REL08, REL09 | Submit the original desktop and Web packages. Confirm the fixed Firebase entry before uploading the itch wrapper. Retry one target against its original run. |
+| E · Delivery report | REL10–REL12 | Record provider acknowledgments and independent outcomes for the five targets. |
+| F · Cleanup | REL15 | Keep the legacy paths available until the replacement has passed real delivery and recovery. |
+
+Stable releases use `vX.Y.Z` or the existing lowercase hotfix suffix.
+A SHA-tagged Preview uses `vX.Y.Z-pre.<shortSHA>` and must match that source
+prefix. The tagged notes declare the channel. Preview remains a prerelease,
+and an incomplete release never changes stable Latest.
+
+### Delivery and recovery
+
+For a new tag, **Check and build Web** retains the original common packet.
+**Create GitHub Release** validates that receipt, creates its source Release,
+and attaches the original qualified ZIPs. An existing asset with matching
+GitHub metadata succeeds without another upload. A conflicting asset stops
+only that target. When GitHub accepts all three ZIPs in the desktop batch,
+the workflow publishes the manifest and SHA-256 list from the recorded digests.
+
+**Qualify Firebase release** uses the same common packet for the distinct
+Firebase and itch qualifications. The Hosting writer preserves older
+versioned entries and the old `/itch/` files. The itch upload requires that
+Firebase Hosting has deployed the version-bound entry. Butler's successful
+upload acknowledgment completes the itch target, including when processing
+continues separately. Firebase and desktop results remain independent.
+
+For a desktop retry, select the exact tag and original **Check and build
+Web** tag run in **Create GitHub Release**, and choose one desktop target.
+For a Web retry, choose `tag-retry` in **Deploy reviewed Firebase test
+build**, enter the exact tag and original **Qualify Firebase release** run,
+and choose one Web target. The retry first checks the provider and preserved
+receipts. An already accepted target is left alone. A conflicting or uncertain
+write is reported for inspection. When Hosting finalized the original exact
+candidate but never attempted activation, retry can activate that version
+after verifying the original bytes and unchanged baseline. If the original
+artifact has expired, retry reports it as unavailable. It does not export
+replacement bytes.
+
+### Reading the verification report
+
+The five-target report links each result to its source and delivery workflow.
+**Accepted** means the provider acknowledged the upload or deployment.
+**Failed** means the attempt hit a confirmed error. **Skipped** means a
+credential, dependency, or original package prevented an attempt. **Unknown**
+means delivery lacks a conclusive receipt. Public links, runtime tests, and
+device checks can be investigated separately from CD.
+
+The default macOS ARM64 download is ad hoc signed and labeled experimental and
+unnotarized in its filename, manifest, and report. Native startup and synthetic
+save/reopen are tested on the qualified ZIP before delivery. Developer ID
+signing and notarization remain optional.
+
 ## Shared tag qualification and independent platforms
+
+The following records the existing production workflow, which remains in use
+until the unified candidate is qualified and approved.
 
 An authenticated same-build `queued` or `processing` response counts as successful
 itch upload acceptance. Its receipt is `accepted-processing`, carries no fabricated
@@ -179,6 +247,16 @@ natural-payment failure remains retained evidence, not an established cause.
 
 ## Publish an approved version
 
+These steps can update the live [itch.io channel](../../.github/workflows/release-itch.yml)
+and [Firebase Hosting](../../.github/workflows/deploy-firebase.yml), even for an
+exact-source prerelease tag. The GitHub prerelease flag does not isolate those
+sites from players. See the [single-tag Preview plan](../roadmap.md#current-state).
+The steps below are for a separately approved legacy release only. They do
+not activate or qualify the unavailable unified path. If the approval is
+for an isolated Preview or any approved target has no verified delivery
+route, stop before creating the tag. A live Web-only release does not meet
+that scope.
+
 1. Update [the game version](../../game/project.godot) and [release notes](../../game/data/release_notes.json) in a reviewed PR. Both versions must match; release notes must be marked `released`, describe the changes, and have a nonfuture date.
 2. Wait for **Check and build Web** to pass on the intended commit. Review the Web build in a fresh browser profile and a separate copied-save profile. Leave real player data untouched.
 3. Only after publication is approved, create and push one new tag, such as **`v0.1.6`**, at that exact reviewed commit already in `main` history. Later changes on `main` do not block this fixed tag. Never move or reuse a release tag.
@@ -241,4 +319,4 @@ Use the [roadmap](../roadmap.md) for current readiness and authorization. Histor
 
 ### Read-only itch diagnosis
 
-In the [itch workflow](../../.github/workflows/release-itch.yml), leave `qualified_run_id` empty for a read-only status check on `main`. A nonempty ID requests a publishing retry, not a diagnosis. Use that path only with release approval; a successful retry can enter the existing Hosting qualification. See [Shared tag qualification and independent platforms](#shared-tag-qualification-and-independent-platforms) for the required receipts. Neither request confirms player delivery. The diagnostic first runs checksum-pinned Butler `--version` and `status --help` without credentials, then uses the existing credential solely for `--json status siowyiyou/little-leaf:html5`. The artifact records numeric exit codes, whitelisted error categories and verified channel identity, without raw command output, headers, URLs or credential values. HTTP debug is stripped. A successful diagnostic job does not establish publication or authorize a publisher retry. Preserve its exact workflow run/attempt alongside the original failed release evidence.
+Leave `qualified_run_id` empty in the [itch workflow](../../.github/workflows/release-itch.yml) to check the channel on `main`. A nonempty legacy ID requests a publishing retry and requires specific release approval. Use [Delivery and recovery](#delivery-and-recovery) for a new owner-tag release. The diagnostic runs the pinned Butler version and help checks before using the existing credential for `--json status siowyiyou/little-leaf:html5`. It retains only numeric exit codes, whitelisted error categories and channel identity. Keep the diagnostic run with the original release evidence.

@@ -22,16 +22,16 @@ class SiblingTests(unittest.TestCase):
         steps = lambda n: j[n]['steps']
         def step(n, phrase):
             return next(s for s in steps(n) if phrase in s.get('name',''))
-        s = step('guard','Select ordinary PR')
-        self.assertEqual(s['env']['ORDINARY_PR'],j['play']['env']['PLAY_LOCKED_PROVISION'])
-        self.assertIn("ordinary_pr=%s",s['run'])
-        self.assertEqual(j['crazygames']['if'],"needs.guard.outputs.scope == 'full' && needs.guard.outputs.ordinary_pr == 'true'")
+        s = step('guard','Select native-engine fanout')
+        self.assertEqual(j['play']['env']['PLAY_LOCKED_PROVISION'], '${{ needs.build.outputs.parallel_ci }}')
+        self.assertIn("parallel_ci=%s",s['run'])
+        self.assertEqual(j['crazygames']['if'],"needs.guard.outputs.scope == 'full' && needs.guard.outputs.parallel_ci == 'true'")
         self.assertEqual(j['crazygames']['needs'],['guard','build'])
-        self.assertEqual(step('build','Export separate CrazyGames')['if'],"needs.guard.outputs.ordinary_pr == 'false'")
-        self.assertEqual(step('build','Retain separate CrazyGames')['if'],"needs.guard.outputs.ordinary_pr == 'false'")
-        self.assertEqual(step('build','Bind exact post-import')['if'],"needs.guard.outputs.ordinary_pr == 'true'")
-        command=step('build','Export separate CrazyGames')['run']
-        self.assertEqual(step('crazygames','independent PR variant')['run'],command)
+        self.assertEqual(step('build','Export the CrazyGames')['if'],"needs.guard.outputs.parallel_ci == 'false'")
+        self.assertEqual(step('build','Retain separate CrazyGames')['if'],"needs.guard.outputs.parallel_ci == 'false'")
+        self.assertEqual(step('build','Bind exact post-import')['if'],"needs.guard.outputs.parallel_ci == 'true'")
+        command=step('build','Export the CrazyGames')['run']
+        self.assertEqual(step('crazygames','independent variant')['run'],command)
         self.assertEqual(j['play']['needs'],'build')
         self.assertNotIn('crazygames',j['firebase']['needs'])
         get=next(s for s in steps('crazygames') if 'download-artifact@' in s.get('uses',''))
@@ -50,7 +50,7 @@ class SiblingTests(unittest.TestCase):
         accept=next(s for s in self.jobs['gate']['steps'] if s.get('id')=='accept')['run']
         env={**dict.fromkeys('GUARD ENGINE HISTORICAL BUILD PLAY BROWSER COMPATIBILITY SIBLING_VERIFIED CRAZYGAMES'.split(),'success'),
              'FIREBASE_REQUIRED':'false','FIREBASE':'skipped','FIREBASE_ARTIFACT':'','FIREBASE_MANIFEST':'','WEB_ARTIFACT':'100',
-             'ORDINARY_PR':'true','CRAZYGAMES_ARTIFACT':'101','CRAZYGAMES_EVIDENCE':'102','GATE_EVIDENCE':'103'}
+             'PARALLEL_CI':'true','CRAZYGAMES_ARTIFACT':'101','CRAZYGAMES_EVIDENCE':'102','GATE_EVIDENCE':'103'}
         def attempt(update, passed):
             with tempfile.TemporaryDirectory() as td:
                 out=Path(td)/'outputs'
@@ -58,12 +58,12 @@ class SiblingTests(unittest.TestCase):
                 self.assertEqual(r.returncode==0,passed)
                 self.assertEqual(out.exists(),passed)
         attempt({},True)
-        for k in ('CRAZYGAMES_ARTIFACT','CRAZYGAMES_EVIDENCE','GATE_EVIDENCE','ORDINARY_PR','SIBLING_VERIFIED'):
+        for k in ('CRAZYGAMES_ARTIFACT','CRAZYGAMES_EVIDENCE','GATE_EVIDENCE','PARALLEL_CI','SIBLING_VERIFIED'):
             attempt({k:''},False)
         for val in ('skipped','cancelled','failure'):
             attempt({'CRAZYGAMES':val},False)
-        attempt({'ORDINARY_PR':'false'},False)
-        attempt({'ORDINARY_PR':'false','CRAZYGAMES':'skipped','CRAZYGAMES_ARTIFACT':'','CRAZYGAMES_EVIDENCE':'','SIBLING_VERIFIED':'skipped'},True)
+        attempt({'PARALLEL_CI':'false'},False)
+        attempt({'PARALLEL_CI':'false','CRAZYGAMES':'skipped','CRAZYGAMES_ARTIFACT':'','CRAZYGAMES_EVIDENCE':'','SIBLING_VERIFIED':'skipped'},True)
 
     def test_real_receipt_cross_artifact_and_stage_mutations(self):
         with tempfile.TemporaryDirectory() as td:
@@ -81,6 +81,9 @@ class SiblingTests(unittest.TestCase):
             for n in proof.STAGES:(ev/(n+'.log')).write_text('SCENE_READY furniture=1' if n=='packed-smoke' else 'good')
             a.write_text('different variant');self.assertRaises(ValueError,proof.bind,root,env,'record');a.write_text(data)
             proof.bind(root,env,'record');proof.bind(root,env,'verify')
+            for event in ('push', 'workflow_dispatch'):
+                proof.bind(root, env | {'GITHUB_EVENT_NAME': event}, 'verify')
+            self.assertRaises(ValueError, proof.bind, root, env | {'GITHUB_EVENT_NAME': 'pull_request_target'}, 'verify')
             for k,v in [('VARIANT_ID','9'),('CI_INPUTS_ID','9'),('GITHUB_RUN_ATTEMPT','3'),('GITHUB_SHA','0'*40)]:
                 self.assertRaises(ValueError,proof.bind,root,{**env,k:v},'verify')
             for path in [wm,sf,ev/'export.log',ev/'packed-smoke.log',packet]:

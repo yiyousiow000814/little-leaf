@@ -3,6 +3,7 @@ import copy
 import gzip
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -295,6 +296,7 @@ class HostingTests(unittest.TestCase):
 
     def test_root_preserves_complete_paginated_baseline_and_existing_itch(self):
         api = FakeAPI();api.paginated = True
+        api.original_files[hosting.FIXED_ITCH_PREFIX + 'v0.1.10/' + SHA + '/index.html'] = 'a' * 64
         receipt = self.deploy(api)
         root_paths = {'/' + path.relative_to(self.package / 'public').as_posix()
                       for path in (self.package / 'public').rglob('*') if path.is_file()}
@@ -313,6 +315,21 @@ class HostingTests(unittest.TestCase):
         uploaded = {path.rsplit('/', 1)[1] for _, path, _, upload in api.calls if upload}
         self.assertTrue(uploaded.isdisjoint(api.original_files.values()))
 
+    def test_common_deploy_cannot_replace_or_extend_a_published_fixed_entry(self):
+        base = hosting.FIXED_ITCH_PREFIX + 'v0.1.10/' + SHA + '/'
+        for name in ('index.html', 'extra.js'):
+            with self.subTest(name=name):
+                api = FakeAPI()
+                api.original_files[base + 'index.html'] = 'a' * 64
+                candidate = self.package / 'public' / (base + name).lstrip('/')
+                candidate.parent.mkdir(parents=True, exist_ok=True)
+                candidate.write_bytes(b'candidate content')
+                with self.assertRaisesRegex(ValueError, 'fixed itch entry inventory'):
+                    self.common_deploy(api)
+                self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
+                self.output.unlink()
+                candidate.unlink()
+
     def common_deploy(self, api, additions=None, smoke=None, expected_previous=None):
         manifest = {'status': hosting.COMMON_LIVE_STATUS,
                     'hosting_header_additions': copy.deepcopy(PACKET_HEADERS if additions is None else additions)}
@@ -324,6 +341,44 @@ class HostingTests(unittest.TestCase):
 
     def recovery_baseline(self, api):
         return {'release': api.release_name, 'version': OLD, 'config_sha256': hosting.record_digest(api.config)}
+
+    def test_tag_retry_activates_only_the_original_finalized_hosting_version(self):
+        api = FakeAPI(fail='candidate-files')
+        tag = 'v0.1.10'
+        path = producer.fixed_itch_path(tag, SHA)
+        headers = [dict(row, source=path + row['source'].removeprefix('/itch/')) for row in PACKET_HEADERS]
+        common = {'schema_version': 3, 'release_tag': tag, 'source_commit': SHA, 'common_run_id': 30,
+                  'release_plan': {'tag_object': 'f' * 40}}
+        manifest = {'status': hosting.COMMON_LIVE_STATUS, 'hosting_header_additions': headers,
+                    'common_tag_reuse': {'common': common}}
+        baseline = {'source_commit': 'd' * 40}
+        origin = {'live_baseline': baseline, 'run': {'id': 31, 'run_attempt': 1},
+                  'artifact': {'id': 32, 'digest': 'sha256:' + 'f' * 64}}
+        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
+                mock.patch('release.common_firebase.current_marker', return_value=baseline):
+            with self.assertRaisesRegex(RuntimeError, 'Finalized candidate inventory'):
+                hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
+                               staging_origin=origin, tag_delivery=True, verify_tag=lambda: None)
+            original = json.loads(self.output.read_bytes())
+            self.assertEqual(original['status'], 'finalized-not-released')
+            self.output.unlink()
+            api.fail = None
+            api.calls.clear()
+            with self.assertRaisesRegex(ValueError, 'does not match this release'):
+                hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
+                               staging_origin=origin, tag_delivery=True, verify_tag=lambda: None,
+                               finalized=dict(original, previous_files_sha256='0' * 64))
+            self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
+            self.output.unlink()
+            api.calls.clear()
+            unattended = mock.Mock(side_effect=AssertionError('Tag CD ends at the deployment response'))
+            result = hosting.deploy(self.package, SHA, self.hash, self.output, api, unattended,
+                                    staging_origin=origin, tag_delivery=True, finalized=original, verify_tag=lambda: None)
+            self.assertEqual(result['hosting_version'], NEW)
+            self.assertEqual(result['status'], 'accepted')
+            unattended.assert_not_called()
+            self.assertEqual([(method, urlsplit(path).path) for method, path, *_ in api.calls if method != 'GET'],
+                             [('POST', hosting.SITE_PATH + '/releases')])
 
     def test_owned_failed_smoke_restores_exact_previous_version_once_and_still_fails(self):
         api = FakeAPI(); expected = self.recovery_baseline(api)
@@ -358,19 +413,32 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(api.releases, 1)
 
     def test_uncertain_restore_uses_get_only_and_never_retransmits(self):
-        api = FakeAPI(); expected = self.recovery_baseline(api); request = api.request
-        def uncertain(method, path, data=None, upload=False):
-            value = request(method, path, data, upload)
-            if method=='POST' and '/releases?' in path and parse_qs(urlsplit(path).query)['versionName']==[OLD]:
-                raise RuntimeError('simulated lost restore response')
-            return value
-        api.request = uncertain
-        with self.assertRaisesRegex(RuntimeError, 'Hosted marker verification failed'):
-            self.common_deploy(api, smoke=lambda _: False, expected_previous=expected)
-        receipt = json.loads(self.output.read_text())
-        self.assertEqual(api.head, OLD); self.assertEqual(api.releases, 2)
-        self.assertEqual(receipt['rollback_observed_head']['version'], OLD)
-        self.assertEqual(receipt['rollback_status'], 'inspection-required')
+        for inspection_fails in (False, True):
+            with self.subTest(inspection_fails=inspection_fails):
+                api = FakeAPI()
+                expected = self.recovery_baseline(api)
+                request = api.request
+                self.output = self.root / f"restore-{inspection_fails}" / "deployment.json"
+
+                def uncertain(method, path, data=None, upload=False):
+                    if inspection_fails and api.releases == 2 and method == 'GET':
+                        raise RuntimeError('simulated lost provider readback')
+                    value = request(method, path, data, upload)
+                    if method == 'POST' and '/releases?' in path and parse_qs(urlsplit(path).query)['versionName'] == [OLD]:
+                        raise RuntimeError('simulated lost restore response')
+                    return value
+
+                api.request = uncertain
+                with self.assertRaisesRegex(RuntimeError, 'Hosted marker verification failed'):
+                    self.common_deploy(api, smoke=lambda _: False, expected_previous=expected)
+                receipt = json.loads(self.output.read_text())
+                self.assertEqual(api.head, OLD)
+                self.assertEqual(api.releases, 2)
+                self.assertEqual(receipt['rollback_status'], 'restore-response-unconfirmed')
+                if inspection_fails:
+                    self.assertNotIn('rollback_observed_head', receipt)
+                else:
+                    self.assertEqual(receipt['rollback_observed_head']['version'], OLD)
 
     def test_insufficient_restore_budget_stops_before_any_live_release(self):
         api = FakeAPI(); api.deadline = hosting.time.monotonic()+30
@@ -400,7 +468,8 @@ class HostingTests(unittest.TestCase):
                     api.release_name = hosting.SITE_PATH+'/releases/intervening'
                 raise primary
             def fsync(_):
-                receipt = json.loads(self.output.read_text())
+                pending, = self.output.parent.glob('.deployment.json-*.tmp')
+                receipt = json.loads(pending.read_bytes())
                 fail = ((failed_phase == 'smoke' and receipt['status'] == 'smoke-failed-inspection-required')
                         or (failed_phase == 'intent' and receipt.get('rollback_status') == 'restore-outcome-pending')
                         or (failed_phase == 'restored' and 'rollback_release' in receipt)
@@ -415,6 +484,13 @@ class HostingTests(unittest.TestCase):
                 self.assertEqual(len(write_failures), 1)
                 self.assertEqual(api.releases, 2 if failed_phase == 'restored' else 1)
                 self.assertTrue(primary.__notes__)
+                saved = json.loads(self.output.read_bytes())
+                self.assertEqual(saved['status'], 'published-pending-smoke' if failed_phase == 'smoke'
+                                 else 'smoke-failed-inspection-required')
+                self.assertEqual(saved.get('rollback_status'), 'restore-outcome-pending'
+                                 if failed_phase == 'restored' else None)
+                self.assertNotIn('rollback_release', saved)
+                self.assertEqual(list(self.output.parent.iterdir()), [self.output])
 
     def test_smoke_stops_at_shared_cutoff_without_request_or_sleep(self):
         with mock.patch.object(hosting.time, 'monotonic', return_value=100), \
@@ -661,7 +737,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(text.index('--verify-only'), text.index('uses: google-github-actions/auth@'))
         self.assertNotIn('credentials_json:', text)
         self.assertNotIn('firebase deploy', text)
-        self.assertNotIn('secrets.', text)
+        legacy, tag_web = text.split('  tag-web:', 1)
+        self.assertNotIn('secrets.', legacy)
+        self.assertEqual(tag_web.count('secrets.'), 1)
+        self.assertIn('secrets.BUTLER_API_KEY', tag_web)
         self.assertIn("run['head_repository']['full_name'] == repository", text)
         self.assertIn("artifact['workflow_run']['id'] == run['id']", text)
 

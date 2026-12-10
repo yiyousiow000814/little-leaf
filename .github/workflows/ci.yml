@@ -1,4 +1,5 @@
 name: Check and build Web
+run-name: ${{ github.ref_type == 'tag' && format('Qualify owner tag {0}', github.ref_name) || github.event.pull_request.title || github.event.head_commit.message || 'Check and build Web' }}
 on:
   pull_request:
   push:
@@ -14,10 +15,12 @@ jobs:
   web:
     if: github.ref_type != 'tag'
     uses: ./.github/workflows/build-web.yml
+    with:
+      ordinary_ci: true
   common_tag:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted && github.actor == github.repository_owner
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
       actions: read

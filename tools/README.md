@@ -77,8 +77,9 @@ The wall scenario remains required by the ordinary save compatibility gate.
 ## Parallel complete CI
 
 For full runs, the [reusable Web workflow](../.github/workflows/build-web.yml)
-selects native-engine fanout in `engine_plan`. Full ordinary PRs use more
-shards than main pushes; lightweight PRs do not launch engine shards. The
+selects native-engine fanout in `engine_plan`. Full ordinary Web CI uses nine
+shards, including main pushes and PRs. Specialized staging uses five, and
+lightweight PRs do not launch engine shards. The
 engine shards and historical client build follow the guard.
 [`ci/engine_shards.py`](ci/engine_shards.py) assigns every canonical suite and all
 five staff-start cases using measured suite times; new suites receive a default
