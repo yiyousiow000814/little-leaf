@@ -466,17 +466,7 @@ jobs:
         timeout-minutes: 1
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/inbox-browser-tools/node_modules/playwright
-        run: |
-          set -euo pipefail
-          d="$RUNNER_TEMP/play-provision"
-          ldd /opt/google/chrome/chrome > "$d/chrome-ldd.txt"
-          ldd /usr/bin/tesseract > "$d/ocr-ldd.txt"
-          if grep -F 'not found' "$d/chrome-ldd.txt" "$d/ocr-ldd.txt"; then exit 1; fi
-          tesseract --version > "$d/tesseract-version.txt"
-          tesseract --list-langs > "$d/tesseract-languages.txt"
-          grep -Fx eng "$d/tesseract-languages.txt"
-          fc-match sans-serif > "$d/font-default.txt"
-          xvfb-run -a node tools/ci/play_canary.cjs > "$d/browser-canary.json"
+        run: bash tools/ci/verify_locked_chromium.sh "$RUNNER_TEMP/play-provision"
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           artifact-ids: ${{ needs.build.outputs.inputs_id }}
