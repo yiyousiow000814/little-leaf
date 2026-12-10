@@ -23,17 +23,17 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
     def step(job, prefix):
         return next(step for step in job["steps"] if step.get("name", "").startswith(prefix))
 
-    def test_ordinary_pr_selection_matches_validated_play_without_a_fallback(self):
+    def test_parallel_ci_selection_matches_validated_play_without_a_fallback(self):
         for role in ("browser", "compatibility"):
             with self.subTest(role=role):
                 job = self.jobs[role]
-                self.assertEqual(job["env"]["PR_LOCKED_CHROMIUM_PROVISION"], self.route)
+                self.assertEqual(job["env"]["LOCKED_CHROMIUM_PROVISION"], self.route)
                 self.assertEqual(self.step(job, "Install shared pinned")["if"],
-                                 "env.PR_LOCKED_CHROMIUM_PROVISION != 'true'")
+                                 "env.LOCKED_CHROMIUM_PROVISION != 'true'")
                 for prefix in ("Install pinned Playwright driver", "Install only missing pinned",
                                "Verify headed Chrome sandbox"):
                     self.assertEqual(self.step(job, prefix)["if"],
-                                     "env.PR_LOCKED_CHROMIUM_PROVISION == 'true'")
+                                     "env.LOCKED_CHROMIUM_PROVISION == 'true'")
                 self.assertIn("playwright@1.63.0", self.step(job, "Install pinned Playwright driver")["run"])
                 self.assertIn('play_provision.py candidate "$RUNNER_TEMP/$CHROMIUM_PROVISION_RELATIVE/package-transaction.json"',
                               self.step(job, "Install only missing pinned")["run"])
@@ -85,13 +85,10 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
             for line in uses:
                 self.assertIn('"$RUNNER_TEMP/$CHROMIUM_PROVISION_RELATIVE', line)
 
-    def test_webkit_route_extends_only_ordinary_main_push(self):
-        # Reuse the entire ordinary-PR input mask, widening only the event/ref predicate.
+    def test_isolated_webkit_uses_the_same_ordinary_ci_route_as_play(self):
         recovery = self.jobs["browser"]
-        main_or_pr = "(github.event_name == 'pull_request' || " \
-                     "(github.event_name == 'push' && github.ref == 'refs/heads/main'))"
-        expected = self.route.replace("github.event_name == 'pull_request'", main_or_pr, 1)
-        self.assertEqual(recovery["env"]["RECOVERY_ISOLATED_WEBKIT_PROVISION"], expected)
+        self.assertEqual(self.route, "${{ needs.build.outputs.parallel_ci }}")
+        self.assertEqual(recovery["env"]["RECOVERY_ISOLATED_WEBKIT_PROVISION"], self.route)
         for name, job in self.jobs.items():
             if name != "browser":
                 self.assertNotIn("RECOVERY_ISOLATED_WEBKIT_PROVISION", json.dumps(job))

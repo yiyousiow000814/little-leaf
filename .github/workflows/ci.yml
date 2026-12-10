@@ -15,6 +15,8 @@ jobs:
   web:
     if: github.ref_type != 'tag'
     uses: ./.github/workflows/build-web.yml
+    with:
+      ordinary_ci: true
   common_tag:
     if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted && github.actor == github.repository_owner
     runs-on: ubuntu-24.04

@@ -31,11 +31,14 @@ MAX_RELEASE_ARTIFACT_BYTES = 512 * 1024 * 1024
 MAX_MAIN_EXTRACTED_BYTES = 192 * 1024 * 1024
 # Four authenticated runtime surfaces plus room for future audio/assets.
 MAX_FIREBASE_ARTIFACT_BYTES = 512 * 1024 * 1024
-REQUIRED_JOBS = {'web / guard', 'web / historical', 'web / build', 'web / gate',
+CORE_JOBS = {'web / guard', 'web / historical', 'web / build', 'web / gate',
     'web / browser (play)', 'web / browser (recovery)',
     'web / compatibility (compatibility, old_opened_after_new)',
-    'web / compatibility (compatibility, already_open_old)',
-    *(f'web / engine ({i})' for i in range(5))}
+    'web / compatibility (compatibility, already_open_old)'}
+LEGACY_ENGINES = {f'web / engine ({i})' for i in range(5)}
+PARALLEL_ENGINES = {f'web / engine ({i})' for i in range(9)}
+REQUIRED_JOBS = CORE_JOBS | LEGACY_ENGINES
+PARALLEL_JOBS = {'web / preflight', 'web / crazygames'}
 
 
 class NoAuthorizationRedirect(urllib.request.HTTPRedirectHandler):
@@ -90,19 +93,25 @@ def trusted(run, sha, workflow_id):
 
 def require_jobs(jobs):
     names = [j['name'] for j in jobs]
-    if len(names) != len(set(names)) or not REQUIRED_JOBS.issubset(names):
+    if len(names) != len(set(names)) or not CORE_JOBS.issubset(names):
         raise ValueError('Complete mandatory main CI job inventory is required')
     gates = [j for j in jobs if j['name'] == 'web / gate']
     if len(gates) != 1 or gates[0]['conclusion'] != 'success':
         raise ValueError('The complete main CI acceptance gate must pass')
-    # These inventories are already bound to a trusted main push or dispatch.
-    # Ordinary PRs alone use the separate exporter; older main inventories omit it.
-    if any(j['name'] in {'web / crazygames', 'web / preflight'} and
-           (j['status'] != 'completed' or j['conclusion'] != 'skipped') for j in jobs):
-        raise ValueError('PR-only jobs must be skipped in main CI')
+    engines = {name for name in names if name.startswith('web / engine (')}
+    if engines not in (LEGACY_ENGINES, PARALLEL_ENGINES):
+        raise ValueError('Complete five- or nine-shard main CI inventory is required')
+    if engines == PARALLEL_ENGINES:
+        if not PARALLEL_JOBS.issubset(names):
+            raise ValueError('Parallel main CI must include preflight and CrazyGames')
+        allowed_skips = {'web / firebase', 'common_tag'}
+    else:
+        if any(j['name'] in PARALLEL_JOBS and j['conclusion'] != 'skipped' for j in jobs):
+            raise ValueError('Legacy main CI must skip independent preflight and CrazyGames')
+        allowed_skips = {'web / firebase', 'common_tag'} | PARALLEL_JOBS
     if any(j['status'] != 'completed' or
            (j['conclusion'] != 'success' and not
-            (j['name'] in {'web / firebase', 'common_tag', 'web / crazygames', 'web / preflight'} and j['conclusion'] == 'skipped')) for j in jobs):
+            (j['name'] in allowed_skips and j['conclusion'] == 'skipped')) for j in jobs):
         raise ValueError('A mandatory CI job did not succeed')
 
 

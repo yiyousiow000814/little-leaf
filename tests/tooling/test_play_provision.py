@@ -239,14 +239,14 @@ class PlayProvisionTests(unittest.TestCase):
     def test_bundle_receipt_is_exact_attempt_only_and_never_relaxes_validation(self):
         jobs = yaml.safe_load((ROOT / ".github/workflows/build-web.yml").read_text())["jobs"]
         preflight, build = jobs["preflight"], jobs["build"]
-        self.assertEqual(preflight["if"], "needs.guard.outputs.scope == 'full' && needs.guard.outputs.ordinary_pr == 'true'")
+        self.assertEqual(preflight["if"], "needs.guard.outputs.scope == 'full' && needs.guard.outputs.parallel_ci == 'true'")
         produced = next(step for step in preflight["steps"] if step.get("id") == "browser_packages")
         self.assertEqual(produced["with"]["name"], "little-leaf-pinned-chromium-${{ github.sha }}-${{ github.run_attempt }}")
         self.assertEqual(preflight["outputs"]["browser_packages_id"], "${{ steps.browser_packages.outcome == 'success' && steps.browser_packages.outputs.artifact-id || '' }}")
         self.assertEqual(build["outputs"]["browser_packages_id"], "${{ needs.preflight.outputs.browser_packages_id }}")
         self.assertEqual(build["outputs"]["browser_packages_binding"], "${{ needs.preflight.outputs.binding }}")
-        for name, route in (("play", "PLAY_LOCKED_PROVISION"), ("browser", "PR_LOCKED_CHROMIUM_PROVISION"),
-                            ("compatibility", "PR_LOCKED_CHROMIUM_PROVISION")):
+        for name, route in (("play", "PLAY_LOCKED_PROVISION"), ("browser", "LOCKED_CHROMIUM_PROVISION"),
+                            ("compatibility", "LOCKED_CHROMIUM_PROVISION")):
             with self.subTest(job=name):
                 steps = jobs[name]["steps"]
                 restore = next(s for s in steps if s.get("name", "").startswith("Restore exact-attempt"))
@@ -274,8 +274,11 @@ class PlayProvisionTests(unittest.TestCase):
                 self.assertEqual(step["env"]["PLAY"], "${{ needs.play.result }}")
         self.assertNotIn("continue-on-error", json.dumps(play))
         self.assertIn('"$BUILD" "$PLAY" "$BROWSER"', workflow)
-        route = play["env"]["PLAY_LOCKED_PROVISION"]
-        for safe_input in ("github.event_name == 'pull_request'", "inputs.release_tag == ''",
+        self.assertEqual(play["env"]["PLAY_LOCKED_PROVISION"], "${{ needs.build.outputs.parallel_ci }}")
+        self.assertEqual(jobs["build"]["outputs"]["parallel_ci"], "${{ needs.guard.outputs.parallel_ci }}")
+        select = next(step for step in jobs["guard"]["steps"] if step.get("id") == "engine_plan")
+        route = select["env"]["PARALLEL_CI"]
+        for safe_input in ("inputs.ordinary_ci", "inputs.release_tag == ''",
                            "!inputs.firebase_preview", "!inputs.itch_preview", "!inputs.itch_test_entry",
                            "inputs.publication_receipt == ''"):
             self.assertIn(safe_input, route)
