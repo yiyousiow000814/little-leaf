@@ -67,6 +67,21 @@ class QualificationTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 reuse.resolve(api, SHA, 0)
 
+    def test_parallel_main_requires_all_nine_shards_and_both_siblings(self):
+        api = API()
+        added = {*(f'web / engine ({i})' for i in range(5, 9)), 'web / preflight', 'web / crazygames'}
+        complete = api.jobs + [dict(name=name, status='completed', conclusion='success') for name in added]
+        api.jobs = complete
+        self.assertEqual(reuse.resolve(api, SHA, 0)[1]['id'], 11)
+        for name in added:
+            with self.subTest(name=name):
+                api.jobs = [j for j in complete if j['name'] != name]
+                with self.assertRaises(ValueError):
+                    reuse.resolve(api, SHA, 0)
+                api.jobs = [j | {'conclusion': 'skipped'} if j['name'] == name else j for j in complete]
+                with self.assertRaises(ValueError):
+                    reuse.resolve(api, SHA, 0)
+
     def test_rejects_failed_or_incomplete_qualification(self):
         for mutate in [lambda a: a.runs[0].update(conclusion='failure'),
                        lambda a: a.jobs.pop(),

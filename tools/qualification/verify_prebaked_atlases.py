@@ -61,6 +61,23 @@ def asset(name):
         assert setting in content, f'{name}: lossless import setting missing: {setting}'
     return {'png_sha256':digest(path),'import_sha256':digest(settings),'encoded_bytes':len(data),'width':width,'height':height,'rgba_bytes':width*height*4}
 
+def parity_digests(receipt, provenance):
+    # This optional writer validates receipt shape, not authenticity. The native
+    # parity run remains responsible for proving the ordered RGBA digests.
+    if not isinstance(receipt, dict):
+        raise AssertionError('Atlas parity receipt must be an object')
+    if type(receipt.get('checks')) is not int or receipt['checks'] != len(NAMES) or receipt.get('failures') != []:
+        raise AssertionError('Atlas parity receipt must contain three successful checks and an empty failures list')
+    baseline, candidate = receipt.get('baseline_sha256'), receipt.get('candidate_sha256')
+    for hashes in (baseline, candidate):
+        if not isinstance(hashes, list) or len(hashes) != len(NAMES) or not all(
+            isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) for value in hashes
+        ):
+            raise AssertionError('Atlas parity receipt must contain exactly three lowercase SHA-256 digests per side')
+    if baseline != candidate or not provenance:
+        raise AssertionError('Atlas parity receipt requires matching digests and producing provenance')
+    return baseline
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write-manifest',type=Path,help='Verified rendered atlas-parity.json receipt')
@@ -70,9 +87,8 @@ def main():
     assets = {name:asset(name) for name in NAMES}
     if args.write_manifest:
         receipt = json.loads(args.write_manifest.read_text())
-        assert receipt['checks'] == 3 and not receipt['failures']
-        assert receipt['baseline_sha256'] == receipt['candidate_sha256'] and args.provenance
-        for i,name in enumerate(NAMES):assets[name]['rgba_sha256'] = receipt['baseline_sha256'][i]
+        hashes = parity_digests(receipt, args.provenance)
+        for name, value in zip(NAMES, hashes):assets[name]['rgba_sha256'] = value
         MANIFEST.write_text(json.dumps({'version':1,'engine':'4.6.3','provenance':args.provenance,'source_sha256':current_sources,'atlases':assets},indent=2)+'\n')
     manifest = json.loads(MANIFEST.read_text())
     assert manifest['version'] == 1 and manifest['engine'] == '4.6.3'

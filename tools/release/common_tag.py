@@ -16,8 +16,10 @@ from release.firebase_release_event import artifact_for, extract_tree, peel
 from release.firebase_release_gate import require, trusted_run, REPOSITORY
 from qualification.artifacts import sha256, validate_export_inventory
 from qualification.reuse_main_ci import GitHub, bind_package, require_jobs, download_release_artifact
+from build.project_layout import game_root
 from release.release_metadata import RELEASE, version
-
+from release.desktop_archive import source_toolchain
+from release.unified_plan import REQUIRED, select_desktop, tag_object, validate_plan
 WORKFLOW = '.github/workflows/ci.yml'
 STATUS = 'common-tag-qualified'
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,7 +81,16 @@ def release_plan(receipt):
     }
 
 
-def create(folder, root, tag, environment):
+def require_owner_tag(run):
+    owner = run.get("repository", {}).get("owner", {})
+    actor = run.get("actor", {})
+    require(owner.get("login") == REPOSITORY.split("/")[0] and owner.get("type") == "User"
+            and type(owner.get("id")) is int and owner["id"] > 0
+            and actor.get("type") == "User" and actor.get("id") == owner["id"],
+            "Release tag must be pushed by the repository owner")
+
+
+def create(folder, root, tag, environment, *, api=None):
     source = git(root, 'rev-parse', 'HEAD'); tree = git(root, 'rev-parse', 'HEAD^{tree}')
     require(bool(tag) and environment.get('GITHUB_REPOSITORY') == REPOSITORY
             and environment.get('GITHUB_EVENT_NAME') == 'push'
@@ -107,13 +118,32 @@ def create(folder, root, tag, environment):
         'packed_startup_log_sha256':sha256(folder/'packed-startup.log'),
         'tag_creation_event':True, 'platform_publication_required':False}
     receipt['release_plan'] = release_plan(receipt)
+    api = api or GitHub(environment.get('GH_TOKEN', ''))
+    run_id = receipt['common_run_id']
+    run = api.read(f'actions/runs/{run_id}/attempts/1')
+    require(run.get('id') == run_id and run.get('run_attempt') == 1
+            and run.get('event') == 'push' and run.get('path') == WORKFLOW
+            and run.get('head_branch') == tag and run.get('head_sha') == source,
+            'Expected the original tag creation attempt')
+    require_owner_tag(run)
+    object_sha = tag_object(api, tag, source)
+    require(git(root, 'rev-parse', 'refs/tags/'+tag) == object_sha,
+            'Local and remote tag objects differ')
+    notes = json.loads((game_root(root)/'data/release_notes.json').read_text())
+    receipt['schema_version'] = 3
+    receipt['release_plan'].update(
+        tag_object=object_sha, channel='preview' if notes.get('prerelease', False) else 'stable',
+        required_targets=list(REQUIRED), toolchain_sha256=source_toolchain(root),
+        desktop=select_desktop(api, source), targets=dict.fromkeys(REQUIRED, 'platform-gates-required'),
+    )
+    validate_plan(receipt['release_plan'])
     (folder/'common.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
     return receipt
 
 
 def authenticate(api, receipt, run_id):
     schema = receipt.get('schema_version')
-    require(type(schema) is int and schema in (1, 2) and receipt.get('status') == STATUS
+    require(type(schema) is int and schema in (1, 2, 3) and receipt.get('status') == STATUS
             and receipt.get('repository') == REPOSITORY and receipt.get('workflow') == WORKFLOW
             and receipt.get('common_run_id') == run_id and type(run_id) is int and run_id > 0
             and type(receipt.get('common_attempt')) is int and receipt['common_attempt'] == 1 and receipt.get('tag_creation_event') is True
@@ -161,9 +191,18 @@ def authenticate(api, receipt, run_id):
         require('release_plan' not in receipt, 'Legacy common receipt cannot contain a release plan')
     else:
         require(all(isinstance(receipt.get(key), str) and re.fullmatch('[0-9a-f]{64}', receipt[key])
-                    for key in ('web_manifest_sha256', 'packed_startup_log_sha256'))
-                and receipt.get('release_plan') == release_plan(receipt),
-                'Release plan differs from exact common evidence or available targets')
+                    for key in ('web_manifest_sha256', 'packed_startup_log_sha256')), 'Release plan is missing exact common evidence')
+        expected = release_plan(receipt)
+        plan = receipt.get('release_plan')
+        if schema == 2:
+            require(plan == expected, 'Release plan differs from historical common evidence')
+        else:
+            validate_plan(plan)
+            expected['targets'] = dict.fromkeys(REQUIRED, 'platform-gates-required')
+            require(all(plan.get(key) == value for key, value in expected.items())
+                    and tag_object(api, tag, source) == plan['tag_object'],
+                    'Unified release plan differs from immutable tag and source evidence')
+            require_owner_tag(run)
     return run, original
 
 

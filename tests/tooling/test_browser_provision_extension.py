@@ -1,7 +1,9 @@
 """Contract for checked Chromium provisioning on ordinary PR browser jobs."""
 import importlib.util
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -21,21 +23,53 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
     def step(job, prefix):
         return next(step for step in job["steps"] if step.get("name", "").startswith(prefix))
 
-    def test_ordinary_pr_selection_matches_validated_play_without_a_fallback(self):
+    def test_parallel_ci_selection_matches_validated_play_without_a_fallback(self):
         for role in ("browser", "compatibility"):
             with self.subTest(role=role):
                 job = self.jobs[role]
-                self.assertEqual(job["env"]["PR_LOCKED_CHROMIUM_PROVISION"], self.route)
+                self.assertEqual(job["env"]["LOCKED_CHROMIUM_PROVISION"], self.route)
                 self.assertEqual(self.step(job, "Install shared pinned")["if"],
-                                 "env.PR_LOCKED_CHROMIUM_PROVISION != 'true'")
+                                 "env.LOCKED_CHROMIUM_PROVISION != 'true'")
                 for prefix in ("Install pinned Playwright driver", "Install only missing pinned",
                                "Verify headed Chrome sandbox"):
                     self.assertEqual(self.step(job, prefix)["if"],
-                                     "env.PR_LOCKED_CHROMIUM_PROVISION == 'true'")
+                                     "env.LOCKED_CHROMIUM_PROVISION == 'true'")
                 self.assertIn("playwright@1.63.0", self.step(job, "Install pinned Playwright driver")["run"])
                 self.assertIn('play_provision.py candidate "$RUNNER_TEMP/$CHROMIUM_PROVISION_RELATIVE/package-transaction.json"',
                               self.step(job, "Install only missing pinned")["run"])
                 self.assertNotIn("continue-on-error", json.dumps(job))
+
+    def test_play_reuses_probe_and_fails_closed_without_english_ocr(self):
+        probe = self.step(self.jobs["play"], "Verify headed Chrome sandbox")
+        self.assertEqual(probe["run"], 'bash tools/ci/verify_locked_chromium.sh "$RUNNER_TEMP/play-provision"')
+        self.assertEqual(probe["if"], "env.PLAY_LOCKED_PROVISION == 'true'")
+        self.assertEqual(probe["timeout-minutes"], 1)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            receipts = root / "play-provision"
+            receipts.mkdir()
+            scripts = {
+                "ldd": 'printf "%s\\n" "$1"',
+                "tesseract": 'case $1 in --version) echo synthetic-version;; --list-langs) echo "$OCR_LANGUAGE";; esac',
+                "fc-match": 'echo synthetic-font',
+                "xvfb-run": 'printf "%s\\n" "$*"',
+            }
+            for name, body in scripts.items():
+                command = root / name
+                command.write_text("#!/bin/sh\n" + body + "\n")
+                command.chmod(0o700)
+            env = {**os.environ, "RUNNER_TEMP": str(root), "PATH": str(root) + os.pathsep + os.environ["PATH"]}
+            good = subprocess.run(["bash", "-c", probe["run"]], cwd=ROOT,
+                                  env=env | {"OCR_LANGUAGE": "eng"}, capture_output=True, text=True)
+            self.assertEqual(good.returncode, 0, good.stderr)
+            canary = receipts / "browser-canary.json"
+            self.assertEqual(canary.read_text().strip(), "-a node tools/ci/play_canary.cjs")
+            self.assertEqual((receipts / "chrome-ldd.txt").read_text().strip(), "/opt/google/chrome/chrome")
+            canary.unlink()
+            missing = subprocess.run(["bash", "-c", probe["run"]], cwd=ROOT,
+                                     env=env | {"OCR_LANGUAGE": "deu"}, capture_output=True, text=True)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertFalse(canary.exists())
 
     def test_runner_context_is_unavailable_at_job_env_scope(self):
         # GitHub resolves jobs.<id>.env before assigning a runner. Steps can use RUNNER_TEMP.
@@ -51,13 +85,10 @@ class BrowserProvisionExtensionTests(unittest.TestCase):
             for line in uses:
                 self.assertIn('"$RUNNER_TEMP/$CHROMIUM_PROVISION_RELATIVE', line)
 
-    def test_webkit_route_extends_only_ordinary_main_push(self):
-        # Reuse the entire ordinary-PR input mask, widening only the event/ref predicate.
+    def test_isolated_webkit_uses_the_same_ordinary_ci_route_as_play(self):
         recovery = self.jobs["browser"]
-        main_or_pr = "(github.event_name == 'pull_request' || " \
-                     "(github.event_name == 'push' && github.ref == 'refs/heads/main'))"
-        expected = self.route.replace("github.event_name == 'pull_request'", main_or_pr, 1)
-        self.assertEqual(recovery["env"]["RECOVERY_ISOLATED_WEBKIT_PROVISION"], expected)
+        self.assertEqual(self.route, "${{ needs.build.outputs.parallel_ci }}")
+        self.assertEqual(recovery["env"]["RECOVERY_ISOLATED_WEBKIT_PROVISION"], self.route)
         for name, job in self.jobs.items():
             if name != "browser":
                 self.assertNotIn("RECOVERY_ISOLATED_WEBKIT_PROVISION", json.dumps(job))

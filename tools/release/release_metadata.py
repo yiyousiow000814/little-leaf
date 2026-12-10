@@ -17,6 +17,14 @@ NORMAL_RELEASE = STABLE + r"[a-z]?"
 SHA_RELEASE = STABLE + r"-pre\.[0-9a-f]{8}"
 RELEASE = r"(?:" + NORMAL_RELEASE + "|" + SHA_RELEASE + ")"
 SOURCE_RELEASE = STABLE + r"-pre"
+FIXED_ITCH_PREFIX = "/itch/releases/"
+
+
+def fixed_itch_path(tag, source):
+    if (not re.fullmatch("v" + RELEASE, tag) or not re.fullmatch(r"[0-9a-f]{40}", source)
+            or ("-pre." in tag and tag.rsplit(".", 1)[1] != source[:8])):
+        raise ValueError("Fixed itch entry requires the exact release tag and source")
+    return f"{FIXED_ITCH_PREFIX}{tag}/{source}/"
 
 
 def resolved_version(value, source_commit):

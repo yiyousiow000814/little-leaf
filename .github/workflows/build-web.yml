@@ -2,6 +2,10 @@ name: Reusable Web build
 on:
   workflow_call:
     inputs:
+      ordinary_ci:
+        description: Use the ordinary parallel Web CI route
+        type: boolean
+        default: false
       release_tag:
         description: Empty for CI; exact version tag for release verification
         type: string
@@ -38,7 +42,7 @@ jobs:
   guard:
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
-      ordinary_pr: ${{ steps.engine_plan.outputs.ordinary_pr }}
+      parallel_ci: ${{ steps.engine_plan.outputs.parallel_ci }}
       inline_preflight: ${{ steps.inline_preflight.outcome }}
       engine_count: ${{ steps.engine_plan.outputs.count }}
       engine_matrix: ${{ steps.engine_plan.outputs.matrix }}
@@ -68,34 +72,34 @@ jobs:
             test "$GITHUB_RUN_ATTEMPT" = 1
           fi
           python3 tools/ci/pr_ci_scope.py
-      - name: Select ordinary PR native-engine fanout
+      - name: Select native-engine fanout
         id: engine_plan
         env:
-          ORDINARY_PR: ${{ github.event_name == 'pull_request' && inputs.release_tag == '' && !inputs.firebase_preview && !inputs.itch_preview && !inputs.itch_test_entry && inputs.publication_receipt == '' }}
+          PARALLEL_CI: ${{ inputs.ordinary_ci && inputs.release_tag == '' && !inputs.firebase_preview && !inputs.itch_preview && !inputs.itch_test_entry && inputs.publication_receipt == '' }}
         run: |
-          case "$ORDINARY_PR" in
+          case "$PARALLEL_CI" in
             true) count=9; matrix='[0,1,2,3,4,5,6,7,8]' ;;
             false) count=5; matrix='[0,1,2,3,4]' ;;
             *) echo "Unrecognized engine fanout route" >&2; exit 1 ;;
           esac
           printf 'count=%s\nmatrix=%s\n' "$count" "$matrix" >> "$GITHUB_OUTPUT"
-          printf 'ordinary_pr=%s\n' "$ORDINARY_PR" >> "$GITHUB_OUTPUT"
+          printf 'parallel_ci=%s\n' "$PARALLEL_CI" >> "$GITHUB_OUTPUT"
       - name: Summarize the selected CI plan
         env:
           CI_SCOPE: ${{ steps.scope.outputs.scope }}
-          ORDINARY_PR: ${{ steps.engine_plan.outputs.ordinary_pr }}
+          PARALLEL_CI: ${{ steps.engine_plan.outputs.parallel_ci }}
           ENGINE_COUNT: ${{ steps.engine_plan.outputs.count }}
           ENGINE_MATRIX: ${{ steps.engine_plan.outputs.matrix }}
         run: python3 tools/ci/pr_ci_scope.py --summarize-plan
       - name: Verify metadata and CI guard tests
         id: inline_preflight
-        if: steps.scope.outputs.scope != 'full' || steps.engine_plan.outputs.ordinary_pr != 'true'
+        if: steps.scope.outputs.scope != 'full' || steps.engine_plan.outputs.parallel_ci != 'true'
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: python3 tools/ci/preflight.py
   preflight:
     needs: guard
-    if: needs.guard.outputs.scope == 'full' && needs.guard.outputs.ordinary_pr == 'true'
+    if: needs.guard.outputs.scope == 'full' && needs.guard.outputs.parallel_ci == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -131,7 +135,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
-      - name: Bind successful complete preflight to this exact PR merge and attempt
+      - name: Bind successful complete preflight to this exact source and attempt
         id: bind
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -210,14 +214,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Bind compact historical gate inputs to the full archive
-        if: needs.guard.outputs.ordinary_pr == 'true'
+        if: needs.guard.outputs.parallel_ci == 'true'
         env:
           FULL_ARTIFACT_ID: ${{ steps.inputs.outputs.artifact-id }}
           FULL_ARTIFACT_DIGEST: ${{ steps.inputs.outputs.artifact-digest }}
         run: python3 tools/ci/pr_gate_inputs.py record historical "$RUNNER_TEMP"
       - name: Retain compact historical gate inputs (no packed game)
         id: compact
-        if: needs.guard.outputs.ordinary_pr == 'true'
+        if: needs.guard.outputs.parallel_ci == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-pr-gate-historical-${{ github.sha }}-${{ github.run_attempt }}
@@ -230,13 +234,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   build:
-    # A deliberately skipped PR-only job must not suppress the original non-PR path.
+    # A deliberately skipped parallel preflight job must not suppress the original non-PR path.
     if: ${{ !cancelled() && needs.guard.result == 'success' && needs.engine.result == 'success' && needs.guard.outputs.scope == 'full' && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
     needs: [guard, preflight, engine]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      parallel_ci: ${{ needs.guard.outputs.parallel_ci }}
       browser_packages_id: ${{ needs.preflight.outputs.browser_packages_id }}
       browser_packages_binding: ${{ needs.preflight.outputs.binding }}
       inputs_id: ${{ steps.inputs.outputs.artifact-id }}
@@ -253,11 +258,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          sparse-checkout: ${{ needs.guard.outputs.ordinary_pr == 'true' && env.ARCHIVE_FREE_CHECKOUT || '' }}
+          sparse-checkout: ${{ needs.guard.outputs.parallel_ci == 'true' && env.ARCHIVE_FREE_CHECKOUT || '' }}
       - name: Require the route-correct complete preflight
         env:
           CI_SCOPE: ${{ needs.guard.outputs.scope }}
-          ORDINARY_PR: ${{ needs.guard.outputs.ordinary_pr }}
+          PARALLEL_CI: ${{ needs.guard.outputs.parallel_ci }}
           INLINE_PREFLIGHT: ${{ needs.guard.outputs.inline_preflight }}
           PREFLIGHT: ${{ needs.preflight.result }}
           PREFLIGHT_BINDING: ${{ needs.preflight.outputs.binding }}
@@ -280,14 +285,14 @@ jobs:
         run: python3 tools/build/build_web.py --output "$RUNNER_TEMP/web-build" --test-report "$RUNNER_TEMP/engine-evidence/summary.json" --tag "$RELEASE_TAG"
       - name: Prepare the exact candidate native layout once
         run: python3 tools/qualification/prepare_browser_qa.py wall --prepare-side new --new-build "$RUNNER_TEMP/web-build" --output "$RUNNER_TEMP/web-build/evidence/wall-layout"
-      - name: Bind exact post-import staging metadata for the PR variant sibling
-        if: needs.guard.outputs.ordinary_pr == 'true'
+      - name: Bind exact post-import staging metadata for the independent variant
+        if: needs.guard.outputs.parallel_ci == 'true'
         run: python3 tools/build/crazygames_stage_handoff.py pack --web-build "$RUNNER_TEMP/web-build" --packet "$RUNNER_TEMP/crazygames-stage.json"
-      - name: Export separate CrazyGames variant after the unchanged complete Web gate
-        if: needs.guard.outputs.ordinary_pr == 'false'
+      - name: Export the CrazyGames variant inline for staging
+        if: needs.guard.outputs.parallel_ci == 'false'
         run: python3 tools/build/build_crazygames.py --validated-web-build "$RUNNER_TEMP/web-build" --output "$RUNNER_TEMP/crazygames-build"
       - name: Retain separate CrazyGames export for review
-        if: needs.guard.outputs.ordinary_pr == 'false'
+        if: needs.guard.outputs.parallel_ci == 'false'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: little-leaf-crazygames-${{ github.sha }}-${{ github.run_attempt }}
@@ -316,14 +321,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Bind compact current gate inputs to the full archive
-        if: needs.guard.outputs.ordinary_pr == 'true'
+        if: needs.guard.outputs.parallel_ci == 'true'
         env:
           FULL_ARTIFACT_ID: ${{ steps.inputs.outputs.artifact-id }}
           FULL_ARTIFACT_DIGEST: ${{ steps.inputs.outputs.artifact-digest }}
         run: python3 tools/ci/pr_gate_inputs.py record current "$RUNNER_TEMP"
       - name: Retain compact current gate inputs (no packed game)
         id: compact
-        if: needs.guard.outputs.ordinary_pr == 'true'
+        if: needs.guard.outputs.parallel_ci == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: little-leaf-pr-gate-current-${{ github.sha }}-${{ github.run_attempt }}
@@ -347,7 +352,7 @@ jobs:
           retention-days: 7
   crazygames:
     needs: [guard, build]
-    if: needs.guard.outputs.scope == 'full' && needs.guard.outputs.ordinary_pr == 'true'
+    if: needs.guard.outputs.scope == 'full' && needs.guard.outputs.parallel_ci == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -372,7 +377,7 @@ jobs:
           digest-mismatch: error
       - name: Restore and verify the exact ordinary post-import stage
         run: python3 tools/build/crazygames_stage_handoff.py restore --web-build "$RUNNER_TEMP/web-build" --packet "$RUNNER_TEMP/crazygames-stage.json"
-      - name: Export the independent PR variant through all original stages
+      - name: Export the independent variant through all original stages
         run: python3 tools/build/build_crazygames.py --validated-web-build "$RUNNER_TEMP/web-build" --output "$RUNNER_TEMP/crazygames-build"
       - name: Retain the original variant ZIP for review
         id: variant
@@ -398,7 +403,7 @@ jobs:
           retention-days: 7
   play:
     name: browser (play)
-    # The PR-only preflight is a deliberately skipped ancestor on non-PR routes.
+    # The parallel preflight is a deliberately skipped ancestor on non-PR routes.
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     needs: build
     runs-on: ubuntu-24.04
@@ -408,7 +413,7 @@ jobs:
       ARCHIVE_FREE_CHECKOUT: |
         /*
         !/docs/art-audio/scores/
-      PLAY_LOCKED_PROVISION: ${{ github.event_name == 'pull_request' && inputs.release_tag == '' && !inputs.firebase_preview && !inputs.itch_preview && !inputs.itch_test_entry && inputs.publication_receipt == '' }}
+      PLAY_LOCKED_PROVISION: ${{ needs.build.outputs.parallel_ci }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -432,7 +437,7 @@ jobs:
           path: ${{ runner.temp }}/pinned-chromium-packages
           merge-multiple: true
           digest-mismatch: error
-      - name: Install only missing pinned Ubuntu packages and pinned Playwright for PR Play
+      - name: Install only missing pinned Ubuntu packages and pinned Playwright for Play
         if: env.PLAY_LOCKED_PROVISION == 'true'
         timeout-minutes: 3
         shell: bash
@@ -461,22 +466,12 @@ jobs:
         run: |
           sudo dpkg -i "$CHROME_DEB"
           python3 -c 'from tools.ci.install_tools import verify_chrome_version; verify_chrome_version()'
-      - name: Verify headed Chrome sandbox and OCR for PR Play
+      - name: Verify headed Chrome sandbox and OCR for Play
         if: env.PLAY_LOCKED_PROVISION == 'true'
         timeout-minutes: 1
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/inbox-browser-tools/node_modules/playwright
-        run: |
-          set -euo pipefail
-          d="$RUNNER_TEMP/play-provision"
-          ldd /opt/google/chrome/chrome > "$d/chrome-ldd.txt"
-          ldd /usr/bin/tesseract > "$d/ocr-ldd.txt"
-          if grep -F 'not found' "$d/chrome-ldd.txt" "$d/ocr-ldd.txt"; then exit 1; fi
-          tesseract --version > "$d/tesseract-version.txt"
-          tesseract --list-langs > "$d/tesseract-languages.txt"
-          grep -Fx eng "$d/tesseract-languages.txt"
-          fc-match sans-serif > "$d/font-default.txt"
-          xvfb-run -a node tools/ci/play_canary.cjs > "$d/browser-canary.json"
+        run: bash tools/ci/verify_locked_chromium.sh "$RUNNER_TEMP/play-provision"
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           artifact-ids: ${{ needs.build.outputs.inputs_id }}
@@ -514,8 +509,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      PR_LOCKED_CHROMIUM_PROVISION: ${{ github.event_name == 'pull_request' && inputs.release_tag == '' && !inputs.firebase_preview && !inputs.itch_preview && !inputs.itch_test_entry && inputs.publication_receipt == '' }}
-      RECOVERY_ISOLATED_WEBKIT_PROVISION: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && inputs.release_tag == '' && !inputs.firebase_preview && !inputs.itch_preview && !inputs.itch_test_entry && inputs.publication_receipt == '' }}
+      LOCKED_CHROMIUM_PROVISION: ${{ needs.build.outputs.parallel_ci }}
+      RECOVERY_ISOLATED_WEBKIT_PROVISION: ${{ needs.build.outputs.parallel_ci }}
       CHROMIUM_PROVISION_RELATIVE: chromium-provision/recovery
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -529,19 +524,19 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - name: Install shared pinned browser tools
-        if: env.PR_LOCKED_CHROMIUM_PROVISION != 'true'
+        if: env.LOCKED_CHROMIUM_PROVISION != 'true'
         timeout-minutes: 10
         run: |
           npm install --prefix "$RUNNER_TEMP/inbox-browser-tools" --ignore-scripts --no-audit --no-fund playwright@1.63.0
           "$RUNNER_TEMP/inbox-browser-tools/node_modules/.bin/playwright" install-deps chromium
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
           google-chrome --version
-      - name: Install pinned Playwright driver for ordinary PR
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true'
+      - name: Install pinned Playwright driver for ordinary CI
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true'
         timeout-minutes: 3
         run: npm install --prefix "$RUNNER_TEMP/inbox-browser-tools" --ignore-scripts --no-audit --no-fund playwright@1.63.0
       - name: Restore exact-attempt verified Chromium package bytes
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true' && needs.build.outputs.browser_packages_id != '' && needs.build.outputs.browser_packages_binding == format('{0}:{1}:{2}', github.sha, github.run_id, github.run_attempt)
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true' && needs.build.outputs.browser_packages_id != '' && needs.build.outputs.browser_packages_binding == format('{0}:{1}:{2}', github.sha, github.run_id, github.run_attempt)
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           artifact-ids: ${{ needs.build.outputs.browser_packages_id }}
@@ -549,7 +544,7 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - name: Install only missing pinned Ubuntu Chromium dependencies
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true'
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true'
         timeout-minutes: 3
         run: |
           mkdir -p "$RUNNER_TEMP/$CHROMIUM_PROVISION_RELATIVE"
@@ -582,8 +577,8 @@ jobs:
           test -x "$PLAYWRIGHT_BROWSERS_PATH/webkit-2359/pw_run.sh"
           test -d "$PLAYWRIGHT_BROWSERS_PATH/ffmpeg-1011"
           printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
-      - name: Verify headed Chrome sandbox and OCR for ordinary PR
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true'
+      - name: Verify headed Chrome sandbox and OCR for ordinary CI
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true'
         timeout-minutes: 1
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/inbox-browser-tools/node_modules/playwright
@@ -653,7 +648,7 @@ jobs:
         lane: [compatibility]
         case: [old_opened_after_new, already_open_old]
     env:
-      PR_LOCKED_CHROMIUM_PROVISION: ${{ github.event_name == 'pull_request' && inputs.release_tag == '' && !inputs.firebase_preview && !inputs.itch_preview && !inputs.itch_test_entry && inputs.publication_receipt == '' }}
+      LOCKED_CHROMIUM_PROVISION: ${{ needs.build.outputs.parallel_ci }}
       CHROMIUM_PROVISION_RELATIVE: chromium-provision/compatibility-${{ matrix.case }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -673,19 +668,19 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - name: Install shared pinned browser tools
-        if: env.PR_LOCKED_CHROMIUM_PROVISION != 'true'
+        if: env.LOCKED_CHROMIUM_PROVISION != 'true'
         timeout-minutes: 10
         run: |
           npm install --prefix "$RUNNER_TEMP/inbox-browser-tools" --ignore-scripts --no-audit --no-fund playwright@1.63.0
           "$RUNNER_TEMP/inbox-browser-tools/node_modules/.bin/playwright" install-deps chromium
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
           google-chrome --version
-      - name: Install pinned Playwright driver for ordinary PR
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true'
+      - name: Install pinned Playwright driver for ordinary CI
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true'
         timeout-minutes: 3
         run: npm install --prefix "$RUNNER_TEMP/inbox-browser-tools" --ignore-scripts --no-audit --no-fund playwright@1.63.0
       - name: Restore exact-attempt verified Chromium package bytes
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true' && needs.build.outputs.browser_packages_id != '' && needs.build.outputs.browser_packages_binding == format('{0}:{1}:{2}', github.sha, github.run_id, github.run_attempt)
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true' && needs.build.outputs.browser_packages_id != '' && needs.build.outputs.browser_packages_binding == format('{0}:{1}:{2}', github.sha, github.run_id, github.run_attempt)
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           artifact-ids: ${{ needs.build.outputs.browser_packages_id }}
@@ -693,7 +688,7 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - name: Install only missing pinned Ubuntu Chromium dependencies
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true'
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true'
         timeout-minutes: 3
         run: |
           mkdir -p "$RUNNER_TEMP/$CHROMIUM_PROVISION_RELATIVE"
@@ -704,8 +699,8 @@ jobs:
         run: |
           sudo dpkg -i "$CHROME_DEB"
           python3 -c 'from tools.ci.install_tools import verify_chrome_version; verify_chrome_version()'
-      - name: Verify headed Chrome sandbox and OCR for ordinary PR
-        if: env.PR_LOCKED_CHROMIUM_PROVISION == 'true'
+      - name: Verify headed Chrome sandbox and OCR for ordinary CI
+        if: env.LOCKED_CHROMIUM_PROVISION == 'true'
         timeout-minutes: 1
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/inbox-browser-tools/node_modules/playwright
@@ -925,20 +920,20 @@ jobs:
       - name: Require the route-correct complete preflight
         env:
           CI_SCOPE: ${{ needs.guard.outputs.scope }}
-          ORDINARY_PR: ${{ needs.guard.outputs.ordinary_pr }}
+          PARALLEL_CI: ${{ needs.guard.outputs.parallel_ci }}
           INLINE_PREFLIGHT: ${{ needs.guard.outputs.inline_preflight }}
           PREFLIGHT: ${{ needs.preflight.result }}
           PREFLIGHT_BINDING: ${{ needs.preflight.outputs.binding }}
         run: python3 tools/ci/pr_ci_scope.py --check-preflight-join
       - name: Require numeric current compact archive ID distinct from the full archive
         id: current_compact_id
-        if: always() && needs.build.result == 'success' && needs.guard.outputs.ordinary_pr == 'true'
+        if: always() && needs.build.result == 'success' && needs.guard.outputs.parallel_ci == 'true'
         env:
           COMPACT_ID: ${{ needs.build.outputs.compact_id }}
           FULL_ID: ${{ needs.build.outputs.inputs_id }}
         run: '[[ "$COMPACT_ID" =~ ^[1-9][0-9]*$ && "$COMPACT_ID" != "$FULL_ID" ]]'
       - name: Collect exact current compact gate inputs
-        if: always() && needs.build.result == 'success' && needs.guard.outputs.ordinary_pr == 'true' && steps.current_compact_id.outcome == 'success'
+        if: always() && needs.build.result == 'success' && needs.guard.outputs.parallel_ci == 'true' && steps.current_compact_id.outcome == 'success'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           artifact-ids: ${{ needs.build.outputs.compact_id }}
@@ -946,13 +941,13 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - name: Verify compact current evidence before browser evidence joins
-        if: always() && needs.build.result == 'success' && needs.guard.outputs.ordinary_pr == 'true'
+        if: always() && needs.build.result == 'success' && needs.guard.outputs.parallel_ci == 'true'
         env:
           FULL_ARTIFACT_ID: ${{ needs.build.outputs.inputs_id }}
           FULL_ARTIFACT_DIGEST: ${{ needs.build.outputs.inputs_digest }}
         run: python3 tools/ci/pr_gate_inputs.py verify current "$RUNNER_TEMP"
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        if: always() && needs.build.result == 'success' && needs.guard.outputs.ordinary_pr != 'true'
+        if: always() && needs.build.result == 'success' && needs.guard.outputs.parallel_ci != 'true'
         with:
           artifact-ids: ${{ needs.build.outputs.inputs_id }}
           path: ${{ runner.temp }}
@@ -967,13 +962,13 @@ jobs:
           digest-mismatch: error
       - name: Require numeric historical compact archive ID distinct from the full archive
         id: historical_compact_id
-        if: always() && needs.historical.result == 'success' && needs.guard.outputs.ordinary_pr == 'true'
+        if: always() && needs.historical.result == 'success' && needs.guard.outputs.parallel_ci == 'true'
         env:
           COMPACT_ID: ${{ needs.historical.outputs.compact_id }}
           FULL_ID: ${{ needs.historical.outputs.inputs_id }}
         run: '[[ "$COMPACT_ID" =~ ^[1-9][0-9]*$ && "$COMPACT_ID" != "$FULL_ID" ]]'
       - name: Collect exact historical compact gate inputs
-        if: always() && needs.historical.result == 'success' && needs.guard.outputs.ordinary_pr == 'true' && steps.historical_compact_id.outcome == 'success'
+        if: always() && needs.historical.result == 'success' && needs.guard.outputs.parallel_ci == 'true' && steps.historical_compact_id.outcome == 'success'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           artifact-ids: ${{ needs.historical.outputs.compact_id }}
@@ -981,13 +976,13 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - name: Verify compact historical evidence before browser evidence joins
-        if: always() && needs.historical.result == 'success' && needs.guard.outputs.ordinary_pr == 'true'
+        if: always() && needs.historical.result == 'success' && needs.guard.outputs.parallel_ci == 'true'
         env:
           FULL_ARTIFACT_ID: ${{ needs.historical.outputs.inputs_id }}
           FULL_ARTIFACT_DIGEST: ${{ needs.historical.outputs.inputs_digest }}
         run: python3 tools/ci/pr_gate_inputs.py verify historical "$RUNNER_TEMP"
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        if: always() && needs.historical.result == 'success' && needs.guard.outputs.ordinary_pr != 'true'
+        if: always() && needs.historical.result == 'success' && needs.guard.outputs.parallel_ci != 'true'
         with:
           name: little-leaf-historical-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}
@@ -1010,7 +1005,7 @@ jobs:
           digest-mismatch: error
       - name: Verify the sibling receipt and eight original stage logs before archiving
         id: sibling_verify
-        if: needs.guard.outputs.ordinary_pr == 'true' && needs.guard.outputs.scope == 'full'
+        if: needs.guard.outputs.parallel_ci == 'true' && needs.guard.outputs.scope == 'full'
         env:
           VARIANT_ID: ${{ needs.crazygames.outputs.artifact_id }}
           CI_INPUTS_ID: ${{ needs.build.outputs.inputs_id }}
@@ -1064,7 +1059,7 @@ jobs:
         id: accept
         if: needs.guard.outputs.scope != 'lightweight'
         env:
-          ORDINARY_PR: ${{ needs.guard.outputs.ordinary_pr }}
+          PARALLEL_CI: ${{ needs.guard.outputs.parallel_ci }}
           GATE_EVIDENCE: ${{ steps.gate_evidence.outputs.artifact-id }}
           SIBLING_VERIFIED: ${{ steps.sibling_verify.outcome }}
           GUARD: ${{ needs.guard.result }}
@@ -1085,7 +1080,7 @@ jobs:
         run: |
           for result in "$GUARD" "$ENGINE" "$HISTORICAL" "$BUILD" "$PLAY" "$BROWSER" "$COMPATIBILITY"; do test "$result" = success || exit 1; done
           if [ "$FIREBASE_REQUIRED" = true ]; then test "$FIREBASE" = success && test -n "$FIREBASE_ARTIFACT" && test -n "$FIREBASE_MANIFEST" || exit 1; else test "$FIREBASE" = skipped || exit 1; fi
-          case "$ORDINARY_PR" in
+          case "$PARALLEL_CI" in
             true) test "$CRAZYGAMES" = success && test "$SIBLING_VERIFIED" = success && test -n "$CRAZYGAMES_ARTIFACT" && test -n "$CRAZYGAMES_EVIDENCE" && test -n "$GATE_EVIDENCE" || exit 1 ;;
             false) test "$CRAZYGAMES" = skipped && test -z "$CRAZYGAMES_ARTIFACT$CRAZYGAMES_EVIDENCE" || exit 1 ;;
             *) exit 1 ;;

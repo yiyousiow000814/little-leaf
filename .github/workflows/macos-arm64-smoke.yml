@@ -5,7 +5,11 @@ on:
     branches: [main]
     paths:
       - 'game/export_presets.cfg'
+      - 'tools/ci/toolchain.json'
+      - 'tools/ci/desktop-toolchain.json'
       - 'tools/qualification/macos_arm64_smoke.py'
+      - 'tools/qualification/desktop_smoke.py'
+      - 'tools/release/desktop_archive.py'
       - '.github/workflows/macos-arm64-smoke.yml'
 
 permissions:
@@ -24,4 +28,4 @@ jobs:
       - name: Export once and validate the runner-local app
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 tools/qualification/macos_arm64_smoke.py
+        run: python3 tools/qualification/macos_arm64_smoke.py --retain "$RUNNER_TEMP/desktop"

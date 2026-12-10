@@ -19,7 +19,7 @@ class TrustedPreviewTests(unittest.TestCase):
             (web / 'index.html').write_text(shell)
             for name in ['index.js', 'index.wasm', 'index.pck']:
                 (web / name).write_bytes(b'synthetic engine fixture')
-            base = {'source_commit':'a'*40, 'source_tree':'b'*40, 'workflow_run':'1', 'version':'synthetic',
+            base = {'source_commit':'a'*40, 'source_tree':'b'*40, 'workflow_run':'1', 'version':'0.1.10',
                     'packed_smoke':'passed', 'engine_checks':1, 'test_processes':1,
                     'production_sha256':{'project.godot':sha256(ROOT / 'game/project.godot')},
                     'files':{p.name:{'sha256':sha256(p),'bytes':p.stat().st_size} for p in web.iterdir()}}
@@ -82,6 +82,18 @@ class TrustedPreviewTests(unittest.TestCase):
                 self.assertEqual((stable/'public/itch'/name).read_bytes(), (web/name).read_bytes())
             subprocess.run(['node','tests/tooling/itch_trusted_preview_entry.js',str(stable/'itch-wrapper/index.html'),
                             STABLE_ORIGIN+'/itch/'],cwd=ROOT,check=True,timeout=30)
+            fixed = root / 'fixed'
+            fixed_record = prepare_stable(build, fixed, config, 'a'*40, 'b'*40, fixed_tag='v0.1.10')
+            fixed_path = '/itch/releases/v0.1.10/' + 'a'*40 + '/'
+            self.assertEqual(fixed_record['runtime_path'], fixed_path)
+            self.assertFalse((fixed/'public/itch/index.html').exists())
+            for name in ('index.js', 'index.pck', 'index.wasm'):
+                self.assertEqual((fixed/'public'/fixed_path.strip('/')/name).read_bytes(), (web/name).read_bytes())
+            subprocess.run(['node', 'tests/tooling/itch_trusted_preview_entry.js',
+                            str(fixed/'itch-wrapper/index.html'), STABLE_ORIGIN + fixed_path],
+                           cwd=ROOT, check=True, timeout=30)
+            with self.assertRaisesRegex(ValueError, 'qualified Web version'):
+                prepare_stable(build, root/'wrong-tag', config, 'a'*40, 'b'*40, fixed_tag='v0.1.09')
             with self.assertRaisesRegex(ValueError, 'Exact-source'):
                 prepare_stable(build, root/'wrong-source',config,'c'*40,'b'*40)
             self.assertFalse((root/'wrong-source').exists())

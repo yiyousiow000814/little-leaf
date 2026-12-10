@@ -27,6 +27,12 @@ Reuse these maintained contracts rather than restating their implementation:
 - [Assets, licenses and provenance](README.md): permissions and existing notices.
 - [Character source contract](../design/cute-staff-accessories-011.md): the
   separate character pipeline and its current roadmap gate.
+- [Walking animation](../../game/scripts/rendering/illustrated_motion.gd) defines
+  the shared guest and staff gait. `STRIDE_PIXELS` uses the 2:1 floor projection,
+  `STANCE_FRACTION` sets the nominal planted share of a stride, `FOOT_LIFT` sets
+  swing height in pixels, and `SETTLE_SECONDS` sets the return-to-rest duration.
+  The renderer advances the gait from distance traveled. Gameplay movement
+  speeds are set separately.
 - [Rendering and performance](../testing/rendering-performance.md): retained
   resources, pixel correctness and completed-frame measurement.
 - [Memory regression](../testing/memory-regression.md): lifecycle evidence when

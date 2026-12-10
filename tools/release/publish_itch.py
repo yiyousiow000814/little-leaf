@@ -11,6 +11,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from release.release_metadata import STABLE, RELEASE, release_key
+from release.publication_journal import write_receipt
 from qualification.artifacts import verify_files, sha256
 
 TARGET = "siowyiyou/little-leaf:html5"
@@ -176,6 +177,40 @@ def accepted_processing(status, build_id, version):
     return None
 
 
+def upload_build(web, version):
+    result = butler("push", str(web), TARGET, "--userversion", version, "--no-auto-wrap")
+    build_id = result.get("buildId")
+    if (type(build_id) is not int or build_id <= 0 or result.get("channel") != "html5"
+            or result.get("dryRun") or result.get("skipped")):
+        raise RuntimeError("Upload outcome is unconfirmed; inspect itch before retrying")
+    return build_id
+
+
+def push_build(web, version):
+    build_id = upload_build(web, version)
+    print(f"Uploaded itch build {build_id}; verifying provider acceptance", flush=True)
+    deadline = time.monotonic() + 600
+    while time.monotonic() < deadline:
+        remaining = max(1, min(60, int(deadline - time.monotonic())))
+        observed = butler("status", TARGET, timeout=remaining)
+        finished = completed(observed, build_id, version)
+        processing = accepted_processing(observed, build_id, version)
+        if finished or processing:
+            order = channel(observed)["head"].get("version") if finished else None
+            if finished and "-pre." in version and (type(order) is not int or not 0 < order <= 9007199254740991):
+                raise RuntimeError("Completed upload lacks a confirmed channel sequence; inspect before retrying")
+            receipt = {"target": TARGET, "version": version, "itch_build_id": build_id,
+                       "state": "completed" if finished else "accepted-processing",
+                       "browser_runtime": "unverified", "live_playable_verified": False}
+            if processing:
+                receipt["provider_observation"] = processing
+            if type(order) is int and 0 < order <= 9007199254740991:
+                receipt["itch_channel_version"] = order
+            return receipt
+        time.sleep(15)
+    raise RuntimeError(f"Build {build_id} upload/queue identity could not be confirmed. Inspect this build before retrying")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--web", required=True, type=Path)
@@ -191,7 +226,8 @@ def main():
     if variant:
         if not origin_path or getattr(args,'common_receipt',None):
             raise ValueError('Separate full qualification origin required; unqualified common alias refused')
-        manifest,common,variant_digest=verify_qualified_wrapper(args.web,variant,json.loads(origin_path.read_text()),args.tag,args.sha)
+        staging_origin=json.loads(origin_path.read_text())
+        manifest,common,variant_digest=verify_qualified_wrapper(args.web,variant,staging_origin,args.tag,args.sha)
     else:
         if origin_path:raise ValueError('Full qualification origin requires its exact packet')
         manifest = verify_artifact(args.web, args.tag, args.sha)
@@ -206,62 +242,33 @@ def main():
                 or common.get('qualification') != manifest.get('release_reuse')
                 or not valid_order(common.get('release_order'))):
             raise ValueError('Exact authenticated common qualification required')
+    if common and common.get('schema_version') == 3:
+        raise ValueError('Use the owner-tag delivery workflow for the version-bound wrapper')
     if not os.environ.get("BUTLER_API_KEY", "").strip():
         raise RuntimeError("Missing BUTLER_API_KEY. The owner must personally set GitHub Actions Secrets; never paste a key into chat or a commit")
     version = args.tag[1:]
     previous_status=butler("status", TARGET)
     if common is not None:check_common_previous(previous_status,version,args.sha)
     else:check_previous(previous_status,version,args.sha)
-    # One attempt only. A timeout may have uploaded successfully; never retry blindly.
-    result = butler("push", str(args.web), TARGET, "--userversion", version, "--no-auto-wrap")
-    build_id = result.get("buildId")
-    if (type(build_id) is not int or build_id <= 0 or result.get("channel") != "html5"
-            or result.get("dryRun") or result.get("skipped")):
-        raise RuntimeError("Upload outcome is unconfirmed; inspect itch before retrying")
-    print(f"Uploaded itch build {build_id}; verifying provider acceptance", flush=True)
-    deadline = time.monotonic() + 600
-    while time.monotonic() < deadline:
-        remaining = max(1, min(60, int(deadline - time.monotonic())))
-        observed = butler("status", TARGET, timeout=remaining)
-        is_completed = completed(observed, build_id, version)
-        processing = accepted_processing(observed, build_id, version)
-        if is_completed or processing:
-            order = channel(observed)['head'].get('version') if is_completed else None
-            if is_completed and '-pre.' in version and (type(order) is not int or not 0 < order <= 9007199254740991):
-                raise RuntimeError('Completed upload lacks a confirmed channel sequence; inspect before retrying')
-            receipt = {"target": TARGET, "version": version, "source_commit": args.sha,
-                       "itch_build_id": build_id, "state": "completed" if is_completed else "accepted-processing",
-                       "browser_runtime": "manual post-publish smoke still required",
-                       "live_playable_verified": False}
-            if processing:
-                receipt['provider_observation'] = processing
-            if type(order) is int and 0 < order <= 9007199254740991:
-                receipt['itch_channel_version'] = order
-            if args.receipt:
-                receipt.update(tag=args.tag, workflow_run=os.environ.get("GITHUB_RUN_ID"),
-                    workflow_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"),
-                    release_manifest_sha256=common['web_manifest_sha256'] if variant else sha256(args.web / "release-manifest.json"),
-                    qualification=manifest.get("release_reuse"))
-                if common is not None:
-                    receipt['common_qualification'] = common
-                if variant:
-                    staging_origin=json.loads(origin_path.read_text())
-                    staging_run=staging_origin['run'];staging_artifact=staging_origin['artifact']
-                    receipt.update(delivery_surface='qualified-same-page-wrapper',
-                        firebase_variant_manifest_sha256=variant_digest,
-                        itch_wrapper_sha256=packet_wrapper_inventory(variant),
-                        same_page_staging_origin={'run_id':staging_run['id'],'attempt':staging_run['run_attempt'],
-                            'coordinator_source_commit':staging_run['head_sha'],
-                            'artifact_id':staging_artifact['id'],'artifact_digest':staging_artifact['digest']})
-                args.receipt.parent.mkdir(parents=True, exist_ok=True)
-                args.receipt.write_text(json.dumps(receipt, indent=2) + "\n")
-            print(json.dumps(receipt), flush=True)
-            if os.environ.get("GITHUB_STEP_SUMMARY"):
-                with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-                    summary.write(f"Upload accepted for {args.tag} ({args.sha}), itch build {build_id}; state {receipt['state']}.\n\nProcessing is provider-owned; do not upload again. Actual live/playable acceptance remains separate. Verify this same build with status and the selected browser entry before claiming live success.\n")
-            return
-        time.sleep(15)
-    raise RuntimeError(f"Build {build_id} upload/queue identity could not be confirmed after 10 minutes. Inspect the same build; never reupload an uncertain outcome")
+    receipt = dict(push_build(args.web, version), source_commit=args.sha)
+    if args.receipt:
+        receipt.update(tag=args.tag, workflow_run=os.environ.get("GITHUB_RUN_ID"),
+                       workflow_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"),
+                       release_manifest_sha256=common['web_manifest_sha256'] if variant else sha256(args.web / "release-manifest.json"),
+                       qualification=manifest.get("release_reuse"))
+        if common is not None:
+            receipt['common_qualification'] = common
+        if variant:
+            staging_run = staging_origin['run']
+            staging_artifact = staging_origin['artifact']
+            receipt.update(delivery_surface='qualified-same-page-wrapper',
+                           firebase_variant_manifest_sha256=variant_digest,
+                           itch_wrapper_sha256=packet_wrapper_inventory(variant),
+                           same_page_staging_origin={'run_id':staging_run['id'],'attempt':staging_run['run_attempt'],
+                               'coordinator_source_commit':staging_run['head_sha'],
+                               'artifact_id':staging_artifact['id'],'artifact_digest':staging_artifact['digest']})
+        write_receipt(args.receipt, (json.dumps(receipt, indent=2) + "\n").encode("utf-8"))
+    print(json.dumps(receipt), flush=True)
 
 
 if __name__ == "__main__":

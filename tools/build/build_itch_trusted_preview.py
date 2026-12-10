@@ -11,6 +11,7 @@ from build.build_firebase import stage, validate_export_inventory, entry_styles,
 from build.build_web import ROOT, sha256
 from build.project_layout import source_path
 from build.build_itch_entry import ENTRY
+from release.release_metadata import FIXED_ITCH_PREFIX, fixed_itch_path
 
 
 STABLE_ORIGIN = 'https://little-leaf-41e5d.firebaseapp.com'
@@ -18,7 +19,14 @@ STABLE_PATH = '/itch/'
 
 
 def wrapper_html(html, origin, *, stable=False):
-    valid = origin == STABLE_ORIGIN + STABLE_PATH.rstrip('/') if stable else bool(re.fullmatch(r'https://little-leaf-41e5d--itch-embed-test-[a-z0-9]+\.web\.app', origin))
+    if stable:
+        valid = origin == STABLE_ORIGIN + STABLE_PATH.rstrip('/')
+        if not valid and origin.startswith(STABLE_ORIGIN + FIXED_ITCH_PREFIX):
+            suffix = origin[len(STABLE_ORIGIN + FIXED_ITCH_PREFIX):].split('/')
+            valid = (len(suffix) == 2
+                     and origin == STABLE_ORIGIN + fixed_itch_path(*suffix).rstrip('/'))
+    else:
+        valid = bool(re.fullmatch(r'https://little-leaf-41e5d--itch-embed-test-[a-z0-9]+\.web\.app', origin))
     if not valid:
         raise ValueError('Exact controlled preview origin required')
     if 'LittleLeafItchEntryReady' in html or 'id="itch-entry"' in html:
@@ -107,7 +115,7 @@ def prepare(build, output, config, origin, source, tree):
     return manifest
 
 
-def prepare_stable(build, output, config, source, tree, publication=None):
+def prepare_stable(build, output, config, source, tree, publication=None, *, fixed_tag=None):
     """Prepare a nondeployable stable-path candidate from exact-source runtime bytes.
 
     This does not enable the live selector or mutate Hosting/Auth configuration.
@@ -125,46 +133,49 @@ def prepare_stable(build, output, config, source, tree, publication=None):
             raise ValueError('Same-itch source input changed: ' + name)
     if config.get('projectId') != 'little-leaf-41e5d' or config.get('authDomain') != 'little-leaf-41e5d.firebaseapp.com':
         raise ValueError('Existing official Firebase origin required')
+    if fixed_tag is not None and fixed_tag != 'v' + base['version']:
+        raise ValueError('Fixed itch entry tag differs from the qualified Web version')
+    runtime_path = STABLE_PATH if fixed_tag is None else fixed_itch_path(fixed_tag, source)
     stage(build, output, config, publication=publication)
     public = output / 'public'
     original = sorted(public.iterdir())
     if any(not path.is_file() or path.is_symlink() for path in original):
         raise ValueError('Flat verified base inventory required')
-    embedded = public / 'itch'
-    embedded.mkdir()
+    embedded = public / runtime_path.strip('/')
+    embedded.mkdir(parents=True)
     for path in original:
         shutil.copy2(path, embedded / path.name)
     html_path = embedded / 'index.html'
     html = html_path.read_text(encoding='utf-8')
     call = 'm.start(' + json.dumps(config).replace('<', '\\u003c') + ')'
-    options = {'surface':'trusted-itch-frame', 'runtimeOrigin':STABLE_ORIGIN, 'runtimePath':STABLE_PATH}
+    options = {'surface':'trusted-itch-frame', 'runtimeOrigin':STABLE_ORIGIN, 'runtimePath':runtime_path}
     if html.count(call) != 1:
         raise ValueError('Exact top-level bootstrap required')
     html_path.write_text(html.replace(call, call[:-1] + ',' + json.dumps(options) + ')'), encoding='utf-8')
     marker = json.loads((embedded / 'hosting-release.json').read_text())
-    marker.update(runtime_origin=STABLE_ORIGIN, runtime_path=STABLE_PATH, test_surface='trusted-itch-frame')
+    marker.update(runtime_origin=STABLE_ORIGIN, runtime_path=runtime_path, test_surface='trusted-itch-frame')
     update_hosting_marker(embedded, marker)
     wrapper = output / 'itch-wrapper'
     shutil.copytree(build / 'web', wrapper)
     (wrapper / 'release-manifest.json').unlink()
     (wrapper / 'index.html').write_text(wrapper_html((wrapper / 'index.html').read_text(encoding='utf-8'),
-                                                  STABLE_ORIGIN + STABLE_PATH.rstrip('/'), stable=True), encoding='utf-8')
+                                                  STABLE_ORIGIN + runtime_path.rstrip('/'), stable=True), encoding='utf-8')
     hosting = json.loads((output / 'firebase.json').read_text())['hosting']
     policy = 'frame-ancestors https://html-classic.itch.zone https://siowyiyou.itch.io'
     # The existing HTML suffix rule already supplies index.html's no-cache.
     # Preserve it; do not depend on duplicate-header resolution by the provider.
     additions = [
-        {'source':'/itch/', 'headers':[
+        {'source':runtime_path, 'headers':[
             {'key':'Content-Security-Policy', 'value':policy}, {'key':'Cache-Control', 'value':'no-cache'}]},
-        {'source':'/itch/index.html', 'headers':[{'key':'Content-Security-Policy', 'value':policy}]},
-        {'source':'/itch/hosting-release.json', 'headers':[{'key':'Cache-Control', 'value':'no-store'}]},
+        {'source':runtime_path + 'index.html', 'headers':[{'key':'Content-Security-Policy', 'value':policy}]},
+        {'source':runtime_path + 'hosting-release.json', 'headers':[{'key':'Cache-Control', 'value':'no-store'}]},
     ]
     hosting['headers'].extend(additions)
     (output / 'firebase.json').write_text(json.dumps({'hosting':hosting}, indent=2)+'\n')
     manifest_path = output / 'firebase-variant-manifest.json'
     manifest = json.loads(manifest_path.read_text())
     manifest.update(status='prepared-same-itch-local-candidate-not-deployable', source_commit=source, source_tree=tree,
-                    runtime_origin=STABLE_ORIGIN, runtime_path=STABLE_PATH, hosted_acceptance=False,
+                    runtime_origin=STABLE_ORIGIN, runtime_path=runtime_path, hosted_acceptance=False,
                     production_release_eligible=False, auth_domains_modified=False,
                     hosting_header_additions=additions, hosting_config_proposal_only=True,
                     source_sha256={name:sha256(source_path(ROOT, name)) for name in [

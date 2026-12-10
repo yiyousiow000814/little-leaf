@@ -130,6 +130,7 @@ def download(api, artifact, destination, *, qualified_run=None):
         data = api.read(path, binary=True, artifact_bytes=size)
         require(len(data) == size, 'Firebase archive differs from authenticated byte count')
         extract_tree(data, artifact['digest'], destination, firebase_packet=True)
+        return data
     else:
         extract_tree(api.read(path, binary=True), artifact['digest'], destination)
 

@@ -15,11 +15,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class NineEngineShardsTests(unittest.TestCase):
-    def test_ordinary_pr_only_fanout_and_literal_non_pr_matrix(self):
+    def test_ordinary_ci_fanout_and_literal_staging_matrix(self):
         jobs = yaml.safe_load((ROOT / '.github/workflows/build-web.yml').read_text())['jobs']
         guard, engine, build = (jobs[k] for k in ('guard', 'engine', 'build'))
         selection = next(s for s in guard['steps'] if s.get('id') == 'engine_plan')
-        self.assertEqual(selection['env']['ORDINARY_PR'], jobs['play']['env']['PLAY_LOCKED_PROVISION'])
+        self.assertIn('inputs.ordinary_ci', selection['env']['PARALLEL_CI'])
+        caller = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['web']
+        self.assertIs(caller['with']['ordinary_ci'], True)
+        self.assertFalse(yaml.safe_load((ROOT / '.github/workflows/build-web.yml').read_text())[True]['workflow_call']['inputs']['ordinary_ci']['default'])
         self.assertEqual(guard['outputs']['engine_count'], '${{ steps.engine_plan.outputs.count }}')
         self.assertEqual(guard['outputs']['engine_matrix'], '${{ steps.engine_plan.outputs.matrix }}')
         self.assertEqual(engine['strategy']['matrix']['shard'], '${{ fromJSON(needs.guard.outputs.engine_matrix) }}')
@@ -32,15 +35,15 @@ class NineEngineShardsTests(unittest.TestCase):
             self.assertIn('--count "$ENGINE_COUNT"', command['run'])
         with tempfile.TemporaryDirectory() as td:
             dest = Path(td) / 'out'
-            for event, count in (('true', 9), ('false', 5)):
+            for parallel, count in (('true', 9), ('false', 5)):
                 subprocess.run(['bash', '-c', selection['run']], check=True,
-                               env={**os.environ, 'ORDINARY_PR': event, 'GITHUB_OUTPUT': str(dest)})
+                               env={**os.environ, 'PARALLEL_CI': parallel, 'GITHUB_OUTPUT': str(dest)})
                 output = dict(row.split('=', 1) for row in dest.read_text().splitlines())
                 self.assertEqual(int(output['count']), count)
                 self.assertEqual(json.loads(output['matrix']), list(range(count)))
                 dest.unlink()
             refused = subprocess.run(['bash', '-c', selection['run']], capture_output=True,
-                                    env={**os.environ, 'ORDINARY_PR': '', 'GITHUB_OUTPUT': str(dest)})
+                                    env={**os.environ, 'PARALLEL_CI': '', 'GITHUB_OUTPUT': str(dest)})
             self.assertNotEqual(refused.returncode, 0)
             self.assertFalse(dest.exists())
 

@@ -40,10 +40,10 @@ runtime test, a new art sample or a new authoring workflow.
   and record the remaining owner or approval dependency. Do not mark an unseen or
   unheard result accepted because CI passed.
 
-Behavior-preserving code optimization retains existing editable sources and
-calibration and proves the applicable Pixel Parity; no redundant GUI-authoring
-sample is required. New/changed assets or export toolchains follow their domain's
-editable-source proof. Intentional visual/audio changes require their own scoped
+Follow the [Art Bible's editable-production contract](../art-audio/ART_BIBLE.md#tool-choice-and-editable-production)
+for behavior-preserving visual optimizations and for new or changed visual assets
+or authoring/export toolchains. Other domains retain their editable-source proof
+requirements. Intentional visual/audio changes require their own scoped
 review and explicit user approval before Golden standards change. Existing save,
 security and release gates remain authoritative; this gate adds no automatic
 merge, deployment or broad diagnostic run.
