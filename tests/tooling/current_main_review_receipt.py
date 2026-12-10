@@ -2,14 +2,15 @@
 
 # Update by review only after matching the exact raw Main bytes to reviewed
 # engine evidence. This record must not be generated from the checkout.
-# #489 Decorate untouched floor-claim recovery, ordinary PR attempt 1, exact synthetic merge.
-# Godot 4.6.3: Floor claim retry passed 215 checks, and all 12 required native
-# suites passed 4,482 checks. All nine archive bytes, sizes and SHA-256 hashes
-# matched their API/job identities, manifests and exact source. No diagnostics
-# or real player data.
-# Floor claim shard 8 artifact 16243317715 engine summary SHA-256:
-# 2d00a3e2ae22e8207c9cbd00f1f82b61035f29b7e6397d195407c9d1bd6d8d21
+# #463 guarded bin-workface memo, ordinary PR attempt 1, exact synthetic merge.
+# Godot 4.6.3: all nine native shard archives matched their successful jobs,
+# GitHub artifact IDs, sizes, SHA-256 digests, exact source, and canonical
+# coverage. All 161 native test processes passed with no diagnostics or
+# player saves. Mail claim/render/UI and Storage/Storage UI passed 1,049 checks.
+# Floor-claim retry passed 270 checks in shard 8 (artifact 16349527059).
+# Shard 8 summary SHA-256:
+# 5bad5238e4b4b4c66792969aa70e7671aaee224cccc0cc8a54cb5eaa08a2b80f
 # Headless synthetic behavior only, not browser, full CI, Atlas or historical pixels.
-CURRENT_MAIN_SHA256 = "389603f41bb05c1e0ed27af95e77955aefd73bd8c47bbd95cbe0860af097d4f4"
-ENGINE_TESTED_COMMIT = "93f770cae5b46671ef1403cf3326a0de9df36f23"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48216048818"
+CURRENT_MAIN_SHA256 = "060378255e8eb21ed13f10f50f435dd89a7571c30b984503817cc6280f890a24"
+ENGINE_TESTED_COMMIT = "61e9d70bd9c5a3c8c1de756b7fe348f51d08bb14"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48435728510"
