@@ -10,6 +10,7 @@ const Strokes = preload("res://scripts/rendering/retained_aa_strokes.gd")
 const PoseShader = preload("res://shaders/packed_actor_pose.gdshader")
 const TABLE_WIDTH := 1024
 const MAX_ACTORS := 256
+const ZOOM_TEMPLATES_PER_FRAME := 4
 const MAX_TEMPLATES := 96
 const MAX_TEMPLATE_DATA_BYTES := 8 * 1024 * 1024
 const SEATED_ACTIONS := ["ordering", "waiting_meal", "waiting_drink"]
@@ -93,6 +94,12 @@ var _templates: Dictionary[Vector4i, ArrayMesh] = {}
 var _template_sizes: Dictionary[Vector4i, int] = {}
 var template_data_bytes := 0
 var _bake_basis := 0.0
+var _previous_basis := 0.0
+var _frame_basis := 0.0
+var _mixed_frame_basis := false
+var _refilling_zoom := false
+var _zoom_budget := 0
+var _deferred_zoom_template := false
 var _author := Character.new()
 var _walking_legs := Character.WalkingLegs.new()
 var _last_frame: Array[Actor] = []
@@ -120,9 +127,20 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	upload_bytes = 0
 	mesh_submissions = 0
 	depth_changes = 0
+	var observed := 0.0 if _mixed_frame_basis else _frame_basis
+	_frame_basis = 0.0
+	_mixed_frame_basis = false
 	if head == null or moving == null:
+		_previous_basis = 0.0
 		return false
 	if not _source_textures.is_empty() and _source_textures[0] == head and _source_textures[1] == moving:
+		# Wait for two completed frames at one scale. Until then the original
+		# painter draws mismatched actors with their correct raster scale.
+		if observed>0.0 and not is_equal_approx(observed,_bake_basis) and is_equal_approx(observed,_previous_basis):
+			_retarget_basis(observed)
+		_previous_basis = observed
+		_zoom_budget = ZOOM_TEMPLATES_PER_FRAME
+		_deferred_zoom_template = false
 		return true
 	var left := head.get_image()
 	var right := moving.get_image()
@@ -151,11 +169,27 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	_template_sizes.clear()
 	template_data_bytes = 0
 	_bake_basis = 0.0
+	_previous_basis = 0.0
+	_refilling_zoom = false
 	_free_offsets.clear()
 	_page_tail = 0
 	return true
 
+func _retarget_basis(basis: float) -> void:
+	_bake_basis = basis
+	_templates.clear()
+	_template_sizes.clear()
+	_mesh_surfaces.clear()
+	_aa_vertices.clear()
+	template_data_bytes = 0
+	for actor in _actors.values():
+		actor.mesh = null
+	_refilling_zoom = true
+
+
 func finish() -> void:
+	if _refilling_zoom and not _deferred_zoom_template:
+		_refilling_zoom = false
 	for actor in _last_frame:
 		if actor.frame != _frame:
 			actor.visible = false
@@ -224,6 +258,25 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 	return true
 
 
+func present_seated_guest(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, blink: bool, action: String, motion: Motion, mirror: float) -> Vector2:
+	var actor := _admit(artist, key, placement, species, shirt_id, shirt, back, false, false, false, true, "none", false, blink)
+	if actor == null:
+		return Vector2.INF
+	if not actor.pose_written or actor.anchor != Vector2.ZERO:
+		# The original seated solve only needs this sample when the actor
+		# first acquires a template or changes facing.
+		var settings := motion.sample(key)
+		settings["seat_mix"] = 1.0
+		settings["mirror"] = mirror
+		Character.evaluate_pose(actor.pose, Vector2.ZERO, back, false, false, settings.phase, false, settings, action, 0.0, "none", "none", 1.0, 0.0, true)
+		_write_transforms(actor, Vector2.ZERO, back, false, false)
+		actor.pose_written = true
+		actor.anchor = Vector2.ZERO
+		_palette_dirty = true
+	_submit(artist, actor, placement)
+	return actor.pose.legs.body
+
+
 func present_walker(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, blink: bool, state: Motion.Actor, mirror: float) -> bool:
 	var actor := _admit(artist, key, placement, species, shirt_id, shirt, back, staff, chef_hat, waiter, false, "none", false, blink)
 	if actor == null:
@@ -241,11 +294,14 @@ func present_walker(artist: Node2D, key: String, placement: Transform2D, species
 func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, shirt_id: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, quiet_seated: bool, payload: String, sweeping: bool, blink: bool) -> Actor:
 	var outer := artist.get_global_transform_with_canvas() * placement
 	var basis := outer.x.length()
-	# The captured AA geometry belongs to a uniform raster scale. A camera
-	# zoom uses the existing path until this representation supports its AA.
+	# AA geometry is baked for one uniform raster scale at a time.
 	if not artist.use_cached_heads or not artist.use_cached_moving_art or basis > 3.0 or basis <= 0.0 or not is_equal_approx(basis, outer.y.length()) or not is_zero_approx(outer.x.dot(outer.y)):
 		missed += 1
 		return null
+	if _frame_basis == 0.0:
+		_frame_basis = basis
+	elif not is_equal_approx(basis,_frame_basis):
+		_mixed_frame_basis = true
 	if _bake_basis == 0.0:
 		_bake_basis = basis
 	if not is_equal_approx(basis, _bake_basis):
@@ -257,7 +313,7 @@ func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, s
 	if actor != null and actor.frame == _frame:
 		missed += 1
 		return null
-	if actor == null or actor.template_id != template_id:
+	if actor == null or actor.mesh == null or actor.template_id != template_id:
 		if _templates.has(template_id):
 			if _templates[template_id] == null:
 				missed += 1
@@ -316,6 +372,11 @@ static func _template_key(species: int, clothing: int, layout: int, equipment: i
 func _ensure_template(template_id: Vector4i, bake: Callable) -> bool:
 	if _templates.has(template_id):
 		return _templates[template_id] != null
+	if _refilling_zoom:
+		if _zoom_budget==0:
+			_deferred_zoom_template = true
+			return false
+		_zoom_budget -= 1
 	if not _reserve_template_space(0):
 		return false
 	var parts: Array = bake.call()

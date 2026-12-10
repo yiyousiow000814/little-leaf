@@ -1382,7 +1382,8 @@ func _draw():
 		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
 		if float(guest.x)>=0 and float(guest.z)>=0 and not str(guest.phase) in ["dirty","cleaning"]:
 			var service_record: Dictionary = game.service_guests.get(int(guest.id),{})
-			var dining=CheckoutArt.guest_action(guest,service_record)=="eating"
+			var action := CheckoutArt.guest_action(guest,service_record)
+			var dining := action=="eating"
 			var surface=_presentation_item(int(guest.table_id) if dining else int(guest.get("checkout_register_id",-1)))
 			var target=Vector2.INF if surface.is_empty() else iso(float(surface.x)+.5,float(surface.z)+.5)
 			var anchor=iso(render_pos.x,render_pos.y)
@@ -1391,8 +1392,8 @@ func _draw():
 			var surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
 			# Keep the torso behind the table, but its spoon above the real dish.
 			var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
-			entities.append({"depth":body_depth,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"service_record":service_record,"dining":dining,"target_item":surface,"hide_reach":split})
-			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"service_record":service_record,"dining":dining,"target_item":surface,"reach_overlay":true})
+			entities.append({"depth":body_depth,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"service_record":service_record,"action":action,"dining":dining,"target_item":surface,"hide_reach":split})
+			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"service_record":service_record,"action":action,"dining":dining,"target_item":surface,"reach_overlay":true})
 	for i in range(game.staff_states.size()):
 		if not show_service:break
 		var staff=game.staff_states[i]
@@ -1471,9 +1472,10 @@ func _draw():
 			var d=e.entry
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
-			if _packed_actor_active and _draw_plain_walker(e, d, key, p, draw_scale):
-				art_transform(Vector2.ZERO)
-				continue
+			if _packed_actor_active:
+				if _draw_quiet_packed_guest(e,d,key,p,draw_scale) or _draw_plain_walker(e,d,key,p,draw_scale):
+					art_transform(Vector2.ZERO)
+					continue
 			var evaluated: Dictionary = actor_poses.get(key, {})
 			if evaluated.is_empty():
 				evaluated = _evaluate_indoor_actor(e, draw_scale)
@@ -1542,6 +1544,37 @@ func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
 		_wall_manifest_entries.append_array(OpeningArt.built_depth_entries(wall))
 
 
+func _draw_quiet_packed_guest(entity: Dictionary, guest: Dictionary, key: String, anchor: Vector2, scale: float) -> bool:
+	if entity.type!="guest" or entity.action not in ["ordering","waiting_meal","waiting_drink"]:
+		return false
+	var id := int(guest.id)
+	if not bool(guest.get("seated",false)) or float(seat_blends.get(id,1.0))!=1.0 or bool(guest.get("dismounting",false)):
+		return false
+	if entity.get("hide_reach",false) or entity.get("reach_overlay",false) or guest.get("art_payload","none")!="none" or guest.get("art_tool","none")!="none" or _drink_in_hand(guest,entity.service_record):
+		return false
+	var state := motion.state(key)
+	if state!=null and state.blend>.02:
+		return false
+	var facing: Dictionary = character_facings.get(key,{})
+	if facing.is_empty():
+		# A newly visible guest may not have a resolved facing yet.
+		var table := _presentation_item(int(guest.table_id))
+		var direction := Vector2(float(table.x)+.5-float(guest.x),float(table.z)+.5-float(guest.z))
+		facing={"back":direction.x+direction.y<0,"mirror":-1.0 if direction.x-direction.y<-.01 else 1.0}
+	var face := float(facing.mirror)
+	art_transform(anchor,0,Vector2(face,1)*scale)
+	var shirt_id := posmod(id,4)
+	var blink := fposmod(game.animation_time+id*1.73,4.6)<.13
+	var body: Vector2 = _packed_actor_target.present_seated_guest(self,key,_art_transform,posmod(id,3),shirt_id,CHARACTER_SHIRTS[shirt_id],bool(facing.back),blink,entity.action,motion,face)
+	if body==Vector2.INF:
+		return false
+	var symbol: String = game._guest_bubble_symbol(guest) if game.has_method("_guest_bubble_symbol") else ("…" if guest.phase=="ordering" else "")
+	if symbol!="":
+		art_transform(anchor,0,Vector2.ONE*scale)
+		bubble(_bubble_anchor_for_body(id,false,body,face,"chef"),symbol)
+	return true
+
+
 func _draw_plain_walker(entity: Dictionary, source: Dictionary, key: String, anchor: Vector2, scale: float) -> bool:
 	# Actors with service props, bubbles or split-depth contacts keep the full
 	# presentation path. The walking shortcut consumes the same motion state.
@@ -1596,7 +1629,7 @@ func _evaluate_indoor_actor(e: Dictionary, draw_scale: float) -> Dictionary:
 	var face=float(facing.mirror)
 	pose["mirror"]=face;pose["view_back"]=bool(facing.back)
 	var is_staff=e.type=="staff"
-	var action=str(d.get("art_action","idle")) if is_staff else CheckoutArt.guest_action(d,e.service_record)
+	var action: String = str(d.get("art_action","idle")) if is_staff else e.action
 	if is_staff:
 		var held:Vector2=carry_hand_offsets.get(key,Vector2(17*face,-23))
 		pose["carry_hand"]=Vector2(held.x*face,held.y)
@@ -2209,11 +2242,14 @@ func _table_vase_point(table_id:int) -> Vector2:
 	return _table_layout(table_id).vase
 
 func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef") -> Vector2:
+	var body := DirectionalCharacter.body_offset(pose,moving,float(pose.get("phase",0)))
+	return _bubble_anchor_for_body(id,staff,body,float(pose.get("mirror",1.0)),role)
+
+
+func _bubble_anchor_for_body(id:int,staff:bool,body:Vector2,mirror:float,role:String) -> Vector2:
 	var bounds=DirectionalCharacter.head_bounds(posmod(id,3),false,staff and role=="chef")
-	var body=DirectionalCharacter.body_offset(pose,moving,float(pose.get("phase",0)))
-	# The oval sits beside the upper-right ear/hat, not directly overhead.
-	# Mirror only the owner's body offset; this UI placement stays screen-right.
-	return Vector2((body.x+bounds.get_center().x)*float(pose.get("mirror",1.0))+32.0,body.y+bounds.position.y-7.0)
+	# Keep the text upright and mirror only the owner's body offset.
+	return Vector2((body.x+bounds.get_center().x)*mirror+32.0,body.y+bounds.position.y-7.0)
 
 func bubble(p: Vector2,words: String):
 	ellipse(p,Vector2(13,10),"fff6d9")
