@@ -230,8 +230,6 @@ jobs:
     if: needs.prepare.outputs.common_run != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    outputs:
-      verified_targets: ${{ steps.deliver.outputs.verified_targets }}
     permissions:
       contents: write
       actions: read
@@ -239,8 +237,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Attach and independently download-check the original packages
-        id: deliver
+      - name: Attach the original qualified packages
         env:
           GH_TOKEN: ${{ github.token }}
           COMMON_RUN: ${{ needs.prepare.outputs.common_run }}
@@ -249,16 +246,7 @@ jobs:
         run: |
           PYTHONPATH=tools python3 -m release.github_desktop_assets --run "$COMMON_RUN" --tag "$TAG" \
             --target "$TARGET" --output "$RUNNER_TEMP/desktop-delivery"
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          rows = json.loads((Path(os.environ['RUNNER_TEMP']) / 'desktop-delivery/desktop.json').read_bytes())['targets']
-          names = [name for name in ('windows-x64', 'macos-arm64', 'linux-x64')
-                   if rows.get(name, {}).get('status') == 'verified']
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              out.write('verified_targets=' + json.dumps(names, separators=(',', ':')) + '\n')
-          PY
-      - name: Retain desktop verification and upload receipts
+      - name: Retain desktop delivery receipts
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -268,7 +256,7 @@ jobs:
           retention-days: 90
 
   report:
-    needs: [prepare, desktop, downloaded-runtime]
+    needs: [prepare, desktop]
     if: always() && needs.prepare.outputs.common_run != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -288,41 +276,5 @@ jobs:
         with:
           name: little-leaf-delivery-report-${{ github.run_id }}
           path: ${{ runner.temp }}/delivery-report/delivery-report.json
-          if-no-files-found: error
-          retention-days: 90
-
-  downloaded-runtime:
-    needs: [prepare, desktop]
-    if: needs.desktop.outputs.verified_targets != '' && needs.desktop.outputs.verified_targets != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(needs.desktop.outputs.verified_targets) }}
-    runs-on: ${{ fromJSON('{"windows-x64":"windows-2025","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04"}')[matrix.target] }}
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Verify actual public download and start and cold-reopen it
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMON_RUN: ${{ needs.prepare.outputs.common_run }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          TARGET: ${{ matrix.target }}
-        run: |
-          PACKAGE="$RUNNER_TEMP/actual-package"
-          python tools/qualification/desktop_download_acceptance.py --target "$TARGET" --prepare-run "$COMMON_RUN" \
-            --tag "$TAG" --evidence "$PACKAGE" --output "$PACKAGE/download.json"
-          python tools/qualification/desktop_download_acceptance.py --target "$TARGET" \
-            --evidence "$PACKAGE" --output "$RUNNER_TEMP/desktop-runtime/acceptance.json"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: little-leaf-download-runtime-${{ matrix.target }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/desktop-runtime/acceptance.json
           if-no-files-found: error
           retention-days: 90

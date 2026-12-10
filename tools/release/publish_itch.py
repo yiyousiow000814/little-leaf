@@ -177,14 +177,17 @@ def accepted_processing(status, build_id, version):
     return None
 
 
-def push_build(web, version, *, on_accepted=None):
+def upload_build(web, version):
     result = butler("push", str(web), TARGET, "--userversion", version, "--no-auto-wrap")
     build_id = result.get("buildId")
     if (type(build_id) is not int or build_id <= 0 or result.get("channel") != "html5"
             or result.get("dryRun") or result.get("skipped")):
         raise RuntimeError("Upload outcome is unconfirmed; inspect itch before retrying")
-    if on_accepted is not None:
-        on_accepted(build_id)
+    return build_id
+
+
+def push_build(web, version):
+    build_id = upload_build(web, version)
     print(f"Uploaded itch build {build_id}; verifying provider acceptance", flush=True)
     deadline = time.monotonic() + 600
     while time.monotonic() < deadline:

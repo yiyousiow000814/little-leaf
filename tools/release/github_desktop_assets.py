@@ -11,13 +11,12 @@ import tempfile
 import time
 from urllib.parse import urlencode
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 from .common_tag import consume
 from .desktop_archive import MACOS_AD_HOC, MACOS_DEVELOPER_ID, MACOS_TARGET, TARGETS, TOOLCHAIN_FILES, digest, toolchain_digest, verify_receipt
 from .firebase_release_event import extract_tree
 from .firebase_release_gate import REPOSITORY, require
-from .publication_journal import write_receipt
+from .publication_journal import UnknownDelivery, write_receipt
 from .unified_plan import desktop_artifact, desktop_run, tag_object, validate_plan
 
 ARCHIVE = "desktop.zip"
@@ -86,22 +85,6 @@ def archive_record(tag, target, archive, receipt, archive_sha, qualification):
                      **{key: receipt[key] for key in SIGNING_EVIDENCE if key in receipt}, **label}
 
 
-def public_digest(url, size, *, output=None):
-    request = Request(url, headers={"Cache-Control": "no-cache"})
-    with urlopen(request, timeout=60) as stream, (output.open("xb") if output else nullcontext()) as archive:
-        checksum = hashlib.sha256()
-        left = size
-        while left:
-            block = stream.read(min(left, 1048576))
-            require(block, "Public asset ended early")
-            checksum.update(block)
-            if archive is not None:
-                archive.write(block)
-            left -= len(block)
-        require(not stream.read(1), "Public asset exceeds the qualified size")
-    return checksum.hexdigest()
-
-
 def upload_asset(token, release_id, name, file):
     # GitHub rejects duplicate asset names. Use one POST with no redirect or retry.
     connection = http.client.HTTPSConnection("uploads.github.com", timeout=120)
@@ -114,8 +97,13 @@ def upload_asset(token, release_id, name, file):
                 "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "LittleLeaf-Release",
             })
             response = connection.getresponse()
+            if response.status >= 500:
+                raise UnknownDelivery(f"GitHub upload outcome unknown (HTTP {response.status})")
             require(response.status == 201, f"Asset upload returned HTTP {response.status}; inspect the Release")
-            return json.loads(response.read(1024 * 1024))
+            try:
+                return json.loads(response.read(1024 * 1024))
+            except ValueError as error:
+                raise UnknownDelivery("GitHub upload response is unreadable") from error
     finally:
         connection.close()
 
@@ -172,14 +160,14 @@ def require_macos_label(tag, record):
 
 
 def require_public_aggregate(tag, verified):
-    require(all(verified.get(target, {}).get("status") == "verified"
+    require(all(verified.get(target, {}).get("status") == "accepted"
                 and verified[target].get("target") == target for target in TARGETS),
-            "Manifest requires independent readback of all three exact downloads")
+            "Manifest requires GitHub acceptance for all three exact packages")
     require_macos_label(tag, verified[MACOS_TARGET])
 
 
 def attach(api, token, plan, file, record, *, upload=None, verified_downloads=None,
-           readback=public_digest, expected_release_id=None, journal=None):
+           journal=None):
     name = record["name"]
     tag = plan["release_tag"]
     if record.get("target") == MACOS_TARGET or name in (asset_name(tag, MACOS_TARGET),
@@ -188,39 +176,34 @@ def attach(api, token, plan, file, record, *, upload=None, verified_downloads=No
     if name in (MANIFEST, CHECKSUMS):
         expected = manifest_files(plan, verified_downloads or {})[name]
         require(len(expected) == record["bytes"] and hashlib.sha256(expected).hexdigest() == record["sha256"],
-                "Aggregate bytes must describe exactly the independently verified downloads")
+                "Aggregate bytes must describe exactly the accepted asset receipts")
     release_id = destination(api, plan)
-    require(expected_release_id is None or release_id == expected_release_id, "Approved GitHub Release changed before attachment")
     url = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/{record['name']}"
     original = locate(api, release_id, record, url)
     if original is None:
         require(upload is not None and token and destination(api, plan) == release_id,
                 "Explicit approved writer or Release identity missing")
-        require(digest(file) == record["sha256"] and file.stat().st_size == record["bytes"],
-                "Retained bytes changed before upload")
-        if name in (MANIFEST, CHECKSUMS):
-            prefix = f"https://github.com/{REPOSITORY}/releases/download/{plan['release_tag']}/"
-            require(all(item["release_id"] == release_id and item["url"] == prefix + item["name"]
-                        and locate(api, release_id, item, item["url"]) == item["asset_id"]
-                        for item in (verified_downloads[target] for target in TARGETS)),
-                    "Verified desktop assets changed before manifest upload")
+        require(file.stat().st_size == record["bytes"], "Retained package size changed before upload")
         require(destination(api, plan) == release_id and locate(api, release_id, record, url) is None,
                 "Approved destination changed before upload; inspect the Release")
         if journal is not None:
             journal({"status": "upload-outcome-unconfirmed", "asset": record, "release_id": release_id})
-        response = upload(token, release_id, record["name"], file)
-        require(matching_asset(response, record, url), "Upload outcome uncertain; inspect existing asset")
+        try:
+            response = upload(token, release_id, name, file)
+        except (OSError, http.client.HTTPException) as error:
+            raise UnknownDelivery("GitHub upload did not return a confirmation") from error
+        if (not isinstance(response, dict) or type(response.get("id")) is not int
+                or response["id"] <= 0 or response.get("state") != "uploaded"
+                or response.get("name") != name or response.get("size") != record["bytes"]
+                or response.get("digest") not in (None, "sha256:" + record["sha256"])):
+            raise UnknownDelivery("GitHub upload did not confirm the expected asset")
         asset_id = response["id"]
-        if journal is not None:
-            journal({"status": "uploaded-awaiting-verification", "asset": record, "release_id": release_id, "accepted_asset_id": asset_id})
     else:
         asset_id = original
-    require(destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id
-            and readback(url, record["bytes"]) == record["sha256"]
-            and destination(api, plan) == release_id and locate(api, release_id, record, url) == asset_id,
-            "The published download failed exact readback; inspect existing asset")
-    evidence = dict(record, status="verified", asset_id=asset_id, release_id=release_id, url=url,
+    evidence = dict(record, status="accepted", asset_id=asset_id, release_id=release_id, url=url,
                     action="same-bytes" if original is not None else "uploaded")
+    if journal is not None:
+        journal(evidence)
     return evidence
 
 
@@ -240,26 +223,28 @@ def manifest_files(plan, verified):
     }
 
 
-def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=False, manifest_only=False):
+def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=False):
     plan = validate_plan(common["release_plan"])
     folder.mkdir(parents=True, exist_ok=True)
     outcomes = {}
     for target in targets:
         if target not in plan["desktop"]["archives"]:
-            outcomes[target] = {"status": "blocked", "reason": plan["desktop"].get(
+            outcomes[target] = {"status": "skipped", "reason": plan["desktop"].get(
                 "blocked", "No original qualified archive was retained for this target")}
             continue
         try:
             archive, record = qualified_archive(api, common, cutoff, target, folder / target)
             outcomes[target] = attach(
-                api, None if manifest_only else token, plan, archive, record,
-                upload=None if manifest_only else upload_asset,
+                api, token, plan, archive, record,
+                upload=upload_asset,
                 journal=lambda row: write_receipt(folder / target / "publication.json", canonical_plan(row)),
             )
+        except UnknownDelivery as error:
+            outcomes[target] = {"status": "unknown", "reason": str(error)}
         except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
             outcomes[target] = {"status": "failed", "reason": str(error)}
             print(f"{target}: {type(error).__name__}: {error}", flush=True)
-    if publish_manifest and all(outcomes.get(target, {}).get("status") == "verified" for target in TARGETS):
+    if publish_manifest and all(outcomes.get(target, {}).get("status") == "accepted" for target in TARGETS):
         for name, data in manifest_files(plan, outcomes).items():
             try:
                 file = folder / name
@@ -267,6 +252,8 @@ def delivery(api, common, cutoff, targets, folder, token, *, publish_manifest=Fa
                 outcomes[name] = attach(api, token, plan, file, {
                     "name": name, "sha256": digest(file), "bytes": file.stat().st_size,
                 }, upload=upload_asset, verified_downloads=outcomes)
+            except UnknownDelivery as error:
+                outcomes[name] = {"status": "unknown", "reason": str(error)}
             except (OSError, ValueError, RuntimeError, http.client.HTTPException) as error:
                 outcomes[name] = {"status": "failed", "error_type": type(error).__name__}
                 print(f"{name}: {type(error).__name__}: {error}", flush=True)
@@ -304,10 +291,6 @@ def main():
         targets = TARGETS if args.target == "all" else (args.target,)
         outcomes = delivery(api, common, cutoff, targets, work / "desktop", token,
                             publish_manifest=args.target == "all")
-        if args.target != "all" and outcomes[args.target]["status"] == "verified":
-            aggregate = delivery(api, common, cutoff, TARGETS, work / "readback", token,
-                                 publish_manifest=True, manifest_only=True)
-            outcomes.update({name: aggregate[name] for name in (MANIFEST, CHECKSUMS) if name in aggregate})
         args.output.mkdir(parents=True, exist_ok=True)
         for journal in (work / "desktop").glob("*/publication.json"):
             (args.output / (journal.parent.name + "-publication.json")).write_bytes(journal.read_bytes())

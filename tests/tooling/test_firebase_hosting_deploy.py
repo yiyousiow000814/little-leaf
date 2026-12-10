@@ -371,9 +371,12 @@ class HostingTests(unittest.TestCase):
             self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
             self.output.unlink()
             api.calls.clear()
-            result = hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
+            unattended = mock.Mock(side_effect=AssertionError('Tag CD ends at the deployment response'))
+            result = hosting.deploy(self.package, SHA, self.hash, self.output, api, unattended,
                                     staging_origin=origin, tag_delivery=True, finalized=original, verify_tag=lambda: None)
             self.assertEqual(result['hosting_version'], NEW)
+            self.assertEqual(result['status'], 'accepted')
+            unattended.assert_not_called()
             self.assertEqual([(method, urlsplit(path).path) for method, path, *_ in api.calls if method != 'GET'],
                              [('POST', hosting.SITE_PATH + '/releases')])
 

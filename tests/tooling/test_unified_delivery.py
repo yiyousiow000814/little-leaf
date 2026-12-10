@@ -1,9 +1,7 @@
 """Simulate one complete tag-to-delivery request with synthetic destinations."""
 
 import base64
-from email.message import Message
 import hashlib
-import io
 import json
 from pathlib import Path
 import stat
@@ -19,10 +17,10 @@ import yaml
 from release import common_tag
 from release import desktop_archive
 from release import github_desktop_assets as assets
+from release import publish_itch, tag_web_delivery
 from release.desktop_archive import NOTICE, TARGETS, TOOLCHAIN_FILES, digest, inventory, toolchain_digest, verify_receipt
 from release.firebase_release_gate import REPOSITORY
 from release.unified_plan import REQUIRED, WORKFLOW, desktop_artifact, select_desktop, validate_plan
-from release.verify_web_destination import FIREBASE, ITCH, observe_public_entries
 from tests.tooling import test_common_tag as existing
 
 TAG = "v0.1.11"
@@ -84,17 +82,35 @@ class TemporaryRelease:
         self.files[name] = record, data
         return record
 
-    def download(self, url, length):
-        record, data = self.files[url.rsplit("/", 1)[-1]]
-        assert record["browser_download_url"] == url and len(data) == length
-        return hashlib.sha256(data).hexdigest()
-
-
 class UnifiedDeliveryTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(
             desktop_archive, "ENGINE_COPYRIGHT_SHA256", hashlib.sha256(SYNTHETIC_ENGINE_COPYRIGHT).hexdigest(),
         ))
+
+    def test_itch_finishes_on_butler_acknowledgment_without_polling(self):
+        current = {"uploadId": 3, "head": {"id": 20, "userVersion": "0.1.10", "state": "completed"}}
+        common = dict(common_fixture(), version=TAG[1:])
+        hosting = {"release": "release", "version": "version"}
+        api = Mock()
+        with tempfile.TemporaryDirectory() as scratch, \
+                patch.dict(tag_web_delivery.os.environ, {"BUTLER_API_KEY": "fixture"}), \
+                patch.object(tag_web_delivery, "verify_qualified_wrapper"), \
+                patch.object(tag_web_delivery, "prior_journal", return_value=None), \
+                patch.object(tag_web_delivery, "hosting_dependency", return_value=hosting), \
+                patch.object(tag_web_delivery, "release_head", return_value=hosting), \
+                patch.object(tag_web_delivery, "verify_tag"), \
+                patch.object(tag_web_delivery, "check_common_previous"), \
+                patch.object(tag_web_delivery, "butler", side_effect=[current, current]) as preflight, \
+                patch.object(tag_web_delivery, "channel", side_effect=lambda status: status), \
+                patch.object(publish_itch, "butler", return_value={"buildId": 21, "channel": "html5"}) as upload:
+            folder = Path(scratch)
+            result = tag_web_delivery.itch(api, folder, {"source_commit": SOURCE}, {}, common, Mock(), folder, 30, {})
+            self.assertEqual(result, {"status": "accepted", "build_id": 21})
+            self.assertEqual(json.loads((folder / "itch.json").read_bytes())["state"], "accepted")
+            self.assertEqual(preflight.call_count, 2)
+            upload.assert_called_once_with("push", str(folder / "itch-wrapper"), publish_itch.TARGET,
+                                           "--userversion", TAG[1:], "--no-auto-wrap")
 
     def test_same_desktop_bytes_do_not_reupload_and_a_conflicting_asset_is_never_replaced(self):
         destination = TemporaryRelease()
@@ -105,7 +121,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
             record = {"target": target, "name": assets.asset_name(TAG, target),
                       "bytes": file.stat().st_size, "sha256": digest(file)}
             upload = Mock(wraps=destination.upload)
-            options = dict(upload=upload, readback=destination.download)
+            options = dict(upload=upload)
             first = assets.attach(destination, "fixture", plan, file, record, **options)
             second = assets.attach(destination, "fixture", plan, file, record, **options)
             self.assertEqual(first["asset_id"], second["asset_id"])
@@ -123,10 +139,10 @@ class UnifiedDeliveryTests(unittest.TestCase):
         self.assertIs(validate_plan(plan), plan)
         with tempfile.TemporaryDirectory() as scratch, \
                 patch.object(assets, "qualified_archive", return_value=(Path("fixture"), {"target": "linux-x64"})) as read, \
-                patch.object(assets, "attach", return_value={"status": "verified"}) as publish:
+                patch.object(assets, "attach", return_value={"status": "accepted"}) as publish:
             result = assets.delivery(Mock(), common, CUTOFF, ("macos-arm64", "linux-x64"), Path(scratch), "existing")
-        self.assertEqual(result["macos-arm64"]["status"], "blocked")
-        self.assertEqual(result["linux-x64"]["status"], "verified")
+        self.assertEqual(result["macos-arm64"]["status"], "skipped")
+        self.assertEqual(result["linux-x64"]["status"], "accepted")
         self.assertEqual(read.call_args.args[3], "linux-x64")
         publish.assert_called_once()
 
@@ -140,14 +156,11 @@ class UnifiedDeliveryTests(unittest.TestCase):
                        "profile": "synthetic", "startup": "passed", "cold_reopen": True,
                        "rendered_frames": [10, 20], "notice_count": 1, "inventory": inventory(archive, target)}
             record = assets.archive_record(TAG, target, archive, receipt, digest(archive), {})
-            attach = assets.attach
             with patch.object(assets, "qualified_archive", return_value=(archive, record)), \
-                    patch.object(assets, "upload_asset", side_effect=remote.upload) as upload, \
-                    patch.object(assets, "attach", side_effect=lambda *args, **kwargs: attach(
-                        *args, readback=remote.download, **kwargs)):
+                    patch.object(assets, "upload_asset", side_effect=remote.upload) as upload:
                 original = assets.delivery(remote, common_fixture(), CUTOFF, (target,), folder, "fixture")[target]
                 retry = assets.delivery(remote, common_fixture(), CUTOFF, (target,), folder, "fixture")[target]
-            self.assertEqual(original["status"], "verified")
+            self.assertEqual(original["status"], "accepted")
             self.assertTrue(original["name"].endswith("-experimental-unnotarized.zip"))
             self.assertEqual(retry["action"], "same-bytes")
             self.assertEqual(remote.files[original["name"]][1], archive.read_bytes())
@@ -202,20 +215,6 @@ class UnifiedDeliveryTests(unittest.TestCase):
                 with self.subTest(mode=oct(mode)), self.assertRaisesRegex(ValueError, "Unix 0755"):
                     inventory(self.package(root, "linux-x64", linux_mode=mode), "linux-x64")
 
-    def packet(self, root):
-        local, remote = root / "packet", {}
-        for surface in ("public", "public/itch", "itch-wrapper"):
-            (local / surface).mkdir(parents=True, exist_ok=True)
-            for filename in ("index.html", "hosting-release.json"):
-                path = local / surface / filename
-                path.write_text(f"synthetic {TAG} {SOURCE} {surface}/{filename}")
-                if surface != "itch-wrapper":
-                    remote[FIREBASE + ("" if surface == "public" else "itch/") + filename] = path.read_bytes()
-        wrapper = "https://html-classic.itch.zone/html/123/index.html"
-        remote[wrapper] = (local / "itch-wrapper/index.html").read_bytes()
-        remote[ITCH] = f'<iframe src="{wrapper}"></iframe>'.encode()
-        return local, remote
-
     def test_mac_distribution_receipt_keeps_pre_staple_and_final_archive_identities_separate(self):
         with tempfile.TemporaryDirectory() as scratch:
             archive = self.package(Path(scratch), "macos-arm64")
@@ -239,7 +238,7 @@ class UnifiedDeliveryTests(unittest.TestCase):
     def test_desktop_manifest_requires_all_downloads_and_is_byte_stable_on_retry(self):
         plan = common_fixture()["release_plan"]
         rows = {
-            target: {"target": target, "status": "verified", "sha256": "a" * 64,
+            target: {"target": target, "status": "accepted", "sha256": "a" * 64,
                      "name": assets.asset_name(TAG, target), "asset_id": index, "action": "uploaded",
                      "publication_approval_sha256": "c" * 64}
             for index, target in enumerate(TARGETS, 1)
@@ -268,84 +267,8 @@ class UnifiedDeliveryTests(unittest.TestCase):
         self.assertIn(mac["name"].encode(), experimental[assets.CHECKSUMS])
         self.assertIn(mac["distribution_label"].encode(), experimental[assets.MANIFEST])
         rows["linux-x64"]["status"] = "uploaded"
-        with self.assertRaisesRegex(ValueError, "independent readback"):
+        with self.assertRaisesRegex(ValueError, "GitHub acceptance"):
             assets.manifest_files(plan, rows)
-
-    def test_fixed_web_readback_requires_actual_runtime_files_on_each_provider(self):
-        common = dict(common_fixture(), schema_version=3)
-        fixed = "itch/releases/" + TAG + "/" + SOURCE + "/"
-        with tempfile.TemporaryDirectory() as directory:
-            local, remote = self.packet(Path(directory))
-            root = local / "public"
-            (root / fixed).mkdir(parents=True)
-            for name in ("index.html", "hosting-release.json"):
-                data = (root / "itch" / name).read_bytes()
-                (root / fixed / name).write_bytes(data)
-                remote[FIREBASE + fixed + name] = data
-                remote[FIREBASE + "itch/" + name] = b"previous wrapper still uses this entry"
-                (root / "itch" / name).unlink()
-            wrapper = "https://html-classic.itch.zone/html/123/"
-            (local / "itch-wrapper/hosting-release.json").unlink()
-            for name in ("index.js", "index.wasm", "index.pck", "little_leaf_firebase.js"):
-                data = name.encode()
-                (root / fixed / name).write_bytes(data)
-                (root / name).write_bytes(data)
-                (local / "itch-wrapper" / name).write_bytes(data)
-                remote[FIREBASE + fixed + name] = remote[FIREBASE + name] = remote[wrapper + name] = data
-            remote[FIREBASE] = remote[FIREBASE + "index.html"]
-            remote[FIREBASE + fixed] = remote[FIREBASE + fixed + "index.html"]
-            files = {path.relative_to(local).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-                     for path in local.rglob("*") if path.is_file()}
-            (local / "firebase-variant-manifest.json").write_text(json.dumps({"files": files}))
-            frame = "frame-ancestors https://html-classic.itch.zone https://siowyiyou.itch.io"
-            effective = {url: [("Content-Security-Policy", frame), ("Cache-Control", "no-cache")]
-                         for url in (FIREBASE + fixed, FIREBASE + fixed + "index.html")}
-            effective[FIREBASE] = [("Cache-Control", "max-age=3600")]
-            effective[FIREBASE + "index.html"] = [("Cache-Control", "no-cache")]
-            effective[FIREBASE + "hosting-release.json"] = [("Cache-Control", "no-store")]
-            effective[FIREBASE + fixed + "hosting-release.json"] = [("Cache-Control", "no-store")]
-            for url in (FIREBASE + "index.wasm", FIREBASE + fixed + "index.wasm"):
-                effective[url] = [("Content-Type", "application/wasm")]
-
-            def open_public(url):
-                response = io.BytesIO(remote[url])
-                response.status = 200
-                response.geturl = lambda: url
-                response.headers = Message()
-                for name, value in effective.get(url, []):
-                    response.headers[name] = value
-                return response
-
-            def verify(target):
-                return observe_public_entries(target, local, common, fetch=lambda url, limit: remote[url],
-                                              open_response=open_public)
-
-            firebase = verify("web-firebase")
-            self.assertEqual(firebase["selected_entry"], FIREBASE)
-            self.assertEqual(firebase["served_assets"][FIREBASE]["headers"]["cache-control"], ["max-age=3600"])
-            itch = verify("web-itch")
-            self.assertEqual(itch["selected_entry"], wrapper + "index.html")
-            self.assertIn(FIREBASE + fixed + "little_leaf_firebase.js", itch["served_assets"])
-            moved = b'<iframe src="https://html-classic.itch.zone/html/456/index.html"></iframe>'
-            responses = iter((remote[ITCH], moved))
-            with self.assertRaisesRegex(ValueError, "selected iframe changed"):
-                observe_public_entries("web-itch", local, common, fetch=lambda url, limit: next(responses),
-                                       open_response=open_public)
-            remote[wrapper + "little_leaf_firebase.js"] = b"z" * len(remote[wrapper + "little_leaf_firebase.js"])
-            with self.assertRaisesRegex(ValueError, "Public payload bytes differ"):
-                verify("web-itch")
-            self.assertEqual(verify("web-firebase")["selected_entry"], FIREBASE)
-            effective[FIREBASE + "index.html"] = [("Cache-Control", "max-age=3600")]
-            with self.assertRaisesRegex(ValueError, "Firebase index.html must use no-cache"):
-                verify("web-firebase")
-            effective[FIREBASE + "index.html"] = [("Cache-Control", "no-cache")]
-            effective[FIREBASE + "hosting-release.json"].append(("Cache-Control", "max-age=3600"))
-            with self.assertRaisesRegex(ValueError, "Firebase release marker must use no-store"):
-                verify("web-firebase")
-            effective[FIREBASE + "hosting-release.json"] = [("Cache-Control", "no-store")]
-            effective[FIREBASE + fixed].append(("X-Frame-Options", "DENY"))
-            with self.assertRaisesRegex(ValueError, "frame entry header policy differs"):
-                verify("web-firebase")
 
     def test_expiration_and_job_attempt_fail_closed(self):
         target = "linux-x64"

@@ -5,6 +5,10 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
+class UnknownDelivery(RuntimeError):
+    """A provider write may have succeeded without a usable confirmation."""
+
+
 def write_receipt(path, payload):
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = None

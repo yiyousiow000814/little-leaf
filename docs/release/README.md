@@ -14,8 +14,8 @@ qualification does not create a new release request.
 | A · Release entry | REL01, REL06 | Check owner tag creation, version, source ancestry, tree, immutable ref and exact-main CI. |
 | B · Platform builds | REL02–REL04 | Use pinned Web and desktop tools and the existing x64 and ARM64 exports. |
 | C · Original bytes | REL07, REL13, REL14 | Retain qualified packages and attempt receipts in Actions. Attach desktop ZIPs by their original digests. |
-| D · Delivery | REL05, REL08, REL09 | Publish GitHub downloads independently of Web. Verify the fixed Firebase entry before switching itch. Retry one target against its original run. |
-| E · Verification | REL10–REL12 | Read provider revisions, public bytes, links, package hashes and runtime outcomes in one five-target report. |
+| D · Delivery | REL05, REL08, REL09 | Submit the original desktop and Web packages. Confirm the fixed Firebase entry before uploading the itch wrapper. Retry one target against its original run. |
+| E · Delivery report | REL10–REL12 | Record provider acknowledgments and independent outcomes for the five targets. |
 | F · Cleanup | REL15 | Keep the legacy paths available until the replacement has passed real delivery and recovery. |
 
 Stable releases use `vX.Y.Z` or the existing lowercase hotfix suffix.
@@ -27,25 +27,24 @@ and an incomplete release never changes stable Latest.
 
 For a new tag, **Check and build Web** retains the original common packet.
 **Create GitHub Release** validates that receipt, creates its source Release,
-and attaches the original qualified ZIPs. An identical public download
-succeeds without an upload. A conflicting existing asset stops that target.
-The download manifest and SHA-256 list are created once every desktop asset
-has been independently read back. Public download acceptance runs each
-available desktop ZIP on its native runner with a synthetic profile.
+and attaches the original qualified ZIPs. An existing asset with matching
+GitHub metadata succeeds without another upload. A conflicting asset stops
+only that target. When GitHub accepts all three ZIPs in the desktop batch,
+the workflow publishes the manifest and SHA-256 list from the recorded digests.
 
 **Qualify Firebase release** uses the same common packet for the distinct
 Firebase and itch qualifications. The Hosting writer preserves older
-versioned entries and the old `/itch/` files. It verifies the complete fixed
-entry and its effective frame headers before itch can select the new wrapper.
-A failed or processing itch upload leaves already verified Firebase delivery
-available.
+versioned entries and the old `/itch/` files. The itch upload requires that
+Firebase Hosting has deployed the version-bound entry. Butler's successful
+upload acknowledgment completes the itch target, including when processing
+continues separately. Firebase and desktop results remain independent.
 
 For a desktop retry, select the exact tag and original **Check and build
 Web** tag run in **Create GitHub Release**, and choose one desktop target.
 For a Web retry, choose `tag-retry` in **Deploy reviewed Firebase test
 build**, enter the exact tag and original **Qualify Firebase release** run,
 and choose one Web target. The retry first checks the provider and preserved
-receipts. A current verified target is left alone. A conflicting or uncertain
+receipts. An already accepted target is left alone. A conflicting or uncertain
 write is reported for inspection. When Hosting finalized the original exact
 candidate but never attempted activation, retry can activate that version
 after verifying the original bytes and unchanged baseline. If the original
@@ -54,21 +53,17 @@ replacement bytes.
 
 ### Reading the verification report
 
-The same five-target report is emitted after the Web and desktop branches
-or a target retry. It links the source and original workflow evidence,
-distinguishes processing and missing evidence, and reports publicly verified
-downloads separately from runtime acceptance. The default macOS ARM64 download
-is ad hoc signed and labeled experimental and unnotarized in its filename,
-manifest, and report. It passes native startup and synthetic save/reopen checks
-on the qualified and downloaded ZIPs. macOS may block opening the app with
-Gatekeeper. Developer ID signing, notarization, stapling, and downloaded
-Gatekeeper validation are available through the optional Apple signing job.
+The five-target report links each result to its source and delivery workflow.
+**Accepted** means the provider acknowledged the upload or deployment.
+**Failed** means the attempt hit a confirmed error. **Skipped** means a
+credential, dependency, or original package prevented an attempt. **Unknown**
+means delivery lacks a conclusive receipt. Public links, runtime tests, and
+device checks can be investigated separately from CD.
 
-Firebase's unauthenticated browser start is tested without accessing player
-data. Authenticated cloud save/reopen and physical iPhone and iPad Safari
-results remain separate and are reported as unverified when no actual
-acceptance evidence exists. Chromium or a synthetic fixture does not stand
-in for physical Safari.
+The default macOS ARM64 download is ad hoc signed and labeled experimental and
+unnotarized in its filename, manifest, and report. Native startup and synthetic
+save/reopen are tested on the qualified ZIP before delivery. Developer ID
+signing and notarization remain optional.
 
 ## Shared tag qualification and independent platforms
 

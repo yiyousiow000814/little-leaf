@@ -344,7 +344,7 @@ def restore_previous(api, receipt, previous, original, previous_marker, save):
     save()
 
 
-def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_origin=None, expected_previous=None,
+def deploy(folder, source_sha, manifest_sha, output, api, smoke=None, *, staging_origin=None, expected_previous=None,
            tag_delivery=False, finalized=None, verify_tag=None):
     manifest, marker = verify_live_package(folder, source_sha, manifest_sha, staging_origin=staging_origin)
     common=manifest.get('status') == COMMON_LIVE_STATUS
@@ -436,9 +436,6 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
         return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
                                          ensure_ascii=False, allow_nan=False).encode()).hexdigest()
     baseline_config_hash = config_digest(baseline_config)
-    if tag_delivery:
-        expected_previous = {**previous, 'config_sha256': baseline_config_hash}
-        receipt['automatic_rollback_allowed'] = True
     config_hash = config_digest(config)
     if expected_previous is not None and {**previous, 'config_sha256': baseline_config_hash} != expected_previous:
         raise ValueError('Approved previous release/version/configuration drifted; live unchanged')
@@ -542,6 +539,10 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     if (not RELEASE_RE.fullmatch(release.get('name', ''))
             or release.get('version', {}).get('name') != version or release.get('type') != 'DEPLOY'):
         raise RuntimeError('Hosting release outcome uncertain; inspect before retrying')
+    if tag_delivery:
+        receipt.update(status='accepted', hosting_release=release['name'], hosting_release_time=release.get('releaseTime'))
+        save()
+        return receipt
     receipt.update({'status': 'published-pending-smoke', 'hosting_release': release['name'],
                     'hosting_release_time': release.get('releaseTime')});save()
     try:
