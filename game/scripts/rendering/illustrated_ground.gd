@@ -34,6 +34,7 @@ var floor_content_key := ""
 var floor_strokes: Array[Dictionary] = []
 var pavement_grid := PackedVector2Array()
 var floor_grid := PackedVector2Array()
+var oak_edit_grid := PackedVector2Array()
 var floor_marks := PackedVector2Array()
 var pavement_edges := [PackedVector2Array(),PackedVector2Array()]
 var floor_edges := [PackedVector2Array(),PackedVector2Array()]
@@ -148,7 +149,7 @@ func _build_floor(model):
 	var oak_uvs:=PackedVector2Array()
 	var oak_colors:=PackedColorArray()
 	var oak_indices:=PackedInt32Array()
-	floor_grid.clear();floor_marks.clear();floor_cells.clear();floor_strokes.clear()
+	floor_grid.clear();oak_edit_grid.clear();floor_marks.clear();floor_cells.clear();floor_strokes.clear()
 	floor_edges=[PackedVector2Array(),PackedVector2Array()]
 	var layers={}
 	for z in range(model.MAX_DEPTH):
@@ -160,6 +161,12 @@ func _build_floor(model):
 			if style=="":continue
 			floor_cells.append(cell)
 			if style=="warm_oak" and oak_material!=null:
+				_add_line(oak_edit_grid,point(x,z),point(x+1,z))
+				_add_line(oak_edit_grid,point(x,z),point(x,z+1))
+				if model.floor_style_at(cell+Vector2i.RIGHT)!="warm_oak":
+					_add_line(oak_edit_grid,point(x+1,z),point(x+1,z+1))
+				if model.floor_style_at(cell+Vector2i.DOWN)!="warm_oak":
+					_add_line(oak_edit_grid,point(x,z+1),point(x+1,z+1))
 				var start:=oak_vertices.size()
 				for corner in [Vector2(x,z),Vector2(x+1,z),Vector2(x+1,z+1),Vector2(x,z+1)]:
 					oak_vertices.append(point(corner.x,corner.y))
@@ -281,4 +288,12 @@ func draw_floor(artist):
 	else:
 		for batch in floor_strokes:
 			if not batch.lines.is_empty():preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_multiline(artist,batch.lines,batch.color,float(batch.width)/scale,true)
+	artist.art_transform(Vector2.ZERO)
+
+func draw_oak_edit_grid(artist):
+	if oak_edit_grid.is_empty():
+		return
+	var scale := _begin(artist)
+	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_multiline(
+		artist,oak_edit_grid,Color(.29,.33,.25,.62),1.15/scale,true)
 	artist.art_transform(Vector2.ZERO)

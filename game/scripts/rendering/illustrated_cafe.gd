@@ -454,7 +454,12 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 
 func _draw_depth_tree(entry:Dictionary):
 	var ground:Vector2=entry.position
-	if entry.variant=="oak":_scenery_tree(ground,float(entry.scale))
+	if art_kit!=null and art_kit.rabbit!=null:
+		var scale := float(entry.scale)
+		# Use the same painted tree family for previously vector-only variants.
+		# Existing positions, visibility and painter order still own each tree.
+		_tree(iso(ground.x,ground.y),scale,float(entry.variant!="oak"))
+	elif entry.variant=="oak":_scenery_tree(ground,float(entry.scale))
 	else:Neighborhood.greenery.draw_tree(self,iso(ground.x,ground.y),float(entry.scale)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0),entry.variant)
 
 func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
@@ -1294,6 +1299,8 @@ func _draw():
 	road_traffic.draw(self)
 	if use_batched_ground:ground_art.draw_floor(self)
 	else:_draw_legacy_floor(ground_view)
+	if game.editing and art_kit!=null and art_kit.rabbit!=null and use_batched_ground:
+		ground_art.draw_oak_edit_grid(self)
 	_parcel_ground(hovered_parcel)
 	var interaction=game.interaction if "interaction" in game else null
 	var preview=show_objects and interaction!=null and interaction.preview_active
@@ -1741,7 +1748,7 @@ func draw_review_shrub(world: Vector2, variety: int) -> bool:
 		var texture: Texture2D = art_kit.garden if variety%3==2 and art_kit.garden!=null else art_kit.shrub
 		art_draw_texture_rect_region(texture,area,Rect2(Vector2.ZERO,texture.get_size()),col(Color.WHITE))
 	return true
-func _tree(p: Vector2,s: float):
+func _tree(p: Vector2,s: float,painted_variant:=0.0):
 	# Stable authored variants use the existing tree identities (source scales).
 	# The rear tree is mirrored; the corner sapling is slightly narrower. These
 	# value-only transforms preserve ground anchors and add no draw calls.
@@ -1750,6 +1757,12 @@ func _tree(p: Vector2,s: float):
 	var crown_bounds=RenderVisibility.local_bounds(p,s,Rect2(-58,-145,116,152))
 	var shadow_bounds=Rect2(p+Vector2(2,0)-Vector2(35,11)*s,Vector2(70,22)*s)
 	if not render_bounds_visible(crown_bounds.merge(shadow_bounds)):return
+	if art_kit!=null and art_kit.rabbit!=null and art_kit.oak_tree!=null:
+		var wide := (1.0 - painted_variant * .24) * s
+		var rect := Rect2(p+Vector2(-72*wide,-146*s),Vector2(144*wide,166*s))
+		if painted_variant>0.0:rect.size.x=-rect.size.x
+		art_draw_texture_rect_region(art_kit.oak_tree,rect,Rect2(Vector2.ZERO,art_kit.oak_tree.get_size()),col(Color.WHITE))
+		return
 	# Its old two-pixel shadow offset is screen-relative, so keep it live.
 	ellipse(p+Vector2(2,0),Vector2(35,11)*s,Color(.45,.57,.32,.12))
 	if art_kit!=null and art_kit.oak_tree!=null:
