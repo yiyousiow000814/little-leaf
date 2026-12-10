@@ -167,7 +167,7 @@ static func shoe_outline(ankle:Vector2,axis:Vector2)->Array:
  var center=ankle+axis*1.5;var across=axis.orthogonal();var outline=[]
  for q in [Vector2(-3.9,-1.25),Vector2(-2.8,-2.0),Vector2(1.4,-2.2),Vector2(3.5,-1.6),Vector2(4.1,-.3),Vector2(3.5,1.45),Vector2(1.4,2.15),Vector2(-2.8,1.9),Vector2(-3.9,.95)]:outline.append(center+axis*q.x+across*q.y)
  return outline
-func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
+func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO,layer:int=0):
  var axis:Vector2=axis_override if axis_override.length_squared()>.01 else (Vector2.RIGHT if profile else Vector2(1,-.48 if back else .48).normalized())
  var center=ankle+axis*1.5;var across=axis.orthogonal()
  var local=a.has_method("art_local_begin") and a.use_local_character_geometry and (a.canvas_stream.active or a.native_draw_target!=null)
@@ -177,16 +177,18 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
   # The outline and accents share a placement; do not restore it between them.
   placement=a.art_local_begin(origin+center)
   center=Vector2.ZERO;stroke_origin=Vector2.ZERO
- var outline=shoe_outline(center-axis*1.5,axis)
- if local:a.rounded_poly(outline,.45,"80785b")
- else:shape(outline,"80785b",.45)
- var heel=center-axis*2.9
- if back:
-  a.line(stroke_origin+(heel-across*1.1),stroke_origin+(heel+across*1.1),"68694f",1.1)
-  a.line(stroke_origin+(heel-axis*.25-across*.8),stroke_origin+(heel-axis*.25+across*.8),"a99f7b",.45)
- else:
-  var vamp=center+axis*.65-Vector2(0,.55)
-  a.line(stroke_origin+(vamp-across*1.15),stroke_origin+(vamp+across*1.15),"b1a782",.7)
+ if layer!=2:
+  var outline=shoe_outline(center-axis*1.5,axis)
+  if local:a.rounded_poly(outline,.45,"80785b")
+  else:shape(outline,"80785b",.45)
+ if layer!=1:
+  var heel=center-axis*2.9
+  if back:
+   a.line(stroke_origin+(heel-across*1.1),stroke_origin+(heel+across*1.1),"68694f",1.1)
+   a.line(stroke_origin+(heel-axis*.25-across*.8),stroke_origin+(heel-axis*.25+across*.8),"a99f7b",.45)
+  else:
+   var vamp=center+axis*.65-Vector2(0,.55)
+   a.line(stroke_origin+(vamp-across*1.15),stroke_origin+(vamp+across*1.15),"b1a782",.7)
  if local:a.art_local_end(placement)
 func leg(hip:Vector2,ankle:Vector2,color,width:float,_seat_mix:float,_axis:Vector2):
  a._round_limb(origin+hip,origin+ankle,color,width)
@@ -211,7 +213,7 @@ class EvaluatedPose:
 
 var _immediate_pose := EvaluatedPose.new()
 
-static func evaluate_pose(result: EvaluatedPose, at: Vector2, back: bool, profile: bool, walking: bool, phase: float, staff: bool, settings: Dictionary, action: String, t: float, payload: String, tool: String, seat_mix: float, swing: float) -> void:
+static func evaluate_pose(result: EvaluatedPose, at: Vector2, back: bool, profile: bool, walking: bool, phase: float, staff: bool, settings: Dictionary, action: String, t: float, payload: String, tool: String, seat_mix: float, swing: float, limbs_only: bool=false) -> void:
  var legs=leg_pose(settings,walking,phase,back,profile)
  if staff and action=="cooking":
   # A small upper-body weight transfer drives the scoop while the shoes stay
@@ -232,6 +234,14 @@ static func evaluate_pose(result: EvaluatedPose, at: Vector2, back: bool, profil
  elif action in ["mopping","sweeping"]:near_target=near_shoulder+Vector2(7,4+sin(t*TAU*2))
  if relaxed:near_target=near_shoulder+Vector2.DOWN
  var near_tip=near_shoulder+(near_target-near_shoulder).normalized()*10.5
+ if limbs_only:
+  result.legs=legs
+  result.near_shoulder=near_shoulder
+  result.far_shoulder=far_shoulder
+  result.near_tip=near_tip
+  result.far_tip=far_tip
+  result.carry=carry
+  return
  result.tablet.update(staff,str(settings.get("role","")),action,payload,tool,t,back,near_shoulder,far_shoulder)
  if result.tablet.ordering:
   near_tip=result.tablet.near_hand;far_tip=result.tablet.far_hand

@@ -2,11 +2,24 @@ extends Node2D
 ## Compiles authored actor shapes into ordered indexed parts. There are no
 ## drawable leaf nodes. The artist uses this target only while compiling a packet.
 
+const HeadAtlas = preload("res://scripts/rendering/character_head_atlas.gd")
+const Character = preload("res://scripts/rendering/directional_character_art.gd")
 const Outline = preload("res://scripts/rendering/ordered_pocket_triangles.gd")
 const Strokes = preload("res://scripts/rendering/retained_aa_strokes.gd")
 const PoseShader = preload("res://shaders/packed_actor_pose.gdshader")
 const TABLE_WIDTH := 1024
-const MAX_POSE_BYTES := 16 * 1024 * 1024
+const MAX_ACTORS := 256
+const MAX_TEMPLATES := 96
+enum Part {
+	SHADOW, REAR_CASE, REAR_HANDLE, REAR_TRAY, REAR_SHAFT, REAR_BRUSH, REAR_GRIP,
+	FAR_ARM, FAR_LEG, FAR_SOLE, FAR_ACCENT, NEAR_LEG, TORSO, NEAR_SOLE, NEAR_ACCENT,
+	APPAREL, STRAP, FRONT_CASE, NEAR_ARM, PROP,
+	FRONT_HANDLE, FRONT_TRAY, FRONT_SHAFT, FRONT_BRUSH, FRONT_GRIP, NEAR_GRIP, HEAD,
+}
+const PART_COUNT := Part.HEAD + 1
+const POSE_STRIDE := 3
+const POSE_BYTES := PART_COUNT * POSE_STRIDE * 8
+const SHAFT_LENGTH := 16.0
 
 class Geometry:
 	var points: PackedVector2Array
@@ -16,14 +29,19 @@ class Geometry:
 
 class Actor:
 	var stop_at := 0
-	var visual: Array
-	var layout: Array
-	var reference: Array[PackedVector2Array]
-	var dynamic: PackedByteArray
+	var meshes: Dictionary = {}
+	var last_style: Array
 	var mesh: ArrayMesh
-	var upload: PackedByteArray
-	var offset := 0
-	var capacity := 0
+	var pose := Character.EvaluatedPose.new()
+	var pose_written := false
+	var anchor := Vector2.INF
+	var blink_offset := Vector2.ZERO
+	var blink := false
+	var frame := -1
+	var offset: int
+
+	func _init(byte_offset: int) -> void:
+		offset = byte_offset
 
 class Slot extends Node2D:
 	var item := RenderingServer.canvas_item_create()
@@ -50,21 +68,25 @@ var _packet: Array[Geometry] = []
 var _supported := true
 var _mesh_surfaces: Dictionary = {}
 var _aa_vertices: Dictionary = {}
-var _rigid_bodies: Dictionary = {}
+var _templates: Dictionary = {}
+var _bake_basis := 0.0
+var _author := Character.new()
 var _actors: Dictionary[String, Actor] = {}
 var _slots: Dictionary[int, Slot] = {}
-var _vertices := PackedByteArray()
-var _visible_pages: Dictionary[int, PackedByteArray] = {}
-var _free_pages: Dictionary[int, Array] = {}
+var _palette := PackedVector2Array()
+var _palette_dirty := false
+var _free_offsets: Array[int] = []
 var _page_tail := 0
 var _frame := 0
 var accepted := 0
 var missed := 0
 var upload_bytes := 0
+var template_compilations := 0
+var mesh_builds := 0
 
 func begin(head: Texture2D, moving: Texture2D) -> bool:
 	_frame += 1
-	_visible_pages.clear()
+	_palette_dirty = false
 	accepted = 0
 	missed = 0
 	upload_bytes = 0
@@ -90,12 +112,14 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 	_source_textures = [head, moving]
 	if _rows == 0:
 		_rows = 1
+		_palette.resize(TABLE_WIDTH)
 		_table.set_image(Image.create_empty(TABLE_WIDTH, 1, false, Image.FORMAT_RGF))
 	_material.shader = PoseShader
 	_material.set_shader_parameter("pose_table", _table)
 	_actors.clear()
-	_rigid_bodies.clear()
-	_free_pages.clear()
+	_templates.clear()
+	_bake_basis = 0.0
+	_free_offsets.clear()
 	_page_tail = 0
 	for slot in _slots.values():
 		slot.mesh = null
@@ -112,25 +136,20 @@ func finish() -> void:
 	if _frame % 120 == 0:
 		for key in _actors.keys():
 			if _actors[key].stop_at < _frame:
-				_release_page(_actors[key])
+				_free_offsets.append(_actors[key].offset)
 				_actors.erase(key)
-	if _visible_pages.is_empty():
+	if not _palette_dirty:
 		return
-	_vertices.clear()
-	var offsets := _visible_pages.keys()
-	offsets.sort()
-	for offset: int in offsets:
-		_vertices.resize(offset)
-		_vertices.append_array(_visible_pages[offset])
-	var rows := maxi(_rows, nearest_po2(ceili(float(_vertices.size()) / (TABLE_WIDTH * 8))))
-	_vertices.resize(TABLE_WIDTH * rows * 8)
-	upload_bytes = _vertices.size()
-	_image.set_data(TABLE_WIDTH, rows, false, Image.FORMAT_RGF, _vertices)
+	var bytes := _palette.to_byte_array()
+	upload_bytes = bytes.size()
+	var rows := _palette.size() / TABLE_WIDTH
+	_image.set_data(TABLE_WIDTH, rows, false, Image.FORMAT_RGF, bytes)
 	if rows != _rows:
 		_table.set_image(_image)
 		_rows = rows
 	else:
 		_table.update(_image)
+
 
 func dispose() -> void:
 	for slot in _slots.values():
@@ -139,26 +158,83 @@ func dispose() -> void:
 	_slots.clear()
 
 
-func present(artist: Node2D, key: String, shape: Array, placement: Transform2D, paint: Callable) -> bool:
-	var actor: Actor = _actors.get(key)
-	if actor == null:
-		actor = Actor.new()
-		_actors[key] = actor
-	actor.stop_at = _frame + 120
-	var visual := [shape, placement.x, placement.y]
-	if actor.visual != visual:
-		transform = placement
-		_packet.clear()
-		_supported = true
-		artist.paint_native_object(self, paint)
-		if not _supported or _packet.is_empty() or not _compact(actor):
-			actor.mesh = null
-			actor.visual.clear()
+func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, species: int, back: bool, staff: bool, walking: bool, phase: float, options: Dictionary) -> bool:
+	var action: String = options.action
+	var payload: String = options.payload
+	var seat_mix: float = options.seat_mix
+	var quiet_seated := seat_mix == 1.0 and not walking and not staff and payload == "none" and action in ["ordering", "waiting_meal", "waiting_drink"]
+	var unseated := seat_mix == 0.0 and action in ["walking", "idle", "standby", "carrying_to_pass", "carrying_plate", "carrying_drink", "carrying_dishes"]
+	var sweeping: bool = seat_mix == 0.0 and staff and action == "sweeping" and options.tool == "broom" and payload in ["none", "trash"]
+	var regular: bool = (quiet_seated or unseated) and options.tool == "none" and payload in ["none", "plate", "drink", "dishes"]
+	if ((not regular and not sweeping) or options.get("dismounting", false)
+			or options.get("hide_reach", false) or options.get("reach_overlay", false)):
+		missed += 1
+		return false
+	var outer := artist.get_global_transform_with_canvas() * placement
+	var basis := outer.x.length()
+	# The captured AA geometry belongs to a uniform raster scale. A camera
+	# zoom uses the existing path until this representation supports its AA.
+	if not artist.use_cached_heads or not artist.use_cached_moving_art or basis > 3.0 or basis <= 0.0 or not is_equal_approx(basis, outer.y.length()) or not is_zero_approx(outer.x.dot(outer.y)):
+		missed += 1
+		return false
+	if _bake_basis == 0.0:
+		_bake_basis = basis
+	if not is_equal_approx(basis, _bake_basis):
+		missed += 1
+		return false
+	var style := [species, options.shirt, back, staff, options.chef_hat, staff and options.role == "waiter", quiet_seated, payload, sweeping]
+	if not _templates.has(style):
+		if _templates.size() >= MAX_TEMPLATES:
 			missed += 1
 			return false
-		actor.visual = visual
-	if actor.mesh == null:
+		_templates[style] = _compile_template(artist, placement, style)
+	var template: Array = _templates[style]
+	if template.is_empty():
+		missed += 1
 		return false
+	var actor: Actor = _actors.get(key)
+	if actor == null:
+		if _free_offsets.is_empty() and _page_tail >= MAX_ACTORS * POSE_BYTES:
+			missed += 1
+			return false
+		var byte_offset := _page_tail
+		if _free_offsets.is_empty():
+			_page_tail += POSE_BYTES
+			var rows := nearest_po2(ceili(float(_page_tail) / (TABLE_WIDTH * 8)))
+			if rows * TABLE_WIDTH > _palette.size():
+				_palette.resize(rows * TABLE_WIDTH)
+		else:
+			byte_offset = _free_offsets.pop_back()
+		actor = Actor.new(byte_offset)
+		_actors[key] = actor
+	if actor.frame == _frame:
+		missed += 1
+		return false
+	actor.frame = _frame
+	actor.stop_at = _frame + 120
+	if actor.mesh == null or actor.last_style != style:
+		if not actor.meshes.has(style):
+			if actor.meshes.size() >= 8:
+				actor.meshes.clear()
+			actor.meshes[style] = _make_template_mesh(template, actor.offset >> 3)
+		actor.mesh = actor.meshes[style]
+		actor.last_style = style
+		actor.pose_written = false
+		var open: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, false, options.chef_hat, false)]
+		var shut: Rect2 = artist.head_atlas.regions[HeadAtlas.key(species, back, true, options.chef_hat, false)]
+		actor.blink_offset = (shut.position - open.position) / _atlas_size
+		actor.blink = not bool(options.blink)
+	if actor.blink != bool(options.blink):
+		actor.blink = bool(options.blink)
+		_palette[(actor.offset >> 3) + Part.HEAD * POSE_STRIDE + 2] = actor.blink_offset if actor.blink else Vector2.ZERO
+		_palette_dirty = true
+	if not quiet_seated or not actor.pose_written or actor.anchor != at:
+		var blend := clampf(float(options.get("blend", 1.0 if walking else 0.0)), 0.0, 1.0)
+		Character.evaluate_pose(actor.pose, at, back, false, walking, phase, staff, options, action, float(options.progress), payload, options.tool, seat_mix, (sin(phase*TAU)*2.0 if walking else 0.0)*blend*(1.0-seat_mix), not sweeping)
+		_write_transforms(actor, at, back, sweeping)
+		actor.pose_written = true
+		actor.anchor = at
+		_palette_dirty = true
 	var order: int = artist.canvas_stream.cursor
 	var slot: Slot = _slots.get(order)
 	if slot == null:
@@ -176,82 +252,173 @@ func present(artist: Node2D, key: String, shape: Array, placement: Transform2D, 
 		RenderingServer.canvas_item_clear(slot.item)
 		RenderingServer.canvas_item_add_mesh(slot.item, actor.mesh.get_rid(), Transform2D.IDENTITY, Color.WHITE, _atlas.get_rid())
 		slot.mesh = actor.mesh
-	if not actor.upload.is_empty():
-		_visible_pages[actor.offset] = actor.upload
 	accepted += 1
 	return true
 
-func _compact(actor: Actor) -> bool:
-	var layout := []
-	for part in _packet:
-		layout.append([part.points.size(), part.colors, part.uv, part.indices])
-	var rebuild := actor.mesh == null or actor.layout != layout
-	if rebuild:
-		actor.layout = layout
-		actor.reference.clear()
-		actor.dynamic.clear()
-		actor.dynamic.resize(_packet.size())
-		for part in _packet:
-			actor.reference.append(part.points)
-	actor.upload.clear()
-	for i in _packet.size():
-		var points := _packet[i].points
-		if actor.dynamic[i] == 0 and actor.reference[i] != points:
-			actor.dynamic[i] = 1
-			rebuild = true
-		if actor.dynamic[i] == 1:
-			actor.upload.append_array(points.to_byte_array())
-	if actor.upload.size() > actor.capacity:
-		_release_page(actor)
-		var capacity := nearest_po2(actor.upload.size())
-		var free: Array = _free_pages.get(capacity, [])
-		if free.is_empty():
-			if _page_tail + capacity > MAX_POSE_BYTES:
-				return false
-			actor.offset = _page_tail
-			_page_tail += capacity
-		else:
-			actor.offset = free.pop_back()
-		actor.capacity = capacity
-		rebuild = true
-	if not rebuild:
-		return true
-	var positions := PackedVector2Array()
+
+func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool) -> void:
+	var pose := actor.pose
+	var legs := pose.legs
+	var body: Vector2 = at + legs.body
+	var far_axis: Vector2 = legs.far_axis
+	var near_axis: Vector2 = legs.near_axis
+	var far_ankle: Vector2 = body + legs.far_foot
+	var near_ankle: Vector2 = body + legs.near_foot
+	var first := actor.offset >> 3
+	_write_part(first, Part.SHADOW, at, Vector2.RIGHT)
+	_write_part(first, Part.REAR_CASE, body, Vector2.RIGHT)
+	_write_part(first, Part.FAR_ARM, body + pose.far_shoulder, (pose.far_tip - pose.far_shoulder).normalized())
+	_write_part(first, Part.FAR_LEG, body + legs.far_hip, ((legs.far_foot as Vector2) - legs.far_hip).normalized())
+	_write_part(first, Part.FAR_SOLE, far_ankle, far_axis)
+	_write_part(first, Part.FAR_ACCENT, far_ankle + _shoe_accent_offset(far_axis, back), far_axis)
+	_write_part(first, Part.NEAR_LEG, body + legs.near_hip, ((legs.near_foot as Vector2) - legs.near_hip).normalized())
+	_write_part(first, Part.TORSO, body, Vector2.RIGHT)
+	_write_part(first, Part.NEAR_SOLE, near_ankle, near_axis)
+	_write_part(first, Part.NEAR_ACCENT, near_ankle + _shoe_accent_offset(near_axis, back), near_axis)
+	_write_part(first, Part.APPAREL, body, Vector2.RIGHT)
+	_write_part(first, Part.STRAP, body, Vector2.RIGHT)
+	_write_part(first, Part.FRONT_CASE, body, Vector2.RIGHT)
+	_write_part(first, Part.NEAR_ARM, body + pose.near_shoulder, (pose.near_tip - pose.near_shoulder).normalized())
+	_write_part(first, Part.PROP, body + pose.carry, Vector2.RIGHT)
+	_write_part(first, Part.HEAD, body, Vector2.RIGHT)
+	if sweeping:
+		var sweep := pose.cleaning_pose
+		var axis: Vector2 = sweep.axis
+		var tray: Vector2 = body + sweep.pan
+		var brush: Vector2 = body + sweep.brush
+		var first_tool: int = Part.REAR_HANDLE if back else Part.FRONT_HANDLE
+		_write_segment(first, first_tool, body + pose.far_tip, tray + axis * 3.5 + Vector2(0,-2))
+		_write_part(first, first_tool + 1, tray, Vector2.RIGHT)
+		_write_segment(first, first_tool + 2, body + sweep.shaft_top, brush)
+		_write_part(first, first_tool + 3, brush, Vector2.RIGHT)
+		_write_part(first, first_tool + 4, body + pose.far_tip, Vector2.RIGHT)
+		_write_part(first, Part.NEAR_GRIP, body + pose.near_tip, Vector2.RIGHT)
+
+
+func _write_part(first: int, part: int, origin: Vector2, axis: Vector2) -> void:
+	var address := first + POSE_STRIDE * part
+	_palette[address] = origin
+	_palette[address + 1] = axis
+
+
+func _write_segment(first: int, part: int, start: Vector2, end: Vector2) -> void:
+	var direction := end - start
+	_write_part(first, part, start, direction.normalized())
+	_palette[first + POSE_STRIDE * part + 2] = Vector2(direction.length() - SHAFT_LENGTH, 0)
+
+
+static func _shoe_accent_offset(axis: Vector2, back: bool) -> Vector2:
+	return Vector2.ZERO if back else (-axis.orthogonal() - Vector2.DOWN) * .55
+
+
+func _compile_template(artist: Node2D, placement: Transform2D, style: Array) -> Array:
+	# Only a new discrete costume/face template calls authored drawing.
+	template_compilations += 1
+	transform = Transform2D(placement.x, placement.y, Vector2.ZERO)
+	_author.a = artist
+	_author.origin = Vector2.ZERO
+	_author.back = style[2]
+	_author.profile = false
+	var tablet := Character.WaiterTabletArt.new()
+	tablet.enabled = style[5]
+	tablet.back = style[2]
+	var fur: String = Character.FUR[style[0]]
+	var shadow := "b77d42" if style[0] == 1 else "ded2b0"
+	var length := Character.SEATED_LEG_REACH if style[6] else Character.LEG_LENGTH
+	var sweep_parts := _sweep_parts(artist, style[2], style[7] == "trash", fur, shadow) if style[8] else []
+	var callbacks := [
+		_author.ellipse.bind(Vector2(2 if style[6] else 0,2), Vector2(10,3.1), Color(.37,.42,.29,.12)),
+		tablet.draw_case.bind(artist, Vector2.ZERO) if tablet.back else Callable(),
+		sweep_parts[0] if style[8] and style[2] else Callable(),
+		sweep_parts[1] if style[8] and style[2] else Callable(),
+		sweep_parts[2] if style[8] and style[2] else Callable(),
+		sweep_parts[3] if style[8] and style[2] else Callable(),
+		sweep_parts[4] if style[8] and style[2] else Callable(),
+		_author.paw.bind(Vector2.ZERO, Vector2.RIGHT * 10.5, shadow, 4.4),
+		_author.leg.bind(Vector2.ZERO, Vector2.RIGHT * length, "938b6c", 3.8, 0.0, Vector2.RIGHT),
+		_author.shoe.bind(Vector2.ZERO, false, Vector2.RIGHT, 1),
+		_author.shoe.bind(Vector2.ZERO, false, Vector2.RIGHT, 2),
+		_author.leg.bind(Vector2.ZERO, Vector2.RIGHT * length, "a19774", 4.1, 0.0, Vector2.RIGHT),
+		_author.draw_torso.bind(style[0], style[1]),
+		_author.shoe.bind(Vector2.ZERO, true, Vector2.RIGHT, 1),
+		_author.shoe.bind(Vector2.ZERO, true, Vector2.RIGHT, 2),
+		_author.draw_apparel.bind(style[0], style[3]),
+		tablet.draw_strap.bind(artist, Vector2.ZERO),
+		tablet.draw_case.bind(artist, Vector2.ZERO) if not tablet.back else Callable(),
+		_author.paw.bind(Vector2.ZERO, Vector2.RIGHT * 10.5, fur, 4.8),
+		artist._action_prop.bind(Vector2.ZERO, Vector2.ZERO, "walking", 0.0, style[7], "none") if not style[8] else Callable(),
+		sweep_parts[0] if style[8] and not style[2] else Callable(),
+		sweep_parts[1] if style[8] and not style[2] else Callable(),
+		sweep_parts[2] if style[8] and not style[2] else Callable(),
+		sweep_parts[3] if style[8] and not style[2] else Callable(),
+		sweep_parts[4] if style[8] and not style[2] else Callable(),
+		sweep_parts[5] if style[8] else Callable(),
+		artist._paint_retained_head.bind(style[0], style[2], false, style[4], false, 3 if style[2] else 0, true),
+	]
+	var parts := []
+	_supported = true
+	for paint: Callable in callbacks:
+		_packet = []
+		if paint.is_valid():
+			artist.paint_native_object(self, _bake_part.bind(paint))
+		if not _supported:
+			_packet = []
+			return []
+		parts.append(_packet)
+	_packet = []
+	return parts
+
+
+func _sweep_parts(artist: Node2D, back: bool, loaded: bool, fur: String, shadow: String) -> Array:
+	var axis := Vector2(1, -.45 if back else .45).normalized()
+	return [
+		_author.line.bind(Vector2.ZERO, Vector2.RIGHT * SHAFT_LENGTH, "809c8e", 1.8),
+		artist._dustpan_tray.bind(Vector2.ZERO, axis, loaded),
+		_author.line.bind(Vector2.ZERO, Vector2.RIGHT * SHAFT_LENGTH, "aa9161", 1.9),
+		artist._broom_head.bind(Vector2.ZERO, axis, Vector2(-axis.y, axis.x)*Vector2(1,.42)),
+		_author.ellipse.bind(Vector2.ZERO, Vector2(2,2), shadow),
+		_author.ellipse.bind(Vector2.ZERO, Vector2(2.1,2.1), fur),
+	]
+
+
+static func _bake_part(paint: Callable) -> void:
+	# Some authored helpers return contacts. This cold compiler only needs
+	# their geometry, so never submit a synthetic contact to the live artist.
+	paint.call()
+
+
+func _make_template_mesh(parts: Array, first: int) -> ArrayMesh:
+	mesh_builds += 1
+	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
-	var dynamic_index := actor.offset >> 3
-	for i in _packet.size():
-		var part := _packet[i]
-		var base := positions.size()
-		for index in part.indices:
-			indices.append(base + index)
-		colors.append_array(part.colors)
-		uv.append_array(part.uv)
-		if actor.dynamic[i] == 1:
-			for j in part.points.size():
-				positions.append(Vector2(-65537 - dynamic_index, 0))
-				dynamic_index += 1
-		else:
-			positions.append_array(part.points)
+	var selectors := PackedFloat32Array()
+	for i in parts.size():
+		for primitive: Geometry in parts[i]:
+			var base := vertices.size()
+			for j in primitive.indices:
+				indices.append(base + j)
+			vertices.append_array(primitive.points)
+			uv.append_array(primitive.uv)
+			colors.append_array(primitive.colors)
+			var is_shaft := i in [Part.REAR_HANDLE, Part.REAR_SHAFT, Part.FRONT_HANDLE, Part.FRONT_SHAFT]
+			for point in primitive.points:
+				selectors.append(float(first + POSE_STRIDE * i))
+				selectors.append(2.0 if i == Part.HEAD else (1.0 if is_shaft and point.x > SHAFT_LENGTH * .5 else 0.0))
+
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = positions
-	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_CUSTOM0] = selectors
 	arrays[Mesh.ARRAY_INDEX] = indices
-	actor.mesh = ArrayMesh.new()
-	actor.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	actor.mesh.custom_aabb = AABB(Vector3(-220, -220, -1), Vector3(440, 440, 2))
-	return true
-
-func _release_page(actor: Actor) -> void:
-	if actor.capacity > 0:
-		if not _free_pages.has(actor.capacity):
-			_free_pages[actor.capacity] = []
-		_free_pages[actor.capacity].append(actor.offset)
-		actor.capacity = 0
-		actor.offset = 0
+	var mesh := ArrayMesh.new()
+	var flags := Mesh.ARRAY_FLAG_USE_2D_VERTICES | (Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	mesh.custom_aabb = AABB(Vector3(-100, -150, -1), Vector3(200, 250, 2))
+	return mesh
 
 
 func _append(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVector2Array, indices: PackedInt32Array, xf: Transform2D, tint: Color, texture: Texture2D = null) -> void:
@@ -280,35 +447,6 @@ func _append(points: PackedVector2Array, colors: PackedColorArray, uvs: PackedVe
 		for uv in uvs:
 			part.uv.append((_origins[index] + uv * size) / _atlas_size)
 	_packet.append(part)
-
-func submit_body(artist: Node2D, paint: Callable, key: Array, placement: Transform2D) -> bool:
-	if not placement.x.is_equal_approx(Vector2.RIGHT) or not placement.y.is_equal_approx(Vector2.DOWN):
-		return false
-	var template: Array[Geometry] = []
-	if _rigid_bodies.has(key):
-		template = _rigid_bodies[key]
-	else:
-		var outer_packet := _packet
-		var outer_transform: Transform2D = artist._art_transform
-		_packet = []
-		artist._set_art_matrix(Transform2D.IDENTITY)
-		paint.call()
-		artist._set_art_matrix(outer_transform)
-		template = _packet
-		_packet = outer_packet
-		if _supported:
-			if _rigid_bodies.size() >= 96:
-				_rigid_bodies.clear()
-			_rigid_bodies[key] = template
-	for part in template:
-		var translated := Geometry.new()
-		translated.points = placement * part.points
-		translated.uv = part.uv
-		translated.colors = part.colors
-		translated.indices = part.indices
-		_packet.append(translated)
-	return true
-
 
 func uses_scalable_body() -> bool:
 	return false

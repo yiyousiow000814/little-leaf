@@ -431,7 +431,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		var face=float(facing.mirror)
 		art_transform(iso(entry.position.x,entry.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		pose["mirror"]=face;pose["view_back"]=bool(facing.back)
-		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
+		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose,"chef",{},null,"street/"+key)
 		art_transform(Vector2.ZERO)
 	while next_tree<scenery_trees.size():
 		_draw_depth_tree(scenery_trees[next_tree])
@@ -450,7 +450,7 @@ func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 		var face=-1.0 if heading.x-heading.y<-.01 else 1.0
 		art_transform(iso(actor.position.x,actor.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		pose["mirror"]=face;pose["view_back"]=heading.x+heading.y<0
-		character(Vector2.ZERO,actor.appearance,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
+		character(Vector2.ZERO,actor.appearance,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose,"chef",{},null,"bus/"+str(actor.key))
 		art_transform(Vector2.ZERO)
 
 func _prune_departed_guest_motion():
@@ -2028,13 +2028,10 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		options.cooking_elapsed=0.0
 		options.cooking_remaining=-1.0
 		options.blend=0.0
+	if _packed_actor_active and not packed_owner.is_empty() and _packed_actor_target.present(self, packed_owner, _art_transform, p, species, away, staff, moving, phase, options):
+		return
 	var callback = _paint_native_character.bind(p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options, shared_solution)
 	var shape := ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options]
-	if _packed_actor_active and not packed_owner.is_empty():
-		# Split parts share their live solution, while keeping independent depth.
-		var part_key := packed_owner + ("|reach" if bool(options.get("reach_overlay", false)) else "|body")
-		if _packed_actor_target.present(self, part_key, shape, _art_transform, callback):
-			return
 	if retain_native_local_object(callback, shape, _art_transform):
 		var owner=native_object_nodes[canvas_stream.cursor-1]
 		owner.contact_progress=progress if retain_contact_clock else NAN
@@ -2324,9 +2321,13 @@ func _action_prop(p: Vector2,hand_offset: Vector2,action: String,t: float,payloa
 
 func _dustpan(at:Vector2,grip:Vector2,axis:Vector2,loaded:bool):
 	# A tall handle and shallow scooped tray are distinct from a plate or a bag.
+	line(grip,at+axis*3.5+Vector2(0,-2),"809c8e",1.8)
+	_dustpan_tray(at,axis,loaded)
+
+
+func _dustpan_tray(at:Vector2,axis:Vector2,loaded:bool):
 	var across=Vector2(-axis.y,axis.x)*Vector2(1,.42)
 	var mouth=at-axis*3.5;var back=at+axis*3.5
-	line(grip,back+Vector2(0,-2),"809c8e",1.8)
 	poly([mouth-across*6,mouth+across*6,back+across*4+Vector2(0,-2),back-across*4+Vector2(0,-2)],"78958a")
 	poly([mouth-across*5,mouth+across*5,back+across*3+Vector2(0,-1.2),back-across*3+Vector2(0,-1.2)],"a7beb0")
 	line(mouth-across*6,mouth+across*6,"d2d9bf",1.0)
@@ -2342,12 +2343,15 @@ func _draw_floor_tools(at:Vector2,pose:Dictionary,action:String,payload:String):
 	if action=="mopping":
 		ellipse(brush,Vector2(6,2.3),"aac0b5")
 		for i in range(4):line(brush+across*(-4+i*2)-axis,brush+across*(-5+i*2)+axis*3,"d1dccb",1.5)
-	else:
-		# Bristles spread across the floor, perpendicular to the sweeping stroke.
-		var heel=brush-axis*1.5;var edge=brush+axis*2.5
-		poly([heel-across*4.5,heel+across*4.5,edge+across*6,edge-across*6],"c4aa6b")
-		line(heel-across*4.5,heel+across*4.5,"947957",2.0)
-		for i in range(6):line(heel+across*(-3.75+i*1.5),edge+across*(-5+i*2),"ddc68d",.7)
+	else:_broom_head(brush,axis,across)
+
+
+func _broom_head(brush:Vector2,axis:Vector2,across:Vector2):
+	# Bristles spread across the floor, perpendicular to the sweeping stroke.
+	var heel=brush-axis*1.5;var edge=brush+axis*2.5
+	poly([heel-across*4.5,heel+across*4.5,edge+across*6,edge-across*6],"c4aa6b")
+	line(heel-across*4.5,heel+across*4.5,"947957",2.0)
+	for i in range(6):line(heel+across*(-3.75+i*1.5),edge+across*(-5+i*2),"ddc68d",.7)
 
 
 var sink_drop_lowering={}
@@ -2693,9 +2697,7 @@ func retain_native_world_object(callback: Callable, at: Vector2, shape: Array) -
 
 func retain_native_body_group(callback: Callable, shape: Array, placement: Transform2D) -> bool:
 	if native_draw_target == null:return false
-	if native_draw_target == _packed_actor_target:
-		var packed_basis := native_draw_target.get_global_transform_with_canvas() * placement
-		return _packed_actor_target.submit_body(self, callback, [shape, opacity, packed_basis.x, packed_basis.y], placement)
+	if native_draw_target == _packed_actor_target:return false
 	var outer = native_draw_target.get_global_transform_with_canvas()
 	var basis=outer*placement
 	var scalable=NativeDrawNode.can_retain_scalable_body(shape) and is_equal_approx(basis.x.length_squared(),basis.y.length_squared()) and is_zero_approx(basis.x.normalized().dot(basis.y.normalized()))
