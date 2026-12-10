@@ -1,5 +1,5 @@
 name: Qualify Firebase release
-run-name: Firebase common tag ${{ github.event.workflow_run.head_branch || format('legacy-{0}', inputs.release_run_id) }}
+run-name: ${{ startsWith(github.event.workflow_run.display_title, 'Qualify owner tag ') && format('Stage tagged Web {0}', github.event.workflow_run.head_branch) || format('Firebase common tag {0}', github.event.workflow_run.head_branch || format('legacy-{0}', inputs.release_run_id)) }}
 on:
   workflow_run:
     workflows: [Check and build Web]

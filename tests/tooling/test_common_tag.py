@@ -88,19 +88,37 @@ class CommonTagTests(unittest.TestCase):
                 root = Path(temporary)
                 output, tag, q, env = self.create_fixture(root, version, template)
                 (output/'qualification.json').write_text(json.dumps(q))
-                with patch.object(common, 'validate_export_inventory', return_value={'release_reuse': q}):
-                    receipt = common.create(output, root, tag, env)
+                owner = {'id': 7, 'login': common.REPOSITORY.split('/')[0], 'type': 'User'}
+                attempt = run(30, q['source_commit'], tag)
+                attempt['repository']['owner'] = owner
+                attempt['actor'] = owner
+                api = Mock()
+                api.read.side_effect = {
+                    'actions/runs/30/attempts/1': attempt,
+                    'git/ref/tags/' + tag: {'object': {'type': 'commit', 'sha': q['source_commit']}},
+                }.__getitem__
+                common.git(root, 'tag', tag)
+                with patch.object(common, 'validate_export_inventory', return_value={'release_reuse': q}), \
+                        patch.object(common, 'source_toolchain', return_value='a' * 64), \
+                        patch.object(common, 'select_desktop', return_value={'archives': {}}):
+                    attempt['actor'] = dict(owner, id=8)
+                    with self.assertRaisesRegex(ValueError, 'repository owner'):
+                        common.create(output, root, tag, env, api=api)
+                    attempt['actor'] = owner
+                    receipt = common.create(output, root, tag, env, api=api)
                     with self.assertRaisesRegex(ValueError, 'cannot be replaced'):
-                        common.create(output, root, tag, env)
+                        common.create(output, root, tag, env, api=api)
                 self.assertEqual(json.loads((output/'common.json').read_text()), receipt)
-                self.assertEqual(receipt['schema_version'], 2)
+                self.assertEqual(receipt['schema_version'], 3)
                 self.assertEqual(receipt['release_plan'], {
                     'release_tag': tag, 'source_commit': env['GITHUB_SHA'], 'source_tree': q['source_tree'],
                     'evidence': {'main_artifact_digest': q['artifact_digest'],
                                  'web_manifest_sha256': common.sha256(output/'web/release-manifest.json'),
                                  'packed_startup_log_sha256': common.sha256(output/'packed-startup.log')},
-                    'targets': {'web-itch': 'platform-gates-required', 'web-firebase': 'platform-gates-required',
-                                'windows-x64': 'unavailable', 'macos': 'unavailable', 'linux': 'unavailable'},
+                    'tag_object': q['source_commit'], 'channel': 'preview' if '-pre.' in tag else 'stable',
+                    'toolchain_sha256': 'a' * 64, 'desktop': {'archives': {}},
+                    'required_targets': list(common.REQUIRED),
+                    'targets': dict.fromkeys(common.REQUIRED, 'platform-gates-required'),
                 })
 
     def test_tag_entry_refuses_invalid_tags_wrong_source_and_ordinary_runs(self):
@@ -309,7 +327,11 @@ class PlatformTests(unittest.TestCase):
         self.assertIn('common_firebase.py',json.dumps(itch))
         self.assertIn('--firebase-variant',json.dumps(itch))
         self.assertNotIn('common-release/web',json.dumps(itch))
-        self.assertEqual(trigger(deploy)['workflow_run']['workflows'],['Release Web to itch.io'])
+        self.assertEqual(trigger(deploy)['workflow_run']['workflows'],['Release Web to itch.io', 'Qualify Firebase release'])
+        automatic = deploy['jobs']['tag-web']
+        self.assertIn("github.event.workflow_run.name == 'Qualify Firebase release'", automatic['if'])
+        self.assertIn('github.actor == github.repository_owner', automatic['if'])
+        self.assertNotIn('environment', automatic)
         self.assertIn("startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')",deploy['jobs']['common-tag']['if'])
         self.assertIn('--itch-run',json.dumps(deploy['jobs']['common-tag']))
         steps=deploy['jobs']['common-tag']['steps'];index=next(i for i,s in enumerate(steps) if 'google-github-actions/auth@' in s.get('uses',''))

@@ -1,0 +1,35 @@
+name: Qualify exact-main desktop downloads
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'game/export_presets.cfg'
+      - 'tools/ci/toolchain.json'
+      - 'tools/ci/desktop-toolchain.json'
+      - 'tools/qualification/desktop_smoke.py'
+      - 'tools/qualification/macos_arm64_smoke.py'
+      - 'tools/qualification/macos_distribution_signing.py'
+      - 'tools/release/desktop_archive.py'
+      - '.github/workflows/desktop-package.yml'
+      - '.github/workflows/qualify-desktop.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  desktop:
+    if: github.repository == 'yiyousiow000814/little-leaf' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(github.event_name == 'push' && '["windows-x64","macos-arm64","linux-x64"]' || '["windows-x64","linux-x64"]') }}
+    name: desktop (${{ matrix.target }})
+    uses: ./.github/workflows/desktop-package.yml
+    with:
+      target: ${{ matrix.target }}
+      source_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      retain: ${{ github.event_name == 'push' }}
+      distribution: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.target == 'macos-arm64' && vars.LITTLE_LEAF_MACOS_DISTRIBUTION_SIGNER == 'enabled' }}
