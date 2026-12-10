@@ -25,6 +25,7 @@
 - **CI10 Main Web CI** ([PR #502](https://github.com/yiyousiow000814/little-leaf/pull/502)). The timing record compares five and nine native shards and tracks full Guard-to-Gate duration separately from runner queueing.
 
 - **PERF03 packed character rendering** ([PR #504](https://github.com/yiyousiow000814/little-leaf/pull/504)). Live pose and packed drawing are under review. The CPU budget, exact pixels and packed picking remain open. Independent bubble retention and painter-order insertion merged in [PR #505](https://github.com/yiyousiow000814/little-leaf/pull/505).
+- **Full-scene Web rendering** ([PR #506](https://github.com/yiyousiow000814/little-leaf/pull/506)). The Web floor-stroke optimization is merged. [PR #507](https://github.com/yiyousiow000814/little-leaf/pull/507) merged the independent staff contact optimization. The 60 FPS target, asset expansion and physical-device qualification remain open.
 
 ### 持续有效的产品范围补充
 
