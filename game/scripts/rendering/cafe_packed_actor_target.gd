@@ -20,10 +20,10 @@ const PAYLOAD_IDS := {"none": 0, "plate": 1, "drink": 2, "dishes": 3, "trash": 4
 enum Work { NONE, SWEEP, PAN, PAN_BODY, PAN_REACH }
 
 enum Part {
-	SHADOW, REAR_CASE, REAR_HANDLE, REAR_TRAY, REAR_SHAFT, REAR_BRUSH, REAR_GRIP,
+	SHADOW, REAR_CASE, REAR_HANDLE, REAR_TRAY, REAR_CRUMBS, REAR_SHAFT, REAR_BRUSH, REAR_GRIP,
 	FAR_ARM, FAR_LEG, FAR_SOLE, FAR_ACCENT, NEAR_LEG, TORSO, NEAR_SOLE, NEAR_ACCENT,
 	APPAREL, STRAP, FRONT_CASE, NEAR_ARM, PROP,
-	FRONT_HANDLE, FRONT_TRAY, FRONT_SHAFT, FRONT_BRUSH, FRONT_GRIP, NEAR_GRIP, HEAD,
+	FRONT_HANDLE, FRONT_TRAY, FRONT_CRUMBS, FRONT_SHAFT, FRONT_BRUSH, FRONT_GRIP, NEAR_GRIP, HEAD,
 }
 # Painter order and transform ownership are independent. Body parts share one
 # transform, as do front/rear tool slots that cannot coexist in a template.
@@ -32,10 +32,10 @@ enum Pose {
 	NEAR_ACCENT, NEAR_ARM, PROP, HANDLE, TRAY, SHAFT, BRUSH, FAR_GRIP, NEAR_GRIP,
 }
 const PART_POSE := [
-	Pose.SHADOW, Pose.BODY, Pose.HANDLE, Pose.TRAY, Pose.SHAFT, Pose.BRUSH, Pose.FAR_GRIP,
+	Pose.SHADOW, Pose.BODY, Pose.HANDLE, Pose.TRAY, Pose.PROP, Pose.SHAFT, Pose.BRUSH, Pose.FAR_GRIP,
 	Pose.FAR_ARM, Pose.FAR_LEG, Pose.FAR_SOLE, Pose.FAR_ACCENT, Pose.NEAR_LEG, Pose.BODY, Pose.NEAR_SOLE, Pose.NEAR_ACCENT,
 	Pose.BODY, Pose.BODY, Pose.BODY, Pose.NEAR_ARM, Pose.PROP,
-	Pose.HANDLE, Pose.TRAY, Pose.SHAFT, Pose.BRUSH, Pose.FAR_GRIP, Pose.NEAR_GRIP, Pose.BODY,
+	Pose.HANDLE, Pose.TRAY, Pose.PROP, Pose.SHAFT, Pose.BRUSH, Pose.FAR_GRIP, Pose.NEAR_GRIP, Pose.BODY,
 ]
 const POSE_STRIDE := 3
 const POSE_BYTES := (Pose.NEAR_GRIP + 1) * POSE_STRIDE * 8
@@ -281,7 +281,7 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 	var work := Work.SWEEP if sweeping else Work.NONE
 	if pan:
 		work = Work.PAN_REACH if overlay else Work.PAN_BODY if hide else Work.PAN
-	var actor := _admit(artist, key + ":reach" if overlay else key, placement, species, shirt_id, options.shirt, back, staff, options.chef_hat, staff and options.role == "waiter", quiet_seated, payload, work, options.blink)
+	var actor := _admit(artist, key + ":reach" if overlay else key, placement, species, shirt_id, options.shirt, back, staff, options.chef_hat, staff and options.role == "waiter", quiet_seated, "none" if sweeping else payload, work, options.blink)
 	if actor == null:
 		return false
 	if not quiet_seated or not actor.pose_written or actor.anchor != at:
@@ -294,7 +294,7 @@ func present(artist: Node2D, key: String, placement: Transform2D, at: Vector2, s
 			_write_part(actor.first_texel, Pose.NEAR_ARM, body + solution.near_shoulder,
 				(solution.near_tip - solution.near_shoulder).normalized())
 		else:
-			_write_transforms(actor, at, back, sweeping, payload != "none" and not sweeping and not pan, solution)
+			_write_transforms(actor, at, back, sweeping, payload != "none" and not sweeping and not pan, solution, payload == "trash")
 		if pan and work != Work.PAN_BODY:
 			_write_pan(actor.first_texel, body, solution, back)
 		actor.pose_written = true
@@ -588,7 +588,7 @@ func _write_walker(first: int, legs: Character.WalkingLegs, back: bool, swing: f
 	_write_body(first, body, legs.far_hip, legs.near_hip, legs.far_foot, legs.near_foot, legs.far_axis, legs.near_axis, back)
 
 
-func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, has_prop: bool, evaluated: Character.EvaluatedPose=null) -> void:
+func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, has_prop: bool, evaluated: Character.EvaluatedPose=null, sweep_loaded: bool=false) -> void:
 	var pose := evaluated if evaluated != null else actor.pose
 	var legs := pose.legs
 	var body: Vector2 = at + legs.body
@@ -606,6 +606,8 @@ func _write_transforms(actor: Actor, at: Vector2, back: bool, sweeping: bool, ha
 		var brush: Vector2 = body + sweep.brush
 		_write_segment(first, Pose.HANDLE, body + pose.far_tip, tray + axis * 3.5 + Vector2(0,-2))
 		_write_part(first, Pose.TRAY, tray, Vector2.RIGHT)
+		# Collapsed crumb triangles retain painter order and cover no area.
+		_write_part(first, Pose.PROP, tray, Vector2.RIGHT if sweep_loaded else Vector2.ZERO)
 		_write_segment(first, Pose.SHAFT, body + sweep.shaft_top, brush)
 		_write_part(first, Pose.BRUSH, brush, Vector2.RIGHT)
 		_write_part(first, Pose.FAR_GRIP, body + pose.far_tip, Vector2.RIGHT)
@@ -730,12 +732,13 @@ func _compile_template(artist: Node2D, placement: Transform2D, species: int, shi
 	var fur: String = Character.FUR[species]
 	var shadow := "b77d42" if species == 1 else "ded2b0"
 	var length := Character.SEATED_LEG_REACH if seated else Character.LEG_LENGTH
-	var sweep_parts := _sweep_parts(artist, back, payload == "trash", fur, shadow) if sweeping else []
+	var sweep_parts := _sweep_parts(artist, back, fur, shadow) if sweeping else []
 	var callbacks := [
 		_author.ellipse.bind(Vector2(2 if seated else 0,2), Vector2(10,3.1), Color(.37,.42,.29,.12)),
 		tablet.draw_case.bind(artist, Vector2.ZERO) if tablet.back else Callable(),
 		sweep_parts[0] if sweeping and back else Callable(),
 		sweep_parts[1] if sweeping and back else Callable(),
+		_pan_crumbs if sweeping and back else Callable(),
 		sweep_parts[2] if sweeping and back else Callable(),
 		sweep_parts[3] if sweeping and back else Callable(),
 		sweep_parts[4] if sweeping and back else Callable(),
@@ -754,6 +757,7 @@ func _compile_template(artist: Node2D, placement: Transform2D, species: int, shi
 		artist._action_prop.bind(Vector2.ZERO, Vector2.ZERO, "walking", 0.0, payload, "none") if not sweeping else Callable(),
 		sweep_parts[0] if sweeping and not back else Callable(),
 		sweep_parts[1] if sweeping and not back else Callable(),
+		_pan_crumbs if sweeping and not back else Callable(),
 		sweep_parts[2] if sweeping and not back else Callable(),
 		sweep_parts[3] if sweeping and not back else Callable(),
 		sweep_parts[4] if sweeping and not back else Callable(),
@@ -797,11 +801,11 @@ func _compile_parts(artist: Node2D, callbacks: Array) -> Array:
 	return parts
 
 
-func _sweep_parts(artist: Node2D, back: bool, loaded: bool, fur: String, shadow: String) -> Array:
+func _sweep_parts(artist: Node2D, back: bool, fur: String, shadow: String) -> Array:
 	var axis := Vector2(1, -.45 if back else .45).normalized()
 	return [
 		_author.line.bind(Vector2.ZERO, Vector2.RIGHT * SHAFT_LENGTH, "809c8e", 1.8),
-		artist._dustpan_tray.bind(Vector2.ZERO, axis, loaded),
+		artist._dustpan_tray.bind(Vector2.ZERO, axis, false),
 		_author.line.bind(Vector2.ZERO, Vector2.RIGHT * SHAFT_LENGTH, "aa9161", 1.9),
 		artist._broom_head.bind(Vector2.ZERO, axis, Vector2(-axis.y, axis.x)*Vector2(1,.42)),
 		_author.ellipse.bind(Vector2.ZERO, Vector2(2,2), shadow),
