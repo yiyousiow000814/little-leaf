@@ -11,6 +11,7 @@ const PoseShader = preload("res://shaders/packed_actor_pose.gdshader")
 const TABLE_WIDTH := 1024
 const MAX_ACTORS := 256
 const MAX_TEMPLATES := 96
+const MAX_TEMPLATE_DATA_BYTES := 8 * 1024 * 1024
 const SEATED_ACTIONS := ["ordering", "waiting_meal", "waiting_drink"]
 const STANDING_ACTIONS := ["walking", "idle", "standby", "carrying_to_pass", "carrying_plate", "carrying_drink", "carrying_dishes"]
 const REGULAR_PAYLOADS := ["none", "plate", "drink", "dishes"]
@@ -45,11 +46,11 @@ class Geometry:
 
 class Actor:
 	var item := RenderingServer.canvas_item_create()
+	var material := ShaderMaterial.new()
 	var parent_item: RID
 	var visible := false
 	var stop_at := 0
-	var meshes: Dictionary[int, ArrayMesh] = {}
-	var template_id := -1
+	var template_id: Vector4i
 	var mesh: ArrayMesh
 	var pose := Character.EvaluatedPose.new()
 	var pose_written := false
@@ -83,13 +84,14 @@ var _atlas_size: Vector2
 var _white: Vector2
 var _table := ImageTexture.new()
 var _image := Image.new()
-var _material := ShaderMaterial.new()
 var _rows := 0
 var _packet: Array[Geometry] = []
 var _supported := true
 var _mesh_surfaces: Dictionary = {}
 var _aa_vertices: Dictionary = {}
-var _templates: Dictionary[int, Array] = {}
+var _templates: Dictionary[Vector4i, ArrayMesh] = {}
+var _template_sizes: Dictionary[Vector4i, int] = {}
+var template_data_bytes := 0
 var _bake_basis := 0.0
 var _author := Character.new()
 var _walking_legs := Character.WalkingLegs.new()
@@ -142,12 +144,12 @@ func begin(head: Texture2D, moving: Texture2D) -> bool:
 		_rows = 1
 		_palette.resize(TABLE_WIDTH)
 		_table.set_image(Image.create_empty(TABLE_WIDTH, 1, false, Image.FORMAT_RGF))
-	_material.shader = PoseShader
-	_material.set_shader_parameter("pose_table", _table)
 	_last_frame.clear()
 	_this_frame.clear()
 	_actors.clear()
 	_templates.clear()
+	_template_sizes.clear()
+	template_data_bytes = 0
 	_bake_basis = 0.0
 	_free_offsets.clear()
 	_page_tail = 0
@@ -250,14 +252,17 @@ func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, s
 		missed += 1
 		return null
 	var flags := int(back) | (int(staff) << 1) | (int(chef_hat) << 2) | (int(waiter) << 3) | (int(quiet_seated) << 4) | (int(sweeping) << 5)
-	# Two species bits, three shirt bits, then ordered-part and payload variants.
-	var template_id := species | (shirt_id << 2) | (flags << 5) | (int(PAYLOAD_IDS[payload]) << 11)
+	var template_id := _template_key(species, shirt_id, flags, PAYLOAD_IDS[payload])
 	var actor: Actor = _actors.get(key)
 	if actor != null and actor.frame == _frame:
 		missed += 1
 		return null
 	if actor == null or actor.template_id != template_id:
-		if not _ensure_template(artist, placement, template_id, species, shirt, back, staff, chef_hat, waiter, quiet_seated, payload, sweeping):
+		if _templates.has(template_id):
+			if _templates[template_id] == null:
+				missed += 1
+				return null
+		elif not _ensure_template(template_id, _compile_template.bind(artist, placement, species, shirt, back, staff, chef_hat, waiter, quiet_seated, payload, sweeping)):
 			missed += 1
 			return null
 	if actor == null:
@@ -273,17 +278,19 @@ func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, s
 		else:
 			byte_offset = _free_offsets.pop_back()
 		actor = Actor.new(byte_offset)
-		RenderingServer.canvas_item_set_material(actor.item, _material.get_rid())
+		actor.material.shader = PoseShader
+		actor.material.set_shader_parameter(&"pose_table", _table)
+		# Compatible canvas mesh batches can read an adjacent item's
+		# instance uniform on Web. Material state separates those batches,
+		# while the mesh itself remains shared.
+		actor.material.set_shader_parameter(&"pose_offset", actor.first_texel)
+		RenderingServer.canvas_item_set_material(actor.item, actor.material.get_rid())
 		RenderingServer.canvas_item_set_default_texture_filter(actor.item, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_LINEAR)
 		_actors[key] = actor
 	actor.frame = _frame
 	actor.stop_at = _frame + 120
 	if actor.mesh == null or actor.template_id != template_id:
-		if not actor.meshes.has(template_id):
-			if actor.meshes.size() >= 8:
-				actor.meshes.clear()
-			actor.meshes[template_id] = _make_template_mesh(_templates[template_id], actor.first_texel)
-		actor.mesh = actor.meshes[template_id]
+		actor.mesh = _templates[template_id]
 		actor.template_id = template_id
 		RenderingServer.canvas_item_clear(actor.item)
 		RenderingServer.canvas_item_add_mesh(actor.item, actor.mesh.get_rid(), Transform2D.IDENTITY, Color.WHITE, _atlas.get_rid())
@@ -300,12 +307,54 @@ func _admit(artist: Node2D, key: String, placement: Transform2D, species: int, s
 	return actor
 
 
-func _ensure_template(artist: Node2D, placement: Transform2D, template_id: int, species: int, shirt: String, back: bool, staff: bool, chef_hat: bool, waiter: bool, seated: bool, payload: String, sweeping: bool) -> bool:
-	if not _templates.has(template_id):
-		if _templates.size() >= MAX_TEMPLATES:
-			return false
-		_templates[template_id] = _compile_template(artist, placement, species, shirt, back, staff, chef_hat, waiter, seated, payload, sweeping)
-	return not _templates[template_id].is_empty()
+# Catalog IDs occupy independent fields. The other fields describe the
+# visible layout and equipment, never the current animation phase or action.
+static func _template_key(species: int, clothing: int, layout: int, equipment: int) -> Vector4i:
+	return Vector4i(species, clothing, layout, equipment)
+
+
+func _ensure_template(template_id: Vector4i, bake: Callable) -> bool:
+	if _templates.has(template_id):
+		return _templates[template_id] != null
+	if not _reserve_template_space(0):
+		return false
+	var parts: Array = bake.call()
+	if parts.is_empty():
+		_templates[template_id] = null
+		return false
+	var bytes := 0
+	for packets: Array in parts:
+		for geometry: Geometry in packets:
+			bytes += 16 * geometry.points.size() + 8 * geometry.uv.size()
+			bytes += 16 * geometry.colors.size() + 4 * geometry.indices.size()
+	if not _reserve_template_space(bytes):
+		return false
+	_templates[template_id] = _make_template_mesh(parts)
+	_template_sizes[template_id] = bytes
+	template_data_bytes += bytes
+	return true
+
+
+func _reserve_template_space(bytes: int) -> bool:
+	if _templates.size() < MAX_TEMPLATES and template_data_bytes + bytes <= MAX_TEMPLATE_DATA_BYTES:
+		return true
+	if bytes > MAX_TEMPLATE_DATA_BYTES:
+		return false
+	# Scan only on a cold miss under pressure. Current actor commands retain
+	# their exact mesh, even if that actor is between visible frames.
+	var in_use: Dictionary[Vector4i, bool] = {}
+	for actor in _actors.values():
+		if actor.mesh != null:
+			in_use[actor.template_id] = true
+	for template_id in _templates.keys():
+		if in_use.has(template_id):
+			continue
+		template_data_bytes -= _template_sizes.get(template_id, 0)
+		_template_sizes.erase(template_id)
+		_templates.erase(template_id)
+		if _templates.size() < MAX_TEMPLATES and template_data_bytes + bytes <= MAX_TEMPLATE_DATA_BYTES:
+			return true
+	return false
 
 
 func _submit(artist: Node2D, actor: Actor, placement: Transform2D) -> void:
@@ -439,6 +488,10 @@ func _compile_template(artist: Node2D, placement: Transform2D, species: int, shi
 		sweep_parts[5] if sweeping else Callable(),
 		artist._paint_retained_head.bind(species, back, false, chef_hat, false, 3 if back else 0, true),
 	]
+	return _compile_parts(artist, callbacks)
+
+
+func _compile_parts(artist: Node2D, callbacks: Array) -> Array:
 	var parts := []
 	_supported = true
 	for paint: Callable in callbacks:
@@ -471,7 +524,7 @@ static func _bake_part(paint: Callable) -> void:
 	paint.call()
 
 
-func _make_template_mesh(parts: Array, first: int) -> ArrayMesh:
+func _make_template_mesh(parts: Array) -> ArrayMesh:
 	mesh_builds += 1
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -488,7 +541,7 @@ func _make_template_mesh(parts: Array, first: int) -> ArrayMesh:
 			colors.append_array(primitive.colors)
 			var is_shaft := i in [Part.REAR_HANDLE, Part.REAR_SHAFT, Part.FRONT_HANDLE, Part.FRONT_SHAFT]
 			for point in primitive.points:
-				selectors.append(float(first + POSE_STRIDE * PART_POSE[i]))
+				selectors.append(float(POSE_STRIDE * PART_POSE[i]))
 				selectors.append(2.0 if i == Part.HEAD else (1.0 if is_shaft and point.x > SHAFT_LENGTH * .5 else 0.0))
 
 	var arrays := []
