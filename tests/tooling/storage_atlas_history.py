@@ -1,10 +1,10 @@
 """Immutable, reviewed Storage Atlas qualification suffixes (newest first).
 
 Use a new first row only when a reviewed canonical replay changes the current
-manifest through a known suffix and exact, reviewed producer-hash changes.
+manifest through a known suffix and replacement of existing producer hashes.
 The reviewer binds the exact source/tree and pixel-proof receipt to that row and
-pins the previously accepted manifest digest. A reviewed addition has no
-previous hash and is removed before checking that exact predecessor.
+pins the previously accepted manifest digest. New producer-set operations need
+an explicit guarded review, not an approximation with these replacement rows.
 
 The verifier can only reverse the reviewed chain. It never derives new pins from
 the live manifest or treats a well-formed, unrecorded suffix as a receipt.
@@ -12,167 +12,52 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
+CURRENT_ATLAS_MANIFEST_SHA = "18bfe1011319893e5b69d032f258444ef79fec633f6456b81f185ce0126a551b"
+
 class AtlasRollback(NamedTuple):
     marker: str
     accepted_suffix: str | tuple[str, ...]
-    sources: tuple[tuple[str, str, str | None], ...]
+    sources: tuple[tuple[str, str, str], ...]
     prior_manifest_sha256: str
     source_count: int | None = None
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "4ea51bcc6167d9fb228a92cc22db6c12dee427156e5b71b7eea3dce9212baf14"
-
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
-        "; PERF03 world bubbles, painter insertion and packed picking original-three ",
+        "; PERF03 default bubble cache allocation fix and painter insertion original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
-        "700fcf4924ecfb696a47c5458b650e0c4dd63845/tree 907be22250c8175f7a80c3508857efd0845ae2e7, "
-        "parity receipt SHA256 558759e47d6585794563da9136332e0004ac1c36c82bd59f4c2e693561c4994c, "
+        "d5d1eca75bb011e3bbab6055314b572a08bb2ea6/tree 24158d04cd806c95a1551dc955b75091faf49aa6, "
+        "parity receipt SHA256 b8d174b328225b10b31611ecf5a60de3ac68e0026cac5380edf7d247563830cf, "
         "independent 9-image RGBA receipt SHA256 "
         "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
         "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
         (
             (
-                "scripts/rendering/cafe_character_pick_geometry.gd",
-                "180ae09a83e8ca470de99348a97fb16f869d546dec3167c417828734a8faead7",
-                "4dee5fdaaf6145f02fc0154d5997b791441aa390d0bd548cec80b5fbfe286bf3",
-            ),
-            (
-                "scripts/rendering/cafe_packed_actor_target.gd",
-                "162c18581ec4baccc3d930162ee1d77134be5456c241def418ed4fff5c97b61c",
-                "7fa0709b9d54e2ec377976844ebbca3664083473a78f01f5af75bba3a8f84dba",
-            ),
-            (
                 "scripts/rendering/illustrated_cafe.gd",
-                "41f8ab574dc24ec63af2fb6716789137a59da6a193e37678fa284d620d92bd24",
-                "b1b1be94716f03926f39ab7b0c5adb495f75f10fd0fada3192dc48c19d624296",
+                "4fc0f0308b630f4939318d540a9af343fb56f218afb5c92832f96c07d3e9e39c",
+                "6cf622b2fb72e9016ab749aac936483444a7a2c69e6bea1a94520d7b4d7b86ee",
             ),
         ),
-        "34f6760eb74423e8cf933512cc5a6702ff9e3d4f3c1d08981bb1895e0df768e5",
-        source_count=87,
+        "5cdcc6d2646920606330c14517d01850526a3e18cea5741aff02b27cb65d52ce",
+        source_count=85,
     ),
     AtlasRollback(
-        "; PERF03 seated actor pose and zoom original-three ",
+        "; PERF03 default world bubbles and painter insertion original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
-        "34d836e61c8e43b6ffda031d4a0b4b65a918aa4f/tree af7247bc34dc341693b4f2e092c9168482f787a6, "
-        "parity receipt SHA256 83318417e3b55448b5ee10f93c2adfe791d20945f1038d6a808d4ddef1a2fce8, "
+        "261db754fe40c88bdef5134c3e3ebccc85db6311/tree b0813a6e3b213bb11d2d33b8f57dc6b2bdb901f5, "
+        "parity receipt SHA256 5ed68c74e51703ace1d91bf19794af33d2c534f44946e1d8f79977475d7b25b9, "
         "independent 9-image RGBA receipt SHA256 "
         "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
         "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
         (
             (
-                "scripts/rendering/cafe_packed_actor_target.gd",
-                "7fa0709b9d54e2ec377976844ebbca3664083473a78f01f5af75bba3a8f84dba",
-                "da50302076b3ebd59f16af1fcaafa7e3744369ec0d212cf00ac6de5ebf824484",
-            ),
-            (
                 "scripts/rendering/illustrated_cafe.gd",
-                "b1b1be94716f03926f39ab7b0c5adb495f75f10fd0fada3192dc48c19d624296",
-                "e45d5317e834128f069179def0aed3f112b60d9b6de8a18f6938c2285d79c42f",
-            ),
-        ),
-        "6f1f2dfca0b79a8de54cfa10de99290f930f4da86ed768f5bc87e2ffbd599733",
-        source_count=87,
-    ),
-    AtlasRollback(
-        "; PERF03 shared actor templates original-three ",
-        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
-        "b00fa4057aa70634f8dc5fcb7c5c83f739a68abc/tree e83a2eb151151378025cb22dbecf7c75a368c047, "
-        "parity receipt SHA256 d45468409479ab93f8075d5336d479362f7ccbf7642d10ca77ae0754a201e669, "
-        "independent 9-image RGBA receipt SHA256 "
-        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
-        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
-        (
-            (
-                "scripts/rendering/cafe_packed_actor_target.gd",
-                "da50302076b3ebd59f16af1fcaafa7e3744369ec0d212cf00ac6de5ebf824484",
-                "4bc673e0c6e09b912a48ee1fc74a6c7784f7e19b926f57190d8576e616606198",
-            ),
-            (
-                "scripts/rendering/illustrated_motion.gd",
-                "33cd9f419f7e53ddbf5270fafb09bbe50db919c7b2e9466978a7423817dda36f",
-                "58c5758bb5ee560e6e755bdd60b6af70458c014f93aa43b7bb0c48f4f7606b25",
-            ),
-            (
-                "shaders/packed_actor_pose.gdshader",
-                "30c3fffff8f2c3a7b165941e50e2a38ad63ea76b09a8be128b4c4256928078da",
-                "4fccdbcacf7af40496f8514b1360f2348ddbaaad55377d16992e4e37c6cdca20",
-            ),
-        ),
-        "0cf955dc8fb719287df70c2c91a4da72f59386d9777faaecc8705921a70c55a9",
-        source_count=87,
-    ),
-    AtlasRollback(
-        "; PERF03 direct live motion original-three ",
-        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
-        "7f9d5690e0f9b9c9c9063418b12b4050529a28a5/tree b3cc477b0f0336150c59196e12e70578153e53bd, "
-        "parity receipt SHA256 c511b8908d056bdd2ea389faa3e4f046c231eb002681c7e172ef8136faf084bf, "
-        "independent 9-image RGBA receipt SHA256 "
-        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
-        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
-        (
-            (
-                "scripts/rendering/cafe_packed_actor_target.gd",
-                "4bc673e0c6e09b912a48ee1fc74a6c7784f7e19b926f57190d8576e616606198",
-                "cd6edb25a854a50412be7f8d13087b37ffacff3c14489181f8f8c6b22c98cdb1",
-            ),
-            (
-                "scripts/rendering/directional_character_art.gd",
-                "e3276b3d8e5127b6fc51bc0a9821d3c969705303d0a6576f1aca1e72471a369f",
-                "33058194b39744fab9b97edb79347a0afe7a99cd75e3272b871eff7c3edad5ad",
-            ),
-            (
-                "scripts/rendering/illustrated_cafe.gd",
-                "e45d5317e834128f069179def0aed3f112b60d9b6de8a18f6938c2285d79c42f",
-                "32f5c85a6f91711aebcb146ccb651698f5ec9d544ccd3dc485ce4f37bd11dabe",
-            ),
-            (
-                "scripts/rendering/illustrated_motion.gd",
-                "58c5758bb5ee560e6e755bdd60b6af70458c014f93aa43b7bb0c48f4f7606b25",
-                "8afacb0469ae47c1bc159eb3a799941fa188241ccb6bfb591e8fc691d6ef3990",
-            ),
-        ),
-        "984ed2412f0b5eb20c899dcfb8d75a5062c133ffd219c4afa26f74995421cd54",
-        source_count=87,
-    ),
-    AtlasRollback(
-        "; PERF03 original-three canonical Linux X11 ",
-        "Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
-        "b3fcfc9b5ef39472173c166cff12d3b3935cc40b/tree aa3d55fcc3eb01fafe987d520715925046eb4600, "
-        "parity receipt SHA256 6c69f7f00dc50e0d73068744f299128df9399b23b291ef80b1f0d0a6dd721ca5, "
-        "independent 9-image RGBA receipt SHA256 "
-        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. The archive matches the "
-        "producer closure byte for byte. Procedural, retained imports, runtime READY, saved and "
-        "original PNG RGBA match the original three references. PNG and import bytes preserved.",
-        (
-            (
-                "scripts/rendering/cafe_packed_actor_target.gd",
-                "cd6edb25a854a50412be7f8d13087b37ffacff3c14489181f8f8c6b22c98cdb1",
-                None,
-            ),
-            (
-                "scripts/rendering/directional_character_art.gd",
-                "33058194b39744fab9b97edb79347a0afe7a99cd75e3272b871eff7c3edad5ad",
-                "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572",
-            ),
-            (
-                "scripts/rendering/illustrated_cafe.gd",
-                "32f5c85a6f91711aebcb146ccb651698f5ec9d544ccd3dc485ce4f37bd11dabe",
+                "6cf622b2fb72e9016ab749aac936483444a7a2c69e6bea1a94520d7b4d7b86ee",
                 "f055c7aab048137f7e92a4ed73b97d5c7ae3cf2c67a6b68e947618e78cc0e22b",
-            ),
-            (
-                "scripts/rendering/illustrated_motion.gd",
-                "8afacb0469ae47c1bc159eb3a799941fa188241ccb6bfb591e8fc691d6ef3990",
-                "5da17e8aef3491d9470c49d42f4d3df5cd9c2d23e5f5dbb393b89e9c839df6ab",
-            ),
-            (
-                "shaders/packed_actor_pose.gdshader",
-                "4fccdbcacf7af40496f8514b1360f2348ddbaaad55377d16992e4e37c6cdca20",
-                None,
             ),
         ),
         "faf545583c523baf7413fc2ed27fd65038319a851f544bb84f751a966387fc93",
-        source_count=87,
+        source_count=85,
     ),
     AtlasRollback(
         "; Native painter slot and contact clock comment qualification ",
