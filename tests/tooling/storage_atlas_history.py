@@ -20,9 +20,42 @@ class AtlasRollback(NamedTuple):
     source_count: int | None = None
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "984ed2412f0b5eb20c899dcfb8d75a5062c133ffd219c4afa26f74995421cd54"
+CURRENT_ATLAS_MANIFEST_SHA = "0cf955dc8fb719287df70c2c91a4da72f59386d9777faaecc8705921a70c55a9"
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; PERF03 direct live motion original-three ",
+        "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
+        "7f9d5690e0f9b9c9c9063418b12b4050529a28a5/tree b3cc477b0f0336150c59196e12e70578153e53bd, "
+        "parity receipt SHA256 c511b8908d056bdd2ea389faa3e4f046c231eb002681c7e172ef8136faf084bf, "
+        "independent 9-image RGBA receipt SHA256 "
+        "2e79802d4e60986fc99afad40ab5ddef078c50b18cd938b2994df635345ea23c. Exact source closure "
+        "and original-three RGBA verified. Atlas PNG and import bytes preserved.",
+        (
+            (
+                "scripts/rendering/cafe_packed_actor_target.gd",
+                "4bc673e0c6e09b912a48ee1fc74a6c7784f7e19b926f57190d8576e616606198",
+                "cd6edb25a854a50412be7f8d13087b37ffacff3c14489181f8f8c6b22c98cdb1",
+            ),
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "e3276b3d8e5127b6fc51bc0a9821d3c969705303d0a6576f1aca1e72471a369f",
+                "33058194b39744fab9b97edb79347a0afe7a99cd75e3272b871eff7c3edad5ad",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "e45d5317e834128f069179def0aed3f112b60d9b6de8a18f6938c2285d79c42f",
+                "32f5c85a6f91711aebcb146ccb651698f5ec9d544ccd3dc485ce4f37bd11dabe",
+            ),
+            (
+                "scripts/rendering/illustrated_motion.gd",
+                "58c5758bb5ee560e6e755bdd60b6af70458c014f93aa43b7bb0c48f4f7606b25",
+                "8afacb0469ae47c1bc159eb3a799941fa188241ccb6bfb591e8fc691d6ef3990",
+            ),
+        ),
+        "984ed2412f0b5eb20c899dcfb8d75a5062c133ffd219c4afa26f74995421cd54",
+        source_count=87,
+    ),
     AtlasRollback(
         "; PERF03 original-three canonical Linux X11 ",
         "Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
