@@ -2094,22 +2094,11 @@ func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role
 	# Mirror only the owner's body offset; this UI placement stays screen-right.
 	return Vector2((body.x+bounds.get_center().x)*float(pose.get("mirror",1.0))+32.0,body.y+bounds.position.y-7.0)
 
-class BubbleCommands:
-	var frame := -1
-	var placement := Transform2D.IDENTITY
-	var raster := Transform2D.IDENTITY
-	var center := Vector2.ZERO
-	var symbol := ""
-	var ellipse_mesh := false
-	var tint := 1.0
-	var modulate := Color.WHITE
-	var shapes: Array[WorldShape] = []
-
-
 # The world painter already owns these commands. Keep their original canvas
 # transforms and raster-space vertices, including the fractional AA positions.
-var _bubble_commands: Dictionary[int, BubbleCommands] = {}
+var _bubble_commands: Dictionary[int, Dictionary] = {}
 const MAX_RETAINED_BUBBLES := 128
+const EMPTY_BUBBLE_COMMANDS := {}
 
 
 func _draw_world_bubble(p: Vector2, words: String) -> void:
@@ -2117,19 +2106,19 @@ func _draw_world_bubble(p: Vector2, words: String) -> void:
 		bubble(p,words)
 		return
 	var first: int = canvas_stream.cursor
-	var entry: BubbleCommands = _bubble_commands.get(first)
+	var entry: Dictionary = _bubble_commands.get(first, EMPTY_BUBBLE_COMMANDS)
 	var frame: int = canvas_stream.frame_id
-	if entry != null and entry.frame == frame-1 and entry.center == p and entry.symbol == words and entry.placement == _art_transform and entry.raster == _stroke_to_raster and entry.tint == opacity and entry.modulate == self_modulate and entry.ellipse_mesh == use_retained_ellipse_geometry:
+	if not entry.is_empty() and entry.frame == frame-1 and entry.center == p and entry.symbol == words and entry.placement == _art_transform and entry.raster == _stroke_to_raster and entry.tint == opacity and entry.modulate == self_modulate and entry.ellipse_mesh == use_retained_ellipse_geometry:
 		for shape in entry.shapes:
 			shape.set_meta(&"generation",frame)
 		canvas_stream.cursor += entry.shapes.size()
 		entry.frame = frame
 		return
 	bubble(p,words)
-	if entry == null:
+	if entry.is_empty():
 		if _bubble_commands.size() >= MAX_RETAINED_BUBBLES:
 			_bubble_commands.erase(_bubble_commands.keys()[0])
-		entry = BubbleCommands.new()
+		entry = {"shapes":[]}
 		_bubble_commands[first] = entry
 	entry.frame = frame
 	entry.placement = _art_transform
