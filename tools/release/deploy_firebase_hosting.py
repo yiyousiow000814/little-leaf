@@ -345,7 +345,7 @@ def restore_previous(api, receipt, previous, original, previous_marker, save):
 
 
 def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_origin=None, expected_previous=None,
-           tag_delivery=False):
+           tag_delivery=False, finalized=None, verify_tag=None):
     manifest, marker = verify_live_package(folder, source_sha, manifest_sha, staging_origin=staging_origin)
     common=manifest.get('status') == COMMON_LIVE_STATUS
     if expected_previous is not None:
@@ -354,7 +354,7 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
             raise ValueError('Bounded recovery requires an authenticated common-qualified live package')
     common_proof = manifest.get('common_tag_reuse', {}).get('common', {}) if common else {}
     unified = common_proof.get('schema_version') == 3
-    if unified != tag_delivery:
+    if unified != tag_delivery or (finalized is not None and not tag_delivery) or (tag_delivery and verify_tag is None):
         raise ValueError('Fixed-entry Hosting delivery requires the original owner tag workflow')
     additions = []
     if common:
@@ -481,6 +481,7 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                 and config_digest(current.get('config')) == baseline_config_hash
                 and active_files(api, previous['version']) == original)
     if unified:
+        verify_tag()
         if not baseline_unchanged() or current_marker() != staging_origin['live_baseline']:
             raise RuntimeError('Hosting baseline changed before candidate creation')
         if marker == staging_origin['live_baseline']:
@@ -490,26 +491,37 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
                            hosting_release=previous['release'], mutation_performed=False)
             save()
             return receipt
-        receipt['status'] = 'version-create-outcome-pending'
-        save()
-
-    version = api.request('POST', SITE_PATH + '/versions', {'config': config}).get('name', '')
-    if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
-        raise ValueError('Unconfirmed version creation; do not retry blindly')
-    receipt.update({'status': 'staging', 'hosting_version': version});save()
-    result = api.request('POST', version + ':populateFiles', {'files': paths})
-    upload_url = 'https://upload-firebasehosting.googleapis.com/upload/' + version + '/files'
-    required = result.get('uploadRequiredHashes', [])
-    if (result.get('uploadUrl') != upload_url or not isinstance(required, list)
-            or len(set(required)) != len(required) or not set(required).issubset(compressed)):
-        raise ValueError('Untrusted upload response; nothing outside the exact approved site will be sent')
-    for hash_value in required:
-        api.request('POST', upload_url + '/' + hash_value, compressed[hash_value], upload=True)
-    if not baseline_unchanged():
-        raise RuntimeError('Existing Hosting inventory or configuration changed; candidate not finalized')
-    finalized = api.request('PATCH', version + '?update_mask=status', {'status': 'FINALIZED'})
-    if finalized.get('name') != version or finalized.get('status') != 'FINALIZED':
-        raise ValueError('New Hosting version was not finalized; live release untouched')
+    if finalized is None:
+        if unified:
+            receipt['status'] = 'version-create-outcome-pending'
+            save()
+        version = api.request('POST', SITE_PATH + '/versions', {'config': config}).get('name', '')
+        if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
+            raise ValueError('Unconfirmed version creation; do not retry blindly')
+        receipt.update({'status': 'staging', 'hosting_version': version});save()
+        result = api.request('POST', version + ':populateFiles', {'files': paths})
+        upload_url = 'https://upload-firebasehosting.googleapis.com/upload/' + version + '/files'
+        required = result.get('uploadRequiredHashes', [])
+        if (result.get('uploadUrl') != upload_url or not isinstance(required, list)
+                or len(set(required)) != len(required) or not set(required).issubset(compressed)):
+            raise ValueError('Untrusted upload response; nothing outside the exact approved site will be sent')
+        for hash_value in required:
+            api.request('POST', upload_url + '/' + hash_value, compressed[hash_value], upload=True)
+        if not baseline_unchanged():
+            raise RuntimeError('Existing Hosting inventory or configuration changed; candidate not finalized')
+        finalized_response = api.request('PATCH', version + '?update_mask=status', {'status': 'FINALIZED'})
+        if finalized_response.get('name') != version or finalized_response.get('status') != 'FINALIZED':
+            raise ValueError('New Hosting version was not finalized; live release untouched')
+    else:
+        version = finalized.get('hosting_version', '')
+        keys = ('tag_object', 'source_commit', 'qualification_run', 'qualification_artifact', 'qualification_digest',
+                'variant_manifest_sha256', 'previous_hosting_release', 'previous_hosting_version',
+                'previous_files_sha256', 'preserved_hosting_config_sha256', 'previous_live_marker_sha256',
+                'candidate_files_sha256', 'candidate_hosting_config_sha256')
+        if (finalized.get('status') != 'finalized-not-released' or not VERSION_RE.fullmatch(version)
+                or any(key not in finalized or finalized[key] != receipt[key] for key in keys)):
+            raise ValueError('Previous finalized Hosting version does not match this release and baseline')
+        receipt['hosting_version'] = version
     receipt['status'] = 'finalized-not-released';save()
     candidate = api.request('GET', version)
     if (candidate.get('name') != version or candidate.get('status') != 'FINALIZED'
@@ -523,6 +535,8 @@ def deploy(folder, source_sha, manifest_sha, output, api, smoke, *, staging_orig
     deadline = getattr(api, 'deadline', None)
     if expected_previous is not None and deadline is not None and deadline-time.monotonic() < 480:
         raise RuntimeError('Insufficient smoke/restore budget before publication; live unchanged')
+    if unified:
+        verify_tag()
     receipt['status'] = 'release-outcome-pending';save()
     release = api.request('POST', SITE_PATH + '/releases?' + urlencode({'versionName': version}), {})
     if (not RELEASE_RE.fullmatch(release.get('name', ''))

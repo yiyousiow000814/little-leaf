@@ -342,6 +342,41 @@ class HostingTests(unittest.TestCase):
     def recovery_baseline(self, api):
         return {'release': api.release_name, 'version': OLD, 'config_sha256': hosting.record_digest(api.config)}
 
+    def test_tag_retry_activates_only_the_original_finalized_hosting_version(self):
+        api = FakeAPI(fail='candidate-files')
+        tag = 'v0.1.10'
+        path = producer.fixed_itch_path(tag, SHA)
+        headers = [dict(row, source=path + row['source'].removeprefix('/itch/')) for row in PACKET_HEADERS]
+        common = {'schema_version': 3, 'release_tag': tag, 'source_commit': SHA, 'common_run_id': 30,
+                  'release_plan': {'tag_object': 'f' * 40}}
+        manifest = {'status': hosting.COMMON_LIVE_STATUS, 'hosting_header_additions': headers,
+                    'common_tag_reuse': {'common': common}}
+        baseline = {'source_commit': 'd' * 40}
+        origin = {'live_baseline': baseline, 'run': {'id': 31, 'run_attempt': 1},
+                  'artifact': {'id': 32, 'digest': 'sha256:' + 'f' * 64}}
+        with mock.patch.object(hosting, 'verify_live_package', return_value=(manifest, self.marker)), \
+                mock.patch('release.common_firebase.current_marker', return_value=baseline):
+            with self.assertRaisesRegex(RuntimeError, 'Finalized candidate inventory'):
+                hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
+                               staging_origin=origin, tag_delivery=True, verify_tag=lambda: None)
+            original = json.loads(self.output.read_bytes())
+            self.assertEqual(original['status'], 'finalized-not-released')
+            self.output.unlink()
+            api.fail = None
+            api.calls.clear()
+            with self.assertRaisesRegex(ValueError, 'does not match this release'):
+                hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
+                               staging_origin=origin, tag_delivery=True, verify_tag=lambda: None,
+                               finalized=dict(original, previous_files_sha256='0' * 64))
+            self.assertTrue(all(method == 'GET' for method, *_ in api.calls))
+            self.output.unlink()
+            api.calls.clear()
+            result = hosting.deploy(self.package, SHA, self.hash, self.output, api, lambda _: True,
+                                    staging_origin=origin, tag_delivery=True, finalized=original, verify_tag=lambda: None)
+            self.assertEqual(result['hosting_version'], NEW)
+            self.assertEqual([(method, urlsplit(path).path) for method, path, *_ in api.calls if method != 'GET'],
+                             [('POST', hosting.SITE_PATH + '/releases')])
+
     def test_owned_failed_smoke_restores_exact_previous_version_once_and_still_fails(self):
         api = FakeAPI(); expected = self.recovery_baseline(api)
         with mock.patch.object(hosting, 'live_smoke', return_value=True) as verify_old:

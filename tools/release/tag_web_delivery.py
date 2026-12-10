@@ -30,6 +30,11 @@ def record(path, value):
     write_receipt(path, (json.dumps(value, indent=2, sort_keys=True) + "\n").encode())
 
 
+def verify_tag(api, common):
+    require(tag_object(api, common["release_tag"], common["source_commit"]) == common["release_plan"]["tag_object"],
+            "Original release tag object changed")
+
+
 def readback(target, receipt, folder, common, hosting):
     options = {"hosting": hosting, "itch_status": lambda: butler("status", TARGET)}
     revision = provider_revision(target, receipt, **options)
@@ -38,10 +43,13 @@ def readback(target, receipt, folder, common, hosting):
             "Provider selection changed during public readback")
     runtime = {"status": "unverified"}
     if os.environ.get("PLAYWRIGHT_MODULE"):
-        test = subprocess.run(["node", "tools/qualification/web_release_runtime.cjs"],
-                              input=json.dumps({"target": target, "entry": observed["selected_entry"]}),
-                              capture_output=True, text=True, timeout=360)
-        runtime = json.loads(test.stdout) if test.returncode == 0 else {"status": "failed"}
+        try:
+            test = subprocess.run(["node", "tools/qualification/web_release_runtime.cjs"],
+                                  input=json.dumps({"target": target, "entry": observed["selected_entry"]}),
+                                  capture_output=True, text=True, timeout=360, check=True)
+            runtime = json.loads(test.stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            runtime = {"status": "failed"}
     require(provider_revision(target, receipt, **options) == revision,
             "The provider selection changed during hosted acceptance")
     complete = runtime.get("cold_reopen") == "passed" and runtime.get("synthetic_local_save") == "passed"
@@ -60,35 +68,40 @@ def prior_journal(api, origin, target, run_id):
                   and r.get("display_title") in {prefix + "all", prefix + target}
                   and r.get("event") in {"workflow_run", "workflow_dispatch"}
                   and r.get("head_repository", {}).get("full_name") == REPOSITORY]
-    if not candidates:
-        return None
-    latest = max(candidates, key=lambda row: row["id"])
-    try:
-        require(latest.get("status") == "completed" and latest.get("run_attempt") == 1,
-                "Previous Web request is still pending or was rerun")
-        artifact = artifact_for(api, latest, f"little-leaf-web-delivery-{latest['id']}")
-        with tempfile.TemporaryDirectory(prefix="little-leaf-web-history-") as scratch:
-            folder = Path(scratch) / "receipt"
-            extract_tree(download_release_artifact(api, artifact), artifact["digest"], folder)
-            journal = folder / JOURNALS[target]
-            return json.loads(journal.read_bytes()) if journal.is_file() else None
-    except (OSError, ValueError) as error:
-        raise ValueError("Previous delivery receipt is unavailable. Current provider bytes can be verified, but retrying a write is unsafe") from error
+    for prior in sorted(candidates, key=lambda row: row["id"], reverse=True):
+        try:
+            require(prior.get("status") == "completed" and prior.get("run_attempt") == 1,
+                    "Previous Web request is still pending or was rerun")
+            artifact = artifact_for(api, prior, f"little-leaf-web-delivery-{prior['id']}")
+            with tempfile.TemporaryDirectory(prefix="little-leaf-web-history-") as scratch:
+                folder = Path(scratch) / "receipt"
+                extract_tree(download_release_artifact(api, artifact), artifact["digest"], folder)
+                journal = folder / JOURNALS[target]
+                if journal.is_file():
+                    receipt = json.loads(journal.read_bytes())
+                    if receipt.get("status") != "validated":
+                        return receipt
+        except (OSError, ValueError) as error:
+            raise ValueError("Previous delivery receipt is unavailable. Current provider bytes can be verified, but retrying a write is unsafe") from error
+    return None
 
 
 def firebase(api, folder, manifest, origin, common, hosting, output, run_id):
     marker = json.loads((folder / "public/hosting-release.json").read_bytes())
     baseline = current_marker()
     forward(baseline, marker, api)
+    finalized = None
     if marker != baseline:
         prior = prior_journal(api, origin, "web-firebase", run_id)
-        require(not prior or prior.get("status") in {"validated", "smoke-failed-inspection-required"}
-                and (prior.get("status") == "validated" or prior.get("rollback_status") == "restored"),
+        if prior and prior.get("status") == "finalized-not-released":
+            finalized = prior
+        require(not prior or finalized is not None or prior.get("rollback_status") == "previous-version-restored",
                 "Previous Hosting write may have landed. Inspect its version and receipt before another write")
     path = output / JOURNALS["web-firebase"]
     receipt = deploy(folder, manifest["source_commit"], sha256(folder / "firebase-variant-manifest.json"),
                      path, hosting, lambda candidate: live_smoke(candidate, deadline=hosting.deadline),
-                     staging_origin=dict(origin, live_baseline=baseline), tag_delivery=True)
+                     staging_origin=dict(origin, live_baseline=baseline), tag_delivery=True, finalized=finalized,
+                     verify_tag=lambda: verify_tag(api, common))
     return readback("web-firebase", receipt, folder, common, hosting)
 
 
@@ -117,8 +130,8 @@ def itch(api, folder, manifest, origin, common, hosting, output, run_id):
         prior = prior_journal(api, origin, "web-itch", run_id)
         require(not prior, "Previous itch upload may have landed. Inspect its channel and receipt before another upload")
         before = selected_itch_entry()
-        require(tag_object(api, common["release_tag"], common["source_commit"]) == common["release_plan"]["tag_object"]
-                and release_head(hosting) == fixed["expected_hosting"]
+        verify_tag(api, common)
+        require(release_head(hosting) == fixed["expected_hosting"]
                 and channel(butler("status", TARGET)) == existing and selected_itch_entry() == before,
                 "The tag, Hosting fixed entry, or itch selection changed before upload")
         record(path, dict(receipt, state="upload-outcome-unconfirmed"))
@@ -162,6 +175,7 @@ def main():
                 continue
             try:
                 outcomes[target] = publish(api, folder, manifest, origin, common, hosting, args.output, run_id)
+                verify_tag(api, common)
             except (OSError, ValueError, RuntimeError) as error:
                 outcomes[target] = {"status": "failed", "reason": str(error)}
         record(args.output / "web.json", {"tag": args.tag, "source_commit": common["source_commit"],

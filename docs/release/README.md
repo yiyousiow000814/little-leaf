@@ -46,8 +46,11 @@ For a Web retry, choose `tag-retry` in **Deploy reviewed Firebase test
 build**, enter the exact tag and original **Qualify Firebase release** run,
 and choose one Web target. The retry first checks the provider and preserved
 receipts. A current verified target is left alone. A conflicting or uncertain
-write is reported for inspection. If the original artifact has expired, the
-retry reports it as unavailable. It does not export replacement bytes.
+write is reported for inspection. When Hosting finalized the original exact
+candidate but never attempted activation, retry can activate that version
+after verifying the original bytes and unchanged baseline. If the original
+artifact has expired, retry reports it as unavailable. It does not export
+replacement bytes.
 
 ### Reading the verification report
 
