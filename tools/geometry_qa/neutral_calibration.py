@@ -77,7 +77,10 @@ def _packet(receipt, directory, source_revision):
     fixture_sha = receipt.get("fixture_sha256")
     if not isinstance(fixture_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", fixture_sha):
         raise ValueError("Neutral calibration must identify the staged fixture")
-    if receipt.get("measurement_scope") != "visible native composite delta, including any cast shadow":
+    if receipt.get("measurement_scope") not in {
+        "visible native composite delta, including any cast shadow",
+        "native directional painter delta with the actor left in scene",
+    }:
         raise ValueError("Neutral calibration must state the pixel measurement scope")
     frames = receipt.get("frames")
     controls = receipt.get("review_controls")
@@ -231,12 +234,19 @@ def measure_neutral(receipt, directory, *, expected_source_revision):
 
         crops = [_crop(directory, expected_source_revision, adapter, frame.get(key))
                  for key in ("measurement", "measurement_repeat")]
-        bounds, issue = _extent(*controls, *crops)
+        pair = frame.get("body_hidden_controls")
+        if receipt["measurement_scope"] == "native directional painter delta with the actor left in scene":
+            if not isinstance(pair, list) or len(pair) != 2:
+                raise ValueError("Both directional-painter control frames are required")
+            comparisons = [_crop(directory, expected_source_revision, adapter, item) for item in pair]
+        else:
+            comparisons = controls
+        bounds, issue = _extent(*comparisons, *crops)
         if bounds is not None:
             silhouettes.append({"species": label, "facing": facing, **bounds})
         record("GEO06", "visible-extent", "UNKNOWN", bounds,
                "Appropriate approved neutral silhouette reference and measurement bands",
-               frame["file"], issue or "Visible pixels measured; visual size acceptance remains open")
+               frame["file"], issue or "Directional painter extent measured; visual size acceptance remains open")
 
         raw = actor["geometry"].get("near_far_anchors")
         if not isinstance(raw, Mapping):

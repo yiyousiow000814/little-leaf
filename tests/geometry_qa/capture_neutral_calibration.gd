@@ -31,10 +31,13 @@ class NeutralObserver extends "res://scripts/rendering/directional_character_art
 		"near_hip", "far_hip", "near_foot", "far_foot", "near_shoe", "far_shoe",
 	]
 	var actors := {}
+	var hide_character_paint := false
 
 	func draw(artist: Node2D, at: Vector2, species: int, facing_back: bool,
 			walking = false, phase = 0.0, staff = false, side_profile = false,
 			settings: Dictionary = {}):
+		if hide_character_paint and not staff:
+			return {"near_hand": Vector2.ZERO, "carry": Vector2.ZERO}
 		var actual: Dictionary = super.draw(artist, at, species, facing_back, walking,
 				phase, staff, side_profile, settings)
 		if staff:
@@ -109,6 +112,9 @@ func run() -> void:
 	game.illustration.bus_stop_pedestrians.actors.clear()
 	var observer := NeutralObserver.new()
 	game.illustration.directional_character = observer
+	# Calibration toggles the real directional painter without changing the
+	# actor roster or its world-side effect draws. Use the direct draw path.
+	game.illustration.use_native_object_nodes = false
 
 	var frames: Array[Dictionary] = []
 	var controls: Array[Dictionary] = []
@@ -166,6 +172,7 @@ func run() -> void:
 					return
 				var measured: Dictionary = {}
 				var measured_repeat: Dictionary = {}
+				var hidden_controls: Array[Dictionary] = []
 				if single_species != -1 and level == "review":
 					measured = _save_measurement(game, output, filename.get_basename() + "-measurement.png")
 					if not await _redraw(game):
@@ -175,13 +182,25 @@ func run() -> void:
 					if measured.is_empty() or measured_repeat.is_empty():
 						quit(1)
 						return
+					observer.hide_character_paint = true
+					for hidden_index in range(2):
+						if not await _redraw(game):
+							quit(1)
+							return
+						var hidden_file := "%s-body-hidden-%s.png" % [filename.get_basename(), hidden_index]
+						var hidden := _save_measurement(game, output, hidden_file)
+						if hidden.is_empty():
+							quit(1)
+							return
+						hidden_controls.append(hidden)
+					observer.hide_character_paint = false
 				frames.append({
 					"file": filename, "sha256": FileAccess.get_sha256(path), "zoom_review_level": level,
 					"facing": FACINGS[facing], "heading": _pair(DIRECTIONS[facing]), "actors": actors,
 					"screen_origin": _pair(game.illustration.origin), "pan": _pair(game.illustration.pan_offset),
 					"zoom": game.illustration.zoom, "ui_scale": game.illustration.ui_scale,
 					"completed_draw_frame": measured.get("completed_draw_frame", Engine.get_frames_drawn()),
-					"measurement": measured, "measurement_repeat": measured_repeat,
+					"measurement": measured, "measurement_repeat": measured_repeat, "body_hidden_controls": hidden_controls,
 				})
 	if game.save_requests != 0:
 		push_error("Neutral calibration requested a player save")
@@ -194,7 +213,7 @@ func run() -> void:
 		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
 		"wall_detail": false, "generated_idle": true, "seed": 472, "player_save_used": false,
 		"save_requests": game.save_requests, "frames": frames, "review_controls": controls,
-		"measurement_scope": "visible native composite delta, including any cast shadow",
+		"measurement_scope": "native directional painter delta with the actor left in scene",
 	}
 	var manifest := FileAccess.open(output.path_join("neutral.json"), FileAccess.WRITE)
 	if manifest == null:
