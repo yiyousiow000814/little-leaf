@@ -12,6 +12,7 @@ import secrets
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -27,8 +28,9 @@ PAGE = b"<!doctype html><title>Little Leaf synthetic session probe</title>"
 
 
 class StageError(Exception):
-    def __init__(self, stage, cause="UNVERIFIED"):
+    def __init__(self, stage, cause="UNVERIFIED", *, transport=None):
         self.stage, self.cause = stage, cause
+        self.transport = transport
 
 
 def require(condition, stage):
@@ -41,7 +43,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def wire(port, method, path, body=None):
+def wire(port, method, path, body=None, *, timeout=120):
     if not re.fullmatch(r"/(?:status|session(?:/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_/-]+)?)?)", path):
         raise StageError("WIRE", "UNEXPECTED_ENDPOINT")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
@@ -49,7 +51,7 @@ def wire(port, method, path, body=None):
                                  data=None if body is None else json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     try:
-        with opener.open(req, timeout=120) as reply:
+        with opener.open(req, timeout=timeout) as reply:
             response = reply.read(262145)
             if len(response) > 262144:
                 raise StageError("WIRE", "W3C_REPLY_TOO_LARGE")
@@ -71,8 +73,14 @@ def wire(port, method, path, body=None):
                 pass
         label = known.upper().replace(" ", "_") if known else "UNCLASSIFIED"
         raise StageError("WIRE", f"HTTP_{error.code}_{label}") from None
-    except (TimeoutError, urllib.error.URLError):
-        raise StageError("WIRE", "TRANSPORT_FAILURE") from None
+    except (TimeoutError, urllib.error.URLError) as error:
+        underlying = error.reason if isinstance(error, urllib.error.URLError) else error
+        transport = "TRANSPORT_FAILURE"
+        if isinstance(underlying, ConnectionRefusedError):
+            transport = "CONNECTION_REFUSED"
+        elif isinstance(underlying, TimeoutError):
+            transport = "CONNECTION_TIMEOUT"
+        raise StageError("WIRE", "TRANSPORT_FAILURE", transport=transport) from None
     except (ValueError, UnicodeError, OSError):
         raise StageError("WIRE", "INVALID_RESPONSE") from None
 
@@ -166,6 +174,10 @@ def command(*parts, timeout=30, env=None):
     try:
         return subprocess.check_output(parts, text=True, stderr=subprocess.DEVNULL,
                                        timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        raise StageError("HOST_COMMAND_FAILED", "TIMED_OUT") from None
+    except subprocess.CalledProcessError:
+        raise StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT") from None
     except (OSError, subprocess.SubprocessError):
         raise StageError("HOST_COMMAND_FAILED") from None
 
@@ -208,9 +220,33 @@ class LocalProbe(http.server.BaseHTTPRequestHandler):
         self.wfile.write(PAGE)
 
 
+def write_startup_log(path, log, status, exit_code):
+    """Retain fixed startup observations before the first WebDriver session."""
+    data = log.read(65537).decode("utf-8", errors="replace")
+    observations = []
+    for line in data[:65536].splitlines():
+        if "Attempting to load driver xcuitest" in line:
+            observations.append("Appium began loading XCUITest")
+        elif "XCUITestDriver has been successfully loaded" in line:
+            observations.append("Appium loaded XCUITest")
+        elif "Appium REST http interface listener started" in line:
+            observations.append("Appium opened the HTTP listener")
+        elif "Could not configure Appium server" in line:
+            observations.append("Appium could not configure the HTTP listener")
+    errors = sorted(set(re.findall(r"\b(?:EADDRINUSE|EACCES|ENOENT|MODULE_NOT_FOUND|ERR_MODULE_NOT_FOUND)\b", data[:65536])))
+    output = {"observations": observations, "error_codes": errors, "last_status": status,
+              "exit_code": exit_code, "truncated": len(data) > 65536}
+    with path.open("x", encoding="utf-8") as retained:
+        retained.write(json.dumps(output, sort_keys=True) + "\n")
+
+
 def disposable_trial(args):
     admit_host(args.approve_disposable_simulator, os.environ, sys.platform, platform.machine())
     appium, environment = approved_tools(args.appium, os.environ)
+    startup_log = getattr(args, "startup_log", None)
+    if startup_log is not None:
+        scratch = pathlib.Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+        require(startup_log.parent.resolve(strict=True) == scratch, "JOB_PRIVATE_STARTUP_LOG_REQUIRED")
     def host(*parts, timeout=30):
         return command(*parts, timeout=timeout, env=environment)
     require(host("xcodebuild", "-version").splitlines() == ["Xcode 26.2", "Build version 17C52"],
@@ -228,8 +264,13 @@ def disposable_trial(args):
     udid = host(*sim, "create", name, kind[0], RUNTIME).strip()
     require(UID.fullmatch(udid), "NEW_SIMULATOR_ID")
     app = None
+    log = None
+    cleanup_error = None
     try:
-        host(*sim, "bootstatus", udid, "-b", timeout=210)
+        try:
+            host(*sim, "bootstatus", udid, "-b", timeout=210)
+        except StageError as error:
+            raise StageError("SIMULATOR_BOOT", error.cause) from None
         running = [(runtime, d) for runtime, devices in booted().items() for d in devices]
         require(len(running) == 1 and running[0][0] == RUNTIME
                 and running[0][1].get("name") == name and running[0][1].get("udid") == udid,
@@ -237,26 +278,39 @@ def disposable_trial(args):
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]
-        app = subprocess.Popen([appium, "--address", "127.0.0.1", "--port", str(port), "--log-level", "error"],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=environment)
+        log = tempfile.TemporaryFile()
+        app = subprocess.Popen([appium, "--address", "127.0.0.1", "--port", str(port), "--log-level", "info"],
+                               stdout=log, stderr=subprocess.STDOUT, env=environment)
+        last_status = "NOT_CHECKED"
         def status():
+            nonlocal last_status
             require(app.poll() is None, "LOCAL_APPIUM_EXITED")
             try:
-                result = wire(port, "GET", "/status")
+                result = wire(port, "GET", "/status", timeout=1)
             except StageError as error:
+                last_status = error.transport or error.cause
                 if error.cause == "TRANSPORT_FAILURE":
                     return False
                 raise
-            return isinstance(result, dict) and result.get("ready") is True
-        wait(status, 25, "LOCAL_APPIUM_STATUS")
+            ready = isinstance(result, dict) and result.get("ready") is True
+            last_status = "READY" if ready else "NOT_READY"
+            return ready
+        try:
+            wait(status, 25, "LOCAL_APPIUM_STATUS")
+        finally:
+            if startup_log is not None:
+                log.seek(0)
+                write_startup_log(startup_log, log, last_status, app.poll())
         with http.server.ThreadingHTTPServer(("127.0.0.1", 0), LocalProbe) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 target = f"http://127.0.0.1:{server.server_port}/probe"
-                return run_stages(lambda method, route, body: wire(port, method, route, body),
-                                  udid, target)
+                output = run_stages(lambda method, route, body: wire(port, method, route, body),
+                                    udid, target)
             finally:
                 server.shutdown()
+    except StageError as error:
+        output = {"stage": error.stage, "cause": error.cause, "passed": False, "game_verified": False}
     finally:
         try:
             if app is not None and app.poll() is None:
@@ -267,18 +321,27 @@ def disposable_trial(args):
                     app.kill()
                     app.wait(timeout=5)
         finally:
+            if log is not None:
+                log.close()
             with contextlib.suppress(StageError):
                 host(*sim, "shutdown", udid)
             try:
                 host(*sim, "delete", udid)
-            except StageError:
-                raise StageError("DISPOSABLE_SIMULATOR_CLEANUP_FAILED") from None
+            except StageError as error:
+                cleanup_error = {"stage": "DISPOSABLE_SIMULATOR_CLEANUP_FAILED", "cause": error.cause}
+    if cleanup_error is not None:
+        if output["passed"]:
+            output.update(cleanup_error, passed=False)
+        else:
+            output["cleanup"] = cleanup_error
+    return output
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--appium", required=True, help="Path to provisioned pinned Appium")
     parser.add_argument("--platform", choices=MODELS, required=True)
+    parser.add_argument("--startup-log", type=pathlib.Path, help="Sanitized startup log in runner scratch")
     parser.add_argument("--approve-disposable-simulator", action="store_true")
     args = parser.parse_args(argv)
     try:

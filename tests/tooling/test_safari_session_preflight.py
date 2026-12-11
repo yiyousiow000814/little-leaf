@@ -2,6 +2,7 @@
 import io
 import json
 import sys
+import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
@@ -102,6 +103,30 @@ class SafariSessionPreflightTests(unittest.TestCase):
         self.assertEqual(result["cause"], "TRANSPORT_FAILURE")
         self.assertEqual(len(reqs), 1)
 
+    def test_startup_status_timeout_is_independent_from_session_timeout(self):
+        opener = self.setup_wire([{"ready": True}])
+        with patch.object(pre.urllib.request, "build_opener", return_value=opener):
+            self.assertTrue(pre.wire(48541, "GET", "/status", timeout=1)["ready"])
+        self.assertEqual(opener.open.call_args.kwargs, {"timeout": 1})
+
+    def test_retained_startup_log_has_fixed_observations_and_error_codes(self):
+        raw = io.BytesIO(b"[Appium] Attempting to load driver xcuitest...\n"
+                         b"[Appium] XCUITestDriver has been successfully loaded in 0.8s\n"
+                         b"[Error] Could not configure Appium server: EADDRINUSE PRIVATE_PATH\n"
+                         b"Private document or reply should never be copied\n")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "startup.json"
+            pre.write_startup_log(path, raw, "TRANSPORT_FAILURE", 1)
+            output = json.loads(path.read_text())
+        self.assertEqual(output, {
+            "observations": ["Appium began loading XCUITest", "Appium loaded XCUITest",
+                             "Appium could not configure the HTTP listener"],
+            "error_codes": ["EADDRINUSE"],
+            "last_status": "TRANSPORT_FAILURE",
+            "exit_code": 1,
+            "truncated": False,
+        })
+
     def test_wrong_device_reply_stops_before_launch(self):
         responses = self.values()
         responses[0]["capabilities"]["udid"] = "another"
@@ -162,13 +187,36 @@ class SafariSessionPreflightTests(unittest.TestCase):
         inventory = json.dumps({"devices": {pre.RUNTIME: [{"udid": self.udid, "name":"existing"}]}})
         cmds = ["Xcode 26.2\nBuild version 17C52\n","3.4.0\n",'{"xcuitest":{"version":"12.22.8"}}',inventory]
         host = {"GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted"}
-        args = Mock(approve_disposable_simulator=True, platform="ipad", appium="/mock-appium")
+        args = Mock(approve_disposable_simulator=True, platform="ipad", appium="/mock-appium", startup_log=None)
         with patch.object(pre, "command",side_effect=cmds) as command, patch.object(pre.subprocess,"Popen") as popen, patch.object(pre.sys,"platform","darwin"), patch.object(pre.platform,"machine",return_value="arm64"), patch.object(pre,"approved_tools",return_value=("/mock-appium", {})), patch.dict(pre.os.environ,host,clear=True):
             with self.assertRaises(pre.StageError) as checked:
                 pre.disposable_trial(args)
         self.assertEqual(checked.exception.stage,"ISOLATED_HOST_REQUIRED")
         self.assertEqual(len(command.mock_calls),4)
         popen.assert_not_called()
+
+    def test_boot_and_delete_failures_are_preserved_independently(self):
+        setup = [
+            "Xcode 26.2\nBuild version 17C52\n",
+            "3.4.0\n",
+            '{"xcuitest":{"version":"12.22.8"}}',
+            '{"devices":{}}',
+            '{"devicetypes":[{"name":"iPhone 16","identifier":"test-device"}]}',
+            self.udid,
+            pre.StageError("HOST_COMMAND_FAILED", "TIMED_OUT"),
+            pre.StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT"),
+            pre.StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT"),
+        ]
+        args = Mock(platform="iphone", appium="/mock-appium", startup_log=None)
+        with patch.object(pre, "admit_host"), patch.object(pre, "approved_tools", return_value=("/mock-appium", {})), patch.object(pre, "command", side_effect=setup) as command:
+            result = pre.disposable_trial(args)
+        self.assertFalse(result["passed"])
+        self.assertFalse(result["game_verified"])
+        self.assertEqual((result["stage"], result["cause"]), ("SIMULATOR_BOOT", "TIMED_OUT"))
+        self.assertEqual(result["cleanup"], {
+            "stage": "DISPOSABLE_SIMULATOR_CLEANUP_FAILED", "cause": "NONZERO_EXIT"
+        })
+        self.assertEqual(command.call_args.args, ("xcrun", "simctl", "delete", self.udid))
 
 
 if __name__ == "__main__":
