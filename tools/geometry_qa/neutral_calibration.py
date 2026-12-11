@@ -190,16 +190,27 @@ def measure_neutral(receipt, directory, *, expected_source_revision):
             tiles = [_point(actor.get("anchor_tiles")) for actor in actors]
             if any(tile is None for tile in tiles) or len({sum(tile) for tile in tiles}) != 1:
                 raise ValueError("Neutral lineup ground anchors do not share one depth")
+        invalid = False
         for actor in actors:
             geometry = actor.get("geometry")
-            if (
-                not isinstance(geometry, Mapping) or geometry.get("walking") is not False
-                or geometry.get("action") != "idle" or geometry.get("seat_mix") != 0
-                or type(geometry.get("facing_back")) is not bool or type(geometry.get("mirror")) not in (int, float)
-                or (geometry["facing_back"], geometry["mirror"]) != EXPECTED_FACING[facing]
-            ):
-                raise ValueError("Live native character geometry has an unexpected pose or facing")
-        if label == "lineup":
+            fields = ("walking", "action", "seat_mix", "facing_back", "mirror")
+            actual = {key: geometry.get(key) for key in fields} if isinstance(geometry, Mapping) else {}
+            back, mirror = EXPECTED_FACING[facing]
+            expected = dict(zip(fields, (False, "idle", 0, back, mirror)))
+            matches = (
+                actual.get("walking") is False and actual.get("facing_back") is back
+                and type(actual.get("mirror")) in (int, float) and actual == expected
+            )
+            if not matches:
+                invalid = True
+                results.append(AnatomyComparison(
+                    f"species:{SPECIES.index(actor['species'])}", "GEO21",
+                    f"{level}/{facing}/{label}/pose-witness", "FAIL",
+                    actual, expected, frame["file"],
+                    "The completed frame did not submit the requested neutral pose and facing.",
+                    True,
+                ))
+        if label == "lineup" or invalid:
             continue
         actor = actors[0]
         anchor = _point(actor.get("anchor_pixels"))

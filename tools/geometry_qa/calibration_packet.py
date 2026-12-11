@@ -111,7 +111,7 @@ def main():
     print("CALIBRATION_REVIEW", json.dumps({
         "source_revision": args.revision, "counts": counts,
         "neutral_probe_status": packet["neutral_probe_status"], "silhouettes": packet["silhouettes"],
-        "failures": [row for row in packet["findings"] if row["status"] == "FAIL"],
+        "failures": [row for row in packet["findings"] if row["status"] == "FAIL"][:24],
     }, allow_nan=False))
     if packet["neutral_probe_status"] != "PASS" or counts["FAIL"]:
         raise SystemExit(1)
