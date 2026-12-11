@@ -615,6 +615,7 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 				if not target.is_empty():_shared_contact_geometry(entry,target)
 			if not groups.has(cell):groups[cell]=[]
 			groups[cell].append(entry);live[old.key]=cell
+	var wall_query := {}
 	for cell in groups:
 		var entries:Array=groups[cell]
 		if entries.size()<2:continue
@@ -624,10 +625,11 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 		var descriptors=[]
 		for entry in entries:
 			var descriptor=entry.duplicate();descriptor.erase("clearance_items");descriptors.append(descriptor)
+			entry.clearance_items=SharedWorkStance.local_clearance(entry,game.model,stance_offsets.get(entry.key,Vector2.ZERO))
 		var signature=[game.model.get_instance_id(),game.model.revision,descriptors]
 		var cached=shared_stance_cache.get(cell,{})
 		if cached.get("signature",[])!=signature:
-			cached={"signature":signature.duplicate(true),"entries":descriptors.duplicate(true),"placement":SharedWorkStance.solve(entries,game.model,stance_offsets,cached.get("placement",{}).get("domains",{}),cached.get("placement",{}).get("offsets",{}))}
+			cached={"signature":signature.duplicate(true),"entries":descriptors.duplicate(true),"placement":SharedWorkStance.solve(entries,game.model,stance_offsets,cached.get("placement",{}).get("domains",{}),cached.get("placement",{}).get("offsets",{}),wall_query)}
 			shared_stance_stats.candidate_checks+=int(cached.placement.metrics.candidate_checks)
 		var settled=bool(cached.placement.clear) and entries.all(func(entry):return (stance_offsets.get(entry.key,Vector2.ZERO) as Vector2).is_equal_approx(cached.placement.offsets[entry.key]))
 		# A stationary body can still have a shoe finishing its existing step.
@@ -641,14 +643,14 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 				if motion.settled(entry.key):
 					if not cached.has("resting_contacts"):cached.resting_contacts={}
 					cached.resting_contacts[entry.key]=true
-		var next={"offsets":cached.placement.offsets,"clear":true} if settled else SharedWorkStance.step(entries,game.model,cached.placement,stance_offsets,delta,motion)
+		var next={"offsets":cached.placement.offsets,"clear":true} if settled else SharedWorkStance.step(entries,game.model,cached.placement,stance_offsets,delta,motion,wall_query)
 		shared_stance_stats.candidate_steps+=int(next.get("candidate_steps",0));shared_stance_stats.motion_previews+=int(next.get("motion_previews",0))
 		if not settled and bool(next.clear):
 			var docked=true
 			for entry in entries:
 				if cached.placement.choices[entry.key].has(next.offsets[entry.key]):continue
 				shared_stance_stats.candidate_checks+=1
-				if not SharedWorkStance._valid(entry,next.offsets[entry.key],game.model):docked=false;break
+				if not SharedWorkStance._valid(entry,next.offsets[entry.key],game.model,wall_query):docked=false;break
 			if docked:
 				# Accept a proven continuous contact, not only an arbitrary grid
 				# endpoint. Otherwise a valid escape step keeps chasing a bad rest.
