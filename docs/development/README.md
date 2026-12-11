@@ -56,7 +56,7 @@ Serve the exported folder over HTTP to test it. Keep the license notice, custom 
 - `tests/`: repeatable regression suites and browser harnesses; `tooling/` holds CI contracts, `fixtures/` holds synthetic source-bound inputs, and `diagnostics/` holds reusable captures, audits and profiling helpers. State whether a check covers engine behavior, browser behavior, or rendered output. Generated screenshots, traces, logs, exports and disposable profiles belong in ignored output directories.
 - `tools/`: build, validation, release-metadata, and publishing helpers. Build/test success is separate from permission to publish.
 - `.github/workflows/`: orchestration of checks, builds, GitHub Releases, and platform publication. Keep release creation and platform deployment as distinct operations.
-- `docs/`: this developer guide, one roadmap, release guidance and licenses. `design/`, `development/`, `art-audio/`, `testing/` and `release/` group guidance by reader purpose. Each area keeps its dated evidence in `history/`; the roadmap alone maintains current product status. Keep current roadmap status in one place.
+- [Project staging](../../tools/build/project_layout.py) enforces the production and test overlay boundary. [Documentation checks](../../tests/tooling/test_doc_navigation.py) enforce the root and guide groups. Keep dated evidence in each area's `history/` and current product status in the roadmap.
 - `assets/`, `shaders/` and `data/`: preserve source/import identity, licensing and release metadata; documentation cleanup does not relocate runtime resources.
 - `platform/firebase/`: rules and emulator contracts; use synthetic fixtures, never player data or live rules without separate authorization.
 
