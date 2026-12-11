@@ -3,6 +3,7 @@ const Model=preload("res://scripts/core/cafe_model.gd")
 const Plan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
 const Reconcile=preload("res://scripts/gameplay/cafe_layout_reconcile.gd")
 const Hold=preload("res://scripts/persistence/cafe_layout_hold.gd")
+const AudioDrain=preload("res://tests/fixtures/audio_mixer_drain.gd")
 class Fixture extends "res://scripts/main.gd":
  func _load_startup():save_writes_suppressed=true;fresh_start=true;MinimalStart.apply(model)
 var checks=0
@@ -316,12 +317,12 @@ func run():
    if worker.job_kind=="take_payment" and float(worker.job_elapsed)>.3:checkpoint(game,"payment")
    if worker.job_kind=="wash" and float(worker.job_elapsed)>1.0:checkpoint(game,"washing")
   for record in game.service_guests.values():
-   if record.plate_owner=="counter":checkpoint(game,"counter")
+   if record.plate_owner=="station":checkpoint(game,"stove_output")
    if record.guest.phase=="eating":checkpoint(game,"table")
   if fixtures.size()==5:break
   if tick%250==0:await process_frame
  check(fixtures.size()==5,"natural service supplies five actual work phases")
- for spec in [["cooking","stove"],["counter","counter"],["table","table"],["washing","sink"],["payment","register"]]:
+ for spec in [["cooking","stove"],["stove_output","stove"],["table","table"],["washing","sink"],["payment","register"]]:
   if fixtures.has(spec[0]):
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
  if fixtures.has("table"):check_prepared_chair_exits()
@@ -330,5 +331,8 @@ func run():
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
  game.queue_free();await process_frame;await process_frame
+ var audio_drain=await AudioDrain.wait_for_mixer_cycles(self)
+ check(audio_drain.ok,"layout teardown observes two mixer cycles within 1s")
+ print("AUDIO_TEARDOWN_RESULT ",JSON.stringify(audio_drain))
  print("LAYOUT_RECONCILIATION_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"fixtures":fixtures.keys(),"original_player_save_used":false,"live_Apply_connected":true}))
  quit(0 if failures.is_empty() else 1)

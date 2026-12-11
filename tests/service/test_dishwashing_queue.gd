@@ -147,7 +147,12 @@ func run():
  # Additional sinks are selected automatically; unreachable ones are ignored.
  r=game.setup_dirty(false);duty("cleaner",false)
  var original=sink();fill(6,int(original.id))
- check(game.model.place("sink",7,1,0),"fixture adds second reachable sink")
+ var staff_positions=game.staff_states.map(func(staff):return staff.pos)
+ var spare=Vector2i(7,1)
+ # Apply the same actor clearance as Decorate, even if the new waiter home
+ # has changed which empty kitchen tile is currently occupied.
+ if not game.model.can_place("sink",spare.x,spare.y,-1,0,staff_positions):spare=Vector2i(7,2)
+ check(game.model.place("sink",spare.x,spare.y,0,staff_positions),"fixture adds second reachable sink without placing it over staff")
  var second={}
  for item in game.model.items:
   if item.kind=="sink" and int(item.id)!=int(original.id):second=item

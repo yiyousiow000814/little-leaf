@@ -93,7 +93,7 @@ func run():
   staff.job_elapsed=expected-.1;game._animate_staff(.05)
   check(int(staff.job_step)==1 and not art._stove_heat_state(1).is_empty(),"Cooking/fire ends early")
   game._animate_staff(.05)
-  check(int(staff.job_step)==2 and art._stove_heat_state(1).is_empty(),"Completion does not extinguish flame")
+  check(staff.job_kind=="" and record.plate_owner=="station" and art._stove_heat_state(1).is_empty(),"Completion does not extinguish flame")
   game.queue_free();await process_frame
  print("CHEF_FIRE_TESTS checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)

@@ -29,7 +29,7 @@ func run():
  var coins=game.model.coins
  advance(40)
  check(int(action_counts.get("sweeping",0))>0 and int(action_counts.get("mopping",0))>0,"guest spill still sweeps and mops")
- check((int(action_counts.get("disposing_trash",0))==0)==OS.has_feature("pc"),"fresh guest waste skips only the desktop throw gesture")
+ check(int(action_counts.get("disposing_trash",0))==0,"fresh guest waste skips the throw gesture")
  check(record.floor_cleaned and record.trash_owner=="disposed" and record.spill_cleaned,"guest sweep disposal mop finish without bin")
  check(record.dishes_collected and record.table_wiped,"waiter table work survives floor simplification")
  check(not game.complete_ground_mess_if_ready(identity),"repeated guest completion is idempotent")
@@ -41,7 +41,7 @@ func run():
  action_counts.clear()
  advance(30)
  check(int(action_counts.get("sweeping",0))>0,"standalone litter still sweeps")
- check((int(action_counts.get("disposing_trash",0))==0)==OS.has_feature("pc"),"fresh standalone litter skips only the desktop throw gesture")
+ check(int(action_counts.get("disposing_trash",0))==0,"fresh standalone litter skips the throw gesture")
  check(not game.floor_tasks.messes.has(id) and game.floor_tasks.completed==1,"independent sweep finishes without bin exactly once")
  check(not game.complete_ground_mess_if_ready(floor_identity),"repeated independent completion is inert")
  for staff in game.staff_states:check(staff.job_kind!="floor","no independent claim remains")
@@ -105,5 +105,27 @@ func run():
  check(game.model.save("user://historic-bin-entitlement.json"),"synthetic historical entitlement saves")
  check(game.model.load_save("user://historic-bin-entitlement.json"),"synthetic historical entitlement restores")
  check(game.model.included_bin_pending and game.model.price_of("bin")==0,"historical entitlement is preserved")
+ check_waiter_departure()
  print("DIRECT_JANITOR_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)
+
+func check_waiter_departure():
+ game.setup_dirty(false)
+ game.paused=false
+ var waiter=game.worker("waiter")
+ var key="staff_%s"%game.staff_states.find(waiter)
+ var art=game.illustration
+ var previous:Vector2=waiter.pos
+ var departure_frames=0
+ var has_dropped=false
+ for frame in 360:
+  game.advance(.05)
+  art.update_motion(.05)
+  var shown=art._render_position(key,waiter.pos)
+  if waiter.art_action=="dropping_dishes":has_dropped=true
+  if has_dropped and waiter.art_action=="walking":
+   departure_frames+=1
+   check(shown.distance_to(previous)<=game.Model.STAFF_WALK_SPEED*.05+.00001,"Rendered departure keeps the route speed during stance release")
+  previous=shown
+  if departure_frames>=12:break
+ check(departure_frames==12,"Fixture observes the waiter leaving the sink")

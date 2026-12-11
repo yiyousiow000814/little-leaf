@@ -84,6 +84,9 @@ const BASE_COOK_SECONDS := 45.0
 const ORDER_TAKING_SECONDS := 3.0
 const PHASE_SECONDS := {"ordering": ORDER_TAKING_SECONDS, "cooking": BASE_COOK_SECONDS, "drinking": 3.0, "eating": 25.0, "dirty": 1.5, "cleaning": 4.0}
 const WALK_SPEED := 1.5
+const STAFF_WALK_SPEED := 1.8
+const MEAL_PICKUP_PHASE := .65
+const DRINK_PICKUP_PHASE := .65
 const ARRIVAL_INTERVAL := 4.0
 const MAX_ARRIVING := 2
 const EXTERIOR_DOOR := Footprint.EXTERIOR_DOOR
@@ -619,7 +622,7 @@ func _essential_removal_error(removed_ids: Array) -> String:
 			proposed.append(item)
 		elif not dining_set_for(int(item.id)).is_empty():
 			removes_dining = true
-		elif str(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin"]:
+		elif str(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin", "counter"]:
 			required.append(str(item.kind))
 	if required.is_empty() and not removes_dining:
 		return ""
@@ -668,7 +671,7 @@ func closed_build_ready()->bool:
 
 func opening_readiness_error()->String:
 	var reachable=_sale_reachable_in(items)
-	for kind in ["stove","beverage","sink","counter","register"]:
+	for kind in ["stove","beverage","sink","register"]:
 		var usable=false
 		for item in items:
 			if item.kind==kind and _sale_station_usable_in(item,items,reachable):usable=true;break
