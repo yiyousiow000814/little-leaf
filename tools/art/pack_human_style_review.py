@@ -1,4 +1,4 @@
-"""Register independent AI sprite studies to the existing cafÃƒÂ© atlas and rig."""
+"""Register independent AI sprite studies to the existing cafÃƒÆ’Ã‚Â© atlas and rig."""
 import argparse
 import json
 from pathlib import Path
@@ -36,10 +36,12 @@ def key_anime_background(im,keep_filled=False):
     pixels=np.asarray(im.convert("RGB")).astype(float)
     backdrop=np.median(pixels[:,:16].reshape(-1,3),axis=0)
     error=np.max(np.abs(pixels-backdrop),axis=2)
-    background=Image.fromarray(np.where(error<23,0,255).astype(np.uint8))
+    background=Image.fromarray(np.where(error<23,0,255).astype(np.uint8)).copy()
     if keep_filled:
         ImageDraw.floodfill(background,(0,0),127)
         alpha=np.where(np.asarray(background)==127,0,255)
+        if int(alpha[0,0])!=0:
+            raise ValueError("Blue background flood did not clear the sheet boundary")
     else:
         alpha=np.where(error<23,0,255)
     return Image.fromarray(np.dstack((pixels,alpha)).astype(np.uint8))
