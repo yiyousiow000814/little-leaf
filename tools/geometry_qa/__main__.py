@@ -161,6 +161,8 @@ def main(argv=None):
     }))
     for row in [row for row in results if row.scope != "declaration" and row.status != Status.PASS][:12]:
         print(f"{row.rule} {row.case} {row.status.value}: {row.measured!r} / {row.expected!r}"[:700])
+    for issue in issues:
+        print(f"Geometry inventory: {issue}")
     if counts[Status.FAIL.value]:
         return 1
     if any(item["status"] == "FAIL" for item in scoped_faults):

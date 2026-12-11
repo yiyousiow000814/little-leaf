@@ -101,6 +101,12 @@ func run() -> void:
 	var template: Dictionary = game.model.customers[0].duplicate(true)
 	game.model.outside_queue.clear()
 	game.staff_states.clear()
+	# Preserve the cafe background but isolate the generated lineup from outside
+	# actors that share a species and facing in the same real painter.
+	game.illustration.street_pedestrians.walkers.clear()
+	game.illustration.street_pedestrians.departures.clear()
+	game.illustration.street_pedestrians.visible_ambient.clear()
+	game.illustration.bus_stop_pedestrians.actors.clear()
 	var observer := NeutralObserver.new()
 	game.illustration.directional_character = observer
 
