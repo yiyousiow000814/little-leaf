@@ -11,7 +11,7 @@ func run():
  game=load("res://main.tscn").instantiate();root.add_child(game)
  await process_frame
  game.set_process(false);game.paused=true
- for view in [Vector2i(1360,880),Vector2i(960,540),Vector2i(800,600),Vector2i(640,480),Vector2i(390,844)]:
+ for view in [Vector2i(1360,880),Vector2i(960,540),Vector2i(800,600),Vector2i(640,480),Vector2i(390,844),Vector2i(844,390),Vector2i(667,320)]:
   root.size=view
   for active in [false,true]:
    var wallet=game.model.coins;var layout=game.model.items.duplicate(true)
@@ -24,7 +24,8 @@ func run():
    var button_center=hud.edit_cancel.get_global_rect().get_center()
    var glyph_center=hud.cancel_art.get_global_transform()*(hud.cancel_art.size/2)
    check(glyph_center.distance_to(button_center)<0.01,str(view)+" glyph center matches button center")
-   check(is_equal_approx(hud.cancel_art.rotation,PI/4),str(view)+" preserves rotated plus artwork")
+   check(is_zero_approx(hud.cancel_art.rotation) and hud.cancel_art.texture==hud._icon("decorate-cancel"),str(view)+" uses the dedicated cross glyph")
+   check(hud.action_art.decorate.texture==hud._icon("decorate-apply"),str(view)+" uses the dedicated check glyph")
    check(not hud.edit_cancel.disabled,str(view)+" session Cancel remains enabled with or without selection")
    for pressed in [true,false]:
     var click=InputEventMouseButton.new();click.position=button_center;click.global_position=button_center;click.button_index=MOUSE_BUTTON_LEFT;click.pressed=pressed;root.push_input(click,true)

@@ -38,7 +38,7 @@ func run():
  if not "saveguard" in OS.get_user_data_dir():printerr("Use isolated test profiles");quit(2);return
  root.size=Vector2i(1360,880);game=TestMain.new();root.add_child(game);game.set_process(false);game.paused=true
  await process_frame;staff=game.compact_ui.staff_panel
- for view in [Vector2i(1360,880),Vector2i(390,844),Vector2i(344,844),Vector2i(566,360),Vector2i(844,390)]:
+ for view in [Vector2i(1360,880),Vector2i(390,844),Vector2i(344,844),Vector2i(566,360),Vector2i(844,390),Vector2i(667,320)]:
   root.size=view;staff.show();await settle()
   var label=str(view);var view_rect=Rect2(Vector2.ZERO,Vector2(view));var before=snapshot()
   check(staff.panel.visible,label+" Staff opens")
@@ -50,6 +50,11 @@ func run():
    check(staff.done_button.get_global_rect().position.y<=staff.title.get_global_rect().end.y,label+" Done is top aligned")
    check(staff.scroll.get_global_rect().position.y>staff.done_button.get_global_rect().end.y,label+" scrolling role area starts below header")
    check(staff.done_button not in staff.layout_box.get_children(),label+" no bottom Done row remains")
+   var chef=staff.rows.chef.card.get_global_rect()
+   var waiter=staff.rows.waiter.card.get_global_rect()
+   var wide=view.x>=640 and view.x>view.y
+   check((chef.position.y==waiter.position.y and chef.end.x<waiter.position.x) if wide else chef.end.y<waiter.position.y,label+" role cards use the available columns")
+   check(staff.scroll.get_global_rect().grow(.5).encloses(Rect2(Vector2(chef.position.x,staff.scroll.get_global_rect().position.y),Vector2(waiter.end.x-chef.position.x,1))),label+" role cards stay inside horizontal scroll bounds")
   records.append({"viewport":str(view),"panel":rect(staff.panel),"scroll":rect(staff.scroll),"done":rect(staff.done_button),"baseline":baseline})
   staff.scroll.scroll_vertical=100000;await settle();await capture("staff-%dx%d-bottom"%[view.x,view.y])
   check(staff.scroll.get_v_scroll_bar().value>=staff.scroll.get_v_scroll_bar().max_value-staff.scroll.get_v_scroll_bar().page-1,label+" last role card reachable")

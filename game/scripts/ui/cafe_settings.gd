@@ -191,6 +191,13 @@ func _thumb() -> Texture2D:
 	var img=Image.new()
 	img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="6" fill="#78916c" stroke="#f5efd8" stroke-width="2"/></svg>')
 	return ImageTexture.create_from_image(img)
+var audio_group:BoxContainer
+
+func set_wide_audio(wide:bool):
+	if audio_group.vertical!=wide:return
+	audio_group.vertical=not wide
+	for audio in audio_rows.values():audio.slider.custom_minimum_size.y=44 if wide else 22
+
 func build() -> PanelContainer:
 	preference_timer=Timer.new();preference_timer.one_shot=true;preference_timer.wait_time=.2
 	game.add_child(preference_timer);preference_timer.timeout.connect(flush_preferences)
@@ -204,8 +211,10 @@ func build() -> PanelContainer:
 	var heading=game.label("Settings",21,Color("4d6d56"));heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(heading)
 	close_button=game.button("X",dismiss);close_button.name="CloseSettings";close_button.accessibility_name="Close Settings";close_button.tooltip_text="Close Settings"
 	close_button.custom_minimum_size=Vector2(44,44);header.add_child(close_button)
+	audio_group=BoxContainer.new();audio_group.vertical=true;audio_group.add_theme_constant_override("separation",11);box.add_child(audio_group)
 	for kind in ["BGM","SFX"]:
-		var row=HBoxContainer.new();box.add_child(row)
+		var group=VBoxContainer.new();group.size_flags_horizontal=Control.SIZE_EXPAND_FILL;group.add_theme_constant_override("separation",11);audio_group.add_child(group)
+		var row=HBoxContainer.new();group.add_child(row)
 		var title=game.label("Background music" if kind=="BGM" else "Sound effects",15)
 		title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
 		var toggle=game.button("On",func():set_audio_enabled(kind,not (bgm_enabled if kind=="BGM" else sfx_enabled)))
@@ -213,8 +222,8 @@ func build() -> PanelContainer:
 		toggle.add_theme_stylebox_override("pressed",game._style(Color("4f7056"),Color.TRANSPARENT,9))
 		toggle.add_theme_color_override("font_pressed_color",Color("fff3d8"))
 		row.add_child(toggle)
-		var volumes=HBoxContainer.new();volumes.add_theme_constant_override("separation",10);box.add_child(volumes)
-		var slider=HSlider.new();slider.min_value=0;slider.max_value=100;slider.step=1;slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slider.custom_minimum_size=Vector2(220,22)
+		var volumes=HBoxContainer.new();volumes.add_theme_constant_override("separation",10);group.add_child(volumes)
+		var slider=HSlider.new();slider.min_value=0;slider.max_value=100;slider.step=1;slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slider.custom_minimum_size.y=22
 		slider.add_theme_stylebox_override("slider",_rail(Color("d9ddc6")))
 		slider.add_theme_stylebox_override("grabber_area",_rail(Color("99ad83")))
 		var thumb=_thumb();slider.add_theme_icon_override("grabber",thumb);slider.add_theme_icon_override("grabber_highlight",thumb)

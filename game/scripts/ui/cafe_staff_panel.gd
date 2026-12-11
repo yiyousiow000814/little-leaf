@@ -23,6 +23,7 @@ var clock_label:Label
 var rows={}
 var scroll:ScrollContainer
 var role_body:VBoxContainer
+var role_grid:GridContainer
 var footnote:Label
 var done_button:Button
 var fit_queued=false
@@ -42,14 +43,15 @@ func build():
  # clip edge. Two real content pixels keep its full frame reachable.
  var content_inset=MarginContainer.new();content_inset.add_theme_constant_override("margin_bottom",2);content_inset.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(content_inset)
  role_body=VBoxContainer.new();role_body.add_theme_constant_override("separation",10);role_body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content_inset.add_child(role_body)
+ role_grid=GridContainer.new();role_grid.add_theme_constant_override("h_separation",10);role_grid.add_theme_constant_override("v_separation",10);role_body.add_child(role_grid)
  # Cards use real roster data, but optional model APIs do not silently expose
  # unfinished roles. Extend this presentation list only with an approved role.
  for role_value in game.model.staff_roster():
   var role=str(role_value)
   if role not in VISIBLE_ROLES:continue
-  var card=PanelContainer.new();var card_style=game._style(Color("fcf6e7"),Color("d5c9ac"),12)
+  var card=PanelContainer.new();card.mouse_filter=Control.MOUSE_FILTER_PASS;var card_style=game._style(Color("fcf6e7"),Color("d5c9ac"),12)
   card_style.content_margin_left=10;card_style.content_margin_right=10;card_style.content_margin_top=10;card_style.content_margin_bottom=10
-  card.add_theme_stylebox_override("panel",card_style);role_body.add_child(card)
+  card.add_theme_stylebox_override("panel",card_style);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;role_grid.add_child(card)
   var content=VBoxContainer.new();content.add_theme_constant_override("separation",6);card.add_child(content)
   var identity=HBoxContainer.new();identity.add_theme_constant_override("separation",8);content.add_child(identity)
   var picture=Control.new();picture.custom_minimum_size=Vector2(64,72);picture.size_flags_vertical=Control.SIZE_SHRINK_CENTER;picture.mouse_filter=Control.MOUSE_FILTER_IGNORE;identity.add_child(picture)
@@ -94,7 +96,9 @@ func apply_theme(hud):
    if is_instance_valid(action):hud.theme_button(action,action!=row.rest)
  _queue_fit()
 func _action(words:String,callback:Callable,accent=false)->Button:
- var button=game.button(words,callback,accent);button.custom_minimum_size=Vector2(0,44);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.add_theme_font_size_override("font_size",13)
+ var button=game.button(words,callback,accent)
+ button.mouse_filter=Control.MOUSE_FILTER_PASS;button.action_mode=BaseButton.ACTION_MODE_BUTTON_RELEASE
+ button.custom_minimum_size=Vector2(0,44);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.add_theme_font_size_override("font_size",13)
  for style_name in ["normal","hover","pressed","disabled"]:
   var style=button.get_theme_stylebox(style_name).duplicate();style.content_margin_left=8;style.content_margin_right=8;button.add_theme_stylebox_override(style_name,style)
  return button
@@ -107,25 +111,31 @@ func _fit():
  var view=game.get_viewport().get_visible_rect().size
  var insets=compact.hud._safe_insets() if compact.hud!=null else Vector4.ZERO
  var top=compact.hud.popup_top() if compact.hud!=null else 92.0
- var width=minf(PANEL_WIDTH,maxf(0,view.x-insets.x-insets.z-24))
+ var safe_width=maxf(0,view.x-insets.x-insets.z)
+ var wide=safe_width>=640 and view.x>view.y
+ var width=minf(780 if wide else PANEL_WIDTH,maxf(0,safe_width-24))
+ role_grid.columns=2 if wide else 1
  var available=compact.hud.popup_height_budget() if compact.hud!=null else maxf(0,view.y-top-insets.w-12)
- # Short landscape screens keep wages readable in the scrolling content
- # instead of letting fixed chrome consume the role viewport.
  var short_view=available<320
- if short_view and payroll_card.get_parent()!=role_body:
-  payroll_card.reparent(role_body);role_body.move_child(payroll_card,0)
- elif not short_view and payroll_card.get_parent()!=layout_box:
-  payroll_card.reparent(layout_box);layout_box.move_child(payroll_card,1)
+ var heading=title.get_parent()
+ var payroll_parent:Container=heading if short_view and wide else (role_body if short_view else layout_box)
+ if payroll_card.get_parent()!=payroll_parent:
+  payroll_card.reparent(payroll_parent,false)
+  payroll_parent.move_child(payroll_card,0 if payroll_parent==role_body else 1)
+ payroll_card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ title.size_flags_horizontal=Control.SIZE_FILL if payroll_parent==heading else Control.SIZE_EXPAND_FILL
  footnote.visible=not short_view
  # A vertical action stack on narrow screens keeps every label and 44px
  # target intact. All role cards stay inside the same scroll.
  var panel_style=panel.get_theme_stylebox("panel")
+ var role_width=width-panel_style.get_minimum_size().x-15
+ if wide:role_width=(role_width-role_grid.get_theme_constant("h_separation"))*.5
  for row in rows.values():
   var needed=0.0;var count=0
   for action in row.controls.get_children():
    if action.visible:needed+=action.get_combined_minimum_size().x;count+=1
   needed+=maxi(0,count-1)*8
-  var inner=width-panel_style.get_minimum_size().x-row.card.get_theme_stylebox("panel").get_minimum_size().x-9
+  var inner=role_width-row.card.get_theme_stylebox("panel").get_minimum_size().x
   row.controls.vertical=needed>inner
   row.heading.vertical=row.name.get_combined_minimum_size().x+row.status.get_combined_minimum_size().x+8>inner-72
  var chrome=layout_box.get_combined_minimum_size().y-scroll.get_combined_minimum_size().y+panel_style.get_minimum_size().y

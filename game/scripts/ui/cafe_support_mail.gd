@@ -21,6 +21,11 @@ var frame:VBoxContainer
 var header:HBoxContainer
 var scroll:ScrollContainer
 var form:VBoxContainer
+var compose_columns:HBoxContainer
+var message_column:VBoxContainer
+var recipient_card:PanelContainer
+var gift_card:PanelContainer
+var message_card:PanelContainer
 var gift_grid:GridContainer
 var preview_card:PanelContainer
 var preview_button:Button
@@ -36,7 +41,8 @@ var attachment_summary:Label
 var item_picker:VBoxContainer
 var item_toggle:Button
 var subtitle:Label
-var footer:VBoxContainer
+var footer:BoxContainer
+var footer_status:VBoxContainer
 var gift_catalog=GiftCatalog.new()
 var gift_search:LineEdit
 var gift_category="All"
@@ -106,7 +112,9 @@ func setup():
  scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;scroll.follow_focus=true;scroll.accessibility_name="Support mail form";frame.add_child(scroll)
  compact.hud.theme_scroll(scroll)
  form=VBoxContainer.new();form.add_theme_constant_override("separation",12);form.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(form)
- var recipient_card=_section("To our café owners","");form.add_child(recipient_card)
+ compose_columns=HBoxContainer.new();compose_columns.add_theme_constant_override("separation",12);form.add_child(compose_columns);compose_columns.hide()
+ message_column=VBoxContainer.new();message_column.add_theme_constant_override("separation",12);message_column.size_flags_horizontal=Control.SIZE_EXPAND_FILL;compose_columns.add_child(message_column)
+ recipient_card=_section("To our café owners","");form.add_child(recipient_card)
  var recipient_body=recipient_card.get_child(0)
  var modes=HBoxContainer.new();modes.add_theme_constant_override("separation",8);recipient_body.add_child(modes)
  selected_button=game.button("Selected UIDs",func():_set_recipient_mode("selected"));all_button=game.button("All players",func():_set_recipient_mode("all"))
@@ -121,7 +129,8 @@ func setup():
  find_button=game.button("Check one UID",_lookup);recipient_input.add_child(find_button)
  audience_feedback=_label("",13,MUTED);recipient_body.add_child(audience_feedback)
  lookup_summary=_label("No player checked yet.",13,MUTED);lookup_summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;recipient_body.add_child(lookup_summary)
- var gift_card=_section("Coins & items","Choose what each player will receive.");form.add_child(gift_card)
+ gift_card=_section("Coins & items","Choose what each player will receive.");form.add_child(gift_card)
+ gift_card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;gift_card.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
  var gift_body=gift_card.get_child(0)
  var coin_row=HBoxContainer.new();coin_row.add_theme_constant_override("separation",10);gift_body.add_child(coin_row)
  var coin_art=compact.hud._picture(coin_row,compact.hud._texture("coin"));coin_art.custom_minimum_size=Vector2(32,32);coin_art.size_flags_vertical=Control.SIZE_SHRINK_CENTER
@@ -129,7 +138,7 @@ func setup():
  coins=SpinBox.new();coins.min_value=0;coins.max_value=100000;coins.step=1;coins.custom_minimum_size=Vector2(122,44);coin_row.add_child(coins)
  coins.accessibility_name="Leaf Coins per player, from zero to one hundred thousand"
  _setup_gift_picker(gift_body)
- var message_card=_section("Message","Write the note the player will read in Inbox.");form.add_child(message_card)
+ message_card=_section("Message","Write the note the player will read in Inbox.");form.add_child(message_card)
  var message_body=message_card.get_child(0)
  message_body.add_child(_label("Support case",13,MUTED));case_id=LineEdit.new();case_id.placeholder_text="Case reference";message_body.add_child(case_id)
  message_body.add_child(_label("Subject",13,MUTED));subject=LineEdit.new();subject.placeholder_text="A short, clear subject";message_body.add_child(subject)
@@ -137,9 +146,10 @@ func setup():
  message_feedback=_label("",12,MUTED);message_body.add_child(message_feedback)
  preview_card=_section("Review your letter","");form.add_child(preview_card);preview_card.hide()
  preview_summary=_label("",14,INK);preview_summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;preview_card.get_child(0).add_child(preview_summary)
- footer=VBoxContainer.new();footer.add_theme_constant_override("separation",6);frame.add_child(footer)
- attachment_summary=_label("",13,GREEN);attachment_summary.name="MailAttachmentSummary";footer.add_child(attachment_summary)
- var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",8);footer.add_child(actions)
+ footer=BoxContainer.new();footer.vertical=true;footer.add_theme_constant_override("separation",6);frame.add_child(footer)
+ footer_status=VBoxContainer.new();footer_status.add_theme_constant_override("separation",2);footer_status.size_flags_horizontal=Control.SIZE_EXPAND_FILL;footer_status.size_flags_vertical=Control.SIZE_SHRINK_CENTER;footer.add_child(footer_status)
+ attachment_summary=_label("",13,GREEN);attachment_summary.name="MailAttachmentSummary";footer_status.add_child(attachment_summary)
+ var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",8);actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL;actions.size_flags_vertical=Control.SIZE_SHRINK_END;footer.add_child(actions)
  preview_button=game.button("Review letter",_preview);preview_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;actions.add_child(preview_button)
  send_button=game.button("Send letter",_send);send_button.disabled=true;send_button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;send_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;actions.add_child(send_button)
  note=_label("",13,MUTED);note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;note.max_lines_visible=2;note.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;note.hide();footer.add_child(note)
@@ -346,17 +356,41 @@ func _recipient_error()->String:
  if parsed.uids.size()>1 and not can_issue_many:return "Multiple-UID mail is not enabled for this account."
  return ""
 
+func _fit_compose_columns(wide:bool):
+ if compose_columns.visible==wide:return
+ var focused=game.get_viewport().gui_get_focus_owner()
+ if wide:
+  compose_columns.show()
+  recipient_card.reparent(message_column,false)
+  message_card.reparent(message_column,false)
+  gift_card.reparent(compose_columns,false)
+ else:
+  for card in [recipient_card,gift_card,message_card]:
+   card.reparent(form,false)
+   form.move_child(card,preview_card.get_index())
+  compose_columns.hide()
+ if is_instance_valid(focused) and form.is_ancestor_of(focused):focused.grab_focus()
+
 func fit_popup():
  if not is_instance_valid(panel) or not panel.visible:return
  var view=game.get_viewport().get_visible_rect().size;var insets=compact.hud._safe_insets()
- var width=minf(640,maxf(0,view.x-insets.x-insets.z-24))
+ var safe_width=maxf(0,view.x-insets.x-insets.z)
+ var wide=safe_width>=640 and view.x>view.y
+ var width=minf(1120 if wide else 640,maxf(0,safe_width-24))
+ _fit_compose_columns(wide)
+ var compact_footer=wide and view.y<500
+ if footer.vertical==compact_footer:
+  footer.vertical=not compact_footer
+  note.reparent(footer_status if compact_footer else footer,false)
  MailFrame.apply(panel,width)
  subtitle.visible=width>=520 and view.y>=500
  var padding=panel.get_theme_stylebox("panel").get_minimum_size();var bar=scroll.get_v_scroll_bar()
  var gutter=bar.get_minimum_size().x+scroll.get_theme_constant("scrollbar_h_separation") if bar.visible else 0.0
  var inner_width=maxf(0,width-padding.x)
- gift_grid.columns=2 if inner_width-gutter>=500 else 1
- gift_categories.columns=3 if inner_width-gutter>=480 else 2
+ var gift_width=(inner_width-gutter-12)*.5 if wide else inner_width-gutter
+ coins.custom_minimum_size.x=108 if wide and gift_width<300 else 122
+ gift_grid.columns=2 if gift_width>=500 else 1
+ gift_categories.columns=3 if gift_width>=480 else 2
  frame.size.x=inner_width;form.size.x=maxf(0,inner_width-gutter)
  var fixed=header.get_combined_minimum_size().y+footer.get_combined_minimum_size().y+2*frame.get_theme_constant("separation")+padding.y
  var budget=MailFrame.height_budget(view,insets,compact.hud.popup_height_budget())
@@ -719,6 +753,12 @@ func _matching_delivery(result:Dictionary,request:Dictionary)->bool:
 func handle_input(event:InputEvent)->bool:
  if not panel.visible or not event is InputEventKey or not event.pressed or event.keycode!=KEY_TAB:return false
  var available=focus_controls.filter(func(control):return control.is_visible_in_tree() and not (control is Button and control.disabled))
+ if compose_columns.visible:
+  var message_fields=available.filter(func(control):return message_card.is_ancestor_of(control))
+  var first_gift=available.find(coins.get_line_edit())
+  if first_gift>=0:
+   for field in message_fields:available.erase(field)
+   for offset in message_fields.size():available.insert(first_gift+offset,message_fields[offset])
  var current=game.get_viewport().gui_get_focus_owner()
  var index=posmod(available.find(current)+(-1 if event.shift_pressed else 1),available.size())
  available[index].grab_focus()
