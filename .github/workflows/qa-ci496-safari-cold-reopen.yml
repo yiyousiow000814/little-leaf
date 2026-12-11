@@ -13,11 +13,12 @@ jobs:
     timeout-minutes: 26
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
-      WEB_SOURCE: 4b65176e50e463dddec42fea0dac0eba61447190
-      WEB_TREE: 429e748cb5743e9fe27cc325d216131cbc5cd423
-      WEB_RUN: '48797708110'
-      WEB_ARTIFACT: '16527629471'
-      WEB_SHA256: 043b03e78fda8cb7aa54c8c77122840ff80570e05a82f7b0ef264bb23864d2e7
+      WEB_SOURCE: 2ad203431e02f7fa754e378a088d42f1183cc416
+      WEB_TREE: 2e5ebae7fb668ca537c2dd1b31814d27a1aff3aa
+      WEB_RUN: '48826272233'
+      WEB_ATTEMPT: '1'
+      WEB_ARTIFACT: '16544888833'
+      WEB_SHA256: 32cc3ef1dc04841ab2be30280c0c70ba33090215504362469558da26c98d54bd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -63,16 +64,27 @@ jobs:
       - name: Localize iPhone Safari native-first session
         run: |
           set -euo pipefail
-          python3 tools/qualification/safari_session_preflight.py             --appium "$APPIUM_HOME/node_modules/.bin/appium"             --platform iphone --approve-disposable-simulator
+          python3 tools/qualification/safari_session_preflight.py \
+            --appium "$APPIUM_HOME/node_modules/.bin/appium" \
+            --platform iphone --approve-disposable-simulator \
+            --startup-log "$RUNNER_TEMP/ci496-appium-startup.json"
+      - name: Retain sanitized Appium startup observations
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: safari-appium-startup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci496-appium-startup.json
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Download and authenticate the exact qualified ordinary Web artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WEB_RUN" |
-            jq -e --arg sha "$WEB_SOURCE" '.event=="push" and .head_branch=="main" and .head_sha==$sha and .run_attempt==1 and .conclusion=="success" and .workflow_id==375009089' >/dev/null
+            jq -e --arg sha "$WEB_SOURCE" --arg attempt "$WEB_ATTEMPT" '.event=="push" and .head_branch=="main" and .head_sha==$sha and (.run_attempt|tostring)==$attempt and .conclusion=="success" and .workflow_id==375009089' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WEB_ARTIFACT" |
-            jq -e --arg src "$WEB_SOURCE" --arg digest "sha256:$WEB_SHA256" --arg run "$WEB_RUN" '.expired==false and .digest==$digest and .name==("little-leaf-web-"+$src+"-1") and (.workflow_run.id|tostring)==$run and .workflow_run.head_sha==$src' >/dev/null
+            jq -e --arg src "$WEB_SOURCE" --arg digest "sha256:$WEB_SHA256" --arg run "$WEB_RUN" --arg attempt "$WEB_ATTEMPT" '.expired==false and .digest==$digest and .name==("little-leaf-web-"+$src+"-"+$attempt) and (.workflow_run.id|tostring)==$run and .workflow_run.head_sha==$src' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WEB_ARTIFACT/zip" >"$RUNNER_TEMP/ci496-verified-web.zip"
           unset GH_TOKEN
           PYTHONPATH=tools python3 - <<'PY'
@@ -106,7 +118,9 @@ jobs:
             trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device"' EXIT
             python3 -c 'import subprocess,sys; subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],timeout=210,check=True)' "$device"
             if [[ "$mode" == probe ]]; then set -- --probe-only; else set --; fi
-            python3 tools/qualification/safari_simulator_smoke.py --web "$RUNNER_TEMP/ci496-verified-web"               --sha "$WEB_SOURCE" --tree "$WEB_TREE" --udid "$device" --platform "$target" "$@"
+            python3 tools/qualification/safari_simulator_smoke.py --web "$RUNNER_TEMP/ci496-verified-web" \
+              --sha "$WEB_SOURCE" --tree "$WEB_TREE" --run "$WEB_RUN" --attempt "$WEB_ATTEMPT" \
+              --udid "$device" --platform "$target" "$@"
           )
           smoke iphone 'iPhone 16' probe
           smoke iphone 'iPhone 16' full
