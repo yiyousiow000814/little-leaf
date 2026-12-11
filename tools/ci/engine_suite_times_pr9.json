@@ -88,6 +88,7 @@
     "test_hud_icon_scale": 6.59,
     "test_hud_layout": 14.57,
     "test_inbox_save_cache": 0.24,
+    "test_indoor_navigation": 1.0,
     "test_interactive_tutorial": 31.23,
     "test_intro_cli_bypass": 2.2,
     "test_intro_lifecycle_headless": 5,
