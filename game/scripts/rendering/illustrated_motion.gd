@@ -82,6 +82,14 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 		if actor.has_heading: _raise_return_feet(actor)
 		if actor.blend < 0.0001: actor.blend = 0.0
 
+func limit_travel(key:Variant,target:Vector2,max_distance:float)->Vector2:
+	# Work stances and route movement share one rendered speed budget. Keep
+	# the original motion reset for relocations and newly created actors.
+	if not _actors.has(key):return target
+	var previous:Vector2=_actors[key].position
+	if previous.distance_squared_to(target)>TELEPORT_DISTANCE*TELEPORT_DISTANCE:return target
+	return previous.move_toward(target,max_distance)
+
 func sample(key: Variant) -> Dictionary:
 	return _pose(_actors[key] if _actors.has(key) else _new_actor(Vector2.ZERO))
 

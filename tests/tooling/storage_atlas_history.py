@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e"
+CURRENT_ATLAS_MANIFEST_SHA = "fb8a00035dd3e2a1bd132be7651bec25c7af6d5b32714d78a9f10ae6d4527180"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,32 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Gameplay closeout source tree ",
+        "3baae62445ef4a1a7b341bbf6bee9fde300e0772, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 1e316d94be5bf051a41c74589c323ea534c12853d083c1b52d18bdc9bedc31a1. "
+        "Only the three changed source hashes advance.",
+        (
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "f0298f9db4c5bef6d089b0e7bd60c980c5a5928d9df252b83b3c03c8c9b78877",
+                "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "3365e44277a1ec3496f770269b74870dbc554ec0ba0ad11129d82cfaff5f2eb0",
+                "4fc0f0308b630f4939318d540a9af343fb56f218afb5c92832f96c07d3e9e39c",
+            ),
+            (
+                "scripts/rendering/illustrated_motion.gd",
+                "c009ca963de0f9fe95debd1cb40c51f556ff4c7dfd268011a8b7e17a4598a683",
+                "5da17e8aef3491d9470c49d42f4d3df5cd9c2d23e5f5dbb393b89e9c839df6ab",
+            ),
+        ),
+        "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e",
+        source_count=85,
+    ),
     AtlasRollback(
         "; PERF03 Web indexed floor strokes original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "

@@ -156,8 +156,7 @@ func run():
   if finish=="waiter":check(cleaner.job_elapsed>.1,"floor work advances after preceding table worker completes")
   else:check(waiter.job_elapsed>.1,"table work advances after preceding "+finish+" finishes")
   if finish=="sweep":
-   if OS.has_feature("pc"):check(g.floor_tasks.completed==1 and cleaner.job_kind=="","desktop sweep settles trash once without reblocking the table")
-   else:check(cleaner.job_step==2,"non-desktop local disposal follows sweep without reblocking the table")
+   check(g.floor_tasks.completed==1 and cleaner.job_kind=="","sweep settles trash once without reblocking the table")
   if finish=="disposal":check(g.floor_tasks.completed==1 and cleaner.job_kind=="","litter disposal completes exactly once")
   release(g)
  # Distinct table resources share stance even when the earlier waiter

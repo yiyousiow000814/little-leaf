@@ -515,8 +515,15 @@ func update_motion(delta: float):
 		var staff=game.staff_states[i]
 		var key="staff_%s"%i
 		var docking:Vector2=shared.get(key,natural[key])
-		stance_offsets[key]=(stance_offsets.get(key,Vector2.ZERO) as Vector2).move_toward(docking,delta*1.5)
-		motion.update(key,staff.pos+stance_offsets[key],delta)
+		var offset:Vector2=stance_offsets.get(key,Vector2.ZERO)
+		var next_offset=offset.move_toward(docking,delta*1.5)
+		var target:Vector2=staff.pos+next_offset
+		# Shared work has already solved this step for body and contact clearance.
+		if not shared.has(key) and not game.editing and (offset!=Vector2.ZERO or next_offset!=Vector2.ZERO):
+			var bounded=motion.limit_travel(key,target,delta*CafeModel.STAFF_WALK_SPEED)
+			if bounded!=target:next_offset=bounded-staff.pos
+		stance_offsets[key]=next_offset
+		motion.update(key,staff.pos+next_offset,delta)
 		var direction=_staff_visual_heading(staff,motion.sample(key))
 		_update_character_facing(key,direction)
 		var facing=character_facings[key]
@@ -542,7 +549,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		# A table has no tall cabinet: keep the worker on its aisle side so
 		# the tabletop does not swallow its shoulders during the small gesture.
 		var inset=.12 if str(station.get("kind",""))=="table" else .40
-		if str(station.get("kind","")) in ["counter","beverage"]:inset=.27
+		if str(station.get("kind",""))=="counter":inset=.27
+		if str(station.get("kind",""))=="beverage":inset=.44
 		# Keep the whole owned stove job planted through prep and cooking.
 		if str(station.get("kind",""))=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
@@ -1373,7 +1381,8 @@ func _draw():
 		var contact=staff.get("art_target",staff.get("art_station",staff.pos))
 		if not _render_anchor_visible(anchor,iso(contact.x,contact.y)):continue
 		var staff_action=str(staff.get("art_action",""))
-		var interacting=staff_action in ["preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
+		var visual_action=_kitchen_visual_action(staff_action,true,str(staff.role))
+		var interacting=visual_action in ["cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
 		var split=interacting and body_depth<target_depth
 		entities.append({"depth":body_depth,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"hide_reach":split})
@@ -1385,10 +1394,6 @@ func _draw():
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
-		if split and staff_action=="preparing_food" and str(target.get("kind",""))=="stove" and posmod(int(target.get("rot",0)),4) in [0,1]:
-			# Only a rear worker needs the complete vessel over its lifted plate.
-			# A foreground actor occludes both pan and handle in their original pass.
-			entities.append({"depth":maxf(body_depth,target_depth)+.04,"type":"stove_foreground","entry":target})
 	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
 	var depths:=PackedFloat64Array()
 	var keys:=PackedStringArray()
@@ -1414,7 +1419,7 @@ func _draw():
 			if is_preview:
 				tint=Color("eeb9a1") if not game.build_tools.preview_valid else (Color("efd095") if game.build_tools.preview_warning!="" else Color("c6e1ae"))
 			_draw_wall_slice(e,.68 if is_preview else 1.0,tint,wall_queries);continue
-		if e.type in ["item","chair_back","beverage_foreground","stove_foreground"]:
+		if e.type in ["item","chair_back","beverage_foreground"]:
 			var d=e.entry
 			var meal_offset:Vector2=e.get("meal_offset",Vector2.ZERO)
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
@@ -1511,7 +1516,9 @@ func _draw():
 					pose["sink_drop_center"]=(ground+drop.center)*Vector2(face,1)
 				elif kind=="register":surface=CheckoutArt.contact_surface(int(target_item.get("rot",0)),e.type=="staff")
 				elif kind=="bin":surface=Vector2(0,-25)
-				elif kind=="beverage":surface=_drink_surface_point(int(target_item.get("rot",0)))
+				elif kind=="beverage":
+					surface=_drink_surface_point(int(target_item.get("rot",0)))
+					if action=="collecting_drink":pose["drink_pickup"]=CafeModel.DRINK_PICKUP_PHASE
 				elif kind=="stove":
 					surface=_stove_plate_point(int(target_item.get("rot",0)))
 					if action=="cooking":
@@ -1519,7 +1526,7 @@ func _draw():
 						pose["cooking_grip"]=true
 				var anchor=Vector2(2,-2) if drink_job else Vector2(4,0 if payload=="dishes" or action in ["collecting","washing"] else -2)
 				if action=="cooking":anchor=Vector2.ZERO
-				elif action=="preparing_food":anchor=Vector2(4,6)
+				elif pose.has("drink_pickup"):anchor=DirectionalCharacter.DRINK_HAND_TO_CUP
 				elif action=="eating":anchor=Vector2.ZERO
 				elif action in ["wiping","paying","taking_payment","washing"]:anchor=Vector2.ZERO
 				elif payload=="trash" or action=="disposing_trash":anchor=Vector2(3,-3)
@@ -1940,7 +1947,7 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 	return direction
 
 static func _kitchen_visual_action(action:String,staff:bool,role:String)->String:
-	return "idle" if staff and role=="chef" and action=="plating" else action
+	return "idle" if staff and role=="chef" and action in ["preparing_food","plating"] else action
 
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
 	var species=posmod(id,3);var away=bool(pose.get("view_back",look.x+look.y<-.5))
@@ -2244,6 +2251,8 @@ func hit_item(screen: Vector2) -> int:
 		if Rect2(Vector2(-width,-height),Vector2(width*2,height+9)).has_point(local): return int(d.id)
 	return -1
 
+const CUP_RIM_HEIGHT := 9.0
+
 func _cup(bottom:Vector2,filled=true,surface_shadow=true):
 	# One small clear tumbler, amber juice, planted base and quiet highlight.
 	if surface_shadow:ellipse(bottom+Vector2(.5,.5),Vector2(4.2,1.6),Color(.34,.39,.25,.14))
@@ -2254,7 +2263,7 @@ func _cup(bottom:Vector2,filled=true,surface_shadow=true):
 		rounded_poly([bottom+Vector2(-wide,surface),bottom+Vector2(wide,surface),bottom+Vector2(2.3,-.8),bottom+Vector2(-2.3,-.8)],.7,"e7bd68")
 		ellipse(bottom+Vector2(0,surface),Vector2(wide,1.1),"f3ce80")
 	art_polyline(PackedVector2Array([bottom+Vector2(-3.7,-8.5),bottom+Vector2(-2.8,0),bottom+Vector2(2.8,0),bottom+Vector2(3.7,-8.5)]),col("a8b7a1"),.7)
-	outlined_ellipse(bottom+Vector2(0,-9),Vector2(3.7,1.4),"d4ddc6","f4efd7",.8)
+	outlined_ellipse(bottom+Vector2(0,-CUP_RIM_HEIGHT),Vector2(3.7,1.4),"d4ddc6","f4efd7",.8)
 	line(bottom+Vector2(-2.3,-7.4),bottom+Vector2(-1.8,-2.3),Color(1,1,.92,.6),.8)
 
 func _action_prop(p: Vector2,hand_offset: Vector2,action: String,t: float,payload: String,tool: String,work_hand=Vector2.ZERO,gesture_hand=Vector2.ZERO,tool_floor=Vector2(22,2)):
@@ -2263,7 +2272,7 @@ func _action_prop(p: Vector2,hand_offset: Vector2,action: String,t: float,payloa
 	elif payload=="drink":
 		# Grip the lower glass wall, with the complete rim below the chin.
 		# Keep the original head depth; never repaint the cup across the face.
-		_cup(hand+Vector2(4,3),true,false)
+		_cup(hand+DirectionalCharacter.DRINK_HAND_TO_CUP,true,false)
 	elif payload=="dishes":
 		_plate(hand+Vector2(4,0),0.0,true)
 		rounded_poly([hand+Vector2(0,-7),hand+Vector2(5,-7),hand+Vector2(4,-1),hand+Vector2(1,-1)],1,"eee2bf")
@@ -2290,8 +2299,6 @@ func _action_prop(p: Vector2,hand_offset: Vector2,action: String,t: float,payloa
 			ellipse(tip,Vector2(6,2.3),"aac0b5")
 			for i in range(4):line(tip+Vector2(-4+i*2,-1),tip+Vector2(-5+i*2,3),"d1dccb",1.5)
 		else:rounded_poly([tip+Vector2(-5,-2),tip+Vector2(4,-2),tip+Vector2(6,3),tip+Vector2(-7,3)],1,"c9b57a")
-	elif action=="preparing_food":
-		line(hand,hand+Vector2(4,6),"d5cfad",2)
 
 
 func _dustpan(at:Vector2,grip:Vector2,axis:Vector2,loaded:bool):
@@ -2468,12 +2475,25 @@ func _station_payloads(item_id: int,kind: String,rotation: int=0):
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if kind=="counter" and str(record.get("plate_owner",""))=="counter" and int(record.get("plate_target_id",-1))==item_id:
 			_plate(FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,31),1.0,false)
-		if kind=="beverage" and str(record.get("drink_owner","")) in ["beverage","station"] and int(record.get("drink_station_id",-1))==item_id:
-			var surface=_drink_surface_point(rotation)
-			var filled=1.0 if str(record.drink_owner)=="station" else 0.0
-			for staff in game.staff_states:
-				if int(staff.get("art_guest_id",-1))==int(record.guest.id) and str(staff.art_action)=="preparing_drink":filled=clampf(float(staff.art_phase),0,1)
-			_cup(surface,filled)
+		if kind=="beverage":
+			var fill=_station_drink_fill(record,item_id)
+			if fill>=0.0:
+				var bottom=_drink_surface_point(rotation)
+				_cup(bottom,fill)
+				if fill>0.0 and fill<1.0 and posmod(rotation,4) in [0,3]:
+					var rim=bottom-Vector2(0,CUP_RIM_HEIGHT)
+					line(rim-Vector2(0,.5),rim+Vector2(0,1.3),"e7bd68",.75)
+
+func _station_drink_fill(record:Dictionary,item_id:int)->float:
+	var owner=str(record.get("drink_owner",""))
+	if owner=="station" and int(record.get("drink_target_id",-1))==item_id:return 1.0
+	if owner!="beverage" or int(record.get("drink_station_id",-1))!=item_id:return -1.0
+	# A reservation survives travel and saved jobs. Draw the working cup only
+	# when its own waiter has started the fill at that station.
+	for staff in game.staff_states:
+		if int(staff.get("art_target_id",-1))==item_id and str(staff.get("art_action",""))=="preparing_drink" and int(staff.get("art_guest_id",-1))==int(record.guest.id) and int(staff.job_token)==int(record.token):
+			return clampf(float(staff.art_phase),0.0,1.0)
+	return -1.0
 
 func _stove_food_remaining(item_id:int) -> float:
 	if not is_instance_valid(game) or game.editing:return 0.0
@@ -2543,7 +2563,7 @@ func _stove_food(_item_id:int,_rotation:int):
 
 func _drink_surface_point(rotation:int) -> Vector2:
 	# Cup bottom is a local point on the worktop, shared with the reaching hand.
-	return FurnitureArt.KitchenGeometry.surface(Vector2(.17,.25),30,rotation)
+	return FurnitureArt.KitchenGeometry.surface(Vector2(.17,.24),30,rotation)
 
 func _stove_plate_point(rotation:int) -> Vector2:
 	return FurnitureArt.KitchenGeometry.surface(Vector2(-.20,.30),30,rotation)
@@ -2783,7 +2803,6 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 
 func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String)->void:
 	if part=="beverage_foreground":furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))
-	elif part=="stove_foreground":furniture_art.draw_stove_foreground(self,Vector2.ZERO,int(d.rot),int(d.id))
 	elif part=="chair_back":
 		if d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,rotation,true)
 		else:_chair(Vector2.ZERO,rotation,true,_dining_style(int(d.id),variant))

@@ -13,8 +13,9 @@ func _initialize():run.call_deferred()
 func tick(game,delta):
  game._tick_live_service(delta);game._update_people();game._animate_staff(delta)
 func run():
- check(Artist._kitchen_visual_action("plating",true,"chef")=="idle","Chef keeps a plating gesture")
- for action in ["cooking","preparing_food","placing_plate","serving"]:
+ check(Artist._kitchen_visual_action("plating",true,"chef")=="idle","Chef shows the obsolete plating gesture")
+ check(Artist._kitchen_visual_action("preparing_food",true,"chef")=="idle","Chef reaches or holds a prop during pre-cook waiting")
+ for action in ["cooking","placing_plate","serving"]:
   check(Artist._kitchen_visual_action(action,true,"chef")==action,"Unrelated work gesture changed")
  for level in [1,3]:
   seed(123456)

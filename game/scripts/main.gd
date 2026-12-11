@@ -2050,15 +2050,15 @@ func _staff_payload(staff: Dictionary, index: int) -> String:
 	if str(record.get("trash_owner","none"))=="staff" and int(record.get("trash_staff_index",-1))==index:return "trash"
 	return "none"
 
-func _settle_desktop_swept_trash(record:Dictionary,action:String,phase:float)->bool:
-	if action!="sweeping" or phase<1.0 or not OS.has_feature("pc") or record.get("trash_owner")!="floor":return false
+func _settle_swept_trash(record:Dictionary,action:String,phase:float)->bool:
+	if action!="sweeping" or phase<1.0 or record.get("trash_owner")!="floor":return false
 	record.trash_owner="disposed";record.trash_staff_index=-1;record.trash_target_id=-1
 	return true
 
 func _service_contact(staff: Dictionary, index: int, action: String, target: Dictionary, phase: float):
 	if staff.job_kind=="wash":dishwashing.contact(staff);return
 	if staff.job_kind=="floor":
-		if not _settle_desktop_swept_trash(floor_tasks.record(staff),action,phase):floor_tasks.contact(staff,index,action,target,phase)
+		if not _settle_swept_trash(floor_tasks.record(staff),action,phase):floor_tasks.contact(staff,index,action,target,phase)
 		return
 	var record:Dictionary=service_guests.get(int(staff.job_guest_id),{})
 	if record.is_empty() or int(staff.job_token)!=int(record.token):return
@@ -2072,7 +2072,7 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 	elif action=="collecting_plate" and phase>=.65:
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
 		record.pass_reserved=false
-	elif action=="collecting_drink" and phase>=.65:
+	elif action=="collecting_drink" and phase>=Model.DRINK_PICKUP_PHASE:
 		record.drink_owner="staff";record.drink_staff_index=index;record.drink_target_id=-1
 	elif action=="serving" and phase>=.65:
 		if staff.job_kind=="deliver_meal":
@@ -2084,7 +2084,7 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
 		record.drink_owner="cleared";record.drink_staff_index=-1;record.drink_target_id=-1
 	elif action=="sweeping" and phase>=1.0 and record.trash_owner=="floor":
-		if not _settle_desktop_swept_trash(record,action,phase):
+		if not _settle_swept_trash(record,action,phase):
 			record.trash_owner="staff";record.trash_staff_index=index;record.trash_target_id=-1
 	elif action=="disposing_trash" and phase>=1.0 and record.trash_owner in ["staff","bin"]:
 		record.trash_owner="disposed"
@@ -2101,7 +2101,7 @@ func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase
 	staff.art_service_kind={"cook":"meal","deliver_meal":"meal","brew":"drink","deliver_drink":"drink"}.get(str(staff.job_kind),str(staff.job_kind))
 	staff.art_role=str(staff.role)
 	staff.art_block_reason=str(staff.blocked_reason)
-	staff.art_contact=phase>=float({"serving":.65,"placing_plate":.65,"collecting":.65,"collecting_plate":.65,"collecting_drink":.65,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}.get(action,1.0))
+	staff.art_contact=phase>=float({"serving":.65,"placing_plate":.65,"collecting":.65,"collecting_plate":.65,"collecting_drink":Model.DRINK_PICKUP_PHASE,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}.get(action,1.0))
 	staff.art_guest_id=int(staff.job_guest_id)
 	staff.art_guest_phase=str(service_guests[int(staff.job_guest_id)].guest.phase) if service_guests.has(int(staff.job_guest_id)) else ""
 	staff.art_target=Vector2(target.x+.5,target.z+.5) if not target.is_empty() else staff.pos
@@ -2271,7 +2271,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.index<staff.path.size():
 			var cell=staff.path[staff.index]
 			var point=Vector2(cell.x+.5,cell.y+.5)
-			var proposed=staff.pos.move_toward(point,delta*1.8)
+			var proposed=staff.pos.move_toward(point,delta*Model.STAFF_WALK_SPEED)
 			# Static obstacles remain solid; actor bodies and future legs do not.
 			var blocked=not _staff_walkable(cell) or model.segment_blocked(staff.pos,point)
 			if not blocked:
