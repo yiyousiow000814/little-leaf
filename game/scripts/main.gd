@@ -97,6 +97,7 @@ const SERVICE_STEPS = {
 	"floor": FloorTasks.STEPS,
 	"wash": Dishwashing.STEPS,
 	"order": [{"kind":"table","action":"taking_order","seconds":Model.ORDER_TAKING_SECONDS}],
+	# Cook indices 2 and 3 are retained for old saves with a counter handoff.
 	"cook": [{"kind":"stove","action":"preparing_food","seconds":1.5},{"kind":"stove","action":"cooking","seconds":Model.BASE_COOK_SECONDS},{"kind":"stove","action":"plating","seconds":1.5},{"kind":"stove","action":"placing_plate","seconds":.8}],
 	"brew": [{"kind":"beverage","action":"preparing_drink","seconds":3.5},{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"deliver_meal": [{"kind":"stove","action":"collecting_plate","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
@@ -638,7 +639,7 @@ func _restore_service_runtime():
 		var payload=_staff_payload(staff,index)
 		var destination=_service_destination(staff,target,Vector2i(floori(staff.pos.x),floori(staff.pos.y))) if not target.is_empty() else Vector2i(-1,-1)
 		var arrived=destination!=Vector2i(-1,-1) and staff.pos.distance_to(Vector2(destination)+Vector2(.5,.5))<.03
-		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
+		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","covered_plate":"carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
 		_set_staff_art(staff,str(step.action) if arrived else travel_action,target,clampf(float(staff.job_elapsed)/seconds,0,1) if arrived else 0.0,payload)
 
 func _place_fresh_staff_at_posts():
@@ -2002,7 +2003,9 @@ func _staff_payload(staff: Dictionary, index: int) -> String:
 	if staff.job_kind=="floor":return floor_tasks.payload(staff,index)
 	if not service_guests.has(int(staff.job_guest_id)): return "none"
 	var record=service_guests[int(staff.job_guest_id)]
-	if record.plate_owner=="staff" and int(record.plate_staff_index)==index: return "plate" if staff.job_kind in ["cook","deliver_meal"] else "dishes"
+	if record.plate_owner=="staff" and int(record.plate_staff_index)==index:
+		if staff.job_kind=="deliver_meal" and int(record.meal_pass_id)<0:return "covered_plate"
+		return "plate" if staff.job_kind in ["cook","deliver_meal"] else "dishes"
 	if record.drink_owner=="staff" and int(record.drink_staff_index)==index: return "drink"
 	if str(record.get("trash_owner","none"))=="staff" and int(record.get("trash_staff_index",-1))==index:return "trash"
 	return "none"
@@ -2011,6 +2014,12 @@ func _settle_swept_trash(record:Dictionary,action:String,phase:float)->bool:
 	if action!="sweeping" or phase<1.0 or record.get("trash_owner")!="floor":return false
 	record.trash_owner="disposed";record.trash_staff_index=-1;record.trash_target_id=-1
 	return true
+
+func _finish_stove_meal(staff:Dictionary,record:Dictionary,stove:Dictionary):
+	record.plate_owner="station";record.plate_target_id=int(stove.id);record.plate_staff_index=-1;record.meal_pass_id=-1
+	record.meal_ready=true
+	_clear_service_job(staff)
+	_set_staff_art(staff,"idle",stove,0.0)
 
 func _service_contact(staff: Dictionary, index: int, action: String, target: Dictionary, phase: float):
 	if staff.job_kind=="wash":dishwashing.contact(staff);return
@@ -2022,8 +2031,8 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 	if bool(record.guest.get("meal_abandoned",false)) and staff.job_kind!="cleanup":return
 	if action=="plating" and phase>=.65:
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
-	elif action=="placing_plate" and phase>=Model.MEAL_PICKUP_PHASE and record.plate_owner=="staff" and int(record.plate_staff_index)==index:
-		record.plate_owner="counter" if str(target.kind)=="counter" else "station"
+	elif action=="placing_plate" and target.kind=="counter" and phase>=Model.MEAL_PICKUP_PHASE and record.plate_owner=="staff" and int(record.plate_staff_index)==index:
+		record.plate_owner="counter"
 		record.plate_staff_index=-1;record.plate_target_id=int(target.id)
 	elif action=="preparing_drink" and phase>=1.0:
 		record.drink_owner="station";record.drink_staff_index=-1;record.drink_target_id=int(target.id)
@@ -2231,7 +2240,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			staff.path=_staff_route(index,destination)
 			staff.index=0; staff.blocked_time=0.0
 		var payload=_staff_payload(staff,index)
-		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
+		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","covered_plate":"carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
 		_set_staff_art(staff,travel_action if not at_destination or payload!="none" else "idle",target_item,0.0,payload)
 		var moved=false
 		if staff.index<staff.path.size():
@@ -2301,6 +2310,11 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					station_busy=true;break
 		if station_busy: continue
 		if str(step.kind)!="table": worked_stations[station_key]=true
+		if staff.job_kind=="cook" and int(staff.job_step)>=2 and target_item.kind=="stove":
+			var pending=service_guests[int(staff.job_guest_id)]
+			if not pending.pass_reserved:
+				_finish_stove_meal(staff,pending,target_item)
+				continue
 		if staff.job_kind=="take_payment":
 			var paying_guest=service_guests[int(staff.job_guest_id)].guest
 			if not model.begin_checkout_payment(int(paying_guest.id),int(paying_guest.checkout_ticket),int(target_item.id),int(staff.job_token)):continue
@@ -2314,6 +2328,9 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.job_kind=="wash":dishwashing.complete(staff);continue
 		if staff.job_kind=="floor":floor_tasks.complete_step(staff,index);continue
 		var record=service_guests[int(staff.job_guest_id)]
+		if step.action=="cooking" and not record.pass_reserved:
+			_finish_stove_meal(staff,record,target_item)
+			continue
 		if staff.job_kind=="take_payment":
 			var guest=record.guest;var token=int(staff.job_token);var register_id=int(staff.station_id)
 			# Clear the completed runtime job before the model emits its atomic

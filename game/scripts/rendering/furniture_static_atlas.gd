@@ -11,7 +11,7 @@ const PARTS := ["counter","stove_base","stove_pan","stove_controls","beverage_ba
 # wider guarded crops; the reference calibration below remains unchanged.
 const PART_BOUNDS := {
 	"counter":Rect2(-43,-47,86,69), "stove_base":Rect2(-43,-49,86,69),
-	"stove_pan":Rect2(-36,-51,72,47), "stove_controls":Rect2(-28,-30,56,40),
+	"stove_pan":Rect2(-29,-46,58,40), "stove_controls":Rect2(-28,-30,56,40),
 	"beverage_base":Rect2(-43,-49,86,71), "beverage_machine":Rect2(-27,-61,54,56),
 	"beverage_accessories":Rect2(-27,-51,54,47), "sink":Rect2(-43,-60,86,82),
 	"bookshelf":Rect2(-26,-80,52,96), "bench_seat":Rect2(-28,-35,56,50),
@@ -38,7 +38,7 @@ const REFERENCE_BAKE_BOUNDS := {
 	"chair_seat":Rect2(-21,-32,42,43), "chair_back":Rect2(-19,-46,38,42),
 	"plant":Rect2(-24,-75,48,85), "lamp":Rect2(-22,-87,44,98)
 }
-const STOVE_PARTS := ["stove_base","stove_pan"]
+const STOVE_PARTS := ["stove_base","stove_pan","stove_controls"]
 const CABINET_PARTS := ["counter","sink","beverage_base"]
 var size := Vector2i(PACK_WIDTH,0)
 var state := "cold"
@@ -145,47 +145,31 @@ func _build(tree: SceneTree):
 		return
 	var protected_parts: Array = []
 	for part in PARTS:
-		if part not in STOVE_PARTS and part not in CABINET_PARTS and part!="stove_controls":protected_parts.append(part)
+		if part not in STOVE_PARTS and part not in CABINET_PARTS:protected_parts.append(part)
 	# Read back and repair each pass before moving pixels. Neither destination
 	# packing nor the changed cabinet geometry can rerasterize protected cells.
 	var reference_image: Image=await _readback(tree,painter_script,reference.size,reference.regions,REFERENCE_BAKE_BOUNDS,protected_parts)
 	if reference_image==null:return
-	# Keep the control knob on its original raster anchors. The pan and
-	# burner need new guarded crops for the stove output layout.
-	var control_bounds := REFERENCE_BAKE_BOUNDS.duplicate()
-	control_bounds["stove_base"]=PART_BOUNDS["stove_base"]
-	var control_layout := _pack_layout(control_bounds)
-	var controls:Image=await _readback(tree,painter_script,control_layout.size,control_layout.regions,control_bounds,["stove_controls"])
-	if controls==null:return
-	var stove_bounds := control_bounds.duplicate()
-	for part in STOVE_PARTS:stove_bounds[part]=PART_BOUNDS[part]
+	# Keep the accepted stove's raster anchors from before the cabinet repack.
+	var stove_bounds := REFERENCE_BAKE_BOUNDS.duplicate()
+	stove_bounds["stove_base"]=PART_BOUNDS["stove_base"]
 	var stove_layout := _pack_layout(stove_bounds)
 	var stove_image: Image=await _readback(tree,painter_script,stove_layout.size,stove_layout.regions,stove_bounds,STOVE_PARTS)
 	if stove_image==null:return
-	var cabinet_bounds := PART_BOUNDS.duplicate()
-	cabinet_bounds["stove_pan"]=REFERENCE_BAKE_BOUNDS["stove_pan"]
-	var cabinet_layout := _pack_layout(cabinet_bounds)
-	var cabinet_image: Image=await _readback(tree,painter_script,cabinet_layout.size,cabinet_layout.regions,cabinet_bounds,CABINET_PARTS)
+	var cabinet_image: Image=await _readback(tree,painter_script,size,regions,PART_BOUNDS,CABINET_PARTS)
 	if cabinet_image==null:return
 	var image := Image.create(size.x,size.y,false,Image.FORMAT_RGBA8)
 	for part in PARTS:
 		for rotation in rotations_for(part):
 			var part_key: String=key(part,rotation)
 			var destination := Rect2i(regions[part_key])
-			var layer := reference_image
-			var source := Rect2i(reference.regions[part_key])
-			if part in CABINET_PARTS:
-				layer=cabinet_image;source=Rect2i(cabinet_layout.regions[part_key])
-			elif part in STOVE_PARTS:
-				layer=stove_image;source=Rect2i(stove_layout.regions[part_key])
-			elif part=="stove_controls":
-				layer=controls;source=Rect2i(control_layout.regions[part_key])
+			var source := destination if part in CABINET_PARTS else Rect2i(stove_layout.regions[part_key] if part in STOVE_PARTS else reference.regions[part_key])
 			if source.size!=destination.size:
 				_fail("Protected furniture crop size changed: "+part_key)
 				return
 			# Copy straight RGBA8, including transparent RGB, without blending,
 			# resampling or another alpha-edge repair at the destination slot.
-			image.blit_rect(layer,source,destination.position)
+			image.blit_rect(cabinet_image if part in CABINET_PARTS else (stove_image if part in STOVE_PARTS else reference_image),source,destination.position)
 	if use_mipmaps_for_qa:
 		stats["retained_rgba_bytes_estimate"]=int(size.x*size.y*4*4.0/3.0)
 		stats["conversion"]="GPU straight-alpha; native alpha-edge repair; QA mipmapped RGBA8"

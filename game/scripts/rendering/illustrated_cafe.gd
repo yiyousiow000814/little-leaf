@@ -553,8 +553,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if str(station.get("kind",""))=="beverage":inset=.44
 		# Keep the whole owned stove job planted through prep and cooking.
 		if str(station.get("kind",""))=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
-		if station.get("kind","")=="stove" and staff.art_action in ["placing_plate","collecting_plate"]:
-			return Vector2(.12,-.32).rotated(posmod(int(station.rot),4)*PI/2)
+		if station.get("kind","")=="stove" and staff.art_action=="collecting_plate":
+			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
@@ -1374,7 +1374,6 @@ func _draw():
 			var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
 			entities.append({"depth":body_depth,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"hide_reach":split})
 			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"reach_overlay":true})
-	var rear_stove_pickups:Dictionary={}
 	for i in range(game.staff_states.size()):
 		if not show_service:break
 		var staff=game.staff_states[i]
@@ -1399,11 +1398,6 @@ func _draw():
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
-			elif staff_action in ["placing_plate","collecting_plate"] and target.get("kind","")=="stove" and int(target.rot) in [1,2] and not rear_stove_pickups.has(int(target.id)):
-				# The hand and plate share the same depth as the rear output.
-				# Paint the existing vessel once, in front of both.
-				rear_stove_pickups[int(target.id)]=true
-				entities.append({"depth":target_depth+.04,"type":"stove_pickup_foreground","entry":target})
 	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
 	var depths:=PackedFloat64Array()
 	var keys:=PackedStringArray()
@@ -1429,7 +1423,7 @@ func _draw():
 			if is_preview:
 				tint=Color("eeb9a1") if not game.build_tools.preview_valid else (Color("efd095") if game.build_tools.preview_warning!="" else Color("c6e1ae"))
 			_draw_wall_slice(e,.68 if is_preview else 1.0,tint,wall_queries);continue
-		if e.type in ["item","chair_back","beverage_foreground","stove_pickup_foreground"]:
+		if e.type in ["item","chair_back","beverage_foreground"]:
 			var d=e.entry
 			var meal_offset:Vector2=e.get("meal_offset",Vector2.ZERO)
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
@@ -1442,10 +1436,6 @@ func _draw():
 				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant), _table_vase_point(int(d.id)) if d.kind=="table" else Vector2.ZERO]
 				if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
 				if not retain_native_local_object(body, appearance, _art_transform):body.call()
-			elif e.type=="stove_pickup_foreground":
-				furniture_art.draw_stove_foreground(self,Vector2.ZERO,int(d.rot),int(d.id))
-			elif d.kind=="stove" and rear_stove_pickups.has(int(d.id)):
-				furniture_art.draw_item(self,"stove",Vector2.ZERO,int(d.rot),int(d.id),true)
 			else:
 				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")))
 			if d.kind=="table" and show_service: _meal(d.id)
@@ -1535,9 +1525,9 @@ func _draw():
 					if action=="collecting_drink":pose["drink_pickup"]=CafeModel.DRINK_PICKUP_PHASE
 				elif kind=="stove":
 					surface=FurnitureArt.stove_food_surface(int(target_item.get("rot",0)))
-					if action in ["placing_plate","collecting_plate"]:
+					if action=="collecting_plate":
 						var rotation=int(target_item.rot)
-						pose["pickup_grip"]=(ground+FurnitureArt.KitchenGeometry.surface(FurnitureArt.OUTPUT_GRIP,31,rotation))*Vector2(face,1)
+						pose["pickup_grip"]=(ground+FurnitureArt.KitchenGeometry.surface(Vector2(0,.27),34,rotation))*Vector2(face,1)
 						pose["pickup_plate"]=(ground+_stove_plate_point(rotation))*Vector2(face,1)
 					if action=="cooking":
 						surface=FurnitureArt.stove_handle_points(int(target_item.get("rot",0)))[1]+_stove_vessel_motion(int(target_item.get("id",-1))).pot
@@ -2288,6 +2278,7 @@ func _cup(bottom:Vector2,filled=true,surface_shadow=true):
 func _action_prop(p: Vector2,hand_offset: Vector2,action: String,t: float,payload: String,tool: String,work_hand=Vector2.ZERO,gesture_hand=Vector2.ZERO,tool_floor=Vector2(22,2)):
 	var hand=p+hand_offset
 	if payload=="plate":_plate(hand+Vector2(4,-2),1.0,false)
+	elif payload=="covered_plate":_covered_plate(hand+Vector2(4,-2))
 	elif payload=="drink":
 		# Grip the lower glass wall, with the complete rim below the chin.
 		# Keep the original head depth; never repaint the cup across the face.
@@ -2489,14 +2480,7 @@ func _drink_in_hand(_guest,_record) -> bool:
 func _station_payloads(item_id: int,kind: String,rotation: int=0):
 	if game==null or ("editing" in game and game.editing):return
 	if kind=="stove":
-		var outputs:Variant=_drawing_stove_outputs
-		if outputs==null:
-			outputs={}
-			for id in game.service_guests:
-				var record=game.service_guests[id]
-				if record.plate_owner=="station":outputs[int(record.plate_target_id)]=true
-			if _drawing_guest_rows!=null:_drawing_stove_outputs=outputs
-		if outputs.has(item_id):_plate(_stove_plate_point(rotation),1.0,false)
+		if _has_stove_output(item_id):_covered_plate(_stove_plate_point(rotation))
 		return
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if kind=="counter" and str(record.get("plate_owner",""))=="counter" and int(record.get("plate_target_id",-1))==item_id:
@@ -2509,6 +2493,16 @@ func _station_payloads(item_id: int,kind: String,rotation: int=0):
 				if fill>0.0 and fill<1.0 and posmod(rotation,4) in [0,3]:
 					var rim=bottom-Vector2(0,CUP_RIM_HEIGHT)
 					line(rim-Vector2(0,.5),rim+Vector2(0,1.3),"e7bd68",.75)
+
+func _has_stove_output(item_id:int)->bool:
+	var outputs:Variant=_drawing_stove_outputs
+	if outputs==null:
+		outputs={}
+		for id in game.service_guests:
+			var record=game.service_guests[id]
+			if record.plate_owner=="station":outputs[int(record.plate_target_id)]=true
+		if _drawing_guest_rows!=null:_drawing_stove_outputs=outputs
+	return outputs.has(item_id)
 
 func _station_drink_fill(record:Dictionary,item_id:int)->float:
 	var owner=str(record.get("drink_owner",""))
@@ -2567,8 +2561,14 @@ func _stove_heat_for_worker(item_id:int,staff:Dictionary)->Dictionary:
 	return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
 
 func _stove_vessel_motion(item_id:int)->Dictionary:
+	if is_instance_valid(game) and not game.editing and item_id>0 and _has_stove_output(item_id):
+		return {"pot":Vector2.ZERO,"lid":Vector2.ZERO,"visible":false}
 	var state=_stove_heat_state(item_id)
-	if state.is_empty():return {"pot":Vector2.ZERO,"lid":Vector2.ZERO}
+	if state.is_empty():
+		var visible=not is_instance_valid(game) or game.editing or item_id<=0
+		if not visible:
+			visible=game.staff_states.any(func(staff):return staff.job_kind=="cook" and int(staff.station_id)==item_id and int(staff.job_step)==1 and float(staff.job_elapsed)>0.0)
+		return {"pot":Vector2.ZERO,"lid":Vector2.ZERO,"visible":visible}
 	return FurnitureArt.CookingFood.vessel(state.elapsed,state.remaining,state.strength)
 
 func _stove_heat(item_id:int,rotation:int):
@@ -2592,18 +2592,33 @@ func _drink_surface_point(rotation:int) -> Vector2:
 	return FurnitureArt.KitchenGeometry.surface(Vector2(.17,.24),30,rotation)
 
 func _stove_plate_point(rotation:int) -> Vector2:
-	return FurnitureArt.KitchenGeometry.surface(FurnitureArt.OUTPUT_CENTER,31,rotation)
+	return FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,34,rotation)
 
 func _stove_pan_point(rotation:int) -> Vector2:
 	# The blade and live food share one exact surface, in every rotation.
 	return FurnitureArt.stove_food_surface(rotation)
 
-func _plate(at:Vector2,remaining=1.0,dirty=false):
-	# Readable cafe lunch: rice, a grilled cutlet, greens and carrot coins.
-	# The ceramic remains after the ingredients are eaten, then is collected.
+func _covered_plate(at:Vector2):
+	_plate_rim(at)
+	# The serving lid uses the same matte finish and wood grip as the pot.
+	var dome:Array=[]
+	for index in range(17):
+		var angle=PI+float(index)*PI/16.0
+		dome.append(at+Vector2(cos(angle)*11.7,-1.0+sin(angle)*8.0))
+	poly(dome,"b5c2a7")
+	outlined_ellipse(at+Vector2(0,-.8),Vector2(11.7,3.0),"b5c2a7","dce0c9",.9)
+	line(at+Vector2(-7,-5.7),at+Vector2(-4,-7.5),"dce0c9",1.0)
+	ellipse(at+Vector2(0,-9.6),Vector2(2.1,1.0),"79674e")
+
+func _plate_rim(at:Vector2):
 	ellipse(at+Vector2(.5,1.2),Vector2(14.0,6.4),Color(.48,.42,.28,.14))
 	ellipse(at+Vector2(0,.8),Vector2(14.0,6.4),"d4c7a7")
 	outlined_ellipse(at,Vector2(14.0,6.4),"faf0d8","e3d7b8",.7)
+
+func _plate(at:Vector2,remaining=1.0,dirty=false):
+	# Readable cafe lunch: rice, a grilled cutlet, greens and carrot coins.
+	# The ceramic remains after the ingredients are eaten, then is collected.
+	_plate_rim(at)
 	ellipse(at+Vector2(0,-.15),Vector2(11.2,4.7),"eee3c7")
 	var eaten=1.0 if dirty else (1.0-clampf(remaining,0,1) if remaining>=0 else 0.0)
 	if eaten>0.0:

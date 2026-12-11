@@ -50,7 +50,7 @@ func run():
  for rot in range(4):
   var parts=Furniture.part_sequence("stove",rot)
   check(parts.find("heat")>parts.find("stove_base") and parts.find("heat")<parts.find("stove_pan"),"Flame must be behind the pan")
-  check(Furniture.stove_food_surface(rot).is_equal_approx(Furniture.KitchenGeometry.surface(Furniture.POT_CENTER,41,rot)),"Pan/food/utensil target mismatch")
+  check(Furniture.stove_food_surface(rot).is_equal_approx(Furniture.KitchenGeometry.surface(Vector2.ZERO,41,rot)),"Pan/food/utensil target mismatch")
  for level in range(1,4):
   seed(123456)
   var game=GeneratedMain.new();game.set_process(false);root.add_child(game)
@@ -93,7 +93,7 @@ func run():
   staff.job_elapsed=expected-.1;game._animate_staff(.05)
   check(int(staff.job_step)==1 and not art._stove_heat_state(1).is_empty(),"Cooking/fire ends early")
   game._animate_staff(.05)
-  check(int(staff.job_step)==2 and art._stove_heat_state(1).is_empty(),"Completion does not extinguish flame")
+  check(staff.job_kind=="" and record.plate_owner=="station" and art._stove_heat_state(1).is_empty(),"Completion does not extinguish flame")
   game.queue_free();await process_frame
  print("CHEF_FIRE_TESTS checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)

@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "a5639e17992796636add7f8cc4109effe9518ad93d96625bb2352777ec97c20c"
+CURRENT_ATLAS_MANIFEST_SHA = "29ed3989dd91a7860005c225a6406e74522e6b574aaac22d38baef980238bbab"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -20,21 +20,16 @@ class AtlasRollback(NamedTuple):
     sources: tuple[tuple[str, str, str], ...]
     prior_manifest_sha256: str
     source_count: int | None = None
-    furniture: tuple[dict, dict] | None = None
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
-        "; Direct stove pickup source tree ",
-        "a7c0b3f3854f2f9f9d23b65e74ae5080b933d7fe, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
-        "Regenerated, imported, runtime and direct PNG checks matched; parity receipt SHA256 c54db221b22f035e5cb617713fa7fd30d5ab2360c625b721d134dc4c84b98482. "
-        "Only the eight stove base and pan cells changed; the other 55 furniture cells and both character atlases retained their RGBA.",
+        "; Covered stove pickup source tree ",
+        "626a90e8d0d8adb81cd454cdbcd05e3f4855028f, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 c9e2d3dd0038d66b031d58cf2edecc8064e9ef4cee92f8500a214f40d8b39b5d. "
+        "The atlas images, imports and cells are byte-identical to main.",
         (
-            (
-                "assets/cache/furniture-atlas.png",
-                "2c6ca98017609c8b19207b3eb277c0ead779fea00707f44cc20d24a0f285d2db",
-                "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa",
-            ),
             (
                 "scripts/persistence/cafe_runtime_codec.gd",
                 "b261dabaec7d3c4942afb34163aeb0f5025d0bf122fe5b5a3fcf45ee79be165b",
@@ -42,47 +37,22 @@ ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
             ),
             (
                 "scripts/rendering/directional_character_art.gd",
-                "d92c2cce6ddde17f8b9a8c1ce2d314c569e5dd8807863cdd0117ed811c111cea",
+                "748c1400196809f1e082a57608545f71947ae85d4b8168d60318f5ff80457a81",
                 "f0298f9db4c5bef6d089b0e7bd60c980c5a5928d9df252b83b3c03c8c9b78877",
             ),
             (
-                "scripts/rendering/furniture_static_atlas.gd",
-                "126d9264ea69524166b5c8c0ec5195b73a677b6a52f5c0fbb4227ff12bb5b7ee",
-                "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f",
-            ),
-            (
                 "scripts/rendering/illustrated_cafe.gd",
-                "8dd3d5ba2a735b4f7d89c8548cbf0ee765e855a9cd304c9b0ad6c84f524ae3a7",
+                "69d63b86aa5ea384e7520f612be9ba8b9c9b0fac731a33c05094a6f5e9a57ee6",
                 "3365e44277a1ec3496f770269b74870dbc554ec0ba0ad11129d82cfaff5f2eb0",
             ),
             (
                 "scripts/rendering/illustrated_furniture.gd",
-                "7ba10227ba9b52f3bfe0d3322f02557d90fee9e2888bffd601e712f6c1f7830e",
+                "f36b9bfcc031b9c878a1f87bb891ef3a08f9b0dd784bff2105d4ecdfccde6bf8",
                 "ef165839273899ed7f9d06160f6343ff4925ae08e1c3950e0bb43f4dd48567ad",
             ),
         ),
         "fb8a00035dd3e2a1bd132be7651bec25c7af6d5b32714d78a9f10ae6d4527180",
         source_count=85,
-        furniture=(
-            {
-                "png_sha256": "2c6ca98017609c8b19207b3eb277c0ead779fea00707f44cc20d24a0f285d2db",
-                "import_sha256": "45145bc05ec87962fdc40da4626e6f02975a1c1da9e272b4eae66db8c5ebdd76",
-                "encoded_bytes": 336360,
-                "width": 1280,
-                "height": 3244,
-                "rgba_bytes": 16609280,
-                "rgba_sha256": "88f6e1c0154334da5b5cc71d45fd2c22bb0d185da5cd8440795f57f625fe9483",
-            },
-            {
-                "png_sha256": "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa",
-                "import_sha256": "45145bc05ec87962fdc40da4626e6f02975a1c1da9e272b4eae66db8c5ebdd76",
-                "encoded_bytes": 318192,
-                "width": 1280,
-                "height": 3216,
-                "rgba_bytes": 16465920,
-                "rgba_sha256": "ba615c7535d6e3806d1b6b27abf2c50575e59486c8b9ab8c08d4eadff401b5ac",
-            },
-        ),
     ),
     AtlasRollback(
         "; Gameplay closeout source tree ",

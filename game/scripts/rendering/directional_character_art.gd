@@ -365,7 +365,7 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   elif not pickup_pose.is_empty():
    if pickup_pose.use_near:washing_arm(pickup_pose,fur,4.8,species,false)
    elif overlay:washing_arm(pickup_pose,shadow,4.4,species,true)
-   if payload=="plate":a._plate(origin+pickup_pose.plate,1.0,false)
+   if payload=="covered_plate":a._covered_plate(origin+pickup_pose.plate)
   elif not drop_pose.is_empty():
    washing_arm(drop_pose.near,fur,4.8,species,false)
    if overlay:washing_arm(drop_pose.far,shadow,4.4,species,true)

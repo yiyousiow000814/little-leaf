@@ -7,9 +7,6 @@ const PAN_DEPTH=1.62
 const PAN_HANDLE_HEIGHT=39.0
 # The annotated rear views need a lower, slightly more exterior attachment.
 # Keep the front views and the vessel itself at their established positions.
-const POT_CENTER=Vector2(-.22,-.22)
-const OUTPUT_CENTER=Vector2(.27,.27)
-const OUTPUT_GRIP=Vector2(.27,.54)
 const PAN_REAR_HANDLE_DROP=2.0
 const PAN_REAR_HANDLE_OUTSET=0.0
 const KitchenGeometry=preload("res://scripts/rendering/kitchen_worktop_geometry.gd")
@@ -57,7 +54,7 @@ func try_draw_static(artist: Node2D,part: String,p: Vector2,rotation=0) -> bool:
 static func part_sequence(kind: String,rotation: int) -> Array:
 	var r := posmod(rotation,4)
 	match kind:
-		"stove": return ["stove_base","heat","payload","stove_pan","stove_controls"] if r in [1,2] else ["stove_base","heat","stove_pan","payload","stove_controls"]
+		"stove": return ["stove_base","heat","payload","stove_pan","stove_controls"] if r in [0,1] else ["stove_base","heat","stove_pan","payload","stove_controls"]
 		"beverage":
 			var parts:Array=["beverage_base"]
 			if not beverage_accessories_in_front(r):parts.append("beverage_accessories")
@@ -70,7 +67,7 @@ static func part_sequence(kind: String,rotation: int) -> Array:
 		"counter","sink","bookshelf","divider","rug": return [kind]
 		_: return []
 
-func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0,defer_stove_vessel:bool=false):
+func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
 	if kind=="register":
 		kitchen_height=false
 		return CheckoutArt.draw_register(self,artist,p,rotation,id)
@@ -79,15 +76,14 @@ func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0,defer_s
 	prepare_cache(artist)
 	var cached=_can_cache(artist,p)
 	var retained=use_retained_station_parts and artist.has_method("retain_native_local_object") and artist.use_native_object_nodes and artist.canvas_stream.active
-	if not cached and not retained:return _draw_item_legacy(artist,kind,p,rotation,id,defer_stove_vessel)
+	if not cached and not retained:return _draw_item_legacy(artist,kind,p,rotation,id)
 	a=artist;origin=p;turn=posmod(rotation,4)
 	for part in sequence:
 		if part=="heat":
 			if artist.has_method("_stove_heat"):artist._stove_heat(id,turn)
 		elif part=="payload":
 			if artist.has_method("_station_payloads"): artist._station_payloads(id,kind,turn)
-		elif part=="stove_pan":
-			if not defer_stove_vessel:draw_stove_vessel(artist,p,turn,id)
+		elif part=="stove_pan":draw_stove_vessel(artist,p,turn,id)
 		else:
 			if retained:
 				var paint=_paint_retained_part.bind(artist,part,turn,cached)
@@ -122,7 +118,7 @@ func _stove_base():
 	# The initial range has one centered burner and one cooking surface.
 	box(0,0,STOVE_TILE_SPAN-.025,STOVE_TILE_SPAN-.025,1,29,"b7c4af","849e8c","708d7d","839a84")
 	box(0,0,STOVE_TILE_SPAN,STOVE_TILE_SPAN,29,31,"d9deca","adbca9","a2b3a0")
-	for burner in [POT_CENTER]:
+	for burner in [Vector2.ZERO]:
 		top_ellipse(burner.x,burner.y,31.2,.155*PAN_WIDTH,.155*PAN_WIDTH,"536e61")
 		top_ellipse(burner.x,burner.y,31.4,.11*PAN_WIDTH,.11*PAN_WIDTH,"8f9f88")
 		top_ellipse(burner.x,burner.y,31.6,.063*PAN_WIDTH,.063*PAN_WIDTH,"5b7665")
@@ -131,12 +127,11 @@ func _stove_base():
 
 	# A short raised grate supports the pan and leaves a real burner gap.
 	for q in [Vector2(-.13,0),Vector2(.13,0),Vector2(0,.13)]:
-		var support=POT_CENTER+q*PAN_WIDTH
-		edge(point(support.x,support.y,31.5),point(support.x,support.y,34),"536e61",1.25)
+		edge(point(q.x*PAN_WIDTH,q.y*PAN_WIDTH,31.5),point(q.x*PAN_WIDTH,q.y*PAN_WIDTH,34),"536e61",1.25)
 
 func draw_stove_heat(artist:Node2D,p:Vector2,rotation:int,elapsed_seconds:float):
 	kitchen_height=true;a=artist;origin=p;turn=posmod(rotation,4)
-	var base=point(POT_CENTER.x,POT_CENTER.y,34)+Vector2(0,2.15)
+	var base=point(0,0,34)+Vector2(0,2.15)
 	# The live blue gas jets are below the pan, not painted over the food.
 	# Drawn before the pan layer, the upper tips are naturally occluded.
 	for i in range(3):
@@ -280,21 +275,17 @@ func draw_beverage_foreground(artist:Node2D,p:Vector2,rotation:int):
 	espresso()
 	if beverage_accessories_in_front(turn):beverage_accessories()
 static func stove_food_surface(rotation:int)->Vector2:
-	return KitchenGeometry.surface(POT_CENTER,41,rotation)
+	return KitchenGeometry.surface(Vector2.ZERO,41,rotation)
 
 static func stove_handle_height(rotation:int)->float:
 	return PAN_HANDLE_HEIGHT if stove_handle_in_front(rotation) else PAN_HANDLE_HEIGHT-PAN_REAR_HANDLE_DROP
 
 static func stove_handle_points(rotation:int)->PackedVector2Array:
-	# Join the relocated rim to the original grip, below the rear lip.
+	# Both ends move together: the grip stays the same length, material and
+	# thickness while its collar meets the sidewall below the rear lip.
 	var outset=0.0 if stove_handle_in_front(rotation) else PAN_REAR_HANDLE_OUTSET
 	var height=stove_handle_height(rotation)
-	var tip=Vector2(0,.48)+Vector2(0,outset)
-	var axis=(tip-POT_CENTER).normalized()
-	var projected=KitchenGeometry.surface(axis,0,rotation)
-	var rim_radius=1.0/Vector2(projected.x/(8.5*PAN_WIDTH),projected.y/(4.2*PAN_DEPTH)).length()
-	var mount=POT_CENTER+axis*rim_radius
-	return PackedVector2Array([KitchenGeometry.surface(mount,height,rotation),KitchenGeometry.surface(tip,height,rotation)])
+	return PackedVector2Array([KitchenGeometry.surface(Vector2(0,.16*PAN_WIDTH+outset),height,rotation),KitchenGeometry.surface(Vector2(0,.26*PAN_WIDTH+outset),height,rotation)])
 
 static func stove_handle_in_front(rotation:int)->bool:
 	return posmod(rotation,4) in [0,3]
@@ -302,17 +293,17 @@ static func stove_handle_in_front(rotation:int)->bool:
 func _stove_pan_handle():
 	var handle=stove_handle_points(turn)
 	var mount=origin+handle[0];var tip=origin+handle[1]
-	var grip=tip-(tip-mount).normalized()*2.3112
+	var grip=mount.lerp(tip,.68)
 	# A short metal collar joins the rim to a rounded, matte wood grip.
 	# The highlight follows the same axis; no tiny texture or animated layer.
-	edge(mount,grip.lerp(tip,.375),"6d8475",2.2)
+	edge(mount,mount.lerp(tip,.80),"6d8475",2.2)
 	edge(grip,tip,"79674e",2.2)
 	for end in [grip,tip]:a.ellipse(end,Vector2.ONE*1.1,"79674e")
 	var light=Vector2(-.25,-.35)
 	edge(grip+light,tip+light,"b49b73",.65)
 
 func stove_pan():
-	var c=point(POT_CENTER.x,POT_CENTER.y,34)
+	var c=point(0,0,34)
 	var handle_in_front=stove_handle_in_front(turn)
 	# The far-side collar belongs behind the vessel. Do not repaint it over
 	# the lip or wood grip after the pan has occluded the attachment.
@@ -333,7 +324,7 @@ func stove_pan():
 
 func draw_stove_food(artist:Node2D,p:Vector2,rotation:int,remaining:float):
 	kitchen_height=true;a=artist;origin=p;turn=posmod(rotation,4)
-	CookingFood.draw_rest_food(artist,point(POT_CENTER.x,POT_CENTER.y,34)+Vector2(0,-7),remaining,-1.0 if turn in [2,3] else 1.0)
+	CookingFood.draw_rest_food(artist,point(0,0,34)+Vector2(0,-7),remaining,-1.0 if turn in [2,3] else 1.0)
 
 # Two soft curling ribbon meshes: transparent edges and dissolving tips.
 # Furniture owns exactly two immutable meshes, released with its artist.
@@ -411,12 +402,13 @@ func _draw_stove_steam(mouth:Vector2,age:float,strength:float,burst:float,releas
 func draw_stove_vessel(artist:Node2D,p:Vector2,rotation:int,id=0):
 	var motion={"pot":Vector2.ZERO,"lid":Vector2.ZERO}
 	if artist.has_method("_stove_vessel_motion"):motion=artist._stove_vessel_motion(id)
+	if not motion.get("visible",true):return
 	kitchen_height=true;a=artist;turn=posmod(rotation,4);origin=p+motion.pot
 	var steam_age=float(motion.get("steam_age",-1.0))
-	if steam_age>=0.0:_draw_stove_steam(point(POT_CENTER.x,POT_CENTER.y,34)+Vector2(0,-7.0),steam_age,float(motion.get("steam",0.0)),float(motion.get("steam_burst",0.0)),float(motion.get("steam_release_age",-1.0)))
+	if steam_age>=0.0:_draw_stove_steam(point(0,0,34)+Vector2(0,-7.0),steam_age,float(motion.get("steam",0.0)),float(motion.get("steam_burst",0.0)),float(motion.get("steam_release_age",-1.0)))
 	stove_pan()
 	# Reuse the vessel's original palette and elliptical rim geometry.
-	var lid=point(POT_CENTER.x,POT_CENTER.y,34)+Vector2(0,-7.6)+motion.lid-motion.pot
+	var lid=point(0,0,34)+Vector2(0,-7.6)+motion.lid-motion.pot
 	var lid_tilt=float(motion.get("lid_tilt",0.0))
 	var lid_transform=a.art_local_begin(lid) if lid_tilt!=0.0 else Transform2D.IDENTITY
 	if lid_tilt!=0.0:
@@ -508,7 +500,7 @@ func draw_sink_front_tap(artist:Node2D,p:Vector2,rotation:int):
 	# the entire six-dish stack in projection, without an always-front trick.
 	if KitchenGeometry.sink_tap_in_front(turn):_sink_faucet()
 
-func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=0,defer_stove_vessel:bool=false):
+func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=0):
 	kitchen_height=kind in ["counter","stove","beverage","sink"]
 	a=artist;origin=p;turn=posmod(rotation,4)
 	match kind:
@@ -516,11 +508,11 @@ func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=
 		"stove":
 			_stove_base()
 			if a.has_method("_stove_heat"):a._stove_heat(_id,turn)
-			# The output lip is behind the raised pan in the rear views.
+			# Local plate (-.20,.30) is behind the raised pan in these views.
 			# Match sub-object depth, rather than painting every dish last.
-			if turn in [1,2] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
-			if not defer_stove_vessel:draw_stove_vessel(artist,p,turn,_id)
-			if turn in [0,3] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
+			if turn in [0,1] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
+			draw_stove_vessel(artist,p,turn,_id)
+			if turn in [2,3] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
 			_stove_controls()
 		"beverage":
 			_beverage_base()

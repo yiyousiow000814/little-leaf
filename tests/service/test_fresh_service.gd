@@ -266,7 +266,7 @@ func pickup_reload(legacy:bool):
  check(resumed.job_kind=="deliver_meal" and int(resumed.job_step)==0 and int(resumed.job_guest_id)==id and int(resumed.job_token)==token,"reload retains the same unfinished pickup step and token")
  check(int(resumed.station_id)==station_id and int(restored.meal_pass_id)==(output_id if legacy else -1) and is_equal_approx(float(resumed.job_elapsed),clock) and position.is_equal_approx(resumed.pos),"reload retains original output, pickup clock and waiter position")
  check_waiter_hand(restored,pickup_index,token)
- check(int(game._service_target(resumed).get("id",-1))==station_id and game._staff_payload(resumed,pickup_index)=="plate","restored waiter holds the plate and finishes pickup at the original output")
+ check(int(game._service_target(resumed).get("id",-1))==station_id and game._staff_payload(resumed,pickup_index)==("plate" if legacy else "covered_plate"),"restored waiter holds the plate and finishes pickup at the original output")
  check([game.model.served,game.model.total_earned]==before_payment,"pickup reload does not settle a payment")
  var table_contact=false
  for frame in range(2000):

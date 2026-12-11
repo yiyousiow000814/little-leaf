@@ -285,7 +285,6 @@ class StorageNativeReviewTests(unittest.TestCase):
 
     def test_qualified_manifest_keeps_complete_old_provenance_and_new_receipt(self):
         manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
-        manifest = self.reverse_recent_atlas_qualifications(manifest)
         old, separator, current = manifest["provenance"].partition("; PR351 wall-slice retention qualification ")
         self.assertTrue(separator)
         self.assertEqual(review.digest(old.encode()), "692ba2e9ec9079827a41275b7a57b055a356dfe4636b7a9000e3153b1f7f6091")
@@ -312,10 +311,6 @@ class StorageNativeReviewTests(unittest.TestCase):
                 self.assertEqual(sources[name], qualified, name)
                 sources[name] = previous
             manifest = {**manifest, "provenance": prior, "source_sha256": sources}
-            if row.furniture is not None:
-                current_furniture, prior_furniture = row.furniture
-                self.assertEqual(manifest["atlases"]["furniture"], current_furniture, row.marker)
-                manifest["atlases"] = {**manifest["atlases"], "furniture": prior_furniture}
             self.assertEqual(review.digest((json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()),
                              row.prior_manifest_sha256, row.marker)
         return manifest
