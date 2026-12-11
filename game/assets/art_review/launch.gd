@@ -13,6 +13,8 @@ func _launch() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var path := "res://assets/art_review/painted_cafe.tres"
 	if "--chibi" in arguments:path = "res://assets/art_review/human-anime.tres"
+	elif "--vector-review" in arguments:path = "res://assets/art_review/human-vector.tres"
+	elif "--native-pixel-review" in arguments:path = "res://assets/art_review/human-native-pixel.tres"
 	elif "--human-illustrated" in arguments:path = "res://assets/art_review/human-illustrated.tres"
 	elif "--human-pixel" in arguments:path = "res://assets/art_review/human-pixel.tres"
 	Illustration.review_kit = load(path)
