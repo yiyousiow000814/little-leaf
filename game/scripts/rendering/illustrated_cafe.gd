@@ -1106,6 +1106,7 @@ var _drawing_chair_cells:Variant=null
 var _presentation_item_rows:Variant=null
 var _drawing_sink_rows:Variant=null
 var _drawing_stove_workers:Variant=null
+var _drawing_stove_outputs:Variant=null
 var _native_stove_heat_index:bool=not OS.has_feature("web")
 var _drawing_dining_variants:Variant=null
 
@@ -1124,6 +1125,7 @@ func _begin_drawing_lookups()->void:
 
 func _finish_drawing_lookups()->void:
 	_drawing_stove_workers=null
+	_drawing_stove_outputs=null
 	_drawing_guest_rows=null
 	_drawing_chair_cells=null
 	_presentation_item_rows=null
@@ -2477,10 +2479,14 @@ func _drink_in_hand(_guest,_record) -> bool:
 func _station_payloads(item_id: int,kind: String,rotation: int=0):
 	if game==null or ("editing" in game and game.editing):return
 	if kind=="stove":
-		for record in game.service_guests.values():
-			if record.plate_owner=="station" and int(record.plate_target_id)==item_id:
-				_plate(_stove_plate_point(rotation),1.0,false)
-				break
+		var outputs:Variant=_drawing_stove_outputs
+		if outputs==null:
+			outputs={}
+			for id in game.service_guests:
+				var record=game.service_guests[id]
+				if record.plate_owner=="station":outputs[int(record.plate_target_id)]=true
+			if _drawing_guest_rows!=null:_drawing_stove_outputs=outputs
+		if outputs.has(item_id):_plate(_stove_plate_point(rotation),1.0,false)
 		return
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if kind=="counter" and str(record.get("plate_owner",""))=="counter" and int(record.get("plate_target_id",-1))==item_id:

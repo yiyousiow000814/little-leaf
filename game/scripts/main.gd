@@ -1843,7 +1843,7 @@ func _refresh_idle_homes():
 			staff.idle_home_id=int(register.get("id",-1));staff.idle_home_cell=model.checkout_rear(register) if not register.is_empty() else Vector2i(-1,-1)
 			if not register.is_empty():reserved_cells[staff.idle_home_cell]=true
 			continue
-		var anchor_kind="stove" if staff.role=="waiter" else "sink"
+		var anchor_kind="beverage" if staff.role=="waiter" else "sink"
 		if not groups.has(anchor_kind):
 			if groups.is_empty():
 				var reachable_cells=model.path_tree_from(Model.ENTRY_LANDING)
@@ -1891,7 +1891,8 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 		staff.blocked_reason="Add a stove"
 		staff.blocked_target_id=int(station.get("id",-1))
 	if physical_home_ok and staff.role=="chef" and str(station.get("kind",""))=="stove":
-		for record in service_guests.values():
+		for guest_id in service_guests:
+			var record=service_guests[guest_id]
 			if record.plate_owner=="station" and int(record.plate_target_id)==int(station.id):
 				physical_home_ok=false;break
 	if physical_home_ok and _idle_cell_clear(home,index,claimed):
@@ -2149,6 +2150,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	var navigation_occupancy=model.navigation_cells()
 	var route_geometry=model.navigation_signature()
 	var workfaces=[]
+	var stove_pickup_approaches: Array=[]
 	var geometry_work={} # Frame-local presentation evidence; never a reservation.
 	var planning_claims={"planning":true,"workface_layout":null,"checkout_cells":null,"navigation_occupancy":navigation_occupancy,"route_geometry":route_geometry}
 	for index in staff_states.size():
@@ -2163,6 +2165,13 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if face!=Vector2i(-1,-1):
 			geometry_work[index]=[WorkClaims.task(staff),int(staff.job_step),int(target.id),face,_work_intent(staff,target,face)]
 			if not workfaces.has(face):workfaces.append(face)
+			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and target.kind=="stove":
+				# Keep a yielding chef out of the waiter's approach, including
+				# the adjacent tile where both workers would otherwise cross.
+				var approach:Array=staff.path if staff.destination==face and not _staff_route_invalid(staff,route_geometry) else _staff_route(index,face)
+				for cell in approach:
+					if not stove_pickup_approaches.has(cell):stove_pickup_approaches.append(cell)
+				if not stove_pickup_approaches.has(from):stove_pickup_approaches.append(from)
 		if chef_work and staff.has("work_endpoint"):
 			var signature=[int(staff.job_guest_id),int(staff.job_token),int(staff.job_step),int(target.get("id",-1)),face]
 			if staff.work_endpoint[0]!=signature or face==Vector2i(-1,-1):staff.erase("work_endpoint")
@@ -2180,7 +2189,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if model.layout_held("staff",index):continue
 		var target_item=_service_target(staff)
 		var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
-		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,claimed+workfaces)
+		var idle_claims=workfaces+stove_pickup_approaches if staff.role=="chef" and not stove_pickup_approaches.is_empty() else workfaces
+		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,claimed+idle_claims)
 		var interaction_available=destination!=Vector2i(-1,-1)
 		var waiting_for_workspace=false
 		if staff.role=="chef" and staff.job_kind=="cook":
@@ -2205,7 +2215,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					if claim.get("cell",Vector2i(-1,-1))==planned[3] and bool(claim.get("productive",false)) and bool(claim.get("exclusive",false)) and not WorkClaims.task_conflicts(planned[0],claim.get("task",[])) and WorkClaims.conflicts(planned[4],claim):waiting_for_workspace=true;break
 			staff.blocked_reason="Waiting for the work space" if waiting_for_workspace else ("Waiting for the sink" if str(target_item.kind)=="sink" and not dishwashing.workface_available(staff,int(target_item.id)) else ("Floor cleanup side blocked · make space beside the mess in Decorate" if _is_floor_cleanup(staff) else ("Table service side blocked · make space beside the diner in Decorate" if str(target_item.kind)=="table" else "Work side blocked · make space in Decorate")));staff.blocked_target_id=int(target_item.id);staff.blocked_guest_id=int(staff.job_guest_id)
 		elif not target_item.is_empty(): staff.blocked_reason=""
-		if not interaction_available: destination=_staff_idle_cell(index,claimed+workfaces,str(target_item.get("kind",""))!="stove")
+		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,str(target_item.get("kind",""))!="stove")
 		# v13 may restore an old avoidance timer; it has no effect on work now.
 		staff.yield_time=0.0
 		var claims_cell=(interaction_available and not target_item.is_empty()) or not workfaces.has(destination)

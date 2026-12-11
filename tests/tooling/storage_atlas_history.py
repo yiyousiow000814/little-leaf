@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "99c527bc946e26bb676ee503dba4a390c5760c72ba47a8bff16e7a772028041e"
+CURRENT_ATLAS_MANIFEST_SHA = "46fccb0f1e07c3e21ba46386f1f94793a962c96742c86feed1b14557522d81df"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -26,8 +26,8 @@ class AtlasRollback(NamedTuple):
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
         "; Direct stove pickup source tree ",
-        "cbe9b54fc62c0ef625a10710ba3382c0f76df6dd, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
-        "Regenerated, imported, runtime and direct PNG checks matched; parity receipt SHA256 0f36b9d011c99abf1c5f2d2aade6a44ffae7c8a8b5de843c399015665b9b26af. "
+        "69caba0fd923a612ee4162c654d18903e04d3298, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Regenerated, imported, runtime and direct PNG checks matched; parity receipt SHA256 982338be291f3131fb98214c2e0e760d782ebfad7c32c99af8ba3bd96f258140. "
         "Only the eight stove base and pan cells changed; the other 55 furniture cells and both character atlases retained their RGBA.",
         (
             (
@@ -52,7 +52,7 @@ ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
             ),
             (
                 "scripts/rendering/illustrated_cafe.gd",
-                "1b1e5ad5dabef15013da5777e8eb6ab6d04619de8db9585e788526c69586ecac",
+                "eb2f6d215e868582f5ad7ce4f8398a9fc8e77a8bdad204c1246394bfca8091be",
                 "3365e44277a1ec3496f770269b74870dbc554ec0ba0ad11129d82cfaff5f2eb0",
             ),
             (

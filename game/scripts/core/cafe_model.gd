@@ -622,7 +622,7 @@ func _essential_removal_error(removed_ids: Array) -> String:
 			proposed.append(item)
 		elif not dining_set_for(int(item.id)).is_empty():
 			removes_dining = true
-		elif str(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin"]:
+		elif str(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin", "counter"]:
 			required.append(str(item.kind))
 	if required.is_empty() and not removes_dining:
 		return ""
@@ -671,7 +671,7 @@ func closed_build_ready()->bool:
 
 func opening_readiness_error()->String:
 	var reachable=_sale_reachable_in(items)
-	for kind in ["stove","beverage","sink","counter","register"]:
+	for kind in ["stove","beverage","sink","register"]:
 		var usable=false
 		for item in items:
 			if item.kind==kind and _sale_station_usable_in(item,items,reachable):usable=true;break

@@ -34,6 +34,7 @@ func cleanup(g):
  g.people.free();g.ui.free();g.free()
 func run():
  direct_output_retry()
+ pickup_approach_yield()
  var g=fixture();var a=g.staff_states[0];var b=g.staff_states[1]
  # Two independently usable stoves share a work cell. Later chef is mid-cook.
  g.model.get_item(102).x=6;g.model.get_item(102).z=4;g.model.get_item(102).rot=1;g.model.revision+=1
@@ -82,6 +83,29 @@ func direct_output_retry():
  check(first.plate_owner=="staff" and first.plate_target_id==-1 and first.plate_staff_index>=2 and first.plate_staff_index!=second.plate_staff_index and first.token==token,"retry gives the same order to the other waiter")
  check(contact_count==1,"two waiters can transfer a plate only once")
  evidence.after_pickup=snapshot(g)
+ cleanup(g)
+
+func pickup_approach_yield():
+ var g=fixture()
+ var stove=g.model.get_item(101)
+ stove.x=8;stove.z=4;stove.rot=3
+ var chef=g.staff_states[0]
+ chef.pos=Vector2(9.5,4.5)
+ chef.job_elapsed=.71
+ var other=g.staff_states[1];other.on_duty=false
+ g._clear_service_job(other)
+ other.pos=Vector2(2.5,6.5)
+ g._animate_staff(.1)
+ g._add_staff("waiter",Vector2(8.5,3.5))
+ var waiter=g.staff_states[2]
+ var minimum=INF
+ var approach_finished=false
+ for tick in range(180):
+  g._animate_staff(float(1.0/30.0))
+  minimum=minf(minimum,chef.pos.distance_to(waiter.pos))
+  if waiter.art_action=="collecting_plate" and waiter.art_contact:approach_finished=true;break
+ check(approach_finished and g.service_guests[201].plate_owner=="staff","opposed approach completes the real stove handoff")
+ check(minimum>.75,"chef yields clear of the approach through pickup")
  cleanup(g)
 
 class SmallModel extends "res://scripts/core/cafe_model.gd":
