@@ -1,0 +1,154 @@
+"""Discover geometry identities from production declarations and asset paths."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+import re
+
+
+MODEL = "game/scripts/core/cafe_model.gd"
+DINING = "game/scripts/gameplay/cafe_dining_sets.gd"
+WALLS = "game/scripts/gameplay/cafe_walls.gd"
+OPENINGS = "game/scripts/gameplay/cafe_wall_openings.gd"
+CHARACTER = "game/scripts/rendering/directional_character_art.gd"
+EXTERIOR = "game/scripts/world/exterior_environment.gd"
+ATLAS = "game/data/prebaked_atlas_manifest.json"
+FURNITURE = "game/scripts/rendering/illustrated_furniture.gd"
+
+UNMEASURED_FIELDS = (
+    "coordinate_space", "units", "dimensions", "pivot", "footprint", "visual_bounds",
+    "collision", "navigation", "occlusion", "support", "attachments", "contacts",
+    "transforms", "articulation", "parent",
+)
+
+
+@dataclass(frozen=True)
+class Asset:
+    id: str
+    category: str
+    source: str
+    properties: dict = field(default_factory=dict)
+    registered: bool = True
+
+    def record(self):
+        return {
+            "id": self.id,
+            "category": self.category,
+            "source": self.source,
+            "registered": self.registered,
+            "geometry": dict.fromkeys(UNMEASURED_FIELDS) | self.properties,
+        }
+
+
+def _declaration(source, name, opening):
+    """Extract a balanced list or dictionary without evaluating GDScript."""
+    start = re.search(
+        rf"(?m)^(?:const|var)\s+{name}\b[^=\n]*=\s*{re.escape(opening)}",
+        source,
+    )
+    if start is None:
+        raise ValueError(f"{name}: declaration missing or changed form")
+    stack = ["]" if opening == "[" else "}"]
+    index = start.end()
+    token = re.compile(r'"(?:\\.|[^"\\])*"|\#[^\n]*|[\[\]{}()]')
+    pairs = {"[": "]", "{": "}", "(": ")"}
+    for match in token.finditer(source, index):
+        value = match[0]
+        if value in pairs:
+            stack.append(pairs[value])
+        elif value in pairs.values():
+            if value != stack.pop():
+                break
+            if not stack:
+                return source[index:match.start()]
+    raise ValueError(f"{name}: unbalanced declaration")
+
+
+def _quoted_keys(source, name):
+    body = _declaration(source, name, "{")
+    return re.findall(r'"([^"\n]+)"\s*:', body)
+
+
+def _strings(source, name):
+    return json.loads("[" + _declaration(source, name, "[") + "]")
+
+
+def _members(source, name, field_name):
+    body = _declaration(source, name, "[")
+    records = re.findall(r"(?m)^\s*\{", body)
+    values = re.findall(rf'"{field_name}"\s*:\s*"([^"\n]+)"', body)
+    if len(records) != len(values):
+        raise ValueError(f"{name}: each record must declare {field_name}")
+    return values
+
+
+def discover(root: Path, tracked_paths):
+    """Return registered identities and any unresolved inventory source failures."""
+    assets = {}
+    issues = []
+    sources = {}
+
+    def add(category, keys, path, properties=None, *, registered=True):
+        for key in keys:
+            identifier = f"{category}:{key}"
+            if identifier in assets:
+                issues.append(f"{path}: duplicate inventory identity {identifier}")
+                continue
+            assets[identifier] = Asset(identifier, category, path, properties or {}, registered)
+
+    declarations = (
+        (MODEL, "furniture", _members, ("catalog", "kind")),
+        (MODEL, "floor", _strings, ("FLOOR_STYLES",)),
+        (MODEL, "role", _quoted_keys, ("STAFF_CAPS",)),
+        (DINING, "dining", _quoted_keys, ("PRODUCTS",)),
+        (WALLS, "wall-height", _strings, ("HEIGHTS",)),
+        (WALLS, "wall-material", _strings, ("MATERIALS",)),
+        (OPENINGS, "opening", _quoted_keys, ("WIDTHS",)),
+        (EXTERIOR, "tree", _members, ("TREES", "id")),
+    )
+    for path, category, extract, arguments in declarations:
+        try:
+            if path not in sources:
+                sources[path] = (root / path).read_text(encoding="utf-8")
+            keys = extract(sources[path], *arguments)
+            if not keys:
+                raise ValueError(f"{arguments[0]}: no geometry identities extracted")
+            add(category, keys, path)
+        except (OSError, ValueError) as error:
+            issues.append(f"{path}: {error}")
+
+    try:
+        source = (root / CHARACTER).read_text(encoding="utf-8")
+        colors = _strings(source, "FUR")
+        if not colors or len(colors) != len(_strings(source, "CLOTH")):
+            raise ValueError("character palettes disagree about species inventory")
+        add("species", map(str, range(len(colors))), CHARACTER)
+    except (OSError, ValueError) as error:
+        issues.append(f"{CHARACTER}: {error}")
+
+    try:
+        manifest = json.loads((root / ATLAS).read_text(encoding="utf-8"))
+        for name, atlas in manifest["atlases"].items():
+            width, height = atlas["width"], atlas["height"]
+            if type(width) is not int or type(height) is not int or min(width, height) <= 0:
+                raise ValueError(f"{name}: atlas dimensions must be positive integers")
+            add("atlas", [name], ATLAS, {"dimensions": [width, height], "units": "px"})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        issues.append(f"{ATLAS}: {error}")
+
+    # Catalog entries above are identities. These jobs are source discovery
+    # candidates for procedural families and source-backed art with no catalog.
+    tracked_paths = set(tracked_paths)
+    projection = "game/scripts/rendering/illustrated_cafe.gd"
+    if projection in tracked_paths:
+        add("system", ["projection"], projection)
+    for path in sorted(tracked_paths):
+        candidate = Path(path)
+        if path.startswith(("game/scripts/rendering/", "game/scripts/world/")) and candidate.suffix == ".gd":
+            add("generator", [path.removeprefix("game/scripts/")], path, registered=False)
+        if path.startswith(("game/assets/exterior/", "game/assets/effects/", "game/assets/characters/")) and candidate.suffix.lower() in {
+            ".svg", ".png", ".webp", ".glb", ".gltf", ".tscn", ".tres",
+        }:
+            add("resource", [path.removeprefix("game/assets/")], path, registered=False)
+    return tuple(sorted(assets.values(), key=lambda asset: asset.id)), tuple(issues)

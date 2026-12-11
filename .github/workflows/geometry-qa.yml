@@ -1,0 +1,89 @@
+name: Geometry QA evidence
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coordinate-evidence:
+    name: Geometry inventory and coordinate observations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run detector and evidence tests
+        run: python3 -m unittest discover -s tests/geometry_qa -v
+      - name: Record source observations
+        run: |
+          mkdir -p "$RUNNER_TEMP/geometry"
+          python3 -m tools.geometry_qa --output "$RUNNER_TEMP/geometry/source-report.json"
+      - name: Install existing checksum-pinned Godot
+        run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/geometry-tools"
+      - name: Capture runtime coordinate observations
+        run: |
+          python3 -m tools.geometry_qa.native --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$RUNNER_TEMP/geometry"
+      - name: Compare independently against the coordinate contract
+        run: |
+          python3 -m tools.geometry_qa --coordinate-capture "$RUNNER_TEMP/geometry/coordinates.json" --output "$RUNNER_TEMP/geometry/runtime-report.json"
+      - name: Upload evidence and logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: geometry-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/geometry/
+            ${{ runner.temp }}/geometry-tools/godot-toolchain-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
+  oak-evidence:
+    name: Native oak ordering observations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install existing checksum-pinned Godot
+        run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/geometry-tools"
+      - name: Prepare native software rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+      - name: Capture production and isolated oak pixels
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot="$RUNNER_TEMP/geometry-tools/godot"
+          out="$RUNNER_TEMP/geometry-oak"
+          mkdir -p "$out"
+          for mode in isolation vanilla; do
+            project="$RUNNER_TEMP/geometry-qa-$mode"
+            extra=()
+            if [ "$mode" = "vanilla" ]; then extra+=(--vanilla); fi
+            python3 -m tools.geometry_qa.capture_oak --destination "$project" "${extra[@]}"
+            mkdir -p "$out/$mode" "$RUNNER_TEMP/saveguard-oak-$mode"
+            export HOME="$RUNNER_TEMP/saveguard-oak-$mode"
+            export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
+            timeout 240s "$godot" --headless --audio-driver Dummy --path "$project" --editor --import >"$out/$mode-import.log" 2>&1
+            GEO_QA_CAPTURE_OUTPUT="$out/$mode" timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
+              "$godot" --audio-driver Dummy --path "$project" --script res://tests/geometry_qa/capture_oak_visibility.gd \
+              -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/$mode-capture.log" 2>&1
+          done
+          python3 -m tools.geometry_qa.capture_oak \
+            --capture "$out/isolation" --pristine-capture "$out/vanilla" >"$out/ownership-report.json"
+      - name: Upload evidence and logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: geometry-oak-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/geometry-oak/
+          if-no-files-found: warn
+          retention-days: 7
