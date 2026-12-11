@@ -31,6 +31,9 @@ class AnchorObserver extends "res://scripts/rendering/directional_character_art.
 	var observations: Array[Dictionary] = []
 	var errors: Array[String] = []
 	var sample_action := ""
+	var request := 0
+	var submitted_request := -1
+	var submitted_process := -1
 
 	func draw(artist: Node2D, at: Vector2, species: int, facing_back: bool,
 			walking = false, phase = 0.0, staff = false, side_profile = false,
@@ -44,6 +47,11 @@ class AnchorObserver extends "res://scripts/rendering/directional_character_art.
 		if not staff or not on_phase or str(settings.get("role", "")) != "chef":
 			return super.draw(artist, at, species, facing_back, walking, phase, staff, side_profile, settings)
 
+		var current_process := Engine.get_process_frames()
+		if submitted_request != request or submitted_process != current_process:
+			observations.clear()
+			submitted_request = request
+			submitted_process = current_process
 		# Preserve incoming contact data separately from painter geometry.
 		var inputs := settings.duplicate()
 		var actual: Dictionary = super.draw(artist, at, species, facing_back, walking,
@@ -136,13 +144,14 @@ func run() -> void:
 
 	var samples: Array[Dictionary] = []
 	observer.sample_action = "neutral"
-	var neutral: Array = []
+	var neutral := {}
 	var neutral_state := _seek_neutral(game)
 	if neutral_state.ready:
 		neutral = await _capture(game, observer)
-	if neutral.is_empty():
+	if neutral.get("actors", []).is_empty():
 		observer.errors.append("no relaxed chef was submitted to the real painter: %s" % JSON.stringify(neutral_state))
-	samples.append({"phase": "neutral", "actors": neutral, "completed_draw_frame": Engine.get_frames_drawn()})
+	samples.append({"phase": "neutral", "actors": neutral.get("actors", []),
+		"completed_draw_frame": neutral.get("frame", 0), "paint_process_frame": neutral.get("process", 0)})
 
 	game.model._spawn_customer()
 	var chef := _advance_to_cooking(game)
@@ -152,14 +161,16 @@ func run() -> void:
 		observer.sample_action = "cooking"
 		for index in range(SAMPLE_COUNT):
 			_step(game)
-			var active: Array = await _capture(game, observer)
+			var capture := await _capture(game, observer)
+			var active: Array = capture.get("actors", [])
 			var body_paints := active.filter(func(actor): return not actor["reach_overlay"])
 			if body_paints.size() != 1:
 				observer.errors.append("expected one active cooking body paint at sample %s" % index)
 			samples.append({
 				"phase": "cooking", "actors": active, "sample": index,
 				"station_id": int(chef.station_id), "logical_position_tiles": [chef.pos.x, chef.pos.y],
-				"job_elapsed_seconds": float(chef.job_elapsed), "completed_draw_frame": Engine.get_frames_drawn()
+				"job_elapsed_seconds": float(chef.job_elapsed), "completed_draw_frame": capture.get("frame", 0),
+				"paint_process_frame": capture.get("process", 0),
 			})
 
 	if game.save_requests != 0:
@@ -235,11 +246,26 @@ func _step(game) -> void:
 	game.illustration._update_cooking_motion(SAMPLE_STEP)
 
 
-func _capture(game, observer: AnchorObserver) -> Array:
+func _capture(game, observer: AnchorObserver) -> Dictionary:
+	# frame_post_draw can resume inside the renderer before the engine advances
+	# draws. Associate each sample with a later draw and its actual submission.
+	await process_frame
+	observer.request += 1
 	observer.observations.clear()
-	for frame_index in range(3):
+	var process_at_request := Engine.get_process_frames()
+	var draws_at_request := Engine.get_frames_drawn()
+	for retry in range(4):
+		for owner in game.illustration.native_object_nodes.values():
+			owner.queue_redraw()
 		game.illustration.queue_redraw()
 		await RenderingServer.frame_post_draw
-		if observer.observations.any(func(actor): return not actor["reach_overlay"]):
-			break
-	return observer.observations.duplicate()
+		var completed := Engine.get_frames_drawn()
+		var eligible := observer.submitted_request == observer.request and observer.submitted_process > process_at_request
+		if completed > draws_at_request and eligible and observer.observations.any(func(actor): return not actor["reach_overlay"]):
+			return {"actors": observer.observations.duplicate(), "frame": completed,
+				"process": observer.submitted_process}
+		await process_frame
+	observer.errors.append("no completed painter frame for request %s after process %s, draw %s" % [
+		observer.request, process_at_request, draws_at_request,
+	])
+	return {}

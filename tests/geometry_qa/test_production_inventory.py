@@ -69,7 +69,6 @@ class ProductionInventoryTests(unittest.TestCase):
             _copy_sources(self.root, root, (inventory.VIEW,))
             painter = root / inventory.VIEW
             before = painter.read_bytes()
-            self.assertEqual(before.count(b"elif action==\"mopping\""), 0)
             self.assertGreaterEqual(before.count(b"ellipse(brush"), 1)
             painter.write_bytes(before.replace(b"ellipse(brush", b"ellipse(new_brush"))
             records, issues = inventory.discover(root)

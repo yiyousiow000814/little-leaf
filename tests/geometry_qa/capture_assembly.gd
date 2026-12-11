@@ -8,6 +8,8 @@ const Walls = preload("res://scripts/gameplay/cafe_walls.gd")
 const Openings = preload("res://scripts/gameplay/cafe_wall_openings.gd")
 const Dining = preload("res://scripts/gameplay/cafe_dining_sets.gd")
 const Furniture = preload("res://scripts/rendering/illustrated_furniture.gd")
+const CheckoutArt = preload("res://scripts/rendering/cafe_checkout_art.gd")
+const DiningPlacement = preload("res://scripts/gameplay/dining_placement.gd")
 
 class DiningContext extends RefCounted:
 	var dining_sets: Array = []
@@ -33,11 +35,52 @@ class StoveProbe extends Node2D:
 	func ellipse(_center, _size, _color):
 		pass
 
+	func _face_line(_start, _finish, _color, _width):
+		pass
+
+	func _face_ellipse(_center, _size, _color):
+		pass
+
 	func _solid(points) -> Array:
 		var result: Array = []
 		for p in points:
 			result.append([p.x, p.y])
 		return result
+
+class DiningPlaneProbe extends "res://scripts/rendering/illustrated_cafe.gd":
+	var faces: Array = []
+
+	func rounded_poly(points: Array, _r: float, _c):
+		var face: Array = []
+		for point in points:
+			face.append([point.x, point.y])
+		faces.append(face)
+
+	func line(_a: Vector2, _b: Vector2, _c, _width = 1.0):
+		pass
+
+	func ellipse(_p: Vector2, _size: Vector2, _c):
+		pass
+
+class StationBoxProbe extends "res://scripts/rendering/illustrated_furniture.gd":
+	var boxes: Array = []
+
+	func box(x: float, z: float, w: float, d: float, lo: float, hi: float, top, front, side, back = ""):
+		var at_floor := point(x, z, 0.0)
+		var at_top := point(x, z, hi)
+		var at_bottom := point(x, z, lo)
+		var corners: Array = []
+		for sign_pair in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var vertex := point(x + sign_pair.x * w * .5, z + sign_pair.y * d * .5, hi)
+			corners.append([vertex.x, vertex.y])
+		boxes.append({
+			"center_local": [x, z],
+			"size_local": [w, d],
+			"source_height": [lo, hi],
+			"presentation_height": [at_floor.y - at_bottom.y, at_floor.y - at_top.y],
+			"top_corners": corners,
+		})
+		super.box(x, z, w, d, lo, hi, top, front, side, back)
 
 func _initialize():
 	_capture.call_deferred()
@@ -58,6 +101,8 @@ func _capture():
 		"godot": Engine.get_version_info().string,
 		"hosted": hosted,
 		"dining": _dining(),
+		"dining_planes": _dining_planes(),
+		"station_boxes": _station_boxes(),
 		"stove": _stove(),
 	}
 	print("GEOMETRY_ASSEMBLY_OBSERVATIONS ", JSON.stringify(report, "", true, true))
@@ -156,6 +201,50 @@ func _stove() -> Array:
 		})
 	artist.free()
 	return cases
+
+func _dining_planes() -> Array:
+	var artist = DiningPlaneProbe.new()
+	artist.furniture_art.cache_enabled = false
+	var model = DiningContext.new()
+	var furniture = Furniture.new()
+	var rows: Array = []
+	for kind in ["table_set", "table_set_cottage", "table_set_retro", "table_set_refined", "table_set_legacy_bench"]:
+		var variant = Dining.variant_for_product(kind)
+		for turn in range(4):
+			var parts = Dining.parts(model, 6, 4, turn, -1, variant)
+			var heading = Vector2(parts[1].x - parts[0].x, parts[1].z - parts[0].z)
+			var service = DiningPlacement.layout(heading)
+			artist.faces = []
+			if parts[1].kind == "bench":
+				furniture._draw_bench_part_legacy(artist, Vector2.ZERO, turn, false)
+			else:
+				artist._chair(Vector2.ZERO, turn, false, Dining.style_for_variant(variant))
+			rows.append({
+				"kind": kind, "turn": turn,
+				"dining_front": _pair(service.front),
+				"dock_target_tiles": _pair(DiningPlacement.target_dock(-heading, true)),
+				"plate": _pair(service.plate), "cup": _pair(service.cup),
+				"service_plane_origin": _pair(DiningPlacement.plane(Vector2.ZERO)),
+				"seat_top_polygon": artist.faces.back() if not artist.faces.is_empty() else [],
+				"seat_basis": "furniture" if parts[1].kind == "bench" else "chair",
+			})
+	artist.free()
+	return rows
+
+func _station_boxes() -> Array:
+	var artist = StoveProbe.new()
+	var furniture = StationBoxProbe.new()
+	var rows: Array = []
+	for kind in ["counter", "sink", "stove_base", "beverage_base", "register"]:
+		for turn in range(4):
+			furniture.boxes = []
+			if kind == "register":
+				CheckoutArt.draw_register(furniture, artist, Vector2.ZERO, turn, 0)
+			else:
+				furniture.draw_static_part(artist, kind, Vector2.ZERO, turn)
+			rows.append({"kind": kind, "turn": turn, "boxes": furniture.boxes})
+	artist.free()
+	return rows
 
 func _pair(point: Vector2) -> Array:
 	return [point.x, point.y]

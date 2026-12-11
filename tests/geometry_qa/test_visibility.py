@@ -1,4 +1,5 @@
 import json
+from hashlib import sha256
 from pathlib import Path
 from struct import pack
 from tempfile import TemporaryDirectory
@@ -7,6 +8,7 @@ from zlib import compress, crc32
 
 from tools.geometry_qa.capture_oak import analyze, hide_gate_source
 from tools.geometry_qa import capture_self_occlusion as self_capture
+from tools.geometry_qa.fit_calibration import CASES, SPECIES, VIEWPORT, render_gallery, verify_fit_gallery
 from tools.geometry_qa.visibility import (
     BACKGROUND,
     AuthoredLayer,
@@ -336,6 +338,39 @@ class SelfOcclusionCaptureTests(unittest.TestCase):
             self.assertEqual({row["status"] for row in self_capture.analyze(*paths)["results"]}, {"UNKNOWN"})
             with self.assertRaises(ValueError):
                 self_capture.analyze(*paths, "c" * 40)
+
+
+
+class FitGalleryTests(unittest.TestCase):
+    def test_gallery_preserves_actual_panel_links_and_rejects_changed_png(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp)
+            width, height = VIEWPORT
+            png = capture_png(b"\0" * ((width * 3 + 1) * height), width, height, 2)
+            checksum = sha256(png).hexdigest()
+            frames = []
+            for case in CASES:
+                for index, species in enumerate(SPECIES):
+                    filename = f"{case}-{species}.png"
+                    (path / filename).write_bytes(png)
+                    frames.append({
+                        "case": case, "species": species, "file": filename, "sha256": checksum,
+                        "completed_draw_frame": len(frames) + 1, "zoom": 2.2, "ui_scale": 0.5,
+                        "actor_paint": {"species_index": index, "seat_mix": int(case == CASES[0])},
+                    })
+            receipt = {
+                "schema_version": 1, "source_revision": "c" * 40, "fixture_sha256": "d" * 64,
+                "unit_scale": 1.1, "viewport": VIEWPORT, "wall_detail": False,
+                "player_save_used": False, "save_requests": 0, "adapter": "native", "display": "x11",
+                "frames": frames,
+            }
+            (path / "fit.json").write_text(json.dumps(receipt), encoding="utf-8")
+            gallery = render_gallery(verify_fit_gallery(path, "c" * 40))
+            self.assertEqual(gallery.count("<img "), 9)
+            self.assertIn("href='door-threshold-fox.png'", gallery)
+            (path / "station-workface-bear.png").write_bytes(png + b"stale")
+            with self.assertRaisesRegex(ValueError, "altered"):
+                verify_fit_gallery(path, "c" * 40)
 
 
 if __name__ == "__main__":

@@ -177,6 +177,18 @@ jobs:
           timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
             "$godot" --audio-driver Dummy --path "$project" --script res://tests/geometry_qa/capture_neutral_calibration.gd \
             -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/neutral.log" 2>&1 || { tail -n 24 "$out/neutral.log"; exit 1; }
+          export GEOMETRY_CALIBRATION_OUTPUT="$out/fit"
+          mkdir -p "$GEOMETRY_CALIBRATION_OUTPUT"
+          timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
+            "$godot" --audio-driver Dummy --path "$project" --script res://tests/geometry_qa/capture_fit_calibration.gd \
+            -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/fit.log" 2>&1 || { tail -n 24 "$out/fit.log"; exit 1; }
+          for suite in assembly calibration_spatial; do
+            log="$out/$suite.log"
+            if [ "$suite" = "calibration_spatial" ]; then log="$out/spatial-calibration.log"; fi
+            timeout 60s "$godot" --headless --audio-driver Dummy --path "$project" \
+              --script "res://tests/geometry_qa/capture_$suite.gd" >"$log" 2>&1 || { tail -n 24 "$log"; exit 1; }
+          done
+          python3 -m tools.geometry_qa.calibration_packet --captures "$out" --revision "$GEOMETRY_QA_SOURCE_REVISION"
       - name: Upload original images and measurements
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

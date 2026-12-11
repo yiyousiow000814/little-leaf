@@ -1,0 +1,92 @@
+"""Synthetic detector controls for independent functional calibration checks."""
+import unittest
+
+from tools.geometry_qa.calibration_spatial import (
+    CAPTURE_KIND, FACINGS, FRONT_OFFSETS, JAMB_TESTS, STATIONS, compare_calibration_spatial,
+)
+
+REVISION = "3" * 40
+
+
+def _control():
+    work = {}
+    for kind, reverse in STATIONS.items():
+        for turn in range(4):
+            dx, dz = FRONT_OFFSETS[(turn + 2 * reverse) % 4]
+            work[f"{kind}/{turn}"] = {
+                "cell": [4 + dx, 4 + dz], "center": [4.5 + dx, 4.5 + dz], "target": [4.5, 4.5],
+                "offset": [-dx * .375, -dz * .375],
+                "accessible": True, "accessible_when_blocked": False,
+            }
+    heads = {}
+    for species in range(3):
+        for facing, (rear, mirror) in FACINGS.items():
+            for role in ("neutral", "chef"):
+                heads[f"{species}/{facing}/{role}"] = {
+                    "rear": rear, "mirrored": mirror,
+                    "ink": [["contour", [[-4, -72 + species], [4, -72 + species], [0, -26]]],
+                            ["ellipse", [0, -34], [12, 10]], ["stroke", [-6, -35], [6, -35], .8]],
+                }
+    return {
+        "capture_kind": CAPTURE_KIND, "source_revision": REVISION, "godot": "4.6.3.stable.official",
+        "door": {"a": [0, 5], "b": [0, 6], "top": 97, "bottom": 0, "door_count": 1,
+                 "clearance": JAMB_TESTS.copy()},
+        "heads": heads, "work": work,
+    }
+
+
+def _compare(receipt):
+    return {row.case: row for row in compare_calibration_spatial(receipt, expected_source_revision=REVISION)}
+
+
+class CalibrationSpatialTest(unittest.TestCase):
+    def test_passes_scoped_head_and_workface_control_with_distances(self):
+        rows = _compare(_control())
+        self.assertEqual(len(rows), 70)
+        self.assertEqual({row.status for row in rows.values()}, {"PASS"})
+        self.assertEqual(rows["calibration/docking/stove/0"].measured["distance_center_to_target_tiles"], .625)
+        self.assertEqual(rows["calibration/lintel/0/south/neutral"].measured["projected_lintel_clearance_px"], 23)
+
+    def test_oversized_head_detected_without_species_ratio_assumption(self):
+        receipt = _control()
+        receipt["heads"]["0/south/neutral"]["ink"].append(["ellipse", [0, -94], [5, 6.8]])
+        rows = _compare(receipt)
+        result = rows["calibration/lintel/0/south/neutral"]
+        self.assertEqual(result.status, "FAIL")
+        self.assertAlmostEqual(result.measured["authored_top_y_px"], -100.8)
+        self.assertEqual(rows["calibration/lintel/1/south/neutral"].status, "PASS")
+
+    def test_near_lintel_checks_actual_slope_and_mirror(self):
+        receipt = _control()
+        for name in ("0/south/neutral", "0/east/neutral"):
+            receipt["heads"][name]["ink"].append(["contour", [[8, -95], [9, -94], [9, -91]]])
+        rows = _compare(receipt)
+        self.assertEqual(rows["calibration/lintel/0/south/neutral"].status, "FAIL")
+        self.assertEqual(rows["calibration/lintel/0/east/neutral"].status, "PASS")
+
+    def test_blocked_access_and_lateral_or_outside_docking_fail(self):
+        receipt = _control()
+        receipt["work"]["stove/0"]["accessible_when_blocked"] = True
+        receipt["work"]["stove/0"]["offset"] = [-.01, -.38]
+        receipt["work"]["sink/0"]["offset"] = [0, -.51]
+        rows = _compare(receipt)
+        for case in ("workface/stove/0", "docking/stove/0", "docking/sink/0"):
+            self.assertEqual(rows[f"calibration/{case}"].status, "FAIL")
+
+    def test_invalid_aperture_crossings_fail_and_missing_evidence_remains_unknown(self):
+        receipt = _control()
+        receipt["door"]["clearance"]["high_touch"] = True
+        receipt["door"]["b"] = [0, 5.75]
+        receipt["heads"]["2/west/chef"]["ink"] = [["contour", [[True, 1]]]]
+        del receipt["work"]["stove/0"]["offset"]
+        rows = _compare(receipt)
+        self.assertEqual(rows["calibration/door/aperture"].status, "FAIL")
+        self.assertEqual(rows["calibration/door/high_touch"].status, "FAIL")
+        self.assertEqual(rows["calibration/lintel/2/west/chef"].status, "UNKNOWN")
+        self.assertEqual(rows["calibration/docking/stove/0"].status, "UNKNOWN")
+        receipt["source_revision"] = "9" * 40
+        self.assertEqual({row.status for row in _compare(receipt).values()}, {"UNKNOWN"})
+
+
+if __name__ == "__main__":
+    unittest.main()

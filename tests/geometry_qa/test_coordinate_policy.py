@@ -73,6 +73,12 @@ class ProjectionPolicyTests(unittest.TestCase):
                             and digest in row.evidence for row in rows if row.scope == "mandatory"))
         self.assertEqual(projection["qualified_rule_ids"], ["GEO01", "GEO03"])
         self.assertEqual(projection["counts"]["UNKNOWN"], 38)
+        catalog = [ASSET, Asset("furniture:fixture", "furniture", "test catalog")]
+        full = build_report(REVISION, catalog, rows, contract=coverage_contract(catalog))
+        self.assertEqual(full["qualified_rule_ids"], [])
+        self.assertEqual(full["rule_coverage"]["GEO03"], {
+            "PASS": 1, "FAIL": 0, "UNKNOWN": 1, "NOT APPLICABLE": 0,
+        })
 
     def test_wrong_camera_mode_and_stale_provenance_do_not_qualify(self):
         self.capture["cameras"].pop()

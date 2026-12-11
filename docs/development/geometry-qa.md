@@ -63,6 +63,12 @@ still to collect.
 
 ## Calibration and scope
 
+The native calibration job attaches a single visual review with original
+same-scale frames, measurements, constraint results and source receipts.
+A captured pose is a measurement. The measured proportions become acceptance
+criteria only through explicitly reviewed approval. Existing functional
+conditions continue to run while the visual choices are pending.
+
 - **Mathematical invariants** cover operations such as affine inversion,
   injective ground projection, polygon validity and intersections. Derive
   camera-space expectations from the declared basis and explicit elevation.

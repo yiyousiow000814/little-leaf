@@ -44,13 +44,21 @@ class NeutralObserver extends "res://scripts/rendering/directional_character_art
 			var point: Variant = actual.get(key)
 			if point is Vector2 and point.is_finite():
 				points[key] = [point.x, point.y]
-		actors[species] = {
+		var mirror := float(settings.get("mirror", 1.0))
+		actors[_pose_key(species, facing_back, mirror)] = {
 			"near_far_anchors": points,
-			"facing_back": facing_back, "mirror": float(settings.get("mirror", 1.0)),
+			"facing_back": facing_back, "mirror": mirror,
 			"walking": walking, "action": str(settings.get("action", "")),
 			"seat_mix": float(settings.get("seat_mix", 0)),
 		}
 		return actual
+
+	func _pose_key(species: int, facing_back: bool, mirror: float) -> String:
+		return "%s/%s/%s" % [species, facing_back, mirror]
+
+	func geometry_for(species: int, heading: Vector2) -> Dictionary:
+		var mirror := -1.0 if heading.x - heading.y < -.01 else 1.0
+		return actors.get(_pose_key(species, heading.x + heading.y < 0.0, mirror), {})
 
 
 func _initialize() -> void:
@@ -95,15 +103,11 @@ func run() -> void:
 	game.staff_states.clear()
 	var observer := NeutralObserver.new()
 	game.illustration.directional_character = observer
-	var door := _door_aperture(game)
-	if door.is_empty():
-		push_error("Neutral calibration could not resolve the generated cafe door")
-		quit(1)
-		return
 
 	var frames: Array[Dictionary] = []
 	var controls: Array[Dictionary] = []
 	for level in ["play", "review"]:
+		observer.actors.clear()
 		var requested_zoom := 1.0 if level == "play" else 2.2
 		game.illustration.zoom = requested_zoom
 		game.illustration.pan_offset = Vector2.ZERO
@@ -112,10 +116,11 @@ func run() -> void:
 		game.illustration.update_projection(false)
 		if level == "review":
 			game.model.customers.clear()
-			observer.actors.clear()
 			for repeat in range(2):
-				await _redraw(game)
-				var control := _save_measurement(game, output, "review-empty-%s.png" % repeat, float(door.top))
+				if not await _redraw(game):
+					quit(1)
+					return
+				var control := _save_measurement(game, output, "review-empty-%s.png" % repeat)
 				if control.is_empty():
 					quit(1)
 					return
@@ -126,24 +131,26 @@ func run() -> void:
 				var actors: Array[Dictionary] = []
 				game.model.customers.clear()
 				game.illustration.character_facings.clear()
-				observer.actors.clear()
 				var selected: Array = range(SPECIES.size()) if single_species == -1 else [single_species]
 				for index in selected:
 					var cell: Vector2 = CELL_ANCHORS[index] if single_species == -1 else CELL_ANCHORS[1]
 					game.model.customers.append(_guest(template, index, cell, DIRECTIONS[facing]))
 				var label := "lineup" if single_species == -1 else str(SPECIES[single_species])
 				var filename := "%s-%s-%s.png" % [level, FACINGS[facing], label]
-				await _redraw(game)
+				if not await _redraw(game):
+					quit(1)
+					return
 				for index in selected:
 					var cell: Vector2 = CELL_ANCHORS[index] if single_species == -1 else CELL_ANCHORS[1]
 					var anchor: Vector2 = game.illustration.iso(cell.x, cell.y)
-					if not observer.actors.has(index):
+					var geometry := observer.geometry_for(index, DIRECTIONS[facing])
+					if geometry.is_empty():
 						push_error("No live neutral species %s in %s" % [SPECIES[index], filename])
 						quit(1)
 						return
 					actors.append({
 						"species": SPECIES[index], "anchor_tiles": _pair(cell), "anchor_pixels": _pair(anchor),
-						"geometry": observer.actors[index],
+						"geometry": geometry,
 					})
 				var image := root.get_texture().get_image()
 				var path := output.path_join(filename)
@@ -152,9 +159,14 @@ func run() -> void:
 					quit(1)
 					return
 				var measured: Dictionary = {}
+				var measured_repeat: Dictionary = {}
 				if single_species != -1 and level == "review":
-					measured = _save_measurement(game, output, filename.get_basename() + "-measurement.png", float(door.top))
-					if measured.is_empty():
+					measured = _save_measurement(game, output, filename.get_basename() + "-measurement.png")
+					if not await _redraw(game):
+						quit(1)
+						return
+					measured_repeat = _save_measurement(game, output, filename.get_basename() + "-repeat.png")
+					if measured.is_empty() or measured_repeat.is_empty():
 						quit(1)
 						return
 				frames.append({
@@ -162,8 +174,8 @@ func run() -> void:
 					"facing": FACINGS[facing], "heading": _pair(DIRECTIONS[facing]), "actors": actors,
 					"screen_origin": _pair(game.illustration.origin), "pan": _pair(game.illustration.pan_offset),
 					"zoom": game.illustration.zoom, "ui_scale": game.illustration.ui_scale,
-					"completed_draw_frame": Engine.get_frames_drawn(),
-					"measurement": measured,
+					"completed_draw_frame": measured.get("completed_draw_frame", Engine.get_frames_drawn()),
+					"measurement": measured, "measurement_repeat": measured_repeat,
 				})
 	if game.save_requests != 0:
 		push_error("Neutral calibration requested a player save")
@@ -176,7 +188,6 @@ func run() -> void:
 		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
 		"wall_detail": false, "generated_idle": true, "seed": 472, "player_save_used": false,
 		"save_requests": game.save_requests, "frames": frames, "review_controls": controls,
-		"door_aperture": door,
 		"measurement_scope": "visible native composite delta, including any cast shadow",
 	}
 	var manifest := FileAccess.open(output.path_join("neutral.json"), FileAccess.WRITE)
@@ -211,24 +222,34 @@ func _guest(template: Dictionary, index: int, cell: Vector2, heading: Vector2) -
 	return guest
 
 
-func _redraw(game) -> void:
-	game.illustration.queue_redraw()
-	for _draw in range(3):
+func _redraw(game) -> bool:
+	await process_frame
+	var request_process := Engine.get_process_frames()
+	var request_draw := Engine.get_frames_drawn()
+	for retry in range(4):
+		for owner in game.illustration.native_object_nodes.values():
+			owner.queue_redraw()
+		game.illustration.queue_redraw()
 		await RenderingServer.frame_post_draw
+		if Engine.get_frames_drawn() > request_draw and Engine.get_process_frames() > request_process:
+			return true
+		await process_frame
+	push_error("No later completed native calibration frame")
+	return false
 
 
-func _save_measurement(game, output: String, filename: String, door_top: float) -> Dictionary:
-	var art: Node2D = game.illustration
+func _save_measurement(game, output: String, filename: String) -> Dictionary:
+	var art = game.illustration
 	var anchor: Vector2 = art.iso(CELL_ANCHORS[1].x, CELL_ANCHORS[1].y)
 	var floor_step: Vector2 = art.tile
 	var scale := float(art.ui_scale) * float(art.zoom)
 	# One cell on either side and a door-height upright observation span.
 	# Edge-touching pixels are unresolved rather than clipped into a pass.
-	var first := Vector2i((anchor - Vector2(floor_step.x * 2.0, (door_top + 19.5) * scale)).floor())
+	var first := Vector2i((anchor - Vector2(floor_step.x * 2.0, (Openings.DOOR_TOP + 19.5) * scale)).floor())
 	var last := Vector2i((anchor + Vector2(floor_step.x * 2.0, floor_step.y * 2.0)).ceil())
 	var crop := Rect2i(first, last - first)
 	var image := root.get_texture().get_image()
-	if not is_instance_valid(image) or not image.get_used_rect().encloses(crop):
+	if not is_instance_valid(image) or not Rect2i(Vector2i.ZERO, image.get_size()).encloses(crop):
 		push_error("Neutral measurement crop is outside the completed viewport")
 		return {}
 	var path := output.path_join(filename)
@@ -241,20 +262,6 @@ func _save_measurement(game, output: String, filename: String, door_top: float) 
 		"anchor_pixels": _pair(anchor), "art_to_screen": scale,
 		"completed_draw_frame": Engine.get_frames_drawn(),
 	}
-
-
-func _door_aperture(game) -> Dictionary:
-	for attachment in game.model.wall_attachments:
-		if str(attachment.kind) != "door":
-			continue
-		var opening: Dictionary = Openings.aperture(attachment, game.model.built_walls)
-		if not opening.is_empty():
-			return {
-				"attachment_id": int(opening.id), "a_tiles": _pair(opening.a),
-				"b_tiles": _pair(opening.b), "bottom": float(opening.bottom),
-				"top": float(opening.top), "width_tiles": float(opening.width),
-			}
-	return {}
 
 
 func _pair(point: Vector2) -> Array[float]:

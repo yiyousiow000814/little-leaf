@@ -1,0 +1,160 @@
+"""Independent functional clearance checks with observed geometry in named units."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from math import hypot
+
+from .spatial_runtime import SpatialComparison, _finite
+
+CAPTURE_KIND = "godot-spatial-functional-calibration-v1"
+CAPTURE_MARKER = "GEOMETRY_SPATIAL_CALIBRATION "
+CAPTURE_OBSERVER = "tests/geometry_qa/capture_calibration_spatial.gd"
+
+# The starter-door contract is documented separately from legacy door widths.
+DOOR_GRID_OPENING = ((0, 5), (0, 6), 0, 97)
+JAMB_TESTS = {"low_touch": False, "low_clear": True, "center": True,
+              "high_clear": True, "high_touch": False}
+FACINGS = {"south": (False, True), "east": (False, False),
+           "north": (True, False), "west": (True, True)}
+FRONT_OFFSETS = ((0, 1), (-1, 0), (0, -1), (1, 0))
+STATIONS = {"stove": False, "sink": False, "beverage": False,
+            "counter": False, "register": True}
+CONTRACTS = {
+    "door": "tests/building/test_starter_door_grid.gd",
+    "workface": "game/scripts/core/cafe_model.gd#workface_cell",
+    "lintel": "docs/art-audio/art-scale-contact-011.md#historical-ratio-registry-observed-proposed-accepted",
+}
+
+
+def _group(value):
+    return value if isinstance(value, Mapping) else {}
+
+
+def _point(value):
+    return isinstance(value, (list, tuple)) and len(value) == 2 and all(map(_finite, value))
+
+
+def _bounds(ink, mirrored):
+    """Conservatively bound submitted head shape against a sloped lintel line."""
+    if not isinstance(ink, list) or not ink:
+        return None
+    # At x=0 in world coordinates, increasing z projects (-39,19.5).
+    # The top of the door has screen slope -1/2 relative to its center.
+    # Mirroring affects the x component of the head only.
+    k = -0.5 if mirrored else 0.5
+    top, lintel_support = [], []
+    for feature in ink:
+        if not isinstance(feature, list) or not feature:
+            return None
+        tag = feature[0]
+        if tag == "contour" and len(feature) == 2:
+            outline = feature[1]
+            if not isinstance(outline, list) or len(outline) < 3 or not all(map(_point, outline)):
+                return None
+            # The rounded fill is bounded by the author's control polygon.
+            top.append(min(y for _, y in outline))
+            lintel_support.append(min(y + k * x for x, y in outline))
+        elif tag == "ellipse" and len(feature) == 3 and all(map(_point, feature[1:])):
+            (x, y), (rx, ry) = feature[1:]
+            if min(rx, ry) <= 0:
+                return None
+            top.append(y - ry)
+            lintel_support.append(y + k * x - hypot(ry, k * rx))
+        elif tag == "stroke" and len(feature) == 4 and all(map(_point, feature[1:3])):
+            (ax, ay), (bx, by), width = feature[1:]
+            if not _finite(width) or width <= 0:
+                return None
+            top.append(min(ay, by) - width / 2)
+            lintel_support.append(min(ay + k * ax, by + k * bx) - width * hypot(1, k) / 2)
+        else:
+            return None
+    return min(top), min(lintel_support)
+
+
+def compare_calibration_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple[SpatialComparison, ...]:
+    """Compare scoped door and workface evidence with no new clearance standard."""
+    claim = _group(receipt)
+    valid_source = (claim.get("capture_kind") == CAPTURE_KIND
+                    and claim.get("source_revision") == expected_source_revision
+                    and isinstance(claim.get("godot"), str) and bool(claim.get("godot")))
+    raw = claim if valid_source else {}
+    results = []
+
+    def emit(asset, rule, case, actual, expected, passes, source):
+        status = "UNKNOWN" if passes is None else "PASS" if passes else "FAIL"
+        evidence = f"{case} / {source}" if valid_source else "missing or mismatched capture provenance"
+        results.append(SpatialComparison(asset, rule, case, status, actual, expected, 0,
+                                         expected_source_revision, evidence))
+
+    door = _group(raw.get("door"))
+    a, b, bottom, lintel = (door.get(field) for field in ("a", "b", "bottom", "top"))
+    aperture_known = _point(a) and _point(b) and _finite(bottom) and _finite(lintel)
+    geom = (tuple(a), tuple(b), bottom, lintel) if aperture_known else None
+    count = door.get("door_count")
+    aperture_match = (
+        False if type(count) is int and count != 1 else
+        geom == DOOR_GRID_OPENING if aperture_known and count == 1 else None
+    )
+    emit("opening:door", "GEO17", "calibration/door/aperture",
+         {"count": count, "opening_tiles_and_projected_px": geom},
+         {"count": 1, "opening_tiles_and_projected_px": DOOR_GRID_OPENING},
+         aperture_match, CONTRACTS["door"])
+    observed_jamb = _group(door.get("clearance"))
+    for name, expected in JAMB_TESTS.items():
+        actual = observed_jamb.get(name)
+        emit("opening:door", "GEO20", f"calibration/door/{name}", actual, expected,
+             actual == expected if type(actual) is bool else None, CONTRACTS["door"])
+
+    heads = _group(raw.get("heads"))
+    for species in range(3):
+        for facing, (rear, mirror) in FACINGS.items():
+            for role in ("neutral", "chef"):
+                case = f"{species}/{facing}/{role}"
+                head = _group(heads.get(case))
+                bounds = _bounds(head.get("ink"), mirror)
+                mode = (head.get("rear"), head.get("mirrored"))
+                right_mode = mode == (rear, mirror) if all(type(value) is bool for value in mode) else None
+                margin = lintel + bounds[1] if bounds is not None and aperture_known else None
+                measured = {"rear_and_mirror": mode, "authored_top_y_px": bounds[0] if bounds else None,
+                            "projected_lintel_clearance_px": margin}
+                expected = {"rear_and_mirror": (rear, mirror), "above_ground": True,
+                            "minimum_projected_lintel_clearance_px": 0}
+                passes = right_mode and bounds[0] < 0 and margin >= 0 if margin is not None else None
+                emit(f"species:{species}", "GEO14", f"calibration/lintel/{case}", measured, expected,
+                     passes, CONTRACTS["lintel"])
+
+    station_rows = _group(raw.get("work"))
+    for station, reverse in STATIONS.items():
+        for turn in range(4):
+            case = f"{station}/{turn}"
+            row = _group(station_rows.get(case))
+            dx, dz = FRONT_OFFSETS[(turn + 2 * reverse) % 4]
+            expected_cell = (4 + dx, 4 + dz)
+            cell, center, target, offset = (row.get(k) for k in ("cell", "center", "target", "offset"))
+            center_known = all(map(_point, (cell, center, target)))
+            yaw_match = (tuple(cell) == expected_cell and tuple(center) == (4.5 + dx, 4.5 + dz)
+                         and tuple(target) == (4.5, 4.5)) if center_known else None
+            stays = row.get("accessible")
+            occupied = row.get("accessible_when_blocked")
+            access_known = type(stays) is bool and type(occupied) is bool
+            measured = {"cell": cell, "workface_center_tiles": center, "station_center_tiles": target,
+                        "accessible": stays, "accessible_when_blocked": occupied}
+            expected = {"cell": expected_cell, "workface_center_tiles": (4.5 + dx, 4.5 + dz),
+                        "station_center_tiles": (4.5, 4.5), "accessible": True, "accessible_when_blocked": False}
+            emit(f"furniture:{station}", "GEO20", f"calibration/workface/{case}", measured, expected,
+                 yaw_match and stays and not occupied if access_known and yaw_match is not None else None,
+                 CONTRACTS["workface"])
+
+            # This is a display anchor relation. The legal/occupied placement
+            # radius is not an extra margin around a stylized display docking.
+            # Keep the logical work cell while moving toward its target.
+            inward = -(offset[0] * dx + offset[1] * dz) if _point(offset) else None
+            lateral = abs(offset[0] * dz - offset[1] * dx) if inward is not None else None
+            remaining = 1 - inward if yaw_match and inward is not None else None
+            passes = yaw_match and 0 < inward < 0.5 and lateral == 0 if inward is not None and yaw_match is not None else None
+            emit(f"furniture:{station}", "GEO14", f"calibration/docking/{case}",
+                 {"offset_tiles": offset, "distance_center_to_target_tiles": remaining,
+                  "lateral_shift_tiles": lateral},
+                 {"same_work_cell": True, "moves_toward_station": True},
+                 passes, CONTRACTS["workface"])
+    return tuple(results)
