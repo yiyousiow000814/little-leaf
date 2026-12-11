@@ -23,6 +23,7 @@ spec.loader.exec_module(review)
 
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
+CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
 CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d4316f23d8194cc3"
 # PR415 current-source headless Mail/Storage/Intro checks: 47760581622.
 # Combined desktop contact/audio revision passed current headless Mail,
@@ -209,6 +210,8 @@ class StorageNativeReviewTests(unittest.TestCase):
             if name == "game/scripts/ui/cafe_shop_ui.gd":
                 self.assertEqual(captured_sha, "5d3590d6e715eb5f09c2d82a11eaa99e4ca6d1da31e0638acbdeb9eecb3da22f")
                 expected = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
+            if name == "game/scripts/ui/cafe_hud.gd":
+                expected = CURRENT_HUD_SHA
             if name == "game/scripts/main.gd":
                 self.assertEqual(captured_sha, "4c1fb1afcb0d1c72797bd42b07937bb5828f4c389f0e1607a57c1aa9a50192be")
                 expected = current_main_receipt.CURRENT_MAIN_SHA256
@@ -227,6 +230,7 @@ class StorageNativeReviewTests(unittest.TestCase):
     def test_post_capture_exceptions_accept_only_exact_qualified_postimages(self):
         expected = dict(review.REVIEWED_POSTIMAGES)
         expected["game/scripts/ui/cafe_shop_ui.gd"] = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
+        expected["game/scripts/ui/cafe_hud.gd"] = CURRENT_HUD_SHA
         expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
         expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
@@ -237,7 +241,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
             self.check_current_postimages()
-            for name in ("game/scripts/ui/cafe_shop_ui.gd", "game/scripts/main.gd", intro,
+            for name in ("game/scripts/ui/cafe_shop_ui.gd", "game/scripts/ui/cafe_hud.gd", "game/scripts/main.gd", intro,
                          "game/data/prebaked_atlas_manifest.json", sfx):
                 exact = expected[name]
                 expected[name] = "0" * 64

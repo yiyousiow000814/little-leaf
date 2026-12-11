@@ -501,7 +501,10 @@ func _fit_themed_popups():
   var panel:PanelContainer=record.panel
   if not panel.visible:continue
   if panel.get_index()!=game.ui.get_child_count()-1:game.ui.move_child(panel,game.ui.get_child_count()-1)
-  var width=minf(float(panel.get_meta("popup_width",320)),maxf(0,view.x-insets.x-insets.z-24))
+  var safe_width=maxf(0,view.x-insets.x-insets.z)
+  var wide_settings=panel==game.settings and safe_width>=640 and view.x>view.y
+  if panel==game.settings:game.settings_controls.set_wide_audio(wide_settings)
+  var width=minf(680.0 if wide_settings else float(panel.get_meta("popup_width",320)),maxf(0,safe_width-24))
   var padding=panel.get_theme_stylebox("panel").get_minimum_size()
   var body:Control=record.body;var bar:VScrollBar=record.scroll.get_v_scroll_bar()
   var gutter=bar.get_minimum_size().x+record.scroll.get_theme_constant("scrollbar_h_separation") if bar.visible else 0.0
@@ -516,7 +519,6 @@ func _fit_themed_popups():
   var fixed_height=0.0
   var fixed_header:Control=record.header
   if is_instance_valid(fixed_header):
-   fixed_header.size.x=maxf(0,width-padding.x)
    fixed_height=fixed_header.get_combined_minimum_size().y+INFORMATION_PANEL_GAP
   var available=maxf(44,hud.popup_height_budget()-padding.y-fixed_height)
   record.scroll.custom_minimum_size=Vector2(0,minf(available,body.get_combined_minimum_size().y))
@@ -538,7 +540,8 @@ func _fit_help_panel():
  var visible_actions=0
  for button in help_footer.get_children():
   if button.visible:visible_actions+=1
- var desired_columns=3 if compact_actions and visible_actions>4 else 2
+ var short_landscape=view.y<400 and view.x-insets.x-insets.z>=640
+ var desired_columns=3 if compact_actions and (visible_actions>4 or (short_landscape and visible_actions==3)) else 2
  if compact_actions and help_choices.visible:desired_columns=maxi(2,mini(4,visible_actions))
  var target_width=maxf(340,padding.x+action_width*desired_columns+8*(desired_columns-1)) if compact_actions else 340.0
  if help_choices.visible and view.x>view.y:target_width=maxf(target_width,620)
