@@ -85,7 +85,7 @@ A wash job must allow dirty-plate dropoff through another accessible side until 
 
 Remove the new service flow's serving-table dependency and reuse the existing direct chef-workstation pickup, preserving legacy owned counters and outstanding handoffs needed by old saves. The waiter may share the chef's logical standing tile, with distinct physical/visual contact positions so full sprites do not overlap; this is a Little Leaf decision, not verified original Restaurant City behavior. Keep one output/plate owner and one transfer. Verify repeated two-chef orders, genuine blocked-path retry, pause and save/reload without duplicate/lost plates or stranded orders; this requirement does not restate an old defect as currently unfixed.
 
-**Implementation under review:** [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) ports the direct stove handoff from [PR #104](https://github.com/yiyousiow000814/little-leaf/pull/104). At cooking completion, a covered plate replaces the pot on its burner. The waiter takes it directly from the stove. The candidate preserves purchased counters and finishes saved counter handoffs. Merge and release are pending.
+**Implemented and accepted:** [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) merged as [`ea6c646`](https://github.com/yiyousiow000814/little-leaf/commit/ea6c64628fcfc21992e012a10c49cf1079c78b94) on 2026-12-11. At cooking completion, a covered plate replaces the pot at the same burner. The waiter takes it directly from the stove. Purchased counters keep their value and saved counter handoffs finish. [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935). Both exact-main checks passed. Release remains pending.
 
 ### Fixed four-bay parking purchase
 
@@ -2300,41 +2300,23 @@ Principal implementation PR: reconcile against PartV; no contract PR counted. Ac
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |
-| 🟢 GREEN — Bounded direct-stove pickup candidate #104 with legacy counter preservation | 🟡 YELLOW — Source presence and result scope below; integrated acceptance incomplete | 🔴 RED — Exact-head production workflow success; integrated acceptance pending | Runtime merge not established; merged contracts are separate | No integrated11 runtime release verified |
+| Complete — Fresh preparation, delivery and reopening work without a service counter | Passed — Direct service, save/reload and legacy counter handoffs | Owner accepted the Windows and Chromium candidate | [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) · [`ea6c646`](https://github.com/yiyousiow000814/little-leaf/commit/ea6c64628fcfc21992e012a10c49cf1079c78b94) | Pending |
 
-Contract source (documentation only): [Contract review source](https://github.com/yiyousiow000814/little-leaf/pull/104)
+Purchased counters retain their purchase basis and resale value. Legacy saves with a reservation, a plate at the counter or a waiter mid-pickup each completed one delivery and one payment. Current ownership checks retain one output per stove.
 
-Code status: Bounded direct-stove pickup candidate #104 with legacy counter preservation
+Exact code and checks: [main.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/main.gd) · [cafe_runtime_codec.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/persistence/cafe_runtime_codec.gd) · [test_fresh_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_fresh_service.gd) · [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935).
 
-Exact code evidence: [cafe_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_chef_pickup.gd); [main.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/main.gd); [cafe_runtime_codec.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_runtime_codec.gd)
-
-Tests present: [test_direct_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_direct_chef_pickup.gd); [test_stove_output_reuse.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_reuse.gd); [test_stove_output_geometry.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_geometry.gd); [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_pause_service.gd)
-
-Visual acceptance: Exact-head production workflow success; integrated acceptance pending
-
-Missing work / next action: Preserve reserved legacy counter jobs, duplicate-output rejection, blocked paths, yielding and one ownership transfer
-
-Principal implementation PR: reconcile against PartV; no contract PR counted. Acceptance still requires applicable integrated behavior, exact-source tests, reviewed native/Web visuals, save compatibility and separate release approval.
+[Historical prototype #104](https://github.com/yiyousiow000814/little-leaf/pull/104) supplied compatible service logic and tests.
 
 ### 10.02 — Chef finishes at the stove, yields space, and the waiter physically picks up the plate.
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |
-| 🟢 GREEN — Bounded direct-stove pickup candidate #104 with legacy counter preservation | 🟡 YELLOW — Source presence and result scope below; integrated acceptance incomplete | 🔴 RED — Exact-head production workflow success; integrated acceptance pending | Runtime merge not established; merged contracts are separate | No integrated11 runtime release verified |
+| Complete — Covered meal replaces the pot at the same burner, and the chef clears the waiter’s approach | Passed — Four rotations, repeated orders, contention, blocked pickup, retry and stove reuse | Owner accepted the Windows and Chromium recordings | [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) · [`ea6c646`](https://github.com/yiyousiow000814/little-leaf/commit/ea6c64628fcfc21992e012a10c49cf1079c78b94) | Pending |
 
-Contract source (documentation only): [Contract review source](https://github.com/yiyousiow000814/little-leaf/pull/104)
+The waiter takes the covered plate directly from the stove and serves it at the existing table contact. The pickup releases the stove for its next order. The production atlas files match the prior main bytes.
 
-Code status: Bounded direct-stove pickup candidate #104 with legacy counter preservation
-
-Exact code evidence: [cafe_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_chef_pickup.gd); [main.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/main.gd); [cafe_runtime_codec.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_runtime_codec.gd)
-
-Tests present: [test_direct_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_direct_chef_pickup.gd); [test_stove_output_reuse.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_reuse.gd); [test_stove_output_geometry.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_geometry.gd); [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_pause_service.gd)
-
-Visual acceptance: Exact-head production workflow success; integrated acceptance pending
-
-Missing work / next action: Preserve reserved legacy counter jobs, duplicate-output rejection, blocked paths, yielding and one ownership transfer
-
-Principal implementation PR: reconcile against PartV; no contract PR counted. Acceptance still requires applicable integrated behavior, exact-source tests, reviewed native/Web visuals, save compatibility and separate release approval.
+Exact code and checks: [illustrated_cafe.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/rendering/illustrated_cafe.gd) · [test_simple_kitchen.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_simple_kitchen.gd) · [test_chef_pass_allocation.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_chef_pass_allocation.gd) · [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_stove_pause_service.gd) · [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935).
 
 ### 10.03 — Do not give an unnecessary trash bin in a fresh start, but retain the item for optional shop purchase; preserve already-owned items and saved value.
 
