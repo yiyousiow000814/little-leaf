@@ -1,0 +1,122 @@
+# Geometry QA
+
+**Milestone status: incomplete.** This increment establishes an offline
+registry, measured rule results, geometry predicates, a conjunctive constraint
+evaluator and a coordinate capture. Qualification and calibration remain open.
+The evidence pin for the initial source audit is
+[b59f174](https://github.com/yiyousiow000814/little-leaf/tree/b59f17463f25b40f72ff5a2dac5d2195589a220c).
+[Depth and occlusion](depth-occlusion.md) documents renderer behavior, and the
+[Art Bible](../art-audio/ART_BIBLE.md) retains aesthetic direction.
+
+## Run and interpret
+
+From the repository root with Python 3.11 or newer:
+
+```sh
+python3 -m unittest discover -s tests/geometry_qa -v
+python3 -m tools.geometry_qa --output /tmp/little-leaf-geometry.json
+python3 -m tools.geometry_qa.native --godot /path/to/godot --out /tmp/little-leaf-geometry
+python3 -m tools.geometry_qa --coordinate-capture /tmp/little-leaf-geometry/coordinates.json \
+  --output /tmp/little-leaf-geometry/runtime-report.json
+```
+
+The source report resolves a clean production tree against its Git revision.
+It includes detected catalog identities and unresolved candidates from tracked
+procedural renderer/world scripts and spatial art resources. A registered
+identity records provenance and geometry fields. A null field indicates missing
+geometry. Candidate generators and resources stay in the denominator while
+asset and part discovery continues. Roles, species and variants are currently
+discovered independently. Their combinations, interactions, and supported
+transforms still need a production enumerator. Asset files, generators and
+catalog entries use distinct IDs because their source paths can overlap.
+
+The report denominator is every discovered identity or unresolved candidate
+times the 40 rules. Applicability remains UNKNOWN pending a reviewed scope.
+Declaration checks and scoped engine observations can report their own PASS,
+FAIL or UNKNOWN. A probe failure affects its asset/rule row. A passing probe
+alone leaves the mandatory row unresolved. Each result carries its rule, part,
+revision, evidence, measurement and expected value. Snapshot mode checks source
+blob identities and retains a partial-source warning. `--require-complete`
+also requires complete integrated scenario and production fault coverage.
+
+GitHub runs these checks in a parallel Geometry QA evidence lane. It uses
+the existing Godot pin and a disposable project and profile. Existing Web,
+atlas, browser and release jobs retain their entry points and gates.
+The runner and tools live outside `game/`. The capture fixtures are staged
+only for tests. Engine timing and package inspection are acceptance evidence
+still to collect.
+
+## Calibration and scope
+
+- **Mathematical invariants** cover operations such as affine inversion,
+  injective ground projection, polygon validity and intersections. Derive
+  camera-space expectations from the declared basis and explicit elevation.
+- **Documented product geometry** can define an oracle for its own scope.
+  Record the exact approved reference. Source observations alone cannot
+  establish that visual proportions were approved.
+- **Functional constraints** describe support, overlap policy, reachability,
+  clearance and contact. Test them jointly in the same pose and context.
+- **Open calibration** includes species-neutral proportions and articulation
+  envelopes, physical reference dimensions across furniture, vehicles and
+  buildings, and part-specific contours and transparent ownership policy.
+  Record each with its approving reference before treating it as authoritative.
+
+The ground tile is 78 × 39 presentation px at unit scale, with a (39, 19.5)
+basis. Furniture local horizontal units use a (34, 17) basis and convert to
+world tile units by 34/39. Authored heights remain presentation px with
+separate kitchen and checkout mappings. Character poses use local
+presentation px. Keep logical world, interpolated visual position, planted
+feet in unscaled projection pixels, camera translation and ordering anchors
+explicit. The coordinate fixture measures projection APIs and the camera and
+stance anchors. Completed raster ownership is a separate observation.
+
+## Milestone ledger
+
+Current owners are Geometry Foundation (01–05), Asset and Assembly
+(06–15), Spatial (16–20), Anatomy and Motion (21–30), Visibility and Rendering
+(31–40), and Independent Qualification and Integration across all rules.
+Qualification below distinguishes evidence already exercised offline from
+outstanding production acceptance.
+
+| ID | Requirement | Existing coverage | Implementation | Qualification | Status | Remark |
+|---|---|---|---|---|---|---|
+| GEO01 | Coordinate System | Ground inverse and camera modes | kernel and API capture | Offline axes and inverses | Open | Capture on exact source |
+| GEO02 | Unit & Scale | World and furniture projection constants | unit scaling and capture | Offline basis ratio | Open | Physical scale references |
+| GEO03 | Projection | Isometric axes and elevated projection | projection oracle and capture | Offline diamond and mutation | Open | Production coordinates and approved inclined edges |
+| GEO04 | Transformation | Camera and furniture rotations | affine transforms and capture | Offline round trips | Open | Runtime composition, retained pan and view transitions |
+| GEO05 | Pivot & Origin | Ground anchors and mirrored characters | anchor comparisons | Offline pivot mutation | Open | Measure per-family pivots and lifecycle |
+| GEO06 | Dimensions | Wall heights, footprints and tabletop dimensions | range and bounds predicates | Offline dimensions | Open | Calibrate actual rendered dimensions |
+| GEO07 | Internal Proportion | Dining style contours | ratio predicate | Offline ratio boundaries | Open | Approve independent component ratios |
+| GEO08 | Topology | Wall segments and dining polygons | polygon validator and tabletop extraction | Source contour mutation | Open | Extract authored and observed production polygons |
+| GEO09 | Thickness | Wall physical and visual offsets | wall and basin rim checks | Pinned declarations and mutations | Open | Verify physical/visual registration in completed scenes |
+| GEO10 | Symmetry & Alignment | Opening and dining alignment | symmetry and angle predicates | Offline asymmetric controls | Open | Explicit applicable axes by part |
+| GEO11 | Relative Scale | Historical scale studies | relative dimension predicate | Offline comparisons | Open | Approve cross-family ratios |
+| GEO12 | Attachment | Door/window model attachments | attachment predicate | Offline alignment fixtures | Open | Measure authored and observed attachments |
+| GEO13 | Support | Tray and sink anchors | support predicate and tray anchor adapter | Source support mutations | Open | Observe cup/pan footprints and load contact |
+| GEO14 | Fit & Clearance | Clearance and workface tests | interval and outlet clearance probes | Source outlet mutations | Open | Full swept clearance through interactions |
+| GEO15 | Modular Connection | Wall corner and shell tests | segment join predicate | Offline joint controls | Open | Observe modular assemblies across variants |
+| GEO16 | Footprint | Starter grid and physical placement | footprint and source adapter | Offline rotation and ownership | Open | Capture actual placements and generated members |
+| GEO17 | Volume | Starter wall and slot extents | prism predicates | Offline bounds | Open | Calibrate occupied vertical extents |
+| GEO18 | Intersection | Wall collision and floor approach | prism overlap and swept disk clearance | Offline intersections and tangency | Open | Observe collision volumes and allowed overlaps |
+| GEO19 | Containment | Cup and sink contacts | opening and containment predicates | Offline trajectory controls | Open | Capture liquid and container geometry through phases |
+| GEO20 | Accessibility | Guest/staff path rules | independent reachability and apertures | Offline witness paths | Open | Production paths and blocking transitions |
+| GEO21 | Skeleton | Character pose traces | skeleton requirements | Offline graph controls | Open | Species rest-pose joint metadata |
+| GEO22 | Body Proportion | Historical character studies | approved-band proportion checks | Offline oversized control | Open | Independent neutral calibration by species |
+| GEO23 | Joint Limits | Cooking and pickup elbow geometry | joint range predicates | Offline bend mutation | Open | Articulation ranges, rotations and roles |
+| GEO24 | Limb Consistency | Gentle cooking length tests | qualified neutral limb comparisons | Offline length mutation | Open | Preserve measured rest lengths through actions |
+| GEO25 | Body Envelope | Rendered silhouettes | body-part envelopes | Offline allowed and invalid pairs | Open | Production part envelopes and adjacency policy |
+| GEO26 | Reachability | Order reach and work stance | joint reach feasibility | Offline reach and collision constraints | Open | Observe workfaces with calibrated body |
+| GEO27 | Contact Constraints | Tool and service contact tests | contact residuals | Offline explicit required contacts | Open | Capture actual endpoints and support |
+| GEO28 | Motion Continuity | Moving character visual clocks | timed continuity predicates | Offline snap and loop boundaries | Open | Production motion traces |
+| GEO29 | Swept Volume | Continuous floor approach | swept capsule and disk checks | Offline tunneling mutations | Open | Conservative bounds through curved animation paths |
+| GEO30 | Grounding & Balance | Walk gait and foot planting | support and balance predicates | Offline planted-foot controls | Open | Measure grounding transitions |
+| GEO31 | Depth Ordering | Painter order and oak captures | reference ray depth | Offline reversal controls | Open | Qualify actual completed pixel ownership |
+| GEO32 | Partial Occlusion | Trees, chair backs and props | per-part ray ownership | Offline partial occlusion | Open | Independent part contours and production ownership |
+| GEO33 | Self-Occlusion | Arm and tool layer rules | per-part reference and observation | Offline ownership primitives | Open | Scene-specific self-occlusion references |
+| GEO34 | Clipping | Viewport and atlas parts | completed pixel registration predicates | Offline clipping controls | Open | Capture actual render and mask edges |
+| GEO35 | Visibility Continuity | Retained visibility tests | transition trace comparison | Offline missing frame control | Open | Production transitions through creation and removal |
+| GEO36 | Camera Consistency | Camera geometry lifetime | coordinate API and pixel conditions | Offline camera metamorphism | Open | Verify completed world rendering across modes |
+| GEO37 | Visual Registration | Atlas manifest and parity receipts | pixel registration comparator | Offline offset detection | Open | Bind reference pixels and imported instances |
+| GEO38 | Picking Geometry | Character and furniture picking suites | logical or visible hit checks | Offline region comparison | Open | Live input and intended visible picking |
+| GEO39 | Shadow & Light Geometry | Existing art light/shadow treatment | shadow anchor and direction check | Offline vector conditions | Open | Document lighting and exemptions by family |
+| GEO40 | Rendering Equivalence | Existing canonical atlas parity | qualified-baseline frame comparison | Offline stale or unqualified rejection | Open | Production equivalence and platform acceptance |
