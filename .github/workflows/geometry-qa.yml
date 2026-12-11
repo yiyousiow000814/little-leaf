@@ -27,7 +27,7 @@ jobs:
         run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/geometry-tools"
       - name: Capture runtime coordinate observations
         run: |
-          python3 -m tools.geometry_qa.native --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$RUNNER_TEMP/geometry"
+          python3 -m tools.geometry_qa.native --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$RUNNER_TEMP/geometry" --mutations
       - name: Compare independently against the coordinate contract
         run: |
           python3 -m tools.geometry_qa --coordinate-capture "$RUNNER_TEMP/geometry/coordinates.json" --output "$RUNNER_TEMP/geometry/runtime-report.json"
@@ -64,10 +64,11 @@ jobs:
           godot="$RUNNER_TEMP/geometry-tools/godot"
           out="$RUNNER_TEMP/geometry-oak"
           mkdir -p "$out"
-          for mode in isolation vanilla; do
+          for mode in isolation vanilla mutation-isolation mutation-vanilla; do
             project="$RUNNER_TEMP/geometry-qa-$mode"
             extra=()
-            if [ "$mode" = "vanilla" ]; then extra+=(--vanilla); fi
+            if [[ "$mode" == *vanilla ]]; then extra+=(--vanilla); fi
+            if [[ "$mode" == mutation-* ]]; then extra+=(--reverse-order); fi
             python3 -m tools.geometry_qa.capture_oak --destination "$project" "${extra[@]}"
             mkdir -p "$out/$mode" "$RUNNER_TEMP/saveguard-oak-$mode"
             export HOME="$RUNNER_TEMP/saveguard-oak-$mode"
@@ -79,6 +80,8 @@ jobs:
           done
           python3 -m tools.geometry_qa.capture_oak \
             --capture "$out/isolation" --pristine-capture "$out/vanilla" >"$out/ownership-report.json"
+          python3 -m tools.geometry_qa.capture_oak --reverse-order \
+            --capture "$out/mutation-isolation" --pristine-capture "$out/mutation-vanilla" >"$out/mutation-report.json"
       - name: Upload evidence and logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

@@ -15,6 +15,11 @@ from tools.geometry_qa.visibility import FrameStamp, isolated_pixel_owner, sampl
 ACTOR_SITE = 'var key="guest_%s"%actor.id if is_guest else str(actor.key)'
 TREE_SITE = 'var ground:Vector2=entry.position'
 FIXTURE = 'tests/geometry_qa/capture_oak_visibility.gd'
+ORDER_SITE = b"and float(scenery_trees[next_tree].depth)<=entry.position.x+entry.position.y:"
+ORDER_FAULT = (
+    b'and (str(scenery_trees[next_tree].tree_id)=="street_oak" '
+    b'or float(scenery_trees[next_tree].depth)<=entry.position.x+entry.position.y):'
+)
 ARTIST = 'scripts/rendering/illustrated_cafe.gd'
 
 
@@ -39,7 +44,14 @@ def hide_gate_source(raw: bytes) -> bytes:
     return source.replace("\n", eol).encode("utf-8")
 
 
-def stage(root: Path, destination: Path, *, vanilla: bool = False) -> dict:
+def inject_order_fault(source: bytes) -> bytes:
+    """Force the street oak into the rear paint group without touching depth values."""
+    if source.count(ORDER_SITE) != 1:
+        raise ValueError("Street oak ordering mutation anchor moved or is ambiguous.")
+    return source.replace(ORDER_SITE, ORDER_FAULT, 1)
+
+
+def stage(root: Path, destination: Path, *, vanilla: bool = False, reverse_order: bool = False) -> dict:
     from tools.build.project_layout import stage_project
 
     root, destination = root.resolve(), destination.resolve()
@@ -58,13 +70,16 @@ def stage(root: Path, destination: Path, *, vanilla: bool = False) -> dict:
     stage_project(root, destination, tests=True, ignore=shutil.ignore_patterns(".godot", "__pycache__"))
     artist = destination / ARTIST
     original = artist.read_bytes()
-    instrumented = original if vanilla else hide_gate_source(original)
+    observed_artist = inject_order_fault(original) if reverse_order else original
+    instrumented = observed_artist if vanilla else hide_gate_source(observed_artist)
     artist.write_bytes(instrumented)
     receipt = {
         "source_revision": revision,
         "source_tree": tree,
         "capture_mode": "vanilla" if vanilla else "isolation",
         "artist_sha256": sha256(original).hexdigest(),
+        "observed_artist_sha256": sha256(observed_artist).hexdigest(),
+        "mutation": "reversed painter order" if reverse_order else None,
         "staged_artist_sha256": sha256(instrumented).hexdigest(),
         "fixture_sha256": sha256((destination / FIXTURE).read_bytes()).hexdigest(),
         "fixture": FIXTURE,
@@ -94,10 +109,16 @@ def analyze(capture: Path, vanilla: Path) -> dict:
     for key in ("source_revision", "source_tree", "artist_sha256", "fixture_sha256"):
         if source[key] != pristine_source[key]:
             raise ValueError("Pristine and diagnostic sources do not match.")
+    observed_sha = source.get("observed_artist_sha256", source["artist_sha256"])
+    control_sha = pristine_source.get("observed_artist_sha256", pristine_source["artist_sha256"])
+    mutation = source.get("mutation")
+    if (mutation != pristine_source.get("mutation") or mutation not in (None, "reversed painter order")
+        or observed_sha != control_sha or (observed_sha == source["artist_sha256"]) != (mutation is None)):
+        raise ValueError("Captures have mismatched production mutation provenance.")
     if (
         source["capture_mode"] != "isolation" or pristine_source["capture_mode"] != "vanilla"
-        or pristine_source["staged_artist_sha256"] != pristine_source["artist_sha256"]
-        or source["staged_artist_sha256"] == source["artist_sha256"]
+        or pristine_source["staged_artist_sha256"] != observed_sha
+        or source["staged_artist_sha256"] == observed_sha
     ):
         raise ValueError("Expected a disposable diagnostic and unchanged production control.")
     for key in ("engine", "adapter", "tree_world", "cases"):
@@ -176,6 +197,7 @@ def analyze(capture: Path, vanilla: Path) -> dict:
         })
     return {
         "source_revision": revision,
+        "mutation": mutation,
         "renderer": adapter,
         "engine": receipt["engine"],
         "scope": "Standing exterior actor versus street oak. Stable opaque order witnesses only.",
@@ -190,19 +212,36 @@ def main() -> None:
     action.add_argument("--capture", type=Path, help="Analyze completed native screenshots")
     parser.add_argument("--vanilla", action="store_true", help="Stage an unchanged production painter for a control")
     parser.add_argument("--pristine-capture", type=Path, help="Matching completed screenshots from --vanilla")
+    parser.add_argument("--reverse-order", action="store_true", help="Inject or qualify the disposable paint-order fault")
     arguments = parser.parse_args()
     if arguments.capture is not None:
         if arguments.pristine_capture is None or arguments.vanilla:
             parser.error("--capture requires --pristine-capture; --vanilla applies only to --destination")
         report = analyze(arguments.capture.resolve(), arguments.pristine_capture.resolve())
+        if arguments.reverse_order:
+            if report["mutation"] != "reversed painter order":
+                parser.error("--reverse-order requires the matching staged mutation captures")
+            report["detected"] = any(
+                case["status"] == "FAIL" and case["expected_front"] == "oak"
+                for case in report["results"]
+            )
+            passed = report["detected"] and any(
+                case["status"] == "PASS" and case["expected_front"] == "actor"
+                for case in report["results"]
+            )
+        else:
+            if report["mutation"] is not None:
+                parser.error("Mutation captures require --reverse-order")
+            passed = all(case["status"] == "PASS" for case in report["results"])
         print(json.dumps(report, indent=2))
-        if any(case["status"] != "PASS" for case in report["results"]):
+        if not passed:
             raise SystemExit(1)
     else:
         root = Path(__file__).resolve().parents[2]
         if arguments.pristine_capture is not None:
             parser.error("--pristine-capture applies only to --capture")
-        print(json.dumps(stage(root, arguments.destination.resolve(), vanilla=arguments.vanilla), indent=2))
+        print(json.dumps(stage(root, arguments.destination.resolve(), vanilla=arguments.vanilla,
+                               reverse_order=arguments.reverse_order), indent=2))
 
 
 if __name__ == "__main__":

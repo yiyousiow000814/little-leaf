@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict, dataclass
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -11,7 +13,41 @@ from tempfile import TemporaryDirectory
 
 from tools.build.project_layout import stage_project
 
-from .coordinates import CAPTURE_MARKER, CAPTURE_OBSERVER
+from .coordinates import CAPTURE_MARKER, CAPTURE_OBSERVER, compare_coordinates
+
+
+@dataclass(frozen=True)
+class Mutation:
+    id: str
+    path: str
+    before: bytes
+    after: bytes
+    rule: str
+    case: str
+
+    def inject(self, source):
+        if source.count(self.before) != 1:
+            raise ValueError(f"{self.id}: production mutation anchor is missing or ambiguous")
+        return source.replace(self.before, self.after, 1)
+
+
+MUTATIONS = (
+    Mutation(
+        "projection angle", "scripts/rendering/illustrated_cafe.gd",
+        b"(x+z)*tile.y)-Vector2(0,h*ui_scale",
+        b"(x+z)*tile.y*0.85)-Vector2(0,h*ui_scale", "GEO03", "camera/landscape/projection",
+    ),
+    Mutation(
+        "coordinate or unit conversion", "scripts/rendering/kitchen_worktop_geometry.gd",
+        b"const WORKTOP_HEIGHT := 20.0", b"const WORKTOP_HEIGHT := 21.0", "GEO02", "heights/kitchen",
+    ),
+    Mutation(
+        "rotation origin", "scripts/rendering/illustrated_furniture.gd",
+        b"var q=Vector2(x,z).rotated(turn*PI/2.0)",
+        b"var q=Vector2(x-.125,z).rotated(turn*PI/2.0)+Vector2(.125,0)",
+        "GEO05", "furniture/plain/1/pivot",
+    ),
+)
 
 
 def _run(command, log, env, timeout):
@@ -25,10 +61,56 @@ def _run(command, log, env, timeout):
     return lines
 
 
+def _capture(command, output, env, revision):
+    lines = _run(command + ["--script", "res://" + CAPTURE_OBSERVER], output, env, 60)
+    captures = [line.removeprefix(CAPTURE_MARKER) for line in lines if line.startswith(CAPTURE_MARKER)]
+    if len(captures) != 1:
+        raise RuntimeError(f"Expected one coordinate capture. See {output}")
+    receipt = json.loads(captures[0])
+    if receipt.get("source_revision") != revision:
+        raise RuntimeError("Godot returned an unexpected source revision.")
+    return receipt
+
+
+def _check_mutations(command, project, output, env, revision, baseline):
+    control = {(row.rule, row.case): row.status for row in compare_coordinates(baseline, expected_source_revision=revision)}
+    if not control or any(status != "PASS" for status in control.values()):
+        raise RuntimeError("Coordinate control must pass before detecting injected faults.")
+    findings = {}
+    for index, mutation in enumerate(MUTATIONS, 1):
+        target = project / mutation.path
+        original = target.read_bytes()
+        changed = mutation.inject(original)
+        target.write_bytes(changed)
+        try:
+            receipt = _capture(command, output / f"coordinate-mutation-{index}.log", env, revision)
+        finally:
+            target.write_bytes(original)
+        key = (mutation.rule, mutation.case)
+        comparisons = compare_coordinates(receipt, expected_source_revision=revision)
+        matched = [row for row in comparisons if (row.rule, row.case) == key]
+        findings[mutation.id] = {
+            "detected": len(matched) == 1 and matched[0].status == "FAIL",
+            "control": control[key],
+            "source": mutation.path,
+            "original_sha256": sha256(original).hexdigest(),
+            "mutated_sha256": sha256(changed).hexdigest(),
+            "observation": asdict(matched[0]) if len(matched) == 1 else None,
+        }
+    (output / "coordinate-mutations.json").write_text(
+        json.dumps({"source_revision": revision, "findings": findings}, indent=2) + "\n", encoding="utf-8"
+    )
+    print("Production coordinate mutations detected:",
+          sum(result["detected"] for result in findings.values()), "/", len(findings))
+    if not all(result["detected"] for result in findings.values()):
+        raise RuntimeError("The detector missed a coordinate mutation.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--mutations", action="store_true")
     args = parser.parse_args()
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -61,17 +143,10 @@ def main():
         }
         command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(project)]
         _run(command + ["--editor", "--import"], output / "import.log", env, 240)
-        lines = _run(
-            command + ["--script", "res://" + CAPTURE_OBSERVER],
-            output / "coordinates.log", env, 60,
-        )
-        captures = [line.removeprefix(CAPTURE_MARKER) for line in lines if line.startswith(CAPTURE_MARKER)]
-        if len(captures) != 1:
-            raise RuntimeError("Expected one coordinate capture. See coordinates.log")
-        receipt = json.loads(captures[0])
-        if receipt.get("source_revision") != revision:
-            raise RuntimeError("Godot returned an unexpected source revision.")
-        (output / "coordinates.json").write_text(captures[0] + "\n", encoding="utf-8")
+        receipt = _capture(command, output / "coordinates.log", env, revision)
+        (output / "coordinates.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+        if args.mutations:
+            _check_mutations(command, project, output, env, revision, receipt)
 
 
 if __name__ == "__main__":
