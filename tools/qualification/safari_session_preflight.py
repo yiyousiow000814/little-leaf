@@ -217,7 +217,7 @@ def disposable_trial(args):
             "XCODE_PIN")
     require(host(appium, "--version").strip() == "3.4.0", "APPIUM_PIN")
     drivers = json.loads(host(appium, "driver", "list", "--installed", "--json"))
-    require(drivers.get("xcuitest", {}).get("version") == "12.22.8", "XCUITEST_PIN")
+    require(drivers.get("xcuitest", {}).get("version") == "12.12.2", "XCUITEST_PIN")
     sim = ("xcrun", "simctl")
     booted = lambda: json.loads(host(*sim, "list", "devices", "booted", "--json"))["devices"]
     require(not any(booted().values()), "ISOLATED_HOST_REQUIRED")

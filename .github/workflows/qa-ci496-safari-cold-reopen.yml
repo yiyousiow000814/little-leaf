@@ -1,0 +1,114 @@
+name: Verify reviewed Safari Simulator cold reopen
+on:
+  push:
+    branches: [qa/ci496-safari-cold-reopen-20261211]
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  safari:
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.event_name == 'push' && github.ref == 'refs/heads/qa/ci496-safari-cold-reopen-20261211'
+    runs-on: macos-15
+    timeout-minutes: 26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      WEB_SOURCE: 4b65176e50e463dddec42fea0dac0eba61447190
+      WEB_TREE: 429e748cb5743e9fe27cc325d216131cbc5cd423
+      WEB_RUN: '48797708110'
+      WEB_ARTIFACT: '16527629471'
+      WEB_SHA256: 043b03e78fda8cb7aa54c8c77122840ff80570e05a82f7b0ef264bb23864d2e7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify Apple ARM64 runner and pinned Xcode and runtime
+        run: |
+          set -euo pipefail
+          uname -m
+          sw_vers
+          test "$(uname -m)" = arm64
+          if ! test -d "$DEVELOPER_DIR"; then
+            printf '%s\n' 'XCODE_PIN_UNAVAILABLE'
+            ls /Applications | grep -F Xcode || true
+            exit 1
+          fi
+          report="$(xcodebuild -version)"
+          printf '%s\n' "$report"
+          grep -Fxq 'Xcode 26.2' <<<"$report"
+          grep -Fxq 'Build version 17C52' <<<"$report"
+          xcrun simctl list --json runtimes | jq -e '.runtimes[] | select(.identifier == "com.apple.CoreSimulator.SimRuntime.iOS-26-2" and .isAvailable == true) | {identifier,buildversion}'
+      - name: Install the checksum-locked Appium toolchain into runner scratch
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/little-leaf-ci03"
+          mkdir "$scratch"
+          cd "$scratch"
+          curl --disable --proto '=https' --fail --silent --show-error --max-time 75             -O https://nodejs.org/dist/v22.23.4/node-v22.23.4-darwin-arm64.tar.gz
+          printf '%s  %s\n' c9e1dbc748b33ed2d14f42445191ecaf14c56259c7a9a26d0042c49ec2b66428 node-v22.23.4-darwin-arm64.tar.gz | shasum -a 256 -c -
+          tar -xzf node-v22.23.4-darwin-arm64.tar.gz
+          export PATH="$scratch/node-v22.23.4-darwin-arm64/bin:$PATH"
+          test "$(node --version)" = v22.23.4
+          test "$(npm --version)" = 10.9.9
+          mkdir appium
+          cd appium
+          cp "$GITHUB_WORKSPACE"/tests/fixtures/safari-qa-provision/package*.json .
+          printf '%s  %s\n' 91a1f2677f19d2d05efb5f824391c04990e02f40bba0d56f6d7f1f1ea4ddaf82 package.json 0c509a29af21d371de6cadd7fdc7109073e5a090d28a323323909d4307f99a96 package-lock.json | shasum -a 256 -c -
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org --cache "$scratch/npm-cache"
+          export APPIUM_HOME="$scratch/appium"
+          test "$(node_modules/.bin/appium --version)" = 3.4.0
+          node_modules/.bin/appium driver list --installed --json | jq -e '.xcuitest | select(.version == "12.12.2") | {version}'
+          printf '%s\n' "$scratch/node-v22.23.4-darwin-arm64/bin" >>"$GITHUB_PATH"
+          printf 'APPIUM_HOME=%s\n' "$APPIUM_HOME" >>"$GITHUB_ENV"
+      - name: Localize iPhone Safari native-first session
+        run: |
+          set -euo pipefail
+          python3 tools/qualification/safari_session_preflight.py             --appium "$APPIUM_HOME/node_modules/.bin/appium"             --platform iphone --approve-disposable-simulator
+      - name: Download and authenticate the exact qualified ordinary Web artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WEB_RUN" |
+            jq -e --arg sha "$WEB_SOURCE" '.event=="push" and .head_branch=="main" and .head_sha==$sha and .run_attempt==1 and .conclusion=="success" and .workflow_id==375009089' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WEB_ARTIFACT" |
+            jq -e --arg src "$WEB_SOURCE" --arg digest "sha256:$WEB_SHA256" --arg run "$WEB_RUN" '.expired==false and .digest==$digest and .name==("little-leaf-web-"+$src+"-1") and (.workflow_run.id|tostring)==$run and .workflow_run.head_sha==$src' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$WEB_ARTIFACT/zip" >"$RUNNER_TEMP/ci496-verified-web.zip"
+          unset GH_TOKEN
+          PYTHONPATH=tools python3 - <<'PY'
+          import os, pathlib
+          from qualification.reuse_main_ci import extract
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          extract((root/"ci496-verified-web.zip").read_bytes(),os.environ["WEB_SHA256"],root/"ci496-verified-web")
+          PY
+      - name: Verify trusted touch and cold reopen in iPhone and iPad Safari
+        run: |
+          set -euo pipefail
+          scratch="$RUNNER_TEMP/little-leaf-ci03"
+          app="$APPIUM_HOME/node_modules/.bin/appium"
+          runtime=com.apple.CoreSimulator.SimRuntime.iOS-26-2
+          "$app" --address 127.0.0.1 --port 4723 --log-level error >"$scratch/game-appium.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 25); do
+            if curl --noproxy '*' --fail --silent --max-time 1 http://127.0.0.1:4723/status | jq -e '.value.ready == true' >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --noproxy '*' --fail --silent --max-time 1 http://127.0.0.1:4723/status | jq -e '.value.ready == true' >/dev/null
+          smoke() (
+            set -euo pipefail
+            target="$1"
+            model="$2"
+            mode="$3"
+            xcrun simctl list --json devices booted | jq -e '[.devices[][]] | length==0' >/dev/null
+            type="$(xcrun simctl list --json devicetypes | jq -er --arg model "$model" '[.devicetypes[] | select(.name==$model) | .identifier] | if length==1 then .[0] else error("device type mismatch") end')"
+            device="$(xcrun simctl create "LittleLeaf-CI496-$target-$mode" "$type" "$runtime")"
+            trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device"' EXIT
+            python3 -c 'import subprocess,sys; subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],timeout=210,check=True)' "$device"
+            if [[ "$mode" == probe ]]; then set -- --probe-only; else set --; fi
+            python3 tools/qualification/safari_simulator_smoke.py --web "$RUNNER_TEMP/ci496-verified-web"               --sha "$WEB_SOURCE" --tree "$WEB_TREE" --udid "$device" --platform "$target" "$@"
+          )
+          smoke iphone 'iPhone 16' probe
+          smoke iphone 'iPhone 16' full
+          smoke ipad 'iPad Pro 11-inch (M4)' probe
+          smoke ipad 'iPad Pro 11-inch (M4)' full

@@ -1,0 +1,8 @@
+{
+  "name": "little-leaf-ci03-disposable",
+  "private": true,
+  "dependencies": {
+    "appium": "3.4.0",
+    "appium-xcuitest-driver": "12.12.2"
+  }
+}
