@@ -1298,6 +1298,8 @@ func _draw():
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
 			var entry=part.duplicate();entry["preview"]=true
 			if int(entry.x)>=0 and int(entry.x)<game.model.MAX_WIDTH and int(entry.z)>=0 and int(entry.z)<game.model.MAX_DEPTH:render_items.append(entry)
+	# Exterior mats are ground art. A player's own rug can cover them.
+	for opening in openings:OpeningArt.entrance_mat(self,opening)
 	_draw_ground_rugs(render_items)
 	_draw_staff_ground_rings(show_service)
 	if game.build_tools!=null:game.build_tools.draw_floor_preview(self)
