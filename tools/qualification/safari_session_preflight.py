@@ -166,6 +166,10 @@ def command(*parts, timeout=30, env=None):
     try:
         return subprocess.check_output(parts, text=True, stderr=subprocess.DEVNULL,
                                        timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        raise StageError("HOST_COMMAND_FAILED", "TIMED_OUT") from None
+    except subprocess.CalledProcessError:
+        raise StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT") from None
     except (OSError, subprocess.SubprocessError):
         raise StageError("HOST_COMMAND_FAILED") from None
 
@@ -228,8 +232,12 @@ def disposable_trial(args):
     udid = host(*sim, "create", name, kind[0], RUNTIME).strip()
     require(UID.fullmatch(udid), "NEW_SIMULATOR_ID")
     app = None
+    cleanup_error = None
     try:
-        host(*sim, "bootstatus", udid, "-b", timeout=210)
+        try:
+            host(*sim, "bootstatus", udid, "-b", timeout=210)
+        except StageError as error:
+            raise StageError("SIMULATOR_BOOT", error.cause) from None
         running = [(runtime, d) for runtime, devices in booted().items() for d in devices]
         require(len(running) == 1 and running[0][0] == RUNTIME
                 and running[0][1].get("name") == name and running[0][1].get("udid") == udid,
@@ -253,10 +261,12 @@ def disposable_trial(args):
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 target = f"http://127.0.0.1:{server.server_port}/probe"
-                return run_stages(lambda method, route, body: wire(port, method, route, body),
-                                  udid, target)
+                output = run_stages(lambda method, route, body: wire(port, method, route, body),
+                                    udid, target)
             finally:
                 server.shutdown()
+    except StageError as error:
+        output = {"stage": error.stage, "cause": error.cause, "passed": False, "game_verified": False}
     finally:
         try:
             if app is not None and app.poll() is None:
@@ -271,8 +281,14 @@ def disposable_trial(args):
                 host(*sim, "shutdown", udid)
             try:
                 host(*sim, "delete", udid)
-            except StageError:
-                raise StageError("DISPOSABLE_SIMULATOR_CLEANUP_FAILED") from None
+            except StageError as error:
+                cleanup_error = {"stage": "DISPOSABLE_SIMULATOR_CLEANUP_FAILED", "cause": error.cause}
+    if cleanup_error is not None:
+        if output["passed"]:
+            output.update(cleanup_error, passed=False)
+        else:
+            output["cleanup"] = cleanup_error
+    return output
 
 
 def main(argv=None):
