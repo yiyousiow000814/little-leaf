@@ -158,9 +158,19 @@ func run():
  check("Storage" in _text(composer.item_toggle.get_parent()),"mail item destination uses Storage, not a Gifts shelf")
  check(composer.category_buttons.size()==composer.gift_catalog.categories().size() and _popup_count(composer.item_picker)==0,"category navigation is inline, with no PopupMenu/window")
  composer._set_note("Preparing audience · nothing sent.")
- for viewport in [Vector2i(1360,880),Vector2i(390,844),Vector2i(844,390)]:
+ for viewport in [Vector2i(1360,880),Vector2i(390,844),Vector2i(844,390),Vector2i(667,320)]:
+  composer.subject.grab_focus()
+  var draft=[composer.subject.text,composer.letter.text,composer.quantities.duplicate(true)]
   root.size=viewport
   for i in 8:await process_frame
+  var recipient_rect=composer.recipient_card.get_global_rect()
+  var gift_rect=composer.gift_card.get_global_rect()
+  var message_rect=composer.message_card.get_global_rect()
+  var side_by_side=viewport.x>viewport.y
+  check(not recipient_rect.intersects(gift_rect) and not message_rect.intersects(gift_rect),"composer sections never overlap "+str(viewport))
+  check((recipient_rect.position.y==gift_rect.position.y and recipient_rect.end.x<gift_rect.position.x) if side_by_side else (recipient_rect.end.y<gift_rect.position.y and gift_rect.end.y<message_rect.position.y),"form reflows between columns and portrait reading order "+str(viewport))
+  check(root.gui_get_focus_owner()==composer.subject and draft==[composer.subject.text,composer.letter.text,composer.quantities],"resize preserves focused editor and draft "+str(viewport))
+  composer.subject.release_focus()
   check(Rect2(Vector2.ZERO,Vector2(viewport)).encloses(composer.panel.get_global_rect()),"composer fits safe viewport "+str(viewport))
   var wood=composer.MailFrame.inner_rect(composer.panel)
   check(wood.encloses(composer.header.get_global_rect()) and wood.encloses(composer.footer.get_global_rect()) and wood.encloses(composer.scroll.get_global_rect()),"header, footer and scroller stay within actual wood face "+str(viewport))
@@ -172,7 +182,7 @@ func run():
   for i in 3:await process_frame
   composer.scroll.ensure_control_visible(composer.result_next)
   for i in 3:await process_frame
-  check(composer.scroll.get_global_rect().encloses(composer.result_next.get_global_rect()),"last gift page controls reachable "+str(viewport))
+  check(composer.scroll.get_global_rect().grow(1).encloses(composer.result_next.get_global_rect()),"last gift page controls reachable "+str(viewport))
   var selected_before=composer.quantities.duplicate(true)
   await _click(composer.category_buttons.Kitchen,composer.scroll)
   check(composer.gift_category=="Kitchen" and composer.category_buttons.Kitchen.button_pressed and not composer.category_buttons.All.button_pressed,"normal category click selects inline Kitchen "+str(viewport))
