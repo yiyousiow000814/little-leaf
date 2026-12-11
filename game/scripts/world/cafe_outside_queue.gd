@@ -89,12 +89,51 @@ static func advance(model,delta:float):
 		visitor.x=position.x;visitor.z=position.y
 	for visitor in retired:model.outside_queue.erase(visitor)
 
+static func save_data(visitors:Array)->Dictionary:
+	# Older readers can finish these exterior walks on their original street lane.
+	# Their writer rebuilds the envelope, dropping the exact sidewalk resume data.
+	var rows=[]
+	var sidewalk={}
+	for visitor in visitors:
+		var row:Dictionary=visitor.duplicate()
+		var key=str(int(row.id))
+		if row.phase in [APPROACH,PASSING]:
+			sidewalk[key]=[row.phase,row.route_index]
+			row.origin_z=-float(row.origin_z)
+			row.phase="outside_return";row.x=minf(float(row.x),LANE_X)
+			row.route=[Vector2(STREET_X,float(row.z)),Vector2(STREET_X,float(row.origin_z))]
+			row.route_index=0
+		elif row.phase=="outside_return" and row.route[1].y!=row.origin_z:
+			sidewalk[key]=["outside_return",row.origin_z]
+			row.origin_z=row.route[1].y
+		rows.append(row)
+	var data={"format":FORMAT,"visitors":rows}
+	if not sidewalk.is_empty():data["sidewalk"]=sidewalk
+	return data
+
+static func _restore_sidewalk(visitor:Dictionary,marker,codec)->bool:
+	if not marker is Array or marker.size()!=2 or visitor.phase!="outside_return":return false
+	if visitor.route[1]!=Vector2(STREET_X,float(visitor.origin_z)):return false
+	var origin=-float(visitor.origin_z)
+	if marker[0]=="outside_return":
+		if marker[1]!=origin:return false
+		visitor.origin_z=origin
+		return true
+	if marker[0] not in [APPROACH,PASSING] or not codec._integer(marker[1],0,2):return false
+	var route=approach_route(origin)
+	if visitor.route_index!=0 or visitor.route[0]!=Vector2(STREET_X,float(visitor.z)) or visitor.x!=minf(route[0].x,LANE_X):return false
+	visitor.phase=marker[0];visitor.route_index=int(marker[1]);visitor.origin_z=origin
+	visitor.x=route[0].x;visitor.route=route
+	return true
+
 static func validate(raw,customers:Array,next_id:int)->Dictionary:
 	var codec=preload("res://scripts/persistence/cafe_runtime_codec.gd").new()
 	var decoded=codec.decode(raw)
 	if codec.error!="" or not decoded is Dictionary or decoded.get("format")!=FORMAT or not decoded.get("visitors") is Array:return {"ok":false,"error":"Invalid outside queue format"}
 	var visitors:Array=decoded.visitors
 	if visitors.size()>CAPACITY:return {"ok":false,"error":"Outside queue exceeds capacity"}
+	var sidewalk=decoded.get("sidewalk",{})
+	if not sidewalk is Dictionary or sidewalk.size()>visitors.size():return {"ok":false,"error":"Invalid sidewalk resume data"}
 	var ids={};var slots={};var previous=0
 	for guest in customers:ids[int(guest.id)]=true
 	for visitor in visitors:
@@ -106,6 +145,10 @@ static func validate(raw,customers:Array,next_id:int)->Dictionary:
 		if visitor.phase not in ["outside_queue",APPROACH,PASSING,"outside_return"] or visitor.seated!=false or not visitor.waiting is bool or visitor.table_id!=-1 or visitor.chair_id!=-1:return {"ok":false,"error":"Outside visitor owns interior state"}
 		if not codec._number(visitor.x,STREET_X-.00001,NORTHBOUND_X+.00001) or not codec._number(visitor.z,-END,END) or not codec._number(visitor.wait_seconds,0,WAIT_SECONDS+.1) or not visitor.heading is Vector2 or not visitor.heading.is_finite() or visitor.heading.length()>1.001 or visitor.origin_z not in [-END,END]:return {"ok":false,"error":"Invalid outside visitor coordinates/clock"}
 		if not visitor.route is Array or visitor.route.size()!=2 or not codec._integer(visitor.route_index,0,2):return {"ok":false,"error":"Invalid outside visitor route"}
+		var key=str(int(visitor.id))
+		if sidewalk.has(key):
+			if not _restore_sidewalk(visitor,sidewalk[key],codec):return {"ok":false,"error":"Invalid sidewalk resume point"}
+			sidewalk.erase(key)
 		var point=Vector2(float(visitor.x),float(visitor.z))
 		var index=int(visitor.route_index)
 		var on_route=false
@@ -136,6 +179,7 @@ static func validate(raw,customers:Array,next_id:int)->Dictionary:
 			elif index==1:on_route=_on_lane(point,last,first.y)
 			else:on_route=point.distance_to(last)<.00001
 		if not on_route:return {"ok":false,"error":"Outside visitor is off its route"}
+	if not sidewalk.is_empty():return {"ok":false,"error":"Unknown sidewalk visitor"}
 	return {"ok":true,"visitors":visitors}
 
 static func _on_lane(point:Vector2,end:Vector2,start_z:float)->bool:

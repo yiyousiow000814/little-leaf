@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "dfb40555efbc944d1c892af88dcad55f41e4ada05fac06656fe02219bea48ecc"
+CURRENT_ATLAS_MANIFEST_SHA = "f8b1ebd81f4e2effd747f1eb6f0e4d668a269f640d55fd3fd808e044ade53132"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -25,15 +25,36 @@ class AtlasRollback(NamedTuple):
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
         "; Sidewalk arrival decoupling source tree ",
-        "9247d605d5a622c836ed7b58be2c66aa93ab00fe, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "bd1ab4add6fed737ad2f1789d94eccbde7536cbb, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
         "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
-        "Parity receipt SHA256 bc73f5b3b29a01f44c71ec4d233a273cbbdecaf38f193fef6673ce63c2817386. "
+        "Parity receipt SHA256 0646fae0ef1ba490625bf6f9a7b9692f44e5449a060577850570fe025cb60537. "
         "The atlas images, imports and cells are byte-identical to main.",
         (
             (
                 "scripts/world/cafe_parking.gd",
                 "fced2527c60ebc4d2ba03b37d331e35fde218ba121fe9bd7934639fb3dbd8bd9",
                 "8e6b7612be24a45dc4c5b70e1c7339f0135d6504655840f5e7ba6941b8e1cbe8",
+            ),
+        ),
+        "7c61dd74cd0dc890bae01ed08b736b1560a89f5d5cc134ed6178995a528ea743",
+        source_count=85,
+    ),
+    AtlasRollback(
+        "; Shared work stance source tree ",
+        "af33079489e40d10e605c613964eb4ddcf652c6b, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 525b576e594869f56adfaa6b8ba54d58ed3f88d8a0c984be2f77f045baeb118c. "
+        "The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "5d0eb8705f4f7cb715498a918d4f9543d89de3b250c88be3b351f5f0e50981c0",
+                "69d63b86aa5ea384e7520f612be9ba8b9c9b0fac731a33c05094a6f5e9a57ee6",
+            ),
+            (
+                "scripts/rendering/shared_work_stance.gd",
+                "628bb8977df1c79bfe7d659153444ab3cbd34c992c3d068e3d9f9e54c6da8354",
+                "8e35abaff3bdabf6259023a9bb8733e533ad859e3d0f1de0b2f36c1208c355c2",
             ),
         ),
         "29ed3989dd91a7860005c225a6406e74522e6b574aaac22d38baef980238bbab",

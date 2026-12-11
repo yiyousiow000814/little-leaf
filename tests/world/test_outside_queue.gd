@@ -92,7 +92,7 @@ func reject(model,raw:Dictionary,label:String):
  check(same(before,encoded({"customers":model.customers,"queue":model.outside_queue,"coins":model.coins,"next_id":model._next_customer_id,"open":model.operating_open,"items":model.items,"service":model.service_snapshot})),label+" rejected load leaves live state unchanged")
 func adversarial(model):
  var base=JSON.parse_string(FileAccess.get_file_as_string("user://outside-full.json"))
- for kind in ["format","over-capacity","duplicate-id","customer-id","future-id","duplicate-slot","interior-position","off-route","diagonal-route","route-index","table-owner","seated","negative-clock","closed-request"]:
+ for kind in ["format","over-capacity","duplicate-id","customer-id","future-id","duplicate-slot","interior-position","off-route","diagonal-route","route-index","table-owner","seated","negative-clock","closed-request","resume-data-type","resume-visitor-id","resume-phase","resume-route-index"]:
   var raw=base.duplicate(true);var data=Codec.new().decode(raw.outside_queue);var visitor=data.visitors[0]
   match kind:
    "format":data.format="unknown"
@@ -109,6 +109,10 @@ func adversarial(model):
    "seated":visitor.seated=true
    "negative-clock":visitor.wait_seconds=-.1
    "closed-request":raw.operating_open=false
+   "resume-data-type":data.sidewalk=[]
+   "resume-visitor-id":data.sidewalk["999"]=data.sidewalk[str(int(visitor.id))];data.sidewalk.erase(str(int(visitor.id)))
+   "resume-phase":data.sidewalk[str(int(visitor.id))][0]="outside_queue"
+   "resume-route-index":data.sidewalk[str(int(visitor.id))][1]=2
   raw.outside_queue=encoded(data);reject(model,raw,kind)
  var invalid=encoded({"format":Queue.FORMAT,"visitors":model.outside_queue})
  invalid.visitors[0].x=INF
@@ -298,6 +302,7 @@ func legacy_waiting_save(model):
  var source=JSON.parse_string(FileAccess.get_file_as_string("user://outside-full.json"))
  var decoded=Codec.new().decode(source.outside_queue)
  var row=decoded.visitors[0]
+ decoded.sidewalk.erase(str(int(row.id)))
  var slot=Queue.target(int(row.slot))
  row.x=slot.x;row.z=slot.y;row.route=[Vector2(Queue.STREET_X,slot.y),slot]
  row.phase="outside_queue";row.route_index=2;row.waiting=true;row.wait_seconds=12.0
@@ -310,12 +315,29 @@ func legacy_waiting_save(model):
  Queue.advance(model,.1)
  check(Vector2(restored.x,restored.z).distance_to(slot)>.05,"legacy waiter starts leaving on the first simulation update")
  check(FileAccess.get_sha256(path)==old_hash,"legacy source bytes remain unchanged")
+ roundtrip(model,"converted-legacy-waiting")
+
+func old_writer_projection():
+ var source=JSON.parse_string(FileAccess.get_file_as_string("user://outside-full.json"))
+ var rows=Codec.new().decode(source.outside_queue)
+ check(rows.sidewalk.size()==rows.visitors.size(),"both sidewalk lanes have exact resume metadata")
+ for row in rows.visitors:
+  check(row.phase=="outside_return" and row.route_index==0 and row.x<=Queue.LANE_X and row.route==[Vector2(Queue.STREET_X,row.z),Vector2(Queue.STREET_X,row.origin_z)],"the v1 fallback is a walk to the original street lane and onward")
+ # An older writer retains the rows and omits the optional envelope field.
+ source.outside_queue.erase("sidewalk")
+ var path="user://outside-old-writer.json"
+ var writer=FileAccess.open(path,FileAccess.WRITE);writer.store_string(JSON.stringify(source));writer.close()
+ var reader=Model.new()
+ check(reader.load_save(path),"candidate can reload the older writer's fallback: "+reader.last_error)
+ check(reader.outside_queue.size()==rows.visitors.size() and reader.coins==source.coins and reader.customers.size()==source.runtime.customers.size(),"older writer preserves outside bodies, wallet and dining guests")
+ check(reader.outside_queue.all(func(v):return v.phase=="outside_return" and not v.waiting),"older writer's visitors keep leaving without regaining eligibility")
 
 func run():
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
  var model=full_sidewalk_run()
  scheduled_walks()
  capacity_and_door_changes()
+ old_writer_projection()
  legacy_waiting_save(model)
  var closing=full_room()
  queue_step(closing,65.0)

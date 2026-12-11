@@ -1,5 +1,7 @@
 # Outside waiting for a table
 
+[#515](https://github.com/yiyousiow000814/little-leaf/issues/515) supersedes the historical waiting behavior below. New visitors either take an available seat or continue along the sidewalk.
+
 When a normal four-simulation-second arrival attempt cannot assign a reachable
 free table (including the existing two-arriving-guest cap), up to two real
 prospective visitors walk in from the original street ends. Partial successful
@@ -68,10 +70,8 @@ checks bounded arrivals, FIFO cleanup admission, reachability, cancellation,
 90-second timeout, save/load and atomic invalid-input rejection, old missing
 fields, service isolation, pause/Decorate/2x, and seated patience.
 
-The actual historical-reader harness is
-`python tests/world/run_queue_backward_compat.py --output <new-directory>`. It archives
-the exact baseline and compares the complete wallet/dining runtime before and
-after that reader resaves the new synthetic queue file.
+The cross-build harness is
+`python tests/world/run_queue_backward_compat.py --output <new-directory>`. It runs the queue-aware Main reader against a synthetic #515 save with two moving visitors. It checks that both visitors continue walking and that wallet, dining and parking state survive the older reader's resave.
 
 This split retains the latest bubble-free queue rendering and Decorate/Done
 exterior visibility regression. Historical captures are not proof of this

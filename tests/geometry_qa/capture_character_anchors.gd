@@ -1,0 +1,200 @@
+extends SceneTree
+## Opt-in native observation of one generated cafe before and during cooking.
+## Records painter geometry. Frame completion alone gives no pixel ownership.
+
+const MARKER := "GEOMETRY_QA_CHARACTER_ANCHORS"
+const FIXTURE_ID := "generated-cafe-cooking"
+const SAMPLE_COUNT := 4
+const SAMPLE_STEP := 0.1
+
+
+class GeneratedMain extends "res://scripts/main.gd":
+	var save_requests := 0
+
+	func _load_startup():
+		save_writes_suppressed = true
+		fresh_start = false
+		MinimalStart.apply(model)
+		model.tutorial_state = {"format": 1, "status": "completed", "step": 7, "baseline_served": 0}
+
+	func _save():
+		save_requests += 1
+		return false
+
+
+class AnchorObserver extends "res://scripts/rendering/directional_character_art.gd":
+	const ACTOR_ANCHORS := [
+		"near_shoulder", "far_shoulder", "near_hand", "far_hand",
+		"near_hip", "far_hip", "near_foot", "far_foot", "near_shoe", "far_shoe",
+	]
+	const GRIP_ANCHORS := ["shoulder", "elbow", "hand", "wrist", "grip_target"]
+	var observations: Array[Dictionary] = []
+	var errors: Array[String] = []
+	var sample_action := ""
+
+	func draw(artist: Node2D, at: Vector2, species: int, facing_back: bool,
+			walking = false, phase = 0.0, staff = false, side_profile = false,
+			settings: Dictionary = {}):
+		var actual: Dictionary = super.draw(artist, at, species, facing_back, walking,
+			phase, staff, side_profile, settings)
+		var action := str(settings.get("action", "idle"))
+		var on_phase := action == sample_action
+		if sample_action == "neutral":
+			on_phase = action in ["idle", "standby"] and not walking and (
+				settings.get("payload", "none") == "none" and settings.get("tool", "none") == "none"
+			)
+		if not staff or not on_phase or str(settings.get("role", "")) != "chef":
+			return actual
+
+		var props := {
+			"species_index": species,
+			"role": "chef",
+			"action": action,
+			"facing_back": facing_back,
+			"side_profile": side_profile,
+			"mirror": float(settings.get("mirror", 1.0)),
+			"reach_overlay": bool(settings.get("reach_overlay", false)),
+			"hide_reach": bool(settings.get("hide_reach", false)),
+			"walking": walking,
+			"motion_phase": phase,
+			"position": _pair(at),
+			"body_offset": _pair(actual["body"]),
+			"anchors": _extract(actual, ACTOR_ANCHORS, "actor")
+		}
+		if action == "cooking":
+			var grip: Dictionary = actual.get("cooking_pose", {})
+			props["grip"] = _extract(grip, GRIP_ANCHORS, "cooking grip")
+			props["grip_target_input"] = _pair(settings["reach"])
+			props["grip_origin"] = _pair(at + actual["body"])
+			props["cooking_seconds"] = float(settings.get("cooking_elapsed", 0.0))
+			props["cooking_strength"] = float(settings.get("cooking_strength", 1.0))
+		observations.append(props)
+		return actual
+
+	func _extract(values: Dictionary, names: Array, group: String) -> Dictionary:
+		var result := {}
+		for key in names:
+			var value: Variant = values.get(key)
+			if not value is Vector2:
+				errors.append("%s is missing %s" % [group, key])
+				continue
+			var point: Vector2 = value
+			if not point.is_finite():
+				errors.append("%s has a nonfinite %s" % [group, key])
+				continue
+			result[key] = _pair(point)
+		return result
+
+	func _pair(point: Vector2) -> Array[float]:
+		return [point.x, point.y]
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	var revision := OS.get_environment("GEOMETRY_QA_SOURCE_REVISION")
+	var staging_marker := FileAccess.get_file_as_string("res://geometry_qa_disposable.txt").strip_edges()
+	if revision.length() != 40 or not revision.is_valid_hex_number(false) or revision != staging_marker:
+		printerr("Geometry QA requires a revision-stamped disposable project")
+		quit(2)
+		return
+	if DisplayServer.get_name() == "headless" or not "saveguard" in OS.get_user_data_dir():
+		printerr("Geometry QA requires a native display and isolated saveguard user data")
+		quit(2)
+		return
+
+	root.size = Vector2i(1360, 880)
+	var game := GeneratedMain.new()
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	var observer := AnchorObserver.new()
+	game.illustration.directional_character = observer
+	game.cafe_intro.active = false
+	game.paused = false
+	game.editing = false
+	game.model.operating_open = true
+	game._sync_staff_duty()
+	game._update_people()
+	game._animate_staff(SAMPLE_STEP)
+
+	var samples: Array[Dictionary] = []
+	observer.sample_action = "neutral"
+	var neutral: Array = await _capture(game, observer)
+	if neutral.is_empty():
+		observer.errors.append("no relaxed chef was submitted to the real painter")
+	samples.append({"phase": "neutral", "actors": neutral, "completed_draw_frame": Engine.get_frames_drawn()})
+
+	game.model._spawn_customer()
+	var chef := _advance_to_cooking(game)
+	if chef.is_empty():
+		observer.errors.append("generated cafe failed to start cooking")
+	else:
+		observer.sample_action = "cooking"
+		for index in range(SAMPLE_COUNT):
+			_step(game)
+			var active: Array = await _capture(game, observer)
+			var body_paints := active.filter(func(actor): return not actor["reach_overlay"])
+			if body_paints.size() != 1:
+				observer.errors.append("expected one active cooking body paint at sample %s" % index)
+			samples.append({
+				"phase": "cooking", "actors": active, "sample": index,
+				"station_id": int(chef.station_id), "logical_position_tiles": [chef.pos.x, chef.pos.y],
+				"job_elapsed_seconds": float(chef.job_elapsed), "completed_draw_frame": Engine.get_frames_drawn()
+			})
+
+	if game.save_requests != 0:
+		observer.errors.append("fixture made a save request")
+	var report := {
+		"schema_version": 1,
+		"fixture": FIXTURE_ID,
+		"source_revision": revision,
+		"engine_version": Engine.get_version_info().get("string"),
+		"display_server": DisplayServer.get_name(),
+		"video_adapter": RenderingServer.get_video_adapter_name(),
+		"viewport_pixels": [root.size.x, root.size.y],
+		"sample_step_seconds": SAMPLE_STEP,
+		"observation": "production_directional_character_draw_return",
+		"actor_anchors_space": "artist-local projected pixels before draw transform",
+		"grip_anchors_space": "body-local projected pixels before draw transform",
+		"calibration": "UNKNOWN",
+		"pixel_ownership_observed": false,
+		"player_save_used": false,
+		"save_requests": game.save_requests,
+		"samples": samples,
+		"errors": observer.errors
+	}
+	game.free()
+	print(MARKER, " ", JSON.stringify(report))
+	quit(0 if observer.errors.is_empty() else 1)
+
+
+func _advance_to_cooking(game) -> Dictionary:
+	for tick in range(1200):
+		_step(game)
+		for staff in game.staff_states:
+			if staff.job_kind == "cook" and int(staff.job_step) == 1 and staff.job_elapsed > .5:
+				for settle in range(10):
+					game.illustration.update_motion(SAMPLE_STEP)
+				return staff
+	return {}
+
+
+func _step(game) -> void:
+	game.model._arrival_elapsed = 0.0
+	game._tick_live_service(SAMPLE_STEP)
+	game._update_people()
+	game._animate_staff(SAMPLE_STEP)
+	game.illustration.update_motion(SAMPLE_STEP)
+
+
+func _capture(game, observer: AnchorObserver) -> Array:
+	observer.observations.clear()
+	for frame_index in range(3):
+		game.illustration.queue_redraw()
+		await RenderingServer.frame_post_draw
+		if observer.observations.any(func(actor): return not actor["reach_overlay"]):
+			break
+	return observer.observations.duplicate()
