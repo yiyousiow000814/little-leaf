@@ -85,6 +85,7 @@ const ORDER_TAKING_SECONDS := 3.0
 const PHASE_SECONDS := {"ordering": ORDER_TAKING_SECONDS, "cooking": BASE_COOK_SECONDS, "drinking": 3.0, "eating": 25.0, "dirty": 1.5, "cleaning": 4.0}
 const WALK_SPEED := 1.5
 const STAFF_WALK_SPEED := 1.8
+const MEAL_PICKUP_PHASE := .65
 const DRINK_PICKUP_PHASE := .65
 const ARRIVAL_INTERVAL := 4.0
 const MAX_ARRIVING := 2

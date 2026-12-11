@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "fb8a00035dd3e2a1bd132be7651bec25c7af6d5b32714d78a9f10ae6d4527180"
+CURRENT_ATLAS_MANIFEST_SHA = "99c527bc946e26bb676ee503dba4a390c5760c72ba47a8bff16e7a772028041e"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -20,9 +20,70 @@ class AtlasRollback(NamedTuple):
     sources: tuple[tuple[str, str, str], ...]
     prior_manifest_sha256: str
     source_count: int | None = None
+    furniture: tuple[dict, dict] | None = None
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Direct stove pickup source tree ",
+        "cbe9b54fc62c0ef625a10710ba3382c0f76df6dd, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Regenerated, imported, runtime and direct PNG checks matched; parity receipt SHA256 0f36b9d011c99abf1c5f2d2aade6a44ffae7c8a8b5de843c399015665b9b26af. "
+        "Only the eight stove base and pan cells changed; the other 55 furniture cells and both character atlases retained their RGBA.",
+        (
+            (
+                "assets/cache/furniture-atlas.png",
+                "2c6ca98017609c8b19207b3eb277c0ead779fea00707f44cc20d24a0f285d2db",
+                "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa",
+            ),
+            (
+                "scripts/persistence/cafe_runtime_codec.gd",
+                "b261dabaec7d3c4942afb34163aeb0f5025d0bf122fe5b5a3fcf45ee79be165b",
+                "aeaa4a70421b5039195365011ca77c60ee331dde7de7e486b4ebd724cee6d64b",
+            ),
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "d92c2cce6ddde17f8b9a8c1ce2d314c569e5dd8807863cdd0117ed811c111cea",
+                "f0298f9db4c5bef6d089b0e7bd60c980c5a5928d9df252b83b3c03c8c9b78877",
+            ),
+            (
+                "scripts/rendering/furniture_static_atlas.gd",
+                "126d9264ea69524166b5c8c0ec5195b73a677b6a52f5c0fbb4227ff12bb5b7ee",
+                "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "1b1e5ad5dabef15013da5777e8eb6ab6d04619de8db9585e788526c69586ecac",
+                "3365e44277a1ec3496f770269b74870dbc554ec0ba0ad11129d82cfaff5f2eb0",
+            ),
+            (
+                "scripts/rendering/illustrated_furniture.gd",
+                "e30cde29f62d04b47d05fc022858c5b4694a022191ad4d2f68b5da133bb26564",
+                "ef165839273899ed7f9d06160f6343ff4925ae08e1c3950e0bb43f4dd48567ad",
+            ),
+        ),
+        "fb8a00035dd3e2a1bd132be7651bec25c7af6d5b32714d78a9f10ae6d4527180",
+        source_count=85,
+        furniture=(
+            {
+                "png_sha256": "2c6ca98017609c8b19207b3eb277c0ead779fea00707f44cc20d24a0f285d2db",
+                "import_sha256": "45145bc05ec87962fdc40da4626e6f02975a1c1da9e272b4eae66db8c5ebdd76",
+                "encoded_bytes": 336360,
+                "width": 1280,
+                "height": 3244,
+                "rgba_bytes": 16609280,
+                "rgba_sha256": "88f6e1c0154334da5b5cc71d45fd2c22bb0d185da5cd8440795f57f625fe9483",
+            },
+            {
+                "png_sha256": "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa",
+                "import_sha256": "45145bc05ec87962fdc40da4626e6f02975a1c1da9e272b4eae66db8c5ebdd76",
+                "encoded_bytes": 318192,
+                "width": 1280,
+                "height": 3216,
+                "rgba_bytes": 16465920,
+                "rgba_sha256": "ba615c7535d6e3806d1b6b27abf2c50575e59486c8b9ab8c08d4eadff401b5ac",
+            },
+        ),
+    ),
     AtlasRollback(
         "; Gameplay closeout source tree ",
         "3baae62445ef4a1a7b341bbf6bee9fde300e0772, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "

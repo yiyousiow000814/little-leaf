@@ -264,7 +264,7 @@ func targetless_cook_priority():
  var held=g.service_guests[202];var order=g.service_guests[201]
  var chef_token=held.token;var order_token=order.token
  check(chef.job_kind=="cook" and chef.job_token==chef_token and chef.job_step==3,"targetless cook retains a valid live guest/token and placing stage")
- check(g.model.get_item(112).kind=="counter" and held.meal_pass_id==-1 and not held.pass_reserved and g._service_target(chef).is_empty(),"existing pass is genuinely unavailable so the cook has no current target")
+ check(g._service_cell(g._service_target(chef),Vector2i(chef.pos.floor()))==INVALID,"blocked stove gives the cook no productive endpoint")
  check(chef.idle_home_cell==INVALID and chef.destination==REAR and waiter.table_face_cell==REAR,"targetless cook fallback conflicts with the already pinned order endpoint")
  check(g._table_face_available(REAR,waiter,[]),"targetless nonempty job does not own the table endpoint")
  check(not g._staff_cell_claimed(REAR,1),"common workface ownership also excludes targetless fallback")
@@ -280,14 +280,14 @@ func targetless_cook_priority():
  check(yielded and safe_motion,"targetless cook yields the selected endpoint using a real clear-floor route")
  check(order.order_done and order.token==order_token,"later waiter completes its own order despite the targetless cook job")
  check(kept_custody and held.token==chef_token,"every tick preserves held plate, owner, token and unfinished cook stage")
- # Once the pass really becomes usable, its productive endpoint still owns
+ # Once the stove really becomes usable, its productive endpoint still owns
  # work space. Merely classifying an endpoint never transfers plate custody.
- g.model.items.erase(g.model.get_item(113));g._reserve_pass(chef)
- var pass_target=g._service_target(chef)
- check(not pass_target.is_empty() and int(pass_target.id)==112 and held.pass_reserved,"opening the pass restores the same cook's actual target")
- chef.destination=g._service_cell(pass_target,Vector2i(chef.pos.floor()),[],"chef")
+ g.model.items.erase(g.model.get_item(111))
+ var stove=g._service_target(chef)
+ check(not stove.is_empty() and int(stove.id)==110 and not held.pass_reserved,"opening the stove retains the same cook's actual target")
+ chef.destination=g._service_cell(stove,Vector2i(chef.pos.floor()),[],"chef")
  check(chef.destination!=INVALID and not g._table_face_available(chef.destination,waiter,[]) and g._staff_cell_claimed(chef.destination,1),"both ownership gates retain a real productive cook endpoint")
- check(held.plate_owner=="staff" and held.plate_staff_index==0 and held.token==chef_token,"pass retry and endpoint checks preserve held food custody")
+ check(held.plate_owner=="staff" and held.plate_staff_index==0 and held.token==chef_token,"stove retry and endpoint checks preserve held food custody")
  cleanup(g)
 
 func combined_work_priority():
@@ -295,7 +295,7 @@ func combined_work_priority():
  var pass_record=g.service_guests[204];var order=g.service_guests[201]
  var tokens=[g.service_guests[202].token,g.service_guests[203].token,pass_record.token,order.token]
  check(pass_record.meal_pass_id==130 and pass_record.pass_reserved,"combined fixture pins productive chef to its only available pass")
- check(g._service_target(g.staff_states[0]).is_empty() and g._service_target(g.staff_states[2]).is_empty(),"both other retained cooks genuinely have no current pass target")
+ check(g._service_cell(g._service_target(g.staff_states[0]),Vector2i(g.staff_states[0].pos.floor()))==INVALID and g._service_cell(g._service_target(g.staff_states[2]),Vector2i(g.staff_states[2].pos.floor()))==INVALID,"both other cooks have no productive stove endpoint")
  check(g.staff_states[1].table_face_cell==REAR,"combined waiter retains the selected rear endpoint")
  var retained=true;var both_yielded=false;var placed=false
  for tick in range(200):

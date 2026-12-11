@@ -553,6 +553,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if str(station.get("kind",""))=="beverage":inset=.44
 		# Keep the whole owned stove job planted through prep and cooking.
 		if str(station.get("kind",""))=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
+		if station.get("kind","")=="stove" and staff.art_action in ["placing_plate","collecting_plate"]:
+			return Vector2(.12,-.32).rotated(posmod(int(station.rot),4)*PI/2)
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
@@ -1520,7 +1522,11 @@ func _draw():
 					surface=_drink_surface_point(int(target_item.get("rot",0)))
 					if action=="collecting_drink":pose["drink_pickup"]=CafeModel.DRINK_PICKUP_PHASE
 				elif kind=="stove":
-					surface=_stove_plate_point(int(target_item.get("rot",0)))
+					surface=FurnitureArt.stove_food_surface(int(target_item.get("rot",0)))
+					if action in ["placing_plate","collecting_plate"]:
+						var rotation=int(target_item.rot)
+						pose["pickup_grip"]=(ground+FurnitureArt.KitchenGeometry.surface(FurnitureArt.OUTPUT_GRIP,31,rotation))*Vector2(face,1)
+						pose["pickup_plate"]=(ground+_stove_plate_point(rotation))*Vector2(face,1)
 					if action=="cooking":
 						surface=FurnitureArt.stove_handle_points(int(target_item.get("rot",0)))[1]+_stove_vessel_motion(int(target_item.get("id",-1))).pot
 						pose["cooking_grip"]=true
@@ -1998,7 +2004,8 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 	var payment_pose=geometry.get("payment_pose",{})
 	var cooking_pose=geometry.get("cooking_pose",{})
 	var dining_pose=geometry.get("dining_pose",{})
-	if is_instance_valid(game):return {"id":id,"staff":staff,"action":action,"progress":progress,"payload":payload,"arm_length":12.0 if not cooking_pose.is_empty() else 10.5,"leg_length":9.5,"limb_segments":2 if not cooking_pose.is_empty() else 1,"target_error":geometry.near_hand.distance_to(reach),"prop_target_error":geometry.carry.distance_to(reach),"washing_pose":geometry.get("washing_pose",{}),"drop_pose":geometry.get("drop_pose",{}),"dining_pose":dining_pose,"payment_pose":payment_pose,"payment_target_error":payment_pose.hand.distance_to(payment_pose.target) if not payment_pose.is_empty() else -1.0,"lean":0.0}
+	var pickup_pose:Dictionary=geometry.get("pickup_pose",{})
+	if is_instance_valid(game):return {"id":id,"staff":staff,"action":action,"progress":progress,"payload":payload,"arm_length":12.0 if not cooking_pose.is_empty() or not pickup_pose.is_empty() else 10.5,"leg_length":9.5,"limb_segments":2 if not cooking_pose.is_empty() or not pickup_pose.is_empty() else 1,"target_error":geometry.near_hand.distance_to(reach),"prop_target_error":geometry.carry.distance_to(reach),"pickup_pose":pickup_pose,"washing_pose":geometry.get("washing_pose",{}),"drop_pose":geometry.get("drop_pose",{}),"dining_pose":dining_pose,"payment_pose":payment_pose,"payment_target_error":payment_pose.hand.distance_to(payment_pose.target) if not payment_pose.is_empty() else -1.0,"lean":0.0}
 	return {}
 
 func _round_limb(start:Vector2,finish:Vector2,color,width:float):
@@ -2469,9 +2476,12 @@ func _drink_in_hand(_guest,_record) -> bool:
 
 func _station_payloads(item_id: int,kind: String,rotation: int=0):
 	if game==null or ("editing" in game and game.editing):return
-	# Kitchen cooking has no empty plate or staged assembly on the worktop.
-	# Ready meals still appear through the existing staff/counter ownership.
-	if kind=="stove":return
+	if kind=="stove":
+		for record in game.service_guests.values():
+			if record.plate_owner=="station" and int(record.plate_target_id)==item_id:
+				_plate(_stove_plate_point(rotation),1.0,false)
+				break
+		return
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if kind=="counter" and str(record.get("plate_owner",""))=="counter" and int(record.get("plate_target_id",-1))==item_id:
 			_plate(FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,31),1.0,false)
@@ -2566,7 +2576,7 @@ func _drink_surface_point(rotation:int) -> Vector2:
 	return FurnitureArt.KitchenGeometry.surface(Vector2(.17,.24),30,rotation)
 
 func _stove_plate_point(rotation:int) -> Vector2:
-	return FurnitureArt.KitchenGeometry.surface(Vector2(-.20,.30),30,rotation)
+	return FurnitureArt.KitchenGeometry.surface(FurnitureArt.OUTPUT_CENTER,31,rotation)
 
 func _stove_pan_point(rotation:int) -> Vector2:
 	# The blade and live food share one exact surface, in every rotation.
