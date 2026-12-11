@@ -103,7 +103,6 @@ const SERVICE_STEPS = {
 	"deliver_drink": [{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"cleanup": [{"kind":"table","action":"collecting","seconds":.75},{"kind":"sink","action":"dropping_dishes","seconds":Dishwashing.DROP_SECONDS},{"kind":"table","action":"wiping","seconds":1.2},{"kind":"table","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"table","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"bin","action":"disposing_trash","seconds":.9},{"kind":"table","action":"mopping","seconds":1.5}]
 }
-const STAFF_WALK_SPEED := 1.8
 const ROLE_JOBS={"chef":["cook"],"waiter":["order","deliver_meal","brew","deliver_drink","cleanup"],"cleaner":["cleanup"],"cashier":["take_payment"]}
 const MEAL_IMPATIENCE_SECONDS=70.0
 const MEAL_DEPARTURE_SECONDS=120.0
@@ -2272,7 +2271,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.index<staff.path.size():
 			var cell=staff.path[staff.index]
 			var point=Vector2(cell.x+.5,cell.y+.5)
-			var proposed=staff.pos.move_toward(point,delta*STAFF_WALK_SPEED)
+			var proposed=staff.pos.move_toward(point,delta*Model.STAFF_WALK_SPEED)
 			# Static obstacles remain solid; actor bodies and future legs do not.
 			var blocked=not _staff_walkable(cell) or model.segment_blocked(staff.pos,point)
 			if not blocked:

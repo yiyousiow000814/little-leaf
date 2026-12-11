@@ -520,7 +520,7 @@ func update_motion(delta: float):
 		var target:Vector2=staff.pos+next_offset
 		# Shared work has already solved this step for body and contact clearance.
 		if not shared.has(key) and not game.editing and (offset!=Vector2.ZERO or next_offset!=Vector2.ZERO):
-			var bounded=motion.limit_travel(key,target,delta*game.STAFF_WALK_SPEED)
+			var bounded=motion.limit_travel(key,target,delta*CafeModel.STAFF_WALK_SPEED)
 			if bounded!=target:next_offset=bounded-staff.pos
 		stance_offsets[key]=next_offset
 		motion.update(key,staff.pos+next_offset,delta)
@@ -1518,7 +1518,7 @@ func _draw():
 				elif kind=="bin":surface=Vector2(0,-25)
 				elif kind=="beverage":
 					surface=_drink_surface_point(int(target_item.get("rot",0)))
-					if action=="collecting_drink":pose["drink_pickup"]=game.Model.DRINK_PICKUP_PHASE
+					if action=="collecting_drink":pose["drink_pickup"]=CafeModel.DRINK_PICKUP_PHASE
 				elif kind=="stove":
 					surface=_stove_plate_point(int(target_item.get("rot",0)))
 					if action=="cooking":

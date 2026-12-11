@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "c73dbbf1d70bf58baf018f6a0d8c5f31027b37be6e575ec136050b1750614651"
+CURRENT_ATLAS_MANIFEST_SHA = "fb8a00035dd3e2a1bd132be7651bec25c7af6d5b32714d78a9f10ae6d4527180"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -25,10 +25,9 @@ class AtlasRollback(NamedTuple):
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
         "; Gameplay closeout source tree ",
-        "527c224135c520f14b2f00fb0e0e8c9e0409c73c, "
-        "Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
-        "Canonical regenerated/imported/READY, retained PNG and saved PNG checks matched all three reference RGBA digests. "
-        "Parity receipt SHA256 3b1b051295fbac7c13e86696b4db975d41d71b007bd3df55a4492bff088a2256. "
+        "3baae62445ef4a1a7b341bbf6bee9fde300e0772, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 1e316d94be5bf051a41c74589c323ea534c12853d083c1b52d18bdc9bedc31a1. "
         "Only the three changed source hashes advance.",
         (
             (
@@ -38,7 +37,7 @@ ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
             ),
             (
                 "scripts/rendering/illustrated_cafe.gd",
-                "87adc30fa295893a939531dccf7fd958f80de71cb20d48b198d85ce0d04e51a3",
+                "3365e44277a1ec3496f770269b74870dbc554ec0ba0ad11129d82cfaff5f2eb0",
                 "4fc0f0308b630f4939318d540a9af343fb56f218afb5c92832f96c07d3e9e39c",
             ),
             (

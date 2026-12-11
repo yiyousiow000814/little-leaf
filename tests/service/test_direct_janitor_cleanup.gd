@@ -125,7 +125,7 @@ func check_waiter_departure():
   if waiter.art_action=="dropping_dishes":has_dropped=true
   if has_dropped and waiter.art_action=="walking":
    departure_frames+=1
-   check(shown.distance_to(previous)<=game.STAFF_WALK_SPEED*.05+.00001,"Rendered departure keeps the route speed during stance release")
+   check(shown.distance_to(previous)<=game.Model.STAFF_WALK_SPEED*.05+.00001,"Rendered departure keeps the route speed during stance release")
   previous=shown
   if departure_frames>=12:break
  check(departure_frames==12,"Fixture observes the waiter leaving the sink")
