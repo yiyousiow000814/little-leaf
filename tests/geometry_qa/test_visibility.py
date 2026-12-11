@@ -278,7 +278,9 @@ class SelfOcclusionCaptureTests(unittest.TestCase):
                 for name, color in passes.items():
                     filename = f"{part}-{name}.png"
                     (target / filename).write_bytes(colors[color])
-                    rows.append({"part": part, "pass": name, "file": filename, "draw_frame": len(rows) + 1})
+                    sequence = len(rows) + 1
+                    rows.append({"part": part, "pass": name, "file": filename, "draw_frame": sequence,
+                                 "requested_pass": sequence, "submitted_pass": sequence})
             receipt = {
                 "source": {
                     "source_revision": "a" * 40, "source_tree": "b" * 40, "artist_sha256": "a" * 64,
@@ -317,6 +319,16 @@ class SelfOcclusionCaptureTests(unittest.TestCase):
             self.assertEqual(result["status"], expected)
             self.assertEqual(result["measured_center_x"], origin_x + shift)
         self.assertEqual(self_capture._registration("front-far", baseline, baseline, True)["status"], "UNKNOWN")
+
+    def test_stale_painter_submission_is_rejected_despite_distinct_engine_draws(self):
+        with TemporaryDirectory() as tmp:
+            isolated, pristine = self._captures(Path(tmp))
+            path = isolated / self_capture.RECEIPT
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+            receipt["frames"][4]["submitted_pass"] = 4
+            path.write_text(json.dumps(receipt), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "requested painter pass"):
+                self_capture.analyze(isolated, pristine)
 
     def test_diagnostic_disagreement_is_unknown_and_stale_revision_rejected(self):
         with TemporaryDirectory() as tmp:

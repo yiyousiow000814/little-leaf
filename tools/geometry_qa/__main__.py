@@ -9,10 +9,11 @@ from pathlib import Path
 import subprocess
 import sys
 
+from .coverage_policy import coverage_contract
 from .registry import discover
 from .report import RuleResult, Status, build_report
 from .runtime_evidence import (
-    anatomy_results, assembly_results, coordinate_mutations, coordinate_results, oak_results,
+    anatomy_results, assembly_results, coordinate_results, fixture_mutations, oak_results,
     self_occlusion_results, spatial_results,
 )
 
@@ -64,6 +65,9 @@ def main(argv=None):
     parser.add_argument("--source-snapshot", type=Path)
     parser.add_argument("--coordinate-capture", type=Path)
     parser.add_argument("--coordinate-mutations", type=Path)
+    parser.add_argument("--assembly-mutations", type=Path)
+    parser.add_argument("--spatial-mutations", type=Path)
+    parser.add_argument("--drink-mutations", type=Path)
     parser.add_argument("--oak-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
     parser.add_argument("--oak-mutation-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
     parser.add_argument("--assembly-capture", type=Path)
@@ -89,6 +93,7 @@ def main(argv=None):
         scoped_faults = []
         runtime_requested = any((
             args.coordinate_capture, args.coordinate_mutations, args.oak_captures, args.oak_mutation_captures,
+            args.assembly_mutations, args.spatial_mutations, args.drink_mutations,
             args.assembly_capture, args.spatial_capture, args.drink_capture, args.anatomy_capture,
             args.self_occlusion_captures, args.self_occlusion_mutation_captures,
         ))
@@ -96,12 +101,16 @@ def main(argv=None):
             raise ValueError("Runtime observations require a Git checkout.")
         if args.coordinate_capture is not None:
             results.extend(coordinate_results(args.coordinate_capture, revision))
-        if args.coordinate_mutations is not None:
-            if args.coordinate_capture is None or any(
-                row.status != Status.PASS for row in results if row.scope == "runtime-probe"
-            ):
-                raise ValueError("Coordinate mutations require a passing staged control.")
-            scoped_faults.extend(coordinate_mutations(root, revision, args.coordinate_mutations))
+        for suite, evidence, control in (
+            ("coordinate", args.coordinate_mutations, args.coordinate_capture),
+            ("assembly", args.assembly_mutations, args.assembly_capture),
+            ("spatial", args.spatial_mutations, args.spatial_capture),
+            ("drinks", args.drink_mutations, args.drink_capture),
+        ):
+            if evidence is not None:
+                if control is None:
+                    raise ValueError(f"{suite}: mutation evidence requires a capture for the control.")
+                scoped_faults.extend(fixture_mutations(root, revision, evidence, suite, control))
         if args.oak_mutation_captures is not None and args.oak_captures is None:
             raise ValueError("Oak mutation evidence needs the production control captures.")
         if args.oak_captures is not None:
@@ -125,14 +134,14 @@ def main(argv=None):
                     results.append(row)
                 else:
                     scoped_faults.append(row)
-        incomplete_probe = any(row.scope == "runtime-probe" and row.status == Status.UNKNOWN for row in results)
+        incomplete_probe = any(row.scope != "declaration" and row.status == Status.UNKNOWN for row in results)
         if args.anatomy_capture is not None:
             results.extend(anatomy_results(args.anatomy_capture, revision))
             from .anatomy_capture import compare_anatomy
             anatomy_payload = json.loads(args.anatomy_capture.read_text(encoding="utf-8"))
             anatomy_rows = compare_anatomy(anatomy_payload, expected_source_revision=revision)
             incomplete_probe |= any(row.probe and row.status == "UNKNOWN" for row in anatomy_rows)
-        report = build_report(revision, assets, results, issues)
+        report = build_report(revision, assets, results, issues, contract=coverage_contract(assets))
         report["scoped_faults"] = scoped_faults
         output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
@@ -144,12 +153,13 @@ def main(argv=None):
         "revision": revision, "discovered": len(assets),
         "registered": report["registered"], "counts": counts, "inventory_issues": len(issues),
         "runtime_probes": {
-            status.value: sum(row.scope == "runtime-probe" and row.status == status for row in results)
+            status.value: sum(row.scope != "declaration" and row.status == status for row in results)
             for status in Status
         },
         "scoped_faults": {item["id"]: item["status"] for item in scoped_faults},
+        "qualified_rules": len(report["qualified_rule_ids"]),
     }))
-    for row in [row for row in results if row.scope == "runtime-probe" and row.status != Status.PASS][:12]:
+    for row in [row for row in results if row.scope != "declaration" and row.status != Status.PASS][:12]:
         print(f"{row.rule} {row.case} {row.status.value}: {row.measured!r} / {row.expected!r}"[:700])
     if counts[Status.FAIL.value]:
         return 1

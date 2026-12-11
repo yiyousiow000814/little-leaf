@@ -175,6 +175,13 @@ def discover(root: Path, tracked_paths):
                 add("atlas-part", [key], FURNITURE_ATLAS, properties)
         except (OSError, ValueError) as error:
             issues.append(f"{FURNITURE_ATLAS}: {error}")
+    if MODEL in tracked_paths:
+        from . import production_inventory
+
+        procedural, omissions = production_inventory.discover(root, tracked_paths)
+        issues.extend(omissions)
+        for category, key, path, properties in procedural:
+            add(category, [key], path, properties)
     projection = "game/scripts/rendering/illustrated_cafe.gd"
     if projection in tracked_paths:
         add("system", ["projection"], projection)

@@ -87,7 +87,12 @@ def _pass_index(receipt: dict, expected_passes) -> dict:
         raise ValueError("Wrong, missing or duplicate self-occlusion passes.")
     draw_frames = [row["draw_frame"] for row in frames]
     if draw_frames != sorted(set(draw_frames)) or not draw_frames or draw_frames[0] <= 0:
-        raise ValueError("The probe did not observe distinct completed draw frames.")
+        raise ValueError(f"The probe did not observe distinct completed draw frames: {draw_frames}.")
+    if any(
+        not row["requested_pass"] == row["submitted_pass"] == count
+        for count, row in enumerate(frames, 1)
+    ):
+        raise ValueError("A completed draw frame did not contain the requested painter pass.")
     if any(row["file"] != f"{part}-{name}.png" for (part, name), row in index.items()):
         raise ValueError("Unexpected self-occlusion PNG file name.")
     return index

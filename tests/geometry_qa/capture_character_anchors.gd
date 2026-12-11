@@ -133,14 +133,15 @@ func run() -> void:
 	game.editing = false
 	game.model.operating_open = true
 	game._sync_staff_duty()
-	for settle in range(20):
-		_step(game)
 
 	var samples: Array[Dictionary] = []
 	observer.sample_action = "neutral"
-	var neutral: Array = await _capture(game, observer)
+	var neutral: Array = []
+	var neutral_state := _seek_neutral(game)
+	if neutral_state.ready:
+		neutral = await _capture(game, observer)
 	if neutral.is_empty():
-		observer.errors.append("no relaxed chef was submitted to the real painter")
+		observer.errors.append("no relaxed chef was submitted to the real painter: %s" % JSON.stringify(neutral_state))
 	samples.append({"phase": "neutral", "actors": neutral, "completed_draw_frame": Engine.get_frames_drawn()})
 
 	game.model._spawn_customer()
@@ -197,6 +198,32 @@ func _advance_to_cooking(game) -> Dictionary:
 					game.illustration.update_motion(SAMPLE_STEP)
 				return staff
 	return {}
+
+
+func _seek_neutral(game) -> Dictionary:
+	var state := {"ready": false}
+	# Starter staff can take longer than two seconds to reach the idle workcell.
+	# Let the production controller and contact motion settle before rendering.
+	for tick in range(120):
+		_step(game)
+		for index in range(game.staff_states.size()):
+			var staff: Dictionary = game.staff_states[index]
+			if str(staff.role) != "chef":
+				continue
+			var pose: Dictionary = game.illustration.motion.sample("staff_%s" % index)
+			var action := str(staff.get("art_action", ""))
+			var has_props := (
+				str(staff.get("art_payload", "none")) != "none"
+				or str(staff.get("art_tool", "none")) != "none"
+			)
+			var ready := action in ["idle", "standby"] and not has_props and float(pose.get("blend", 1.0)) <= .02
+			state = {
+				"ready": ready, "tick": tick, "action": action, "has_props": has_props,
+				"blend": pose.get("blend"), "position": [staff.pos.x, staff.pos.y],
+			}
+			if ready:
+				return state
+	return state
 
 
 func _step(game) -> void:

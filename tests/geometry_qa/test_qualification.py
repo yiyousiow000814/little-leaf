@@ -10,6 +10,7 @@ from hashlib import sha1
 from io import StringIO
 import itertools
 import json
+from math import pi, sqrt
 import os
 from pathlib import Path
 from shutil import copyfile
@@ -17,12 +18,13 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from tools.geometry_qa.__main__ import main
+from tools.geometry_qa.anatomy import Band, JointLimit, solve_reach_2d
 from tools.geometry_qa.assembly import topology
 from tools.geometry_qa.assembly_source import GAMEPLAY, RENDERING, observations as assembly_observations
 from tools.geometry_qa.kernel import FURNITURE, WORLD, furniture_to_world
 from tools.geometry_qa.registry import Asset, discover
 from tools.geometry_qa.report import CaseRequirement, CoverageContract, Exemption, RuleResult, Status, build_report
-from tools.geometry_qa.spatial import Rect, footprint, swept_disk_clearance
+from tools.geometry_qa.spatial import Rect, aperture_clearance, footprint, swept_disk_clearance
 from tools.geometry_qa.spatial_source import observations as spatial_observations
 from tools.geometry_qa.visibility import (
     BACKGROUND, Box, CompletedFrame, FrameStamp, IdentityPalette, OccludingPart,
@@ -73,6 +75,37 @@ class IndependentGeometryTests(unittest.TestCase):
         for y, clearance in ((1.25, 0), (1.5, .25)):
             for a, b in (((-2, y), (3, y)), ((3, y), (-2, y))):
                 self.assertAlmostEqual(swept_disk_clearance(a, b, .25, obstacle), clearance)
+
+    def test_door_jamb_clearance_and_rendered_headroom_are_independent(self):
+        # The model admits a 1-tile hosted opening with radius .23. The current
+        # projected door top is 97 art pixels. Use the historical rabbit bounds
+        # and exploratory scale only as independent test inputs.
+        for visual_top, expected_headroom in ((72.0, 25.0), (72.0 * 1.4, -3.8), (73.0 * 1.4, -5.2)):
+            with self.subTest(visual_top=visual_top):
+                lateral, envelope = aperture_clearance(0.0, 1.0, 0.0, 97.0, .5, .23, 0.0, visual_top)
+                self.assertAlmostEqual(lateral, .27)
+                self.assertAlmostEqual(97.0 - visual_top, expected_headroom)
+                self.assertAlmostEqual(envelope, min(0.0, expected_headroom))
+
+        off_center, visual_fit = aperture_clearance(0.0, 1.0, 0.0, 97.0, .2, .23, 0.0, 72.0)
+        self.assertAlmostEqual(off_center, -.03)
+        self.assertEqual(visual_fit, 0.0)
+
+    def test_cooking_radius_cannot_decide_joint_side_or_external_clearance(self):
+        # Orthogonal reference bones of lengths 5.5 and 6.5 give a right-angle
+        # reach of sqrt(72.5); the two elbow branches share that same radius.
+        root = (0.0, 0.0)
+        target = (5.5, 6.5)
+        joint = JointLimit("shoulder", "elbow", "hand", Band(pi / 2, pi / 2), -1)
+        clear = solve_reach_2d(root, target, 5.5, 6.5, 1e-8, joint=joint, angle_tolerance=1e-8,
+                               admissible=lambda elbow: abs(elbow[1]) < 1e-8)
+        obstructed = solve_reach_2d(root, target, 5.5, 6.5, 1e-8, joint=joint, angle_tolerance=1e-8,
+                                    admissible=lambda elbow: abs(elbow[1]) > .5)
+        missing = solve_reach_2d(root, target, 5.5, 6.5, 1e-8, joint=None, angle_tolerance=1e-8,
+                                 admissible=None)
+        for observation, expected in ((clear, True), (obstructed, False), (missing, None)):
+            self.assertAlmostEqual(observation.measured["reach_distance"], sqrt(72.5))
+            self.assertIs(observation.passed, expected)
 
 
 class IndependentVisibilityTests(unittest.TestCase):

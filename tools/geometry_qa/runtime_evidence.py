@@ -1,6 +1,7 @@
 """Admit scoped engine and completed-frame evidence to the unified report."""
 from __future__ import annotations
 
+from dataclasses import replace
 from hashlib import sha256
 import json
 from math import isclose
@@ -28,14 +29,19 @@ def probe(asset_id, case, rule, status, measured, expected, revision, evidence, 
 
 def coordinate_results(path, revision):
     from .coordinates import compare_coordinates
+    from .coverage_policy import PROJECTION_CASES, WORLD_UNITS
 
     payload, evidence = _payload(path)
     for row in compare_coordinates(payload, expected_source_revision=revision):
-        yield probe(
+        finding = probe(
             "system:projection", row.case, row.rule, row.status, row.measured,
             {"value": row.expected, "tolerance": row.tolerance}, revision,
             f"{evidence} / {row.observation}",
         )
+        if row.case in PROJECTION_CASES.get(row.rule, ()):
+            yield replace(finding, scope="mandatory", qualification_ref=WORLD_UNITS)
+        else:
+            yield finding
 
 
 def oak_results(root, revision, paths, mutation_paths=None):
@@ -77,24 +83,29 @@ def oak_results(root, revision, paths, mutation_paths=None):
         }
 
 
-def coordinate_mutations(root, revision, path):
-    from .native import MUTATIONS
-    from .coordinates import compare_coordinates
+def fixture_mutations(root, revision, path, suite, baseline_path):
+    from .native import mutation_suite
+
+    _, _, comparator, mutations = mutation_suite(suite)
+    control_payload, _ = _payload(baseline_path)
+    controls = comparator(control_payload, expected_source_revision=revision)
+    if not controls or any(row.status != "PASS" for row in controls):
+        raise ValueError(f"{suite}: mutation evidence requires a complete passing control")
 
     payload, evidence = _payload(path)
-    if payload.get("source_revision") != revision:
-        raise ValueError("Coordinate mutations were captured on a different source revision")
+    if payload.get("source_revision") != revision or payload.get("suite") != suite:
+        raise ValueError(f"{suite}: mutation receipt revision or suite mismatch")
     findings = payload.get("findings")
-    if not isinstance(findings, dict) or set(findings) != {item.id for item in MUTATIONS}:
+    if not isinstance(findings, dict) or set(findings) != {item.id for item in mutations}:
         raise ValueError("Coordinate mutation receipt does not contain the expected set of faults")
-    for mutation in MUTATIONS:
+    for mutation in mutations:
         finding = findings[mutation.id]
         original = (root / "game" / mutation.path).read_bytes()
         changed = mutation.inject(original)
         capture = finding.get("capture")
         if not isinstance(capture, dict):
             raise ValueError(f"{mutation.id}: raw mutant observation is required")
-        cases = compare_coordinates(capture, expected_source_revision=revision)
+        cases = comparator(capture, expected_source_revision=revision)
         observations = [row for row in cases if (row.rule, row.case) == (mutation.rule, mutation.case)]
         observation = observations[0] if len(observations) == 1 else None
         if (
@@ -109,7 +120,7 @@ def coordinate_mutations(root, revision, path):
         )
         yield {
             "id": mutation.id, "status": "PASS" if detected else "FAIL",
-            "scope": observation.observation if observation else None, "evidence": evidence,
+            "scope": f"{suite}/{mutation.case}", "evidence": evidence,
         }
 
 

@@ -114,8 +114,10 @@ def build_report(revision, assets, results, inventory_issues=(), *, contract=Non
         row.validate(revision, sources)
         by_key[row.asset_id, row.rule].append(row)
 
+    inventory_issues = list(inventory_issues)
     matrix = []
     counts = Counter()
+    rule_counts = {rule: Counter() for rule in RULES}
     for asset_id, asset in sorted(sources.items()):
         for rule, requirement in RULES.items():
             key = (asset_id, rule)
@@ -130,6 +132,7 @@ def build_report(revision, assets, results, inventory_issues=(), *, contract=Non
                     qualification_ref=exemption.acceptance_ref,
                 ))
             counts[status.value] += 1
+            rule_counts[rule][status] += 1
             if status == Status.UNKNOWN and not any(
                 row.status == Status.UNKNOWN and row.scope == "mandatory" for row in rows
             ):
@@ -147,11 +150,20 @@ def build_report(revision, assets, results, inventory_issues=(), *, contract=Non
     return {
         "revision": revision,
         "inventory": [asset.record() for _, asset in sorted(sources.items())],
-        "inventory_issues": list(inventory_issues),
+        "inventory_issues": inventory_issues,
         "registered": sum(asset.registered for asset in assets),
         "denominator": len(matrix),
         "counts": {status.value: counts[status.value] for status in Status},
         "matrix": matrix,
+        "rule_coverage": {
+            rule: {status.value: totals[status] for status in Status}
+            for rule, totals in rule_counts.items()
+        },
+        "qualified_rule_ids": [
+            rule for rule, totals in rule_counts.items()
+            if not inventory_issues and totals[Status.PASS] > 0
+            and totals[Status.UNKNOWN] == 0 and totals[Status.FAIL] == 0
+        ],
         "scenario_coverage": {
             scenario: {check: Status.UNKNOWN.value for check in checks}
             for scenario, checks in SCENARIOS.items()

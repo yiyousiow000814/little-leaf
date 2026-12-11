@@ -25,6 +25,8 @@ class IsolatedCharacter extends "res://scripts/rendering/directional_character_a
 class Painter extends "res://scripts/rendering/illustrated_cafe.gd":
 	var qa_front := true
 	var qa_actor
+	var requested_pass := 0
+	var submitted_pass := 0
 	
 	func _ready() -> void:
 		set_process(false)
@@ -35,6 +37,7 @@ class Painter extends "res://scripts/rendering/illustrated_cafe.gd":
 		art_transform(ORIGIN, 0.0, Vector2.ONE * SCALE)
 		qa_actor.draw(self, Vector2.ZERO, 2, not qa_front, false, 0.0, false, false, {"action": "idle"})
 		art_transform(Vector2.ZERO)
+		submitted_pass = requested_pass
 
 
 var frames: Array[Dictionary] = []
@@ -91,8 +94,29 @@ func run() -> void:
 
 
 func capture(painter: Painter, part: String, pass_name: String) -> void:
-	painter.queue_redraw()
-	await RenderingServer.frame_post_draw
+	# Godot emits frame_post_draw inside draw(), before Engine increments its
+	# frames-drawn counter. Start after a process boundary and require a later
+	# engine draw plus the requested fixture commands in that completed frame.
+	await process_frame
+	painter.requested_pass += 1
+	var process_at_request := Engine.get_process_frames()
+	var draws_at_request := Engine.get_frames_drawn()
+	var draw_frame := 0
+	var completed := false
+	for retry in range(3):
+		painter.queue_redraw()
+		await RenderingServer.frame_post_draw
+		draw_frame = Engine.get_frames_drawn()
+		completed = (painter.submitted_pass == painter.requested_pass
+			and draw_frame > draws_at_request and Engine.get_process_frames() > process_at_request)
+		if completed:
+			break
+		await process_frame
+	if not completed:
+		failures.append("No completed painter pass for %s/%s (%s -> %s, generation %s/%s)" % [
+			part, pass_name, draws_at_request, draw_frame, painter.requested_pass, painter.submitted_pass,
+		])
+		return
 	var image := root.get_texture().get_image()
 	if not is_instance_valid(image) or image.is_empty() or not Rect2i(Vector2i.ZERO, image.get_size()).encloses(CROP):
 		failures.append("Missing completed framebuffer or crop for %s/%s" % [part, pass_name])
@@ -102,4 +126,7 @@ func capture(painter: Painter, part: String, pass_name: String) -> void:
 	if crop.save_png(OS.get_environment("GEO_QA_CAPTURE_OUTPUT").path_join(filename)) != OK:
 		failures.append("Could not save completed crop for %s/%s" % [part, pass_name])
 		return
-	frames.append({"part": part, "pass": pass_name, "file": filename, "draw_frame": Engine.get_frames_drawn()})
+	frames.append({
+		"part": part, "pass": pass_name, "file": filename, "draw_frame": draw_frame,
+		"requested_pass": painter.requested_pass, "submitted_pass": painter.submitted_pass,
+	})

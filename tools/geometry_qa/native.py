@@ -59,6 +59,85 @@ MUTATIONS = (
 )
 
 
+SPATIAL_MUTATIONS = (
+    Mutation(
+        "footprint: wrong dining rotation", "scripts/gameplay/cafe_dining_sets.gd",
+        b"var direction:Vector2i=DIRECTIONS[posmod(rot,4)]",
+        b"var direction:Vector2i=DIRECTIONS[posmod(rot+1,4)]",
+        "GEO16", "dining/table_set/0/preview",
+    ),
+    Mutation(
+        "collision: segment crosses solid wall", "scripts/core/cafe_model.gd",
+        b"return _wall_collision.crosses(a,b)", b"return false", "GEO18", "door/wall_cross",
+    ),
+    Mutation(
+        "clearance: actor cannot pass plant", "scripts/core/cafe_model.gd",
+        b"const STAFF_PLACEMENT_RADIUS := 0.30", b"const STAFF_PLACEMENT_RADIUS := 0.36",
+        "GEO18", "clearance/plant_body_clear",
+    ),
+)
+
+ASSEMBLY_MUTATIONS = (
+    Mutation(
+        "dimensions: shortened door aperture", "scripts/gameplay/cafe_wall_openings.gd",
+        b"center+direction*float(attachment.width)*.5", b"center+direction*float(attachment.width)*.48",
+        "GEO06", "hosted/x/door/aperture",
+    ),
+    Mutation(
+        "support: grate penetrates the pan", "scripts/rendering/illustrated_furniture.gd",
+        b"point(q.x*PAN_WIDTH,q.y*PAN_WIDTH,34)", b"point(q.x*PAN_WIDTH,q.y*PAN_WIDTH,35)",
+        "GEO13", "stove/0/grate-support",
+    ),
+    Mutation(
+        "assembly: dining seat on the wrong side", "scripts/gameplay/cafe_dining_sets.gd",
+        b'"x":x+direction.x', b'"x":x-direction.x', "GEO15", "dining/table_set/1/members",
+    ),
+)
+
+DRINK_MUTATIONS = (
+    Mutation(
+        "containment: stream misses cup", "scripts/rendering/illustrated_cafe.gd",
+        b"line(rim-Vector2(0,.5),rim+Vector2(0,1.3)", b"line(rim-Vector2(-6,.5),rim+Vector2(6,1.3)",
+        "GEO19", "drinks/0/half/rim_entry",
+    ),
+)
+
+
+def mutation_suite(suite):
+    if suite == "coordinate":
+        return CAPTURE_OBSERVER, CAPTURE_MARKER, compare_coordinates, MUTATIONS
+    if suite == "assembly":
+        from . import assembly_runtime
+
+        def assembly_checks(payload, *, expected_source_revision):
+            return tuple(
+                MutationCheck(row.rule, row.case, row.check.passed, row.check.measured, row.check.expected)
+                for row in assembly_runtime.compare_assembly(payload, expected_source_revision)
+            )
+
+        return assembly_runtime.CAPTURE_OBSERVER, assembly_runtime.CAPTURE_MARKER, assembly_checks, ASSEMBLY_MUTATIONS
+    if suite == "spatial":
+        from . import spatial_runtime
+        return spatial_runtime.CAPTURE_OBSERVER, spatial_runtime.CAPTURE_MARKER, spatial_runtime.compare_spatial, SPATIAL_MUTATIONS
+    if suite == "drinks":
+        from . import spatial_drinks
+        return spatial_drinks.CAPTURE_OBSERVER, spatial_drinks.CAPTURE_MARKER, spatial_drinks.compare_drinks, DRINK_MUTATIONS
+    raise ValueError(f"Invalid geometry mutation suite: {suite}")
+
+
+@dataclass(frozen=True)
+class MutationCheck:
+    rule: str
+    case: str
+    passed: bool | None
+    measured: object
+    expected: object
+
+    @property
+    def status(self):
+        return "UNKNOWN" if self.passed is None else "PASS" if self.passed else "FAIL"
+
+
 def _run(command, log, env, timeout):
     with log.open("wb") as output:
         result = subprocess.run(
@@ -82,22 +161,27 @@ def _capture(command, output, env, revision, observer=CAPTURE_OBSERVER, marker=C
     return receipt
 
 
-def _check_mutations(command, project, output, env, revision, baseline):
-    control = {(row.rule, row.case): row.status for row in compare_coordinates(baseline, expected_source_revision=revision)}
+def _check_mutations(command, project, output, env, revision, baseline, suite="coordinate"):
+    observer, marker, comparator, mutations = mutation_suite(suite)
+    controls = comparator(baseline, expected_source_revision=revision)
+    control = {(row.rule, row.case): row.status for row in controls}
     if not control or any(status != "PASS" for status in control.values()):
-        raise RuntimeError("Coordinate control must pass before detecting injected faults.")
+        for row in controls:
+            if row.status != "PASS":
+                print(f"{suite} {row.case} {row.status}: {row.measured} / {row.expected}")
+        raise RuntimeError(f"{suite} control must pass before detecting injected faults.")
     findings = {}
-    for index, mutation in enumerate(MUTATIONS, 1):
+    for index, mutation in enumerate(mutations, 1):
         target = project / mutation.path
         original = target.read_bytes()
         changed = mutation.inject(original)
         target.write_bytes(changed)
         try:
-            receipt = _capture(command, output / f"coordinate-mutation-{index}.log", env, revision)
+            receipt = _capture(command, output / f"{suite}-mutation-{index}.log", env, revision, observer, marker)
         finally:
             target.write_bytes(original)
         key = (mutation.rule, mutation.case)
-        comparisons = compare_coordinates(receipt, expected_source_revision=revision)
+        comparisons = comparator(receipt, expected_source_revision=revision)
         matched = [row for row in comparisons if (row.rule, row.case) == key]
         findings[mutation.id] = {
             "detected": len(matched) == 1 and matched[0].status == "FAIL",
@@ -108,13 +192,13 @@ def _check_mutations(command, project, output, env, revision, baseline):
             "observation": asdict(matched[0]) if len(matched) == 1 else None,
             "capture": receipt,
         }
-    (output / "coordinate-mutations.json").write_text(
-        json.dumps({"source_revision": revision, "findings": findings}, indent=2) + "\n", encoding="utf-8"
+    (output / f"{suite}-mutations.json").write_text(
+        json.dumps({"suite": suite, "source_revision": revision, "findings": findings}, indent=2) + "\n", encoding="utf-8"
     )
-    print("Production coordinate mutations detected:",
+    print(f"Production {suite} mutations detected:",
           sum(result["detected"] for result in findings.values()), "/", len(findings))
     if not all(result["detected"] for result in findings.values()):
-        raise RuntimeError("The detector missed a coordinate mutation.")
+        raise RuntimeError(f"The detector missed a {suite} mutation.")
 
 
 def main():
@@ -183,6 +267,8 @@ def main():
                 receipt = _capture(command, output / f"{label}.log", env, revision,
                                    module.CAPTURE_OBSERVER, module.CAPTURE_MARKER)
                 (output / f"{label}.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+                if args.mutations:
+                    _check_mutations(command, project, output, env, revision, receipt, label)
 
 
 if __name__ == "__main__":
