@@ -9,6 +9,8 @@ class GeneratedMain extends "res://scripts/main.gd":
  var observed_saves=[]
  func _load_startup():
   save_writes_suppressed=true;fresh_start=true;paused=true;MinimalStart.apply(model)
+  model.items.append({"id":4,"kind":"counter","x":6,"z":2,"rot":0}) # Legacy deadline and custody fixtures.
+  model._notify()
  func _save():
   model.service_snapshot=_service_save_snapshot()
   var saved=model.save("user://policy-interval.json")

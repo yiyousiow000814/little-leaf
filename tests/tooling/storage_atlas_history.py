@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "46fccb0f1e07c3e21ba46386f1f94793a962c96742c86feed1b14557522d81df"
+CURRENT_ATLAS_MANIFEST_SHA = "a5639e17992796636add7f8cc4109effe9518ad93d96625bb2352777ec97c20c"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -26,8 +26,8 @@ class AtlasRollback(NamedTuple):
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
         "; Direct stove pickup source tree ",
-        "69caba0fd923a612ee4162c654d18903e04d3298, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
-        "Regenerated, imported, runtime and direct PNG checks matched; parity receipt SHA256 982338be291f3131fb98214c2e0e760d782ebfad7c32c99af8ba3bd96f258140. "
+        "a7c0b3f3854f2f9f9d23b65e74ae5080b933d7fe, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Regenerated, imported, runtime and direct PNG checks matched; parity receipt SHA256 c54db221b22f035e5cb617713fa7fd30d5ab2360c625b721d134dc4c84b98482. "
         "Only the eight stove base and pan cells changed; the other 55 furniture cells and both character atlases retained their RGBA.",
         (
             (
@@ -52,12 +52,12 @@ ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
             ),
             (
                 "scripts/rendering/illustrated_cafe.gd",
-                "eb2f6d215e868582f5ad7ce4f8398a9fc8e77a8bdad204c1246394bfca8091be",
+                "8dd3d5ba2a735b4f7d89c8548cbf0ee765e855a9cd304c9b0ad6c84f524ae3a7",
                 "3365e44277a1ec3496f770269b74870dbc554ec0ba0ad11129d82cfaff5f2eb0",
             ),
             (
                 "scripts/rendering/illustrated_furniture.gd",
-                "e30cde29f62d04b47d05fc022858c5b4694a022191ad4d2f68b5da133bb26564",
+                "7ba10227ba9b52f3bfe0d3322f02557d90fee9e2888bffd601e712f6c1f7830e",
                 "ef165839273899ed7f9d06160f6343ff4925ae08e1c3950e0bb43f4dd48567ad",
             ),
         ),

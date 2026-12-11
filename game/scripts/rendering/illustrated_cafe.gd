@@ -1374,6 +1374,7 @@ func _draw():
 			var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
 			entities.append({"depth":body_depth,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"hide_reach":split})
 			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"reach_overlay":true})
+	var rear_stove_pickups:Dictionary={}
 	for i in range(game.staff_states.size()):
 		if not show_service:break
 		var staff=game.staff_states[i]
@@ -1398,6 +1399,11 @@ func _draw():
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
+			elif staff_action in ["placing_plate","collecting_plate"] and target.get("kind","")=="stove" and int(target.rot) in [1,2] and not rear_stove_pickups.has(int(target.id)):
+				# The hand and plate share the same depth as the rear output.
+				# Paint the existing vessel once, in front of both.
+				rear_stove_pickups[int(target.id)]=true
+				entities.append({"depth":target_depth+.04,"type":"stove_pickup_foreground","entry":target})
 	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
 	var depths:=PackedFloat64Array()
 	var keys:=PackedStringArray()
@@ -1423,7 +1429,7 @@ func _draw():
 			if is_preview:
 				tint=Color("eeb9a1") if not game.build_tools.preview_valid else (Color("efd095") if game.build_tools.preview_warning!="" else Color("c6e1ae"))
 			_draw_wall_slice(e,.68 if is_preview else 1.0,tint,wall_queries);continue
-		if e.type in ["item","chair_back","beverage_foreground"]:
+		if e.type in ["item","chair_back","beverage_foreground","stove_pickup_foreground"]:
 			var d=e.entry
 			var meal_offset:Vector2=e.get("meal_offset",Vector2.ZERO)
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
@@ -1436,6 +1442,10 @@ func _draw():
 				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant), _table_vase_point(int(d.id)) if d.kind=="table" else Vector2.ZERO]
 				if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
 				if not retain_native_local_object(body, appearance, _art_transform):body.call()
+			elif e.type=="stove_pickup_foreground":
+				furniture_art.draw_stove_foreground(self,Vector2.ZERO,int(d.rot),int(d.id))
+			elif d.kind=="stove" and rear_stove_pickups.has(int(d.id)):
+				furniture_art.draw_item(self,"stove",Vector2.ZERO,int(d.rot),int(d.id),true)
 			else:
 				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")))
 			if d.kind=="table" and show_service: _meal(d.id)

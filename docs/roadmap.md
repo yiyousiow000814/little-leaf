@@ -85,6 +85,8 @@ A wash job must allow dirty-plate dropoff through another accessible side until 
 
 Remove the new service flow's serving-table dependency and reuse the existing direct chef-workstation pickup, preserving legacy owned counters and outstanding handoffs needed by old saves. The waiter may share the chef's logical standing tile, with distinct physical/visual contact positions so full sprites do not overlap; this is a Little Leaf decision, not verified original Restaurant City behavior. Keep one output/plate owner and one transfer. Verify repeated two-chef orders, genuine blocked-path retry, pause and save/reload without duplicate/lost plates or stranded orders; this requirement does not restate an old defect as currently unfixed.
 
+**Implementation under review:** [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) ports the direct stove handoff from [PR #104](https://github.com/yiyousiow000814/little-leaf/pull/104). The candidate preserves purchased counters and finishes saved counter handoffs. Merge and release are pending.
+
 ### Fixed four-bay parking purchase
 
 Unlock the existing four bays through a fixed map For Sale/unlock sign, analogous to land expansion. Remove parking purchase from the placeable Decorate catalog; it cannot be dragged, relocated or instantiated as furniture. Show locked/unlocked state and a clear action. Cancellation/insufficient funds preserve the wallet; repeated activation and save/reload must not double-charge, duplicate bays or reset ownership. Retain the existing location, prices and economy policy. Acceptance includes actual sign interaction and usable unlocked bays.

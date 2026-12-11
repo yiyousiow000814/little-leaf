@@ -70,7 +70,7 @@ static func part_sequence(kind: String,rotation: int) -> Array:
 		"counter","sink","bookshelf","divider","rug": return [kind]
 		_: return []
 
-func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
+func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0,defer_stove_vessel:bool=false):
 	if kind=="register":
 		kitchen_height=false
 		return CheckoutArt.draw_register(self,artist,p,rotation,id)
@@ -79,14 +79,15 @@ func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
 	prepare_cache(artist)
 	var cached=_can_cache(artist,p)
 	var retained=use_retained_station_parts and artist.has_method("retain_native_local_object") and artist.use_native_object_nodes and artist.canvas_stream.active
-	if not cached and not retained:return _draw_item_legacy(artist,kind,p,rotation,id)
+	if not cached and not retained:return _draw_item_legacy(artist,kind,p,rotation,id,defer_stove_vessel)
 	a=artist;origin=p;turn=posmod(rotation,4)
 	for part in sequence:
 		if part=="heat":
 			if artist.has_method("_stove_heat"):artist._stove_heat(id,turn)
 		elif part=="payload":
 			if artist.has_method("_station_payloads"): artist._station_payloads(id,kind,turn)
-		elif part=="stove_pan":draw_stove_vessel(artist,p,turn,id)
+		elif part=="stove_pan":
+			if not defer_stove_vessel:draw_stove_vessel(artist,p,turn,id)
 		else:
 			if retained:
 				var paint=_paint_retained_part.bind(artist,part,turn,cached)
@@ -507,7 +508,7 @@ func draw_sink_front_tap(artist:Node2D,p:Vector2,rotation:int):
 	# the entire six-dish stack in projection, without an always-front trick.
 	if KitchenGeometry.sink_tap_in_front(turn):_sink_faucet()
 
-func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=0):
+func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=0,defer_stove_vessel:bool=false):
 	kitchen_height=kind in ["counter","stove","beverage","sink"]
 	a=artist;origin=p;turn=posmod(rotation,4)
 	match kind:
@@ -518,7 +519,7 @@ func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=
 			# The output lip is behind the raised pan in the rear views.
 			# Match sub-object depth, rather than painting every dish last.
 			if turn in [1,2] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
-			draw_stove_vessel(artist,p,turn,_id)
+			if not defer_stove_vessel:draw_stove_vessel(artist,p,turn,_id)
 			if turn in [0,3] and a.has_method("_station_payloads"):a._station_payloads(_id,"stove",turn)
 			_stove_controls()
 		"beverage":
