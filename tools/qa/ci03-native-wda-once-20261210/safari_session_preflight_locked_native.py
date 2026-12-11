@@ -171,12 +171,16 @@ def run_stages(send, udid, target, *, native_wda_only=False, poll=wait):
                 send("DELETE", "/session/" + sid, None)
 
 
-def command(*parts, timeout=30, env=None):
+def command(stage, *parts, timeout=30, env=None):
     try:
         return subprocess.check_output(parts, text=True, stderr=subprocess.DEVNULL,
                                        timeout=timeout, env=env)
-    except (OSError, subprocess.SubprocessError):
-        raise StageError("HOST_COMMAND_FAILED") from None
+    except subprocess.TimeoutExpired:
+        raise StageError(stage, "TIMED_OUT") from None
+    except subprocess.CalledProcessError:
+        raise StageError(stage, "NONZERO_EXIT") from None
+    except OSError:
+        raise StageError(stage, "LAUNCH_FAILED") from None
 
 
 def admit_host(confirm, environment, os_name, machine):
@@ -217,29 +221,47 @@ class LocalProbe(http.server.BaseHTTPRequestHandler):
         self.wfile.write(PAGE)
 
 
-def disposable_trial(args):
-    admit_host(args.approve_disposable_simulator, os.environ, sys.platform, platform.machine())
-    appium, environment = approved_tools(args.appium, os.environ)
-    def host(*parts, timeout=30):
-        return command(*parts, timeout=timeout, env=environment)
-    require(host("xcodebuild", "-version").splitlines() == ["Xcode 26.2", "Build version 17C52"],
-            "XCODE_PIN")
-    require(host(appium, "--version").strip() == "3.4.0", "APPIUM_PIN")
-    drivers = json.loads(host(appium, "driver", "list", "--installed", "--json"))
-    require(drivers.get("xcuitest", {}).get("version") == "12.12.2", "XCUITEST_PIN")
-    sim = ("xcrun", "simctl")
-    booted = lambda: json.loads(host(*sim, "list", "devices", "booted", "--json"))["devices"]
-    require(not any(booted().values()), "ISOLATED_HOST_REQUIRED")
-    kind = [d["identifier"] for d in json.loads(host(*sim, "list", "devicetypes", "--json"))["devicetypes"]
-            if d["name"] == MODELS[args.platform]]
-    require(len(kind) == 1, "SIMULATOR_DEVICE_TYPE")
-    name = "LittleLeaf-CI03-" + secrets.token_hex(12)
-    udid = host(*sim, "create", name, kind[0], RUNTIME).strip()
-    require(UID.fullmatch(udid), "NEW_SIMULATOR_ID")
+def failure(error):
+    if isinstance(error, StageError):
+        return {"stage": error.stage, "cause": error.cause, "passed": False,
+                "game_verified": False}
+    return {"stage": "HARNESS_ERROR", "cause": "UNVERIFIED", "passed": False,
+            "game_verified": False}
+
+
+def disposable_trial(args, *, primary_ready):
+    cleanup = {"stage": "DISPOSABLE_SIMULATOR_CLEANUP_NOT_STARTED", "passed": None}
     app = None
+    udid = None
+    sim = ("xcrun", "simctl")
     try:
-        host(*sim, "bootstatus", udid, "-b", timeout=210)
-        running = [(runtime, d) for runtime, devices in booted().items() for d in devices]
+        admit_host(args.approve_disposable_simulator, os.environ, sys.platform, platform.machine())
+        appium, environment = approved_tools(args.appium, os.environ)
+
+        def host(stage, *parts, timeout=30):
+            return command(stage, *parts, timeout=timeout, env=environment)
+
+        require(host("XCODE_VERSION", "xcodebuild", "-version").splitlines()
+                == ["Xcode 26.2", "Build version 17C52"], "XCODE_PIN")
+        require(host("APPIUM_VERSION", appium, "--version").strip() == "3.4.0", "APPIUM_PIN")
+        drivers = json.loads(host("APPIUM_DRIVER_LIST", appium, "driver", "list", "--installed", "--json"))
+        require(drivers.get("xcuitest", {}).get("version") == "12.12.2", "XCUITEST_PIN")
+
+        def booted(stage):
+            return json.loads(host(stage, *sim, "list", "devices", "booted", "--json"))["devices"]
+
+        require(not any(booted("INITIAL_BOOTED_SIMULATORS").values()), "ISOLATED_HOST_REQUIRED")
+        kind = [d["identifier"] for d in json.loads(
+            host("SIMULATOR_DEVICE_TYPES", *sim, "list", "devicetypes", "--json"))["devicetypes"]
+            if d["name"] == MODELS[args.platform]]
+        require(len(kind) == 1, "SIMULATOR_DEVICE_TYPE")
+        name = "LittleLeaf-CI03-" + secrets.token_hex(12)
+        created = host("SIMULATOR_CREATE", *sim, "create", name, kind[0], RUNTIME).strip()
+        require(UID.fullmatch(created), "NEW_SIMULATOR_ID")
+        udid = created
+        host("SIMULATOR_BOOT_STATUS", *sim, "bootstatus", udid, "-b", timeout=210)
+        running = [(runtime, d) for runtime, devices in booted("SIMULATOR_BOOTED_IDENTITY").items()
+                   for d in devices]
         require(len(running) == 1 and running[0][0] == RUNTIME
                 and running[0][1].get("name") == name and running[0][1].get("udid") == udid,
                 "EXACT_FRESH_SIMULATOR")
@@ -248,6 +270,7 @@ def disposable_trial(args):
             port = reservation.getsockname()[1]
         app = subprocess.Popen([appium, "--address", "127.0.0.1", "--port", str(port), "--log-level", "error"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=environment)
+
         def status():
             require(app.poll() is None, "LOCAL_APPIUM_EXITED")
             try:
@@ -257,34 +280,60 @@ def disposable_trial(args):
                     return False
                 raise
             return isinstance(result, dict) and result.get("ready") is True
+
         wait(status, 25, "LOCAL_APPIUM_STATUS")
         if args.native_wda_only:
-            return run_stages(lambda method, route, body: wire(port, method, route, body),
-                              udid, None, native_wda_only=True)
-        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), LocalProbe) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            try:
-                target = f"http://127.0.0.1:{server.server_port}/probe"
-                return run_stages(lambda method, route, body: wire(port, method, route, body),
-                                  udid, target)
-            finally:
-                server.shutdown()
+            primary = run_stages(lambda method, route, body: wire(port, method, route, body),
+                                 udid, None, native_wda_only=True)
+        else:
+            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), LocalProbe) as server:
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                try:
+                    target = f"http://127.0.0.1:{server.server_port}/probe"
+                    primary = run_stages(lambda method, route, body: wire(port, method, route, body),
+                                         udid, target)
+                finally:
+                    server.shutdown()
+    except Exception as error:
+        primary = failure(error)
+
+    # Bound the evidence to a completed primary phase, before running teardown.
+    # The final aggregate below still fails closed if teardown is interrupted.
+    try:
+        primary_ready(primary)
     finally:
-        try:
-            if app is not None and app.poll() is None:
+        if udid is not None:
+            cleanup = finish_trial(app, host, sim, udid)
+    return primary, cleanup
+
+
+def finish_trial(app, host, sim, udid):
+    stages = {"appium_stop": {"passed": None}, "simulator_shutdown": {"passed": False},
+              "simulator_delete": {"passed": False}}
+    try:
+        if app is not None:
+            if app.poll() is None:
                 app.terminate()
                 try:
                     app.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     app.kill()
                     app.wait(timeout=5)
-        finally:
-            with contextlib.suppress(StageError):
-                host(*sim, "shutdown", udid)
-            try:
-                host(*sim, "delete", udid)
-            except StageError:
-                raise StageError("DISPOSABLE_SIMULATOR_CLEANUP_FAILED") from None
+            stages["appium_stop"] = {"passed": True}
+    except Exception:
+        stages["appium_stop"] = {"passed": False, "cause": "APP_STOP_FAILED"}
+    for label, verb in (("simulator_shutdown", "shutdown"), ("simulator_delete", "delete")):
+        try:
+            host(label.upper(), *sim, verb, udid)
+            stages[label] = {"passed": True}
+        except StageError as error:
+            stages[label] = {"passed": False, "cause": error.cause}
+        except Exception:
+            stages[label] = {"passed": False, "cause": "UNVERIFIED"}
+    # As in the previous probe, successful deletion subsumes a failed/no-op shutdown.
+    passed = stages["appium_stop"]["passed"] is not False and stages["simulator_delete"]["passed"]
+    return {"stage": "DISPOSABLE_SIMULATOR_CLEANUP_PASSED" if passed
+            else "DISPOSABLE_SIMULATOR_CLEANUP_FAILED", "passed": passed, **stages}
 
 
 def main(argv=None):
@@ -295,14 +344,14 @@ def main(argv=None):
     parser.add_argument("--native-wda-only", action="store_true", required=True,
                         help="Stop after the isolated native session and teardown; never launch Safari.")
     args = parser.parse_args(argv)
-    try:
-        output = disposable_trial(args)
-    except StageError as error:
-        output = {"stage": error.stage, "cause": error.cause, "passed": False, "game_verified": False}
-    except (OSError, ValueError, KeyError, TypeError):
-        output = {"stage": "HARNESS_SETUP_ERROR", "passed": False, "game_verified": False}
-    print(json.dumps(output, sort_keys=True))
-    return 0 if output["passed"] else 1
+    def primary_ready(receipt):
+        print(json.dumps({"receipt": "CI03_NATIVE_PRIMARY", **receipt}, sort_keys=True), flush=True)
+
+    primary, cleanup = disposable_trial(args, primary_ready=primary_ready)
+    passed = primary["passed"] and cleanup["passed"] is True
+    print(json.dumps({"receipt": "CI03_NATIVE_FINAL", "passed": passed, "game_verified": False,
+                      "primary": primary, "cleanup": cleanup}, sort_keys=True), flush=True)
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":

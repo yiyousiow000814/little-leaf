@@ -95,11 +95,12 @@ stage=NATIVE_ONLY_BOUND_SOURCE
 probe="$src/safari_session_preflight_locked_native.py"
 entry="$project/node_modules/appium/index.js"
 [[ ! -L "$probe" && -f "$probe" && ! -L "$entry" && -f "$entry" && -x "$entry" ]]
-printf '%s  %s\n' 73c43f97093c0315024e2e74040ecc7e99f9c015ee3af45642d6383496fb5b1c "$probe" |
+printf '%s  %s\n' 231b7bc5d2fa9032f2f7b62fe09a3aca863f97c8379075ec7615e2180662701b "$probe" |
     shasum -a 256 --check - >/dev/null
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
 
 stage=NATIVE_WDA_ONLY
-"${runner_env[@]}" "GITHUB_ACTIONS=$GITHUB_ACTIONS" "RUNNER_ENVIRONMENT=$RUNNER_ENVIRONMENT" \
+bash "$src/run-native-receipts.sh" "$work/native-receipts.jsonl" \
+    "${runner_env[@]}" "GITHUB_ACTIONS=$GITHUB_ACTIONS" "RUNNER_ENVIRONMENT=$RUNNER_ENVIRONMENT" \
     "RUNNER_TEMP=$RUNNER_TEMP" /usr/bin/python3 "$probe" --appium "$entry" \
     --platform iphone --approve-disposable-simulator --native-wda-only

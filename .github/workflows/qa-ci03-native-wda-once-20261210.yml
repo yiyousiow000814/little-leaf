@@ -1,5 +1,5 @@
 # Offline review input only. Do not publish or trigger without exact approval.
-name: CI03 locked native-only Mac preflight
+name: CI03 locked native-only Mac diagnostic receipts
 on: create
 permissions:
   contents: read
@@ -8,8 +8,8 @@ jobs:
     if: >-
       github.repository == 'yiyousiow000814/little-leaf' &&
       github.event_name == 'create' && github.event.ref_type == 'branch' &&
-      github.event.ref == 'qa/ci03-native-wda-once-20261210' && github.run_attempt == '1' &&
-      github.ref == 'refs/heads/qa/ci03-native-wda-once-20261210' &&
+      github.event.ref == 'qa/ci03-native-wda-receipts-r2-20261211' && github.run_attempt == '1' &&
+      github.ref == 'refs/heads/qa/ci03-native-wda-receipts-r2-20261211' &&
       github.actor == github.repository_owner
     runs-on: macos-15
     timeout-minutes: 12
