@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/rendering/cafe_art_kit.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art_review/human-anime-lawn.png" id="lawn"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wall.png" id="wall"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wall-half.png" id="wall_half"]
+[ext_resource type="Texture2D" path="res://assets/art_review/human-anime-furniture.png" id="furniture"]
+[ext_resource type="Texture2D" path="res://assets/art_review/heads.png" id="heads"]
+[ext_resource type="Texture2D" path="res://assets/art_review/human-anime-tree.png" id="oak_tree"]
+[ext_resource type="Texture2D" path="res://assets/art_review/painted-flowers.png" id="shrub"]
+[ext_resource type="Texture2D" path="res://assets/art_review/joinery.png" id="joinery"]
+[ext_resource type="Texture2D" path="res://assets/art_review/register.png" id="register"]
+[ext_resource type="Texture2D" path="res://assets/art_review/attire.png" id="attire"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wardrobe.png" id="wardrobe"]
+[ext_resource type="Texture2D" path="res://assets/art_review/tableware.png" id="tableware"]
+[ext_resource type="Texture2D" path="res://assets/art_review/wall-art.png" id="wall_art"]
+[ext_resource type="Texture2D" path="res://assets/art_review/painted-flowers.png" id="garden"]
+
+[ext_resource type="Texture2D" path="res://assets/art_review/painted-rabbit.png" id="rabbit"]
+
+[ext_resource type="Script" path="res://scripts/rendering/cafe_human_review_art.gd" id="human_script"]
+[ext_resource type="Texture2D" path="res://assets/art_review/human-anime-people.png" id="human_people"]
+
+[sub_resource type="Resource" id="HumanArt"]
+script = ExtResource("human_script")
+texture = ExtResource("human_people")
+cell_size = 128
+native_pixels = false
+head_width = 31.0
+
+[resource]
+script = ExtResource("1")
+lawn = ExtResource("lawn")
+wall = ExtResource("wall")
+wall_half = ExtResource("wall_half")
+furniture = ExtResource("furniture")
+heads = ExtResource("heads")
+oak_tree = ExtResource("oak_tree")
+shrub = ExtResource("shrub")
+joinery = ExtResource("joinery")
+register = ExtResource("register")
+attire = ExtResource("attire")
+wardrobe = ExtResource("wardrobe")
+rabbit = ExtResource("rabbit")
+human = SubResource("HumanArt")
+tableware = ExtResource("tableware")
+wall_art = ExtResource("wall_art")
+garden = ExtResource("garden")

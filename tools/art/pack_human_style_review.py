@@ -1,4 +1,4 @@
-"""Register independent AI sprite studies to the existing café atlas and rig."""
+"""Register independent AI sprite studies to the existing cafÃƒÂ© atlas and rig."""
 import argparse
 import json
 from pathlib import Path
@@ -9,6 +9,10 @@ from PIL import Image, ImageDraw, ImageOps
 from pack_illustrated_review import FURNITURE, contact_shadow, warp_face
 
 MARKS = {
+    "anime": (
+        ((1379,145),(1551,59),(1723,143),(1556,212),(1398,336),(1574,389),(1705,327)),
+        ((50,582),(221,502),(392,581),(224,655),(65,777),(240,830),(377,766)),
+    ),
     "illustrated": (
         ((1379,116),(1507,51),(1723,139),(1608,207),(1399,326),(1609,405),(1712,333)),
         ((48,561),(179,495),(389,580),(270,650),(59,757),(269,847),(380,780)),
@@ -25,6 +29,24 @@ def key_blue(image):
     key = np.minimum((b-g-12)/12, (b-r-19)/19)
     alpha = np.clip(1-key,0,1)*255
     return Image.fromarray(np.dstack((values,alpha)).astype(np.uint8))
+
+def key_anime_background(im,keep_filled=False):
+    # Measure the fixed blue backdrop. For characters remove only connected
+    # blue so the matching shades inside the chef's hair remain filled.
+    pixels=np.asarray(im.convert("RGB")).astype(float)
+    backdrop=np.median(pixels[:,:16].reshape(-1,3),axis=0)
+    error=np.max(np.abs(pixels-backdrop),axis=2)
+    background=Image.fromarray(np.where(error<23,0,255).astype(np.uint8))
+    if keep_filled:
+        ImageDraw.floodfill(background,(0,0),127)
+        alpha=np.where(np.asarray(background)==127,0,255)
+    else:
+        alpha=np.where(error<23,0,255)
+    return Image.fromarray(np.dstack((pixels,alpha)).astype(np.uint8))
+
+def read_sheet(source,style,kind):
+    raw=Image.open(source/f"{style}-{kind}.png")
+    return key_anime_background(raw,kind=="people") if style=="anime" else key_blue(raw)
 
 def crop_trim(im):
     bounds = im.getchannel("A").point(lambda v: 255 if v>=170 else 0).getbbox()
@@ -62,7 +84,7 @@ def paste_into(canvas,im,rect,filter):
     canvas.paste(im.resize((w,h),filter),(x,y))
 
 def people(source,out,style,stats):
-    sheet=key_blue(Image.open(source/f"{style}-people.png"))
+    sheet=read_sheet(source,style,"people")
     factor=1 if style=="pixel" else 2
     size=64*factor
     sampler=Image.Resampling.NEAREST if factor==1 else Image.Resampling.LANCZOS
@@ -71,6 +93,9 @@ def people(source,out,style,stats):
     # role rows and manually registered before export.
     necks=(.455,.397,.401) if style=="illustrated" else (.49,.423,.43)
     hems=(.837,.65,.803)
+    if style=="anime":
+        necks=(.435,.390,.397)
+        hems=(.84,.751,.787)
     for role in range(3):
         for direction in range(4):
             patch=crop_trim(subcell(sheet,direction,role,3))
@@ -106,7 +131,9 @@ def cabinet(sheet,style,turn):
     # The generated burners drift across the worktop. Keep the real stove
     # vessel and its renderer-owned contact. A blank source enamel patch
     # supplies the correctly projected top under that separate vessel.
-    color_source=sheet.crop((1430,94,1485,120) if front else (166,520,221,547)).resize((55,26))
+    tile=((1430,94,1485,120) if front else (166,520,221,547))
+    if style=="anime":tile=((1436,133,1472,154) if front else (101,585,137,603))
+    color_source=sheet.crop(tile).resize((55,26))
     top=warp_face(color_source,((0,13),(27,0),(54,13),(27,25)),(left,far,right,near),output.size)
     d=Image.new("L",output.size)
     ImageDraw.Draw(d).polygon((left,far,right,near),fill=255)
@@ -122,7 +149,7 @@ def cabinet(sheet,style,turn):
     return output
 
 def props(source,out,style,stats):
-    sheet=key_blue(Image.open(source/f"{style}-props.png"))
+    sheet=read_sheet(source,style,"props")
     sampler=Image.Resampling.NEAREST if style=="pixel" else Image.Resampling.LANCZOS
     atlas=Image.open(out/"painted-furniture.png").convert("RGBA")
     if style=="pixel":
@@ -169,16 +196,18 @@ def props(source,out,style,stats):
     base=grass.crop((grass.width//3,grass.height//3,2*grass.width//3,2*grass.height//3)).convert("L")
     detail=np.asarray(base.resize((64,64),sampler),dtype=float)
     # Quiet use of the sample's texture instead of tiling its visible clumps.
-    rgb=np.asarray((157,172,137))+np.clip((detail-np.median(detail))*.14,-3,3)[:,:,None]
+    turf=(169,188,144) if style=="anime" else (157,172,137)
+    rgb=np.asarray(turf)+np.clip((detail-np.median(detail))*.14,-3,3)[:,:,None]
     Image.fromarray(rgb.astype(np.uint8)).save(out/f"human-{style}-lawn.png")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source",type=Path)
     parser.add_argument("output",type=Path)
+    parser.add_argument("--style",choices=("illustrated","pixel","anime"),action="append")
     args=parser.parse_args()
     stats=[]
-    for style in ("illustrated","pixel"):
+    for style in (args.style or ("illustrated","pixel")):
         people(args.source,args.output,style,stats)
         props(args.source,args.output,style,stats)
-    (args.source/"native-grid-observations.json").write_text(json.dumps(stats,indent=2),encoding="utf-8")
+    if stats:(args.source/"native-grid-observations.json").write_text(json.dumps(stats,indent=2),encoding="utf-8")

@@ -3,6 +3,7 @@ extends Resource
 @export var texture: Texture2D
 @export var cell_size := 128
 @export var native_pixels := false
+@export var head_width := 28.0
 
 func role_index(role: String) -> int:
 	if role=="chef":return 0
@@ -23,7 +24,7 @@ func _draw(view: Node2D, destination: Rect2, row: int, column: int, tint:=Color.
 		view,texture,destination,source,view.col(tint))
 
 func head(view: Node2D, at: Vector2, role: int, facing: int) -> void:
-	_draw(view,Rect2(at+Vector2(-14,-54),Vector2(28,26)),role,facing)
+	_draw(view,Rect2(at+Vector2(-head_width*.5,-54),Vector2(head_width,26)),role,facing)
 
 func torso(view: Node2D, at: Vector2, role: int, facing: int) -> void:
 	_draw(view,Rect2(at+Vector2(-11,-31),Vector2(22,22)),role+3,facing)
