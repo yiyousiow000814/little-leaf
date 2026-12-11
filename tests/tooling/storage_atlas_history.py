@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "fb8a00035dd3e2a1bd132be7651bec25c7af6d5b32714d78a9f10ae6d4527180"
+CURRENT_ATLAS_MANIFEST_SHA = "29ed3989dd91a7860005c225a6406e74522e6b574aaac22d38baef980238bbab"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,37 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Covered stove pickup source tree ",
+        "626a90e8d0d8adb81cd454cdbcd05e3f4855028f, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 c9e2d3dd0038d66b031d58cf2edecc8064e9ef4cee92f8500a214f40d8b39b5d. "
+        "The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/persistence/cafe_runtime_codec.gd",
+                "b261dabaec7d3c4942afb34163aeb0f5025d0bf122fe5b5a3fcf45ee79be165b",
+                "aeaa4a70421b5039195365011ca77c60ee331dde7de7e486b4ebd724cee6d64b",
+            ),
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "748c1400196809f1e082a57608545f71947ae85d4b8168d60318f5ff80457a81",
+                "f0298f9db4c5bef6d089b0e7bd60c980c5a5928d9df252b83b3c03c8c9b78877",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "69d63b86aa5ea384e7520f612be9ba8b9c9b0fac731a33c05094a6f5e9a57ee6",
+                "3365e44277a1ec3496f770269b74870dbc554ec0ba0ad11129d82cfaff5f2eb0",
+            ),
+            (
+                "scripts/rendering/illustrated_furniture.gd",
+                "f36b9bfcc031b9c878a1f87bb891ef3a08f9b0dd784bff2105d4ecdfccde6bf8",
+                "ef165839273899ed7f9d06160f6343ff4925ae08e1c3950e0bb43f4dd48567ad",
+            ),
+        ),
+        "fb8a00035dd3e2a1bd132be7651bec25c7af6d5b32714d78a9f10ae6d4527180",
+        source_count=85,
+    ),
     AtlasRollback(
         "; Gameplay closeout source tree ",
         "3baae62445ef4a1a7b341bbf6bee9fde300e0772, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "

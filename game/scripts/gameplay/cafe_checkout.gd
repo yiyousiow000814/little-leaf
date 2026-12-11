@@ -145,7 +145,7 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
  for actor in actors:
   if m.cell_center(Vector2i(int(item.x),int(item.z))).distance_to(actor)<.9:return "Register deployment is waiting for a clear tile"
  return ""
-static func ensure(m,actors:Array=[])->bool:
+static func ensure(m,actors:Array=[],preferred_rotation:int=0)->bool:
  if not m.included_checkout_pending:return not register(m).is_empty() and m.cashiers==1
  if not register(m).is_empty():return m._fail("Included register entitlement is inconsistent")
  # The grid visits each row/column cell once by construction; only the three
@@ -157,7 +157,8 @@ static func ensure(m,actors:Array=[])->bool:
    var cell=Vector2i(x,z)
    if not priority.has(cell):candidates.append(cell)
  for cell in candidates:
-  for rotation in range(4):
+  for offset in range(4):
+   var rotation=posmod(preferred_rotation+offset,4)
    if not m.can_place("register",cell.x,cell.y,-1,rotation):continue
    var item={"id":m._next_item_id,"kind":"register","x":cell.x,"z":cell.y,"rot":rotation}
    var layout=m.items.duplicate(true);layout.append(item)

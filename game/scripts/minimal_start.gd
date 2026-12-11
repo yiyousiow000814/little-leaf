@@ -10,6 +10,7 @@ static func apply(model):
 	model.included_bin_pending=false
 	model.items.assign(StarterPreset.select_public_furniture(model.items))
 	model.rebuild_dining_sets()
-	model.ensure_basic_register()
+	# Keep the original clear side aisle when the starter counter is absent.
+	model.Checkout.ensure(model,[],1)
 	model.last_event="Your small cafe is ready · Decorate to make it yours"
 	model.changed.emit()
