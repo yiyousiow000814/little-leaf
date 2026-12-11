@@ -541,7 +541,7 @@ func _fit_help_panel():
  for button in help_footer.get_children():
   if button.visible:visible_actions+=1
  var short_landscape=view.y<400 and view.x-insets.x-insets.z>=640
- var desired_columns=3 if compact_actions and (visible_actions>4 or (short_landscape and visible_actions==3)) else 2
+ var desired_columns=3 if compact_actions and (visible_actions>4 or (short_landscape and help_stats_row.visible and visible_actions==3)) else 2
  if compact_actions and help_choices.visible:desired_columns=maxi(2,mini(4,visible_actions))
  var target_width=maxf(340,padding.x+action_width*desired_columns+8*(desired_columns-1)) if compact_actions else 340.0
  if help_choices.visible and view.x>view.y:target_width=maxf(target_width,620)

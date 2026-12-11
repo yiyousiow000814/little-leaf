@@ -59,7 +59,7 @@ class MailNativeReviewTests(unittest.TestCase):
         current_adapter = "d637747b96d713d691b8f9675bdd05a77a3a686dc3ec752022751ddca87375f0"
         # Responsive UI and its regression fixture have their own captures.
         current_layout = {
-            "game/scripts/ui/cafe_compact_ui.gd": "cb630ccb28cf0c3d7e2dbe356c8f59c7024aca2a5967d9879141f502f867a613",
+            "game/scripts/ui/cafe_compact_ui.gd": "6ee7b31a1d6e642ac59e5a5bc4faea746b5caef3ee82c7d801f921bf5548a862",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
         }
