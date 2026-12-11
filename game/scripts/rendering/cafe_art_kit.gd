@@ -14,6 +14,7 @@ extends Resource
 @export var attire: Texture2D
 @export var wardrobe: Texture2D
 @export var rabbit: Texture2D
+@export var human: Resource
 @export var tableware: Texture2D
 @export var wall_art: Texture2D
 @export var garden: Texture2D

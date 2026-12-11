@@ -138,6 +138,9 @@ var blocked=false
 var head_attention=0.0
 var review_art: Resource
 var painted_rabbit := false
+var human: Resource
+var human_role := 0
+var human_facing := 0
 var waiter_tablet=WaiterTabletArt.new()
 func dot(p:Vector2,r:Vector2,c):a._face_ellipse(origin+p,r,c)
 func line(p:Vector2,q:Vector2,c,w=1.0):
@@ -159,7 +162,9 @@ func ellipse(p:Vector2,r:Vector2,c):
  a.ellipse(origin+p,r,c)
 func paw(start:Vector2,tip:Vector2,c,width=4.7):
  var finish=start+(tip-start).normalized()*10.5
- if painted_rabbit:
+ if human!=null:
+  human.limb(a,origin+start,origin+finish,human_role,false,width<4.7)
+ elif painted_rabbit:
   review_art.draw_rabbit_paw(a,origin+start,origin+finish,false,width<4.7)
  elif review_art!=null and review_art.wardrobe!=null:
   review_art.draw_limb(a,origin+start,origin+finish,width,Color(c),false)
@@ -177,6 +182,9 @@ static func shoe_outline(ankle:Vector2,axis:Vector2)->Array:
 func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
  var axis:Vector2=axis_override if axis_override.length_squared()>.01 else (Vector2.RIGHT if profile else Vector2(1,-.48 if back else .48).normalized())
  var center=ankle+axis*1.5;var across=axis.orthogonal()
+ if human!=null:
+  human.shoe(a,origin+center,axis,human_role,not near)
+  return
  if painted_rabbit:
   review_art.draw_rabbit_foot(a,origin+center,axis,near)
   return
@@ -202,7 +210,9 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
   a.line(stroke_origin+(vamp-across*1.15),stroke_origin+(vamp+across*1.15),"b1a782",.7)
  if local:a.art_local_end(placement)
 func leg(hip:Vector2,ankle:Vector2,color,width:float,_seat_mix:float,_axis:Vector2):
- if painted_rabbit:
+ if human!=null:
+  human.limb(a,origin+hip,origin+ankle,human_role,true,width<4.0)
+ elif painted_rabbit:
   review_art.draw_rabbit_paw(a,origin+hip,origin+ankle,true,width<4.0)
  elif review_art!=null and review_art.wardrobe!=null:
   review_art.draw_limb(a,origin+hip,origin+ankle,width,Color(color),true)
@@ -216,6 +226,13 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
  if review_art!=null and review_art.wardrobe!=null:
   fur=["f0dab8","d59156","dbb98f"][species]
   shadow=["d2b494","b27650","baa080"][species]
+ human=review_art.human if review_art!=null and (staff or species!=0) else null
+ if human!=null:
+  human_role=human.role_index(str(settings.get("role","customer")) if staff else "customer")
+  var mirrored=float(settings.get("mirror",1.0))<0.0
+  human_facing=(2 if mirrored else 3) if back else (1 if mirrored else 0)
+  fur=human.ink(human_role)
+  shadow=Color(fur).darkened(.19)
  var action=str(settings.get("action","idle"));var t=float(settings.get("progress",0));var payload=str(settings.get("payload","none"));var tool=str(settings.get("tool","none"))
  # Defensive presentation boundary: an old/direct caller can still pass a
  # kitchen phase. A customer waiting for food has empty hands, never a spatula.
@@ -318,9 +335,10 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   leg(far_hip,far_foot,"938b6c",3.8,seat_mix,legs.far_axis);shoe(far_foot,false,legs.far_axis)
   leg(near_hip,near_foot,"a19774",4.1,seat_mix,legs.near_axis)
  if not overlay:
-  if not retain_body_part("torso",species,cloth,staff):draw_torso(species,cloth,staff)
+  if human!=null:human.torso(a,origin,human_role,human_facing)
+  elif not retain_body_part("torso",species,cloth,staff):draw_torso(species,cloth,staff)
   shoe(near_foot,true,legs.near_axis)
-  if not retain_body_part("apparel",species,cloth,staff):draw_apparel(species,staff)
+  if human==null and not retain_body_part("apparel",species,cloth,staff):draw_apparel(species,staff)
  if not overlay and waiter_tablet.enabled:
   waiter_tablet.draw_strap(a,origin)
   if not back:
@@ -386,7 +404,11 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   else:a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor)
  if not overlay:
   head_attention=waiter_tablet.head_attention
-  if head_attention>.0001:
+  if human!=null:
+   var nod=Vector2(-.25,.85)*head_attention
+   if not dining_pose.is_empty():nod+=dining_pose.head_offset
+   human.head(a,origin+nod,human_role,human_facing)
+  elif head_attention>.0001:
    # A small downward nod and eye shift follows the display, then returns to
    # the guest. Only this moving head uses source geometry; idle stays cached.
    var head_origin=origin

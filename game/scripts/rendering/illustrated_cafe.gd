@@ -131,6 +131,7 @@ static var review_kit: Resource
 
 func use_art_kit(kit: Resource) -> void:
 	art_kit=kit
+	if kit.human!=null and kit.human.native_pixels:texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	ground_art.oak_material=kit.oak
 	var loader=preload("res://scripts/rendering/cafe_prebaked_atlas.gd")
 	var furniture=FurnitureArt.static_atlas

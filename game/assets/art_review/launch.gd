@@ -10,6 +10,10 @@ func _launch() -> void:
 		push_error("Launch the café art preview with --fresh-review to suppress saves.")
 		quit(2)
 		return
-	Illustration.review_kit = load("res://assets/art_review/painted_cafe.tres")
+	var arguments := OS.get_cmdline_user_args()
+	var path := "res://assets/art_review/painted_cafe.tres"
+	if "--human-illustrated" in arguments:path = "res://assets/art_review/human-illustrated.tres"
+	elif "--human-pixel" in arguments:path = "res://assets/art_review/human-pixel.tres"
+	Illustration.review_kit = load(path)
 	if change_scene_to_file("res://main.tscn") != OK:
 		quit(1)
