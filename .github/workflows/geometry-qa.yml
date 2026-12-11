@@ -27,10 +27,13 @@ jobs:
         run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/geometry-tools"
       - name: Capture runtime coordinate observations
         run: |
-          python3 -m tools.geometry_qa.native --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$RUNNER_TEMP/geometry" --mutations
+          python3 -m tools.geometry_qa.native --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$RUNNER_TEMP/geometry" --mutations --headless-probes
       - name: Compare independently against the coordinate contract
         run: |
-          python3 -m tools.geometry_qa --coordinate-capture "$RUNNER_TEMP/geometry/coordinates.json" --output "$RUNNER_TEMP/geometry/runtime-report.json"
+          out="$RUNNER_TEMP/geometry"
+          python3 -m tools.geometry_qa --coordinate-capture "$out/coordinates.json" \
+            --coordinate-mutations "$out/coordinate-mutations.json" --assembly-capture "$out/assembly.json" \
+            --spatial-capture "$out/spatial.json" --drink-capture "$out/drinks.json" --output "$out/runtime-report.json"
       - name: Upload evidence and logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -41,10 +44,22 @@ jobs:
             ${{ runner.temp }}/geometry-tools/godot-toolchain-receipt.json
           if-no-files-found: warn
           retention-days: 7
-  oak-evidence:
-    name: Native oak ordering observations
+  visibility-evidence:
+    name: Native visibility observations (${{ matrix.kind }})
     runs-on: ubuntu-24.04
     timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: oak
+            module: capture_oak
+            script: capture_oak_visibility.gd
+            mutation: --reverse-order
+          - kind: self-occlusion
+            module: capture_self_occlusion
+            script: capture_self_occlusion.gd
+            mutation: --reverse-layer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -55,38 +70,73 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
-      - name: Capture production and isolated oak pixels
+      - name: Capture production and isolated pixels
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
+          GEOMETRY_PROBE_KIND: ${{ matrix.kind }}
+          GEOMETRY_PROBE_MODULE: ${{ matrix.module }}
+          GEOMETRY_PROBE_SCRIPT: ${{ matrix.script }}
+          GEOMETRY_PROBE_MUTATION: ${{ matrix.mutation }}
         shell: bash
         run: |
           set -euo pipefail
           godot="$RUNNER_TEMP/geometry-tools/godot"
-          out="$RUNNER_TEMP/geometry-oak"
+          out="$RUNNER_TEMP/geometry-$GEOMETRY_PROBE_KIND"
           mkdir -p "$out"
           for mode in isolation vanilla mutation-isolation mutation-vanilla; do
             project="$RUNNER_TEMP/geometry-qa-$mode"
             extra=()
             if [[ "$mode" == *vanilla ]]; then extra+=(--vanilla); fi
-            if [[ "$mode" == mutation-* ]]; then extra+=(--reverse-order); fi
-            python3 -m tools.geometry_qa.capture_oak --destination "$project" "${extra[@]}"
+            if [[ "$mode" == mutation-* ]]; then extra+=("$GEOMETRY_PROBE_MUTATION"); fi
+            python3 -m "tools.geometry_qa.$GEOMETRY_PROBE_MODULE" --destination "$project" "${extra[@]}"
             mkdir -p "$out/$mode" "$RUNNER_TEMP/saveguard-oak-$mode"
             export HOME="$RUNNER_TEMP/saveguard-oak-$mode"
             export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
             timeout 240s "$godot" --headless --audio-driver Dummy --path "$project" --editor --import >"$out/$mode-import.log" 2>&1
             GEO_QA_CAPTURE_OUTPUT="$out/$mode" timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
-              "$godot" --audio-driver Dummy --path "$project" --script res://tests/geometry_qa/capture_oak_visibility.gd \
-              -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/$mode-capture.log" 2>&1
+              "$godot" --audio-driver Dummy --path "$project" --script "res://tests/geometry_qa/$GEOMETRY_PROBE_SCRIPT" \
+              -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/$mode-capture.log" 2>&1 || { tail -n 24 "$out/$mode-capture.log"; exit 1; }
           done
-          python3 -m tools.geometry_qa.capture_oak \
-            --capture "$out/isolation" --pristine-capture "$out/vanilla" >"$out/ownership-report.json"
-          python3 -m tools.geometry_qa.capture_oak --reverse-order \
-            --capture "$out/mutation-isolation" --pristine-capture "$out/mutation-vanilla" >"$out/mutation-report.json"
+          python3 -m tools.geometry_qa \
+            "--${GEOMETRY_PROBE_KIND}-captures" "$out/isolation" "$out/vanilla" \
+            "--${GEOMETRY_PROBE_KIND}-mutation-captures" "$out/mutation-isolation" "$out/mutation-vanilla" \
+            --output "$out/runtime-report.json"
       - name: Upload evidence and logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: geometry-oak-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/geometry-oak/
+          name: ${{ matrix.kind }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/geometry-${{ matrix.kind }}/
+          if-no-files-found: warn
+          retention-days: 7
+
+  anatomy-evidence:
+    name: Native character anchor observations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install existing checksum-pinned Godot
+        run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/geometry-tools"
+      - name: Prepare native software rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+      - name: Capture native character anchor observations
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          out="$RUNNER_TEMP/geometry-anatomy"
+          xvfb-run -a -s '-screen 0 1600x1000x24' python3 -m tools.geometry_qa.native \
+            --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$out" --character-anchors
+          python3 -m tools.geometry_qa --anatomy-capture "$out/anatomy-capture.json" --output "$out/runtime-report.json"
+      - name: Upload evidence and logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: geometry-anatomy-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/geometry-anatomy/
           if-no-files-found: warn
           retention-days: 7

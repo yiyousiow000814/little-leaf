@@ -35,8 +35,6 @@ class AnchorObserver extends "res://scripts/rendering/directional_character_art.
 	func draw(artist: Node2D, at: Vector2, species: int, facing_back: bool,
 			walking = false, phase = 0.0, staff = false, side_profile = false,
 			settings: Dictionary = {}):
-		var actual: Dictionary = super.draw(artist, at, species, facing_back, walking,
-			phase, staff, side_profile, settings)
 		var action := str(settings.get("action", "idle"))
 		var on_phase := action == sample_action
 		if sample_action == "neutral":
@@ -44,7 +42,12 @@ class AnchorObserver extends "res://scripts/rendering/directional_character_art.
 				settings.get("payload", "none") == "none" and settings.get("tool", "none") == "none"
 			)
 		if not staff or not on_phase or str(settings.get("role", "")) != "chef":
-			return actual
+			return super.draw(artist, at, species, facing_back, walking, phase, staff, side_profile, settings)
+
+		# Preserve incoming contact data separately from painter geometry.
+		var inputs := settings.duplicate()
+		var actual: Dictionary = super.draw(artist, at, species, facing_back, walking,
+			phase, staff, side_profile, settings)
 
 		var props := {
 			"species_index": species,
@@ -52,22 +55,35 @@ class AnchorObserver extends "res://scripts/rendering/directional_character_art.
 			"action": action,
 			"facing_back": facing_back,
 			"side_profile": side_profile,
-			"mirror": float(settings.get("mirror", 1.0)),
-			"reach_overlay": bool(settings.get("reach_overlay", false)),
-			"hide_reach": bool(settings.get("hide_reach", false)),
+			"mirror": float(inputs.get("mirror", 1.0)),
+			"reach_overlay": bool(inputs.get("reach_overlay", false)),
+			"hide_reach": bool(inputs.get("hide_reach", false)),
 			"walking": walking,
 			"motion_phase": phase,
 			"position": _pair(at),
 			"body_offset": _pair(actual["body"]),
 			"anchors": _extract(actual, ACTOR_ANCHORS, "actor")
 		}
+		if bool(inputs.get("grounded_feet", false)):
+			var support := {}
+			for side in ["left", "right"]:
+				var ground: Variant = inputs.get(side + "_ground")
+				if ground is Vector2 and ground.is_finite():
+					support[side] = {
+						"ground": _pair(ground),
+						"planted": bool(inputs.get(side + "_stance", false)),
+						"plant": int(inputs.get(side + "_plant", -1)),
+					}
+			props["support"] = support
+			props["shoe_slots"] = {"near": str(actual["near_slot"]), "far": str(actual["far_slot"])}
 		if action == "cooking":
 			var grip: Dictionary = actual.get("cooking_pose", {})
 			props["grip"] = _extract(grip, GRIP_ANCHORS, "cooking grip")
-			props["grip_target_input"] = _pair(settings["reach"])
+			props["grip_side"] = "near" if bool(grip.get("use_near", false)) else "far"
+			props["grip_target_input"] = _pair(inputs["reach"])
 			props["grip_origin"] = _pair(at + actual["body"])
-			props["cooking_seconds"] = float(settings.get("cooking_elapsed", 0.0))
-			props["cooking_strength"] = float(settings.get("cooking_strength", 1.0))
+			props["cooking_seconds"] = float(inputs.get("cooking_elapsed", 0.0))
+			props["cooking_strength"] = float(inputs.get("cooking_strength", 1.0))
 		observations.append(props)
 		return actual
 
@@ -117,8 +133,8 @@ func run() -> void:
 	game.editing = false
 	game.model.operating_open = true
 	game._sync_staff_duty()
-	game._update_people()
-	game._animate_staff(SAMPLE_STEP)
+	for settle in range(20):
+		_step(game)
 
 	var samples: Array[Dictionary] = []
 	observer.sample_action = "neutral"
@@ -148,7 +164,7 @@ func run() -> void:
 	if game.save_requests != 0:
 		observer.errors.append("fixture made a save request")
 	var report := {
-		"schema_version": 1,
+		"schema_version": 2,
 		"fixture": FIXTURE_ID,
 		"source_revision": revision,
 		"engine_version": Engine.get_version_info().get("string"),
@@ -159,6 +175,7 @@ func run() -> void:
 		"observation": "production_directional_character_draw_return",
 		"actor_anchors_space": "artist-local projected pixels before draw transform",
 		"grip_anchors_space": "body-local projected pixels before draw transform",
+		"support_anchors_space": "actor-relative unmirrored projected pixels",
 		"calibration": "UNKNOWN",
 		"pixel_ownership_observed": false,
 		"player_save_used": false,
@@ -188,6 +205,7 @@ func _step(game) -> void:
 	game._update_people()
 	game._animate_staff(SAMPLE_STEP)
 	game.illustration.update_motion(SAMPLE_STEP)
+	game.illustration._update_cooking_motion(SAMPLE_STEP)
 
 
 func _capture(game, observer: AnchorObserver) -> Array:

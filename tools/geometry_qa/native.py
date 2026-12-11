@@ -11,8 +11,6 @@ import subprocess
 import shutil
 from tempfile import TemporaryDirectory
 
-from tools.build.project_layout import stage_project
-
 from .coordinates import CAPTURE_MARKER, CAPTURE_OBSERVER, compare_coordinates
 
 
@@ -47,6 +45,17 @@ MUTATIONS = (
         b"var q=Vector2(x-.125,z).rotated(turn*PI/2.0)+Vector2(.125,0)",
         "GEO05", "furniture/plain/1/pivot",
     ),
+    Mutation(
+        "picking region", "scripts/rendering/illustrated_cafe.gd",
+        b"return Vector2i(screen_to_world(p).floor())",
+        b"return Vector2i(screen_to_world(p))", "GEO38", "picking/ground_cells",
+    ),
+    Mutation(
+        "camera resize anchoring", "scripts/rendering/illustrated_cafe.gd",
+        b"pan_offset+=inspection.get_center()-iso(resize_anchor.x,resize_anchor.y)",
+        b"pan_offset+=(inspection.get_center()-iso(resize_anchor.x,resize_anchor.y))*.5",
+        "GEO36", "transition/resize_anchors",
+    ),
 )
 
 
@@ -57,15 +66,16 @@ def _run(command, log, env, timeout):
         )
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
     if result.returncode or any(line.lstrip().startswith(("ERROR:", "SCRIPT ERROR:")) for line in lines):
+        print("\n".join(lines[-24:]), flush=True)
         raise RuntimeError(f"Godot failed or reported an error. See {log}")
     return lines
 
 
-def _capture(command, output, env, revision):
-    lines = _run(command + ["--script", "res://" + CAPTURE_OBSERVER], output, env, 60)
-    captures = [line.removeprefix(CAPTURE_MARKER) for line in lines if line.startswith(CAPTURE_MARKER)]
+def _capture(command, output, env, revision, observer=CAPTURE_OBSERVER, marker=CAPTURE_MARKER, args=()):
+    lines = _run(command + ["--script", "res://" + observer, *args], output, env, 90)
+    captures = [line.removeprefix(marker) for line in lines if line.startswith(marker)]
     if len(captures) != 1:
-        raise RuntimeError(f"Expected one coordinate capture. See {output}")
+        raise RuntimeError(f"Expected one capture from {observer}. See {output}")
     receipt = json.loads(captures[0])
     if receipt.get("source_revision") != revision:
         raise RuntimeError("Godot returned an unexpected source revision.")
@@ -96,6 +106,7 @@ def _check_mutations(command, project, output, env, revision, baseline):
             "original_sha256": sha256(original).hexdigest(),
             "mutated_sha256": sha256(changed).hexdigest(),
             "observation": asdict(matched[0]) if len(matched) == 1 else None,
+            "capture": receipt,
         }
     (output / "coordinate-mutations.json").write_text(
         json.dumps({"source_revision": revision, "findings": findings}, indent=2) + "\n", encoding="utf-8"
@@ -107,15 +118,22 @@ def _check_mutations(command, project, output, env, revision, baseline):
 
 
 def main():
+    from tools.build.project_layout import stage_project
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mutations", action="store_true")
+    parser.add_argument("--headless-probes", action="store_true")
+    parser.add_argument("--character-anchors", action="store_true")
     args = parser.parse_args()
+    if args.character_anchors and (args.mutations or args.headless_probes):
+        parser.error("The character probe runs separately on a native display")
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    source_args = ["game", "platform", "tests/geometry_qa"]
     changes = subprocess.check_output(
-        ["git", "status", "--porcelain", "--untracked-files=all", "--", "game", "platform", CAPTURE_OBSERVER],
+        ["git", "status", "--porcelain", "--untracked-files=all", "--", *source_args],
         text=True,
     )
     if changes:
@@ -130,7 +148,7 @@ def main():
         raise SystemExit("Capture output must be outside production paths.")
     output.mkdir(parents=True, exist_ok=True)
 
-    with TemporaryDirectory(prefix="little-leaf-geometry-") as temporary:
+    with TemporaryDirectory(prefix="little-leaf-saveguard-geometry-") as temporary:
         scratch = Path(temporary)
         project = scratch / "project"
         stage_project(root, project, tests=True, ignore=shutil.ignore_patterns(".godot", "__pycache__"))
@@ -143,10 +161,28 @@ def main():
         }
         command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(project)]
         _run(command + ["--editor", "--import"], output / "import.log", env, 240)
+        if args.character_anchors:
+            from . import anatomy_capture
+            (project / "geometry_qa_disposable.txt").write_text(revision + "\n", encoding="utf-8")
+            command.remove("--headless")
+            receipt = _capture(
+                command, output / "anatomy.log", env, revision,
+                anatomy_capture.CAPTURE_OBSERVER, anatomy_capture.CAPTURE_MARKER,
+                ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial"),
+            )
+            (output / "anatomy-capture.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+            return
+
         receipt = _capture(command, output / "coordinates.log", env, revision)
         (output / "coordinates.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
         if args.mutations:
             _check_mutations(command, project, output, env, revision, receipt)
+        if args.headless_probes:
+            from . import assembly_runtime, spatial_drinks, spatial_runtime
+            for label, module in (("assembly", assembly_runtime), ("spatial", spatial_runtime), ("drinks", spatial_drinks)):
+                receipt = _capture(command, output / f"{label}.log", env, revision,
+                                   module.CAPTURE_OBSERVER, module.CAPTURE_MARKER)
+                (output / f"{label}.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

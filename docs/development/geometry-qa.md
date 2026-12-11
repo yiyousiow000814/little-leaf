@@ -46,6 +46,21 @@ The runner and tools live outside `game/`. The capture fixtures are staged
 only for tests. Engine timing and package inspection are acceptance evidence
 still to collect.
 
+## Qualification increments
+
+- [Foundation PR #525](https://github.com/yiyousiow000814/little-leaf/pull/525)
+  established the exact-source registry and offline kernels, 59 coordinate
+  comparisons, and native oak rendering controls with four replicated
+  fault injections.
+- The expanded inspection records furniture atlas part crops and baked turns,
+  model composition and route cases, projected drink geometry, camera and
+  picking transitions, character anchor and self-occlusion cases. Individual
+  probe evidence remains scoped to the observed part, pose, rotation and path.
+- A mandatory row requires all case IDs and their independently reviewed
+  acceptance references. Scoped probes and unsupported applicability claims
+  leave that row unresolved. An observed failure stays visible even if
+  applicability had previously been exempted.
+
 ## Calibration and scope
 
 - **Mathematical invariants** cover operations such as affine inversion,

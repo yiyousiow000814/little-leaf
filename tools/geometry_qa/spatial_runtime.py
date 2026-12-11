@@ -1,0 +1,238 @@
+"""Independent fixture oracles for scoped logical, access and wall observations."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from math import isfinite
+
+from .spatial import reachable_paths
+
+CAPTURE_KIND = "godot-production-spatial-api-v1"
+CAPTURE_MARKER = "GEOMETRY_SPATIAL_OBSERVATIONS "
+CAPTURE_OBSERVER = "tests/geometry_qa/capture_spatial.gd"
+
+# The starter layout's approved logical footprint is 12 x 9. The first
+# west-front plot adds a 3 x 3 region without installing flooring.
+STARTER = frozenset((x, z) for x in range(12) for z in range(9))
+FRONT_PLOT = frozenset((x, z) for x in range(3) for z in range(9, 12))
+DINING = {
+    "table_set": "chair",
+    "table_set_cottage": "chair",
+    "table_set_retro": "chair",
+    "table_set_refined": "chair",
+    "table_set_legacy_bench": "bench",
+}
+# Rotation zero faces south in the model's x/z grid. These are literal
+# fixture locations about origin (4,4), independent of the placement code.
+SEAT_CELLS = ((4, 5), (3, 4), (4, 3), (5, 4))
+DIRECTION_CONSTRAINTS = {
+    "door_grid": ("GEO20", False),
+    "wall_grid": ("GEO20", True),
+    "wall_grid_reverse": ("GEO20", True),
+    "wall_cross": ("GEO18", True),
+    "wall_cross_reverse": ("GEO18", True),
+    "wall_ends_before_point": ("GEO18", False),
+    "door_cross": ("GEO18", False),
+    "door_diagonal_into_jamb": ("GEO18", True),
+}
+CLEARANCE_CONSTRAINTS = {
+    "dining_unowned_seat": ("GEO16", "dining:table_set", False),
+    "dining_owned_seat": ("GEO16", "dining:table_set", True),
+    "dining_occupied_seat": ("GEO18", "dining:table_set", False),
+    "dining_free_seat": ("GEO18", "dining:table_set", True),
+    "plant_body_penetration": ("GEO18", "furniture:plant", False),
+    "plant_body_clear": ("GEO18", "furniture:plant", True),
+    "plant_body_corner_clear": ("GEO18", "furniture:plant", True),
+    "rug_body_overlap": ("GEO18", "furniture:rug", True),
+}
+_GROUND_EPSILON = 0.00001
+
+
+@dataclass(frozen=True)
+class SpatialComparison:
+    asset_id: str
+    rule: str
+    case: str
+    status: str
+    measured: object
+    expected: object
+    tolerance: float
+    source_revision: str
+    observation: str
+
+
+def _group(value):
+    return value if isinstance(value, Mapping) else {}
+
+
+def _cell(cell, *, width=2):
+    return (
+        isinstance(cell, (list, tuple))
+        and len(cell) == width
+        and all(type(coordinate) is int for coordinate in cell)
+    )
+
+
+def _cell_array(value, *, width=2):
+    return isinstance(value, list) and all(_cell(cell, width=width) for cell in value)
+
+
+def _part_array(value):
+    return isinstance(value, list) and all(
+        isinstance(row, (list, tuple)) and len(row) == 4
+        and type(row[0]) is str and _cell(row[1:], width=3)
+        for row in value
+    )
+
+
+def _finite(value):
+    try:
+        return type(value) in (int, float) and isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _aperture_array(value):
+    return isinstance(value, list) and all(
+        isinstance(row, (tuple, list)) and len(row) == 8
+        and type(row[0]) is str and all(map(_finite, row[1:]))
+        for row in value
+    )
+
+
+def _same_apertures(observed, expected):
+    return len(observed) == len(expected) and all(
+        actual[0] == reference[0]
+        and all(abs(a - b) <= _GROUND_EPSILON for a, b in zip(actual[1:], reference[1:]))
+        for actual, reference in zip(observed, expected)
+    )
+
+
+def _cell_set_matches(observed, expected):
+    return len(observed) == len(expected) and set(map(tuple, observed)) == set(expected)
+
+
+def _path_length(previous, start, finish):
+    if finish not in previous:
+        return None
+    steps = 0
+    while finish != start:
+        finish = previous[finish]
+        steps += 1
+    return steps
+
+
+def _route_constraint(observed, start, finish, blocked_edges):
+    walkable = STARTER - {(3, 2)}
+    previous = reachable_paths(walkable, blocked_edges, start)
+    shortest = _path_length(previous, start, finish)
+    expectation = {
+        "start": start,
+        "finish": finish,
+        "shortest_steps": shortest,
+        "cardinal_unblocked_walkable_steps": True,
+    }
+    cells = list(map(tuple, observed))
+    if not cells or shortest is None:
+        return not cells and shortest is None, expectation
+    barriers = {frozenset(edge) for edge in blocked_edges}
+    legal = (
+        cells[0] == start and cells[-1] == finish and len(cells) == shortest + 1
+        and all(cell in walkable for cell in cells)
+        and all(
+            abs(first[0] - second[0]) + abs(first[1] - second[1]) == 1
+            and frozenset((first, second)) not in barriers
+            for first, second in zip(cells, cells[1:])
+        )
+    )
+    return legal, expectation
+
+
+def compare_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple[SpatialComparison, ...]:
+    """Compare a pinned capture; missing or malformed evidence remains UNKNOWN."""
+    claim = _group(receipt)
+    source_valid = (
+        claim.get("capture_kind") == CAPTURE_KIND
+        and claim.get("source_revision") == expected_source_revision
+        and isinstance(claim.get("godot"), str)
+        and bool(claim.get("godot"))
+    )
+    raw = claim if source_valid else {}
+    comparisons = []
+
+    def record(asset, rule, name, value, expected, verdict, *, tolerance=0):
+        status = "UNKNOWN" if verdict is None else "PASS" if verdict else "FAIL"
+        comparisons.append(SpatialComparison(
+            asset, rule, name, status, value, expected, tolerance, expected_source_revision,
+            name if source_valid else "missing or mismatched capture provenance",
+        ))
+
+    def binary(asset, rule, name, value, expected):
+        record(asset, rule, name, value, expected, value == expected if type(value) is bool else None)
+
+    floor = _group(raw.get("floor"))
+    for name, cells in (("initial_owned", STARTER), ("expanded_owned", STARTER | FRONT_PLOT)):
+        observed = floor.get(name)
+        expected = sorted(cells)
+        valid = _cell_set_matches(observed, expected) if _cell_array(observed) else None
+        record("floor:warm_oak", "GEO16", f"floor/{name}", observed, expected, valid)
+    for name in ("initial_finishes", "expanded_finishes"):
+        observed = floor.get(name)
+        expected = sorted(f"{x},{z}" for x, z in STARTER)
+        valid = None
+        if isinstance(observed, list) and all(type(value) is str for value in observed):
+            valid = sorted(observed) == expected
+        record("floor:warm_oak", "GEO16", f"floor/{name}", observed, expected, valid)
+    binary("floor:warm_oak", "GEO16", "floor/buy_front", floor.get("buy_front"), True)
+
+    dining = _group(raw.get("dining"))
+    for kind, seat in DINING.items():
+        asset = f"dining:{kind}"
+        for turn, (x, z) in enumerate(SEAT_CELLS):
+            key = f"{kind}/{turn}"
+            row = _group(dining.get(key))
+            binary(asset, "GEO16", f"dining/{key}/owned_clear", row.get("owned_clear"), True)
+            fields = ("preview",)
+            if seat != "bench":
+                binary(asset, "GEO16", f"dining/{key}/placed", row.get("placed"), True)
+                fields += ("installed",)
+            for field in fields:
+                observed = row.get(field)
+                expected = [("table", 4, 4, turn), (seat, x, z, turn)]
+                valid = list(map(tuple, observed)) == expected if _part_array(observed) else None
+                record(asset, "GEO16", f"dining/{key}/{field}", observed, expected, valid)
+
+    clearance = _group(raw.get("clearance"))
+    for name, (rule, asset, expected) in CLEARANCE_CONSTRAINTS.items():
+        binary(asset, rule, f"clearance/{name}", clearance.get(name), expected)
+
+    door = _group(raw.get("door"))
+    apertures = door.get("apertures")
+    expected_apertures = [("door", 0, 5, 0, 6, 0, 97, 1)]
+    valid = _same_apertures(apertures, expected_apertures) if _aperture_array(apertures) else None
+    record("opening:door", "GEO17", "door/apertures", apertures, expected_apertures, valid,
+           tolerance=_GROUND_EPSILON)
+    entrances = door.get("entrances")
+    expected_entrances = [(0, 5, -1, 5)]
+    valid = _cell_set_matches(entrances, expected_entrances) if _cell_array(entrances, width=4) else None
+    record("opening:door", "GEO20", "door/entrances", entrances, expected_entrances, valid)
+    for name, (rule, expected) in DIRECTION_CONSTRAINTS.items():
+        binary("opening:door", rule, f"door/{name}", door.get(name), expected)
+
+    routes = _group(raw.get("routes"))
+    partition = tuple(((3, z), (4, z)) for z in range(9))
+    open_partition = partition[:3] + partition[4:]
+    for name, finish, walls in (
+        ("detour", (7, 2), ()),
+        ("blocked_target", (3, 2), ()),
+        ("rug_target", (6, 2), ()),
+        ("outside_target", (12, 2), ()),
+        ("closed_partition", (7, 2), partition),
+        ("open_partition", (7, 2), open_partition),
+    ):
+        observed = routes.get(name)
+        measured = _cell_array(observed)
+        verdict, expected = _route_constraint(observed if measured else [], (2, 2), finish, walls)
+        record("floor:warm_oak", "GEO20", f"routes/{name}", observed, expected, verdict if measured else None)
+
+    return tuple(comparisons)

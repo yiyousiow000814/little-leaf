@@ -14,7 +14,7 @@ OPENINGS = "game/scripts/gameplay/cafe_wall_openings.gd"
 CHARACTER = "game/scripts/rendering/directional_character_art.gd"
 EXTERIOR = "game/scripts/world/exterior_environment.gd"
 ATLAS = "game/data/prebaked_atlas_manifest.json"
-FURNITURE = "game/scripts/rendering/illustrated_furniture.gd"
+FURNITURE_ATLAS = "game/scripts/rendering/furniture_static_atlas.gd"
 
 UNMEASURED_FIELDS = (
     "coordinate_space", "units", "dimensions", "pivot", "footprint", "visual_bounds",
@@ -83,6 +83,34 @@ def _members(source, name, field_name):
     return values
 
 
+def _atlas_parts(source):
+    parts = _strings(source, "PARTS")
+    one_orientation = set(_strings(source, "SINGLE_VARIANT_PARTS"))
+    rect_fields = r"\s*,\s*".join([r"(-?\d+)"] * 4)
+    pattern = re.compile(r'"([^"\n]+)"\s*:\s*Rect2\(\s*' + rect_fields + r"\s*\)")
+    ranges = _declaration(source, "PART_BOUNDS", "{")
+    matches = pattern.findall(ranges)
+    rectangles = {key: [int(x), int(y), int(w), int(h)] for key, x, y, w, h in matches}
+    if not parts or len(parts) != len(set(parts)):
+        raise ValueError("Furniture atlas part list is empty or contains duplicates")
+    unsupported = pattern.sub("", ranges).replace(",", "").strip()
+    if set(parts) != rectangles.keys() or len(matches) != len(rectangles) or unsupported:
+        raise ValueError("Furniture atlas parts and literal crop bounds disagree")
+    if not one_orientation.issubset(parts):
+        raise ValueError("Furniture atlas has an undeclared one-orientation part")
+    for key in parts:
+        bounds = rectangles[key]
+        if min(bounds[2:]) <= 0:
+            raise ValueError(f"{key}: non-positive crop bounds")
+        yield key, {
+            "units": "px",
+            "coordinate_space": "furniture-art-local",
+            "visual_bounds": {"representation": "declared atlas crop", "rect": bounds},
+            "transforms": {"baked_quarter_turns": [0] if key in one_orientation else [0, 1, 2, 3]},
+            "parent": "atlas:furniture",
+        }
+
+
 def discover(root: Path, tracked_paths):
     """Return registered identities and any unresolved inventory source failures."""
     assets = {}
@@ -140,6 +168,13 @@ def discover(root: Path, tracked_paths):
     # Catalog entries above are identities. These jobs are source discovery
     # candidates for procedural families and source-backed art with no catalog.
     tracked_paths = set(tracked_paths)
+    if FURNITURE_ATLAS in tracked_paths:
+        try:
+            source = (root / FURNITURE_ATLAS).read_text(encoding="utf-8")
+            for key, properties in _atlas_parts(source):
+                add("atlas-part", [key], FURNITURE_ATLAS, properties)
+        except (OSError, ValueError) as error:
+            issues.append(f"{FURNITURE_ATLAS}: {error}")
     projection = "game/scripts/rendering/illustrated_cafe.gd"
     if projection in tracked_paths:
         add("system", ["projection"], projection)
@@ -147,8 +182,10 @@ def discover(root: Path, tracked_paths):
         candidate = Path(path)
         if path.startswith(("game/scripts/rendering/", "game/scripts/world/")) and candidate.suffix == ".gd":
             add("generator", [path.removeprefix("game/scripts/")], path, registered=False)
-        if path.startswith(("game/assets/exterior/", "game/assets/effects/", "game/assets/characters/")) and candidate.suffix.lower() in {
-            ".svg", ".png", ".webp", ".glb", ".gltf", ".tscn", ".tres",
-        }:
-            add("resource", [path.removeprefix("game/assets/")], path, registered=False)
+        parts = candidate.parts
+        if parts[:2] == ("game", "assets") and len(parts) >= 4:
+            if parts[2] not in {"audio", "branding", "cache", "fonts", "ui"} and candidate.suffix.lower() in {
+                ".svg", ".png", ".webp", ".jpg", ".jpeg", ".glb", ".gltf", ".tscn", ".tres", ".res",
+            }:
+                add("resource", [path.removeprefix("game/assets/")], path, registered=False)
     return tuple(sorted(assets.values(), key=lambda asset: asset.id)), tuple(issues)

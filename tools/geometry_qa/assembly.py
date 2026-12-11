@@ -31,7 +31,7 @@ class Interval:
 
 @dataclass(frozen=True)
 class AssemblyCheck:
-    passed: bool
+    passed: bool | None
     measured: object
     expected: object
 
