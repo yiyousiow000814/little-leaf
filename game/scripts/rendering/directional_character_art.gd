@@ -127,6 +127,8 @@ static func head_bounds(species:int,side_profile=false,with_hat=false) -> Rect2:
  if with_hat:top=minf(top,-63.5)
  return Rect2(Vector2(-14.5,top),Vector2(29.0,-25.0-top))
 
+const DRINK_HAND_TO_CUP := Vector2(4,3)
+
 var a
 var origin=Vector2.ZERO
 var back=false
@@ -192,6 +194,27 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
 func leg(hip:Vector2,ankle:Vector2,color,width:float,_seat_mix:float,_axis:Vector2):
  a._round_limb(origin+hip,origin+ankle,color,width)
 
+const PICKUP_UPPER=5.5
+const PICKUP_LOWER=6.5
+
+static func stove_pickup_pose(near:Vector2,far:Vector2,carry:Vector2,target:Vector2,plate_target:Vector2,progress:float)->Dictionary:
+ var use_near=near.distance_to(target)<=far.distance_to(target)
+ var shoulder=near if use_near else far
+ var contact=smoothstep(.08,CafeModel.MEAL_PICKUP_PHASE,progress) if progress<=CafeModel.MEAL_PICKUP_PHASE else 1.0-smoothstep(CafeModel.MEAL_PICKUP_PHASE,1.0,progress)
+ var hand=carry.lerp(target,contact)
+ var axis=(hand-shoulder).normalized()
+ var distance=clampf(shoulder.distance_to(hand),absf(PICKUP_UPPER-PICKUP_LOWER)+.00001,PICKUP_UPPER+PICKUP_LOWER-.00001)
+ hand=shoulder+axis*distance
+ var along=(PICKUP_UPPER*PICKUP_UPPER-PICKUP_LOWER*PICKUP_LOWER+distance*distance)/(2.0*distance)
+ var bend=sqrt(maxf(0.0,PICKUP_UPPER*PICKUP_UPPER-along*along))
+ var side=axis.orthogonal()
+ if side.y<0:side=-side
+ var elbow=shoulder+axis*along+side*bend
+ # Held plate converges to the exact worktop anchor at the same ownership event.
+ # Contact is held for the single transition; no second decorative plate.
+ var plate=hand+Vector2(4,-2).lerp(plate_target-target,contact)
+ return {"use_near":use_near,"shoulder":shoulder,"elbow":elbow,"hand":hand,"plate":plate,"target":target,"plate_target":plate_target,"contact_error":hand.distance_to(target),"plate_error":plate.distance_to(plate_target),"contact":contact}
+
 func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
  a=artist;origin=at;back=facing_back;profile=side_profile;swing=sin(phase*TAU)*2.0 if walking else 0.0
  var fur=FUR[species];var shadow="b77d42" if species==1 else "ded2b0";var cloth=str(settings.get("shirt",CLOTH[species]))
@@ -233,6 +256,22 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   dining_pose=DiningPose.pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(30,-40))-origin,t,back,near_tip if back else far_tip,float(settings.get("mirror",1.0)))
   if dining_pose.use_near:near_tip=dining_pose.hand
   else:far_tip=dining_pose.hand
+ var drink_far=false
+ if settings.has("drink_pickup"):
+  var pickup_phase:float=settings.drink_pickup
+  var tray_hand:Vector2=settings.reach-origin
+  var holding=payload=="drink"
+  if holding:carry=tray_hand.lerp(carry,smoothstep(pickup_phase,1.0,t))
+  var reach_weight=smoothstep(0.0,pickup_phase,t)
+  var grip=carry if holding else tray_hand
+  drink_far=far_shoulder.distance_squared_to(tray_hand)<near_shoulder.distance_squared_to(tray_hand)
+  if drink_far:far_tip=far_tip.lerp(grip,reach_weight)
+  else:near_tip=near_tip.lerp(grip,reach_weight)
+ var pickup_pose={}
+ if settings.has("pickup_grip"):
+  pickup_pose=stove_pickup_pose(near_shoulder,far_shoulder,carry,settings.pickup_grip-origin,settings.pickup_plate-origin,t)
+  if pickup_pose.use_near:near_tip=pickup_pose.hand
+  else:far_tip=pickup_pose.hand
  var cooking_pose={}
  if staff and action=="cooking":
   if bool(settings.get("cooking_grip",false)):
@@ -288,6 +327,7 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    a._draw_floor_tools(origin,cleaning_pose,action,payload)
    if action=="sweeping":ellipse(far_tip,Vector2(2.0,2.0),shadow)
   if not cooking_pose.is_empty() and not cooking_pose.use_near:CookingPose.draw(a,origin,cooking_pose,shadow,shadow)
+  elif not pickup_pose.is_empty() and not pickup_pose.use_near:washing_arm(pickup_pose,shadow,4.4,species,false)
   elif not drop_pose.is_empty():washing_arm(drop_pose.far,shadow,4.4,species,false)
   elif not washing_pose.is_empty():washing_arm(washing_pose.far,shadow,4.4,species,false)
   else:paw(far_shoulder,far_tip,shadow,4.4)
@@ -306,10 +346,10 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    if waiter_tablet.ordering and not hide:paw(near_shoulder,near_tip,fur,4.8)
    waiter_tablet.draw_tablet(a,origin)
    waiter_tablet.draw_case(a,origin)
- var far_work=(not cooking_pose.is_empty() and not cooking_pose.use_near) or (not dining_pose.is_empty() and not dining_pose.use_near) or (not payment_pose.is_empty() and not payment_pose.use_near) or (not wiping_pose.is_empty() and not wiping_pose.use_near)
+ var far_work=drink_far or (not pickup_pose.is_empty() and not pickup_pose.use_near) or (not cooking_pose.is_empty() and not cooking_pose.use_near) or (not dining_pose.is_empty() and not dining_pose.use_near) or (not payment_pose.is_empty() and not payment_pose.use_near) or (not wiping_pose.is_empty() and not wiping_pose.use_near)
  if hide and not overlay and far_work:paw(near_shoulder,near_tip,fur,4.8)
  if not hide:
-  if not waiter_tablet.ordering and (cooking_pose.is_empty() or not cooking_pose.use_near) and not (overlay and far_work) and drop_pose.is_empty() and washing_pose.is_empty() and (dining_pose.is_empty() or not dining_pose.use_near):paw(near_shoulder,near_tip,fur,4.8)
+  if not waiter_tablet.ordering and (cooking_pose.is_empty() or not cooking_pose.use_near) and not (overlay and far_work) and (pickup_pose.is_empty() or not pickup_pose.use_near) and drop_pose.is_empty() and washing_pose.is_empty() and (dining_pose.is_empty() or not dining_pose.use_near):paw(near_shoulder,near_tip,fur,4.8)
   var work_hand=far_tip if payload!="none" and tool in ["cloth","mop","broom"] else near_tip
   var floor:Vector2=settings.get("reach",Vector2(22,2))-origin+Vector2(3,-3) if tool in ["mop","broom"] else Vector2(22,2)
   if waiter_tablet.enabled and action=="taking_order":
@@ -322,6 +362,10 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
     if dining_pose.use_near:paw(dining_pose.shoulder,dining_pose.hand,fur,4.8)
     elif overlay:far_overlay_paw(dining_pose.shoulder,dining_pose.hand,shadow,4.4,species,dining_pose.head_offset)
     if back or overlay:DiningPose.draw(a,origin,dining_pose,fur,shadow)
+  elif not pickup_pose.is_empty():
+   if pickup_pose.use_near:washing_arm(pickup_pose,fur,4.8,species,false)
+   elif overlay:washing_arm(pickup_pose,shadow,4.4,species,true)
+   if payload=="covered_plate":a._covered_plate(origin+pickup_pose.plate)
   elif not drop_pose.is_empty():
    washing_arm(drop_pose.near,fur,4.8,species,false)
    if overlay:washing_arm(drop_pose.far,shadow,4.4,species,true)
@@ -362,7 +406,9 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    var carried=disposal_pose if not disposal_pose.is_empty() else CleaningPose.carried_pan(near_tip,back,0.0,false)
    a._dustpan(origin+carried.pan,origin+carried.hand,carried.axis,payload=="trash")
    ellipse(near_tip,Vector2(2.1,2.1),fur)
-  else:a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor)
+  else:
+   if overlay and drink_far:far_overlay_paw(far_shoulder,far_tip,shadow,4.4,species)
+   a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor)
  if not overlay:
   head_attention=waiter_tablet.head_attention
   if head_attention>.0001:
@@ -375,7 +421,7 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   else:a._draw_head(origin+(dining_pose.head_offset if not dining_pose.is_empty() else Vector2.ZERO),species,back,blink,chef_hat,blocked,2 if profile else (3 if back else 0))
   if not dining_pose.is_empty() and not back and (not hide or not dining_pose.over_table):DiningPose.draw(a,origin,dining_pose,fur,shadow)
   head_attention=0.0
- return {"near_shoulder":origin+near_shoulder,"near_hand":origin+near_tip,"far_shoulder":origin+far_shoulder,"far_hand":origin+far_tip,"washing_pose":washing_pose,"drop_pose":drop_pose,"dining_pose":dining_pose,"cooking_pose":cooking_pose,"cleaning_pose":cleaning_pose,"wiping_pose":wiping_pose,"payment_pose":payment_pose,"carry":origin+carry,"far_hip":origin+far_hip,"far_foot":origin+far_foot,"near_hip":origin+near_hip,"near_foot":origin+near_foot,"body":legs.body,"near_slot":legs.near_slot,"far_slot":legs.far_slot,"near_shoe":origin+near_foot+legs.near_axis*1.5,"far_shoe":origin+far_foot+legs.far_axis*1.5}
+ return {"near_shoulder":origin+near_shoulder,"near_hand":origin+near_tip,"far_shoulder":origin+far_shoulder,"far_hand":origin+far_tip,"washing_pose":washing_pose,"drop_pose":drop_pose,"dining_pose":dining_pose,"cooking_pose":cooking_pose,"pickup_pose":pickup_pose,"cleaning_pose":cleaning_pose,"wiping_pose":wiping_pose,"payment_pose":payment_pose,"carry":origin+carry,"far_hip":origin+far_hip,"far_foot":origin+far_foot,"near_hip":origin+near_hip,"near_foot":origin+near_foot,"body":legs.body,"near_slot":legs.near_slot,"far_slot":legs.far_slot,"near_shoe":origin+near_foot+legs.near_axis*1.5,"far_shoe":origin+far_foot+legs.far_axis*1.5}
 func washing_arm(part:Dictionary,color,width:float,species:int,masked:bool):
  if masked:
   far_overlay_paw(part.shoulder,part.elbow,color,width,species)

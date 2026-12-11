@@ -37,8 +37,10 @@ class PrGateInputsTests(unittest.TestCase):
                     file.write_text(name)
                 transfer(root, lane, 'record', BINDING)
                 transfer(root, lane, 'verify', BINDING)
+                for event in ('push', 'workflow_dispatch'):
+                    transfer(root, lane, 'verify', BINDING | {'GITHUB_EVENT_NAME': event})
                 for key, mismatch in {
-                    'GITHUB_EVENT_NAME': 'push',
+                    'GITHUB_EVENT_NAME': 'pull_request_target',
                     'GITHUB_SHA': 'c' * 40,
                     'GITHUB_RUN_ID': '12',
                     'GITHUB_RUN_ATTEMPT': '1',
@@ -83,7 +85,7 @@ class PrGateInputsTests(unittest.TestCase):
             job = jobs[producer]
             steps = job['steps']
             upload = next(step for step in steps if step.get('id') == 'compact')
-            self.assertEqual(upload['if'], "needs.guard.outputs.ordinary_pr == 'true'")
+            self.assertEqual(upload['if'], "needs.guard.outputs.parallel_ci == 'true'")
             paths = {p.removeprefix('${{ runner.temp }}/') for p in upload['with']['path'].splitlines()}
             self.assertEqual(paths, ALLOWED[lane] | {f'pr-gate-{lane}.json'})
             diagnostics = {p.removeprefix('${{ runner.temp }}/') for p in archive.splitlines()}
@@ -105,7 +107,7 @@ class PrGateInputsTests(unittest.TestCase):
             download = next(step for step in gate if step.get('name') == f'Collect exact {lane} compact gate inputs')
             self.assertEqual(download['with']['artifact-ids'], '${{ needs.' + producer + '.outputs.compact_id }}')
             self.assertEqual(download['with']['digest-mismatch'], 'error')
-            self.assertIn("needs.guard.outputs.ordinary_pr == 'true'", download['if'])
+            self.assertIn("needs.guard.outputs.parallel_ci == 'true'", download['if'])
             verify = gate[gate.index(download) + 1]
             self.assertEqual(verify['env'], {
                 'FULL_ARTIFACT_ID': '${{ needs.' + producer + '.outputs.inputs_id }}',
@@ -113,7 +115,7 @@ class PrGateInputsTests(unittest.TestCase):
             })
             fallback = gate[gate.index(verify) + 1]
             self.assertEqual(fallback['if'],
-                             f"always() && needs.{producer}.result == 'success' && needs.guard.outputs.ordinary_pr != 'true'")
+                             f"always() && needs.{producer}.result == 'success' && needs.guard.outputs.parallel_ci != 'true'")
             self.assertLess(gate.index(verify), next(i for i, step in enumerate(gate) if step.get('id') == 'sibling_verify'))
 
     def test_producers_have_no_other_consumers_of_compact_inputs(self):

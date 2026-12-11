@@ -162,6 +162,7 @@ class PrScopeTests(unittest.TestCase):
         # mandatory-job check must still fail, even without engine/browser jobs.
         test_source = '''import inspect, unittest
 from qualification.reuse_main_ci import require_jobs, REQUIRED_JOBS
+from qualification.reuse_main_ci import CORE_JOBS, LEGACY_ENGINES, PARALLEL_ENGINES, PARALLEL_JOBS
 MUTATION
 class AddedCoverageTest(unittest.TestCase):
     def test_missing_native_job_is_rejected(self):
@@ -170,7 +171,7 @@ class AddedCoverageTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_jobs(jobs)
 '''
-        original = 'if len(names) != len(set(names)) or not REQUIRED_JOBS.issubset(names):'
+        original = 'if engines not in (LEGACY_ENGINES, PARALLEL_ENGINES):'
         mutation = ('source = inspect.getsource(require_jobs)\n'
                     f'assert source.count({original!r}) == 1\n'
                     f'exec(source.replace({original!r}, "if False:"))')

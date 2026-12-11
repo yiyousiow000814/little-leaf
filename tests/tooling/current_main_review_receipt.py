@@ -2,14 +2,13 @@
 
 # Update by review only after matching the exact raw Main bytes to reviewed
 # engine evidence. This record must not be generated from the checkout.
-# #489 Decorate untouched floor-claim recovery, ordinary PR attempt 1, exact synthetic merge.
-# Godot 4.6.3: Floor claim retry passed 215 checks, and all 12 required native
-# suites passed 4,482 checks. All nine archive bytes, sizes and SHA-256 hashes
-# matched their API/job identities, manifests and exact source. No diagnostics
-# or real player data.
-# Floor claim shard 8 artifact 16243317715 engine summary SHA-256:
-# 2d00a3e2ae22e8207c9cbd00f1f82b61035f29b7e6397d195407c9d1bd6d8d21
-# Headless synthetic behavior only, not browser, full CI, Atlas or historical pixels.
-CURRENT_MAIN_SHA256 = "389603f41bb05c1e0ed27af95e77955aefd73bd8c47bbd95cbe0860af097d4f4"
-ENGINE_TESTED_COMMIT = "93f770cae5b46671ef1403cf3326a0de9df36f23"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48216048818"
+# PR #512 covered stove pickup. Verified the eight successful ordinary CI
+# shard archives against their exact synthetic merge and published digests.
+# Shard 4 reached a workface fixture that assumed a starter counter.
+# With an explicitly purchased counter, that suite and the three remaining
+# suites passed locally against the same Main bytes.
+# Local continuation summary SHA-256:
+# 8be147e88380e4c9e600208f553aa2d7e9d43a3fe639a0dddb3eb171c9627b9d
+CURRENT_MAIN_SHA256 = "d5193f4836569ed0366fccdb14398057abf7db91f4ac25e66f56122b4ed87ec2"
+ENGINE_TESTED_COMMIT = "2e519dd12618fee06e2fec45192974ee24fbdec3"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48735004584"

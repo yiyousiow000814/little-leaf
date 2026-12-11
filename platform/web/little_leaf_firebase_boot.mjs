@@ -12,8 +12,11 @@ export async function start(config,options={}) {
     const prefix='https://'+config.projectId+'--itch-embed-test-';
     const suffix=typeof expected==='string' && expected.startsWith(prefix)?expected.slice(prefix.length):'';
     const ancestors=location.ancestorOrigins;
-    const stable=expected==='https://'+config.authDomain && options.runtimePath==='/itch/'
-      && location.hostname===config.authDomain && ['/itch/','/itch/index.html'].includes(location.pathname);
+    const path=options.runtimePath;
+    const fixed=typeof path==='string' && /^\/itch\/releases\/v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:[a-z]|-pre\.([0-9a-f]{8}))?\/([0-9a-f]{40})\/$/.exec(path);
+    const fixedMatches=fixed && (!fixed[1] || fixed[2].startsWith(fixed[1]));
+    const stable=expected==='https://'+config.authDomain && (path==='/itch/' || fixedMatches)
+      && location.hostname===config.authDomain && (location.pathname===path || location.pathname===path+'index.html');
     const preview=/^[a-z0-9]+\.web\.app$/.test(suffix) && options.runtimePath===undefined;
     if(!(stable || preview) || location.origin!==expected || window.top===window.self
       || !ancestors || ancestors.length!==2 || ancestors[0]!=='https://html-classic.itch.zone'

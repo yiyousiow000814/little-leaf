@@ -15,6 +15,7 @@ from release.firebase_release_gate import require, trusted_run, REPOSITORY
 from qualification.artifacts import sha256
 from qualification.reuse_main_ci import GitHub
 from release.common_tag import authenticate, chronology, git, valid_order
+from release.release_metadata import fixed_itch_path
 
 STATUS='common-tag-firebase-qualified'
 WORKFLOW='.github/workflows/release-firebase.yml'
@@ -27,6 +28,12 @@ ANCESTORS=['https://html-classic.itch.zone', 'https://siowyiyou.itch.io']
 PROJECTION_FILES=['public/index.html','public/hosting-release.json',
     'public/itch/index.html','public/itch/hosting-release.json']
 ORIGINAL='evidence/common-delivery-original/'
+
+
+def embedded_path(common):
+    if common.get('schema_version') == 3:
+        return fixed_itch_path(common['release_tag'], common['source_commit'])
+    return '/itch/'
 
 
 def qualified_path(folder,projection,name):
@@ -42,33 +49,40 @@ def surface_inventory(folder, surface, projection=None):
 
 def validate_same_page(folder,manifest,proof,flow,projection=None):
     same=proof.get('same_page',{})
+    common=proof['common']
+    runtime_path=embedded_path(common)
+    surface='public'+runtime_path.rstrip('/')
+    if common.get('schema_version') == 3:
+        require(not projection and flow.get('itch_runtime_path') == runtime_path
+                and manifest.get('runtime_path') == runtime_path,
+                'Fixed entry requires unprojected qualification of its exact path')
     require(same.get('compiled_entry_sha256') == flow.get('itch_entry_sha256')
         and re.fullmatch('[0-9a-f]{64}',same.get('compiled_entry_sha256',''))
         and flow.get('itch_test_entry') is True and flow.get('itch_ancestor_origins') == ANCESTORS
-        and same.get('embedded_sha256') == surface_inventory(folder,'public/itch',projection)
+        and same.get('embedded_sha256') == surface_inventory(folder,surface,projection)
         and same.get('wrapper_sha256') == surface_inventory(folder,'itch-wrapper'),
         'Exact compiled same-page entry and complete delivery surfaces required')
-    base=manifest['base_web_manifest'];common=proof['common']
-    for surface in ['public/itch','itch-wrapper']:
+    base=manifest['base_web_manifest']
+    for runtime in [surface,'itch-wrapper']:
         for name in ['index.js','index.wasm','index.pck']:
-            require(sha256(folder/surface/name) == base['files'][name]['sha256'], 'Same-page runtime bytes changed')
-    marker=json.loads(qualified_path(folder,projection,'public/itch/hosting-release.json').read_text())
+            require(sha256(folder/runtime/name) == base['files'][name]['sha256'], 'Same-page runtime bytes changed')
+    marker=json.loads(qualified_path(folder,projection,surface+'/hosting-release.json').read_text())
     require(marker.get('source_commit') == common['source_commit'] and marker.get('source_tree') == common['source_tree']
         and marker.get('version') == common['version'] and marker.get('tag') == common['release_tag']
         and marker.get('release_order') == common['release_order']
         and marker.get('runtime_origin') == 'https://little-leaf-41e5d.firebaseapp.com'
-        and marker.get('runtime_path') == '/itch/' and marker.get('test_surface') == 'trusted-itch-frame',
+        and marker.get('runtime_path') == runtime_path and marker.get('test_surface') == 'trusted-itch-frame',
         'Exact common same-page loaded marker required')
-    require(qualified_path(folder,projection,'public/itch/index.html').read_text().count('window.__littleLeafRelease='+json.dumps(marker).replace('<','\\u003c')+';') == 1,
+    require(qualified_path(folder,projection,surface+'/index.html').read_text().count('window.__littleLeafRelease='+json.dumps(marker).replace('<','\\u003c')+';') == 1,
         'Embedded loaded marker differs')
     require('release-manifest.json' not in same['wrapper_sha256']
         and set(same['wrapper_sha256']) == set(base['files'])
         and all(same['wrapper_sha256'][name] == value['sha256'] for name,value in base['files'].items() if name!='index.html'),
         'Wrapper must retain every original member except the derived entry')
     policy='frame-ancestors https://html-classic.itch.zone https://siowyiyou.itch.io'
-    additions=[{'source':'/itch/','headers':[{'key':'Content-Security-Policy','value':policy},{'key':'Cache-Control','value':'no-cache'}]},
-        {'source':'/itch/index.html','headers':[{'key':'Content-Security-Policy','value':policy}]},
-        {'source':'/itch/hosting-release.json','headers':[{'key':'Cache-Control','value':'no-store'}]}]
+    additions=[{'source':runtime_path,'headers':[{'key':'Content-Security-Policy','value':policy},{'key':'Cache-Control','value':'no-cache'}]},
+        {'source':runtime_path+'index.html','headers':[{'key':'Content-Security-Policy','value':policy}]},
+        {'source':runtime_path+'hosting-release.json','headers':[{'key':'Cache-Control','value':'no-store'}]}]
     headers=json.loads((folder/'firebase.json').read_text())['hosting']['headers']
     require(manifest.get('hosting_header_additions') == additions
         and all(headers.count(value)==1 for value in additions), 'Reviewed same-page header additions required')
@@ -107,6 +121,8 @@ def publication_matches(publication,manifest, *, allow_processing=False):
 def project_delivery(folder,publication_path,origin):
     """The only post-qualification change is actual completed channel chronology."""
     path=folder/'firebase-variant-manifest.json';raw=path.read_bytes();manifest=json.loads(raw)
+    require(manifest['common_tag_reuse']['common'].get('schema_version') != 3,
+            'Fixed entry must not be rewritten for itch chronology')
     require('delivery_projection' not in manifest,'No repeated metadata projection')
     publication=json.loads(publication_path.read_bytes());linked=publication_matches(publication,manifest)
     require(linked.get('artifact_id')==origin['artifact']['id'] and linked.get('artifact_digest')==origin['artifact']['digest']
@@ -212,7 +228,7 @@ def seal(root,coordinator,output,manifest,selection,context,inputs,records,flow,
         'new_engine_suite_run':False,'new_ordinary_browser_matrix_run':False,
         'production_security_changes':False,'hosted_acceptance':False,
         'same_page':{'compiled_entry_sha256':flow['itch_entry_sha256'],
-            'embedded_sha256':surface_inventory(output,'public/itch'),
+            'embedded_sha256':surface_inventory(output,'public'+embedded_path(selection['common']).rstrip('/')),
             'wrapper_sha256':surface_inventory(output,'itch-wrapper')}}
     manifest['common_tag_reuse']=proof
     (target/'common-tag-reuse.json').write_text(json.dumps(proof,indent=2)+'\n')
@@ -290,20 +306,19 @@ def authenticate_packet(api,folder,manifest,origin,root):
     require(any(job.get('name') == 'common / released' and job.get('conclusion') == 'success' for job in jobs)
         and all(job.get('status') == 'completed' and job.get('conclusion') in {'success','skipped'} for job in jobs),
         'Independent Firebase qualification did not succeed')
-    artifact=api.read(f"actions/artifacts/{origin['artifact']['id']}")
+    artifact = api.read(f"actions/artifacts/{origin['artifact']['id']}")
     require(artifact == origin['artifact'] and artifact.get('expired') is False
         and artifact.get('name') == f"little-leaf-firebase-{manifest['source_commit']}-{context['staging_attempt']}"
         and artifact.get('workflow_run',{}).get('id') == run['id']
         and artifact['workflow_run'].get('head_sha') == run['head_sha'], 'Immutable Firebase archive differs')
-    # Re-read the immutable common archive, rather than trusting a packet's
-    # self-asserted copy of its manifest/qualification receipt.
     import tempfile
     from release.common_tag import consume
     with tempfile.TemporaryDirectory() as temporary:
         selected=consume(api,proof['common']['common_run_id'],Path(temporary)/'common')
-        require(selected['common'] == proof['common'] and selected['common_origin'] == proof['common_origin'],
-                'Packet differs from actual immutable common receipt')
-    common_origin=proof['common_origin'];common_artifact=api.read(f"actions/artifacts/{common_origin['artifact']['id']}")
+    common_artifact=api.read(f"actions/artifacts/{proof['common_origin']['artifact']['id']}")
+    require(selected['common'] == proof['common'] and selected['common_origin'] == proof['common_origin'],
+            'Packet differs from actual immutable common receipt')
+    common_origin=proof['common_origin']
     require(common_artifact == common_origin['artifact'] and common_artifact.get('expired') is False
         and common_artifact.get('name') == 'little-leaf-common-release-'+manifest['source_commit']+'-1'
         and common_artifact.get('workflow_run',{}).get('id') == proof['common']['common_run_id'], 'Common archive differs')
@@ -406,13 +421,43 @@ def current_marker():
     return json.loads(data)
 
 
+def consume_qualified(api, selected_run, folder, root=None, *, original=None):
+    if root is None:
+        root=ROOT
+    latest=api.read(f'actions/runs/{selected_run}')
+    trusted_run(latest,WORKFLOW,('workflow_run',))
+    # Preserve strict origin equality with the canonical attempt response.
+    run=api.read(f"actions/runs/{selected_run}/attempts/{latest['run_attempt']}")
+    trusted_run(run,WORKFLOW,('workflow_run',))
+    require(run['id']==selected_run and run['run_attempt']==latest['run_attempt']
+            and run['head_sha']==latest['head_sha'] and run['head_branch']==latest['head_branch'],
+            'Pinned qualification attempt differs from latest run')
+    artifacts=[a for a in api.pages(f'actions/runs/{selected_run}/artifacts','artifacts')
+               if re.fullmatch('little-leaf-firebase-[0-9a-f]{40}-'+str(run['run_attempt']),a.get('name',''))]
+    require(len(artifacts)==1,'Exact current-attempt Firebase artifact required')
+    artifact=artifact_for(api,run,artifacts[0]['name'])
+    payload=download(api,artifact,folder,qualified_run=run)
+    if original is None:
+        payload = None
+    manifest=json.loads((folder/'firebase-variant-manifest.json').read_text())
+    origin=authenticate_packet(api,folder,manifest,{'run':run,'artifact':artifact},root)
+    if original is not None:
+        original(payload)
+    return manifest, origin
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     selected=parser.add_mutually_exclusive_group(required=True)
     selected.add_argument('--run',type=int);selected.add_argument('--itch-run',type=int)
     parser.add_argument('--platform',choices=['firebase','itch'],default='firebase')
+    parser.add_argument('--unified-only',action='store_true')
+    parser.add_argument('--packet-for-readback',action='store_true')
     parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
     api=GitHub(os.environ.get('GH_TOKEN',''))
+    readback_only = getattr(args, 'packet_for_readback', False)
+    require(not readback_only or (args.platform == 'firebase' and type(args.run) is int and args.run > 0),
+            'Readback requires a selected original Firebase qualification')
     publication_path=None
     if args.itch_run:
         require(args.platform=='firebase','Completed publication is only the Hosting metadata bridge')
@@ -421,22 +466,25 @@ def main():
         selected_run=publication.get('same_page_staging_origin',{}).get('run_id')
         require(type(selected_run) is int and selected_run>0,'Exact qualified Firebase origin required')
     else:selected_run=args.run
-    latest=api.read(f'actions/runs/{selected_run}')
-    trusted_run(latest,WORKFLOW,('workflow_run',))
-    # The latest-run and attempt endpoints use different jobs/logs URLs.
-    # Construct origin from the same canonical view used by authentication;
-    # never rewrite API objects or relax its strict equality comparison.
-    run=api.read(f"actions/runs/{selected_run}/attempts/{latest['run_attempt']}")
-    trusted_run(run,WORKFLOW,('workflow_run',))
-    require(run['id']==selected_run and run['run_attempt']==latest['run_attempt']
-            and run['head_sha']==latest['head_sha'] and run['head_branch']==latest['head_branch'],
-            'Pinned qualification attempt differs from latest run')
-    artifacts=[a for a in api.pages(f'actions/runs/{selected_run}/artifacts','artifacts') if re.fullmatch('little-leaf-firebase-[0-9a-f]{40}-'+str(run['run_attempt']),a.get('name',''))]
-    require(len(artifacts)==1,'Exact current-attempt Firebase artifact required')
-    artifact=artifact_for(api,run,artifacts[0]['name'])
-    original=args.output/('variant-original' if publication_path else 'variant');download(api,artifact,original,qualified_run=run)
-    folder=original;manifest=json.loads((folder/'firebase-variant-manifest.json').read_text())
-    origin=authenticate_packet(api,folder,manifest,{'run':run,'artifact':artifact},ROOT)
+    original=args.output/('variant-original' if publication_path else 'variant')
+    folder=original
+    manifest,origin=consume_qualified(api,selected_run,folder)
+    run,artifact=origin['run'],origin['artifact']
+    proof_path=folder/'evidence/common-tag-reuse.json'
+    proof=json.loads(proof_path.read_bytes()) if proof_path.is_file() else {}
+    unified=proof.get('common',{}).get('schema_version')==3
+    require(not (getattr(args,'unified_only',False) or readback_only) or unified,
+            'Independent automatic delivery requires a unified tag plan')
+    if unified:
+        from release.unified_plan import validate_plan
+        validate_plan(proof['common']['release_plan'])
+        require(run['run_attempt']==1 and os.environ.get('GITHUB_RUN_ATTEMPT')=='1',
+                'Unified delivery must reuse the original qualification through a first-attempt request')
+    if publication_path and unified:
+        with open(os.environ['GITHUB_OUTPUT'],'a') as stream:
+            stream.write('legacy_bridge_skipped=true\n')
+        print('Unified Hosting selection is independent of itch upload')
+        return
     if publication_path:
         linked=publication_matches(publication,manifest,allow_processing=True)
         require(linked.get('artifact_id')==artifact['id'] and linked.get('artifact_digest')==artifact['digest']
@@ -448,7 +496,9 @@ def main():
             manifest=project_delivery(folder,publication_path,origin)
         origin['publication_origin']=publication_origin
     marker=json.loads((folder/'public/hosting-release.json').read_text())
-    if args.platform=='firebase':
+    if readback_only:
+        status='firebase-readback-selected'
+    elif args.platform=='firebase':
         current=current_marker();status=forward(current,marker,api);origin['live_baseline']=current
     else:
         status='itch-qualified' # Butler's independent current channel is checked by its publisher.
@@ -457,7 +507,7 @@ def main():
         'variant_manifest_sha256':sha256(folder/'firebase-variant-manifest.json'),
         'mutation_performed':False,'hosted_acceptance':False},indent=2)+'\n')
     with open(os.environ['GITHUB_OUTPUT'],'a') as stream:
-        stream.write(f"source_sha={manifest['source_commit']}\nrelease_tag={marker['tag']}\nmanifest_sha256={sha256(folder/'firebase-variant-manifest.json')}\nalready_current={'true' if status=='already-current' else 'false'}\n")
+        stream.write(f"source_sha={manifest['source_commit']}\nrelease_tag={marker['tag']}\nmanifest_sha256={sha256(folder/'firebase-variant-manifest.json')}\nalready_current={'true' if status=='already-current' else 'false'}\nunified={'true' if unified else 'false'}\n")
     print('Independent common-tag Firebase origin verified; no Hosting mutation')
 
 

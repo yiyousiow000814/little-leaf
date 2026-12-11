@@ -44,10 +44,8 @@ func run():
  for tick in 20:game.illustration.update_motion(.05)
  guest.phase="cooking";guest.elapsed=0.0;guest.duration=game.model.PHASE_SECONDS.cooking
  record.order_done=true;record.meal_ready=true;record.meal_wait_seconds=120.0
- var counter={}
- for entry in game.model.items:
-  if entry.kind=="counter":counter=entry;break
- record.plate_owner="counter";record.plate_target_id=int(counter.id);record.meal_pass_id=int(counter.id)
+ var stove_id=int(game.model.items.filter(func(entry):return entry.kind=="stove")[0].id)
+ record.plate_owner="station";record.plate_target_id=stove_id;record.meal_station_id=stove_id
  game._resolve_meal_deadlines();assert(not guest.meal_abandoned)
  await capture("120-ready-still-angry",record)
  for tick in 1200:

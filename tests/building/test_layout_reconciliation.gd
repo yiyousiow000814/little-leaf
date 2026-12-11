@@ -329,12 +329,12 @@ func run():
    if worker.job_kind=="take_payment" and float(worker.job_elapsed)>.3:checkpoint(game,"payment")
    if worker.job_kind=="wash" and float(worker.job_elapsed)>1.0:checkpoint(game,"washing")
   for record in game.service_guests.values():
-   if record.plate_owner=="counter":checkpoint(game,"counter")
+   if record.plate_owner=="station":checkpoint(game,"stove_output")
    if record.guest.phase=="eating":checkpoint(game,"table")
   if fixtures.size()==5:break
   if tick%250==0:await process_frame
  check(fixtures.size()==5,"natural service supplies five actual work phases")
- for spec in [["cooking","stove"],["counter","counter"],["table","table"],["washing","sink"],["payment","register"]]:
+ for spec in [["cooking","stove"],["stove_output","stove"],["table","table"],["washing","sink"],["payment","register"]]:
   if fixtures.has(spec[0]):
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
  if fixtures.has("table"):check_prepared_chair_exits()

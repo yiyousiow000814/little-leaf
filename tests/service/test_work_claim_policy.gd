@@ -156,8 +156,7 @@ func run():
   if finish=="waiter":check(cleaner.job_elapsed>.1,"floor work advances after preceding table worker completes")
   else:check(waiter.job_elapsed>.1,"table work advances after preceding "+finish+" finishes")
   if finish=="sweep":
-   if OS.has_feature("pc"):check(g.floor_tasks.completed==1 and cleaner.job_kind=="","desktop sweep settles trash once without reblocking the table")
-   else:check(cleaner.job_step==2,"non-desktop local disposal follows sweep without reblocking the table")
+   check(g.floor_tasks.completed==1 and cleaner.job_kind=="","sweep settles trash once without reblocking the table")
   if finish=="disposal":check(g.floor_tasks.completed==1 and cleaner.job_kind=="","litter disposal completes exactly once")
   release(g)
  # Distinct table resources share stance even when the earlier waiter
@@ -313,9 +312,15 @@ func route_cache_contract():
  check(g._work_contact_valid(staff,stove,face,{},index),"first valid contact passes with a real route lookup")
  var warm:Dictionary=staff.get("work_route_lengths",{})
  check(int(warm.get(face,-1))==1,"cold off-center contact writes the route length including its start tile")
+ var geometry=g.model.navigation_signature()
+ check(g._work_route_is_warm(staff,geometry),"matching layout and selected face can reuse the route memo")
+ staff.destination=Vector2i(-1,-1)
+ check(not g._work_route_is_warm(staff,geometry),"a changed endpoint does not reuse another face's memo")
+ staff.destination=face
  staff.pos=Vector2(face)+Vector2(.5,.5)
  check(g._work_contact_valid(staff,stove,face,{},index) and is_same(warm,staff.get("work_route_lengths",{})) and int(warm.get(face,-1))==1,"repeat within the same cell preserves the warm route length")
  g.model.revision+=1
+ check(not g._work_route_is_warm(staff,g.model.navigation_signature()) and not g._work_route_is_warm(staff,null),"changed or invalidated layout requires the original contact validation")
  check(g._work_contact_valid(staff,stove,face,{},index) and not is_same(warm,staff.get("work_route_lengths",{})) and int(staff.get("work_route_lengths",{}).get(face,-1))==0,"navigation invalidation replaces the memo and recomputes the centered route")
  var outsider=staff.duplicate(true)
  outsider.erase("node");outsider.erase("work_route_key");outsider.erase("work_route_lengths")

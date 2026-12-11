@@ -6,6 +6,11 @@ import os
 from pathlib import Path
 import re
 
+if __package__:
+    from .pr_ci_scope import PARALLEL_EVENTS
+else:
+    from pr_ci_scope import PARALLEL_EVENTS
+
 
 REQUIRED = {
     'current': ('engine-evidence/summary.json',
@@ -24,10 +29,10 @@ def receipt(root, lane, env):
         'FULL_ARTIFACT_DIGEST': r'[0-9a-f]{64}',
     }
     binding = {key: env.get(key, '') for key in keys}
-    if env.get('GITHUB_EVENT_NAME') != 'pull_request' or not all(
+    if env.get('GITHUB_EVENT_NAME') not in PARALLEL_EVENTS or not all(
         re.fullmatch(pattern, binding[key]) for key, pattern in keys.items()
     ):
-        raise ValueError('Exact ordinary PR and original archive binding required')
+        raise ValueError('Exact ordinary CI and original archive binding required')
     artifacts = {}
     for filename in REQUIRED[lane]:
         file = root / filename

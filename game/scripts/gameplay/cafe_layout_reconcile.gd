@@ -159,14 +159,13 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   mapping[id]=chosen
  # A visit with no assigned job still needs the unfinished service chain.
  # Waiting here prevents patience/departure from running after Apply removed
- # an unassigned stove/pass/drink station. Existing allocators choose jobs
+ # an unassigned stove or drink station. Existing allocators choose jobs
  # and stations after release; this probe creates no new bindings or claims.
  for node in group:
   if node.kind!="guest":continue
   var guest=node.parts[0].value;var record=node.parts[1].value;var needs=[]
   if not bool(record.get("meal_done",false)):
    if record.plate_owner in ["kitchen","station"]:needs.append("stove")
-   if record.plate_owner in ["kitchen","station"] or (record.plate_owner=="staff" and group.any(func(n):return n.kind=="staff" and n.parts[0].value.job_kind=="cook")):needs.append("counter")
   if not bool(record.get("drink_done",false)) and record.drink_owner in ["beverage","station"]:needs.append("beverage")
   if str(guest.get("settlement_mode","legacy"))=="register" and not bool(guest.paid):needs.append("register")
   for kind in needs:

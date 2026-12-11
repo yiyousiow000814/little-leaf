@@ -25,7 +25,9 @@ class AtlasSourceGuard(unittest.TestCase):
             image.write_bytes(b'\x89PNG\r\n\x1a\n'+b'\0'*8+(1).to_bytes(4,'big')*2)
             Path(str(image)+'.import').write_text('compress/mode=0\nmipmaps/generate=false\nprocess/fix_alpha_border=false\nprocess/premult_alpha=false\nprocess/size_limit=0\n')
         self.receipt = self.root/'receipt.json'
-        self.receipt.write_text(json.dumps({'checks':3,'failures':[],'baseline_sha256':['a']*3,'candidate_sha256':['a']*3}))
+        self.hashes = ['a'*64, 'b'*64, 'c'*64]
+        self.valid_receipt = {'checks':3,'failures':[],'baseline_sha256':self.hashes,'candidate_sha256':self.hashes}
+        self.receipt.write_text(json.dumps(self.valid_receipt))
         self.run_guard('--write-manifest',str(self.receipt),'--provenance','synthetic unit fixture')
     def run_guard(self,*args):
         with patch('sys.argv',['verify',*args]),contextlib.redirect_stdout(io.StringIO()):guard.main()
@@ -74,8 +76,37 @@ class AtlasSourceGuard(unittest.TestCase):
     def test_quality_reduction_is_rejected(self):
         p=self.root/'assets/cache/heads-atlas.png.import';p.write_text(p.read_text().replace('compress/mode=0','compress/mode=1'))
         with self.assertRaises(AssertionError):self.run_guard()
-    def test_failed_parity_cannot_write_manifest(self):
-        self.receipt.write_text(json.dumps({'checks':3,'failures':['different pixels'],'baseline_sha256':['a']*3,'candidate_sha256':['b']*3}))
-        with self.assertRaises(AssertionError):self.run_guard('--write-manifest',str(self.receipt),'--provenance','fixture')
+
+    def test_valid_parity_preserves_digest_order(self):
+        manifest=json.loads(guard.MANIFEST.read_text())
+        self.assertEqual([manifest['atlases'][name]['rgba_sha256'] for name in guard.NAMES],self.hashes)
+        self.assertEqual(manifest['provenance'],'synthetic unit fixture')
+    def test_failed_or_malformed_parity_cannot_write_manifest(self):
+        before=guard.MANIFEST.read_bytes()
+        cases=[
+            ('wrong check count', {'checks':2}),
+            ('noninteger check count', {'checks':3.0}),
+            ('failed parity', {'failures':['different pixels']}),
+            ('wrong failures type', {'failures':None}),
+            ('short hashes', {'baseline_sha256':self.hashes[:2],'candidate_sha256':self.hashes[:2]}),
+            ('extra hashes', {'baseline_sha256':self.hashes+['d'*64],'candidate_sha256':self.hashes+['d'*64]}),
+            ('malformed hashes', {'baseline_sha256':['a']*3,'candidate_sha256':['a']*3}),
+            ('noncanonical hashes', {'baseline_sha256':['A'*64]*3,'candidate_sha256':['A'*64]*3}),
+            ('nonstr digest', {'candidate_sha256':self.hashes[:2]+[None]}),
+            ('mismatched hashes', {'candidate_sha256':list(reversed(self.hashes))}),
+        ]
+        for label, overrides in cases:
+            with self.subTest(label=label):
+                self.receipt.write_text(json.dumps({**self.valid_receipt,**overrides}))
+                self.assert_cannot_write_manifest(before,'--provenance','fixture')
+        self.receipt.write_text(json.dumps({key:value for key,value in self.valid_receipt.items() if key!='failures'}))
+        self.assert_cannot_write_manifest(before,'--provenance','fixture')
+        self.receipt.write_text(json.dumps(self.valid_receipt))
+        self.assert_cannot_write_manifest(before)
+    def assert_cannot_write_manifest(self,before,*args):
+        with patch.object(Path,'write_text') as write:
+            with self.assertRaises(AssertionError):self.run_guard('--write-manifest',str(self.receipt),*args)
+        write.assert_not_called()
+        self.assertEqual(guard.MANIFEST.read_bytes(),before)
 
 if __name__=='__main__':unittest.main()

@@ -117,18 +117,24 @@ def prepare_common_surface(root, reuse, selection, output):
                'sys.path.insert(0,sys.argv[1]); '
                'from build.build_itch_trusted_preview import prepare_stable; '
                'prepare_stable(Path(sys.argv[2]),Path(sys.argv[3]),'
-               'json.loads(Path(sys.argv[4]).read_text()),sys.argv[5],sys.argv[6])')
+               'json.loads(Path(sys.argv[4]).read_text()),sys.argv[5],sys.argv[6],'
+               '**({"fixed_tag":sys.argv[7]} if len(sys.argv)>7 else {}))')
     environment = os.environ.copy()
     for key in ['GH_TOKEN', 'GITHUB_TOKEN', 'BUTLER_API_KEY', 'FIREBASE_HOSTING_ACCESS_TOKEN']:
         environment.pop(key, None)
     subprocess.run([sys.executable, '-c', command, str(root / 'tools'), str(reuse.resolve()),
                     str(output.resolve()), str(root / 'platform/firebase/public-config.json'),
-                    selection['source_commit'], selection['source_tree']],
+                    selection['source_commit'], selection['source_tree'],
+                    *([selection['release_tag']] if selection['common'].get('schema_version') == 3 else [])],
                    cwd=root, env=environment, check=True, timeout=90)
     return json.loads((output / 'firebase-variant-manifest.json').read_text())
 
 
 def validate_common_surface(folder, selection, base, flow):
+    from release.common_firebase import embedded_path
+    common=selection.get('common', {})
+    runtime_path=embedded_path(common)
+    embedded='public'+runtime_path.rstrip('/')
     manifest = json.loads((folder / 'firebase-variant-manifest.json').read_text())
     require(manifest.get('status') == 'prepared-same-itch-local-candidate-not-deployable'
             and manifest.get('source_commit') == selection['source_commit']
@@ -142,9 +148,11 @@ def validate_common_surface(folder, selection, base, flow):
             'Same-page candidate inventory changed after compiled qualification')
     require(flow.get('itch_test_entry') is True
             and flow.get('itch_ancestor_origins') == ['https://html-classic.itch.zone', 'https://siowyiyou.itch.io']
-            and flow.get('itch_entry_sha256') == sha256(folder / 'public/itch/index.html'),
+            and flow.get('itch_entry_sha256') == sha256(folder / embedded / 'index.html')
+            and (common.get('schema_version') != 3
+                 or manifest.get('runtime_path') == flow.get('itch_runtime_path') == runtime_path),
             'Original complete compiled same-page flow required')
-    for surface in ['public', 'public/itch', 'itch-wrapper']:
+    for surface in ['public', embedded, 'itch-wrapper']:
         for name in ['index.js', 'index.wasm', 'index.pck']:
             require(sha256(folder / surface / name) == base['files'][name]['sha256'],
                     'Frozen common runtime changed on ' + surface)
@@ -220,7 +228,8 @@ def stage(root, reuse, selection, evidence, focused, fullflow, output, run, atte
         # The frozen transformer supplied the tested bytes. Only the coordinator's
         # authenticated common chronology is added after those gates pass.
         from build.build_firebase import update_hosting_marker
-        for surface in ['public', 'public/itch']:
+        from release.common_firebase import embedded_path
+        for surface in ['public', 'public'+embedded_path(selection['common']).rstrip('/')]:
             marker = json.loads((output / surface / 'hosting-release.json').read_text())
             marker.update(tag=selection['release_tag'], release_order=selection['common']['release_order'])
             update_hosting_marker(output / surface, marker)

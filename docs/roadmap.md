@@ -18,7 +18,15 @@
 - **验收口径：**桌面、网页与真机触屏各自验证。GitHub 合并、通过 CI 或生成预览包，都不能替代已发布或实机可玩证明。新状态只引用有明确提交、测试范围或发布记录的证据。
 - **后续版本：**0.1.12 及之后见[原始规划](#original-requirements)；其中的提案、数值和版本分配不是已交付功能。
 
+- **Gameplay bug closeout:** Draft [PR #511](https://github.com/yiyousiow000814/little-leaf/pull/511) covers walking pace, the chef pre-cook pose, the water-station handoff and direct cleanup on Web. Windows and Chromium gameplay comparisons are available for review. CI and player acceptance are pending.
+
 - **REL01 release entry point:** [PR #457](https://github.com/yiyousiow000814/little-leaf/pull/457) binds the release plan to the existing common tag qualification receipt. Activation requires a separately approved tag at an exact qualified main commit. Each Web platform retains its independent delivery gates, and desktop release targets remain unavailable.
+
+- **REL01–REL15 unified release pipeline** ([PR #494](https://github.com/yiyousiow000814/little-leaf/pull/494), [release guide](release/README.md#unified-tag-delivery-candidate)). One owner-pushed version tag triggers delivery. Each target finishes at provider acknowledgment. Preview and stable remain distinct. The first tagged delivery and live recovery evidence are pending.
+
+- **CI10 Main Web CI** ([PR #502](https://github.com/yiyousiow000814/little-leaf/pull/502)). The timing record compares five and nine native shards and tracks full Guard-to-Gate duration separately from runner queueing.
+
+- **Full-scene Web rendering** ([PR #506](https://github.com/yiyousiow000814/little-leaf/pull/506)). The Web floor-stroke optimization is merged. [PR #507](https://github.com/yiyousiow000814/little-leaf/pull/507) evaluates the independent staff simulation follow-up. The 60 FPS target, asset expansion and physical-device qualification remain open.
 
 ### 持续有效的产品范围补充
 
@@ -76,6 +84,8 @@ A wash job must allow dirty-plate dropoff through another accessible side until 
 ### Direct workstation pickup — 10.01 / 10.02
 
 Remove the new service flow's serving-table dependency and reuse the existing direct chef-workstation pickup, preserving legacy owned counters and outstanding handoffs needed by old saves. The waiter may share the chef's logical standing tile, with distinct physical/visual contact positions so full sprites do not overlap; this is a Little Leaf decision, not verified original Restaurant City behavior. Keep one output/plate owner and one transfer. Verify repeated two-chef orders, genuine blocked-path retry, pause and save/reload without duplicate/lost plates or stranded orders; this requirement does not restate an old defect as currently unfixed.
+
+**Implemented and accepted:** [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) merged as [`ea6c646`](https://github.com/yiyousiow000814/little-leaf/commit/ea6c64628fcfc21992e012a10c49cf1079c78b94) on 2026-12-11. At cooking completion, a covered plate replaces the pot at the same burner. The waiter takes it directly from the stove. Purchased counters keep their value and saved counter handoffs finish. [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935). Both exact-main checks passed. Release remains pending.
 
 ### Fixed four-bay parking purchase
 
@@ -1047,7 +1057,7 @@ This is the shared 10a specification entrypoint: the previous master index only 
 
 Startup experiments [#102](https://github.com/yiyousiow000814/little-leaf/pull/102) and [#110](https://github.com/yiyousiow000814/little-leaf/pull/110) remain rejected. [#98](https://github.com/yiyousiow000814/little-leaf/pull/98), [#109](https://github.com/yiyousiow000814/little-leaf/pull/109) and [#111](https://github.com/yiyousiow000814/little-leaf/pull/111) are diagnostic/historical measurement homes, not independent release dependencies. The original first/second gesture, explicit skip, pause/recovery and save-order requirements remain in #113.
 
-Latest coordinator confirmation2026-10-10: seven documentation PRs merged; exact main93a4221b passed [CI38015938265](https://github.com/yiyousiow000814/little-leaf/actions/runs/38015938265), with Firebase-specific steps skipped. This qualifies the documented main CI scope only. It does not establish10a runtime implementation merged/released or production Firebase acceptance.
+See the [October coordinator CI confirmation](testing/history/010a-coordinator-ci-confirmation-2026-10-10.md#october-10a-coordinator-ci-confirmation) for the dated report.
 
 ### Player-facing additions staged on10a base113 — each separate from the76-outcome11 list
 
@@ -2290,41 +2300,23 @@ Principal implementation PR: reconcile against PartV; no contract PR counted. Ac
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |
-| 🟢 GREEN — Bounded direct-stove pickup candidate #104 with legacy counter preservation | 🟡 YELLOW — Source presence and result scope below; integrated acceptance incomplete | 🔴 RED — Exact-head production workflow success; integrated acceptance pending | Runtime merge not established; merged contracts are separate | No integrated11 runtime release verified |
+| Complete — Fresh preparation, delivery and reopening work without a service counter | Passed — Direct service, save/reload and legacy counter handoffs | Owner accepted the Windows and Chromium candidate | [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) · [`ea6c646`](https://github.com/yiyousiow000814/little-leaf/commit/ea6c64628fcfc21992e012a10c49cf1079c78b94) | Pending |
 
-Contract source (documentation only): [Contract review source](https://github.com/yiyousiow000814/little-leaf/pull/104)
+Purchased counters retain their purchase basis and resale value. Legacy saves with a reservation, a plate at the counter or a waiter mid-pickup each completed one delivery and one payment. Current ownership checks retain one output per stove.
 
-Code status: Bounded direct-stove pickup candidate #104 with legacy counter preservation
+Exact code and checks: [main.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/main.gd) · [cafe_runtime_codec.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/persistence/cafe_runtime_codec.gd) · [test_fresh_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_fresh_service.gd) · [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935).
 
-Exact code evidence: [cafe_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_chef_pickup.gd); [main.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/main.gd); [cafe_runtime_codec.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_runtime_codec.gd)
-
-Tests present: [test_direct_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_direct_chef_pickup.gd); [test_stove_output_reuse.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_reuse.gd); [test_stove_output_geometry.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_geometry.gd); [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_pause_service.gd)
-
-Visual acceptance: Exact-head production workflow success; integrated acceptance pending
-
-Missing work / next action: Preserve reserved legacy counter jobs, duplicate-output rejection, blocked paths, yielding and one ownership transfer
-
-Principal implementation PR: reconcile against PartV; no contract PR counted. Acceptance still requires applicable integrated behavior, exact-source tests, reviewed native/Web visuals, save compatibility and separate release approval.
+[Historical prototype #104](https://github.com/yiyousiow000814/little-leaf/pull/104) supplied compatible service logic and tests.
 
 ### 10.02 — Chef finishes at the stove, yields space, and the waiter physically picks up the plate.
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |
-| 🟢 GREEN — Bounded direct-stove pickup candidate #104 with legacy counter preservation | 🟡 YELLOW — Source presence and result scope below; integrated acceptance incomplete | 🔴 RED — Exact-head production workflow success; integrated acceptance pending | Runtime merge not established; merged contracts are separate | No integrated11 runtime release verified |
+| Complete — Covered meal replaces the pot at the same burner, and the chef clears the waiter’s approach | Passed — Four rotations, repeated orders, contention, blocked pickup, retry and stove reuse | Owner accepted the Windows and Chromium recordings | [PR #512](https://github.com/yiyousiow000814/little-leaf/pull/512) · [`ea6c646`](https://github.com/yiyousiow000814/little-leaf/commit/ea6c64628fcfc21992e012a10c49cf1079c78b94) | Pending |
 
-Contract source (documentation only): [Contract review source](https://github.com/yiyousiow000814/little-leaf/pull/104)
+The waiter takes the covered plate directly from the stove and serves it at the existing table contact. The pickup releases the stove for its next order. The production atlas files match the prior main bytes.
 
-Code status: Bounded direct-stove pickup candidate #104 with legacy counter preservation
-
-Exact code evidence: [cafe_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_chef_pickup.gd); [main.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/main.gd); [cafe_runtime_codec.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/scripts/cafe_runtime_codec.gd)
-
-Tests present: [test_direct_chef_pickup.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_direct_chef_pickup.gd); [test_stove_output_reuse.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_reuse.gd); [test_stove_output_geometry.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_output_geometry.gd); [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ae7ca9aeaf7ecde707494276682950d55dcb1ced/tests/test_stove_pause_service.gd)
-
-Visual acceptance: Exact-head production workflow success; integrated acceptance pending
-
-Missing work / next action: Preserve reserved legacy counter jobs, duplicate-output rejection, blocked paths, yielding and one ownership transfer
-
-Principal implementation PR: reconcile against PartV; no contract PR counted. Acceptance still requires applicable integrated behavior, exact-source tests, reviewed native/Web visuals, save compatibility and separate release approval.
+Exact code and checks: [illustrated_cafe.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/game/scripts/rendering/illustrated_cafe.gd) · [test_simple_kitchen.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_simple_kitchen.gd) · [test_chef_pass_allocation.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_chef_pass_allocation.gd) · [test_stove_pause_service.gd](https://github.com/yiyousiow000814/little-leaf/blob/ea6c64628fcfc21992e012a10c49cf1079c78b94/tests/service/test_stove_pause_service.gd) · [Main Web CI](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486941) · [Main desktop qualification](https://github.com/yiyousiow000814/little-leaf/actions/runs/48740486935).
 
 ### 10.03 — Do not give an unnecessary trash bin in a fresh start, but retain the item for optional shop purchase; preserve already-owned items and saved value.
 
@@ -2652,40 +2644,13 @@ Principal implementation PR: reconcile against PartV; no contract PR counted. Ac
 
 ### Latest explicit workflow decision: one principal PR per related item
 
-User decision received through parent on 2026-10-10: one coherent related feature/change per PR, including its code, tests and fixes. Experimental revisions and successor fixes stay within that principal feature PR. The total plan links one principal implementation PR per related item. Historical PRs remain exact evidence/dependency references, never additional completed features.
-
-Existing overlaps require an ancestry and dependency audit before consolidation. Preserve history, attribution and test/visual receipts; select the principal PR, record absorbed/superseded sources, include each dependency-relative delta once, and verify the resulting exact head. This instruction does not authorize this audit to merge, close or publish PRs.
-
-Routing uses principal PR125 at439aba98, which includes127 through normal fast-forward. Web38017158949 and navigation38017158811 passed. Production routing/reception activation remains pending; do not repeat consolidation or count127 as a separate feature.
-
-- FPS experiments share one performance PR. #128 is the currently known implementation candidate; further experiments/fixes stay with the coordinated performance item. Roughly3.37% /34-to-35FPS does not pass60/120FPS acceptance.
-
-Save/session/startup principal successor is PR113. PR101 is merged as af68d236d56173e49860612c006f999ef2d1d4d5. PR113 conflict resolution is pushed at326a12e22df10f4c6238ed3d5af5a174694584e6, tree5b66359e0318c822f70a55f36684eb259dc8cdbb matching the tested combined tree across276 production blobs. PR113 is NOT merged; the attempted merge was cancelled and requires renewed user approval. Do not independently merge or consolidate; no deployment.
-
-- Editor #91/#103/#106 stack: select one principal PR for coherent editor work, record cabinet/furniture dependencies once and retain the exact ancestry audit. Direct pickup #104 has a distinct behavior/acceptance contract; preserve its released floor-disposal integration condition.
+Apply [branch and review hygiene](development/README.md#branch-and-review-hygiene) to current work.
+The [October workflow record](testing/history/README.md#october-10a11-implementation-pr-coverage) preserves the original decision and reconciled PR examples.
 
 #### Required 10a/11 implementation PR coverage
 
-Each related item in the master must name its principal implementation PR, exact head, code, focused tests, visual/Web acceptance, status and next action. Documentation PRs do not provide implementation coverage: #93/#112/#117-122 are contract/history references. Where runtime implementation has no opened PR, write not opened, with missing work and owner request. An active owner whose PR has not reached the parent is awaiting owner PR/result; do not infer either completion or absence.
-
-| Related item | Coverage / required next action |
-| --- | --- |
-| 10a save/session/update/startup | Principal successor113;101 mergedaf68d236. 113 retarget resolved at326a12e; production tree matches tested276 blobs.113 NOT merged: attempted merge cancelled, renewed approval required. No independent consolidation or deployment. |
-| 10a diagnostics/audio (PR114 music QA paused) | #114-116 historical references; parent verifies principal coverage per distinct item/current head; music is regression/compatibility coverage: functional checks passed, no demonstrated playback defect; historical sampling insufficiency was QA/environmental |
-| 11 cabinets/stove/editor/paint/perimeter | #91/#103/#106 runtime stack; consolidate editor iterations, identify coherent furniture dependencies and count ancestry once |
-| 11 direct stove pickup | #104 candidate; preserve released floor-disposal/old-counter behavior and resolve context conflict |
-| 11 head/flower and scale | #100/#94 candidates/studies; render/visual approval pending; experiments are not separate completed features |
-| 11 routing and reception | Principal125 at439aba98 includes127; Web and navigation CI passed. Production activation/reception acceptance remains incomplete; no release. |
-| 11 staff window, outfits, shoes | Customer outfits: Draft PR129 at1109c78b71b35580861b4164b31439456caa444e, local focused tests passed, Web pending. Staff/shoes remain separate owner work; retain staff-theme rejection/art/persistence gaps. |
-| 11 sink full wash-cycle occlusion | Dedicated correction implementation PR not opened in verified inventory; baseline sink tests do not prove visual acceptance |
-| 11 Settings ordering/Log-in-Help/X-close/sign-in centering | Implementation PR not opened in verified inventory; #120 is documentation only |
-| 11 fresh trash-bin inventory/migration | Dedicated implementation PR not opened in verified inventory; released bin-independent cleanup and #104 counter removal do not cover it |
-| 11 bus trips/lane behavior and missing seam/bench/sign/curb refinements | Implementation PR not opened in verified inventory; static bus/vehicle hiding and contract prose do not implement these outcomes |
-| Separate hosted account/hidden business/square camera/FPS gates | #124/#126/#123/principal performance #128 candidates respectively; outside76, actual exact-source surface acceptance pending |
-
-The detailed76 checklist is the code/test/visual/missing-work evidence. Reconcile newer owner results before treating an older audit gap as current. One principal implementation PR per related item; documentation PRs never substitute for implementation.
-
-Correction to historical routing/FPS wording in the preceding evidence: #125 has absorbed #127 through fast-forward439aba98; #128 head833e3d5 contains both related optimizations. No main merge; combined timing unmeasured. Preserve absorbed PR history rather than counting it separately.
+Use [current scope and acceptance](#current-state) for maintained status and the [0.1.11 outcomes](#outcomes-011) for product requirements.
+See the [October PR inventory](testing/history/README.md#october-10a11-implementation-pr-coverage) for the original coverage evidence.
 
 ### Four cross-release gates, outside 76
 

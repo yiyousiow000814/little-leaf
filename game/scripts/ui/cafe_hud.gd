@@ -275,7 +275,7 @@ func setup():
  for label in [ui.business_state,ui.business_action]:label.add_theme_font_override("font",font_bold);label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;label.clip_text=true
  _art_button(game.edit_button,"decorate");_art_button(ui.staff_access,"staff");_art_button(ui.settings_button,"settings")
  done_face=_picture(game.edit_button,_texture("cream_face"));game.edit_button.move_child(done_face,0);done_face.hide()
- edit_cancel=ui._small_button("",cancel_edit_action,44);_cream_button(edit_cancel,12);cancel_face=_picture(edit_cancel,_texture("cream_face"));cancel_art=_picture(edit_cancel,_icon("plus"));cancel_art.rotation=PI/4.0
+ edit_cancel=ui._small_button("",cancel_edit_action,44);_cream_button(edit_cancel,12);cancel_face=_picture(edit_cancel,_texture("cream_face"));cancel_art=_picture(edit_cancel,_icon("decorate-cancel"))
  for state in ["normal","hover","pressed","hover_pressed","disabled"]:edit_cancel.add_theme_stylebox_override(state,StyleBoxEmpty.new())
  edit_cancel.accessibility_name="Cancel decorating";edit_cancel.tooltip_text="Cancel all changes from this Decorate session.";edit_cancel.accessibility_description=edit_cancel.tooltip_text
  game.edit_button.tooltip_text="Decorate the café";ui.staff_access.tooltip_text="Staff · shifts, hiring and wages";ui.settings_button.tooltip_text="Settings · sound and display"
@@ -339,7 +339,7 @@ func sync(width:float):
  ui.business_state.add_theme_color_override("font_color",CREAM)
  ui.staff_access.show();ui.mobile_staff_access.hide()
  edit_cancel.visible=game.editing;edit_cancel.disabled=not has_edit_action();done_face.visible=game.editing
- action_art.decorate.texture=_icon("check") if game.editing else _texture("decorate")
+ action_art.decorate.texture=_icon("decorate-apply") if game.editing else _texture("decorate")
  action_art.decorate.material=null if game.editing else _material_for_texture(action_art.decorate.texture)
  cancel_face.modulate=Color(.74,.73,.69) if edit_cancel.disabled else Color.WHITE
  cancel_art.modulate=Color(.55,.55,.55) if edit_cancel.disabled else Color.WHITE

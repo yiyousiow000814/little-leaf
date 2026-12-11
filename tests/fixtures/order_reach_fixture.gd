@@ -34,9 +34,9 @@ func setup_targetless_cook():
  var chef=staff_states[0];var record=service_guests[202]
  chef.job_kind="cook";chef.job_guest_id=202;chef.job_token=record.token;chef.job_step=3;chef.job_elapsed=0.0;chef.station_id=110
  record.plate_owner="staff";record.plate_staff_index=0;record.plate_target_id=-1;record.meal_station_id=110
- _reserve_pass(chef);_refresh_idle_homes()
- # The reviewed old-source state: a valid held-meal job has no pass target,
- # so its prior idle fallback is R even though the waiter already pinned R.
+ _refresh_idle_homes()
+ # The blocked stove leaves the held-meal job with no productive endpoint.
+ # Its prior fallback is R even though the waiter already pinned R.
  chef.destination=Vector2i(5,6)
 func setup_combined_work():
  setup_targetless_cook()
@@ -57,7 +57,7 @@ func setup_combined_work():
   var chef=staff_states[index];var record=service_guests[201+index]
   chef.job_kind="cook";chef.job_guest_id=201+index;chef.job_token=record.token;chef.job_step=3;chef.station_id=110
   record.plate_owner="staff";record.plate_staff_index=index;record.meal_station_id=110
- _reserve_pass(staff_states[3]);_reserve_pass(staff_states[2]);_reserve_pass(staff_states[0])
+ service_guests[204].meal_pass_id=130;service_guests[204].pass_reserved=true
  staff_states[2].destination=Vector2i(2,3)
  _refresh_idle_homes()
 func snapshot()->Dictionary:

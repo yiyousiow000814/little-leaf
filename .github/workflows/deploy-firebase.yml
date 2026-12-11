@@ -1,19 +1,31 @@
 name: Deploy reviewed Firebase test build
+run-name: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Qualify Firebase release' && format('Little Leaf Web {0} all', github.event.workflow_run.id) || (inputs.deployment_mode == 'tag-retry' && format('Little Leaf Web {0} {1}', inputs.qualification_run, inputs.retry_target) || 'Deploy reviewed Firebase test build') }}
 on:
   workflow_run:
-    workflows: [Release Web to itch.io]
+    workflows: [Release Web to itch.io, Qualify Firebase release]
     types: [completed]
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: Exact original release tag for a Web retry
+        type: string
+      qualification_run:
+        description: Original successful Qualify Firebase release run
+        type: string
+      retry_target:
+        description: One Web target for a tag retry
+        type: choice
+        default: none
+        options: [none, web-firebase, web-itch]
       deployment_mode:
         description: Existing live deployment or approved one-day itch preview; preview never updates Auth domains
         required: true
         default: live
         type: choice
-        options: [live, qualified-firebase-live, itch-preview, auth-pause-update, auth-pause-rollback, hosting-config-read, itch-test-entry]
+        options: [tag-retry, live, qualified-firebase-live, itch-preview, auth-pause-update, auth-pause-rollback, hosting-config-read, itch-test-entry]
       source_sha:
-        description: Exact reviewed Firebase candidate commit; may be an approved unmerged preview
-        required: true
+        description: Exact reviewed Firebase commit for a legacy mode or diagnostic
+        required: false
         type: string
       variant_run_id:
         description: Successful source-staging workflow run containing the selected artifact
@@ -46,7 +58,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   common-tag:
-    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && inputs.deployment_mode == 'qualified-firebase-live' && github.run_attempt == 1))
+    if: github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Release Web to itch.io' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.display_title, 'Retry qualified itch ')))) || (github.event_name == 'workflow_dispatch' && inputs.deployment_mode == 'qualified-firebase-live' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -473,3 +485,85 @@ jobs:
           path: ${{ runner.temp }}/hosting-readonly/summary.json
           if-no-files-found: error
           retention-days: 1
+
+  tag-web:
+    if: >-
+      github.repository == 'yiyousiow000814/little-leaf' && github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Qualify Firebase release' &&
+        github.event.workflow_run.event == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        startsWith(github.event.workflow_run.display_title, 'Stage tagged Web v')) ||
+       (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner &&
+        inputs.deployment_mode == 'tag-retry' && inputs.qualification_run != '' &&
+        inputs.release_tag != '' && inputs.retry_target != 'none'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    concurrency:
+      group: ${{ inputs.retry_target == 'web-firebase' && 'firebase-tag-retry' || 'itch-production-html5' }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch current main for source chronology
+        run: git fetch --no-tags origin main
+      - name: Install unchanged checksum-pinned Butler
+        if: github.event_name == 'workflow_run' || inputs.retry_target == 'web-itch'
+        continue-on-error: true
+        run: python3 tools/ci/install_tools.py butler --output "$RUNNER_TEMP/butler-tools"
+      - name: Obtain existing Hosting identity
+        id: tag-auth
+        continue-on-error: true
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: little-leaf-41e5d
+          workload_identity_provider: projects/865267465971/locations/global/workloadIdentityPools/github-little-leaf/providers/github
+          service_account: little-leaf-hosting-deployer@little-leaf-41e5d.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/firebase.hosting
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Deliver the original qualified packet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIREBASE_HOSTING_ACCESS_TOKEN: ${{ steps.tag-auth.outputs.access_token }}
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          QUALIFICATION: ${{ inputs.qualification_run || github.event.workflow_run.id }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.event.workflow_run.head_branch }}
+          TARGET: ${{ inputs.retry_target || 'all' }}
+          STAGE_TITLE: ${{ github.event.workflow_run.display_title }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            RELEASE_TAG="${STAGE_TITLE#Stage tagged Web }"
+          fi
+          PYTHONPATH=tools python3 -m release.tag_web_delivery --run "$QUALIFICATION" --tag "$RELEASE_TAG" \
+            --target "$TARGET" --output "$RUNNER_TEMP/web-delivery"
+      - name: Retain provider delivery receipts
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: little-leaf-web-delivery-${{ github.run_id }}
+          path: ${{ runner.temp }}/web-delivery/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Report five destinations for this tag
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EVIDENCE="$RUNNER_TEMP/web-delivery/web.json"
+          if [[ -f "$EVIDENCE" ]]; then
+            PYTHONPATH=tools python3 -m release.delivery_summary --evidence "$EVIDENCE" --output "$RUNNER_TEMP/delivery-report"
+          fi
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: little-leaf-delivery-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery-report/delivery-report.json
+          if-no-files-found: ignore
+          retention-days: 90

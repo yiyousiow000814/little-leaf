@@ -206,11 +206,19 @@ async function activePagehideSave(){
   await popupFixture.nodes.get('cloud-account').children[1].onclick();assert.equal(await popupStart,popupFixture.client);
   assert.deepEqual(popupFixture.authCounts(),{popupCalls:1,redirectCalls:0,redirectResults:0});assert.deepEqual(popupFixture.counts(),{opened:1,closed:1});
   const stableFrame={...trustedFrame,runtimeOrigin:'https://demo.firebaseapp.com',origin:'https://demo.firebaseapp.com',runtimePath:'/itch/',pathname:'/itch/'};
-  for(const pathname of ['/itch/','/itch/index.html']){
-    const stable=fixture(null,{...stableFrame,pathname,popupUser:{uid:'synthetic-stable',isAnonymous:false}});
+  const fixedPath='/itch/releases/v0.1.10/'+'a'.repeat(40)+'/';
+  for(const runtimePath of ['/itch/',fixedPath])for(const pathname of [runtimePath,runtimePath+'index.html']){
+    const stable=fixture(null,{...stableFrame,runtimePath,pathname,popupUser:{uid:'synthetic-stable',isAnonymous:false}});
     const started=stable.start();await flush();await stable.nodes.get('cloud-account').children[1].onclick();
     assert.equal(await started,stable.client);assert.deepEqual(stable.authCounts(),{popupCalls:1,redirectCalls:0,redirectResults:0});
     assert.equal(stable.runtimeState().sessionOptions.sessionId,'synthetic-runtime');
+  }
+  const wrongFixedPath=fixedPath.replace('v0.1.10','v0.1.10-pre.bbbbbbbb');
+  for(const [runtimePath,pathname] of [[fixedPath,'/itch/'],[fixedPath,fixedPath.replace('v0.1.10','v0.1.09')],
+      [wrongFixedPath,wrongFixedPath]]){
+    const rejected=fixture(null,{...stableFrame,runtimePath,pathname});
+    await assert.rejects(rejected.start(),/approved itch preview/);
+    assert.deepEqual(rejected.authCounts(),{popupCalls:0,redirectCalls:0,redirectResults:0});
   }
   for(const changed of [{pathname:'/'},{pathname:'/itch/other'},{runtimePath:'/other/'},{runtimePath:undefined},{iframe:false},{hostname:'evil.example'},{ancestors:['https://html-classic.itch.zone','https://another.itch.io']}]){
     const rejected=fixture(null,{...stableFrame,...changed});await assert.rejects(rejected.start(),/approved itch preview/);

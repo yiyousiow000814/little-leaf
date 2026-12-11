@@ -53,11 +53,22 @@ class MailNativeReviewTests(unittest.TestCase):
         captured_main = "a585cfa764e893bb974343fe8dc77d5365ff8b8ac7ae17be5dbf6167bdf47b78"
         adapter = "platform/web/little_leaf_firebase.js"
         captured_adapter = "d63b7ec0343aebb534e9c0b4f86197519ce7ac2dbf14476d510dcaeba550d027"
+        boot = "platform/web/little_leaf_firebase_boot.mjs"
+        captured_boot = "39f7cbefab4a6155e79ff00537dde479b88b0b87b314d38014bcf1764ea32635"
         # The ownership continuation is not part of the historical Mail capture.
         current_adapter = "d637747b96d713d691b8f9675bdd05a77a3a686dc3ec752022751ddca87375f0"
+        # Responsive UI and its regression fixture have their own captures.
+        current_layout = {
+            "game/scripts/ui/cafe_compact_ui.gd": "6ee7b31a1d6e642ac59e5a5bc4faea746b5caef3ee82c7d801f921bf5548a862",
+            "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
+            review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
+        }
         original = review.sha
+        for path, digest in current_layout.items():
+            self.assertEqual(original(ROOT / path), digest, path)
         self.assertEqual(review.REVIEWED_POSTIMAGES[main], captured_main)
         self.assertEqual(review.REVIEWED_POSTIMAGES[adapter], captured_adapter)
+        self.assertEqual(review.REVIEWED_POSTIMAGES[boot], captured_boot)
         self.check_current_main_postimage()
         self.assertEqual(original(ROOT / adapter), current_adapter)
         # The old capture verifier still refuses a successor on live files.
@@ -71,13 +82,18 @@ class MailNativeReviewTests(unittest.TestCase):
                 return captured_main
             if path == ROOT / adapter:
                 return captured_adapter
+            if path == ROOT / boot:
+                return captured_boot
+            name = path.relative_to(ROOT).as_posix()
+            if name in current_layout:
+                return review.FIXTURE_SHA if name == review.FIXTURE else review.REVIEWED_POSTIMAGES[name]
             return original(path)
 
         with patch.object(review, "sha", side_effect=historical_sha):
             review.verify_postimages(review.REVIEWED_POSTIMAGES, ROOT)
             with self.assertRaisesRegex(RuntimeError, "paths"):
                 review.verify_postimages([*review.REVIEWED_POSTIMAGES, "game/scripts/unreviewed.gd"], ROOT)
-        for name in (main, adapter, "platform/firebase/support_mail_service.mjs", review.FIXTURE):
+        for name in (main, adapter, boot, "platform/firebase/support_mail_service.mjs", *current_layout):
             with patch.object(review, "sha", side_effect=lambda p: "0" * 64 if p == ROOT / name else historical_sha(p)):
                 with self.assertRaises(RuntimeError):
                     review.verify_postimages(review.REVIEWED_POSTIMAGES, ROOT)

@@ -55,26 +55,31 @@ const read=(uid,kind='save')=>fixtureStore.read(uid,kind);
 const seed=(uid,r)=>fixtureStore.seed(uid,envelope(r));
 const sdkRoot=path.dirname(require.resolve('firebase/package.json'));
 const source=name=>fs.readFileSync(path.join(root,'platform/web',name),'utf8');
-const loadedRelease=itchVariant?JSON.parse(fs.readFileSync(path.join(itchVariant,'public/itch/hosting-release.json'))):{schema_version:1,version:manifest.version,source_commit:manifest.source_commit};
+const packet=itchVariant?JSON.parse(fs.readFileSync(path.join(itchVariant,'firebase-variant-manifest.json'))):null;
+const itchPath=packet?.runtime_path || '/itch/';
+assert(itchPath==='/itch/' || (manifest.tag && itchPath==='/itch/releases/'+manifest.tag+'/'+manifest.source_commit+'/'),
+       'exact tag-bound hosted entry path');
+const embeddedDir='public'+itchPath;
+const itchRuntimeURL=officialOrigin+itchPath;
+const loadedRelease=itchVariant?JSON.parse(fs.readFileSync(path.join(itchVariant,embeddedDir,'hosting-release.json'))):{schema_version:1,version:manifest.version,source_commit:manifest.source_commit};
 let release={...loadedRelease};
 const config={apiKey:'emulator-synthetic-key',authDomain:itchVariant?'little-leaf-41e5d.firebaseapp.com':'127.0.0.1',projectId:'demo-little-leaf',appId:'1:123:web:synthetic'};
 let html;
 if(itchVariant){
- const packet=JSON.parse(fs.readFileSync(path.join(itchVariant,'firebase-variant-manifest.json')));
  assert.equal(packet.status,'prepared-same-itch-local-candidate-not-deployable');
  assert.equal(packet.source_commit,manifest.source_commit);assert.equal(packet.source_tree,manifest.source_tree);
  for(const [name,digest]of Object.entries(packet.files))assert.equal(sha(fs.readFileSync(path.join(itchVariant,name))),digest,'exact test variant '+name);
- html=fs.readFileSync(path.join(itchVariant,'public/itch/index.html'),'utf8');
- report.itch_test_entry=true;report.itch_entry_sha256=sha(fs.readFileSync(path.join(itchVariant,'public/itch/index.html')));
+ html=fs.readFileSync(path.join(itchVariant,embeddedDir,'index.html'),'utf8');
+ report.itch_test_entry=true;report.itch_runtime_path=itchPath;report.itch_entry_sha256=sha(fs.readFileSync(path.join(itchVariant,embeddedDir,'index.html')));
  report.synthetic_public_config_substitution=true; // No real project, Auth or Firestore endpoint is reachable.
  const realConfig=JSON.parse(fs.readFileSync(path.join(root,'platform/firebase/public-config.json')));
- const options={surface:'trusted-itch-frame',runtimeOrigin:officialOrigin,runtimePath:'/itch/'};
+ const options={surface:'trusted-itch-frame',runtimeOrigin:officialOrigin,runtimePath:itchPath};
  // The packager uses Python's flat-object JSON spacing. Check the exact bytes before substituting synthetic credentials.
  const pythonFlatJSON=value=>'{'+Object.entries(value).map(([key,item])=>JSON.stringify(key)+': '+JSON.stringify(item)).join(', ')+'}';
  const original='m.start('+pythonFlatJSON(realConfig)+','+pythonFlatJSON(options)+')';
  assert.equal(html.split(original).length,2,'one exact compiled stable entry');
  html=html.replace(original,'m.start('+JSON.stringify(config)+','+JSON.stringify(options)+')');
- for(const name of ['little_leaf_firebase.js','little_leaf_firebase_session.js','little_leaf_update.js','little_leaf_firebase_boot.mjs'])assert.equal(sha(fs.readFileSync(path.join(itchVariant,'public/itch',name))),sha(fs.readFileSync(path.join(root,'platform/web',name))));
+ for(const name of ['little_leaf_firebase.js','little_leaf_firebase_session.js','little_leaf_update.js','little_leaf_firebase_boot.mjs'])assert.equal(sha(fs.readFileSync(path.join(itchVariant,embeddedDir,name))),sha(fs.readFileSync(path.join(root,'platform/web',name))));
 }else{
 html=fs.readFileSync(path.join(web,'index.html'),'utf8');
 assert.equal(html.split('window.__littleLeafVault.boot()').length,2);
@@ -154,7 +159,7 @@ const server=http.createServer((req,res)=>{
  else if(p==='/sdk/firestore-wrapper.js')body=firestore;
  else if(['/sdk/firebase-app.js','/sdk/firebase-firestore.js'].includes(p))body=fs.readFileSync(path.join(sdkRoot,path.basename(p)));
  else if(['/little_leaf_firebase.js','/little_leaf_firebase_session.js','/little_leaf_update.js','/little_leaf_firebase_boot.mjs'].includes(p))body=source(p.slice(1));
- else {assert.equal(path.basename(p),p.slice(1));body=fs.readFileSync(path.join(itchVariant?path.join(itchVariant,'public/itch'):web,p.slice(1)));type=p.endsWith('.wasm')?'application/wasm':p.endsWith('.js')?'text/javascript':'application/octet-stream';}
+ else {assert.equal(path.basename(p),p.slice(1));body=fs.readFileSync(path.join(itchVariant?path.join(itchVariant,embeddedDir):web,p.slice(1)));type=p.endsWith('.wasm')?'application/wasm':p.endsWith('.js')?'text/javascript':'application/octet-stream';}
  res.writeHead(200,{'Content-Type':type});res.end(body);
  }catch(e){res.writeHead(404);res.end('Not found');}
 });
@@ -195,27 +200,26 @@ async function setup(uid,entry=null){
  const routes=createRouteLifetime(context,errors);routeLifetimes.set(context,routes);
  const connectivity=createContextConnectivity(context);
  if(itchVariant){
-  const packet=JSON.parse(fs.readFileSync(path.join(itchVariant,'firebase-variant-manifest.json')));
   const modules={};
   for(const name of ['index.audio.worklet.js','index.audio.position.worklet.js']){
-   const bytes=fs.readFileSync(path.join(itchVariant,'public/itch',name));
-   assert.equal(sha(bytes),packet.files['public/itch/'+name],'exact packaged worklet '+name);
+   const bytes=fs.readFileSync(path.join(itchVariant,embeddedDir,name));
+   assert.equal(sha(bytes),packet.files[embeddedDir+name],'exact packaged worklet '+name);
    modules[name]=bytes.toString('base64');
   }
-  await context.addInitScript(installPackagedWorklets,{origin:officialOrigin,pathname:'/itch/',modules});
+  await context.addInitScript(installPackagedWorklets,{origin:officialOrigin,pathname:itchPath,modules});
   assert.equal(sha(packagedPck),manifest.files['index.pck'].sha256,'exact streamed runtime PCK');
-  assert.equal(sha(packagedPck),packet.files['public/itch/index.pck'],'same-page PCK inventory');
+  assert.equal(sha(packagedPck),packet.files[embeddedDir+'index.pck'],'same-page PCK inventory');
   await context.exposeBinding('__littleLeafPackagedPckChunk',(source,offset)=>{
-   assert.equal(source.frame.url(),officialOrigin+'/itch/','only the exact synthetic game frame');
+   assert.equal(source.frame.url(),itchRuntimeURL,'only the exact synthetic game frame');
    return packagedPckChunk(packagedPck,offset);
   });
-  await context.addInitScript(installPackagedPckStream,{origin:officialOrigin,pathname:'/itch/',bytes:packagedPck.length});
+  await context.addInitScript(installPackagedPckStream,{origin:officialOrigin,pathname:itchPath,bytes:packagedPck.length});
  }
  context.on('requestfailed',request=>networkObservation('failed',requestFamily(request.url(),origin),failureCategory(request.failure()?.errorText)));
  context.on('response',response=>{const family=requestFamily(response.url(),origin);if(['loopback-sdk','loopback-emulator','sdk-module','frame-sdk','synthetic-emulator'].includes(family))networkObservation('response',family,response.status());});
  await context.route('**/*',routes.handle(async route=>{const u=new URL(route.request().url());if(!itchVariant && (u.origin===origin || u.origin==='http://127.0.0.1:8080'))return route.continue();
  if(itchVariant && u.origin===syntheticRPCOrigin){
-  if(route.request().frame().url()!==officialOrigin+'/itch/')return route.abort('blockedbyclient');
+  if(route.request().frame().url()!==itchRuntimeURL)return route.abort('blockedbyclient');
   if(route.request().method()==='OPTIONS'){
    try{return route.fulfill({status:204,headers:emulatorPreflightHeaders(u.href,route.request().headers()),body:''});}
    catch(_){errors.push('Nonfixture emulator preflight blocked');return route.abort('blockedbyclient');}
@@ -261,9 +265,9 @@ async function setup(uid,entry=null){
  if(itchVariant && u.href===itchPage)return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;overflow:hidden}</style><iframe src="'+classicPage+'" allow="autoplay; fullscreen"></iframe>'});
  if(itchVariant && u.href===classicPage)return route.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(path.join(itchVariant,'itch-wrapper/index.html'))});
  if(itchVariant && [officialOrigin,'https://html-classic.itch.zone'].includes(u.origin)){
-  const prefix=u.origin===officialOrigin?'/itch/':'/';
+  const prefix=u.origin===officialOrigin?itchPath:'/';
   assert(u.pathname.startsWith(prefix) && !u.search,'only exact isolated fixture paths');
-  if(u.origin===officialOrigin && u.pathname==='/itch/sdk/firebase-firestore.js')return route.fulfill({status:200,contentType:'text/javascript',headers:{'Cross-Origin-Resource-Policy':'same-origin'},body:fs.readFileSync(path.join(sdkRoot,'firebase-firestore.js'))});
+  if(u.origin===officialOrigin && u.pathname===itchPath+'sdk/firebase-firestore.js')return route.fulfill({status:200,contentType:'text/javascript',headers:{'Cross-Origin-Resource-Policy':'same-origin'},body:fs.readFileSync(path.join(sdkRoot,'firebase-firestore.js'))});
   const name=u.pathname.slice(prefix.length)||'index.html';assert.equal(path.basename(name),name);
   if(u.origin==='https://html-classic.itch.zone')return route.fulfill({status:200,body:fs.readFileSync(path.join(itchVariant,'itch-wrapper',name)),contentType:name.endsWith('.js')?'text/javascript':name.endsWith('.wasm')?'application/wasm':'application/octet-stream'});
   const response=await route.fetch({url:origin+'/'+(name==='index.html'&&seedPhase.active?'seed.html':name),maxRedirects:0});
@@ -273,7 +277,7 @@ async function setup(uid,entry=null){
  if(isConnectivityProbe(u.href,route.request().resourceType())){report.blockedConnectivityProbes=(report.blockedConnectivityProbes||0)+1;checkpoint();return route.abort('internetdisconnected');}
  const prefix='https://www.gstatic.com/firebasejs/12.19.0/';
  if(u.href===prefix+'firebase-functions.js')return route.fulfill({status:200,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*','Cross-Origin-Resource-Policy':'cross-origin'},body:functions});
- if(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].some(name=>u.href===prefix+name)){const name=u.pathname.split('/').pop();const p=name==='firebase-auth.js'?'/sdk/auth.js':name==='firebase-firestore.js'?'/sdk/firestore-wrapper.js':'/sdk/firebase-app.js';return route.fulfill({status:200,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*','Cross-Origin-Resource-Policy':'cross-origin'},body:p==='/sdk/auth.js'?auth:p==='/sdk/firestore-wrapper.js'?firestore.replaceAll("'/sdk/","'"+(itchVariant?officialOrigin+'/itch':origin)+"/sdk/"):fs.readFileSync(path.join(sdkRoot,'firebase-app.js'))});}errors.push('Unexpected external request blocked: '+u.origin+u.pathname);return route.abort('blockedbyclient');}));
+ if(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].some(name=>u.href===prefix+name)){const name=u.pathname.split('/').pop();const p=name==='firebase-auth.js'?'/sdk/auth.js':name==='firebase-firestore.js'?'/sdk/firestore-wrapper.js':'/sdk/firebase-app.js';return route.fulfill({status:200,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*','Cross-Origin-Resource-Policy':'cross-origin'},body:p==='/sdk/auth.js'?auth:p==='/sdk/firestore-wrapper.js'?firestore.replaceAll("'/sdk/","'"+(itchVariant?itchRuntimeURL.slice(0,-1):origin)+"/sdk/"):fs.readFileSync(path.join(sdkRoot,'firebase-app.js'))});}errors.push('Unexpected external request blocked: '+u.origin+u.pathname);return route.abort('blockedbyclient');}));
  await context.addInitScript(({uid})=>{globalThis.__qaUid=uid;},{uid});
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')networkObservation('console','browser',failureCategory(m.text()));if(/SCRIPT ERROR|Parse Error|^LITTLE_LEAF_FULLFLOW_UNEXPECTED_CALLABLE: /.test(m.text()))errors.push(m.text());});
  let seedFrame=page;
@@ -281,7 +285,7 @@ async function setup(uid,entry=null){
   await page.goto(itchPage);
   const classic=await until(()=>page.frames().find(frame=>frame.url()===classicPage),'actual classic wrapper for seed');
   await classic.locator('#itch-account').click();
-  seedFrame=await until(()=>page.frames().find(frame=>frame.url()===officialOrigin+'/itch/'),'actual nested seed frame');
+  seedFrame=await until(()=>page.frames().find(frame=>frame.url()===itchRuntimeURL),'actual nested seed frame');
   assert.deepEqual(await seedFrame.evaluate(()=>Array.from(location.ancestorOrigins)),['https://html-classic.itch.zone','https://siowyiyou.itch.io']);
   report.synthetic_seed_document=true;
  }else await page.goto(origin+'/seed.html');
@@ -298,7 +302,7 @@ function gameFramePage(page,frame){return new Proxy(frame,{get(target,key){
 async function launch(device){
  if(itchVariant){
   const page=device.page,frame=device.seedFrame;device.seedPhase.active=false;
-  await frame.goto(officialOrigin+'/itch/');
+  await frame.goto(itchRuntimeURL);
   device.page=gameFramePage(page,frame);
   const ancestors=await frame.evaluate(()=>Array.from(location.ancestorOrigins));
   assert.deepEqual(ancestors,['https://html-classic.itch.zone','https://siowyiyou.itch.io']);report.itch_ancestor_origins=ancestors;
@@ -429,7 +433,7 @@ try{
  caseFailure=error;
  report.failure=String(error.stack||error);report.failureObservedAt=Date.now();report.failureStates=[];
  for(const context of contexts)for(const originalPage of context.pages()){
-  const frame=itchVariant?originalPage.frames().find(frame=>frame.url().startsWith(officialOrigin+'/itch/')):null;
+  const frame=itchVariant?originalPage.frames().find(frame=>frame.url().startsWith(itchRuntimeURL)):null;
   const page=frame?gameFramePage(originalPage,frame):originalPage;
   try{const uid=await page.evaluate(()=>globalThis.__qaUid);if(!/^fullflow-[a-z-]+$/.test(uid))continue;
    // Observe bootstrap first. The original local vault deliberately has no recoverySnapshot.
