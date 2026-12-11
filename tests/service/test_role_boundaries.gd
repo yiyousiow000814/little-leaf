@@ -53,7 +53,7 @@ func run():
  check(record.cleanup_done,"real movement completes both table and floor")
  for step in [0,1,2]:check(seen.has("waiter:%s"%step),"waiter physically performs table stage %s"%step)
  for step in [3,6]:check(seen.has("cleaner:%s"%step),"cleaner physically performs floor stage %s"%step)
- check(seen.has("cleaner:5")!=OS.has_feature("pc"),"fresh desktop cleanup skips the throw stage only")
+ check(not seen.has("cleaner:5"),"fresh cleanup skips the throw stage")
  check(not seen.has("waiter:3") and not seen.has("waiter:5") and not seen.has("waiter:6"),"waiter never performs floor work")
  check(not seen.has("cleaner:0") and not seen.has("cleaner:1") and not seen.has("cleaner:2"),"new cleaner never performs table work")
  check(roles==game.staff_states.map(func(s):return s.role),"job handoff retains staff roster")
@@ -79,7 +79,7 @@ func run():
  seen=finish(1500)
  check(record.floor_cleaned and record.trash_owner=="disposed" and record.spill_cleaned and not record.cleanup_done,"floor route completes without sink and preserves unfinished table")
  check(seen.has("cleaner:3") and seen.has("cleaner:6"),"sink-free cleaner physically sweeps and mops")
- check(seen.has("cleaner:5")!=OS.has_feature("pc"),"sink-free work preserves the platform disposal rule")
+ check(not seen.has("cleaner:5"),"sink-free work skips the throw stage")
  game.model.items=saved_items;game.model.revision+=1
  # Save/load real waiter actions at collecting, carrying, washing and wiping.
  for desired in ["collecting","carrying_dishes","dropping_dishes","wiping"]:

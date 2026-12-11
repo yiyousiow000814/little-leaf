@@ -127,6 +127,8 @@ static func head_bounds(species:int,side_profile=false,with_hat=false) -> Rect2:
  if with_hat:top=minf(top,-63.5)
  return Rect2(Vector2(-14.5,top),Vector2(29.0,-25.0-top))
 
+const DRINK_HAND_TO_CUP := Vector2(4,3)
+
 var a
 var origin=Vector2.ZERO
 var back=false
@@ -233,6 +235,17 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   dining_pose=DiningPose.pose(near_shoulder,far_shoulder,settings.get("reach",Vector2(30,-40))-origin,t,back,near_tip if back else far_tip,float(settings.get("mirror",1.0)))
   if dining_pose.use_near:near_tip=dining_pose.hand
   else:far_tip=dining_pose.hand
+ var drink_far=false
+ if settings.has("drink_pickup"):
+  var pickup_phase:float=settings.drink_pickup
+  var tray_hand:Vector2=settings.reach-origin
+  var holding=payload=="drink"
+  if holding:carry=tray_hand.lerp(carry,smoothstep(pickup_phase,1.0,t))
+  var reach_weight=smoothstep(0.0,pickup_phase,t)
+  var grip=carry if holding else tray_hand
+  drink_far=far_shoulder.distance_squared_to(tray_hand)<near_shoulder.distance_squared_to(tray_hand)
+  if drink_far:far_tip=far_tip.lerp(grip,reach_weight)
+  else:near_tip=near_tip.lerp(grip,reach_weight)
  var cooking_pose={}
  if staff and action=="cooking":
   if bool(settings.get("cooking_grip",false)):
@@ -306,7 +319,7 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    if waiter_tablet.ordering and not hide:paw(near_shoulder,near_tip,fur,4.8)
    waiter_tablet.draw_tablet(a,origin)
    waiter_tablet.draw_case(a,origin)
- var far_work=(not cooking_pose.is_empty() and not cooking_pose.use_near) or (not dining_pose.is_empty() and not dining_pose.use_near) or (not payment_pose.is_empty() and not payment_pose.use_near) or (not wiping_pose.is_empty() and not wiping_pose.use_near)
+ var far_work=drink_far or (not cooking_pose.is_empty() and not cooking_pose.use_near) or (not dining_pose.is_empty() and not dining_pose.use_near) or (not payment_pose.is_empty() and not payment_pose.use_near) or (not wiping_pose.is_empty() and not wiping_pose.use_near)
  if hide and not overlay and far_work:paw(near_shoulder,near_tip,fur,4.8)
  if not hide:
   if not waiter_tablet.ordering and (cooking_pose.is_empty() or not cooking_pose.use_near) and not (overlay and far_work) and drop_pose.is_empty() and washing_pose.is_empty() and (dining_pose.is_empty() or not dining_pose.use_near):paw(near_shoulder,near_tip,fur,4.8)
@@ -362,7 +375,9 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    var carried=disposal_pose if not disposal_pose.is_empty() else CleaningPose.carried_pan(near_tip,back,0.0,false)
    a._dustpan(origin+carried.pan,origin+carried.hand,carried.axis,payload=="trash")
    ellipse(near_tip,Vector2(2.1,2.1),fur)
-  else:a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor)
+  else:
+   if overlay and drink_far:far_overlay_paw(far_shoulder,far_tip,shadow,4.4,species)
+   a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor)
  if not overlay:
   head_attention=waiter_tablet.head_attention
   if head_attention>.0001:

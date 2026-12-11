@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e"
+CURRENT_ATLAS_MANIFEST_SHA = "c73dbbf1d70bf58baf018f6a0d8c5f31027b37be6e575ec136050b1750614651"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,33 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Gameplay closeout source tree ",
+        "527c224135c520f14b2f00fb0e0e8c9e0409c73c, "
+        "Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated/imported/READY, retained PNG and saved PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 3b1b051295fbac7c13e86696b4db975d41d71b007bd3df55a4492bff088a2256. "
+        "Only the three changed source hashes advance.",
+        (
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "f0298f9db4c5bef6d089b0e7bd60c980c5a5928d9df252b83b3c03c8c9b78877",
+                "7745358e006d531726a90d25ea43b52586d46949200dd5d47dd4f8caf21b4572",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "87adc30fa295893a939531dccf7fd958f80de71cb20d48b198d85ce0d04e51a3",
+                "4fc0f0308b630f4939318d540a9af343fb56f218afb5c92832f96c07d3e9e39c",
+            ),
+            (
+                "scripts/rendering/illustrated_motion.gd",
+                "c009ca963de0f9fe95debd1cb40c51f556ff4c7dfd268011a8b7e17a4598a683",
+                "5da17e8aef3491d9470c49d42f4d3df5cd9c2d23e5f5dbb393b89e9c839df6ab",
+            ),
+        ),
+        "c3216df0270363770005979954b49222d712b7871cbe028f34ad568e3241584e",
+        source_count=85,
+    ),
     AtlasRollback(
         "; PERF03 Web indexed floor strokes original-three ",
         "canonical Linux X11 Mesa 25.2.8 LLVM 20.1.2 llvmpipe, official Godot 4.6.3, source "
