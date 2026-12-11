@@ -97,9 +97,10 @@ const SERVICE_STEPS = {
 	"floor": FloorTasks.STEPS,
 	"wash": Dishwashing.STEPS,
 	"order": [{"kind":"table","action":"taking_order","seconds":Model.ORDER_TAKING_SECONDS}],
-	"cook": [{"kind":"stove","action":"preparing_food","seconds":1.5},{"kind":"stove","action":"cooking","seconds":Model.BASE_COOK_SECONDS},{"kind":"stove","action":"plating","seconds":1.5},{"kind":"counter","action":"placing_plate","seconds":.8}],
+	# Cook indices 2 and 3 are retained for old saves with a counter handoff.
+	"cook": [{"kind":"stove","action":"preparing_food","seconds":1.5},{"kind":"stove","action":"cooking","seconds":Model.BASE_COOK_SECONDS},{"kind":"stove","action":"plating","seconds":1.5},{"kind":"stove","action":"placing_plate","seconds":.8}],
 	"brew": [{"kind":"beverage","action":"preparing_drink","seconds":3.5},{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
-	"deliver_meal": [{"kind":"counter","action":"collecting_plate","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
+	"deliver_meal": [{"kind":"stove","action":"collecting_plate","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"deliver_drink": [{"kind":"beverage","action":"collecting_drink","seconds":.7},{"kind":"table","action":"serving","seconds":.8}],
 	"cleanup": [{"kind":"table","action":"collecting","seconds":.75},{"kind":"sink","action":"dropping_dishes","seconds":Dishwashing.DROP_SECONDS},{"kind":"table","action":"wiping","seconds":1.2},{"kind":"table","action":"sweeping","debris_kind":"banana","seconds":.85},{"kind":"table","action":"sweeping","debris_kind":"crumbs","seconds":1.25},{"kind":"bin","action":"disposing_trash","seconds":.9},{"kind":"table","action":"mopping","seconds":1.5}]
 }
@@ -438,7 +439,7 @@ func _publish_layout_plan(proposal:Dictionary):
 			if staff.get(key)!=saved.get(key):changed=true
 		staff.merge(saved,true)
 		if changed:
-			for key in ["work_endpoint","validated_route_signature","work_route_key","work_route_lengths","pass_validation","pass_search"]:staff.erase(key)
+			for key in ["work_endpoint","validated_route_signature","work_route_key","work_route_lengths"]:staff.erase(key)
 		if released_sweep:staff.erase("work_wait_seconds")
 		if released_sweep or model.layout_held("staff",index):
 			staff.erase("work_endpoint");_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
@@ -638,7 +639,7 @@ func _restore_service_runtime():
 		var payload=_staff_payload(staff,index)
 		var destination=_service_destination(staff,target,Vector2i(floori(staff.pos.x),floori(staff.pos.y))) if not target.is_empty() else Vector2i(-1,-1)
 		var arrived=destination!=Vector2i(-1,-1) and staff.pos.distance_to(Vector2(destination)+Vector2(.5,.5))<.03
-		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
+		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","covered_plate":"carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
 		_set_staff_art(staff,str(step.action) if arrived else travel_action,target,clampf(float(staff.job_elapsed)/seconds,0,1) if arrived else 0.0,payload)
 
 func _place_fresh_staff_at_posts():
@@ -1359,6 +1360,8 @@ func _guest_bubble_symbol(guest:Dictionary)->String:
 func _meal_prepared(record:Dictionary)->bool:
 	var owner=str(record.plate_owner)
 	if owner=="table" and int(record.plate_target_id)==int(record.guest.table_id):return true
+	if owner=="station" and int(record.plate_target_id)==int(record.meal_station_id):
+		return str(model.get_item(int(record.plate_target_id)).get("kind",""))=="stove"
 	if owner=="counter" and int(record.plate_target_id)==int(record.meal_pass_id):
 		if str(model.get_item(int(record.plate_target_id)).get("kind",""))=="counter":return true
 	for worker in staff_states:
@@ -1566,11 +1569,15 @@ func _service_target(staff: Dictionary, known_index:int=-1) -> Dictionary:
 	if staff.job_kind=="cleanup" and str(steps[int(staff.job_step)].action)=="disposing_trash":return _local_trash_target(staff,known_index)
 	if staff.job_kind=="cleanup" and int(staff.job_step)==0 and int(service_guests[int(staff.job_guest_id)].get("dish_sink_id",-1))<0:return {}
 	var guest=service_guests[int(staff.job_guest_id)].guest
-	if kind=="counter" and staff.role=="chef": return model.get_item(int(service_guests[int(staff.job_guest_id)].meal_pass_id))
+	# The stage number stays the same for saved chefs heading to an old pass.
+	if staff.job_kind=="cook" and int(staff.job_step)==3:
+		var record:Dictionary=service_guests[int(staff.job_guest_id)]
+		if record.plate_owner=="counter":return model.get_item(int(record.plate_target_id))
+		if record.pass_reserved:return model.get_item(int(record.meal_pass_id))
 	return model.get_item(int(guest.table_id) if kind=="table" else int(staff.station_id))
 
 func _clear_service_job(staff: Dictionary):
-	staff.erase("pass_validation");staff.erase("pass_search");staff.erase("work_wait_seconds");staff.erase("work_endpoint")
+	staff.erase("work_wait_seconds");staff.erase("work_endpoint")
 	if staff.job_kind=="cleanup" and (staff.role=="waiter" or int(staff.job_step)<3) and service_guests.has(int(staff.job_guest_id)):
 		var record=service_guests[int(staff.job_guest_id)]
 		if record.plate_owner!="staff":record.dish_sink_id=-1
@@ -1592,8 +1599,10 @@ func _retire_service_station_references():
 			match str(worker.job_kind):
 				"cook":
 					needs_stove=true
-					if int(worker.job_step)==3:needs_pass=true
-				"deliver_meal":needs_pass=true
+					if int(worker.job_step)==3 and record.pass_reserved:needs_pass=true
+				"deliver_meal":
+					needs_pass=needs_pass or int(worker.station_id)==int(record.meal_pass_id)
+					needs_stove=needs_stove or int(worker.station_id)==int(record.meal_station_id)
 				"brew","deliver_drink":needs_drink=true
 		if not needs_stove:record.meal_station_id=-1
 		if not needs_pass:record.meal_pass_id=-1
@@ -1625,73 +1634,17 @@ func _service_station(kind: String, from: Vector2i, staff_index: int) -> Diction
 		if not occupied.has(int(item.id)) and _service_cell(item,from)!=Vector2i(-1,-1):return item
 	return {}
 
-func _pass_faces(item:Dictionary)->Array:
-	if str(item.get("kind",""))!="counter":return []
-	var front=model.workface_cell(item)
-	var rear=Vector2i(int(item.x),int(item.z))*2-front
-	for face in [rear,front]:
-		if not _staff_walkable(face) or model.edge_blocked(Vector2i(int(item.x),int(item.z)),face):return []
-	return [rear,front]
-
-func _staff_distances(from:Vector2i)->Dictionary:
-	# Same traversal domain as _staff_route, including its x>=1 boundary.
-	var occupied=model.navigation_cells()
-	var distance={from:0};var queue=[from];var cursor=0
-	while cursor<queue.size():
-		var cell:Vector2i=queue[cursor];cursor+=1
-		for direction in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
-			var next=cell+direction
-			if next.x<1 or not model.is_floor_owned(next) or bool(occupied.get(next,false)) or distance.has(next) or model.edge_blocked(cell,next):continue
-			distance[next]=int(distance[cell])+1;queue.append(next)
-	return distance
-
-func _reserve_pass(staff: Dictionary):
-	var record=service_guests[int(staff.job_guest_id)]
-	# Contact already put the dish down. Never retarget counter-owned food.
-	if record.plate_owner=="counter":return
-	if record.plate_owner=="staff" and int(record.plate_staff_index)!=staff_states.find(staff):return
-	if record.plate_owner not in ["staff","kitchen"]:return
-	var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
-	var geometry=model.navigation_signature()
-	var current=int(record.meal_pass_id)
-	var validation=[geometry,int(record.token),current]
-	if current>=0 and bool(record.pass_reserved) and staff.get("pass_validation",[])==validation:return
-	var reserved=[]
-	for other in service_guests.values():
-		if not is_same(other,record) and bool(other.get("pass_reserved",false)):reserved.append(int(other.meal_pass_id))
-	reserved.sort()
-	var search=[geometry,from,int(record.token),reserved]
-	if current<0 and staff.get("pass_search",[])==search:return
-	# One assignment-scoped BFS scores every counter and verifies both sides.
-	var distance=_staff_distances(from)
-	var faces=_pass_faces(model.get_item(current))
-	if current>=0 and bool(record.pass_reserved) and not reserved.has(current) and not faces.is_empty() and distance.has(faces[0]) and distance.has(faces[1]):
-		staff.pass_validation=validation;return
-	if current>=0:
-		record.meal_pass_id=-1;record.pass_reserved=false
-		staff.job_elapsed=0.0 # Only the invalid, pre-contact placing action restarts.
-	staff.erase("pass_validation")
-	var best={};var shortest=1000000;var any_counter=false;var full=false
-	for item in model.items:
-		if str(item.kind)!="counter":continue
-		any_counter=true;staff.blocked_target_id=int(item.id)
-		faces=_pass_faces(item)
-		if faces.is_empty() or not distance.has(faces[0]) or not distance.has(faces[1]):continue
-		if reserved.has(int(item.id)):full=true;continue
-		var steps=int(distance[faces[0]])
-		if steps<shortest or (steps==shortest and int(item.id)<int(best.get("id",1000000001))):best=item;shortest=steps
-	if not best.is_empty():
-		record.meal_pass_id=int(best.id);record.pass_reserved=true;staff.blocked_reason=""
-		staff.pass_validation=[geometry,int(record.token),int(best.id)];staff.erase("pass_search");return
-	staff.pass_search=search
-	staff.blocked_reason="Pass counter full · waiting for the waiter" if full else ("Pass counter blocked · clear its back and front in Decorate" if any_counter else "Add a pass counter in Decorate")
-	staff.blocked_guest_id=int(staff.job_guest_id)
-
 func _mark_blocked_job(staff: Dictionary, guest: Dictionary, kind: String, order_layout:Dictionary={}):
 	staff.blocked_guest_id=int(guest.id);staff.blocked_target_id=-1
-	var station_kind={"cook":"stove","brew":"beverage","cleanup":"sink","deliver_meal":"counter","deliver_drink":"beverage","order":"table","take_payment":"register"}[kind]
+	var station_kind={"cook":"stove","brew":"beverage","cleanup":"sink","deliver_meal":"stove","deliver_drink":"beverage","order":"table","take_payment":"register"}[kind]
 	var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 	var has_usable=false
+	if kind=="deliver_meal":
+		var source=model.get_item(int(service_guests[int(guest.id)].plate_target_id))
+		if not source.is_empty():
+			staff.blocked_target_id=int(source.id)
+			staff.blocked_reason="%s pickup side blocked · make space in Decorate"%str(source.kind).capitalize()
+		return
 	if kind=="order" and not order_layout.is_empty():
 		var table:Dictionary=order_layout.records.get(int(guest.table_id),{})
 		if not table.is_empty() and str(table.kind)=="table":
@@ -1750,7 +1703,7 @@ func _assign_service_job(staff: Dictionary, index: int):
 			if kind=="order" and (phase!="ordering" or record.order_done): continue
 			if kind=="cook" and (phase!="cooking" or record.meal_ready): continue
 			if kind=="brew" and (phase!="drinking" or record.drink_ready): continue
-			if kind=="deliver_meal" and (phase!="cooking" or not record.meal_ready or record.meal_done): continue
+			if kind=="deliver_meal" and (phase!="cooking" or not record.meal_ready or record.meal_done or record.plate_owner not in ["station","counter"]): continue
 			if kind=="deliver_drink" and (phase!="drinking" or not record.drink_ready or record.drink_done): continue
 			if kind=="cleanup" and (not _cleanup_ready(guest,staff.role=="waiter") or record.cleanup_done or _cleanup_role_step(record,str(staff.role))>=SERVICE_STEPS.cleanup.size()): continue
 			var task_state={"job_kind":kind,"job_guest_id":int(guest.id),"job_token":int(record.token),"job_step":_cleanup_role_step(record,str(staff.role)) if kind=="cleanup" else 0}
@@ -1768,7 +1721,7 @@ func _assign_service_job(staff: Dictionary, index: int):
 			var station={}
 			if kind=="take_payment":station=model.get_item(int(guest.checkout_register_id))
 			elif kind=="order": station=model.get_item(int(guest.table_id)) if order_layout.is_empty() else order_layout.records.get(int(guest.table_id),{})
-			elif kind=="deliver_meal": station=model.get_item(int(record.meal_pass_id))
+			elif kind=="deliver_meal": station=model.get_item(int(record.plate_target_id))
 			elif kind=="deliver_drink": station=model.get_item(int(record.drink_station_id))
 			else:
 				if not station_checked:
@@ -1891,7 +1844,7 @@ func _refresh_idle_homes():
 			staff.idle_home_id=int(register.get("id",-1));staff.idle_home_cell=model.checkout_rear(register) if not register.is_empty() else Vector2i(-1,-1)
 			if not register.is_empty():reserved_cells[staff.idle_home_cell]=true
 			continue
-		var anchor_kind="counter" if staff.role=="waiter" else "sink"
+		var anchor_kind="beverage" if staff.role=="waiter" else "sink"
 		if not groups.has(anchor_kind):
 			if groups.is_empty():
 				var reachable_cells=model.path_tree_from(Model.ENTRY_LANDING)
@@ -1938,6 +1891,11 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	if staff.role=="chef" and bool(staff.get("on_duty",true)) and staff.job_kind=="" and not physical_home_ok and staff.blocked_reason=="" and model.count_kind("stove")==0:
 		staff.blocked_reason="Add a stove"
 		staff.blocked_target_id=int(station.get("id",-1))
+	if physical_home_ok and staff.role=="chef" and str(station.get("kind",""))=="stove":
+		for guest_id in service_guests:
+			var record=service_guests[guest_id]
+			if record.plate_owner=="station" and int(record.plate_target_id)==int(station.id):
+				physical_home_ok=false;break
 	if physical_home_ok and _idle_cell_clear(home,index,claimed):
 		if float(staff.get("idle_return_delay",0.0))<=0.0:return home
 	else:staff.idle_return_delay=1.5
@@ -2045,34 +2003,43 @@ func _staff_payload(staff: Dictionary, index: int) -> String:
 	if staff.job_kind=="floor":return floor_tasks.payload(staff,index)
 	if not service_guests.has(int(staff.job_guest_id)): return "none"
 	var record=service_guests[int(staff.job_guest_id)]
-	if record.plate_owner=="staff" and int(record.plate_staff_index)==index: return "plate" if staff.job_kind in ["cook","deliver_meal"] else "dishes"
+	if record.plate_owner=="staff" and int(record.plate_staff_index)==index:
+		if staff.job_kind=="deliver_meal" and int(record.meal_pass_id)<0:return "covered_plate"
+		return "plate" if staff.job_kind in ["cook","deliver_meal"] else "dishes"
 	if record.drink_owner=="staff" and int(record.drink_staff_index)==index: return "drink"
 	if str(record.get("trash_owner","none"))=="staff" and int(record.get("trash_staff_index",-1))==index:return "trash"
 	return "none"
 
-func _settle_desktop_swept_trash(record:Dictionary,action:String,phase:float)->bool:
-	if action!="sweeping" or phase<1.0 or not OS.has_feature("pc") or record.get("trash_owner")!="floor":return false
+func _settle_swept_trash(record:Dictionary,action:String,phase:float)->bool:
+	if action!="sweeping" or phase<1.0 or record.get("trash_owner")!="floor":return false
 	record.trash_owner="disposed";record.trash_staff_index=-1;record.trash_target_id=-1
 	return true
+
+func _finish_stove_meal(staff:Dictionary,record:Dictionary,stove:Dictionary):
+	record.plate_owner="station";record.plate_target_id=int(stove.id);record.plate_staff_index=-1;record.meal_pass_id=-1
+	record.meal_ready=true
+	_clear_service_job(staff)
+	_set_staff_art(staff,"idle",stove,0.0)
 
 func _service_contact(staff: Dictionary, index: int, action: String, target: Dictionary, phase: float):
 	if staff.job_kind=="wash":dishwashing.contact(staff);return
 	if staff.job_kind=="floor":
-		if not _settle_desktop_swept_trash(floor_tasks.record(staff),action,phase):floor_tasks.contact(staff,index,action,target,phase)
+		if not _settle_swept_trash(floor_tasks.record(staff),action,phase):floor_tasks.contact(staff,index,action,target,phase)
 		return
 	var record:Dictionary=service_guests.get(int(staff.job_guest_id),{})
 	if record.is_empty() or int(staff.job_token)!=int(record.token):return
 	if bool(record.guest.get("meal_abandoned",false)) and staff.job_kind!="cleanup":return
 	if action=="plating" and phase>=.65:
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
-	elif action=="placing_plate" and phase>=.65:
-		record.plate_owner="counter";record.plate_staff_index=-1;record.plate_target_id=int(target.id)
+	elif action=="placing_plate" and target.kind=="counter" and phase>=Model.MEAL_PICKUP_PHASE and record.plate_owner=="staff" and int(record.plate_staff_index)==index:
+		record.plate_owner="counter"
+		record.plate_staff_index=-1;record.plate_target_id=int(target.id)
 	elif action=="preparing_drink" and phase>=1.0:
 		record.drink_owner="station";record.drink_staff_index=-1;record.drink_target_id=int(target.id)
-	elif action=="collecting_plate" and phase>=.65:
+	elif action=="collecting_plate" and phase>=Model.MEAL_PICKUP_PHASE and record.plate_owner in ["station","counter"] and int(record.plate_target_id)==int(target.id):
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
 		record.pass_reserved=false
-	elif action=="collecting_drink" and phase>=.65:
+	elif action=="collecting_drink" and phase>=Model.DRINK_PICKUP_PHASE:
 		record.drink_owner="staff";record.drink_staff_index=index;record.drink_target_id=-1
 	elif action=="serving" and phase>=.65:
 		if staff.job_kind=="deliver_meal":
@@ -2084,7 +2051,7 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
 		record.drink_owner="cleared";record.drink_staff_index=-1;record.drink_target_id=-1
 	elif action=="sweeping" and phase>=1.0 and record.trash_owner=="floor":
-		if not _settle_desktop_swept_trash(record,action,phase):
+		if not _settle_swept_trash(record,action,phase):
 			record.trash_owner="staff";record.trash_staff_index=index;record.trash_target_id=-1
 	elif action=="disposing_trash" and phase>=1.0 and record.trash_owner in ["staff","bin"]:
 		record.trash_owner="disposed"
@@ -2101,7 +2068,7 @@ func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase
 	staff.art_service_kind={"cook":"meal","deliver_meal":"meal","brew":"drink","deliver_drink":"drink"}.get(str(staff.job_kind),str(staff.job_kind))
 	staff.art_role=str(staff.role)
 	staff.art_block_reason=str(staff.blocked_reason)
-	staff.art_contact=phase>=float({"serving":.65,"placing_plate":.65,"collecting":.65,"collecting_plate":.65,"collecting_drink":.65,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}.get(action,1.0))
+	staff.art_contact=phase>=float({"serving":.65,"placing_plate":Model.MEAL_PICKUP_PHASE,"collecting":.65,"collecting_plate":Model.MEAL_PICKUP_PHASE,"collecting_drink":Model.DRINK_PICKUP_PHASE,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}.get(action,1.0))
 	staff.art_guest_id=int(staff.job_guest_id)
 	staff.art_guest_phase=str(service_guests[int(staff.job_guest_id)].guest.phase) if service_guests.has(int(staff.job_guest_id)) else ""
 	staff.art_target=Vector2(target.x+.5,target.z+.5) if not target.is_empty() else staff.pos
@@ -2182,7 +2149,6 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 			if str(record.trash_owner) not in ["staff","bin"] and floor_tasks.destination_for_record(record,staff,from,[])==Vector2i(-1,-1):_clear_service_job(staff)
 		elif staff.job_kind=="take_payment" and bool(service_guests[int(staff.job_guest_id)].guest.paid):_clear_service_job(staff)
-		elif staff.job_kind=="cook" and str(SERVICE_STEPS.cook[int(staff.job_step)].kind)=="counter": _reserve_pass(staff)
 	for index in staff_states.size():
 		if staff_states[index].job_kind=="": _assign_service_job(staff_states[index],index)
 	for index in range(staff_states.size()):
@@ -2193,6 +2159,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	var navigation_occupancy=model.navigation_cells()
 	var route_geometry=model.navigation_signature()
 	var workfaces=[]
+	var stove_pickup_approaches: Array=[]
 	var geometry_work={} # Frame-local presentation evidence; never a reservation.
 	var planning_claims={"planning":true,"workface_layout":null,"checkout_cells":null,"navigation_occupancy":navigation_occupancy,"route_geometry":route_geometry}
 	for index in staff_states.size():
@@ -2207,6 +2174,13 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if face!=Vector2i(-1,-1):
 			geometry_work[index]=[WorkClaims.task(staff),int(staff.job_step),int(target.id),face,_work_intent(staff,target,face)]
 			if not workfaces.has(face):workfaces.append(face)
+			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and target.kind=="stove":
+				# Keep a yielding chef out of the waiter's approach, including
+				# the adjacent tile where both workers would otherwise cross.
+				var approach:Array=staff.path if staff.destination==face and not _staff_route_invalid(staff,route_geometry) else _staff_route(index,face)
+				for cell in approach:
+					if not stove_pickup_approaches.has(cell):stove_pickup_approaches.append(cell)
+				if not stove_pickup_approaches.has(from):stove_pickup_approaches.append(from)
 		if chef_work and staff.has("work_endpoint"):
 			var signature=[int(staff.job_guest_id),int(staff.job_token),int(staff.job_step),int(target.get("id",-1)),face]
 			if staff.work_endpoint[0]!=signature or face==Vector2i(-1,-1):staff.erase("work_endpoint")
@@ -2224,7 +2198,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if model.layout_held("staff",index):continue
 		var target_item=_service_target(staff)
 		var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
-		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,claimed+workfaces)
+		var idle_claims=workfaces+stove_pickup_approaches if staff.role=="chef" and not stove_pickup_approaches.is_empty() else workfaces
+		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,claimed+idle_claims)
 		var interaction_available=destination!=Vector2i(-1,-1)
 		var waiting_for_workspace=false
 		if staff.role=="chef" and staff.job_kind=="cook":
@@ -2249,7 +2224,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					if claim.get("cell",Vector2i(-1,-1))==planned[3] and bool(claim.get("productive",false)) and bool(claim.get("exclusive",false)) and not WorkClaims.task_conflicts(planned[0],claim.get("task",[])) and WorkClaims.conflicts(planned[4],claim):waiting_for_workspace=true;break
 			staff.blocked_reason="Waiting for the work space" if waiting_for_workspace else ("Waiting for the sink" if str(target_item.kind)=="sink" and not dishwashing.workface_available(staff,int(target_item.id)) else ("Floor cleanup side blocked · make space beside the mess in Decorate" if _is_floor_cleanup(staff) else ("Table service side blocked · make space beside the diner in Decorate" if str(target_item.kind)=="table" else "Work side blocked · make space in Decorate")));staff.blocked_target_id=int(target_item.id);staff.blocked_guest_id=int(staff.job_guest_id)
 		elif not target_item.is_empty(): staff.blocked_reason=""
-		if not interaction_available: destination=_staff_idle_cell(index,claimed+workfaces,str(target_item.get("kind",""))!="stove")
+		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,str(target_item.get("kind",""))!="stove")
 		# v13 may restore an old avoidance timer; it has no effect on work now.
 		staff.yield_time=0.0
 		var claims_cell=(interaction_available and not target_item.is_empty()) or not workfaces.has(destination)
@@ -2265,13 +2240,13 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			staff.path=_staff_route(index,destination)
 			staff.index=0; staff.blocked_time=0.0
 		var payload=_staff_payload(staff,index)
-		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
+		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","covered_plate":"carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
 		_set_staff_art(staff,travel_action if not at_destination or payload!="none" else "idle",target_item,0.0,payload)
 		var moved=false
 		if staff.index<staff.path.size():
 			var cell=staff.path[staff.index]
 			var point=Vector2(cell.x+.5,cell.y+.5)
-			var proposed=staff.pos.move_toward(point,delta*1.8)
+			var proposed=staff.pos.move_toward(point,delta*Model.STAFF_WALK_SPEED)
 			# Static obstacles remain solid; actor bodies and future legs do not.
 			var blocked=not _staff_walkable(cell) or model.segment_blocked(staff.pos,point)
 			if not blocked:
@@ -2335,6 +2310,11 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					station_busy=true;break
 		if station_busy: continue
 		if str(step.kind)!="table": worked_stations[station_key]=true
+		if staff.job_kind=="cook" and int(staff.job_step)>=2 and target_item.kind=="stove":
+			var pending=service_guests[int(staff.job_guest_id)]
+			if not pending.pass_reserved:
+				_finish_stove_meal(staff,pending,target_item)
+				continue
 		if staff.job_kind=="take_payment":
 			var paying_guest=service_guests[int(staff.job_guest_id)].guest
 			if not model.begin_checkout_payment(int(paying_guest.id),int(paying_guest.checkout_ticket),int(target_item.id),int(staff.job_token)):continue
@@ -2348,6 +2328,9 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.job_kind=="wash":dishwashing.complete(staff);continue
 		if staff.job_kind=="floor":floor_tasks.complete_step(staff,index);continue
 		var record=service_guests[int(staff.job_guest_id)]
+		if step.action=="cooking" and not record.pass_reserved:
+			_finish_stove_meal(staff,record,target_item)
+			continue
 		if staff.job_kind=="take_payment":
 			var guest=record.guest;var token=int(staff.job_token);var register_id=int(staff.station_id)
 			# Clear the completed runtime job before the model emits its atomic

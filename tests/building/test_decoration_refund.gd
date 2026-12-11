@@ -126,6 +126,8 @@ func run():
  # Close through normal controller logic; the test's input target is the Decorate toolbar.
  if game.model.operating_open:game._toggle_business()
  check(not game.model.operating_open,"sell-all fixture closes the café before pointer tests")
+ await mixed_edits_and_finish(game,Vector2i(844,390),false)
+ await mixed_edits_and_finish(game,Vector2i(844,390),true)
  await sell_all_and_finish(game,Vector2i(1360,880),false)
  await sell_all_and_finish(game,Vector2i(390,844),false)
  await sell_all_and_finish(game,Vector2i(390,844),true)
@@ -143,6 +145,33 @@ func click_toolbar(game:TestMain,button:Control):
  for pressed in [true,false]:
   var event=InputEventMouseButton.new();event.position=center;event.global_position=center;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;root.push_input(event,true)
  for _frame in range(4):await process_frame
+func mixed_edits_and_finish(game:TestMain,view:Vector2i,apply:bool):
+ root.size=view
+ var model=game.model
+ var tiles:Array[Vector2i]=[]
+ for z in model.depth:
+  for x in model.width:
+   if model.can_place("plant",x,z):tiles.append(Vector2i(x,z))
+ check(tiles.size()>=3,"mixed session has three legal furniture tiles")
+ if tiles.size()<3:return
+ var sell_id:int=model._next_item_id
+ check(model.place("plant",tiles[0].x,tiles[0].y),"mixed session starts with a sellable plant")
+ var baseline=model.items.duplicate(true)
+ var wallet:int=model.coins
+ var saves:int=game.saves
+ var buy_id:int=model._next_item_id
+ await click_toolbar(game,game.edit_button)
+ check(model.place("plant",tiles[1].x,tiles[1].y),"mixed session contains a purchase")
+ check(model.move(buy_id,tiles[2].x,tiles[2].y,2),"mixed session contains a move and rotation")
+ game.selected_id=sell_id;game._sell()
+ check(model.get_item(sell_id).is_empty(),"mixed session contains a controller sale")
+ var draft=model.items.duplicate(true)
+ var draft_wallet:int=model.coins
+ await click_toolbar(game,game.edit_button if apply else game.compact_ui.hud.edit_cancel)
+ check(not game.editing and not model.decoration_session_active,"toolbar finishes the mixed session")
+ check(model.items==(draft if apply else baseline) and model.coins==(draft_wallet if apply else wallet) and game.saves==saves+int(apply),"toolbar applies or restores the full mixed session exactly once")
+ if not apply:model.remove(sell_id)
+
 func sell_all_and_finish(game:TestMain,view:Vector2i,apply:bool):
  root.size=view
  game.settings.hide()

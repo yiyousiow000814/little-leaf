@@ -104,13 +104,19 @@ func check_settings_drag():
 func run():
  game=TestMain.new();root.add_child(game);game.set_process(false);game.paused=true;await process_frame
  var ui=game.compact_ui;var controls=game.settings_controls
- for view in [Vector2i(1360,880),Vector2i(390,844),Vector2i(844,390),Vector2i(566,360)]:
+ for view in [Vector2i(1360,880),Vector2i(390,844),Vector2i(344,844),Vector2i(844,390),Vector2i(566,360),Vector2i(667,320)]:
   root.size=view;game.settings.show();await settle()
   var body=controls.preference_storage_note.get_parent();var buttons=[]
   for node in body.get_children():
    if node is Button:buttons.append(node.text)
   check(buttons==["Inbox","Updates","Help"],"Exact Settings menu order "+str(view))
   var panel=game.settings.get_global_rect();var close=controls.close_button.get_global_rect()
+  var bgm=controls.audio_rows.BGM.slider.get_global_rect()
+  var sfx=controls.audio_rows.SFX.slider.get_global_rect()
+  var wide=view.x>=640 and view.x>view.y
+  check((bgm.position.y==sfx.position.y and bgm.end.x<sfx.position.x) if wide else bgm.end.y<sfx.position.y,"Audio controls reflow cleanly "+str(view))
+  check(Rect2(Vector2.ZERO,Vector2(view)).encloses(panel),"Settings stays within the viewport "+str(view))
+  check(panel.encloses(Rect2(Vector2(bgm.position.x,panel.position.y),Vector2(sfx.end.x-bgm.position.x,1))),"Audio controls fit horizontally "+str(view))
   check(panel.encloses(close) and close.position.y<panel.position.y+80 and close.end.x>panel.end.x-80,"X inside upper-right corner "+str(view))
   check(close.size.x>=44 and close.size.y>=44 and controls.close_button.accessibility_name=="Close Settings","Accessible close target "+str(view))
   for record in ui.themed_popups:

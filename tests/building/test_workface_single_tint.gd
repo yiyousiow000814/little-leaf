@@ -21,7 +21,9 @@ func run():
  for node in game.get_children():
   if node.get_script()==Guide:nodes.append(node)
  check(nodes.is_empty(),"no empty guidance node or process callback is retained")
- var m=game.model;var state=JSON.stringify([m.items,m.customers,m.coins,m.revision,game.saves])
+ var m=game.model
+ check(m.place("counter",6,2,0),"fixture adds an optional service counter")
+ var state=JSON.stringify([m.items,m.customers,m.coins,m.revision,game.saves])
  for kind in ["stove","sink","beverage","counter","register"]:
   var item={}
   for entry in m.items:

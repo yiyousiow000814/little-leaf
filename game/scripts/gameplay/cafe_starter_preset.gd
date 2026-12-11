@@ -15,7 +15,7 @@ const FURNITURE=[
 	["plant",1,1,0],["plant",10,6,0],
 	["bookshelf",5,0,0],["lamp",1,7,0],
 ]
-const PUBLIC_ITEM_IDS=[1,2,3,4,6,7]
+const PUBLIC_ITEM_IDS=[1,2,3,6,7]
 
 static func furniture(public_layout:bool=false)->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
@@ -31,7 +31,6 @@ static func select_public_furniture(items:Array)->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	for item in items:
 		if int(item.id) not in PUBLIC_ITEM_IDS:continue
-		if int(item.id)==4:item.x=6;item.z=2
 		result.append(item)
 	return result
 

@@ -33,70 +33,9 @@ func snapshot(g):
 func cleanup(g):
  g.people.free();g.ui.free();g.free()
 func run():
+ direct_output_retry()
+ pickup_approach_yield()
  var g=fixture();var a=g.staff_states[0];var b=g.staff_states[1]
- var r=g.service_guests[202];var x=Vector2i(5,4)
- g._reserve_pass(b)
- check(r.meal_pass_id==103,"later chef reserves the only pass")
- var token=r.token
- var standing_yielded=false
- for i in range(200):
-  g._animate_staff(.1)
-  if r.plate_owner=="counter" and b.job_kind=="cook":standing_yielded=standing_yielded or a.pos!=Vector2(5.5,4.5)
- evidence.after_20_simulated_seconds=snapshot(g)
- check(r.plate_owner=="counter" and r.plate_target_id==103,"idle fallback cannot deadlock reserved placing work")
- check(r.meal_ready and r.token==token,"normal placing completes with the same meal token")
- check(standing_yielded,"blocked chef uses a standing alternative during the real handoff")
- cleanup(g)
- g=fixture();b=g.staff_states[1];r=g.service_guests[202]
- g.model.items.append({"id":104,"kind":"counter","x":8,"z":5,"rot":0});g.model.revision+=1
- g._reserve_pass(b)
- check(r.meal_pass_id==104,"nearest reachable chef endpoint wins over furniture order")
- token=r.token
- b.pos=Vector2(5.5,4.5)
- for i in range(20):g._reserve_pass(b)
- check(r.meal_pass_id==104,"valid reservation does not thrash when another counter becomes closer")
- r.meal_pass_id=104;r.pass_reserved=true # Independent invalidation fixture on both old/new implementations.
- b.job_elapsed=.3
- g.model.items.append({"id":105,"kind":"plant","x":8,"z":4,"rot":0}) # direct mutation without revision bump
- g._reserve_pass(b)
- check(r.meal_pass_id==103 and r.pass_reserved,"blocked rear invalidates and replaces the old reservation")
- check(r.plate_owner=="staff" and r.plate_staff_index==1 and r.token==token,"retarget preserves dish custody and token")
- check(b.job_step==3 and b.job_elapsed==0.0,"only incomplete placing contact restarts on target change")
- g._service_contact(b,1,"placing_plate",g.model.get_item(103),.65)
- b.job_elapsed=.6
- g.model.items.erase(g.model.get_item(105));g.model.revision+=1
- g._reserve_pass(b)
- check(r.meal_pass_id==103 and r.plate_target_id==103 and r.plate_owner=="counter","post-contact dish never jumps to a newly available pass")
- check(b.job_elapsed==.6,"post-contact handoff clock is preserved")
- cleanup(g)
- g=fixture();b=g.staff_states[1];r=g.service_guests[202]
- var other=g.service_guests[201];other.meal_pass_id=103;other.pass_reserved=true
- g._reserve_pass(b)
- check(r.meal_pass_id==-1 and r.plate_owner=="staff","full pass preserves held food")
- other.pass_reserved=false
- g._reserve_pass(b)
- check(r.meal_pass_id==103,"released pass invalidates a waiting search immediately")
- cleanup(g)
- g=fixture();b=g.staff_states[1];r=g.service_guests[202]
- g.model.items.append({"id":104,"kind":"counter","x":8,"z":5,"rot":0})
- g.model.items.append({"id":105,"kind":"plant","x":8,"z":6,"rot":0})
- g._reserve_pass(b)
- check(r.meal_pass_id==103,"near counter with blocked waiter front is unavailable")
- cleanup(g)
- g=fixture();b=g.staff_states[1];r=g.service_guests[202]
- g.model.get_item(103).x=6
- g.model.items.push_front({"id":104,"kind":"counter","x":8,"z":5,"rot":0})
- g._reserve_pass(b)
- check(r.meal_pass_id==103,"equal routes use stable lower counter ID despite list order")
- cleanup(g)
- g=fixture();b=g.staff_states[1];r=g.service_guests[202]
- g.model.items.append({"id":104,"kind":"counter","x":8,"z":5,"rot":0});g._reserve_pass(b)
- g.model.items.erase(g.model.get_item(104));g._reserve_pass(b)
- check(r.meal_pass_id==103 and r.plate_owner=="staff","direct counter deletion safely replans held food")
- var saved=g._service_save_snapshot()
- check(not saved.staff[1].has("pass_validation") and not saved.staff[1].has("pass_search") and not saved.staff[1].has("work_wait_seconds"),"runtime allocation caches do not change saved staff schema")
- cleanup(g)
- g=fixture();a=g.staff_states[0];b=g.staff_states[1]
  # Two independently usable stoves share a work cell. Later chef is mid-cook.
  g.model.get_item(102).x=6;g.model.get_item(102).z=4;g.model.get_item(102).rot=1;g.model.revision+=1
  a.job_step=0;b.job_step=1;b.job_elapsed=3.0
@@ -109,11 +48,6 @@ func run():
  g._animate_staff(.1)
  check(a.job_elapsed>.0 and b.job_elapsed==0.0,"older blocked request wins the next free action boundary")
  cleanup(g)
- g=fixture();a=g.staff_states[0];b=g.staff_states[1]
- a.work_wait_seconds=1.0;b.work_wait_seconds=10.0
- g._animate_staff(.1)
- check(g.service_guests[202].meal_pass_id==103 and g.service_guests[201].meal_pass_id==-1,"longer waiting chef gets a newly available pass before roster order")
- cleanup(g)
  incumbent_endpoints()
  route_boundary()
  chef_slot_regression()
@@ -123,6 +57,57 @@ func run():
  print("CHEF_PASS_ALLOCATION_RESULT checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)
 
+func direct_output_retry():
+ var g=fixture()
+ var a=g.staff_states[0];var b=g.staff_states[1]
+ var first=g.service_guests[201];var second=g.service_guests[202]
+ for tick in range(12):g._animate_staff(.1)
+ check(first.plate_owner=="station" and first.plate_target_id==101 and first.meal_ready,"first chef deposits at the originating stove")
+ check(second.plate_owner=="station" and second.plate_target_id==102 and second.meal_ready,"second chef deposits at its own stove")
+ check(first.meal_pass_id==-1 and second.meal_pass_id==-1 and not first.pass_reserved and not second.pass_reserved,"an existing counter receives no new reservation")
+ check(g._service_station("stove",Vector2i(3,4),-1).is_empty(),"occupied stove slots prevent new cooking")
+ a.on_duty=false;b.on_duty=false
+ g.model.items.append({"id":104,"kind":"plant","x":5,"z":4,"rot":0})
+ g._add_staff("waiter",Vector2(3.5,4.5));g._add_staff("waiter",Vector2(8.5,4.5))
+ var token=first.token
+ for tick in range(80):g._animate_staff(.1)
+ check(first.plate_owner=="station" and first.token==token and first.plate_target_id==101,"blocked pickup path keeps the original meal and token on its stove")
+ check(second.plate_owner=="staff" and second.plate_staff_index>=2,"another waiter collects from the clear stove during blockage")
+ check(int(g._service_station("stove",Vector2i(3,4),-1).get("id",-1))==102,"the clear stove resumes availability when its pickup step ends")
+ g.model.items.erase(g.model.get_item(104))
+ var contact_count=0
+ for tick in range(80):
+  var previous=first.plate_owner
+  g._animate_staff(.1)
+  if previous=="station" and first.plate_owner=="staff":contact_count+=1
+ check(first.plate_owner=="staff" and first.plate_target_id==-1 and first.plate_staff_index>=2 and first.plate_staff_index!=second.plate_staff_index and first.token==token,"retry gives the same order to the other waiter")
+ check(contact_count==1,"two waiters can transfer a plate only once")
+ evidence.after_pickup=snapshot(g)
+ cleanup(g)
+
+func pickup_approach_yield():
+ var g=fixture()
+ var stove=g.model.get_item(101)
+ stove.x=8;stove.z=4;stove.rot=3
+ var chef=g.staff_states[0]
+ chef.pos=Vector2(9.5,4.5)
+ chef.job_elapsed=.71
+ var other=g.staff_states[1];other.on_duty=false
+ g._clear_service_job(other)
+ other.pos=Vector2(2.5,6.5)
+ g._animate_staff(.1)
+ g._add_staff("waiter",Vector2(8.5,3.5))
+ var waiter=g.staff_states[2]
+ var minimum=INF
+ var approach_finished=false
+ for tick in range(180):
+  g._animate_staff(float(1.0/30.0))
+  minimum=minf(minimum,chef.pos.distance_to(waiter.pos))
+  if waiter.art_action=="collecting_plate" and waiter.art_contact:approach_finished=true;break
+ check(approach_finished and g.service_guests[201].plate_owner=="staff","opposed approach completes the real stove handoff")
+ check(minimum>.75,"chef yields clear of the approach through pickup")
+ cleanup(g)
+
 class SmallModel extends "res://scripts/core/cafe_model.gd":
  func is_floor_owned(cell:Vector2i)->bool:return cell.x>=0 and cell.x<4 and cell.y>=0 and cell.y<3
 func route_boundary():
@@ -131,12 +116,8 @@ func route_boundary():
  g._add_staff("chef",Vector2(1.5,.5))
  check(not g.model.path_between(Vector2i(1,0),Vector2i(1,2)).is_empty(),"model retains its existing x0 route semantics")
  check(g._staff_route(0,Vector2i(1,2)).is_empty(),"staff cannot use x0-only detour")
- if g.has_method("_staff_distances"):
-  check(not g._staff_distances(Vector2i(1,0)).has(Vector2i(1,2)),"assignment uses actual staff route domain")
-  check(g._staff_distances(Vector2i(0,2)).has(Vector2i(1,2)),"legacy boundary start may enter the legal staff grid")
-  g.model.items.erase(g.model.get_item(2))
-  check(g._staff_distances(Vector2i(1,0)).has(Vector2i(1,2)) and not g._staff_route(0,Vector2i(1,2)).is_empty(),"opening a legal staff route restores eligibility")
- else:check(false,"assignment must observe the actual staff route domain")
+ g.model.items.erase(g.model.get_item(2))
+ check(not g._staff_route(0,Vector2i(1,2)).is_empty(),"opening a legal staff route restores eligibility")
  cleanup(g)
 
 func incumbent_endpoints():

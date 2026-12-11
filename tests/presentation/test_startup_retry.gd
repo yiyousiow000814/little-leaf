@@ -30,7 +30,7 @@ func check_idle_home_recovery():
  var expected=homes(cafe)
  var saved=cafe._service_save_snapshot()
  var revision=cafe.model.revision;var count=cafe.staff_states.size()
- check(expected.map(func(home):return home.id)==[1,4,3,15],"synthetic fixture assigns all four role homes before recovery")
+ check(expected.map(func(home):return home.id)==[1,2,3,15],"synthetic fixture assigns all four role homes before recovery")
  check(cafe.idle_home_revision==revision and cafe.idle_home_count==count,"idle-home cache is warm before equal-revision replacement")
  for attempt in 2:
   var replacement=Model.new()

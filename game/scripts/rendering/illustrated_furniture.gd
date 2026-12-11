@@ -402,6 +402,7 @@ func _draw_stove_steam(mouth:Vector2,age:float,strength:float,burst:float,releas
 func draw_stove_vessel(artist:Node2D,p:Vector2,rotation:int,id=0):
 	var motion={"pot":Vector2.ZERO,"lid":Vector2.ZERO}
 	if artist.has_method("_stove_vessel_motion"):motion=artist._stove_vessel_motion(id)
+	if not motion.get("visible",true):return
 	kitchen_height=true;a=artist;turn=posmod(rotation,4);origin=p+motion.pot
 	var steam_age=float(motion.get("steam_age",-1.0))
 	if steam_age>=0.0:_draw_stove_steam(point(0,0,34)+Vector2(0,-7.0),steam_age,float(motion.get("steam",0.0)),float(motion.get("steam_burst",0.0)),float(motion.get("steam_release_age",-1.0)))

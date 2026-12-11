@@ -50,6 +50,7 @@ func run():
  NoBottom.verify(game,check,"ground guidance")
  m.items.erase(blocker);m._notify();select(stove)
  check(guide.describe(game)[0].clear and m.layout_access_issues().is_empty(),"repair immediately restores clear ground guidance")
+ check(m.place("counter",6,2,0),"fixture adds an optional service counter")
  for kind in ["counter","register"]:
   var station={}
   for item in m.items:

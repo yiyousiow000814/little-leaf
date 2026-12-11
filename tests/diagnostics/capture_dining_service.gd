@@ -62,7 +62,7 @@ func run():
     var action="collecting" if kind=="cleanup" else "serving"
     game._service_contact(st,i,action,table,phase)
     var payload=game._staff_payload(st,i);game._set_staff_art(st,action,table,phase,payload)
-    var expected="dishes" if kind=="cleanup" and phase>=.65 else ("plate" if kind=="deliver_meal" and phase<.65 else ("drink" if kind=="deliver_drink" and phase<.65 else "none"))
+    var expected="dishes" if kind=="cleanup" and phase>=.65 else ("covered_plate" if kind=="deliver_meal" and phase<.65 else ("drink" if kind=="deliver_drink" and phase<.65 else "none"))
     check(payload==expected,"Held prop does not switch once at authoritative contact beat")
     check(r.plate_owner==("staff" if (kind=="cleanup" and phase>=.65) or (kind=="deliver_meal" and phase<.65) else "table"),"Table/hand plate ownership mismatch")
     var layout=Placement.layout(game.illustration._table_guest_direction(int(table.id)))

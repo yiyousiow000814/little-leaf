@@ -3,6 +3,8 @@ const Artist=preload("res://scripts/rendering/illustrated_cafe.gd")
 class PlateSpy:
  extends "res://scripts/rendering/illustrated_cafe.gd"
  var calls=[]
+ var covered=[]
+ func _covered_plate(at:Vector2):covered.append(at)
  func _plate(at:Vector2,remaining=1.0,dirty=false):calls.append({"at":at,"remaining":remaining,"dirty":dirty})
 var checks=0
 var failures=[]
@@ -13,8 +15,9 @@ func _initialize():run.call_deferred()
 func tick(game,delta):
  game._tick_live_service(delta);game._update_people();game._animate_staff(delta)
 func run():
- check(Artist._kitchen_visual_action("plating",true,"chef")=="idle","Chef keeps a plating gesture")
- for action in ["cooking","preparing_food","placing_plate","serving"]:
+ check(Artist._kitchen_visual_action("plating",true,"chef")=="idle","Chef shows the obsolete plating gesture")
+ check(Artist._kitchen_visual_action("preparing_food",true,"chef")=="idle","Chef reaches or holds a prop during pre-cook waiting")
+ for action in ["cooking","placing_plate","serving"]:
   check(Artist._kitchen_visual_action(action,true,"chef")==action,"Unrelated work gesture changed")
  for level in [1,3]:
   seed(123456)
@@ -51,25 +54,27 @@ func run():
    for phase in [0.0,.2,.64,1.0]:
     chef.art_phase=phase
     spy.calls.clear();spy._station_payloads(1,"stove",0)
-    check(spy.calls.is_empty(),"Kitchen worktop still draws a plate")
+    check(spy.calls.is_empty() and spy.covered.is_empty(),"The stove draws no plate during cooking")
   chef.art_action="cooking"
   chef.job_elapsed=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(stove))-.05
-  game._animate_staff(.1);game._animate_staff(.1)
-  check(chef.job_step==2 and chef.art_action=="plating","Existing handoff phase/timing changed")
-  check(record.plate_owner=="kitchen","Ready meal transfers too early")
-  check(is_equal_approx(spy._stove_food_remaining(1),1.0),"Food shrinks into an invisible worktop plate")
-  check(game.illustration._stove_heat_state(1).is_empty(),"Finished meal still burns")
-  for step in range(30):
-   game._animate_staff(.05)
-   if record.plate_owner=="staff":break
-  check(record.plate_owner=="staff" and chef.art_payload=="plate","Ready meal never reaches chef")
+  check(spy._stove_vessel_motion(1).get("visible",true),"The active cook displays the pot")
+  game._animate_staff(.1)
+  check(chef.job_kind=="" and chef.art_payload=="none" and chef.art_action=="idle","Cook finishes without a placement action")
+  check(record.meal_ready and record.plate_owner=="station" and int(record.plate_target_id)==1 and int(record.meal_pass_id)==-1,"Cooking completion owns one output on its stove")
+  check(game.illustration._stove_heat_state(1).is_empty() and not spy._stove_vessel_motion(1).visible,"Finished output turns off heat and hides the pot")
   check(is_zero_approx(spy._stove_food_remaining(1)),"Ready meal duplicates food in pan")
+  for rotation in range(4):
+   spy.covered.clear();spy._station_payloads(1,"stove",rotation)
+   check(spy.calls.is_empty() and spy.covered==[Artist.FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,34,rotation)],"A single covered plate replaces the pot at its base")
+  var picked=false
   for step in range(2000):
    tick(game,.05)
-   if record.plate_owner=="counter":break
-  check(record.plate_owner=="counter","Existing counter delivery no longer completes")
-  spy.calls.clear();spy._station_payloads(int(record.plate_target_id),"counter",0)
-  check(spy.calls.size()==1 and is_equal_approx(spy.calls[0].remaining,1.0),"Ready meal missing from service counter")
+   if record.plate_owner=="staff":
+    var waiter=game.staff_states[int(record.plate_staff_index)]
+    picked=waiter.art_payload=="covered_plate" and waiter.job_kind=="deliver_meal"
+    break
+  spy.covered.clear();spy._station_payloads(1,"stove",0)
+  check(picked and spy.covered.is_empty() and not spy._stove_vessel_motion(1).visible,"Pickup removes the covered plate and leaves the stove free")
   spy.free();game.queue_free();chef=null;game=null
   await process_frame
  print("SIMPLE_KITCHEN_TESTS checks=",checks," failures=",failures.size())
