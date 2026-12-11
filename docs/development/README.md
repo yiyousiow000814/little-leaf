@@ -1,5 +1,7 @@
 # Development
 
+See [Geometry QA](geometry-qa.md) for the offline geometry checks and coverage ledger.
+
 ## Roadmap and documentation
 
 Codex contributors start with the root [AGENTS.md](../../AGENTS.md); it links this guide without duplicating the detailed instructions.

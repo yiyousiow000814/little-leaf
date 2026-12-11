@@ -13,7 +13,25 @@ static func separation(left:Vector2,right:Vector2)->float:
  var projected=Motion.project(left-right)/HEAD_DIAMETER
  return minf(projected.length(),left.distance_to(right)/BODY_GAP)
 
-static func solve(entries:Array,model,previous:Dictionary={},prior_domains:Dictionary={},preferred:Dictionary={})->Dictionary:
+static func local_clearance(entry: Dictionary, model, current: Vector2) -> Array:
+ # Candidate endpoints are inside the same offset bound as _geometry_valid.
+ # Include the current point so departing actors keep the full swept test.
+ var extent := Vector2.ONE * .550001
+ var padding := Vector2.ONE * float(model.STAFF_PLACEMENT_RADIUS)
+ var center: Vector2 = entry.center
+ var low := center + current.min(-extent) - padding
+ var high := center + current.max(extent) + padding
+ var local := []
+ for item in entry.get("clearance_items",model.items):
+  var origin := Vector2(item.x, item.z)
+  if origin.x > high.x or origin.y > high.y or origin.x + 1.0 < low.x or origin.y + 1.0 < low.y:
+   continue
+  if item.kind != "rug" and (not entry.has("table_geometry") or int(item.id) != int(entry.target_id)):
+   local.append(item)
+ return local
+
+
+static func solve(entries:Array,model,previous:Dictionary={},prior_domains:Dictionary={},preferred:Dictionary={},wall_query:Dictionary={})->Dictionary:
  var choices={};var offsets={};var domains={};var metrics={"candidate_checks":0,"domain_reuses":0,"group_size":entries.size(),"passes":2}
  for entry in entries:
   var options=[]
@@ -27,22 +45,22 @@ static func solve(entries:Array,model,previous:Dictionary={},prior_domains:Dicti
     for y in [-edge,-near,0.0,near,edge]:
      var offset=Vector2(x,y)
      metrics.candidate_checks+=1
-     if _valid(entry,offset,model):options.append(offset)
+     if _valid(entry,offset,model,wall_query):options.append(offset)
    if entry.has("table_geometry"):
     var tangent=(entry.contact-entry.center).normalized().orthogonal()
     for side in [-edge,-near,0.0,near,edge]:
      var offset=entry.natural+tangent*side
      metrics.candidate_checks+=1
-     if _valid(entry,offset,model) and not options.has(offset):options.append(offset)
+     if _valid(entry,offset,model,wall_query) and not options.has(offset):options.append(offset)
    metrics.candidate_checks+=1
-   if _valid(entry,entry.natural,model) and not options.has(entry.natural):options.append(entry.natural)
+   if _valid(entry,entry.natural,model,wall_query) and not options.has(entry.natural):options.append(entry.natural)
    domain={"signature":signature.duplicate(true),"choices":options.duplicate()}
   domains[entry.key]=domain
   choices[entry.key]=options
   var current:Vector2=previous.get(entry.key,entry.natural)
   if not options.has(current):
    metrics.candidate_checks+=1
-   if _valid(entry,current,model):options.append(current)
+   if _valid(entry,current,model,wall_query):options.append(current)
   if str(entry.kind)=="display" and entry.has("lookahead"):
    var direction:Vector2=(entry.lookahead-entry.center).normalized()
    var unsafe=false
@@ -62,20 +80,23 @@ static func solve(entries:Array,model,previous:Dictionary={},prior_domains:Dicti
  if not _clear(entries,choices,offsets) or entries.any(func(entry):return entry.has("lookahead")):_optimise(entries,choices,offsets,{},preferred if not preferred.is_empty() else previous)
  return {"offsets":offsets,"choices":choices,"domains":domains,"metrics":metrics,"clear":_clear(entries,choices,offsets)}
 
-static func step(entries:Array,model,placement:Dictionary,previous:Dictionary,delta:float,motion=null)->Dictionary:
+static func step(entries:Array,model,placement:Dictionary,previous:Dictionary,delta:float,motion=null,wall_query:Dictionary={})->Dictionary:
  var choices={};var offsets={};var goals=placement.offsets;var evaluations=0;var previews=0
  for entry in entries:
   var current:Vector2=previous.get(entry.key,Vector2.ZERO);var options=[]
   var support_allowance=minf(TableContact.INK_MARGIN,TableContact.support_gap(entry,current,motion.sample(entry.key) if motion!=null else {})) if entry.has("table_geometry") else 0.0
+  var tested := {}
   for goal in placement.choices.get(entry.key,[]):
    evaluations+=1
    var next=current.move_toward(goal,maxf(0.0,delta)*1.5)
-   if not options.has(next) and _transition_valid(entry,current,next,model,support_allowance):
+   if tested.has(next):continue
+   tested[next]=true
+   if _transition_valid(entry,current,next,model,support_allowance,wall_query):
     if entry.has("table_geometry") and motion!=null:
      previews+=1
      if TableContact.support_gap(entry,next,motion.preview(entry.key,entry.center+next,delta))<support_allowance-.000001:continue
     options.append(next)
-  if _transition_valid(entry,current,current,model,support_allowance) and not options.has(current):
+  if not tested.has(current) and _transition_valid(entry,current,current,model,support_allowance,wall_query):
    var clear=true
    if entry.has("table_geometry") and motion!=null:
     previews+=1;clear=TableContact.support_gap(entry,current,motion.preview(entry.key,entry.center+current,delta))>=support_allowance-.000001
@@ -106,19 +127,19 @@ static func _clear(entries:Array,choices:Dictionary,offsets:Dictionary)->bool:
    if Claims.conflicts(entries[a].claim,entries[b].claim) or separation(entries[a].center+offsets[entries[a].key],entries[b].center+offsets[entries[b].key])<1.0-.00001:return false
  return true
 
-static func _blocked_by(entry:Dictionary,start:Vector2,finish:Vector2,model)->String:
- return Approach.blocked_by(model,start,finish,entry.get("clearance_items"))
+static func _blocked_by(entry:Dictionary,start:Vector2,finish:Vector2,model,wall_query=null)->String:
+ return Approach.blocked_by(model,start,finish,entry.get("clearance_items"),wall_query)
 
-static func _geometry_valid(entry:Dictionary,offset:Vector2,model)->bool:
+static func _geometry_valid(entry:Dictionary,offset:Vector2,model,wall_query)->bool:
  var shown:Vector2=entry.center+offset
  if entry.has("table_geometry"):
   if not TableContact.envelope(entry,offset):return false
  elif str(entry.kind)!="display" and Vector2i(shown.floor())!=Vector2i(entry.center.floor()):return false
  if absf(offset.x)>.55+.000001 or absf(offset.y)>.55+.000001:return false
- return _blocked_by(entry,entry.center,shown,model)==""
+ return _blocked_by(entry,entry.center,shown,model,wall_query)==""
 
-static func _valid(entry:Dictionary,offset:Vector2,model)->bool:
- if not _geometry_valid(entry,offset,model):return false
+static func _valid(entry:Dictionary,offset:Vector2,model,wall_query=null)->bool:
+ if not _geometry_valid(entry,offset,model,wall_query):return false
  var shown:Vector2=entry.center+offset
  if entry.has("table_geometry"):return TableContact.contact(entry,offset) and TableContact.support_gap(entry,offset)>=TableContact.INK_MARGIN
  if str(entry.kind)=="display":return true
@@ -128,8 +149,9 @@ static func _valid(entry:Dictionary,offset:Vector2,model)->bool:
  elif str(entry.kind)=="floor_disposal":limit=.65
  return distance<=limit+.000001 and _floor_reach_valid(entry,shown)
 
-static func _transition_valid(entry:Dictionary,current:Vector2,next:Vector2,model,support_allowance:float=0.0)->bool:
- if not _geometry_valid(entry,next,model) or _blocked_by(entry,entry.center+current,entry.center+next,model)!="":return false
+static func _transition_valid(entry:Dictionary,current:Vector2,next:Vector2,model,support_allowance:float,wall_query)->bool:
+ if not _geometry_valid(entry,next,model,wall_query):return false
+ if current != Vector2.ZERO and _blocked_by(entry,entry.center+current,entry.center+next,model,wall_query)!="":return false
  if entry.has("table_geometry"):
   # An existing accepted single-worker inset may already touch a support.
   # Added displacement may only escape that overlap, never deepen it.
