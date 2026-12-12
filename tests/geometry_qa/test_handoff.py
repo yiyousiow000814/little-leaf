@@ -33,6 +33,13 @@ class AssetHandoff(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "directional"):
             handoff.coverage(report)
 
+    def test_transparent_white_is_not_a_premultiplied_gutter(self):
+        pixels = bytes([0, 0, 0, 0, 41, 20, 15, 41])
+        handoff.check_premultiplied(pixels)
+        for bad in (bytes([255, 255, 255, 0]), bytes([0, 0, 42, 41])):
+            with self.assertRaisesRegex(ValueError, "texel 2"):
+                handoff.check_premultiplied(pixels+bad)
+
     def test_source_alpha_does_not_grant_displayed_ownership(self):
         try:
             from PIL import Image
@@ -48,7 +55,7 @@ class AssetHandoff(unittest.TestCase):
         meta = dict(actors={"shirt": actor}, layers=[layer], items=[])
 
         def inspect():
-            return handoff.check_packed(meta, bytes([17, 128]), [page], cells, [page], layers, [], {})
+            return handoff.check_packed(meta, bytes([17, 128]), [page], cells, [page], layers, [], {}, premultiplied=True)
 
         self.assertEqual(inspect()["displayed_owner"], "UNKNOWN")
         for target, key, fault in ((layer, "tie", "b"), (actor, "pivot", [8, -1]),

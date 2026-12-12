@@ -78,7 +78,24 @@ def coverage(report):
                 contract=STANDARD["handoff"], families=dict(families), assets=rows,
                 requests=requests, ready=False)
 
-def check_packed(calibration, stream, actor_pages, cells, static_pages, layers, items, products):
+def check_premultiplied(rgba):
+    """Validate a declared premultiplied RGBA8 page, including unused texels.
+
+    Linear sampling can reach outside a crop. A transparent white border
+    contributes light even though every corresponding A8 sample is zero.
+    """
+    if not rgba or len(rgba) % 4:
+        raise ValueError("Malformed RGBA8 page")
+    # Slice once per channel, avoiding per-pixel tuples or color conversion.
+    alpha = rgba[3::4]
+    for channel in range(3):
+        for index, (color, opacity) in enumerate(zip(rgba[channel::4], alpha)):
+            if color > opacity:
+                raise ValueError(f"RGB exceeds premultiplied alpha at texel {index}")
+
+
+def check_packed(calibration, stream, actor_pages, cells, static_pages, layers, items, products, *,
+                 premultiplied):
     """Check #557 decoded RGBA pages against independent, pre-pack A8 bytes.
 
     Pages are Pillow images. Importing the inventory and running CI require
@@ -87,6 +104,13 @@ def check_packed(calibration, stream, actor_pages, cells, static_pages, layers, 
     import math
     from .offline import occupied
 
+    if type(premultiplied) is not bool:
+        raise ValueError("Declare the alpha convention for this batch")
+    if premultiplied:
+        for page in (*actor_pages, *static_pages):
+            if page.mode != "RGBA":
+                raise ValueError("Expected RGBA8 page")
+            check_premultiplied(page.tobytes())
     spans = []
     used = defaultdict(list)
 
