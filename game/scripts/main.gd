@@ -1040,11 +1040,18 @@ func _staff_workface_walkable(cell:Vector2i,frame_claims:Dictionary)->bool:
 	if occupied==null:return _staff_walkable(cell)
 	return cell.x>=1 and model.is_floor_owned(cell) and not bool(occupied.get(cell,false))
 
+# Floor jobs use synthetic negative target IDs. They have no catalog entry.
+# A real installed item with the same name still resolves its live definition.
+func _service_target_kind(target:Dictionary)->String:
+	var kind:String=target.get("kind","")
+	if kind in ["floor","floor_disposal"] and int(target.get("id",0))<0:return kind
+	return model.service_kind(kind)
+
 func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->bool:
 	# Validate the selected endpoint without choosing a destination. This is not
 	# a pure read: route misses can populate the worker memo or static path cache.
 	if (model.layout_held("staff",known_index) if known_index>=0 else _layout_staff_held(staff)) or staff.job_kind=="" or target.is_empty() or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return false
-	var kind=model.service_kind(target.kind);var valid=false
+	var kind=_service_target_kind(target);var valid=false
 	if kind=="floor_disposal":valid=cell==Vector2i(staff.pos.floor())
 	elif _is_floor_cleanup(staff):
 		var record=floor_tasks.record(staff) if staff.job_kind=="floor" else service_guests.get(int(staff.job_guest_id),{})
@@ -2224,7 +2231,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if face!=Vector2i(-1,-1):
 			geometry_work[index]=[WorkClaims.task(staff),int(staff.job_step),int(target.id),face,_work_intent(staff,target,face)]
 			if not workfaces.has(face):workfaces.append(face)
-			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and model.service_kind(target.kind)=="stove":
+			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and _service_target_kind(target)=="stove":
 				# Keep a yielding chef out of the waiter's approach, including
 				# the adjacent tile where both workers would otherwise cross.
 				var approach:Array=staff.path if staff.destination==face and not _staff_route_invalid(staff,route_geometry,navigation_occupancy) else _staff_route(index,face)
@@ -2274,7 +2281,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					if claim.get("cell",Vector2i(-1,-1))==planned[3] and bool(claim.get("productive",false)) and bool(claim.get("exclusive",false)) and not WorkClaims.task_conflicts(planned[0],claim.get("task",[])) and WorkClaims.conflicts(planned[4],claim):waiting_for_workspace=true;break
 			staff.blocked_reason="Waiting for the work space" if waiting_for_workspace else ("Waiting for the sink" if str(target_item.kind)=="sink" and not dishwashing.workface_available(staff,int(target_item.id)) else ("Floor cleanup side blocked · make space beside the mess in Decorate" if _is_floor_cleanup(staff) else ("Table service side blocked · make space beside the diner in Decorate" if str(target_item.kind)=="table" else "Work side blocked · make space in Decorate")));staff.blocked_target_id=int(target_item.id);staff.blocked_guest_id=int(staff.job_guest_id)
 		elif not target_item.is_empty(): staff.blocked_reason=""
-		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,model.service_kind(target_item.get("kind",""))!="stove",front_claims)
+		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,_service_target_kind(target_item)!="stove",front_claims)
 		# v13 may restore an old avoidance timer; it has no effect on work now.
 		staff.yield_time=0.0
 		var claims_cell=(interaction_available and not target_item.is_empty()) or not workfaces.has(destination)
@@ -2312,7 +2319,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.blocked_reason!="" and (not moved or target_item.is_empty()):
 			var blocked_item=model.get_item(int(staff.blocked_target_id))
 			# An intentionally unavailable stove is quiet during service.
-			var action="idle" if waiting_for_workspace or (model.service_kind(blocked_item.get("kind",""))=="stove" and not editing) else "blocked"
+			var action="idle" if waiting_for_workspace or (_service_target_kind(blocked_item)=="stove" and not editing) else "blocked"
 			_set_staff_art(staff,action,blocked_item,0.0,payload)
 			if staff.job_kind=="":
 				staff.art_guest_id=int(staff.blocked_guest_id)
@@ -2331,7 +2338,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if absi(destination.x-int(target_item.x))+absi(destination.y-int(target_item.z))!=1 or model.edge_blocked(destination,Vector2i(int(target_item.x),int(target_item.z))):continue
 		# A fixed workface at the same position still has the same unclaimed
 		# verdict: only this worker's own ignored peer slot changed this turn.
-		var same_workface=front_claims.route_geometry!=null and front_claims.navigation_occupancy!=null and staff.pos==unclaimed_position and model.service_kind(target_item.kind) in ["stove","beverage","register","counter"] and is_instance_valid(staff.get("node")) and not _is_floor_cleanup(staff)
+		var same_workface=front_claims.route_geometry!=null and front_claims.navigation_occupancy!=null and staff.pos==unclaimed_position and _service_target_kind(target_item) in ["stove","beverage","register","counter"] and is_instance_valid(staff.get("node")) and not _is_floor_cleanup(staff)
 		var arrival_destination=unclaimed_destination if same_workface else _service_destination(staff,target_item,from,[],front_claims)
 		if destination!=arrival_destination:continue
 		var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
@@ -2359,7 +2366,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					station_busy=true;break
 		if station_busy: continue
 		if str(step.kind)!="table": worked_stations[station_key]=true
-		if staff.job_kind=="cook" and int(staff.job_step)>=2 and model.service_kind(target_item.kind)=="stove":
+		if staff.job_kind=="cook" and int(staff.job_step)>=2 and _service_target_kind(target_item)=="stove":
 			var pending=service_guests[int(staff.job_guest_id)]
 			if not pending.pass_reserved:
 				_finish_stove_meal(staff,pending,target_item)
