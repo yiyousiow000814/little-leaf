@@ -177,13 +177,17 @@ func run():
   return
  root.size=Vector2i(1360,880)
  var n=int(args[-1])
+ var pressure="--texture-pressure" in args
+ if pressure and n!=10000:
+  quit(2)
+  return
  metrics.definitions=n
  var memory=OS.get_static_memory_usage()
  var nodes=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
  var t=Time.get_ticks_usec()
  game=Main.new()
  for i in n:
-  game.model.catalog.append({"kind":"qa_leaf_"+str(i),"name":"Leaf "+str(i),"price":45,"decor_art":"plant"})
+  game.model.catalog.append({"kind":"qa_leaf_"+str(i),"name":"Leaf "+str(i),"price":45,"decor_art":ART[i%4] if pressure else "plant"})
  metrics.construct_us=Time.get_ticks_usec()-t
  t=Time.get_ticks_usec()
  root.add_child(game)
@@ -202,6 +206,7 @@ func run():
   metrics.category_us.append(Time.get_ticks_usec()-t)
   await settle()
  metrics.opened=counts()
+ if pressure:await stress()
  await navigate(n)
  metrics.reopen_us=[]
  for i in 3:
@@ -213,14 +218,108 @@ func run():
   await settle()
  metrics.final=counts()
  check(metrics.final.slots==metrics.opened.slots and metrics.final.art==metrics.opened.art,"stable pool across three reopens")
- metrics.failures=failures
- print("CATALOG_WINDOW ",JSON.stringify(metrics))
  for player in game.audio_players.values():
   player.stop()
   player.stream=null
  game.settings_controls.sfx_player.stop()
  game.settings_controls.sfx_player.stream=null
  for tween in get_processed_tweens():tween.kill()
+ if pressure:
+  for slot in game.compact_ui.shop_ui.slots:
+   var holder=slot.card.get_node("ResourcePressure")
+   if holder.texture!=null:retired.append(weakref(holder.texture))
  game.queue_free()
  await settle(2)
+ for ref in retired:check(ref.get_ref()==null,"teardown retained a texture")
+ metrics.failures=failures
+ print("CATALOG_WINDOW ",JSON.stringify(metrics))
  quit(0 if failures.is_empty() else 1)
+
+## Test-only pressure on real shelf slots. Original artwork remains procedural.
+## A separate ImageTexture per binding models distinct 256 x 256 resources.
+const ART=["plant","lamp","bookshelf","divider"]
+var image_sources=[]
+var retired=[]
+var loaded=0
+var pool_ids=[]
+var seen_art={}
+
+func binding_changed(slot,holder):
+ if holder.texture!=null:
+  retired.append(weakref(holder.texture))
+  holder.texture=null
+ if slot.kind=="" or not slot.card.is_visible_in_tree():return
+ var index=ART.find(game.model.furniture_art_kind(slot.kind))
+ if index<0:return
+ holder.texture=ImageTexture.create_from_image(image_sources[index])
+ holder.set_meta("product",slot.kind)
+ loaded+=1
+
+func pressure_setup():
+ for source in ["wallet","staff","sign","music"]:
+  var pixels=Image.new()
+  check(pixels.load_png_from_buffer(FileAccess.get_file_as_bytes("res://assets/ui/wood_hud/"+source+".png"))==OK,"source")
+  if pixels.is_compressed():pixels.decompress()
+  pixels.resize(256,256)
+  image_sources.append(pixels)
+ for slot in game.compact_ui.shop_ui.slots:
+  pool_ids.append(slot.card.get_instance_id())
+  var holder=TextureRect.new()
+  holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  holder.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+  # Carry a separate live resource without covering the original thumbnail.
+  holder.visible=false
+  slot.card.add_child(holder)
+  holder.name="ResourcePressure"
+  slot.card.visibility_changed.connect(binding_changed.bind(slot,holder))
+  binding_changed(slot,holder)
+
+func audit_pool():
+ var shop=game.compact_ui.shop_ui
+ var ids={}
+ check(shop.slots.size()==pool_ids.size(),"pool grew after desktop warmup")
+ for slot in shop.slots:
+  check(slot.card.get_instance_id() in pool_ids,"card allocation after warmup")
+  var icon=slot.card.get_child(0).get_child(0).get_child(0)
+  var holder=slot.card.get_node("ResourcePressure")
+  if slot.kind=="" or not slot.card.is_visible_in_tree():
+   check(holder.texture==null,"inactive texture retained")
+   continue
+  var key=game.model.furniture_art_kind(slot.kind)
+  check(icon.icon_kind==key,"recycled artwork identity")
+  if key not in ART:continue
+  seen_art[key]=true
+  check(holder.texture!=null and holder.get_meta("product","")==slot.kind,"wrong texture binding")
+  if holder.texture==null:continue
+  var rid=holder.texture.get_instance_id()
+  check(not ids.has(rid),"aliased resource")
+  ids[rid]=true
+  var bounds=icon.get_meta("thumbnail_visual_bounds",Rect2())
+  check(bounds.has_area() and icon.get_meta("thumbnail_padded_slot",Rect2()).grow(.01).encloses(bounds),"out of slot "+slot.kind)
+ for ref in retired:check(ref.get_ref()==null,"evicted resource still alive")
+ retired.clear()
+ metrics.peak=maxi(metrics.peak,ids.size())
+
+func stress():
+ metrics.peak=0
+ metrics.cycles=[]
+ pressure_setup()
+ var scroll=game.catalog_scroll
+ var bar=scroll.get_h_scroll_bar()
+ for size in [Vector2i(844,390),Vector2i(390,844),Vector2i(1360,880)]:
+  root.size=size
+  await settle(8)
+  for cycle in 4:
+   for category in ["Kitchen","Decor"]:
+    game._set_catalog_category(category)
+    await settle(3)
+    audit_pool()
+   for fraction in [.0,.242,.5,.87,1.0,.51,.01,.0]:
+    scroll.scroll_horizontal=roundi((bar.max_value-bar.page)*fraction)
+    await settle(3)
+    audit_pool()
+   metrics.cycles.append([size.x,size.y,cycle,loaded,Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),OS.get_static_memory_usage()])
+ check(seen_art.size()==4 and loaded>400,"insufficient resource churn")
+ metrics.bindings=loaded
+ metrics.distinct=seen_art.keys()
+ metrics.slots=pool_ids.size()

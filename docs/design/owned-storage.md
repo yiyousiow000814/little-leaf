@@ -47,6 +47,12 @@ to copy and not approval of the Little Leaf candidate's appearance.
   classification or order change. Prices and stock come from the live model.
   The [window exercise](../../tests/diagnostics/catalog_window.gd) takes
   100, 1000 or 10000 additional definitions in a disposable test project.
+  Use `--texture-pressure 10000` after the review flags to cycle the four
+  supported decor aliases. Test-only holders allocate separate 256 × 256
+  textures from existing UI images while the original thumbnails stay visible.
+  Weak references check eviction and teardown across repeated category changes
+  and three window sizes. This exercises resource lifetime on a desktop and
+  does not qualify physical phones or a new content format.
   Controller timings exclude presentation. Measure complete frames separately.
 - Mobile reuses the existing category-only picker when space requires it, and
   the category rail/arrows otherwise. Short landscape does not stack two44px

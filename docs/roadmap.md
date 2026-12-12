@@ -2651,9 +2651,9 @@ The [October workflow record](testing/history/README.md#october-10a11-implementa
 
 | Work | Principal review | Acceptance boundary |
 | --- | --- | --- |
-| Documentation and executable checks | [#527](https://github.com/yiyousiow000814/little-leaf/pull/527) | Repository staging, navigation and mixer test evidence. Listening and creative decisions remain separate. |
-| GEO01–40 | [#526](https://github.com/yiyousiow000814/little-leaf/pull/526) | Independent geometry observations and applicability. A scoped pass leaves other assets and parts open. |
-| FND01–10 and EXT01–10 | [#534](https://github.com/yiyousiow000814/little-leaf/pull/534) and [supplementary requirements](https://github.com/yiyousiow000814/little-leaf/issues/540) | Runtime, ownership and recovery need their own integration evidence. [Economy](https://github.com/yiyousiow000814/little-leaf/issues/537) and [character presentation](https://github.com/yiyousiow000814/little-leaf/pull/543) retain separate approval. |
+| Documentation and executable checks | [#527](https://github.com/yiyousiow000814/little-leaf/pull/527) | Landed in [e5f28812](https://github.com/yiyousiow000814/little-leaf/commit/e5f288123768e0c93d340207e1bcf6301e1e7f1a) with staging, navigation and mixer test evidence. Listening and creative decisions remain separate. |
+| GEO01–40 | [#526](https://github.com/yiyousiow000814/little-leaf/pull/526) | Landed in [52c5d493](https://github.com/yiyousiow000814/little-leaf/commit/52c5d493f78b111a08b63fa42621ae8a32acd8b5) with independent geometry observations and applicability. A scoped pass leaves other assets and parts open. |
+| FND01–10 and EXT01–10 | [#534](https://github.com/yiyousiow000814/little-leaf/pull/534) and [supplementary requirements](https://github.com/yiyousiow000814/little-leaf/issues/540) | The [Shop window exercise](../tests/diagnostics/catalog_window.gd) covers reuse, ownership and texture lifetime. Device and integration acceptance remain open. [Economy](https://github.com/yiyousiow000814/little-leaf/issues/537) and [character presentation](https://github.com/yiyousiow000814/little-leaf/pull/543) retain separate approval. |
 
 #### Required 10a/11 implementation PR coverage
 
