@@ -237,7 +237,14 @@ def main(core, out):
     (out/"apt-official-sources.txt").write_text((root/"ubuntu.sources").read_text())
     refresh_webkit_indexes(apt_phase)
     install = ("install", "--no-remove", "--no-install-recommends")
-    selected = operations(apt_phase("webkit-apt-solver", 15, "-s", *install, *names))
+    plan = apt_phase("webkit-apt-solver", 15, "-s", *install, *names)
+    try:
+        selected = operations(plan)
+    except ValueError:
+        for row in plan.splitlines():
+            if row.startswith(("Inst ", "Conf ")):
+                print("APT plan:", row, file=sys.stderr)
+        raise
     (out/"webkit-transaction.json").write_text(json.dumps({
         "image": os.getenv("ImageVersion"), "selected": selected,
         "scope": "Ubuntu-only fresh signed indexes; no alternate package source"
