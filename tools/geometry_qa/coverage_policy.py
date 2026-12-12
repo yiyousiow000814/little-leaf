@@ -1,4 +1,5 @@
 """Reviewed acceptance cases for geometry with an existing authority."""
+from .assembly_runtime import DINING_KINDS, DINING_SOURCE
 from .report import CaseRequirement, CoverageContract, Exemption
 
 WORLD_UNITS = "docs/art-audio/ART_BIBLE.md#world-units-and-normal-scale-calibration"
@@ -23,12 +24,30 @@ PROJECTION_CASES = {
 }
 
 
+# Only the logical table-to-seat module. Rendered docking, reach and
+# clearances are different requirements. New styles need their own review.
+DINING_CONNECTION = "docs/design/owned-storage.md#reuse-and-interaction"
+DINING_ADJACENCY = "tests/building/test_economy_revision.gd#verify_dining_index_order"
+DINING_CASES = {
+    f"dining:{kind}": {
+        f"dining/{kind}/{turn}/{check}": reference
+        for turn in range(4)
+        for check, reference in (("members", DINING_ADJACENCY), ("reconnect", DINING_CONNECTION),
+                                 ("binding", DINING_ADJACENCY))
+    } for kind in DINING_KINDS
+}
+
+
 def coverage_contract(assets):
     required, exempt = {}, {}
     for asset in assets:
         if asset.id == "system:projection":
             for rule, cases in PROJECTION_CASES.items():
                 required[asset.id, rule] = tuple(CaseRequirement(case, WORLD_UNITS) for case in cases)
+        if asset.category == "dining" and asset.source == DINING_SOURCE and asset.id in DINING_CASES:
+            required[asset.id, "GEO15"] = tuple(
+                CaseRequirement(case, reference) for case, reference in DINING_CASES[asset.id].items()
+            )
         if asset.category == "resource" and asset.registered:
             # This scope is the resource itself. A character holding the
             # resource still needs contact, occlusion and joint evidence.

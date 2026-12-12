@@ -127,9 +127,10 @@ def main(argv=None):
                     results.append(row)
                 else:
                     scoped_faults.append(row)
-        for path, adapter in ((args.assembly_capture, assembly_results), (args.spatial_capture, spatial_results)):
-            if path is not None:
-                results.extend(adapter(path, revision))
+        if args.assembly_capture is not None:
+            results.extend(assembly_results(args.assembly_capture, revision, scoped_faults))
+        if args.spatial_capture is not None:
+            results.extend(spatial_results(args.spatial_capture, revision))
         if args.drink_capture is not None:
             results.extend(spatial_results(args.drink_capture, revision, drinks=True))
         if args.self_occlusion_mutation_captures is not None and args.self_occlusion_captures is None:

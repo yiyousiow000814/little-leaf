@@ -192,6 +192,42 @@ def _dining_row(kind, turn, row):
         _same(values, expected_parts, 0) and accepted if actual_acceptance else None,
     )
 
+    connection = row.get("connection")
+    if not isinstance(connection, Mapping):
+        connection = {}
+    # An owned set has one binding regardless of which member is selected.
+    # Rotate the table-to-seat vector +90 degrees and translate both members.
+    next_turn = (turn + 1) % 4
+    expected_move = [(43, "table", 3, 6, next_turn, variant),
+                     (17, seat, 3 - dz, 6 + dx, next_turn, variant)]
+    moved = connection.get("moved")
+    links = connection.get("links")
+    link_rows = moves = None
+    if isinstance(links, list) and all(isinstance(link, Mapping) for link in links):
+        link_rows = [tuple(link.get(k) for k in ("id", "table_id", "seat_id", "rot", "variant"))
+                     for link in links]
+    if isinstance(moved, list) and all(isinstance(pair, list) and all(isinstance(part, Mapping)
+                                      for part in pair) for pair in moved):
+        moves = [[tuple(part.get(k) for k in ("id", "kind", "x", "z", "rot", "dining_variant"))
+                  for part in pair] for pair in moved]
+    expected_links = [(43, 43, 17, turn, variant)]
+    yield _observation(
+        f"dining:{kind}", "GEO15", f"dining/{kind}/{turn}/reconnect", "existing pair from either member",
+        (DINING_SOURCE,), {"links": link_rows, "moves": moves},
+        {"links": expected_links, "moves": [expected_move, expected_move]},
+        _same(link_rows, expected_links, 0) and _same(moves, [expected_move, expected_move], 0)
+        if link_rows is not None and moves is not None else None,
+    )
+    checks = connection.get("checks")
+    expected = {"connected": True, "stale_turn": False, "wrong_kind": False, "missing": False,
+                "wrong_guest": False, "offset_0_0": False, "offset_1_1": False,
+                f"offset_{2 * dx}_{2 * dz}": False}
+    observed = isinstance(checks, Mapping) and all(type(checks.get(k)) is bool for k in expected)
+    yield _observation(
+        f"dining:{kind}", "GEO15", f"dining/{kind}/{turn}/binding", "valid and broken owned links",
+        (DINING_SOURCE,), checks, expected, checks == expected if observed else None,
+    )
+
 
 def _stroke_points(value):
     return isinstance(value, list) and all(

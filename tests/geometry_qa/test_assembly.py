@@ -299,9 +299,9 @@ class RuntimeAssemblyComparisonTests(unittest.TestCase):
 
     def test_expected_case_denominator_and_valid_controls(self):
         cases = self.statuses(self.payload)
-        self.assertEqual(len(cases), 67)
+        self.assertEqual(len(cases), 107)
         self.assertEqual(sum(status is True for status in cases.values()), 12)
-        self.assertEqual(sum(status is None for status in cases.values()), 55)
+        self.assertEqual(sum(status is None for status in cases.values()), 95)
 
     def test_missing_duplicate_and_stale_evidence_is_unknown(self):
         stale = {**self.payload, "source_revision": "c" * 40}

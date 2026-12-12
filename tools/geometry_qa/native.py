@@ -96,6 +96,10 @@ ASSEMBLY_MUTATIONS = (
         "assembly: dining seat on the wrong side", "scripts/gameplay/cafe_dining_sets.gd",
         b'"x":x+direction.x', b'"x":x-direction.x', "GEO15", "dining/table_set/1/members",
     ),
+    Mutation(
+        "assembly: detached dining seat accepted", "scripts/gameplay/cafe_dining_sets.gd",
+        b" or orientation(table,seat)!=rot:", b":", "GEO15", "dining/table_set/0/binding",
+    ),
 )
 
 DRINK_MUTATIONS = (
@@ -217,6 +221,26 @@ def verify_action_fault(suite, mutation, control, comparisons):
     return len(actual)
 
 
+def verify_dining_fault(mutation, control, comparisons):
+    """Check every affected orientation and retain all unaffected assembly controls."""
+    from .assembly_runtime import DINING_KINDS
+
+    if mutation.case.endswith("/members"):
+        # Reversing the x displacement breaks only east/west links. The
+        # translated, reconnected pair has turned one more quarter turn.
+        targets = (("members", (1, 3)), ("reconnect", (0, 2)))
+    elif mutation.case.endswith("/binding"):
+        targets = (("binding", range(4)),)
+    else:
+        raise ValueError(f"Unreviewed dining mutation: {mutation.id}")
+    failures = {("GEO15", f"dining/{kind}/{turn}/{metric}") for kind in DINING_KINDS
+                for metric, turns in targets for turn in turns}
+    if (not failures.issubset(control) or {(r.rule, r.case) for r in comparisons} != set(control)
+            or any(r.status != ("FAIL" if (r.rule, r.case) in failures else "PASS") for r in comparisons)):
+        raise ValueError(f"{mutation.id}: missing or unexpected failures across dining variants")
+    return len(failures)
+
+
 def _check_mutations(command, project, output, env, revision, baseline, suite="coordinate"):
     observer, marker, comparator, mutations = mutation_suite(suite)
     controls = comparator(baseline, expected_source_revision=revision)
@@ -241,6 +265,9 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
         matched = [row for row in comparisons if (row.rule, row.case) == key]
         if suite in ("bend", "sweep"):
             count = verify_action_fault(suite, mutation, control, comparisons)
+            print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
+        if suite == "assembly" and mutation.rule == "GEO15":
+            count = verify_dining_fault(mutation, control, comparisons)
             print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
         findings[mutation.id] = {
             "detected": len(matched) == 1 and matched[0].status == "FAIL",

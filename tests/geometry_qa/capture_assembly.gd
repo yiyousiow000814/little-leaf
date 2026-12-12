@@ -13,6 +13,10 @@ const DiningPlacement = preload("res://scripts/gameplay/dining_placement.gd")
 
 class DiningContext extends RefCounted:
 	var dining_sets: Array = []
+	var items := {}
+
+	func get_item(id: int) -> Dictionary:
+		return items[id]
 
 class StoveProbe extends Node2D:
 	var faces: Array = []
@@ -154,6 +158,42 @@ func _hosted(axis: String, case: String) -> Dictionary:
 		result.panels = Openings.solid_panels(opening.host, walls, attachments)
 	return result
 
+# Build independently located, previously owned members. Bench is an old
+# entitlement, never a request to buy another one. Reverse the item order to
+# exercise ID ownership rather than relying on adjacent array indices.
+func _connection(variant: String, turn: int) -> Dictionary:
+	var model = DiningContext.new()
+	var delta: Vector2i = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT][turn]
+	var table = {"id": 43, "kind": "table", "x": 2, "z": 3, "rot": turn}
+	var seat = {"id": 17, "kind": "bench" if variant == "legacy_bench" else "chair",
+		"x": 2 + delta.x, "z": 3 + delta.y, "rot": turn}
+	var link = {"id": 43, "table_id": 43, "seat_id": 17, "rot": turn, "variant": variant,
+		"paid_cost": Dining.VARIANTS[variant].price}
+	var parts = [seat, table]
+	var guest = {"table_id": 43, "chair_id": 17}
+	model.items = {43: table, 17: seat}
+	model.dining_sets = Dining.migrate(parts, [guest], [link])
+	var moved = []
+	for member in [17, 43]:
+		moved.append(Dining.parts(model, 3, 6, (turn + 1) % 4, member))
+	var stale = link.duplicate()
+	stale.rot = (turn + 1) % 4
+	var wrong_kind = seat.duplicate()
+	wrong_kind.kind = "chair" if seat.kind == "bench" else "bench"
+	var checks = {
+		"connected": Dining.validate([link], parts, [guest]).ok,
+		"stale_turn": Dining.validate([stale], parts, []).ok,
+		"wrong_kind": Dining.validate([link], [table, wrong_kind], []).ok,
+		"missing": Dining.validate([link], [table], []).ok,
+		"wrong_guest": Dining.validate([link], parts, [{"table_id": 43, "chair_id": 18}]).ok,
+	}
+	for offset in [Vector2i.ZERO, delta * 2, Vector2i(1, 1)]:
+		var displaced = seat.duplicate()
+		displaced.x = 2 + offset.x
+		displaced.z = 3 + offset.y
+		checks["offset_%d_%d" % [offset.x, offset.y]] = Dining.validate([link], [table, displaced], []).ok
+	return {"links": model.dining_sets, "moved": moved, "checks": checks}
+
 func _dining() -> Array:
 	# Production geometric assembly generation in an empty, save-free context.
 	var model = DiningContext.new()
@@ -171,6 +211,7 @@ func _dining() -> Array:
 				"turn": turn,
 				"parts": parts,
 				"accepted": Dining.validate([metadata], parts, []).ok,
+				"connection": _connection(variant, turn),
 			})
 	return cases
 

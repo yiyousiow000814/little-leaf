@@ -126,7 +126,7 @@ outstanding production acceptance.
 | GEO12 | Attachment | Door/window model attachments | attachment predicate | Offline alignment fixtures | Open | Measure authored and observed attachments |
 | GEO13 | Support | Tray and sink anchors | support predicate and tray anchor adapter | Source support mutations | Open | Observe cup/pan footprints and load contact |
 | GEO14 | Fit & Clearance | Clearance and workface tests | interval and outlet clearance probes | Source outlet mutations | Open | Full swept clearance through interactions |
-| GEO15 | Modular Connection | Wall corner and shell tests | segment join predicate | Offline joint controls | Open | Observe modular assemblies across variants |
+| GEO15 | Modular Connection | Five dining products including the owned-only bench | Four turns, migration, reconnect from either member and invalid links | Require both seat-direction and detached-link production faults across all products | Open | Logical pair only. Wall joints and rendered docking remain separate |
 | GEO16 | Footprint | Starter grid and physical placement | footprint and source adapter | Offline rotation and ownership | Open | Capture actual placements and generated members |
 | GEO17 | Volume | Starter wall and slot extents | prism predicates | Offline bounds | Open | Calibrate occupied vertical extents |
 | GEO18 | Intersection | Wall collision and floor approach | prism overlap and swept disk clearance | Offline intersections and tangency | Open | Observe collision volumes and allowed overlaps |

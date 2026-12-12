@@ -84,7 +84,7 @@ def oak_results(root, revision, paths, mutation_paths=None):
 
 
 def fixture_mutations(root, revision, path, suite, baseline_path):
-    from .native import mutation_suite, verify_action_fault
+    from .native import mutation_suite, verify_action_fault, verify_dining_fault
 
     _, _, comparator, mutations = mutation_suite(suite)
     control_payload, _ = _payload(baseline_path)
@@ -108,6 +108,8 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
         cases = comparator(capture, expected_source_revision=revision)
         if suite in ("bend", "sweep"):
             verify_action_fault(suite, mutation, {(row.rule, row.case) for row in controls}, cases)
+        if suite == "assembly" and mutation.rule == "GEO15":
+            verify_dining_fault(mutation, {(row.rule, row.case) for row in controls}, cases)
         observations = [row for row in cases if (row.rule, row.case) == (mutation.rule, mutation.case)]
         observation = observations[0] if len(observations) == 1 else None
         if (
@@ -143,13 +145,23 @@ def spatial_results(path, revision, *, drinks=False, action=None):
         )
 
 
-def assembly_results(path, revision):
+def assembly_results(path, revision, faults=()):
     from .assembly_runtime import compare_assembly
+    from .coverage_policy import DINING_CASES
+    from .native import ASSEMBLY_MUTATIONS
 
     payload, evidence = _payload(path)
+    required = {m.id for m in ASSEMBLY_MUTATIONS if m.rule == "GEO15"}
+    replayed = {f["id"]: f["evidence"] for f in faults if f["id"] in required and f["status"] == "PASS"}
+    qualified = len(required) == 2 and required == replayed.keys()
     for asset, rule, check, case in compare_assembly(payload, revision):
         status = Status.UNKNOWN if check.passed is None else Status.PASS if check.passed else Status.FAIL
-        yield probe(asset, case, rule, status, check.measured, check.expected, revision, evidence)
+        finding = probe(asset, case, rule, status, check.measured, check.expected, revision, evidence)
+        reference = DINING_CASES.get(asset, {}).get(case)
+        if qualified and reference and rule == "GEO15":
+            finding = replace(finding, scope="mandatory", qualification_ref=reference,
+                              evidence=evidence + " / " + ", ".join(sorted(set(replayed.values()))))
+        yield finding
 
 
 def anatomy_results(path, revision):
