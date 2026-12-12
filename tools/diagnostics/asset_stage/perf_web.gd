@@ -21,6 +21,27 @@ class SyntheticMain extends "res://scripts/main.gd":
 
 const ProjectedWorld=preload("res://projected_world.gd")
 var world
+var terrain
+var terrain_stage=false
+var wide=false
+var population=52
+var pause_probe=false
+var alpha_probe=false
+var premul_parts=false
+var fixed_caps=false
+var dining_detail=false
+var details=false
+var detail_cells={}
+var detail_bank={}
+var magnified=false
+var detail_pivot=Vector2.ZERO
+var detail_scale=1
+const DETAIL=9
+var joint_probe=false
+var paused_at=-1.0
+var limits=Vector2.ZERO
+var min_zoom=INF
+var max_zoom=0.0
 var probe
 var layout
 var stage_hide=""
@@ -34,13 +55,27 @@ var home_origin=Vector2.ZERO
 func move_camera(i):
  var phase=TAU*i/float(W+N)
  var factor=1.16-.14*cos(phase)
- art.zoom=home_zoom*factor
+ art.zoom=lerpf(limits.x,limits.y,.5-.5*cos(TAU*i/(W+N-2))) if wide else home_zoom*factor
+ if joint_probe:
+  if i<=W:art.zoom=lerpf(home_zoom,limits.x,i/float(W))
+  elif i<=W+74:art.zoom=lerpf(limits.x,home_zoom,(i-W)/74.0)
+  else:art.zoom=lerpf(home_zoom,limits.y,(i-W-74)/75.0)
+  factor=art.zoom/home_zoom
  art.pan_offset=home_pan
  art.update_projection(false)
  var center=art.get_viewport_rect().get_center()
  var drift=Vector2(155*sin(phase),90*sin(phase*2))*(factor-1)
- art.pan_offset+=center+(home_origin-center)*factor+drift-art.origin
+ if joint_probe:drift=Vector2.ZERO
+ if wide:drift=Vector2(sin(phase),cos(phase))*art.get_viewport_rect().size
+ if joint_probe and i>W+74:
+  # Keep a real guest at the focus. Never add a character for the plate.
+  var guest=game.model.customers[0]
+  var correction=center-art.iso(guest.x,guest.z,28)
+  art.pan_offset+=(center+(home_origin-center)*factor-art.origin).lerp(correction,(i-W-74)/75.0)
+ else:art.pan_offset+=center+(home_origin-center)*factor+drift-art.origin
  art.update_projection()
+ min_zoom=minf(min_zoom,art.zoom)
+ max_zoom=maxf(max_zoom,art.zoom)
  if job in ["M","bake","Z"]:art.queue_redraw()
 
 var game
@@ -75,6 +110,15 @@ var rig_us=0
 var depth_us=0
 var depth_start=0
 var phase_samples=[]
+
+# Browser builds can disagree with desktop math. Keep that failure and
+# independently compare two same-engine traces without changing tolerances.
+func trace_web(list):
+ var hash_context=HashingContext.new()
+ hash_context.start(HashingContext.HASH_SHA256)
+ hash_context.update(var_to_bytes(list))
+ if not report.has("trace"):report["trace"]=[]
+ report.trace.append([list.size(),hash_context.finish().hex_encode()])
 var first=0
 var initial_nodes=0
 var started=false
@@ -176,8 +220,9 @@ func bake_sheet(a):
    continue
   var loc=Vector2((i%10)*136,int(i/10)*176)
   var pivot=Vector2(68,148) if b[0] in ["head","body","wear"] else Vector2(52,88)
-  cells[b[-1]]=[pages.size(),Rect2(loc,Vector2(136,176)),pivot]
-  a.art_transform(loc+pivot,0,Vector2.ONE*2)
+  if detail_scale==1:cells[b[-1]]=[pages.size(),Rect2(loc,Vector2(136,176)),pivot]
+  detail_pivot=pivot*detail_scale
+  a.art_transform(loc+detail_pivot,0,Vector2.ONE*2*detail_scale)
   dc.back=b[2]
   match b[0]:
    "head":
@@ -198,6 +243,66 @@ func bake_sheet(a):
     solver.DiningPose.draw(a,Vector2.ZERO,{"hand":Vector2.ZERO,"tip":Vector2(8,0),"bite":maxi(0,b[1]),"presence":1.0,"loaded":b[1]>=0,"use_near":true},"ffffff","ffffff")
    "bubble":a.bubble(Vector2.ZERO,"…")
    "prop":a._action_prop(Vector2.ZERO,Vector2.ZERO,b[1],.5,b[3],b[4])
+
+# Draw original sources at target density. Never upscale the low-resolution
+# sheet. This bake does not use a sampled screen or assume a selected actor.
+func bake_detail(pending,path):
+ var vp=SubViewport.new()
+ vp.disable_3d=true
+ vp.size=Vector2i(136,176)*DETAIL
+ vp.transparent_bg=true
+ vp.render_target_update_mode=SubViewport.UPDATE_DISABLED
+ add_child(vp)
+ var a=art.get_script().new()
+ a.use_retained_geometry=false
+ vp.add_child(a)
+ detail_scale=DETAIL
+ a.sheet_callback=bake_sheet
+ var tiles=[]
+ var pivots={}
+ for spec in pending:
+  if spec[0]=="ring":continue
+  batch=[spec]
+  vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+  a.queue_redraw()
+  await RenderingServer.frame_post_draw
+  var image=vp.get_texture().get_image()
+  var rect=image.get_used_rect()
+  if not rect.has_area():continue
+  var region=rect.grow(2)
+  if not Rect2i(Vector2i.ZERO,vp.size).encloses(region):
+   push_error("Detail clipped "+spec[-1])
+   return
+  pivots[spec[-1]]=detail_pivot-Vector2(region.position)
+  tiles.append([0,spec[-1],region.position,image.get_region(region).save_png_to_buffer()])
+ a.sheet_callback=Callable()
+ vp.queue_free()
+ detail_scale=1
+ var packed=preload("res://sprite_pages.gd").build(tiles,false)
+ if packed.is_empty():
+  push_error("Detail packing failed")
+  return
+ var file=FileAccess.open(path,FileAccess.WRITE)
+ file.store_var([packed,pivots,DETAIL])
+ file.close()
+ print("DETAIL ",packed[0].size()," pages ",pivots.size()," parts")
+
+func load_detail():
+ var file=FileAccess.open("res://detail.bin",FileAccess.READ)
+ var data=file.get_var()
+ if not require(data[2]==DETAIL,"Incompatible detail scale"):return
+ var before=atlas_bytes
+ var textures=[]
+ for png in data[0][0]:textures.append(decode(png,false))
+ for row in data[0][1]:
+  var key=row[1]
+  var t=AtlasTexture.new()
+  t.atlas=textures[row[3][0]]
+  t.region=row[3][1]
+  t.filter_clip=true
+  detail_bank[key]=t
+  detail_cells[key]=data[1][key]
+ report["detail"]=[textures.size(),detail_bank.size(),atlas_bytes-before]
 
 func parts(row,register=false):
  var s=row[2]
@@ -289,21 +394,25 @@ func capture():
   if not groups.has(ix):groups[ix]=[]
   groups[ix].append(node)
  var vp=get_viewport()
+ var dining=preload("res://dining_detail.gd").new()
  for ix in groups:
   for node in groups[ix]:node.show()
   await RenderingServer.frame_post_draw
   var image=vp.get_texture().get_image()
   var rect=image.get_used_rect()
-  if ix==-1 and sweep:ProjectedWorld.split(image,layers)
+  if ix==-1 and terrain_stage:pass
+  elif ix==-1 and sweep:ProjectedWorld.split(image,layers)
   elif rect.has_area():
    var e=art.boundaries[ix] if ix>=0 else [0,-999,""]
    layers.append([e[1],e[2],rect.position,image.get_region(rect).save_png_to_buffer()])
+   if joint_probe:await dining.capture(self,e[2],layers.size()-1)
   for node in groups[ix]:node.hide()
   if ix==-1:
    image.save_png(dir+"base.png")
    art.background_cache.hide()
    vp.transparent_bg=true
    art.self_modulate=Color.TRANSPARENT
+ if joint_probe:dining.write(dir+"dining.bin")
  print("LAYERS ",layers.size()," ",all.size())
  art.hide()
  var a=art.get_script().new()
@@ -334,10 +443,28 @@ func capture():
     cell[2]-=Vector2(used.position)
   image.save_png(dir+"sheet"+str(pages.size())+".png")
   pages.append(image.save_png_to_buffer())
+ a.sheet_callback=Callable()
+ a.hide()
  pack_sheet()
  calibration(dir)
+ if joint_probe:await bake_detail(pending,dir+"detail.bin")
+ var static_pages=[]
+ if terrain_stage:
+  await preload("res://land_bake.gd").new().write(self,dir+"terrain.bin")
+  var packed=preload("res://sprite_pages.gd").build(layers,false)
+  if packed.is_empty():
+   push_error("Static pack failed")
+   get_tree().quit(3)
+   return
+  static_pages=packed[0]
+  layers=packed[1]
+ for entry in cells.values():
+  if entry[0]<0 or entry[0]>=pages.size():
+   push_error("Atlas changed after packing")
+   get_tree().quit(3)
+   return
  var out=FileAccess.open(dir+"arch.bin",FileAccess.WRITE)
- out.store_var([layers,pages,cells,game.model.items,car_frames[0],ProjectedWorld.projection(art),vp.get_visible_rect().size])
+ out.store_var([layers,pages,cells,game.model.items,car_frames[0],ProjectedWorld.projection(art),vp.get_visible_rect().size,static_pages])
  out.store_var([frames,car_frames,seconds])
  out.close()
  print("BAKED ",pages.size()," ",cells.size())
@@ -346,6 +473,12 @@ func capture():
 func _process(_delta):
  var enter=Time.get_ticks_usec()
  if started and layout:layout.advance(tick)
+ if pause_probe and started and tick in [65,115]:
+  if tick==65:paused_at=game.animation_time
+  else:require(game.animation_time==paused_at,"Paused animation advanced")
+  game.pause_button.pressed.emit()
+  require(game.paused==(tick==65),"Pause transition")
+  report.pause_events.append([tick,game.paused,game.animation_time])
  if sweep_tick>=0:
   move_camera(sweep_tick)
   sweep_tick+=1
@@ -355,6 +488,7 @@ func _process(_delta):
  if job.left(1) in ["C","D","E","V"]:
   if art:art.hide()
   if world:world.project(art)
+  if terrain:terrain.update(stage.transform)
   var input_start=Time.get_ticks_usec()
   var list=art.live_rows() if job in ["E","V"] else frames[tick]
   collect=Time.get_ticks_usec()-first
@@ -387,13 +521,32 @@ func count_visible(n):
 func run():
  var web=OS.has_feature("web")
  job=query("scene") if web else OS.get_environment("PERF_SCENE")
- sweep=job.begins_with("Q")
+ wide=job.begins_with("F")
+ joint_probe=job.begins_with("J")
+ terrain_stage=joint_probe or wide or job.begins_with("W")
+ sweep=terrain_stage or job.begins_with("Q")
  if sweep:job=job.substr(1)
+ if terrain_stage:
+  for value in [13,26,104]:
+   if job.begins_with(str(value)):
+    population=value
+    job=job.substr(str(value).length())
+    break
  meal_test=job.begins_with("H")
  if meal_test:job=job.substr(1)
  service=job.begins_with("L")
  small=service or job.begins_with("S")
  if small:job=job.substr(1)
+ pause_probe=service and terrain_stage and job in ["R","S"]
+ if pause_probe:
+  report["pause_events"]=[]
+  job="M" if job=="S" else "E"
+ alpha_probe=terrain_stage and job in ["Ea","Va"]
+ dining_detail=joint_probe and job in ["Vi","Ei"]
+ details=dining_detail or joint_probe and job in ["Vh","Eh"]
+ fixed_caps=details or terrain_stage and job in ["Ek","Vk"]
+ premul_parts=fixed_caps or terrain_stage and job in ["Ep","Vp"]
+ if alpha_probe or premul_parts:job=job.left(1)
  var edit_probe=job in ["X","Y"]
  if edit_probe:job="M" if job=="Y" else "E"
  process_priority=1000
@@ -415,6 +568,7 @@ func run():
   game.settings_controls.set_frame_rate(60)
   if not small:
    require(build_fixture(),"pressure setup")
+   if population!=52:resize_population()
   else:
    require(game.model.place("table_set",6,5,0,[]),game.model.last_error)
    game.model.rebuild_dining_sets()
@@ -443,6 +597,8 @@ func run():
    report["service"]=state_info()
   if sweep:
    art.world_stage=true
+   art.terrain_stage=terrain_stage
+   limits=art.camera_zoom_limits()
    art.update_projection()
    home_zoom=art.zoom
    home_pan=art.pan_offset
@@ -476,6 +632,7 @@ func run():
  started=true
  for n in W:
   await RenderingServer.frame_post_draw
+  if web and joint_probe and job=="Z":trace_web(art.live_rows())
   if n in [0,20]:print('CURRENT ',tick)
  print("WARM ",tick)
  var data=[]
@@ -490,11 +647,19 @@ func run():
  for n in N:
   await RenderingServer.frame_post_draw
   var now=Time.get_ticks_usec()
+  if web and joint_probe and job=="Z":trace_web(art.live_rows())
   phase_samples.append([camera_us,collect-input_us,input_us,traffic_us,depth_us,rig_us])
   data.append([now-last,pre_us-began,now-pre_us,elapsed,collect,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT)-alloc,OS.get_static_memory_usage(),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)])
   if (layout and tick-1 in layout.STEPS) or ((job in ["Z","V"] or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]):
    if probe:probe.check(self)
-   get_viewport().get_texture().get_image().save_png(OS.get_environment("PERF_OUTPUT")+"/"+str(tick-1)+".png")
+   var captured=get_viewport().get_texture().get_image()
+   if web:
+    if not report.has("captures"):report["captures"]={}
+    report.captures[str(tick-1)]=Marshalls.raw_to_base64(captured.save_png_to_buffer())
+   else:captured.save_png(OS.get_environment("PERF_OUTPUT")+"/"+str(tick-1)+".png")
+   if sweep:
+    if not report.has("cameras"):report["cameras"]=[]
+    report.cameras.append([tick-1,art.zoom,str(art.origin)])
   last=now
  print("FINISH ",tick)
  report["data"]=data
@@ -503,15 +668,21 @@ func run():
   var checks=preload("res://stage_checks.gd")
   checks.ordering(self)
   if not small:checks.litter(self)
+ if pause_probe:require(report.pause_events.size()==2 and not game.paused and game.animation_time>paused_at,"Service did not resume")
  if layout:layout.finish()
  report["isolated"]=stage_hide
  report["actors"]=high_water
+ if sweep:
+  report["range"]=[min_zoom,max_zoom,limits.x,limits.y]
+  if wide or joint_probe:require(is_equal_approx(min_zoom,limits.x) and is_equal_approx(max_zoom,limits.y),"Incomplete zoom coverage")
+ if terrain:report["terrain"]=[terrain.page_count,terrain.tiles,terrain.bytes]
  if world:
   report["world"]=world.stats()
   require(world.outside==0,"Camera exceeded loaded world extent")
   require(world.changes>W+N-3 and world.chunks>1,"Camera path did not exercise chunks")
  if art and job in ["V","E"]:
   var coverage=game.interaction.manual_cleanup.coverage
+  report["seated"]=[art.seat_reuses,art.seat_views.size()]
   report["item_index_rebuilds"]=art.slot_rebuilds
   report["litter"]=[coverage.builds,coverage.reuses,coverage.cache.size(),coverage.rejects]
  if painter:
@@ -541,6 +712,32 @@ func run():
   if game:game.queue_free()
   await get_tree().process_frame
   get_tree().quit(0 if errors.is_empty() else 3)
+
+# Match Independent's controller populations. These are synthetic
+# contention workloads with live independent positions, jobs and custody.
+func resize_population():
+ var c={13:[2,2,1,1,7],26:[3,4,3,1,15],104:[20,29,24,1,30]}[population]
+ var wanted={"chef":c[0],"waiter":c[1],"cleaner":c[2],"cashier":c[3]}
+ var m=game.model
+ m.customers.resize(c[4])
+ m.cooks=c[0]
+ m.waiters=c[1]
+ m.cleaners=c[2]
+ m.cashiers=c[3]
+ m.duty_targets=wanted.duplicate()
+ m.duty_counts=wanted.duplicate()
+ for i in range(game.staff_states.size()-1,-1,-1):
+  var w=game.staff_states[i]
+  if wanted[w.role]>0:wanted[w.role]-=1
+  else:
+   w.node.queue_free()
+   game.staff_states.remove_at(i)
+ game._update_people()
+ game._sync_staff_duty()
+ game._sync_service_guests()
+ game.idle_home_revision=-1
+ require(game.staff_states.size()+m.customers.size()==population,"Incorrect live population")
+ report["population"]=state_info()
 
 func build_fixture()->bool:
  # Same retained control construction order and values; no business shortcuts.
@@ -639,7 +836,8 @@ func decode(bytes,transparent=true):
  return texture
 
 func prepare():
- repair_alpha=job=="V" and OS.get_environment("LEAF_CHECK_ALPHA")=="1"
+ repair_alpha=alpha_probe or job=="V" and OS.get_environment("LEAF_CHECK_ALPHA")=="1"
+ report["premul_parts"]=premul_parts
  report["repair_alpha"]=repair_alpha
  if job=="V":probe=preload("res://presented_probe.gd").new()
  legacy_ties=OS.get_environment("LEAF_FULL_SORT")=="legacy"
@@ -651,16 +849,25 @@ func prepare():
  elif service:path="res://service.bin"
  elif small:path="res://small.bin"
  if sweep:path="res://shift.bin" if service else "res://world.bin"
+ if terrain_stage:path="res://"+("joint" if joint_probe else ("wide" if wide else "land"))+("_live.bin" if service else ".bin")
+ if population!=52:path="res://land"+str(population)+".bin"
  var f=FileAccess.open(path,FileAccess.READ)
  var bundle=f.get_var()
  layers=bundle[0]
  if sweep:world=ProjectedWorld.new(stage,bundle[5],bundle[6])
+ var static_textures=[]
+ if terrain_stage:
+  terrain=preload("res://land_view.gd").new()
+  if probe:probe.premultiplied=terrain.material
+  terrain.install(self,FileAccess.open("res://terrain_live.bin" if service else "res://terrain.bin",FileAccess.READ))
+  static_textures=terrain.load_pages(self,bundle[7])
  for layer in layers:
   var sprite=Sprite2D.new()
   stage.add_child(sprite)
   sprite.centered=false
   sprite.position=layer[2]
-  sprite.texture=decode(layer[3],layer[0]!=-999)
+  if terrain:terrain.bind(sprite,layer[3],static_textures,false)
+  else:sprite.texture=decode(layer[3],layer[0]!=-999)
   if world:world.install(sprite,layer)
   order.append([layer[0],layer[1],sprite,order.size()])
  cells=bundle[2]
@@ -675,6 +882,7 @@ func prepare():
   var sprite=Sprite2D.new()
   sprite.centered=false
   stage.add_child(sprite)
+  if premul_parts:sprite.material=terrain.material
   cars.append(sprite)
   order.append([-998,"car%03d"%cars.size(),sprite])
  update_cars(bundle[4])
@@ -688,6 +896,9 @@ func prepare():
   frames=stream[0]
   car_frames=stream[1]
   seconds=stream[2]
+ if population!=52:count=population
+ if details:load_detail()
+ if dining_detail:preload("res://dining_detail.gd").new().install(self)
  if small:count=game.staff_states.size()+8
  if job.length()>1:count=int(job.substr(1))
 
@@ -697,8 +908,14 @@ func prepare():
   root.hide()
   var rig=[root]
   for j in 16:
-   var part=Sprite2D.new()
-   part.centered=false
+   var part
+   if fixed_caps and (j+1) in [2,3,5,9,10,12]:
+    part=preload("res://limb_patch.gd").new()
+    part.mouse_filter=Control.MOUSE_FILTER_IGNORE
+   else:
+    part=Sprite2D.new()
+    part.centered=false
+   if premul_parts:part.material=terrain.material
    root.add_child(part)
    rig.append(part)
   var ring=Sprite2D.new()
@@ -728,31 +945,51 @@ func show_part(n,key,at,theta=0.0,mult=1.0,color=Color.WHITE):
   n.hide()
   return
  n.visible=true
- if n.texture!=bank[key]:
-  n.texture=bank[key]
-  n.offset=-cells[key][2]
- n.transform=Transform2D(theta,Vector2(mult,1)*.5,0,at)
+ var detailed=magnified and detail_bank.has(key)
+ var source=detail_bank[key] if detailed else bank[key]
+ if n.texture!=source:
+  n.texture=source
+  n.offset=-detail_cells[key] if detailed else -cells[key][2]
+ var transform=Transform2D(theta,Vector2(mult,1)*(.5/DETAIL if detailed else .5),0,at)
+ if not terrain or n.transform!=transform:n.transform=transform
+ if premul_parts and color.a!=1.0:color=Color(color.r*color.a,color.g*color.a,color.b*color.a,color.a)
  if n.self_modulate!=color:n.self_modulate=color
 
 func segment(n,key,a,b,tint):
  var d=b-a
+ if fixed_caps:
+  if not bank.has(key):
+   missing[key]=true
+   n.hide()
+   return
+  if magnified:n.pose(detail_bank[key],detail_cells[key],a,d,Color(tint),2.0*DETAIL)
+  else:n.pose(bank[key],cells[key][2],a,d,Color(tint),2.0)
+  return
  show_part(n,key,a,d.angle(),d.length()*.1,Color(tint))
 
 # Each preallocated rig owns root, shadow, far arm/leg/shoe, near leg,
 # torso, near shoe, clothing, two near arm segments, prop, shaft, head,
 # bubble, brush, pan and a separately ordered ground ring.
 func animate(list):
+ if details and magnified!=(art.zoom*art.ui_scale>2.0):
+  magnified=not magnified
+  settled.clear()
  var seq=order.duplicate() if full_sort else []
  solved.clear()
  var bodies=0
  var exterior_count=0
  if job=="V":
-  if list.size()!=frames[tick].size():miss_pose+=1
+  if OS.has_feature("web") and joint_probe:trace_web(list)
+  if list.size()!=frames[tick].size():
+   if miss_pose<3:print("ROW COUNT ",tick," ",list.size()," ",frames[tick].size())
+   miss_pose+=1
   else:
    for j in list.size():
     checked+=1
-    if list[j]!=frames[tick][j]:miss_pose+=1
- for copy in ceili(count/52.0):
+    if list[j]!=frames[tick][j]:
+     if miss_pose<3:print("FIRST DIFF ",tick," ",list[j]," vs ",frames[tick][j])
+     miss_pose+=1
+ for copy in (1 if art else ceili(count/52.0)):
   for row in list:
    var o=row[7]
    var overlay=o.get("reach_overlay",false)
@@ -773,7 +1010,8 @@ func animate(list):
     roster[id]=free_rigs.pop_back()
    var r=roster[id]
    r[0].show()
-   r[0].transform=world.to_world*row[1] if world else row[1]
+   var placement=world.to_world*row[1] if world else row[1]
+   if not terrain or r[0].transform!=placement:r[0].transform=placement
    if copy:r[0].position+=Vector2(24,14)
    var t0=Time.get_ticks_usec()
    if full_sort:seq.append([row[8],row[9],r[0]])

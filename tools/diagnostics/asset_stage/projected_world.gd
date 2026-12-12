@@ -22,7 +22,7 @@ static func split(image:Image,layers:Array):
     image.get_region(outer).save_png_to_buffer(),inset])
 
 static func projection(art)->Transform2D:
- return Transform2D(0,Vector2.ONE*(art.tile.x/39.0),0,art.origin)
+ return Transform2D(0,Vector2.ONE*(art.tile.x/preload("res://art_units.gd").TILE.x),0,art.origin)
 
 func _init(parent,reference:Transform2D,extent):
  root=parent

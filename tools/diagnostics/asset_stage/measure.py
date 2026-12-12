@@ -10,7 +10,7 @@ def timings(path):
     data = json.loads(path.read_text(encoding="utf-8"))
     if data["errors"] or data["info"][1] or data["info"][3]:
         raise ValueError(f"invalid presentation receipt {path}")
-    if data.get("isolated") or any(path.parent.glob("*.png")):
+    if data.get("captures") or data.get("isolated") or any(path.parent.glob("*.png")):
         raise ValueError(f"capture only {path}")
     if data["size"] != "(1360, 880)" or len(data["data"]) != 150:
         raise ValueError("Unexpected viewport or frame count")

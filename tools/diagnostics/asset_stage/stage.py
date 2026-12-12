@@ -1,6 +1,10 @@
 """Build an isolated Godot fixture. The checkout and player profile are read-only."""
 import json
 import argparse
+import re
+import io
+import tarfile
+import tempfile
 import os
 import shutil
 import subprocess
@@ -8,7 +12,27 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-PIN="fa37d18c6c4411b9e329685a9188fa9fad11cc3f"
+SOURCE="aa9cdfeb6f905ec710c3dfac54530597aa399340"
+PIN="fdaa593e77479eb20d2b2a3730d995e3f8bc3268"
+
+
+def git(*args):
+ return subprocess.check_output(["git",*args],cwd=ROOT)
+
+
+def source_contract():
+ if git("rev-parse",SOURCE+":game").decode().strip()!=PIN:
+  raise SystemExit("Missing pinned game tree "+PIN)
+ master=json.loads(git("show",SOURCE+":tools/geometry_qa/master_geometry.json"))
+ return master["production"]
+
+
+def checkout(destination):
+ # Extract only the reviewed game. Never copy editor state or local saves.
+ data=git("archive","--format=tar",SOURCE,"game")
+ with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+  archive.extractall(destination,filter="data")
+
 
 
 def exterior(z):
@@ -42,7 +66,8 @@ def exterior(z):
 		_art_transform=Transform2D(rotation,scale,0.0,offset+_presentation_offset)
 		return
 	_set_art_matrix(Transform2D(rotation,scale,0.0,offset+_presentation_offset))""")
- once("var world_stage=false","var stage_hide=''\nvar world_stage=false")
+ once("\tNeighborhood.draw_props(self,", '\tif terrain_stage:stage_break(-998.95,"exterior")\n\tNeighborhood.draw_props(self,')
+ once("var world_stage=false","var terrain_stage=false\nvar stage_hide=''\nvar world_stage=false")
  once("if not clean_plate:road_traffic.draw(self)", 'if not clean_plate and stage_hide!="cars":road_traffic.draw(self)')
  once("if not clean_plate:_draw_staff_ground_rings(show_service)", 'if not clean_plate and stage_hide!="rings":_draw_staff_ground_rings(show_service)')
  once("\t\t\tvar d=e.entry\n\t\t\tvar key:", '\t\t\tif stage_hide=="indoor":continue\n\t\t\tvar d=e.entry\n\t\t\tvar key:')
@@ -52,19 +77,26 @@ def exterior(z):
 
 
 def stage(d):
- src=ROOT/"game"
- tree=subprocess.check_output(["git","rev-parse","HEAD:game"],cwd=ROOT,text=True).strip()
- if tree!=PIN or subprocess.check_output(["git","status","--porcelain","--","game"],cwd=ROOT):
-  raise SystemExit("Requires clean matching game tree "+PIN)
- if d.is_relative_to(ROOT):
-  raise SystemExit("Use a new directory outside the checkout")
+ if d.exists() or d.resolve().is_relative_to(ROOT):
+  raise SystemExit("Use a fresh directory outside the checkout")
+ contract=source_contract()
+ with tempfile.TemporaryDirectory() as tmp:
+  checkout(tmp)
+  adapt(Path(tmp)/"game",d,contract)
+
+
+def adapt(src,d,contract):
  shutil.copytree(src,d,ignore=shutil.ignore_patterns(".godot","export_templates"))
- for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd"]:
+ for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd","land_bake.gd","land_view.gd","sprite_pages.gd","limb_patch.gd","dining_detail.gd"]:
   shutil.copyfile(HERE/f,d/f)
+ axes=contract["world_half_axes"]
+ source=(src/"scripts/rendering/illustrated_cafe.gd").read_text()
+ grass=re.search(r'art_draw_rect\(Rect2\(Vector2.ZERO,size\),Color\("([0-9a-f]+)"\)\)',source)[1]
+ (d/"art_units.gd").write_text("extends RefCounted\nconst TILE=Vector2(%s,%s)\n"%tuple(axes)+"const GRASS=Color(\""+grass+"\")\n")
  p=d/"project.godot"
  p.write_text(p.read_text().replace('run/main_scene="res://main.tscn"','run/main_scene="res://perf_web.tscn"'))
  p=d/'export_presets.cfg'
- p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
+ p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
  for file in ['illustrated_cafe','directional_character_art']:
   rel=Path('scripts/rendering')/(file+'.gd')
   z=(src/rel).read_text()
@@ -76,6 +108,17 @@ def stage(d):
    live=z[i:j]+'\tfor e in entities:\n\t\tif not e.has("motion_key"):continue\n\t\tcurrent_actor=e\n'+'\n'.join(x[1:] for x in z[k:l].splitlines())+'\n'
    live=live.replace('art_transform(p,0,','_art_transform=Transform2D(0,').replace('if game.wall_detail else 1.0))','if game.wall_detail else 1.0),0,p+_presentation_offset)')
    live=live.replace("_presentation_item(","stage_item(")
+   live=live.replace("_table_surface_point(","stage_table_surface(")
+   live=live.replace("for guest in game.model.customers:", """for guest in game.model.customers:
+		if terrain_stage and quiet_stage and not stage_chairs.has(int(guest.table_id)):
+			stage_chairs[int(guest.table_id)]=int(guest.chair_id)""")
+   live=live.replace("\t\tcharacter(Vector2.ZERO,", """		var slot=null
+		if terrain_stage and quiet_stage:
+			var n=rows.size()
+			slot=stage_seated(e,pose,action,moving,payload,progress,reach)
+			if rows.size()!=n:continue
+		character(Vector2.ZERO,""")
+   live+='\t\tif slot!=null:slot.row=rows.back()\n'
    # The split is emitted immediately after its source body. Keep the
    # original second sample for capture so V has an independent oracle.
    live=live.replace("\t\tcurrent_actor=e", """		if quiet_stage and e.get("reach_overlay",false):
@@ -95,6 +138,11 @@ var rows=[]
 var boundaries=[]
 var sheet_callback:Callable
 func live_rows():
+	# A hidden artist has no _draw epilogue. The last actor transform
+	# otherwise makes render_bounds_visible bypass the viewport guard.
+	if terrain_stage and quiet_stage:_art_transform=Transform2D(0,_presentation_offset)
+	staging_tick+=1
+	stage_chairs.clear()
 	rows=[]
 	if not quiet_stage:_begin_drawing_lookups()
 	var entities=[]
@@ -102,6 +150,7 @@ func live_rows():
 '''+live+'''	current_actor={}
 	_native_indoor_guest_call=false
 	_native_indoor_sweep_call=false
+	if terrain_stage and quiet_stage:retire_seats()
 	_finish_drawing_lookups()
 	return rows
 
@@ -157,11 +206,19 @@ def main():
  project=root/"stage"
  stage(project)
  for arm in ["import"]+args.arms:
-  if arm not in "import Z QZ Qbake QV QM QE QLbake QLV QLM QLE QLX QLY bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
+  population=next((str(n) for n in [13,26,104] if arm.startswith("W"+str(n))),"")
+  if population and arm[1+len(population):] not in ("bake","M","E","V","Vp","Ep","Vk","Ek"):
+   parser.error("Unknown population mode")
+  if not population and arm not in "import Jbake JZ JV JVa JVp JVk JVh JEh JVi JEi WVk WEk WLVk WLEk WEp WVp WLEp WLVp Wbake WE WM WV WLbake WLE WLM WLV WLY WLX WLR WLS WEa WVa WLEa WLVa Fbake FE FM FV FLbake FLE FLM FLV Z QZ Qbake QV QM QE QLbake QLV QLM QLE QLX QLY bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
    parser.error("Unknown arm")
-  if arm not in ["import","Z","QZ","A","M","SM","LM","QM","QLM","QLY"] and not arm.endswith("bake"):
+  if not (population and arm.endswith("M")) and arm not in ["import","WM","FM","WLM","FLM","WLY","WLS","JZ","Z","QZ","A","M","SM","LM","QM","QLM","QLY"] and not arm.endswith("bake"):
    prerequisite={"S":"small.bin","L":"service.bin","H":"meal.bin"}.get(arm[0],"arch.bin")
    if arm.startswith("Q"):prerequisite="shift.bin" if arm.startswith("QL") else "world.bin"
+   if arm[0] in "WFJ":
+    live=arm[1]=="L"
+    prerequisite=("joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+("_live" if live else "")+".bin"
+    if not (project/("terrain_live.bin" if live else "terrain.bin")).is_file():
+     parser.error("Missing terrain")
    if not (project/prerequisite).is_file():
     parser.error("Run the matching bake first")
   out=root/arm
@@ -187,10 +244,17 @@ def main():
     cursor+=width*height
    if cursor!=(out/"coverage.a8").stat().st_size or not meta["items"]:
     raise SystemExit("Incomplete calibration")
+   if arm[0] in "WFJ":
+    if arm=="Jbake":
+     for name in ("detail.bin","dining.bin"):shutil.copyfile(out/name,project/name)
+    suffix="_live.bin" if arm[1]=="L" else ".bin"
+    shutil.copyfile(out/"terrain.bin",project/("terrain"+suffix))
+    shutil.copyfile(out/"arch.bin",project/(("joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+suffix))
+    continue
    shutil.copyfile(out/"arch.bin",project/{"Qbake":"world.bin","QLbake":"shift.bin","Sbake":"small.bin","Hbake":"meal.bin","Lbake":"service.bin"}.get(arm,"arch.bin"))
   elif arm!="import":
    row=json.loads((out/"result.json").read_text())
-   if arm.endswith("V") and row["info"][2]==0:
+   if arm.endswith(("V","Va","Vp","Vk","Vh","Vi")) and row["info"][2]==0:
     raise SystemExit("No validation rows")
    if arm in ("C","D","E","V","HD","D13","D26","D104") and row["actors"]!=int(arm[1:] if arm.startswith("D") and len(arm)>1 else 52):
     raise SystemExit("Unexpected population")

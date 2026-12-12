@@ -37,7 +37,7 @@ func apply(artist,item:Dictionary)->bool:
  var offset=artist._meal_chair_offset(item)
  var x=item.x+.5+offset.x
  var z=item.z+.5+offset.y
- var anchor=Vector2((x-z)*39,(x+z)*19.5)
+ var anchor=Vector2(x-z,x+z)*preload("res://art_units.gd").TILE
  var parts=owners.get(item.id,{})
  for old in parts.keys():
   if old not in sequence:
