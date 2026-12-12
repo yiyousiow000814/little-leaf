@@ -8,6 +8,9 @@ from pathlib import Path
 
 def timings(path):
     data = json.loads(path.read_text(encoding="utf-8"))
+    receipt = data.get("supervision")
+    if receipt and (receipt["hidden"] or receipt["phases"][-2][0] != "timing"):
+        raise ValueError("Suppressed, hidden or diagnostic presentation")
     if data["errors"] or data["info"][1] or data["info"][3]:
         raise ValueError(f"invalid presentation receipt {path}")
     if data.get("captures") or data.get("isolated") or any(path.parent.glob("*.png")):

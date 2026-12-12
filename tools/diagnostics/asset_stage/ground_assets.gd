@@ -1,6 +1,6 @@
 extends RefCounted
 ## Offline floor cell palette, invariant-width edge strip textures and
-## original dry debris. G is limited to the fully-owned pressure layout.
+## original dry debris. Each service layout owns its own resources.
 const Ground=preload("res://scripts/rendering/illustrated_ground.gd")
 const AA=preload("res://scripts/rendering/retained_aa_strokes.gd")
 const Mess=preload("res://scripts/rendering/floor_mess_art.gd")
@@ -86,7 +86,7 @@ func write(controller,path):
   tiles.append([0,id,corner,image.get_region(box).save_png_to_buffer()])
  artist.sheet_callback=Callable()
  view.queue_free()
- var packed=Pages.build(tiles,false)
+ var packed=Pages.build(tiles,false) if tiles else [[],[]]
  if packed.is_empty():
   push_error("Dry debris pack failed")
   return
@@ -103,7 +103,7 @@ func attach(controller,depth,label):
  return node
 
 func install(controller):
- var data=FileAccess.open("res://ground.bin",FileAccess.READ).get_var()
+ var data=FileAccess.open(controller.resource_path("ground"),FileAccess.READ).get_var()
  var floor_root=attach(controller,-997.95,"cells")
  var floor_sprite=Sprite2D.new()
  floor_sprite.texture=controller.decode(data[0],false)
@@ -126,6 +126,7 @@ func install(controller):
   strips.multimesh=instances
   strips.material=material
   floor_root.add_child(strips)
+  if "nostrips" in controller.flags:strips.hide()
  var litter=attach(controller,-996.95,"debris")
  var textures=controller.terrain.load_pages(controller,data[2][0])
  for row in data[2][1]:

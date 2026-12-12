@@ -38,6 +38,26 @@ var detail_pivot=Vector2.ZERO
 var detail_scale=1
 const DETAIL=9
 var joint_probe=false
+var tour=false
+var flags=PackedStringArray()
+var guard=preload("res://supervision.gd").new()
+var camera_path=PackedVector2Array()
+
+func resource_path(stem,extension=".bin"):
+ return "res://"+stem+("_live" if service else "")+extension
+
+func select_exterior(original,path):
+ var layout=JSON.parse_string(FileAccess.get_file_as_string(resource_path("exterior",".json")))
+ var selection=preload("res://scripts/rendering/asset_exterior.gd")
+ var group=selection.select(true,original,layout,FileAccess.get_sha256(path))
+ if not require(group!=original,"Missing or stale exterior plan"):return original
+ report["exterior"]=[layout.width*layout.height,layout.transparent,layout.area,group.get_child_count()]
+ var index=original.get_index()
+ original.free()
+ stage.add_child(group)
+ stage.move_child(group,index)
+ return group
+
 var ground_assets
 var paused_at=-1.0
 var limits=Vector2.ZERO
@@ -57,7 +77,7 @@ func move_camera(i):
  var phase=TAU*(i%198)/198.0 if lifetime else TAU*i/float(W+N)
  var factor=1.16-.14*cos(phase)
  art.zoom=lerpf(limits.x,limits.y,.5-.5*cos(TAU*i/(W+N-2))) if wide else home_zoom*factor
- if joint_probe:
+ if tour:
   if i<=W:art.zoom=lerpf(home_zoom,limits.x,i/float(W))
   elif i<=W+74:art.zoom=lerpf(limits.x,home_zoom,(i-W)/74.0)
   else:art.zoom=lerpf(home_zoom,limits.y,(i-W-74)/75.0)
@@ -66,15 +86,18 @@ func move_camera(i):
  art.update_projection(false)
  var center=art.get_viewport_rect().get_center()
  var drift=Vector2(155*sin(phase),90*sin(phase*2))*(factor-1)
- if joint_probe:drift=Vector2.ZERO
+ if tour:drift=Vector2.ZERO
  if wide:drift=Vector2(sin(phase),cos(phase))*art.get_viewport_rect().size
- if joint_probe and i>W+74:
+ if tour and i>W+74 and not game.model.customers.is_empty():
   # Keep a real guest at the focus. Never add a character for the plate.
   var guest=game.model.customers[0]
   var correction=center-art.iso(guest.x,guest.z,28)
   art.pan_offset+=(center+(home_origin-center)*factor-art.origin).lerp(correction,(i-W-74)/75.0)
  else:art.pan_offset+=center+(home_origin-center)*factor+drift-art.origin
  art.update_projection()
+ if started:
+  camera_path.append(art.origin)
+  camera_path.append(Vector2(art.zoom,art.ui_scale))
  min_zoom=minf(min_zoom,art.zoom)
  max_zoom=maxf(max_zoom,art.zoom)
  if job in ["M","bake","Z"]:art.queue_redraw()
@@ -290,7 +313,7 @@ func bake_detail(pending,path):
  print("DETAIL ",packed[0].size()," pages ",pivots.size()," parts")
 
 func load_detail():
- var file=FileAccess.open("res://detail.bin",FileAccess.READ)
+ var file=FileAccess.open(resource_path("detail"),FileAccess.READ)
  var data=file.get_var()
  if not require(data[2]==DETAIL,"Incompatible detail scale"):return
  var before=atlas_bytes
@@ -359,6 +382,14 @@ func calibration(dir):
 
 func capture():
  var dir=OS.get_environment("PERF_OUTPUT")+"/"
+ if ground_assets and service:
+  var furniture=art.furniture_art
+  furniture._prepare_stove_steam_meshes()
+  var ribbons=[]
+  for mesh in furniture._stove_steam_meshes:ribbons.append(mesh.surface_get_arrays(0))
+  var stream=FileAccess.open(dir+"steam.bin",FileAccess.WRITE)
+  stream.store_var(ribbons)
+  stream.close()
  if ground_assets:ground_assets.records=game.floor_tasks.messes.duplicate(true)
  art.record_stage=true
  game.ui.hide()
@@ -520,6 +551,7 @@ func _process(_delta):
   elapsed=Time.get_ticks_usec()-first
   depth_us=sort_usec-depth_start
   rig_us=elapsed-collect-traffic_us-depth_us
+ guard.check(self)
  tick+=1
  if tick==3:print("RUNNING")
  started=tick<W+N
@@ -533,9 +565,17 @@ func count_visible(n):
 func run():
  var web=OS.has_feature("web")
  job=query("scene") if web else OS.get_environment("PERF_SCENE")
+ guard.setup(self,job)
+ flags=job.split("_")
+ job=flags[flags.size()-1]
+ flags.resize(flags.size()-1)
+ report["switches"]=Array(flags)
+ reuse_enabled="reuse" in flags
+ for flag in flags:require(flag in ["pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
  wide=job.begins_with("F")
  if job.begins_with("G"):ground_assets=preload("res://ground_assets.gd").new()
  joint_probe=ground_assets!=null or job.begins_with("J")
+ tour="zoom" in flags or joint_probe and not "pan" in flags
  terrain_stage=joint_probe or wide or job.begins_with("W")
  sweep=terrain_stage or job.begins_with("Q")
  if sweep:job=job.substr(1)
@@ -565,6 +605,9 @@ func run():
  fixed_caps=details or terrain_stage and job in ["Ek","Vk"]
  premul_parts=fixed_caps or terrain_stage and job in ["Ep","Vp"]
  if alpha_probe or premul_parts:job=job.left(1)
+ if "nocaps" in flags:fixed_caps=false
+ if "nodining" in flags:dining_detail=false
+ if "nohi" in flags:details=false
  var edit_probe=job in ["X","Y"]
  if edit_probe:job="M" if job=="Y" else "E"
  process_priority=1000
@@ -574,6 +617,15 @@ func run():
   game=SyntheticMain.new()
   get_tree().root.add_child(game)
   art=game.illustration
+  if "steam" in flags:
+   var asset=preload("res://scripts/rendering/asset_steam.gd")
+   var digest=FileAccess.get_file_as_string("res://steam.sha")
+   var furniture=art.furniture_art
+   require(not asset.install(furniture,false,"res://steam.bin",digest),"Steam enabled by default")
+   require(not asset.install(furniture,true,"res://steam.bin",""),"Accepted invalid steam digest")
+   require(asset.install(furniture,true,"res://steam.bin",digest),"Steam unavailable")
+   require(not asset.install(furniture,true,"res://steam.bin",digest),"Replaced warm steam meshes")
+   report["ribbons"]=furniture._stove_steam_meshes.size()
   game.settings_controls.bgm_enabled=false
   game.settings_controls.sfx_enabled=false
   for i in 1000:
@@ -605,9 +657,11 @@ func run():
    # during setup, then run the original world for 30 ticks before branching.
    art.quiet_stage=true
    Engine.max_fps=0
+   guard.prepare(self)
    for n in 1410:
     art.hide()
     await RenderingServer.frame_post_draw
+   guard.restore()
    art.quiet_stage=false
    art.show()
    art.queue_redraw()
@@ -624,8 +678,22 @@ func run():
    home_origin=art.origin
    sweep_tick=0
   art.stage_hide=stage_hide
+  if "native" in flags:
+   var component=preload("res://scripts/rendering/asset_terrain.gd")
+   var path=resource_path("terrain")
+   var manifest=JSON.parse_string(FileAccess.get_file_as_string("res://terrain.json"))
+   var tile=preload("res://art_units.gd").TILE
+   var original=art.background_cache
+   require(component.select(art,false,path,manifest[path],tile)==original,"Default path changed")
+   require(component.select(art,true,path,"",tile)==original,"Missing digest selected")
+   art.background_cache=component.select(art,true,path,manifest[path],tile)
+   if not require(art.background_cache!=original,"Terrain unavailable"):
+    push_error("Failed to install asset terrain")
+    get_tree().quit(2)
+    return
   if job=="bake":
    if meal_test:game.paused=true
+   guard.phase("offline bake")
    await capture()
    return
   if job=="Z":game.ui.hide()
@@ -647,11 +715,12 @@ func run():
  DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
  RenderingServer.frame_pre_draw.connect(on_pre)
  get_tree().process_frame.connect(begin)
+ guard.phase("warmup")
  print("ARM ",job)
  started=true
  for n in W:
   await RenderingServer.frame_post_draw
-  if web and joint_probe and job=="Z":trace_web(art.live_rows())
+  if joint_probe and job=="Z":trace_web(art.live_rows())
   if n in [0,20]:print('CURRENT ',tick)
  print("WARM ",tick)
  var data=[]
@@ -662,19 +731,29 @@ func run():
  report["old_visible"]=art.is_visible_in_tree() if art else false
  report["size"]=str(get_viewport().size)
  if game:report["before"]=state_info()
+ var diagnostic=false
+ for k in ["nocaps","nohi","noland","nodining","nostrips"]:
+  if k in flags:diagnostic=true
+ var phase="timing" if job in ["M","E"] else "diagnostic"
+ if diagnostic or guard.fault:phase="suppression"
+ elif guard.replay or job in ["V","Z"] or "photo" in flags:phase="visual"
+ guard.phase(phase)
  var last=Time.get_ticks_usec()
  for n in N:
   await RenderingServer.frame_post_draw
   var now=Time.get_ticks_usec()
-  if web and joint_probe and job=="Z":trace_web(art.live_rows())
+  if guard.replay:guard.sample(self,n)
+  if joint_probe and job=="Z":trace_web(art.live_rows())
   phase_samples.append([camera_us,collect-input_us,input_us,traffic_us,depth_us,rig_us])
   data.append([now-last,pre_us-began,now-pre_us,elapsed,collect,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT)-alloc,OS.get_static_memory_usage(),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)])
   if lifetime and (n%120==0 or n==N-1):
    report.lifetime.append({"tick":tick,"bytes":OS.get_static_memory_usage(),"nodes":Performance.get_monitor(Performance.OBJECT_NODE_COUNT),"rigs":roster.size(),"free":free_rigs.size(),"seats":art.seat_views.size(),"guests":game.model.customers.size(),"keys":keys_cache.size(),"misses":missing.size()})
    require(roster.size()+free_rigs.size()==pool.size(),"Leaked rig")
    require(art.seat_views.size()<=game.model.customers.size(),"Leaked seat")
-  if (layout and tick-1 in layout.STEPS) or ((job in ["Z","V"] or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]):
-   if probe:probe.check(self)
+  if (layout and tick-1 in layout.STEPS) or ((job in ["Z","V"] or "photo" in flags or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]):
+   if probe:
+    probe.check(self)
+    if ground_assets:record_landmarks()
    var captured=get_viewport().get_texture().get_image()
    if web:
     if not report.has("captures"):report["captures"]={}
@@ -695,11 +774,22 @@ func run():
  if layout:
   layout.finish()
   await layout.lifecycle()
+ if "native" in flags:
+  var candidate=art.background_cache
+  report["vertical"]=[candidate.presented,candidate.rejected,candidate.pages.size()]
+  require(candidate.presented>=N and candidate.rejected==0,"Terrain fallback during timing")
+  art.background_cache=candidate.original
+  candidate.release()
+  require(candidate.pages.is_empty() and not candidate.canvas.is_valid(),"Terrain leaked")
  report["isolated"]=stage_hide
  report["actors"]=high_water
  if sweep:
+  var camera_hash=HashingContext.new()
+  camera_hash.start(HashingContext.HASH_SHA256)
+  camera_hash.update(camera_path.to_byte_array())
+  report["camera_digest"]=[camera_path.size(),camera_hash.finish().hex_encode()]
   report["range"]=[min_zoom,max_zoom,limits.x,limits.y]
-  if wide or joint_probe:require(is_equal_approx(min_zoom,limits.x) and is_equal_approx(max_zoom,limits.y),"Incomplete zoom coverage")
+  if wide or tour:require(is_equal_approx(min_zoom,limits.x) and is_equal_approx(max_zoom,limits.y),"Incomplete zoom coverage")
  if ground_assets:report["ground_changes"]=ground_assets.toggles
  if terrain:report["terrain"]=[terrain.page_count,terrain.tiles,terrain.bytes]
  if world:
@@ -714,6 +804,7 @@ func run():
  if painter:
   report["painter"]={"full":full_sort,"moves":painter.crossings,"adds":painter.inserts,"retired":painter.removes,"comparisons":painter.comparisons,"usec":sort_usec,"shared":shared,"solves":pose_solves}
  report["contact"]=[stages,overlay_rows,meal_checks,spoon_error,reach_error]
+ report["direct_skips"]=direct_skips
  report["info"]=[actions,missing,checked,miss_pose,roster.size(),skips]
  report["node_delta"]=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)-initial_nodes
  report["end_visible"]=count_visible(get_tree().root)
@@ -724,6 +815,8 @@ func run():
  report["renderer"]=RenderingServer.get_current_rendering_method()
  report["display"]=DisplayServer.get_name()
  report["engine"]=Engine.get_version_info()
+ guard.finish(report)
+ require(guard.failures.is_empty(),"Hidden presentation")
  report["errors"]=errors
  if web:
   report["browser"]=JSON.parse_string(JavaScriptBridge.eval("JSON.stringify({focusLog,visibility:document.visibilityState,focused:document.hasFocus(),dpr:devicePixelRatio,ua:navigator.userAgent,width:innerWidth,height:innerHeight})",true))
@@ -847,6 +940,51 @@ var actions={}
 var atlas_bytes=0
 var settled={}
 var validation_poses={}
+var reused_rows={}
+var direct_skips=0
+var reuse_enabled=false
+var landmark_pose={}
+
+# Captures only. Use actual solved joints and sprite transforms, never
+# inferred centers from the rendered colors. Occlusion is kept in crops.
+func record_landmarks():
+ var points=[]
+ var viewport=get_viewport().get_visible_rect()
+ for id in roster:
+  if not landmark_pose.has(id):continue
+  var v=landmark_pose[id]
+  var matrix=roster[id][0].get_global_transform_with_canvas()
+  var unit=matrix.x.length()
+  for label in v[1]:
+   var center=matrix*v[1][label]
+   if not viewport.has_point(center):continue
+   points.append([label,id,center.x,center.y,unit,v[0]])
+ for id in roster:
+  var node=roster[id][17]
+  if node.is_visible_in_tree():
+   var at=node.get_global_transform_with_canvas().origin
+   if viewport.has_point(at):points.append(["ring",id,at.x,at.y,art.zoom,[]])
+ for layer in order:
+  var kind="furniture"
+  if layer[1].begins_with("built_wall") or layer[1].begins_with("opening_frame"):kind="wall"
+  elif layer[1].begins_with("item"):
+   var item=game.model.get_item(int(layer[1].trim_prefix("item")))
+   if item.get("kind","")=="stove":kind="stove"
+  elif not layer[1].begins_with("chair_back"):continue
+  var n=layer[2]
+  if not n is Sprite2D:continue
+  var at=n.get_global_transform_with_canvas()*n.get_rect().get_center()
+  if viewport.has_point(at):points.append([kind,layer[1],at.x,at.y,art.zoom,[]])
+ if terrain:
+  for tile in terrain.root.get_children():
+   var rect=tile.get_global_transform_with_canvas()*tile.get_rect()
+   if not viewport.intersects(rect):continue
+   var mid=rect.intersection(viewport).get_center()
+   for edge in [Vector2(rect.end.x,mid.y),Vector2(mid.x,rect.end.y)]:
+    if viewport.has_point(edge):points.append(["terrain",str(tile.get_index()),edge.x,edge.y,art.zoom,[]])
+ if not report.has("landmarks"):report["landmarks"]={}
+ report.landmarks[str(tick-1)]=points
+
 var skips=0
 var count=52
 var keys_cache={}
@@ -876,17 +1014,23 @@ func prepare():
  elif small:path="res://small.bin"
  if sweep:path="res://shift.bin" if service else "res://world.bin"
  if terrain_stage:path="res://"+("joint" if joint_probe else ("wide" if wide else "land"))+("_live.bin" if service else ".bin")
- if ground_assets:path="res://ground_scene.bin"
+ if ground_assets:path=resource_path("ground_scene")
  if population!=52:path="res://land"+str(population)+".bin"
  var f=FileAccess.open(path,FileAccess.READ)
  var bundle=f.get_var()
+ if "apron" in flags:preload("res://wall_apron.gd").prepare(self,bundle)
  layers=bundle[0]
  if sweep:world=ProjectedWorld.new(stage,bundle[5],bundle[6])
  var static_textures=[]
  if terrain_stage:
   terrain=preload("res://land_view.gd").new()
+  if "unlit" in flags:terrain.material.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
   if probe:probe.premultiplied=terrain.material
   terrain.install(self,FileAccess.open("res://terrain_live.bin" if service else "res://terrain.bin",FileAccess.READ))
+  if "clear" in flags:
+   RenderingServer.set_default_clear_color(terrain.backdrop.color)
+   terrain.backdrop.hide()
+  if "noland" in flags:terrain.root.hide()
   static_textures=terrain.load_pages(self,bundle[7])
  for layer in layers:
   var sprite=Sprite2D.new()
@@ -896,6 +1040,7 @@ func prepare():
   if terrain:terrain.bind(sprite,layer[3],static_textures,false)
   else:sprite.texture=decode(layer[3],layer[0]!=-999)
   if world:world.install(sprite,layer)
+  if "split" in flags and layer[1]=="exterior":sprite=select_exterior(sprite,path)
   order.append([layer[0],layer[1],sprite,order.size()])
  cells=bundle[2]
  for page in bundle[1]:pages.append(decode(page))
@@ -947,6 +1092,7 @@ func prepare():
    root.add_child(part)
    rig.append(part)
   var ring=Sprite2D.new()
+  if premul_parts and "ring" in flags:ring.material=terrain.material
   ring.centered=false
   stage.add_child(ring)
   ring.hide()
@@ -1002,13 +1148,15 @@ func animate(list):
  if details and magnified!=(art.zoom*art.ui_scale>2.0):
   magnified=not magnified
   settled.clear()
+  reused_rows.clear()
  var seq=order.duplicate() if full_sort else []
  solved.clear()
  var bodies=0
  var exterior_count=0
  if job=="V":
-  if OS.has_feature("web") and joint_probe:trace_web(list)
-  if list.size()!=frames[tick].size():
+  if joint_probe:trace_web(list)
+  if joint_probe and not tour:pass # pan uses the matching live Z digest instead of the zoom trace
+  elif list.size()!=frames[tick].size():
    if miss_pose<3:print("ROW COUNT ",tick," ",list.size()," ",frames[tick].size())
    miss_pose+=1
   else:
@@ -1062,6 +1210,20 @@ func animate(list):
     o={"shirt":o.shirt,"blink":o.blink,"chef_hat":o.chef_hat,"action":"idle"}
    actions[o.action]=actions.get(o.action,0)+1
    if not moving and o.action in ["ordering","standby","idle"] and o.payload=="none" and o.tool=="none":
+    # stage_seated only mutates progress, unused reach, blink and projection
+    # in place. A changed pose always receives a fresh row. Never apply
+    # identity reuse to staff, payloads, dismounts or split reaches.
+    if reuse_enabled and not row[6] and o.action=="ordering" and not o.has("drink_pickup") and not overlay and not o.get("hide_reach",false):
+     var prior=reused_rows.get(id)
+     if prior!=null and is_same(prior[0],row) and prior[1]==o.blink:
+      if job=="V":
+       var trial=solver.solve(stage,Vector2.ZERO,row[2],row[3],moving,phase,row[6],false,o)
+       require(validation_poses[id]==trial,"Invalid seated row reuse")
+      direct_skips+=1
+      skips+=1
+      continue
+     reused_rows[id]=[row,o.blink]
+    elif reuse_enabled:reused_rows.erase(id)
     var sig=o.duplicate()
     sig.erase("progress")
     # The seated ordering pose has no hand target. Projection roundoff
@@ -1077,7 +1239,9 @@ func animate(list):
      skips+=1
      continue
     settled[id]=token
-   else:settled.erase(id)
+   else:
+    settled.erase(id)
+    if reuse_enabled:reused_rows.erase(id)
    # The reach and body differ only in which solved pieces they display.
    var p
    if overlay and solved.has(body_id):
@@ -1092,6 +1256,16 @@ func animate(list):
     if o.get("hide_reach",false):solved[body_id]=p
    var x=p[0]
    var legs=p[1]
+   if job=="V" and ground_assets:
+    var marks={}
+    if not overlay:
+     marks={"hip":x+legs.near_hip,"far_hip":x+legs.far_hip,"far_shoulder":x+p[4],
+      "ankle":x+legs.near_foot,"collar":p[9],"clothing":x}
+    if not o.get("hide_reach",false):
+     marks["shoulder"]=x+p[2]
+     marks["hand"]=x+p[3]
+     if p[10].has("elbow") and p[10].get("use_near",true):marks["elbow"]=x+p[10].elbow
+    landmark_pose[id]=[[row[2],row[3],o.get("mirror",1),o.action,o.payload,o.tool,o.shirt],marks]
    var key=[row[2],row[3],row[6],row[7].shirt,row[7].blink,row[7].chef_hat,row[7].action,row[7].payload,row[7].tool,p[6]]
    if not keys_cache.has(key):keys_cache[key]=parts(row)
    var assets=keys_cache[key]
@@ -1159,6 +1333,9 @@ func animate(list):
   roster.erase(id)
   epoch.erase(id)
   settled.erase(id)
+  reused_rows.erase(id)
+  landmark_pose.erase(id)
+  validation_poses.erase(id)
  if full_sort:
   var sort_start=Time.get_ticks_usec()
   depth_sort(seq)

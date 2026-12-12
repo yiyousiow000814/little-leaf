@@ -74,7 +74,7 @@ func write(path):
  print("DINING ",tiles.size()," unique, ",slots.size()," slots")
 
 func install(controller):
- var file=FileAccess.open("res://dining.bin",FileAccess.READ)
+ var file=FileAccess.open(controller.resource_path("dining"),FileAccess.READ)
  var data=file.get_var()
  if not controller.require(data[2]==SCALE,"Wrong dining scale"):return
  var before=controller.atlas_bytes

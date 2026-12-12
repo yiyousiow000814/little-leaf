@@ -1,4 +1,5 @@
 """Build an isolated Godot fixture. The checkout and player profile are read-only."""
+import hashlib
 import json
 import argparse
 import re
@@ -90,8 +91,15 @@ def stage(d):
 
 def adapt(src,d,contract):
  shutil.copytree(src,d,ignore=shutil.ignore_patterns(".godot","export_templates"))
- for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd","land_bake.gd","land_view.gd","sprite_pages.gd","limb_patch.gd","dining_detail.gd","ground_assets.gd","floor_strip.gdshader"]:
+ for f in ["wall_apron.gd","supervision.gd","perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd","land_bake.gd","land_view.gd","sprite_pages.gd","limb_patch.gd","dining_detail.gd","ground_assets.gd","floor_strip.gdshader"]:
   shutil.copyfile(HERE/f,d/f)
+ for name in ["asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
+  source=ROOT/"game/scripts/rendering"/name
+  if source.is_file():shutil.copyfile(source,d/"scripts/rendering"/name)
+ identity=hashlib.sha256()
+ for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",*d.glob("scripts/rendering/asset_*.gd")]):
+  identity.update(f.name.encode()+b"\\0"+f.read_bytes())
+ (d/"candidate.sha").write_text(SOURCE+"/"+identity.hexdigest())
  axes=contract["world_half_axes"]
  source=(src/"scripts/rendering/illustrated_cafe.gd").read_text()
  grass=re.search(r'art_draw_rect\(Rect2\(Vector2.ZERO,size\),Color\("([0-9a-f]+)"\)\)',source)[1]
@@ -99,7 +107,7 @@ def adapt(src,d,contract):
  p=d/"project.godot"
  p.write_text(p.read_text().replace('run/main_scene="res://main.tscn"','run/main_scene="res://perf_web.tscn"'))
  p=d/'export_presets.cfg'
- p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
+ p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="candidate.sha,steam.bin,steam.sha,terrain.json,ground_scene_live.bin,ground_live.bin,dining_live.bin,detail_live.bin,exterior.json,exterior_live.json,ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
  for file in ['illustrated_cafe','directional_character_art']:
   rel=Path('scripts/rendering')/(file+'.gd')
   z=(src/rel).read_text()
@@ -239,13 +247,18 @@ def main():
   parser.error("Use a fresh scratch directory outside this repository")
  project=root/"stage"
  stage(project)
- for arm in ["import"]+args.arms:
+ for scenario in ["import"]+args.arms:
+  *variants,arm=scenario.split("_")
+  if set(variants)-set("zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
+   parser.error("Invalid experiment")
+  if variants and arm.endswith("bake"):parser.error("Use the canonical bake")
+  if "native" in variants and arm not in ["WM","WLM","GZ","GLZ"]:parser.error("Expected original renderer")
   population=next((str(n) for n in [13,26,104] if arm.startswith("W"+str(n))),"")
-  if population and arm[1+len(population):] not in ("bake","M","E","V","Vp","Ep","Vk","Ek"):
+  if population and arm[1+len(population):] not in ("bake","M","Z","E","V","Vp","Ep","Vk","Ek"):
    parser.error("Unknown population mode")
-  if not population and arm not in "import Gbake GVi GEi GZ Jbake JZ JV JVa JVp JVk JVh JEh JVi JEi WVk WEk WLVk WLEk WEp WVp WLEp WLVp Wbake WE WM WV WLbake WLLong WLE WLM WLV WLY WLX WLR WLS WEa WVa WLEa WLVa Fbake FE FM FV FLbake FLE FLM FLV Z QZ Qbake QV QM QE QLbake QLV QLM QLE QLX QLY bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
+  if not population and arm not in "import GLbake GLVi GLEi GLZ Gbake GVi GEi GZ Jbake JZ JV JVa JVp JVk JVh JEh JVi JEi WVk WEk WLVk WLEk WEp WVp WLEp WLVp Wbake WE WM WV WLbake WLLong WLE WLM WLV WLY WLX WLR WLS WEa WVa WLEa WLVa Fbake FE FM FV FLbake FLE FLM FLV Z QZ Qbake QV QM QE QLbake QLV QLM QLE QLX QLY bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
    parser.error("Unknown arm")
-  if not (population and arm.endswith("M")) and arm not in ["import","WM","FM","WLM","FLM","WLY","WLS","GZ","JZ","Z","QZ","A","M","SM","LM","QM","QLM","QLY"] and not arm.endswith("bake"):
+  if not (population and arm.endswith(("M","Z"))) and arm not in ["import","WM","FM","WLM","FLM","WLY","WLS","GLZ","GZ","JZ","Z","QZ","A","M","SM","LM","QM","QLM","QLY"] and not arm.endswith("bake"):
    prerequisite={"S":"small.bin","L":"service.bin","H":"meal.bin"}.get(arm[0],"arch.bin")
    if arm.startswith("Q"):prerequisite="shift.bin" if arm.startswith("QL") else "world.bin"
    if arm[0] in "WFJG":
@@ -255,12 +268,12 @@ def main():
      parser.error("Missing terrain")
    if not (project/prerequisite).is_file():
     parser.error("Run the matching bake first")
-  out=root/arm
+  out=root/scenario
   out.mkdir()
   profile=str(out/"profile")
   env=dict(os.environ,HOME=profile,APPDATA=profile,LOCALAPPDATA=profile,
            XDG_CONFIG_HOME=profile,XDG_CACHE_HOME=profile,XDG_DATA_HOME=profile,
-           PERF_OUTPUT=str(out),PERF_SCENE=arm)
+           PERF_OUTPUT=str(out),PERF_SCENE=scenario)
   env["LEAF_BAKE_REQUESTS"]=requests(args.requests) if args.requests and arm=="WLbake" else ""
   flags=["--headless","--import"] if arm=="import" else [
     "--resolution","1360x880","--fixed-fps","60","--disable-vsync","--audio-driver","Dummy"]
@@ -279,18 +292,34 @@ def main():
     cursor+=width*height
    if cursor!=(out/"coverage.a8").stat().st_size or not meta["items"]:
     raise SystemExit("Incomplete calibration")
+   if arm=="GLbake":
+    shutil.copyfile(out/"steam.bin",project/"steam.bin")
+    (project/"steam.sha").write_text(hashlib.sha256((out/"steam.bin").read_bytes()).hexdigest())
    if arm[0] in "WFJG":
-    if arm=="Gbake":shutil.copyfile(out/"ground.bin",project/"ground.bin")
-    if arm in ("Jbake","Gbake"):
+    if arm=="Jbake":
      for name in ("detail.bin","dining.bin"):shutil.copyfile(out/name,project/name)
     suffix="_live.bin" if arm[1]=="L" else ".bin"
+    if arm[0]=="G":
+     from sparse import compile_layout
+     plan=compile_layout(out)
+     (project/("exterior"+suffix.replace(".bin",".json"))).write_text(json.dumps(plan))
+     for name in ("ground","dining","detail"):
+      shutil.copyfile(out/(name+".bin"),project/(name+suffix))
     shutil.copyfile(out/"terrain.bin",project/("terrain"+suffix))
+    manifest={"res://"+f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in project.glob("terrain*.bin")}
+    (project/"terrain.json").write_text(json.dumps(manifest))
     shutil.copyfile(out/"arch.bin",project/(("ground_scene" if arm[0]=="G" else "joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+suffix))
     continue
    shutil.copyfile(out/"arch.bin",project/{"Qbake":"world.bin","QLbake":"shift.bin","Sbake":"small.bin","Hbake":"meal.bin","Lbake":"service.bin"}.get(arm,"arch.bin"))
   elif arm!="import":
    row=json.loads((out/"result.json").read_text())
-   if arm.endswith(("V","Va","Vp","Vk","Vh","Vi")) and row["info"][2]==0:
+   if "pan" in variants and arm in ("GVi","GLVi"):
+    reference=root/("pan_GLZ" if arm=="GLVi" else "pan_GZ")/"result.json"
+    if not reference.exists():parser.error("Capture the matching pan reference first")
+    original=json.loads(reference.read_text())
+    if len(row.get("trace",[]))!=198 or row["trace"]!=original["trace"] or row["camera_digest"]!=original["camera_digest"]:
+     raise SystemExit("Pan motion mismatch")
+   elif arm.endswith(("V","Va","Vp","Vk","Vh","Vi")) and row["info"][2]==0:
     raise SystemExit("No validation rows")
    if arm in ("C","D","E","V","HD","D13","D26","D104") and row["actors"]!=int(arm[1:] if arm.startswith("D") and len(arm)>1 else 52):
     raise SystemExit("Unexpected population")
@@ -300,7 +329,7 @@ def main():
      raise SystemExit("Contact coverage failed")
    if row["errors"] or len(row["data"])!=(3600 if arm=="WLLong" else 150) or row["info"][1] or row["info"][3]:
     raise SystemExit(str(out))
-   print(arm,"FPS",150e6/sum(v[0] for v in row["data"]))
+   print(scenario,"FPS",len(row["data"])*1e6/sum(v[0] for v in row["data"]))
 
 
 if __name__=="__main__":
