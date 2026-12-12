@@ -7,10 +7,13 @@ const STEP = 0.1
 class Fixture extends Main:
 	var layout: String
 	var capital := 0
+	var policy := {}
 	func _load_startup():
 		save_writes_suppressed = true
 		fresh_start = true
 		MinimalStart.apply(model)
+		if not policy.is_empty():
+			assert(model.enable_economy_review(policy))
 		capital = model.coins
 		var mature = layout in ["mature", "team", "cleaner"]
 		if mature or layout in ["chef", "land", "waiter"]:
@@ -49,6 +52,9 @@ func run():
 		return
 	var game = Fixture.new()
 	game.layout = args[0]
+	if args.size() == 4:
+		game.policy = JSON.parse_string(FileAccess.get_file_as_string(args[3]))
+		assert(not game.policy.is_empty())
 	root.add_child(game)
 	game.set_process(false)
 	game.illustration.set_process(false)
@@ -95,7 +101,7 @@ func run():
 	print("ECONOMY ", JSON.stringify({"layout":game.layout, "seed":int(args[1]),
 		"capital":game.capital, "start":start, "payments":payments, "samples":samples,
 		"orders":orders, "occupied":occupied, "busy":busy, "duty":m.duty_counts, "catalog":m.catalog, "parcels":m.expansion_parcels(),
-		"ms":Time.get_ticks_msec() - clock}))
+		"xp":m.restaurant.get("xp",0), "ms":Time.get_ticks_msec() - clock}))
 	for player in game.audio_players.values():
 		player.stop()
 		player.stream = null

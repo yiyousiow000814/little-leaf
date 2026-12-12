@@ -6,6 +6,9 @@ const SEAT_PHASES=["ordering","cooking","drinking","eating"]
 static func active(guest:Dictionary)->bool:return not guest.get("mobility",{}).is_empty()
 static func copy_model(model):
  var shadow=model.get_script().new()
+ if not model.review_policy.is_empty():
+  shadow.review_policy=model.review_policy
+  shadow.restaurant=model.restaurant.duplicate(true)
  # Geometry planning never needs payroll, renderer caches or service ledgers.
  # Their original objects remain untouched by the transaction.
  for key in ["storage","storage_used","decoration_session_active","decoration_purchases","catalog","items","customers","dining_sets","built_walls","wall_attachments","owned_parcels","expanded","width","depth","coins","cooks","waiters","cleaners","cashiers","included_checkout_pending","register_unplaced","included_bin_pending","revision","_next_item_id","_next_customer_id","next_checkout_ticket","operating_open"]:

@@ -27,6 +27,23 @@ const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const OutsideQueue=preload("res://scripts/world/cafe_outside_queue.gd")
 const Parking=preload("res://scripts/world/cafe_parking.gd")
 const SaveContract=preload("res://scripts/persistence/cafe_save_contract.gd")
+const Progression=preload("res://scripts/gameplay/cafe_progression.gd")
+var review_policy:Dictionary={}
+var restaurant:Dictionary={}
+
+# No startup caller. Qualification supplies a frozen policy to a disposable model.
+func enable_economy_review(policy:Dictionary)->bool:
+	if not review_policy.is_empty() or decoration_session_active or not Progression.valid_policy(self,policy):
+		return false
+	review_policy=policy.duplicate(true)
+	review_policy.legacy_prices={}
+	restaurant=Progression.fresh(_next_customer_id,served)
+	for entry in catalog:
+		review_policy.legacy_prices[entry.kind]=int(entry.price)
+		if review_policy.catalog.has(entry.kind):
+			entry.price=int(review_policy.catalog[entry.kind])
+	_notify()
+	return true
 const ArrivalBands=preload("res://scripts/gameplay/cafe_arrival_bands.gd")
 const Checkout=preload("res://scripts/gameplay/cafe_checkout.gd")
 const SAVE_SCHEMA = SaveContract.SCHEMA
@@ -219,6 +236,7 @@ func _init() -> void:
 
 
 func reset_new() -> void:
+	if not review_policy.is_empty():restaurant=Progression.fresh(1,0)
 	tutorial_state.clear()
 	first_guest_pending=false;first_guest_start=Vector2.INF
 	decoration_session_active=false;decoration_purchases.clear();decoration_build_purchases.clear();_decoration_baseline.clear();storage=Storage.empty();storage_used=false
@@ -431,7 +449,7 @@ const DECORATION_STATE=[
 	"included_bin_pending","included_checkout_pending","register_unplaced","next_checkout_ticket","service_snapshot",
 	"tutorial_state","loaded_save_version","first_guest_pending","first_guest_start","_arrival_elapsed",
 	"_walking_customer_id","wall_actor_positions","guest_obstacle_positions","checkout_staff_claims",
-	"last_error","last_event","_legacy_building_original"
+	"last_error","last_event","_legacy_building_original","restaurant"
 ]
 func _copy_decoration_state(source:Dictionary):
 	for key in source:
@@ -490,6 +508,8 @@ func logical_refund(id:int)->int:
 	if decoration_session_active and dining_set_for(id).is_empty() and decoration_purchases.has(id):return int(decoration_purchases[id])
 	var item=get_item(id)
 	if dining_set_for(id).is_empty() and item.has("paid_cost"):return int(int(item.paid_cost)/2)+decoration_refund_bonus(id)
+	if not review_policy.is_empty() and dining_set_for(id).is_empty():
+		return int(int(review_policy.legacy_prices.get(item.kind,0))/2)+decoration_refund_bonus(id)
 	return DiningSets.refund(self,id)+decoration_refund_bonus(id)
 func stored_ids(kind:String)->Array:return Storage.ids_for(self,kind)
 func store_item(id:int)->bool:return Storage.store(self,id)
@@ -590,6 +610,9 @@ func _move_static(id: int, x: int, z: int, rot: int = 0, actor_positions: Array 
 
 
 func remove(id: int, refund: bool = true) -> bool:
+	if not review_policy.is_empty():
+		var reason=Progression.sale_error(self,logical_item_id(id))
+		if reason!="":return _fail(reason)
 	if not dining_set_for(id).is_empty():return DiningSets.remove(self,id,refund)
 	var item := get_item(id)
 	if item.is_empty():
@@ -1331,6 +1354,7 @@ func _tick_step(delta: float) -> void:
 			served += 1
 			total_earned += MEAL_PAYMENT
 			customer["paid"] = true
+			if not review_policy.is_empty():Progression.settle(self,customer)
 			last_event = "Meal enjoyed · +%s coins" % Money.amount(MEAL_PAYMENT)
 			meal_completed.emit(int(customer.id), MEAL_PAYMENT)
 			# A listener may directly replace items without bumping revision.
@@ -1354,6 +1378,8 @@ func _tick_step(delta: float) -> void:
 
 
 func _remove_departed_guests(departing:Array[Dictionary])->void:
+	if not review_policy.is_empty():
+		for guest in departing:restaurant.pending.erase(str(int(guest.id)))
 	if departing.size()>1 and _compact_departed_guests(departing):return
 	for customer in departing:
 		customers.erase(customer)
@@ -1443,6 +1469,7 @@ func _spawn_walkers(limit:int) -> void:
 			customer.erase("street_route_format");customer.erase("street_origin_z")
 		Checkout.init_guest(self,customer)
 		customers.append(customer)
+		if not review_policy.is_empty():Progression.admit(self,customer)
 		# A visit owns its tableware/service side until cleanup ends. Blocking
 		# that side later pauses work; it must not slide a delivered cup across.
 		customer["table_service_direction"] = _table_service_direction_in(get_item(int(pair.table_id)), items)
@@ -1492,6 +1519,7 @@ func _try_admit_queued_visitor(visitor:Dictionary)->bool:
 		Checkout.init_guest(self,guest)
 		guest["table_service_direction"]=_table_service_direction_in(get_item(int(pair.table_id)),items)
 		customers.append(guest);outside_queue.erase(visitor)
+		if not review_policy.is_empty():Progression.admit(self,guest)
 		Parking.admitted(self,guest)
 		return true
 	return false
@@ -1994,8 +2022,13 @@ func _saved_payroll_error(data: Dictionary) -> String:
 	return ""
 
 func save(path: String = SaveContract.PRIMARY_FILE) -> bool:
+	if not review_policy.is_empty() and path==SaveContract.PRIMARY_FILE:
+		return _fail("Save economy reviews in a disposable slot")
 	if decoration_session_active:
 		var baseline=get_script().new()
+		if not review_policy.is_empty():
+			baseline.review_policy=review_policy
+			baseline.catalog.assign(catalog.duplicate(true))
 		baseline._copy_decoration_state(_decoration_baseline)
 		var saved:bool=baseline.save(path)
 		if not saved:last_error=baseline.last_error
@@ -2059,7 +2092,7 @@ func save_data()->Dictionary:
 	checkout_error=Checkout.layout_error(self,items,built_walls,owned_parcels,active_guests,null,draft_reach)
 	if checkout_error!="":return _save_data_error(checkout_error)
 	## Only our explicit reconstructed schema is written; no legacy paths probed.
-	var group_check=DiningSets.validate(dining_sets,items,active_guests)
+	var group_check=DiningSets.validate(dining_sets,items,active_guests,review_policy.get("catalog",{}))
 	if not group_check.ok:return _save_data_error(str(group_check.error))
 	var reserved_error:=_reserved_chair_egress_error(built_walls,items,active_guests,draft_reach.call())
 	if reserved_error!="":return _save_data_error("Could not save inconsistent active service: "+reserved_error)
@@ -2086,6 +2119,10 @@ func save_data()->Dictionary:
 		"wall_attachment_format":BuildingCodec.ATTACHMENT_FORMAT,"wall_attachments":wall_attachments,"next_wall_id":_next_wall_id,"next_attachment_id":_next_attachment_id,
 	}
 	if held_format:data.layout_hold_format=LayoutHold.FORMAT
+	if not review_policy.is_empty():
+		var validated_progress=Progression.checked(restaurant,customers,_next_customer_id,served,items+storage.items+dining_sets+storage.dining_sets)
+		if validated_progress.is_empty():return _save_data_error("Invalid restaurant progress")
+		data.restaurant_progress=validated_progress
 	if has_storage:data.storage_format=Storage.FORMAT;data.storage=stock_check.storage
 	if not tutorial_state.is_empty():data["tutorial"]=preload("res://scripts/gameplay/cafe_tutorial_state.gd").read(tutorial_state)
 	if first_guest_pending:data["first_guest_pending"]=true
@@ -2274,7 +2311,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	var stock_service_error=Storage.held_error(stock_check.storage,runtime_state.service)
 	if stock_service_error!="":return _fail(stock_service_error)
 	var saved_sets:Dictionary
-	if int(data.version)>=7:saved_sets=DiningSets.validate(data.get("dining_sets"),validated,active_guests)
+	if int(data.version)>=7:saved_sets=DiningSets.validate(data.get("dining_sets"),validated,active_guests,review_policy.get("catalog",{}))
 	else:saved_sets={"ok":true,"groups":DiningSets.migrate(validated,runtime_state.customers)}
 	if not saved_sets.ok:return _fail(str(saved_sets.error))
 	var checkout_state_error=Checkout.state_error(saved_checkout_pending,saved_cashiers,validated,runtime_state.customers,saved_targets,saved_duty,saved_register_unplaced,saved_open,held_format)
@@ -2301,7 +2338,16 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	var body_error=geometry._opening_body_error(checked_walls.walls,checked_attachments.attachments,actors)
 	if body_error!="":return _fail("Invalid saved walls: "+body_error)
 	# Imported openings keep their exact saved aperture and complete support.
+	var progress:Dictionary={}
+	if data.has("restaurant_progress"):
+		if review_policy.is_empty():return _fail("Economy review save requires its review policy")
+		var owned=validated+stock_check.storage.items+saved_sets.groups+stock_check.storage.dining_sets
+		progress=Progression.checked(data.restaurant_progress,runtime_state.customers,int(runtime_state.next_customer_id),int(data.served),owned)
+		if progress.is_empty():return _fail("Invalid restaurant progress")
+	elif not review_policy.is_empty():
+		progress=Progression.fresh(int(runtime_state.next_customer_id),int(data.served))
 	finish_decoration_session()
+	restaurant=progress
 	_legacy_building_original=original_payload if int(data.get("wall_format",0))!=BuildingCodec.WALL_FORMAT else ""
 	storage=stock_check.storage;storage_used=int(data.version)==SaveContract.STORAGE_VERSION
 	items = validated
@@ -2671,7 +2717,7 @@ static func _floor_key(cell:Vector2i)->String:return "%d,%d"%[cell.x,cell.y]
 func floor_style_at(cell:Vector2i)->String:
 	return str(floor_finishes.get(_floor_key(cell),{}).get("style","")) if is_floor_owned(cell) else ""
 
-func floor_price(style:String)->int:return int(FLOOR_COSTS.get(style,-1))
+func floor_price(style:String)->int:return int(review_policy.get("floors",FLOOR_COSTS).get(style,-1))
 
 func floor_quote(cell:Vector2i,style:String)->Dictionary:
 	var new_cost=floor_price(style)
@@ -2746,7 +2792,7 @@ func _validate_saved_floors(data:Dictionary,ownership:Array,legacy_style:String)
 		if not key is String or not data.floor_finishes[key] is Dictionary:return failed
 		var tile=data.floor_finishes[key]
 		if tile.size()!=2 or tile.get("style") not in FLOOR_STYLES or not _valid_int(tile.get("paid_cost"),0,1000000):return failed
-		if int(tile.paid_cost) not in [0,floor_price(str(tile.style))]:return failed
+		if int(tile.paid_cost) not in [0,FLOOR_COSTS[tile.style],floor_price(str(tile.style))]:return failed
 		var parts=key.split(",")
 		if parts.size()!=2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():return failed
 		var cell=Vector2i(int(parts[0]),int(parts[1]))

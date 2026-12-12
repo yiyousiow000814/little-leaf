@@ -33,8 +33,11 @@ def revision():
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
 
-def collect(exe, layout, seed, minutes):
-    receipt = execute(exe, PROBE, [layout, str(seed), str(minutes * 60)], "ECONOMY ", max(120, minutes * 5))
+def collect(exe, layout, seed, minutes, policy=None):
+    options = [layout, str(seed), str(minutes * 60)]
+    if policy:
+        options.append(str(policy.resolve()))
+    receipt = execute(exe, PROBE, options, "ECONOMY ", max(120, minutes * 5))
     if len(receipt["samples"]) != minutes or (receipt["layout"], receipt["seed"]) != (layout, seed):
         raise ValueError("incomplete run")
     receipt["revision"] = revision()
@@ -45,6 +48,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("godot")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--policy", type=Path)
     parser.add_argument("--minutes", type=int, default=60)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 11, 29])
@@ -53,13 +57,14 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True, exist_ok=True)
 
     head = revision()
-    sale = execute(args.godot, PROBE.with_name("measure_resale.gd"), [], "RESALE ", 60)
+    policy_args = [str(args.policy.resolve())] if args.policy else []
+    sale = execute(args.godot, PROBE.with_name("measure_resale.gd"), policy_args, "RESALE ", 60)
     sale["revision"] = head
     (args.output / "resale.json").write_text(json.dumps(sale), encoding="utf-8")
 
     def measure(pair):
         layout, seed = pair
-        row = collect(args.godot, layout, seed, args.minutes)
+        row = collect(args.godot, layout, seed, args.minutes, args.policy)
         if row["revision"] != head:
             raise ValueError("source changed during sweep")
         path = args.output / f"{layout}-{seed}.json"

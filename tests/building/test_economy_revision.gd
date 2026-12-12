@@ -147,6 +147,7 @@ func run():
  checkout_departure_tree()
  verify_dining_index_order()
  if not "saveguard" in OS.get_user_data_dir():printerr("Use an isolated generated profile");quit(2);return
+ preload("res://tests/building/economy_review.gd").run(check)
  check_scalar_save_preservation()
  var model=fresh();var before=state(model)
  check(model.price_of("table_set")==280 and Sets.VARIANTS.oak_single.price==280,"storefront and dining product both quote approved280")

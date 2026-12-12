@@ -6,6 +6,9 @@ const Minimal = preload("res://scripts/minimal_start.gd")
 func _initialize():
 	var model = Model.new()
 	Minimal.apply(model)
+	var args=OS.get_cmdline_user_args()
+	if not args.is_empty():
+		assert(model.enable_economy_review(JSON.parse_string(FileAccess.get_file_as_string(args[0]))))
 	model.coins = 100000
 	var events = []
 	var failures = []

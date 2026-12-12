@@ -46,7 +46,7 @@ static func validate(model,raw,placed:Array,next_id:int)->Dictionary:
   if not group is Dictionary or group.size()!=6:return bad
   for key in ["id","table_id","seat_id","variant","rot","paid_cost"]:
    if not group.has(key):return bad
- var groups=Dining.validate(raw.dining_sets,stored,[])
+ var groups=Dining.validate(raw.dining_sets,stored,[],model.review_policy.get("catalog",{}))
  if not groups.ok:return {"ok":false,"error":groups.error}
  return {"ok":true,"storage":{"items":stored,"dining_sets":groups.groups}}
 static func held_error(stock:Dictionary,service:Dictionary)->String:
