@@ -95,6 +95,25 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertTrue(any("pocket indices" in issue for issue in issues))
             self.assertTrue(any("mat painter" in issue for issue in issues))
 
+    def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
+        if os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE") and (
+            inventory._blob_id((self.root / inventory.VIEW).read_bytes()) != inventory.SLOT_BLOBS[inventory.VIEW]
+        ):
+            self.skipTest("Historical inventory without stable painter slots.")
+        rows, issues = inventory.discover(self.root)
+        self.assertEqual(issues, ())
+        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in inventory.SLOT_BLOBS}
+        self.assertEqual(revisions, {inventory.SLOT_REVISION})
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _copy_sources(self.root, root, inventory.SLOT_BLOBS)
+            for path in inventory.SLOT_BLOBS:
+                source = root / path
+                original = source.read_bytes()
+                source.write_bytes(original + b"# unreviewed change\\n")
+                self.assertFalse(inventory._extension_sources(root), path)
+                source.write_bytes(original)
+
     def test_menu_review_is_bound_to_each_producer(self):
         from unittest.mock import patch
         with TemporaryDirectory() as folder:
