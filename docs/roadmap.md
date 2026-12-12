@@ -14,6 +14,8 @@
 
 ## 当前状态与验收范围
 
+- **渲染与性能** · [#528](https://github.com/yiyousiow000814/little-leaf/issues/528) 的 [Draft #557](https://github.com/yiyousiow000814/little-leaf/pull/557) 在[隔离场景](../tools/diagnostics/asset_stage/README.md)验证资源分层、镜头与整帧表现。正式渲染器保持不变，逐像素、交互和多平台性能验收仍开放。
+
 - **ECO01–ECO10** · [#537](https://github.com/yiyousiow000814/little-leaf/issues/537) tracks [draft PR #539](https://github.com/yiyousiow000814/little-leaf/pull/539) and [offline calibration](development/economy-qualification.md). [Draft PR #544](https://github.com/yiyousiow000814/little-leaf/pull/544) adds [offline product classification and pricing](development/product-pricing.md) for ECO01, ECO02 and ECO10. Live prices, progression and save policy remain unchanged pending qualification and owner review.
 
 - **0.1.11：**先完成「进店 → 入座 → 做菜 → 上菜 → 清理」的循环。精确行为、已有存档兼容及视觉验收以[批准决策](#approved-011-decisions)和[对应条目](#outcomes-011)为准。

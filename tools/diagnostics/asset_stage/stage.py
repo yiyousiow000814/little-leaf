@@ -11,6 +11,46 @@ ROOT=HERE.parents[2]
 PIN="fa37d18c6c4411b9e329685a9188fa9fad11cc3f"
 
 
+def exterior(z):
+ def once(old,new):
+  nonlocal z
+  if z.count(old)!=1:
+   raise ValueError("Exterior source changed at "+old)
+  z=z.replace(old,new)
+
+ once("var clean_plate=false",(HERE/"exterior.gd.inc").read_text()+"\nvar clean_plate=false")
+ once("\tif not clean_plate:road_traffic.draw(self)",'\tstage_break(-997.9,"floor")\n\tif not clean_plate:road_traffic.draw(self)')
+ once("\tif not clean_plate:_draw_staff_ground_rings(show_service)",'\tstage_break(-996.9,"floor effects")\n\tif not clean_plate:_draw_staff_ground_rings(show_service)')
+ once("\tfor actor in bus_stop_pedestrians.entries", """	if world_stage and clean_plate:
+		stage_break(-998.8 if under_roof else -998.6,"bus shelter")
+		return
+	for actor in bus_stop_pedestrians.entries""")
+ once("\t\tvar pose=bus_stop_pedestrians.motion.sample(actor.key)", """		street_actor(actor.key,-998.9 if under_roof else -998.7,rows.size())
+		var pose=bus_stop_pedestrians.motion.sample(actor.key)""")
+ once("\t\t\tNeighborhood.draw_oriented_car(self,entry.position,entry.heading,entry.color)", """			if collect_street:continue
+			stage_break(-800.0+entry.position.x+entry.position.y,"1%06d"%street_index)
+			Neighborhood.draw_oriented_car(self,entry.position,entry.heading,entry.color)""")
+ once("\tvar next_tree=0\n\tfor entry in entries:","\tvar next_tree=0\n\tvar street_index=0\n\tfor entry in entries:\n\t\tstreet_index+=1")
+ if z.count("_draw_depth_tree(scenery_trees[next_tree])")!=2:
+  raise ValueError("Street ordering changed")
+ z=z.replace("_draw_depth_tree(scenery_trees[next_tree])","stage_tree(scenery_trees[next_tree])")
+ once("\t\tvar is_guest=entry.has(\"guest\")","\t\tif world_stage and clean_plate:continue\n\t\tvar is_guest=entry.has(\"guest\")")
+ once("\t\tvar pose=motion.sample(key) if is_guest else street_pedestrians.motion.sample(key)", """		street_actor(key,-800.0+entry.position.x+entry.position.y,"%06d"%street_index)
+		var pose=motion.sample(key) if is_guest else street_pedestrians.motion.sample(key)""")
+ once("\t_finish_drawing_lookups()\n\treturn rows","\tif world_stage:collect_exterior()\n\t_finish_drawing_lookups()\n\treturn rows")
+ once("\t_set_art_matrix(Transform2D(rotation,scale,0.0,offset+_presentation_offset))","""	if collect_street:
+		_art_transform=Transform2D(rotation,scale,0.0,offset+_presentation_offset)
+		return
+	_set_art_matrix(Transform2D(rotation,scale,0.0,offset+_presentation_offset))""")
+ once("var world_stage=false","var stage_hide=''\nvar world_stage=false")
+ once("if not clean_plate:road_traffic.draw(self)", 'if not clean_plate and stage_hide!="cars":road_traffic.draw(self)')
+ once("if not clean_plate:_draw_staff_ground_rings(show_service)", 'if not clean_plate and stage_hide!="rings":_draw_staff_ground_rings(show_service)')
+ once("\t\t\tvar d=e.entry\n\t\t\tvar key:", '\t\t\tif stage_hide=="indoor":continue\n\t\t\tvar d=e.entry\n\t\t\tvar key:')
+ once("if world_stage and clean_plate:continue", 'if (world_stage and clean_plate) or stage_hide=="street":continue')
+ once("if not show_people:return", 'if not show_people or stage_hide=="street":return')
+ return z
+
+
 def stage(d):
  src=ROOT/"game"
  tree=subprocess.check_output(["git","rev-parse","HEAD:game"],cwd=ROOT,text=True).strip()
@@ -19,12 +59,12 @@ def stage(d):
  if d.is_relative_to(ROOT):
   raise SystemExit("Use a new directory outside the checkout")
  shutil.copytree(src,d,ignore=shutil.ignore_patterns(".godot","export_templates"))
- for f in ["perf_web.gd","perf_web.tscn"]:
+ for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd"]:
   shutil.copyfile(HERE/f,d/f)
  p=d/"project.godot"
  p.write_text(p.read_text().replace('run/main_scene="res://main.tscn"','run/main_scene="res://perf_web.tscn"'))
  p=d/'export_presets.cfg'
- p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="arch.bin,small.bin,service.bin,meal.bin,'))
+ p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
  for file in ['illustrated_cafe','directional_character_art']:
   rel=Path('scripts/rendering')/(file+'.gd')
   z=(src/rel).read_text()
@@ -35,6 +75,19 @@ def stage(d):
    l=z.index('\t\t\t_native_indoor_guest_call=false',k)
    live=z[i:j]+'\tfor e in entities:\n\t\tif not e.has("motion_key"):continue\n\t\tcurrent_actor=e\n'+'\n'.join(x[1:] for x in z[k:l].splitlines())+'\n'
    live=live.replace('art_transform(p,0,','_art_transform=Transform2D(0,').replace('if game.wall_detail else 1.0))','if game.wall_detail else 1.0),0,p+_presentation_offset)')
+   live=live.replace("_presentation_item(","stage_item(")
+   # The split is emitted immediately after its source body. Keep the
+   # original second sample for capture so V has an independent oracle.
+   live=live.replace("\t\tcurrent_actor=e", """		if quiet_stage and e.get("reach_overlay",false):
+			var front=rows.back().duplicate()
+			assert(front[0]==e.motion_key and front[7].hide_reach)
+			front[7]=front[7].duplicate()
+			front[7].hide_reach=false
+			front[7].reach_overlay=true
+			front[8]=e.depth
+			rows.append(front)
+			continue
+		current_actor=e""")
    z=z.replace('func _draw():','''var quiet_stage=false
 var record_stage=false
 var current_actor={}
@@ -43,7 +96,7 @@ var boundaries=[]
 var sheet_callback:Callable
 func live_rows():
 	rows=[]
-	_begin_drawing_lookups()
+	if not quiet_stage:_begin_drawing_lookups()
 	var entities=[]
 	var show_service=true
 '''+live+'''	current_actor={}
@@ -73,7 +126,24 @@ func _draw():
  return [origin,legs,near_shoulder,near_tip,far_shoulder,far_tip,fur,shadow,cloth,top,bend,cleaning_pose,dining_pose]
 '''
   z=z.replace("var quiet_stage=false","var clean_plate=false\nvar quiet_stage=false").replace("\troad_traffic.draw(self)","\tif not clean_plate:road_traffic.draw(self)").replace("\t_draw_staff_ground_rings(show_service)","\tif not clean_plate:_draw_staff_ground_rings(show_service)")
+  if file=="illustrated_cafe":z=exterior(z)
   (d/rel).write_text(z)
+
+ cleanup=d/"scripts/gameplay/cafe_manual_cleanup.gd"
+ text=cleanup.read_text()
+ original="   var paint=HitPaint.new(art,screen)\n   MessArt.draw(paint,record)"
+ if text.count(original)!=1:
+  raise ValueError("Cleanup source changed")
+ text=text.replace("var hovered:Dictionary={}",'var coverage=preload("res://litter_coverage.gd").new()\nvar hovered:Dictionary={}')
+ text=text.replace(original,"""   var nominated=false
+   if art.quiet_stage:
+    nominated=coverage.hit([ledger,id],art,record,screen)
+   else:
+    var paint=HitPaint.new(art,screen)
+    MessArt.draw(paint,record)
+    nominated=paint.hit""").replace("if paint.hit:return {}","if nominated:return {}")
+ cleanup.write_text(text)
+
 
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
@@ -87,10 +157,11 @@ def main():
  project=root/"stage"
  stage(project)
  for arm in ["import"]+args.arms:
-  if arm not in "import bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
+  if arm not in "import Z QZ Qbake QV QM QE QLbake QLV QLM QLE QLX QLY bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
    parser.error("Unknown arm")
-  if arm not in ["import","A","M","SM","LM"] and not arm.endswith("bake"):
+  if arm not in ["import","Z","QZ","A","M","SM","LM","QM","QLM","QLY"] and not arm.endswith("bake"):
    prerequisite={"S":"small.bin","L":"service.bin","H":"meal.bin"}.get(arm[0],"arch.bin")
+   if arm.startswith("Q"):prerequisite="shift.bin" if arm.startswith("QL") else "world.bin"
    if not (project/prerequisite).is_file():
     parser.error("Run the matching bake first")
   out=root/arm
@@ -116,7 +187,7 @@ def main():
     cursor+=width*height
    if cursor!=(out/"coverage.a8").stat().st_size or not meta["items"]:
     raise SystemExit("Incomplete calibration")
-   shutil.copyfile(out/"arch.bin",project/{"Sbake":"small.bin","Hbake":"meal.bin","Lbake":"service.bin"}.get(arm,"arch.bin"))
+   shutil.copyfile(out/"arch.bin",project/{"Qbake":"world.bin","QLbake":"shift.bin","Sbake":"small.bin","Hbake":"meal.bin","Lbake":"service.bin"}.get(arm,"arch.bin"))
   elif arm!="import":
    row=json.loads((out/"result.json").read_text())
    if arm.endswith("V") and row["info"][2]==0:

@@ -19,6 +19,29 @@ class SyntheticMain extends "res://scripts/main.gd":
   save_calls += 1
   return false
 
+const ProjectedWorld=preload("res://projected_world.gd")
+var world
+var layout
+var stage_hide=""
+var sweep=false
+var sweep_tick=-1
+var home_zoom=1.0
+var home_pan=Vector2.ZERO
+var home_origin=Vector2.ZERO
+
+# Ask the real camera to constrain every sample. M, capture and E share it.
+func move_camera(i):
+ var phase=TAU*i/float(W+N)
+ var factor=1.16-.14*cos(phase)
+ art.zoom=home_zoom*factor
+ art.pan_offset=home_pan
+ art.update_projection(false)
+ var center=art.get_viewport_rect().get_center()
+ var drift=Vector2(155*sin(phase),90*sin(phase*2))*(factor-1)
+ art.pan_offset+=center+(home_origin-center)*factor+drift-art.origin
+ art.update_projection()
+ if job in ["M","bake","Z"]:art.queue_redraw()
+
 var game
 var report = {}
 var errors = []
@@ -44,6 +67,13 @@ var job=""
 var tick=0
 var elapsed=0
 var collect=0
+var camera_us=0
+var input_us=0
+var traffic_us=0
+var rig_us=0
+var depth_us=0
+var depth_start=0
+var phase_samples=[]
 var first=0
 var initial_nodes=0
 var started=false
@@ -84,7 +114,10 @@ func update_cars(list):
   var n=cars[i]
   if Rect2(-140,-140,1640,1160).has_point(item[0]):
    show_part(n,item[1],item[0])
-   n.scale=Vector2.ONE
+   if world:
+    n.position=world.to_world*item[0]
+    n.scale=world.from_capture.get_scale()
+   else:n.scale=Vector2.ONE
   else:n.hide()
 
 func pack_sheet():
@@ -230,6 +263,11 @@ func capture():
   seconds.append(game.animation_time)
   if i in [W,W+74,W+N-1]:get_viewport().get_texture().get_image().save_png(dir+str(i)+".png")
  print("REC ",frames.size()," ",frames[-1].size()," ",wardrobe.size()," ",art.boundaries.size())
+ if sweep:
+  sweep_tick=-1
+  art.zoom=home_zoom
+  art.pan_offset=home_pan
+  art.update_projection()
  art.clean_plate=true
  art.queue_redraw()
  await RenderingServer.frame_post_draw
@@ -255,7 +293,8 @@ func capture():
   await RenderingServer.frame_post_draw
   var image=vp.get_texture().get_image()
   var rect=image.get_used_rect()
-  if rect.has_area():
+  if ix==-1 and sweep:ProjectedWorld.split(image,layers)
+  elif rect.has_area():
    var e=art.boundaries[ix] if ix>=0 else [0,-999,""]
    layers.append([e[1],e[2],rect.position,image.get_region(rect).save_png_to_buffer()])
   for node in groups[ix]:node.hide()
@@ -297,26 +336,47 @@ func capture():
  pack_sheet()
  calibration(dir)
  var out=FileAccess.open(dir+"arch.bin",FileAccess.WRITE)
- out.store_var([layers,pages,cells,game.model.items,car_frames[0]])
+ out.store_var([layers,pages,cells,game.model.items,car_frames[0],ProjectedWorld.projection(art),vp.get_visible_rect().size])
  out.store_var([frames,car_frames,seconds])
  out.close()
  print("BAKED ",pages.size()," ",cells.size())
  get_tree().quit()
 
 func _process(_delta):
+ var enter=Time.get_ticks_usec()
+ if started and layout:layout.advance(tick)
+ if sweep_tick>=0:
+  move_camera(sweep_tick)
+  sweep_tick+=1
  if not started:return
  first=Time.get_ticks_usec()
+ camera_us=first-enter
  if job.left(1) in ["C","D","E","V"]:
   if art:art.hide()
+  if world:world.project(art)
+  var input_start=Time.get_ticks_usec()
   var list=art.live_rows() if job in ["E","V"] else frames[tick]
   collect=Time.get_ticks_usec()-first
+  input_us=first+collect-input_start
   clock=game.animation_time if art else seconds[tick]
   if not job.begins_with("C"):update_cars(traffic() if art else car_frames[tick])
+  var character_start=Time.get_ticks_usec()
+  traffic_us=character_start-first-collect
+  depth_start=sort_usec
   animate(list)
+  if stage_hide!="":
+   if stage_hide=="cars":
+    for car in cars:car.hide()
+   for id in roster:
+    if stage_hide=="rings":roster[id][17].hide()
+    if stage_hide==("street" if id.contains("outside/") else "indoor"):roster[id][0].hide()
   elapsed=Time.get_ticks_usec()-first
+  depth_us=sort_usec-depth_start
+  rig_us=elapsed-collect-traffic_us-depth_us
  tick+=1
  if tick==3:print("RUNNING")
  started=tick<W+N
+ if not started:sweep_tick=-1
 
 func count_visible(n):
  var v=1 if n is CanvasItem and n.is_visible_in_tree() else 0
@@ -326,13 +386,18 @@ func count_visible(n):
 func run():
  var web=OS.has_feature("web")
  job=query("scene") if web else OS.get_environment("PERF_SCENE")
+ sweep=job.begins_with("Q")
+ if sweep:job=job.substr(1)
  meal_test=job.begins_with("H")
  if meal_test:job=job.substr(1)
  service=job.begins_with("L")
  small=service or job.begins_with("S")
  if small:job=job.substr(1)
+ var edit_probe=job in ["X","Y"]
+ if edit_probe:job="M" if job=="Y" else "E"
  process_priority=1000
- if job in ["bake","M","P","U","E","V"]:
+ if job in ["V","Z"]:stage_hide=OS.get_environment("LEAF_ISOLATE")
+ if job in ["bake","Z","M","P","U","E","V"]:
   seed(13017)
   game=SyntheticMain.new()
   get_tree().root.add_child(game)
@@ -375,10 +440,19 @@ func run():
    art.queue_redraw()
    for n in 30:await RenderingServer.frame_post_draw
    report["service"]=state_info()
+  if sweep:
+   art.world_stage=true
+   art.update_projection()
+   home_zoom=art.zoom
+   home_pan=art.pan_offset
+   home_origin=art.origin
+   sweep_tick=0
+  art.stage_hide=stage_hide
   if job=="bake":
    if meal_test:game.paused=true
    await capture()
    return
+  if job=="Z":game.ui.hide()
   if job in ["E","V"]:
    art.quiet_stage=true
    art.hide()
@@ -388,6 +462,10 @@ func run():
   stage=Node2D.new()
   add_child(stage)
   prepare()
+ if edit_probe:
+  require(not full_sort,"Layout uses incremental order")
+  game.ui.hide()
+  layout=preload("res://layout_probe.gd").new(self)
  if web:JavaScriptBridge.eval("window.focusLog=[]; ['focus','blur','visibilitychange','resize'].forEach(e=>window.addEventListener(e,()=>focusLog.push([e,performance.now(),document.hidden,document.hasFocus(),innerWidth,innerHeight])));",true)
  Engine.max_fps=0
  DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -411,12 +489,31 @@ func run():
  for n in N:
   await RenderingServer.frame_post_draw
   var now=Time.get_ticks_usec()
+  phase_samples.append([camera_us,collect-input_us,input_us,traffic_us,depth_us,rig_us])
   data.append([now-last,pre_us-began,now-pre_us,elapsed,collect,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT)-alloc,OS.get_static_memory_usage(),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)])
-  if (job=="V" or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]:get_viewport().get_texture().get_image().save_png(OS.get_environment("PERF_OUTPUT")+"/"+str(tick-1)+".png")
+  if (layout and tick-1 in layout.STEPS) or ((job in ["Z","V"] or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]):
+   get_viewport().get_texture().get_image().save_png(OS.get_environment("PERF_OUTPUT")+"/"+str(tick-1)+".png")
   last=now
  print("FINISH ",tick)
  report["data"]=data
+ report["presentation_us"]=phase_samples
+ if job=="V":
+  var checks=preload("res://stage_checks.gd")
+  checks.ordering(self)
+  if not small:checks.litter(self)
+ if layout:layout.finish()
+ report["isolated"]=stage_hide
  report["actors"]=high_water
+ if world:
+  report["world"]=world.stats()
+  require(world.outside==0,"Camera exceeded loaded world extent")
+  require(world.changes>W+N-3 and world.chunks>1,"Camera path did not exercise chunks")
+ if art and job in ["V","E"]:
+  var coverage=game.interaction.manual_cleanup.coverage
+  report["item_index_rebuilds"]=art.slot_rebuilds
+  report["litter"]=[coverage.builds,coverage.reuses,coverage.cache.size(),coverage.rejects]
+ if painter:
+  report["painter"]={"full":full_sort,"moves":painter.crossings,"adds":painter.inserts,"retired":painter.removes,"comparisons":painter.comparisons,"usec":sort_usec,"shared":shared,"solves":pose_solves}
  report["contact"]=[stages,overlay_rows,meal_checks,spoon_error,reach_error]
  report["info"]=[actions,missing,checked,miss_pose,roster.size(),skips]
  report["node_delta"]=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)-initial_nodes
@@ -506,6 +603,15 @@ func query(key: String) -> String:
 var began=0
 func begin():began=Time.get_ticks_usec()
 var order=[]
+var painter
+var full_sort=false
+var solved={}
+var shared=0
+var sort_usec=0
+var epoch={}
+var free_rigs=[]
+var stale=[]
+var pose_solves=0
 var pool=[]
 var high_water=0
 var missing={}
@@ -514,6 +620,7 @@ var miss_pose=0
 var actions={}
 var atlas_bytes=0
 var settled={}
+var validation_poses={}
 var skips=0
 var count=52
 var keys_cache={}
@@ -525,19 +632,24 @@ func decode(bytes):
  return ImageTexture.create_from_image(im)
 
 func prepare():
+ full_sort=OS.get_environment("LEAF_FULL_SORT")=="1"
+ painter=preload("res://persistent_painter.gd").new(stage)
  var path="res://arch.bin"
  if meal_test:path="res://meal.bin"
  elif service:path="res://service.bin"
  elif small:path="res://small.bin"
+ if sweep:path="res://shift.bin" if service else "res://world.bin"
  var f=FileAccess.open(path,FileAccess.READ)
  var bundle=f.get_var()
  layers=bundle[0]
+ if sweep:world=ProjectedWorld.new(stage,bundle[5],bundle[6])
  for layer in layers:
   var sprite=Sprite2D.new()
   stage.add_child(sprite)
   sprite.centered=false
   sprite.position=layer[2]
   sprite.texture=decode(layer[3])
+  if world:world.install(sprite,layer)
   order.append([layer[0],layer[1],sprite])
  cells=bundle[2]
  for page in bundle[1]:pages.append(decode(page))
@@ -554,8 +666,10 @@ func prepare():
   cars.append(sprite)
   order.append([-998,"car%03d"%cars.size(),sprite])
  update_cars(bundle[4])
+ if not full_sort:
+  for fixed in order:painter.place(fixed[2],fixed[0],fixed[1])
  if job=="B":
-  depth_sort(order)
+  if full_sort:depth_sort(order)
   return
  if job!="E":
   var stream=f.get_var()
@@ -565,7 +679,7 @@ func prepare():
  if small:count=game.staff_states.size()+8
  if job.length()>1:count=int(job.substr(1))
 
- for i in count*2:
+ for i in count*2+(32 if sweep else 0):
   var root=Node2D.new()
   stage.add_child(root)
   root.hide()
@@ -581,6 +695,7 @@ func prepare():
   ring.hide()
   rig.append(ring)
   pool.append(rig)
+  free_rigs.push_front(rig)
  report["rgba_bytes"]=atlas_bytes
  report["rig_nodes"]=pool.size()*18
 
@@ -610,9 +725,10 @@ func segment(n,key,a,b,tint):
 # torso, near shoe, clothing, two near arm segments, prop, shaft, head,
 # bubble, brush, pan and a separately ordered ground ring.
 func animate(list):
- var seq=order.duplicate()
- var active={}
+ var seq=order.duplicate() if full_sort else []
+ solved.clear()
  var bodies=0
+ var exterior_count=0
  if job=="V":
   if list.size()!=frames[tick].size():miss_pose+=1
   else:
@@ -624,27 +740,37 @@ func animate(list):
    var o=row[7]
    var overlay=o.get("reach_overlay",false)
    var id=str(copy)+row[0]
-   if overlay and (job.begins_with("C") or not active.has(id)):continue
-   if not overlay:
+   if overlay and (job.begins_with("C") or epoch.get(id,-1)!=tick):continue
+   if not overlay and sweep and row[0].begins_with("outside/"):
+    exterior_count+=1
+   elif not overlay:
     if bodies>=count:continue
     bodies+=1
+   var body_id=id
    if overlay:id+=":reach"
-   active[id]=true
+   epoch[id]=tick
    if not roster.has(id):
-    if roster.size()>=pool.size():
+    if free_rigs.is_empty():
      require(false,"Fixture exceeded the rig capacity")
      return
-    roster[id]=pool[roster.size()]
+    roster[id]=free_rigs.pop_back()
    var r=roster[id]
    r[0].show()
-   r[0].transform=row[1]
+   r[0].transform=world.to_world*row[1] if world else row[1]
    if copy:r[0].position+=Vector2(24,14)
-   seq.append([row[8],row[9],r[0]])
+   var t0=Time.get_ticks_usec()
+   if full_sort:seq.append([row[8],row[9],r[0]])
+   else:painter.place(r[0],row[8],row[9])
+   sort_usec+=Time.get_ticks_usec()-t0
    if row[6] and not overlay:
     var ring=r[17]
     show_part(ring,"ring",Vector2.ZERO)
     ring.transform=preload("res://scripts/rendering/illustrated_cafe.gd").StaffGroundRing.placement(row[1].origin,clock,row[1].x.length()).scaled_local(Vector2.ONE/40)
-    seq.append([-997,id,ring])
+    if world:ring.transform=world.to_world*ring.transform
+    t0=Time.get_ticks_usec()
+    if full_sort:seq.append([-997,id,ring])
+    else:painter.place(ring,-997,id)
+    sort_usec+=Time.get_ticks_usec()-t0
    var moving=row[4]
    var phase=row[5]
    if job.begins_with("C"):
@@ -655,13 +781,32 @@ func animate(list):
    if not moving and o.action in ["ordering","standby","idle"] and o.payload=="none" and o.tool=="none":
     var sig=o.duplicate()
     sig.erase("progress")
+    # The seated ordering pose has no hand target. Projection roundoff
+    # in its unused table reach must not invalidate the entire rig.
+    if not row[6] and o.action=="ordering" and not o.has("drink_pickup"):
+     sig.erase("reach")
     var token=[row[2],row[3],row[5],sig]
+    if job=="V":
+     var oracle=solver.solve(stage,Vector2.ZERO,row[2],row[3],moving,phase,row[6],false,o)
+     if settled.get(id)==token:require(validation_poses[id]==oracle,"Invalid settled pose reuse")
+     validation_poses[id]=oracle
     if settled.get(id)==token:
      skips+=1
      continue
     settled[id]=token
    else:settled.erase(id)
-   var p=solver.solve(stage,Vector2.ZERO,row[2],row[3],moving,phase,row[6],false,o)
+   # The reach and body differ only in which solved pieces they display.
+   var p
+   if overlay and solved.has(body_id):
+    p=solved[body_id]
+    shared+=1
+    if meal_test or job=="V":
+     var control=solver.solve(stage,Vector2.ZERO,row[2],row[3],moving,phase,row[6],false,o)
+     require(p==control,"Divergent reach pose")
+   else:
+    p=solver.solve(stage,Vector2.ZERO,row[2],row[3],moving,phase,row[6],false,o)
+    pose_solves+=1
+    if o.get("hide_reach",false):solved[body_id]=p
    var x=p[0]
    var legs=p[1]
    var key=[row[2],row[3],row[6],row[7].shirt,row[7].blink,row[7].chef_hat,row[7].action,row[7].payload,row[7].tool,p[6]]
@@ -717,7 +862,25 @@ func animate(list):
      else:r[16].hide()
     else:
      for j in [12,15,16]:r[j].hide()
+ stale.clear()
  for id in roster:
-  if not active.has(id):roster[id][0].hide();roster[id][17].hide()
- depth_sort(seq)
+  if epoch[id]==tick:continue
+  var rig=roster[id]
+  for node in rig:node.hide()
+  if not full_sort:
+   painter.retire(rig[0])
+   painter.retire(rig[17])
+  stale.append(id)
+ for id in stale:
+  free_rigs.append(roster[id])
+  roster.erase(id)
+  epoch.erase(id)
+  settled.erase(id)
+ if full_sort:
+  var sort_start=Time.get_ticks_usec()
+  depth_sort(seq)
+  sort_usec+=Time.get_ticks_usec()-sort_start
+ elif job=="V" or meal_test:
+  require(painter.valid(),"Painter order diverged")
+ if world:world.peak_exterior=maxi(world.peak_exterior,exterior_count)
  high_water=maxi(high_water,bodies)
