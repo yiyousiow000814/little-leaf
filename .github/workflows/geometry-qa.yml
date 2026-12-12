@@ -35,6 +35,8 @@ jobs:
             --coordinate-mutations "$out/coordinate-mutations.json" --assembly-capture "$out/assembly.json" \
             --spatial-capture "$out/spatial.json" --drink-capture "$out/drinks.json" \
             --assembly-mutations "$out/assembly-mutations.json" --spatial-mutations "$out/spatial-mutations.json" \
+            --bend-capture "$out/bend.json" --bend-mutations "$out/bend-mutations.json" \
+            --sweep-capture "$out/sweep.json" --sweep-mutations "$out/sweep-mutations.json" \
             --drink-mutations "$out/drinks-mutations.json" --output "$out/runtime-report.json"
       - name: Upload evidence and logs
         if: always()

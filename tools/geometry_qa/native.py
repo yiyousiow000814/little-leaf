@@ -197,6 +197,22 @@ def _capture(command, output, env, revision, observer=CAPTURE_OBSERVER, marker=C
     return receipt
 
 
+def verify_action_fault(suite, mutation, control, comparisons):
+    """Require every intended fault and preserve unrelated controls during offline replay too."""
+    action = mutation.case.split("/")[1]
+    actions = ("washing", "dropping_dishes") if action == "washing" else (action,)
+    metric = mutation.case.split("/")[-1]
+    expected = {case for rule, case in control if rule == mutation.rule and case.endswith("/" + metric)
+                and (suite == "sweep" or case.split("/")[1] in actions)}
+    actual = {row.case for row in comparisons if row.status == "FAIL" and row.rule == mutation.rule}
+    if (not expected or expected != actual or {(row.rule, row.case) for row in comparisons} != set(control)
+            or any(row.status == "UNKNOWN" or (row.status == "FAIL" and row.rule != mutation.rule)
+                   for row in comparisons)):
+        raise ValueError(f"{mutation.id}: expected only {len(expected)} {metric} faults, "
+                           f"found {len(actual)} failures. Check the captured mutation.")
+    return len(actual)
+
+
 def _check_mutations(command, project, output, env, revision, baseline, suite="coordinate"):
     observer, marker, comparator, mutations = mutation_suite(suite)
     controls = comparator(baseline, expected_source_revision=revision)
@@ -220,16 +236,8 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
         comparisons = comparator(receipt, expected_source_revision=revision)
         matched = [row for row in comparisons if (row.rule, row.case) == key]
         if suite in ("bend", "sweep"):
-            action = mutation.case.split("/")[1]
-            actions = ("washing", "dropping_dishes") if action == "washing" else (action,)
-            metric = mutation.case.split("/")[-1]
-            expected = {case for rule, case in control if rule == mutation.rule and case.endswith("/" + metric)
-                        and (suite == "sweep" or case.split("/")[1] in actions)}
-            actual = {row.case for row in comparisons if row.status == "FAIL"}
-            if expected != actual or any(row.status == "UNKNOWN" for row in comparisons):
-                raise RuntimeError(f"{mutation.id}: expected only {len(expected)} {metric} faults, "
-                                   f"found {len(actual)} failures. Check {suite}-mutation-{index}.log")
-            print(f"{mutation.id} rejected {len(actual)} {metric} faults with unrelated probes intact")
+            count = verify_action_fault(suite, mutation, control, comparisons)
+            print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
         findings[mutation.id] = {
             "detected": len(matched) == 1 and matched[0].status == "FAIL",
             "control": control[key],
@@ -288,10 +296,12 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mutations", action="store_true")
     parser.add_argument("--headless-probes", action="store_true")
-    parser.add_argument("--character-anchors", action="store_true")
+    display = parser.add_mutually_exclusive_group()
+    display.add_argument("--character-anchors", action="store_true")
+    display.add_argument("--turnout", action="store_true")
     args = parser.parse_args()
-    if args.character_anchors and (args.mutations or args.headless_probes):
-        parser.error("The character probe runs separately on a native display")
+    if (args.character_anchors or args.turnout) and (args.mutations or args.headless_probes):
+        parser.error("The rendered probe runs separately on a native display")
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     source_args = ["game", "platform", "tests/geometry_qa", "tests/fixtures/role_fixture.gd"]
@@ -330,11 +340,15 @@ def main():
         }
         command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(project)]
         _run(command + ["--editor", "--import"], output / "import.log", env, 240)
-        if args.character_anchors:
-            from . import anatomy_capture
+        if args.character_anchors or args.turnout:
             (project / "geometry_qa_disposable.txt").write_text(revision + "\n", encoding="utf-8")
-            env["GEOMETRY_MOTION_OUTPUT"] = str(output.resolve())
             command.remove("--headless")
+            if args.turnout:
+                from .turnout import capture_pair
+                capture_pair(command, project, output.resolve(), env, revision, _capture)
+                return
+            from . import anatomy_capture
+            env["GEOMETRY_MOTION_OUTPUT"] = str(output.resolve())
             receipt = _capture(
                 command, output / "anatomy.log", env, revision,
                 anatomy_capture.CAPTURE_OBSERVER, anatomy_capture.CAPTURE_MARKER,
@@ -353,6 +367,7 @@ def main():
             if args.mutations:
                 baseline = _capture(command, output / "bend.log", env, revision,
                                     calibration_spatial.CAPTURE_OBSERVER, calibration_spatial.CAPTURE_MARKER)
+                (output / "bend.json").write_text(json.dumps(baseline) + "\n", encoding="utf-8")
                 _check_mutations(command, project, output, env, revision, baseline, "bend")
             for label, module in (("assembly", assembly_runtime), ("spatial", spatial_runtime), ("drinks", spatial_drinks),
                                   ("sweep", sweep_runtime)):

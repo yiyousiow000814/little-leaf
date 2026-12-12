@@ -66,6 +66,12 @@ still to collect.
   leave that row unresolved. An observed failure stays visible even if
   applicability had previously been exempted.
 
+For #522 run the native command above with `--turnout` and a fresh output
+directory. Compare the unchanged scene with a disposable asphalt underpaint at
+default and three steps out. Only columns with matching pavement-free asphalt
+on both sides supply pale-line evidence. This diagnostic neither changes the
+game nor qualifies the curb, traffic or the full raster outside these samples.
+
 ## Calibration and scope
 
 The native calibration job attaches a single visual review with original

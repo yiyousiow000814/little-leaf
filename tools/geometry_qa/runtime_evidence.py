@@ -84,7 +84,7 @@ def oak_results(root, revision, paths, mutation_paths=None):
 
 
 def fixture_mutations(root, revision, path, suite, baseline_path):
-    from .native import mutation_suite
+    from .native import mutation_suite, verify_action_fault
 
     _, _, comparator, mutations = mutation_suite(suite)
     control_payload, _ = _payload(baseline_path)
@@ -106,6 +106,8 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
         if not isinstance(capture, dict):
             raise ValueError(f"{mutation.id}: raw mutant observation is required")
         cases = comparator(capture, expected_source_revision=revision)
+        if suite in ("bend", "sweep"):
+            verify_action_fault(suite, mutation, {(row.rule, row.case) for row in controls}, cases)
         observations = [row for row in cases if (row.rule, row.case) == (mutation.rule, mutation.case)]
         observation = observations[0] if len(observations) == 1 else None
         if (
@@ -124,11 +126,14 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
         }
 
 
-def spatial_results(path, revision, *, drinks=False):
+def spatial_results(path, revision, *, drinks=False, action=None):
     from .spatial_drinks import compare_drinks
     from .spatial_runtime import compare_spatial
 
     comparator = compare_drinks if drinks else compare_spatial
+    if action:
+        from .native import mutation_suite
+        _, _, comparator, _ = mutation_suite(action)
     payload, evidence = _payload(path)
     for row in comparator(payload, expected_source_revision=revision):
         yield probe(

@@ -68,6 +68,9 @@ def main(argv=None):
     parser.add_argument("--assembly-mutations", type=Path)
     parser.add_argument("--spatial-mutations", type=Path)
     parser.add_argument("--drink-mutations", type=Path)
+    for action in ("bend", "sweep"):
+        parser.add_argument(f"--{action}-capture", type=Path)
+        parser.add_argument(f"--{action}-mutations", type=Path)
     parser.add_argument("--oak-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
     parser.add_argument("--oak-mutation-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
     parser.add_argument("--assembly-capture", type=Path)
@@ -92,6 +95,7 @@ def main(argv=None):
         issues = snapshot_issues + registry_issues + observation_issues
         scoped_faults = []
         runtime_requested = any((
+            args.bend_capture, args.sweep_capture, args.bend_mutations, args.sweep_mutations,
             args.coordinate_capture, args.coordinate_mutations, args.oak_captures, args.oak_mutation_captures,
             args.assembly_mutations, args.spatial_mutations, args.drink_mutations,
             args.assembly_capture, args.spatial_capture, args.drink_capture, args.anatomy_capture,
@@ -106,7 +110,11 @@ def main(argv=None):
             ("assembly", args.assembly_mutations, args.assembly_capture),
             ("spatial", args.spatial_mutations, args.spatial_capture),
             ("drinks", args.drink_mutations, args.drink_capture),
+            ("bend", args.bend_mutations, args.bend_capture),
+            ("sweep", args.sweep_mutations, args.sweep_capture),
         ):
+            if suite in ("bend", "sweep") and control is not None:
+                results.extend(spatial_results(control, revision, action=suite))
             if evidence is not None:
                 if control is None:
                     raise ValueError(f"{suite}: mutation evidence requires a capture for the control.")

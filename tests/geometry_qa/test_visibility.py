@@ -61,6 +61,24 @@ def capture_png(raw, width, height, color_type):
 
 
 class VisibilityTests(unittest.TestCase):
+    def test_turnout_rejects_occluded_controls_and_distinguishes_a_pale_join(self):
+        from tools.geometry_qa.turnout import sample_join
+        receipt = {"source_revision": "test", "adapter": "fixture", "viewport": [16, 16]}
+        sample = {"frame": 1, "steps": 0, "file": "turnout-0.png", "join": [[12, 6], [4, 10]]}
+        with TemporaryDirectory() as folder:
+            target = Path(folder) / sample["file"]
+            asphalt = bytes((139, 155, 144))
+            blank = bytearray((b"\0" + asphalt * 16) * 16)
+            target.write_bytes(capture_png(blank, 16, 16, 2))
+            self.assertEqual(sample_join(target.parent, receipt, sample)["pale_columns"], [])
+            at = 7 * 49 + 1 + 8 * 3
+            blank[at:at + 3] = bytes((215, 220, 194))
+            target.write_bytes(capture_png(blank, 16, 16, 2))
+            self.assertEqual(sample_join(target.parent, receipt, sample)["pale_columns"], [8])
+            target.write_bytes(capture_png(bytes(len(blank)), 16, 16, 2))
+            with self.assertRaisesRegex(ValueError, "unoccluded"):
+                sample_join(target.parent, receipt, sample)
+
     def test_overlapping_world_parts_have_independent_depth(self):
         # Box centers are collinear along the view ray through pixel (100,100).
         # The tree's near edge comes after the rear person's near edge on that ray.
