@@ -90,6 +90,12 @@ SPATIAL_MUTATIONS = (
         b'if str(part.kind)=="rug":continue', b'if str(part.kind)=="invalid_rug":continue',
         "GEO18", "clearance/rug_body_overlap",
     ),
+    Mutation(
+        "navigation: ignore wall edges in point routes", "scripts/core/cafe_model.gd",
+        b" and (built_walls.is_empty() or not edge_blocked(current,next)):\n\t\t\t\tprevious[next] = current",
+        b":\n\t\t\t\tprevious[next] = current",
+        "GEO20", "routes/closed_partition",
+    ),
 )
 
 ASSEMBLY_MUTATIONS = (
@@ -265,6 +271,8 @@ def verify_spatial_fault(mutation, control, comparisons):
         failures = {("GEO16", case) for case in rotated}
         failures.update({("GEO16", "clearance/dining_unowned_seat"),
                          ("GEO18", "clearance/dining_occupied_seat")})
+    elif mutation.case == "routes/closed_partition":
+        failures = {("GEO20", "routes/closed_partition"), ("GEO20", "routes/open_partition")}
     elif mutation.case == "door/wall_cross":
         failures = {("GEO18", f"door/{case}") for case in
                     ("wall_cross", "wall_cross_reverse", "door_diagonal_into_jamb")}
@@ -284,6 +292,10 @@ def verify_spatial_fault(mutation, control, comparisons):
         raise ValueError(f"Unreviewed spatial mutation: {mutation.id}")
     count = _verify_exact_faults(mutation, control, comparisons, failures, "spatial cases")
     for row in comparisons:
+        if mutation.case == "routes/closed_partition" and (row.rule, row.case) in failures:
+            detour = next(r.measured for r in comparisons if r.case == "routes/detour")
+            if not detour or row.measured != detour:
+                raise ValueError(f"{mutation.id}: expected the unobstructed detour at {row.case}")
         if row.case.startswith("tile/") and (row.rule, row.case) in failures:
             _, kind, turn, field = row.case.split("/")
             expected = [[kind, 5, 4, int(turn)]] if field == "preview" else [False] * 7

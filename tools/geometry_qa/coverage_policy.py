@@ -54,6 +54,13 @@ SPATIAL_CASES = {
     ) for kind, (_, seat) in DINING_KINDS.items()
 }
 SPATIAL_CASES.update({
+    ("floor:warm_oak", "GEO20"): (
+        MODEL, "routes/closed_partition",
+        tuple(f"routes/{case}" for case in (
+            "surface", "detour", "blocked_target", "rug_target", "outside_target",
+            "closed_partition", "open_partition",
+        )),
+    ),
     ("furniture:plant", "GEO18"): (
         MODEL, "clearance/plant_body_clear",
         ("clearance/plant_body_penetration", "clearance/plant_body_clear", "clearance/plant_body_corner_clear"),
@@ -94,7 +101,7 @@ CUP_CASES = tuple(
 def coverage_contract(assets):
     required, exempt = {}, {}
     for asset in assets:
-        for rule in ("GEO16", "GEO18"):
+        for rule in ("GEO16", "GEO18", "GEO20"):
             spec = SPATIAL_CASES.get((asset.id, rule))
             if spec and asset.registered and asset.source == spec[0]:
                 required[asset.id, rule] = tuple(CaseRequirement(case, SPATIAL_REFERENCE) for case in spec[2])
