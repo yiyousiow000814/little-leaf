@@ -328,6 +328,9 @@ class StorageNativeReviewTests(unittest.TestCase):
             sources = dict(manifest["source_sha256"])
             if row.source_count is not None:
                 self.assertEqual(len(sources), row.source_count, row.marker)
+            for name, qualified in row.additions:
+                self.assertIn(name, sources)
+                self.assertEqual(sources.pop(name), qualified, name)
             for name, qualified, previous in row.sources:
                 self.assertEqual(sources[name], qualified, name)
                 sources[name] = previous
@@ -342,12 +345,22 @@ class StorageNativeReviewTests(unittest.TestCase):
         parent_hashes = tuple(row.prior_manifest_sha256 for row in ATLAS_ROLLBACKS)
         self.assertEqual(len(parent_hashes), len(set(parent_hashes)))
         for row in ATLAS_ROLLBACKS:
-            self.assertEqual(len(row.sources), len({name for name, _, _ in row.sources}))
+            names = [name for name, _, _ in row.sources] + [name for name, _ in row.additions]
+            self.assertEqual(len(names), len(set(names)))
         manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
         reordered = (ATLAS_ROLLBACKS[1], ATLAS_ROLLBACKS[0], *ATLAS_ROLLBACKS[2:])
         with patch.dict(globals(), ATLAS_ROLLBACKS=reordered):
             with self.assertRaises(AssertionError):
                 self.reverse_recent_atlas_qualifications(manifest)
+
+    def test_new_atlas_producer_requires_reviewed_name_and_hash(self):
+        manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
+        name = "scripts/gameplay/cafe_menu.gd"
+        for replacement in (name, "scripts/gameplay/unreviewed.gd"):
+            altered = dict(manifest["source_sha256"])
+            altered[replacement] = "0" * 64 if replacement == name else altered.pop(name)
+            with self.subTest(replacement=replacement), self.assertRaises(AssertionError):
+                self.reverse_recent_atlas_qualifications({**manifest, "source_sha256": altered})
 
     def test_recent_atlas_qualification_refuses_unrecorded_and_duplicate_provenance(self):
         manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())

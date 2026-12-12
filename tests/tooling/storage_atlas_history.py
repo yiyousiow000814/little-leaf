@@ -1,10 +1,10 @@
 """Immutable, reviewed Storage Atlas qualification suffixes (newest first).
 
 Use a new first row only when a reviewed canonical replay changes the current
-manifest through a known suffix and replacement of existing producer hashes.
+manifest through a known suffix and explicit producer hashes.
 The reviewer binds the exact source/tree and pixel-proof receipt to that row and
-pins the previously accepted manifest digest. New producer-set operations need
-an explicit guarded review, not an approximation with these replacement rows.
+pins the previously accepted manifest digest. List new producer names and
+hashes in additions so reversal verifies them before restoring the old set.
 
 The verifier can only reverse the reviewed chain. It never derives new pins from
 the live manifest or treats a well-formed, unrecorded suffix as a receipt.
@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "897e2b382d8644e07921cf595bf1fe9b5dab186104a9d7145722180f9e2da841"
+CURRENT_ATLAS_MANIFEST_SHA = "e9facaecbee44a6f4eb0fe4f7a5175ae8ee2471341301c1a8f98a5dd42ceb06a"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -20,9 +20,66 @@ class AtlasRollback(NamedTuple):
     sources: tuple[tuple[str, str, str], ...]
     prior_manifest_sha256: str
     source_count: int | None = None
+    additions: tuple[tuple[str, str], ...] = ()
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Catalog and compatible character qualification ",
+        "source 17792ec0c126f0746db94355c1836482ef473f32 / tree a7920e0451faba0d52c6223675847e50f674d78c, https://github.com/yiyousiow000814/little-leaf/actions/runs/48919991363. Godot 4.6.3 Linux X11 GL Compatibility. Canonical regenerated, imported and runtime atlas RGBA matched all three retained references. Parity receipt SHA256 a71e6cf4d668ca406e41ed8480fee913c3e21a74b794748cae6991d9cabb1b11.",
+        (
+            (
+                "scripts/gameplay/cafe_dining_sets.gd",
+                "d574ff52d33a8acceeaa40011779d0a8143ffdab55efea50f1d4362b3df73333",
+                "300fe1979fd31f3700dbb02441cd0c96ba17406f4388755ef5e8bccf395a3dd3",
+            ),
+            (
+                "scripts/gameplay/cafe_floor_tasks.gd",
+                "607e1219b249a210a6898cf85b08da18567eafdd6d7093e11fac3a51a37b542e",
+                "194af821c04b964f7b61d6b861e7b3b00add0d5889d1ff2fc24b13b878919ebd",
+            ),
+            (
+                "scripts/gameplay/cafe_staff_relocation.gd",
+                "0373401b82ffdd7e1eb1e15112736598ae5e0fa1aab7cd60e5f331d603e51be9",
+                "f89e219b822e8d95c6bdbf58b607f1e1c2d47f43838a323d4f2c0319b0552d1b",
+            ),
+            (
+                "scripts/gameplay/floor_cleaning_approach.gd",
+                "c617f4bd891c02b33da02a8eb17fda26f2bcd0da3c12bbc76fa6867fe89bb315",
+                "b43fec8c370d608faeaec5a57c9c40894ad699b36fdce8d58bb5f88e189243fe",
+            ),
+            (
+                "scripts/persistence/cafe_layout_hold.gd",
+                "04e323b78552f571e1e7ed775605970a2e830fb88dbee4839225982753b8cd12",
+                "9b8eac3c4dfdc4f57ef1d5bea10c44de660447510b54357b2588bc6c6734124a",
+            ),
+            (
+                "scripts/persistence/cafe_runtime_codec.gd",
+                "458310e00545e2fca676db56ae4638e656865279e57bf82f03f3828626e8ad8d",
+                "b261dabaec7d3c4942afb34163aeb0f5025d0bf122fe5b5a3fcf45ee79be165b",
+            ),
+            (
+                "scripts/rendering/directional_character_art.gd",
+                "acc37c9ca66381dae56ec740e366b3f610c884b3517e8180297b4619462680ea",
+                "748c1400196809f1e082a57608545f71947ae85d4b8168d60318f5ff80457a81",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "0009b56a10cb276e617cd3596888a65685b40418d83a5e3365d2add7715b11a0",
+                "c1f4e1e9ee13649920badb6c5d56166c076ae090e16bf48696f62b5b7cd7d0ba",
+            ),
+            (
+                "scripts/rendering/shared_work_stance.gd",
+                "96ce551d85e4b9146b8fceb5f1b9bb82ebe972370f223236bdf4ffe3ead812a2",
+                "628bb8977df1c79bfe7d659153444ab3cbd34c992c3d068e3d9f9e54c6da8354",
+            ),
+        ),
+        "897e2b382d8644e07921cf595bf1fe9b5dab186104a9d7145722180f9e2da841",
+        source_count=86,
+        additions=(
+            ("scripts/gameplay/cafe_menu.gd", "242df47e83c1c93341fe9b9b58c27ce96747e222748871cab542c48727f87927"),
+        ),
+    ),
     AtlasRollback(
         "; Storefront and exterior polish source tree ",
         "f2474deabb783d0a8ae5bba57c4aa8cb5c253fea, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
