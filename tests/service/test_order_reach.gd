@@ -73,7 +73,53 @@ func assign(g):g._assign_service_job(g.staff_states[0],0)
 func pin_order(g):
  var s=g.staff_states[0]
  s.job_kind="order";s.job_guest_id=201;s.job_token=g.service_guests[201].token;s.station_id=101
+func check_assignment_sweep():
+ var g=fixture();var first=g.model.customers[0]
+ var second=first.duplicate(true);second.id=202
+ g.model.customers.append(second);g._sync_service_guests()
+ var jobs=g._assignment_candidates()
+ check(jobs.order==[first,second] and jobs.cook.is_empty(),"ordered candidates include both diners")
+ first.withdrawn=true
+ g._assign_service_job(g.staff_states[0],0,jobs)
+ check(g.staff_states[0].job_guest_id==202,"withdrawal is still read at assignment")
+ first.withdrawn=false;first.phase="cooking";second.phase="drinking"
+ jobs=g._assignment_candidates()
+ check(jobs.order.is_empty() and jobs.cook==[first] and jobs.deliver_meal==[first] and jobs.brew==[second] and jobs.deliver_drink==[second],"new sweep observes changed phases without a model revision")
+ for phase in ["dirty","cleaning","checkout_walk","checkout_wait","paying","leaving"]:
+  first.phase=phase
+  check(g._assignment_candidates().cleanup==[first],"cleanup eligibility remains live during "+phase)
+ var replaced=second.duplicate(true);replaced.phase="ordering";g.model.customers.assign([replaced])
+ jobs=g._assignment_candidates()
+ check(jobs.order.size()==1 and is_same(jobs.order[0],replaced) and jobs.cleanup.is_empty(),"replaced guest identity and removed diner do not leak across sweeps")
+ cleanup(g)
+
+func check_synchronous_ownership():
+ var g=fixture()
+ g._add_staff("waiter",Vector2(4.5,6.5))
+ g._animate_staff(0.0)
+ var first=g.staff_states[0];var second=g.staff_states[1]
+ check(first.job_kind=="order" and second.job_kind=="","first roster worker owns the only order immediately")
+ check(g._assignment_peers==null,"assignment index discarded before contact and settlement")
+ var task=g.WorkClaims.task(first)
+ check(g._task_owned(task,1) and not g._task_owned(task,0),"unscoped callers still see live ownership and self exclusion")
+ g._clear_service_job(first);first.on_duty=false
+ g._animate_staff(0.0)
+ check(second.job_kind=="order" and first.job_kind=="","interruption releases the order for the next sweep")
+ second.job_kind="cleanup";second.job_step=0
+ first.job_kind="floor";first.job_mess_id=201;first.job_token=5
+ var cases=[["guest",201,7,"table"],["guest",201,9,"floor"],["guest",201,7,"service"],["mess",201,5,"floor"],["dish",201,5,"wash"],["guest",202,7,"table"]]
+ var direct=[]
+ for identity in cases:direct.append(g._task_owned(identity))
+ g._assignment_peers={}
+ for index in g.staff_states.size():g._index_assignment(index)
+ for i in cases.size():check(g._task_owned(cases[i])==direct[i],"index preserves task domain and token rules "+str(cases[i]))
+ check(not g._task_owned(cases[3],0),"same numeric guest id cannot conflict with an excluded mess owner")
+ g._assignment_peers=null
+ cleanup(g)
+
 func run():
+ check_assignment_sweep()
+ check_synchronous_ownership()
  check_live_route_reuse()
  equal_route_tie_uses_existing_order()
  retained_ordinary_face_checks_live_constraints()

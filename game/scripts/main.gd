@@ -1058,8 +1058,21 @@ func _is_floor_cleanup(staff:Dictionary)->bool:
 	var index=int(staff.get("job_step",-1))
 	return index>=0 and index<SERVICE_STEPS.cleanup.size() and str(SERVICE_STEPS.cleanup[index].action) in ["sweeping","mopping"]
 
+# Broad phase only. Equal numeric IDs from different domains share a bucket.
+# WorkClaims still decides every conflict against the current worker.
+var _assignment_peers:Variant=null
+
+func _index_assignment(index:int):
+	var identity=WorkClaims.task(staff_states[index])
+	if identity.is_empty():return
+	var id=int(identity[1])
+	if not _assignment_peers.has(id):_assignment_peers[id]=[]
+	_assignment_peers[id].append(index)
+
 func _task_owned(identity:Array,except_index:int=-1)->bool:
-	for index in staff_states.size():
+	if identity.is_empty():return false
+	var peers=staff_states.size() if _assignment_peers==null else _assignment_peers.get(int(identity[1]),[])
+	for index in peers:
 		if index!=except_index and WorkClaims.task_conflicts(identity,WorkClaims.task(staff_states[index])):return true
 	return false
 
@@ -1766,7 +1779,21 @@ func _cleanup_ready(guest: Dictionary, allow_checkout:bool=false) -> bool:
 	var position=Vector2(float(guest.x),float(guest.z))
 	return position.distance_to(Vector2(chair.x+.5,chair.z+.5))>.9 and position.distance_to(Vector2(table.x+.5,table.z+.5))>1.3
 
-func _assign_service_job(staff: Dictionary, index: int):
+# Assignment cannot advance phases. Keep source order and live guest references
+# only until this sweep ends, before movement, contact or payment callbacks.
+func _assignment_candidates()->Dictionary:
+	var cooking=[]
+	var drinking=[]
+	var jobs={"order":[],"cook":cooking,"deliver_meal":cooking,"brew":drinking,"deliver_drink":drinking,"cleanup":[]}
+	for guest in model.customers:
+		match str(guest.phase):
+			"ordering":jobs.order.append(guest)
+			"cooking":cooking.append(guest)
+			"drinking":drinking.append(guest)
+			"dirty","cleaning","checkout_walk","checkout_wait","paying","leaving":jobs.cleanup.append(guest)
+	return jobs
+
+func _assign_service_job(staff: Dictionary, index: int, candidates_by_job:Dictionary={}):
 	if _layout_staff_held(staff):return
 	if not bool(staff.get("on_duty",true)) or bool(staff.get("duty_pending",false)):return
 	staff.blocked_reason="";staff.blocked_target_id=-1;staff.blocked_guest_id=-1
@@ -1782,7 +1809,7 @@ func _assign_service_job(staff: Dictionary, index: int):
 		var station_face=Vector2i(-1,-1)
 		var order_layout:Dictionary={}
 		var order_retried:=false
-		var candidates:Array=model.customers
+		var candidates:Array=candidates_by_job.get(kind,model.customers)
 		if kind=="take_payment":
 			# Only the authoritative FIFO head can pass checkout_ready.
 			# Do not skip a held or unready head to pay a later guest.
@@ -2254,8 +2281,16 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 			if str(record.trash_owner) not in ["staff","bin"] and floor_tasks.destination_for_record(record,staff,from,[])==Vector2i(-1,-1):_clear_service_job(staff)
 		elif staff.job_kind=="take_payment" and bool(service_guests[int(staff.job_guest_id)].guest.paid):_clear_service_job(staff)
+	var candidates_by_job={}
 	for index in staff_states.size():
-		if staff_states[index].job_kind=="": _assign_service_job(staff_states[index],index)
+		if staff_states[index].job_kind!="":continue
+		if candidates_by_job.is_empty():
+			candidates_by_job=_assignment_candidates()
+			_assignment_peers={}
+			for peer in staff_states.size():_index_assignment(peer)
+		_assign_service_job(staff_states[index],index,candidates_by_job)
+		_index_assignment(index)
+	_assignment_peers=null
 	for index in range(staff_states.size()):
 		if model.layout_held("staff",index):continue
 		_prepare_cleanup_step(staff_states[index],index);floor_tasks.prepare(staff_states[index],index)
