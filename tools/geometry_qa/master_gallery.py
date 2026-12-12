@@ -23,12 +23,18 @@ def render(folder):
     doors = []
     if fit.exists():
         receipt = json.loads(fit.read_text())
+        if (receipt["source_revision"] != data["source_revision"]
+                or receipt["viewport"] != data["viewport"]
+                or abs(receipt["unit_scale"] - data["scale"]) > 1e-5):
+            raise ValueError("Mismatched camera or game revision")
         for frame in receipt["frames"]:
             if frame["case"] == "door-threshold":
                 path = folder / frame["file"]
                 if path.parent != folder or sha256(path.read_bytes()).hexdigest() != frame["sha256"]:
                     raise ValueError("Stale doorway")
                 doors.append(dict(frame, source=receipt["source_revision"], scale=receipt["unit_scale"]))
+        if sorted(d["species"] for d in doors) != sorted(STANDARD["measurements"]["species"]):
+            raise ValueError("Incomplete threshold comparison")
     payload = json.dumps([data, CURRENT, doors, STANDARD["measurements"]["species"]], allow_nan=False).replace("<", r"\u003c")
     page = Path(__file__).with_suffix(".html").read_text(encoding="utf8")
     (folder / "index.html").write_text(page.replace("/*OBSERVATIONS*/", payload), encoding="utf8")

@@ -16,7 +16,7 @@ func ring(cx:float,cz:float,h:float,rx:float,rz:float,c):
  var points=[]
  for i in range(24):points.append(point(cx+cos(i*TAU/24.0)*rx,cz+sin(i*TAU/24.0)*rz,h))
  a.poly(points,c)
-func slab(corners:Array,h:float,thickness:float,top,front,side):
+func slab(corners:Array,h:float,thickness:float,top,front,side,full_tile=false):
  # Cull the rear rim. Camera-facing walls keep their shade as the piece turns.
  for i in range(corners.size()):
   var v:Vector2=corners[i];var w:Vector2=corners[(i+1)%corners.size()]
@@ -25,7 +25,8 @@ func slab(corners:Array,h:float,thickness:float,top,front,side):
   face([point(v.x,v.y,h-thickness),point(w.x,w.y,h-thickness),point(w.x,w.y,h),point(v.x,v.y,h)],front if normal.y>normal.x else side,1.1)
  var surface=[]
  for q in corners:surface.append(point(q.x,q.y,h))
- face(surface,top,2.3)
+ if full_tile:a.poly(surface,top)
+ else:face(surface,top,2.3)
 func table(artist:Node2D,at:Vector2,rotation:int,style:String)->bool:
  if style=="basic":return false
  a=artist;p=at;r=posmod(rotation,4);table_geometry=true
@@ -51,9 +52,8 @@ func _cottage_table():
   edge(point(q.x-.018,q.y,2),point(q.x-.018,q.y,29),"f0e8c9",1.7)
   a.ellipse(point(q.x,q.y,9),Vector2(2.4,1.5),"d6d4b6")
   a.ellipse(point(q.x,q.y,23),Vector2(2.3,1.4),"e8dfbe")
- var square=Placement.COTTAGE_TOP
- slab(square,29,5,"e2dcc0","c6c3a4","b0b899")
- slab(square,33,3,"f3eace","d9ccaa","c9c3a3")
+ slab(Placement.COTTAGE_APRON,29,5,"e2dcc0","c6c3a4","b0b899")
+ slab(Placement.SQUARE_TOP,33,3,"f3eace","d9ccaa","c9c3a3",true)
  # Inset sage border and subtle plank seams are actual tabletop detail.
  var inner=[Vector2(-.37,-.37),Vector2(.37,-.37),Vector2(.37,.37),Vector2(-.37,.37)]
  for i in range(4):edge(point(inner[i].x,inner[i].y,33.15),point(inner[(i+1)%4].x,inner[(i+1)%4].y,33.15),"b2bea0",.85)

@@ -1983,7 +1983,7 @@ func _oak_slab(high:Array,ease:float,thickness:float):
 	_retained_fill(inside,col("dfbc85"))
 
 func _table_body(p:Vector2):
-	if furniture_art.try_draw_static(self,"table_body",p,0):return
+	if furniture_art.try_draw_static(self,"oak_table",p,0):return
 	var footprint=Oak.oak_square(p,Vector2.ZERO,.390,0.0)
 	rounded_poly(footprint,3.8,Color(.42,.36,.19,.063))
 	for d in Oak.OAK_CORNERS:rounded_poly(Oak.oak_square(p,d*Oak.OAK_LEG,.05,0.0),1.6,Color(.38,.30,.15,.18))
@@ -2073,6 +2073,7 @@ func _oak_back(p:Vector2,r:int):
 
 
 func _original_bench_table(p:Vector2):
+	if furniture_art.try_draw_static(self,"table_body",p,0):return
 	ellipse(p+Vector2(1,1),Vector2(25,10),Color(.45,.39,.23,.09))
 	for d in DiningPlacement.LEGACY_BENCH_LEGS:
 		line(p+d,p+d+Vector2(0,-DiningPlacement.table_height(30)),"947340",3)

@@ -110,5 +110,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Export source A8 from a verified Geometry QA report")
     parser.add_argument("report", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--scene", type=Path, help="Optional native layer directory (NumPy and Pillow)")
     args = parser.parse_args()
-    export_masks(json.loads(args.report.read_text(encoding="utf8")), Path(__file__).resolve().parents[2], args.output)
+    report = json.loads(args.report.read_text(encoding="utf8"))
+    export_masks(report, Path(__file__).resolve().parents[2], args.output)
+    if args.scene:
+        from .scene_layers import export_scene
+        export_scene(args.scene, report, args.output)

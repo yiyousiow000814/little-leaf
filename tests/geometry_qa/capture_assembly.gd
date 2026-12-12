@@ -53,12 +53,58 @@ class StoveProbe extends Node2D:
 class DiningPlaneProbe extends "res://scripts/rendering/illustrated_cafe.gd":
 	var faces: Array = []
 
-	# Record the pre-bevel seat polygon, not a rail or the decorative lighting.
-	func _oak_slab(high: Array, ease: float, _thickness: float):
-		rounded_poly(high, ease, null)
+	var dining_lines: Array = []
+	var dining_tops: Array = []
+	var dining_corners: Array = []
+	var oak_feet: Array = []
 
+	# Observe the authored seat plane and let the actual top polygon reach poly().
+	func _oak_slab(high: Array, ease: float, thickness: float):
+		rounded_poly(high, ease, null)
+		super._oak_slab(high, ease, thickness)
+
+	func _oak_post(p: Vector2, foot: Vector2, shoulder: Vector2, w: float, cap: float, h: float, z0: float = 0.0):
+		oak_feet.append([foot.x, foot.y])
+		super._oak_post(p, foot, shoulder, w, cap, h, z0)
+
+	# Side fills and decorative seams do not supply the tabletop contour.
 	func _retained_fill(_points: PackedVector2Array, _tint: Color):
 		pass
+
+	func art_polyline(_shape: PackedVector2Array, _tint: Color, _width: float):
+		pass
+
+	func poly(points: Array, _color):
+		var coords = []
+		for vertex in points:
+			coords.append([vertex.x, vertex.y])
+		dining_corners.append(coords)
+
+	func outlined_ellipse(center: Vector2, radii: Vector2, _color, _edge, _width=1.0):
+		dining_tops.append([center.x, center.y, radii.x, radii.y])
+
+	func table_observation(variant, turn):
+		var style = Dining.style_for_variant(variant)
+		faces = []
+		dining_lines = []
+		dining_corners = []
+		dining_tops = []
+		oak_feet = []
+		if style == "legacy_bench":
+			_original_bench_table(Vector2.ZERO)
+		elif not dining_art.table(self, Vector2.ZERO, turn, style):
+			_table_body(Vector2.ZERO)
+		var picks = []
+		for vertex in preload("res://scripts/rendering/table_work_contact.gd").geometry(style, turn).top:
+			picks.append([vertex.x, vertex.y])
+		var observation = {"variant":variant, "style":style, "pick":picks, "planes":dining_corners,
+			"rims":dining_tops, "supports":dining_lines, "rounded":faces}
+		if style == "basic":
+			# The chair also emits poly and line; snapshot the table before the seat.
+			observation["planes"] = dining_corners.duplicate()
+			observation["supports"] = dining_lines.duplicate()
+			observation["oak_feet"] = oak_feet.duplicate()
+		return observation
 
 	func rounded_poly(points: Array, _r: float, _c):
 		var face: Array = []
@@ -66,8 +112,8 @@ class DiningPlaneProbe extends "res://scripts/rendering/illustrated_cafe.gd":
 			face.append([point.x, point.y])
 		faces.append(face)
 
-	func line(_a: Vector2, _b: Vector2, _c, _width = 1.0):
-		pass
+	func line(start: Vector2, end: Vector2, _c, width = 1.0):
+		dining_lines.append([[start.x,start.y],[end.x,end.y],width])
 
 	func ellipse(_p: Vector2, _size: Vector2, _c):
 		pass
@@ -255,27 +301,33 @@ func _dining_planes() -> Array:
 	var model = DiningContext.new()
 	var furniture = Furniture.new()
 	var rows: Array = []
-	for kind in ["table_set", "table_set_cottage", "table_set_retro", "table_set_refined", "table_set_legacy_bench"]:
+	for kind in Dining.PRODUCTS:
 		var variant = Dining.variant_for_product(kind)
 		for turn in range(4):
 			var parts = Dining.parts(model, 6, 4, turn, -1, variant)
 			var heading = Vector2(parts[1].x - parts[0].x, parts[1].z - parts[0].z)
 			var service = DiningPlacement.layout(heading)
+			var observed = artist.table_observation(variant, turn)
 			artist.faces = []
 			if parts[1].kind == "bench":
 				furniture._draw_bench_part_legacy(artist, Vector2.ZERO, turn, false)
 			else:
 				artist._chair(Vector2.ZERO, turn, false, Dining.style_for_variant(variant))
-			rows.append({
+			var plane = {
 				"kind": kind, "turn": turn,
+				"observed_table": observed,
 				"dining_front": _pair(service.front),
 				"dock_target_tiles": _pair(DiningPlacement.target_dock(-heading, true)),
 				"plate": _pair(service.plate), "cup": _pair(service.cup),
 				"service_plane_origin": _pair(DiningPlacement.plane(Vector2.ZERO)),
 				"seat_top_polygon": artist.faces.back() if not artist.faces.is_empty() else [],
 				"seat_basis": "furniture" if parts[1].kind == "bench" else "chair",
-				"seat_center_shift": _pair(artist.Oak.oak(heading * artist.OAK_FRONT_RECESS * .5)) if kind == "table_set" else [0, 0],
-			})
+			}
+			if kind == "table_set":
+				plane["seat_center_shift"] = _pair(artist.Oak.oak(heading * artist.OAK_FRONT_RECESS * .5))
+			else:
+				plane["vase"] = _pair(service.vase)
+			rows.append(plane)
 	artist.free()
 	return rows
 

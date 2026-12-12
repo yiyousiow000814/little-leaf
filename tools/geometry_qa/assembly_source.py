@@ -58,6 +58,17 @@ def _contour(declaration: str, name: str) -> list[tuple[float, float]]:
     return [(float(x), float(z)) for x, z in re.findall(VECTOR, declaration)]
 
 
+def _table_contour(declarations, name):
+    contour = _declaration(declarations, name)
+    if name == "SQUARE_TOP":
+        scalar = _declaration(declarations, "SQUARE_HALF")
+        ratio = re.fullmatch(rf"({NUMBER})/\(2\.0\*({NUMBER})\)", scalar)
+        if not ratio or float(ratio[2]) <= 0:
+            raise UnsupportedSource("Unsupported square conversion")
+        contour = contour.replace("SQUARE_HALF", str(float(ratio[1])/(2*float(ratio[2]))))
+    return _contour(contour, name)
+
+
 def _table_observations(root: Path) -> Iterator[Observation]:
     declaration_path = GAMEPLAY + "dining_placement.gd"
     painter_path = RENDERING + "dining_style_art.gd"
@@ -66,10 +77,14 @@ def _table_observations(root: Path) -> Iterator[Observation]:
     for style in ("cottage", "refined"):
         name = f"{style.upper()}_TOP"
         body = _body(painter, f"_{style}_table")
-        variable = _literal(body, rf"\bvar\s+(\w+)\s*=\s*Placement\.{name}\b").group(1)
+        if style == "cottage":
+            name = "SQUARE_TOP"
+            variable = r"Placement\.SQUARE_TOP"
+        else:
+            variable = _literal(body, rf"\bvar\s+(\w+)\s*=\s*Placement\.{name}\b").group(1)
         if not re.search(rf"\bslab\({variable},", body):
             raise UnsupportedSource(f"{name} no longer drives the slab")
-        points = _contour(_declaration(declarations, name), name)
+        points = _table_contour(declarations, name)
         checked = topology(points)
         measured = {"part": "tabletop input contour", **checked.measured,
                     "units": "furniture-local ground units squared", "painter": painter_path}
@@ -88,7 +103,11 @@ def _table_support_observations(root: Path) -> Iterator[Observation]:
         leg_name = f"{style.upper()}_LEGS"
         body = _body(painter, f"_{style}_table")
         _literal(body, rf"\bfor q in Placement\.{leg_name}:")
-        top_variable = _literal(body, rf"\bvar (\w+)\s*=\s*Placement\.{name}\b").group(1)
+        if style == "cottage":
+            name = "COTTAGE_APRON"
+            top_variable = r"Placement\.COTTAGE_APRON"
+        else:
+            top_variable = _literal(body, rf"\bvar (\w+)\s*=\s*Placement\.{name}\b").group(1)
         slab_calls = re.findall(rf"(?m)^\s*slab\({top_variable},\s*({NUMBER}),\s*({NUMBER}),", body)
         if not slab_calls:
             raise UnsupportedSource("no supported slab attached to tabletop contour")
@@ -102,11 +121,12 @@ def _table_support_observations(root: Path) -> Iterator[Observation]:
         contour = _contour(_declaration(declarations, name), name)
         legs = _contour(_declaration(declarations, leg_name), leg_name)
         slabs = [(float(height) - float(thickness), float(height)) for height, thickness in slab_calls]
-        outside = [leg for leg in legs if not point_in_polygon(leg, contour)]
+        top = _table_contour(declarations, "SQUARE_TOP") if style == "cottage" else contour
+        outside = [leg for leg in legs if not point_in_polygon(leg, contour) or not point_in_polygon(leg, top)]
         joined = any(low <= upper <= high for low, high in slabs)
         yield f"dining:table_set_{style}", "GEO13", AssemblyCheck(
-            topology(contour).passed and len(legs) == 4 and len(set(legs)) == 4 and not outside and joined,
-            {"part": "upper leg anchors and tabletop slab", "painter": painter_path,
+            topology(top).passed and topology(contour).passed and len(legs) == 4 and len(set(legs)) == 4 and not outside and joined,
+            {"part": "upper leg anchors, supporting slab and top outline", "painter": painter_path,
              "outside_leg_anchors": outside, "leg_anchors": legs, "declared_slabs_height_px": slabs,
              "leg_upper_height_px": upper, "rotations_by_rigid_equivalence": (0, 1, 2, 3)},
             {"leg_anchor_count": 4, "all_leg_anchors_inside_top_contour": True,

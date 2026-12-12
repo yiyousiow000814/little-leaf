@@ -35,10 +35,10 @@ static func geometry(style:String,rotation:int)->Dictionary:
   top=Contour.rounded(basic_surface(Vector2.ZERO),BASIC_EASE)
   for q in OAK_CORNERS:supports.append({"polygon":PackedVector2Array(oak_square(Vector2.ZERO,q*OAK_LEG,OAK_HALF,0.0))})
  elif style in ["cottage","refined"]:
-  var corners=Dining.COTTAGE_TOP if style=="cottage" else Dining.REFINED_TOP
+  var corners=Dining.SQUARE_TOP if style=="cottage" else Dining.REFINED_TOP
   var points=[]
   for point in corners:points.append(Dining.plane(point.rotated(rotation*PI*.5)))
-  top=Contour.rounded(points,2.3)
+  top=PackedVector2Array(points) if style=="cottage" else Contour.rounded(points,2.3)
   for point in (Dining.COTTAGE_LEGS if style=="cottage" else Dining.REFINED_LEGS):
    var q=point if style=="cottage" else point*1.16
    supports.append({"point":Dining.plane(q.rotated(rotation*PI*.5))+Vector2(0,Dining.TABLE_HEIGHT-1),"radius":1.9 if style=="cottage" else 2.0})

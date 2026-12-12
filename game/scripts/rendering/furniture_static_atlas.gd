@@ -3,7 +3,7 @@ extends RefCounted
 ## One shared 4x atlas; no game/model references, files, saved state, or payloads.
 ## A native one-off bake is required. Headless/failed/warming paths stay legacy.
 
-const PARTS := ["counter","stove_base","stove_pan","stove_controls","beverage_base","beverage_machine","beverage_accessories","sink","bookshelf","bench_seat","bench_back","divider","rug","table_body","chair_seat","chair_back","plant","lamp"]
+const PARTS := ["counter","stove_base","stove_pan","stove_controls","beverage_base","beverage_machine","beverage_accessories","sink","bookshelf","bench_seat","bench_back","divider","rug","table_body","oak_table","chair_seat","chair_back","plant","lamp"]
 # Integer original-art coordinates retain the native 4x sampling phase. Each
 # crop includes a conservative transparent guard around the widest AA fringe.
 # Source/bounds checks must be rerun whenever the editable geometry changes.
@@ -17,11 +17,11 @@ const PART_BOUNDS := {
 	"beverage_accessories":Rect2(-27,-51,54,47), "sink":Rect2(-43,-60,86,82),
 	"bookshelf":Rect2(-26,-80,52,96), "bench_seat":Rect2(-28,-35,56,50),
 	"bench_back":Rect2(-28,-51,56,51), "divider":Rect2(-23,-69,46,82),
-	"rug":Rect2(-30,-17,60,34), "table_body":Rect2(-43,-48,86,66),
+	"rug":Rect2(-30,-17,60,34), "table_body":Rect2(-33,-51,66,66), "oak_table":Rect2(-43,-48,86,66),
 	"chair_seat":Rect2(-21,-33,42,43), "chair_back":Rect2(-19,-46,38,42),
 	"plant":Rect2(-24,-75,48,85), "lamp":Rect2(-22,-87,44,98)
 }
-const SINGLE_VARIANT_PARTS := ["table_body","plant","lamp"]
+const SINGLE_VARIANT_PARTS := ["table_body","oak_table","plant","lamp"]
 const BAKE_SCALE := 4
 const PACK_WIDTH := 1280
 # Accepted pre-stove-repack bake calibration (aabda3ae). These are raster
@@ -41,7 +41,7 @@ const REFERENCE_BAKE_BOUNDS := {
 }
 const STOVE_PARTS := ["stove_base","stove_pan","stove_controls"]
 # Use current raster anchors for authored cabinet and Basic oak layers only.
-const CURRENT_PARTS := ["counter","sink","beverage_base","table_body","chair_seat","chair_back"]
+const CURRENT_PARTS := ["counter","sink","beverage_base","oak_table","chair_seat","chair_back"]
 var size := Vector2i(PACK_WIDTH,0)
 var state := "cold"
 var texture: Texture2D:
@@ -72,7 +72,11 @@ func _init():
 func _pack_layout(part_bounds: Dictionary) -> Dictionary:
 	var entries: Array = []
 	var packed_area := 0
-	for part in PARTS:
+	# Only the final layout contains the new oak table. Keep every source
+	# pass, including the bench's original round top, on its reviewed anchors.
+	var separate_oak := part_bounds.has("oak_table")
+	for part in part_bounds:
+		if separate_oak and part=="table_body":continue
 		for rotation in rotations_for(part):
 			var pixels := Vector2i(part_bounds[part].size*BAKE_SCALE)
 			entries.append({"key":key(part,rotation),"size":pixels})
@@ -101,6 +105,15 @@ func _pack_layout(part_bounds: Dictionary) -> Dictionary:
 		var shelf: Dictionary=shelves[best]
 		layout_regions[entry.key]=Rect2(Vector2(shelf.x,shelf.y),Vector2(entry.size))
 		shelf.x+=entry.size.x
+	if separate_oak:
+		# Move a protected rug blit next to its siblings. This opens one
+		# contiguous slot across the last two shelves without growing the atlas.
+		var rug: Rect2=layout_regions[key("rug",0)]
+		rug.position=layout_regions[key("rug",3)].position+Vector2(rug.size.x,0)
+		layout_regions[key("rug",0)]=rug
+		var extent: Vector2=part_bounds["table_body"].size*BAKE_SCALE
+		layout_regions[key("table_body",0)]=Rect2(Vector2(layout_size)-extent,extent)
+		packed_area+=int(extent.x*extent.y)
 	return {"size":layout_size,"regions":layout_regions,"packed_area":packed_area}
 
 static func bounds(part: String) -> Rect2: return PART_BOUNDS[part]
