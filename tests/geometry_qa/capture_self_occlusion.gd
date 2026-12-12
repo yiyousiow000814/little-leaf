@@ -27,7 +27,7 @@ class Painter extends "res://scripts/rendering/illustrated_cafe.gd":
 	var qa_actor
 	var requested_pass := 0
 	var submitted_pass := 0
-	
+
 	func _ready() -> void:
 		set_process(false)
 		use_cached_heads = false
