@@ -68,3 +68,41 @@ class AssetHandoff(unittest.TestCase):
         page.putpixel((5, 2), (0, 0, 0, 1))
         with self.assertRaisesRegex(ValueError, "gutter"):
             inspect()
+
+    def test_rendered_coverage_respects_quantization_and_strict_threshold(self):
+        coverage = handoff.displayed_coverage
+        self.assertEqual(coverage([5, 9, 40], [205, 209, 240], .2), "HIT")
+        self.assertEqual(coverage([5, 9, 40], [210, 214, 245], .2), "CLEAR")
+        self.assertEqual(coverage([5, 9, 40], [209, 213, 244], .2), "UNKNOWN")
+        with self.assertRaisesRegex(ValueError, "Incompatible"):
+            coverage([0, 0, 0], [255, 222, 255], .2)
+        with self.assertRaises(ValueError):
+            coverage([0, -1, 0], [255, 255, 255], .2)
+
+    def test_sparse_terrain_compares_rgba_in_world_coordinates(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Terrain page inspection requires Pillow")
+        page = Image.new("RGBA", (16, 8), (20, 50, 80, 100))
+        tiles = [[[-4, 3], [0, [2, 2, 4, 4]]], [[0, 3], [0, [10, 2, 4, 4]]]]
+        self.assertEqual(handoff.terrain_joins([page], tiles[:1])["source_joins"], "UNKNOWN")
+        self.assertEqual(handoff.terrain_joins([page], tiles)["texels"], 32)
+        page.putpixel((6, 2), (20, 51, 80, 100))
+        with self.assertRaisesRegex(ValueError, r"at \(0, 3\) channel 1"):
+            handoff.terrain_joins([page], tiles)
+        tiles[1][0][0] -= 1
+        with self.assertRaisesRegex(ValueError, "interiors"):
+            handoff.terrain_joins([page], tiles)
+
+    def test_joint_witness_requires_opaque_bilinear_neighborhood(self):
+        class Mask:
+            mode = "L"
+            size = (9, 9)
+
+            def tobytes(self):
+                return bytes([255]*42+[254]+[255]*38)
+
+        self.assertAlmostEqual(handoff.opaque_radius(Mask(), [4.5, 4.5], 2), (2-2**.5)/2)
+        self.assertEqual(handoff.opaque_radius(Mask(), [5.5, 4.5], 2), 0)
+        self.assertEqual(handoff.opaque_radius(Mask(), [-5, 4.5], 2), 0)
