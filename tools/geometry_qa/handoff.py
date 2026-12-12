@@ -174,3 +174,94 @@ def check_packed(calibration, stream, actor_pages, cells, static_pages, layers, 
             raise ValueError("World footprint mismatch")
     return dict(actors=len(cells), layers=len(layers), items=len(items), source_a8_bytes=cursor,
                 displayed_owner="UNKNOWN", joint_seams="UNKNOWN")
+
+
+def terrain_joins(pages, tiles):
+    """Compare pixels duplicated by the two-texel terrain sampling border.
+
+    Use #557 world pixel offsets with page-local inner crops. Sparse unpainted
+    areas are valid. A missing neighbor provides no evidence of agreement.
+    """
+    from math import isfinite
+
+    chunks = []
+    for origin, (index, region) in tiles:
+        if (type(index) is not int or not 0 <= index < len(pages)
+                or any(type(n) not in (int, float) or not isfinite(n) or int(n) != n
+                       for n in (*origin, *region))):
+            raise ValueError("Invalid terrain placement")
+        u, v = map(int, origin)
+        x, y, w, h = map(int, region)
+        page = pages[index]
+        if (page.mode != "RGBA" or min(w, h) < 1
+                or min(x, y, page.width-x-w, page.height-y-h) < 2):
+            raise ValueError("Missing terrain border")
+        chunks.append((u-2, v-2, u+w+2, v+h+2, page.crop((x-2, y-2, x+w+2, y+h+2))))
+
+    pairs = texels = 0
+    for i, (l, t, r, b, image) in enumerate(chunks):
+        for j in range(i):
+            x, y, right, bottom, neighbor = chunks[j]
+            left, top = max(l, x), max(t, y)
+            end, base = min(r, right), min(b, bottom)
+            if left >= end or top >= base:
+                continue
+            if end-left > 4 and base-top > 4:
+                raise ValueError(f"Overlapping terrain interiors {j}/{i}")
+            a = image.crop((left-l, top-t, end-l, base-t)).tobytes()
+            other = neighbor.crop((left-x, top-y, end-x, base-y)).tobytes()
+            if a != other:
+                offset = next(k for k, pair in enumerate(zip(a, other)) if pair[0] != pair[1])
+                row, col = divmod(offset//4, end-left)
+                raise ValueError(f"Terrain seam {j}/{i} at {(left+col, top+row)} channel {offset%4}")
+            pairs += 1
+            texels += (end-left)*(base-top)
+    return dict(source_joins="PASS" if pairs else "UNKNOWN", pairs=pairs, texels=texels,
+                displayed_seams="UNKNOWN")
+
+
+def opaque_radius(alpha, pivot, texels_per_unit):
+    """Lower bound on a fully opaque bilinear disk around a crop-local point.
+
+    Distances run to texel centers. A nonopaque tap can contribute up to
+    one texel away on both axes. Treat the exterior as transparent, even
+    for clamped crops. A zero bound does not prove an actual gap.
+    """
+    from math import hypot, isfinite, sqrt
+
+    x, y = pivot
+    if (alpha.mode != "L" or not all(map(isfinite, (x, y, texels_per_unit)))
+            or texels_per_unit <= 0):
+        raise ValueError("Expected finite A8 coordinates and positive density")
+    w, h = alpha.size
+    limit = min(x, y, w-x, h-y)
+    if limit <= 0:
+        return 0.0
+    for i, value in enumerate(alpha.tobytes()):
+        if value != 255:
+            row, col = divmod(i, w)
+            limit = min(limit, hypot(col+.5-x, row+.5-y))
+    return max(0.0, limit-sqrt(2))/texels_per_unit
+
+
+def displayed_coverage(black, white, threshold):
+    """Bound coverage from identical source-over draws on black and white.
+
+    Both measurements must be RGB8 values in the actual blend space with
+    matching transforms, filtration and foreground. Half-code rounding at
+    each readback allows one code of error in their difference. Intersect
+    the three bounds instead of voting across inconsistent channels.
+    This is a pixel observation, never a release or ownership decision.
+    """
+    if (len(black) != 3 or len(white) != 3 or not 0 <= threshold <= 1
+            or any(type(v) is not int or not 0 <= v <= 255 for v in (*black, *white))):
+        raise ValueError("Expected two RGB8 samples and a normalized threshold")
+    codes = [255-(w-b) for b, w in zip(black, white)]
+    low, high = max(0, max(codes)-1), min(255, min(codes)+1)
+    if low > high:
+        raise ValueError("Incompatible source-over samples")
+    if low > threshold*255:
+        return "HIT"
+    if high <= threshold*255:
+        return "CLEAR"
+    return "UNKNOWN"
