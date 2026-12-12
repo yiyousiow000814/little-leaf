@@ -12,6 +12,17 @@ static func item_for(model,id:int)->Dictionary:
 static func kind_for(model,id:int)->String:
  var group=group_for(model,id)
  return Dining.product_for_variant(str(group.variant)) if not group.is_empty() else str(item_for(model,id).get("kind",""))
+# One pass for the shelf. Grouped dining members are a single product.
+static func counts(model)->Dictionary:
+ var result={};var grouped={}
+ for group in model.storage.dining_sets:
+  grouped[int(group.table_id)]=true;grouped[int(group.seat_id)]=true
+  var kind=Dining.product_for_variant(str(group.variant))
+  result[kind]=result.get(kind,0)+1
+ for item in model.storage.items:
+  if not grouped.has(int(item.id)):
+   result[item.kind]=result.get(item.kind,0)+1
+ return result
 static func ids_for(model,kind:String)->Array:
  var result=[];var grouped={}
  for group in model.storage.dining_sets:

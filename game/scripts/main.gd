@@ -355,19 +355,33 @@ func _build_ui():
 		var tab=button(category,func():_set_catalog_category(category));tab.toggle_mode=true;tab.button_pressed=category==catalog_category
 		categories.add_child(tab);category_buttons[category]=tab
 	var scroll=ScrollContainer.new();catalog_scroll=scroll; scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO; scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; column.add_child(scroll)
-	var products=HBoxContainer.new(); products.add_theme_constant_override("separation",8); scroll.add_child(products)
-	for spec in model.catalog:
-
-		var card=button("",func(): _choose(spec.kind)); card.custom_minimum_size=Vector2(99,105); products.add_child(card);catalog_cards[spec.kind]=card
-		var v=VBoxContainer.new(); v.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_top=1; v.offset_left=4; v.offset_right=-4; card.add_child(v)
-		var icon_holder=Control.new(); icon_holder.custom_minimum_size=Vector2(91,57); icon_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.add_child(icon_holder)
-		var icon=Illustration.new(); icon.icon_kind=model.furniture_art_kind(spec.kind); icon_holder.add_child(icon)
-		var title=label(spec.name,11); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(title)
-		var price=label("",11,Color("7b856c")); price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(price);catalog_prices[spec.kind]=price
-
+	virtual_catalog=model.catalog.size()>RESIDENT_CARD_LIMIT
+	var products=Control.new() if virtual_catalog else HBoxContainer.new()
+	products.mouse_filter=Control.MOUSE_FILTER_PASS
+	products.add_theme_constant_override("separation",8)
+	scroll.add_child(products)
+	if not virtual_catalog:
+		for spec in model.catalog:_make_catalog_card(products,spec.kind,{"kind":spec.kind})
 	build_panel=build_tools.build();column.add_child(build_panel);build_panel.hide()
 	compact_ui=CompactUI.new(self);compact_ui.setup()
 	_filter_catalog()
+
+func _make_catalog_card(products,kind:String,binding:Dictionary)->Button:
+	var card=button("",func():
+		if binding.kind!="" and binding.get("pressed_kind",binding.kind)==binding.kind:
+			_choose(binding.kind)
+		binding.erase("pressed_kind"))
+	card.button_down.connect(func():binding.pressed_kind=binding.kind)
+	card.custom_minimum_size=Vector2(99,105)
+	products.add_child(card)
+	catalog_cards[kind]=card
+	var v=VBoxContainer.new(); v.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_top=1; v.offset_left=4; v.offset_right=-4; card.add_child(v)
+	var icon_holder=Control.new(); icon_holder.custom_minimum_size=Vector2(91,57); icon_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.add_child(icon_holder)
+	var icon=Illustration.new(); icon.icon_kind=model.furniture_art_kind(kind); icon_holder.add_child(icon)
+	var title=label(model.name_of(kind),11); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(title)
+	var price=label("",11,Color("7b856c")); price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(price);catalog_prices[kind]=price
+
+	return card
 
 func _catalog_group(kind:String)->String:
 	kind=model.service_kind(kind)
@@ -377,17 +391,50 @@ func _catalog_group(kind:String)->String:
 	if kind in ["sink","bin"]:return "Cleaning"
 	return "Decor"
 
-func _filter_catalog():
-	catalog_stock.clear()
+# Small catalogs keep all controls for native focus traversal. Larger ones
+# retain only ordered IDs, with the Shop owning the visible controls.
+const RESIDENT_CARD_LIMIT=24
+var virtual_catalog=false
+var catalog_groups={}
+var catalog_order={}
+var catalog_products:Array=[]
+var indexed_size=-1
+
+# Call after replacing metadata or reordering a live catalog in place.
+# Names, prices and stock are always read from the model on refresh.
+func rebuild_catalog_index():
+	catalog_groups.clear()
+	catalog_order.clear()
 	for spec in model.catalog:
 		var kind=str(spec.kind)
-		if not catalog_cards.has(kind):continue
-		var owned=catalog_mode=="Storage"
-		# One ownership read per kind per refresh; the shared shelf reuses it.
-		catalog_stock[kind]=model.stored_ids(kind).size() if owned or kind=="register" else 0
-		var shown=int(catalog_stock[kind])>0 if owned else not bool(spec.get("hidden",false))
-		catalog_cards[kind].visible=shown and _catalog_group(kind)==catalog_category
-	if category_buttons.has("Build"):category_buttons.Build.visible=catalog_mode=="Shop"
+		catalog_order[kind]=catalog_order.size()
+		if spec.get("hidden",false):continue
+		var group=_catalog_group(kind)
+		if not catalog_groups.has(group):catalog_groups[group]=[]
+		catalog_groups[group].append(kind)
+	indexed_size=model.catalog.size()
+
+func _filter_catalog():
+	if indexed_size!=model.catalog.size():rebuild_catalog_index()
+	var owned=catalog_mode=="Storage"
+	catalog_stock.clear()
+	if owned:
+		var counts=Model.Storage.counts(model)
+		var kinds=counts.keys()
+		kinds.sort_custom(func(a,b):return catalog_order.get(a,-1)<catalog_order.get(b,-1))
+		catalog_products=[]
+		for kind in kinds:
+			if not catalog_order.has(kind):continue
+			catalog_stock[kind]=counts[kind]
+			if _catalog_group(kind)==catalog_category:catalog_products.append(kind)
+	else:
+		catalog_products=catalog_groups.get(catalog_category,[])
+		catalog_stock["register"]=model.stored_ids("register").size()
+	if not virtual_catalog:
+		for kind in catalog_cards:
+			catalog_cards[kind].visible=kind in catalog_products
+			if not catalog_stock.has(kind):catalog_stock[kind]=0
+	if category_buttons.has("Build"):category_buttons.Build.visible=not owned
 func _set_catalog_mode(mode:String):
 	if mode not in ["Shop","Storage"]:return
 	catalog_mode=mode
@@ -568,8 +615,9 @@ func _update_ui():
 	pause_button.text="Resume" if paused else "Pause"
 	edit_button.text="Done decorating" if editing else "Decorate"
 	if is_instance_valid(business_button):business_button.text="Close cafe" if model.operating_open else "Open cafe"
-	for kind in catalog_prices:
-		var cost=model.price_of(kind);catalog_prices[kind].text="Included" if cost==0 else Money.amount(cost)+" coins"
+	if not virtual_catalog:
+		for kind in catalog_prices:
+			var cost=model.price_of(kind);catalog_prices[kind].text="Included" if cost==0 else Money.amount(cost)+" coins"
 	if is_instance_valid(expand_button):
 		expand_button.disabled=model.expanded or save_recovery_blocked
 		var next_plot=model.next_parcel()
