@@ -47,6 +47,13 @@ const BUS_DOOR=Vector2(-10.345,10.1)
 const WAITING_POINTS=[Vector2(-12,6.95),Vector2(-12,8.3),Vector2(-12,9.5)]
 const STOP_BENCH=Rect2(-13.05,6.3,.55,3.2)
 const STOP_POSTS=[Vector2(-13.3,5.75),Vector2(-13.3,10.15),Vector2(-11.8,5.75),Vector2(-11.8,10.15)]
+# Low planting clusters stay on grass and share the existing pocket painter.
+const GARDEN_POCKETS=[
+	[Vector2(.83,9.78),1,.82],[Vector2(1.46,10.05),3,1.05],[Vector2(.57,10.34),0,.58],
+	[Vector2(12.60,.46),1,.79],[Vector2(12.83,.91),3,.87],[Vector2(13.31,.62),2,.60],
+	[Vector2(7.25,13.74),1,.70],[Vector2(7.86,14.36),3,.86],
+	[Vector2(14.13,11.35),0,.62],[Vector2(14.81,11.79),2,.65],
+]
 const POCKETS=[Vector2(-13.75,4),Vector2(-12,-5),Vector2(.7,17),Vector2(8.9,14.2),Vector2(16,-5.2),Vector2(21.4,15.3),Vector2(15.8,19.7)]
 
 static func inspection_bounds(tile:Vector2)->Rect2:
@@ -260,6 +267,7 @@ static func draw_props(a,under_roof:Callable=Callable(),front_people:Callable=Ca
 	# All low ground plants precede elevated structures. Never paint a ground
 	# pocket over the roof just because its projected anchor overlaps the canopy.
 	for i in range(POCKETS.size()):draw_pocket(a,POCKETS[i],i%3)
+	for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])
 	for i in range(BUFFER_PLANTING.size()):draw_pocket(a,BUFFER_PLANTING[i],i)
 	draw_shelter(a,under_roof)
 	if front_people.is_valid():front_people.call()
@@ -374,9 +382,11 @@ static func draw_car(a,p:Vector2,direction:int,color):
 	for z in [-length*.67,length*.67]:
 		a.ellipse(a.iso(p.x-half,p.y+z,5),Vector2(4.6,5.8)*a.ui_scale*a.zoom,"657569")
 	var corners=[Vector2(p.x-half,p.y-length),Vector2(p.x+half,p.y-length),Vector2(p.x+half,p.y+length),Vector2(p.x-half,p.y+length)]
-	for side in [[0,1],[1,2],[2,3],[3,0]]:
-		var u=corners[side[0]];var v=corners[side[1]]
-		a.poly([a.iso(u.x,u.y,5),a.iso(v.x,v.y,5),a.iso(v.x,v.y,22),a.iso(u.x,u.y,22)],color)
+	var body=Color(color)
+	for side in 4:
+		var u:Vector2=corners[side];var v:Vector2=corners[(side+1)%4]
+		var tone=body.darkened(.12 if side%2==1 else .06)
+		a.poly([a.iso(u.x,u.y,5),a.iso(v.x,v.y,5),a.iso(v.x,v.y,22),a.iso(u.x,u.y,22)],tone)
 	a.rounded_poly([a.iso(p.x-half,p.y-length,22),a.iso(p.x+half,p.y-length,22),a.iso(p.x+half,p.y+length,22),a.iso(p.x-half,p.y+length,22)],5*a.ui_scale*a.zoom,color)
 	# Small inset cabin, sloping windscreens and soft roof use 2D ink shapes.
 	var cabin=length*.58
@@ -386,8 +396,16 @@ static func draw_car(a,p:Vector2,direction:int,color):
 	a.rounded_poly([a.iso(p.x-half*.72,p.y-cabin*.65,34),a.iso(p.x+half*.72,p.y-cabin*.65,34),a.iso(p.x+half*.72,p.y+cabin*.65,34),a.iso(p.x-half*.72,p.y+cabin*.65,34)],3*a.ui_scale*a.zoom,color)
 	for z in [-length*.67,length*.67]:
 		a.ellipse(a.iso(p.x+half,p.y+z,5),Vector2(4.6,5.8)*a.ui_scale*a.zoom,"657569")
+	var scale=a.ui_scale*a.zoom
+	for z in [-length*.67,length*.67]:
+		a.ellipse(a.iso(p.x+half,p.y+z,5),Vector2(1.95,2.55)*scale,"b6bca7")
+	# A narrow body-coloured mullion defines the two side windows.
+	a.poly([a.iso(p.x+half*.85,p.y-.031,22),a.iso(p.x+half*.85,p.y+.031,22),a.iso(p.x+half*.72,p.y+.022,34),a.iso(p.x+half*.72,p.y-.022,34)],body.darkened(.16))
 	var front=p.y+length*direction
-	for x in [-half*.6,half*.6]:a.ellipse(a.iso(p.x+x,front,14),Vector2(2.5,2)*a.ui_scale*a.zoom,"eee4c8")
+	var rear=p.y-length*direction
+	for x in [-half*.6,half*.6]:
+		a.ellipse(a.iso(p.x+x,front,14),Vector2(2.5,2)*scale,"eee4c8")
+		a.ellipse(a.iso(p.x+x,rear,14),Vector2(2,1.7)*scale,"b27864")
 static func bus_point(a,p:Vector2,x:float,z:float,h:float)->Vector2:
 	return a.iso(p.x+x,p.y+z,h)
 

@@ -1916,6 +1916,10 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	var exact_idle_model:bool=get_script().get_base_script()==null and model.get_script()==Model
 	var door_apertures:Variant=[null] if exact_idle_model and not model.wall_attachments.is_empty() else null
 	var checkout_cells:Variant=null
+	# Local first-touch bin geometry, invalidated by the stock navigation cache.
+	var bin_memo:Variant=null
+	var bin_memo_navigation:Variant=null
+	var bin_memo_revision:int=model.revision if exact_idle_model else -1
 	var station_ordinals={}
 	var bins=[]
 	for ordinal in model.items.size():
@@ -1942,8 +1946,20 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 			var first:int=station_ordinals.get(cell,after_last)
 			var workface:bool=first<after_last
 			for entry in bins:
-				if int(entry[0])>=first:break
-				if model.bin_service_cells(entry[1]).has(cell):workface=true;break
+				var bin_ordinal:=int(entry[0])
+				if bin_ordinal>=first:break
+				var service_cells:Array[Vector2i]
+				if not exact_idle_model or model.revision!=bin_memo_revision:
+					service_cells=model.bin_service_cells(entry[1])
+				else:
+					if bin_memo==null or not is_same(bin_memo_navigation,model._navigation_signature):
+						bin_memo={}
+						bin_memo_navigation=model._navigation_signature
+					# A route query can invalidate the wall index without advancing revision.
+					if model._wall_index_revision!=model.revision or not bin_memo.has(bin_ordinal):
+						bin_memo[bin_ordinal]=model.bin_service_cells(entry[1])
+					service_cells=bin_memo[bin_ordinal]
+				if service_cells.has(cell):workface=true;break
 			if workface:continue
 			if not exact_idle_model:
 				if not _idle_cell_clear(cell,index,claimed):continue

@@ -211,14 +211,17 @@ static func casing_front(host:Dictionary)->Vector2:
 	# by the next wall slice at some zoom/pan phases. Keep the same front plane.
 	if host.has("visual_front"):return front(host)
 	return front(host)+(host.normal.normalized()*.008 if not host.shell else -host.normal.normalized()*.01)
+static func is_storefront_door(opening:Dictionary)->bool:
+	return opening.kind=="door" and opening.host.axis=="z" and is_zero_approx(opening.a.x)
 static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHITE):
 	var host:Dictionary=opening.host;var axis:Vector2=(host.b-host.a).normalized()
 	var near=casing_front(host)
 	var far=back(host);var a:Vector2=opening.a;var b:Vector2=opening.b
 	var low=float(opening.bottom);var high=float(opening.top)
 	var half=frame_half_width(opening)
-	var color=Color("597d60")*Color(tint.r,tint.g,tint.b,alpha*tint.a)
-	var reveal=Color("dce2c9")*Color(tint.r,tint.g,tint.b,alpha*tint.a)
+	var entrance=is_storefront_door(opening)
+	var color=tinted("395746" if entrance else "597d60",alpha,tint)
+	var reveal=tinted("c9b68f" if entrance else "dce2c9",alpha,tint)
 	# Reveal is inside the aperture but overlaps the frame's one-pixel lower
 	# lip. Draw it before all casing slices, never from a later jamb entry.
 	if part=="reveal":
@@ -238,11 +241,18 @@ static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHIT
 			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bf.x,bf.y,high),view.iso(af.x,af.y,high)],Color(.68,.84,.79,.18*alpha))
 			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bb.x,bb.y,low),view.iso(ab.x,ab.y,low)],Color("edf0d8")*Color(1,1,1,alpha))
 			quad(view,[view.iso(left.x,left.y,low+1),view.iso(right.x,right.y,low+1),view.iso(right.x,right.y,low-3),view.iso(left.x,left.y,low-3)],tinted(color,alpha,tint))
+static func entrance_mat(view,opening:Dictionary):
+	if not is_storefront_door(opening):return
+	var a:Vector2=opening.a+Vector2(.035,.11)
+	var b:Vector2=opening.b+Vector2(.035,-.11)
+	quad(view,[view.iso(a.x,a.y),view.iso(b.x,b.y),view.iso(b.x+.53,b.y),view.iso(a.x+.53,a.y)],"6b7659")
+	a+=Vector2(.055,.045);b+=Vector2(.055,-.045)
+	quad(view,[view.iso(a.x,a.y),view.iso(b.x,b.y),view.iso(b.x+.42,b.y),view.iso(a.x+.42,a.y)],"bda578")
 static func threshold(view,opening:Dictionary):
 	if opening.kind!="door":return
 	var host:Dictionary=opening.host;var a:Vector2=opening.a;var b:Vector2=opening.b
 	var near=front(host);var far=back(host)
-	quad(view,[view.iso(a.x+near.x,a.y+near.y),view.iso(b.x+near.x,b.y+near.y),view.iso(b.x+far.x,b.y+far.y),view.iso(a.x+far.x,a.y+far.y)],"e4dbb8")
+	quad(view,[view.iso(a.x+near.x,a.y+near.y),view.iso(b.x+near.x,b.y+near.y),view.iso(b.x+far.x,b.y+far.y),view.iso(a.x+far.x,a.y+far.y)],"baa477" if is_storefront_door(opening) else "e4dbb8")
 static func hit_host(view,screen:Vector2,host:Dictionary)->bool:
 	var height=128.0 if host.height=="full" else 58.0;var a:Vector2=host.a+front(host);var b:Vector2=host.b+front(host)
 	return Geometry2D.is_point_in_polygon(screen,PackedVector2Array([view.iso(a.x,a.y),view.iso(b.x,b.y),view.iso(b.x,b.y,height),view.iso(a.x,a.y,height)]))
