@@ -40,6 +40,17 @@
 # b3c418f56708a00ea116e01955513eaecea0c62ef5b33295dd1fcc03ff544b01.
 # Frozen screenshots retain their original evidence. Hosted run below is
 # separate from these Windows checks.
-CURRENT_MAIN_SHA256 = "a5ec2f9f07fb215f071e7bddc4028f2998d9c342409661735c60d9fe8cbf5f77"
-ENGINE_TESTED_COMMIT = "cee189522c2eaec225b2608bbe7ad47c6163fc19"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48940189419"
+# CURRENT_MAIN_SHA256 = "a5ec2f9f07fb215f071e7bddc4028f2998d9c342409661735c60d9fe8cbf5f77"
+# ENGINE_TESTED_COMMIT = "cee189522c2eaec225b2608bbe7ad47c6163fc19"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48940189419"
+
+# PR #534 virtual shelf. Windows Godot 4.6.3, exact Main and Shop bytes.
+# Storage 478/707, toolbar 4046 and picking 279. Live 100/1000/10000
+# definition journeys, native and accelerated Web frame samples. Mail
+# claim/UI and Cloud recovery UI used a disposable user://tmp adapter in
+# cafe_web_save.gd on Windows. No frozen capture or atlas was replaced.
+# Evidence SHA256 0572343725d26362d0034606b90b4b03b2a223bd07daaf7a9fe8781f172bfe7d
+# The first hosted run identifies the source before updating these pins.
+CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
+ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"

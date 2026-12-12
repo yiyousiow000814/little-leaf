@@ -26,7 +26,9 @@ spec.loader.exec_module(review)
 # Superseded Shop SHA256 c925593714ab454d602c571680d3db8caa2dcb38fd665eadee1a5a97b36d528a.
 # ee10954 decor thumbnails passed Storage UI and picking on Windows headless.
 # See current_main_review_receipt for both exact-source reports.
-CURRENT_SHOP_SHA = "be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27"
+# Superseded Shop SHA256 be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27.
+# Virtual window evidence is reviewed alongside Main in current_main_review_receipt.
+CURRENT_SHOP_SHA = "f079307018fd3ae6fdbd6cb59dd6d6eda8a06632030672f9ed7a6667d560f488"
 STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.
