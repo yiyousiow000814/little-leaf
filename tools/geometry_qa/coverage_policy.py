@@ -141,6 +141,6 @@ def coverage_contract(assets):
     for asset in assets:
         variants = furniture_regions.cases(asset)
         if variants:
-            for rule in ("GEO14", "GEO18"):
+            for rule in ("GEO05", "GEO06", "GEO14", "GEO18"):
                 required[asset.id, rule] = tuple(CaseRequirement(k, furniture_regions.REFERENCE) for k in variants)
     return CoverageContract(required_cases=required, exemptions=exempt)

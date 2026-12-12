@@ -28,6 +28,36 @@ class FurnitureRegions(unittest.TestCase):
         with self.assertRaises(ValueError):
             regions.check_cells(cells, expected, [8, 4])
 
+    def test_single_image_still_requires_four_requested_turns(self):
+        from copy import deepcopy
+        asset = Asset("atlas-part:future", "atlas-part", FURNITURE_ATLAS, dict(
+            parent="atlas:furniture", coordinate_space="furniture-art-local",
+            visual_bounds=dict(representation="declared atlas crop", rect=[-2, -3, 5, 7]),
+            transforms=dict(baked_quarter_turns=[0])))
+        owners = {"future/0": asset}
+        source = [20, 0, 20, 28]
+        receipts = {}
+        for name, dx, dh in (("control", 0, 0), ("pivot", 1, 0), ("dimensions", 0, 1)):
+            draws = {f"future/{i}": [
+                [[-2+dx, -3, 5, 7+dh], source, False, True],
+                [[-19.25+dx, 38.5, 5, 7+dh], source, False, True],
+            ] for i in range(4)}
+            receipts[name] = dict(cells={"future/0": [source, [1, 1, 18, 26]]}, draws=draws)
+        for actual, expected in regions.compare_draws(receipts, owners).values():
+            self.assertEqual(actual, expected)
+        for fault in ("missing", "wrong-source", "unmutated", "collateral"):
+            damaged = deepcopy(receipts)
+            if fault == "missing":
+                del damaged["control"]["draws"]["future/2"]
+            elif fault == "wrong-source":
+                damaged["control"]["draws"]["future/3"][0][1] = [0, 0, 20, 28]
+            elif fault == "unmutated":
+                damaged["pivot"] = damaged["control"]
+            else:
+                damaged["dimensions"]["draws"]["future/1"][1][0][0] += 1
+            with self.assertRaises(ValueError):
+                regions.compare_draws(damaged, owners)
+
     def test_alpha_envelope(self):
         crop = [0, 0, 4, 4]
         blank = [0, 0, 0, 0]
