@@ -14,7 +14,7 @@
 
 ## 当前状态与验收范围
 
-- **Foundation / Geometry** · [#554](https://github.com/yiyousiow000814/little-leaf/pull/554) 与 [#555](https://github.com/yiyousiow000814/little-leaf/pull/555) 已合入主线，分别覆盖图集绘制和跨重启所有权验证。[#558](https://github.com/yiyousiow000814/little-leaf/pull/558) 提供[尺寸基准、原画校准与离线交付约定](art-audio/master-geometry.md)。[#560](https://github.com/yiyousiow000814/little-leaf/pull/560) 落实已确认的方桌 1 × 1 格桌面与配套座椅校准。[#564](https://github.com/yiyousiow000814/little-leaf/pull/564) 扩展离线资产清单、绘制顺序和原始透明度校验。其他新比例仍待确认，完整几何验收、运行时切换与发布均未完成。
+- **Foundation / Geometry** · [#554](https://github.com/yiyousiow000814/little-leaf/pull/554) 与 [#555](https://github.com/yiyousiow000814/little-leaf/pull/555) 已合入主线，分别覆盖图集绘制和跨重启所有权验证。[#558](https://github.com/yiyousiow000814/little-leaf/pull/558) 提供[尺寸基准、原画校准与离线交付约定](art-audio/master-geometry.md)。[#560](https://github.com/yiyousiow000814/little-leaf/pull/560) 落实已确认的方桌 1 × 1 格桌面与配套座椅校准。[#564](https://github.com/yiyousiow000814/little-leaf/pull/564) 扩展离线资产清单、绘制顺序和原始透明度校验。[#565](https://github.com/yiyousiow000814/little-leaf/pull/565) 提供地形拼接、显示透明度和员工连续轨迹检测。其他新比例仍待确认，完整几何验收、运行时切换与发布均未完成。
 
 - **ECO01–ECO10** · [#537](https://github.com/yiyousiow000814/little-leaf/issues/537) tracks [draft PR #539](https://github.com/yiyousiow000814/little-leaf/pull/539) and [offline calibration](development/economy-qualification.md). [Draft PR #544](https://github.com/yiyousiow000814/little-leaf/pull/544) adds [offline product classification and pricing](development/product-pricing.md) for ECO01, ECO02 and ECO10. Live prices, progression and save policy remain unchanged pending qualification and owner review.
 
