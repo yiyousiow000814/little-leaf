@@ -15,7 +15,16 @@ func state_row(game,record:Dictionary)->Array:
   state.append([staff.role,staff.pos.x,staff.pos.y,staff.destination.x,staff.destination.y,staff.blocked_reason])
  return state
 
-func replay(cadence:int)->Dictionary:
+func replay(cadence:int,presentation:int=-1)->Dictionary:
+ # Preserve the original coupled replay and its 60 Hz receipt format.
+ var separate=presentation>=0
+ var frequency=120 if separate else 60
+ var visual_rng=RandomNumberGenerator.new()
+ visual_rng.seed=REPLAY_SEED
+ var visual_time=0
+ var visual_step=visual_rng.randi_range(1,8) if presentation==0 else int(120.0/maxi(1,presentation))
+ var draws=0
+ var contacts=[]
  var rng=RandomNumberGenerator.new()
  rng.seed=REPLAY_SEED
  var payments=[]
@@ -39,26 +48,38 @@ func replay(cadence:int)->Dictionary:
  var custody=[]
  var ticket=[]
  var token=int(game.service_guests[id].token)
- while ticks<200*60 and game.service_guests.has(id):
-  var step=rng.randi_range(1,4) if cadence==0 else int(60.0/cadence)
-  var delta=step/60.0
+ while ticks<200*frequency and game.service_guests.has(id):
+  var step=rng.randi_range(1,int(frequency/15.0)) if cadence==0 else int(float(frequency)/cadence)
+  if separate and receipt.commands.size()<3:
+   step=mini(step,[9000,9600,10200][receipt.commands.size()]-ticks)
+  var delta=step/float(frequency)
   # Replay only the first real walk-in. Leave service, contacts, checkout and
   # wage clocks entirely under the production controller.
   game.model._arrival_elapsed=0.0
   game._process(delta)
-  game.illustration._process(delta)
   ticks+=step
+  if separate:
+   while visual_time+visual_step<=ticks:
+    game.illustration._process(visual_step/120.0)
+    visual_time+=visual_step
+    draws+=1
+    for staff in game.staff_states:
+     if staff.art_contact and staff.art_action in ["collecting_plate","collecting_drink"] and staff.art_action not in contacts:
+      contacts.append(staff.art_action)
+    if presentation==0:visual_step=visual_rng.randi_range(1,8)
+  else:
+   game.illustration._process(delta)
   if not game.service_guests.has(id):break
   var record=game.service_guests[id]
   var guest=record.guest
   if int(record.token)!=token or record.recipes!=menu:
    check(false,"guest token or order changed at "+str(ticks));break
-  if cadence==0:
-   if ticks>=75*60 and receipt.commands.is_empty():
+  if separate or cadence==0:
+   if ticks>=75*frequency and receipt.commands.is_empty():
     game._toggle_business()
     check(not game.model.operating_open and guest.phase=="cooking","close during an admitted meal")
     receipt.commands.append([ticks,"close"])
-   elif ticks>=80*60 and receipt.commands.size()==1:
+   elif ticks>=80*frequency and receipt.commands.size()==1:
     var before=state_row(game,record)
     game.paused=true
     game._process(.5);game.illustration._process(.5)
@@ -71,7 +92,7 @@ func replay(cadence:int)->Dictionary:
     record=game.service_guests[id];guest=record.guest
     check(before==state_row(game,record),"reopen retains the interrupted order")
     receipt.commands.append([ticks,"pause, save and reload"])
-   elif ticks>=85*60 and receipt.commands.size()==2:
+   elif ticks>=85*frequency and receipt.commands.size()==2:
     game._toggle_business()
     check(game.model.operating_open,"reopen cafe")
     receipt.commands.append([ticks,"open"])
@@ -100,6 +121,9 @@ func replay(cadence:int)->Dictionary:
  check(receipt.payment_tick>0 and not ticket.is_empty() and payments==[[id,game.model.MEAL_PAYMENT]],"one cashier signal per diner")
  check(game.model.total_earned==game.model.MEAL_PAYMENT and game.model.coins==initial[1]+game.model.total_earned-game.model.total_wages_paid and game.model.wages_due==0,"cash and payroll reconcile")
  if cadence==0:check(receipt.commands.size()==3,"every scheduled command executed")
+ if separate:
+  receipt.presentation_updates=draws
+  receipt.presentation_contacts=contacts
  receipt.digest=JSON.stringify(receipt.steps).sha256_text()
  receipt.rng_end=str(rng.state)
  await release_game(game)
