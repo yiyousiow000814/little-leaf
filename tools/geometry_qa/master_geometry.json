@@ -1,5 +1,17 @@
 {
   "version": 2,
+  "handoff": {
+    "required": ["placement_turns","blit_directions","crop_pivot","physical_dimensions","support_volume","sockets","motion","depth_order","source_alpha","displayed_owner","seams","regeneration"],
+    "dynamic_slots": ["heat","payload"],
+    "space": "top-left px, +y down, region [x,y,w,h) in page texels, pivot relative to untrimmed draw origin after crop compensation",
+    "sampling": "declare straight or premultiplied per page and matching blend, filtering, edge policy and padding in texels",
+    "seams": "label silhouette, internal join and intended gap separately, supply joint overlap masks per view and transition, compare final composite at display scale",
+    "sockets": "parent key, bind transform, child-local pivot, grip and tip endpoints, handedness, ordered transform samples and interpolation",
+    "motion": "action, view, variant, timebase, ordered samples, contacts, entry, exit, interruption and foreground reach split",
+    "depth_order": "stable owner, part, transform, comparator and tie order at presentation including live slots and overlays",
+    "displayed_owner": "presented frame and camera, front-to-back filtered coverage, owner and blocker, press and release, invalidate stale frame",
+    "regeneration": "source tree, producer, toolchain, input and page hashes, import settings and exact replay command"
+  },
   "units": {
     "ground": "logical tile (x,z)",
     "height": "positive up, presentation art pixels",
