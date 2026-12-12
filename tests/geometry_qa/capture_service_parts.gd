@@ -127,6 +127,9 @@ class Artist extends "res://scripts/rendering/illustrated_cafe.gd":
 			"apparel:shoe":
 				dc.shoe(Vector2.ZERO, request.near, Vector2.RIGHT)
 			"species:0", "species:1", "species:2":
+				if request.get("slot","")=="guest_tail":
+					dc.draw_apparel(request.species, false)
+					return
 				dc.blink = request.blink
 				dc.chef_hat = request.toque
 				dc.head(request.species, dc.FUR[request.species])
@@ -192,7 +195,7 @@ func scene_requests():
 func requests(artist):
 	var selection = OS.get_environment("LEAF_PARTS_SET")
 	if selection == "scene":return scene_requests()
-	if not selection.is_empty():return {}
+	if selection not in ["", "appearance"]:return {}
 	var parts = {}
 	# #557 can supply the same appearance requests it recorded in service.
 	var demand = OS.get_environment("LEAF_BAKE_REQUESTS")
@@ -201,12 +204,23 @@ func requests(artist):
 		if not rows is Array:return {}
 		for row in rows:
 			if not row is Array or row.is_empty():return {}
-			if row[0] != "body":continue
+			if selection.is_empty() and row[0] != "body":continue
 			if row.size() != 4 or typeof(row[1]) not in [TYPE_FLOAT, TYPE_INT] or not row[2] is bool:return {}
 			if row[1] != int(row[1]) or int(row[1]) not in [0, 1, 2]:return {}
+			if row[0] == "wear":
+				if not row[3] is bool:return {}
+				var suffix = "%d-%s" % [int(row[1]), "back" if row[2] else "front"]
+				if row[3]:
+					parts["apron-"+suffix] = {"asset":"apparel:staff_apron", "back":row[2], "species":int(row[1])}
+				elif row[2]:
+					parts["tail-"+suffix] = {"asset":"species:"+str(int(row[1])), "slot":"guest_tail", "back":true, "species":int(row[1])}
+				# The original front guest pass draws nothing.
+				continue
+			if row[0] != "body":return {}
 			if not row[3] is String or row[3].length() != 6 or not Color.html_is_valid(row[3]) or not row[3].is_valid_hex_number():return {}
 			var key = "shirt-%d-%s-%s" % [int(row[1]), "back" if row[2] else "front", row[3]]
 			parts[key] = {"asset":"apparel:torso_shirt", "species":int(row[1]), "back":row[2], "shirt":row[3]}
+	if selection == "appearance":return parts
 	for back in [false, true]:
 		var side = "back" if back else "front"
 		# Preserve original species-dependent tail and ear occlusion.
@@ -421,19 +435,20 @@ func run():
 			return
 	masks.close()
 	var steam = []
-	artist.furniture_art._prepare_stove_steam_meshes()
-	for mesh in artist.furniture_art._stove_steam_meshes:
-		var name = "steam-%d.res" % steam.size()
-		var path = output.path_join(name)
-		if ResourceSaver.save(mesh, path) != OK:
-			quit(1)
-			return
-		steam.append({"asset":"effect:stove_steam", "file":name, "sha256":FileAccess.get_sha256(path)})
 	var floors = {}
-	for style in preload("res://scripts/core/cafe_model.gd").FLOOR_STYLES:
-		var colors = preload("res://scripts/rendering/illustrated_ground.gd").floor_palette(style)
-		floors["floor:"+style] = {"parity":[colors[0].to_html(), colors[1].to_html()],
-			"line":preload("res://scripts/rendering/illustrated_ground.gd").floor_line(style).to_html()}
+	if OS.get_environment("LEAF_PARTS_SET") != "appearance":
+		artist.furniture_art._prepare_stove_steam_meshes()
+		for mesh in artist.furniture_art._stove_steam_meshes:
+			var name = "steam-%d.res" % steam.size()
+			var path = output.path_join(name)
+			if ResourceSaver.save(mesh, path) != OK:
+				quit(1)
+				return
+			steam.append({"asset":"effect:stove_steam", "file":name, "sha256":FileAccess.get_sha256(path)})
+		for style in preload("res://scripts/core/cafe_model.gd").FLOOR_STYLES:
+			var colors = preload("res://scripts/rendering/illustrated_ground.gd").floor_palette(style)
+			floors["floor:"+style] = {"parity":[colors[0].to_html(), colors[1].to_html()],
+				"line":preload("res://scripts/rendering/illustrated_ground.gd").floor_line(style).to_html()}
 	var manifest = {"floors":floors, "revision":revision, "engine":Engine.get_version_info().string,
 		"scale":SCALE, "gutter":PAD, "alpha":"premultiplied", "coverage_sha256":FileAccess.get_sha256(stream),
 		"parts":metadata, "occluded":occluded, "steam":steam}
