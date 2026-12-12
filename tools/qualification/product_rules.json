@@ -1,0 +1,110 @@
+{
+  "table_set": {
+    "category": "furniture",
+    "market": "commercial",
+    "unit": "kit",
+    "method": "seating",
+    "essential": true,
+    "basic": "table_set",
+    "reference": "table_set"
+  },
+  "stove": {
+    "category": "kitchen",
+    "market": "commercial",
+    "unit": "unit",
+    "method": "service",
+    "essential": true,
+    "basic": "stove",
+    "reference": "stove"
+  },
+  "beverage": {
+    "category": "kitchen",
+    "market": "commercial",
+    "unit": "unit",
+    "method": "service",
+    "essential": true,
+    "basic": "beverage",
+    "reference": "beverage"
+  },
+  "counter": {
+    "category": "kitchen",
+    "market": "commercial",
+    "unit": "unit",
+    "method": "service",
+    "essential": true,
+    "basic": "counter",
+    "reference": "counter"
+  },
+  "sink": {
+    "category": "cleaning",
+    "market": "commercial",
+    "unit": "unit",
+    "method": "service",
+    "essential": true,
+    "basic": "sink",
+    "reference": "sink"
+  },
+  "bin": {
+    "category": "cleaning",
+    "market": "commercial",
+    "unit": "unit",
+    "method": "service",
+    "essential": true,
+    "basic": "bin",
+    "reference": "bin"
+  },
+  "plant": {
+    "category": "decoration",
+    "market": "household",
+    "unit": "unit",
+    "method": "comparable",
+    "essential": false,
+    "basic": "plant",
+    "reference": "plant"
+  },
+  "lamp": {
+    "category": "decoration",
+    "market": "household",
+    "unit": "unit",
+    "method": "comparable",
+    "essential": false,
+    "basic": "lamp",
+    "reference": "lamp"
+  },
+  "bookshelf": {
+    "category": "decoration",
+    "market": "household",
+    "unit": "unit",
+    "method": "comparable",
+    "essential": false,
+    "basic": "bookshelf",
+    "reference": "bookshelf"
+  },
+  "rug": {
+    "category": "decoration",
+    "market": "household",
+    "unit": "unit",
+    "method": "comparable",
+    "essential": false,
+    "basic": "rug",
+    "reference": "rug"
+  },
+  "divider": {
+    "category": "decoration",
+    "market": "household",
+    "unit": "unit",
+    "method": "comparable",
+    "essential": false,
+    "basic": "divider",
+    "reference": "divider"
+  },
+  "floor": {
+    "category": "construction",
+    "market": "renovation",
+    "unit": "ft2",
+    "method": "coverage",
+    "essential": false,
+    "basic": "warm_oak",
+    "reference": "floor"
+  }
+}

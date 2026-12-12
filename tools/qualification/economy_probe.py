@@ -12,11 +12,11 @@ PROBE = ROOT / "tests/diagnostics/measure_economy.gd"
 LAYOUTS = "starter seat far decor debt stove chef waiter land mature team cleaner slow sparse".split()
 
 
-def execute(exe, script, args, marker, timeout):
+def execute(exe, script, args, marker, timeout, *, project=None):
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, HOME=home, APPDATA=home, LOCALAPPDATA=home,
                    XDG_DATA_HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home)
-        cmd = [exe, "--headless", "--path", ROOT / "game", "--script", script, "--", *args]
+        cmd = [exe, "--headless", "--path", project or ROOT / "game", "--script", script, "--", *args]
         run = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              timeout=timeout, encoding="utf-8")
     prefix = json.loads((ROOT / "tools/ci/toolchain.json").read_text())["godot"]["runtime_prefix"]
