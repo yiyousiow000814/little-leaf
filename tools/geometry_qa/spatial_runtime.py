@@ -269,6 +269,9 @@ def compare_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple
         binary("opening:door", rule, f"door/{name}", door.get(name), expected)
 
     routes = _group(raw.get("routes"))
+    surface = routes.get("surface")
+    record("floor:warm_oak", "GEO20", "routes/surface", surface, "warm_oak",
+           surface == "warm_oak" if isinstance(surface, str) and surface else None)
     partition = tuple(((3, z), (4, z)) for z in range(9))
     open_partition = partition[:3] + partition[4:]
     for name, finish, walls in (

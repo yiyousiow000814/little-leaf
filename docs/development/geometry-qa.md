@@ -74,13 +74,24 @@ game nor qualifies the curb, traffic or the full raster outside these samples.
 
 ### Logical footprints and intersections
 
+For GEO20 on the starter warm oak grid, require a live surface identity
+and six point routes. Independently enumerate legal shortest cardinal paths
+on the 12 × 9 floor from (2, 2), excluding the plant at (3, 2) while allowing
+the rug at (6, 2). Reject exterior and occupied targets. A full partition
+between columns 3 and 4 blocks access to (7, 2) until row 3 opens. Bypassing
+wall checks must reproduce the unrestricted detour in both partition cases
+and leave every other spatial observation intact. This scope excludes actor
+clearance, alternate floor finishes, staff scheduling and rendered movement.
+
 The ten single-tile purchases in [the spatial reference](../../tools/geometry_qa/spatial_runtime.py)
 use one cell at (4, 4) in every turn. Check the preview, installed item,
 lookup and free neighbors on a 3 × 3 grid, plus admission on row 8 and
 rejection on row 9. A shifted preview must move only those 40 anchors.
 GEO18 checks staff and guest disks against nine solids at the center,
 four edges and two corners. The enlarged disk must reject three previously
-clear points per actor and turn. The walkable rug is a negative control.
+clear points per actor and turn. The walkable rug remains clear at all seven points.
+Removing its placement exception must produce exactly the solid pattern
+for both actors in all four turns and reject the center overlap control.
 Hidden parts, included equipment and future definitions require separate review.
 
 The 18 static furniture atlas crops are image regions copied by
