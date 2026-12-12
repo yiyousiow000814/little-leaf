@@ -114,9 +114,9 @@ def main():
         "neutral_probe_status": packet["neutral_probe_status"], "silhouettes": packet["silhouettes"],
         "failures": [row for row in packet["findings"] if row["status"] == "FAIL"][:24],
     }, allow_nan=False))
-    missing = [row["label"] for row in packet["findings"]
-               if ("calibration/cooking/" in row["label"] or row["label"].endswith("/bend"))
-               and row["status"] == "UNKNOWN"]
+    actions = ("cooking", "cooking_fallback", "collecting_plate", "washing", "dropping_dishes")
+    missing = [row["label"] for row in packet["findings"] if row["status"] == "UNKNOWN"
+               and any(f"calibration/{action}/" in row["label"] for action in actions)]
     if missing:
         raise SystemExit(f"Incomplete joint or cooking pose capture: {missing}")
     if packet["neutral_probe_status"] != "PASS" or counts["FAIL"]:

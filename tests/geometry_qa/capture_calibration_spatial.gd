@@ -53,6 +53,7 @@ func _capture() -> void:
 	var art=CafeArt.new()
 	art.game=context
 	var report={
+		"fallback":_fallback(art),
 		"capture_kind":"godot-spatial-functional-calibration-v1",
 		"source_revision":revision,
 		"godot":Engine.get_version_info().string,
@@ -185,6 +186,8 @@ func _joint_samples(art,staff,turn,workface,action):
 	for index in range(21):
 		var t=index/20.0
 		var settings={"action":action,"progress":t,"mirror":flip.x,"reach_overlay":true,"hide_reach":true}
+		settings.role="cleaner" if action=="washing" else "waiter"
+		var scrub=Vector2.ZERO
 		var key="pickup_pose"
 		if action=="collecting_plate":
 			settings.pickup_grip=(ground+Furniture.KitchenGeometry.surface(Vector2(0,.27),34,turn))*flip
@@ -197,6 +200,7 @@ func _joint_samples(art,staff,turn,workface,action):
 			var seconds=[0.,.25,.5,.8,.9,1.,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,1.95,17.3,18.7,19.45,19.75,20.][index]
 			var wash=Sink.geometry(turn,seconds,1)
 			var ref=Sink.geometry(turn,1.,1)
+			scrub=(ground+wash.scrub)*flip
 			settings.reach=(ground+wash.center)*flip
 			settings.washing_seconds=seconds
 			settings.washing_basis=Transform2D(wash.basis.x*flip,wash.basis.y*flip,Vector2.ZERO)
@@ -210,9 +214,46 @@ func _joint_samples(art,staff,turn,workface,action):
 			for side in sides:
 				var arm=part if key=="pickup_pose" else part[side]
 				var slot=side if key!="pickup_pose" else "selected"
-				rows["%d/%d/%s"%[species,index,slot]]={
+				var row={
 					"side":side,"mirror":flip.x,"back":ground.y<0,
 					"shoulder":_pair(pose[side+"_shoulder"]),"elbow":_pair(arm.elbow+pose.body),
 					"hand":_pair(pose[side+"_hand"]),
 				}
+				if key=="pickup_pose" and index==13:
+					row.grip=_pair(settings.pickup_grip)
+					row.plate=_pair(part.plate+pose.body)
+					row.plate_target=_pair(settings.pickup_plate)
+				if key=="washing_pose" and part.use_near==(side=="near"):
+					row.scrub=_pair(scrub)
+				rows["%d/%d/%s"%[species,index,slot]]=row
+	return rows
+
+# No target in illustrated_cafe uses (18,-28). A direct painter caller
+# without reach uses (18,-36). Neither path has a stove grip target.
+func _fallback(art):
+	var actor=Character.new()
+	var rows={}
+	for facing in DIRECTIONS:
+		var delta=DIRECTIONS[facing]
+		var back=delta.x+delta.y<0
+		var mirror=-1 if delta.x-delta.y<0 else 1
+		for mode in ["untargeted","default"]:
+			for index in range(21):
+				var seconds=2.6*index/20.0
+				var settings={
+					"action":"cooking","role":"chef","cooking_elapsed":seconds,
+					"mirror":mirror,"reach_overlay":true,"hide_reach":true,
+				}
+				if mode=="untargeted":
+					settings.reach=Vector2(18,-28)
+				for species in range(3):
+					var pose=actor.draw(art,Vector2.ZERO,species,back,false,0.,true,false,settings)
+					var arm=pose.cooking_pose
+					rows["%s/%s/%d/%d"%[facing,mode,species,index]]={
+						"seconds":seconds,"mirror":mirror,"back":back,
+						"side":"near" if arm.use_near else "far",
+						"shoulder":_pair(pose.near_shoulder),"elbow":_pair(arm.elbow+pose.body),
+						"hand":_pair(pose.near_hand),"wrist":_pair(arm.wrist+pose.body),
+						"contact":_pair(arm.contact+pose.body),
+					}
 	return rows

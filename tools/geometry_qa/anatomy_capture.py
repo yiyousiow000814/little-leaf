@@ -31,7 +31,7 @@ def elbow_bend(points, action, limb, mirror):
     if (limb not in ("near", "far") or mirror not in (-1, 1)
             or not all(k in points for k in ("shoulder", "elbow", "hand"))):
         return None, "missing arm or facing", expected
-    if action in ("cooking", "collecting_plate"):
+    if action in ("cooking", "cooking_fallback", "collecting_plate"):
         # The hanging elbow lies below the shoulder-hand chord. Its signed
         # side reverses when the wrist crosses the shoulder, even on one arm.
         dx = points["hand"][0] - points["shoulder"][0]

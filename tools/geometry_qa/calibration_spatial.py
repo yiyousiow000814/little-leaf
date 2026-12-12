@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from math import atan2, degrees, dist, hypot
+from math import acos, atan2, degrees, dist, hypot, sin, tau
 
+from .anatomy import Band, JointLimit, joint_limit
 from .anatomy_capture import CONTACT_PX, POSITION_PX, SOURCE_CONTACT, elbow_bend
 
 from .spatial_runtime import SpatialComparison, _finite
@@ -162,6 +163,7 @@ def compare_calibration_spatial(receipt: Mapping, *, expected_source_revision: s
         if station == "stove":
             _compare_grips(station_rows, emit)
     _compare_other_elbows(station_rows, emit)
+    _compare_fallback(_group(raw.get("fallback")), emit)
     return tuple(results)
 
 
@@ -215,6 +217,7 @@ def _compare_grips(stations, emit):
                 emit(asset, "GEO26", case + "/reach", radius,
                      {"radius_px": [1, 12], "tolerance_px": CONTACT_PX},
                      1 - CONTACT_PX <= radius <= 12 + CONTACT_PX, SOURCE_CONTACT)
+                _angle(asset, case, row, (5.5, 6.5), radius, CONTACT_PX, emit)
                 error = dist(hand, target)
                 residual = dist(hand, row["solver_hand"])
                 emit(asset, "GEO27", case + "/handle",
@@ -245,3 +248,97 @@ def _compare_other_elbows(stations, emit):
                             expected["back"] = back
                             passed = False
                         emit(f"species:{species}", "GEO23", case, measured, expected, passed, CAPTURE_OBSERVER)
+                        asset = f"species:{species}"
+                        prefix = case.removesuffix("/bend")
+                        links = (5.5, 6.5) if station == "stove" else (5.25, 5.25)
+                        _links(asset, prefix, points, links, emit)
+                        if action == "collecting_plate" and index == 13:  # Ownership phase .65
+                            _contact(asset, prefix, row, "grip", links, emit)
+                        if action == "washing" and 3 <= index <= 17 and side == ("near" if back else "far"):
+                            # Active scrub and rinse (.8–18.7 s), before lowering starts.
+                            _contact(asset, prefix, row, "scrub", links, emit)
+
+
+def _angle(asset, case, row, links, radius, allowance, emit):
+    """Law of cosines from a separate action target, never the observed elbow.
+
+    These are projected kinematic limits, not approval of anatomical proportions.
+    Widen in distance space first, especially near full extension.
+    """
+    expected = {"target_radius_px": radius, "allowance_px": allowance, "links_px": links}
+    if radius is None or not all(_point(row.get(k)) for k in ("shoulder", "elbow", "hand")):
+        emit(asset, "GEO23", case + "/angle", None, expected, None, CAPTURE_OBSERVER)
+        return
+    a, b = links
+    low = max(abs(a - b), radius - allowance)
+    high = min(a + b, radius + allowance)
+    if low > high:
+        emit(asset, "GEO23", case + "/angle", "unreachable target", expected, False, CAPTURE_OBSERVER)
+        return
+
+    def angle(r):
+        return acos(max(-1, min(1, (a*a + b*b - r*r) / (2*a*b))))
+
+    band = Band(angle(low), angle(high))
+    expected["angle_rad"] = [band.minimum, band.maximum]
+    check = joint_limit(row, JointLimit("shoulder", "elbow", "hand", band),
+                        length_tolerance=POSITION_PX, angle_tolerance=1e-6)
+    emit(asset, "GEO23", case + "/angle", check.measured, expected, check.passed, CAPTURE_OBSERVER)
+
+
+def _links(asset, case, points, links, emit):
+    lengths = None
+    if all(_point(points.get(k)) for k in ("shoulder", "elbow", "hand")):
+        lengths = (dist(points["shoulder"], points["elbow"]), dist(points["elbow"], points["hand"]))
+    emit(asset, "GEO24", case + "/links", lengths, {"links_px": links, "tolerance_px": POSITION_PX},
+         None if lengths is None else all(abs(a - b) <= POSITION_PX for a, b in zip(lengths, links)),
+         CAPTURE_OBSERVER)
+
+
+def _contact(asset, case, row, target, links, emit):
+    # Compare with the furniture or dish trajectory supplied to the painter.
+    pairs = [("hand", target)]
+    if target == "grip":
+        pairs.append(("plate", "plate_target"))
+    errors = {end: dist(row[end], row[aim]) for end, aim in pairs
+              if _point(row.get(end)) and _point(row.get(aim))}
+    emit(asset, "GEO27", case + "/" + target, errors, {"maximum_error_px": POSITION_PX},
+         None if len(errors) != len(pairs) else max(errors.values()) <= POSITION_PX, CAPTURE_OBSERVER)
+    radius = dist(row["shoulder"], row[target]) if all(_point(row.get(k)) for k in ("shoulder", target)) else None
+    _angle(asset, case, row, links, radius, POSITION_PX, emit)
+
+
+def _compare_fallback(samples, emit):
+    # Independent trajectory from the 2.6 s gentle stroke contract. The
+    # shoulder-hand chord oscillates +/- .20 around two distinct rest reaches.
+    for facing, (back, mirrored) in FACINGS.items():
+        mirror = -1 if mirrored else 1
+        for mode, reach, pan_y in (("untargeted", 8.5, -28), ("default", 10.5, -36)):
+            for species in range(3):
+                asset = f"species:{species}"
+                for index in range(21):
+                    key = f"{facing}/{mode}/{species}/{index}"
+                    case = f"calibration/cooking_fallback/{key}"
+                    row = _group(samples.get(key))
+                    seconds = 2.6 * index / 20
+                    x = min(1, seconds / .4)
+                    wave = sin(tau * index / 20) * x*x * (3 - 2*x)
+                    points = {k: row[k] for k in ("shoulder", "elbow", "hand") if _point(row.get(k))}
+                    passed, measured, expected = elbow_bend(points, "cooking_fallback", "near", mirror)
+                    expected.update(back=back, seconds=seconds)
+                    if row and (row.get("mirror") != mirror or row.get("back") is not back
+                                or row.get("side") != "near" or not _finite(row.get("seconds"))
+                                or abs(row["seconds"] - seconds) > 1e-6):
+                        measured = {"pose": measured, "captured": dict(row)}
+                        passed = False
+                    emit(asset, "GEO23", case + "/bend", measured, expected, passed, CAPTURE_OBSERVER)
+                    _links(asset, case, points, (5.5, 6.5), emit)
+                    _angle(asset, case, points, (5.5, 6.5), reach + .20 * wave, POSITION_PX, emit)
+                    tip_y = pan_y + .45 + .28 * wave
+                    errors = None
+                    if len(points) == 3 and _point(row.get("contact")) and _point(row.get("wrist")):
+                        hand, elbow = row["hand"], row["elbow"]
+                        wrist = [h + (e - h) * 2 / 6.5 for h, e in zip(hand, elbow)]
+                        errors = {"wrist_px": dist(wrist, row["wrist"]), "tip_y_px": abs(row["contact"][1] - tip_y)}
+                    emit(asset, "GEO27", case + "/spatula", errors, {"maximum_error_px": POSITION_PX},
+                         None if errors is None else max(errors.values()) <= POSITION_PX, CAPTURE_OBSERVER)

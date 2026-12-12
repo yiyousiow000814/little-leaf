@@ -115,6 +115,12 @@ BEND_MUTATIONS = (
     Mutation("reflected sink elbows", "scripts/rendering/cafe_sink_wash_art.gd",
              b"elbow=shoulder+axis*distance*.5+bend", b"elbow=shoulder+axis*distance*.5-bend",
              "GEO23", "calibration/washing/turn-1/1/7/far/bend"),
+    Mutation("reflected spatula elbow", "scripts/rendering/cooking_tool_pose.gd",
+             b"elbow=shoulder+arm_axis*along+below*bend", b"elbow=shoulder+arm_axis*along-below*bend",
+             "GEO23", "calibration/cooking_fallback/east/default/0/0/bend"),
+    Mutation("shortened spatula reach", "scripts/rendering/cooking_tool_pose.gd",
+             b"var reach=float(motion.reach)", b"var reach=float(motion.reach)-.1",
+             "GEO23", "calibration/cooking_fallback/east/default/0/0/angle"),
 )
 
 
@@ -202,13 +208,16 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
         comparisons = comparator(receipt, expected_source_revision=revision)
         matched = [row for row in comparisons if (row.rule, row.case) == key]
         if suite == "bend":
-            actions = (("cooking",), ("collecting_plate",), ("washing", "dropping_dishes"))[index - 1]
-            expected = {case for rule, case in control if rule == "GEO23" and case.split("/")[1] in actions}
+            action = mutation.case.split("/")[1]
+            actions = ("washing", "dropping_dishes") if action == "washing" else (action,)
+            metric = mutation.case.split("/")[-1]
+            expected = {case for rule, case in control if rule == "GEO23" and case.endswith("/" + metric)
+                        and case.split("/")[1] in actions}
             actual = {row.case for row in comparisons if row.status == "FAIL"}
             if expected != actual or any(row.status == "UNKNOWN" for row in comparisons):
-                raise RuntimeError(f"{mutation.id}: expected only {len(expected)} reflected bends, "
+                raise RuntimeError(f"{mutation.id}: expected only {len(expected)} {metric} faults, "
                                    f"found {len(actual)} failures. Check {suite}-mutation-{index}.log")
-            print(f"{mutation.id} rejected {len(actual)} bends with unrelated probes intact")
+            print(f"{mutation.id} rejected {len(actual)} {metric} faults with unrelated probes intact")
         findings[mutation.id] = {
             "detected": len(matched) == 1 and matched[0].status == "FAIL",
             "control": control[key],

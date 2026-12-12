@@ -1,11 +1,35 @@
 """Synthetic detector controls for independent functional calibration checks."""
 import unittest
+from math import sin, sqrt, tau
 
 from tools.geometry_qa.calibration_spatial import (
     CAPTURE_KIND, FACINGS, FRONT_OFFSETS, JAMB_TESTS, STATIONS, compare_calibration_spatial,
 )
 
 REVISION = "3" * 40
+
+
+def _arm(a, b, radius, side=1):
+    along = (a**2 - b**2 + radius**2) / (2 * radius)
+    return {"shoulder": [0, 0], "elbow": [along, side * sqrt(a**2 - along**2)], "hand": [radius, 0]}
+
+
+def _fallback():
+    rows = {}
+    for facing, (back, mirrored) in FACINGS.items():
+        for mode, reach, y in (("untargeted", 8.5, -28), ("default", 10.5, -36)):
+            for index in range(21):
+                seconds = .13 * index
+                x = min(seconds / .4, 1)
+                wave = sin(tau * index / 20) * (3*x**2 - 2*x**3)
+                arm = _arm(5.5, 6.5, reach + wave * .2)
+                wrist = [h + (e - h) * 2 / 6.5 for h, e in zip(arm["hand"], arm["elbow"])]
+                for species in range(3):
+                    rows[f"{facing}/{mode}/{species}/{index}"] = {
+                        "seconds": seconds, "back": back, "mirror": -1 if mirrored else 1, "side": "near",
+                        **arm, "wrist": wrist, "contact": [18, y + .45 + wave * .28],
+                    }
+    return rows
 
 
 def _control():
@@ -35,7 +59,8 @@ def _control():
                 f"{species}/{index}/{slot}": {
                     "mirror": 1 if x > 0 else -1, "back": y < 0,
                     "side": ("near" if y < 0 else "far") if slot == "selected" else slot,
-                    "shoulder": [0, 0], "elbow": [2, -1 if slot == "far" else 1], "hand": [4, 0],
+                    **(_arm(5.5, 6.5, 4) if slot == "selected" else _arm(5.25, 5.25, 4, -1 if slot == "far" else 1)),
+                    "scrub": [4, 0], "grip": [4, 0], "plate": [6, 2], "plate_target": [6, 2],
                 }
                 for species in range(3) for index in range(21) for slot in slots
             }
@@ -52,7 +77,7 @@ def _control():
         "capture_kind": CAPTURE_KIND, "source_revision": REVISION, "godot": "4.6.3.stable.official",
         "door": {"a": [0, 5], "b": [0, 6], "top": 97, "bottom": 0, "door_count": 1,
                  "clearance": JAMB_TESTS.copy()},
-        "heads": heads, "work": work,
+        "heads": heads, "work": work, "fallback": _fallback(),
     }
 
 
@@ -63,7 +88,7 @@ def _compare(receipt):
 class CalibrationSpatialTest(unittest.TestCase):
     def test_passes_scoped_head_and_workface_control_with_distances(self):
         rows = _compare(_control())
-        self.assertEqual(len(rows), 70 + 3 * 4 * 5 * (5 + 21))
+        self.assertEqual(len(rows), 70 + 3 * 4 * (5 * 6 + 21 * 5 * 2 + 16 * 2 + 2 * 21 * 4))
         self.assertAlmostEqual(rows["calibration/cooking/2/turn-3/1.95s/links"].measured["observed_elbow_deg"], 90)
         self.assertEqual({row.status for row in rows.values()}, {"PASS"})
         self.assertEqual(rows["calibration/docking/stove/0"].measured["distance_center_to_target_tiles"], .625)
@@ -104,6 +129,32 @@ class CalibrationSpatialTest(unittest.TestCase):
         self.assertEqual(rows["calibration/washing/turn-1/0/2/far/bend"].status, "FAIL")
         self.assertEqual(rows["calibration/dropping_dishes/turn-2/1/3/near/bend"].status, "UNKNOWN")
         self.assertEqual(rows["calibration/collecting_plate/turn-3/2/4/selected/bend"].status, "FAIL")
+
+    def test_spatula_independent_angle_branch_and_clock(self):
+        data = _control()
+        samples = data["fallback"]
+        # Keep link lengths and bend sign. Hold a rest pose at peak extension.
+        samples["east/default/1/5"].update(_arm(5.5, 6.5, 10.5))
+        samples["south/untargeted/0/4"]["elbow"][1] *= -1
+        samples["west/default/2/7"]["seconds"] = 0
+        del samples["north/default/2/8"]
+        rows = _compare(data)
+        root = "calibration/cooking_fallback/"
+        for name in ("links", "bend"):
+            self.assertEqual(rows[root + "east/default/1/5/" + name].status, "PASS")
+        self.assertEqual(rows[root + "east/default/1/5/angle"].status, "FAIL")
+        self.assertEqual(rows[root + "south/untargeted/0/4/bend"].status, "FAIL")
+        self.assertEqual(rows[root + "west/default/2/7/bend"].status, "FAIL")
+        self.assertEqual(rows[root + "north/default/2/8/bend"].status, "UNKNOWN")
+
+    def test_handoff_and_wash_follow_external_contacts(self):
+        data = _control()
+        data["work"]["stove/0"]["collecting_plate"]["0/13/selected"]["plate"][1] += 1
+        data["work"]["sink/2"]["washing"]["1/8/far"]["scrub"][0] += 1
+        rows = _compare(data)
+        self.assertEqual(rows["calibration/collecting_plate/turn-0/0/13/selected/grip"].status, "FAIL")
+        for name in ("angle", "scrub"):
+            self.assertEqual(rows["calibration/washing/turn-2/1/8/far/" + name].status, "FAIL")
 
     def test_wrong_arm_and_missing_species_cannot_pass(self):
         receipt = _control()
