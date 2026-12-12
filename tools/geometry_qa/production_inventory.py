@@ -65,10 +65,15 @@ REVIEWED_BLOBS = {
 # service metadata only. No new species or attachment is installed in
 # production. Decor aliases reuse existing solid furniture painters.
 # A different painter, menu or additional file reopens review.
-EXTENSION_REVISION = "ee1095482319181755d9a28b6e704ce3e075a3b9"
+EXTENSION_REVISION = "c62b44a3a8bfb2617926b79cfa986ffdf00f8e44"
 MENU = GAMEPLAY + "cafe_menu.gd"
 EXTENSION_BLOBS = {
-    VIEW: "c933da9b4c012f35567c07a1bd6845cf81b98908",
+    # First pour, held stroke, lifted dish and asphalt overlap change
+    # existing geometry only. Keep the four producer files inseparable.
+    VIEW: "c8da8a59f70da8e47a7a273e64374f5d6acd8677",
+    SINK: "1df6cd2195aa4428b117b0b7c70c4172902475d5",
+    RENDERING + "cleaning_tool_pose.gd": "072b5b891524d2748d7e4f9a25cd175a651fbaa5",
+    NEIGHBORHOOD: "f5e257664df096c65ab906cf2287a7e500a6cf8e",
     ACTOR: "78b18cc0d61cd91315ca2a03fca6095d65ab34a2",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
 }

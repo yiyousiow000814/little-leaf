@@ -95,11 +95,11 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertTrue(any("pocket indices" in issue for issue in issues))
             self.assertTrue(any("mat painter" in issue for issue in issues))
 
-    def test_menu_review_is_bound_to_both_painters(self):
+    def test_menu_review_is_bound_to_each_producer(self):
         from unittest.mock import patch
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, (inventory.ACTOR, inventory.VIEW))
+            _copy_sources(self.root, root, set(inventory.EXTENSION_BLOBS) - {inventory.MENU})
             menu = root / inventory.MENU
             menu.parent.mkdir(exist_ok=True)
             menu.write_bytes(b"extends RefCounted\n")
