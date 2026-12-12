@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-SOURCE="aa9cdfeb6f905ec710c3dfac54530597aa399340"
+SOURCE="05d5ff2c60943f843fc8dd4495529f74fa0198bc"
 PIN="fdaa593e77479eb20d2b2a3730d995e3f8bc3268"
 
 
@@ -67,6 +67,9 @@ def exterior(z):
 		return
 	_set_art_matrix(Transform2D(rotation,scale,0.0,offset+_presentation_offset))""")
  once("\tNeighborhood.draw_props(self,", '\tif terrain_stage:stage_break(-998.95,"exterior")\n\tNeighborhood.draw_props(self,')
+ once("var collect_street=false","var separate_ground=false\nvar collect_street=false")
+ once("if use_batched_ground:ground_art.draw_floor(self)","if separate_ground and clean_plate:pass\n\telif use_batched_ground:ground_art.draw_floor(self)")
+ once("\t\t_draw_floor_mess(record)","\t\tif not (separate_ground and clean_plate):_draw_floor_mess(record)")
  once("var world_stage=false","var terrain_stage=false\nvar stage_hide=''\nvar world_stage=false")
  once("if not clean_plate:road_traffic.draw(self)", 'if not clean_plate and stage_hide!="cars":road_traffic.draw(self)')
  once("if not clean_plate:_draw_staff_ground_rings(show_service)", 'if not clean_plate and stage_hide!="rings":_draw_staff_ground_rings(show_service)')
@@ -87,7 +90,7 @@ def stage(d):
 
 def adapt(src,d,contract):
  shutil.copytree(src,d,ignore=shutil.ignore_patterns(".godot","export_templates"))
- for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd","land_bake.gd","land_view.gd","sprite_pages.gd","limb_patch.gd","dining_detail.gd"]:
+ for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd","land_bake.gd","land_view.gd","sprite_pages.gd","limb_patch.gd","dining_detail.gd","ground_assets.gd","floor_strip.gdshader"]:
   shutil.copyfile(HERE/f,d/f)
  axes=contract["world_half_axes"]
  source=(src/"scripts/rendering/illustrated_cafe.gd").read_text()
@@ -96,7 +99,7 @@ def adapt(src,d,contract):
  p=d/"project.godot"
  p.write_text(p.read_text().replace('run/main_scene="res://main.tscn"','run/main_scene="res://perf_web.tscn"'))
  p=d/'export_presets.cfg'
- p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
+ p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
  for file in ['illustrated_cafe','directional_character_art']:
   rel=Path('scripts/rendering')/(file+'.gd')
   z=(src/rel).read_text()
@@ -194,10 +197,41 @@ func _draw():
  cleanup.write_text(text)
 
 
+def requests(path):
+ # Feed an observed failed lifecycle receipt back to the offline writer.
+ # Data only. The part artist remains authoritative for every pixel.
+ doc=json.loads(Path(path).read_text(encoding="utf-8"))
+ if len(doc["data"])!=3600 or len(doc["lifetime"])!=31 or doc["errors"]:
+  raise ValueError("Expected a complete lifecycle trace")
+ result=[]
+ for name in doc["info"][1]:
+  item=json.loads(name)
+  if not isinstance(item,list) or len(item)<3 or not isinstance(item[0],str):
+   raise ValueError("Invalid request")
+  kind=item[0]
+  if len(item)!={"head":6,"wear":4,"body":4,"prop":5}.get(kind) or type(item[2])!=bool:
+   raise ValueError(name)
+  if kind!="prop" and (type(item[1])!=int or item[1]<0):
+   raise ValueError(name)
+  if kind=="wear" and type(item[3])!=bool:
+   raise ValueError(name)
+  if kind=="head" and any(type(flag)!=bool for flag in item[3:5]):
+   raise ValueError(name)
+  if kind in ("body","head") and not re.fullmatch("[0-9a-fA-F]{6,8}",item[-1]):
+   raise ValueError(name)
+  if kind=="prop" and not all(re.fullmatch("[a-z_0-9]+",v) for v in [item[1],*item[3:]]):
+   raise ValueError(name)
+  result.append(item)
+ if not result or len(result)>512:
+  raise ValueError("Expected a bounded nonempty demand list")
+ return json.dumps(result,separators=(",",":"))
+
+
 def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument("scratch",type=Path)
  parser.add_argument("arms",nargs="*",default=["bake","V","A","B","C","D","E","M"])
+ parser.add_argument("--requests",type=Path,help="Rejected WLLong result for a new WLbake")
  parser.add_argument("--engine",default=os.environ.get("GODOT_BIN","godot"))
  args=parser.parse_args()
  root=args.scratch.resolve()
@@ -209,14 +243,14 @@ def main():
   population=next((str(n) for n in [13,26,104] if arm.startswith("W"+str(n))),"")
   if population and arm[1+len(population):] not in ("bake","M","E","V","Vp","Ep","Vk","Ek"):
    parser.error("Unknown population mode")
-  if not population and arm not in "import Jbake JZ JV JVa JVp JVk JVh JEh JVi JEi WVk WEk WLVk WLEk WEp WVp WLEp WLVp Wbake WE WM WV WLbake WLE WLM WLV WLY WLX WLR WLS WEa WVa WLEa WLVa Fbake FE FM FV FLbake FLE FLM FLV Z QZ Qbake QV QM QE QLbake QLV QLM QLE QLX QLY bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
+  if not population and arm not in "import Gbake GVi GEi GZ Jbake JZ JV JVa JVp JVk JVh JEh JVi JEi WVk WEk WLVk WLEk WEp WVp WLEp WLVp Wbake WE WM WV WLbake WLLong WLE WLM WLV WLY WLX WLR WLS WEa WVa WLEa WLVa Fbake FE FM FV FLbake FLE FLM FLV Z QZ Qbake QV QM QE QLbake QLV QLM QLE QLX QLY bake Sbake Hbake HD Lbake LM LE LV A B C D D13 D26 D104 E V M SM SE SV".split():
    parser.error("Unknown arm")
-  if not (population and arm.endswith("M")) and arm not in ["import","WM","FM","WLM","FLM","WLY","WLS","JZ","Z","QZ","A","M","SM","LM","QM","QLM","QLY"] and not arm.endswith("bake"):
+  if not (population and arm.endswith("M")) and arm not in ["import","WM","FM","WLM","FLM","WLY","WLS","GZ","JZ","Z","QZ","A","M","SM","LM","QM","QLM","QLY"] and not arm.endswith("bake"):
    prerequisite={"S":"small.bin","L":"service.bin","H":"meal.bin"}.get(arm[0],"arch.bin")
    if arm.startswith("Q"):prerequisite="shift.bin" if arm.startswith("QL") else "world.bin"
-   if arm[0] in "WFJ":
+   if arm[0] in "WFJG":
     live=arm[1]=="L"
-    prerequisite=("joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+("_live" if live else "")+".bin"
+    prerequisite=("ground_scene" if arm[0]=="G" else "joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+("_live" if live else "")+".bin"
     if not (project/("terrain_live.bin" if live else "terrain.bin")).is_file():
      parser.error("Missing terrain")
    if not (project/prerequisite).is_file():
@@ -227,6 +261,7 @@ def main():
   env=dict(os.environ,HOME=profile,APPDATA=profile,LOCALAPPDATA=profile,
            XDG_CONFIG_HOME=profile,XDG_CACHE_HOME=profile,XDG_DATA_HOME=profile,
            PERF_OUTPUT=str(out),PERF_SCENE=arm)
+  env["LEAF_BAKE_REQUESTS"]=requests(args.requests) if args.requests and arm=="WLbake" else ""
   flags=["--headless","--import"] if arm=="import" else [
     "--resolution","1360x880","--fixed-fps","60","--disable-vsync","--audio-driver","Dummy"]
   log=out/"engine.log"
@@ -244,12 +279,13 @@ def main():
     cursor+=width*height
    if cursor!=(out/"coverage.a8").stat().st_size or not meta["items"]:
     raise SystemExit("Incomplete calibration")
-   if arm[0] in "WFJ":
-    if arm=="Jbake":
+   if arm[0] in "WFJG":
+    if arm=="Gbake":shutil.copyfile(out/"ground.bin",project/"ground.bin")
+    if arm in ("Jbake","Gbake"):
      for name in ("detail.bin","dining.bin"):shutil.copyfile(out/name,project/name)
     suffix="_live.bin" if arm[1]=="L" else ".bin"
     shutil.copyfile(out/"terrain.bin",project/("terrain"+suffix))
-    shutil.copyfile(out/"arch.bin",project/(("joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+suffix))
+    shutil.copyfile(out/"arch.bin",project/(("ground_scene" if arm[0]=="G" else "joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+suffix))
     continue
    shutil.copyfile(out/"arch.bin",project/{"Qbake":"world.bin","QLbake":"shift.bin","Sbake":"small.bin","Hbake":"meal.bin","Lbake":"service.bin"}.get(arm,"arch.bin"))
   elif arm!="import":
@@ -262,7 +298,7 @@ def main():
     states,overlays,n,err,_=row["contact"]
     if len(states)!=4 or not overlays or not n or err>0.001:
      raise SystemExit("Contact coverage failed")
-   if row["errors"] or len(row["data"])!=150 or row["info"][1] or row["info"][3]:
+   if row["errors"] or len(row["data"])!=(3600 if arm=="WLLong" else 150) or row["info"][1] or row["info"][3]:
     raise SystemExit(str(out))
    print(arm,"FPS",150e6/sum(v[0] for v in row["data"]))
 

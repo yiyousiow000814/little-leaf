@@ -38,6 +38,7 @@ var detail_pivot=Vector2.ZERO
 var detail_scale=1
 const DETAIL=9
 var joint_probe=false
+var ground_assets
 var paused_at=-1.0
 var limits=Vector2.ZERO
 var min_zoom=INF
@@ -53,7 +54,7 @@ var home_origin=Vector2.ZERO
 
 # Ask the real camera to constrain every sample. M, capture and E share it.
 func move_camera(i):
- var phase=TAU*i/float(W+N)
+ var phase=TAU*(i%198)/198.0 if lifetime else TAU*i/float(W+N)
  var factor=1.16-.14*cos(phase)
  art.zoom=lerpf(limits.x,limits.y,.5-.5*cos(TAU*i/(W+N-2))) if wide else home_zoom*factor
  if joint_probe:
@@ -200,7 +201,8 @@ var wardrobe={}
 var roster={}
 var solver=preload("res://scripts/rendering/directional_character_art.gd").new()
 const W=48
-const N=150
+var N=150
+var lifetime=false
 
 func bake_sheet(a):
  var dc=a.directional_character
@@ -357,6 +359,7 @@ func calibration(dir):
 
 func capture():
  var dir=OS.get_environment("PERF_OUTPUT")+"/"
+ if ground_assets:ground_assets.records=game.floor_tasks.messes.duplicate(true)
  art.record_stage=true
  game.ui.hide()
  for i in W+N:
@@ -412,6 +415,7 @@ func capture():
    art.background_cache.hide()
    vp.transparent_bg=true
    art.self_modulate=Color.TRANSPARENT
+ if ground_assets:await ground_assets.write(self,dir+"ground.bin")
  if joint_probe:dining.write(dir+"dining.bin")
  print("LAYERS ",layers.size()," ",all.size())
  art.hide()
@@ -419,6 +423,13 @@ func capture():
  a.use_retained_geometry=false
  a.sheet_callback=bake_sheet
  add_child(a)
+ var extra=OS.get_environment("LEAF_BAKE_REQUESTS")
+ if service and terrain_stage and extra!="":
+  for spec in JSON.parse_string(extra):
+   if spec[0]!="prop":spec[1]=int(spec[1])
+   var key=str(spec)
+   wardrobe[key]=spec+[key]
+  print("COVERAGE ",wardrobe.size())
  var pending=wardrobe.values()+[["ring",0,false,"ring"],["brush",0,false,"brush"],["pan",0,false,"pan"],["bubble",0,false,"bubble"],["shadow",0,false,"shadow"],["shoe",true,false,"sn"],["shoe",false,false,"sf"],["arm",4.8,false,"an"],["arm",4.4,false,"af"],["arm",4.1,false,"ln"],["arm",3.8,false,"lf"]]
  if meal_test:
   for bite in range(-1,4):pending.append(["spoon",bite,false,"bite"+str(bite)])
@@ -489,6 +500,7 @@ func _process(_delta):
   if art:art.hide()
   if world:world.project(art)
   if terrain:terrain.update(stage.transform)
+  if ground_assets:ground_assets.sync(self)
   var input_start=Time.get_ticks_usec()
   var list=art.live_rows() if job in ["E","V"] else frames[tick]
   collect=Time.get_ticks_usec()-first
@@ -522,7 +534,8 @@ func run():
  var web=OS.has_feature("web")
  job=query("scene") if web else OS.get_environment("PERF_SCENE")
  wide=job.begins_with("F")
- joint_probe=job.begins_with("J")
+ if job.begins_with("G"):ground_assets=preload("res://ground_assets.gd").new()
+ joint_probe=ground_assets!=null or job.begins_with("J")
  terrain_stage=joint_probe or wide or job.begins_with("W")
  sweep=terrain_stage or job.begins_with("Q")
  if sweep:job=job.substr(1)
@@ -537,6 +550,11 @@ func run():
  service=job.begins_with("L")
  small=service or job.begins_with("S")
  if small:job=job.substr(1)
+ lifetime=service and terrain_stage and job=="Long"
+ if lifetime:
+  N=3600
+  job="Ek"
+  report["lifetime"]=[]
  pause_probe=service and terrain_stage and job in ["R","S"]
  if pause_probe:
   report["pause_events"]=[]
@@ -598,6 +616,7 @@ func run():
   if sweep:
    art.world_stage=true
    art.terrain_stage=terrain_stage
+   art.separate_ground=ground_assets!=null
    limits=art.camera_zoom_limits()
    art.update_projection()
    home_zoom=art.zoom
@@ -650,6 +669,10 @@ func run():
   if web and joint_probe and job=="Z":trace_web(art.live_rows())
   phase_samples.append([camera_us,collect-input_us,input_us,traffic_us,depth_us,rig_us])
   data.append([now-last,pre_us-began,now-pre_us,elapsed,collect,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT)-alloc,OS.get_static_memory_usage(),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)])
+  if lifetime and (n%120==0 or n==N-1):
+   report.lifetime.append({"tick":tick,"bytes":OS.get_static_memory_usage(),"nodes":Performance.get_monitor(Performance.OBJECT_NODE_COUNT),"rigs":roster.size(),"free":free_rigs.size(),"seats":art.seat_views.size(),"guests":game.model.customers.size(),"keys":keys_cache.size(),"misses":missing.size()})
+   require(roster.size()+free_rigs.size()==pool.size(),"Leaked rig")
+   require(art.seat_views.size()<=game.model.customers.size(),"Leaked seat")
   if (layout and tick-1 in layout.STEPS) or ((job in ["Z","V"] or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]):
    if probe:probe.check(self)
    var captured=get_viewport().get_texture().get_image()
@@ -669,12 +692,15 @@ func run():
   checks.ordering(self)
   if not small:checks.litter(self)
  if pause_probe:require(report.pause_events.size()==2 and not game.paused and game.animation_time>paused_at,"Service did not resume")
- if layout:layout.finish()
+ if layout:
+  layout.finish()
+  await layout.lifecycle()
  report["isolated"]=stage_hide
  report["actors"]=high_water
  if sweep:
   report["range"]=[min_zoom,max_zoom,limits.x,limits.y]
   if wide or joint_probe:require(is_equal_approx(min_zoom,limits.x) and is_equal_approx(max_zoom,limits.y),"Incomplete zoom coverage")
+ if ground_assets:report["ground_changes"]=ground_assets.toggles
  if terrain:report["terrain"]=[terrain.page_count,terrain.tiles,terrain.bytes]
  if world:
   report["world"]=world.stats()
@@ -850,6 +876,7 @@ func prepare():
  elif small:path="res://small.bin"
  if sweep:path="res://shift.bin" if service else "res://world.bin"
  if terrain_stage:path="res://"+("joint" if joint_probe else ("wide" if wide else "land"))+("_live.bin" if service else ".bin")
+ if ground_assets:path="res://ground_scene.bin"
  if population!=52:path="res://land"+str(population)+".bin"
  var f=FileAccess.open(path,FileAccess.READ)
  var bundle=f.get_var()
@@ -898,6 +925,7 @@ func prepare():
   seconds=stream[2]
  if population!=52:count=population
  if details:load_detail()
+ if ground_assets:ground_assets.install(self)
  if dining_detail:preload("res://dining_detail.gd").new().install(self)
  if small:count=game.staff_states.size()+8
  if job.length()>1:count=int(job.substr(1))

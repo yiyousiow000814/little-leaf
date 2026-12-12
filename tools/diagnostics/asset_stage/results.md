@@ -1,4 +1,6 @@
-# Moving camera screening · #528 / #557
+# Historical Q screening · #528 / #557
+
+See the [current qualification ledger](qualification.md). This record preserves the earlier game revision and its original conclusions.
 
 Measured controller a03bbfe, Main game fa37d18c (a052f86). Godot 4.6.3 Compatibility, 1360 × 880, seed 13017. Synthetic saves suppressed. The M control draws the original game through the same driver. E uses the live model with the isolated artwork stage. Each paired scene runs M–E then E–M, 48 warmup and 150 measured post-draw intervals per process. Values average per-process statistics, with nearest-rank percentiles. FPS uses elapsed time. The clock advances in fixed 1/60 s steps. These are short engine screens with incomplete artwork coverage.
 

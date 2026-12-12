@@ -77,3 +77,42 @@ func finish():
   controller.report["writes"]=[view.creates,view.changes,view.drops]
   controller.require(view.creates==2 and view.drops==1 and view.changes==6,"Layout churn")
  model.finish_decoration_session()
+
+# Outside the measurement window. Exercise the actual half-price resale
+# after commit, then cancel twelve independent purchase sessions. Do not
+# treat frame-delayed deletion as immediate destruction.
+func lifecycle():
+ var controller=owner.get_ref()
+ var saved_mode=controller.game.process_mode
+ controller.game.process_mode=Node.PROCESS_MODE_DISABLED
+ var wallet=model.coins
+ var quoted=model.logical_refund(id)
+ var released=[]
+ if view:released.append(weakref(view.owners[id]["bookshelf"]))
+ if not controller.require(model.remove(id) and model.coins==wallet+quoted,"Resale quote changed"):return
+ if view:view.erase(id)
+ var balance=model.coins
+ var original=model.items.duplicate(true)
+ var live=[]
+ for n in 12:
+  model.begin_decoration_session()
+  id=model._next_item_id
+  if not controller.require(model.place("bookshelf",cell.x,cell.y,n%4,[]),"Repurchase failed"):return
+  if view:
+   if not controller.require(view.apply(controller.art,model.get_item(id)),"Repurchase display"):return
+   released.append(weakref(view.owners[id]["bookshelf"]))
+  if not controller.require(model.cancel_decoration_session(),"Cancel failed"):return
+  if view:view.erase(id)
+  controller.require(model.coins==balance and model.items==original and model.get_item(id).is_empty(),"Cancel changed inventory")
+  await RenderingServer.frame_post_draw
+  if view:
+   controller.require(view.owners.is_empty() and controller.painter.valid(),"Stale sprite after cancel")
+   live.append(controller.stage.get_child_count())
+ await RenderingServer.frame_post_draw
+ for reference in released:controller.require(reference.get_ref()==null,"Detached sprite retained")
+ if view:
+  controller.require(live.min()==live.max() and view.creates==view.drops,"Unbounded purchase cycle")
+  for row in signature:
+   controller.require(row[0].transform==row[1] and row[0].texture==row[2],"Unrelated sprite changed")
+ controller.report["cycles"]={"resale":quoted,"balance":balance,"cancelled":12,"released":released.size(),"children":live}
+ controller.game.process_mode=saved_mode
