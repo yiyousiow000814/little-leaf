@@ -61,6 +61,7 @@ def control_receipt():
             **{name: expected for name, (_, expected) in DIRECTION_CONSTRAINTS.items()},
         },
         "routes": {
+            "surface": "warm_oak",
             "detour": NORTH_DETOUR.copy(),
             "blocked_target": [],
             "rug_target": NORTH_DETOUR[:6] + [[6, 2]],
@@ -111,12 +112,26 @@ class SpatialRuntimeTests(unittest.TestCase):
         self.assertEqual(passing(spatial + owned), footprints - {("dining:table_set_retro", "GEO16")})
         receipt["source_revision"] = "b" * 40
         self.assertEqual(passing(spatial + owned), set())
+        receipt = control_receipt()
+        assets[:] = [Asset("floor:warm_oak", "floor", MODEL)]
+        self.assertEqual(passing(spatial[:-1]), set())
+        self.assertEqual(passing(spatial[-1:]), {("floor:warm_oak", "GEO20")})
+        del receipt["routes"]["surface"]
+        self.assertEqual(passing(spatial), set())
+        spatial = spatial[:-1]
+        assets[:] = [Asset("furniture:rug", "furniture", MODEL)]
+        self.assertEqual(passing(spatial[:-1]), {("furniture:rug", "GEO16")})
+        self.assertEqual(passing(spatial[-1:]), {("furniture:rug", "GEO18")})
+        del receipt["singles"]["rug/3"]["guest"]
+        self.assertEqual(passing(spatial[-1:]), set())
 
     def test_exact_mutant_effects_with_unchanged_controls(self):
         original = control_receipt()
         baseline = compare(original)
         control = {(r.rule, r.case) for r in baseline.values()}
-        rotation, wall, body, shift = SPATIAL_MUTATIONS
+        rotation, wall, body, shift, rug, route = SPATIAL_MUTATIONS
+        illegal = deepcopy(original)
+        illegal["routes"].update(closed_partition=NORTH_DETOUR, open_partition=NORTH_DETOUR)
         rotated = deepcopy(original)
         for key, row in rotated["dining"].items():
             turn = int(key[-1])
@@ -129,13 +144,19 @@ class SpatialRuntimeTests(unittest.TestCase):
         tunnel["door"].update(wall_cross=False, wall_cross_reverse=False, door_diagonal_into_jamb=False)
         inflated = deepcopy(original)
         inflated["clearance"].update(plant_body_clear=False, plant_body_corner_clear=False)
+        blocked = deepcopy(original)
+        blocked["clearance"]["rug_body_overlap"] = False
+        for turn in range(4):
+            for actor in ("staff", "guest"):
+                blocked["singles"][f"rug/{turn}"][actor] = original["singles"][f"plant/{turn}"][actor]
         shifted = deepcopy(original)
         for key, row in inflated["singles"].items():
             shifted["singles"][key]["preview"][0][1] += 1
             if not key.startswith("rug/"):
                 row.update(staff=[False] * 7, guest=[False] * 7)
         for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3),
-                                      (body, inflated, 74), (shift, shifted, 40)):
+                                      (body, inflated, 74), (shift, shifted, 40), (rug, blocked, 9),
+                                      (route, illegal, 2)):
             rows = tuple(compare(data).values())
             self.assertEqual(verify_spatial_fault(mutation, control, rows), count)
             for broken in (rows[1:], rows + rows[:1], tuple(
@@ -164,7 +185,7 @@ class SpatialRuntimeTests(unittest.TestCase):
 
     def test_complete_control_passes_and_records_scope(self):
         observed = compare(control_receipt())
-        self.assertEqual(len(observed), 461)
+        self.assertEqual(len(observed), 462)
         self.assertEqual({row.status for row in observed.values()}, {"PASS"})
         self.assertEqual(observed["door/apertures"].asset_id, "opening:door")
         self.assertEqual(observed["routes/open_partition"].expected["shortest_steps"], 7)
