@@ -6,7 +6,7 @@ and validation of individual production assets require separate evidence.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from math import isfinite, ulp
+from math import floor, isfinite, ulp
 
 from .kernel import (
     FURNITURE,
@@ -26,6 +26,10 @@ _CAMERA_CASES = {
     "portrait": ((540, 900), (-19, 11), 1.25, False),
     "wall_detail": ((1024, 768), (32, 14), 1.1, True),
 }
+# The fixture starts with a 12 × 9 owned plot and its 3-cell first reveal ring.
+# Derive the range of the presentation camera from the fixture contract rather
+# than computing expectations from the size reported by the runtime.
+_STARTER_VIEW_CELLS = (15, 12)
 _WORLD_POINTS = (
     (0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 23), (-2.75, 4.125, 19),
 )
@@ -34,6 +38,18 @@ _LOCAL_POINTS = ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0.31, -0.22, 16), (-0.28, 0.3
 _HEIGHTS = (-4, 0, 1, 1.001, 14.5, 20, 28.999, 29, 29.001, 43)
 _LOCAL_ORIGIN = (-8, 33)
 _HEIGHT_MAPS = {"plain": float, "kitchen": kitchen_height, "checkout": checkout_height}
+_PICKING_EXPECTATIONS = {
+    "ground_cells": ((1, 3), (2, 3), (3, 3), (-1, 0), (0, 0), (2, 2), (2, 3)),
+    "logical_items": (11, 11, -1, -1, 21, -1, 11),
+    "view_membership": (True, True, False, False, False),
+    "play_pick": -1,
+}
+# Walk-in seat bias = .12, chair travel cap = 1.4 cells/s, guest presentation
+# cap = 1.5 cells/s, and fully docked chair displacement = .37. These analytical
+# samples use the authored distances and fixed elapsed time in the fixture.
+_SEAT_CHAIR = tuple((x, 0) for x in (0, .14, .28, .37, .23, .09, 0))
+_SEAT_LOGICAL = (2.5, 3.5)
+_SEAT_VISUAL = tuple((x, 3.5) for x in (2.62, 2.76, 2.9, 2.99, 2.85, 2.7, 2.5))
 
 # The pinned engine stores Vector2 coordinates as binary32. At this fixture's
 # viewport scale these tolerances allow a few representable positions of
@@ -95,6 +111,26 @@ def _one(rows: object, **keys) -> Mapping:
     return candidates[0] if len(candidates) == 1 else {}
 
 
+def _camera_reference(case: str) -> tuple[tuple[int, int], PresentationCamera]:
+    (width, height), pan, zoom, detail = _CAMERA_CASES[case]
+    map_width, map_depth = _STARTER_VIEW_CELLS
+    play_size = (max(250, width - 52), max(260, height - 250))
+    bounds_width = (map_width + map_depth) * 39
+    bounds_height = 128 + (map_width + map_depth) * 19.5
+    frame_center = (26 + play_size[0] * 0.5, 104 + play_size[1] * 0.5)
+    focus = (-map_depth * 39 + bounds_width * 0.5, -128 + bounds_height * 0.5)
+    ui_scale = min(play_size[0] / bounds_width, play_size[1] / bounds_height)
+    if case == "portrait":
+        ui_scale = max(0.50, min((width - 36) / 430, (height - 300) / 500))
+        frame_center = (width * 0.5, (height - 90) * 0.5)
+        focus = (175, 155)
+    if detail:
+        origin = (width * 0.80 + pan[0], 130 * ui_scale + pan[1])
+    else:
+        origin = tuple(p + center - value * ui_scale * zoom for p, center, value in zip(pan, frame_center, focus))
+    return play_size, PresentationCamera(origin, ui_scale, zoom, detail)
+
+
 def compare_coordinates(
     report: Mapping, *, expected_source_revision: str,
 ) -> tuple[CoordinateComparison, ...]:
@@ -117,62 +153,58 @@ def compare_coordinates(
             key if source_valid else "missing or mismatched capture provenance",
         ))
 
-    for case, (viewport, pan, zoom, detail) in _CAMERA_CASES.items():
+    for case, (viewport, _, zoom, detail) in _CAMERA_CASES.items():
         row = _one(report.get("cameras"), case=case) if source_valid else {}
 
         def camera(rule, key, expected, tolerance=_CANVAS_EPSILON):
             compare(rule, f"camera/{case}/{key}", row.get(key), expected, tolerance, f"cameras/{case}/{key}")
 
-        width, height = viewport
-        play_size = (max(250, width - 52), max(260, height - 250))
+        play_size, reference = _camera_reference(case)
         camera("GEO01", "viewport", viewport, 0.0)
+        camera("GEO02", "map_size", _STARTER_VIEW_CELLS, 0.0)
         camera("GEO01", "wall_detail", detail, 0.0)
         camera("GEO04", "play_rect", ((26, 104), play_size))
         camera("GEO02", "zoom", zoom, _SCALE_EPSILON)
-        map_size = row.get("map_size")
-        if not _shape_matches(map_size, (0, 0)) or any(
-            not (0 < v < 2 ** 24 and int(v) == v) for v in map_size
-        ):
-            reference = None
-            ui_scale = None
-            origin = None
-        else:
-            map_width, map_depth = map_size
-            bounds_width = (map_width + map_depth) * 39
-            bounds_height = 128 + (map_width + map_depth) * 19.5
-            frame_center = (26 + play_size[0] * 0.5, 104 + play_size[1] * 0.5)
-            focus = (-map_depth * 39 + bounds_width * 0.5, -128 + bounds_height * 0.5)
-            ui_scale = min(play_size[0] / bounds_width, play_size[1] / bounds_height)
-            if case == "portrait":
-                ui_scale = max(0.50, min((width - 36) / 430, (height - 300) / 500))
-                frame_center = (width * 0.5, (height - 90) * 0.5)
-                focus = (175, 155)
-            if detail:
-                origin = (width * 0.80 + pan[0], 130 * ui_scale + pan[1])
-            else:
-                origin = tuple(p + center - value * ui_scale * zoom for p, center, value in zip(pan, frame_center, focus))
-            reference = PresentationCamera(origin, ui_scale, zoom, detail)
-        camera("GEO02", "ui_scale", ui_scale, _SCALE_EPSILON)
-        camera("GEO05", "origin", origin)
-        expected_tile = (
-            (WORLD.horizontal_step * reference.scale, WORLD.vertical_step * reference.scale)
-            if reference else None
-        )
+        camera("GEO02", "ui_scale", reference.ui_scale, _SCALE_EPSILON)
+        camera("GEO05", "origin", reference.origin)
+        expected_tile = (WORLD.horizontal_step * reference.scale, WORLD.vertical_step * reference.scale)
         camera("GEO02", "tile", expected_tile)
-        projection = tuple(reference.project(p) for p in _WORLD_POINTS) if reference else None
+        projection = tuple(reference.project(p) for p in _WORLD_POINTS)
         camera("GEO03", "projection", projection)
-        inverse = (
-            tuple(reference.unproject_at_elevation(p, elevation=0)[:2] for p in _GROUND_PIXELS)
-            if reference else None
-        )
+        inverse = tuple(reference.unproject_at_elevation(p, elevation=0)[:2] for p in _GROUND_PIXELS)
         camera("GEO01", "ground_inverse", inverse, _GROUND_EPSILON)
+        camera("GEO38", "ground_cells", tuple((floor(x), floor(z)) for x, z in inverse), 0.0)
         visual = (2.875, 3.375)
         camera("GEO05", "visual_anchor", visual, _GROUND_EPSILON)
-        character = None
-        if reference:
-            transforms = tuple(reference.character_to_canvas(visual, mirrored=m) for m in (False, True))
-            character = tuple((t.point((0, 0)), t.point((8, -10))) for t in transforms)
+        transforms = tuple(reference.character_to_canvas(visual, mirrored=m) for m in (False, True))
+        character = tuple((t.point((0, 0)), t.point((8, -10))) for t in transforms)
         camera("GEO04", "character_transform", character)
+
+    def group(name, checks):
+        raw = report.get(name)
+        row = raw if isinstance(raw, Mapping) else {}
+        for key, (rule, expected, tolerance) in checks.items():
+            compare(rule, f"{name}/{key}", row.get(key), expected, tolerance, f"{name}/{key}")
+
+    _, landscape = _camera_reference("landscape")
+    resize_anchor = landscape.unproject_at_elevation((680, 492), elevation=0)[:2]
+    zoom_anchor = landscape.unproject_at_elevation((695, 470), elevation=0)[:2]
+    group("transition", {
+        "resize_anchors": ("GEO36", (resize_anchor,) * 4, _GROUND_EPSILON),
+        "resize_zooms": ("GEO36", (0.8,) * 4, _SCALE_EPSILON),
+        "zoom_anchors": ("GEO36", (zoom_anchor,) * 3, _GROUND_EPSILON),
+        "zoom_levels": ("GEO36", (0.8, 0.96, 0.8), _SCALE_EPSILON),
+        "zoom_final_origin": ("GEO05", landscape.origin, _CANVAS_EPSILON),
+        "zoom_final_hover": ("GEO38", tuple(map(floor, zoom_anchor)), 0.0),
+    })
+    group("picking", {key: ("GEO38", expected, 0.0) for key, expected in _PICKING_EXPECTATIONS.items()})
+    pick_camera = PresentationCamera((320, 420), 1, 1)
+    group("seating", {
+        "chair_offsets": ("GEO05", _SEAT_CHAIR, _GROUND_EPSILON),
+        "visual_anchors": ("GEO05", _SEAT_VISUAL, _GROUND_EPSILON),
+        "canvas_anchors": ("GEO03", tuple(pick_camera.project((*point, 0)) for point in _SEAT_VISUAL), _CANVAS_EPSILON),
+        "logical_positions": ("GEO01", (_SEAT_LOGICAL,) * len(_SEAT_VISUAL), 0.0),
+    })
 
     for turn in range(4):
         for mode, height_map in _HEIGHT_MAPS.items():
