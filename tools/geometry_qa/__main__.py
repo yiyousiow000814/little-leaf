@@ -75,6 +75,7 @@ def main(argv=None):
     parser.add_argument("--oak-mutation-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
     parser.add_argument("--assembly-capture", type=Path)
     parser.add_argument("--spatial-capture", type=Path)
+    parser.add_argument("--furniture-regions", type=Path)
     parser.add_argument("--drink-capture", type=Path)
     parser.add_argument("--anatomy-capture", type=Path)
     parser.add_argument("--self-occlusion-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
@@ -95,6 +96,7 @@ def main(argv=None):
         issues = snapshot_issues + registry_issues + observation_issues
         scoped_faults = []
         runtime_requested = any((
+            args.furniture_regions,
             args.bend_capture, args.sweep_capture, args.bend_mutations, args.sweep_mutations,
             args.coordinate_capture, args.coordinate_mutations, args.oak_captures, args.oak_mutation_captures,
             args.assembly_mutations, args.spatial_mutations, args.drink_mutations,
@@ -103,6 +105,9 @@ def main(argv=None):
         ))
         if runtime_requested and args.source_snapshot is not None:
             raise ValueError("Runtime observations require a Git checkout.")
+        if args.furniture_regions:
+            from . import furniture_regions
+            results.extend(furniture_regions.results(root, args.furniture_regions, revision, assets, scoped_faults))
         if args.coordinate_capture is not None:
             results.extend(coordinate_results(args.coordinate_capture, revision))
         for suite, evidence, control in (

@@ -67,6 +67,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/geometry"
           python3 -m tools.geometry_qa --coordinate-capture "$out/coordinates.json" \
+            --furniture-regions "$out/furniture-regions.json" \
             --coordinate-mutations "$out/coordinate-mutations.json" --assembly-capture "$out/assembly.json" \
             --spatial-capture "$out/spatial.json" --drink-capture "$out/drinks.json" \
             --assembly-mutations "$out/assembly-mutations.json" --spatial-mutations "$out/spatial-mutations.json" \
