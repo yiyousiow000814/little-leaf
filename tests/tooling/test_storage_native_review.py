@@ -591,6 +591,22 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertEqual(reason, "native stage timed out")
 
+    @unittest.skipUnless(os.name == "nt", "Windows denies deletion of open log files")
+    def test_failed_windows_launcher_releases_child_log_handle(self):
+        log = self.folder / "child.log"
+        launcher = (
+            "import subprocess, sys, time; "
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(15)'], "
+            "stdout=sys.stdout, stderr=sys.stderr); "
+            "print('SCRIPT ERROR: synthetic child', flush=True); time.sleep(15)"
+        )
+        code, reason = review.execute_native([sys.executable, "-c", launcher],
+                                            os.environ.copy(), log, timeout=5)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(reason, "engine reported an error")
+        self.assertIn("synthetic child", log.read_text())
+        log.unlink()
+
     def test_workflow_is_read_only_pr349_and_not_a_deployment_route(self):
         text = (ROOT / ".github/workflows/storage-native-review.yml").read_text()
         for required in ("number == 349", "feat/decorate-storage", "contents: read", "persist-credentials: false",
