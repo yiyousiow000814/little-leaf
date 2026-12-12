@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "units": {
     "ground": "logical tile (x,z)",
     "height": "positive up, presentation art pixels",
@@ -7,9 +7,9 @@
     "turns": "positive quarter-turn about local ground origin; (x,z) -> (-z,x)"
   },
   "direction": {
-    "approved": ["grid-based modular furniture","full adjoining cabinet tops","purposeful negative space for decor","seat calibrated with diner and table","preserve proportions without stretching"],
+    "approved": ["grid-based modular furniture","full adjoining cabinet tops","purposeful negative space for decor","seat calibrated with diner and table","preserve proportions without stretching","square dining tops cover exactly one tile with inset supports"],
     "preferred": ["square dining table"],
-    "approval_pending": ["new heights and body ratios","joint envelopes","square table outline and size","new equipment dimensions","physical scale in metres"]
+    "approval_pending": ["new heights and body ratios","joint envelopes","new equipment dimensions","physical scale in metres"]
   },
   "production": {
     "world_half_axes": [39,19.5],
@@ -69,13 +69,27 @@
     "dining": {
       "table": 27,
       "oak_radii_screen": [25,12],
-      "cottage_side_local": 0.9,
       "seat": 18,
       "chair_top_local": 0.7,
       "chair_half_axes": [25,12.5],
       "chair_back": 34,
       "dock_tiles": 0.37,
-      "walk_in_bias_tiles": 0.12
+      "walk_in_bias_tiles": 0.12,
+      "square_tiles": [1,1],
+      "style_shape": {"basic":"round","retro":"round","refined":"octagonal","cottage":"square"},
+      "cottage_apron_side_local": 0.9,
+      "cottage_legs_abs_local": 0.32,
+      "cottage_rail": 36,
+      "apron_source": [24,29],
+      "slab_source": [30,33],
+      "table_height_source": 33,
+      "front_offsets_local": {"plate":[0.14,0],"cup":[-0.33,0.24],"vase":[-0.32,-0.04]},
+      "support_radii_screen": {"plate":[14.7,7.1],"cup":[4.2,1.6],"vase":[3,1.5]},
+      "spoon_length": 8,
+      "bites": 4,
+      "pickup": 0.26,
+      "mouth": 0.54,
+      "return": 0.78
     },
     "decor": {
       "bookshelf": {"local":[0.72,0.46],"body":61},
@@ -85,6 +99,13 @@
       "plant": {"pot_width_screen":20,"pot_rim":17},
       "bench": {"local":[0.87,0.55],"seat":19,"back":35},
       "lamp": {"base_radii_screen":[12,5.2],"shade_radii_screen":[17.8,5.5],"shade_top_center":82.8}
+    },
+    "contacts": {
+      "foot": "per-shoe ground anchor during plant",
+      "seat": "projected hips relative to drawn cushion, physical knee volume unresolved",
+      "hand": "shoulder to palm and palm to tool axis",
+      "equipment": "compare grip or support in body-relative art coordinates",
+      "transition": "before, at and after contact, preserve owning token"
     }
   },
   "measurements": {
@@ -125,11 +146,6 @@
       "knee": [0,130],
       "shoulder_from_down": [-65,120],
       "hip_from_down": [-35,105]
-    },
-    "square_table": {
-      "side_tiles": 0.82,
-      "usable_tiles": 0.68,
-      "leg_centers_abs_tiles": 0.31
     },
     "aisle_tiles": {
       "single": 1,

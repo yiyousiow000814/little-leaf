@@ -347,7 +347,8 @@ class ProductionExtractionMutationTests(unittest.TestCase):
         cases = (
             ("crossed tabletop contour", "dining:table_set_cottage", "GEO08",
              GAMEPLAY + "dining_placement.gd",
-             b"Vector2(.45,-.45),Vector2(.45,.45)", b"Vector2(.45,.45),Vector2(.45,-.45)"),
+             b"Vector2(SQUARE_HALF,-SQUARE_HALF),Vector2(SQUARE_HALF,SQUARE_HALF)",
+             b"Vector2(SQUARE_HALF,SQUARE_HALF),Vector2(SQUARE_HALF,-SQUARE_HALF)"),
             ("inconsistent wall thickness", "wall-height:full", "GEO09",
              GAMEPLAY + "cafe_walls.gd", b'"physical_front":.08', b'"physical_front":.10'),
             ("sink opening breaks rim", "furniture:sink", "GEO09",

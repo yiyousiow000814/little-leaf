@@ -75,6 +75,30 @@ func run():
   evidence_layer=CanvasLayer.new();evidence_layer.layer=100;root.add_child(evidence_layer)
   marker=CursorEvidence.new();marker.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(marker)
   caption=Label.new();caption.position=Vector2(12,112);caption.add_theme_color_override("font_color",Color("203c34"));caption.add_theme_color_override("font_outline_color",Color("fff8df"));caption.add_theme_constant_override("outline_size",5);caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(caption)
+ # Adjacent sets share an entire edge. The outer 0.48-tile sample lies
+ # inside the approved square and outside the former 0.392-tile half-side.
+ for turn in 4:
+  fixture([])
+  var side=Vector2i.RIGHT if turn%2==0 else Vector2i.DOWN
+  var other=Vector2i(4,4)+side
+  check(game.model.place("table_set_cottage",4,4,turn),"first square "+str(turn))
+  check(game.model.place("table_set_cottage",other.x,other.y,turn),"adjacent square "+str(turn))
+  game._rebuild_furniture();game._update_ui()
+  var first=int(game.model.item_at(4,4).id)
+  var second=int(game.model.item_at(other.x,other.y).id)
+  var outside=game.illustration.iso(4.02,4.02,27)
+  await floor_case("square outer corner "+str(turn),outside,first,false)
+  game._cancel_selection()
+  for direction in [-1,1]:
+   var local=Vector2(4.5,4.5)+Vector2(side)*(.5+direction*.02)
+   var surface=game.illustration.iso(local.x,local.y,27)
+   var cell=game._floor_cell(surface)
+   var ground=game.model.item_at(cell.x,cell.y)
+   var expected=first if direction<0 else second
+   if not ground.is_empty():expected=game.model.logical_item_id(int(ground.id))
+   check(game.interaction.pick_furniture(surface)==expected,"shared edge respects solid ground priority "+str(turn))
+  var member=game.model.get_item(int(game.model.dining_set_for(first).seat_id))
+  check(game.interaction.pick_furniture(game.illustration.iso(member.x+.5,member.z+.5))==first,"paired chair resolves its table")
  # Exercise the real input path without adding a synthetic art asset.
  var shelf=game.model.catalog.filter(func(row):return row.kind=="bookshelf")[0]
  shelf.footprint=Vector2i(2,1)
