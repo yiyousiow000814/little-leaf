@@ -9,8 +9,13 @@ from pathlib import Path
 import subprocess
 import sys
 
+from .coverage_policy import coverage_contract
 from .registry import discover
 from .report import RuleResult, Status, build_report
+from .runtime_evidence import (
+    anatomy_results, assembly_results, coordinate_results, fixture_mutations, oak_results,
+    self_occlusion_results, spatial_results,
+)
 
 
 def _git(root, *args):
@@ -59,6 +64,21 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--source-snapshot", type=Path)
     parser.add_argument("--coordinate-capture", type=Path)
+    parser.add_argument("--coordinate-mutations", type=Path)
+    parser.add_argument("--assembly-mutations", type=Path)
+    parser.add_argument("--spatial-mutations", type=Path)
+    parser.add_argument("--drink-mutations", type=Path)
+    for action in ("bend", "sweep"):
+        parser.add_argument(f"--{action}-capture", type=Path)
+        parser.add_argument(f"--{action}-mutations", type=Path)
+    parser.add_argument("--oak-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
+    parser.add_argument("--oak-mutation-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
+    parser.add_argument("--assembly-capture", type=Path)
+    parser.add_argument("--spatial-capture", type=Path)
+    parser.add_argument("--drink-capture", type=Path)
+    parser.add_argument("--anatomy-capture", type=Path)
+    parser.add_argument("--self-occlusion-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
+    parser.add_argument("--self-occlusion-mutation-captures", type=Path, nargs=2, metavar=("ISOLATION", "VANILLA"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-complete", action="store_true")
     args = parser.parse_args(argv)
@@ -73,11 +93,65 @@ def main(argv=None):
         assets, registry_issues = discover(root, tracked)
         results, observation_issues = source_results(root, revision, assets)
         issues = snapshot_issues + registry_issues + observation_issues
+        scoped_faults = []
+        runtime_requested = any((
+            args.bend_capture, args.sweep_capture, args.bend_mutations, args.sweep_mutations,
+            args.coordinate_capture, args.coordinate_mutations, args.oak_captures, args.oak_mutation_captures,
+            args.assembly_mutations, args.spatial_mutations, args.drink_mutations,
+            args.assembly_capture, args.spatial_capture, args.drink_capture, args.anatomy_capture,
+            args.self_occlusion_captures, args.self_occlusion_mutation_captures,
+        ))
+        if runtime_requested and args.source_snapshot is not None:
+            raise ValueError("Runtime observations require a Git checkout.")
         if args.coordinate_capture is not None:
-            if args.source_snapshot is not None:
-                raise ValueError("Runtime observations require a Git checkout.")
             results.extend(coordinate_results(args.coordinate_capture, revision))
-        report = build_report(revision, assets, results, issues)
+        for suite, evidence, control in (
+            ("coordinate", args.coordinate_mutations, args.coordinate_capture),
+            ("assembly", args.assembly_mutations, args.assembly_capture),
+            ("spatial", args.spatial_mutations, args.spatial_capture),
+            ("drinks", args.drink_mutations, args.drink_capture),
+            ("bend", args.bend_mutations, args.bend_capture),
+            ("sweep", args.sweep_mutations, args.sweep_capture),
+        ):
+            if suite in ("bend", "sweep") and control is not None:
+                results.extend(spatial_results(control, revision, action=suite))
+            if evidence is not None:
+                if control is None:
+                    raise ValueError(f"{suite}: mutation evidence requires a capture for the control.")
+                scoped_faults.extend(fixture_mutations(root, revision, evidence, suite, control))
+        if args.oak_mutation_captures is not None and args.oak_captures is None:
+            raise ValueError("Oak mutation evidence needs the production control captures.")
+        if args.oak_captures is not None:
+            for row in oak_results(root, revision, args.oak_captures, args.oak_mutation_captures):
+                if isinstance(row, RuleResult):
+                    results.append(row)
+                else:
+                    scoped_faults.append(row)
+        if args.assembly_capture is not None:
+            results.extend(assembly_results(args.assembly_capture, revision, scoped_faults))
+        if args.spatial_capture is not None:
+            results.extend(spatial_results(args.spatial_capture, revision, faults=scoped_faults))
+        if args.drink_capture is not None:
+            results.extend(spatial_results(args.drink_capture, revision, drinks=True, faults=scoped_faults))
+        if args.self_occlusion_mutation_captures is not None and args.self_occlusion_captures is None:
+            raise ValueError("Self-occlusion mutation evidence needs the production control captures.")
+        if args.self_occlusion_captures is not None:
+            for row in self_occlusion_results(
+                revision, args.self_occlusion_captures, args.self_occlusion_mutation_captures,
+            ):
+                if isinstance(row, RuleResult):
+                    results.append(row)
+                else:
+                    scoped_faults.append(row)
+        incomplete_probe = any(row.scope != "declaration" and row.status == Status.UNKNOWN for row in results)
+        if args.anatomy_capture is not None:
+            results.extend(anatomy_results(args.anatomy_capture, revision))
+            from .anatomy_capture import compare_anatomy
+            anatomy_payload = json.loads(args.anatomy_capture.read_text(encoding="utf-8"))
+            anatomy_rows = compare_anatomy(anatomy_payload, expected_source_revision=revision)
+            incomplete_probe |= any(row.probe and row.status == "UNKNOWN" for row in anatomy_rows)
+        report = build_report(revision, assets, results, issues, contract=coverage_contract(assets))
+        report["scoped_faults"] = scoped_faults
         output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Geometry QA: {error}", file=sys.stderr)
@@ -87,12 +161,22 @@ def main(argv=None):
     print(json.dumps({
         "revision": revision, "discovered": len(assets),
         "registered": report["registered"], "counts": counts, "inventory_issues": len(issues),
+        "runtime_probes": {
+            status.value: sum(row.scope != "declaration" and row.status == status for row in results)
+            for status in Status
+        },
+        "scoped_faults": {item["id"]: item["status"] for item in scoped_faults},
+        "qualified_rules": len(report["qualified_rule_ids"]),
     }))
+    for row in [row for row in results if row.scope != "declaration" and row.status != Status.PASS][:12]:
+        print(f"{row.rule} {row.case} {row.status.value}: {row.measured!r} / {row.expected!r}"[:700])
+    for issue in issues:
+        print(f"Geometry inventory: {issue}")
     if counts[Status.FAIL.value]:
         return 1
-    if args.coordinate_capture is not None and any(
-        row.scope == "runtime-probe" and row.status == Status.UNKNOWN for row in results
-    ):
+    if any(item["status"] == "FAIL" for item in scoped_faults):
+        return 1
+    if incomplete_probe:
         return 1
     if args.require_complete:
         unfinished_scenarios = any(
@@ -130,25 +214,6 @@ def source_results(root, revision, assets):
         except (OSError, ValueError) as error:
             issues.append(f"{adapter.__name__}: {error}")
     return rows, tuple(issues)
-
-
-def coordinate_results(path, revision):
-    from .coordinates import compare_coordinates
-
-    raw = path.read_bytes()
-    payload = json.loads(raw)
-    if not isinstance(payload, dict):
-        raise ValueError("Expected a coordinate capture object.")
-    evidence = sha256(raw).hexdigest()
-    for result in compare_coordinates(payload, expected_source_revision=revision):
-        target = result.expected
-        yield RuleResult(
-            "system:projection", result.case, result.rule, Status(result.status),
-            result.measured, {"value": target, "tolerance": result.tolerance}, revision,
-            f"{path.name} (SHA-256 {evidence}) / {result.observation}",
-            "Coordinate capture is missing, malformed, or stale." if result.status == "UNKNOWN" else "",
-            scope="runtime-probe",
-        )
 
 
 if __name__ == "__main__":

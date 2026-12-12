@@ -32,7 +32,7 @@ class CoordinateEvidenceTests(unittest.TestCase):
         self.assertEqual(result["furniture/plain/1"].status, "PASS")
         self.assertEqual(result["furniture/plain/1/pivot"].status, "PASS")
         self.assertEqual(result["furniture/plain/0"].status, "UNKNOWN")
-        self.assertEqual(len(result), 59)
+        self.assertEqual(len(result), 79)
 
     def test_wrong_axis_or_pivot_fails(self):
         points = self.report["furniture"][0]["points"]
@@ -57,6 +57,53 @@ class CoordinateEvidenceTests(unittest.TestCase):
         self.report["cameras"] = [{"case": "portrait", "zoom": 1.2}]
         self.assertEqual(self.results()["camera/portrait/zoom"].status, "FAIL")
         self.assertEqual(self.results()["camera/portrait/origin"].status, "UNKNOWN")
+
+    def test_camera_model_bounds_do_not_redefine_the_oracle(self):
+        camera = {"case": "landscape", "map_size": [15, 12], "origin": [646.95187166, 258.56684492]}
+        self.report["cameras"] = [camera]
+        self.assertEqual(self.results()["camera/landscape/origin"].status, "PASS")
+        camera["map_size"] = [14, 12]
+        result = self.results()
+        self.assertEqual(result["camera/landscape/map_size"].status, "FAIL")
+        self.assertEqual(result["camera/landscape/origin"].status, "PASS")
+
+    def test_resize_model_detects_anchor_loss_with_stable_zoom(self):
+        resize_world = (8.32300570, 7.22257835)
+        self.report["transition"] = {"resize_anchors": [resize_world] * 4, "resize_zooms": [.8] * 4}
+        self.assertEqual(self.results()["transition/resize_anchors"].status, "PASS")
+        self.report["transition"]["resize_anchors"][2] = (8.32300570, 7.0)
+        result = self.results()
+        self.assertEqual(result["transition/resize_anchors"].status, "FAIL")
+        self.assertEqual(result["transition/resize_zooms"].status, "PASS")
+
+    def test_picking_rejects_truncation_and_wrong_logical_member(self):
+        picking = {
+            "ground_cells": [[1, 3], [2, 3], [3, 3], [-1, 0], [0, 0], [2, 2], [2, 3]],
+            "logical_items": [11, 11, -1, -1, 21, -1, 11],
+            "view_membership": [True, True, False, False, False],
+            "play_pick": -1,
+        }
+        self.report["picking"] = picking
+        self.assertTrue(all(row.status == "PASS" for key, row in self.results().items() if key.startswith("picking/")))
+        picking["ground_cells"][3][0] = 0
+        picking["logical_items"][1] = 12
+        picking.pop("play_pick")
+        result = self.results()
+        self.assertEqual(result["picking/ground_cells"].status, "FAIL")
+        self.assertEqual(result["picking/logical_items"].status, "FAIL")
+        self.assertEqual(result["picking/play_pick"].status, "UNKNOWN")
+
+    def test_seated_visual_offset_must_not_leak_into_model(self):
+        self.report["seating"] = {
+            "visual_anchors": [(2.62, 3.5), (2.76, 3.5), (2.9, 3.5), (2.99, 3.5),
+                               (2.85, 3.5), (2.7, 3.5), (2.5, 3.5)],
+            "logical_positions": [(2.5, 3.5)] * 7,
+        }
+        self.assertEqual(self.results()["seating/visual_anchors"].status, "PASS")
+        self.report["seating"]["logical_positions"][3] = (2.99, 3.5)
+        result = self.results()
+        self.assertEqual(result["seating/logical_positions"].status, "FAIL")
+        self.assertEqual(result["seating/visual_anchors"].status, "PASS")
 
 
 if __name__ == "__main__":

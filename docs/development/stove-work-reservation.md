@@ -1,42 +1,16 @@
 # Stove work-space reservations
 
-The 0.1.9 candidate treats a stove's working front as required service floor.
-Decorate shows that square in the same red floor map used for other required
-spaces, even when the stove is not selected. Selecting or previewing a stove
-keeps its own rotated working square red.
+[Approved physical placement](../roadmap.md#approved-011-decisions) supersedes
+the [0.1.9 floor overlay and preventive workface restrictions](https://github.com/yiyousiow000814/little-leaf/blob/eacde0f2fb242596bb4504211215120eeb320b35/docs/development/stove-work-reservation.md#authoring-rules). Physical
+placement can block service. Staff claims still arbitrate shared work squares.
+Preserve blocked layouts during load, save and repair.
 
-The reservation protects a usable work space, not an invisible wall. Staff and
-customers can still walk through it, and walkable rugs remain allowed. Multiple
-stoves may share an open work square; the existing runtime staff reservations
-still arbitrate who uses it. Neither the background colors nor the selected
-marker creates collision geometry.
+Run the physical obstruction, body collision and cooking motion regressions
+in disposable profiles:
 
-## Authoring rules
-
-- New furniture, moves and rotations cannot block an existing stove's front or
-  cut off its connection to staff-accessible floor
-- A new or moved stove needs an owned, reachable, unblocked working front
-- Wall placement, wall moves and doorway edits cannot newly close the stove's
-  working edge or route
-- Furniture hover, drag confirmation and immediate R rotation use the existing
-  atomic edit plan; invalid attempts do not charge, move actors or save
-- The floor map remains cached by committed geometry, independent of hover
-  selection; no full placement scan is added to rendering
-
-## Older layouts
-
-The save format is unchanged. Existing blocked stoves load and save intact;
-there is no automatic deletion, movement or rearrangement. Unrelated edits and
-partial repairs stay possible. Clearing a wall and furniture can be done in
-either order. An existing issue does not permit creating a new obstruction or
-moving the stove to a different blocked work tile. Service pause and recovery
-continue to handle old blocked layouts without adding bottom notifications.
+    python3 tests/run_integration_candidate.py --output /tmp/little-leaf-qa --only test_stove_work_reservation test_gentle_cooking
 
 ## Verification
-
-Full headless suite:
-
-    python3 tests/run_integration_candidate.py --output /tmp/little-leaf-qa
 
 Focused model, controller and native GL screenshots:
 

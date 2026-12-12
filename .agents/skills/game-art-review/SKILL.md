@@ -11,10 +11,9 @@ Respect each reference's recorded scope: rejected examples are not approved
 baselines, direction images are not paired Before/After, and acceptance of one
 screen or asset does not approve others. Missing inspection stays explicit.
 
-Verify source/tree, editable/export/import identities and actual capture files.
-Require matching scene, normal play scale, camera, viewport, fixture and relevant
-animation/state. Inspect those images first, then explanatory close-ups. A
-concept, crop or successful geometry/atlas check does not replace game pixels.
+Verify source/tree and editable/export/import identities. Follow the Bible's
+[evidence requirements](../../../docs/art-audio/ART_BIBLE.md#review-evidence-and-decision)
+and inspect matched game pixels before close-ups.
 
 Assess structure/joins, silhouette and proportion, material palette/planes,
 detail and visible glyph ink, ground/service contact, occlusion and neighboring
@@ -30,18 +29,12 @@ relevant actor/prop crossings and affected Decorate rotations. A bounded
 observation is not all-scene or user acceptance. Art approval cannot waive a
 depth regression.
 
-Apply the [performance contract](../../../docs/testing/rendering-performance.md)
-to a representative candidate/control sample. Check the measured surface,
-hardware/load, completed-frame timings, per-frame work and retained-resource
-invalidation; use the [memory contract](../../../docs/testing/memory-regression.md)
-when lifecycle changes warrant it. Missing measurements remain Pending; a cap or
-high average does not prove stable60 or a phone result.
-
-For optimization, enforce retained-control Pixel Parity and investigate
-differences. For an intentional upgrade, judge the declared visual change and
-remaining regressions; do not demand old pixels or bless new ones automatically.
-Report exact evidence, specific findings, smallest next action and a bounded
-reviewer recommendation. Keep that recommendation separate from user approval.
+Use [the appropriate visual gate](../../../docs/art-audio/ART_BIBLE.md#two-different-visual-gates)
+for Pixel Parity or intentional upgrades. Apply the
+[performance contract](../../../docs/testing/rendering-performance.md) to matched
+complete frames and the [memory contract](../../../docs/testing/memory-regression.md)
+to lifecycle changes. Report measured surfaces, missing evidence and a scoped
+recommendation separately from user approval.
 
 Update Approved/Rejected/Pending reference decisions only from actual user
 decisions with scope and source. Follow the Bible's current pilot/refinement and

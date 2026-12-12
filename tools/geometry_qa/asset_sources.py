@@ -1,0 +1,137 @@
+"""Identify reviewed script responsibilities and resolve authored resource links.
+
+Generators are dependencies, not new instances of the things they draw.
+Do not infer acceptance, dimensions or coverage from a filename.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+from struct import unpack_from
+
+from .production_inventory import COIN, SHELTER
+from .visibility import _png_chunks
+
+
+# Each entry point is checked in its own script. A moved or missing
+# implementation must be reconciled before registration.
+_ROLES = {
+    "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
+        cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
+    "interaction": """cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
+        cafe_tile_paint_preview.draw cafe_workface_guidance.blocked_station illustrated_wall_queries.walls_at""",
+    "retained drawing": """cafe_background_cache._new_item cafe_background_native.release
+        cafe_canvas_draw.draw_polygon cafe_native_draw_node.submit_shape cafe_render_idle.needs_redraw
+        cafe_shape_2d._draw cafe_shell_draw_cache.draw retained_canvas_geometry.begin_frame
+        retained_canvas_stream.command illustrated_cafe.art_draw_polygon""",
+    "tessellation": """cafe_ellipse_geometry.get_mesh cafe_polygon_triangulation.indices
+        ordered_pocket_triangles.append_triangles retained_aa_strokes.add_line scalable_body_geometry.build""",
+    "atlas": """cafe_prebaked_atlas.try_load character_head_atlas.key character_head_painter._draw
+        furniture_atlas_painter._draw furniture_static_atlas.bounds moving_art_atlas.add_part moving_art_painter._draw""",
+    "pose and contact": """character_arm_occlusion.torso_points cleaning_tool_pose.table_pose
+        cooking_tool_pose.stroke dining_pose.grip directional_character_art.leg_pose illustrated_motion.project
+        shared_work_stance.solve table_work_contact.contact waiter_tablet_art.update""",
+    "station and furnishing": """cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
+        dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
+        lamp_art.draw_lamp""",
+    "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw
+        staff_ground_ring._ground_transform floor_mess_art.draw cafe_floor_geometry._build""",
+    "built environment": """bus_stop_shelter_art.draw cafe_car_geometry.draw illustrated_ground.draw_pavement
+        illustrated_openings.world illustrated_walls.depth_entries world/exterior_environment.draw_ground""",
+    "terrain": """environment_greenery.crown exterior_grass_art.blade exterior_tree_art.draw_tree
+        world/exterior_world_extent.CAMERA_WORLD_BOUNDS""",
+    "routes": """world/ambient_road_traffic.advance world/bus_stop_pedestrians.route_sample
+        world/cafe_outside_queue.target world/cafe_parking.car_route world/street_pedestrians.advance""",
+}
+
+_ENTRIES = {
+    ("world/" if stem.startswith("world/") else "rendering/") + Path(stem).name + ".gd": (role, symbol)
+    for role, entries in _ROLES.items()
+    for entry in entries.split()
+    for stem, symbol in [entry.split(".")]
+}
+
+
+def generator(root, path):
+    name = path.removeprefix("game/scripts/")
+    if name not in _ENTRIES:
+        raise ValueError("unreviewed geometry generator")
+    role, symbol = _ENTRIES[name]
+    text = (root / path).read_text(encoding="utf-8")
+    pattern = rf"(?m)^(?:static )?func {symbol}\(" if symbol.islower() else rf"(?m)^const {symbol}\s*="
+    if len(re.findall(pattern, text)) != 1:
+        raise ValueError(f"missing or ambiguous generator entry {symbol}")
+    return {"responsibility": role, "producer": symbol}
+
+
+STOP = "game/assets/exterior/bus_stop_c/"
+MODEL = "game/assets/effects/leaf_coin_3d.glb"
+IMAGE = MODEL[:-4] + "_Original_LittleLeaf_Coin.png"
+
+
+def _png(data):
+    chunks = list(_png_chunks(data))
+    if chunks[0][0] != b"IHDR" or len(chunks[0][1]) != 13 or not any(k == b"IDAT" for k, _ in chunks):
+        raise ValueError("missing PNG header or payload")
+    size = list(unpack_from(">II", chunks[0][1]))
+    if not min(size):
+        raise ValueError("empty PNG")
+    return {"dimensions": size, "units": "px", "coordinate_space": "texture"}
+
+
+def _coin(root):
+    data = (root / MODEL).read_bytes()
+    if len(data) < 28 or unpack_from("<4sII", data) != (b"glTF", 2, len(data)) or data[16:20] != b"JSON":
+        raise ValueError("expected glTF 2 binary")
+    end = 20 + unpack_from("<I", data, 12)[0]
+    if end + 8 > len(data) or unpack_from("<I4s", data, end) != (len(data) - end - 8, b"BIN\0"):
+        raise ValueError("invalid coin buffer")
+    doc = json.loads(data[20:end])
+    if doc.get("skins") or doc.get("animations") or any("skin" in n for n in doc["nodes"]):
+        raise ValueError("review articulated coin geometry")
+    mesh, = doc["meshes"]
+    parts = [p["extras"]["surface_name"] for p in mesh["primitives"]]
+    if not parts or not all(isinstance(p, str) and p for p in parts) or len(set(parts)) != len(parts):
+        raise ValueError("missing or duplicate coin surfaces")
+    image, = doc["images"]
+    view = doc["bufferViews"][image["bufferView"]]
+    start = end + 8 + view.get("byteOffset", 0)
+    stop = start + view["byteLength"]
+    if view["buffer"] != 0 or not end + 8 <= start < stop <= len(data):
+        raise ValueError("invalid coin texture range")
+    if data[start:stop] != (root / IMAGE).read_bytes():
+        raise ValueError("extracted texture differs from embedded coin texture")
+    return parts
+
+
+def resource(root, path):
+    if path in (MODEL, IMAGE):
+        if '"res://assets/effects/leaf_coin_3d.glb"' not in (root / COIN).read_text(encoding="utf-8"):
+            raise ValueError("unbound coin model")
+        parts = _coin(root)
+        if path == IMAGE:
+            return {"parent": "resource:" + MODEL.removeprefix("game/assets/"), **_png((root / path).read_bytes())}
+        return {"parent": "effect:leaf_coin", "surfaces": parts, "coordinate_space": "mesh local"}
+    if path not in {STOP + name for name in ("C-back.png", "C-front.png", "C-whole.png", "common-back.tres")}:
+        raise ValueError("unreviewed geometry resource")
+    owner = STOP + "common-back.tres" if path.endswith("C-whole.png") else SHELTER
+    binding = (root / owner).read_text(encoding="utf-8")
+    uri = "res://" + path.removeprefix("game/")
+    if owner == SHELTER:
+        slot = {"C-front.png": "FRONT", "C-back.png": "BACK", "common-back.tres": "BACK_MATERIAL"}[Path(path).name]
+        if not re.search(rf'(?m)^const {slot}\s*=\s*preload\("{re.escape(uri)}"\)\s*$', binding):
+            raise ValueError(f"missing {slot} binding from {owner}")
+    elif f'path="{uri}"' not in binding:
+        raise ValueError(f"missing binding from {owner}")
+    facts = {"parent": "building:bus_stop_shelter", "binding": owner}
+    if path.endswith(".png"):
+        facts.update(_png((root / path).read_bytes()))
+    else:
+        material = (root / path).read_text(encoding="utf-8")
+        for slot, name in (("whole", "C-whole.png"), ("front", "C-front.png")):
+            link = re.search(rf'path="res://assets/exterior/bus_stop_c/{re.escape(name)}" id="([^"]+)"', material)
+            if not link or f'shader_parameter/{slot}_texture = ExtResource("{link[1]}")' not in material:
+                raise ValueError(f"missing shelter {slot} sampler")
+        facts["samplers"] = ["whole", "front"]
+    return facts

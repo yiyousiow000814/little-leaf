@@ -7,6 +7,7 @@ import re
 from typing import Iterator
 
 from .assembly import AssemblyCheck, support, thickness, topology
+from .kernel import point_in_polygon
 
 GAMEPLAY = "game/scripts/gameplay/"
 RENDERING = "game/scripts/rendering/"
@@ -51,6 +52,12 @@ def _vector(source: str, name: str) -> tuple[float, float]:
     return float(x), float(z)
 
 
+def _contour(declaration: str, name: str) -> list[tuple[float, float]]:
+    if not re.fullmatch(r"\[\s*" + VECTOR + r"(?:\s*,\s*" + VECTOR + r")*\s*\]", declaration):
+        raise UnsupportedSource(f"{name} is no longer a literal Vector2 contour")
+    return [(float(x), float(z)) for x, z in re.findall(VECTOR, declaration)]
+
+
 def _table_observations(root: Path) -> Iterator[Observation]:
     declaration_path = GAMEPLAY + "dining_placement.gd"
     painter_path = RENDERING + "dining_style_art.gd"
@@ -62,15 +69,69 @@ def _table_observations(root: Path) -> Iterator[Observation]:
         variable = _literal(body, rf"\bvar\s+(\w+)\s*=\s*Placement\.{name}\b").group(1)
         if not re.search(rf"\bslab\({variable},", body):
             raise UnsupportedSource(f"{name} no longer drives the slab")
-        declaration = _declaration(declarations, name)
-        if not re.fullmatch(r"\[\s*" + VECTOR + r"(?:\s*,\s*" + VECTOR + r")*\s*\]", declaration):
-            raise UnsupportedSource(f"{name} is no longer a literal Vector2 contour")
-        points = [(float(x), float(z)) for x, z in re.findall(VECTOR, declaration)]
+        points = _contour(_declaration(declarations, name), name)
         checked = topology(points)
         measured = {"part": "tabletop input contour", **checked.measured,
                     "units": "furniture-local ground units squared", "painter": painter_path}
         yield f"dining:table_set_{style}", "GEO08", AssemblyCheck(
             checked.passed, measured, checked.expected,
+        ), declaration_path
+
+
+def _table_support_observations(root: Path) -> Iterator[Observation]:
+    declaration_path = GAMEPLAY + "dining_placement.gd"
+    painter_path = RENDERING + "dining_style_art.gd"
+    declarations = (root / declaration_path).read_text(encoding="utf-8")
+    painter = (root / painter_path).read_text(encoding="utf-8")
+    for style in ("cottage", "refined"):
+        name = f"{style.upper()}_TOP"
+        leg_name = f"{style.upper()}_LEGS"
+        body = _body(painter, f"_{style}_table")
+        _literal(body, rf"\bfor q in Placement\.{leg_name}:")
+        top_variable = _literal(body, rf"\bvar (\w+)\s*=\s*Placement\.{name}\b").group(1)
+        slab_calls = re.findall(rf"(?m)^\s*slab\({top_variable},\s*({NUMBER}),\s*({NUMBER}),", body)
+        if not slab_calls:
+            raise UnsupportedSource("no supported slab attached to tabletop contour")
+        upper_anchor = rf"point\(q\.x,\s*q\.y,\s*({NUMBER})\)"
+        if style == "cottage":
+            binding = rf"edge\(point\(q\.x,\s*q\.y,\s*{NUMBER}\),\s*{upper_anchor},"
+        else:
+            _literal(body, r"\bedge\(foot,top,")
+            binding = rf"\bvar top\s*=\s*{upper_anchor}"
+        upper = float(_literal(body, binding).group(1))
+        contour = _contour(_declaration(declarations, name), name)
+        legs = _contour(_declaration(declarations, leg_name), leg_name)
+        slabs = [(float(height) - float(thickness), float(height)) for height, thickness in slab_calls]
+        outside = [leg for leg in legs if not point_in_polygon(leg, contour)]
+        joined = any(low <= upper <= high for low, high in slabs)
+        yield f"dining:table_set_{style}", "GEO13", AssemblyCheck(
+            topology(contour).passed and len(legs) == 4 and len(set(legs)) == 4 and not outside and joined,
+            {"part": "upper leg anchors and tabletop slab", "painter": painter_path,
+             "outside_leg_anchors": outside, "leg_anchors": legs, "declared_slabs_height_px": slabs,
+             "leg_upper_height_px": upper, "rotations_by_rigid_equivalence": (0, 1, 2, 3)},
+            {"leg_anchor_count": 4, "all_leg_anchors_inside_top_contour": True,
+             "upper_leg_anchor_touches_slab": True, "height_space": "unconverted authored px"},
+        ), declaration_path
+
+
+def _authored_dining_clearance(root: Path) -> Iterator[Observation]:
+    declaration_path = GAMEPLAY + "dining_placement.gd"
+    painter_path = RENDERING + "dining_style_art.gd"
+    declarations = (root / declaration_path).read_text(encoding="utf-8")
+    painter = (root / painter_path).read_text(encoding="utf-8")
+    service_height = _number(declarations, "TABLE_HEIGHT")
+    _literal(_body(declarations, "plane"), r"\(point\.x\+point\.y\)\*17-TABLE_HEIGHT\)")
+    seat_height = float(_literal(
+        _body(painter, "chair_seat"), rf"pts\.append\(seat_point\(q\.x,q\.y,({NUMBER})\)\)",
+    ).group(1))
+    for style in ("cottage", "retro", "refined"):
+        _literal(_body(painter, f"_{style}_chair"), r"(?m)^\s*chair_seat\(")
+        yield f"dining:table_set_{style}", "GEO11", AssemblyCheck(
+            0 < seat_height < service_height,
+            {"part": "table service elevation relative to chair seat", "seat_height_px": seat_height,
+             "service_height_px": service_height, "difference_px": service_height - seat_height,
+             "painter": painter_path},
+            {"seat_above_ground": True, "service_plane_above_seat": True},
         ), declaration_path
 
 
@@ -127,6 +188,38 @@ def _sink_observations(root: Path) -> Iterator[Observation]:
     }, {"rim_positive_on_both_axes": True, "bottom_inside_opening": True}), path
 
 
+def _sink_outlet_observation(root: Path) -> Iterator[Observation]:
+    path = RENDERING + "kitchen_worktop_geometry.gd"
+    painter_path = RENDERING + "illustrated_furniture.gd"
+    source = (root / path).read_text(encoding="utf-8")
+    painter = (root / painter_path).read_text(encoding="utf-8")
+    faucet = _body(painter, "_sink_faucet")
+    _literal(faucet, r"var x=KitchenGeometry\.SINK_BASIN_CENTER\.x")
+    _literal(faucet, r"point\(x,KitchenGeometry\.SINK_TAP_OUTLET_Z,KitchenGeometry\.SINK_TAP_OUTLET_HEIGHT\)")
+    opening_body = _body(painter, "_sink_cavity")
+    _literal(opening_body, r"var opening=_sink_outline\(inner,KitchenGeometry\.SINK_OPENING_HEIGHT\)")
+    _literal(opening_body, r"var inner=KitchenGeometry\.SINK_BASIN_INNER")
+    _literal(_body(painter, "_sink_outline"), r"KitchenGeometry\.sink_outline\(radius,source_height,turn\)")
+    _literal(_body(source, "sink_outline"), r"result.append\(surface\(SINK_BASIN_CENTER\+")
+    center = _literal(
+        _declaration(source, "SINK_BASIN_CENTER"),
+        rf"^Vector2\(\s*{NUMBER},\s*({NUMBER})\+SINK_WORK_SHIFT\)$",
+    )
+    outlet = _literal(
+        _declaration(source, "SINK_TAP_OUTLET_Z"), rf"^({NUMBER})\+SINK_WORK_SHIFT$",
+    )
+    offset = float(outlet.group(1)) - float(center.group(1))
+    inner_x, inner_z = _vector(source, "SINK_BASIN_INNER")
+    clearance = _number(source, "SINK_TAP_OUTLET_HEIGHT") - _number(source, "SINK_OPENING_HEIGHT")
+    yield "furniture:sink", "GEO14", AssemblyCheck(
+        inner_x > 0 and abs(offset) < inner_z and clearance > 0,
+        {"part": "sink spout outlet above the basin mouth", "opening_semiaxes_local": (inner_x, inner_z),
+         "outlet_offset_local": (0, offset), "outlet_opening_height_difference_authored_px": clearance,
+         "painter": painter_path},
+        {"strictly_above_opening_height": True, "outlet_projection_inside_opening_ellipse": True},
+    ), path
+
+
 def _beverage_observations(root: Path) -> Iterator[Observation]:
     tray_path = RENDERING + "illustrated_furniture.gd"
     cup_path = RENDERING + "illustrated_cafe.gd"
@@ -179,7 +272,10 @@ def _beverage_observations(root: Path) -> Iterator[Observation]:
 
 def observations(root: Path) -> Iterator[Observation]:
     """Yield sourced partial checks. Missing or unsupported inputs yield no pass."""
-    for extract in (_table_observations, _wall_observations, _sink_observations, _beverage_observations):
+    for extract in (
+        _table_observations, _table_support_observations, _authored_dining_clearance,
+        _wall_observations, _sink_observations, _sink_outlet_observation, _beverage_observations,
+    ):
         try:
             yield from extract(root)
         except (FileNotFoundError, UnsupportedSource):

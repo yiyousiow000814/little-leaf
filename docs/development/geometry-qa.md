@@ -46,7 +46,91 @@ The runner and tools live outside `game/`. The capture fixtures are staged
 only for tests. Engine timing and package inspection are acceptance evidence
 still to collect.
 
+## Qualification increments
+
+- [Foundation PR #525](https://github.com/yiyousiow000814/little-leaf/pull/525)
+  established the exact-source registry and offline kernels, 59 coordinate
+  comparisons, and native oak rendering controls with four replicated
+  fault injections.
+- The expanded inspection records furniture atlas part crops and baked turns,
+  model composition and route cases, projected drink geometry, camera and
+  picking transitions, character anchor and self-occlusion cases. Individual
+  probe evidence remains scoped to the observed part, pose, rotation and path.
+- Generator registration checks an entry point and its reviewed responsibility.
+  Resource discovery follows the shelter textures and samplers and checks
+  the coin mesh surfaces and embedded image against its extracted PNG.
+  Only those six static resources exclude GEO21–25. Their owners, contacts,
+  occlusion and raster equivalence still require separate evidence.
+- A mandatory row requires all case IDs and their independently reviewed
+  acceptance references. Scoped probes and unsupported applicability claims
+  leave that row unresolved. An observed failure stays visible even if
+  applicability had previously been exempted.
+
+For #522 run the native command above with `--turnout` and a fresh output
+directory. Compare the unchanged scene with a disposable asphalt underpaint at
+default and three steps out. Only columns with matching pavement-free asphalt
+on both sides supply pale-line evidence. This diagnostic neither changes the
+game nor qualifies the curb, traffic or the full raster outside these samples.
+
+### Logical footprints and intersections
+
+The ten single-tile purchases in [the spatial reference](../../tools/geometry_qa/spatial_runtime.py)
+use one cell at (4, 4) in every turn. Check the preview, installed item,
+lookup and free neighbors on a 3 × 3 grid, plus admission on row 8 and
+rejection on row 9. A shifted preview must move only those 40 anchors.
+GEO18 checks staff and guest disks against nine solids at the center,
+four edges and two corners. The enlarged disk must reject three previously
+clear points per actor and turn. The walkable rug is a negative control.
+Hidden parts, included equipment and future definitions require separate review.
+
+The 18 static furniture atlas crops are image regions copied by
+`blit_rect`. Only these regions lack a body or articulated skeleton
+(GEO21–25). A producer change suspends the exemption pending review.
+Parent objects, painters, attachments and contact checks remain separate.
+
+GEO16 places a table at (4, 4) and its seat one tile south, west, north
+or east in successive turns. Both members must keep the requested turn.
+Require the preview and owned-cell decision for all five sets, then actual
+placement and installed cells for all four purchasable sets. The legacy
+bench instead requires the [owned pair](../design/owned-storage.md#reuse-and-interaction)
+assembly replay, including relocation via either member after migration.
+At the south edge of the [starter grid](../design/starter-wall-grid-segments.md),
+the shared placement path must reject a seat outside ownership and accept
+the inward turn. Advancing only the seat offset by a quarter turn must
+change all 20 previews, 16 installations and exactly the unowned and
+occupied seat decisions. An arbitrary wrong footprint cannot satisfy this test.
+
+GEO18 tests a [0.30-tile body radius](stove-work-reservation.md) against
+the plant's unit cell. The center is 0.29 or 0.31 tiles from its east side,
+or 0.22 tiles beyond each edge of its southeast corner. Inflating the
+radius to 0.36 must reject both previously clear positions. For the west
+starter wall, intersect each path with the two finite solid spans on x = 0,
+z = 0–5 and 6–9. Ignoring collision must alter both solid crossings and
+the diagonal through the jamb, while the central doorway and path beyond
+the wall remain clear. Require all unaffected controls in each replay.
+These checks cover logical placement and line segments only.
+
+### Station containment
+
+GEO19 at the beverage station requires one vessel from placement to pickup
+and none for a stale claim. All vertices and the entire liquid surface ellipse
+must stay inside every inward half-plane of the projected cup before corner
+trim. The visible pour must cross the rim ellipse with clearance for the
+stroke. Check all four turns from dry through shallow, quarter, half,
+three-quarter, filled and ready. At each turn require a positive liquid
+depth smaller than the full surface radius minus the base inset. Otherwise
+the first-pour case stays unknown even when the sampled phases pass.
+Require both an oversized liquid and a
+misdirected pour to fail. This covers the station glass, not the sink,
+moving hand or final raster.
+
 ## Calibration and scope
+
+The native calibration job attaches a single visual review with original
+same-scale frames, measurements, constraint results and source receipts.
+A captured pose is a measurement. The measured proportions become acceptance
+criteria only through explicitly reviewed approval. Existing functional
+conditions continue to run while the visual choices are pending.
 
 - **Mathematical invariants** cover operations such as affine inversion,
   injective ground projection, polygon validity and intersections. Derive
@@ -81,7 +165,7 @@ outstanding production acceptance.
 | ID | Requirement | Existing coverage | Implementation | Qualification | Status | Remark |
 |---|---|---|---|---|---|---|
 | GEO01 | Coordinate System | Ground inverse and camera modes | kernel and API capture | Offline axes and inverses | Open | Capture on exact source |
-| GEO02 | Unit & Scale | World and furniture projection constants | unit scaling and capture | Offline basis ratio | Open | Physical scale references |
+| GEO02 | Unit & Scale | World and furniture projection constants | Three camera modes, both tile axes and scale factors | Rational fixtures and wall-detail scale mutation | Open | Asset-specific physical references |
 | GEO03 | Projection | Isometric axes and elevated projection | projection oracle and capture | Offline diamond and mutation | Open | Production coordinates and approved inclined edges |
 | GEO04 | Transformation | Camera and furniture rotations | affine transforms and capture | Offline round trips | Open | Runtime composition, retained pan and view transitions |
 | GEO05 | Pivot & Origin | Ground anchors and mirrored characters | anchor comparisons | Offline pivot mutation | Open | Measure per-family pivots and lifecycle |
@@ -94,19 +178,19 @@ outstanding production acceptance.
 | GEO12 | Attachment | Door/window model attachments | attachment predicate | Offline alignment fixtures | Open | Measure authored and observed attachments |
 | GEO13 | Support | Tray and sink anchors | support predicate and tray anchor adapter | Source support mutations | Open | Observe cup/pan footprints and load contact |
 | GEO14 | Fit & Clearance | Clearance and workface tests | interval and outlet clearance probes | Source outlet mutations | Open | Full swept clearance through interactions |
-| GEO15 | Modular Connection | Wall corner and shell tests | segment join predicate | Offline joint controls | Open | Observe modular assemblies across variants |
-| GEO16 | Footprint | Starter grid and physical placement | footprint and source adapter | Offline rotation and ownership | Open | Capture actual placements and generated members |
+| GEO15 | Modular Connection | Five dining products including the owned-only bench | Four turns, migration, reconnect from either member and invalid links | Require both seat-direction and detached-link production faults across all products | Open | Logical pair only. Wall joints and rendered docking remain separate |
+| GEO16 | Footprint | Dining pairs and starter grid | Logical cell offsets and ownership | Four turns and injected seat rotation | Open | Other footprints and expanded plots |
 | GEO17 | Volume | Starter wall and slot extents | prism predicates | Offline bounds | Open | Calibrate occupied vertical extents |
-| GEO18 | Intersection | Wall collision and floor approach | prism overlap and swept disk clearance | Offline intersections and tangency | Open | Observe collision volumes and allowed overlaps |
-| GEO19 | Containment | Cup and sink contacts | opening and containment predicates | Offline trajectory controls | Open | Capture liquid and container geometry through phases |
+| GEO18 | Intersection | Starter door and plant placement | Finite segment and disk clearance | Wall bypass and inflated radius | Open | Other volumes and allowed overlaps |
+| GEO19 | Containment | Cup and sink contacts | opening and containment predicates | Station glass with two source faults | Open | Sink and carried liquid |
 | GEO20 | Accessibility | Guest/staff path rules | independent reachability and apertures | Offline witness paths | Open | Production paths and blocking transitions |
 | GEO21 | Skeleton | Character pose traces | skeleton requirements | Offline graph controls | Open | Species rest-pose joint metadata |
 | GEO22 | Body Proportion | Historical character studies | approved-band proportion checks | Offline oversized control | Open | Independent neutral calibration by species |
-| GEO23 | Joint Limits | Cooking and pickup elbow geometry | joint range predicates | Offline bend mutation | Open | Articulation ranges, rotations and roles |
-| GEO24 | Limb Consistency | Gentle cooking length tests | qualified neutral limb comparisons | Offline length mutation | Open | Preserve measured rest lengths through actions |
+| GEO23 | Joint Limits | Cooking, pickup, washing and dish drop | Signed bends and target-derived angles | Reflections and shortened fallback stroke | Open | Independent anatomical ranges, unsampled phases and roles |
+| GEO24 | Limb Consistency | Articulated painter arms | Fixed two-link lengths across four facings | Grip, fallback, pickup and both sink arms | Open | Compare against qualified rest lengths |
 | GEO25 | Body Envelope | Rendered silhouettes | body-part envelopes | Offline allowed and invalid pairs | Open | Production part envelopes and adjacency policy |
 | GEO26 | Reachability | Order reach and work stance | joint reach feasibility | Offline reach and collision constraints | Open | Observe workfaces with calibrated body |
-| GEO27 | Contact Constraints | Tool and service contact tests | contact residuals | Offline explicit required contacts | Open | Capture actual endpoints and support |
+| GEO27 | Contact Constraints | Tool and service contact tests | Grip, wrist, plate and scrub residuals | Pickup at .65, sampled washing .8–18.7 s and last visible sweep at 60 Hz | Open | Lift, lowering, fallback shaft rigidity and rendered readability (#535, #536) |
 | GEO28 | Motion Continuity | Moving character visual clocks | timed continuity predicates | Offline snap and loop boundaries | Open | Production motion traces |
 | GEO29 | Swept Volume | Continuous floor approach | swept capsule and disk checks | Offline tunneling mutations | Open | Conservative bounds through curved animation paths |
 | GEO30 | Grounding & Balance | Walk gait and foot planting | support and balance predicates | Offline planted-foot controls | Open | Measure grounding transitions |

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from hashlib import sha256
 import json
+from math import isclose
 from pathlib import Path
 import shutil
 import subprocess
@@ -89,7 +90,8 @@ def stage(root: Path, destination: Path, *, vanilla: bool = False, reverse_order
 
 
 PASS_NAMES = ("background", "actor", "oak", "both", "both-repeat")
-EXPECTED_CASES = tuple(f"oak-{index:02d}" for index in range(7))
+OAK_OFFSETS = (-.6, -.36, -.18, 0., .18, .36, .6)
+EXPECTED_CASES = tuple(f"oak-{index:02d}" for index in range(len(OAK_OFFSETS)))
 
 
 def analyze(capture: Path, vanilla: Path) -> dict:
@@ -127,6 +129,14 @@ def analyze(capture: Path, vanilla: Path) -> dict:
     cases = receipt["cases"]
     if tuple(case["sample"] for case in cases) != EXPECTED_CASES:
         raise ValueError("Oak capture cases are incomplete or out of order.")
+    oak = receipt["tree_world"]
+    for case, offset in zip(cases, OAK_OFFSETS):
+        position = case["actor_world"]
+        if len(oak) != 2 or len(position) != 2 or not all(
+            isclose(actual - base, offset, abs_tol=2e-6, rel_tol=0.)
+            for actual, base in zip(position, oak)
+        ):
+            raise ValueError(f"{case['sample']}: actor did not occupy the specified crossing position")
     rows = receipt["frames"]
     if {(row["sample"], row["pass"]) for row in rows} != {
         (sample, pass_name) for sample in EXPECTED_CASES for pass_name in PASS_NAMES
@@ -141,7 +151,7 @@ def analyze(capture: Path, vanilla: Path) -> dict:
         raise ValueError("Pristine production controls are missing or duplicated.")
     pristine_by_key = {(row["sample"], row["pass"]): row for row in pristine_rows}
     evidence = []
-    tree_depth = sum(receipt["tree_world"])
+
     adapter = receipt["adapter"]
     revision = receipt["source"]["source_revision"]
     for index, case in enumerate(cases):
@@ -173,7 +183,7 @@ def analyze(capture: Path, vanilla: Path) -> dict:
             if composite.rgba.get(pixel) == production[0].rgba.get(pixel) == production[1].rgba.get(pixel)
             and (owner := isolated_pixel_owner(pixel, *frames, ("actor", "oak"))) is not None
         }
-        delta = sum(case["actor_world"]) - tree_depth
+        delta = 2.0 * OAK_OFFSETS[index]
         # The existing exterior contract orders the oak before street actors
         # at equal world depth. Isolated passes are required even at the tie.
         expected_owner = "actor" if delta >= -1e-9 else "oak"
@@ -197,6 +207,8 @@ def analyze(capture: Path, vanilla: Path) -> dict:
         })
     return {
         "source_revision": revision,
+        "artist_sha256": source["artist_sha256"],
+        "tree_world": oak,
         "mutation": mutation,
         "renderer": adapter,
         "engine": receipt["engine"],

@@ -1,6 +1,5 @@
 """Exercise native shard diagnostics without invoking Godot."""
 import json
-import signal
 import subprocess
 from pathlib import Path
 import tempfile
@@ -84,13 +83,14 @@ class EngineShardDiagnosticTests(unittest.TestCase):
         self.assertIn('unknown', self.diagnostic(1))
 
     def test_killed_and_timed_out_processes_remain_unknown(self):
-        for exit_code in (-signal.SIGKILL, 137, None):
+        # Linux runner receipts report SIGKILL as -9 or shell status 137, even when read on Windows.
+        for exit_code in (-9, 137, None):
             with self.subTest(exit_code=exit_code):
                 row = dict(self.suite_row, exit_code=exit_code, timed_out=exit_code is None,
                            assertion_failure=True, failures=['partial assertion'])
                 self.write_receipt('failed', [self.import_row, row])
                 self.assertIn('unknown', self.diagnostic(1))
-        self.assertIn('unknown', self.diagnostic(-signal.SIGKILL))
+        self.assertIn('unknown', self.diagnostic(-9))
 
     def test_missing_or_malformed_receipt_remains_unknown(self):
         self.assertIn('unknown', self.diagnostic(1))

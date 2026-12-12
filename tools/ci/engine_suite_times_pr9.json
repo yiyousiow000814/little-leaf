@@ -86,6 +86,7 @@
     "test_frame_rate_alignment": 9.65,
     "test_fresh_service": 3.87,
     "test_furniture_worker_egress": 2.76,
+    "test_gentle_cooking": 2.48,
     "test_hud_icon_scale": 6.59,
     "test_hud_layout": 14.57,
     "test_inbox_save_cache": 0.24,

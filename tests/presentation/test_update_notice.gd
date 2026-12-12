@@ -44,6 +44,22 @@ func check(ok:bool,label:String):
 func settle():
  game._update_ui()
  for frame in 8:await process_frame
+func check_notice_theme(hud,notice):
+ # Inspect the live surfaces created after the one-time popup theme pass.
+ var panel=notice.panel.get_theme_stylebox("panel")
+ check(panel is StyleBoxTexture and panel.texture==hud.textures.get("cream_face") and notice.panel.material==hud._art_material(1),"notice uses the HUD cream panel and material")
+ check(notice.message.get_theme_font("font")==hud.font_bold and notice.message.get_theme_color("font_color")==hud.INK,"notice heading reuses HUD type and ink")
+ for button in [notice.update_button,notice.later_button]:
+  var primary=button==notice.update_button
+  var face=hud.textures.get("green_face" if primary else "cream_face")
+  var label="Save and update" if primary else "Later"
+  check(button.text==label and button.get_theme_font("font")==hud.font_bold,label+" keeps its action and HUD font")
+  check(button.get_theme_color("font_color")== (hud.CREAM if primary else hud.INK),label+" uses contrasting HUD ink")
+  var painted=button.get_node_or_null("PaintedSurface")
+  check(painted is Panel and painted.is_visible_in_tree() and painted.show_behind_parent and painted.mouse_filter==Control.MOUSE_FILTER_IGNORE,label+" has a visible noninteractive painted background")
+  if not painted is Panel:continue
+  var style=painted.get_theme_stylebox("panel")
+  check(face!=null and style is StyleBoxTexture and style.texture==face and painted.material==hud._art_material(2 if primary else 1),label+" uses the correct HUD face and material")
 func run():
  root.size=Vector2i(390,844)
  game=TestMain.new();root.add_child(game);game.set_process(false);await process_frame
@@ -52,6 +68,7 @@ func run():
  game._resume_loaded_cafe()
  ui.update_notice.panel.queue_free();var notice=Notice.new(ui);ui.update_notice=notice;notice.setup(controller.fake_update)
  await settle();check(controller.fake_update.starts==1 and notice.panel.visible,"one startup binds packed version and displays availability")
+ check_notice_theme(ui.hud,notice)
  for view in [Vector2i(390,844),Vector2i(344,680),Vector2i(844,390),Vector2i(566,360),Vector2i(1360,880)]:
   root.size=view;game.set_meta("hud_safe_insets",Vector4(8,20,8,16) if view==Vector2i(844,390) else Vector4.ZERO)
   for error in [false,true]:

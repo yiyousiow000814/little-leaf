@@ -18,13 +18,7 @@ Normal play reads and writes local saves. Use a separate profile and copied save
 
 ## Test
 
-With Python 3 and the [pinned Godot version](../../tools/ci/toolchain.json) on Linux or macOS:
-
-```sh
-python3 tests/run_integration_candidate.py --help
-```
-
-Choose the smallest suite that observes the affected behavior. Adapt the [focused engine example](../../tests/README.md#verification) to that suite ID and a fresh disposable output directory. Set `GODOT_BIN` if the executable is not named `godot`, and use `python` instead of `python3` where it is the Python 3 command.
+Use Python 3 and [pinned Godot](../../tools/ci/toolchain.json). Set `GODOT_BIN` to the executable if needed (the console build on Windows). Choose the smallest relevant suite with [the headless runner](../../tests/README.md#verification). Use a fresh output path and `python` where it names Python 3.
 
 Deeper diagnostics must answer a specific symptom or hypothesis; deeper does not mean enabling every test, profiler or recording. Expand only for a failure, dependency interaction or unresolved concern. Preserve important save-integrity checks and follow required release gates separately. Once relevant checks pass, continue the task instead of blanket reruns.
 
@@ -56,7 +50,7 @@ Serve the exported folder over HTTP to test it. Keep the license notice, custom 
 - `tests/`: repeatable regression suites and browser harnesses; `tooling/` holds CI contracts, `fixtures/` holds synthetic source-bound inputs, and `diagnostics/` holds reusable captures, audits and profiling helpers. State whether a check covers engine behavior, browser behavior, or rendered output. Generated screenshots, traces, logs, exports and disposable profiles belong in ignored output directories.
 - `tools/`: build, validation, release-metadata, and publishing helpers. Build/test success is separate from permission to publish.
 - `.github/workflows/`: orchestration of checks, builds, GitHub Releases, and platform publication. Keep release creation and platform deployment as distinct operations.
-- `docs/`: this developer guide, one roadmap, release guidance and licenses. `design/`, `development/`, `art-audio/`, `testing/` and `release/` group guidance by reader purpose. Each area keeps its dated evidence in `history/`; the roadmap alone maintains current product status. Keep current roadmap status in one place.
+- [Project staging](../../tools/build/project_layout.py) enforces the production and test overlay boundary. [Documentation checks](../../tests/tooling/test_doc_navigation.py) enforce the root and guide groups. Keep dated evidence in each area's `history/` and current product status in the roadmap.
 - `assets/`, `shaders/` and `data/`: preserve source/import identity, licensing and release metadata; documentation cleanup does not relocate runtime resources.
 - `platform/firebase/`: rules and emulator contracts; use synthetic fixtures, never player data or live rules without separate authorization.
 
@@ -95,7 +89,9 @@ At task closeout, enumerate every remote branch page and every open, closed and 
 
 ## Project files
 
-Keep asset inputs, `.import` settings and script `.uid` files tracked. Some fonts and HUD assets use `importer="keep"`; preserve those settings. Generated `.godot/` files, exports and player saves stay out of Git.
+Track inputs and sidecars. [Resource checks](../../tests/tooling/test_project_staging_boundaries.py)
+verify tracked import paths, raw HUD inputs and UID ownership. Keep caches,
+exports and player saves out of Git.
 
 See [assets and licenses](../art-audio/README.md) before reusing or distributing content. Older review notes and recovery records are in the [archive](../testing/history/README.md).
 

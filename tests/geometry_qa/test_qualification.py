@@ -10,6 +10,7 @@ from hashlib import sha1
 from io import StringIO
 import itertools
 import json
+from math import pi, sqrt
 import os
 from pathlib import Path
 from shutil import copyfile
@@ -17,12 +18,13 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from tools.geometry_qa.__main__ import main
+from tools.geometry_qa.anatomy import Band, JointLimit, solve_reach_2d
 from tools.geometry_qa.assembly import topology
 from tools.geometry_qa.assembly_source import GAMEPLAY, RENDERING, observations as assembly_observations
 from tools.geometry_qa.kernel import FURNITURE, WORLD, furniture_to_world
 from tools.geometry_qa.registry import Asset, discover
-from tools.geometry_qa.report import RuleResult, Status, build_report
-from tools.geometry_qa.spatial import Rect, footprint, swept_disk_clearance
+from tools.geometry_qa.report import CaseRequirement, CoverageContract, Exemption, RuleResult, Status, build_report
+from tools.geometry_qa.spatial import Rect, aperture_clearance, footprint, swept_disk_clearance
 from tools.geometry_qa.spatial_source import observations as spatial_observations
 from tools.geometry_qa.visibility import (
     BACKGROUND, Box, CompletedFrame, FrameStamp, IdentityPalette, OccludingPart,
@@ -73,6 +75,37 @@ class IndependentGeometryTests(unittest.TestCase):
         for y, clearance in ((1.25, 0), (1.5, .25)):
             for a, b in (((-2, y), (3, y)), ((3, y), (-2, y))):
                 self.assertAlmostEqual(swept_disk_clearance(a, b, .25, obstacle), clearance)
+
+    def test_door_jamb_clearance_and_rendered_headroom_are_independent(self):
+        # The model admits a 1-tile hosted opening with radius .23. The current
+        # projected door top is 97 art pixels. Use the historical rabbit bounds
+        # and exploratory scale only as independent test inputs.
+        for visual_top, expected_headroom in ((72.0, 25.0), (72.0 * 1.4, -3.8), (73.0 * 1.4, -5.2)):
+            with self.subTest(visual_top=visual_top):
+                lateral, envelope = aperture_clearance(0.0, 1.0, 0.0, 97.0, .5, .23, 0.0, visual_top)
+                self.assertAlmostEqual(lateral, .27)
+                self.assertAlmostEqual(97.0 - visual_top, expected_headroom)
+                self.assertAlmostEqual(envelope, min(0.0, expected_headroom))
+
+        off_center, visual_fit = aperture_clearance(0.0, 1.0, 0.0, 97.0, .2, .23, 0.0, 72.0)
+        self.assertAlmostEqual(off_center, -.03)
+        self.assertEqual(visual_fit, 0.0)
+
+    def test_cooking_radius_cannot_decide_joint_side_or_external_clearance(self):
+        # Orthogonal reference bones of lengths 5.5 and 6.5 give a right-angle
+        # reach of sqrt(72.5); the two elbow branches share that same radius.
+        root = (0.0, 0.0)
+        target = (5.5, 6.5)
+        joint = JointLimit("shoulder", "elbow", "hand", Band(pi / 2, pi / 2), -1)
+        clear = solve_reach_2d(root, target, 5.5, 6.5, 1e-8, joint=joint, angle_tolerance=1e-8,
+                               admissible=lambda elbow: abs(elbow[1]) < 1e-8)
+        obstructed = solve_reach_2d(root, target, 5.5, 6.5, 1e-8, joint=joint, angle_tolerance=1e-8,
+                                    admissible=lambda elbow: abs(elbow[1]) > .5)
+        missing = solve_reach_2d(root, target, 5.5, 6.5, 1e-8, joint=None, angle_tolerance=1e-8,
+                                 admissible=None)
+        for observation, expected in ((clear, True), (obstructed, False), (missing, None)):
+            self.assertAlmostEqual(observation.measured["reach_distance"], sqrt(72.5))
+            self.assertIs(observation.passed, expected)
 
 
 class IndependentVisibilityTests(unittest.TestCase):
@@ -147,14 +180,23 @@ class IndependentVisibilityTests(unittest.TestCase):
 class IndependentReportTests(unittest.TestCase):
     REVISION = "d" * 40
     ASSET = Asset("test:chair", "test", "fixture-chair")
+    KEY = (ASSET.id, "GEO13")
+    CASES = (
+        CaseRequirement("left-turn-loaded", "independent:seat-left"),
+        CaseRequirement("right-turn-loaded", "independent:seat-right"),
+    )
 
     def evidence(self, status, **changes):
         result = RuleResult(self.ASSET.id, "seat", "GEO13", status, 2, 2,
                             self.REVISION, "fixture observation", "test condition")
         return replace(result, **changes)
 
-    def report(self, results, assets=None):
-        return build_report(self.REVISION, [self.ASSET] if assets is None else assets, results)
+    def report(self, results, assets=None, contract=None):
+        return build_report(self.REVISION, [self.ASSET] if assets is None else assets, results, contract=contract)
+
+    def seat_status(self, rows, contract=None):
+        report = self.report(rows, contract=contract)
+        return next(row["status"] for row in report["matrix"] if row["rule"] == self.KEY[1])
 
     def test_missing_measurements_and_declaration_only_do_not_pass(self):
         report = self.report([self.evidence(Status.PASS, scope="declaration")])
@@ -172,6 +214,70 @@ class IndependentReportTests(unittest.TestCase):
                 seat = next(row for row in report["matrix"] if row["rule"] == "GEO13")
                 self.assertEqual(seat["status"], expected)
                 self.assertEqual(report["counts"]["PASS"], 0)
+
+    def test_mandatory_label_cannot_resolve_a_rule_without_a_contract(self):
+        requirement = self.CASES[0]
+        asserted = self.evidence(Status.PASS, case=requirement.id, qualification_ref=requirement.acceptance_ref)
+        self.assertEqual(self.seat_status([asserted]), "UNKNOWN")
+
+    def test_scope_case_and_approval_must_match_each_declared_rotation(self):
+        contract = CoverageContract(required_cases={self.KEY: self.CASES}, exemptions={})
+        left, right = (
+            self.evidence(Status.PASS, case=case.id, qualification_ref=case.acceptance_ref)
+            for case in self.CASES
+        )
+        self.assertEqual(self.seat_status([left, right], contract), "PASS")
+        self.assertEqual(self.seat_status([left, left], contract), "UNKNOWN")
+        for changes in (
+            {"scope": "declaration"},
+            {"scope": "runtime-probe"},
+            {"case": "right-turn-unloaded"},
+            {"qualification_ref": left.qualification_ref},
+            {"qualification_ref": ""},
+        ):
+            with self.subTest(changes=changes):
+                self.assertEqual(self.seat_status([left, replace(right, **changes)], contract), "UNKNOWN")
+        fail = replace(right, status=Status.FAIL, measured=3)
+        self.assertEqual(self.seat_status([right, left, fail], contract), "FAIL")
+        unresolved = replace(right, status=Status.UNKNOWN, measured=None)
+        self.assertEqual(self.seat_status([right, left, unresolved], contract), "UNKNOWN")
+
+    def test_contract_cannot_promote_an_unregistered_candidate(self):
+        contract = CoverageContract(required_cases={self.KEY: self.CASES}, exemptions={})
+        covered = [
+            self.evidence(Status.PASS, case=case.id, qualification_ref=case.acceptance_ref)
+            for case in self.CASES
+        ]
+        candidate = replace(self.ASSET, registered=False)
+        report = self.report(covered, assets=[candidate], contract=contract)
+        self.assertEqual(report["counts"]["PASS"], 0)
+        self.assertEqual(report["counts"]["UNKNOWN"], 40)
+
+    def test_unreviewed_not_applicable_does_not_erase_required_coverage(self):
+        claim = self.evidence(Status.NOT_APPLICABLE, reason="Pure decoration")
+        self.assertEqual(self.seat_status([claim]), "UNKNOWN")
+        required = CoverageContract(required_cases={self.KEY: self.CASES}, exemptions={})
+        self.assertEqual(self.seat_status([claim], required), "UNKNOWN")
+
+        reviewed = CoverageContract(required_cases={}, exemptions={
+            self.KEY: Exemption("Pure decoration", "review:decoration-has-no-load"),
+        })
+        self.assertEqual(self.seat_status([], reviewed), "NOT APPLICABLE")
+        contradictory = self.evidence(Status.FAIL, measured=3, scope="runtime-probe")
+        self.assertEqual(self.seat_status([contradictory], reviewed), "FAIL")
+
+    def test_contract_rejects_conflicting_and_vacuous_obligations(self):
+        left, _ = self.CASES
+        contracts = (
+            ({self.KEY: ()}, {}),
+            ({self.KEY: (left, left)}, {}),
+            ({self.KEY: self.CASES}, {self.KEY: Exemption("Decoration", "review:opaque")}),
+            ({("test:missing", "GEO13"): self.CASES}, {}),
+            ({(self.ASSET.id, "GEO41"): self.CASES}, {}),
+        )
+        for required, exemptions in contracts:
+            with self.subTest(required=required, exemptions=exemptions), self.assertRaises(ValueError):
+                self.seat_status([], CoverageContract(required_cases=required, exemptions=exemptions))
 
     def test_invalid_evidence_scope_revision_identity_and_exemptions_are_rejected(self):
         invalid = (
@@ -291,6 +397,25 @@ class ProductionExtractionMutationTests(unittest.TestCase):
                         self.assertFalse(self.measured(root)[key].passed)
                     finally:
                         path.write_bytes(data)
+
+    def test_unsupported_draw_anchor_withholds_source_evidence(self):
+        relative = RENDERING + "illustrated_cafe.gd"
+        key = "furniture:beverage", "GEO13"
+        original = b"surface(Vector2(.17,.24),30,rotation)"
+        unsupported = b"surface(Vector2(.17,.24),30+0,rotation)"
+        self.assertTrue(self.measured(self.source)[key].passed)
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for source in self.SOURCE_FILES:
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                copyfile(self.source / source, path)
+            path = root / relative
+            data = path.read_bytes()
+            self.assertEqual(data.count(original), 1, "Mutation site requires review.")
+            path.write_bytes(data.replace(original, unsupported, 1))
+            self.assertNotIn(key, self.measured(root))
 
 
 class SnapshotAdmissionTests(unittest.TestCase):
