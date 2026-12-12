@@ -18,6 +18,7 @@ func _equipment_order(view) -> bool:
 	var writer = EquipmentProbe.new()
 	var tool = view.directional_character.waiter_tablet
 	var at = Vector2(1.25, -1.75)
+	var original = preload("res://scripts/rendering/waiter_tablet_art.gd").new()
 	for back in [true, false]:
 		var side = "back" if back else "front"
 		for mirror in [-1, 1]:
@@ -25,7 +26,6 @@ func _equipment_order(view) -> bool:
 				var near = Vector2(5 * mirror, -20)
 				var far = Vector2(-5 * mirror, -20)
 				var action = "taking_order" if tick < 60 else "idle"
-				var original = preload("res://scripts/rendering/waiter_tablet_art.gd").new()
 				for artist in [tool, original]:
 					artist.update(true, "waiter", action, "none", "none", tick / 60.0, back, near, far)
 				writer.calls.clear()
