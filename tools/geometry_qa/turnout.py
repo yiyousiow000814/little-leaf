@@ -45,9 +45,14 @@ def capture_pair(command, project, output, env, revision, capture):
         raise ValueError("Review the production turnout before staging the comparison")
     underpaint = (b'quad(a,ROAD_LEFT-.15,STOP_APPROACH.x,ROAD_LEFT+.15,STOP_APPROACH.y,"8b9b90")\n\t'
                   + anchor)
+    # Support both sides of the foundation change. Always preserve the
+    # unmodified tree as control and record which diagnostic ran.
+    repaired = control.count(underpaint) == 1
+    variant = "without_overlap" if repaired else "underpaint"
+    altered = control.replace(underpaint, anchor) if repaired else control.replace(anchor, underpaint)
     arms = {}
     try:
-        for name, data in (("control", control), ("underpaint", control.replace(anchor, underpaint))):
+        for name, data in (("control", control), (variant, altered)):
             source.write_bytes(data)
             root = output / name
             root.mkdir()
@@ -63,11 +68,13 @@ def capture_pair(command, project, output, env, revision, capture):
     finally:
         source.write_bytes(control)
     for key in ("display", "adapter", "viewport", "engine"):
-        if arms["control"][key] != arms["underpaint"][key]:
+        if arms["control"][key] != arms[variant][key]:
             raise ValueError(f"Different render conditions: {key}")
-    for a, b in zip(arms["control"]["samples"], arms["underpaint"]["samples"]):
+    for a, b in zip(arms["control"]["samples"], arms[variant]["samples"]):
         if any(a[k] != b[k] for k in ("steps", "unit", "zoom", "join", "crop", "frame", "clear_columns")):
             raise ValueError("Unpaired turnout observations")
+        if repaired and (a["pale_columns"] or not b["pale_columns"]):
+            raise ValueError("Production seam visible or removal of overlap was not detected")
         print(f"Turnout at {a['steps']} steps: {len(a['pale_columns'])} to {len(b['pale_columns'])}"
               f" pale columns of {len(a['clear_columns'])} clear witnesses")
     (output / "turnout.json").write_text(json.dumps(arms, indent=2) + "\n", encoding="utf-8")

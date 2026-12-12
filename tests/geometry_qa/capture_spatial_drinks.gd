@@ -5,7 +5,7 @@ const STATION_ID=53
 const GUEST_ID=74
 const TOKEN=86
 const PHASES={
-	"dry":0.0,"quarter":0.25,"half":0.5,"three_quarters":0.75,"filled":1.0,
+	"dry":0.0,"shallow":0.16,"quarter":0.25,"half":0.5,"three_quarters":0.75,"filled":1.0,
 	"ready":1.0,"stale":0.5,
 }
 

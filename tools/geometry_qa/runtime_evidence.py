@@ -84,7 +84,7 @@ def oak_results(root, revision, paths, mutation_paths=None):
 
 
 def fixture_mutations(root, revision, path, suite, baseline_path):
-    from .native import mutation_suite, verify_action_fault, verify_dining_fault
+    from .native import mutation_suite, verify_action_fault, verify_dining_fault, verify_drink_fault
 
     _, _, comparator, mutations = mutation_suite(suite)
     control_payload, _ = _payload(baseline_path)
@@ -110,6 +110,8 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
             verify_action_fault(suite, mutation, {(row.rule, row.case) for row in controls}, cases)
         if suite == "assembly" and mutation.rule == "GEO15":
             verify_dining_fault(mutation, {(row.rule, row.case) for row in controls}, cases)
+        if suite == "drinks":
+            verify_drink_fault(mutation, {(row.rule, row.case) for row in controls}, cases)
         observations = [row for row in cases if (row.rule, row.case) == (mutation.rule, mutation.case)]
         observation = observations[0] if len(observations) == 1 else None
         if (
@@ -128,8 +130,10 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
         }
 
 
-def spatial_results(path, revision, *, drinks=False, action=None):
-    from .spatial_drinks import compare_drinks
+def spatial_results(path, revision, *, drinks=False, action=None, faults=()):
+    from .coverage_policy import CUP_CASES, CUP_REFERENCE
+    from .native import DRINK_MUTATIONS
+    from .spatial_drinks import compare_drinks, first_pour
     from .spatial_runtime import compare_spatial
 
     comparator = compare_drinks if drinks else compare_spatial
@@ -137,12 +141,21 @@ def spatial_results(path, revision, *, drinks=False, action=None):
         from .native import mutation_suite
         _, _, comparator, _ = mutation_suite(action)
     payload, evidence = _payload(path)
-    for row in comparator(payload, expected_source_revision=revision):
-        yield probe(
+    required = {m.id for m in DRINK_MUTATIONS}
+    replayed = {f["id"]: f["evidence"] for f in faults if f["id"] in required and f["status"] == "PASS"}
+    measurements = comparator(payload, expected_source_revision=revision)
+    if drinks:
+        measurements = (*measurements, *first_pour(payload, revision))
+    for row in measurements:
+        finding = probe(
             row.asset_id, row.case, row.rule, row.status, row.measured,
             {"value": row.expected, "tolerance": row.tolerance}, revision,
             f"{evidence} / {row.observation}",
         )
+        if drinks and row.case in CUP_CASES and len(required) == 2 and replayed.keys() == required:
+            finding = replace(finding, scope="mandatory", qualification_ref=CUP_REFERENCE,
+                              evidence=f"{finding.evidence} / {sorted(set(replayed.values()))}")
+        yield finding
 
 
 def assembly_results(path, revision, faults=()):

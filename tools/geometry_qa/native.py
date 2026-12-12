@@ -104,6 +104,11 @@ ASSEMBLY_MUTATIONS = (
 
 DRINK_MUTATIONS = (
     Mutation(
+        "containment: liquid wider than vessel", "scripts/rendering/illustrated_cafe.gd",
+        b"var wide=2.3+.7*level", b"var wide=5.5+.7*level",
+        "GEO19", "drinks/2/shallow/liquid_envelope",
+    ),
+    Mutation(
         "containment: stream misses cup", "scripts/rendering/illustrated_cafe.gd",
         b"line(rim-Vector2(0,.5),rim+Vector2(0,1.3)", b"line(rim-Vector2(-6,.5),rim+Vector2(6,1.3)",
         "GEO19", "drinks/0/half/rim_entry",
@@ -221,6 +226,35 @@ def verify_action_fault(suite, mutation, control, comparisons):
     return len(actual)
 
 
+def _verify_exact_faults(mutation, control, comparisons, failures, scope):
+    if (not failures.issubset(control) or len(comparisons) != len(control)
+            or {(r.rule, r.case) for r in comparisons} != set(control)
+            or any(r.status != ("FAIL" if (r.rule, r.case) in failures else "PASS") for r in comparisons)):
+        raise ValueError(f"{mutation.id}: missing or unexpected failures across {scope}")
+    return len(failures)
+
+
+def verify_drink_fault(mutation, control, comparisons):
+    """Require actual negative clearance at every affected vessel or visible pour."""
+    pours = ("shallow", "quarter", "half", "three_quarters")
+    if mutation.case.endswith("/liquid_envelope"):
+        turns, phases = range(4), (*pours, "filled", "ready")
+        metric, key = "liquid_envelope", "clearance_px"
+    elif mutation.case.endswith("/rim_entry"):
+        turns, phases = (0, 3), pours
+        metric, key = "rim_entry", "crossing_clearance_px"
+    else:
+        raise ValueError(f"Unreviewed drink mutation: {mutation.id}")
+    failures = {("GEO19", f"drinks/{turn}/{phase}/{metric}") for turn in turns for phase in phases}
+    count = _verify_exact_faults(mutation, control, comparisons, failures, "drink phases")
+    for row in comparisons:
+        if (row.rule, row.case) in failures:
+            clearance = row.measured.get(key) if isinstance(row.measured, dict) else None
+            if clearance is None or not clearance < 0:
+                raise ValueError(f"{mutation.id}: no measured escape at {row.case}")
+    return count
+
+
 def verify_dining_fault(mutation, control, comparisons):
     """Check every affected orientation and retain all unaffected assembly controls."""
     from .assembly_runtime import DINING_KINDS
@@ -235,10 +269,7 @@ def verify_dining_fault(mutation, control, comparisons):
         raise ValueError(f"Unreviewed dining mutation: {mutation.id}")
     failures = {("GEO15", f"dining/{kind}/{turn}/{metric}") for kind in DINING_KINDS
                 for metric, turns in targets for turn in turns}
-    if (not failures.issubset(control) or {(r.rule, r.case) for r in comparisons} != set(control)
-            or any(r.status != ("FAIL" if (r.rule, r.case) in failures else "PASS") for r in comparisons)):
-        raise ValueError(f"{mutation.id}: missing or unexpected failures across dining variants")
-    return len(failures)
+    return _verify_exact_faults(mutation, control, comparisons, failures, "dining variants")
 
 
 def _check_mutations(command, project, output, env, revision, baseline, suite="coordinate"):
@@ -268,6 +299,9 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
             print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
         if suite == "assembly" and mutation.rule == "GEO15":
             count = verify_dining_fault(mutation, control, comparisons)
+            print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
+        if suite == "drinks":
+            count = verify_drink_fault(mutation, control, comparisons)
             print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
         findings[mutation.id] = {
             "detected": len(matched) == 1 and matched[0].status == "FAIL",

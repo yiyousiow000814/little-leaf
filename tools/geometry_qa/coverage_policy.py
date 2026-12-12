@@ -38,9 +38,24 @@ DINING_CASES = {
 }
 
 
+# Logical volume of the station glass, before corner trim or painter occlusion.
+# Closed half-planes bound the liquid. Visible flow must enter the rim chord.
+CUP_REFERENCE = "docs/development/geometry-qa.md#station-containment"
+CUP_CASES = tuple(
+    f"drinks/{turn}/{phase}/{test}"
+    for turn in range(4)
+    for phase in ("dry", "shallow", "quarter", "half", "three_quarters", "filled", "ready", "stale")
+    for test in ("occupancy", "liquid_envelope", "rim_entry")
+    if test != "liquid_envelope" or phase not in ("dry", "stale")
+) + tuple(f"drinks/{turn}/first_pour" for turn in range(4))
+
+
 def coverage_contract(assets):
     required, exempt = {}, {}
     for asset in assets:
+        if (asset.registered and asset.id == "furniture:beverage"
+                and asset.source == "game/scripts/core/cafe_model.gd"):
+            required[asset.id, "GEO19"] = tuple(CaseRequirement(case, CUP_REFERENCE) for case in CUP_CASES)
         if asset.id == "system:projection":
             for rule, cases in PROJECTION_CASES.items():
                 required[asset.id, rule] = tuple(CaseRequirement(case, WORLD_UNITS) for case in cases)

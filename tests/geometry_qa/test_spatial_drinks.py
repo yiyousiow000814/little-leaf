@@ -1,6 +1,15 @@
 """Offline controls for the GEO19 drink geometry detector."""
 from copy import deepcopy
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+
+from tools.geometry_qa.coverage_policy import coverage_contract
+from tools.geometry_qa.native import DRINK_MUTATIONS
+from tools.geometry_qa.registry import Asset
+from tools.geometry_qa.report import build_report
+from tools.geometry_qa.runtime_evidence import spatial_results
 
 from tools.geometry_qa.spatial_drinks import CAPTURE_KIND, PHASES, compare_drinks
 
@@ -21,7 +30,10 @@ def drink_receipt():
             if phase not in ("dry", "stale"):
                 row["round"].append([[[-3, -6], [3, -6], [2, -1], [-2, -1]], .7])
                 row["ellipse"].append([[0, -6], [3, 1]])
-            if turn in (0, 3) and phase in ("quarter", "half", "three_quarters"):
+            if phase == "shallow":
+                row["round"][1][0] = [[-2, -.9], [2, -.9], [2, -.8], [-2, -.8]]
+                row["ellipse"][1] = [[0, -.9], [2, .8]]
+            if turn in (0, 3) and phase in ("shallow", "quarter", "half", "three_quarters"):
                 row["line"].append([[0, -10], [0, -8], .75])
             cases[f"{turn}/{phase}"] = row
     return {"capture_kind": CAPTURE_KIND, "source_revision": REVISION,
@@ -33,9 +45,32 @@ def observations(receipt):
 
 
 class DrinkRuntimeTests(unittest.TestCase):
+    def test_station_needs_both_faults_and_all_rotation_phases(self):
+        evidence = [{"id": m.id, "status": "PASS", "evidence": "replay"} for m in DRINK_MUTATIONS]
+        receipt = drink_receipt()
+        assets = [Asset("furniture:beverage", "furniture", "game/scripts/core/cafe_model.gd")]
+
+        def result(faults):
+            with TemporaryDirectory() as folder:
+                path = Path(folder) / "drinks.json"
+                path.write_text(json.dumps(receipt))
+                rows = list(spatial_results(path, REVISION, drinks=True, faults=faults))
+            report = build_report(REVISION, assets, rows, contract=coverage_contract(assets))
+            return next(r["status"] for r in report["matrix"] if r["rule"] == "GEO19")
+
+        self.assertEqual(result(evidence), "PASS")
+        for fault in evidence:
+            self.assertEqual(result([fault]), "UNKNOWN")
+        receipt["cases"]["3/shallow"] = deepcopy(receipt["cases"]["3/quarter"])
+        self.assertEqual(result(evidence), "UNKNOWN")
+        receipt["cases"].pop("3/shallow")
+        self.assertEqual(result(evidence), "UNKNOWN")
+        receipt["cases"]["1/ready"]["ellipse"][1][1] = [1, 10]
+        self.assertEqual(result(evidence), "FAIL")
+
     def test_projected_liquid_and_centered_pour_pass(self):
         observed = observations(drink_receipt())
-        self.assertEqual(len(observed), 76)
+        self.assertEqual(len(observed), 88)
         self.assertEqual({row.status for row in observed.values()}, {"PASS"})
         self.assertGreater(observed["drinks/0/half/rim_entry"].measured["crossing_clearance_px"], 0)
 

@@ -9,8 +9,8 @@ from .spatial_runtime import SpatialComparison, _finite
 CAPTURE_KIND = "godot-station-drink-geometry-v1"
 CAPTURE_MARKER = "GEOMETRY_DRINK_OBSERVATIONS "
 CAPTURE_OBSERVER = "tests/geometry_qa/capture_spatial_drinks.gd"
-PHASES = ("dry", "quarter", "half", "three_quarters", "filled", "ready", "stale")
-_FILLS = frozenset(("quarter", "half", "three_quarters"))
+PHASES = ("dry", "shallow", "quarter", "half", "three_quarters", "filled", "ready", "stale")
+_FILLS = frozenset(("shallow", "quarter", "half", "three_quarters"))
 _CHANNELS = ("round", "ellipse", "mouth", "line")
 _EPSILON = 0.0001
 
@@ -147,3 +147,32 @@ def compare_drinks(receipt: Mapping, *, expected_source_revision: str) -> tuple[
                    count == expected_count and (not stream or crossing is not None and crossing >= -_EPSILON)
                    if known else None)
     return tuple(results)
+
+
+def first_pour(claim, revision):
+    """Measure whether the capture sampled the low-fill escape boundary."""
+    rows = claim.get("cases")
+    if (claim.get("source_revision") != revision or claim.get("capture_kind") != CAPTURE_KIND
+            or not isinstance(rows, Mapping)):
+        rows = {}
+    for turn in range(4):
+        # An ordinary quarter-fill cannot establish first-pour containment.
+        # Require a positive liquid band thinner than the full cap's radius
+        # minus the bottom inset, where the untrimmed ellipse would escape.
+        shallow, full = rows.get(f"{turn}/shallow"), rows.get(f"{turn}/filled")
+        depth = limit = None
+        if (_channels(shallow) and _channels(full) and len(shallow["round"]) == 2
+                and len(full["ellipse"]) == 2):
+            vessel, juice = (r[0] for r in shallow["round"])
+            base = max(v[1] for v in juice)
+            depth = base - min(v[1] for v in juice)
+            limit = full["ellipse"][1][1][1] - (max(v[1] for v in vessel) - base)
+        # Without a witness, leave the mandatory case absent. The contract
+        # then reports UNKNOWN even if the other 88 measurements all pass.
+        if depth is None or not 0 < depth < limit:
+            continue
+        yield SpatialComparison(
+            "furniture:beverage", "GEO19", f"drinks/{turn}/first_pour",
+            "PASS", depth, {"positive_below_px": limit},
+            _EPSILON, revision, f"drinks/{turn}/shallow",
+        )

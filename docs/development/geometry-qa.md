@@ -72,6 +72,20 @@ default and three steps out. Only columns with matching pavement-free asphalt
 on both sides supply pale-line evidence. This diagnostic neither changes the
 game nor qualifies the curb, traffic or the full raster outside these samples.
 
+### Station containment
+
+GEO19 at the beverage station requires one vessel from placement to pickup
+and none for a stale claim. All vertices and the entire liquid surface ellipse
+must stay inside every inward half-plane of the projected cup before corner
+trim. The visible pour must cross the rim ellipse with clearance for the
+stroke. Check all four turns from dry through shallow, quarter, half,
+three-quarter, filled and ready. At each turn require a positive liquid
+depth smaller than the full surface radius minus the base inset. Otherwise
+the first-pour case stays unknown even when the sampled phases pass.
+Require both an oversized liquid and a
+misdirected pour to fail. This covers the station glass, not the sink,
+moving hand or final raster.
+
 ## Calibration and scope
 
 The native calibration job attaches a single visual review with original
@@ -130,7 +144,7 @@ outstanding production acceptance.
 | GEO16 | Footprint | Starter grid and physical placement | footprint and source adapter | Offline rotation and ownership | Open | Capture actual placements and generated members |
 | GEO17 | Volume | Starter wall and slot extents | prism predicates | Offline bounds | Open | Calibrate occupied vertical extents |
 | GEO18 | Intersection | Wall collision and floor approach | prism overlap and swept disk clearance | Offline intersections and tangency | Open | Observe collision volumes and allowed overlaps |
-| GEO19 | Containment | Cup and sink contacts | opening and containment predicates | Offline trajectory controls | Open | Capture liquid and container geometry through phases |
+| GEO19 | Containment | Cup and sink contacts | opening and containment predicates | Station glass with two source faults | Open | Sink and carried liquid |
 | GEO20 | Accessibility | Guest/staff path rules | independent reachability and apertures | Offline witness paths | Open | Production paths and blocking transitions |
 | GEO21 | Skeleton | Character pose traces | skeleton requirements | Offline graph controls | Open | Species rest-pose joint metadata |
 | GEO22 | Body Proportion | Historical character studies | approved-band proportion checks | Offline oversized control | Open | Independent neutral calibration by species |
