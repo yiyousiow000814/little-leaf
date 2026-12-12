@@ -8,22 +8,12 @@ absent. Preserve official toolchain, atlas, source and save acceptance gates.
 
 ## Ordinary CI: fast deterministic lifecycle checks
 
-The normal tooling discovery includes
-`test_bound_web_gl_handles.py::test_live_handles_and_retained_capacity_under_repeated_lifecycle`.
-It applies the real patch implementation to a small pinned-function fixture and
-runs the existing Node lifecycle test for 20,000 cycles. Native GPU deletion is
-stubbed; the fixture hash allowance exists only inside the test. Production
-export hash/anchor guards stay mandatory. No engine, browser, save or cloud
-session is started by this check.
-
-The test keeps three live survivors and permits one temporary object per target
-table. Its fixed initial global-ID namespace gives buffer/VAO/sync capacity
-5/6/7 after warmup; all later identical cycles must retain those lengths. Live
-identities, positive IDs, duplicate/zero/invalid deletion, buffer-binding cleanup,
-cleared object names and sync errors are checked. The global counter must stop
-at its justified fixture value (9 after two unrelated texture allocations).
-These numeric bounds belong to this fixture, not to arbitrary real cafe scenes.
-The deletion stub counts calls without retaining every deleted object itself.
+Ordinary [tooling tests](../../tests/tooling/test_bound_web_gl_handles.py)
+apply the real patch to a pinned fixture. The [Node lifecycle test](../../tests/tooling/webgl_handle_lifecycle.js)
+checks deletion, live identities and retained capacity over 20,000 cycles.
+Its numeric limits and hash allowance apply only to the fixture. Production
+export hash and anchor checks remain mandatory. Native GPU deletion is stubbed.
+The browser soak below measures real workloads.
 
 For other resource-owning changes, add a similarly short ownership regression
 that checks release and repeated lifecycle behavior. Use existing ordinary CI

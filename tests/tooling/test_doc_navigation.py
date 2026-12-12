@@ -26,6 +26,9 @@ NAVIGATION = (
     "README.md", "AGENTS.md", "docs/README.md",
     *(f"docs/{section}/README.md" for section in sorted(DOCS_SECTIONS)),
     "tools/README.md", "tests/README.md",
+    "docs/design/music-catalog-config.md", "docs/design/ui-ux-design-system.md",
+    "docs/testing/manual-ground-cleanup.md", "docs/testing/memory-regression.md",
+    "docs/development/stove-work-reservation.md", "docs/release/qualified-artifact-reuse.md",
 )
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")

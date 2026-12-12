@@ -18,13 +18,7 @@ Normal play reads and writes local saves. Use a separate profile and copied save
 
 ## Test
 
-With Python 3 and the [pinned Godot version](../../tools/ci/toolchain.json) on Linux or macOS:
-
-```sh
-python3 tests/run_integration_candidate.py --help
-```
-
-Choose the smallest suite that observes the affected behavior. Adapt the [focused engine example](../../tests/README.md#verification) to that suite ID and a fresh disposable output directory. Set `GODOT_BIN` if the executable is not named `godot`, and use `python` instead of `python3` where it is the Python 3 command.
+Use Python 3 and [pinned Godot](../../tools/ci/toolchain.json). Set `GODOT_BIN` to the executable if needed (the console build on Windows). Choose the smallest relevant suite with [the headless runner](../../tests/README.md#verification). Use a fresh output path and `python` where it names Python 3.
 
 Deeper diagnostics must answer a specific symptom or hypothesis; deeper does not mean enabling every test, profiler or recording. Expand only for a failure, dependency interaction or unresolved concern. Preserve important save-integrity checks and follow required release gates separately. Once relevant checks pass, continue the task instead of blanket reruns.
 
