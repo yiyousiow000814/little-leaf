@@ -149,5 +149,6 @@ func run():
  preload("res://tests/building/storage_footprint.gd").run(self)
  preload("res://tests/building/storage_catalog_recovery.gd").run(self)
  hold_marker_cases()
+ await preload("res://tests/building/storage_workstation_journey.gd").run(self)
  print("STORAGE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"player_save_used":false}))
  quit(0 if failures.is_empty() else 1)
