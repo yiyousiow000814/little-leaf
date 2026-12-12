@@ -1454,8 +1454,9 @@ func _tick_live_service(delta: float):
 			entry.guest.elapsed=0.0 if entry.phase=="drinking" else minf(float(entry.guest.elapsed),entry.duration)
 	_sync_service_guests()
 
-func _staff_walkable(cell: Vector2i) -> bool:
+func _staff_walkable(cell: Vector2i, occupied:Variant=null) -> bool:
 	if cell.x<1 or not model.is_floor_owned(cell): return false
+	if occupied!=null:return not occupied.get(cell,false)
 	var item=model.item_at(cell.x,cell.y)
 	return item.is_empty() or str(item.kind)=="rug"
 
@@ -1468,7 +1469,9 @@ func _reset_static_service_routes(revision: int = -1) -> void:
 func _static_service_path(from: Vector2i, to: Vector2i) -> Array:
 	# Furniture-only reachability is stable while a layout is unchanged. Cache
 	# it with a hard size cap; actor bodies are not part of navigation.
-	var geometry_key=hash(model.navigation_signature())
+	return _path_for_geometry(from,to,hash(model.navigation_signature()))
+
+func _path_for_geometry(from:Vector2i,to:Vector2i,geometry_key:int)->Array:
 	if static_service_revision!=geometry_key:
 		_reset_static_service_routes(geometry_key)
 	var key=Vector4i(from.x,from.y,to.x,to.y)
@@ -1509,10 +1512,9 @@ func _static_tree_route(previous:Dictionary,from:Vector2i,to:Vector2i)->Array[Ve
 		path.reverse()
 	return path
 
-func _idle_scoped_static_path(from:Vector2i,to:Vector2i,scope:Dictionary)->Array:
-	var geometry_key=hash(model.navigation_signature())
-	if static_service_revision!=geometry_key or static_service_trees.size()<16 or static_service_trees.has(from):
-		return _static_service_path(from,to)
+func _idle_scoped_static_path(from:Vector2i,to:Vector2i,scope:Variant,geometry_key:int=hash(model.navigation_signature()))->Array:
+	if scope==null or static_service_revision!=geometry_key or static_service_trees.size()<16 or static_service_trees.has(from):
+		return _path_for_geometry(from,to,geometry_key)
 	var key=Vector4i(from.x,from.y,to.x,to.y)
 	if static_service_paths.has(key):return static_service_paths[key]
 	return _build_static_service_path(from,to,key,geometry_key,scope)
@@ -1881,9 +1883,9 @@ func _refresh_idle_homes():
 			cursor+=1
 		group.cursor=cursor
 
-func _idle_cell_clear(cell:Vector2i,_index:int,claimed:Array)->bool:
+func _idle_cell_clear(cell:Vector2i,_index:int,claimed:Array,occupied:Variant=null)->bool:
 	# Keep distinct standing destinations, without moving aside for traffic.
-	return _staff_walkable(cell) and not model.checkout_claims().has(cell) and not _is_door_landing(cell) and not claimed.has(cell)
+	return _staff_walkable(cell,occupied) and not model.checkout_claims().has(cell) and not _is_door_landing(cell) and not claimed.has(cell)
 
 func _idle_obstructs_guest(_point:Vector2,_guest:Dictionary)->bool:
 	# Compatibility helper: people can pass through other people.
@@ -1929,6 +1931,10 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	var bin_memo:Variant=null
 	var bin_memo_navigation:Variant=null
 	var bin_memo_revision:int=model.revision if exact_idle_model else -1
+	# No layout edits or yields inside this scan. Reuse the same first-item
+	# occupancy and geometry for every destination, including multi-cell items.
+	var occupied=model.navigation_cells()
+	var geometry_key=hash(model._navigation_signature)
 	var station_ordinals={}
 	var bins=[]
 	for ordinal in model.items.size():
@@ -1971,14 +1977,14 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 				if service_cells.has(cell):workface=true;break
 			if workface:continue
 			if not exact_idle_model:
-				if not _idle_cell_clear(cell,index,claimed):continue
+				if not _idle_cell_clear(cell,index,claimed,occupied):continue
 			else:
-				if not _staff_walkable(cell):continue
+				if not _staff_walkable(cell,occupied):continue
 				if checkout_cells==null:checkout_cells=model.checkout_claims()
 				if checkout_cells.has(cell):continue
 				if (_is_door_landing(cell) if door_apertures==null else _idle_fallback_door_landing(cell,door_apertures)) or claimed.has(cell):continue
 			if reserved_homes.has(cell):continue
-			var route=_static_service_path(from,cell) if scope==null else _idle_scoped_static_path(from,cell,scope)
+			var route=_idle_scoped_static_path(from,cell,scope,geometry_key)
 			if route.is_empty():continue
 			var distance=absi(x-from.x)+absi(z-from.y)
 			if best_distance<0 or distance<best_distance:best=cell;best_distance=distance
@@ -2273,7 +2279,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			var point=Vector2(cell.x+.5,cell.y+.5)
 			var proposed=staff.pos.move_toward(point,delta*Model.STAFF_WALK_SPEED)
 			# Static obstacles remain solid; actor bodies and future legs do not.
-			var blocked=not _staff_walkable(cell) or model.segment_blocked(staff.pos,point)
+			var blocked=not _staff_walkable(cell,navigation_occupancy) or model.segment_blocked(staff.pos,point)
 			if not blocked:
 				var direction=point-staff.pos
 				if direction.length()>.005:

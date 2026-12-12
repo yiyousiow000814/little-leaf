@@ -349,10 +349,8 @@ func commit_checkout_payment(id:int,ticket:int,register_id:int,token:int) -> boo
 func service_kind(kind: String) -> String:
 	if _builtin_kinds.has(kind) or kind.is_empty():
 		return kind
-	for definition in catalog:
-		if definition.kind == kind:
-			return _workstation_role(definition)
-	return kind
+	var slot=_catalog_slot(kind)
+	return _workstation_role(catalog[slot]) if slot>=0 else kind
 
 func _workstation_role(definition: Dictionary) -> String:
 	var role = definition.get("workstation")
@@ -362,13 +360,13 @@ func _workstation_role(definition: Dictionary) -> String:
 # service role, alter walkability or replace the purchased kind in a save.
 func furniture_art_kind(kind:String)->String:
 	if _builtin_kinds.has(kind) or kind.is_empty():return kind
-	for definition in catalog:
-		if definition.kind!=kind:continue
-		var role=_workstation_role(definition)
-		if role!=kind:return role
-		var art=definition.get("decor_art")
-		return art if art is String and art in ["plant","lamp","bookshelf","divider"] else kind
-	return kind
+	var slot=_catalog_slot(kind)
+	if slot<0:return kind
+	var definition=catalog[slot]
+	var role=_workstation_role(definition)
+	if role!=kind:return role
+	var art=definition.get("decor_art")
+	return art if art is String and art in ["plant","lamp","bookshelf","divider"] else kind
 
 func workstation_roles() -> Dictionary:
 	# Trust the installed catalog only, never a role supplied by a save.
@@ -387,17 +385,14 @@ func count_service_kind(kind: String) -> int:
 
 func price_of(kind: String) -> int:
 	if kind=="bin" and included_bin_pending:return 0
-	for entry in catalog:
-		if entry.kind == kind:
-			return int(entry.price)
-	return -1
+	var slot=_catalog_slot(kind)
+	return int(catalog[slot].price) if slot>=0 else -1
 
 
 func is_dining_product(kind:String)->bool:return DiningSets.is_product(kind)
 func name_of(kind:String)->String:
-	for entry in catalog:
-		if entry.kind==kind:return str(entry.name)
-	return kind.capitalize()
+	var slot=_catalog_slot(kind)
+	return str(catalog[slot].name) if slot>=0 else kind.capitalize()
 func dining_variant_for(id:int)->String:
 	return str(dining_set_for(id).get("variant","oak_single"))
 
@@ -405,8 +400,21 @@ func dining_variant_for(id:int)->String:
 # signatures also cover direct fixture edits/replacements that omit _notify().
 var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
+# Only installed kinds affect a route. Read their live definitions, including
+# replacements and in-place edits, without hashing the entire shop.
+var _installed_kinds:Dictionary={}
+var _installed_items_hash:int=-1
 func navigation_signature()->Array:
-	return [revision,hash(items),hash(owned_parcels),hash(built_walls),hash(wall_attachments),width,depth,hash(catalog)]
+	var layout_hash=hash(items)
+	if layout_hash!=_installed_items_hash:
+		_installed_items_hash=layout_hash
+		_installed_kinds.clear()
+		for item in items:_installed_kinds[item.kind]=true
+	var signature=[revision,layout_hash,hash(owned_parcels),hash(built_walls),hash(wall_attachments),width,depth]
+	for kind in _installed_kinds:
+		signature.append(furniture_size(kind))
+		if not _builtin_kinds.has(kind):signature.append(service_kind(kind))
+	return signature
 
 func navigation_cells()->Dictionary:
 	var signature=navigation_signature()
@@ -430,7 +438,7 @@ func get_item(id: int) -> Dictionary:
 # Cache only catalog positions. A changed or reordered definition is read
 # live, and no item or catalog Dictionary is retained by collision queries.
 var _furniture_slots:Dictionary={}
-func furniture_size(kind:String)->Vector2i:
+func _catalog_slot(kind:String)->int:
 	var slot:int=_furniture_slots.get(kind,-1)
 	if slot<0 or slot>=catalog.size() or catalog[slot].kind!=kind:
 		_furniture_slots.clear()
@@ -438,6 +446,10 @@ func furniture_size(kind:String)->Vector2i:
 			var key=catalog[index].kind
 			if not _furniture_slots.has(key):_furniture_slots[key]=index
 		slot=_furniture_slots.get(kind,-1)
+	return slot
+
+func furniture_size(kind:String)->Vector2i:
+	var slot=_catalog_slot(kind)
 	if slot<0 or not catalog[slot].has("footprint"):return Vector2i.ONE
 	var size=catalog[slot].footprint
 	if not size is Vector2i or size.x<1 or size.y<1 or size.x>MAX_WIDTH or size.y>MAX_DEPTH:return Vector2i.ZERO

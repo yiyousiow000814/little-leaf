@@ -94,3 +94,24 @@ static func run(suite):
  var issues=kitchen.layout_access_issues()
  suite.check(issues.any(func(issue):return issue.item_id==stove.id and issue.blocking_item_id==blocker),"EXT02 access diagnostics identify owner across the footprint")
  suite.check(kitchen.remove(blocker) and kitchen.workface_accessible(stove) and kitchen.item_at(8,2).is_empty(),"EXT02 removal restores workface")
+
+ # Only installed shapes enter routing. Live reads must survive replacement,
+ # reordering, removal, and price changes without keeping stale slot data.
+ var indexed=fixture(suite)
+ suite.check(indexed.place(KIND,6,6),"catalog cache fixture")
+ var base=indexed.navigation_signature()
+ var other={"kind":"unused_fixture","name":"Unused","workstation":"beverage","price":1}
+ indexed.catalog.append(other)
+ suite.check(indexed.navigation_signature()==base and indexed.service_kind(other.kind)=="beverage","unused entry cannot invalidate routes")
+ indexed.catalog.reverse()
+ suite.check(indexed.price_of(KIND)==51 and indexed.name_of(KIND)=="QA workbench" and indexed.navigation_cells().has(Vector2i(7,6)),"catalog reorder preserves installed definition")
+ indexed.catalog[1]={"kind":KIND,"name":"Hot","price":91,"workstation":"stove","footprint":Vector2i(1,2)}
+ suite.check(indexed.price_of(KIND)==91 and indexed.service_kind(KIND)=="stove" and indexed.furniture_art_kind(KIND)=="stove","replacement reads live price and capabilities")
+ suite.check(not indexed.navigation_cells().has(Vector2i(7,6)) and indexed.navigation_cells().has(Vector2i(6,5)),"replacement invalidates old cells")
+ var shape=indexed.navigation_signature()
+ indexed.catalog[1].price=81
+ suite.check(indexed.price_of(KIND)==81 and indexed.navigation_signature()==shape,"price-only change leaves collision geometry unchanged")
+ indexed.catalog[1].workstation="beverage"
+ suite.check(indexed.service_kind(KIND)=="beverage" and indexed.navigation_signature()!=shape,"active role changes invalidate routes")
+ indexed.catalog.remove_at(1)
+ suite.check(indexed.price_of(KIND)==-1 and indexed.service_kind(KIND)==KIND and not indexed.navigation_cells().has(Vector2i(6,5)),"removal cannot retain the previous slot")
