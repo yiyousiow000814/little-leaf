@@ -8,7 +8,6 @@ const Walls = preload("res://scripts/gameplay/cafe_walls.gd")
 const Openings = preload("res://scripts/gameplay/cafe_wall_openings.gd")
 const Dining = preload("res://scripts/gameplay/cafe_dining_sets.gd")
 const Furniture = preload("res://scripts/rendering/illustrated_furniture.gd")
-const CheckoutArt = preload("res://scripts/rendering/cafe_checkout_art.gd")
 const DiningPlacement = preload("res://scripts/gameplay/dining_placement.gd")
 
 class DiningContext extends RefCounted:
@@ -280,7 +279,8 @@ func _station_boxes() -> Array:
 		for turn in range(4):
 			furniture.boxes = []
 			if kind == "register":
-				CheckoutArt.draw_register(furniture, artist, Vector2.ZERO, turn, 0)
+				# The dispatch resets kitchen_height before applying checkout height.
+				furniture.draw_item(artist, kind, Vector2.ZERO, turn, 0)
 			else:
 				furniture.draw_static_part(artist, kind, Vector2.ZERO, turn)
 			rows.append({"kind": kind, "turn": turn, "boxes": furniture.boxes})

@@ -12,6 +12,8 @@ from fractions import Fraction
 from math import cos, dist, fsum, hypot, isfinite, sin
 from sys import float_info
 
+from .master import CURRENT
+
 Vec2 = tuple[float, float]
 Vec3 = tuple[float, float, float]
 
@@ -141,8 +143,8 @@ class Projection:
 # Reference values are the established Art Bible calibration and the intended
 # local projection used by original furniture painters. Source in integration
 # reports: docs/art-audio/ART_BIBLE.md and illustrated_furniture.gd.
-WORLD = Projection(39.0, 19.5, "world_cells")
-FURNITURE = Projection(34.0, 17.0, "furniture_units")
+WORLD = Projection(*CURRENT["world_half_axes"], "world_cells")
+FURNITURE = Projection(*CURRENT["furniture_half_axes"], "furniture_units")
 
 
 @dataclass(frozen=True)
@@ -162,7 +164,7 @@ class PresentationCamera:
 
     @property
     def scale(self) -> float:
-        return self.ui_scale * self.zoom * (1.55 if self.wall_detail else 1.0)
+        return self.ui_scale * self.zoom * (CURRENT["detail_scale"] if self.wall_detail else 1.0)
 
     def project(self, point: Vec3) -> Vec2:
         x, y = WORLD.project(point)
@@ -185,28 +187,34 @@ def furniture_to_world(local: Vec2, anchor: Vec2, turns: int = 0) -> Vec2:
     return anchor[0] + ratio * x, anchor[1] + ratio * z
 
 
+_SOURCE = CURRENT["source_worktop"]
+_KITCHEN = CURRENT["kitchen"]
+_CHECKOUT = CURRENT["checkout"]
+_DROP = _SOURCE - _KITCHEN
+
+
 def kitchen_height(source_height: float) -> float:
     if source_height <= 1.0:
         return source_height
-    if source_height >= 29.0:
-        return source_height - 9.0
-    return source_height + (source_height - 1.0) * (-9.0 / 28.0)
+    if source_height >= _SOURCE:
+        return source_height - _DROP
+    return source_height + (source_height - 1.0) * (-_DROP / (_SOURCE - 1))
 
 
 def kitchen_source_height(height: float) -> float:
     if height <= 1.0:
         return height
-    if height >= 20.0:
-        return height + 9.0
-    return height + (height - 1.0) * (9.0 / 19.0)
+    if height >= _KITCHEN:
+        return height + _DROP
+    return height + (height - 1.0) * (_DROP / (_KITCHEN - 1))
 
 
 def checkout_height(source_height: float) -> float:
-    return source_height * (26.0 / 29.0) if source_height < 29.0 else source_height - 3.0
+    return source_height * (_CHECKOUT / _SOURCE) if source_height < _SOURCE else source_height - (_SOURCE - _CHECKOUT)
 
 
 def checkout_source_height(height: float) -> float:
-    return height * (29.0 / 26.0) if height < 26.0 else height + 3.0
+    return height * (_SOURCE / _CHECKOUT) if height < _CHECKOUT else height + (_SOURCE - _CHECKOUT)
 
 
 def orient_sign(a: Vec2, b: Vec2, c: Vec2) -> int:

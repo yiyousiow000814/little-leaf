@@ -156,6 +156,12 @@ def main(argv=None):
             anatomy_rows = compare_anatomy(anatomy_payload, expected_source_revision=revision)
             incomplete_probe |= any(row.probe and row.status == "UNKNOWN" for row in anatomy_rows)
         report = build_report(revision, assets, results, issues, contract=coverage_contract(assets))
+        if args.assembly_capture:
+            from .master import station_contract
+            report["station_reference"] = station_contract(json.loads(args.assembly_capture.read_text(encoding="utf-8")))
+        if args.furniture_regions:
+            from .offline import build
+            report["offline_assets"] = build(assets, json.loads(args.furniture_regions.read_text(encoding="utf-8")))
         report["scoped_faults"] = scoped_faults
         output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "units": {
+    "ground": "logical tile (x,z)",
+    "height": "positive up, presentation art pixels",
+    "image": "pixels, +y down, before camera",
+    "turns": "positive quarter-turn about local ground origin; (x,z) -> (-z,x)"
+  },
+  "direction": {
+    "approved": ["grid-based modular furniture","full adjoining cabinet tops","purposeful negative space for decor","seat calibrated with diner and table","preserve proportions without stretching"],
+    "preferred": ["square dining table"],
+    "approval_pending": ["new heights and body ratios","joint envelopes","square table outline and size","new equipment dimensions","physical scale in metres"]
+  },
+  "production": {
+    "world_half_axes": [39,19.5],
+    "furniture_half_axes": [34,17],
+    "detail_scale": 1.55,
+    "starter_tiles": [12,9],
+    "floor": 0,
+    "wall": {
+      "physical_tiles": 0.16,
+      "visible_tiles": 0.26,
+      "half": 58,
+      "full": 128
+    },
+    "door": {
+      "width_tiles": 1,
+      "threshold": 0,
+      "top": 97,
+      "legacy_width_tiles": 1.5
+    },
+    "window": {
+      "width_tiles": 0.7,
+      "sill": 43,
+      "top": 91
+    },
+    "road": {
+      "left_x": -8.76,
+      "right_x": -3,
+      "pavement_row": 1
+    },
+    "source_worktop": 29,
+    "kitchen": 20,
+    "checkout": 26,
+    "character": {
+      "head_center": [0,-38],
+      "head_radii": [13.1,12.7],
+      "eye_y": -40.2,
+      "front_shoulders": [[-7,-24],[6,-26.5]],
+      "front_hips": [[-3.7,-10.5],[3.7,-12]],
+      "generic_arm": 10.5,
+      "cooking_links": [5.5,6.5],
+      "leg_single": 9.5,
+      "seat_reach": 6,
+      "seat_body_delta": [2,-5.5],
+      "shoe_center_from_ankle": 1.5,
+      "shoe_outline": [8,4.35],
+      "carry_front": [2,-18],
+      "carry_back": [13,-17],
+      "hand_to_cup": [4,3]
+    },
+    "stations": {
+      "counter": {"box":0,"surface":"kitchen","support":"closed cabinet"},
+      "sink": {"box":0,"surface":"kitchen","support":"basin cabinet","rim":21,"tap":49,"stack":14.5},
+      "stove_base": {"box":1,"surface":22,"support":"inset body; full deck","handle_front":30,"work_inset_tiles":0.32},
+      "beverage_base": {"box":0,"surface":"kitchen","support":"cabinet with reservoir","lid":47},
+      "register": {"box":0,"surface":"checkout","support":"terminal cabinet","pads":[27,28.2]}
+    },
+    "dining": {
+      "table": 27,
+      "oak_radii_screen": [25,12],
+      "cottage_side_local": 0.9,
+      "seat": 18,
+      "chair_top_local": 0.7,
+      "chair_half_axes": [25,12.5],
+      "chair_back": 34,
+      "dock_tiles": 0.37,
+      "walk_in_bias_tiles": 0.12
+    },
+    "decor": {
+      "bookshelf": {"local":[0.72,0.46],"body":61},
+      "divider": {"local":[0.91,0.12],"body":57},
+      "rug": {"local":[0.86,0.68],"plane":0},
+      "bin": {"outer_radii_screen":[16,7],"rim":24},
+      "plant": {"pot_width_screen":20,"pot_rim":17},
+      "bench": {"local":[0.87,0.55],"seat":19,"back":35},
+      "lamp": {"base_radii_screen":[12,5.2],"shade_radii_screen":[17.8,5.5],"shade_top_center":82.8}
+    }
+  },
+  "measurements": {
+    "source": "a9a5b1ca01dad326cc9d1f1d6c0020e556a1bd7f",
+    "artifact": 16613679954,
+    "method": "idle paired body-hidden captures, four headings; includes shadow and shoes, no hat",
+    "species": {
+      "bunny": {"above":[71.778,72.25],"full":78.39},
+      "fox": {"above":[59.5,59.972],"full":66.11},
+      "bear": {"above":[54.778,55.25],"full":61.39}
+    }
+  },
+  "proposed": {
+    "status": "owner review only",
+    "standing_root_to_tip": {
+      "bunny": 72,
+      "fox": 60,
+      "bear": 55
+    },
+    "seat_root_to_tip": {
+      "bunny": 77.5,
+      "fox": 65.5,
+      "bear": 60.5
+    },
+    "earless_crown": 50.7,
+    "head_height": 25.4,
+    "shoulder_span": 13,
+    "torso_width": 19.3,
+    "hip_span": 7.4,
+    "upper_arm": 5.5,
+    "forearm": 6.5,
+    "upper_leg": 5,
+    "lower_leg": 4.5,
+    "paw": [4.7,4.7],
+    "shoe": [8,4.35],
+    "flexion_deg": {
+      "elbow": [0,145],
+      "knee": [0,130],
+      "shoulder_from_down": [-65,120],
+      "hip_from_down": [-35,105]
+    },
+    "square_table": {
+      "side_tiles": 0.82,
+      "usable_tiles": 0.68,
+      "leg_centers_abs_tiles": 0.31
+    },
+    "aisle_tiles": {
+      "single": 1,
+      "passing": 2
+    },
+    "prop_envelopes_tiles": {
+      "plant": [0.55,0.55],
+      "lamp": [0.5,0.5],
+      "statue": [0.65,0.65],
+      "bin": [0.55,0.55]
+    },
+    "prop_height_caps": {
+      "plant": 60,
+      "lamp": 86,
+      "statue": 70
+    }
+  }
+}
