@@ -45,22 +45,12 @@ func hold_marker_cases():
   rejected_hold(outer_only,str(version)+" outer-only hold")
   var bad_registry=valid.duplicate(true);bad_registry.runtime.service.layout_hold=[]
   rejected_hold(bad_registry,str(version)+" non-object hold registry")
-# Exercise the model and Shop planner with isolated, solid one-cell decor.
-# Art, category buttons and screen-space hits require separate visual probes.
 func extended_catalog(markup:int=0):
  var m=fresh()
- var price=41
- for source in m.catalog.duplicate():
-  if source.kind not in ["plant","lamp","bookshelf","divider"]:continue
-  var finishes=["ash","walnut"]
-  if source.kind in ["plant","lamp"]:finishes.append("oak")
-  for finish in finishes:
-   var entry=source.duplicate(true)
-   entry.kind="fixture_"+source.kind+"_"+finish
-   entry.name=entry.kind.capitalize();entry.price=price+markup
-   m.catalog.append(entry)
-   price+=1
- check(price==51,"four decor families supply ten synthetic definitions")
+ var variants=preload("res://tests/building/storage_variants.gd").install(m,markup)
+ check(variants.size()==10,"four decor families supply ten synthetic definitions")
+ for spec in variants:
+  check(m.furniture_art_kind(spec.kind)==spec.decor_art and m.service_kind(spec.kind)==spec.kind,spec.kind+" inherits art only")
  return m
 
 func variant_lifecycle():

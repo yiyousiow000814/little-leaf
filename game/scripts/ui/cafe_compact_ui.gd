@@ -209,7 +209,7 @@ func setup():
  build_scroll=ScrollContainer.new();build_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;build_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  column.add_child(build_scroll);game.build_panel.reparent(build_scroll);build_scroll.hide()
  for kind in game.catalog_cards:
-  var card=game.catalog_cards[kind];var labels=card.get_child(0).get_children();labels[-2].text=game.model.name_of(kind) if game.model.has_method("is_dining_product") and game.model.is_dining_product(kind) else SHORT_NAMES.get(kind,kind.capitalize());card.custom_minimum_size.y=98
+  var card=game.catalog_cards[kind];var labels=card.get_child(0).get_children();labels[-2].text=_product_name(kind);card.custom_minimum_size.y=98
   card.tooltip_text=labels[-2].text+" · "+Money.amount(game.model.price_of(kind))+" coins"
  management=_panel();var manage_box=VBoxContainer.new();manage_box.add_theme_constant_override("separation",8);management.add_child(manage_box)
  manage_box.add_child(game.label("Manage",18))
@@ -342,6 +342,10 @@ func _sync_update_badges():
   else:
    record.badge.visible=unread
    button.accessibility_name="Updates, unread update notes" if unread else "Updates"
+func _product_name(kind:String)->String:
+ if kind.is_empty() or SHORT_NAMES.has(kind):return SHORT_NAMES.get(kind,"")
+ return game.model.name_of(kind) if game.model.has_method("name_of") else kind.capitalize()
+
 func clear_selection():
  selected_wall="";selected_shell=""
  if is_instance_valid(context):context.hide()
@@ -363,7 +367,7 @@ func sync():
  var placing=game.selected_kind!="";var edge=b.mode in ["half","full"];var flooring=b.mode in ["floor","remove_floor"]
  context.visible=has_item_action()
  var selected_kind=game.model.logical_kind(int(item.id)) if not item.is_empty() else game.selected_kind
- context_label.text=game.model.name_of(selected_kind) if game.model.has_method("is_dining_product") and game.model.is_dining_product(selected_kind) else SHORT_NAMES.get(selected_kind,selected_kind.capitalize())
+ context_label.text=_product_name(selected_kind)
  if not opening.is_empty():context_label.text=str(opening.kind).capitalize()+" selected"
  elif not wall.is_empty() or selected_shell!="":context_label.text="Wall"
  elif edge:context_label.text="Half wall" if b.mode=="half" else "Full wall"

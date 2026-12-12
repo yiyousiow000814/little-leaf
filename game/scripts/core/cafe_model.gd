@@ -358,6 +358,18 @@ func _workstation_role(definition: Dictionary) -> String:
 	var role = definition.get("workstation")
 	return role if role is String and role in ["stove", "beverage"] else definition.kind
 
+# Cosmetic aliases reuse existing solid decor only. They never supply a
+# service role, alter walkability or replace the purchased kind in a save.
+func furniture_art_kind(kind:String)->String:
+	if _builtin_kinds.has(kind) or kind.is_empty():return kind
+	for definition in catalog:
+		if definition.kind!=kind:continue
+		var role=_workstation_role(definition)
+		if role!=kind:return role
+		var art=definition.get("decor_art")
+		return art if art is String and art in ["plant","lamp","bookshelf","divider"] else kind
+	return kind
+
 func workstation_roles() -> Dictionary:
 	# Trust the installed catalog only, never a role supplied by a save.
 	var roles := {}

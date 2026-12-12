@@ -938,8 +938,9 @@ func sync(width:float):
  _put(product_back,Rect2(product_left,shelf_y+(card_h-44)/2,44,44));_put(product_next,Rect2(product_right-44,shelf_y+(card_h-44)/2,44,44))
  for kind in game.catalog_cards:
   var card:Button=game.catalog_cards[kind];card.custom_minimum_size=Vector2(card_w,card_h)
-  var column:Control=card.get_child(0);var holder=column.get_child(0);holder.custom_minimum_size=Vector2(56,image_h);holder.clip_contents=kind in DECOR_THUMBNAILS
-  var art:Node2D=holder.get_child(0);_fit_thumbnail(kind,art,Vector2(56,image_h))
+  var column:Control=card.get_child(0);var holder=column.get_child(0);holder.custom_minimum_size=Vector2(56,image_h);var art=holder.get_child(0)
+  holder.clip_contents=art.icon_kind in DECOR_THUMBNAILS
+  _fit_thumbnail(art.icon_kind,art,Vector2(56,image_h))
   var price_label:Label=game.catalog_prices[kind]
   column.get_child(1).custom_minimum_size.y=name_h;column.get_child(2).custom_minimum_size.y=price_h;column.get_child(3).custom_minimum_size.y=16
   column.get_child(1).add_theme_font_size_override("font_size",13);price_label.add_theme_font_size_override("font_size",18)

@@ -3,7 +3,10 @@ const AudioDrain=preload("res://tests/fixtures/audio_mixer_drain.gd")
 const OpeningArt=preload("res://scripts/rendering/illustrated_openings.gd")
 class Fixture extends "res://scripts/main.gd":
  var saves=0
- func _load_startup():save_writes_suppressed=true;fresh_start=true;MinimalStart.apply(model)
+ var variants=[]
+ func _load_startup():
+  save_writes_suppressed=true;fresh_start=true;MinimalStart.apply(model)
+  variants=preload("res://tests/building/storage_variants.gd").install(model)
  func _save():saves+=1;return true
  func _interaction_over_ui(_screen:Vector2)->bool:return false
 class CursorEvidence extends Control:
@@ -158,6 +161,7 @@ func run():
  if shop.objects_hidden():shop.toggle_objects()
  check(not game.illustration.objects_hidden() and game.build_tools.mode=="","Show objects restores visible Tiles browse without choosing a tool")
  await floor_case("shown-tiles-control",point,plant_id,false)
+ preload("res://tests/building/storage_variants.gd").verify(self)
  game._cancel_selection();game.editing=false;var before=state();click(game.illustration.iso(4.5,4.5))
  check(game.selected_id<0 and state()==before,"non-Decorate click does not select or mutate furniture")
  check(game.saves==0,"all examples avoid original and synthetic saves")

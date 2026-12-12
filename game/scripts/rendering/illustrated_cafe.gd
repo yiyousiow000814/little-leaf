@@ -1439,15 +1439,17 @@ func _draw():
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
 			opacity=.63 if bool(d.get("preview",false)) else 1.0
 			art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-			var static_body = (d.kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
+			var art_kind=game.model.furniture_art_kind(d.kind)
+			var static_body = (art_kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
 			if static_body:
 				var variant=_drawing_furniture_variant(d)
-				var body = _paint_furniture_body.bind(e.type, d, int(e.get("rot", 0)),variant)
+				var body = _paint_furniture_body.bind(e.type, d, int(e.get("rot", 0)),variant,art_kind)
 				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant), _table_vase_point(int(d.id)) if d.kind=="table" else Vector2.ZERO]
+				if art_kind!=d.kind:appearance.append(art_kind)
 				if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
 				if not retain_native_local_object(body, appearance, _art_transform):body.call()
 			else:
-				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")))
+				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")),art_kind)
 			if d.kind=="table" and show_service: _meal(d.id)
 			if d.kind=="sink" and show_service: _sink_dishes(d.id)
 			if d.kind=="counter" and show_service: _station_payloads(d.id,d.kind,int(d.rot))
@@ -2272,8 +2274,9 @@ func hit_item(screen: Vector2) -> int:
 	var scale=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 	for d in ordered:
 		var local=(screen-iso(d.x+.5,d.z+.5))/scale
-		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"counter":43,"bench":49,"rug":19,"bin":33}.get(game.model.service_kind(d.kind),45)
-		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(d.kind,31)
+		var art_kind=game.model.furniture_art_kind(d.kind)
+		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"counter":43,"bench":49,"rug":19,"bin":33}.get(art_kind,45)
+		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(art_kind,31)
 		if Rect2(Vector2(-width,-height),Vector2(width*2,height+9)).has_point(local): return int(d.id)
 	return -1
 
@@ -2859,14 +2862,14 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	opacity = saved_opacity
 	native_draw_target = null
 
-func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String)->void:
+func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String,art_kind:String="")->void:
 	if part=="beverage_foreground":furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))
 	elif part=="chair_back":
 		if d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,rotation,true)
 		else:_chair(Vector2.ZERO,rotation,true,_dining_style(int(d.id),variant))
 	elif d.kind=="chair": _chair(Vector2.ZERO,_chair_rotation(d),false,_dining_style(int(d.id),variant))
 	elif d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,_chair_rotation(d),false)
-	else: item(game.model.service_kind(d.kind),Vector2.ZERO,int(d.rot),int(d.id),variant)
+	else: item(art_kind if art_kind!="" else d.kind,Vector2.ZERO,int(d.rot),int(d.id),variant)
 
 func _paint_character_body_part(part: String, species: int, cloth: String, staff: bool, back: bool, profile: bool) -> void:
 	var painter = DirectionalCharacter.new()

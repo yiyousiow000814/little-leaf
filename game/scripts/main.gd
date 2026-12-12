@@ -361,7 +361,7 @@ func _build_ui():
 		var card=button("",func(): _choose(spec.kind)); card.custom_minimum_size=Vector2(99,105); products.add_child(card);catalog_cards[spec.kind]=card
 		var v=VBoxContainer.new(); v.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_top=1; v.offset_left=4; v.offset_right=-4; card.add_child(v)
 		var icon_holder=Control.new(); icon_holder.custom_minimum_size=Vector2(91,57); icon_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.add_child(icon_holder)
-		var icon=Illustration.new(); icon.icon_kind=spec.kind; icon_holder.add_child(icon)
+		var icon=Illustration.new(); icon.icon_kind=model.furniture_art_kind(spec.kind); icon_holder.add_child(icon)
 		var title=label(spec.name,11); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(title)
 		var price=label("",11,Color("7b856c")); price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(price);catalog_prices[spec.kind]=price
 
@@ -489,7 +489,7 @@ func _choose(kind: String):
 		selected_stored_id=int(owned[0])
 		var group=model.Storage.group_for(model,selected_stored_id)
 		rotation_step=int(group.rot) if not group.is_empty() else int(model.Storage.item_for(model,selected_stored_id).rot)
-	tool_text.text="Place %s · R rotates · right click cancels" % kind.capitalize()
+	tool_text.text="Place %s · R rotates · right click cancels" % (model.name_of(kind) if model.furniture_art_kind(kind)!=kind else kind.capitalize())
 
 func _cancel_selection():
 	if compact_ui!=null:compact_ui.clear_selection()
