@@ -185,14 +185,25 @@ def discover(root: Path, tracked_paths):
     projection = "game/scripts/rendering/illustrated_cafe.gd"
     if projection in tracked_paths:
         add("system", ["projection"], projection)
+    from . import asset_sources
+
+    def candidate_source(category, key, path, extract):
+        try:
+            facts = extract(root, path)
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
+            issues.append(f"{path}: {error}")
+            add(category, [key], path, registered=False)
+        else:
+            add(category, [key], path, facts)
+
     for path in sorted(tracked_paths):
         candidate = Path(path)
         if path.startswith(("game/scripts/rendering/", "game/scripts/world/")) and candidate.suffix == ".gd":
-            add("generator", [path.removeprefix("game/scripts/")], path, registered=False)
+            candidate_source("generator", path.removeprefix("game/scripts/"), path, asset_sources.generator)
         parts = candidate.parts
         if parts[:2] == ("game", "assets") and len(parts) >= 4:
             if parts[2] not in {"audio", "branding", "cache", "fonts", "ui"} and candidate.suffix.lower() in {
                 ".svg", ".png", ".webp", ".jpg", ".jpeg", ".glb", ".gltf", ".tscn", ".tres", ".res",
             }:
-                add("resource", [path.removeprefix("game/assets/")], path, registered=False)
+                candidate_source("resource", path.removeprefix("game/assets/"), path, asset_sources.resource)
     return tuple(sorted(assets.values(), key=lambda asset: asset.id)), tuple(issues)

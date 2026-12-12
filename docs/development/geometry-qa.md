@@ -56,6 +56,11 @@ still to collect.
   model composition and route cases, projected drink geometry, camera and
   picking transitions, character anchor and self-occlusion cases. Individual
   probe evidence remains scoped to the observed part, pose, rotation and path.
+- Generator registration checks an entry point and its reviewed responsibility.
+  Resource discovery follows the shelter textures and samplers and checks
+  the coin mesh surfaces and embedded image against its extracted PNG.
+  Only those six static resources exclude GEO21–25. Their owners, contacts,
+  occlusion and raster equivalence still require separate evidence.
 - A mandatory row requires all case IDs and their independently reviewed
   acceptance references. Scoped probes and unsupported applicability claims
   leave that row unresolved. An observed failure stays visible even if
