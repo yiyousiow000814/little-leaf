@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from math import hypot
+from math import atan2, degrees, dist, hypot
+
+from .anatomy_capture import CONTACT_PX, POSITION_PX, SOURCE_CONTACT
 
 from .spatial_runtime import SpatialComparison, _finite
 
@@ -157,4 +159,61 @@ def compare_calibration_spatial(receipt: Mapping, *, expected_source_revision: s
                   "lateral_shift_tiles": lateral},
                  {"same_work_cell": True, "moves_toward_station": True},
                  passes, CONTRACTS["workface"])
+        if station == "stove":
+            _compare_grips(station_rows, emit)
     return tuple(results)
+
+
+def _compare_grips(stations, emit):
+    """Measure pre-transform pose coordinates, without approving joint limits."""
+    for turn, (dx, dz) in enumerate(FRONT_OFFSETS):
+        stove = _group(stations.get(f"stove/{turn}"))
+        offset = stove.get("offset")
+        samples = stove.get("grips")
+        # Unmirror the painter hand into the same art plane as the pot tip.
+        mirror = 1 if dz > dx else -1
+        side = "near" if dx + dz > 0 else "far"
+        for species in range(3):
+            rest = {}
+            for index, seconds in enumerate((0, .65, 1.3, 1.95, 2.6)):
+                case = f"calibration/cooking/{species}/turn-{turn}/{seconds}s"
+                asset = f"species:{species}"
+                row = _group(samples[5 * species + index]) if isinstance(samples, list) and len(samples) == 15 else {}
+                required = ("shoulder", "elbow", "hand", "solver_hand", "tip",
+                            "near_hip", "near_foot", "far_hip", "far_foot")
+                valid = (type(row.get("species")) is int and row["species"] == species
+                         and _finite(row.get("seconds")) and row["seconds"] == seconds
+                         and _point(offset) and all(_point(row.get(k)) for k in required))
+                if not valid or (index and not rest):
+                    emit(asset, "GEO24", case, None, "Complete ordered pose sample and rest anchors",
+                         None, CAPTURE_OBSERVER)
+                    continue
+                shoulder, elbow, hand = (row[k] for k in ("shoulder", "elbow", "hand"))
+                if not index:
+                    rest = row
+                lengths = {"upper": dist(shoulder, elbow), "forearm": dist(elbow, hand)}
+                for leg in ("near", "far"):
+                    lengths[leg] = dist(row[leg + "_hip"], row[leg + "_foot"])
+                expected = {"upper": 5.5, "forearm": 6.5, "near": 9.5, "far": 9.5}
+                ux, uy = shoulder[0] - elbow[0], shoulder[1] - elbow[1]
+                vx, vy = hand[0] - elbow[0], hand[1] - elbow[1]
+                angle = degrees(atan2(abs(ux * vy - uy * vx), ux * vx + uy * vy))
+                emit(asset, "GEO24", case + "/links",
+                     {"lengths_px": lengths, "observed_elbow_deg": angle},
+                     {"lengths_px": expected, "tolerance_px": POSITION_PX},
+                     all(abs(lengths[k] - target) <= POSITION_PX for k, target in expected.items()), SOURCE_CONTACT)
+                drift = max(dist(row[k], rest[k]) for k in ("near_foot", "far_foot"))
+                emit(asset, "GEO28", case + "/planted", drift, {"maximum_foot_drift_px": POSITION_PX},
+                     drift <= POSITION_PX, CAPTURE_OBSERVER)
+                x, z = dx + offset[0], dz + offset[1]
+                target = (mirror * (row["tip"][0] - 39 * (x - z)), row["tip"][1] - 19.5 * (x + z))
+                radius = dist(shoulder, target)
+                emit(asset, "GEO26", case + "/reach", radius,
+                     {"radius_px": [1, 12], "tolerance_px": CONTACT_PX},
+                     1 - CONTACT_PX <= radius <= 12 + CONTACT_PX, SOURCE_CONTACT)
+                error = dist(hand, target)
+                residual = dist(hand, row["solver_hand"])
+                emit(asset, "GEO27", case + "/handle",
+                     {"side": row.get("side"), "tip_error_px": error, "solver_error_px": residual},
+                     {"side": side, "tip_error_below_px": CONTACT_PX, "max_solver_error_px": POSITION_PX},
+                     row.get("side") == side and error < CONTACT_PX and residual <= POSITION_PX, SOURCE_CONTACT)

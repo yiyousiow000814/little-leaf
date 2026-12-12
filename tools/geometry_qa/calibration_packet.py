@@ -113,6 +113,10 @@ def main():
         "neutral_probe_status": packet["neutral_probe_status"], "silhouettes": packet["silhouettes"],
         "failures": [row for row in packet["findings"] if row["status"] == "FAIL"][:24],
     }, allow_nan=False))
+    missing = [row["label"] for row in packet["findings"]
+               if "calibration/cooking/" in row["label"] and row["status"] == "UNKNOWN"]
+    if missing:
+        raise SystemExit(f"Incomplete cooking pose capture: {missing}")
     if packet["neutral_probe_status"] != "PASS" or counts["FAIL"]:
         raise SystemExit(1)
 

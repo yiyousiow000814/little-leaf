@@ -18,6 +18,16 @@ def _control():
                 "offset": [-dx * .375, -dz * .375],
                 "accessible": True, "accessible_when_blocked": False,
             }
+    # Known right-angle arm fixture. Place each tip in the station's unmirrored plane.
+    for turn, (x, y) in enumerate(((24.375, -12.1875), (24.375, 12.1875),
+                                    (-24.375, 12.1875), (-24.375, -12.1875))):
+        work[f"stove/{turn}"]["grips"] = [
+            {"species": species, "seconds": seconds, "side": "near" if turn in (0, 3) else "far",
+             "shoulder": [0, 0], "elbow": [5.5, 0], "hand": [5.5, 6.5], "solver_hand": [5.5, 6.5],
+             "tip": [(5.5 if x > 0 else -5.5) - x, 6.5 - y],
+             "near_hip": [2, -10], "near_foot": [2, -.5], "far_hip": [-2, -11], "far_foot": [-2, -1.5]}
+            for species in range(3) for seconds in (0, .65, 1.3, 1.95, 2.6)
+        ]
     heads = {}
     for species in range(3):
         for facing, (rear, mirror) in FACINGS.items():
@@ -42,10 +52,34 @@ def _compare(receipt):
 class CalibrationSpatialTest(unittest.TestCase):
     def test_passes_scoped_head_and_workface_control_with_distances(self):
         rows = _compare(_control())
-        self.assertEqual(len(rows), 70)
+        self.assertEqual(len(rows), 70 + 3 * 4 * 5 * 4)
+        self.assertEqual(rows["calibration/cooking/2/turn-3/1.95s/links"].measured["observed_elbow_deg"], 90)
         self.assertEqual({row.status for row in rows.values()}, {"PASS"})
         self.assertEqual(rows["calibration/docking/stove/0"].measured["distance_center_to_target_tiles"], .625)
         self.assertEqual(rows["calibration/lintel/0/south/neutral"].measured["projected_lintel_clearance_px"], 23)
+
+    def test_grip_boundary_and_independent_anchor_faults(self):
+        for shift, expected in ((.499, "PASS"), (.5, "FAIL")):
+            receipt = _control()
+            sample = receipt["work"]["stove/2"]["grips"][6]
+            sample["tip"][0] += shift
+            key = "calibration/cooking/1/turn-2/0.65s/"
+            self.assertEqual(_compare(receipt)[key + "handle"].status, expected)
+        sample["tip"][0] += 20
+        sample["far_foot"][1] += .2
+        sample["elbow"][0] -= 1
+        rows = _compare(receipt)
+        for rule in ("links", "planted", "reach", "handle"):
+            self.assertEqual(rows[key + rule].status, "FAIL")
+        self.assertEqual(rows["calibration/cooking/2/turn-2/0.65s/handle"].status, "PASS")
+
+    def test_wrong_arm_and_missing_species_cannot_pass(self):
+        receipt = _control()
+        grips = receipt["work"]["stove/0"]["grips"]
+        grips[14]["side"] = "far"
+        self.assertEqual(_compare(receipt)["calibration/cooking/2/turn-0/2.6s/handle"].status, "FAIL")
+        grips[14] = grips[9]
+        self.assertEqual(_compare(receipt)["calibration/cooking/2/turn-0/2.6s"].status, "UNKNOWN")
 
     def test_oversized_head_detected_without_species_ratio_assumption(self):
         receipt = _control()
