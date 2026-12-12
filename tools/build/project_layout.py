@@ -50,8 +50,10 @@ def stage_project(repository, destination, *, tests=False, ignore=None):
     repository, destination = Path(repository), Path(destination)
     root = game_root(repository)
     if root != repository:
-        conflicts = [name for name in _RESERVED_GAME_ROOTS
-                     if (root / name).exists() or (root / name).is_symlink()]
+        # Inspect directory entries without following them. A dangling Windows
+        # junction can report both exists() and is_symlink() as false.
+        conflicts = sorted(entry.name for entry in root.iterdir()
+                           if entry.name.casefold() in _RESERVED_GAME_ROOTS)
         if conflicts:
             paths = ', '.join(f'game/{name}' for name in conflicts)
             raise ValueError(f'Repository layers must remain outside game/: {paths}')

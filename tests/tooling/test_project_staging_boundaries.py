@@ -1,6 +1,7 @@
 """Stage real filesystem fixtures through the production source layout API."""
 
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -71,8 +72,23 @@ class ProjectStagingBoundaryTests(unittest.TestCase):
 
     def test_canonical_layer_collision_rejects_files_and_broken_links(self):
         self.write_source("game/tests", "plain file")
-        (self.repo / "game/web").symlink_to(self.root / "missing-web")
+        try:
+            (self.repo / "game/web").symlink_to(self.root / "missing-web", target_is_directory=True)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 1314:
+                raise
+            # A Windows desktop without symlink privileges can still create a
+            # real dangling directory junction. Keep both collision checks.
+            subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", "web", "missing-web"],
+                           cwd=self.repo / "game", check=True, capture_output=True)
+        self.assertFalse((self.repo / "game/web").exists())
         with self.assertRaisesRegex(ValueError, "game/tests, game/web"):
+            stage_project(self.repo, self.destination)
+        self.assertFalse(self.destination.exists())
+
+    def test_case_alias_rejected_even_on_case_sensitive_hosts(self):
+        self.write_source("game/Tests/probe.gd", "extends Node\n")
+        with self.assertRaisesRegex(ValueError, "game/Tests"):
             stage_project(self.repo, self.destination)
         self.assertFalse(self.destination.exists())
 
