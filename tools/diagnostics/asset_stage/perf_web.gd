@@ -1,0 +1,723 @@
+extends Node
+## Disposable lab scene only. No production entry point.
+## Actor tuple = identity, transform, species, back, walking, phase, staff,
+## appearance/action options, depth, painter tie. Stages D and E consume
+## the same contract. Only D reads recorded motions during presentation.
+
+const REQUESTED = {"seats":30,"guests":30,"staff":22,"litter":12,"cars":64,"open":false}
+
+class SyntheticMain extends "res://scripts/main.gd":
+ var save_calls = 0
+ func _load_startup():
+  save_writes_suppressed = true
+  fresh_start = true
+  music_enabled = false
+  MinimalStart.apply(model)
+  paused = true
+ func _setup_music(): pass
+ func _save():
+  save_calls += 1
+  return false
+
+var game
+var report = {}
+var errors = []
+var pre_us = 0
+
+func require(ok:bool,message:String)->bool:
+ if not ok: errors.append(message)
+ return ok
+
+func _ready(): run.call_deferred()
+func on_pre(): pre_us = Time.get_ticks_usec()
+
+func state_info():
+ var art=game.illustration
+ var stats=game.ui.get_node("LiveFPS")
+ return {"staff":game.staff_states.size(),"guests":game.model.customers.size(),"pairs":game.model._seating_pairs().size(),"clock":game.animation_time,"served":game.model.served,"phases":game.model.customers.map(func(g):return g.phase),"open":game.model.operating_open,"paused":game.paused,"zoom":art.zoom,"pan":str(art.pan_offset),"tile":str(art.tile),"origin":str(art.origin),"stats":stats.text,"visible":stats.is_visible_in_tree(),"save_calls":game.save_calls,"cap":Engine.max_fps,"vsync":DisplayServer.window_get_vsync_mode(),"viewport":str(get_tree().root.size),"focused":get_window().has_focus()}
+
+var art
+var stage
+var bank={}
+var frames=[]
+var job=""
+var tick=0
+var elapsed=0
+var collect=0
+var first=0
+var initial_nodes=0
+var started=false
+var pages=[]
+var small=false
+var service=false
+var meal_test=false
+var stages={}
+var overlay_rows=0
+var spoon_error=0.0
+var reach_error=0.0
+var meal_checks=0
+
+# Independent contact stress. Keep the live E workload untouched.
+func set_meal_phase(i):
+ for guest in game.model.customers:
+  guest.phase="eating"
+  guest.elapsed=guest.duration*float(i)/(N+W)
+  var record=game.service_guests[int(guest.id)]
+  record.plate_owner="table"
+  record.dishes_collected=false
+  record.meal_ready=true
+ art.queue_redraw()
+
+var cars=[]
+var car_frames=[]
+var seconds=[]
+var clock=0.0
+func traffic():
+ var list=[]
+ for c in art.road_traffic.cars:
+  list.append([art.iso(c.position.x,c.position.y),str(c.direction)+c.color])
+ return list
+
+func update_cars(list):
+ for i in list.size():
+  var item=list[i]
+  var n=cars[i]
+  if Rect2(-140,-140,1640,1160).has_point(item[0]):
+   show_part(n,item[1],item[0])
+   n.scale=Vector2.ONE
+  else:n.hide()
+
+func pack_sheet():
+ var merged=Image.create_empty(2048,2048,false,Image.FORMAT_RGBA8)
+ var sources=[]
+ for png in pages:
+  var source=Image.new()
+  source.load_png_from_buffer(png)
+  sources.append(source)
+ var x=2
+ var y=2
+ var h=0
+ for k in cells:
+  var cell=cells[k]
+  var box=Rect2i(cell[1])
+  if x+box.size.x+2>=2048:
+   y+=h+4
+   x=2
+   h=0
+  if y+box.size.y+2>2048:
+   push_error("Sheet overflow")
+   get_tree().quit(2)
+   return
+  merged.blit_rect(sources[cell[0]],box,Vector2i(x,y))
+  cell[0]=0
+  cell[1].position=Vector2(x,y)
+  x+=box.size.x+4
+  h=maxi(h,box.size.y)
+ pages=[merged.save_png_to_buffer()]
+
+var cells={}
+var batch=[]
+var layers=[]
+var wardrobe={}
+var roster={}
+var solver=preload("res://scripts/rendering/directional_character_art.gd").new()
+const W=48
+const N=150
+
+func bake_sheet(a):
+ var dc=a.directional_character
+ dc.a=a
+ dc.origin=Vector2.ZERO
+ for i in batch.size():
+  var b=batch[i]
+  if b[0]=="car":
+   var pivot=Vector2(202+310*i,400)
+   a.origin=pivot
+   a.tile=art.tile
+   a.ui_scale=art.ui_scale
+   a.zoom=art.zoom
+   a.art_transform(Vector2.ZERO)
+   a.Neighborhood.draw_car(a,Vector2.ZERO,b[1],b[2])
+   cells[b[3]]=[pages.size(),Rect2(pivot-Vector2(140,140),Vector2(280,280)),Vector2(140,140)]
+   continue
+  var loc=Vector2((i%10)*136,int(i/10)*176)
+  var pivot=Vector2(68,148) if b[0] in ["head","body","wear"] else Vector2(52,88)
+  cells[b[-1]]=[pages.size(),Rect2(loc,Vector2(136,176)),pivot]
+  a.art_transform(loc+pivot,0,Vector2.ONE*2)
+  dc.back=b[2]
+  match b[0]:
+   "head":
+    dc.blink=b[3]
+    dc.chef_hat=b[4]
+    dc.head(b[1],b[5])
+   "body":dc.draw_torso(b[1],b[3])
+   "wear":dc.draw_apparel(b[1],b[3])
+   "shoe":dc.shoe(Vector2.ZERO,b[1],Vector2.RIGHT)
+   "arm":a._round_limb_legacy(Vector2.ZERO,Vector2(10,0),"ffffff",b[1])
+   "shadow":dc.ellipse(Vector2(0,2),Vector2(10,3.1),Color(.37,.42,.29,.12))
+   "ring":
+    a.art_transform(loc+pivot,0,Vector2.ONE*40)
+    a.StaffGroundRing.paint(a)
+   "brush":a._draw_floor_tools(Vector2.ZERO,{"axis":Vector2.RIGHT,"brush":Vector2.ZERO,"shaft_top":Vector2.ZERO},"brush","none")
+   "pan":a._dustpan(Vector2.ZERO,Vector2(-5,-14),Vector2.RIGHT,false)
+   "spoon":
+    solver.DiningPose.draw(a,Vector2.ZERO,{"hand":Vector2.ZERO,"tip":Vector2(8,0),"bite":maxi(0,b[1]),"presence":1.0,"loaded":b[1]>=0,"use_near":true},"ffffff","ffffff")
+   "bubble":a.bubble(Vector2.ZERO,"…")
+   "prop":a._action_prop(Vector2.ZERO,Vector2.ZERO,b[1],.5,b[3],b[4])
+
+func parts(row,register=false):
+ var s=row[2]
+ var o=row[7]
+ var fur=o.get("appearance",{}).get("fur",solver.FUR[s])
+ var list=[["head",s,row[3],o.blink,o.chef_hat,fur],["body",s,row[3],o.shirt],["wear",s,row[3],row[6]],["prop",o.action,false,o.payload,o.tool]]
+ var keys=[]
+ for item in list:
+  var k=str(item)
+  if register:wardrobe[k]=item+[k]
+  keys.append(k)
+ return keys
+
+# Preserve exact A8 samples, including antialias coverage. Threshold and
+# interpolation belong to presented picking. Neither is guessed at bake time.
+func mask(stream,image):
+ image.convert(Image.FORMAT_RGBA8)
+ var size=image.get_size()
+ var src=image.get_data()
+ var result=PackedByteArray()
+ result.resize(size.x*size.y)
+ for pixel in result.size():result[pixel]=src[4*pixel+3]
+ var offset=stream.get_position()
+ stream.store_buffer(result)
+ return [offset,size.x,size.y]
+
+func calibration(dir):
+ var stream=FileAccess.open(dir+"coverage.a8",FileAccess.WRITE)
+ var meta={"actors":{},"layers":[],"items":[],"viewport":[1360,880],"zoom":art.zoom}
+ var sheet=Image.new()
+ if sheet.load_png_from_buffer(pages[0])!=OK:
+  push_error("Unable to read part sheet")
+  return
+ for key in cells:
+  var box=Rect2i(cells[key][1])
+  var pivot=cells[key][2]
+  meta.actors[key]={"mask":mask(stream,sheet.get_region(box)),"xy":[box.position.x,box.position.y],"pivot":[pivot.x,pivot.y]}
+ for layer in layers:
+  var img=Image.new()
+  if img.load_png_from_buffer(layer[3])!=OK:
+   push_error("Unable to read depth layer")
+   return
+  meta.layers.append({"depth":layer[0],"tie":layer[1],"screen":[layer[2].x,layer[2].y],"mask":mask(stream,img)})
+ for item in game.model.items:
+  var footprint=[]
+  for tile in game.model.furniture_cells(item):footprint.append([tile.x,tile.y])
+  meta.items.append({"id":item.id,"kind":item.kind,"rot":item.get("rot",0),"footprint":footprint})
+ stream.close()
+ var out=FileAccess.open(dir+"calibration.json",FileAccess.WRITE)
+ out.store_string(JSON.stringify(meta))
+ out.close()
+
+func capture():
+ var dir=OS.get_environment("PERF_OUTPUT")+"/"
+ art.record_stage=true
+ game.ui.hide()
+ for i in W+N:
+  if meal_test:set_meal_phase(i)
+  await RenderingServer.frame_post_draw
+  var list=art.live_rows()
+  for row in list:parts(row,true)
+  frames.append(list.duplicate(true))
+  car_frames.append(traffic())
+  seconds.append(game.animation_time)
+  if i in [W,W+74,W+N-1]:get_viewport().get_texture().get_image().save_png(dir+str(i)+".png")
+ print("REC ",frames.size()," ",frames[-1].size()," ",wardrobe.size()," ",art.boundaries.size())
+ art.clean_plate=true
+ art.queue_redraw()
+ await RenderingServer.frame_post_draw
+ game.process_mode=Node.PROCESS_MODE_DISABLED
+ art.quiet_stage=true
+ var groups={-1:[]}
+ var all=[]
+ all.append_array(art._visible_shapes)
+ all.append_array(art._visible_objects)
+ for node in all:
+  var order=int(node.get_meta("native_painter_order",-1))
+  var ix=-1
+  for n in art.boundaries.size():
+   if art.boundaries[n][0]>order:break
+   ix=n
+  node.hide()
+  if ix>=0 and art.boundaries[ix][3]:continue
+  if not groups.has(ix):groups[ix]=[]
+  groups[ix].append(node)
+ var vp=get_viewport()
+ for ix in groups:
+  for node in groups[ix]:node.show()
+  await RenderingServer.frame_post_draw
+  var image=vp.get_texture().get_image()
+  var rect=image.get_used_rect()
+  if rect.has_area():
+   var e=art.boundaries[ix] if ix>=0 else [0,-999,""]
+   layers.append([e[1],e[2],rect.position,image.get_region(rect).save_png_to_buffer()])
+  for node in groups[ix]:node.hide()
+  if ix==-1:
+   image.save_png(dir+"base.png")
+   art.background_cache.hide()
+   vp.transparent_bg=true
+   art.self_modulate=Color.TRANSPARENT
+ print("LAYERS ",layers.size()," ",all.size())
+ art.hide()
+ var a=art.get_script().new()
+ a.use_retained_geometry=false
+ a.sheet_callback=bake_sheet
+ add_child(a)
+ var pending=wardrobe.values()+[["ring",0,false,"ring"],["brush",0,false,"brush"],["pan",0,false,"pan"],["bubble",0,false,"bubble"],["shadow",0,false,"shadow"],["shoe",true,false,"sn"],["shoe",false,false,"sf"],["arm",4.8,false,"an"],["arm",4.4,false,"af"],["arm",4.1,false,"ln"],["arm",3.8,false,"lf"]]
+ if meal_test:
+  for bite in range(-1,4):pending.append(["spoon",bite,false,"bite"+str(bite)])
+ var definitions={}
+ for c in art.road_traffic.cars:
+  var key=str(c.direction)+c.color
+  definitions[key]=["car",c.direction,c.color,key]
+ for i in range(0,pending.size()+50,50):
+  batch=pending.slice(i,i+50) if i<pending.size() else definitions.values()
+  a.queue_redraw()
+  await RenderingServer.frame_post_draw
+  var image=vp.get_texture().get_image()
+  for k in cells:
+   var cell=cells[k]
+   if cell[0]!=pages.size():continue
+   var window=Rect2i(cell[1])
+   var used=image.get_region(window).get_used_rect()
+   if used.has_area():
+    if used.position.x==0 or used.position.y==0 or used.end.x>=window.size.x or used.end.y>=window.size.y:print("CLIP ",k)
+    used=used.grow(1).intersection(Rect2i(Vector2i.ZERO,window.size))
+    cell[1]=Rect2(window.position+used.position,used.size)
+    cell[2]-=Vector2(used.position)
+  image.save_png(dir+"sheet"+str(pages.size())+".png")
+  pages.append(image.save_png_to_buffer())
+ pack_sheet()
+ calibration(dir)
+ var out=FileAccess.open(dir+"arch.bin",FileAccess.WRITE)
+ out.store_var([layers,pages,cells,game.model.items,car_frames[0]])
+ out.store_var([frames,car_frames,seconds])
+ out.close()
+ print("BAKED ",pages.size()," ",cells.size())
+ get_tree().quit()
+
+func _process(_delta):
+ if not started:return
+ first=Time.get_ticks_usec()
+ if job.left(1) in ["C","D","E","V"]:
+  if art:art.hide()
+  var list=art.live_rows() if job in ["E","V"] else frames[tick]
+  collect=Time.get_ticks_usec()-first
+  clock=game.animation_time if art else seconds[tick]
+  if not job.begins_with("C"):update_cars(traffic() if art else car_frames[tick])
+  animate(list)
+  elapsed=Time.get_ticks_usec()-first
+ tick+=1
+ if tick==3:print("RUNNING")
+ started=tick<W+N
+
+func count_visible(n):
+ var v=1 if n is CanvasItem and n.is_visible_in_tree() else 0
+ for c in n.get_children():v+=count_visible(c)
+ return v
+
+func run():
+ var web=OS.has_feature("web")
+ job=query("scene") if web else OS.get_environment("PERF_SCENE")
+ meal_test=job.begins_with("H")
+ if meal_test:job=job.substr(1)
+ service=job.begins_with("L")
+ small=service or job.begins_with("S")
+ if small:job=job.substr(1)
+ process_priority=1000
+ if job in ["bake","M","P","U","E","V"]:
+  seed(13017)
+  game=SyntheticMain.new()
+  get_tree().root.add_child(game)
+  art=game.illustration
+  game.settings_controls.bgm_enabled=false
+  game.settings_controls.sfx_enabled=false
+  for i in 1000:
+   if art.head_atlas.is_ready() and art.moving_atlas.is_ready() and art.furniture_art.static_atlas.is_ready() and not game.cafe_intro.preparing:break
+   await get_tree().process_frame
+  require(art.head_atlas.is_ready() and art.moving_atlas.is_ready() and art.furniture_art.static_atlas.is_ready(),"unready atlas")
+  seed(13017)
+  game.cafe_intro.finish()
+  game.settings_controls.set_show_stats(true)
+  game.settings_controls.set_frame_rate(60)
+  if not small:
+   require(build_fixture(),"pressure setup")
+  else:
+   require(game.model.place("table_set",6,5,0,[]),game.model.last_error)
+   game.model.rebuild_dining_sets()
+   game._rebuild_room()
+   game._rebuild_furniture()
+   game.model.set_operating_open(true)
+   game._update_people()
+   game._sync_staff_duty()
+   report["setup"]=state_info()
+   require(game.model._seating_pairs().size()==2,"second table failed")
+   require(game.model.layout_access_issues().is_empty(),"layout issues")
+  game.paused=false
+  game._update_ui()
+  if service:
+   # Controls use the same deterministic pre-roll. Skip only presentation
+   # during setup, then run the original world for 30 ticks before branching.
+   art.quiet_stage=true
+   Engine.max_fps=0
+   for n in 1410:
+    art.hide()
+    await RenderingServer.frame_post_draw
+   art.quiet_stage=false
+   art.show()
+   art.queue_redraw()
+   for n in 30:await RenderingServer.frame_post_draw
+   report["service"]=state_info()
+  if job=="bake":
+   if meal_test:game.paused=true
+   await capture()
+   return
+  if job in ["E","V"]:
+   art.quiet_stage=true
+   art.hide()
+   art.background_cache.hide()
+   if job=="V":game.ui.hide()
+ if job.left(1) in ["B","C","D","E","V"]:
+  stage=Node2D.new()
+  add_child(stage)
+  prepare()
+ if web:JavaScriptBridge.eval("window.focusLog=[]; ['focus','blur','visibilitychange','resize'].forEach(e=>window.addEventListener(e,()=>focusLog.push([e,performance.now(),document.hidden,document.hasFocus(),innerWidth,innerHeight])));",true)
+ Engine.max_fps=0
+ DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+ RenderingServer.frame_pre_draw.connect(on_pre)
+ get_tree().process_frame.connect(begin)
+ print("ARM ",job)
+ started=true
+ for n in W:
+  await RenderingServer.frame_post_draw
+  if n in [0,20]:print('CURRENT ',tick)
+ print("WARM ",tick)
+ var data=[]
+ var alloc=Performance.get_monitor(Performance.OBJECT_COUNT)
+ initial_nodes=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+ report["start"]=Engine.get_frames_drawn()
+ report["visible"]=count_visible(get_tree().root)
+ report["old_visible"]=art.is_visible_in_tree() if art else false
+ report["size"]=str(get_viewport().size)
+ if game:report["before"]=state_info()
+ var last=Time.get_ticks_usec()
+ for n in N:
+  await RenderingServer.frame_post_draw
+  var now=Time.get_ticks_usec()
+  data.append([now-last,pre_us-began,now-pre_us,elapsed,collect,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT)-alloc,OS.get_static_memory_usage(),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)])
+  if (job=="V" or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]:get_viewport().get_texture().get_image().save_png(OS.get_environment("PERF_OUTPUT")+"/"+str(tick-1)+".png")
+  last=now
+ print("FINISH ",tick)
+ report["data"]=data
+ report["actors"]=high_water
+ report["contact"]=[stages,overlay_rows,meal_checks,spoon_error,reach_error]
+ report["info"]=[actions,missing,checked,miss_pose,roster.size(),skips]
+ report["node_delta"]=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)-initial_nodes
+ report["end_visible"]=count_visible(get_tree().root)
+ report["layers"]=layers.size()
+ if game:report["after"]=state_info()
+ report["adapter"]=RenderingServer.get_video_adapter_name()
+ report["driver"]=RenderingServer.get_current_rendering_driver_name()
+ report["renderer"]=RenderingServer.get_current_rendering_method()
+ report["display"]=DisplayServer.get_name()
+ report["engine"]=Engine.get_version_info()
+ report["errors"]=errors
+ if web:
+  report["browser"]=JSON.parse_string(JavaScriptBridge.eval("JSON.stringify({focusLog,visibility:document.visibilityState,focused:document.hasFocus(),dpr:devicePixelRatio,ua:navigator.userAgent,width:innerWidth,height:innerHeight})",true))
+  print("SEND")
+  var body=JSON.stringify(report)
+  JavaScriptBridge.eval("window.receipt=''",true)
+  for i in range(0,body.length(),1800):
+   JavaScriptBridge.eval("window.receipt+="+JSON.stringify(body.substr(i,1800)),true)
+  JavaScriptBridge.eval("fetch('/result',{method:'POST',body:window.receipt});",true)
+ else:
+  FileAccess.open(OS.get_environment("PERF_OUTPUT")+"/result.json",FileAccess.WRITE).store_string(JSON.stringify(report))
+  if game:game.queue_free()
+  await get_tree().process_frame
+  get_tree().quit(0 if errors.is_empty() else 3)
+
+func build_fixture()->bool:
+ # Same retained control construction order and values; no business shortcuts.
+ game.cafe_intro.finish()
+ game.paused = true;game.model.coins = 10000000
+ game.model.items = game.model.items.filter(func(item):return item.kind not in ["table","chair"])
+ while not game.model.next_parcel().is_empty():
+  if not require(game.model.expand(),"Expansion: " + game.model.last_error): return false
+ var cells = []
+ for z in [3,6,9,12,15]:
+  for x in [2,5,11]: cells.append(Vector2i(x,z))
+ for z in [3,6,9,12,15]: cells.append(Vector2i(14,z))
+ for z in [3,6,9,12,15]: cells.append(Vector2i(17,z))
+ for x in [2,5,11,14,17]: cells.append(Vector2i(x,0))
+ for index in REQUESTED.seats:
+  if not require(game.model.place("table_set",cells[index].x,cells[index].y,(1+index%3 if meal_test and index>=3 and index<15 else 0),[]),"Seat setup: " + game.model.last_error): return false
+ for pos in [Vector2i(13,1),Vector2i(15,1)]:
+  if not require(game.model.place("stove",pos.x,pos.y,0,[]),"Stove setup: " + game.model.last_error): return false
+ for item in game.model.items:
+  if item.kind=="register":
+   if not require(game.model.move(int(item.id),7,7,0,[]),"Register setup: " + game.model.last_error): return false
+ game.model.rebuild_dining_sets();game.model._notify();game._rebuild_room();game._rebuild_furniture();game._update_people();game._sync_staff_duty()
+ report["layout_access_issues"] = game.model.layout_access_issues()
+ if not require(report.layout_access_issues.is_empty(),"Layout contains inaccessible station/seat"): return false
+ var reachable = 0
+ for pair in game.model._seating_pairs():
+  if not game.model.guest_access_for(int(pair.chair_id),true,Vector2(-1.5,12.5),12.5,int(pair.table_id)).is_empty(): reachable += 1
+ report["reachable_seats"] = reachable
+ if not require(reachable==REQUESTED.seats,"Not all seating routes reachable"): return false
+ for role in ["chef","chef","waiter","waiter","waiter","cleaner","cleaner"]:
+  if not require(game.model.hire_staff(role),"Staff setup: " + game.model.last_error): return false
+ game.model.cooks = 6;game.model.waiters = 8;game.model.cleaners = 7
+ game.model.duty_targets = {"chef":6,"waiter":8,"cleaner":7,"cashier":1};game.model.duty_counts = game.model.duty_targets.duplicate()
+ game._update_people();game._sync_staff_duty()
+ game.model.customers.clear();game.model.outside_queue.clear();game.model.operating_open = true
+ for batch in int(ceil(REQUESTED.guests/2.0)):
+  game.model._spawn_walkers(mini(2,REQUESTED.guests-game.model.customers.size()))
+  for guest in game.model.customers:
+   var chair = game.model.get_item(int(guest.chair_id));var table = game.model.get_item(int(guest.table_id))
+   guest.phase = "ordering";guest.elapsed = 0.0;guest.duration = game.model.ORDER_TAKING_SECONDS;guest.x = chair.x+.5;guest.z = chair.z+.5
+   guest.seated = true;guest.admitted = true;guest.waiting = false;guest.route = [];guest.route_index = 0;guest.heading = Vector2(table.x-chair.x,table.z-chair.z);guest.dismounting = false
+ if not require(game.model.customers.size()==REQUESTED.guests,"Population setup failed"): return false
+ game.model.operating_open = false
+ game.model.first_guest_pending = false;game._sync_service_guests();game._update_people()
+ for z in range(18):
+  for x in range(18):
+   if game.floor_tasks.messes.size()<REQUESTED.litter: game.floor_tasks.spawn(Vector2i(x,z),"banana" if (x+z)%2==0 else "crumbs")
+ if not require(game.floor_tasks.messes.size()==REQUESTED.litter,"Litter spawn setup failed"): return false
+ var traffic = game.illustration.road_traffic
+ while traffic.cars.size()<REQUESTED.cars:
+  var index = traffic.cars.size();traffic.cars.append({"position":Vector2(traffic.LANES[index%2],-65.0+fmod(index*19.0,140.0)),"direction":1 if index%2==0 else -1,"color":"a2b3b3"})
+ game.illustration.zoom = 1.0;game.illustration.pan_offset = Vector2.ZERO;game.illustration.update_projection(false)
+ report["setup"] = {"customers":game.model.customers.size(),"staff":game.staff_states.size(),"roster":game.model.staff_roster(),"items":game.model.items.size(),"tables":game.model._seating_pairs().size(),"litter":game.floor_tasks.messes.size(),"ambient_cars":traffic.cars.size(),"width":game.model.width,"depth":game.model.depth,"operating_open":false,"road_visible":traffic.road_visible(game.illustration.origin,game.illustration.tile,game.illustration.render_view_rect())}
+ return require(report.setup=={"customers":30,"staff":22,"roster":{"cashier":1,"chef":6,"cleaner":7,"waiter":8},"items":game.model.items.size(),"tables":30,"litter":12,"ambient_cars":64,"width":18,"depth":18,"operating_open":false,"road_visible":true},"Setup differs from retained high-load fixture")
+
+func query(key: String) -> String:
+ return str(JavaScriptBridge.eval("new URLSearchParams(location.search).get(" + JSON.stringify(key) + ")"))
+
+
+
+
+var began=0
+func begin():began=Time.get_ticks_usec()
+var order=[]
+var pool=[]
+var high_water=0
+var missing={}
+var checked=0
+var miss_pose=0
+var actions={}
+var atlas_bytes=0
+var settled={}
+var skips=0
+var count=52
+var keys_cache={}
+func decode(bytes):
+ var im=Image.new()
+ var err=im.load_png_from_buffer(bytes)
+ require(err==OK,"Invalid atlas")
+ atlas_bytes+=im.get_data_size()
+ return ImageTexture.create_from_image(im)
+
+func prepare():
+ var path="res://arch.bin"
+ if meal_test:path="res://meal.bin"
+ elif service:path="res://service.bin"
+ elif small:path="res://small.bin"
+ var f=FileAccess.open(path,FileAccess.READ)
+ var bundle=f.get_var()
+ layers=bundle[0]
+ for layer in layers:
+  var sprite=Sprite2D.new()
+  stage.add_child(sprite)
+  sprite.centered=false
+  sprite.position=layer[2]
+  sprite.texture=decode(layer[3])
+  order.append([layer[0],layer[1],sprite])
+ cells=bundle[2]
+ for page in bundle[1]:pages.append(decode(page))
+ for k in cells:
+  var t=AtlasTexture.new()
+  t.atlas=pages[cells[k][0]]
+  t.region=cells[k][1]
+  t.filter_clip=true
+  bank[k]=t
+ for spec in bundle[4]:
+  var sprite=Sprite2D.new()
+  sprite.centered=false
+  stage.add_child(sprite)
+  cars.append(sprite)
+  order.append([-998,"car%03d"%cars.size(),sprite])
+ update_cars(bundle[4])
+ if job=="B":
+  depth_sort(order)
+  return
+ if job!="E":
+  var stream=f.get_var()
+  frames=stream[0]
+  car_frames=stream[1]
+  seconds=stream[2]
+ if small:count=game.staff_states.size()+8
+ if job.length()>1:count=int(job.substr(1))
+
+ for i in count*2:
+  var root=Node2D.new()
+  stage.add_child(root)
+  root.hide()
+  var rig=[root]
+  for j in 16:
+   var part=Sprite2D.new()
+   part.centered=false
+   root.add_child(part)
+   rig.append(part)
+  var ring=Sprite2D.new()
+  ring.centered=false
+  stage.add_child(ring)
+  ring.hide()
+  rig.append(ring)
+  pool.append(rig)
+ report["rgba_bytes"]=atlas_bytes
+ report["rig_nodes"]=pool.size()*18
+
+# Reference comparator. No attempt to treat y-sort as equivalent.
+func depth_sort(seq):
+ seq.sort_custom(func(a,b):return a[0]<b[0] if not is_equal_approx(a[0],b[0]) else a[1]<b[1])
+ for i in seq.size():
+  if seq[i][2].z_index!=i:seq[i][2].z_index=i
+
+func show_part(n,key,at,theta=0.0,mult=1.0,color=Color.WHITE):
+ if not bank.has(key):
+  missing[key]=true
+  n.hide()
+  return
+ n.visible=true
+ if n.texture!=bank[key]:
+  n.texture=bank[key]
+  n.offset=-cells[key][2]
+ n.transform=Transform2D(theta,Vector2(mult,1)*.5,0,at)
+ if n.self_modulate!=color:n.self_modulate=color
+
+func segment(n,key,a,b,tint):
+ var d=b-a
+ show_part(n,key,a,d.angle(),d.length()*.1,Color(tint))
+
+# Each preallocated rig owns root, shadow, far arm/leg/shoe, near leg,
+# torso, near shoe, clothing, two near arm segments, prop, shaft, head,
+# bubble, brush, pan and a separately ordered ground ring.
+func animate(list):
+ var seq=order.duplicate()
+ var active={}
+ var bodies=0
+ if job=="V":
+  if list.size()!=frames[tick].size():miss_pose+=1
+  else:
+   for j in list.size():
+    checked+=1
+    if list[j]!=frames[tick][j]:miss_pose+=1
+ for copy in ceili(count/52.0):
+  for row in list:
+   var o=row[7]
+   var overlay=o.get("reach_overlay",false)
+   var id=str(copy)+row[0]
+   if overlay and (job.begins_with("C") or not active.has(id)):continue
+   if not overlay:
+    if bodies>=count:continue
+    bodies+=1
+   if overlay:id+=":reach"
+   active[id]=true
+   if not roster.has(id):
+    if roster.size()>=pool.size():
+     require(false,"Fixture exceeded the rig capacity")
+     return
+    roster[id]=pool[roster.size()]
+   var r=roster[id]
+   r[0].show()
+   r[0].transform=row[1]
+   if copy:r[0].position+=Vector2(24,14)
+   seq.append([row[8],row[9],r[0]])
+   if row[6] and not overlay:
+    var ring=r[17]
+    show_part(ring,"ring",Vector2.ZERO)
+    ring.transform=preload("res://scripts/rendering/illustrated_cafe.gd").StaffGroundRing.placement(row[1].origin,clock,row[1].x.length()).scaled_local(Vector2.ONE/40)
+    seq.append([-997,id,ring])
+   var moving=row[4]
+   var phase=row[5]
+   if job.begins_with("C"):
+    moving=true
+    phase=fmod(tick/38.0+bodies*.17,1.0)
+    o={"shirt":o.shirt,"blink":o.blink,"chef_hat":o.chef_hat,"action":"idle"}
+   actions[o.action]=actions.get(o.action,0)+1
+   if not moving and o.action in ["ordering","standby","idle"] and o.payload=="none" and o.tool=="none":
+    var sig=o.duplicate()
+    sig.erase("progress")
+    var token=[row[2],row[3],row[5],sig]
+    if settled.get(id)==token:
+     skips+=1
+     continue
+    settled[id]=token
+   else:settled.erase(id)
+   var p=solver.solve(stage,Vector2.ZERO,row[2],row[3],moving,phase,row[6],false,o)
+   var x=p[0]
+   var legs=p[1]
+   var key=[row[2],row[3],row[6],row[7].shirt,row[7].blink,row[7].chef_hat,row[7].action,row[7].payload,row[7].tool,p[6]]
+   if not keys_cache.has(key):keys_cache[key]=parts(row)
+   var assets=keys_cache[key]
+   if meal_test and overlay:overlay_rows+=1
+   if not overlay:
+    show_part(r[1],"shadow",Vector2.ZERO)
+    segment(r[2],"af",x+p[4],x+p[5],p[7])
+    segment(r[3],"lf",x+legs.far_hip,x+legs.far_foot,"938b6c")
+    show_part(r[4],"sf",x+legs.far_foot,legs.far_axis.angle())
+    segment(r[5],"ln",x+legs.near_hip,x+legs.near_foot,"a19774")
+    show_part(r[6],assets[1],x)
+    show_part(r[7],"sn",x+legs.near_foot,legs.near_axis.angle())
+    show_part(r[8],assets[2],x)
+    show_part(r[13],assets[0],p[9])
+    if o.action=="ordering":
+     var bounds=solver.head_bounds(row[2],false,false)
+     var mirror=float(o.get("mirror",1))
+     var pos=Vector2((x.x+bounds.get_center().x)*mirror+32,x.y+bounds.position.y-7)
+     show_part(r[14],"bubble",pos*Vector2(mirror,1),0,mirror)
+    else:r[14].hide()
+   if meal_test and o.action=="eating" and not p[12].is_empty():
+    var meal=p[12]
+    stages[meal.stage]=stages.get(meal.stage,0)+1
+    if o.get("hide_reach",false) or (overlay and not meal.over_table):
+     for j in [9,10,11,12,15,16]:r[j].hide()
+     continue
+    if meal.use_near or overlay:
+     segment(r[10],"an" if meal.use_near else "af",x+meal.shoulder,x+meal.hand,p[6] if meal.use_near else p[7])
+    var shaft=meal.tip-meal.hand
+    var spoon=r[11]
+    show_part(spoon,"bite"+str(meal.bite if meal.loaded else -1),x+meal.hand,shaft.angle(),1,Color(1,1,1,meal.presence))
+    var actual=spoon.global_transform*Vector2(16,0)
+    spoon_error=maxf(spoon_error,actual.distance_to(r[0].global_transform*(x+meal.tip)))
+    reach_error=maxf(reach_error,float(meal.plate_reach_error))
+    meal_checks+=1
+    continue
+   if o.get("hide_reach",false):
+    for j in [9,10,11,12,15,16]:r[j].hide()
+   else:
+    var elbow=p[10].get("elbow",p[2]) if p[10].get("use_near",true) else p[2]
+    if elbow!=p[2]:segment(r[9],"an",x+p[2],x+elbow,p[6])
+    else:r[9].hide()
+    segment(r[10],"an",x+elbow,x+p[3],p[6])
+    if o.get("tool","none")!="none" or o.get("payload","none")!="none":show_part(r[11],assets[3],x+p[3])
+    else:r[11].hide()
+    if not p[11].is_empty():
+     r[11].hide()
+     segment(r[12],"lf",x+p[11].shaft_top,x+p[11].brush,"aa9161")
+     show_part(r[15],"brush",x+p[11].brush,p[11].axis.angle())
+     if o.action=="sweeping":show_part(r[16],"pan",x+p[11].pan,p[11].axis.angle())
+     else:r[16].hide()
+    else:
+     for j in [12,15,16]:r[j].hide()
+ for id in roster:
+  if not active.has(id):roster[id][0].hide();roster[id][17].hide()
+ depth_sort(seq)
+ high_water=maxi(high_water,bodies)
