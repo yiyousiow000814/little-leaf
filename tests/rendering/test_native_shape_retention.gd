@@ -17,7 +17,40 @@ func check(condition:bool,label:String):
 func _init():run.call_deferred()
 func settle():
 	for frame in 3:await process_frame
+func check_native_visibility():
+	var art=preload("res://scripts/rendering/illustrated_cafe.gd").new()
+	var stream=art.canvas_stream
+	var start=art.WORLD_FIRST_ORDER
+	for symbol in ["…","…","","angry","!",""]:
+		stream.begin(art,true)
+		stream.cursor=start
+		if symbol!="":
+			art._draw_world_bubble(Vector2.ZERO,symbol)
+			check(stream.cursor>start and stream.cursor<=start+art.GUEST_SYMBOL_ORDERS,"all guest symbol variants fit the reserved painter order range")
+		var end=stream.cursor
+		art._finish_native_objects()
+		stream.finish()
+		for order in art.native_world_shapes:
+			var shape=art.native_world_shapes[order]
+			check(shape.visible==(order<end),"only submitted bubble commands remain visible")
+			if shape.visible:check(shape.generation==stream.frame_id,"cached commands carry the current picking generation")
+		check(art.get_child_count()==art.native_world_shapes.size(),"sparse painter keys create no placeholder children")
+	stream.begin(art,true)
+	stream.cursor=start
+	art._draw_world_bubble(Vector2.ZERO,"…")
+	art._finish_native_objects()
+	stream.finish()
+	var observed=weakref(art.native_world_shapes[start])
+	stream.begin(art,false)
+	art._finish_native_objects()
+	stream.finish()
+	check(art.native_world_shapes.values().all(func(node):return not node.visible),"leaving native mode hides every active command")
+	art.free()
+	check(observed.get_ref()==null,"freeing the artist releases its retained shapes")
+
+
 func run():
+	check_native_visibility()
 	var shape=CountingShape.new();root.add_child(shape)
 	var points=PackedVector2Array([Vector2(10,10),Vector2(40,10),Vector2(40,40),Vector2(10,40)])
 	shape.configure(&"draw_colored_polygon",[points,Color.WHITE],Transform2D.IDENTITY)
