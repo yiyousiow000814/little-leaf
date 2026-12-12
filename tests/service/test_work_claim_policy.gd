@@ -106,6 +106,7 @@ func report():
  quit(0 if failures.is_empty() else 1)
 func _initialize():run.call_deferred()
 func run():
+ sweep_invalidation()
  route_cache_contract()
  late_checkout_peer_admission()
  idle_workface_ordering()
@@ -295,6 +296,30 @@ func equipment_owner_cases():
   check(waiter.job_elapsed>.1 and waiter.destination==CELL,"completed equipment ownership releases next frame without idle blocking")
   release(g)
 
+func sweep_invalidation():
+ var g=fixture(false)
+ var record=g.service_guests.values()[0]
+ var waiter=worker(g,"waiter")
+ record.meal_station_id=-1;record.meal_pass_id=-1;record.drink_station_id=-1
+ g._retire_service_station_references()
+ waiter.station_id=112;record.meal_pass_id=112
+ g._retire_service_station_references()
+ check(record.meal_pass_id==112,"new station reference survives while its matching worker holds it")
+ waiter.station_id=-1
+ g._retire_service_station_references()
+ check(record.meal_pass_id==-1,"released references retire even without a layout revision")
+ tick(g)
+ check(g._sweep_path_key==null and g._sweep_occupancy==null,"movement snapshot expires before returning to the caller")
+ var origin=Vector2i(4,4);var goal=Vector2i(5,4)
+ check(g._staff_walkable(goal) and not g._static_service_path(origin,goal).is_empty(),"standing endpoint starts reachable")
+ var block={"id":991,"kind":"plant","x":goal.x,"z":goal.y,"rot":0}
+ g.model.items.append(block)
+ check(not g._staff_walkable(goal) and g._static_service_path(origin,goal).is_empty(),"direct placement invalidates warm routes and occupancy")
+ tick(g)
+ g.model.items.erase(block)
+ check(g._staff_walkable(goal) and not g._static_service_path(origin,goal).is_empty(),"removal restores the route without a revision increment")
+ release(g)
+
 func route_cache_contract():
  var g=Main.new();g.save_writes_suppressed=true;g.MinimalStart.apply(g.model)
  g._update_people()
@@ -391,6 +416,7 @@ func late_checkout_peer_admission():
  var settlement=[0]
  g.model.meal_completed.connect(func(_id,_amount):
   settlement[0]+=1
+  check(g._sweep_path_key==null and g._sweep_occupancy==null,"settlement listeners always read live navigation")
   if cleaner.job_kind!="":return
   var id=-1
   for z in range(2,g.model.depth-1):
