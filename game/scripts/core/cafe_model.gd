@@ -1996,6 +1996,8 @@ func _saved_payroll_error(data: Dictionary) -> String:
 func save(path: String = SaveContract.PRIMARY_FILE) -> bool:
 	if decoration_session_active:
 		var baseline=get_script().new()
+		# Validate committed stock against the same definitions as the live model.
+		baseline.catalog=catalog
 		baseline._copy_decoration_state(_decoration_baseline)
 		var saved:bool=baseline.save(path)
 		if not saved:last_error=baseline.last_error

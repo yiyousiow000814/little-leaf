@@ -60,9 +60,53 @@ func capture(state:String,view:Vector2i):
  if capture_dir=="":return
  await RenderingServer.frame_post_draw
  check(root.get_texture().get_image().save_png(capture_dir.path_join(state+"-"+str(view.x)+"x"+str(view.y)+".png"))==OK,"capture "+state+str(view))
+func compact_catalog():
+ var shop=game.compact_ui.shop_ui
+ var previous_size=root.size
+ var view=Vector2i(844,390)
+ root.size=view
+ game._toggle_edit()
+ for frame in 25:await process_frame
+ await settle()
+ var wallet=game.model.coins
+ check(shop.category_page_items==1 and shop.category_back.disabled and game.catalog_cards.table_set.visible,"#532 compact Shop starts on Tables")
+ for expected in ["Kitchen","Drinks","Cleaning","Decor","Build","Decor"]:
+  var reverse=game.catalog_category=="Build"
+  await click(shop.category_back if reverse else shop.category_more)
+  var button=game.category_buttons[expected]
+  check(game.catalog_category==expected and button.button_pressed and shop.category_scroll.get_global_rect().grow(.5).encloses(button.get_global_rect()),"#532 arrow selects and reveals "+expected)
+  if expected=="Build":check(game.compact_ui.build_scroll.visible and shop.category_more.disabled,"#532 Build is the last Shop page")
+  if expected=="Decor":
+   check(game.catalog_cards.plant.is_visible_in_tree() and not game.catalog_cards.table_set.visible and not game.compact_ui.build_scroll.visible,"#532 Decor shows plant without a second click")
+   await capture("shop-decor-back" if reverse else "shop-decor-forward",view)
+ await category("Tables")
+ await click(shop.storage_mode)
+ check(shop.empty_stock.is_visible_in_tree() and shop.empty_stock.text=="No stored items","#533 empty inventory")
+ await click(shop.shop_mode)
+ var id=game.model._next_item_id
+ check(game.model.place("plant",3,6),"#533 place Plant")
+ var paid=game.model.coins
+ game.selected_id=id
+ await settle()
+ await click(game.compact_ui.store_button)
+ await click(shop.storage_mode)
+ check(game.catalog_category=="Tables" and shop.empty_stock.is_visible_in_tree() and shop.empty_stock.text=="None in Tables\n1 in Decor","#533 filtered shelf directs player to stored Plant")
+ check(game.catalog_scroll.get_global_rect().encloses(shop.empty_stock.get_global_rect()),"#533 stock hint fits shelf")
+ await capture("storage-filtered",view)
+ for expected in ["Kitchen","Drinks","Cleaning","Decor"]:
+  await click(shop.category_more)
+  check(game.catalog_category==expected,"Storage arrow selects "+expected)
+ check(shop.category_more.disabled and not game.category_buttons.Build.visible and game.catalog_cards.plant.visible and not shop.empty_stock.visible,"Storage stops at Decor")
+ check(game.model.stored_ids("plant")==[id] and game.model.coins==paid,"#533 navigation preserves identity and balance")
+ game._cancel_edit()
+ check(game.model.coins==wallet and game.model.stored_ids("plant").is_empty(),"#533 Cancel restores original balance and inventory")
+ game._set_catalog_mode("Shop")
+ root.size=previous_size
+ await settle()
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
  game=Fixture.new();root.add_child(game);game.set_process(false);game.paused=true;await process_frame
+ if not boundary_capture:await compact_catalog()
  for kind in ["plant","lamp","bookshelf","rug","divider","sink","stove"]:
   var quantity=105 if kind=="plant" else (2 if kind=="lamp" else 1)
   for count in quantity:

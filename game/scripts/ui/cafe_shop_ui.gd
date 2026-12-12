@@ -514,11 +514,20 @@ func _scroll_to(scroll:ScrollContainer,target:float):
  scroll.set_meta("shop_scroll_target",int(target))
  tween.tween_property(scroll,"scroll_horizontal",int(target),.18)
  if scroll!=category_scroll:tween.finished.connect(_product_scroll_finished.bind(scroll))
+func _visible_categories()->Array:
+ return game.category_buttons.keys().filter(func(key):return game.category_buttons[key].visible)
 func _scroll_categories(direction:int):
+ # A single visible chip is the shelf's only category label.
+ if category_page_items==1:
+  var names=_visible_categories()
+  var index=names.find(game.catalog_category)
+  if index>=0 and index+direction>=0 and index+direction<names.size():
+   game._set_catalog_category(names[index+direction])
+  return
  _scroll_to(category_scroll,category_scroll.scroll_horizontal+direction*(category_scroll.size.x+6))
 func _reveal_category():
  if ui==null or not is_instance_valid(game):return
- var names=game.category_buttons.keys().filter(func(key):return game.category_buttons[key].visible);var index=names.find(game.catalog_category)
+ var index=_visible_categories().find(game.catalog_category)
  if index<0:return
  var button:Button=game.category_buttons[game.catalog_category]
  var start=floori(float(index)/category_page_items)*category_page_items*(button.size.x+6)
@@ -759,6 +768,19 @@ func _shelf_geometry(view:Vector2,width:float,content_height:float)->Dictionary:
  return {"height":height,"header_y":(height-44.0)*.5 if short_landscape else 23.0,
   "shelf_y":shelf_y,"card_height":height-shelf_y-23.0}
 
+func _empty_shelf_text()->String:
+ if game.catalog_mode!="Storage":return "No products in "+game.catalog_category
+ # Reuse the filter's counts. A dining set is one selectable item.
+ var destination=""
+ var quantity=0
+ for kind in game.catalog_stock:
+  var count=int(game.catalog_stock[kind])
+  if count<=0:continue
+  var group=game._catalog_group(kind)
+  if destination=="":destination=group
+  if group==destination:quantity+=count
+ if destination=="":return "No stored items"
+ return "None in %s\n%d in %s"%[game.catalog_category,quantity,destination]
 func sync(width:float):
  if not tiles_active():reset_inspection()
  if game.catalog_category!="Build" and build_page!="products":build_page="products";_sync_build_page()
@@ -909,8 +931,9 @@ func sync(width:float):
  var shelf_y=float(geometry.shelf_y)
  var shelf=Rect2(product_left+(product_width-shelf_width)*.5,shelf_y,shelf_width,card_h)
  product_shelf=shelf;_put(game.catalog_scroll,shelf);_put(ui.build_scroll,shelf)
- empty_stock.text="No stored items"
- empty_stock.visible=count==0 and game.catalog_category!="Build";_put(empty_stock,Rect2(shelf.position.x,shelf.position.y,shelf.size.x,shelf.size.y))
+ empty_stock.visible=count==0 and game.catalog_category!="Build"
+ if empty_stock.visible:empty_stock.text=_empty_shelf_text()
+ _put(empty_stock,shelf)
  game.catalog_scroll.visible=game.catalog_category!="Build";ui.build_scroll.visible=game.catalog_category=="Build"
  _put(product_back,Rect2(product_left,shelf_y+(card_h-44)/2,44,44));_put(product_next,Rect2(product_right-44,shelf_y+(card_h-44)/2,44,44))
  for kind in game.catalog_cards:

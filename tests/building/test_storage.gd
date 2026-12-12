@@ -45,6 +45,61 @@ func hold_marker_cases():
   rejected_hold(outer_only,str(version)+" outer-only hold")
   var bad_registry=valid.duplicate(true);bad_registry.runtime.service.layout_hold=[]
   rejected_hold(bad_registry,str(version)+" non-object hold registry")
+# Exercise the model and Shop planner with isolated, solid one-cell decor.
+# Art, category buttons and screen-space hits require separate visual probes.
+func extended_catalog(markup:int=0):
+ var m=fresh()
+ var price=41
+ for source in m.catalog.duplicate():
+  if source.kind not in ["plant","lamp","bookshelf","divider"]:continue
+  var finishes=["ash","walnut"]
+  if source.kind in ["plant","lamp"]:finishes.append("oak")
+  for finish in finishes:
+   var entry=source.duplicate(true)
+   entry.kind="fixture_"+source.kind+"_"+finish
+   entry.name=entry.kind.capitalize();entry.price=price+markup
+   m.catalog.append(entry)
+   price+=1
+ check(price==51,"four decor families supply ten synthetic definitions")
+ return m
+
+func variant_lifecycle():
+ var path="user://storage-extensions.json"
+ var m=extended_catalog()
+ var wallet=m.coins
+ var first=m._next_item_id
+ var cell=Vector2i(3,6)
+ var plan=Plan.new()
+ m.begin_decoration_session()
+ for i in 10:
+  var kind=m.catalog[i-10].kind
+  var id=first+i
+  var purchase=plan.prepare(m,kind,-1,i,cell,[],Plan.Context.DECORATE,Plan.Source.SHOP)
+  check(purchase.ok and plan.commit(m,purchase),kind+" Shop purchase: "+purchase.error)
+  wallet-=41+i
+  check(m.coins==wallet and m.item_at(3,6).get("id")==id and m.get_item(id).get("rot")==i%4,kind+" unique ID, charge and turn")
+  var overlap=plan.prepare(m,"plant",-1,0,cell,[],Plan.Context.DECORATE)
+  check(not overlap.physical_ok and not plan.commit(m,overlap) and m.coins==wallet,kind+" occupied cell refuses second charge")
+  check(store(m,id) and m.stored_ids(kind)==[id],kind+" exact stock")
+ m.finish_decoration_session()
+ var stock=m.storage.duplicate(true)
+ m.begin_decoration_session()
+ check(place(m,first,cell),"uncommitted restore of first variant")
+ check(m.save(path),"save committed extended stock during draft: "+m.last_error)
+ var loaded=extended_catalog(100)
+ check(loaded.load_save(path),"reload extended stock: "+loaded.last_error)
+ check(loaded.storage==stock and loaded.coins==wallet and loaded.item_at(3,6).is_empty(),"interruption restores only committed stock and wallet")
+ loaded.begin_decoration_session()
+ for i in 10:
+  var id=first+i
+  var kind=m.catalog[i-10].kind
+  check(place(loaded,id,cell,i+1) and loaded.logical_kind(id)==kind and loaded.get_item(id).get("rot")==((i+1)%4),kind+" free rotated restore")
+  var sale=plan.prepare_sell(loaded,id,Plan.Context.DECORATE)
+  wallet+=floori((41+i)*0.5)
+  check(sale.ok and plan.commit(loaded,sale) and loaded.coins==wallet and not plan.commit(loaded,sale),kind+" refund original paid basis once after repricing")
+ loaded.finish_decoration_session()
+ var sold=Model.new()
+ check(loaded.save(path) and sold.load_save(path) and sold.coins==wallet and sold._next_item_id==first+10 and sold.storage.items.is_empty() and sold.item_at(3,6).is_empty(),"sold stock reloads without extension, resurrection or ID reuse")
 func _initialize():run.call_deferred()
 func run():
  if not "saveguard" in OS.get_user_data_dir():printerr("Use isolated generated profile");quit(2);return
@@ -100,6 +155,8 @@ func run():
  raw=fresh().save_data();raw.storage_format=Storage.FORMAT;raw.storage=Storage.empty()
  FileAccess.open("user://storage-old-marker.json",FileAccess.WRITE).store_string(JSON.stringify(raw))
  check(not m.load_save("user://storage-old-marker.json"),"old version cannot disguise Storage")
+ variant_lifecycle()
+ preload("res://tests/building/storage_catalog_recovery.gd").run(self)
  hold_marker_cases()
  print("STORAGE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"player_save_used":false}))
  quit(0 if failures.is_empty() else 1)
