@@ -388,6 +388,10 @@ def main():
                 for script, marker in SUITES:
                     if script not in selected:
                         continue
+                    if script == "test_economy_revision":
+                        from qualification.product_pricing import check_project
+                        products = check_project(godot, project)
+                        (output / "product-pricing.json").write_text(json.dumps(products, indent=2))
                     env = env_for("expansion-saveguard-geometry-saveguard-" + script)
                     env["LL_UI_RESULT"] = str(output / (script + "-result.json"))
                     env["LL_LITTER_EVIDENCE"] = str(output / (script + "-litter.json"))
