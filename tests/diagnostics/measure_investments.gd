@@ -3,6 +3,36 @@ extends "res://tests/diagnostics/measure_progression.gd"
 const First=preload("res://scripts/gameplay/cafe_first_guest.gd")
 var simulation_tick=0
 var replay_seed=540
+var slots=[]
+var sequence=0
+var commands=[]
+var settlements=[]
+var stop_tick=-1
+var verify_tick=-1
+
+func route_progress(_g)->Dictionary:
+	return {}
+
+# Keep the last two boundaries, even if the process dies while replacing one.
+# No normal game path installs these diagnostics or writes a player save.
+func record_boundary(g,phase:String):
+	var m=g.model
+	var state={"sequence":sequence,"seed":replay_seed,"tick":simulation_tick,"phase":phase,
+		"step_ms":100,"commands":commands,"payments":settlements.size(),
+		"last_payment":settlements.back() if not settlements.is_empty() else null,
+		"wallet":m.coins,"served":m.served,"wages_due":m.wages_due,"accrued":m.payroll_accrued,
+		"arrival":m._arrival_elapsed,"next_guest":m._next_customer_id,"progress":m.restaurant,
+		"customers":m.customers,"service":g._current_service_snapshot(),
+		"navigation":m.navigation_signature(),"routing":route_progress(g)}
+	var line=JSON.stringify(state,"",true,true)
+	var digest=line.sha256_text()
+	if simulation_tick==verify_tick and phase=="staff":print("STAFF_BOUNDARY ",digest)
+	var f=slots[sequence%2]
+	f.seek(0)
+	f.store_line(digest+" "+line)
+	f.flush()
+	assert(f.get_error()==OK)
+	sequence+=1
 
 func checkpoint(_g,_events):
 	pass
@@ -37,21 +67,27 @@ func run():
 	if int(args[2])>0:policy.catalog.table_set=int(args[2])
 	if args.size()>5:replay_seed=int(args[5])
 	seed(replay_seed)
+	for i in 2:
+		var slot=FileAccess.open("user://investment-%d.slot"%i,FileAccess.WRITE)
+		assert(slot!=null)
+		slots.append(slot)
+	print("INVEST_START ",JSON.stringify([replay_seed,args,Engine.get_version_info().hash]))
 	var g=start(policy)
 	var m=g.model
 	var costs=policy.catalog.duplicate()
 	costs.merge({"parcel":10000,"waiter":2200,"resell":-int(m.price_of("plant")/2)})
-	var events=[]
+	var events=commands
 	var samples=[]
 	var payments=[]
 	var clock=Time.get_ticks_msec()
-	var timeline=[]
+	var timeline=settlements
 	m.meal_completed.connect(func(id,amount):
 		payments.append([id,amount])
 		timeline.append([simulation_tick,id,amount]))
 	for minute in range(int(args[3])+1):
 		while not path.is_empty() and m.coins-m.wages_due>=int(costs[path[0]])+int(args[4]):
 			var key=path.pop_front()
+			record_boundary(g,"purchase:"+key)
 			var charge=purchase(g,key)
 			assert(charge==int(costs[key]))
 			events.append([minute,key,charge,m.coins])
@@ -62,7 +98,15 @@ func run():
 			if m.first_guest_pending and m._arrival_elapsed+.100001>=m.ARRIVAL_INTERVAL:
 				m.first_guest_start=First.offscreen_start(g)
 			simulation_tick+=1
+			record_boundary(g,"service")
 			advance_tick(g)
+			if simulation_tick==stop_tick:
+				print("CONTROLLED_STOP ",simulation_tick)
+				g.queue_free()
+				await process_frame
+				await process_frame
+				quit(3)
+				return
 	print("INVEST ",JSON.stringify({"seat":m.price_of("table_set"),"plan":args[1],"events":events,"buffer":int(args[4]),
 		"samples":samples,"payments":payments,"timeline":timeline,"seed":replay_seed,
 		"ms":Time.get_ticks_msec()-clock}))
@@ -74,5 +118,7 @@ func run():
 func advance_tick(g):
 	g._sync_staff_duty()
 	g._tick_live_service(.1)
+	record_boundary(g,"staff")
+	if simulation_tick==stop_tick:return
 	g._animate_staff(.1,true)
 	g.animation_time+=.1

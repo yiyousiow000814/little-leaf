@@ -47,7 +47,12 @@ func make_fixture():
 	var g=Observed.new()
 	var args=OS.get_cmdline_user_args()
 	if args.size()>6:g.watch=int(args[6])
+	if "capture-check" in args:stop_tick=601
+	if "verify-restart" in args:verify_tick=601
 	return g
+
+func route_progress(g)->Dictionary:
+	return {"queries":g.calls,"cache_hits":g.hits,"fingerprint":g.fingerprint}
 
 func advance_tick(g):
 	g.tick=simulation_tick

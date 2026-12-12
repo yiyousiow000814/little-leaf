@@ -1,5 +1,42 @@
 extends "res://tests/diagnostics/measure_progression.gd"
 
+## Test-only consent rehearsal. No production caller, dialog or save format.
+class Offer extends RefCounted:
+	var model
+	var kind:String
+	var cell:Vector2i
+	var terms:Dictionary
+	var spent=false
+
+	func _init(m,k,target):
+		model=m
+		kind=k
+		cell=target
+		terms=current()
+
+	func current()->Dictionary:
+		if model.review_policy.is_empty() or not model.decoration_session_active or not model.closed_build_ready():
+			return {}
+		if kind not in Rules.ESSENTIAL or Rules.other_owned(model,kind):return {}
+		var price=model.price_of(kind)
+		if price<=model.coins:return {}
+		return {"revision":model.revision,"kind":kind,"target":cell,"price":price,
+			"pay":model.coins,"borrow":price-model.coins,"existing":model.restaurant.principal,
+			"wages":model.wages_due,"accrued":model.payroll_accrued}
+
+	func message()->String:
+		if terms.is_empty():return ""
+		return ("%s costs %d coins. Pay %d now and borrow %d. Total replacement debt will be %d. "+
+			"Wages come first. Up to %d coins per paid meal go toward this debt, with no interest. "+
+			"You cannot sell financed items until the debt is cleared. Cancel the edit to undo before Apply.")%[
+				model.name_of(kind),terms.price,terms.pay,terms.borrow,terms.existing+terms.borrow,Rules.PAYMENT_LIMIT]
+
+	func respond(accept:bool)->bool:
+		if spent:return false
+		spent=true
+		if not accept or terms.is_empty() or current()!=terms:return false
+		return Rules.replace_missing(model,kind,cell,0,terms.borrow)
+
 ## Serial test stages, each under a disposable profile. Export uses the
 ## production codec. Import expects the exact same bytes after transport.
 func snapshot(g,label):
@@ -44,8 +81,28 @@ func run():
 		m=g.model
 		assert(not m.set_operating_open(true))
 		g._toggle_edit()
+		var declined=Offer.new(m,"stove",cells.stove)
+		var before=[m.coins,m.wages_due,m.restaurant.duplicate(true),m.items.duplicate(true),m._next_item_id]
+		assert(not declined.respond(false) and not declined.respond(true))
+		assert(before==[m.coins,m.wages_due,m.restaurant,m.items,m._next_item_id])
+		var stale=Offer.new(m,"stove",cells.stove)
+		assert(m.cancel_decoration_session())
+		m.begin_decoration_session()
+		assert(not stale.respond(true))
+		assert(before==[m.coins,m.wages_due,m.restaurant,m.items,m._next_item_id])
 		for k in cells:
-			assert(Rules.replace_missing(m,k,cells[k],0,m.price_of(k)-m.coins))
+			var offer=Offer.new(m,k,cells[k])
+			assert(offer.terms.borrow==m.price_of(k)-m.coins)
+			print("CONSENT ",label," ",offer.message())
+			assert(offer.respond(true) and not offer.respond(true))
+			assert(Offer.new(m,k,cells[k]).message().is_empty())
+		# A crash after consent but before Apply still reads the old baseline.
+		var draft="user://"+label+"-interrupted.json"
+		assert(m.save(draft),m.last_error)
+		var reader=m.get_script().new()
+		assert(reader.enable_economy_review(policy) and reader.load_save(draft),reader.last_error)
+		assert(reader.restaurant.principal==0 and reader.restaurant.financed.is_empty())
+		assert(reader.coins==before[0] and reader.wages_due==before[1] and not reader.set_operating_open(true))
 		g._toggle_edit()
 		var principal=700 if multiple else 40
 		assert(not g.editing and m.restaurant.principal==principal and m.coins==0)

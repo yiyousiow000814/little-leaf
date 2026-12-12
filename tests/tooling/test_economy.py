@@ -20,6 +20,23 @@ def fixture():
 
 
 class Economy(unittest.TestCase):
+    def test_investment_boundary_survives_interrupted_write(self):
+        from hashlib import sha256
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from tools.qualification.economy_replay import latest_boundary
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            for seq, tick in [(10, 600), (11, 601)]:
+                body = json.dumps(dict(seed=540, sequence=seq, tick=tick)).encode()
+                data = sha256(body).hexdigest().encode()+b" "+body+b"\r\n"
+                slot = root/f"investment-{seq%2}.slot"
+                slot.write_bytes(data+b"stale tail")
+            self.assertEqual(latest_boundary(root, 540)["tick"], 601)
+            self.assertIsNone(latest_boundary(root, 123))
+            slot.write_bytes(data[:-8])
+            self.assertEqual(latest_boundary(root, 540)["tick"], 600)
+
     def test_route_replay_rejects_false_success(self):
         from tools.qualification.economy_replay import compare, result
         done = 'INVEST {"ms":1}\n'

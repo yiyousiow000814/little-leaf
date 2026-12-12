@@ -40,7 +40,32 @@ def compare(a, b):
         raise ValueError("truncated replay")
 
 
-def run(args, directory):
+def latest_boundary(home, seed):
+    """A torn overwrite must never hide the other slot or report stale bytes."""
+    valid = []
+    for path in home.rglob("investment-*.slot"):
+        with path.open("rb") as stream:
+            digest, _, data = stream.readline().rstrip(b"\r\n").partition(b" ")
+        if digest != sha256(data).hexdigest().encode():
+            continue
+        state = json.loads(data)
+        if state["seed"] == seed:
+            valid.append(dict(state, digest=digest.decode()))
+    return max(valid, key=lambda x: x["sequence"], default=None)
+
+
+def run(args, directory, interrupt=False):
+    try:
+        return execute(args, directory, interrupt)
+    except Exception as error:
+        if directory.exists():
+            failure = dict(seed=args.seed, error=str(error),
+                           boundary=latest_boundary(directory/"saveguard", args.seed))
+            (directory/"failure.json").write_text(json.dumps(failure, indent=2))
+        raise
+
+
+def execute(args, directory, interrupt):
     home = directory/"saveguard"
     home.mkdir(parents=True)
     env = os.environ.copy()
@@ -50,15 +75,27 @@ def run(args, directory):
     cmd = [str(args.engine), "--headless", "--path", str(args.project), "--quit-after", "35",
            "--script", "res://"+SCRIPT, "--", "res://"+POLICY, PLAN, "300",
            str(args.minutes), "600", str(args.seed), str(args.watch)]
+    if interrupt:
+        cmd.append("capture-check")
+    elif args.capture_check:
+        cmd.append("verify-restart")
     (directory/"command.json").write_text(json.dumps(cmd))
     path = directory/"engine.log"
     with path.open("wb") as stream:
         proc = subprocess.run(cmd, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=1800)
-    row = result(path.read_text(encoding="utf8"), proc.returncode)
+    log = path.read_text(encoding="utf8", errors="replace")
+    (directory/"exit.json").write_text(json.dumps({"code":proc.returncode}))
+    if interrupt and proc.returncode == 3 and "CONTROLLED_STOP 601" in log and not re.search(
+            r"ERROR:|WARNING:|FATAL:|CrashHandlerException|FAIL |INVEST ", log):
+        raise InterruptedError("controlled stop before staff tick 601")
+    row = result(log, proc.returncode)
     if (row["plan"], row["seat"], row["buffer"], row["seed"], len(row["samples"])) != (
             PLAN, 300, 600, args.seed, args.minutes+1) or "timeline" not in row:
         raise ValueError("wrong reproduction conditions")
-    accounting = verify_path(row, json.loads((args.project/POLICY).read_text()))
+    audited = row
+    if args.capture_check:
+        audited = dict(row, plan="plant,table_set")
+    accounting = verify_path(audited, json.loads((args.project/POLICY).read_text()))
     journal, = home.rglob("route.jsonl")
     trace = [json.loads(line) for line in journal.read_text().splitlines()]
     if [x["tick"] for x in trace] != list(range(0, args.minutes*600+1, 600)):
@@ -82,8 +119,12 @@ def main():
     parser.add_argument("--minutes", type=int, default=300)
     parser.add_argument("--seed", type=int, default=540)
     parser.add_argument("--watch", type=int, default=-1)
+    parser.add_argument("--capture-check", action="store_true",
+                        help="interrupt at tick 601 and verify a fresh two-minute replay")
     args = parser.parse_args()
-    if args.minutes < 83:
+    if args.capture_check:
+        args.minutes = 2
+    elif args.minutes < 83:
         parser.error("allow at least 83 minutes for the parcel purchase")
     if args.output.is_relative_to(args.project):
         parser.error("choose fresh evidence storage outside project")
@@ -93,11 +134,34 @@ def main():
         files.append(args.engine.with_name(args.engine.name.removesuffix("_console.exe")+".exe"))
     hashes = {str(p): sha256(p.read_bytes()).hexdigest() for p in files}
     (args.output/"inputs.json").write_text(json.dumps(hashes, sort_keys=True, indent=2))
+    if args.capture_check:
+        stopped = args.output/"interrupted"
+        try:
+            run(args, stopped, interrupt=True)
+        except InterruptedError:
+            state = json.loads((stopped/"failure.json").read_text())["boundary"]
+            if not state or (state["tick"], state["phase"], state["seed"]) != (601, "staff", args.seed):
+                raise ValueError("missing interrupted boundary")
+        else:
+            raise ValueError("missing controlled interruption")
+        prefix, = stopped.rglob("route.jsonl")
+        first, _ = run(args, args.output/"restart")
+        compare([json.loads(line) for line in prefix.read_text().splitlines()], first[:2])
+        if "STAFF_BOUNDARY "+state["digest"] not in (args.output/"restart/engine.log").read_text():
+            raise ValueError("restart differs at staff tick 601")
+        print("CAPTURE_OK", state["tick"], state["digest"])
+        return
     first, left = run(args, args.output/"first")
     second, right = run(args, args.output/"second")
-    compare(first, second)
-    if left != right:
-        raise ValueError("transaction replay mismatch")
+    try:
+        compare(first, second)
+        if left != right:
+            compare([{"tick":t, "payment":[i, amount]} for t, i, amount in left["timeline"]],
+                    [{"tick":t, "payment":[i, amount]} for t, i, amount in right["timeline"]])
+            raise ValueError("transaction replay mismatch")
+    except ValueError as error:
+        (args.output/"divergence.json").write_text(json.dumps(dict(seed=args.seed, error=str(error))))
+        raise
     print("MATCH", len(first), "checkpoints", len(left["timeline"]), "settlements")
 
 

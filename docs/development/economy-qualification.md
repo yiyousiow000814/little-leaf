@@ -69,7 +69,15 @@ Run `python -m tools.qualification.economy_replay "$GODOT_BIN" ../stage ../decor
 on an imported project containing tests. Two fresh profiles run 180,000 ticks
 each. Seed 540 is a new diagnostic control. The original concurrent failure
 at c14c155 did not capture an RNG state, exact tick or native instruction
-addresses. Preserve both engine logs and the last flushed minute of state.
+addresses. For a short capture test add `--capture-check`. This deliberately
+stops before staff tick 601, then verifies a fresh replay against the last
+valid state and the completed minute checkpoints. It cannot diagnose the
+original incident. Investment probes rotate two checksummed files before
+each purchase, service step and staff update. A torn write leaves the prior
+boundary readable. The runner retains the command, input hashes, engine log,
+minute snapshots and failure.json on a failed run. Compare failures leave
+divergence.json. Preserve the whole directory. A boundary is the last
+recorded input to a step, not an instruction pointer or native dump.
 Use `--watch TICK` with a new output directory for individual queries. On the
 combined tree the replay also emits Foundation journey hashes. The controller
 intentionally caches by starting cell and topology across subcell centering.
@@ -83,6 +91,13 @@ transport, return the original debt and paid files as
 `{single,three}-{browser,cloud}-{debt,paid}.json` in that profile. Run again
 with `-- returned` for byte comparison, repeated reloads and resumed service.
 Only isolated review readers can accept those files. Do not use a live vault.
+
+The recovery probe rehearses consent with a test-only offer. During a future
+playtest, try stored equipment and cash before credit. Check that players can
+describe cash due now, total debt, payroll priority and resale restrictions.
+Decline, cancel, reopen, confirm once, interrupt before Apply and reload after
+Apply. Verify the original assets and balances before Apply and the confirmed
+receipt after it. No shipping consent screen is installed.
 
 ## Earlier retail control
 
