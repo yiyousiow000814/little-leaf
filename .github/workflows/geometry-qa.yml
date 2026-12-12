@@ -9,6 +9,41 @@ permissions:
   contents: read
 
 jobs:
+  atlas-replay:
+    name: Canonical X11 atlas replay
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify source, helpers and retained imports
+        run: python3 tools/diagnostics/replay_prebaked_atlases.py --expected-head "$GITHUB_SHA" --verify-only
+      - name: Install existing checksum-pinned Godot
+        run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/atlas-tools"
+      - name: Prepare canonical X11 renderer and independent PNG decoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+          dpkg-query -W xvfb libgl1-mesa-dri libglx-mesa0 python3-pil > "$RUNNER_TEMP/atlas-tools/renderer-packages.txt"
+      - name: Regenerate three atlases and independently decode nine images
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s '-screen 0 1600x1000x24' /usr/bin/python3 tools/diagnostics/replay_prebaked_atlases.py \
+            --expected-head "$GITHUB_SHA" --godot "$RUNNER_TEMP/atlas-tools/godot" --output "$RUNNER_TEMP/atlas-replay"
+      - name: Preserve replay evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: atlas-replay-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/atlas-replay/
+            ${{ runner.temp }}/atlas-tools/godot-toolchain-receipt.json
+            ${{ runner.temp }}/atlas-tools/renderer-packages.txt
+          if-no-files-found: warn
+          retention-days: 7
   coordinate-evidence:
     name: Geometry inventory and coordinate observations
     runs-on: ubuntu-24.04
