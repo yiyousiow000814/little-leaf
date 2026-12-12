@@ -316,6 +316,10 @@ func run():
 			quit(1)
 			return
 		artist.hide()
+		# Exact texel reconstruction for the large bus. Linear sampling on
+		# this non-power-of-two crop needs separate presentation qualification.
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if item.asset == "vehicle:street_bus" else CanvasItem.TEXTURE_FILTER_LINEAR
+		metadata[key].replay_filter = "nearest" if item.asset == "vehicle:street_bus" else "linear"
 		sprite.texture = ImageTexture.create_from_image(restored)
 		sprite.position = artist.pivot_px - Vector2(metadata[key].pivot[0], metadata[key].pivot[1])
 		sprite.show()
