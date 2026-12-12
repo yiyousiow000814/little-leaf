@@ -96,6 +96,8 @@ In the seed 540 service fixture on game tree `fdaa593e`, all 13,110 steps retain
 
 The saved counter fixture resumed during cooking. It proceeded through plating, carrying, placement and waiter collection. Plating and food preparation both selected the idle visual. Keep their distinct model transitions. A legacy cleanup restore at zero elapsed time completed disposal in 18 steps of 0.05 seconds, including seven contact samples and a single completion. These fixtures exercise historical saves without changing new-game behavior.
 
+Set `LEAF_PARTS_SET=scene` for the separate original scenery and tool batch. Leave the variable unset for the existing service batch. Keep tree anchors, depth and exact source factors. The shadow includes a screen-relative offset. The tool head uses a recorded projected axis, so preserve the live shaft and hand. The spoon includes a white reference grip. Never substitute that sample for a moving dressed paw. The pad is historical and does not replace a waiter's tablet. Flame, spill, foam, water and pour samples retain the specified state only. The pour includes the cup. Do not freeze these samples over a live action.
+
 ### Wall planes and openings
 
 Use [capture_wall_planes.gd](../../tests/geometry_qa/capture_wall_planes.gd) with the same disposable project, revision and a fresh output directory. Consume only the final `walls.json`. Its ordinary view uses a 39 × 19.5 tile projection. The 16 isolated wall examples cover both axes, two heights and four finishes. The starter and two window layouts include actual supports, cutouts, corners, end faces, caps, glass and reveals. For changed construction, capture the installed walls and attachments together. Never tile an isolated segment over an aperture or corner.

@@ -18,6 +18,13 @@ class Station extends Node:
 		staff_states = [{"job_kind":"take_payment", "station_id":1, "art_action":"taking_payment"}] if state == "paying" else []
 		model.customers = [{"paid":true, "checkout_register_id":1, "phase":"leaving", "elapsed":0.0}] if state == "recent" else []
 
+class ServiceSample extends Node:
+	var editing = false
+	var wall_detail = false
+	var service_guests = {1:{"drink_owner":"beverage","drink_station_id":1,"guest":{"id":1},"token":1}}
+	var floor_tasks = {"messes":{},"geometry":preload("res://scripts/rendering/cafe_floor_geometry.gd").new()}
+	var staff_states = []
+
 class Lid extends "res://scripts/rendering/illustrated_furniture.gd":
 	# The vessel painter already knows the lid geometry. Suppress only its pot.
 	func stove_pan():
@@ -41,9 +48,47 @@ class Artist extends "res://scripts/rendering/illustrated_cafe.gd":
 	func _table_guest_direction(_table_id:int) -> Vector2:
 		return Vector2(Dining.DIRECTIONS[request.turn])
 
+	func _draw_scene_part():
+		match request.asset:
+			"effect:guest_world_bubble":
+				bubble(Vector2.ZERO, request.symbol)
+			"tool:order_pad":
+				_action_prop(Vector2.ZERO,Vector2.ZERO,"taking_order",0.5,"none","notepad")
+			"tool:broom","tool:mop":
+				var axis = Vector2(request.axis[0],request.axis[1])
+				var tool_pose = {"axis":axis,"shaft_top":Vector2.ZERO,"brush":Vector2.ZERO}
+				_draw_floor_tools(Vector2.ZERO,tool_pose,"mopping" if request.asset=="tool:mop" else "brush","none")
+			"utensil:dining_spoon":
+				var spec = {"hand":Vector2.ZERO,"tip":Vector2(8,0),"presence":1.0,
+					"loaded":request.bite>=0,"bite":maxi(request.bite,0),"use_near":true}
+				DirectionalCharacter.DiningPose.draw(self,Vector2.ZERO,spec,"ffffff","ffffff")
+			"effect:burner_flame":
+				furniture_art.draw_stove_heat(self,Vector2.ZERO,request.turn,request.seconds)
+			"effect:sink_foam","effect:sink_water_stream":
+				var wash = preload("res://scripts/rendering/cafe_sink_wash_art.gd")
+				var state = wash.geometry(request.turn,request.seconds,1)
+				if request.slot=="foam":wash.draw_foam(self,state)
+				else:wash.draw_water(self,{"water":true},state)
+				for k in ["outlet","water_contact","center","scrub"]:
+					request[k] = [state[k].x,state[k].y]
+			"effect:floor_spill":
+				var spill = {"floor_target":Vector2.ZERO,"spill_target":Vector2.ZERO,"floor_spill":true}
+				spill.mess_shape = FloorMessArt.Geometry._build(spill,request.seed,1.0)
+				FloorMessArt.draw(self,spill)
+			"effect:juice_fill_stream":
+				_station_payloads(1,"beverage",request.turn)
+			_:
+				if request.has("tree_id"):
+					if request.shape=="oak":_tree(Vector2.ZERO,request.factor)
+					else:Neighborhood.greenery.draw_tree(self,Vector2.ZERO,request.factor,request.shape)
+				else:Neighborhood.greenery.draw_pocket(self,Vector2.ZERO,request.pocket)
+
 	func _draw():
 		if request.is_empty():return
 		art_transform(pivot_px, 0, Vector2.ONE * request.scale)
+		if request.get("scene_part", false):
+			_draw_scene_part()
+			return
 		var t = Tablet.new()
 		t.enabled = true
 		t.back = request.get("back", false)
@@ -117,7 +162,37 @@ var masks: FileAccess
 func _initialize():
 	run.call_deferred()
 
+func scene_requests():
+	var parts = {}
+	for symbol in ["…","!","angry"]:
+		parts["bubble-%d"%parts.size()] = {"asset":"effect:guest_world_bubble","symbol":symbol}
+	parts["legacy-pad"] = {"asset":"tool:order_pad","slot":"legacy_not_tablet"}
+	for bite in [-1,0,1,2,3]:
+		parts["spoon-%d"%bite] = {"asset":"utensil:dining_spoon","bite":bite,"anchor":"hand","tip":[8,0],"grip":"white"}
+	for i in 8:
+		var axis = Vector2.RIGHT.rotated(i*TAU/8)
+		for tool in ["broom","mop"]:
+			parts["%s-%d"%[tool,i]] = {"asset":"tool:"+tool,"axis":[axis.x,axis.y],"anchor":"brush","shaft":false}
+	for turn in 4:
+		for op in ["water","foam"]:
+			parts["%s-%d"%[op,turn]] = {"asset":"effect:sink_"+("water_stream" if op=="water" else "foam"),"turn":turn,"slot":op,"seconds":2.0}
+		parts["flame-%d"%turn] = {"asset":"effect:burner_flame","turn":turn,"seconds":0.0,"slot":"before_pan"}
+		if turn in [0,3]:
+			parts["pour-%d"%turn] = {"asset":"effect:juice_fill_stream","turn":turn,"phase":0.5,"includes":"cup"}
+	parts["spill"] = {"asset":"effect:floor_spill","seed":47}
+	var variants = ["fan","shrub","fern","flowers"]
+	for i in 4:
+		parts[variants[i]] = {"asset":"scenery:planting_"+variants[i],"pocket":i}
+	for tree in preload("res://scripts/world/exterior_environment.gd").TREES:
+		parts[tree.id] = {"asset":"tree:"+tree.id,"tree_id":tree.id,"shape":tree.variant,
+			"factor":tree.scale,"ground":[tree.ground.x,tree.ground.y],"occlusion":tree.occlusion}
+	for part in parts.values():part.scene_part = true
+	return parts
+
 func requests(artist):
+	var selection = OS.get_environment("LEAF_PARTS_SET")
+	if selection == "scene":return scene_requests()
+	if not selection.is_empty():return {}
 	var parts = {}
 	# #557 can supply the same appearance requests it recorded in service.
 	var demand = OS.get_environment("LEAF_BAKE_REQUESTS")
@@ -251,6 +326,8 @@ func run():
 	sprite.material = CanvasItemMaterial.new()
 	sprite.material.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	viewport.add_child(sprite)
+	var sample = ServiceSample.new()
+	root.add_child(sample)
 	var tasks = requests(artist)
 	if tasks.is_empty():
 		printerr("Invalid appearance demand")
@@ -261,7 +338,20 @@ func run():
 		# Keep the full bus within a 4096 texture without splitting its outline.
 		item.scale = 12 if item.asset == "vehicle:street_bus" else SCALE
 		var area = Rect2(-20, -38, 40, 52)
-		if item.has("debris"):
+		artist.game = null
+		if item.has("tree_id"):
+			area = Rect2(-95,-190,190,215)
+		elif item.has("pocket"):
+			area = Rect2(-50,-58,100,80)
+		elif item.asset == "effect:floor_spill":
+			area = Rect2(-60,-44,120,88)
+			artist.game = sample
+		elif item.asset == "effect:juice_fill_stream":
+			sample.staff_states = [{"art_target_id":1,"art_action":"preparing_drink","art_guest_id":1,"job_token":1,"art_phase":item.phase}]
+			artist.game = sample
+		elif item.get("scene_part", false) and item.has("turn"):
+			area = Rect2(-42,-64,84,88)
+		elif item.has("debris"):
 			area = Rect2(-44, -40, 88, 72)
 		elif item.has("variant"):
 			area = Rect2(-42, -65, 84, 88)
@@ -284,7 +374,6 @@ func run():
 			artist.game = station
 			item.visual = Checkout.register_visual_state(artist, 1)
 			area = Rect2(-46, -52, 92, 78)
-		if item.asset != "furniture:register":artist.game = null
 		sprite.hide()
 		artist.show()
 		artist.request = item
