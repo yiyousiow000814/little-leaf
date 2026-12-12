@@ -53,6 +53,13 @@ class StoveProbe extends Node2D:
 class DiningPlaneProbe extends "res://scripts/rendering/illustrated_cafe.gd":
 	var faces: Array = []
 
+	# Record the pre-bevel seat polygon, not a rail or the decorative lighting.
+	func _oak_slab(high: Array, ease: float, _thickness: float):
+		rounded_poly(high, ease, null)
+
+	func _retained_fill(_points: PackedVector2Array, _tint: Color):
+		pass
+
 	func rounded_poly(points: Array, _r: float, _c):
 		var face: Array = []
 		for point in points:
@@ -267,6 +274,7 @@ func _dining_planes() -> Array:
 				"service_plane_origin": _pair(DiningPlacement.plane(Vector2.ZERO)),
 				"seat_top_polygon": artist.faces.back() if not artist.faces.is_empty() else [],
 				"seat_basis": "furniture" if parts[1].kind == "bench" else "chair",
+				"seat_center_shift": _pair(artist.Oak.oak(heading * artist.OAK_FRONT_RECESS * .5)) if kind == "table_set" else [0, 0],
 			})
 	artist.free()
 	return rows

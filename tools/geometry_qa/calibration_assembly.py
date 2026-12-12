@@ -108,11 +108,14 @@ def _metrics(add, assembly, neutral):
                 "production eating dock target; recorded independently of interpolation", "assembly")
             tabletop = -origin[1] if _pair(origin) and origin[0] == 0 else None
             seat_center = _centroid(seat) if _faces(seat) else None
-            seat_level = -seat_center[1] if seat_center is not None and abs(seat_center[0]) <= .001 else None
+            # The Basic chair front is recessed while its seat pivot stays fixed.
+            shift = planes.get("seat_center_shift", [0, 0])
+            aligned = seat_center is not None and _pair(shift) and abs(seat_center[0] - shift[0]) <= .001
+            seat_level = shift[1] - seat_center[1] if aligned else None
             add(asset, prefix, "service plane", tabletop, "presentation px above floor",
                 "centered service-plane anchor from dining layout", "assembly")
             add(asset, prefix, "seat top", seat_level, "presentation px above floor",
-                "centroid of centered production seat top primitive", "assembly")
+                "seat top centroid relative to its projected ground center", "assembly")
             add(asset, prefix, "service plane to seat top",
                 tabletop - seat_level if tabletop is not None and seat_level is not None else None,
                 "presentation px", "difference of the service and seat planes", "assembly")
