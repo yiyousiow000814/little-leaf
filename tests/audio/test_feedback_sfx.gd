@@ -218,6 +218,24 @@ func is_cue_playing(owner, stream: AudioStream = null) -> bool:
 func stop_voice_players(owner) -> void:
 	for player in voice_players(owner): player.stop()
 
+func placement_origin(capture: AudioEffectCapture, owner) -> int:
+	# A mixer block may finish between the request and the real player start.
+	# Measure decoder priming from the same WAV, never from the tail under test.
+	var reference := Feedback.PLACE.instantiate_playback()
+	reference.start()
+	var initial := reference.get_playback_position()
+	reference.stop()
+	var rate := AudioServer.get_mix_rate()
+	for player in voice_players(owner):
+		if player.playing and player.stream == Feedback.PLACE:
+			# Take one consistent snapshot after the ordinary transaction.
+			AudioServer.lock()
+			var captured := capture.get_frames_available()
+			var position := player.get_playback_position()
+			AudioServer.unlock()
+			return captured - roundi((position - initial) * rate)
+	return -1
+
 func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Dictionary:
 	stop_voice_players(owner)
 	await create_timer(0.10).timeout
@@ -236,10 +254,13 @@ func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Diction
 		pointer._release_left(Vector2.ZERO)
 		check(not owner.model.get_item(id).is_empty(), "Overlap take committed actual Decorate placement " + mode)
 		owner.interaction=null
-	var lead: int = settings.cue_frame
+	var requested: int = settings.cue_frame
 	settings.pending_capture = null
-	check(lead >= 0, "Production cue dispatched " + mode)
-	if lead < 0: return {}
+	check(requested >= 0, "Production cue dispatched " + mode)
+	if requested < 0: return {}
+	var lead := requested if mode == "click" else placement_origin(capture, owner)
+	check(lead >= requested, "Playback origin follows the cue request " + mode)
+	if lead < requested: return {}
 	var started := Time.get_ticks_msec()
 	var reported := false
 	var both := false
@@ -261,7 +282,7 @@ func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Diction
 	var to := lead+int(.435*rate)
 	check(first>=0,"Mixer records cue onset "+mode)
 	check(frames.size()>=to, "Mixer supplied the complete tail window " + mode)
-	var receipt := {"cue_frame":lead,"first_signal_frame":first,"frames":frames.size(),
+	var receipt := {"cue_frame":requested,"origin_frame":lead,"first_signal_frame":first,"frames":frames.size(),
 		"discarded":capture.get_discarded_frames(),"rate":rate,"both":both}
 	if first<0 or frames.size()<to:
 		print("SFX_INCOMPLETE ",mode," ",JSON.stringify(receipt))
