@@ -103,7 +103,25 @@ DRINK_MUTATIONS = (
 )
 
 
+# Reverse only the perpendicular component of the elbow. Neither endpoint
+# nor either circle radius changes. The sink solver serves both dish actions.
+BEND_MUTATIONS = (
+    Mutation("reflected cooking elbow", "scripts/rendering/cooking_tool_pose.gd",
+             b"elbow=shoulder+axis*along+side*bend", b"elbow=shoulder+axis*along-side*bend",
+             "GEO23", "calibration/cooking/0/turn-0/0s/bend"),
+    Mutation("reflected pickup elbow", "scripts/rendering/directional_character_art.gd",
+             b"elbow=shoulder+axis*along+side*bend", b"elbow=shoulder+axis*along-side*bend",
+             "GEO23", "calibration/collecting_plate/turn-2/2/10/selected/bend"),
+    Mutation("reflected sink elbows", "scripts/rendering/cafe_sink_wash_art.gd",
+             b"elbow=shoulder+axis*distance*.5+bend", b"elbow=shoulder+axis*distance*.5-bend",
+             "GEO23", "calibration/washing/turn-1/1/7/far/bend"),
+)
+
+
 def mutation_suite(suite):
+    if suite == "bend":
+        from . import calibration_spatial as spatial
+        return spatial.CAPTURE_OBSERVER, spatial.CAPTURE_MARKER, spatial.compare_calibration_spatial, BEND_MUTATIONS
     if suite == "coordinate":
         return CAPTURE_OBSERVER, CAPTURE_MARKER, compare_coordinates, MUTATIONS
     if suite == "assembly":
@@ -183,6 +201,14 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
         key = (mutation.rule, mutation.case)
         comparisons = comparator(receipt, expected_source_revision=revision)
         matched = [row for row in comparisons if (row.rule, row.case) == key]
+        if suite == "bend":
+            actions = (("cooking",), ("collecting_plate",), ("washing", "dropping_dishes"))[index - 1]
+            expected = {case for rule, case in control if rule == "GEO23" and case.split("/")[1] in actions}
+            actual = {row.case for row in comparisons if row.status == "FAIL"}
+            if expected != actual or any(row.status == "UNKNOWN" for row in comparisons):
+                raise RuntimeError(f"{mutation.id}: expected only {len(expected)} reflected bends, "
+                                   f"found {len(actual)} failures. Check {suite}-mutation-{index}.log")
+            print(f"{mutation.id} rejected {len(actual)} bends with unrelated probes intact")
         findings[mutation.id] = {
             "detected": len(matched) == 1 and matched[0].status == "FAIL",
             "control": control[key],
@@ -199,6 +225,38 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
           sum(result["detected"] for result in findings.values()), "/", len(findings))
     if not all(result["detected"] for result in findings.values()):
         raise RuntimeError(f"The detector missed a {suite} mutation.")
+
+
+def _render_reflection(command, project, output, env, revision, baseline):
+    """Paired disposable render. A contact or length failure invalidates the control."""
+    from . import anatomy_capture as anatomy
+    mutation = BEND_MUTATIONS[0]
+    target = project / mutation.path
+    original = target.read_bytes()
+    fault_dir = output / "reflected"
+    fault_dir.mkdir(exist_ok=True)
+    try:
+        target.write_bytes(mutation.inject(original))
+        fault = _capture(command, fault_dir / "anatomy.log",
+                         dict(env, GEOMETRY_MOTION_OUTPUT=str(fault_dir)), revision,
+                         anatomy.CAPTURE_OBSERVER, anatomy.CAPTURE_MARKER,
+                         ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial"))
+    finally:
+        target.write_bytes(original)
+    rows = anatomy.compare_anatomy(fault, expected_source_revision=revision)
+    failures = {row.case for row in rows if row.status == "FAIL"}
+    expected = {f"cooking/{i}/bend" for i in range(anatomy.SAMPLE_COUNT)}
+    for normal, reflected in zip(baseline["samples"][1:], fault["samples"][1:]):
+        for key in ("scale_px", "job_elapsed_seconds", "station_id", "logical_position_tiles"):
+            if normal[key] != reflected[key]:
+                raise RuntimeError(f"Unpaired render at {normal['sample']} for {key}")
+    (fault_dir / "control.json").write_text(json.dumps({
+        "source_revision": revision, "mutation": mutation.id, "failures": sorted(failures),
+        "observations": [asdict(row) for row in rows if row.probe],
+    }, indent=2) + "\n", encoding="utf-8")
+    if failures != expected or any(row.probe and row.status == "UNKNOWN" for row in rows):
+        raise RuntimeError(f"Expected only {len(expected)} reflected elbows. See reflected/control.json")
+    print(f"Paired native frames rejected {len(failures)} reflected elbows at unchanged scale")
 
 
 def main():
@@ -256,6 +314,7 @@ def main():
                 ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial"),
             )
             (output / "anatomy-capture.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+            _render_reflection(command, project, output, env, revision, receipt)
             return
 
         receipt = _capture(command, output / "coordinates.log", env, revision)
@@ -263,7 +322,11 @@ def main():
         if args.mutations:
             _check_mutations(command, project, output, env, revision, receipt)
         if args.headless_probes:
-            from . import assembly_runtime, spatial_drinks, spatial_runtime
+            from . import assembly_runtime, calibration_spatial, spatial_drinks, spatial_runtime
+            if args.mutations:
+                baseline = _capture(command, output / "bend.log", env, revision,
+                                    calibration_spatial.CAPTURE_OBSERVER, calibration_spatial.CAPTURE_MARKER)
+                _check_mutations(command, project, output, env, revision, baseline, "bend")
             for label, module in (("assembly", assembly_runtime), ("spatial", spatial_runtime), ("drinks", spatial_drinks)):
                 receipt = _capture(command, output / f"{label}.log", env, revision,
                                    module.CAPTURE_OBSERVER, module.CAPTURE_MARKER)

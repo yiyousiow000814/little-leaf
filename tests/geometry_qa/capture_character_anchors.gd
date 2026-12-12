@@ -159,12 +159,21 @@ func run() -> void:
 		observer.errors.append("generated cafe failed to start cooking")
 	else:
 		observer.sample_action = "cooking"
+		var scale_px: float = game.illustration.ui_scale * game.illustration.zoom
+		var strip := Image.create(SAMPLE_COUNT * 96, 108, false, Image.FORMAT_RGBA8)
 		for index in range(SAMPLE_COUNT):
 			_step(game, SAMPLE_STEP if index else 0.1)
 			var capture := await _capture(game, observer)
 			var path := OS.get_environment("GEOMETRY_MOTION_OUTPUT")
 			if not path.is_empty():
 				var image := root.get_texture().get_image()
+				if scale_px <= 0 or not is_equal_approx(scale_px, game.illustration.ui_scale * game.illustration.zoom):
+					observer.errors.append("Changed scene scale at frame %d" % index)
+				# Fixed 1360x880 starter camera. Keep full originals for context.
+				image.convert(Image.FORMAT_RGBA8)
+				strip.blit_rect(image, Rect2i(820, 348, 96, 108), Vector2i(index * 96, 0))
+				if index == SAMPLE_COUNT - 1 and strip.save_png(path.path_join("strip.png")) != OK:
+					observer.errors.append("Missing motion strip")
 				if image.get_size() != root.size or image.save_png(path.path_join("motion-%02d.png" % index)) != OK:
 					observer.errors.append("Missing fixed-scale frame %d" % index)
 			var active: Array = capture.get("actors", [])
@@ -173,7 +182,7 @@ func run() -> void:
 				observer.errors.append("expected one active cooking body paint at sample %s" % index)
 			samples.append({
 				"phase": "cooking", "actors": active, "sample": index,
-				"station_id": int(chef.station_id), "logical_position_tiles": [chef.pos.x, chef.pos.y],
+				"scale_px": scale_px, "station_id": int(chef.station_id), "logical_position_tiles": [chef.pos.x, chef.pos.y],
 				"job_elapsed_seconds": float(chef.job_elapsed), "completed_draw_frame": capture.get("frame", 0),
 				"paint_process_frame": capture.get("process", 0),
 			})
