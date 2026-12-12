@@ -43,7 +43,7 @@ class Artist extends "res://scripts/rendering/illustrated_cafe.gd":
 
 	func _draw():
 		if request.is_empty():return
-		art_transform(pivot_px, 0, Vector2.ONE * SCALE)
+		art_transform(pivot_px, 0, Vector2.ONE * request.scale)
 		var t = Tablet.new()
 		t.enabled = true
 		t.back = request.get("back", false)
@@ -258,6 +258,8 @@ func run():
 		return
 	for key in tasks:
 		var item = tasks[key]
+		# Keep the full bus within a 4096 texture without splitting its outline.
+		item.scale = 12 if item.asset == "vehicle:street_bus" else SCALE
 		var area = Rect2(-20, -38, 40, 52)
 		if item.has("debris"):
 			area = Rect2(-44, -40, 88, 72)
@@ -286,8 +288,8 @@ func run():
 		sprite.hide()
 		artist.show()
 		artist.request = item
-		artist.pivot_px = -area.position * SCALE
-		viewport.size = Vector2i(area.size * SCALE)
+		artist.pivot_px = -area.position * item.scale
+		viewport.size = Vector2i(area.size * item.scale)
 		artist.queue_redraw()
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
