@@ -38,6 +38,16 @@ to copy and not approval of the Little Leaf candidate's appearance.
 - Cancel restores the complete Decorate baseline, including stock, wallet,
   identity counter and purchase receipts. Apply retains existing save/retry and
   service-hold reconciliation. Invalid or repeated placement cannot duplicate stock.
+- The [shelf](../../game/scripts/ui/cafe_shop_ui.gd) keeps small catalogues
+  resident for native focus traversal. Above 24 definitions it reserves the
+  full scroll width and reuses controls for the visible cards, two neighbors
+  per side and one partial card. Parking remains a separate final action.
+  The [controller](../../game/scripts/main.gd) indexes the model's ordered
+  product IDs by existing category. Rebuild that index after an in-place
+  classification or order change. Prices and stock come from the live model.
+  The [window exercise](../../tests/diagnostics/catalog_window.gd) takes
+  100, 1000 or 10000 additional definitions in a disposable test project.
+  Controller timings exclude presentation. Measure complete frames separately.
 - Mobile reuses the existing category-only picker when space requires it, and
   the category rail/arrows otherwise. Short landscape does not stack two44px
   rows inside a96px board. Storage controls and clipped item content must fit

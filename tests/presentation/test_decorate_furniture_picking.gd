@@ -161,7 +161,7 @@ func run():
  if shop.objects_hidden():shop.toggle_objects()
  check(not game.illustration.objects_hidden() and game.build_tools.mode=="","Show objects restores visible Tiles browse without choosing a tool")
  await floor_case("shown-tiles-control",point,plant_id,false)
- preload("res://tests/building/storage_variants.gd").verify(self)
+ await preload("res://tests/building/storage_variants.gd").verify(self)
  game._cancel_selection();game.editing=false;var before=state();click(game.illustration.iso(4.5,4.5))
  check(game.selected_id<0 and state()==before,"non-Decorate click does not select or mutate furniture")
  check(game.saves==0,"all examples avoid original and synthetic saves")
