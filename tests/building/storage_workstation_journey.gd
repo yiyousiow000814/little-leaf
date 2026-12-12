@@ -61,6 +61,9 @@ static func shift(suite)->Array:
  var game=Shift.new()
  suite.root.add_child(game)
  game.set_process(false);game.illustration.set_process(false)
+ # This synchronous replay observes meal_completed directly. Leave cash
+ # playback to test_feedback_sfx so no audio callback outlives this fixture.
+ game.settings_controls.sfx_enabled=false
  var trace=[]
  play(suite,game,trace)
  for player in game.audio_players.values():player.stop();player.stream=null
