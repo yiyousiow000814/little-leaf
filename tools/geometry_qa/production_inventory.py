@@ -84,13 +84,18 @@ EXTENSION_BLOBS = {
 SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
 SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
 
+# Basic oak reauthors existing table and chair parts; the bench retains its
+# original round top. Do not admit a new artist or a mixed producer set.
+OAK_REVISION = "b52bb26db5e15cad55c866060262e1642a8108a0"
+OAK_BLOBS = SLOT_BLOBS | {VIEW: "c495c7f308dce225e89eb50163fcdcbcc100571b"}
+
 
 def _extension_sources(root):
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
+    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS, OAK_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw
@@ -195,7 +200,10 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
+            facts["reviewed_revision"] = (
+                OAK_REVISION if extended == OAK_BLOBS else
+                SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
+            )
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():

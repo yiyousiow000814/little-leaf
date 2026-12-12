@@ -105,14 +105,19 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertTrue(any("mat painter" in issue for issue in issues))
 
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
-        if os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE") and (
-            inventory._blob_id((self.root / inventory.VIEW).read_bytes()) != inventory.SLOT_BLOBS[inventory.VIEW]
+        view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
+        if os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE") and view not in (
+            inventory.SLOT_BLOBS[inventory.VIEW], inventory.OAK_BLOBS[inventory.VIEW]
         ):
             self.skipTest("Historical inventory without stable painter slots.")
+        self.assertEqual(set(inventory.OAK_BLOBS), set(inventory.SLOT_BLOBS))
+        oak = view == inventory.OAK_BLOBS[inventory.VIEW]
+        expected = inventory.OAK_BLOBS if oak else inventory.SLOT_BLOBS
+        self.assertEqual(inventory._extension_sources(self.root), expected)
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
         revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in inventory.SLOT_BLOBS}
-        self.assertEqual(revisions, {inventory.SLOT_REVISION})
+        self.assertEqual(revisions, {inventory.OAK_REVISION if oak else inventory.SLOT_REVISION})
         with TemporaryDirectory() as folder:
             root = Path(folder)
             _copy_sources(self.root, root, inventory.SLOT_BLOBS)

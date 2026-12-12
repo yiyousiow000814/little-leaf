@@ -526,16 +526,17 @@ func mesh_runtime_checks():
 
 func fixed_furniture_occlusion_checks():
  # Generated fixture, not a reconstruction of the user's cropped screenshot.
- # Coordinates derive from the authored round table, not hit() or a pixel scan.
- # x=28 is beyond its painted top/legs but inside the legacy +/-30 box;
- # (20,-24) lies on its opaque top. Both point at a saved paper silhouette.
+ # Fixed authored points, not a picker search. At x=20 the floor is visible
+ # between the square apron and the legs. The former round-table probe
+ # (28,-15) is now behind the right oak post; (20,-24) remains on the top.
  game.model.items.clear();game.model.dining_sets.clear();game.model.coins=100000
  game.model._notify()
  check(game.model.place("table_set",4,4),"fixed occlusion table fixture")
  game._rebuild_furniture();game._update_ui()
  var art=game.illustration
  for camera in ["normal","detail","zoom-pan"]:
-  for exposed in [true,false]:
+  for sample in ["exposed","post","covered"]:
+   var exposed=sample=="exposed"
    var id=fresh("crumbs")
    check(id>=0,"fixed litter fixture can spawn")
    if id<0:continue
@@ -543,7 +544,7 @@ func fixed_furniture_occlusion_checks():
    game.wall_detail=camera=="detail";art.zoom=1.15
    art.pan_offset=Vector2.ZERO;art.update_projection()
    if camera=="zoom-pan":art.zoom=art.camera_zoom_limits().y;art.update_projection()
-   var local=Vector2(28,-15) if exposed else Vector2(20,-24)
+   var local=Vector2(20,-9) if exposed else (Vector2(28,-15) if sample=="post" else Vector2(20,-24))
    var point=art.iso(4.5,4.5)+local*art.ui_scale*art.zoom*(1.55 if game.wall_detail else 1.0)
    game.interaction._pan_by(art.camera_safe_rect().get_center()-point)
    point=art.iso(4.5,4.5)+local*art.ui_scale*art.zoom*(1.55 if game.wall_detail else 1.0)
@@ -562,14 +563,14 @@ func fixed_furniture_occlusion_checks():
     art.queue_redraw()
     for frame in 4:await process_frame
     var covered=fixed_command_coverage(point)
-    check(covered==(0 if exposed else 1),"actual retained table commands match fixed "+camera+(" exposed" if exposed else " covered")+" point")
-    occlusion_observations.append({"scene":camera+("-exposed" if exposed else "-covered"),"pointer":[point.x,point.y],"table_local_point":[local.x,local.y],"command_coverage":covered,"native_pointer_skipped":true})
+    check(covered==(0 if exposed else 1),"actual retained table commands match fixed "+camera+" "+sample+" point")
+    occlusion_observations.append({"scene":camera+"-"+sample,"pointer":[point.x,point.y],"table_local_point":[local.x,local.y],"command_coverage":covered,"native_pointer_skipped":true})
     continue
    # Normal/detail await actual paint for optional baseline evidence. Zoom-pan
    # deliberately taps immediately after projection changes, requiring a fresh
    # completed receipt rather than reusing the previous camera's commands.
    if camera!="zoom-pan":art.queue_redraw();await settle();await settle()
-   var label=camera+("-exposed" if exposed else "-covered")
+   var label=camera+"-"+sample
    var capture=OS.get_environment("LL_CAPTURE_OUTPUT")
    if capture!="" and camera!="zoom-pan" and DisplayServer.get_name()!="headless":
     check(root.get_texture().get_image().save_png(capture.path_join("ground-"+label+".png"))==OK,"capture actual fixed "+label)
