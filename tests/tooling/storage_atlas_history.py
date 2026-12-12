@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "29ed3989dd91a7860005c225a6406e74522e6b574aaac22d38baef980238bbab"
+CURRENT_ATLAS_MANIFEST_SHA = "897e2b382d8644e07921cf595bf1fe9b5dab186104a9d7145722180f9e2da841"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,58 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Storefront and exterior polish source tree ",
+        "f2474deabb783d0a8ae5bba57c4aa8cb5c253fea, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 baeb986fececfd57f0facfc2668de0c121b86eda99f633fa89a93c8a3fcf1c2e. "
+        "The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/rendering/environment_greenery.gd",
+                "87229e376289bf192a0dd96140b542279429f92333e0bfffc749eec07b1fe6f3",
+                "f289e815bc2269fc37366bf85940383eec62a5f85fa2c25fc6baf5597ec69d77",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "c1f4e1e9ee13649920badb6c5d56166c076ae090e16bf48696f62b5b7cd7d0ba",
+                "5d0eb8705f4f7cb715498a918d4f9543d89de3b250c88be3b351f5f0e50981c0",
+            ),
+            (
+                "scripts/rendering/illustrated_openings.gd",
+                "49da96a841623d34aa935fbb44f2a22c9b5dd853d7c7737264e3209cbd575328",
+                "068253f3f5ee43f419831697476f14221ffa61938e1c39b097095a85f84e3493",
+            ),
+            (
+                "scripts/world/exterior_environment.gd",
+                "2fdfb1a4698fcc4ea8ef70caa24420807511dfde2f0f0da500418214f4faf0d2",
+                "d7bac9e219156aa5fc4576d35b5d9a717cd9c4a8536abed27f0fff81e256627a",
+            ),
+        ),
+        "7c61dd74cd0dc890bae01ed08b736b1560a89f5d5cc134ed6178995a528ea743",
+        source_count=85,
+    ),
+    AtlasRollback(
+        "; Shared work stance source tree ",
+        "af33079489e40d10e605c613964eb4ddcf652c6b, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 525b576e594869f56adfaa6b8ba54d58ed3f88d8a0c984be2f77f045baeb118c. "
+        "The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "5d0eb8705f4f7cb715498a918d4f9543d89de3b250c88be3b351f5f0e50981c0",
+                "69d63b86aa5ea384e7520f612be9ba8b9c9b0fac731a33c05094a6f5e9a57ee6",
+            ),
+            (
+                "scripts/rendering/shared_work_stance.gd",
+                "628bb8977df1c79bfe7d659153444ab3cbd34c992c3d068e3d9f9e54c6da8354",
+                "8e35abaff3bdabf6259023a9bb8733e533ad859e3d0f1de0b2f36c1208c355c2",
+            ),
+        ),
+        "29ed3989dd91a7860005c225a6406e74522e6b574aaac22d38baef980238bbab",
+        source_count=85,
+    ),
     AtlasRollback(
         "; Covered stove pickup source tree ",
         "626a90e8d0d8adb81cd454cdbcd05e3f4855028f, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "

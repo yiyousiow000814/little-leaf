@@ -50,9 +50,29 @@ func run():
    var offsets=art.stance_offsets.duplicate(true);g.paused=true;art.update_motion(1.0)
    check(art.stance_offsets==offsets,"pause freezes separated bodies")
    art.game=null;art.free();release(g)
+ local_clearance_case()
  sink_wait_case()
  print("SHARED_WORK_STANCE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"evidence":evidence,"pixel_qualification":false,"player_save_used":false}))
  quit(0 if failures.is_empty() else 1)
+func local_clearance_case():
+ var g=fixture(true)
+ var center=Vector2(CELL)+Vector2(.5,.5)
+ # A departing worker can still be outside the candidate endpoint square.
+ var current=Vector2(-1.6,0)
+ g.model.items.append({"id":999,"kind":"plant","x":CELL.x-2,"z":CELL.y,"rot":0})
+ var entry={"center":center,"target_id":-1}
+ var nearby=Art.SharedWorkStance.local_clearance(entry,g.model,current)
+ check(nearby.any(func(item):return int(item.id)==999),"stance clearance includes the previous body outside the candidate square")
+ var walls={}
+ for x in [-.550001,0.0,.550001]:
+  for y in [-.550001,0.0,.550001]:
+   var end=center+Vector2(x,y)
+   for from in [center,center+current]:
+    check(Approach.blocked_by(g.model,from,end)==Approach.blocked_by(g.model,from,end,nearby,walls),"stance broad phase preserves the original ordered obstruction")
+ entry.target_id=999;entry.table_geometry={}
+ check(not Art.SharedWorkStance.local_clearance(entry,g.model,current).any(func(item):return int(item.id)==999),"the authored table envelope replaces its own cell proxy only")
+ release(g)
+
 func sink_wait_case():
  for cleaner_first in [true,false]:
   var g=fixture(cleaner_first);var waiter=worker(g,"waiter");var cleaner=worker(g,"cleaner")

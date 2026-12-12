@@ -12,7 +12,7 @@ from hashlib import sha1, sha256
 from pathlib import Path
 import re
 
-REVIEWED_REVISION = "89aff65f72b49413fa6cd9023ebc94710dbf9b78"
+REVIEWED_REVISION = "eacde0f2fb242596bb4504211215120eeb320b35"
 RENDERING = "game/scripts/rendering/"
 WORLD = "game/scripts/world/"
 GAMEPLAY = "game/scripts/gameplay/"
@@ -27,6 +27,7 @@ TABLET = RENDERING + "waiter_tablet_art.gd"
 SINK = RENDERING + "cafe_sink_wash_art.gd"
 FLOOR = RENDERING + "cafe_floor_geometry.gd"
 FLOOR_ART = RENDERING + "floor_mess_art.gd"
+OPENINGS = RENDERING + "illustrated_openings.gd"
 GREENERY = RENDERING + "environment_greenery.gd"
 SHELTER = RENDERING + "bus_stop_shelter_art.gd"
 STAFF_RING = RENDERING + "staff_ground_ring.gd"
@@ -39,7 +40,8 @@ MOVING = RENDERING + "moving_art_atlas.gd"
 
 REVIEWED_PATH_FINGERPRINT = '0c6a6b51044b71688ee019437cb1d2406e420bb66853876b5f8d2763c0477049'
 REVIEWED_BLOBS = {
-    "game/scripts/rendering/illustrated_cafe.gd": "0e29b08cb6836816e9b320c0e6231af442917c1c",
+    OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
+    "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
     "game/scripts/rendering/illustrated_furniture.gd": "e87bf6043523b5efb95cb0cef55a7e2367b57701",
     "game/scripts/rendering/cooking_tool_pose.gd": "3745148b5c9b11952007a44976e0ed0507ea7a84",
     "game/scripts/rendering/dining_pose.gd": "4ff74cc074b07799e9491cc6e49da2f34bdd8b51",
@@ -48,11 +50,11 @@ REVIEWED_BLOBS = {
     "game/scripts/rendering/cafe_sink_wash_art.gd": "eff9d8726fdd4f6f3cdd1465f287e0c8099d361b",
     "game/scripts/rendering/cafe_floor_geometry.gd": "289ba9667563a440e5f0fb37d9efa1e2030d243c",
     "game/scripts/rendering/floor_mess_art.gd": "0e415dcb020e28f58c82ff69f8745f86e8a139e6",
-    "game/scripts/rendering/environment_greenery.gd": "0f8dd1ffecc8899c7cd881d03aa8aea26d7759e4",
+    "game/scripts/rendering/environment_greenery.gd": "f3858d2357a331a273ed8044a5a0aa2d93fc62fb",
     "game/scripts/rendering/bus_stop_shelter_art.gd": "9b57c57a154b27db05d282629e594658cb82e04a",
     "game/scripts/rendering/staff_ground_ring.gd": "3116de6e2fc26c08be4841f9127afa2c966add59",
     "game/scripts/rendering/cafe_coin_mesh_renderer.gd": "e7a9536b97f84404c325e7fa9ee85b4b3d1f471c",
-    "game/scripts/world/exterior_environment.gd": "ad5118a5b3a65456c85854afd4cdc9febb1ef7ec",
+    "game/scripts/world/exterior_environment.gd": "65fedd3a971d7843a3ba49f90e4e367a75b6805c",
     "game/scripts/world/ambient_road_traffic.gd": "9d874dee17cd5c76f9cac9c32667c9902da4c3a0",
     "game/scripts/gameplay/cafe_starter_preset.gd": "3691f602effdc804a43161a85a117e2acfd84e6e",
     "game/scripts/rendering/illustrated_ground.gd": "8ef57c3737ef458a68ef7e47759f11825a419cb6",
@@ -193,14 +195,40 @@ def _add_variants(texts, issues, register):
         producer = _procedure(texts[GREENERY], "_init")
         kinds = re.findall(r"(?m)^\t+pockets\.append\(([a-z_]+)\)$", producer)
         callers = _procedure(texts.get(NEIGHBORHOOD, ""), "draw_props")
-        # This range connects the index-ordered art to emitted world instances.
-        emitted = re.search(r"draw_pocket\(a,POCKETS\[i\],i%(\d+)\)", callers)
-        if kinds and len(set(kinds)) == len(kinds) and emitted and int(emitted[1]) == len(kinds):
-            for index, kind in enumerate(kinds):
+        world = texts.get(NEIGHBORHOOD, "")
+        # Modulo rotation, buffer strip and explicit garden placements are
+        # independent. A declared pocket alone is not evidence of a caller.
+        indices = set()
+        regular = re.search(r"draw_pocket\(a,POCKETS\[i\],i%(\d+)\)", callers)
+        for name in ("POCKETS", "BUFFER_PLANTING"):
+            points = re.search(rf"(?m)^const {name}=\[(.*?)\]$", world)
+            if not points or f"for i in range({name}.size()):" not in callers:
+                continue
+            count = points[1].count("Vector2(")
+            if name == "POCKETS" and regular and int(regular[1]):
+                indices.update(range(min(count, int(regular[1]))))
+            if name == "BUFFER_PLANTING" and "draw_pocket(a,BUFFER_PLANTING[i],i)" in callers:
+                indices.update(range(count))
+        garden = re.search(r"(?ms)^const GARDEN_POCKETS=\[(.*?)^\]", world)
+        if garden and "for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])" in callers:
+            indices.update(map(int, re.findall(r"\[Vector2\([^)]+\),(\d+),", garden[1])))
+        painter = _procedure(texts[GREENERY], "draw_pocket")
+        if "draw_layers(a,pockets[index]" not in painter or "posmod(variant,pockets.size())" not in painter:
+            indices.clear()
+        if not kinds or len(set(kinds)) != len(kinds) or indices != set(range(len(kinds))):
+            issues.append(f"{GREENERY}: expected pocket indices 0..{len(kinds)-1}, observed {sorted(indices)}")
+        for index, kind in enumerate(kinds):
+            if index in indices:
                 register("scenery", f"planting_{kind}", GREENERY, "_init",
                          variant_index=index, instance_source=NEIGHBORHOOD)
+
+    if OPENINGS in texts and VIEW in texts:
+        mat = _procedure(texts[OPENINGS], "entrance_mat")
+        if ("OpeningArt.entrance_mat(self,opening)" in _procedure(texts[VIEW], "_draw")
+                and "is_storefront_door(opening)" in mat and "quad(view," in mat):
+            register("surface", "entrance_mat", OPENINGS, "entrance_mat", instance_source=VIEW)
         else:
-            issues.append(f"{GREENERY}: pocket declarations and world instancing no longer establish the variant inventory")
+            issues.append(f"{OPENINGS}: storefront mat painter or world binding missing")
 
     if FLOOR in texts:
         producer = _procedure(texts[FLOOR], "_build")

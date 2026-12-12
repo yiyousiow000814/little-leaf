@@ -33,6 +33,7 @@ class ProductionInventoryTests(unittest.TestCase):
             ("container", "stove_pan_lid"), ("building", "starter_cafe_shell"),
             ("building", "bus_stop_shelter"), ("apparel", "chef_toque"),
             ("vehicle", "road_car"), ("vehicle", "street_bus"), ("effect", "sink_water_stream"),
+            ("surface", "entrance_mat"), ("scenery", "planting_flowers"),
             ("debris", "crumbs"), ("scenery", "planting_fern"), ("surface", "parking_driveway_crossing"),
         } <= keys)
         self.assertTrue({("food", "stove_pan_food"), ("utensil", "cooking_spatula")}.isdisjoint(keys))
@@ -52,13 +53,13 @@ class ProductionInventoryTests(unittest.TestCase):
             _copy_sources(self.root, root, (inventory.NEIGHBORHOOD, inventory.GREENERY))
             producer = root / inventory.GREENERY
             content = producer.read_bytes()
-            self.assertEqual(content.count(b"pockets.append(fern)"), 1)
+            self.assertEqual(content.count(b"pockets.append(flowers)"), 1)
             endline = b"\r\n" if b"\r\n" in content else b"\n"
             producer.write_bytes(content.replace(
-                b"pockets.append(fern)", b"pockets.append(fern)" + endline + b"\tpockets.append(clover)",
+                b"pockets.append(flowers)", b"pockets.append(flowers)" + endline + b"\tpockets.append(clover)",
             ))
             caller = root / inventory.NEIGHBORHOOD
-            caller.write_bytes(caller.read_bytes().replace(b"draw_pocket(a,POCKETS[i],i%3)", b"draw_pocket(a,POCKETS[i],i%4)"))
+            caller.write_bytes(caller.read_bytes().replace(b"draw_pocket(a,POCKETS[i],i%3)", b"draw_pocket(a,POCKETS[i],i%5)"))
             records, issues = inventory.discover(root)
             self.assertIn(("scenery", "planting_clover"), {row[:2] for row in records})
             self.assertTrue(any(inventory.GREENERY in issue and "inventory review" in issue for issue in issues))
@@ -74,3 +75,22 @@ class ProductionInventoryTests(unittest.TestCase):
             records, issues = inventory.discover(root)
             self.assertNotIn(("tool", "mop"), {row[:2] for row in records})
             self.assertTrue(any("procedure for tool:mop" in issue for issue in issues))
+
+    def test_disconnected_garden_and_mat_lose_only_their_own_identities(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _copy_sources(self.root, root, (inventory.NEIGHBORHOOD, inventory.GREENERY,
+                                           inventory.VIEW, inventory.OPENINGS))
+            for source, token in ((inventory.NEIGHBORHOOD, b"for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])"),
+                                  (inventory.VIEW, b"OpeningArt.entrance_mat(self,opening)")):
+                path = root / source
+                original = path.read_bytes()
+                self.assertEqual(original.count(token), 1)
+                path.write_bytes(original.replace(token, b"pass"))
+            rows, issues = inventory.discover(root)
+            keys = {row[:2] for row in rows}
+            self.assertNotIn(("surface", "entrance_mat"), keys)
+            self.assertNotIn(("scenery", "planting_flowers"), keys)
+            self.assertIn(("scenery", "planting_fern"), keys)
+            self.assertTrue(any("pocket indices" in issue for issue in issues))
+            self.assertTrue(any("mat painter" in issue for issue in issues))
