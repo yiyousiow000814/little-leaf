@@ -52,7 +52,16 @@ func run():
 			endpoints.append([point.x, point.y])
 		rows.append({"steps": steps, "zoom": art.zoom, "unit": art.ui_scale, "join": endpoints,
 			"file": filename, "crop": [crop.position.x, crop.position.y], "frame": Engine.get_frames_drawn()})
-	game.free()
+	for player in game.audio_players.values():
+		player.stop()
+		player.stream = null
+	game.settings_controls.sfx_player.stop()
+	game.settings_controls.sfx_player.stream = null
+	for tween in get_processed_tweens():
+		tween.kill()
+	game.queue_free()
+	await process_frame
+	await process_frame
 	print("GEOMETRY_TURNOUT ", JSON.stringify({"source_revision": revision, "samples": rows,
 		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(),
 		"viewport": [root.size.x, root.size.y], "engine": Engine.get_version_info().string}))
