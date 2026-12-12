@@ -93,8 +93,21 @@ func variant_lifecycle():
 func _initialize():run.call_deferred()
 func run():
  if not "saveguard" in OS.get_user_data_dir():printerr("Use isolated generated profile");quit(2);return
- for kind in ["plant","stove","table_set","table_set_cottage","table_set_retro","table_set_refined"]:
-  var m=fresh();var id=m._next_item_id;check(m.place(kind,3,6),kind+" baseline purchase")
+ # Enroll the live Shop catalog. Hidden historical components are not sold
+ # individually. The included register has its own single-owner journey below.
+ var enrolled=[]
+ for spec in fresh().catalog:
+  var kind=str(spec.kind)
+  if spec.get("hidden",false) or kind=="register":continue
+  check(not kind.is_empty() and not kind in enrolled,"unique Shop identity "+kind)
+  enrolled.append(kind)
+  var m=fresh()
+  var id=m._next_item_id
+  var balance=m.coins
+  if not m.place(kind,3,6):
+   check(false,kind+" baseline purchase: "+m.last_error)
+   continue
+  check(m.logical_kind(id)==kind and m.coins==balance-int(spec.price),kind+" one catalog debit and logical owner")
   var before=m.items.duplicate(true);var groups=m.dining_sets.duplicate(true);var wallet=m.coins;var next_id=m._next_item_id
   check(not m.store_item(id),"packing requires Decorate")
   m.begin_decoration_session();var p=Plan.new();var q=p.prepare_store(m,id)
@@ -114,6 +127,11 @@ func run():
   loaded.begin_decoration_session();check(place(loaded,id,Vector2i(3,6)),kind+" reloaded stock unpacks")
   loaded.finish_decoration_session();check(loaded.items==before and loaded.dining_sets==groups and loaded.coins==wallet,kind+" recorded value and variant survive")
   loaded.begin_decoration_session();check(store(loaded,id) and loaded.cancel_decoration_session() and loaded.items==before,kind+" repeated pack Cancel cannot duplicate")
+ # Retain the original coverage floor even if a definition disappears or
+ # is accidentally hidden. The list does not decide which cases run.
+ for required in ["plant","stove","table_set","table_set_cottage","table_set_retro","table_set_refined"]:
+  check(required in enrolled,required+" still available to buy")
+ print("STORAGE_ENROLLMENT ",JSON.stringify(enrolled))
  var m=fresh();var before=m.items.duplicate(true);m.begin_decoration_session()
  var legacy=m.logical_item_id(6);var legacy_item=m.get_item(legacy).duplicate(true);check(store(m,legacy) and place(m,legacy,Vector2i(legacy_item.x,legacy_item.z),m.logical_rotation(legacy)),"legacy dining variant can be stored and restored")
  check(m.cancel_decoration_session() and m.items==before,"legacy exact coordinates restored on Cancel")
