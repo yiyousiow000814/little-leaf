@@ -6,6 +6,7 @@ const SaveContract=preload("res://scripts/persistence/cafe_save_contract.gd")
 const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const CHECKOUT_STAGES=["checkout_wait","checkout_walk","paying"]
 const NONE=Vector2i(-100,-100)
+const Menu=preload("res://scripts/gameplay/cafe_menu.gd")
 const PAYMENT_SECONDS=1.6
 const FloorTasks=preload("res://scripts/gameplay/cafe_floor_tasks.gd")
 const Dishwashing=preload("res://scripts/gameplay/cafe_dishwashing.gd")
@@ -391,6 +392,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 	var records={};var roles={};var tokens={};var counter_slots={};var stove_slots={}
 	for record in service.records:
 		if not record is Dictionary or not _integer(record.get("guest_id"),1,1000000000) or not guests.has(int(record.guest_id)) or records.has(int(record.guest_id)):return _fail("Invalid service guest identity")
+		if record.has("recipes") and not Menu.valid(record.recipes):return _fail("Invalid service recipes")
 		if not _integer(record.get("token"),1,int(service.serial)) or tokens.has(int(record.token)):return _fail("Invalid service token")
 		tokens[int(record.token)]=true
 		# Missing legacy metadata receives a fresh grace period;

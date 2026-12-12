@@ -82,6 +82,8 @@ var loading = false
 var staff_states = []
 # Runtime-only service ledger. No decorative loops: every job belongs to a live
 # model guest, and each bounded action must reach its real furnishing first.
+const Menu=preload("res://scripts/gameplay/cafe_menu.gd")
+var service_menu=Menu.new()
 var service_guests = {}
 var ground_mess_generation=0
 var floor_tasks=FloorTasks.new(self)
@@ -596,6 +598,12 @@ func _current_service_snapshot()->Dictionary:
 	if model.service_snapshot.has("layout_hold"):result.layout_hold=model.service_snapshot.layout_hold.duplicate(true)
 	return result
 
+func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->float:
+	if step.action=="cooking":return Model.cooking_seconds(Model.stove_speed_multiplier(target))
+	if (step.action=="preparing_food" or step.action=="preparing_drink") and service_guests.has(int(staff.job_guest_id)):
+		return Menu.prep_seconds(service_guests[int(staff.job_guest_id)],step.action,float(step.seconds))
+	return float(step.seconds)
+
 func _restore_service_runtime():
 	# Homes belong to the runtime roster, even when revision and count match.
 	idle_home_revision=-1;idle_home_count=-1
@@ -635,8 +643,7 @@ func _restore_service_runtime():
 		_prepare_cleanup_step(staff,index);floor_tasks.prepare(staff,index)
 		if staff.job_kind=="":_set_staff_art(staff,"idle",{},0.0,"none");continue
 		var target=_service_target(staff);var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
-		var seconds=float(step.seconds)
-		if step.action=="cooking":seconds=Model.cooking_seconds(Model.stove_speed_multiplier(target))
+		var seconds=_service_step_seconds(staff,step,target)
 		var payload=_staff_payload(staff,index)
 		var destination=_service_destination(staff,target,Vector2i(floori(staff.pos.x),floori(staff.pos.y))) if not target.is_empty() else Vector2i(-1,-1)
 		var arrived=destination!=Vector2i(-1,-1) and staff.pos.distance_to(Vector2(destination)+Vector2(.5,.5))<.03
@@ -932,6 +939,7 @@ func _sync_service_guests():
 			"plate_staff_index":-1,"plate_target_id":int(guest.table_id) if phase in ["drinking","eating","checkout_wait","checkout_walk","paying","leaving","dirty","cleaning"] else -1,
 			"drink_owner":"table" if phase in ["eating","checkout_wait","checkout_walk","paying","leaving","dirty","cleaning"] else "beverage",
 			"drink_staff_index":-1,"drink_target_id":int(guest.table_id) if phase in ["eating","checkout_wait","checkout_walk","paying","leaving","dirty","cleaning"] else -1}
+		service_menu.bind_order(service_guests[id])
 		_init_floor_state(service_guests[id])
 		_update_floor_state(service_guests[id])
 	for id in service_guests.keys():
@@ -2303,8 +2311,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if destination!=arrival_destination:continue
 		var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
 		if service_guests.has(int(staff.job_guest_id)) and not service_guests[int(staff.job_guest_id)].guest.get("mobility",{}).is_empty() and str(step.kind) in ["table","register"]:continue
-		var action_seconds=float(step.seconds)
-		if str(step.action)=="cooking": action_seconds=Model.cooking_seconds(Model.stove_speed_multiplier(target_item))
+		var action_seconds=_service_step_seconds(staff,step,target_item)
 		var station_key=Vector3i(int(target_item.id),destination.x,destination.y) if str(step.kind)=="sink" else int(target_item.id)
 		if int(front_claims[index].get("lane",0))>0:station_key=Vector4i(int(target_item.id),destination.x,destination.y,int(front_claims[index].lane))
 		var station_busy=worked_stations.has(station_key)

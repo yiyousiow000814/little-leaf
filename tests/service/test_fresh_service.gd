@@ -339,6 +339,68 @@ func pickup_reload(legacy:bool,variants=false):
  await release_game(game)
 func check_waiter_hand(record:Dictionary,index:int,token:int):
  check(record.plate_owner=="staff" and int(record.plate_staff_index)==index and int(record.plate_target_id)==-1 and not record.pass_reserved and not record.meal_done and int(record.token)==token,"pickup has exactly one waiter hand, no target or reservation, and unfinished delivery")
+func menu_service():
+ var game=Main.new()
+ var menu={"meal":{"id":"qa_meal","prep_seconds":2.5},"drink":{"id":"qa_tea","prep_seconds":2.0}}
+ check(game.service_menu.configure(menu),"compatible meal and beverage definitions")
+ for invalid in [{"meal":{}},{"drink":{"id":" ","prep_seconds":1}},{"meal":{"id":"invalid","prep_seconds":0}},{"meal":{"id":"spoof","prep_seconds":1,"payment":999}},{"unknown":menu.drink}]:
+  check(not game.service_menu.configure(invalid),"invalid recipe rejected without replacing current menu")
+ menu.meal.id="changed"
+ root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.save_writes_suppressed=true
+ game.model._spawn_customer()
+ game._sync_service_guests()
+ game.service_menu.configure({})
+ if game.model.customers.size()!=1:
+  check(false,'expected one guest for recipe service');await release_game(game);return
+ var id=int(game.model.customers[0].id)
+ var checkpoints={}
+ var seen={}
+ var path="user://recipe-service.json"
+ for frame in range(2000):
+  game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1
+  if not game.service_guests.has(id):break
+  var record=game.service_guests[id]
+  if not record.has("recipes") or record.recipes.meal.id!="qa_meal" or record.recipes.drink.id!="qa_tea":
+   check(false,"live order keeps both recipe identities independently of later menu changes");break
+  if record.plate_owner=="table" and record.drink_owner=="table":seen.table=true
+  if record.guest.phase=="eating":seen.eating=true
+  var stage=""
+  var worker=-1
+  for index in game.staff_states.size():
+   var staff=game.staff_states[index]
+   if int(staff.job_guest_id)!=id:continue
+   if staff.art_action in ["preparing_food","preparing_drink"] and staff.job_elapsed>=.4 and int(staff.job_step)==0:
+    stage=staff.art_action;worker=index
+    break
+   var payload=game._staff_payload(staff,index)
+   if payload in ["covered_plate","drink"]:
+    stage=payload;worker=index
+    break
+  if stage!="" and not checkpoints.has(stage):
+   var before=game.staff_states[worker]
+   var expected=float(before.job_elapsed)/(2.5 if stage=="preparing_food" else 2.0)
+   if stage.begins_with("preparing"):check(is_equal_approx(before.art_phase,expected),"recipe sets live "+stage+" clock")
+   game.model.service_snapshot=game._service_save_snapshot()
+   if not game.model.save(path):
+    check(false,"recipe save "+stage+" "+game.model.last_error);break
+   var digest=FileAccess.get_sha256(path)
+   game.model.service_snapshot.records[0].recipes.meal.prep_seconds=-1
+   check(not game.model.save(path) and FileAccess.get_sha256(path)==digest,"reject invalid recipe before overwrite "+stage)
+   if not game.model.load_save(path):
+    check(false,"recipe reload "+stage+" "+game.model.last_error);break
+   game._restore_service_runtime()
+   var resumed=game.staff_states[worker]
+   check(int(resumed.job_token)==int(record.token) and int(resumed.job_guest_id)==id,"reload keeps order owner "+stage)
+   if stage.begins_with("preparing"):
+    check(is_equal_approx(resumed.art_phase,expected),"restored recipe clock "+stage)
+   else:
+    check(game._staff_payload(resumed,worker)==stage,"restored recipe custody "+stage)
+   checkpoints[stage]=true
+  if game.model.served==1:break
+ check(checkpoints.size()==4 and seen.has("table") and seen.has("eating"),"both preparations and carries, table service and eating "+str(checkpoints))
+ check(game.model.served==1 and game.model.total_earned==game.model.MEAL_PAYMENT,"recipe pair pays the approved amount exactly once")
+ await release_game(game)
 func run():
  root.size=Vector2i(1360,880)
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"isolated generated profile")
@@ -361,6 +423,7 @@ func run():
  check(game.model.served==1 and game.model.total_earned==game.model.MEAL_PAYMENT,"untouched public fresh layout serves and settles first meal")
  check(not game.model.customers.is_empty() and not game.model.customers[0].meal_abandoned,"fresh diner finishes without meal abandonment")
  await release_game(game)
+ await menu_service()
  await completion_clock()
  await check_live_guest_sync_handoff()
  await pickup_reload(false)
