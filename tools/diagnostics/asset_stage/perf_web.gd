@@ -21,6 +21,7 @@ class SyntheticMain extends "res://scripts/main.gd":
 
 const ProjectedWorld=preload("res://projected_world.gd")
 var world
+var probe
 var layout
 var stage_hide=""
 var sweep=false
@@ -492,6 +493,7 @@ func run():
   phase_samples.append([camera_us,collect-input_us,input_us,traffic_us,depth_us,rig_us])
   data.append([now-last,pre_us-began,now-pre_us,elapsed,collect,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT)-alloc,OS.get_static_memory_usage(),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)])
   if (layout and tick-1 in layout.STEPS) or ((job in ["Z","V"] or (meal_test and job=="D")) and tick-1 in [W,W+74,W+N-1]):
+   if probe:probe.check(self)
    get_viewport().get_texture().get_image().save_png(OS.get_environment("PERF_OUTPUT")+"/"+str(tick-1)+".png")
   last=now
  print("FINISH ",tick)
@@ -605,6 +607,7 @@ func begin():began=Time.get_ticks_usec()
 var order=[]
 var painter
 var full_sort=false
+var legacy_ties=false
 var solved={}
 var shared=0
 var sort_usec=0
@@ -624,15 +627,24 @@ var validation_poses={}
 var skips=0
 var count=52
 var keys_cache={}
-func decode(bytes):
+var repair_alpha=false
+func decode(bytes,transparent=true):
  var im=Image.new()
  var err=im.load_png_from_buffer(bytes)
  require(err==OK,"Invalid atlas")
+ if repair_alpha and transparent:preload("res://straight_alpha.gd").convert(im)
  atlas_bytes+=im.get_data_size()
- return ImageTexture.create_from_image(im)
+ var texture=ImageTexture.create_from_image(im)
+ if probe:probe.images[texture]=im
+ return texture
 
 func prepare():
- full_sort=OS.get_environment("LEAF_FULL_SORT")=="1"
+ repair_alpha=job=="V" and OS.get_environment("LEAF_CHECK_ALPHA")=="1"
+ report["repair_alpha"]=repair_alpha
+ if job=="V":probe=preload("res://presented_probe.gd").new()
+ legacy_ties=OS.get_environment("LEAF_FULL_SORT")=="legacy"
+ full_sort=legacy_ties or OS.get_environment("LEAF_FULL_SORT")=="1"
+ report["legacy_ties"]=legacy_ties
  painter=preload("res://persistent_painter.gd").new(stage)
  var path="res://arch.bin"
  if meal_test:path="res://meal.bin"
@@ -648,9 +660,9 @@ func prepare():
   stage.add_child(sprite)
   sprite.centered=false
   sprite.position=layer[2]
-  sprite.texture=decode(layer[3])
+  sprite.texture=decode(layer[3],layer[0]!=-999)
   if world:world.install(sprite,layer)
-  order.append([layer[0],layer[1],sprite])
+  order.append([layer[0],layer[1],sprite,order.size()])
  cells=bundle[2]
  for page in bundle[1]:pages.append(decode(page))
  for k in cells:
@@ -701,7 +713,12 @@ func prepare():
 
 # Reference comparator. No attempt to treat y-sort as equivalent.
 func depth_sort(seq):
- seq.sort_custom(func(a,b):return a[0]<b[0] if not is_equal_approx(a[0],b[0]) else a[1]<b[1])
+ # Identical keys occur on neighboring slices of one opening. Preserve
+ # the recorded production sequence, even when dynamic admissions change.
+ seq.sort_custom(func(a,b):
+  if not is_equal_approx(a[0],b[0]):return a[0]<b[0]
+  if a[1]!=b[1]:return a[1]<b[1]
+  return not legacy_ties and a.size()==4 and b.size()==4 and a[3]<b[3])
  for i in seq.size():
   if seq[i][2].z_index!=i:seq[i][2].z_index=i
 

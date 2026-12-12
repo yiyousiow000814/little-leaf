@@ -31,6 +31,8 @@ For each bake, calibration.json records part pivots in source pixels, atlas regi
 
 ## Moving camera and live layers
 
+See [the paired results and open gates](results.md).
+
 Use an absolute path to the console executable or set GODOT_BIN. Run sequentially in fresh output directories. A full sort control needs its own directory.
 
 ~~~powershell
@@ -48,9 +50,13 @@ Street and shelter pedestrians share the original appearance and motion helpers.
 
 QLY and QLX are original and candidate **capture-only** layout probes. They dispatch the same model operations against a synthetic wallet. One bookshelf turns through all four orientations, moves, enters Storage and is placed back. Committed furniture events update only the supplied IDs. The adapter reads the game's own part sequence, atlas regions and pivots. It rejects unsupported dynamic assemblies. It does not implement drag, undo, every catalog entry, shared wall edges or a production event bridge.
 
-The normal incremental path keeps the active prefix of native siblings in depth order and retires inactive rigs. Position search walks crossed neighbors. Godot can still shift siblings on a move. The reference path sorts all entries and assigns z indices. Plain Y sorting would discard the original lexical ties, split reaches and layer offsets. Approximate equality in the inherited comparator can be non-transitive, so passing a finite replay is insufficient to certify arbitrary ties.
+The normal incremental path keeps the active prefix of native siblings in depth order and retires inactive rigs. Position search walks crossed neighbors. Godot can still shift siblings on a move. The reference path sorts all entries and assigns z indices. LEAF_FULL_SORT=1 uses the original capture rank to break exact static ties. LEAF_FULL_SORT=legacy reproduces the unstable comparison. Plain Y sorting would discard the original lexical ties, split reaches and layer offsets. Approximate equality in the inherited comparator can be non-transitive, so passing a finite replay is insufficient to certify arbitrary ties.
 
 V also checks a synthetic reorder and reverse query sequence. Pressure V compares precomputed litter commands with direct production paint hits on vertices and grid samples. The bounded store rebuilds on camera, shape, visibility or spill input changes. These are nomination tests only. Neither source A8 nor a successful nomination proves final displayed ownership or a certified release.
+
+In V, pick_samples records visible head or foreground sample centers and the frontmost stage layer at the completed draw. The probe uses live transforms, source atlas regions and the production bilinear texture-hit helper. Compare coordinates and outcomes across both order paths. Opaque scenery can own a sampled pixel. Compound layers, clipped edges, transparent overlap, GUI and certified releases still need the production lifecycle.
+
+Set LEAF_CHECK_ALPHA=1 only for a separate V run. It unpremultiplies transparent captures before linear filtering, using the furniture atlas conversion math and native edge repair. This tests the original RGBA data and keeps A8. It does not change the measured E pipeline. Revert by clearing the variable.
 
 For attribution, set LEAF_ISOLATE to indoor, cars, rings or street and run bake Z V. Z captures the original renderer. V captures the replacement. The original fixed-camera V already contains baked pedestrians, so only Z can suppress those. Compare both against intact captures at identical ticks. Category intersections overlap. Never benchmark these captures. Clear the variable before timing.
 

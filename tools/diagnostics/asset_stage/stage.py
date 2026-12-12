@@ -59,7 +59,7 @@ def stage(d):
  if d.is_relative_to(ROOT):
   raise SystemExit("Use a new directory outside the checkout")
  shutil.copytree(src,d,ignore=shutil.ignore_patterns(".godot","export_templates"))
- for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd"]:
+ for f in ["perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd"]:
   shutil.copyfile(HERE/f,d/f)
  p=d/"project.godot"
  p.write_text(p.read_text().replace('run/main_scene="res://main.tscn"','run/main_scene="res://perf_web.tscn"'))
