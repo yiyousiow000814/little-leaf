@@ -1,5 +1,7 @@
 # Little Leaf Art Bible
 
+See [Master geometry](master-geometry.md) for production dimensions and pending scale decisions.
+
 **DRAFT — framework for user review, not final visual standards.** This is the
 single visual-standard document. It preserves existing user direction while
 proposing a production and review process. The Bus Stop is the single pilot;

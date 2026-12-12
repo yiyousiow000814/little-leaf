@@ -27,6 +27,26 @@ func capture_draws(atlas):
 func rect(r):
 	return [r.position.x, r.position.y, r.size.x, r.size.y]
 
+const Furniture = preload("res://scripts/rendering/illustrated_furniture.gd")
+
+func placements():
+	var model = preload("res://scripts/core/cafe_model.gd").new()
+	var rows = {}
+	for item in model.catalog:
+		var turns = []
+		for turn in 4:
+			var parts = []
+			for part in model.placement_parts(item.kind, 0, 0, turn):
+				var bounds = model.furniture_bounds(part)
+				var art = model.furniture_art_kind(part.kind)
+				parts.append({"kind":part.kind,"art":art,
+					"sequence":Furniture.part_sequence(art, part.rot),
+					"anchor":[part.x,part.z],"turn":part.rot,
+					"bounds":[bounds.position.x,bounds.position.y,bounds.size.x,bounds.size.y]})
+			turns.append(parts)
+		rows["furniture:"+item.kind] = turns
+	return rows
+
 func _init():
 	var atlas = Atlas.new()
 	var image = Image.new()
@@ -46,6 +66,7 @@ func _init():
 		"size": [image.get_width(), image.get_height()],
 		"layout": [atlas.size.x, atlas.size.y],
 		"cells": cells,
+		"placements": placements(),
 		"draws": capture_draws(atlas),
 	}
 	print("FURNITURE_REGIONS ", JSON.stringify(report, "", true, true))

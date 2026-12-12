@@ -1,5 +1,7 @@
 # Geometry QA
 
+[Master geometry and offline export](../art-audio/master-geometry.md) define the dimensional reference and calibration procedure.
+
 **Milestone status: incomplete.** This increment establishes an offline
 registry, measured rule results, geometry predicates, a conjunctive constraint
 evaluator and a coordinate capture. Qualification and calibration remain open.
