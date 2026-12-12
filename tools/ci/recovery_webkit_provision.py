@@ -242,7 +242,9 @@ def main(core, out):
         selected = operations(plan)
     except ValueError:
         for row in plan.splitlines():
-            if row.startswith(("Inst ", "Conf ")):
+            if row.startswith(("Inst ", "Conf ")) and (
+                "14.2.0-4ubuntu2" in row or re.search(r"\) \[[^\]]+\]$", row)
+            ):
                 print("APT plan:", row, file=sys.stderr)
         raise
     (out/"webkit-transaction.json").write_text(json.dumps({
