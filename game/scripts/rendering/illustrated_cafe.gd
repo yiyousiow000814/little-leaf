@@ -1993,14 +1993,14 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		and not bool(options.get("reach_overlay",false))
 		and not bool(options.get("dismounting",false))
 	)
-	# In the negative half-cycle the sweep brush remains at the pan lip.
-	# Keep the service clock live for contact and the phase-1 pickup.
+	# Only the initial broom stance is static. Retain the live stroke through removal.
+	# Keep the service clock live even when the stance commands are reused.
 	var quiet_sweep: bool = false
-	if _native_guest_progress_key and _native_indoor_sweep_call and canvas_stream.active and use_native_object_nodes and staff and role=="cleaner" and action=="sweeping" and tool=="broom" and not seated and not moving and progress>=.500001 and progress<=1.0:
+	if _native_guest_progress_key and _native_indoor_sweep_call and canvas_stream.active and use_native_object_nodes and staff and role=="cleaner" and action=="sweeping" and tool=="broom" and not seated and not moving and progress>=0.0 and progress<=DirectionalCharacter.CleaningPose.SWEEP_START:
 		var blend: float = float(options.get("blend",0.0))
 		quiet_sweep = blend>=0.0 and blend<=.02 and float(options.seat_mix)==0.0 and not bool(options.get("dismounting",false)) and not bool(options.get("reach_overlay",false)) and not bool(options.get("hide_reach",false))
 	var retain_contact_clock: bool = retained_standby or quiet_guest or quiet_sweep
-	var visual_progress: float = .75 if quiet_sweep else (0.0 if retain_contact_clock else progress)
+	var visual_progress: float = 0.0 if retain_contact_clock else progress
 	if retain_contact_clock:options.progress=visual_progress
 	if quiet_sweep:
 		options.cooking_elapsed=0.0
@@ -2290,7 +2290,8 @@ func _cup(bottom:Vector2,filled=true,surface_shadow=true):
 	if level>.01:
 		var surface=-.8-5.8*level;var wide=2.3+.7*level
 		rounded_poly([bottom+Vector2(-wide,surface),bottom+Vector2(wide,surface),bottom+Vector2(2.3,-.8),bottom+Vector2(-2.3,-.8)],.7,"e7bd68")
-		ellipse(bottom+Vector2(0,surface),Vector2(wide,1.1),"f3ce80")
+		# The shallow first pour cannot extend below the planted base.
+		ellipse(bottom+Vector2(0,surface),Vector2(wide,minf(1.1,-surface-.1)),"f3ce80")
 	art_polyline(PackedVector2Array([bottom+Vector2(-3.7,-8.5),bottom+Vector2(-2.8,0),bottom+Vector2(2.8,0),bottom+Vector2(3.7,-8.5)]),col("a8b7a1"),.7)
 	outlined_ellipse(bottom+Vector2(0,-CUP_RIM_HEIGHT),Vector2(3.7,1.4),"d4ddc6","f4efd7",.8)
 	line(bottom+Vector2(-2.3,-7.4),bottom+Vector2(-1.8,-2.3),Color(1,1,.92,.6),.8)
@@ -2532,7 +2533,9 @@ func _station_drink_fill(record:Dictionary,item_id:int)->float:
 	# when its own waiter has started the fill at that station.
 	for staff in game.staff_states:
 		if int(staff.get("art_target_id",-1))==item_id and str(staff.get("art_action",""))=="preparing_drink" and int(staff.get("art_guest_id",-1))==int(record.guest.id) and int(staff.job_token)==int(record.token):
-			return clampf(float(staff.art_phase),0.0,1.0)
+			# Show the empty glass on placement and settle the liquid before
+			# pickup. Only the presentation changes, never the service clock.
+			return clampf((float(staff.art_phase)-.15)/.70,0.0,1.0)
 	return -1.0
 
 func _stove_food_remaining(item_id:int) -> float:
