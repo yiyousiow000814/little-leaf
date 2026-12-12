@@ -27,26 +27,23 @@ Reuse these maintained contracts rather than restating their implementation:
 - [Assets, licenses and provenance](README.md): permissions and existing notices.
 - [Character source contract](../design/cute-staff-accessories-011.md): the
   separate character pipeline and its current roadmap gate.
-- [Walking animation](../../game/scripts/rendering/illustrated_motion.gd) defines
-  the shared guest and staff gait. `STRIDE_PIXELS` uses the 2:1 floor projection,
-  `STANCE_FRACTION` sets the nominal planted share of a stride, `FOOT_LIFT` sets
-  swing height in pixels, and `SETTLE_SECONDS` sets the return-to-rest duration.
-  The renderer advances the gait from distance traveled. Gameplay movement
-  speeds are set separately.
+- [Walking animation](../../game/scripts/rendering/illustrated_motion.gd) owns
+  projected stride, stance, foot lift and settling. Shared guest and staff gait
+  follows distance traveled. Gameplay owns speed.
 - [Rendering and performance](../testing/rendering-performance.md): retained
   resources, pixel correctness and completed-frame measurement.
 - [Memory regression](../testing/memory-regression.md): lifecycle evidence when
   the change affects allocations, caches or teardown.
 - [Development](../development/README.md) and [release](../release/README.md):
-  Godot **4.6.3**, GL Compatibility, matching templates, import/source/atlas
-  qualification and publication gates. Existing guards are not weakened here.
+  [pinned Godot and templates](../../tools/ci/toolchain.json), GL Compatibility,
+  [atlas guards](../../tests/tooling/test_prebaked_atlas_guard.py), source/import
+  qualification and publication gates.
 
 Historical studies under this directory retain their dates and approval limits.
 Where they conflict with newer explicit user direction, record the discrepancy
 and obtain the scoped evidence; do not treat an old document as new approval.
 
-The renderer-owned canonical home is `docs/development/depth-occlusion.md`.
-Its [depth and occlusion contract](../development/depth-occlusion.md)
+The renderer's [depth and occlusion contract](../development/depth-occlusion.md)
 records anchors, footprint versus occluding parts, pass/native order and cache
 ownership, bounded actor/tree and Decorate observations, and remaining cases.
 The documented observations do not establish user visual approval of the renderer
@@ -180,7 +177,7 @@ asset count. Retain existing scoped receipts without promoting a whole category.
 | Category | Verified source entry points | Coverage and next evidence |
 | --- | --- | --- |
 | Outdoor | [exterior](../../game/scripts/world/exterior_environment.gd), [stop pedestrians](../../game/scripts/world/bus_stop_pedestrians.gd) | R1 rejected; R2/R3 direction inspected. Other exterior art **Uninspected** for this audit. Single Bus Stop pilot needs editable/export and actual scene evidence. |
-| Building | [wall painter](../../game/scripts/rendering/illustrated_walls.gd), [openings](../../game/scripts/cafe_wall_openings.gd) | **Uninspected** at asset level. Inspect shell/door/window scale, joins, alpha and people crossing the relevant boundaries. |
+| Building | [wall painter](../../game/scripts/rendering/illustrated_walls.gd), [openings](../../game/scripts/gameplay/cafe_wall_openings.gd) | **Uninspected** at asset level. Inspect shell/door/window scale, joins, alpha and people crossing the relevant boundaries. |
 | Furniture | [illustration/chair](../../game/scripts/rendering/illustrated_cafe.gd), [dining styles](../../game/scripts/rendering/dining_style_art.gd), [atlas painter](../../game/scripts/rendering/furniture_atlas_painter.gd) | **Uninspected** at asset level; basic-chair source discrepancy above is Pending pixel audit. Include empty/occupied contact and rotations; do not start an unsolicited fix. |
 | Equipment | [furniture/kitchen](../../game/scripts/rendering/illustrated_furniture.gd), [checkout](../../game/scripts/rendering/cafe_checkout_art.gd), [sink](../../game/scripts/rendering/cafe_sink_wash_art.gd) | **Uninspected** here. Review real service phases, hand/plate contact and rim/local occlusion using the owning candidate. |
 | Characters/animals | [directional art](../../game/scripts/rendering/directional_character_art.gd), [heads](../../game/scripts/rendering/character_head_painter.gd) | **Uninspected** for a new system audit; character/wardrobe authoring and activation remain paused. Preserve the separate existing Blender direction. |

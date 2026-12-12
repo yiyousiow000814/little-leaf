@@ -75,6 +75,11 @@ func run():
 	persist_theme(Catalog.AUTOMATIC);game._switch_music("busy");game.music_age=11.0
 	game._toggle_edit();game._music_tick(300.0);game._toggle_edit()
 	check(game.music_state=="busy" and is_equal_approx(game.music_age,11.0),"Automatic restores the actual previous busy state without recomputing it")
+	check(game.model.customers.size()<3,"Quiet fixture requests service music")
+	game._music_tick(4.0)
+	check(game.music_state=="busy" and is_equal_approx(game.music_age,15.0),"Automatic holds the restored state through exactly 15 seconds")
+	game._music_tick(.001)
+	check(game.music_state=="service" and is_zero_approx(game.music_age),"Automatic switches after 15 seconds of gameplay")
 	# A deliberate user choice made inside Decorate applies when that context ends.
 	persist_theme("cloverlight-phrasefix-r3");game._toggle_edit()
 	var decorate_generation=game.music_fade_generation

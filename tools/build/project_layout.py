@@ -4,6 +4,11 @@ import re
 import shutil
 
 
+# These canonical repository layers have explicit staging owners. Allowing a
+# copy under game/ would attach host, test, or publication inputs to a package.
+_RESERVED_GAME_ROOTS = ('.github', 'docs', 'platform', 'tests', 'tools', 'web')
+
+
 def game_root(repository):
     repository = Path(repository)
     return repository / 'game' if (repository / 'game/project.godot').is_file() else repository
@@ -44,6 +49,14 @@ def stage_project(repository, destination, *, tests=False, ignore=None):
     """One canonical production tree; overlays exist only in disposable copies."""
     repository, destination = Path(repository), Path(destination)
     root = game_root(repository)
+    if root != repository:
+        # Inspect directory entries without following them. A dangling Windows
+        # junction can report both exists() and is_symlink() as false.
+        conflicts = sorted(entry.name for entry in root.iterdir()
+                           if entry.name.casefold() in _RESERVED_GAME_ROOTS)
+        if conflicts:
+            paths = ', '.join(f'game/{name}' for name in conflicts)
+            raise ValueError(f'Repository layers must remain outside game/: {paths}')
     shutil.copytree(root, destination, ignore=ignore)
     if root != repository:
         shutil.copytree(repository / 'platform/web', destination / 'web', ignore=ignore)

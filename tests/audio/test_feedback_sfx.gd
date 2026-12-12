@@ -9,8 +9,15 @@ class DisposableSettings extends "res://scripts/ui/cafe_settings.gd":
 	# Exercise actual playback/controls without reading original preferences.
 	func load_preferences(): _apply_buses()
 	var cues: Array[String] = []
+	var pending_capture: AudioEffectCapture
+	var cue_frame := -1
 	func play_sfx(kind = "click"):
 		cues.append(kind)
+		if pending_capture != null:
+			# Sample once at dispatch. Pointer validation can span mixer blocks
+			# and the later overlapping click must not move the time origin.
+			cue_frame = pending_capture.get_frames_available()
+			pending_capture = null
 		super.play_sfx(kind)
 
 class Owner extends Node:
@@ -211,6 +218,24 @@ func is_cue_playing(owner, stream: AudioStream = null) -> bool:
 func stop_voice_players(owner) -> void:
 	for player in voice_players(owner): player.stop()
 
+func placement_origin(capture: AudioEffectCapture, owner) -> int:
+	# A mixer block may finish between the request and the real player start.
+	# Measure decoder priming from the same WAV, never from the tail under test.
+	var reference := Feedback.PLACE.instantiate_playback()
+	reference.start()
+	var initial := reference.get_playback_position()
+	reference.stop()
+	var rate := AudioServer.get_mix_rate()
+	for player in voice_players(owner):
+		if player.playing and player.stream == Feedback.PLACE:
+			# Take one consistent snapshot after the ordinary transaction.
+			AudioServer.lock()
+			var captured := capture.get_frames_available()
+			var position := player.get_playback_position()
+			AudioServer.unlock()
+			return captured - roundi((position - initial) * rate)
+	return -1
+
 func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Dictionary:
 	stop_voice_players(owner)
 	await create_timer(0.10).timeout
@@ -218,8 +243,8 @@ func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Diction
 	var frames := PackedVector2Array()
 	for i in range(3):
 		await create_timer(0.01).timeout
-	var lead := capture.get_frames_available()
-	if lead > 0: frames.append_array(capture.get_buffer(lead))
+	settings.cue_frame = -1
+	settings.pending_capture = capture
 	if mode == "click": settings.play_sfx("click")
 	else:
 		var pointer = PlacementPointer.new(owner)
@@ -229,6 +254,13 @@ func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Diction
 		pointer._release_left(Vector2.ZERO)
 		check(not owner.model.get_item(id).is_empty(), "Overlap take committed actual Decorate placement " + mode)
 		owner.interaction=null
+	var requested: int = settings.cue_frame
+	settings.pending_capture = null
+	check(requested >= 0, "Production cue dispatched " + mode)
+	if requested < 0: return {}
+	var lead := requested if mode == "click" else placement_origin(capture, owner)
+	check(lead >= requested, "Playback origin follows the cue request " + mode)
+	if lead < requested: return {}
 	var started := Time.get_ticks_msec()
 	var reported := false
 	var both := false
@@ -242,18 +274,24 @@ func take(capture: AudioEffectCapture, owner, settings, mode: String) -> Diction
 		if n>0: frames.append_array(capture.get_buffer(n))
 	var rate := AudioServer.get_mix_rate()
 	var first := -1
-	for i in frames.size():
+	for i in range(lead,frames.size()):
 		if frames[i].length_squared()>0.00001:
 			first=i
 			break
-	check(first>=0,"Mixer records cue onset "+mode)
-	if first<0:return {}
 	var from := lead+int(.205*rate)
-	var to := mini(lead+int(.435*rate),frames.size())
+	var to := lead+int(.435*rate)
+	check(first>=0,"Mixer records cue onset "+mode)
+	check(frames.size()>=to, "Mixer supplied the complete tail window " + mode)
+	var receipt := {"cue_frame":requested,"origin_frame":lead,"first_signal_frame":first,"frames":frames.size(),
+		"discarded":capture.get_discarded_frames(),"rate":rate,"both":both}
+	if first<0 or frames.size()<to:
+		print("SFX_INCOMPLETE ",mode," ",JSON.stringify(receipt))
+		return {}
 	var sum := 0.0
 	for i in range(from,to):sum+=frames[i].length_squared()
 	var rms := sqrt(sum/maxi(1,2*(to-from)))
-	return {"tail_db":linear_to_db(maxf(1.0e-8,rms)),"both":both,"frames":frames.size(),"discarded":capture.get_discarded_frames()}
+	receipt.tail_db = linear_to_db(maxf(1.0e-8,rms))
+	return receipt
 
 func verify_overlap(owner,settings) -> void:
 	var bus := AudioServer.get_bus_index("SFX")

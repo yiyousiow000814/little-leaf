@@ -10,6 +10,7 @@ from unittest import mock
 import yaml
 
 from tools.ci import engine_shards as shards
+from tests.tooling.runner_shell import local_bash
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,15 +35,17 @@ class NineEngineShardsTests(unittest.TestCase):
             self.assertEqual(command['env']['ENGINE_COUNT'], '${{ needs.guard.outputs.engine_count }}')
             self.assertIn('--count "$ENGINE_COUNT"', command['run'])
         with tempfile.TemporaryDirectory() as td:
+            bash = local_bash()
+            self.assertIsNotNone(bash, "Bash is required for the workflow matrix check")
             dest = Path(td) / 'out'
             for parallel, count in (('true', 9), ('false', 5)):
-                subprocess.run(['bash', '-c', selection['run']], check=True,
+                subprocess.run([bash, '-c', selection['run']], check=True,
                                env={**os.environ, 'PARALLEL_CI': parallel, 'GITHUB_OUTPUT': str(dest)})
                 output = dict(row.split('=', 1) for row in dest.read_text().splitlines())
                 self.assertEqual(int(output['count']), count)
                 self.assertEqual(json.loads(output['matrix']), list(range(count)))
                 dest.unlink()
-            refused = subprocess.run(['bash', '-c', selection['run']], capture_output=True,
+            refused = subprocess.run([bash, '-c', selection['run']], capture_output=True,
                                     env={**os.environ, 'PARALLEL_CI': '', 'GITHUB_OUTPUT': str(dest)})
             self.assertNotEqual(refused.returncode, 0)
             self.assertFalse(dest.exists())
@@ -66,8 +69,10 @@ class NineEngineShardsTests(unittest.TestCase):
     def test_nine_reports_require_all_imports_staff_and_current_attempt(self):
         names = shards.suite_names()
         assignments = shards.plan(9)
-        with tempfile.TemporaryDirectory() as directory, mock.patch.dict(
-                os.environ, {'GITHUB_RUN_ID': 'piloted', 'GITHUB_RUN_ATTEMPT': '2'}):
+        # Rebuilding the native Windows environment can drop empty Git config
+        # values and break later subprocesses. Scope this to the reader.
+        runner = mock.Mock(wraps=os, environ={'GITHUB_RUN_ID': 'piloted', 'GITHUB_RUN_ATTEMPT': '2'})
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(shards, 'os', runner):
             folder = Path(directory)
             paths = []
             for i, suites in enumerate(assignments):

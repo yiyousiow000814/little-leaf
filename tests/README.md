@@ -25,16 +25,21 @@ staging. `tools/ci/engine_shards.py` imports the same canonical list; do not add
 second runner or suite registry. Update direct resource consumers atomically
 when moving a suite, and retain its `.uid`.
 
-From the repository root on Linux or macOS, run one focused, headless engine
-regression using a disposable project and synthetic saves:
+Run from the repository root with a fresh report path. The headless runner
+stages a disposable project and synthetic saves.
 
 ```sh
 python3 tests/run_integration_candidate.py --only test_fresh_service --output "$(mktemp -d)/report"
 ```
 
-See the [developer testing guide](../docs/development/README.md#test) for
-prerequisites and `GODOT_BIN` setup. This check provides no browser, visual,
-or release acceptance.
+On Windows PowerShell,
+
+```powershell
+python tests/run_integration_candidate.py --only test_fresh_service --output "$env:TEMP\leaf-$(New-Guid)"
+```
+
+See [setup](../docs/development/README.md#test) for Windows, Linux and macOS.
+Browser, visual and release acceptance remain separate.
 
 The five root files are this README, `__init__.py`,
 `run_integration_candidate.py`, `run_build_tiles_ui.py` and
