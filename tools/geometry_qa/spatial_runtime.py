@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from math import isfinite
 
-from .spatial import reachable_paths
+from .spatial import Rect, reachable_paths, segment_distance, swept_disk_clearance
 
 CAPTURE_KIND = "godot-production-spatial-api-v1"
 CAPTURE_MARKER = "GEOMETRY_SPATIAL_OBSERVATIONS "
@@ -25,24 +25,36 @@ DINING = {
 # Rotation zero faces south in the model's x/z grid. These are literal
 # fixture locations about origin (4,4), independent of the placement code.
 SEAT_CELLS = ((4, 5), (3, 4), (4, 3), (5, 4))
+# Split the west edge at the door. A segment crossing the plane of the
+# wall is legal only if it misses both finite solid spans.
+WEST_SPANS = (((0, 0), (0, 5)), ((0, 6), (0, 9)))
+WEST_PATHS = {
+    "wall_cross": ((-2, 4.5), (2, 4.5)),
+    "wall_cross_reverse": ((2, 4.5), (-2, 4.5)),
+    "wall_ends_before_point": ((-2, 9.2), (2, 9.2)),
+    "door_cross": ((-2, 5.5), (2, 5.5)),
+    "door_diagonal_into_jamb": ((-2, 3.5), (2, 6.25)),
+}
+PLANT_TILE = Rect((6, 4), (7, 5))
+STAFF_CENTERS = {
+    "plant_body_penetration": (7.29, 4.5),
+    "plant_body_clear": (7.31, 4.5),
+    "plant_body_corner_clear": (7.22, 5.22),
+}
 DIRECTION_CONSTRAINTS = {
     "door_grid": ("GEO20", False),
     "wall_grid": ("GEO20", True),
     "wall_grid_reverse": ("GEO20", True),
-    "wall_cross": ("GEO18", True),
-    "wall_cross_reverse": ("GEO18", True),
-    "wall_ends_before_point": ("GEO18", False),
-    "door_cross": ("GEO18", False),
-    "door_diagonal_into_jamb": ("GEO18", True),
+    **{name: ("GEO18", any(segment_distance(*path, *span) == 0 for span in WEST_SPANS))
+       for name, path in WEST_PATHS.items()},
 }
 CLEARANCE_CONSTRAINTS = {
     "dining_unowned_seat": ("GEO16", "dining:table_set", False),
     "dining_owned_seat": ("GEO16", "dining:table_set", True),
     "dining_occupied_seat": ("GEO18", "dining:table_set", False),
     "dining_free_seat": ("GEO18", "dining:table_set", True),
-    "plant_body_penetration": ("GEO18", "furniture:plant", False),
-    "plant_body_clear": ("GEO18", "furniture:plant", True),
-    "plant_body_corner_clear": ("GEO18", "furniture:plant", True),
+    **{name: ("GEO18", "furniture:plant", swept_disk_clearance(p, p, .30, PLANT_TILE) > 0)
+       for name, p in STAFF_CENTERS.items()},
     "rug_body_overlap": ("GEO18", "furniture:rug", True),
 }
 _GROUND_EPSILON = 0.00001

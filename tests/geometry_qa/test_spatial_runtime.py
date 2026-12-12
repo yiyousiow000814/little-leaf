@@ -1,5 +1,15 @@
 """Independent controls for the scoped live-model spatial evidence adapter."""
+from copy import deepcopy
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+
+from tools.geometry_qa.coverage_policy import coverage_contract
+from tools.geometry_qa.native import ASSEMBLY_MUTATIONS, SPATIAL_MUTATIONS, verify_spatial_fault
+from tools.geometry_qa.registry import Asset, DINING as DINING_SOURCE, MODEL, OPENINGS
+from tools.geometry_qa.report import build_report
+from tools.geometry_qa.runtime_evidence import spatial_results
 
 from tools.geometry_qa.spatial_runtime import (
     CAPTURE_KIND,
@@ -62,6 +72,69 @@ def compare(receipt):
 
 
 class SpatialRuntimeTests(unittest.TestCase):
+    def test_only_spatial_cases_with_corresponding_mutation_evidence_qualify(self):
+        assets = [Asset(f"dining:{kind}", "dining", DINING_SOURCE) for kind in DINING]
+        assets.extend([Asset("furniture:plant", "furniture", MODEL), Asset("opening:door", "opening", OPENINGS),
+                       Asset("dining:future", "dining", DINING_SOURCE)])
+        receipt = control_receipt()
+        spatial = [{"id": m.id, "evidence": "spatial", "status": "PASS"} for m in SPATIAL_MUTATIONS]
+        owned = [{"id": m.id, "evidence": "owned", "status": "PASS", "control_evidence": "assembly"}
+                 for m in ASSEMBLY_MUTATIONS if m.rule == "GEO15"]
+
+        def passing(faults):
+            with TemporaryDirectory() as folder:
+                path = Path(folder) / "spatial.json"
+                path.write_text(json.dumps(receipt))
+                rows = [row for row in spatial_results(path, REVISION, faults=faults)
+                        if row.asset_id in {asset.id for asset in assets}]
+            report = build_report(REVISION, assets, rows, contract=coverage_contract(assets))
+            return {(row["asset_id"], row["rule"]) for row in report["matrix"] if row["status"] == "PASS"}
+
+        footprints = {(f"dining:{kind}", "GEO16") for kind in DINING}
+        collisions = {("furniture:plant", "GEO18"), ("opening:door", "GEO18")}
+        self.assertEqual(passing([]), set())
+        self.assertEqual(passing(spatial + owned), footprints | collisions)
+        oak = {"id": "reversed painter order", "status": "PASS"}
+        self.assertEqual(passing(spatial + owned + [oak]), footprints | collisions)
+        self.assertEqual(passing(spatial[1:]), collisions)
+        self.assertEqual(passing(spatial[:1] + owned[:1]), footprints - {("dining:table_set_legacy_bench", "GEO16")})
+        unbound = [dict(fault, control_evidence="") for fault in owned]
+        self.assertEqual(passing(spatial[:1] + unbound), footprints - {("dining:table_set_legacy_bench", "GEO16")})
+        del receipt["dining"]["table_set_retro/1"]["installed"]
+        del receipt["clearance"]["plant_body_corner_clear"]
+        receipt["door"]["door_cross"] = True
+        self.assertEqual(passing(spatial + owned), footprints - {("dining:table_set_retro", "GEO16")})
+        receipt["source_revision"] = "b" * 40
+        self.assertEqual(passing(spatial + owned), set())
+
+    def test_exact_mutant_effects_with_unchanged_controls(self):
+        original = control_receipt()
+        baseline = compare(original)
+        control = {(r.rule, r.case) for r in baseline.values()}
+        rotation, wall, body = SPATIAL_MUTATIONS
+        rotated = deepcopy(original)
+        for key, row in rotated["dining"].items():
+            turn = int(key[-1])
+            x, z = [(3, 4), (4, 3), (5, 4), (4, 5)][turn]
+            for field in ("preview", "installed"):
+                if field in row:
+                    row[field][1][1:3] = [x, z]
+        rotated["clearance"].update(dining_unowned_seat=True, dining_occupied_seat=True)
+        tunnel = deepcopy(original)
+        tunnel["door"].update(wall_cross=False, wall_cross_reverse=False, door_diagonal_into_jamb=False)
+        inflated = deepcopy(original)
+        inflated["clearance"].update(plant_body_clear=False, plant_body_corner_clear=False)
+        for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3), (body, inflated, 2)):
+            rows = tuple(compare(data).values())
+            self.assertEqual(verify_spatial_fault(mutation, control, rows), count)
+            for broken in (rows[1:], rows + rows[:1], tuple(
+                    baseline[r.case] if r.case != mutation.case else r for r in rows)):
+                with self.assertRaisesRegex(ValueError, "across spatial cases"):
+                    verify_spatial_fault(mutation, control, broken)
+        rotated["dining"]["table_set/0"]["preview"][1][1] = 42
+        with self.assertRaisesRegex(ValueError, "expected a quarter turn"):
+            verify_spatial_fault(rotation, control, tuple(compare(rotated).values()))
+
     def test_complete_control_passes_and_records_scope(self):
         observed = compare(control_receipt())
         self.assertEqual(len(observed), 101)

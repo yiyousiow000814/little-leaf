@@ -130,7 +130,7 @@ def main(argv=None):
         if args.assembly_capture is not None:
             results.extend(assembly_results(args.assembly_capture, revision, scoped_faults))
         if args.spatial_capture is not None:
-            results.extend(spatial_results(args.spatial_capture, revision))
+            results.extend(spatial_results(args.spatial_capture, revision, faults=scoped_faults))
         if args.drink_capture is not None:
             results.extend(spatial_results(args.drink_capture, revision, drinks=True, faults=scoped_faults))
         if args.self_occlusion_mutation_captures is not None and args.self_occlusion_captures is None:

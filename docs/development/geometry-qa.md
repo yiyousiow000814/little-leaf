@@ -72,6 +72,30 @@ default and three steps out. Only columns with matching pavement-free asphalt
 on both sides supply pale-line evidence. This diagnostic neither changes the
 game nor qualifies the curb, traffic or the full raster outside these samples.
 
+### Logical footprints and intersections
+
+GEO16 places a table at (4, 4) and its seat one tile south, west, north
+or east in successive turns. Both members must keep the requested turn.
+Require the preview and owned-cell decision for all five sets, then actual
+placement and installed cells for all four purchasable sets. The legacy
+bench instead requires the [owned pair](../design/owned-storage.md#reuse-and-interaction)
+assembly replay, including relocation via either member after migration.
+At the south edge of the [starter grid](../design/starter-wall-grid-segments.md),
+the shared placement path must reject a seat outside ownership and accept
+the inward turn. Advancing only the seat offset by a quarter turn must
+change all 20 previews, 16 installations and exactly the unowned and
+occupied seat decisions. An arbitrary wrong footprint cannot satisfy this test.
+
+GEO18 tests a [0.30-tile body radius](stove-work-reservation.md) against
+the plant's unit cell. The center is 0.29 or 0.31 tiles from its east side,
+or 0.22 tiles beyond each edge of its southeast corner. Inflating the
+radius to 0.36 must reject both previously clear positions. For the west
+starter wall, intersect each path with the two finite solid spans on x = 0,
+z = 0–5 and 6–9. Ignoring collision must alter both solid crossings and
+the diagonal through the jamb, while the central doorway and path beyond
+the wall remain clear. Require all unaffected controls in each replay.
+These checks cover logical placement and line segments only.
+
 ### Station containment
 
 GEO19 at the beverage station requires one vessel from placement to pickup
@@ -141,9 +165,9 @@ outstanding production acceptance.
 | GEO13 | Support | Tray and sink anchors | support predicate and tray anchor adapter | Source support mutations | Open | Observe cup/pan footprints and load contact |
 | GEO14 | Fit & Clearance | Clearance and workface tests | interval and outlet clearance probes | Source outlet mutations | Open | Full swept clearance through interactions |
 | GEO15 | Modular Connection | Five dining products including the owned-only bench | Four turns, migration, reconnect from either member and invalid links | Require both seat-direction and detached-link production faults across all products | Open | Logical pair only. Wall joints and rendered docking remain separate |
-| GEO16 | Footprint | Starter grid and physical placement | footprint and source adapter | Offline rotation and ownership | Open | Capture actual placements and generated members |
+| GEO16 | Footprint | Dining pairs and starter grid | Logical cell offsets and ownership | Four turns and injected seat rotation | Open | Other footprints and expanded plots |
 | GEO17 | Volume | Starter wall and slot extents | prism predicates | Offline bounds | Open | Calibrate occupied vertical extents |
-| GEO18 | Intersection | Wall collision and floor approach | prism overlap and swept disk clearance | Offline intersections and tangency | Open | Observe collision volumes and allowed overlaps |
+| GEO18 | Intersection | Starter door and plant placement | Finite segment and disk clearance | Wall bypass and inflated radius | Open | Other volumes and allowed overlaps |
 | GEO19 | Containment | Cup and sink contacts | opening and containment predicates | Station glass with two source faults | Open | Sink and carried liquid |
 | GEO20 | Accessibility | Guest/staff path rules | independent reachability and apertures | Offline witness paths | Open | Production paths and blocking transitions |
 | GEO21 | Skeleton | Character pose traces | skeleton requirements | Offline graph controls | Open | Species rest-pose joint metadata |

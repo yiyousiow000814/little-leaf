@@ -1,5 +1,6 @@
 """Reviewed acceptance cases for geometry with an existing authority."""
 from .assembly_runtime import DINING_KINDS, DINING_SOURCE
+from .registry import MODEL, OPENINGS
 from .report import CaseRequirement, CoverageContract, Exemption
 
 WORLD_UNITS = "docs/art-audio/ART_BIBLE.md#world-units-and-normal-scale-calibration"
@@ -38,6 +39,32 @@ DINING_CASES = {
 }
 
 
+SPATIAL_REFERENCE = "docs/development/geometry-qa.md#logical-footprints-and-intersections"
+# Each authority binds a reviewed asset, a specific production fault anchor
+# and mandatory observations. Future variants require explicit review.
+SPATIAL_CASES = {
+    (f"dining:{kind}", "GEO16"): (
+        DINING_SOURCE, "dining/table_set/0/preview",
+        tuple(
+            f"dining/{kind}/{turn}/{field}" for turn in range(4)
+            for field in (("preview", "owned_clear") if seat == "bench"
+                          else ("preview", "owned_clear", "placed", "installed"))
+        ) + (("clearance/dining_owned_seat", "clearance/dining_unowned_seat") if kind == "table_set" else ()),
+    ) for kind, (_, seat) in DINING_KINDS.items()
+}
+SPATIAL_CASES.update({
+    ("furniture:plant", "GEO18"): (
+        MODEL, "clearance/plant_body_clear",
+        ("clearance/plant_body_penetration", "clearance/plant_body_clear", "clearance/plant_body_corner_clear"),
+    ),
+    ("opening:door", "GEO18"): (
+        OPENINGS, "door/wall_cross",
+        ("door/wall_cross", "door/wall_cross_reverse", "door/wall_ends_before_point",
+         "door/door_cross", "door/door_diagonal_into_jamb"),
+    ),
+})
+
+
 # Logical volume of the station glass, before corner trim or painter occlusion.
 # Closed half-planes bound the liquid. Visible flow must enter the rim chord.
 CUP_REFERENCE = "docs/development/geometry-qa.md#station-containment"
@@ -53,6 +80,10 @@ CUP_CASES = tuple(
 def coverage_contract(assets):
     required, exempt = {}, {}
     for asset in assets:
+        for rule in ("GEO16", "GEO18"):
+            spec = SPATIAL_CASES.get((asset.id, rule))
+            if spec and asset.registered and asset.source == spec[0]:
+                required[asset.id, rule] = tuple(CaseRequirement(case, SPATIAL_REFERENCE) for case in spec[2])
         if (asset.registered and asset.id == "furniture:beverage"
                 and asset.source == "game/scripts/core/cafe_model.gd"):
             required[asset.id, "GEO19"] = tuple(CaseRequirement(case, CUP_REFERENCE) for case in CUP_CASES)

@@ -84,10 +84,12 @@ def oak_results(root, revision, paths, mutation_paths=None):
 
 
 def fixture_mutations(root, revision, path, suite, baseline_path):
-    from .native import mutation_suite, verify_action_fault, verify_dining_fault, verify_drink_fault
+    from .native import (
+        mutation_suite, verify_action_fault, verify_dining_fault, verify_drink_fault, verify_spatial_fault,
+    )
 
     _, _, comparator, mutations = mutation_suite(suite)
-    control_payload, _ = _payload(baseline_path)
+    control_payload, control_evidence = _payload(baseline_path)
     controls = comparator(control_payload, expected_source_revision=revision)
     if not controls or any(row.status != "PASS" for row in controls):
         raise ValueError(f"{suite}: mutation evidence requires a complete passing control")
@@ -112,6 +114,8 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
             verify_dining_fault(mutation, {(row.rule, row.case) for row in controls}, cases)
         if suite == "drinks":
             verify_drink_fault(mutation, {(row.rule, row.case) for row in controls}, cases)
+        if suite == "spatial":
+            verify_spatial_fault(mutation, {(row.rule, row.case) for row in controls}, cases)
         observations = [row for row in cases if (row.rule, row.case) == (mutation.rule, mutation.case)]
         observation = observations[0] if len(observations) == 1 else None
         if (
@@ -126,13 +130,13 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
         )
         yield {
             "id": mutation.id, "status": "PASS" if detected else "FAIL",
-            "scope": f"{suite}/{mutation.case}", "evidence": evidence,
+            "scope": f"{suite}/{mutation.case}", "evidence": evidence, "control_evidence": control_evidence,
         }
 
 
 def spatial_results(path, revision, *, drinks=False, action=None, faults=()):
-    from .coverage_policy import CUP_CASES, CUP_REFERENCE
-    from .native import DRINK_MUTATIONS
+    from .coverage_policy import CUP_CASES, CUP_REFERENCE, SPATIAL_CASES, SPATIAL_REFERENCE
+    from .native import ASSEMBLY_MUTATIONS, DRINK_MUTATIONS, SPATIAL_MUTATIONS
     from .spatial_drinks import compare_drinks, first_pour
     from .spatial_runtime import compare_spatial
 
@@ -144,8 +148,26 @@ def spatial_results(path, revision, *, drinks=False, action=None, faults=()):
     required = {m.id for m in DRINK_MUTATIONS}
     replayed = {f["id"]: f["evidence"] for f in faults if f["id"] in required and f["status"] == "PASS"}
     measurements = comparator(payload, expected_source_revision=revision)
+    spatial_proofs = {}
     if drinks:
         measurements = (*measurements, *first_pour(payload, revision))
+    elif not action:
+        anchors = {m.case: m.id for m in SPATIAL_MUTATIONS}
+        owned = {m.id for m in ASSEMBLY_MUTATIONS if m.rule == "GEO15"}
+        relevant = set(anchors.values()) | owned
+        passed = {f["id"]: f for f in faults if f["id"] in relevant and f["status"] == "PASS"}
+        for key, (_, anchor, _) in SPATIAL_CASES.items():
+            needed = {anchors[anchor]}
+            if key[0] == "dining:table_set_legacy_bench":
+                # No new bench purchases. Assembly replay requires the complete
+                # migrated control, including relocation via both member IDs.
+                if len(owned) != 2 or not all(passed.get(name, {}).get("control_evidence") for name in owned):
+                    continue
+                needed.update(owned)
+            if needed <= passed.keys():
+                proofs = {passed[name]["evidence"] for name in needed}
+                proofs.update(passed[name]["control_evidence"] for name in needed & owned)
+                spatial_proofs[key] = ", ".join(sorted(proofs))
     for row in measurements:
         finding = probe(
             row.asset_id, row.case, row.rule, row.status, row.measured,
@@ -155,6 +177,10 @@ def spatial_results(path, revision, *, drinks=False, action=None, faults=()):
         if drinks and row.case in CUP_CASES and len(required) == 2 and replayed.keys() == required:
             finding = replace(finding, scope="mandatory", qualification_ref=CUP_REFERENCE,
                               evidence=f"{finding.evidence} / {sorted(set(replayed.values()))}")
+        key = (row.asset_id, row.rule)
+        if key in spatial_proofs and row.case in SPATIAL_CASES[key][2]:
+            finding = replace(finding, scope="mandatory", qualification_ref=SPATIAL_REFERENCE,
+                              evidence=f"{finding.evidence} / {spatial_proofs[key]}")
         yield finding
 
 

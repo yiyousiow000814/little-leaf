@@ -234,6 +234,38 @@ def _verify_exact_faults(mutation, control, comparisons, failures, scope):
     return len(failures)
 
 
+def verify_spatial_fault(mutation, control, comparisons):
+    """Confirm every changed direction, collision and unaffected spatial case."""
+    from .assembly_runtime import DINING_KINDS
+    from .spatial import footprint
+
+    rotated = {}
+    if mutation.case == "dining/table_set/0/preview":
+        # The mutant advances only the seat offset. Both members must retain
+        # their requested kind, rotation and table anchor.
+        for kind, (_, seat) in DINING_KINDS.items():
+            for turn in range(4):
+                (cell,) = footprint([(0, 1)], (4, 4), turn + 1)
+                parts = [["table", 4, 4, turn], [seat, *cell, turn]]
+                for field in (("preview",) if seat == "bench" else ("preview", "installed")):
+                    rotated[f"dining/{kind}/{turn}/{field}"] = parts
+        failures = {("GEO16", case) for case in rotated}
+        failures.update({("GEO16", "clearance/dining_unowned_seat"),
+                         ("GEO18", "clearance/dining_occupied_seat")})
+    elif mutation.case == "door/wall_cross":
+        failures = {("GEO18", f"door/{case}") for case in
+                    ("wall_cross", "wall_cross_reverse", "door_diagonal_into_jamb")}
+    elif mutation.case == "clearance/plant_body_clear":
+        failures = {("GEO18", f"clearance/plant_body_{case}") for case in ("clear", "corner_clear")}
+    else:
+        raise ValueError(f"Unreviewed spatial mutation: {mutation.id}")
+    count = _verify_exact_faults(mutation, control, comparisons, failures, "spatial cases")
+    for row in comparisons:
+        if row.case in rotated and row.measured != rotated[row.case]:
+            raise ValueError(f"{mutation.id}: expected a quarter turn at {row.case}")
+    return count
+
+
 def verify_drink_fault(mutation, control, comparisons):
     """Require actual negative clearance at every affected vessel or visible pour."""
     pours = ("shallow", "quarter", "half", "three_quarters")
@@ -302,6 +334,9 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
             print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
         if suite == "drinks":
             count = verify_drink_fault(mutation, control, comparisons)
+            print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
+        if suite == "spatial":
+            count = verify_spatial_fault(mutation, control, comparisons)
             print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
         findings[mutation.id] = {
             "detected": len(matched) == 1 and matched[0].status == "FAIL",
