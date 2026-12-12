@@ -23,7 +23,12 @@ func _init():
 	var silhouettes=[]
 	for tree in Neighborhood.TREES:silhouettes.append(tree.variant)
 	check(silhouettes==["oak","airy","oak","columnar","airy","sapling"],"all existing placements keep their deterministic silhouette identity")
-	check(Neighborhood.greenery.trees.size()==3 and Neighborhood.greenery.pockets.size()==3,"distinct airy/columnar/sapling trees and fan/shrub/fern ground planting")
+	check(Neighborhood.greenery.trees.size()==3 and Neighborhood.greenery.pockets.size()==4,"original silhouettes and a small flower pocket share the same painter")
+	var starter=Rect2(0,0,12,9)
+	for plant in Neighborhood.GARDEN_POCKETS:
+		var anchor:Vector2=plant[0]
+		check(anchor.x>.5 and not starter.has_point(anchor),"garden pockets leave the starter floor and public sidewalk clear")
+		check(not Neighborhood.LOT.has_point(anchor) and not Neighborhood.PEDESTRIAN_LINK.has_point(anchor),"new garden pockets leave parking and its pedestrian link clear")
 	check(Neighborhood.SHELTER_BOARDING.size.x>=.88 and Neighborhood.SHELTER_BOARDING.position.x>=Neighborhood.SHELTER_ROOF.end.x,"open guest-width boarding corridor beyond roof supports")
 	for pocket in Neighborhood.POCKETS:check(not Neighborhood.SHELTER_BOARDING.has_point(pocket),"ground planting never occupies shelter boarding corridor")
 	var traffic=Traffic.new();var origin=Vector2(800,345);var tile=Vector2(33.54,16.77);var view=Rect2(0,0,1654,951)
