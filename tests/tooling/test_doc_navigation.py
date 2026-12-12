@@ -29,6 +29,9 @@ NAVIGATION = (
     "docs/design/music-catalog-config.md", "docs/design/ui-ux-design-system.md",
     "docs/testing/manual-ground-cleanup.md", "docs/testing/memory-regression.md",
     "docs/development/stove-work-reservation.md", "docs/release/qualified-artifact-reuse.md",
+    "docs/art-audio/AUDIO_BIBLE.md", "docs/art-audio/ART_BIBLE.md",
+    *(f".agents/skills/game-{domain}-{role}/SKILL.md"
+      for domain in ("art", "music") for role in ("production", "review")),
 )
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")

@@ -22,6 +22,40 @@ class AudioProvenanceTests(unittest.TestCase):
         self.assertEqual(len(data), record.get("size_bytes", record.get("bytes")), path)
         self.assertEqual(hashlib.sha256(data).hexdigest(), record["sha256"], path)
 
+    def test_registered_auditions_and_supplied_loops(self):
+        # The preservation ledger records the original package separately
+        # from the later decisions in the listening reference register.
+        art = ROOT / "docs/art-audio"
+        register = read(art / "reference-studies/music-reference-register.json")
+        ledger = read(art / "scores/corner-cafe-loops/SOURCE_PRESERVATION_MANIFEST.json")
+        packages = {p["name"]: p["archive_sha256"] for p in ledger["original_package_sources"]}
+        rows = register["references"]
+        self.assertEqual(len({row["id"] for row in rows}), len(rows))
+        references = {row["id"]: row for row in rows if "member" in row}
+        # These two are the short controls. Never substitute full V2 for A
+        # or exchange the control and reduced-harmony excerpts.
+        self.assertEqual(references["harmony-study-A"]["member"], "A_V2_control.mp3")
+        self.assertEqual(references["harmony-study-B"]["member"], "B_reduced_harmony.mp3")
+        self.assertIn("corner-cafe-reference-rearrangement-112", references)
+        for identity in ("corner-cafe-main-street-112", "corner-cafe-shop-rhythm-fix-112"):
+            self.assertIn("loop_derivative", references[identity])
+        for identity, ref in references.items():
+            self.assertEqual(packages[ref["container"]], ref["container_sha256"], identity)
+            clips = [ref]
+            if "loop_derivative" in ref:
+                clips.append(ref["loop_derivative"])
+            for clip in clips:
+                with self.subTest(identity=identity, member=clip["member"]):
+                    matches = [item for item in ledger["files"]
+                               if item.get("source", {}).get("package") == ref["container"]
+                               and item["source"].get("member") == clip["member"]]
+                    self.assertEqual(len(matches), 1)
+                    item = matches[0]
+                    self.assertIs(item["exact_original_bytes"], True)
+                    self.assertEqual(item["original_sha256"], clip["sha256"])
+                    self.assertEqual(item["sha256"], clip["sha256"])
+                    self.check_bytes(ROOT / item["path"], item)
+
     def test_music_sources_and_runtime_copies(self):
         catalog = read(ROOT / "game/data/music_catalog.json")
         recordings = {row["audio_path"].replace("res://", "game/", 1)

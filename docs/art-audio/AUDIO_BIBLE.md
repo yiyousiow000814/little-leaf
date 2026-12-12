@@ -8,6 +8,25 @@ The audit used source `50dd65f5de1d476019497966206f88cf38cd9c96`; its audio inpu
 
 Editable compositions, MIDI, stems, lossless masters and the original SoundFont remain absent from the audited repository. Historical filenames are not recovered sources. Preserve the [music notices](../../game/assets/audio/README.md) and [licensing assessment](README.md); GeneralUser GS supplier permission for rendered music is documented, with uncertainty about some historical sample origins and an unverified historical bank checksum.
 
+## Reference decisions and controls
+
+Read the [register](reference-studies/music-reference-register.json) and
+[corrected case](reference-studies/corner-cafe-and-rc-default.md). Preserve exact
+control bytes and excerpt boundaries. Run `python -m unittest tests.tooling.test_audio_provenance`
+to verify registered members against the original package records and recordings.
+The [original supplied skills](https://github.com/yiyousiow000814/little-leaf/tree/d944c98f3f8cf49d2813dbdd8d2c65ffb66dc95e/.agents/skills)
+retain their intake hashes.
+
+Both short Harmony Study clips are positive references with no winner.
+`A_V2_control.mp3` approval excludes the full V2 track. Daybreak Steps 104/112
+were rejected. Private RC audio is for style study only. Approval never transfers
+to a parent recording, derivative or new candidate.
+
+Identify the phrase, instrumentation, groove or register deliberately retained.
+Protect those strengths when adapting a reference. Label multiple changes as a
+bundled comparison and retain an audible control. Without the original, limit
+claims to source analysis.
+
 ## Direction and pilot decision
 
 Aim for a warm neighbourhood cafe, space for foreground feedback and comfortable repetition. Compose original material. Do not copy or transcribe Restaurant City melodies, recordings or loops, or substitute a final recording for editable source.
@@ -128,7 +147,12 @@ Measure decoded duration, clipping, loop join, channel/mono behavior and whole-f
 
 Reuse [main.gd](../../game/scripts/main.gd), [cafe_settings.gd](../../game/scripts/ui/cafe_settings.gd) and the [CrazyGames music pack adapter](../../game/scripts/platform/crazygames_music.gd). Preserve BGM/SFX buses, independent preferences, ordinary browser activation, platform mute and save-write fences. Audio changes must not change jobs, economy or save schema.
 
-Current states are `service`, `busy` and `decorate`; editing currently keeps the current soundtrack and does not select `decorate`. **Whether Decorate mode should use a dedicated BGM track remains an unresolved product decision.** The current implementation does not establish the approved final audio direction. Zero volume mutes the bus, while disabling stops playback. Track selection uses a 15-second state age and a 1.2-second fade. Activating unused music or changing fade/resume/control semantics requires an explicit scoped decision. The audit identified the fade's possible level dip and shared SFX stream interruption as listening questions, not accepted runtime defects.
+[Decorate uses Quiet Table](../design/music-catalog-config.md).
+[Context checks](../../tests/presentation/test_music_context.gd) cover entry,
+preference changes and restoration. [Transport checks](../../tests/presentation/test_music_transport.gd)
+cover mute, pause and resume. Activating unused music or changing fades or controls
+requires an explicit decision. Listen for level dips and cut-off effects before
+calling either a defect.
 
 Prepare/cache audio once, keep voice/resource ownership bounded and retire inactive decoders. Avoid per-frame synthesis or redundant players. Measure startup, CPU and retained-memory impact when the proposed change affects them, following the existing [performance](../testing/rendering-performance.md) and [memory](../testing/memory-regression.md) contracts. Decoder success is not an FPS or memory qualification.
 
