@@ -7,25 +7,9 @@ description: Compose or revise Little Leaf original background music using real 
 
 ## Reference identity and latest feedback come first
 
-Read `docs/art-audio/reference-studies/music-reference-register.json` and the
-companion corrected case note. Match actual file hashes and excerpt boundaries.
-A liked excerpt does not approve its parent composition, other renders, or a ZIP
-with a similar name. Preserve the exact approved-control bytes. Never mark a new
-candidate accepted merely because it was rendered after reference analysis.
-
-For Little Leaf's current task, both Harmony Study A and B are positive **short
-working references**. There is no chosen winner. The full Corner Cafe V2 package
-is NOT an approved positive reference; Daybreak Steps 104/112 are rejected.
-`A_V2_control.mp3` inside the Harmony Study ZIP is specifically the liked A clip;
-its name must not cause it to be replaced with the full V2 recording.
-The exact file register, not filename resemblance, governs these distinctions.
-
-A revision must state what was deliberately preserved: the recognizable phrase,
-working instrumentation, groove and/or register. Do not discard those features
-merely to make the reference influence stronger. If changing several dimensions,
-retain an audible control and call the experiment bundled. Missing original
-control audio blocks claims of successful matched-reference review, not useful
-source analysis. The private RC recording is a style-study input, not a game asset.
+Follow the [reference decisions and controls](../../../docs/art-audio/AUDIO_BIBLE.md#reference-decisions-and-controls)
+before choosing any recording. Keep the exact audition and its approved scope.
+The private RC recording stays outside the project.
 
 ## Read and establish the task
 

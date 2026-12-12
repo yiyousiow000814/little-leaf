@@ -155,12 +155,14 @@ func _hide_popups():
  for p in _popup_panels():
   if is_instance_valid(p):p.hide()
 func _popup_panels()->Array:
- var panels=[wall_review,management,help_panel,play_panel]
- if save_log_panel!=null and is_instance_valid(save_log_panel.panel):panels.append(save_log_panel.panel)
+ # Wrapped panels already register for responsive layout. Reuse those
+ # owners for dismissal and world-input exclusion. Settings is handled
+ # separately by its controller and Help uses its own scroll wrapper.
+ var panels=[help_panel]
+ for record in themed_popups:
+  if is_instance_valid(record.panel) and record.panel!=game.settings:panels.append(record.panel)
  if shop_ui!=null and is_instance_valid(shop_ui.category_panel):panels.append(shop_ui.category_panel)
- if shop_ui!=null and is_instance_valid(shop_ui.parking_review):panels.append(shop_ui.parking_review)
  if staff_panel!=null and is_instance_valid(staff_panel.panel):panels.append(staff_panel.panel)
- if update_notes!=null and is_instance_valid(update_notes.panel):panels.append(update_notes.panel)
  if inbox!=null and is_instance_valid(inbox.panel):panels.append(inbox.panel)
  if support_mail!=null and is_instance_valid(support_mail.panel):panels.append(support_mail.panel)
  if music_panel!=null and is_instance_valid(music_panel.panel):panels.append(music_panel.panel)
@@ -207,7 +209,7 @@ func setup():
  build_scroll=ScrollContainer.new();build_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;build_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  column.add_child(build_scroll);game.build_panel.reparent(build_scroll);build_scroll.hide()
  for kind in game.catalog_cards:
-  var card=game.catalog_cards[kind];var labels=card.get_child(0).get_children();labels[-2].text=game.model.name_of(kind) if game.model.has_method("is_dining_product") and game.model.is_dining_product(kind) else SHORT_NAMES.get(kind,kind.capitalize());card.custom_minimum_size.y=98
+  var card=game.catalog_cards[kind];var labels=card.get_child(0).get_children();labels[-2].text=_product_name(kind);card.custom_minimum_size.y=98
   card.tooltip_text=labels[-2].text+" · "+Money.amount(game.model.price_of(kind))+" coins"
  management=_panel();var manage_box=VBoxContainer.new();manage_box.add_theme_constant_override("separation",8);management.add_child(manage_box)
  manage_box.add_child(game.label("Manage",18))
@@ -340,6 +342,10 @@ func _sync_update_badges():
   else:
    record.badge.visible=unread
    button.accessibility_name="Updates, unread update notes" if unread else "Updates"
+func _product_name(kind:String)->String:
+ if kind.is_empty() or SHORT_NAMES.has(kind):return SHORT_NAMES.get(kind,"")
+ return game.model.name_of(kind) if game.model.has_method("name_of") else kind.capitalize()
+
 func clear_selection():
  selected_wall="";selected_shell=""
  if is_instance_valid(context):context.hide()
@@ -361,7 +367,7 @@ func sync():
  var placing=game.selected_kind!="";var edge=b.mode in ["half","full"];var flooring=b.mode in ["floor","remove_floor"]
  context.visible=has_item_action()
  var selected_kind=game.model.logical_kind(int(item.id)) if not item.is_empty() else game.selected_kind
- context_label.text=game.model.name_of(selected_kind) if game.model.has_method("is_dining_product") and game.model.is_dining_product(selected_kind) else SHORT_NAMES.get(selected_kind,selected_kind.capitalize())
+ context_label.text=_product_name(selected_kind)
  if not opening.is_empty():context_label.text=str(opening.kind).capitalize()+" selected"
  elif not wall.is_empty() or selected_shell!="":context_label.text="Wall"
  elif edge:context_label.text="Half wall" if b.mode=="half" else "Full wall"
@@ -475,7 +481,12 @@ func _wrap_themed_popup(panel:PanelContainer,width:float,fixed_header:Control=nu
   fixed_header.minimum_size_changed.connect(_queue_popup_fit)
  if panel==game.settings:_allow_settings_scroll(body)
  hud.theme_scroll(scroll);themed_popups.append({"panel":panel,"scroll":scroll,"body":body,"header":fixed_header})
+ panel.tree_exiting.connect(_release_popup.bind(panel))
  body.minimum_size_changed.connect(_queue_popup_fit);panel.visibility_changed.connect(_queue_popup_fit);panel.resized.connect(_queue_popup_fit)
+func _release_popup(panel:PanelContainer):
+ if not panel.is_queued_for_deletion():return
+ for index in range(themed_popups.size()-1,-1,-1):
+  if themed_popups[index].panel==panel:themed_popups.remove_at(index)
 func _allow_settings_scroll(node:Node):
  # Reuse native ScrollContainer drag cancellation; buttons activate on release.
  if node is BaseButton:
@@ -498,6 +509,7 @@ func _fit_themed_popups():
  if support_mail!=null:support_mail.fit_popup()
  var view=game.get_viewport().get_visible_rect().size;var insets=hud._safe_insets()
  for record in themed_popups:
+  if not is_instance_valid(record.panel):continue
   var panel:PanelContainer=record.panel
   if not panel.visible:continue
   if panel.get_index()!=game.ui.get_child_count()-1:game.ui.move_child(panel,game.ui.get_child_count()-1)

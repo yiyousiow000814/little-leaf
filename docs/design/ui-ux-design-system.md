@@ -178,22 +178,15 @@ the audited main. The complete historical scene is not current-main proof, and
 the receipt says `rendered_pending_pixel_review`; its before desktop view has no
 notice. Do not claim there were no screenshots or infer who accepted them.
 
-[`test_update_notice.gd`](../../tests/presentation/test_update_notice.gd) checks geometry,
-44px targets, repeated actions and safe update behavior. It does not check shared
-material/font reuse or primary/secondary visual hierarchy. **Review expectation:**
-inspect every dynamically created surface's theme path and actual appearance
-beside its HUD peer; passing geometry and producing captures are insufficient.
-Treat very long text, focus behavior and short-height fallback as cases to verify,
-not defects proven by source inspection alone.
+The user authorized this first UI pilot. [The notice fixture](../../tests/presentation/test_update_notice.gd)
+checks the live HUD fonts, materials and action hierarchy alongside geometry
+and update safety. Inspect “Save and update” and “Later” beside their HUD peers
+in paired desktop and mobile-landscape frames. Verify long text, focus and
+short-height fallback. Visual approval remains separate.
 
-A compact themed notice with “Save and update” as primary and “Later” as secondary
-is now the user-authorized first UI pilot, following the foundation. Implementation
-and paired desktop/mobile-landscape visual approval remain separate. This document
-does not implement or approve its pixels, change
-PR135/178, or authorize changes to
-[`CafeWebSave`](../../game/scripts/cafe_web_save.gd) cloud-confirmation,
-revision/generation, freeze or reload fences. PR176 release ordering and PR188
-refresh/session ownership are separate from this visual finding.
+Preserve PR135/178, [CafeWebSave](../../game/scripts/persistence/cafe_web_save.gd)
+cloud confirmation, revision/generation, freeze and reload fences, PR176 release
+ordering and PR188 refresh/session ownership.
 
 ## Actual visual acceptance
 

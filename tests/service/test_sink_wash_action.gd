@@ -37,11 +37,28 @@ func run():
   for count in [1,6]:
    var ref=Art.geometry(rotation,1.0,count);var ref_axes:Transform2D=ref.basis
    var reference={"center":(ground+ref.center)*Vector2(mirror,1),"basis":Transform2D(ref_axes.x*Vector2(mirror,1),ref_axes.y*Vector2(mirror,1),Vector2.ZERO)}
+   # Original raised dish projected 8/32 rim vertices into the primary
+   # head ellipse in each rear view. This bounds projected overlap only.
+   var opening=Art.Geometry.sink_outline(Art.Geometry.SINK_BASIN_INNER,Art.Geometry.SINK_OPENING_HEIGHT,rotation)
+   var clearance=ref.height-Art.Geometry.height(Art.Geometry.SINK_OPENING_HEIGHT)
+   check(clearance>0 and Geometry2D.is_point_in_polygon(ref.center+Vector2(0,clearance),opening),"raised dish remains over the basin")
+   var head=Painter.ArmOcclusion.head_masks(back,false,2,Vector2.ZERO)[0]
+   var overlaps=0
+   for i in range(32):
+    var rim=ref.transform*(Vector2.from_angle(i*TAU/32)*Vector2(14,6.4))
+    if Geometry2D.is_point_in_polygon((ground+rim)*Vector2(mirror,1),head):overlaps+=1
+   check(overlaps<8 if back else overlaps==0,"reduced rear rim overlap and clear front rim r"+str(rotation))
    var previous={};var largest_step=0.0;var largest_at=0.0
+   var min_hand_x=INF;var max_hand_x=-INF
    for tick in range(1,2000):
     var seconds=tick*.01;var g=Art.geometry(rotation,seconds,count)
     var axes:Transform2D=g.basis;var basis=Transform2D(axes.x*Vector2(mirror,1),axes.y*Vector2(mirror,1),Vector2.ZERO)
     var pose=Art.pose(near,far,(ground+g.center)*Vector2(mirror,1),basis,seconds,reference)
+    if seconds>=.8 and seconds<=19.3:
+     var scrub=(ground+g.scrub)*Vector2(mirror,1)
+     check(pose.work.hand.distance_to(scrub)<.001,"scrubbing hand follows the foam on the dish")
+     min_hand_x=minf(min_hand_x,pose.work.hand.x)
+     max_hand_x=maxf(max_hand_x,pose.work.hand.x)
     if not previous.is_empty():
      for name in ["near","far"]:
       var distance:float=pose[name].elbow.distance_to(previous[name].elbow)
@@ -50,6 +67,7 @@ func run():
       check(distance<1.0,"continuous anatomical elbow at rotation/count/time %s/%s/%.2f, step %.4f"%[rotation,count,seconds,distance])
       check(pose[name].hand.distance_to(previous[name].hand)<1.0,"continuous wrist through full lift/wash/lower cycle")
     previous=pose
+   if back:check(max_hand_x-min_hand_x>5.0,"rear paw travels across the raised plate")
    print("WASH_CONTINUITY rotation=",rotation," count=",count," max_step=",largest_step," time=",largest_at)
    for sample in range(1,400):
     var seconds=sample*.05;var g=Art.geometry(rotation,seconds,count)

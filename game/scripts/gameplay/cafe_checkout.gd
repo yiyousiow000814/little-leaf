@@ -58,9 +58,7 @@ static func path(m,start:Vector2i,finish:Vector2i,blocked:Dictionary={},layout:A
 static func _path_tree(m,start:Vector2i,targets:Dictionary,blocked:Dictionary,layout:Array,origin:Variant=null)->Dictionary:
  if targets.is_empty():return {}
  var furniture=m.items if layout.is_empty() else layout
- var solids={}
- for item in furniture:
-  if item.kind!="rug":solids[Vector2i(int(item.x),int(item.z))]=true
+ var solids=m.solid_cells(furniture)
  if not m.is_floor_owned(start) or solids.has(start):return {}
  var remaining={}
  for target in targets:
@@ -120,12 +118,12 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
  for face in [front,back]:
   if face.x<1 or not m.is_floor_owned(face) or m.edge_blocked(Vector2i(int(item.x),int(item.z)),face):return "Clear the register's customer and staff sides"
   for other in layout:
-   if str(other.kind)!="rug" and Vector2i(int(other.x),int(other.z))==face:return "Clear the register's customer and staff sides"
+   if str(other.kind)!="rug" and m.furniture_bounds(other).has_point(face):return "Clear the register's customer and staff sides"
   for actor in actors:
    if m.cell_center(face).distance_to(actor)<.9:return "Register deployment is waiting for a clear workface"
   if _automatic_guest_route_uses(m,face):return "Register deployment is waiting for an active guest route"
  for other in m.items:
-  if int(other.id)==int(item.id) or other.kind not in ["stove","beverage","sink","counter","bin"]:continue
+  if int(other.id)==int(item.id) or m.service_kind(other.kind) not in ["stove","beverage","sink","counter","bin"]:continue
   if other.kind=="bin":
    # The bin only needs one free reachable side; do not reserve four faces
    # forever or treat its saved rotation as an operational front.
@@ -346,5 +344,5 @@ static func staff_floor_error(m,service:Dictionary,ownership:Array,layout:Array)
   var cell=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
   if not m._floor_owned_in(cell,ownership):return "Cashier is outside owned floor"
   for item in layout:
-   if item.kind!="rug" and Vector2i(int(item.x),int(item.z))==cell:return "Cashier is inside solid furniture"
+   if item.kind!="rug" and m.furniture_bounds(item).has_point(cell):return "Cashier is inside solid furniture"
  return ""

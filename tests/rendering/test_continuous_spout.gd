@@ -10,6 +10,14 @@ class ArtistSpy:
  func rounded_poly(_points,_radius,_color):pass
  func line(_start,_end,_color,_width=1.0):pass
  func ellipse(_at,_size,_color):pass
+class CupSpy extends CafeArt:
+ var liquid=[]
+ func rounded_poly(_points:Array,_radius:float,_color):pass
+ func ellipse(at:Vector2,size:Vector2,color):
+  if color is String and color=="f3ce80":liquid.append([at,size])
+ func art_polyline(_points:PackedVector2Array,_tint:Color,_width:float):pass
+ func outlined_ellipse(_p:Vector2,_size:Vector2,_c,_edge,_width=1.0):pass
+ func line(_a:Vector2,_b:Vector2,_c,_width=1.0):pass
 class StationSpy extends Node:
  var staff_states=[]
 var checks=0
@@ -25,8 +33,25 @@ func check_cup_ownership(cafe):
  var waiter={"art_guest_id":7,"job_token":21,"art_target_id":2,"art_action":"walking","art_phase":0.0}
  station.staff_states.append(waiter)
  check(cafe._station_drink_fill(record,2)<0.0,"Reserved station has no cup during approach")
- waiter.art_action="preparing_drink";waiter.art_phase=.42
- check(is_equal_approx(cafe._station_drink_fill(record,2),.42),"Active fill shows only its own cup")
+ waiter.art_action="preparing_drink"
+ var previous=0.0
+ for tick in range(211):
+  waiter.art_phase=float(tick)/210
+  var level=cafe._station_drink_fill(record,2)
+  check(level>=previous and level<=1.0,"Brew never drains before pickup")
+  if tick<=21:check(level==0.0,"First tenth shows an empty cup")
+  if tick>=189:check(level==1.0,"Cup settles before the pickup step")
+  if tick==105:check(is_equal_approx(level,.5),"Midpoint is half full")
+  cafe.liquid.clear()
+  cafe._cup(Vector2.ZERO,level)
+  if level==0.0:check(cafe.liquid.is_empty(),"No liquid on initial placement")
+  if level>.01:
+   check(cafe.liquid.size()==1,"One liquid surface during fill")
+   if cafe.liquid.size()==1:
+    var surface=cafe.liquid[0]
+    check(surface[0].y+surface[1].y<=0.0,"First pour stays above the base")
+    check(surface[0].y-surface[1].y>=-CafeArt.CUP_RIM_HEIGHT,"Juice stays below the rim")
+  previous=level
  waiter.art_target_id=3
  check(cafe._station_drink_fill(record,2)<0.0,"Another station cannot show this cup")
  waiter.art_target_id=2;waiter.job_token=20
@@ -40,7 +65,7 @@ func check_cup_ownership(cafe):
  cafe.game=null;station.free()
 
 func run():
- var cafe=CafeArt.new()
+ var cafe=CupSpy.new()
  check_cup_ownership(cafe)
  var artist=ArtistSpy.new();var renderer=Furniture.new()
  renderer.a=artist;renderer.origin=Vector2(40,80);renderer.kitchen_height=true

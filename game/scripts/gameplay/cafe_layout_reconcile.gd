@@ -144,11 +144,11 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
  for id in required:
   if mapping.has(id):continue
   if not old_hosts.has(id):return {"ok":false}
-  var kind=str(old_hosts[id].kind);var candidates=model.items.duplicate()
+  var kind=model.service_kind(old_hosts[id].kind);var candidates=model.items.duplicate()
   candidates.sort_custom(func(a,b):return int(a.id)==id and int(b.id)!=id)
   var chosen=-1
   for item in candidates:
-   if item.kind!=kind or (only_survivors and int(item.id)!=id) or not _usable(model,item,reachable):continue
+   if model.service_kind(item.kind)!=kind or (only_survivors and int(item.id)!=id) or not _usable(model,item,reachable):continue
    if kind=="sink":
     var already=int(loads.get(int(item.id),0))-int(need_load.get(int(item.id),0))
     for old_id in mapping:
@@ -172,7 +172,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   for kind in needs:
    var available=false
    for item in model.items:
-    if item.kind!=kind or not _usable(model,item,reachable):continue
+    if model.service_kind(item.kind)!=kind or not _usable(model,item,reachable):continue
     var id=int(item.id)
     if kind!="register" and id not in mapping.values() and (used.has(id) or (reserved.has(id) and not required.has(id))):continue
     available=true;break
@@ -245,7 +245,7 @@ static func _release_untouched_blocked_sweeps(model,service:Dictionary,prior_hol
    "table_face_id":-1,"table_face_cell":Vector2i(-1,-1),
    "path":[],"index":0,"destination":NONE},true)
 static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
- var codec=Codec.new();var original=_state(model,snapshot)
+ var codec=Codec.new(model.workstation_roles());var original=_state(model,snapshot)
  var checked=codec.validate(codec.encode(original),prior_items,model.cooks,model.PHASES,Contract.LAYOUT_HOLD_VERSION if snapshot.has("layout_hold") else Contract.VERSION,model.staff_roster(),model.duty_counts)
  if not checked.ok:return {"ok":false,"error":"Before Apply: "+checked.error}
  var projected=Hold.project(checked.state,prior_items,codec) if snapshot.has("layout_hold") else {"ok":true,"state":checked.state,"items":prior_items}

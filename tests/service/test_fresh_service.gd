@@ -186,9 +186,59 @@ func check_live_guest_sync_handoff():
  check(game.staff_sync_deltas==[0,1] and game.staff_sync_flags==[true,false],"standalone staff call still synchronizes its own guests")
  check(game.service_serial==old_serial+1 and game.service_guests.has(id) and is_same(game.service_guests[id].guest,guest),"standalone sync reinstates missing record from the live roster")
  await release_game(game)
-func pickup_reload(legacy:bool):
+func install_workstations(game,verify=false):
+ var model=game.model
+ var hot={"kind":"qa_hot","name":"QA hot","price":221}
+ model.catalog.append(hot)
+ model.catalog.append({"kind":"qa_cold","name":"QA cold","price":161,"workstation":"beverage"})
+ var stove=model.items.filter(func(item):return item.kind=="stove")[0]
+ var drink=model.items.filter(func(item):return item.kind=="beverage")[0]
+ stove.kind=hot.kind
+ drink.kind="qa_cold"
+ if not verify:
+  hot.workstation="stove"
+  return
+ check(model.usable_stoves()==0,"catalog identity alone grants no cooking")
+ for unsupported in ["register","qa_cold",42]:
+  hot.workstation=unsupported
+  check(model.service_kind(hot.kind)==hot.kind and model.usable_stoves()==0,"invalid or chained workstation cannot grant service")
+ hot.workstation="stove"
+ check(model.count_kind("stove")==0 and model.usable_stoves()==1,"compatible stove retains independent inventory identity")
+ check(game._catalog_group(hot.kind)=="Kitchen" and game._catalog_group(drink.kind)=="Drinks","compatible workstations inherit shop categories")
+ check(model.opening_readiness_error()=="" and model._tick_service_capacity()==Vector3i(1,1,1),"operating and simulation capacity use capabilities")
+ check(model._essential_removal_error([stove.id])!="" and model._essential_removal_error([drink.id])!="","last usable preparation stations stay protected")
+ var isolated=game.Model.new()
+ isolated.catalog=game.model.catalog
+ isolated.items.assign([{"id":1,"kind":hot.kind,"x":8,"z":4,"rot":0}])
+ isolated._notify()
+ for turn in 4:
+  isolated.items[0].rot=turn
+  check(isolated.usable_stoves()==1 and isolated.workface_accessible(isolated.items[0]),"compatible stove accessible at turn "+str(turn))
+  var face=isolated.workface_cell(isolated.items[0])
+  isolated.items.append({"id":2,"kind":"plant","x":face.x,"z":face.y,"rot":0})
+  isolated._notify()
+  check(isolated.usable_stoves()==0,"blocked compatible stove unavailable at turn "+str(turn))
+  isolated.items.pop_back()
+  isolated._notify()
+ # A compatible service role must not collapse the physical footprint.
+ var wide=hot.duplicate(true)
+ wide.kind="qa_wide"
+ wide.footprint=Vector2i(2,1)
+ isolated.catalog=isolated.catalog.duplicate(true)
+ isolated.catalog.append(wide)
+ isolated.items[0].kind=wide.kind
+ for turn in 4:
+  isolated.items[0].rot=turn
+  isolated._notify()
+  var second=Vector2i(8,4)+[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP][turn]
+  check(isolated.usable_stoves()==1 and isolated.workface_accessible(isolated.items[0]),"multi-cell stove accessible at turn "+str(turn))
+  check(not isolated._walkable(second) and not isolated.can_place("plant",second.x,second.y),"service alias preserves second cell "+str(turn))
+
+
+func pickup_reload(legacy:bool,variants=false):
  var game=Main.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.save_writes_suppressed=true
+ if variants:install_workstations(game,true)
  game.model._spawn_customer()
  check(game.model.customers.size()==1,"pickup fixture starts with one fresh diner")
  if game.model.customers.size()!=1:
@@ -199,6 +249,8 @@ func pickup_reload(legacy:bool):
  if legacy:
   game.model.items.append({"id":4,"kind":"counter","x":6,"z":2,"rot":0,"paid_cost":240})
   game.model._notify()
+ var cancelled=false
+ var resumed_cook=false
  var seeded_reservation=false
  var saved_ready=false
  var pickup_index=-1
@@ -211,13 +263,33 @@ func pickup_reload(legacy:bool):
     seeded_reservation=true
   game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1
   var current=game.service_guests.get(id,{})
+  if variants and not resumed_cook:
+   for worker in game.staff_states:
+    if worker.job_kind!="cook" or worker.job_step!=1 or worker.job_elapsed<=.1:continue
+    var stove=game.model.get_item(output_id)
+    check(worker.station_id==output_id and worker.destination==game.model.workface_cell(stove),"real cook reaches variant front before progress")
+    check(game._service_station("stove",worker.destination,-1).is_empty(),"peer cannot reserve occupied workstation")
+    if not cancelled:
+     game._clear_service_job(worker)
+     check(worker.station_id==-1 and current.meal_station_id==-1 and game._service_station("stove",game.model.workface_cell(stove),-1).get("id")==output_id,"cancel releases the stove and unfinished meal binding")
+     cancelled=true
+    else:resumed_cook=true
+    break
   if not saved_ready and current.get("plate_owner","")==output_owner and current.meal_ready:
    saved_ready=true
+   if variants:check(cancelled and resumed_cook,"cancelled cooking reclaimed the compatible stove and completed")
    var ready_token=int(current.token)
    var ready_path="user://ready-plate-%s.json"%output_owner
    check(int(current.plate_target_id)==output_id,"ready plate retains the original output")
    game.model.service_snapshot=game._service_save_snapshot()
    check(game.model.save(ready_path) and game.model.load_save(ready_path),"ready plate saves and reloads on "+output_owner+": "+game.model.last_error)
+   if variants:
+    check(game.model.get_item(output_id).kind=="qa_hot" and game.model.count_kind("qa_cold")==1,"reload preserves both physical workstation identities")
+    var incompatible=game.Model.new()
+    incompatible.catalog=game.model.catalog.duplicate(true)
+    for definition in incompatible.catalog:
+     if definition.kind=="qa_hot":definition.workstation="beverage"
+    check(not incompatible.load_save(ready_path) and incompatible.last_error.contains("wrong furnishing type"),"plate cannot reload on a beverage-only variant")
    game._restore_service_runtime()
    current=game.service_guests[id]
    check(current.plate_owner==output_owner and int(current.plate_target_id)==output_id and int(current.token)==ready_token,"pre-pickup reload keeps one output owner and token")
@@ -283,6 +355,124 @@ func pickup_reload(legacy:bool):
  await release_game(game)
 func check_waiter_hand(record:Dictionary,index:int,token:int):
  check(record.plate_owner=="staff" and int(record.plate_staff_index)==index and int(record.plate_target_id)==-1 and not record.pass_reserved and not record.meal_done and int(record.token)==token,"pickup has exactly one waiter hand, no target or reservation, and unfinished delivery")
+# Keep the economy probe's fixed 100 ms service clock. Vary only presentation
+# updates so a renderer cannot advance service, duplicate pay or lose custody.
+func menu_step(game,hz:int):
+ game.model._arrival_elapsed=0.0 # keep a single real diner
+ game._sync_staff_duty()
+ game._tick_live_service(.1)
+ game._animate_staff(.1,true)
+ game.animation_time+=.1
+ for update in range(int(hz*.1)):game.illustration._process(1.0/hz)
+
+func menu_fixture(game,payments:Array):
+ root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.save_writes_suppressed=true;game.paused=false
+ game.settings_controls.sfx_enabled=false
+ game.model.meal_completed.connect(func(id,amount):payments.append([id,amount]))
+
+func menu_trace(game,record:Dictionary)->Array:
+ var m=game.model
+ var sample=[m.served,m.total_earned,m.total_wages_paid,m.wages_due,m.coins,m._next_customer_id-1,m.total_cleaned]
+ var clocks=[roundi(game.animation_time*1000000),roundi(record.guest.elapsed*1000000),roundi(m.payroll_elapsed*1000000),roundi(m.payroll_accrued*1000000)]
+ var plate=[record.plate_owner,int(record.plate_staff_index),int(record.plate_target_id),int(record.meal_station_id)]
+ var drink=[record.drink_owner,int(record.drink_staff_index),int(record.drink_target_id),int(record.drink_station_id)]
+ var trace=[sample,clocks,record.guest.phase,int(record.token),plate,drink]
+ for staff in game.staff_states:
+  trace.append([staff.job_kind,int(staff.job_step),roundi(staff.job_elapsed*1000000),int(staff.job_token),int(staff.station_id)])
+ return trace
+
+func menu_service(hz:int,interrupt:bool)->Array:
+ var trace=[]
+ var payments=[]
+ var game=Main.new()
+ var menu={"meal":{"id":"qa_meal","prep_seconds":2.5},"drink":{"id":"qa_tea","prep_seconds":2.0}}
+ check(game.service_menu.configure(menu),"compatible meal and beverage definitions")
+ if interrupt:
+  for invalid in [{"meal":{}},{"drink":{"id":" ","prep_seconds":1}},{"meal":{"id":"invalid","prep_seconds":0}},{"meal":{"id":"spoof","prep_seconds":1,"payment":999}},{"unknown":menu.drink}]:
+   check(not game.service_menu.configure(invalid),"invalid recipe rejected without replacing current menu")
+ menu.meal.id="changed"
+ menu_fixture(game,payments)
+ install_workstations(game)
+ var capital=game.model.coins
+ game.model._spawn_customer()
+ game._sync_service_guests()
+ game.service_menu.configure({})
+ if game.model.customers.size()!=1:
+  check(false,'expected one guest for recipe service');await release_game(game);return trace
+ var id=int(game.model.customers[0].id)
+ var checkpoints={}
+ var seen={}
+ var path="user://recipe-service.json"
+ for frame in range(2000):
+  menu_step(game,hz)
+  if not game.service_guests.has(id):break
+  var record=game.service_guests[id]
+  if not record.has("recipes") or record.recipes.meal.id!="qa_meal" or record.recipes.drink.id!="qa_tea":
+   check(false,"live order keeps both recipe identities independently of later menu changes");break
+  trace.append(menu_trace(game,record))
+  if record.plate_owner=="table" and record.drink_owner=="table":seen.table=true
+  if record.guest.phase=="eating":seen.eating=true
+  var stage=""
+  var worker=-1
+  for index in game.staff_states.size():
+   var staff=game.staff_states[index]
+   if int(staff.job_guest_id)!=id:continue
+   if staff.art_action in ["preparing_food","preparing_drink"] and staff.job_elapsed>=.4 and int(staff.job_step)==0:
+    stage=staff.art_action;worker=index
+    break
+   if staff.job_kind=="take_payment" and staff.job_elapsed>=.4:
+    stage="paying";worker=index
+    break
+   var payload=game._staff_payload(staff,index)
+   if payload in ["covered_plate","drink"]:
+    stage=payload;worker=index
+    break
+  if interrupt and stage!="" and not checkpoints.has(stage):
+   var before=game.staff_states[worker]
+   var expected=float(before.job_elapsed)/(2.5 if stage=="preparing_food" else 2.0)
+   if stage.begins_with("preparing"):check(is_equal_approx(before.art_phase,expected),"recipe sets live "+stage+" clock")
+   var elapsed=float(before.job_elapsed)
+   var token=int(record.token)
+   game.paused=true
+   game._process(.5)
+   check(menu_trace(game,record)==trace[-1],"pause retains service and payroll "+stage)
+   game.model.service_snapshot=game._service_save_snapshot()
+   if not game.model.save(path):
+    check(false,"recipe save "+stage+" "+game.model.last_error);break
+   var digest=FileAccess.get_sha256(path)
+   game.model.service_snapshot.records[0].recipes.meal.prep_seconds=-1
+   check(not game.model.save(path) and FileAccess.get_sha256(path)==digest,"reject invalid recipe before overwrite "+stage)
+   # Rebuild the controller and roster without the menu. The active order
+   # owns its recipe times. Physical workstation definitions remain required.
+   var definitions=game.model.catalog.duplicate(true)
+   await release_game(game)
+   game=Main.new()
+   menu_fixture(game,payments)
+   game.model.catalog=definitions
+   if not game.model.load_save(path):
+    check(false,"recipe reload "+stage+" "+game.model.last_error);break
+   game._restore_service_runtime()
+   var resumed=game.staff_states[worker]
+   check(is_equal_approx(resumed.job_elapsed,elapsed) and menu_trace(game,game.service_guests[id])==trace[-1],"new controller restores service and wallet "+stage)
+   check(int(resumed.job_token)==token and int(resumed.job_guest_id)==id,"reload keeps order owner "+stage)
+   if stage.begins_with("preparing"):
+    check(is_equal_approx(resumed.art_phase,expected),"restored recipe clock "+stage)
+   elif stage=="paying":
+    check(resumed.job_kind=="take_payment" and payments.is_empty(),"cashier interruption does not pay early")
+   else:
+    check(game._staff_payload(resumed,worker)==stage,"restored recipe custody "+stage)
+   checkpoints[stage]=true
+  if game.model.served==1:break
+ if interrupt:check(checkpoints.size()==5,"both preparations, both carries and cashier reopened "+str(checkpoints))
+ check(seen.has("table") and seen.has("eating"),"meal and drink reached the table before consumption")
+ for extra in 20:menu_step(game,hz)
+ check(payments==[[id,game.model.MEAL_PAYMENT]],"one payment signal to the original diner")
+ check(game.model.coins==capital+game.model.total_earned-game.model.total_wages_paid and game.model.wages_due==0,"wallet reconciles to payment less payroll")
+ print("MENU_SERVICE ",JSON.stringify({"presentation_hz":hz,"interrupt":interrupt,"steps":trace.size(),"payments":payments,"sample":trace[-1][0] if not trace.is_empty() else []}))
+ check(game.model.served==1 and game.model.total_earned==game.model.MEAL_PAYMENT,"recipe pair pays the approved amount exactly once")
+ await release_game(game)
+ return trace
 func run():
  root.size=Vector2i(1360,880)
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"isolated generated profile")
@@ -305,9 +495,15 @@ func run():
  check(game.model.served==1 and game.model.total_earned==game.model.MEAL_PAYMENT,"untouched public fresh layout serves and settles first meal")
  check(not game.model.customers.is_empty() and not game.model.customers[0].meal_abandoned,"fresh diner finishes without meal abandonment")
  await release_game(game)
+ var control=await menu_service(0,false)
+ var presented=await menu_service(30,false)
+ var interrupted=await menu_service(60,true)
+ check(not control.is_empty() and control==presented,"presentation callbacks leave every fixed service tick unchanged")
+ check(control==interrupted,"60 Hz presentation and controller reopens retain every service tick")
  await completion_clock()
  await check_live_guest_sync_handoff()
  await pickup_reload(false)
  await pickup_reload(true)
+ await pickup_reload(false,true)
  print("FRESH_SERVICE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"initial":initial,"first_payment_seconds":seconds,"player_save_used":false}))
  quit(0 if failures.is_empty() else 1)

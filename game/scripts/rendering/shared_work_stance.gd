@@ -23,8 +23,8 @@ static func local_clearance(entry: Dictionary, model, current: Vector2) -> Array
  var high := center + current.max(extent) + padding
  var local := []
  for item in entry.get("clearance_items",model.items):
-  var origin := Vector2(item.x, item.z)
-  if origin.x > high.x or origin.y > high.y or origin.x + 1.0 < low.x or origin.y + 1.0 < low.y:
+  var bounds=Rect2(model.furniture_bounds(item))
+  if bounds.position.x > high.x or bounds.position.y > high.y or bounds.end.x < low.x or bounds.end.y < low.y:
    continue
   if item.kind != "rug" and (not entry.has("table_geometry") or int(item.id) != int(entry.target_id)):
    local.append(item)

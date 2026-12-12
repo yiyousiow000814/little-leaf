@@ -91,6 +91,7 @@ var meal_chair_offsets={}
 var table_dining_directions={}
 const DirectionalCharacter=preload("res://scripts/rendering/directional_character_art.gd")
 var directional_character=DirectionalCharacter.new()
+var character_appearance=DirectionalCharacter.Appearance.new()
 var character_facings={}
 const CameraBounds=preload("res://scripts/rendering/cafe_camera_bounds.gd")
 var pan_offset=Vector2.ZERO
@@ -427,6 +428,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		var face=float(facing.mirror)
 		art_transform(iso(entry.position.x,entry.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		pose["mirror"]=face;pose["view_back"]=bool(facing.back)
+		character_appearance.apply_actor(actor,pose)
 		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
 		art_transform(Vector2.ZERO)
 	while next_tree<scenery_trees.size():
@@ -446,6 +448,7 @@ func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 		var face=-1.0 if heading.x-heading.y<-.01 else 1.0
 		art_transform(iso(actor.position.x,actor.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		pose["mirror"]=face;pose["view_back"]=heading.x+heading.y<0
+		character_appearance.apply_actor(actor,pose)
 		character(Vector2.ZERO,actor.appearance,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
 		art_transform(Vector2.ZERO)
 
@@ -548,19 +551,20 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		var station=_presentation_item(int(staff.get("art_target_id",-1)))
 		# A table has no tall cabinet: keep the worker on its aisle side so
 		# the tabletop does not swallow its shoulders during the small gesture.
-		var inset=.12 if str(station.get("kind",""))=="table" else .40
-		if str(station.get("kind",""))=="counter":inset=.27
-		if str(station.get("kind",""))=="beverage":inset=.44
+		var station_kind=game.model.service_kind(station.get("kind",""))
+		var inset=.12 if station_kind=="table" else .40
+		if station_kind=="counter":inset=.27
+		if station_kind=="beverage":inset=.44
 		# Keep the whole owned stove job planted through prep and cooking.
-		if str(station.get("kind",""))=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
-		if station.get("kind","")=="stove" and staff.art_action=="collecting_plate":
+		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
+		if station_kind=="stove" and staff.art_action=="collecting_plate":
 			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
 		# Wiping needs actual tabletop contact with the same short arms. Only
 		# this job steps close to the edge; serving keeps its small aisle lean.
-		if str(station.get("kind",""))=="table" and str(staff.get("art_action",""))=="wiping":inset=DirectionalCharacter.CleaningPose.table_inset(target-staff.pos)
+		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=DirectionalCharacter.CleaningPose.table_inset(target-staff.pos)
 		if target.distance_to(staff.pos)>.1:docking=(target-staff.pos).normalized()*inset
 	# A front drop uses the outer corner of the existing work tile. Begin the
 	# sidestep on arrival; the janitor retains its authored washing contact.
@@ -846,7 +850,7 @@ func update_projection(clamp_camera:bool=true):
 		if not portrait_focus.is_finite():
 			var focus_bounds=Rect2(Vector2(175,155),Vector2.ZERO);var first=true
 			for item in game.model.items:
-				if str(item.kind) not in game.model.SERVICE_KINDS:continue
+				if game.model.service_kind(item.kind) not in game.model.SERVICE_KINDS:continue
 				var q=Vector2((item.x-item.z)*39,(item.x+item.z+1)*19.5)
 				var item_bounds=Rect2(q+Vector2(-30,-75),Vector2(60,83))
 				focus_bounds=item_bounds if first else focus_bounds.merge(item_bounds);first=false
@@ -1309,10 +1313,12 @@ func _draw():
 		var selected=_presentation_item(game.selected_id)
 		if not selected.is_empty():
 			for member in game.model.logical_members(game.selected_id):
-				var part=_presentation_item(member);var x=float(part.x);var z=float(part.z)
-				var corners=[iso(x+.04,z+.04),iso(x+.96,z+.04),iso(x+.96,z+.96),iso(x+.04,z+.96)]
-				poly(corners,Color(.96,.92,.68,.38))
-				for i in range(4):line(corners[i],corners[(i+1)%4],"90a072",1.2)
+				var part=_presentation_item(member)
+				for cell in game.model.furniture_cells(part):
+					var x=float(cell.x);var z=float(cell.y)
+					var corners=[iso(x+.04,z+.04),iso(x+.96,z+.04),iso(x+.96,z+.96),iso(x+.04,z+.96)]
+					poly(corners,Color(.96,.92,.68,.38))
+					for i in range(4):line(corners[i],corners[(i+1)%4],"90a072",1.2)
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if not show_service:break
 		_draw_floor_mess(record)
@@ -1322,10 +1328,10 @@ func _draw():
 	if preview and (int(interaction.drag_item_id)<0 or interaction.drag_active):
 		var outline=Color(.34,.50,.28,.80) if interaction.drag_footprint_valid else Color(.62,.37,.29,.80)
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
-			var c=Vector2i(int(part.x),int(part.z))
-			var corners=[iso(c.x+.03,c.y+.03),iso(c.x+.97,c.y+.03),iso(c.x+.97,c.y+.97),iso(c.x+.03,c.y+.97)]
-			poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))
-			for i in range(4):line(corners[i],corners[(i+1)%4],outline,1.7)
+			for c in game.model.furniture_cells(part):
+				var corners=[iso(c.x+.03,c.y+.03),iso(c.x+.97,c.y+.03),iso(c.x+.97,c.y+.97),iso(c.x+.03,c.y+.97)]
+				poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))
+				for i in range(4):line(corners[i],corners[(i+1)%4],outline,1.7)
 	# Placement colors belong only to the dragged furnishing's own footprint.
 	# Exterior rear foliage sits behind the cafe shell and its furnishings.
 	_scenery_tree(Vector2(13.5,-.5),1.10)
@@ -1398,7 +1404,7 @@ func _draw():
 			# Torso remains behind the cabinet. Its reaching forearm and held
 			# order are above the actual worktop, not painted underneath it.
 			entities.append({"depth":target_depth+.02,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"reach_overlay":true})
-			if str(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
+			if game.model.service_kind(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
@@ -1433,15 +1439,17 @@ func _draw():
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
 			opacity=.63 if bool(d.get("preview",false)) else 1.0
 			art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-			var static_body = (d.kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
+			var art_kind=game.model.furniture_art_kind(d.kind)
+			var static_body = (art_kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
 			if static_body:
 				var variant=_drawing_furniture_variant(d)
-				var body = _paint_furniture_body.bind(e.type, d, int(e.get("rot", 0)),variant)
+				var body = _paint_furniture_body.bind(e.type, d, int(e.get("rot", 0)),variant,art_kind)
 				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant), _table_vase_point(int(d.id)) if d.kind=="table" else Vector2.ZERO]
+				if art_kind!=d.kind:appearance.append(art_kind)
 				if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
 				if not retain_native_local_object(body, appearance, _art_transform):body.call()
 			else:
-				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")))
+				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")),art_kind)
 			if d.kind=="table" and show_service: _meal(d.id)
 			if d.kind=="sink" and show_service: _sink_dishes(d.id)
 			if d.kind=="counter" and show_service: _station_payloads(d.id,d.kind,int(d.rot))
@@ -1452,6 +1460,7 @@ func _draw():
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
 			var pose=motion.sample(key)
+			character_appearance.apply_actor(d,pose)
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
 			pose["seat_mix"]=seat_mix
@@ -1499,7 +1508,7 @@ func _draw():
 				var unit_scale=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 				var ground=(iso(target.x,target.y)-p)/unit_scale
 				var target_item=_presentation_item(int(d.get("art_target_id",-1))) if e.type=="staff" else _presentation_item(int(d.get("checkout_register_id",-1)) if d.phase=="paying" else int(d.table_id))
-				var kind=str(target_item.get("kind","table"))
+				var kind=game.model.service_kind(target_item.get("kind","table"))
 				pose["local_trash_disposal"]=e.type=="staff" and action=="disposing_trash" and target_item.is_empty() and int(d.get("art_target_id",0))==-3000000-int(e.index)
 				var drink_job="drink" in str(d.get("art_service_kind","")) or str(d.get("art_service_kind",""))=="brew" or action in ["collecting_drink","preparing_drink","drinking"]
 				var surface=FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,31) if kind in ["counter","sink"] else Vector2(0,-31)
@@ -1962,12 +1971,15 @@ static func _kitchen_visual_action(action:String,staff:bool,role:String)->String
 	return "idle" if staff and role=="chef" and action in ["preparing_food","plating"] else action
 
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
-	var species=posmod(id,3);var away=bool(pose.get("view_back",look.x+look.y<-.5))
+	var species=pose.appearance.shape if pose.has("appearance") else posmod(id,3)
+	var away=bool(pose.get("view_back",look.x+look.y<-.5))
 	var shirt=["9cbbbd","c98e83","d6b16b","a9b78a"][id%4] if not staff else {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}.get(role,"739c7f")
 	var options=pose.duplicate()
+	if pose.has("outfit"):shirt=pose.outfit
+	if payload!="none":character_appearance.apply_payload(payload,options)
 	# Keep the existing ready-meal handoff timing, without a plating gesture.
 	var visual_action=_kitchen_visual_action(action,staff,role)
-	options.merge({"role":role if staff else "customer","shirt":shirt,"action":visual_action,"progress":progress,"payload":payload,"tool":tool,"reach":reach,"seat_mix":float(pose.get("seat_mix",1.0 if seated else 0.0)),"blink":is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13,"chef_hat":staff and role=="chef"},true)
+	options.merge({"role":role if staff else "customer","shirt":shirt,"action":visual_action,"progress":progress,"payload":payload,"tool":tool,"reach":reach,"seat_mix":float(pose.get("seat_mix",1.0 if seated else 0.0)),"blink":is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13,"chef_hat":staff and role=="chef" and not pose.has("headwear")},true)
 	var phase = float(pose.get("phase", 0))
 	# Relaxed standby consumes no action-clock geometry. Keep its live contact
 	# metadata current without rebuilding unchanged native commands.
@@ -1981,14 +1993,14 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		and not bool(options.get("reach_overlay",false))
 		and not bool(options.get("dismounting",false))
 	)
-	# In the negative half-cycle the sweep brush remains at the pan lip.
-	# Keep the service clock live for contact and the phase-1 pickup.
+	# Only the initial broom stance is static. Retain the live stroke through removal.
+	# Keep the service clock live even when the stance commands are reused.
 	var quiet_sweep: bool = false
-	if _native_guest_progress_key and _native_indoor_sweep_call and canvas_stream.active and use_native_object_nodes and staff and role=="cleaner" and action=="sweeping" and tool=="broom" and not seated and not moving and progress>=.500001 and progress<=1.0:
+	if _native_guest_progress_key and _native_indoor_sweep_call and canvas_stream.active and use_native_object_nodes and staff and role=="cleaner" and action=="sweeping" and tool=="broom" and not seated and not moving and progress>=0.0 and progress<=DirectionalCharacter.CleaningPose.SWEEP_START:
 		var blend: float = float(options.get("blend",0.0))
 		quiet_sweep = blend>=0.0 and blend<=.02 and float(options.seat_mix)==0.0 and not bool(options.get("dismounting",false)) and not bool(options.get("reach_overlay",false)) and not bool(options.get("hide_reach",false))
 	var retain_contact_clock: bool = retained_standby or quiet_guest or quiet_sweep
-	var visual_progress: float = .75 if quiet_sweep else (0.0 if retain_contact_clock else progress)
+	var visual_progress: float = 0.0 if retain_contact_clock else progress
 	if retain_contact_clock:options.progress=visual_progress
 	if quiet_sweep:
 		options.cooking_elapsed=0.0
@@ -2108,7 +2120,10 @@ func _table_vase_point(table_id:int) -> Vector2:
 	return DiningPlacement.layout(_table_guest_direction(table_id)).vase
 
 func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef") -> Vector2:
-	var bounds=DirectionalCharacter.head_bounds(posmod(id,3),false,staff and role=="chef")
+	var species=pose.appearance.shape if pose.has("appearance") else posmod(id,3)
+	var bounds=DirectionalCharacter.head_bounds(species,false,staff and role=="chef" and not pose.has("headwear"))
+	if pose.has("headwear"):
+		bounds=bounds.merge(pose.headwear.rear if pose.get("view_back",false) else pose.headwear.front)
 	var body=DirectionalCharacter.body_offset(pose,moving,float(pose.get("phase",0)))
 	# The oval sits beside the upper-right ear/hat, not directly overhead.
 	# Mirror only the owner's body offset; this UI placement stays screen-right.
@@ -2259,8 +2274,9 @@ func hit_item(screen: Vector2) -> int:
 	var scale=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 	for d in ordered:
 		var local=(screen-iso(d.x+.5,d.z+.5))/scale
-		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"counter":43,"bench":49,"rug":19,"bin":33}.get(d.kind,45)
-		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(d.kind,31)
+		var art_kind=game.model.furniture_art_kind(d.kind)
+		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"counter":43,"bench":49,"rug":19,"bin":33}.get(art_kind,45)
+		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(art_kind,31)
 		if Rect2(Vector2(-width,-height),Vector2(width*2,height+9)).has_point(local): return int(d.id)
 	return -1
 
@@ -2274,7 +2290,8 @@ func _cup(bottom:Vector2,filled=true,surface_shadow=true):
 	if level>.01:
 		var surface=-.8-5.8*level;var wide=2.3+.7*level
 		rounded_poly([bottom+Vector2(-wide,surface),bottom+Vector2(wide,surface),bottom+Vector2(2.3,-.8),bottom+Vector2(-2.3,-.8)],.7,"e7bd68")
-		ellipse(bottom+Vector2(0,surface),Vector2(wide,1.1),"f3ce80")
+		# The shallow first pour cannot extend below the planted base.
+		ellipse(bottom+Vector2(0,surface),Vector2(wide,minf(1.1,-surface-.1)),"f3ce80")
 	art_polyline(PackedVector2Array([bottom+Vector2(-3.7,-8.5),bottom+Vector2(-2.8,0),bottom+Vector2(2.8,0),bottom+Vector2(3.7,-8.5)]),col("a8b7a1"),.7)
 	outlined_ellipse(bottom+Vector2(0,-CUP_RIM_HEIGHT),Vector2(3.7,1.4),"d4ddc6","f4efd7",.8)
 	line(bottom+Vector2(-2.3,-7.4),bottom+Vector2(-1.8,-2.3),Color(1,1,.92,.6),.8)
@@ -2516,7 +2533,9 @@ func _station_drink_fill(record:Dictionary,item_id:int)->float:
 	# when its own waiter has started the fill at that station.
 	for staff in game.staff_states:
 		if int(staff.get("art_target_id",-1))==item_id and str(staff.get("art_action",""))=="preparing_drink" and int(staff.get("art_guest_id",-1))==int(record.guest.id) and int(staff.job_token)==int(record.token):
-			return clampf(float(staff.art_phase),0.0,1.0)
+			# Show the empty glass on placement and settle the liquid before
+			# pickup. Only the presentation changes, never the service clock.
+			return clampf((float(staff.art_phase)-.15)/.70,0.0,1.0)
 	return -1.0
 
 func _stove_food_remaining(item_id:int) -> float:
@@ -2846,14 +2865,14 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	opacity = saved_opacity
 	native_draw_target = null
 
-func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String)->void:
+func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String,art_kind:String="")->void:
 	if part=="beverage_foreground":furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))
 	elif part=="chair_back":
 		if d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,rotation,true)
 		else:_chair(Vector2.ZERO,rotation,true,_dining_style(int(d.id),variant))
 	elif d.kind=="chair": _chair(Vector2.ZERO,_chair_rotation(d),false,_dining_style(int(d.id),variant))
 	elif d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,_chair_rotation(d),false)
-	else: item(d.kind,Vector2.ZERO,int(d.rot),int(d.id),variant)
+	else: item(art_kind if art_kind!="" else d.kind,Vector2.ZERO,int(d.rot),int(d.id),variant)
 
 func _paint_character_body_part(part: String, species: int, cloth: String, staff: bool, back: bool, profile: bool) -> void:
 	var painter = DirectionalCharacter.new()

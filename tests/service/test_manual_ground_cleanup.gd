@@ -348,6 +348,14 @@ func release_intent_checks():
   cleaner.cancel()
 
 func coin_audio_checks():
+ # The cue sheet is independent of the runtime timing and gain constants.
+ var sheet=JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/sfx/COIN_FEEDBACK_PROVENANCE.json"))
+ var cues={}
+ for asset in sheet.assets:cues[asset.event]=asset
+ var contacts=cues.coin_drop.contacts
+ check(contacts.size()==3 and cues.coin_drop.once_per_distinct_ground_contact and cues.coin_pickup.once_per_successful_cleanup,"cue sheet describes all three impacts and one pickup")
+ if contacts.size()!=3:return
+ check(is_equal_approx(cleaner.COIN_DELAY,.45),"coin age starts at the approved effect offset")
  var id=fresh("crumbs")
  var identity=game.ground_mess_identity("floor",id)
  var settings=game.settings_controls
@@ -360,17 +368,17 @@ func coin_audio_checks():
  audio.stop()
  var recorder=SfxEvents.new();cleaner.coin_audio=recorder
  var expected=[]
- for contact in cleaner.COIN_CONTACTS:
-  var when=cleaner.COIN_DELAY+float(contact[0])
+ for contact in contacts:
+  var when=.45+contact.coin_age_seconds
   cleaner.tick(when-.0001-float(cleaner.puffs[0].age))
-  check(recorder.events==expected,"contact cue never precedes its actual landing at "+str(contact[0]))
-  check(is_zero_approx(cleaner.coin_phase(when).height),"audio contact corresponds to a true geometric landing at "+str(contact[0]))
-  cleaner.tick(.0002);expected.append(["coin_drop",float(contact[1])])
-  check(recorder.events==expected,"each distinct landing emits one correctly attenuated cue at "+str(contact[0]))
+  check(recorder.events==expected,"contact cue never precedes its actual landing at "+str(when))
+  check(is_zero_approx(cleaner.coin_phase(when).height),"audio contact corresponds to a true geometric landing at "+str(when))
+  cleaner.tick(.0002);expected.append(["coin_drop",contact.gain_db])
+  check(recorder.events==expected,"each distinct landing emits one correctly attenuated cue at "+str(when))
   cleaner.tick(0);cleaner.tick(-.2)
-  check(recorder.events==expected,"resting or repeated ticks never replay a landing at "+str(contact[0]))
+  check(recorder.events==expected,"resting or repeated ticks never replay a landing at "+str(when))
  check(expected[0][1]>expected[1][1] and expected[1][1]>expected[2][1],"successively smaller bounces have progressively lower gain")
- cleaner.tick(cleaner.COIN_DELAY+cleaner.COIN_PICKUP_START-.0001-float(cleaner.puffs[0].age))
+ cleaner.tick(.45+cues.coin_pickup.event_coin_age_seconds-.0001-float(cleaner.puffs[0].age))
  check(recorder.events==expected,"pickup waits until upward ascent")
  cleaner.tick(.0002);expected.append(["coin_pickup",0.0])
  check(recorder.events==expected,"pickup starts once at unchanged upward ascent")
