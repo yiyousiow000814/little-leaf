@@ -279,6 +279,22 @@ def main():
                                 'DirAccess.make_dir_recursive_absolute("res://tests")')
             controller.write_text(code, encoding="utf-8")
 
+            # The browser music pack also uses MEMFS. Avoid writing a
+            # shared host /tmp path or resolving it against a Windows drive.
+            if "test_crazygames_music" in selected:
+                music = project / "scripts/platform/crazygames_music.gd"
+                code = music.read_text(encoding="utf-8")
+                for old, new in (
+                    ('DirAccess.make_dir_recursive_absolute("/tmp")',
+                     'DirAccess.make_dir_recursive_absolute("user://music-stage")'),
+                    ('var path="/tmp/little_leaf_cg_music.pck"',
+                     'var path="user://music-stage/little_leaf_cg_music.pck"'),
+                ):
+                    if code.count(old) != 1:
+                        raise RuntimeError("Review the native music pack staging path")
+                    code = code.replace(old, new)
+                music.write_text(code, encoding="utf-8")
+
             def env_for(name):
                 env = os.environ.copy()
                 for key in ["HOME", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"]:
