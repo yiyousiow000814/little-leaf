@@ -24,7 +24,9 @@ spec.loader.exec_module(review)
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
 CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
-CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d4316f23d8194cc3"
+# Current overlap probe measures the tail from cue dispatch. The original
+# Storage capture's source identity remains pinned in REVIEWED_POSTIMAGES.
+CURRENT_FEEDBACK_SFX_SHA = "27d3b2ee44cd882904b4655ca616d46a617b041bf6cc0f6b20906f0d050f94d2"
 # PR415 current-source headless Mail/Storage/Intro checks: 47760581622.
 # Combined desktop contact/audio revision passed current headless Mail,
 # Storage, Parking UI and Intro checks; historical capture remains immutable.
