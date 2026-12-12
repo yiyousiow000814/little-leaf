@@ -158,6 +158,7 @@ func _routes() -> Dictionary:
 	var start=Vector2i(2,2)
 	var target=Vector2i(7,2)
 	var result={
+		"surface":model.floor_style,
 		"detour":_as_cells(model.path_between(start,target)),
 		"blocked_target":_as_cells(model.path_between(start,Vector2i(3,2))),
 		"rug_target":_as_cells(model.path_between(start,Vector2i(6,2))),

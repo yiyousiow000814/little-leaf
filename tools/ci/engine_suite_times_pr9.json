@@ -13,7 +13,7 @@
       "source_commit": "139658dddfb4aa7849c99916da4928ef840d61a6"
     }
   ],
-  "pacing": "Maximum observed per-suite native --unpaced-ui measurements across passing engine matrices, ordinary nine-runner PR pilot only. Character appearance measured on run 48919958819 job 150456584838. Staff start is the sum of five cases; assignment weights, never qualification filters.",
+  "pacing": "Maximum observed per-suite native --unpaced-ui measurements across passing engine matrices, ordinary nine-runner PR pilot only. Clock separation measured on run 48959647536 job 150586193089. Character appearance measured on run 48919958819 job 150456584838. Staff start is the sum of five cases; assignment weights, never qualification filters.",
   "seconds": {
     "staff-start": 20.67,
     "test_ambient_traffic_culling": 0.8,
@@ -41,6 +41,7 @@
     "test_chef_fire": 4.43,
     "test_chef_hat": 0.24,
     "test_chef_pass_allocation": 2.11,
+    "test_clock_separation": 86.36,
     "test_cloud_recovery_ui": 28.89,
     "test_cloud_settings": 4.54,
     "test_compensation_inbox": 6.38,

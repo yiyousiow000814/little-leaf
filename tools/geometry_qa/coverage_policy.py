@@ -1,4 +1,5 @@
 """Reviewed acceptance cases for geometry with an existing authority."""
+from . import furniture_regions
 from .assembly_runtime import DINING_KINDS, DINING_SOURCE
 from .spatial_runtime import SINGLE_TILES, TILE_CASES
 from .registry import FURNITURE_ATLAS, MODEL, OPENINGS
@@ -54,6 +55,13 @@ SPATIAL_CASES = {
     ) for kind, (_, seat) in DINING_KINDS.items()
 }
 SPATIAL_CASES.update({
+    ("floor:warm_oak", "GEO20"): (
+        MODEL, "routes/closed_partition",
+        tuple(f"routes/{case}" for case in (
+            "surface", "detour", "blocked_target", "rug_target", "outside_target",
+            "closed_partition", "open_partition",
+        )),
+    ),
     ("furniture:plant", "GEO18"): (
         MODEL, "clearance/plant_body_clear",
         ("clearance/plant_body_penetration", "clearance/plant_body_clear", "clearance/plant_body_corner_clear"),
@@ -68,12 +76,11 @@ SPATIAL_CASES.update({
 
 for kind in SINGLE_TILES:
     for rule, fields in TILE_CASES.items():
-        # The enlarged disk is deliberately irrelevant to rugs. Keep rug
-        # intersection scoped until a rug-specific production fault is tested.
-        if kind == "rug" and rule == "GEO18":
-            continue
         key = (f"furniture:{kind}", rule)
         anchor = "tile/plant/0/preview" if rule == "GEO16" else "clearance/plant_body_clear"
+        if kind == "rug" and rule == "GEO18":
+            anchor = "clearance/rug_body_overlap"
+            SPATIAL_CASES[key] = MODEL, anchor, (anchor,)
         prior = SPATIAL_CASES[key][2] if key in SPATIAL_CASES else ()
         SPATIAL_CASES[key] = MODEL, anchor, prior + tuple(
             f"tile/{kind}/{turn}/{field}" for turn in range(4) for field in fields
@@ -95,7 +102,7 @@ CUP_CASES = tuple(
 def coverage_contract(assets):
     required, exempt = {}, {}
     for asset in assets:
-        for rule in ("GEO16", "GEO18"):
+        for rule in ("GEO16", "GEO18", "GEO20"):
             spec = SPATIAL_CASES.get((asset.id, rule))
             if spec and asset.registered and asset.source == spec[0]:
                 required[asset.id, rule] = tuple(CaseRequirement(case, SPATIAL_REFERENCE) for case in spec[2])
@@ -131,4 +138,9 @@ def coverage_contract(assets):
                 continue
             for rule in ("GEO21", "GEO22", "GEO23", "GEO24", "GEO25"):
                 exempt[asset.id, rule] = Exemption(reason, asset.source)
+    for asset in assets:
+        variants = furniture_regions.cases(asset)
+        if variants:
+            for rule in ("GEO14", "GEO18"):
+                required[asset.id, rule] = tuple(CaseRequirement(k, furniture_regions.REFERENCE) for k in variants)
     return CoverageContract(required_cases=required, exemptions=exempt)
