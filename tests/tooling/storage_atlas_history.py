@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "e9facaecbee44a6f4eb0fe4f7a5175ae8ee2471341301c1a8f98a5dd42ceb06a"
+CURRENT_ATLAS_MANIFEST_SHA = "d78c683db87dd22ace7d9aa1b35495a29ff99e0853ed0cb35f62c7799cf89c3f"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,19 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Compatible decor variant qualification ",
+        "source ee1095482319181755d9a28b6e704ce3e075a3b9 / tree e254d78f40ce95d7c8790f98193364574642d65e, https://github.com/yiyousiow000814/little-leaf/actions/runs/48922305179. Godot 4.6.3 Linux X11 GL Compatibility. Canonical regenerated, imported and runtime atlas RGBA matched all three retained references. Parity receipt SHA256 1aa9e23519e82abbcd75a756e7203e5c81b6bb990505155630e389ca22e13474.",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "81e4a4a9328099afa7ed5d6fa80b70e5486e904db0a181b80ed0a89bb74a0ce7",
+                "0009b56a10cb276e617cd3596888a65685b40418d83a5e3365d2add7715b11a0",
+            ),
+        ),
+        "e9facaecbee44a6f4eb0fe4f7a5175ae8ee2471341301c1a8f98a5dd42ceb06a",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Catalog and compatible character qualification ",
         "source 17792ec0c126f0746db94355c1836482ef473f32 / tree a7920e0451faba0d52c6223675847e50f674d78c, https://github.com/yiyousiow000814/little-leaf/actions/runs/48919991363. Godot 4.6.3 Linux X11 GL Compatibility. Canonical regenerated, imported and runtime atlas RGBA matched all three retained references. Parity receipt SHA256 a71e6cf4d668ca406e41ed8480fee913c3e21a74b794748cae6991d9cabb1b11.",

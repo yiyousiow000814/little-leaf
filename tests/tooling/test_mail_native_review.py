@@ -58,9 +58,11 @@ class MailNativeReviewTests(unittest.TestCase):
         # The ownership continuation is not part of the historical Mail capture.
         current_adapter = "d637747b96d713d691b8f9675bdd05a77a3a686dc3ec752022751ddca87375f0"
         # Current compact UI is separately headless-tested by Toolbar Help and Support Mail.
+        # ee10954 decor naming on Windows. See current_main_review_receipt.
+        # Prior compact UI SHA256 e10792973b90a4c273f96798a7ebdd25045579592093c54a987bb10c74d5e009.
         # The original Mail capture remains pinned below.
         current_layout = {
-            "game/scripts/ui/cafe_compact_ui.gd": "e10792973b90a4c273f96798a7ebdd25045579592093c54a987bb10c74d5e009",
+            "game/scripts/ui/cafe_compact_ui.gd": "b0de30b0a19a47ead53003cc297d60a8af6e845dfdafc4f6a447483c3fc102e5",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
         }

@@ -26,7 +26,10 @@ spec.loader.exec_module(review)
 CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
 # #534 head 75c13437, run 48911067017 job 150426424205, 707 headless
 # Storage UI checks. No new pixel claims against the frozen PR349 capture.
-CURRENT_SHOP_SHA = "c925593714ab454d602c571680d3db8caa2dcb38fd665eadee1a5a97b36d528a"
+# Superseded Shop SHA256 c925593714ab454d602c571680d3db8caa2dcb38fd665eadee1a5a97b36d528a.
+# ee10954 decor thumbnails passed Storage UI and picking on Windows headless.
+# See current_main_review_receipt for both exact-source reports.
+CURRENT_SHOP_SHA = "be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27"
 STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.

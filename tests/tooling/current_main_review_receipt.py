@@ -17,7 +17,18 @@
 # and Main bytes on passing shards 1, 3, 5, 6 and 8. Mail claim/render/UI
 # passed 17/75/149 checks, Storage/UI 341/707 and fresh service 171.
 # Scoped evidence only. This run failed stale atlas preflight and the dining
-# test double on shard 4. Both fixes require a fresh complete CI pass.
-CURRENT_MAIN_SHA256 = "dc232d09cbf761969aebb6625a1eda836fa74d49690ca885407ca8847751850b"
-ENGINE_TESTED_COMMIT = "24d6a47cd20bbddcb380380cd8f98c4930940f24"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48919958819"
+# test double on shard 4. Both fixes passed the rerun on 636f1d5 (48920640814).
+# Main SHA256 "dc232d09cbf761969aebb6625a1eda836fa74d49690ca885407ca8847751850b"
+# Engine-tested commit "24d6a47cd20bbddcb380380cd8f98c4930940f24"
+# Run URL "https://github.com/yiyousiow000814/little-leaf/actions/runs/48919958819"
+
+# PR #534 decor icons and labels. Windows Godot 4.6.3 headless matched
+# all tracked source hashes on ee10954. Storage/UI 361/707, picking 231,
+# fresh service 171, decorate quotes/projection 69/10 and dining 1,087.
+# Report SHA256 6583b3c088442200edbe7ab9ba37dd2b5fe188f6facb60e1b47c32e5791f1911.
+# Mail claim/render/UI 17/75/149 and Toolbar Help 2,348.
+# Report SHA256 d55ed02c3ed0a9e222fc0b1a16145a4ff3b024f676cf8c14898fba9e2d17d167.
+# The corresponding hosted run separately rejected the stale atlas manifest.
+CURRENT_MAIN_SHA256 = "2ef2b4ab9cfdf6a43fe72570b96c39712039f2c76ae8c2fd3df28b86030c691f"
+ENGINE_TESTED_COMMIT = "ee1095482319181755d9a28b6e704ce3e075a3b9"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48922290436"
