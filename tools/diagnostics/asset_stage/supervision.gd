@@ -1,6 +1,8 @@
 extends RefCounted
 ## Replay-only evidence. Never sample the GPU or compress a frame during timing.
 var stamps=[]
+var frozen={}
+var ticks=0
 var montage:Image
 var arm=""
 var replay=false
@@ -8,6 +10,7 @@ var fault=false
 var overlay:CanvasLayer
 var failures=[]
 var probes={}
+var full=[]
 var revision=""
 var details={}
 var nonce=""
@@ -67,6 +70,7 @@ func restore():
  phase("service pre-roll · restore 30")
 
 func check(controller):
+ ticks+=1
  var i=controller.tick-48
  if i<0:return
  if controller.job in ["E","V"]:
@@ -75,23 +79,28 @@ func check(controller):
  if not fault:return
  # One deliberately broken frame per class. Establish the pixel footprint
  # against the matching replay. No timing receipt may use these modes.
- if i==30:controller.stage.hide()
- elif i==31:controller.stage.show()
- if i in [40,41]:
-  for id in controller.roster:controller.roster[id][0].visible=i==41
- if i in [50,51,60,61]:
+ if i in [23,24]:
+  controller.stage.modulate.a=0.0 if i==23 else 1.0
+  controller.terrain.root.modulate.a=controller.stage.modulate.a
+ if i in [42,43]:
+  for id in controller.roster:controller.roster[id][0].modulate.a=0.0 if i==42 else 1.0
+ if i in [67,68,86,87]:
   for row in controller.order:
-   if i in [50,51] and (row[1].begins_with("item") or row[1].begins_with("chair_back")):row[2].visible=i==51
-   if i in [60,61] and row[1].begins_with("built_wall"):row[2].visible=i==61
- if i==70:controller.terrain.root.hide()
- if i==71:controller.terrain.root.show()
+   var name=row[1]
+   if i in [67,68] and (name.begins_with("item") or name.begins_with("chair_back")):
+    row[2].modulate.a=0.0 if i==67 else 1.0
+   if i in [86,87] and name.begins_with("built_wall"):
+    row[2].modulate.a=0.0 if i==86 else 1.0
+ if i in [101,102]:controller.terrain.root.modulate.a=0.0 if i==101 else 1.0
  if i==20:
   for car in controller.cars:car.hide()
- if i==32:
-  for id in controller.roster:controller.roster[id][17].hide()
- if i==33:
+ if i==110:
+  for id in controller.roster:frozen[id]=controller.roster[id][0].transform
+ if i==111:
   for id in controller.roster:
-   if id.begins_with("0staff_") and not id.ends_with(":reach"):controller.roster[id][17].show()
+   if id in frozen:controller.roster[id][0].transform=frozen[id]
+ if i in [120,121]:
+  for id in controller.roster:controller.roster[id][17].modulate.a=0.0 if i==120 else 1.0
 
 func sample(controller,i):
  var image=controller.get_viewport().get_texture().get_image()
@@ -99,14 +108,25 @@ func sample(controller,i):
   var bytes=image.save_png_to_buffer()
   if OS.has_feature("web"):probes[str(i+48)]=Marshalls.raw_to_base64(bytes)
   else:image.save_png(OS.get_environment("PERF_OUTPUT")+"/"+str(i+48)+".png")
- image.resize(170,110,Image.INTERPOLATE_NEAREST)
+ # Full-resolution evidence is independent of the review montage.
+ # Keep even a single off-grid changed pixel. The only variable UI is FPS.
  image.convert(Image.FORMAT_RGB8)
+ var label=image.get_region(Rect2i(0,100,110,60))
+ image.fill_rect(Rect2i(0,100,110,60),Color.BLACK)
+ var context=HashingContext.new()
+ context.start(HashingContext.HASH_SHA256)
+ context.update(image.get_data())
+ full.append(context.finish().hex_encode())
+ image.blit_rect(label,Rect2i(0,0,110,60),Vector2i(0,100))
+ image.resize(170,110,Image.INTERPOLATE_NEAREST)
  montage.blit_rect(image,Rect2i(0,0,170,110),Vector2i((i%10)*170,(i/10)*110))
 
 func finish(report):
  phase("finished")
+ report["end_ticks"]=ticks
  report["supervision"]={"run_id":nonce,"scenario":arm,"source":revision,"phases":stamps,"hidden":failures,"assets":details}
  if replay:
+  report["full"]=full
   report["captures"]=probes
   var png=montage.save_png_to_buffer()
   if OS.has_feature("web"):report["film"]=Marshalls.raw_to_base64(png)

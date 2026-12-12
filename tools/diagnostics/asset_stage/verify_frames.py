@@ -6,6 +6,7 @@ admission. A clean result is still conditional on the reviewed reference.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -50,11 +51,34 @@ def read(directory):
     guard = row.get("supervision")
     require(guard and guard["source"] and not guard["hidden"], "missing supervision or hidden layers")
     require(not row["errors"] and not row["info"][1] and not row["info"][3], "incomplete run")
-    require(row["camera_digest"][0] == 396 and not row.get("world", {}).get("uncovered"), "incomplete camera")
+    *switches, mode = guard["scenario"].split("_")
+    require(not set(switches)-{"watch","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
+            "forbidden variant")
+    require(row["switches"] == switches and row["renderer"], "different switch set")
+    require(row["camera_digest"][0] == 396 and len(row["camera_digest"][1]) == 64, "incomplete camera")
+    if not mode.endswith("M"):
+        world = row["world"]
+        require(world["uncovered"] == 0 and world["camera_changes"] == 198 and world["chunks"] > 1, "missing world")
+        require(row["actors"] > 0 and row["layers"] > 0 and guard["assets"], "missing assets")
+        if mode.startswith("G"):
+            require(row["dining"][0] > 0 and row["detail"][1] > 0 and row["ground"][0] > 0, "incomplete G")
+    if "native" in switches:
+        require(row["vertical"][0] >= 150 and row["vertical"][1] == 0, "inactive terrain")
+    require(row["start"] == guard["phases"][-2][2], "unexpected first frame")
+    require(row.get("end_ticks") == 198, "short tick trace")
     require(len(row["data"]) == 150 and not row["isolated"], "incomplete workload")
     phases = guard["phases"]
     require(phases[0][0] == "preparation" and phases[-3][0] == "warmup" and phases[-1][0] == "finished", "phase order")
-    require(phases[-2][2]-phases[-3][2] == 48 and phases[-1][2]-phases[-2][2] == 150, "frame count")
+    # Non-service warmup starts during process_frame, before its first draw.
+    # Service starts after a post_draw. 396 camera vectors witness 198 calls.
+    service = "L" in mode
+    expected = ["preparation"]
+    if service:
+        expected.extend(["service pre-roll · hidden art", "service pre-roll · restore 30"])
+        require(phases[2][2]-phases[1][2] == 1409 and phases[3][2]-phases[2][2] == 30, "pre-roll count")
+    require([v[0] for v in phases[:-3]] == expected, "invalid pre-roll")
+    require(phases[-2][2]-phases[-3][2] == (48 if service else 47), "warmup count")
+    require(phases[-1][2]-phases[-2][2] == 150, "frame count")
     for log in ("native.log", "renderer.log"):
         path = directory / log
         if path.exists():
@@ -65,7 +89,15 @@ def read(directory):
     return row
 
 
+def reference_digest(directory):
+    result = hashlib.sha256()
+    for name in ("result.json", "film.png", "48.png", "122.png", "197.png"):
+        result.update(hashlib.sha256((directory / name).read_bytes()).digest())
+    return result.hexdigest()
+
+
 def qualify(measured, replay, reference, expected_digest):
+    require(all((p / "result.json").is_file() for p in (measured, replay, reference)), "missing receipt")
     require(len({p.resolve() for p in (measured, replay, reference)}) == 3, "distinct runs required")
     metric = timings(measured / "result.json")
     timed = read(measured)
@@ -82,19 +114,38 @@ def qualify(measured, replay, reference, expected_digest):
         require(check["scenario"] == "watch_"+source["scenario"], "different experiment")
         require(check["assets"] == source["assets"] and check["source"] == source["source"], "different build")
         require(signature(row) == signature(timed), "different endpoints")
-        for key in ("actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical"):
+        for key in ("renderer","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical"):
             if key == "painter":
                 require({k:v for k,v in row.get(key, {}).items() if k != "usec"} ==
                         {k:v for k,v in timed.get(key, {}).items() if k != "usec"}, "different painter")
             else:
                 require(row.get(key) == timed.get(key), "different "+key)
-    require(hashlib.sha256((reference/"film.png").read_bytes()).hexdigest() == expected_digest, "unreviewed reference")
+    require(reference_digest(reference) == expected_digest, "unreviewed reference")
+    hashes = []
+    for clip in (replay, reference):
+        digests = read(clip).get("full", [])
+        require(len(digests) == 150 and all(re.fullmatch("[0-9a-f]{64}", x) for x in digests),
+                "missing full frame digest")
+        require(len(set(digests)) == 150, "frozen full frame")
+        hashes.append(digests)
+        frames = film(clip)
+        for index, sample in enumerate((48, 122, 197)):
+            with Image.open(clip / f"{sample}.png") as image:
+                frame = np.array(image.convert("RGB"))
+                require(frame.shape == (880, 1360, 3), "checkpoint dimensions")
+                # Godot samples at the integer center for an exact 8x downscale.
+                expected = frame[4::8, 4::8]
+                require(np.array_equal(frames[sample-48], expected), "unrelated checkpoint")
+                frame[100:160, :110] = 0
+                require(hashlib.sha256(frame.tobytes()).hexdigest() == digests[sample-48],
+                        "invalid checkpoint digest")
     original = film(reference)
     tested = film(replay)
     inspect(original)
     inspect(tested)
     mismatch = differences(original, tested)
     require(not mismatch, f"render mismatch {mismatch}")
+    require(hashes[0] == hashes[1], "full frame mismatch")
     for index in (48, 122, 197):
         samples = []
         for folder in (reference, replay):

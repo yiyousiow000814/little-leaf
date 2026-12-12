@@ -566,6 +566,10 @@ func run():
  var web=OS.has_feature("web")
  job=query("scene") if web else OS.get_environment("PERF_SCENE")
  guard.setup(self,job)
+ if guard.fault and job not in ["fault_pan_GEi","fault_GEi"]:
+  push_error("Faults require the 52-actor G fixture")
+  get_tree().quit(2)
+  return
  flags=job.split("_")
  job=flags[flags.size()-1]
  flags.resize(flags.size()-1)
@@ -830,7 +834,7 @@ func run():
   FileAccess.open(OS.get_environment("PERF_OUTPUT")+"/result.json",FileAccess.WRITE).store_string(JSON.stringify(report))
   if game:game.queue_free()
   await get_tree().process_frame
-  get_tree().quit(0 if errors.is_empty() else 3)
+  get_tree().quit(1 if guard.fault else (0 if errors.is_empty() else 3))
 
 # Match Independent's controller populations. These are synthetic
 # contention workloads with live independent positions, jobs and custody.
