@@ -38,8 +38,13 @@ START = GAMEPLAY + "cafe_starter_preset.gd"
 GROUND = RENDERING + "illustrated_ground.gd"
 MOVING = RENDERING + "moving_art_atlas.gd"
 
-REVIEWED_PATH_FINGERPRINT = '0c6a6b51044b71688ee019437cb1d2406e420bb66853876b5f8d2763c0477049'
+REVIEWED_PATH_FINGERPRINT = '0857252771d2e496ed671a9dcd203fb77145407c9f60c3cb2f8086feca7db419'
 REVIEWED_BLOBS = {
+    # #557 optional consumers of existing artwork. Registration identifies
+    # the exact implementations, without inferring new content or coverage.
+    RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
+    RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
+    RENDERING + "asset_terrain.gd": "48d1f92c2d374e86e89189875cb3072da9ce1297",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
     "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
     "game/scripts/rendering/illustrated_furniture.gd": "e87bf6043523b5efb95cb0cef55a7e2367b57701",

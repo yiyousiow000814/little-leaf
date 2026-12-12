@@ -56,6 +56,24 @@ class ProductionInventoryTests(unittest.TestCase):
         elif issues:
             self.assertTrue(all("inventory review" in issue for issue in issues), issues)
 
+    def test_optional_art_consumers_are_reviewed_individually(self):
+        from tools.geometry_qa.asset_sources import generator
+
+        for name, symbol in (("exterior", "select"), ("terrain", "select"), ("steam", "install")):
+            path = inventory.RENDERING + f"asset_{name}.gd"
+            with self.subTest(path=path), TemporaryDirectory() as directory:
+                root = Path(directory)
+                _copy_sources(self.root, root, [path])
+                self.assertEqual(generator(root, path)["producer"], symbol)
+                self.assertFalse(any(path in issue for issue in inventory.discover(root)[1]))
+                source = root / path
+                source.write_bytes(source.read_bytes().replace(f"func {symbol}(".encode(), b"func changed("))
+                with self.assertRaises(ValueError):
+                    generator(root, path)
+                self.assertTrue(any(path in issue for issue in inventory.discover(root)[1]))
+                source.unlink()
+                self.assertTrue(any(path in issue for issue in inventory.discover(root)[1]))
+
     def test_detects_additional_generated_variants_and_signals_review(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
