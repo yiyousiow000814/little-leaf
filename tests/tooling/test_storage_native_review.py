@@ -24,6 +24,11 @@ spec.loader.exec_module(review)
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
 CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
+# #534 head 75c13437, run 48911067017 job 150426424205, 707 headless
+# Storage UI checks. No new pixel claims against the frozen PR349 capture.
+CURRENT_SHOP_SHA = "c925593714ab454d602c571680d3db8caa2dcb38fd665eadee1a5a97b36d528a"
+STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
+CURRENT_STORAGE_TEST_SHA = "a8f1a3832e1ac759b4e139d2446da1d640faf5d79526a321966870c7ed20ac35"
 CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d4316f23d8194cc3"
 # PR415 current-source headless Mail/Storage/Intro checks: 47760581622.
 # Combined desktop contact/audio revision passed current headless Mail,
@@ -209,7 +214,10 @@ class StorageNativeReviewTests(unittest.TestCase):
             expected = captured_sha
             if name == "game/scripts/ui/cafe_shop_ui.gd":
                 self.assertEqual(captured_sha, "5d3590d6e715eb5f09c2d82a11eaa99e4ca6d1da31e0638acbdeb9eecb3da22f")
-                expected = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
+                expected = CURRENT_SHOP_SHA
+            if name == STORAGE_TEST:
+                self.assertEqual(captured_sha, "d934d9a86331ce368f69655d8297c789aa9d6ab17b8094e30dbf468af5b08355")
+                expected = CURRENT_STORAGE_TEST_SHA
             if name == "game/scripts/ui/cafe_hud.gd":
                 expected = CURRENT_HUD_SHA
             if name == "game/scripts/main.gd":
@@ -229,7 +237,8 @@ class StorageNativeReviewTests(unittest.TestCase):
 
     def test_post_capture_exceptions_accept_only_exact_qualified_postimages(self):
         expected = dict(review.REVIEWED_POSTIMAGES)
-        expected["game/scripts/ui/cafe_shop_ui.gd"] = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
+        expected["game/scripts/ui/cafe_shop_ui.gd"] = CURRENT_SHOP_SHA
+        expected[STORAGE_TEST] = CURRENT_STORAGE_TEST_SHA
         expected["game/scripts/ui/cafe_hud.gd"] = CURRENT_HUD_SHA
         expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
@@ -241,7 +250,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
             self.check_current_postimages()
-            for name in ("game/scripts/ui/cafe_shop_ui.gd", "game/scripts/ui/cafe_hud.gd", "game/scripts/main.gd", intro,
+            for name in (STORAGE_TEST, "game/scripts/ui/cafe_shop_ui.gd", "game/scripts/ui/cafe_hud.gd", "game/scripts/main.gd", intro,
                          "game/data/prebaked_atlas_manifest.json", sfx):
                 exact = expected[name]
                 expected[name] = "0" * 64
