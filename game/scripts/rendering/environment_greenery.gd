@@ -54,6 +54,14 @@ func _init():
 			fern.append(leaf_shape("a3b585",base,base+Vector2(side*3,-6-i*.7),2.0))
 	fern.append(leaf_shape("98ad7d",Vector2(0,2),Vector2(-2,-17),2.2))
 	pockets.append(fern)
+	var flowers=[]
+	flowers.append(crown("aec18a",Vector2(0,1),Vector2(18,4.5)))
+	for bloom in [[-10,-11,"ead9ae"],[0,-17,"e0bea6"],[10,-9,"f0dfb9"]]:
+		var tip=Vector2(bloom[0],bloom[1])
+		flowers.append(leaf_shape("8a9e72",Vector2(tip.x*.5,2),tip,1.3))
+		flowers.append(crown(bloom[2],tip,Vector2(3.4,2.6)))
+		flowers.append(crown("b09863",tip,Vector2(1.0,.8)))
+	pockets.append(flowers)
 	for variant in trees:tree_bounds[variant]=bounds_for(trees[variant])
 	for pocket in pockets:pocket_bounds.append(bounds_for(pocket))
 func shape(color:String,start:Vector2,curves:Array)->Array:
@@ -134,9 +142,9 @@ func draw_layers(a,items:Array,ground:Vector2,scale:float,local_bounds:Rect2,var
 func draw_tree(a,ground:Vector2,scale:float,variant:String):
 	a.ellipse(ground+Vector2(2,0),Vector2(31,9)*scale,Color(.45,.57,.32,.12))
 	draw_layers(a,trees[variant],ground,scale,tree_bounds[variant],"tree:"+variant)
-func draw_pocket(a,p:Vector2,variant:int):
+func draw_pocket(a,p:Vector2,variant:int,size:float=1.0):
 	var index=posmod(variant,pockets.size())
-	draw_layers(a,pockets[index],a.iso(p.x,p.y),a.ui_scale*a.zoom*.75,pocket_bounds[index],"pocket:"+str(index))
+	draw_layers(a,pockets[index],a.iso(p.x,p.y),a.ui_scale*a.zoom*.75*size,pocket_bounds[index],"pocket:"+str(index))
 
 func _make_static_contours(items:Array,artist)->ArrayMesh:
 	var full=OrderedPocket.new();var center=OrderedPocket.new()
