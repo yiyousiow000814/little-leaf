@@ -17,6 +17,8 @@ from tools.geometry_qa.spatial_runtime import (
     DINING,
     DIRECTION_CONSTRAINTS,
     SEAT_CELLS,
+    SINGLE_TILES,
+    tile_reference,
     compare_spatial,
 )
 
@@ -50,6 +52,8 @@ def control_receipt():
             "buy_front": True,
         },
         "dining": dining,
+        "singles": {f"{kind}/{turn}": tile_reference(kind, turn)
+                    for kind in SINGLE_TILES for turn in range(4)},
         "clearance": {name: expected for name, (_, _, expected) in CLEARANCE_CONSTRAINTS.items()},
         "door": {
             "apertures": [["door", 0, 5, 0, 6, 0, 97, 1.0]],
@@ -92,14 +96,15 @@ class SpatialRuntimeTests(unittest.TestCase):
 
         footprints = {(f"dining:{kind}", "GEO16") for kind in DINING}
         collisions = {("furniture:plant", "GEO18"), ("opening:door", "GEO18")}
+        footprints.add(("furniture:plant", "GEO16"))
         self.assertEqual(passing([]), set())
         self.assertEqual(passing(spatial + owned), footprints | collisions)
         oak = {"id": "reversed painter order", "status": "PASS"}
         self.assertEqual(passing(spatial + owned + [oak]), footprints | collisions)
-        self.assertEqual(passing(spatial[1:]), collisions)
-        self.assertEqual(passing(spatial[:1] + owned[:1]), footprints - {("dining:table_set_legacy_bench", "GEO16")})
+        self.assertEqual(passing(spatial[1:3]), collisions)
+        self.assertEqual(passing(spatial[:1] + spatial[3:] + owned[:1]), footprints - {("dining:table_set_legacy_bench", "GEO16")})
         unbound = [dict(fault, control_evidence="") for fault in owned]
-        self.assertEqual(passing(spatial[:1] + unbound), footprints - {("dining:table_set_legacy_bench", "GEO16")})
+        self.assertEqual(passing(spatial[:1] + spatial[3:] + unbound), footprints - {("dining:table_set_legacy_bench", "GEO16")})
         del receipt["dining"]["table_set_retro/1"]["installed"]
         del receipt["clearance"]["plant_body_corner_clear"]
         receipt["door"]["door_cross"] = True
@@ -111,7 +116,7 @@ class SpatialRuntimeTests(unittest.TestCase):
         original = control_receipt()
         baseline = compare(original)
         control = {(r.rule, r.case) for r in baseline.values()}
-        rotation, wall, body = SPATIAL_MUTATIONS
+        rotation, wall, body, shift = SPATIAL_MUTATIONS
         rotated = deepcopy(original)
         for key, row in rotated["dining"].items():
             turn = int(key[-1])
@@ -124,7 +129,13 @@ class SpatialRuntimeTests(unittest.TestCase):
         tunnel["door"].update(wall_cross=False, wall_cross_reverse=False, door_diagonal_into_jamb=False)
         inflated = deepcopy(original)
         inflated["clearance"].update(plant_body_clear=False, plant_body_corner_clear=False)
-        for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3), (body, inflated, 2)):
+        shifted = deepcopy(original)
+        for key, row in inflated["singles"].items():
+            shifted["singles"][key]["preview"][0][1] += 1
+            if not key.startswith("rug/"):
+                row.update(staff=[False] * 7, guest=[False] * 7)
+        for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3),
+                                      (body, inflated, 74), (shift, shifted, 40)):
             rows = tuple(compare(data).values())
             self.assertEqual(verify_spatial_fault(mutation, control, rows), count)
             for broken in (rows[1:], rows + rows[:1], tuple(
@@ -135,9 +146,25 @@ class SpatialRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected a quarter turn"):
             verify_spatial_fault(rotation, control, tuple(compare(rotated).values()))
 
+    def test_single_tile_controls_do_not_promote_malformed_or_future_assets(self):
+        receipt = control_receipt()
+        row = receipt["singles"]["rug/2"]
+        row["staff"][0] = False
+        row["guest"][0] = 1
+        row["free"][4] = True
+        del row["preview"]
+        observed = compare(receipt)
+        for field, status in (("staff", "FAIL"), ("guest", "UNKNOWN"), ("free", "FAIL"),
+                              ("preview", "UNKNOWN"), ("lookup", "PASS")):
+            self.assertEqual(observed[f"tile/rug/2/{field}"].status, status)
+        for asset in (Asset("furniture:future", "furniture", MODEL),
+                      Asset("furniture:lamp", "furniture", "other.gd"),
+                      Asset("furniture:lamp", "furniture", MODEL, registered=False)):
+            self.assertFalse(coverage_contract([asset]).required_cases)
+
     def test_complete_control_passes_and_records_scope(self):
         observed = compare(control_receipt())
-        self.assertEqual(len(observed), 101)
+        self.assertEqual(len(observed), 461)
         self.assertEqual({row.status for row in observed.values()}, {"PASS"})
         self.assertEqual(observed["door/apertures"].asset_id, "opening:door")
         self.assertEqual(observed["routes/open_partition"].expected["shortest_steps"], 7)

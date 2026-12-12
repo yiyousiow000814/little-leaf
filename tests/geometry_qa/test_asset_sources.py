@@ -5,7 +5,7 @@ import unittest
 
 from tools.geometry_qa import asset_sources as sources
 from tools.geometry_qa.coverage_policy import coverage_contract
-from tools.geometry_qa.registry import discover
+from tools.geometry_qa.registry import FURNITURE_ATLAS, discover
 from tools.geometry_qa.report import build_report
 
 
@@ -28,6 +28,25 @@ class AssetSourceTests(unittest.TestCase):
     def rows(self):
         assets, _ = discover(self.root, self.paths)
         return {a.source: a for a in assets}
+
+    def test_bitmap_exemptions_require_the_reviewed_producer(self):
+        path = self.root / FURNITURE_ATLAS
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((ROOT / FURNITURE_ATLAS).read_bytes())
+
+        def exemptions():
+            assets, _ = discover(self.root, [FURNITURE_ATLAS])
+            parts = [a for a in assets if a.category == "atlas-part"]
+            self.assertEqual(len(parts), 18)
+            return set(coverage_contract(assets).exemptions)
+
+        keys = exemptions()
+        self.assertEqual(len(keys), 90)
+        self.assertEqual({rule for _, rule in keys}, {f"GEO{i}" for i in range(21, 26)})
+        self.assertTrue(all(key.startswith("atlas-part:") for key, _ in keys))
+        with path.open("a") as stream:
+            stream.write("\nvar added_skeleton = Skeleton2D.new()\n")
+        self.assertEqual(exemptions(), set())
 
     def test_registration_has_no_implicit_pass(self):
         rows = self.rows()

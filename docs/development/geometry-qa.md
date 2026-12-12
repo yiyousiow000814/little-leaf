@@ -74,6 +74,20 @@ game nor qualifies the curb, traffic or the full raster outside these samples.
 
 ### Logical footprints and intersections
 
+The ten single-tile purchases in [the spatial reference](../../tools/geometry_qa/spatial_runtime.py)
+use one cell at (4, 4) in every turn. Check the preview, installed item,
+lookup and free neighbors on a 3 × 3 grid, plus admission on row 8 and
+rejection on row 9. A shifted preview must move only those 40 anchors.
+GEO18 checks staff and guest disks against nine solids at the center,
+four edges and two corners. The enlarged disk must reject three previously
+clear points per actor and turn. The walkable rug is a negative control.
+Hidden parts, included equipment and future definitions require separate review.
+
+The 18 static furniture atlas crops are image regions copied by
+`blit_rect`. Only these regions lack a body or articulated skeleton
+(GEO21–25). A producer change suspends the exemption pending review.
+Parent objects, painters, attachments and contact checks remain separate.
+
 GEO16 places a table at (4, 4) and its seat one tile south, west, north
 or east in successive turns. Both members must keep the requested turn.
 Require the preview and owned-cell decision for all five sets, then actual

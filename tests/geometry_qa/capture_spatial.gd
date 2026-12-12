@@ -29,6 +29,7 @@ func _capture() -> void:
 		"godot":Engine.get_version_info().string,
 		"floor":floors,
 		"dining":_dining(),
+		"singles":_singles(),
 		"clearance":_clearance(),
 		"door":_door(),
 		"routes":_routes(),
@@ -78,6 +79,41 @@ func _dining() -> Dictionary:
 				row["installed"]=_summarize_parts(model.items)
 			result[key]=row
 	return result
+
+func _singles() -> Dictionary:
+	var rows={}
+	for definition in Model.new().catalog:
+		var kind=str(definition.kind)
+		if kind not in ["stove","beverage","sink","counter","bin","plant","lamp","bookshelf","rug","divider"]:
+			continue
+		for turn in range(4):
+			var model=_empty_model()
+			model.coins=50000
+			var row={
+				"preview":_summarize_parts(model.placement_parts(kind,4,4,turn)),
+				"edge":model.can_place(kind,4,8,-1,turn),
+				"outside":model.can_place(kind,4,9,-1,turn),
+			}
+			# Test actual staff and guest placement paths separately. Never add
+			# the synthetic guest to a model that will be ticked or saved.
+			for actor in ["staff","guest"]:
+				var decisions=[]
+				for point in [Vector2(4.5,4.5),Vector2(3.71,4.5),Vector2(5.31,4.5),
+						Vector2(4.5,3.69),Vector2(4.5,5.29),Vector2(5.22,5.22),Vector2(3.8,3.8)]:
+					if actor=="guest":model.customers.append({"x":point.x,"z":point.y,"phase":"walking"})
+					decisions.append(model.can_place(kind,4,4,-1,turn,[point] if actor=="staff" else []))
+					model.customers.clear()
+				row[actor]=decisions
+			row.placed=model.place(kind,4,4,turn)
+			row.installed=_summarize_parts(model.items)
+			row.lookup=[]
+			row.free=[]
+			for z in range(3,6):
+				for x in range(3,6):
+					row.lookup.append(str(model.item_at(x,z).get("kind","")))
+					row.free.append(model.can_place("plant",x,z,-1,0))
+			rows["%s/%d"%[kind,turn]]=row
+	return rows
 
 func _clearance() -> Dictionary:
 	var model=_empty_model()

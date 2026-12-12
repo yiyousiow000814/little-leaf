@@ -25,6 +25,31 @@ DINING = {
 # Rotation zero faces south in the model's x/z grid. These are literal
 # fixture locations about origin (4,4), independent of the placement code.
 SEAT_CELLS = ((4, 5), (3, 4), (4, 3), (5, 4))
+# Reviewed one-cell purchases only. Hidden components, the included register
+# and unknown future catalog definitions do not inherit either contract.
+SINGLE_TILES = ("stove", "beverage", "sink", "counter", "bin", "plant",
+                "lamp", "bookshelf", "rug", "divider")
+TILE_CASES = {"GEO16": ("preview", "edge", "outside", "placed", "installed", "lookup", "free"),
+              "GEO18": ("staff", "guest")}
+
+
+def tile_reference(kind, turn):
+    # Independent row-major 3 x 3 occupancy. Body probes measure center,
+    # four edges, then two corner distances against the 0.30-cell disk.
+    body = [True] * 7 if kind == "rug" else [False, False, True, True, False, True, False]
+    return {"preview": [[kind, 4, 4, turn]], "installed": [[kind, 4, 4, turn]],
+            "edge": True, "outside": False, "placed": True,
+            "lookup": [""] * 4 + [kind] + [""] * 4, "free": [i != 4 for i in range(9)],
+            "staff": body, "guest": body.copy()}
+
+
+def _same_shape(actual, expected):
+    if type(actual) is not type(expected):
+        return False
+    return not isinstance(expected, list) or (len(actual) == len(expected) and all(
+        _same_shape(a, b) for a, b in zip(actual, expected)))
+
+
 # Split the west edge at the door. A segment crossing the plane of the
 # wall is legal only if it misses both finite solid spans.
 WEST_SPANS = (((0, 0), (0, 5)), ((0, 6), (0, 9)))
@@ -213,6 +238,18 @@ def compare_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple
                 expected = [("table", 4, 4, turn), (seat, x, z, turn)]
                 valid = list(map(tuple, observed)) == expected if _part_array(observed) else None
                 record(asset, "GEO16", f"dining/{key}/{field}", observed, expected, valid)
+
+    singles = _group(raw.get("singles"))
+    for kind in SINGLE_TILES:
+        for turn in range(4):
+            key = f"{kind}/{turn}"
+            row = _group(singles.get(key))
+            reference = tile_reference(kind, turn)
+            for rule, fields in TILE_CASES.items():
+                for field in fields:
+                    actual, expected = row.get(field), reference[field]
+                    verdict = actual == expected if _same_shape(actual, expected) else None
+                    record(f"furniture:{kind}", rule, f"tile/{key}/{field}", actual, expected, verdict)
 
     clearance = _group(raw.get("clearance"))
     for name, (rule, asset, expected) in CLEARANCE_CONSTRAINTS.items():

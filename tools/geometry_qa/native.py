@@ -79,6 +79,12 @@ SPATIAL_MUTATIONS = (
         b"const STAFF_PLACEMENT_RADIUS := 0.30", b"const STAFF_PLACEMENT_RADIUS := 0.36",
         "GEO18", "clearance/plant_body_clear",
     ),
+    Mutation(
+        "footprint: displaced single preview", "scripts/core/cafe_model.gd",
+        b'return [{"id":id if id>=0 else -100,"kind":kind,"x":x,"z":z,"rot":rot}]',
+        b'return [{"id":id if id>=0 else -100,"kind":kind,"x":x+1,"z":z,"rot":rot}]',
+        "GEO16", "tile/plant/0/preview",
+    ),
 )
 
 ASSEMBLY_MUTATIONS = (
@@ -239,6 +245,8 @@ def verify_spatial_fault(mutation, control, comparisons):
     from .assembly_runtime import DINING_KINDS
     from .spatial import footprint
 
+    from .spatial_runtime import SINGLE_TILES
+
     rotated = {}
     if mutation.case == "dining/table_set/0/preview":
         # The mutant advances only the seat offset. Both members must retain
@@ -257,10 +265,21 @@ def verify_spatial_fault(mutation, control, comparisons):
                     ("wall_cross", "wall_cross_reverse", "door_diagonal_into_jamb")}
     elif mutation.case == "clearance/plant_body_clear":
         failures = {("GEO18", f"clearance/plant_body_{case}") for case in ("clear", "corner_clear")}
+        failures.update(("GEO18", f"tile/{kind}/{turn}/{actor}")
+                        for kind in SINGLE_TILES if kind != "rug"
+                        for turn in range(4) for actor in ("staff", "guest"))
+    elif mutation.case == "tile/plant/0/preview":
+        failures = {("GEO16", f"tile/{kind}/{turn}/preview")
+                    for kind in SINGLE_TILES for turn in range(4)}
     else:
         raise ValueError(f"Unreviewed spatial mutation: {mutation.id}")
     count = _verify_exact_faults(mutation, control, comparisons, failures, "spatial cases")
     for row in comparisons:
+        if row.case.startswith("tile/") and (row.rule, row.case) in failures:
+            _, kind, turn, field = row.case.split("/")
+            expected = [[kind, 5, 4, int(turn)]] if field == "preview" else [False] * 7
+            if row.measured != expected:
+                raise ValueError(f"{mutation.id}: incorrect fault at {row.case}")
         if row.case in rotated and row.measured != rotated[row.case]:
             raise ValueError(f"{mutation.id}: expected a quarter turn at {row.case}")
     return count

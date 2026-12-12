@@ -1,6 +1,7 @@
 """Reviewed acceptance cases for geometry with an existing authority."""
 from .assembly_runtime import DINING_KINDS, DINING_SOURCE
-from .registry import MODEL, OPENINGS
+from .spatial_runtime import SINGLE_TILES, TILE_CASES
+from .registry import FURNITURE_ATLAS, MODEL, OPENINGS
 from .report import CaseRequirement, CoverageContract, Exemption
 
 WORLD_UNITS = "docs/art-audio/ART_BIBLE.md#world-units-and-normal-scale-calibration"
@@ -65,6 +66,20 @@ SPATIAL_CASES.update({
 })
 
 
+for kind in SINGLE_TILES:
+    for rule, fields in TILE_CASES.items():
+        # The enlarged disk is deliberately irrelevant to rugs. Keep rug
+        # intersection scoped until a rug-specific production fault is tested.
+        if kind == "rug" and rule == "GEO18":
+            continue
+        key = (f"furniture:{kind}", rule)
+        anchor = "tile/plant/0/preview" if rule == "GEO16" else "clearance/plant_body_clear"
+        prior = SPATIAL_CASES[key][2] if key in SPATIAL_CASES else ()
+        SPATIAL_CASES[key] = MODEL, anchor, prior + tuple(
+            f"tile/{kind}/{turn}/{field}" for turn in range(4) for field in fields
+        )
+
+
 # Logical volume of the station glass, before corner trim or painter occlusion.
 # Closed half-planes bound the liquid. Visible flow must enter the rim chord.
 CUP_REFERENCE = "docs/development/geometry-qa.md#station-containment"
@@ -94,6 +109,15 @@ def coverage_contract(assets):
             required[asset.id, "GEO15"] = tuple(
                 CaseRequirement(case, reference) for case, reference in DINING_CASES[asset.id].items()
             )
+        # Only the reviewed fixed rectangular bitmap regions, never the
+        # live painter, attached props, held objects or the parent character.
+        if (asset.category == "atlas-part" and asset.registered and asset.source == FURNITURE_ATLAS
+                and asset.properties.get("parent") == "atlas:furniture"
+                and asset.properties.get("producer_sha256") ==
+                "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f"):
+            reason = "Fixed furniture bitmap crop copied by blit_rect without a body, bones or limb articulation."
+            for rule in ("GEO21", "GEO22", "GEO23", "GEO24", "GEO25"):
+                exempt[asset.id, rule] = Exemption(reason, asset.source)
         if asset.category == "resource" and asset.registered:
             # This scope is the resource itself. A character holding the
             # resource still needs contact, occlusion and joint evidence.

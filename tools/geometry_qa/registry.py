@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -172,6 +173,7 @@ def discover(root: Path, tracked_paths):
         try:
             source = (root / FURNITURE_ATLAS).read_text(encoding="utf-8")
             for key, properties in _atlas_parts(source):
+                properties["producer_sha256"] = sha256(source.encode()).hexdigest()
                 add("atlas-part", [key], FURNITURE_ATLAS, properties)
         except (OSError, ValueError) as error:
             issues.append(f"{FURNITURE_ATLAS}: {error}")
