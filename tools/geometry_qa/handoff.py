@@ -1,0 +1,152 @@
+"""Derive the renderer handoff from the existing Geometry QA inventory and blits."""
+from collections import defaultdict
+from hashlib import sha256
+from pathlib import Path
+
+from .master import STANDARD
+from .offline import validate_turns
+
+
+def coverage(report):
+    manifest = report["offline_assets"]
+    reference = Path(__file__).with_name("master_geometry.json")
+    revision = report["revision"]
+    if (not revision or report["inventory_issues"] or manifest["source_revision"] != revision
+            or manifest["reference_sha256"] != sha256(reference.read_bytes()).hexdigest()):
+        raise ValueError("Incomplete inventory or stale asset contract")
+
+    rows = {}
+    families = defaultdict(list)
+    for asset in report["inventory"]:
+        key, category = asset["id"], asset["category"]
+        if (not asset["registered"] or not key.startswith(category + ":")
+                or not asset["source"] or key in rows):
+            raise ValueError(f"Invalid production identity {key}")
+        families[category].append(key)
+        row = dict(source=asset["source"], geometry={k: v for k, v in asset["geometry"].items()
+                                                   if v is not None})
+        if category in ("generator", "system"):
+            row.update(resource="N/A", reason="Producer or projection, not a drawable instance")
+        else:
+            row.update(resource="UNKNOWN", checks=dict.fromkeys(STANDARD["handoff"]["required"], "UNKNOWN"))
+        rows[key] = row
+
+    products = manifest["products"]
+    if not products or set(products) != set(families["furniture"]):
+        raise ValueError("Incomplete placement inventory")
+    requests = {}
+    for key, layer in manifest["layers"].items():
+        identity = layer["asset"]
+        if identity not in families["atlas-part"] or key not in layer["requests"]:
+            raise ValueError(f"Unbound crop {key}")
+        for request in layer["requests"]:
+            name, turn = request.rsplit("/", 1)
+            if ("atlas-part:" + name != identity or turn not in ("0", "1", "2", "3")
+                    or request in requests):
+                raise ValueError(f"Ambiguous blit {request}")
+            requests[request] = key
+        rows[identity].setdefault("crops", []).append(key)
+    for identity in families["atlas-part"]:
+        name = identity.split(":")[1]
+        if any(f"{name}/{turn}" not in requests for turn in range(4)):
+            raise ValueError(f"Missing directional crop {name}")
+        rows[identity]["checks"].update(crop_pivot="PASS", blit_directions="PASS")
+
+    for key, turns in products.items():
+        validate_turns(turns)
+        rows[key]["checks"]["placement_turns"] = "PASS"
+        commands = []
+        for parts in turns:
+            frame = []
+            for part in parts:
+                # Keep live slots at their actual positions. An empty sequence is
+                # procedural or unobserved, never evidence of an empty object.
+                sequence = []
+                for name in part["sequence"]:
+                    request = f"{name}/{part['turn']}"
+                    if request in requests:
+                        sequence.append({"crop": requests[request]})
+                    elif name in STANDARD["handoff"]["dynamic_slots"]:
+                        sequence.append({"slot": name})
+                    else:
+                        raise ValueError(f"Unresolved drawing command {request}")
+                frame.append(sequence or None)
+            commands.append(frame)
+        rows[key]["part_commands"] = commands
+
+    return dict(source_revision=revision, reference_sha256=manifest["reference_sha256"],
+                contract=STANDARD["handoff"], families=dict(families), assets=rows,
+                requests=requests, ready=False)
+
+def check_packed(calibration, stream, actor_pages, cells, static_pages, layers, items, products):
+    """Check #557 decoded RGBA pages against independent, pre-pack A8 bytes.
+
+    Pages are Pillow images. Importing the inventory and running CI require
+    neither Pillow nor Godot. A pivot can lie outside a trimmed crop.
+    """
+    import math
+    from .offline import occupied
+
+    spans = []
+    used = defaultdict(list)
+
+    def verify(pages, reference, record):
+        index, rect = reference
+        offset, w, h = record["mask"]
+        if (type(index) is not int or not 0 <= index < len(pages)
+                or any(type(i) is not int for i in (offset, w, h))
+                or offset < 0 or min(w, h) < 1 or list(map(int, rect)) != rect
+                or rect[2:] != [w, h]):
+            raise ValueError("Invalid page reference")
+        page = pages[index]
+        x, y = map(int, rect[:2])
+        box = (x-2, y-2, x+w+2, y+h+2)
+        if page.mode != "RGBA" or min(x, y, page.width-x-w, page.height-y-h) < 2:
+            raise ValueError("Missing RGBA gutter")
+        for l, t, r, b in used[id(page)]:
+            if box[0] < r and box[1] < b and l < box[2] and t < box[3]:
+                raise ValueError("Overlapping packed allocations")
+        used[id(page)].append(box)
+        channel = page.crop(box).getchannel("A")
+        ink = channel.getbbox()
+        if ink and min(ink[0], ink[1], w+4-ink[2], h+4-ink[3]) < 2:
+            raise ValueError("Alpha in transparent gutter")
+        end = offset+w*h
+        if stream[offset:end] != channel.crop((2, 2, w+2, h+2)).tobytes():
+            raise ValueError("Source alpha mismatch")
+        spans.append((offset, end))
+
+    actors = calibration["actors"]
+    if not actors or actors.keys() != cells.keys() or not layers:
+        raise ValueError("Missing actor or layer data")
+    for name, (index, rect, pivot) in cells.items():
+        record = actors[name]
+        if (rect[:2] != record["xy"] or pivot != record["pivot"]
+                or len(pivot) != 2 or not all(map(math.isfinite, pivot))):
+            raise ValueError(f"Actor placement mismatch {name}")
+        verify(actor_pages, (index, rect), record)
+    for record, layer in zip(calibration["layers"], layers, strict=True):
+        depth, tie, position, ref = layer
+        if (not math.isfinite(depth) or not math.isclose(depth, record["depth"], rel_tol=0, abs_tol=1e-6)
+                or tie != record["tie"] or position != record["screen"]):
+            raise ValueError("Layer transform or order key mismatch")
+        verify(static_pages, ref, record)
+    cursor = 0
+    for start, end in sorted(spans):
+        if start != cursor:
+            raise ValueError("Gap or alias in A8 records")
+        cursor = end
+    if cursor != len(stream):
+        raise ValueError("Unclaimed A8 bytes")
+
+    seen = set()
+    for item, record in zip(items, calibration["items"], strict=True):
+        if (item["id"] in seen or any(item[k] != record[k] for k in ("id", "kind", "rot"))
+                or type(item["rot"]) is not int or item["rot"] not in range(4)):
+            raise ValueError("Stale item identity or rotation")
+        seen.add(item["id"])
+        local = occupied(products["furniture:"+item["kind"]][item["rot"]])
+        if sorted([item["x"]+x, item["z"]+z] for x, z in local) != sorted(record["footprint"]):
+            raise ValueError("World footprint mismatch")
+    return dict(actors=len(cells), layers=len(layers), items=len(items), source_a8_bytes=cursor,
+                displayed_owner="UNKNOWN", joint_seams="UNKNOWN")

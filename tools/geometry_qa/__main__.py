@@ -165,6 +165,8 @@ def main(argv=None):
         if args.furniture_regions:
             from .offline import build
             report["offline_assets"] = build(assets, json.loads(args.furniture_regions.read_text(encoding="utf-8")))
+            from .handoff import coverage
+            report["asset_handoff"] = coverage(report)
         report["scoped_faults"] = scoped_faults
         output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
