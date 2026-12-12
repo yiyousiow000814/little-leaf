@@ -1,0 +1,5 @@
+{
+  "current": {"compression_percent": 0, "xp": 0, "curve": [0]},
+  "A": {"compression_percent": 12, "xp": 5, "curve": [0, 25, 75, 150, 250, 375]},
+  "B": {"compression_percent": 15, "xp": 5, "curve": [0, 25, 100, 250, 500, 900]}
+}
