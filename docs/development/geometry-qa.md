@@ -135,6 +135,24 @@ Require both an oversized liquid and a
 misdirected pour to fail. This covers the station glass, not the sink,
 moving hand or final raster.
 
+### Packed furniture regions
+
+For registered bitmap parts, every declared baked turn must occupy an integral,
+in-page rectangle at four pixels per original art unit on the manifest-bound PNG.
+GEO18 requires disjoint half-open pixel rectangles against **all** other turns and
+parts. Shared edges are legal. GEO14 requires at least one transparent pixel on
+all four sides of the occupied alpha bounds. The front normal (0,1) rotated
+by quarter turns has negative dot product with (1,1) on turns 1 and 2.
+Only the stove controls, drawn exclusively on the front, must be empty there.
+All other images must be nonempty. New parts inherit these checks, never a
+blank-image exception.
+
+Use `--furniture-regions` with the native headless mutation receipt. Aliasing
+two equal-size counter turns must yield an intersection. Trimming the left
+guard exactly to ink must violate clearance without changing occupied size.
+These are bitmap storage rules. They cannot establish world clearance, painter
+completeness outside the crop or correctness of a whole furniture assembly.
+
 ## Calibration and scope
 
 The native calibration job attaches a single visual review with original

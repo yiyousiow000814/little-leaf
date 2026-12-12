@@ -508,6 +508,11 @@ def main():
         if args.headless_probes:
             from . import assembly_runtime, calibration_spatial, spatial_drinks, spatial_runtime, sweep_runtime
             if args.mutations:
+                from . import furniture_regions
+                furniture_regions.capture(project, output, lambda name: _capture(
+                    command, output / f"furniture-{name}.log", env, revision,
+                    furniture_regions.OBSERVER, "FURNITURE_REGIONS "))
+            if args.mutations:
                 baseline = _capture(command, output / "bend.log", env, revision,
                                     calibration_spatial.CAPTURE_OBSERVER, calibration_spatial.CAPTURE_MARKER)
                 (output / "bend.json").write_text(json.dumps(baseline) + "\n", encoding="utf-8")

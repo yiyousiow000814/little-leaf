@@ -1,4 +1,5 @@
 """Reviewed acceptance cases for geometry with an existing authority."""
+from . import furniture_regions
 from .assembly_runtime import DINING_KINDS, DINING_SOURCE
 from .spatial_runtime import SINGLE_TILES, TILE_CASES
 from .registry import FURNITURE_ATLAS, MODEL, OPENINGS
@@ -137,4 +138,9 @@ def coverage_contract(assets):
                 continue
             for rule in ("GEO21", "GEO22", "GEO23", "GEO24", "GEO25"):
                 exempt[asset.id, rule] = Exemption(reason, asset.source)
+    for asset in assets:
+        variants = furniture_regions.cases(asset)
+        if variants:
+            for rule in ("GEO14", "GEO18"):
+                required[asset.id, rule] = tuple(CaseRequirement(k, furniture_regions.REFERENCE) for k in variants)
     return CoverageContract(required_cases=required, exemptions=exempt)
