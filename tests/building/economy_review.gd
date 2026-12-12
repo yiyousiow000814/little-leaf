@@ -15,6 +15,7 @@ static func fresh(policy:Dictionary):
 
 static func run(check:Callable):
 	var policy=JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/economy-policy.json"))
+	check_basic(policy,check)
 	check_development(policy,check)
 	var bad=policy.duplicate(true)
 	bad.catalog.table_set=827
@@ -125,6 +126,65 @@ static func run(check:Callable):
 	file.store_string(JSON.stringify(data))
 	file.close()
 	check.call(not migrated.load_save(PATH) and migrated.coins==1237 and migrated.restaurant.xp==0,"invalid XP atomic")
+
+static func check_basic(previous,check):
+	var basic=JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/economy-basic.json"))
+	var old=fresh(previous)
+	var id=old._next_item_id
+	old.coins=3000
+	check.call(old.place("table_set",6,5) and old.save(PATH),"buy before recalibration")
+	var m=fresh(basic)
+	check.call(m.load_save(PATH) and m.logical_refund(id)==425 and m.price_of("table_set")==300,"reprice without rewriting receipt "+m.last_error)
+	m.begin_decoration_session()
+	check.call(m.store_item(id),"pack former quote")
+	m.finish_decoration_session()
+	check.call(m.save(PATH) and m.load_save(PATH),"old stored receipt survives new policy")
+	m.begin_decoration_session()
+	check.call(m.place_stored(id,6,5),"restore old set")
+	m.finish_decoration_session()
+	var before=m.coins
+	check.call(m.remove(id) and m.coins==before+425 and not m.remove(id),"old price refund once")
+	old=fresh({})
+	old.set_operating_open(false)
+	var cells={}
+	for item_id in [1,2,3]:
+		var item=old.get_item(item_id)
+		cells[item.kind]=Vector2i(item.x,item.z)
+		check.call(old.remove(item_id),"multi-loss original")
+	old.coins=0
+	old.wages_due=210
+	check.call(old.save(PATH),"stranded with arrears")
+	m=fresh(basic)
+	check.call(m.load_save(PATH) and not m.set_operating_open(true),"no automatic financing")
+	m.begin_decoration_session()
+	for kind in cells:
+		var cost=m.price_of(kind)
+		check.call(not Rules.replace_missing(m,kind,cells[kind],0,cost+1),"decline excess principal")
+		check.call(Rules.replace_missing(m,kind,cells[kind],0,cost),"recover "+kind)
+		check.call(not Rules.replace_missing(m,kind,cells[kind],0,cost),"duplicate recovery")
+	check.call(m.restaurant.principal==700 and m.save(PATH),"interrupted recovery writes baseline")
+	var copy=fresh(basic)
+	check.call(copy.load_save(PATH) and copy.restaurant.principal==0 and copy.wages_due==210 and not copy.set_operating_open(true),"no partial recovery on reload")
+	m.finish_decoration_session()
+	check.call(m.save(PATH) and copy.load_save(PATH) and copy.restaurant.principal==700 and copy.restaurant.financed.size()==3 and copy.set_operating_open(true),"recover all stations and reopen")
+	var financed=copy.restaurant.financed[0]
+	check.call(not copy.remove(financed),"outstanding replacement protected")
+	var guest={"id":copy._next_customer_id,"paid":false}
+	Rules.admit(copy,guest)
+	guest.paid=true
+	copy.served+=1
+	copy.coins+=200
+	Rules.settle(copy,guest)
+	Rules.settle(copy,guest)
+	check.call(copy.coins==200 and copy.restaurant.principal==700 and copy.restaurant.xp==5,"reserve arrears before installments")
+	copy.advance_payroll(.1,true)
+	check.call(copy.wages_due==10 and copy.coins==0,"wage arrears paid first")
+	var pending=fresh(basic)
+	pending.set_operating_open(true)
+	pending._spawn_customer()
+	var abandoned:Array[Dictionary]=[pending.customers[0]]
+	pending._remove_departed_guests(abandoned)
+	check.call(not pending.restaurant.pending.has(str(abandoned[0].id)) and pending.restaurant.xp==0,"cancelled before settlement")
 
 static func check_development(policy, check):
 	var m=fresh(policy)

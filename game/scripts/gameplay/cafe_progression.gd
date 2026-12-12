@@ -13,6 +13,13 @@ static func integer(n, minimum:int=0)->bool:
 	return (n is int or n is float) and is_finite(n) and n == floor(n) and n >= minimum and n <= MAX_VALUE
 
 static func valid_policy(model, policy:Dictionary)->bool:
+	# Former quotes come only from trusted policy, never from the incoming save.
+	var history=policy.get("historical_dining",{})
+	if not history is Dictionary:return false
+	for kind in history:
+		if not kind is String or not model.is_dining_product(kind) or not history[kind] is Array:return false
+		for prior in history[kind]:
+			if not integer(prior,1):return false
 	for key in ["catalog", "floors"]:
 		if not policy.get(key) is Dictionary:
 			return false
@@ -41,6 +48,7 @@ static func valid_policy(model, policy:Dictionary)->bool:
 	var seen = {}
 	for i in policy.curve.size():
 		var goal = policy.goals[i]
+		if not goal is String:return false
 		if not integer(policy.curve[i]) or policy.curve[i] <= last or seen.has(goal):
 			return false
 		if not policy.catalog.has(goal) and goal not in ["starter","parcel"]:
@@ -88,7 +96,9 @@ static func settle(model, guest:Dictionary):
 	var key = str(int(guest.id))
 	state.xp += int(state.pending.get(key,0))
 	state.pending.erase(key)
-	var paid = mini(PAYMENT_LIMIT,mini(state.principal,model.coins))
+	# Payroll arrears have priority. Never use a settlement to compound wage debt.
+	var available = maxi(0, model.coins-model.wages_due-ceili(model.payroll_accrued))
+	var paid = mini(PAYMENT_LIMIT,mini(state.principal,available))
 	model.coins -= paid
 	state.principal -= paid
 	if state.principal == 0:

@@ -13,6 +13,7 @@ static func _copy(model):
  var shadow=model.get_script().new();var state={}
  for key in model.DECORATION_STATE:state[key]=model.get(key)
  shadow._copy_decoration_state(state);shadow.catalog=model.catalog.duplicate(true)
+ shadow.review_policy=model.review_policy
  shadow.decoration_session_active=false
  return shadow
 static func _refs(node:Dictionary)->Array:

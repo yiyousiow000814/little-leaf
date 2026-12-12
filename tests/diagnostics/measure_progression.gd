@@ -61,13 +61,23 @@ func run():
 	await persist(manual)
 	for legacy in [false,true]:
 		var g=start({} if legacy else policy)
+		# Foundation owns recipe definitions and binds the snapshot on admission.
+		if "service_menu" in g:
+			assert(g.service_menu.configure({"meal":{"id":"toast","prep_seconds":10.0}}))
 		advance(g,90)
+		if "service_menu" in g:
+			assert(g.service_guests.values()[0].recipes.meal.id=="toast")
+			assert(g.service_menu.configure({"meal":{"id":"soup","prep_seconds":12.0}}))
 		assert(g.model.served==0 and g.model.customers.any(func(c):return c.phase=="cooking"))
 		var cash=g.model.coins
 		await persist(g)
 		var next=policy.duplicate(true)
 		next.reward=7
 		g=start(next,true)
+		if "service_menu" in g:
+			assert(g.service_guests.values()[0].recipes.meal.id=="toast")
+			assert(g.service_menu.configure({"meal":{"id":"soup","prep_seconds":12.0}}))
+			print("MENU_SNAPSHOT_OK")
 		assert(g.model.coins==cash and g.model.restaurant.xp==0)
 		advance(g,120)
 		var first=0 if legacy else 5
@@ -101,6 +111,8 @@ func run():
 	assert(not restored.editing and m.set_operating_open(true))
 	advance(restored,240)
 	assert(m.restaurant.principal==190 and m.restaurant.xp==5)
+	m.service_snapshot=restored._service_save_snapshot()
+	assert(m.save("user://review-outstanding.json"))
 	await persist(restored)
 	restored=start(policy,true)
 	m=restored.model

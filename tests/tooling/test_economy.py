@@ -20,6 +20,32 @@ def fixture():
 
 
 class Economy(unittest.TestCase):
+    def test_basic_catalog_and_investment_faults(self):
+        from pathlib import Path
+        from tools.qualification.economy_basic import validate_catalog, verify_path
+        folder = Path(__file__).parents[1]/"fixtures"
+        config = json.loads((folder/"economy-basic.json").read_text())
+        live = dict.fromkeys(config["catalog"], 1)
+        validate_catalog(config,600,live)
+        for k,v in (("sink",350),("stove",149),("table_set",0),("beverage",200)):
+            damaged = deepcopy(config)
+            damaged["catalog"][k] = v
+            with self.assertRaises(ValueError):
+                validate_catalog(damaged,600,live)
+        row = dict(plan="plant,resell", seat=300, buffer=500, payments=[[1,200]],
+                   events=[[0,"plant",300,900],[0,"resell",-150,1050]],
+                   samples=[[0,0,0,0,0,1050,0],[1,1,200,50,0,1200,5]])
+        self.assertEqual(verify_path(row,config)["net"],150)
+        for change in (dict(payments=[[1,200]]*2),dict(buffer=901),dict(plan="plant,resell,resell",
+                       events=row["events"]+[[1,"resell",-150,1350]])):
+            with self.assertRaises(ValueError):
+                verify_path(dict(row,**change),config)
+        for index in range(7):
+            fault = deepcopy(row)
+            fault["samples"][1][index] += 1
+            with self.assertRaises(ValueError):
+                verify_path(fault,config)
+
     def test_candidate_receipts(self):
         from tools.qualification.economy_retail import verify_pair
         row = dict(fixture(), seed=0, revision="test", catalog=[], parcels=[], xp=5)

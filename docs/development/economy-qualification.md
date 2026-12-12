@@ -44,16 +44,35 @@ python -m tools.qualification.economy_report ../hours ../sensitivity --long-sour
   retains ownership. Land follows adjacency at 10k/18k/30k. Parking costs 50k.
   Never rebuild historical basis from the current shop.
 
-## One inactive proposal
+## Basic affordability review
 
-The [fixture](../../tests/fixtures/economy-policy.json) overrides only proposed
+The [Basic fixture](../../tests/fixtures/economy-basic.json) supersedes the first
+proposal for review. Keep the earlier file for regression and receipt history.
+Generate prices with `python -m tools.qualification.economy_basic ../hours`.
+Opening cash less 500 planning reserve and 100 pre-payment payroll leaves 600.
+Split that between seating and one station. Scale the two families separately,
+keep historical half-sale values below replacement quotes and retain the prior
+decoration basket. The 10-minute payback test is a sensitivity, never a gate.
+
+Run `res://tests/diagnostics/measure_investments.gd` in a disposable staged
+project with a saveguard profile and the pinned debug editor. Pass the policy
+path, comma-separated purchases, seat price, minutes and purchase buffer after
+`--`. For example use `res://tests/fixtures/economy-basic.json plant,table_set,parcel 300 300 600`.
+Capture each INVEST JSON line without its prefix into a separate file outside
+Git. Verify with `python -m tools.qualification.economy_basic ../hours --paths ../paths`.
+This keeps live staff, journeys and checkout running across Apply and hiring.
+The optional recipe snapshot check runs when the Foundation menu is present.
+
+## Earlier retail control
+
+The [original fixture](../../tests/fixtures/economy-policy.json) overrides only proposed
 products, finishes and progression. Run all probes on one revision. To check the
 lower neighbor too, copy the fixture outside Git, change only table_set to 800,
 run the candidate command with that copy, a fresh directory and `--layouts seat`,
 then pass that directory as `--alternative` to economy_retail. The 827 case is
 a same-trace replay because it fails the catalog validator. Read retail.json for
 per-phase cash, opportunities, returns and strategy paths. A/B are sensitivity
-controls. Only the retail command checks the proposed policy against receipts.
+controls. The retail command checks the earlier policy against receipts.
 
 Use the [US basket](../../tools/qualification/economy_us.csv) with its original
 units. The $7 median sandwich maps to 200 coins. Movables use 12.5% of that scale.

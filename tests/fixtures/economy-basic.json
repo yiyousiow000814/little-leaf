@@ -1,0 +1,54 @@
+{
+  "catalog": {
+    "table_set": 300,
+    "table_set_cottage": 450,
+    "table_set_retro": 1300,
+    "table_set_refined": 3900,
+    "stove": 150,
+    "beverage": 300,
+    "sink": 250,
+    "counter": 90,
+    "bin": 35,
+    "plant": 300,
+    "lamp": 200,
+    "bookshelf": 200,
+    "rug": 350,
+    "divider": 550
+  },
+  "floors": {
+    "warm_oak": 5,
+    "cream_tile": 10,
+    "sage_tile": 15
+  },
+  "curve": [
+    0,
+    25,
+    75,
+    150,
+    250,
+    375
+  ],
+  "reward": 5,
+  "goals": [
+    "starter",
+    "plant",
+    "table_set",
+    "bookshelf",
+    "stove",
+    "parcel"
+  ],
+  "historical_dining": {
+    "table_set": [
+      850
+    ],
+    "table_set_cottage": [
+      1200
+    ],
+    "table_set_retro": [
+      3500
+    ],
+    "table_set_refined": [
+      10500
+    ]
+  }
+}

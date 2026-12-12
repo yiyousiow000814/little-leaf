@@ -92,7 +92,9 @@ static func validate(raw,items:Array,customers:Array,review_prices:Dictionary={}
   if not entry.has("paid_cost") and not LEGACY_UNRECORDED_COSTS.has(variant):return {"ok":false,"error":"Missing dining-set purchase cost"}
   var paid=entry.get("paid_cost",inherited_cost(variant))
   if not (paid is int or paid is float) or not is_finite(float(paid)) or floorf(float(paid))!=float(paid) or float(paid)<0 or float(paid)>1000000000:return {"ok":false,"error":"Invalid dining-set purchase cost"}
-  if int(paid) not in HISTORICAL_PAID_COSTS[variant] and int(paid)!=review_prices.get(product_for_variant(variant),-1):
+  var product=product_for_variant(variant)
+  var accepted=review_prices.get(product,[])
+  if int(paid) not in HISTORICAL_PAID_COSTS[variant] and int(paid) not in accepted:
    return {"ok":false,"error":"Unrecognized dining-set purchase cost"}
   var group=_group(table,seat,rot,entry)
   groups.append(group);used[tid]=true;used[sid]=true

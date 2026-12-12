@@ -37,11 +37,17 @@ func enable_economy_review(policy:Dictionary)->bool:
 		return false
 	review_policy=policy.duplicate(true)
 	review_policy.legacy_prices={}
+	review_policy.dining_receipts=policy.get("historical_dining",{}).duplicate(true)
+	for kind in review_policy.dining_receipts:
+		review_policy.dining_receipts[kind]=review_policy.dining_receipts[kind].map(func(amount):return int(amount))
 	restaurant=Progression.fresh(_next_customer_id,served)
 	for entry in catalog:
 		review_policy.legacy_prices[entry.kind]=int(entry.price)
 		if review_policy.catalog.has(entry.kind):
 			entry.price=int(review_policy.catalog[entry.kind])
+			if is_dining_product(entry.kind):
+				if not review_policy.dining_receipts.has(entry.kind):review_policy.dining_receipts[entry.kind]=[]
+				review_policy.dining_receipts[entry.kind].append(entry.price)
 	_notify()
 	return true
 const ArrivalBands=preload("res://scripts/gameplay/cafe_arrival_bands.gd")
@@ -2094,7 +2100,7 @@ func save_data()->Dictionary:
 	checkout_error=Checkout.layout_error(self,items,built_walls,owned_parcels,active_guests,null,draft_reach)
 	if checkout_error!="":return _save_data_error(checkout_error)
 	## Only our explicit reconstructed schema is written; no legacy paths probed.
-	var group_check=DiningSets.validate(dining_sets,items,active_guests,review_policy.get("catalog",{}))
+	var group_check=DiningSets.validate(dining_sets,items,active_guests,review_policy.get("dining_receipts",{}))
 	if not group_check.ok:return _save_data_error(str(group_check.error))
 	var reserved_error:=_reserved_chair_egress_error(built_walls,items,active_guests,draft_reach.call())
 	if reserved_error!="":return _save_data_error("Could not save inconsistent active service: "+reserved_error)
@@ -2321,7 +2327,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	var stock_service_error=Storage.held_error(stock_check.storage,runtime_state.service)
 	if stock_service_error!="":return _fail(stock_service_error)
 	var saved_sets:Dictionary
-	if int(data.version)>=7:saved_sets=DiningSets.validate(data.get("dining_sets"),validated,active_guests,review_policy.get("catalog",{}))
+	if int(data.version)>=7:saved_sets=DiningSets.validate(data.get("dining_sets"),validated,active_guests,review_policy.get("dining_receipts",{}))
 	else:saved_sets={"ok":true,"groups":DiningSets.migrate(validated,runtime_state.customers)}
 	if not saved_sets.ok:return _fail(str(saved_sets.error))
 	var checkout_state_error=Checkout.state_error(saved_checkout_pending,saved_cashiers,validated,runtime_state.customers,saved_targets,saved_duty,saved_register_unplaced,saved_open,held_format)
