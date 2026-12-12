@@ -85,6 +85,41 @@ func run():
  fixture([["table_set",4,4]])
  var table=game.model.item_at(4,4);var group=game.model.dining_set_for(int(table.id));var seat=game.model.get_item(int(group.seat_id))
  await floor_case("04-dining-seat",game.illustration.iso(seat.x+.5,seat.z+.5),int(table.id))
+ # #521. Art center and exposed back wall, independent of hit geometry.
+ game._cancel_selection()
+ root.size=Vector2i(844,390)
+ await process_frame
+ game.illustration.update_projection()
+ await floor_case("08-open-top",game.illustration.iso(4.5,4.5,27),int(table.id))
+ game._cancel_selection()
+ check(game.model.move(int(table.id),3,0,1),"rotate Basic oak against back wall")
+ game._rebuild_furniture();game._update_ui()
+ await process_frame
+ game.illustration.update_projection()
+ await floor_case("09-wall-top",game.illustration.iso(3.5,.5,27),int(table.id))
+ game._cancel_selection()
+ # Align the fixture camera with the reported tabletop and foot landmarks.
+ var view=game.illustration
+ var original_pan=view.pan_offset
+ view.pan_offset+=Vector2(445,131)-view.iso(3.5,.5,27)
+ view.update_projection()
+ check(view.iso(3.5,.5).distance_to(Vector2(445,142))<1.0,"recorded base remains at (445,142)")
+ await floor_case("10-reported-pointer",Vector2(445,131),int(table.id))
+ game._cancel_selection()
+ await floor_case("11-reported-base",Vector2(445,142),int(table.id))
+ game._cancel_selection()
+ point=Vector2(445,124)
+ click(point)
+ check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","wall just beyond round top")
+ view.pan_offset=original_pan;view.update_projection()
+ game._cancel_selection()
+ point=game.illustration.iso(3.5,0,56)
+ click(point)
+ check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","exposed wall above tabletop remains selectable")
+ game._cancel_selection()
+ root.size=Vector2i(1360,880)
+ await process_frame
+ game.illustration.update_projection()
  fixture([["rug",4,4]])
  await floor_case("05-rug-only",game.illustration.iso(4.5,4.5),int(game.model.item_at(4,4).id))
  fixture([]);point=game.illustration.iso(2.5,0,70);click(point)
