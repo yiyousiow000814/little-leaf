@@ -2647,6 +2647,14 @@ Principal implementation PR: reconcile against PartV; no contract PR counted. Ac
 Apply [branch and review hygiene](development/README.md#branch-and-review-hygiene) to current work.
 The [October workflow record](testing/history/README.md#october-10a11-implementation-pr-coverage) preserves the original decision and reconciled PR examples.
 
+#### Foundation review scope
+
+| Work | Principal review | Acceptance boundary |
+| --- | --- | --- |
+| Documentation and executable checks | [#527](https://github.com/yiyousiow000814/little-leaf/pull/527) | Repository staging, navigation and mixer test evidence. Listening and creative decisions remain separate. |
+| GEO01–40 | [#526](https://github.com/yiyousiow000814/little-leaf/pull/526) | Independent geometry observations and applicability. A scoped pass leaves other assets and parts open. |
+| FND01–10 and EXT01–10 | [#534](https://github.com/yiyousiow000814/little-leaf/pull/534) and [supplementary requirements](https://github.com/yiyousiow000814/little-leaf/issues/540) | Runtime, ownership and recovery need their own integration evidence. [Economy](https://github.com/yiyousiow000814/little-leaf/issues/537) and [character presentation](https://github.com/yiyousiow000814/little-leaf/pull/543) retain separate approval. |
+
 #### Required 10a/11 implementation PR coverage
 
 Use [current scope and acceptance](#current-state) for maintained status and the [0.1.11 outcomes](#outcomes-011) for product requirements.
