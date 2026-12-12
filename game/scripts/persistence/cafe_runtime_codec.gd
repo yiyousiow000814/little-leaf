@@ -16,6 +16,11 @@ const DRINK_OWNERS=["beverage","station","staff","table","cleared"]
 # Staff ownership means litter is contained in the carried dustpan. Legacy
 # hand-held litter uses the same owner/index and resumes without a reset.
 const TRASH_OWNERS=["none","floor","staff","bin","disposed"]
+var workstation_roles: Dictionary
+
+func _init(roles: Dictionary = {}):
+	workstation_roles = roles
+
 func encode(value):
 	if value is Vector2:return {"$vector2":[value.x,value.y]}
 	if value is Vector2i:return {"$vector2i":[value.x,value.y]}
@@ -429,7 +434,8 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 			if owner in ["table","counter","sink","bin","station"]:
 				if target<0 or not item_map.has(target):return _fail("Placed payload has no furnishing")
 				var wanted="beverage" if owner=="station" and prefix=="drink" else ("stove" if owner=="station" else owner)
-				if str(item_map[target].kind)!=wanted:return _fail("Payload is on the wrong furnishing type")
+				var kind = item_map[target].kind
+				if workstation_roles.get(kind,kind)!=wanted:return _fail("Payload is on the wrong furnishing type")
 				if owner=="table" and target!=int(guests[int(record.guest_id)].table_id):return _fail("Payload is on another guest table")
 		if record.pass_reserved and (int(record.meal_pass_id)<0 or item_map[int(record.meal_pass_id)].kind!="counter"):return _fail("Pass reservation has no counter")
 		if record.floor_debris=="none" and record.trash_owner!="none":return _fail("Garbage owner exists without debris")

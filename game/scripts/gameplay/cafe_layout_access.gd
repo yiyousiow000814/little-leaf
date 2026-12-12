@@ -7,7 +7,7 @@ static func issues(model,layout:Array)->Array:
  var result=[]
  var reachable=model._furniture_actor_component(model.ENTRY_LANDING,layout)
  for item in layout:
-  var kind=str(item.kind);var center=Vector2i(int(item.x),int(item.z))
+  var kind=model.service_kind(item.kind);var center=Vector2i(int(item.x),int(item.z))
   var faces=[]
   if kind in ["stove","beverage","sink","counter","register"]:
    var front=model.workface_cell(item);faces.append({"side":"front","cell":front})

@@ -548,19 +548,20 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		var station=_presentation_item(int(staff.get("art_target_id",-1)))
 		# A table has no tall cabinet: keep the worker on its aisle side so
 		# the tabletop does not swallow its shoulders during the small gesture.
-		var inset=.12 if str(station.get("kind",""))=="table" else .40
-		if str(station.get("kind",""))=="counter":inset=.27
-		if str(station.get("kind",""))=="beverage":inset=.44
+		var station_kind=game.model.service_kind(station.get("kind",""))
+		var inset=.12 if station_kind=="table" else .40
+		if station_kind=="counter":inset=.27
+		if station_kind=="beverage":inset=.44
 		# Keep the whole owned stove job planted through prep and cooking.
-		if str(station.get("kind",""))=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
-		if station.get("kind","")=="stove" and staff.art_action=="collecting_plate":
+		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
+		if station_kind=="stove" and staff.art_action=="collecting_plate":
 			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
 		# Wiping needs actual tabletop contact with the same short arms. Only
 		# this job steps close to the edge; serving keeps its small aisle lean.
-		if str(station.get("kind",""))=="table" and str(staff.get("art_action",""))=="wiping":inset=DirectionalCharacter.CleaningPose.table_inset(target-staff.pos)
+		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=DirectionalCharacter.CleaningPose.table_inset(target-staff.pos)
 		if target.distance_to(staff.pos)>.1:docking=(target-staff.pos).normalized()*inset
 	# A front drop uses the outer corner of the existing work tile. Begin the
 	# sidestep on arrival; the janitor retains its authored washing contact.
@@ -846,7 +847,7 @@ func update_projection(clamp_camera:bool=true):
 		if not portrait_focus.is_finite():
 			var focus_bounds=Rect2(Vector2(175,155),Vector2.ZERO);var first=true
 			for item in game.model.items:
-				if str(item.kind) not in game.model.SERVICE_KINDS:continue
+				if game.model.service_kind(item.kind) not in game.model.SERVICE_KINDS:continue
 				var q=Vector2((item.x-item.z)*39,(item.x+item.z+1)*19.5)
 				var item_bounds=Rect2(q+Vector2(-30,-75),Vector2(60,83))
 				focus_bounds=item_bounds if first else focus_bounds.merge(item_bounds);first=false
@@ -1398,7 +1399,7 @@ func _draw():
 			# Torso remains behind the cabinet. Its reaching forearm and held
 			# order are above the actual worktop, not painted underneath it.
 			entities.append({"depth":target_depth+.02,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"reach_overlay":true})
-			if str(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
+			if game.model.service_kind(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
@@ -1499,7 +1500,7 @@ func _draw():
 				var unit_scale=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 				var ground=(iso(target.x,target.y)-p)/unit_scale
 				var target_item=_presentation_item(int(d.get("art_target_id",-1))) if e.type=="staff" else _presentation_item(int(d.get("checkout_register_id",-1)) if d.phase=="paying" else int(d.table_id))
-				var kind=str(target_item.get("kind","table"))
+				var kind=game.model.service_kind(target_item.get("kind","table"))
 				pose["local_trash_disposal"]=e.type=="staff" and action=="disposing_trash" and target_item.is_empty() and int(d.get("art_target_id",0))==-3000000-int(e.index)
 				var drink_job="drink" in str(d.get("art_service_kind","")) or str(d.get("art_service_kind",""))=="brew" or action in ["collecting_drink","preparing_drink","drinking"]
 				var surface=FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,31) if kind in ["counter","sink"] else Vector2(0,-31)
@@ -2259,7 +2260,7 @@ func hit_item(screen: Vector2) -> int:
 	var scale=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 	for d in ordered:
 		var local=(screen-iso(d.x+.5,d.z+.5))/scale
-		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"counter":43,"bench":49,"rug":19,"bin":33}.get(d.kind,45)
+		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"counter":43,"bench":49,"rug":19,"bin":33}.get(game.model.service_kind(d.kind),45)
 		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(d.kind,31)
 		if Rect2(Vector2(-width,-height),Vector2(width*2,height+9)).has_point(local): return int(d.id)
 	return -1
@@ -2853,7 +2854,7 @@ func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String)
 		else:_chair(Vector2.ZERO,rotation,true,_dining_style(int(d.id),variant))
 	elif d.kind=="chair": _chair(Vector2.ZERO,_chair_rotation(d),false,_dining_style(int(d.id),variant))
 	elif d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,_chair_rotation(d),false)
-	else: item(d.kind,Vector2.ZERO,int(d.rot),int(d.id),variant)
+	else: item(game.model.service_kind(d.kind),Vector2.ZERO,int(d.rot),int(d.id),variant)
 
 func _paint_character_body_part(part: String, species: int, cloth: String, staff: bool, back: bool, profile: bool) -> void:
 	var painter = DirectionalCharacter.new()

@@ -368,6 +368,7 @@ func _build_ui():
 	_filter_catalog()
 
 func _catalog_group(kind:String)->String:
+	kind=model.service_kind(kind)
 	if model.is_dining_product(kind) or kind in ["table","chair","bench"]:return "Tables"
 	if kind in ["stove","counter","register"]:return "Kitchen"
 	if kind=="beverage":return "Drinks"
@@ -902,7 +903,7 @@ func _add_staff(role: String, restored_position=null) -> bool:
 func _is_station_workface(cell: Vector2i) -> bool:
 	for item in model.items:
 		if str(item.kind)=="bin" and model.bin_service_cells(item).has(cell):return true
-		if str(item.kind) in ["stove","beverage","sink","counter","register"] and model.workface_cell(item)==cell: return true
+		if model.service_kind(item.kind) in ["stove","beverage","sink","counter","register"] and model.workface_cell(item)==cell: return true
 		if str(item.kind) in ["counter","register"] and Vector2i(int(item.x),int(item.z))*2-model.workface_cell(item)==cell: return true
 	return false
 
@@ -1008,7 +1009,7 @@ func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_
 	# Validate the selected endpoint without choosing a destination. This is not
 	# a pure read: route misses can populate the worker memo or static path cache.
 	if (model.layout_held("staff",known_index) if known_index>=0 else _layout_staff_held(staff)) or staff.job_kind=="" or target.is_empty() or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return false
-	var kind=str(target.kind);var valid=false
+	var kind=model.service_kind(target.kind);var valid=false
 	if kind=="floor_disposal":valid=cell==Vector2i(staff.pos.floor())
 	elif _is_floor_cleanup(staff):
 		var record=floor_tasks.record(staff) if staff.job_kind=="floor" else service_guests.get(int(staff.job_guest_id),{})
@@ -1329,12 +1330,12 @@ func _prepare_cleanup_step(staff:Dictionary,index:int):
 	if step.action=="disposing_trash":
 		staff.station_id=-1;staff.blocked_reason="";return
 	var current=model.get_item(int(staff.station_id))
-	if not current.is_empty() and current.kind==step.kind:return
+	if not current.is_empty() and model.service_kind(current.kind)==step.kind:return
 	var station=_service_station(str(step.kind),Vector2i(floori(staff.pos.x),floori(staff.pos.y)),index)
 	if not station.is_empty():staff.station_id=int(station.id);staff.blocked_reason="";return
 	staff.station_id=-1;staff.blocked_guest_id=int(staff.job_guest_id);staff.blocked_target_id=-1
 	for item in model.items:
-		if item.kind==step.kind:staff.blocked_target_id=int(item.id);break
+		if model.service_kind(item.kind)==step.kind:staff.blocked_target_id=int(item.id);break
 	staff.blocked_reason=("Add the included trash bin in Decorate" if model.included_bin_pending else "Buy a trash bin in Decorate") if step.kind=="bin" and staff.blocked_target_id<0 else ("Bin sides blocked · clear any adjacent side in Decorate" if step.kind=="bin" else "%s front blocked · make space in Decorate"%str(step.kind).capitalize())
 
 func _guest_waiting_for_meal(record:Dictionary)->bool:
@@ -1361,7 +1362,7 @@ func _meal_prepared(record:Dictionary)->bool:
 	var owner=str(record.plate_owner)
 	if owner=="table" and int(record.plate_target_id)==int(record.guest.table_id):return true
 	if owner=="station" and int(record.plate_target_id)==int(record.meal_station_id):
-		return str(model.get_item(int(record.plate_target_id)).get("kind",""))=="stove"
+		return model.service_kind(model.get_item(int(record.plate_target_id)).get("kind",""))=="stove"
 	if owner=="counter" and int(record.plate_target_id)==int(record.meal_pass_id):
 		if str(model.get_item(int(record.plate_target_id)).get("kind",""))=="counter":return true
 	for worker in staff_states:
@@ -1526,7 +1527,7 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 		return best
 	# Directional stations have one designated rotated +z workface. A blocked
 	# front is unavailable; no actor is silently sent around to work from behind.
-	if str(item.kind) in ["stove","beverage","sink","counter","register"]:
+	if model.service_kind(item.kind) in ["stove","beverage","sink","counter","register"]:
 		var face=model.workface_cell(item)
 		if (str(item.kind)=="counter" and role=="chef") or (str(item.kind)=="register" and role=="cashier"): face=Vector2i(int(item.x),int(item.z))*2-face
 		if not _staff_walkable(face) or claimed.has(face) or model.edge_blocked(Vector2i(int(item.x),int(item.z)),face): return Vector2i(-1,-1)
@@ -1627,7 +1628,7 @@ func _service_station(kind: String, from: Vector2i, staff_index: int) -> Diction
 	var occupied={}
 	var scanned=false
 	for item in model.items:
-		if str(item.kind)!=kind:continue
+		if model.service_kind(item.kind)!=kind:continue
 		if not scanned:
 			occupied=_occupied_service_station_ids(staff_index)
 			scanned=true
@@ -1654,7 +1655,7 @@ func _mark_blocked_job(staff: Dictionary, guest: Dictionary, kind: String, order
 		staff.blocked_reason="Waiting for a free table" if has_usable else "Table service side blocked · make space beside the diner in Decorate"
 		return
 	for item in model.items:
-		if str(item.kind)!=station_kind or (station_kind=="table" and int(item.id)!=int(guest.table_id)): continue
+		if model.service_kind(item.kind)!=station_kind or (station_kind=="table" and int(item.id)!=int(guest.table_id)): continue
 		staff.blocked_target_id=int(item.id)
 		if _service_cell(item,from,[],str(staff.role))!=Vector2i(-1,-1): has_usable=true;break
 	staff.blocked_reason="Waiting for a free %s"%station_kind if has_usable else ("Table service side blocked · make space beside the diner in Decorate" if station_kind=="table" else ("%s front blocked · make space in Decorate"%station_kind.capitalize() if staff.blocked_target_id>=0 else "Add a %s in Decorate"%station_kind))
@@ -1807,7 +1808,7 @@ func _refresh_idle_homes():
 	var reserved=[];var stoves=[]
 	var reachable=model._sale_reachable_in(model.items)
 	for item in model.items:
-		if item.kind=="stove" and model._sale_station_usable_in(item,model.items,reachable):stoves.append(item)
+		if model.service_kind(item.kind)=="stove" and model._sale_station_usable_in(item,model.items,reachable):stoves.append(item)
 	# Keep every still-usable home before assigning a replacement. Otherwise an
 	# earlier blocked chef can steal a later chef's working stove by array order.
 	var retained={}
@@ -1854,7 +1855,7 @@ func _refresh_idle_homes():
 						if reachable_cells.has(cell) and _standby_cell_static(cell):static_candidates.append(cell)
 			var anchor={}
 			for item in model.items:
-				if item.kind==anchor_kind:anchor=item;break
+				if model.service_kind(item.kind)==anchor_kind:anchor=item;break
 			var focus=Vector2i(int(anchor.get("x",6)),int(anchor.get("z",1)))
 			var candidates=static_candidates.duplicate()
 			candidates.sort_custom(func(a,b):
@@ -1888,10 +1889,10 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	var station=model.get_item(int(staff.get("idle_home_id",-1)))
 	var physical_home_ok=allow_home and home!=Vector2i(-1,-1) and _staff_walkable(home) and not _static_service_path(from,home).is_empty()
 	if staff.role=="chef" and bool(staff.get("on_duty",true)) and not station.is_empty():physical_home_ok=physical_home_ok and not model.edge_blocked(home,Vector2i(int(station.x),int(station.z)))
-	if staff.role=="chef" and bool(staff.get("on_duty",true)) and staff.job_kind=="" and not physical_home_ok and staff.blocked_reason=="" and model.count_kind("stove")==0:
+	if staff.role=="chef" and bool(staff.get("on_duty",true)) and staff.job_kind=="" and not physical_home_ok and staff.blocked_reason=="" and model.count_service_kind("stove")==0:
 		staff.blocked_reason="Add a stove"
 		staff.blocked_target_id=int(station.get("id",-1))
-	if physical_home_ok and staff.role=="chef" and str(station.get("kind",""))=="stove":
+	if physical_home_ok and staff.role=="chef" and model.service_kind(station.get("kind",""))=="stove":
 		for guest_id in service_guests:
 			var record=service_guests[guest_id]
 			if record.plate_owner=="station" and int(record.plate_target_id)==int(station.id):
@@ -1924,7 +1925,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	var bins=[]
 	for ordinal in model.items.size():
 		var item:Dictionary=model.items[ordinal]
-		var kind=str(item.kind)
+		var kind=model.service_kind(item.kind)
 		if kind=="bin":bins.append([ordinal,item]);continue
 		if not kind in ["stove","beverage","sink","counter","register"]:continue
 		var face:Vector2i=model.workface_cell(item)
@@ -2190,7 +2191,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if face!=Vector2i(-1,-1):
 			geometry_work[index]=[WorkClaims.task(staff),int(staff.job_step),int(target.id),face,_work_intent(staff,target,face)]
 			if not workfaces.has(face):workfaces.append(face)
-			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and target.kind=="stove":
+			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and model.service_kind(target.kind)=="stove":
 				# Keep a yielding chef out of the waiter's approach, including
 				# the adjacent tile where both workers would otherwise cross.
 				var approach:Array=staff.path if staff.destination==face and not _staff_route_invalid(staff,route_geometry) else _staff_route(index,face)
@@ -2240,7 +2241,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					if claim.get("cell",Vector2i(-1,-1))==planned[3] and bool(claim.get("productive",false)) and bool(claim.get("exclusive",false)) and not WorkClaims.task_conflicts(planned[0],claim.get("task",[])) and WorkClaims.conflicts(planned[4],claim):waiting_for_workspace=true;break
 			staff.blocked_reason="Waiting for the work space" if waiting_for_workspace else ("Waiting for the sink" if str(target_item.kind)=="sink" and not dishwashing.workface_available(staff,int(target_item.id)) else ("Floor cleanup side blocked · make space beside the mess in Decorate" if _is_floor_cleanup(staff) else ("Table service side blocked · make space beside the diner in Decorate" if str(target_item.kind)=="table" else "Work side blocked · make space in Decorate")));staff.blocked_target_id=int(target_item.id);staff.blocked_guest_id=int(staff.job_guest_id)
 		elif not target_item.is_empty(): staff.blocked_reason=""
-		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,str(target_item.get("kind",""))!="stove")
+		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,model.service_kind(target_item.get("kind",""))!="stove")
 		# v13 may restore an old avoidance timer; it has no effect on work now.
 		staff.yield_time=0.0
 		var claims_cell=(interaction_available and not target_item.is_empty()) or not workfaces.has(destination)
@@ -2278,7 +2279,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.blocked_reason!="" and (not moved or target_item.is_empty()):
 			var blocked_item=model.get_item(int(staff.blocked_target_id))
 			# An intentionally unavailable stove is quiet during service.
-			var action="idle" if waiting_for_workspace or (str(blocked_item.get("kind",""))=="stove" and not editing) else "blocked"
+			var action="idle" if waiting_for_workspace or (model.service_kind(blocked_item.get("kind",""))=="stove" and not editing) else "blocked"
 			_set_staff_art(staff,action,blocked_item,0.0,payload)
 			if staff.job_kind=="":
 				staff.art_guest_id=int(staff.blocked_guest_id)
@@ -2297,7 +2298,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if absi(destination.x-int(target_item.x))+absi(destination.y-int(target_item.z))!=1 or model.edge_blocked(destination,Vector2i(int(target_item.x),int(target_item.z))):continue
 		# A fixed workface at the same position still has the same unclaimed
 		# verdict: only this worker's own ignored peer slot changed this turn.
-		var same_workface=front_claims.route_geometry!=null and front_claims.navigation_occupancy!=null and staff.pos==unclaimed_position and str(target_item.kind) in ["stove","beverage","register","counter"] and is_instance_valid(staff.get("node")) and not _is_floor_cleanup(staff)
+		var same_workface=front_claims.route_geometry!=null and front_claims.navigation_occupancy!=null and staff.pos==unclaimed_position and model.service_kind(target_item.kind) in ["stove","beverage","register","counter"] and is_instance_valid(staff.get("node")) and not _is_floor_cleanup(staff)
 		var arrival_destination=unclaimed_destination if same_workface else _service_destination(staff,target_item,from,[],front_claims)
 		if destination!=arrival_destination:continue
 		var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
@@ -2326,7 +2327,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					station_busy=true;break
 		if station_busy: continue
 		if str(step.kind)!="table": worked_stations[station_key]=true
-		if staff.job_kind=="cook" and int(staff.job_step)>=2 and target_item.kind=="stove":
+		if staff.job_kind=="cook" and int(staff.job_step)>=2 and model.service_kind(target_item.kind)=="stove":
 			var pending=service_guests[int(staff.job_guest_id)]
 			if not pending.pass_reserved:
 				_finish_stove_meal(staff,pending,target_item)

@@ -186,9 +186,43 @@ func check_live_guest_sync_handoff():
  check(game.staff_sync_deltas==[0,1] and game.staff_sync_flags==[true,false],"standalone staff call still synchronizes its own guests")
  check(game.service_serial==old_serial+1 and game.service_guests.has(id) and is_same(game.service_guests[id].guest,guest),"standalone sync reinstates missing record from the live roster")
  await release_game(game)
-func pickup_reload(legacy:bool):
+func install_workstations(game):
+ var model=game.model
+ var hot={"kind":"qa_hot","name":"QA hot","price":221}
+ model.catalog.append(hot)
+ model.catalog.append({"kind":"qa_cold","name":"QA cold","price":161,"workstation":"beverage"})
+ var stove=model.items.filter(func(item):return item.kind=="stove")[0]
+ var drink=model.items.filter(func(item):return item.kind=="beverage")[0]
+ stove.kind=hot.kind
+ drink.kind="qa_cold"
+ check(model.usable_stoves()==0,"catalog identity alone grants no cooking")
+ for unsupported in ["register","qa_cold",42]:
+  hot.workstation=unsupported
+  check(model.service_kind(hot.kind)==hot.kind and model.usable_stoves()==0,"invalid or chained workstation cannot grant service")
+ hot.workstation="stove"
+ check(model.count_kind("stove")==0 and model.usable_stoves()==1,"compatible stove retains independent inventory identity")
+ check(game._catalog_group(hot.kind)=="Kitchen" and game._catalog_group(drink.kind)=="Drinks","compatible workstations inherit shop categories")
+ check(model.opening_readiness_error()=="" and model._tick_service_capacity()==Vector3i(1,1,1),"operating and simulation capacity use capabilities")
+ check(model._essential_removal_error([stove.id])!="" and model._essential_removal_error([drink.id])!="","last usable preparation stations stay protected")
+ var isolated=game.Model.new()
+ isolated.catalog=game.model.catalog
+ isolated.items.assign([{"id":1,"kind":hot.kind,"x":8,"z":4,"rot":0}])
+ isolated._notify()
+ for turn in 4:
+  isolated.items[0].rot=turn
+  check(isolated.usable_stoves()==1 and isolated.workface_accessible(isolated.items[0]),"compatible stove accessible at turn "+str(turn))
+  var face=isolated.workface_cell(isolated.items[0])
+  isolated.items.append({"id":2,"kind":"plant","x":face.x,"z":face.y,"rot":0})
+  isolated._notify()
+  check(isolated.usable_stoves()==0,"blocked compatible stove unavailable at turn "+str(turn))
+  isolated.items.pop_back()
+  isolated._notify()
+
+
+func pickup_reload(legacy:bool,variants=false):
  var game=Main.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.save_writes_suppressed=true
+ if variants:install_workstations(game)
  game.model._spawn_customer()
  check(game.model.customers.size()==1,"pickup fixture starts with one fresh diner")
  if game.model.customers.size()!=1:
@@ -199,6 +233,8 @@ func pickup_reload(legacy:bool):
  if legacy:
   game.model.items.append({"id":4,"kind":"counter","x":6,"z":2,"rot":0,"paid_cost":240})
   game.model._notify()
+ var cancelled=false
+ var resumed_cook=false
  var seeded_reservation=false
  var saved_ready=false
  var pickup_index=-1
@@ -211,13 +247,33 @@ func pickup_reload(legacy:bool):
     seeded_reservation=true
   game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1
   var current=game.service_guests.get(id,{})
+  if variants and not resumed_cook:
+   for worker in game.staff_states:
+    if worker.job_kind!="cook" or worker.job_step!=1 or worker.job_elapsed<=.1:continue
+    var stove=game.model.get_item(output_id)
+    check(worker.station_id==output_id and worker.destination==game.model.workface_cell(stove),"real cook reaches variant front before progress")
+    check(game._service_station("stove",worker.destination,-1).is_empty(),"peer cannot reserve occupied workstation")
+    if not cancelled:
+     game._clear_service_job(worker)
+     check(worker.station_id==-1 and current.meal_station_id==-1 and game._service_station("stove",game.model.workface_cell(stove),-1).get("id")==output_id,"cancel releases the stove and unfinished meal binding")
+     cancelled=true
+    else:resumed_cook=true
+    break
   if not saved_ready and current.get("plate_owner","")==output_owner and current.meal_ready:
    saved_ready=true
+   if variants:check(cancelled and resumed_cook,"cancelled cooking reclaimed the compatible stove and completed")
    var ready_token=int(current.token)
    var ready_path="user://ready-plate-%s.json"%output_owner
    check(int(current.plate_target_id)==output_id,"ready plate retains the original output")
    game.model.service_snapshot=game._service_save_snapshot()
    check(game.model.save(ready_path) and game.model.load_save(ready_path),"ready plate saves and reloads on "+output_owner+": "+game.model.last_error)
+   if variants:
+    check(game.model.get_item(output_id).kind=="qa_hot" and game.model.count_kind("qa_cold")==1,"reload preserves both physical workstation identities")
+    var incompatible=game.Model.new()
+    incompatible.catalog=game.model.catalog.duplicate(true)
+    for definition in incompatible.catalog:
+     if definition.kind=="qa_hot":definition.workstation="beverage"
+    check(not incompatible.load_save(ready_path) and incompatible.last_error.contains("wrong furnishing type"),"plate cannot reload on a beverage-only variant")
    game._restore_service_runtime()
    current=game.service_guests[id]
    check(current.plate_owner==output_owner and int(current.plate_target_id)==output_id and int(current.token)==ready_token,"pre-pickup reload keeps one output owner and token")
@@ -309,5 +365,6 @@ func run():
  await check_live_guest_sync_handoff()
  await pickup_reload(false)
  await pickup_reload(true)
+ await pickup_reload(false,true)
  print("FRESH_SERVICE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"initial":initial,"first_payment_seconds":seconds,"player_save_used":false}))
  quit(0 if failures.is_empty() else 1)

@@ -214,7 +214,11 @@ var _mobility_validated: Dictionary = {}
 var last_placement_issue: Dictionary = {}
 
 
+var _builtin_kinds: Dictionary = {}
+
 func _init() -> void:
+	for definition in catalog:
+		_builtin_kinds[definition.kind] = true
 	reset_new()
 
 
@@ -339,6 +343,35 @@ func checkout_queue() -> Array:return Checkout.queue(self)
 func checkout_ready(guest:Dictionary,register_id:int) -> bool:return Checkout.ready(self,guest,register_id)
 func begin_checkout_payment(id:int,ticket:int,register_id:int,token:int) -> bool:return Checkout.begin(self,id,ticket,register_id,token)
 func commit_checkout_payment(id:int,ticket:int,register_id:int,token:int) -> bool:return Checkout.commit(self,id,ticket,register_id,token)
+
+# A compatible single-front workstation shares the production service, art
+# and contact geometry. Keep its catalog identity for purchases and saves.
+func service_kind(kind: String) -> String:
+	if _builtin_kinds.has(kind) or kind.is_empty():
+		return kind
+	for definition in catalog:
+		if definition.kind == kind:
+			return _workstation_role(definition)
+	return kind
+
+func _workstation_role(definition: Dictionary) -> String:
+	var role = definition.get("workstation")
+	return role if role is String and role in ["stove", "beverage"] else definition.kind
+
+func workstation_roles() -> Dictionary:
+	# Trust the installed catalog only, never a role supplied by a save.
+	var roles := {}
+	for definition in catalog:
+		if not _builtin_kinds.has(definition.kind) and not roles.has(definition.kind):
+			roles[definition.kind] = _workstation_role(definition)
+	return roles
+
+func count_service_kind(kind: String) -> int:
+	var result := 0
+	for item in items:
+		if service_kind(item.kind) == kind:
+			result += 1
+	return result
 
 func price_of(kind: String) -> int:
 	if kind=="bin" and included_bin_pending:return 0
@@ -622,8 +655,8 @@ func _essential_removal_error(removed_ids: Array) -> String:
 			proposed.append(item)
 		elif not dining_set_for(int(item.id)).is_empty():
 			removes_dining = true
-		elif str(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin", "counter"]:
-			required.append(str(item.kind))
+		elif service_kind(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin", "counter"]:
+			required.append(service_kind(item.kind))
 	if required.is_empty() and not removes_dining:
 		return ""
 	if not operating_open:
@@ -632,7 +665,7 @@ func _essential_removal_error(removed_ids: Array) -> String:
 	for kind in required:
 		var replacement := false
 		for item in proposed:
-			if str(item.kind) == kind and _sale_station_usable_in(item, proposed, reachable):
+			if service_kind(item.kind) == kind and _sale_station_usable_in(item, proposed, reachable):
 				replacement = true
 				break
 		if not replacement:
@@ -674,7 +707,7 @@ func opening_readiness_error()->String:
 	for kind in ["stove","beverage","sink","register"]:
 		var usable=false
 		for item in items:
-			if item.kind==kind and _sale_station_usable_in(item,items,reachable):usable=true;break
+			if service_kind(item.kind)==kind and _sale_station_usable_in(item,items,reachable):usable=true;break
 		if not usable:return "Place a usable %s before opening"%name_of(kind).to_lower()
 	if register_unplaced or included_checkout_pending:return "Place the included register before opening"
 	if boundary_entries().is_empty():return "Keep an entrance before opening"
@@ -732,7 +765,7 @@ func wage_rate()->int:return int(duty_counts.chef)*int(WAGE_RATES.chef)+int(duty
 func usable_stoves()->int:
 	var fronts={}
 	for item in items:
-		if item.kind!="stove" or not _workface_open_in(item,items):continue
+		if service_kind(item.kind)!="stove" or not _workface_open_in(item,items):continue
 		var front=workface_cell(item)
 		if not path_between(ENTRY_LANDING,front).is_empty():fronts[front]=true
 	return fronts.size()
@@ -1234,9 +1267,9 @@ func count_kind(kind: String) -> int:
 
 
 func readiness_text() -> String:
-	if count_kind("stove") == 0:
+	if count_service_kind("stove") == 0:
 		return "Add a stove to cook meals"
-	if count_kind("beverage") == 0:
+	if count_service_kind("beverage") == 0:
 		return "Add a beverage station for drinks"
 	if count_kind("sink") == 0:
 		return "Add a sink to wash dishes"
@@ -1273,7 +1306,7 @@ func tick(delta: float) -> void:
 func _tick_service_capacity()->Vector3i:
 	var result:=Vector3i.ZERO
 	for item in items:
-		match item.kind:
+		match service_kind(item.kind):
 			"stove":result.x+=1
 			"beverage":result.y+=1
 			"sink":result.z+=1
@@ -1387,7 +1420,7 @@ func _spawn_customer() -> void:
 	if not parking_owned:
 		_spawn_walkers(2)
 	else:
-		if not operating_open or count_kind("stove")==0 or count_kind("beverage")==0 or count_kind("sink")==0:return
+		if not operating_open or count_service_kind("stove")==0 or count_service_kind("beverage")==0 or count_kind("sink")==0:return
 		for attempt in range(2):
 			if _next_customer_id%2==0 and Parking.reserve(self):continue
 			_spawn_walkers(1)
@@ -1398,7 +1431,7 @@ func _spawn_customer() -> void:
 
 func _spawn_walkers(limit:int) -> void:
 	if not operating_open:return
-	if count_kind("stove") == 0 or count_kind("beverage") == 0 or count_kind("sink") == 0:
+	if count_service_kind("stove") == 0 or count_service_kind("beverage") == 0 or count_kind("sink") == 0:
 		return
 	if not outside_queue.is_empty() or Parking.pending_count(self)>0:
 		for attempt in range(limit):OutsideQueue.add(self)
@@ -1628,7 +1661,7 @@ func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: i
 		var candidate=DiningSets.candidate(self,x,z,rot,ignore_id)
 		var query:=_wall_warning_layout(candidate.layout,true)
 		for item in candidate.layout:
-			if item.kind in ["stove","beverage","sink","counter","table","bin","register"]:
+			if service_kind(item.kind) in ["stove","beverage","sink","counter","table","bin","register"]:
 				var warning=_operational_warning(item,candidate.layout,query)
 				if warning!="":return warning
 		return ""
@@ -1642,7 +1675,7 @@ func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: i
 	var original:Dictionary={}
 	var original_ready:=false
 	for item in proposed:
-		if not str(item.kind) in ["stove","beverage","sink","counter","table","bin","register"]: continue
+		if not service_kind(item.kind) in ["stove","beverage","sink","counter","table","bin","register"]: continue
 		var warning=_operational_warning(item,proposed,query)
 		if warning=="": continue
 		if int(item.id)==ignore_id:return warning
@@ -1916,7 +1949,7 @@ static func cooking_seconds(speed_multiplier: float = 1.0) -> float:
 func _best_stove_speed() -> float:
 	var speed := 1.0
 	for item in items:
-		if item.kind == "stove":
+		if service_kind(item.kind) == "stove":
 			speed = maxf(speed, stove_speed_multiplier(item))
 	return speed
 
@@ -1957,7 +1990,8 @@ func _layout_has_access(layout: Array[Dictionary], layout_depth: int = MAX_DEPTH
 			reachable[neighbor] = true
 			queue.append(neighbor)
 	for item in layout:
-		if item.kind not in SERVICE_KINDS or item.kind=="stove":
+		var role := service_kind(item.kind)
+		if role not in SERVICE_KINDS or role=="stove":
 			continue
 		var accessible := false
 		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
@@ -2032,7 +2066,7 @@ func _save_data_error(message:String)->Dictionary:
 func save_data()->Dictionary:
 	# Pure preflight for Apply. The ordinary writer still owns file replacement.
 	if first_guest_pending and (_next_customer_id!=1 or not customers.is_empty() or not outside_queue.is_empty() or served!=0 or total_earned!=0):return _save_data_error("First-visit eligibility disagrees with progress")
-	var codec=RuntimeCodec.new()
+	var codec=RuntimeCodec.new(workstation_roles())
 	var held_format=service_snapshot.has("layout_hold")
 	var has_storage=storage_used or not storage.items.is_empty() or items.any(func(item):return item.has("paid_cost"))
 	var source_version=SaveContract.STORAGE_VERSION if has_storage else (SaveContract.LAYOUT_HOLD_VERSION if held_format else SAVE_VERSION)
@@ -2250,7 +2284,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	if int(data.version)>=3:
 		if not data.get("operating_open") is bool or not data.get("included_bin_pending") is bool:return _fail("Invalid operating or included-equipment state")
 		saved_open=bool(data.operating_open);saved_bin_pending=bool(data.included_bin_pending)
-		var codec=RuntimeCodec.new()
+		var codec=RuntimeCodec.new(workstation_roles())
 		var checked=codec.validate(data.get("runtime"),validated,int(data.cooks),PHASES,int(data.version),{"chef":int(data.cooks),"waiter":saved_waiters,"cleaner":saved_cleaners,"cashier":saved_cashiers},saved_duty)
 		if not checked.ok:return _fail("Invalid active service: "+str(checked.error))
 		runtime_state=checked.state
@@ -2826,7 +2860,7 @@ func _wall_operational_warnings(walls:Array,layout:Dictionary={}) -> Dictionary:
 				var side:Vector2i=cell+direction
 				if side.x>=1 and is_floor_owned(side) and not layout.cells.has(side) and not _built_edge_blocked(cell,side,walls,null,keys) and reachable.has(side):usable=true;break
 			if not usable:warnings[str(item.id)+":sides"]="Bin sides blocked: staff will wait until you clear an adjacent side"
-		elif str(item.kind) in ["stove","beverage","sink","counter"]:
+		elif service_kind(item.kind) in ["stove","beverage","sink","counter"]:
 			var front:=workface_cell(item)
 			if _built_edge_blocked(cell,front,walls,null,keys) or not reachable.has(front):warnings[str(item.id)+":front"]="%s front blocked: staff will wait until you move the wall"%str(item.kind).capitalize()
 			if str(item.kind)=="counter":
