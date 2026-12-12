@@ -5,6 +5,7 @@ from math import sin, sqrt, tau
 from tools.geometry_qa.calibration_spatial import (
     CAPTURE_KIND, FACINGS, FRONT_OFFSETS, JAMB_TESTS, STATIONS, compare_calibration_spatial,
 )
+from tools.geometry_qa.sweep_runtime import compare_sweep
 
 REVISION = "3" * 40
 
@@ -52,6 +53,7 @@ def _control():
              "near_hip": [2, -10], "near_foot": [2, -.5], "far_hip": [-2, -11], "far_foot": [-2, -1.5]}
             for species in range(3) for seconds in (0, .65, 1.3, 1.95, 2.6)
         ]
+        work[f"sink/{turn}"]["lifted_rim"] = [[1, -1], [7, -1], [7, 1], [1, 1]]
         for action in ("washing", "dropping_dishes", "collecting_plate"):
             station = "stove" if action == "collecting_plate" else "sink"
             slots = ("selected",) if station == "stove" else ("near", "far")
@@ -88,7 +90,7 @@ def _compare(receipt):
 class CalibrationSpatialTest(unittest.TestCase):
     def test_passes_scoped_head_and_workface_control_with_distances(self):
         rows = _compare(_control())
-        self.assertEqual(len(rows), 70 + 3 * 4 * (5 * 6 + 21 * 5 * 2 + 16 * 2 + 2 * 21 * 4))
+        self.assertEqual(len(rows), 70 + 3 * 4 * (5 * 6 + 21 * 5 * 2 + 1 + 16 * 2 + 2 * 21 * 4))
         self.assertAlmostEqual(rows["calibration/cooking/2/turn-3/1.95s/links"].measured["observed_elbow_deg"], 90)
         self.assertEqual({row.status for row in rows.values()}, {"PASS"})
         self.assertEqual(rows["calibration/docking/stove/0"].measured["distance_center_to_target_tiles"], .625)
@@ -155,6 +157,34 @@ class CalibrationSpatialTest(unittest.TestCase):
         self.assertEqual(rows["calibration/collecting_plate/turn-0/0/13/selected/grip"].status, "FAIL")
         for name in ("angle", "scrub"):
             self.assertEqual(rows["calibration/washing/turn-2/1/8/far/" + name].status, "FAIL")
+
+    def test_projected_head_overlap_is_diagnostic_but_detached_rim_fails(self):
+        data = _control()
+        data["heads"]["1/north/neutral"]["ink"].append(["ellipse", [0, 0], [20, 20]])
+        data["work"]["sink/1"]["lifted_rim"] = [[5, -1], [7, -1], [7, 1], [5, 1]]
+        del data["work"]["sink/2"]["lifted_rim"]
+        rows = _compare(data)
+        overlap = rows["calibration/washing/turn-0/1/lifted-rim"]
+        self.assertEqual(overlap.status, "PASS")
+        self.assertEqual(overlap.measured["observed_rim_vertices_inside_primary_head_ellipse"], 4)
+        self.assertEqual(rows["calibration/washing/turn-1/1/lifted-rim"].status, "FAIL")
+        self.assertEqual(rows["calibration/washing/turn-2/1/lifted-rim"].status, "UNKNOWN")
+
+    def test_cleanup_timing_contact_and_missing_samples_are_distinct(self):
+        peel = [[0, 0], [2, 0], [2, 2], [0, 2]]
+        cases = []
+        for back, mirror in ((True, 1), (False, 1), (False, -1), (True, -1)):
+            frames = [{"owner": "floor", "phase": (i+1)/51, "tick": i, "mirror": mirror, "back": back,
+                       "brush": [[1, -1], [1.5, -1], [1.5, 3], [1, 3]]} for i in range(50)]
+            cases.append({"frames": frames, "peel": [peel], "after": [], "removed": 50,
+                          "completed": 1, "owner": "disposed"})
+        cases[0]["frames"][-1]["brush"] = [[3, 0], [4, 1], [3, 2]]
+        cases[1]["frames"][3]["owner"] = "disposed"
+        cases[2]["frames"].pop()
+        receipt = {"source_revision": REVISION, "step": 1/60, "cases": cases}
+        results = compare_sweep(receipt, expected_source_revision=REVISION)
+        self.assertEqual([r.status for r in results],
+                         ["PASS", "FAIL", "FAIL", "PASS", "UNKNOWN", "UNKNOWN", "PASS", "PASS"])
 
     def test_wrong_arm_and_missing_species_cannot_pass(self):
         receipt = _control()

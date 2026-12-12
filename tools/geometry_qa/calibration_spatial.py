@@ -7,6 +7,7 @@ from math import acos, atan2, degrees, dist, hypot, sin, tau
 from .anatomy import Band, JointLimit, joint_limit
 from .anatomy_capture import CONTACT_PX, POSITION_PX, SOURCE_CONTACT, elbow_bend
 
+from .kernel import point_in_polygon, signed_polygon_area
 from .spatial_runtime import SpatialComparison, _finite
 
 CAPTURE_KIND = "godot-spatial-functional-calibration-v1"
@@ -163,6 +164,7 @@ def compare_calibration_spatial(receipt: Mapping, *, expected_source_revision: s
         if station == "stove":
             _compare_grips(station_rows, emit)
     _compare_other_elbows(station_rows, emit)
+    _compare_wash_coverage(station_rows, heads, emit)
     _compare_fallback(_group(raw.get("fallback")), emit)
     return tuple(results)
 
@@ -342,3 +344,36 @@ def _compare_fallback(samples, emit):
                         errors = {"wrist_px": dist(wrist, row["wrist"]), "tip_y_px": abs(row["contact"][1] - tip_y)}
                     emit(asset, "GEO27", case + "/spatula", errors, {"maximum_error_px": POSITION_PX},
                          None if errors is None else max(errors.values()) <= POSITION_PX, CAPTURE_OBSERVER)
+
+
+def _compare_wash_coverage(stations, heads, emit):
+    # #536. The raised plate is stationary until lowering starts. Check paw
+    # centers against the independently painted rim. Head proximity is an
+    # observation only: overlap in projection says nothing about pixel order.
+    for turn, facing in enumerate(("north", "east", "south", "west")):
+        station = _group(stations.get(f"sink/{turn}"))
+        rim = station.get("lifted_rim")
+        samples = _group(station.get("washing"))
+        valid = (isinstance(rim, list) and len(rim) >= 3 and all(map(_point, rim))
+                 and abs(signed_polygon_area(rim)) > POSITION_PX)
+        for species in range(3):
+            ink = _group(heads.get(f"{species}/{facing}/neutral")).get("ink")
+            ellipses = [] if _bounds(ink, FACINGS[facing][1]) is None else [
+                (shape[1], shape[2]) for shape in ink if shape[0] == "ellipse" and min(shape[2]) > 0
+            ]
+            hands = [_group(samples.get(f"{species}/{index}/{side}")).get("hand")
+                     for index in range(3, 18) for side in ("near", "far")]
+            result = passed = None
+            if valid and ellipses and all(map(_point, hands)):
+                (cx, cy), (rx, ry) = max(ellipses, key=lambda pair: pair[1][0] * pair[1][1])
+                outside = [i for i, p in enumerate(hands) if not point_in_polygon(p, rim)]
+                result = {
+                    "outside_hand_indices_near_then_far": outside,
+                    "rim_vertices": len(rim),
+                    "observed_rim_vertices_inside_primary_head_ellipse": sum(
+                        ((x - cx)/rx)**2 + ((y - cy)/ry)**2 <= 1 for x, y in rim),
+                }
+                passed = not outside
+            emit(f"species:{species}", "GEO27", f"calibration/washing/turn-{turn}/{species}/lifted-rim",
+                 result, {"hand_centers_inside_rim": 30, "head_overlap": "visual review only"},
+                 passed, CAPTURE_OBSERVER)

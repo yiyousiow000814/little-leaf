@@ -132,7 +132,7 @@ outstanding production acceptance.
 | GEO24 | Limb Consistency | Articulated painter arms | Fixed two-link lengths across four facings | Grip, fallback, pickup and both sink arms | Open | Compare against qualified rest lengths |
 | GEO25 | Body Envelope | Rendered silhouettes | body-part envelopes | Offline allowed and invalid pairs | Open | Production part envelopes and adjacency policy |
 | GEO26 | Reachability | Order reach and work stance | joint reach feasibility | Offline reach and collision constraints | Open | Observe workfaces with calibrated body |
-| GEO27 | Contact Constraints | Tool and service contact tests | Grip, wrist, plate and scrub residuals | Pickup at .65, sampled washing .8–18.7 s | Open | Lift, lowering, support and fallback shaft rigidity |
+| GEO27 | Contact Constraints | Tool and service contact tests | Grip, wrist, plate and scrub residuals | Pickup at .65, sampled washing .8–18.7 s and last visible sweep at 60 Hz | Open | Lift, lowering, fallback shaft rigidity and rendered readability (#535, #536) |
 | GEO28 | Motion Continuity | Moving character visual clocks | timed continuity predicates | Offline snap and loop boundaries | Open | Production motion traces |
 | GEO29 | Swept Volume | Continuous floor approach | swept capsule and disk checks | Offline tunneling mutations | Open | Conservative bounds through curved animation paths |
 | GEO30 | Grounding & Balance | Walk gait and foot planting | support and balance predicates | Offline planted-foot controls | Open | Measure grounding transitions |

@@ -121,6 +121,15 @@ BEND_MUTATIONS = (
     Mutation("shortened spatula reach", "scripts/rendering/cooking_tool_pose.gd",
              b"var reach=float(motion.reach)", b"var reach=float(motion.reach)-.1",
              "GEO23", "calibration/cooking_fallback/east/default/0/0/angle"),
+    Mutation("detached washing rim", "scripts/rendering/illustrated_cafe.gd",
+             b"outlined_ellipse(at,Vector2(14.0,6.4)", b"outlined_ellipse(at+Vector2(40,0),Vector2(14.0,6.4)",
+             "GEO27", "calibration/washing/turn-0/0/lifted-rim"),
+)
+
+SWEEP_MUTATIONS = (
+    Mutation("brush misses visible peel", "scripts/rendering/illustrated_cafe.gd",
+             b"var brush:Vector2=at+pose.brush", b"var brush:Vector2=at+pose.brush+Vector2(60,0)",
+             "GEO27", "sweeping/north/last-contact"),
 )
 
 
@@ -128,6 +137,9 @@ def mutation_suite(suite):
     if suite == "bend":
         from . import calibration_spatial as spatial
         return spatial.CAPTURE_OBSERVER, spatial.CAPTURE_MARKER, spatial.compare_calibration_spatial, BEND_MUTATIONS
+    if suite == "sweep":
+        from . import sweep_runtime as sweep
+        return sweep.CAPTURE_OBSERVER, sweep.CAPTURE_MARKER, sweep.compare_sweep, SWEEP_MUTATIONS
     if suite == "coordinate":
         return CAPTURE_OBSERVER, CAPTURE_MARKER, compare_coordinates, MUTATIONS
     if suite == "assembly":
@@ -207,12 +219,12 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
         key = (mutation.rule, mutation.case)
         comparisons = comparator(receipt, expected_source_revision=revision)
         matched = [row for row in comparisons if (row.rule, row.case) == key]
-        if suite == "bend":
+        if suite in ("bend", "sweep"):
             action = mutation.case.split("/")[1]
             actions = ("washing", "dropping_dishes") if action == "washing" else (action,)
             metric = mutation.case.split("/")[-1]
-            expected = {case for rule, case in control if rule == "GEO23" and case.endswith("/" + metric)
-                        and case.split("/")[1] in actions}
+            expected = {case for rule, case in control if rule == mutation.rule and case.endswith("/" + metric)
+                        and (suite == "sweep" or case.split("/")[1] in actions)}
             actual = {row.case for row in comparisons if row.status == "FAIL"}
             if expected != actual or any(row.status == "UNKNOWN" for row in comparisons):
                 raise RuntimeError(f"{mutation.id}: expected only {len(expected)} {metric} faults, "
@@ -282,7 +294,7 @@ def main():
         parser.error("The character probe runs separately on a native display")
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    source_args = ["game", "platform", "tests/geometry_qa"]
+    source_args = ["game", "platform", "tests/geometry_qa", "tests/fixtures/role_fixture.gd"]
     changes = subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=all", "--", *source_args],
         text=True,
@@ -337,15 +349,22 @@ def main():
         if args.mutations:
             _check_mutations(command, project, output, env, revision, receipt)
         if args.headless_probes:
-            from . import assembly_runtime, calibration_spatial, spatial_drinks, spatial_runtime
+            from . import assembly_runtime, calibration_spatial, spatial_drinks, spatial_runtime, sweep_runtime
             if args.mutations:
                 baseline = _capture(command, output / "bend.log", env, revision,
                                     calibration_spatial.CAPTURE_OBSERVER, calibration_spatial.CAPTURE_MARKER)
                 _check_mutations(command, project, output, env, revision, baseline, "bend")
-            for label, module in (("assembly", assembly_runtime), ("spatial", spatial_runtime), ("drinks", spatial_drinks)):
+            for label, module in (("assembly", assembly_runtime), ("spatial", spatial_runtime), ("drinks", spatial_drinks),
+                                  ("sweep", sweep_runtime)):
                 receipt = _capture(command, output / f"{label}.log", env, revision,
                                    module.CAPTURE_OBSERVER, module.CAPTURE_MARKER)
                 (output / f"{label}.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+                if label == "sweep":
+                    checks = sweep_runtime.compare_sweep(receipt, expected_source_revision=revision)
+                    (output / "sweep-checks.json").write_text(
+                        json.dumps([asdict(row) for row in checks], indent=2) + "\n", encoding="utf-8")
+                    if any(row.status != "PASS" for row in checks):
+                        raise RuntimeError("Missing or failed sweep evidence. See sweep-checks.json")
                 if args.mutations:
                     _check_mutations(command, project, output, env, revision, receipt, label)
 

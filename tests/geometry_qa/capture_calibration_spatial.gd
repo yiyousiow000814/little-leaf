@@ -19,6 +19,20 @@ const JAMB_CASES={"low_touch":5.22,"low_clear":5.24,"center":5.5,"high_clear":5.
 class CalibrationContext extends Node:
 	var model=Model.new()
 
+# Observe the actual outlined rim after its dish transform, without painting
+# to a window. The lifted scrub has neither basin clipping nor a changing tilt.
+class RimInk extends CafeArt:
+	var outline=PackedVector2Array()
+
+	func ellipse(_p:Vector2,_size:Vector2,_color):
+		pass
+
+	func _retained_fill(points:PackedVector2Array,_color:Color):
+		outline=points.duplicate()
+
+	func art_polyline(_points:PackedVector2Array,_tint:Color,_width:float):
+		pass
+
 class HeadInk extends RefCounted:
 	var shapes=[]
 
@@ -50,7 +64,7 @@ func _capture() -> void:
 		quit(2)
 		return
 	var context=CalibrationContext.new()
-	var art=CafeArt.new()
+	var art=RimInk.new()
 	art.game=context
 	var report={
 		"fallback":_fallback(art),
@@ -133,6 +147,18 @@ func _work(model,art) -> Dictionary:
 				results["stove/%d"%turn]["grips"]=_grips(art,turn,target-center-offset)
 				results["stove/%d"%turn]["collecting_plate"]=_joint_samples(art,staff,turn,workface,"collecting_plate")
 			if kind=="sink":
+				var wash=Sink.geometry(turn,1.,1)
+				art._plate_transform=wash.transform
+				art.outline.clear()
+				art._plate_rim(Vector2.ZERO)
+				art._plate_transform=Transform2D.IDENTITY
+				var rim=[]
+				var delta=target-center-offset
+				var flip=Vector2(-1 if delta.x<delta.y else 1,1)
+				var ground=Vector2((delta.x-delta.y)*39.0,(delta.x+delta.y)*19.5)
+				for point in art.outline:
+					rim.append(_pair((ground+point)*flip))
+				results["sink/%d"%turn]["lifted_rim"]=rim
 				for task in ["washing","dropping_dishes"]:
 					results["sink/%d"%turn][task]=_joint_samples(art,staff,turn,workface,task)
 	return results
