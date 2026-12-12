@@ -51,7 +51,7 @@ func present(pick,art,_node):
 	for node in art.native_object_nodes.values():
 		node.generation=art.canvas_stream.frame_id;fixture_painted(node)
 	for node in art.native_world_shapes.values():
-		node.set_meta("generation",art.canvas_stream.frame_id);fixture_painted(node)
+		node.generation=art.canvas_stream.frame_id;fixture_painted(node)
 	pick.request_query();pick.drawing(art);pick.submitting(art);pick.presented(art)
 func run():
 	# Command/receipt fixture only. Actual current painter pixels are a separate
