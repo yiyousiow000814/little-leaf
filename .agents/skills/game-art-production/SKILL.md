@@ -10,12 +10,10 @@ inventory/reference rows and the [roadmap](../../../docs/roadmap.md#current-stat
 Confirm the asset owner, authorized phase and current pauses there. Preserve each
 reference's recorded approval scope; a draft or tool proof is not Golden approval.
 
-- Pin source/tree and inspect actual original pixels at normal game scale.
-  Classify the work as an intentional art upgrade or behavior-preserving
-  optimization; use the Bible's different approval/parity gates.
-- For code-only optimization with unchanged art and authoring/export toolchain,
-  preserve existing editable sources and calibration, then prove Pixel Parity;
-  skip new GUI-asset proof and grid-authoring work below.
+- Pin source/tree, inspect original pixels at normal play scale and select the
+  [visual gate](../../../docs/art-audio/ART_BIBLE.md#two-different-visual-gates).
+  Code-only optimizations with unchanged artwork and toolchain retain editable
+  sources and calibration. Prove Pixel Parity and skip new GUI and grid work.
 - For new/changed assets or authoring/export toolchains, follow the Bible's
   [tool choice and editable production](../../../docs/art-audio/ART_BIBLE.md#tool-choice-and-editable-production)
   rules. Prove the selected editable save/reopen/edit/export route and disclose
@@ -26,10 +24,8 @@ reference's recorded approval scope; a draft or tool proof is not Golden approva
   reproducible export settings. Review design before integration and preserve
   the asset's existing behind/actor/front relationships. Do not change cameras,
   routes or collision to fit art.
-- Follow the renderer-owned depth contract through the Bible's
-  [maintained contracts](../../../docs/art-audio/ART_BIBLE.md#authority-and-existing-contracts)
-  for anchors, parts, actual order and cache ownership. Do not invent a sorting
-  architecture, magic offsets or broad renderer rewrite.
+- Follow the [renderer depth contract](../../../docs/development/depth-occlusion.md)
+  for anchors, parts, order and cache ownership. Avoid magic offsets and sorting rewrites.
 - Retain source/export identities and follow existing
   [licenses](../../../docs/art-audio/README.md), import/atlas and
   [performance rules](../../../docs/testing/rendering-performance.md).

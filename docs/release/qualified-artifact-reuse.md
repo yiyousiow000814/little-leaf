@@ -7,11 +7,9 @@ artifact for its head SHA, even when their trees match.
 
 The tag workflow calls `tools/qualification/reuse_main_ci.py --sha SOURCE --tag TAG --output DIR`.
 It waits up to 20 minutes for an existing exact-source main CI run; it never
-dispatches another engine/browser matrix. The latest trusted run must succeed
-with all 13 mandatory jobs. Missing, failed, expired, duplicate or mismatched
-evidence blocks publication rather than selecting an older source or rebuilding.
-CI artifacts expire after seven days; qualify the unchanged intended source
-again through main CI if its evidence is no longer available.
+dispatches another engine/browser matrix. The [qualification tool](../../tools/qualification/reuse_main_ci.py)
+enforces the required jobs and artifact eligibility for the latest trusted run.
+Requalify the unchanged source through main CI if its artifact has expired.
 
 Trust requires the repository's CI workflow, a main push or main manual run,
 exact source SHA, successful mandatory job inventory, exact attempt/artifact name

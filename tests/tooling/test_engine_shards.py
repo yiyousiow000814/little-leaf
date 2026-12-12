@@ -92,9 +92,12 @@ class EngineSelectorTests(unittest.TestCase):
 
 class EngineShardTests(unittest.TestCase):
     def setUp(self):
-        environment = mock.patch.dict('os.environ', {'GITHUB_RUN_ID': 'local', 'GITHUB_RUN_ATTEMPT': 'local'})
-        environment.start()
+        # Restoring the entire Windows environment can drop empty Git config
+        # values from child processes. Scope this run identity to the reader.
+        environment = mock.patch.object(shards, 'os', wraps=shards.os)
+        reader = environment.start()
         self.addCleanup(environment.stop)
+        reader.environ = {'GITHUB_RUN_ID': 'local', 'GITHUB_RUN_ATTEMPT': 'local'}
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)

@@ -1,20 +1,15 @@
 """Run the shared immutable tag shell gate offline; pin both publication consumers."""
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import unittest
 
+from tests.tooling.runner_shell import local_bash
+
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / '.github/workflows/ci.yml'
-BASH = shutil.which('bash')
-if os.name == 'nt':
-    # The Windows system bash may be a WSL relay without a Linux runtime.
-    # Use the existing Git Bash for this Unix-shell fixture; never install one.
-    git_binary=shutil.which('git')
-    candidate=Path(git_binary).resolve().parents[1]/'bin/bash.exe' if git_binary else None
-    BASH=str(candidate) if candidate and candidate.is_file() else None
+BASH = local_bash()
 
 
 @unittest.skipUnless(BASH, 'A working Bash is required for runner shell tests')

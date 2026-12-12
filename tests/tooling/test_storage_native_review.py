@@ -24,7 +24,9 @@ spec.loader.exec_module(review)
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
 CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
-CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d4316f23d8194cc3"
+# Current overlap probe measures the tail from actual WAV playback. The original
+# Storage capture's source identity remains pinned in REVIEWED_POSTIMAGES.
+CURRENT_FEEDBACK_SFX_SHA = "b29b5a5e05ef9c9722c35b027e1fd74fc466b7835dd1b9e60d2789ce2221f72a"
 # PR415 current-source headless Mail/Storage/Intro checks: 47760581622.
 # Combined desktop contact/audio revision passed current headless Mail,
 # Storage, Parking UI and Intro checks; historical capture remains immutable.
@@ -590,6 +592,22 @@ class StorageNativeReviewTests(unittest.TestCase):
                                             os.environ.copy(), self.folder / "timeout.log", timeout=.15)
         self.assertNotEqual(code, 0)
         self.assertEqual(reason, "native stage timed out")
+
+    @unittest.skipUnless(os.name == "nt", "Windows denies deletion of open log files")
+    def test_failed_windows_launcher_releases_child_log_handle(self):
+        log = self.folder / "child.log"
+        launcher = (
+            "import subprocess, sys, time; "
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(15)'], "
+            "stdout=sys.stdout, stderr=sys.stderr); "
+            "print('SCRIPT ERROR: synthetic child', flush=True); time.sleep(15)"
+        )
+        code, reason = review.execute_native([sys.executable, "-c", launcher],
+                                            os.environ.copy(), log, timeout=5)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(reason, "engine reported an error")
+        self.assertIn("synthetic child", log.read_text())
+        log.unlink()
 
     def test_workflow_is_read_only_pr349_and_not_a_deployment_route(self):
         text = (ROOT / ".github/workflows/storage-native-review.yml").read_text()

@@ -152,7 +152,7 @@ def execute_native(command, env, log_path, timeout=300):
     reason = None
     with log_path.open("wb") as stream:
         process = subprocess.Popen(command, env=env, stdout=stream, stderr=subprocess.STDOUT,
-                                   start_new_session=True)
+                                   start_new_session=os.name != "nt")
         started = time.monotonic()
         while process.poll() is None:
             text = log_path.read_text(errors="replace")
@@ -161,6 +161,21 @@ def execute_native(command, env, log_path, timeout=300):
             elif time.monotonic() - started > timeout:
                 reason = "native stage timed out"
             if reason:
+                if os.name == "nt":
+                    # The Windows console launcher may have its own engine child.
+                    # Limit teardown to this process tree, never an image name.
+                    taskkill = Path(os.environ["SystemRoot"]) / "System32/taskkill.exe"
+                    try:
+                        stopped = subprocess.run(
+                            [str(taskkill), "/PID", str(process.pid), "/T", "/F"],
+                            capture_output=True, timeout=5)
+                        if process.poll() is None:
+                            stopped.check_returncode()
+                    finally:
+                        if process.poll() is None:
+                            process.kill()
+                        process.wait(timeout=5)
+                    break
                 try:
                     os.killpg(process.pid, signal.SIGTERM)
                 except ProcessLookupError:
