@@ -158,7 +158,10 @@ def main(argv=None):
         report = build_report(revision, assets, results, issues, contract=coverage_contract(assets))
         if args.assembly_capture:
             from .master import station_contract
-            report["station_reference"] = station_contract(json.loads(args.assembly_capture.read_text(encoding="utf-8")))
+            from .dining import dining_contract
+            assembly = json.loads(args.assembly_capture.read_text(encoding="utf-8"))
+            report["station_reference"] = station_contract(assembly)
+            report["square_dining"] = dining_contract(assembly, [a.id for a in assets])
         if args.furniture_regions:
             from .offline import build
             report["offline_assets"] = build(assets, json.loads(args.furniture_regions.read_text(encoding="utf-8")))

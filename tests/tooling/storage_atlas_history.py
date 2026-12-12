@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "dde9c25b6ca6d047ac435c981929e159e844ab1225fc215a31560b7a053675bf"
+CURRENT_ATLAS_MANIFEST_SHA = "ebb4614d091de57686bb3a045be1d701a11f968e13d5de5db332da8acf816210"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,29 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Full-tile square dining source tree ",
+        "cc69baed6bf96de95a9c636501566da9113c5ca1, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 0705dca17cb979d4eac173e3b2eeca75ca8e86db78b6748cfdf4b4dad4b9aebe. The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/gameplay/dining_placement.gd",
+                "6bd367b5098d2dff59c19d38c30d0df21e6162db24b7e52f4bebdd4f2d9bd73d",
+                "b8968c491cb1added9519e3e248b067e66b5c44f5cbf2bf545d6daf293a65689",
+            ),
+            (
+                "scripts/rendering/dining_style_art.gd",
+                "52e535ee995a6b9beb63418767a775de13be89c548679280d65b1b8eaf087afd",
+                "ab655262ec610bb100d29d28d65217b5c0ea7b6d0d89c30d7b10f05bb32062f3",
+            ),
+            (
+                "scripts/rendering/table_work_contact.gd",
+                "3dccb2c14815bd8fdf7e9a426bb57a70c0762b3f8dbf06c702b510b366f868f5",
+                "ed5ec5b3cc8754909e2ad1241cc067eb6a22659295cb216e925e7c97d91d8d98",
+            ),
+        ),
+        "dde9c25b6ca6d047ac435c981929e159e844ab1225fc215a31560b7a053675bf",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Inactive Economy after stable native drawing slots tree ",
         "70356d391f5c8332b09d3ae138e16286fad0ba0c, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 a04d87f9ff9d6bda9752d3c66a77c8a1834401cd896d1aaf3efc9cc9737823d8. The atlas images, imports and cells are byte-identical to main.",
