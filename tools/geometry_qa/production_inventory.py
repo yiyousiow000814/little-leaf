@@ -84,18 +84,24 @@ EXTENSION_BLOBS = {
 SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
 SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
 
-# Basic oak reauthors existing table and chair parts; the bench retains its
-# original round top. Do not admit a new artist or a mixed producer set.
-OAK_REVISION = "b52bb26db5e15cad55c866060262e1642a8108a0"
-OAK_BLOBS = SLOT_BLOBS | {VIEW: "c495c7f308dce225e89eb50163fcdcbcc100571b"}
+# The reviewed Basic source tree keeps the bench's original round top.
+# Bind both the drawing path and the distinct atlas dispatch to this set.
+OAK_REVISION = "ecb8b7ac4166b1b2900acde05cbd1970f1934844"
+OAK_BLOBS = SLOT_BLOBS | {
+    VIEW: "f7ef1143a17c3a53f5b7c0d038a2a957eff2f0b5",
+    FURNITURE: "111d4ce03c1a8873ac970e209895cec383e2d1d4",
+}
 
 
 def _extension_sources(root):
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
+        if actual in (EXTENSION_BLOBS, SLOT_BLOBS):
+            return actual
+        actual[FURNITURE] = _blob_id((root / FURNITURE).read_bytes())
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS, OAK_BLOBS) else {}
+    return actual if actual == OAK_BLOBS else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw

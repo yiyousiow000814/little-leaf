@@ -110,18 +110,19 @@ class ProductionInventoryTests(unittest.TestCase):
             inventory.SLOT_BLOBS[inventory.VIEW], inventory.OAK_BLOBS[inventory.VIEW]
         ):
             self.skipTest("Historical inventory without stable painter slots.")
-        self.assertEqual(set(inventory.OAK_BLOBS), set(inventory.SLOT_BLOBS))
+        self.assertEqual(set(inventory.OAK_BLOBS), set(inventory.SLOT_BLOBS) | {inventory.FURNITURE})
         oak = view == inventory.OAK_BLOBS[inventory.VIEW]
         expected = inventory.OAK_BLOBS if oak else inventory.SLOT_BLOBS
         self.assertEqual(inventory._extension_sources(self.root), expected)
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
-        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in inventory.SLOT_BLOBS}
+        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in expected}
         self.assertEqual(revisions, {inventory.OAK_REVISION if oak else inventory.SLOT_REVISION})
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, inventory.SLOT_BLOBS)
-            for path in inventory.SLOT_BLOBS:
+            _copy_sources(self.root, root, expected)
+            self.assertEqual(inventory._extension_sources(root), expected)
+            for path in expected:
                 source = root / path
                 original = source.read_bytes()
                 source.write_bytes(original + b"# unreviewed change\\n")

@@ -25,7 +25,7 @@ def verified_helpers(*, current_art=False):
         # Only the current replay uses the reviewed Basic furniture pixels.
         # module() creates a private helper instance; PR349/351 keep their original tuple.
         native.EXPECTED_RGBA = (
-            "1b2302b340aa926aa24b02652ebe7cea3b4499d81dc6160821f6b1ed269e3084",
+            "b8d2eb0604c2df67f2dd0f78b3e82a2d93276f51a25909437606cee952626c48",
             *native.EXPECTED_RGBA[1:],
         )
     for name, digest in native.HELPERS.items():

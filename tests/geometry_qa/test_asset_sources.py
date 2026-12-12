@@ -37,11 +37,12 @@ class AssetSourceTests(unittest.TestCase):
         def exemptions():
             assets, _ = discover(self.root, [FURNITURE_ATLAS])
             parts = [a for a in assets if a.category == "atlas-part"]
-            self.assertEqual(len(parts), 18)
+            self.assertEqual(len(parts), 19)
+            self.assertTrue({"atlas-part:oak_table", "atlas-part:table_body"} <= {a.id for a in parts})
             return set(coverage_contract(assets).exemptions)
 
         keys = exemptions()
-        self.assertEqual(len(keys), 90)
+        self.assertEqual(len(keys), 95)
         self.assertEqual({rule for _, rule in keys}, {f"GEO{i}" for i in range(21, 26)})
         self.assertTrue(all(key.startswith("atlas-part:") for key, _ in keys))
         with path.open("a") as stream:

@@ -93,7 +93,29 @@ func check_table(turn:int):
  check(not art.ellipses.is_empty(),"Owned bench retains the original round table")
  art.free()
 
+func check_dining_crops():
+ var atlas=Atlas.new()
+ var image=load("res://assets/cache/furniture-atlas.png").get_image()
+ image.convert(Image.FORMAT_RGBA8)
+ # Keep the approved oak and the original bench top in independent slots.
+ # The rerouted rug also retains its original bytes, not just its dimensions.
+ var expected_crops={
+  "table_body/0":"c94fba8a62f9f24180770c67b58680153215080dcc0fa47af6fecccc809f5e42",
+  "oak_table/0":"d8ff27702c8fd6bf95b640bb12c3d071e20c15f16ec03100c0b0d97051cdc01b",
+  "rug/0":"83c3d0f5f501887495b9b624b8a177c1a96dea17a78ee8cc1e17fed742ab2a19",
+ }
+ for name in expected_crops:
+  var region:Rect2=atlas.regions[name]
+  check(Rect2(Vector2.ZERO,atlas.size).encloses(region),"Crop fits in the shared atlas: "+name)
+  for other in atlas.regions:
+   if name!=other:check(not region.intersects(atlas.regions[other]),name+" overlaps "+other)
+  var hash=HashingContext.new()
+  hash.start(HashingContext.HASH_SHA256)
+  hash.update(image.get_region(Rect2i(region)).get_data())
+  check(hash.finish().hex_encode()==expected_crops[name],"Retained pixel mismatch: "+name)
+
 func _initialize():
+ check_dining_crops()
  for rotation in range(4):
   for offset in [Vector2.ZERO,Vector2(13,-4)]:check_chair(rotation,offset)
   check_table(rotation)

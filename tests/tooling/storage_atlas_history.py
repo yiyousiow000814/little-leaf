@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "291e5deb2a900ba2a51e8827ca52def2954e36d814eabded5c12de16ec93235c"
+CURRENT_ATLAS_MANIFEST_SHA = "3860c89076f971097c6e436a46d0af63b64ac660577f9937a4be04dcaa474a0c"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -28,21 +28,22 @@ class AtlasRollback(NamedTuple):
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
         "; Basic oak square dining pair tree ",
-        "746c98e44664375945748ed90f9a1afef6c7b2fc, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.0.7 llvmpipe. Nine Basic cells replaced; 54 other furniture cells unchanged. Generated, imported, runtime and source PNG RGBA matched for all three atlases. Native parity SHA-256 cd80e67145822f5a9a7830adb84df5571f6f6addcbe6a4cfcf71e24473bbdebf.",
+        "ecb8b7ac4166b1b2900acde05cbd1970f1934844, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.0.7 llvmpipe. Eight chair cells replaced and one Basic top added. All 55 other cells, including the bench round top, preserved. Generated, imported, runtime and source PNG RGBA matched for all three atlases. Native parity SHA-256 dbe125445e61d135ef2b49749330751cefed4954ec020fbc56a91219aebd11af.",
         (
-            ("assets/cache/furniture-atlas.png", "d4ad857b5055f9c3ac3187674aec9e66d44319813818c6a3b04f5b1395d3c1a8", "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa"),
+            ("assets/cache/furniture-atlas.png", "09d7ce73a2be4f9509eb4d24a277930666bba5ed7cccafd37c0a85437cd69620", "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa"),
             ("scripts/gameplay/cafe_dining_sets.gd", "942e76f4c43ea734bfe755e404c079e21b296c4dc62e6b737b773abb6bbfb625", "d50a1ce379094b6c4168afbaffcfc909c257554f4c84579eb7235e7c0d67d606"),
             ("scripts/gameplay/dining_placement.gd", "fcd21bbf64938b9174d4f8c425b3c8f4575df31ad211a52651e34ec0ec42d582", "6bd367b5098d2dff59c19d38c30d0df21e6162db24b7e52f4bebdd4f2d9bd73d"),
-            ("scripts/rendering/furniture_static_atlas.gd", "e1046c2d2cf729f41cfc7db34f5e2fba13b1880d26c61d8bbc8632922022713b", "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f"),
-            ("scripts/rendering/illustrated_cafe.gd", "29d9bdf305e17fb0a4040e72e3d8be99c10a7660ba302a8d12c5a2ae742136ae", "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5"),
+            ("scripts/rendering/furniture_static_atlas.gd", "a25e9506b586065cb9db7e9f80f23c72e12e81cef0f344ccd97e21b2c2ba2921", "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f"),
+            ("scripts/rendering/illustrated_cafe.gd", "ac45d1e840257082817c15ea1abe4c7f9b2e8ebe16ebcaab64542d54defb136e", "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5"),
+            ("scripts/rendering/illustrated_furniture.gd", "c770eb193412b9c092c781a318c0d0ac318d653b2e2b01632a6bc7e15a24fd8a", "f36b9bfcc031b9c878a1f87bb891ef3a08f9b0dd784bff2105d4ecdfccde6bf8"),
             ("scripts/rendering/table_work_contact.gd", "b5bc0b7118a89ccfaf8a7c42283a74d3f511ea604a1d9a77dd395b62061c6974", "3dccb2c14815bd8fdf7e9a426bb57a70c0762b3f8dbf06c702b510b366f868f5"),
         ),
         "ebb4614d091de57686bb3a045be1d701a11f968e13d5de5db332da8acf816210",
         source_count=86,
         atlas_fields=(
-            ("furniture", "png_sha256", "d4ad857b5055f9c3ac3187674aec9e66d44319813818c6a3b04f5b1395d3c1a8", "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa"),
-            ("furniture", "encoded_bytes", 344804, 318192),
-            ("furniture", "rgba_sha256", "1b2302b340aa926aa24b02652ebe7cea3b4499d81dc6160821f6b1ed269e3084", "ba615c7535d6e3806d1b6b27abf2c50575e59486c8b9ab8c08d4eadff401b5ac"),
+            ("furniture", "png_sha256", "09d7ce73a2be4f9509eb4d24a277930666bba5ed7cccafd37c0a85437cd69620", "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa"),
+            ("furniture", "encoded_bytes", 355745, 318192),
+            ("furniture", "rgba_sha256", "b8d2eb0604c2df67f2dd0f78b3e82a2d93276f51a25909437606cee952626c48", "ba615c7535d6e3806d1b6b27abf2c50575e59486c8b9ab8c08d4eadff401b5ac"),
         ),
     ),
     AtlasRollback(
