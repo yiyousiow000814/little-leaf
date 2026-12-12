@@ -107,8 +107,8 @@ def audit(row):
 def goals(price, parcel):
     return [Goal("starter", 1), Goal("plant collection", 2, price["plant"]),
             Goal("second seat target", 3, price["table_set"]),
-            Goal("reading corner", 4, price["bookshelf"] + price["lamp"]),
-            Goal("two cook target", 5, price["stove"] + 2800, capabilities=("two fronts",)),
+            Goal("bookshelf", 4, price["bookshelf"]),
+            Goal("stove", 5, price["stove"]),
             Goal("garden expansion", 6, parcel, capabilities=("adjacent",))]
 
 

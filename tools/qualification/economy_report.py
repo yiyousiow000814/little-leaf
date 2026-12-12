@@ -174,10 +174,10 @@ def report(source, out, long_source=None):
         for plan, path in baseline[key]["strategies"].items():
             steps = ", ".join(f"{item} at {minute}" for item, minute, _ in path["purchases"])
             lines.append(f"- {key} {plan} — {steps or 'none'}")
-    lines.extend(["", "## Price screen", "", "| Product | Current | A low / mid / high | B low / mid / high |",
+    lines.extend(["", "## Price screen", "", "| Product | Current | A rounded | B rounded |",
                   "|---|---|---|---|"])
     for item, info in baseline["current"]["prices"].items():
-        a, b = [" / ".join(map(str, baseline[k]["prices"][item]["interval"])) for k in ("A", "B")]
+        a, b = [baseline[k]["prices"][item]["suggested"] for k in ("A", "B")]
         lines.append(f"| {item} | {info['live']} | {a} | {b} |")
     (out / "comparison.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "results.json").write_text(json.dumps(dict(revision=revisions.pop(), runs=result, long_runs=long_runs), indent=2),

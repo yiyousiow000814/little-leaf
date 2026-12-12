@@ -4,9 +4,9 @@ import json
 from fractions import Fraction
 from pathlib import Path
 
-from .economy import POLICIES, RESERVE, audit, prices, references, replay
+from .economy import POLICIES, RESERVE, audit, audit_sales, prices, references, replay
 from .economy_probe import LAYOUTS
-from .economy_report import returns, strategy
+from .economy_report import PAIRS, returns, strategy
 from .economy_rounding import denomination, retail, seat_window, Window
 
 
@@ -26,7 +26,42 @@ def affordability(price, samples, start):
     return None
 
 
-def qualify(source, long_source, out):
+def verify_pair(base, actual, expected, catalog):
+    audit(actual)
+    for field in ("revision", "seed", "layout", "capital", "orders", "payments", "duty", "parcels"):
+        if base[field] != actual[field]:
+            raise ValueError(f"unmatched {field}")
+    if actual["catalog"] != catalog or len(actual["samples"]) != len(base["samples"]):
+        raise ValueError("catalog or duration drift")
+    if actual["start"] != actual["capital"] - expected["fees"] - expected["capex"]:
+        raise ValueError("purchase charge drift")
+    for minute, (a, b) in enumerate(zip(base["samples"], actual["samples"]), 1):
+        if a[:2]+a[5:] != b[:2]+b[5:] or a[2]+a[3] != b[2]+b[3]:
+            raise ValueError("service or payroll drift")
+        if minute in expected["horizons"]:
+            snap = expected["horizons"][minute]
+            if [snap["cash"], snap["debt"]] != [b[4], b[3]]:
+                raise ValueError("balance mismatch")
+    if actual["xp"] != expected["horizons"][len(base["samples"])]["xp"]:
+        raise ValueError("reward drift")
+
+
+def verify_sales(source, revision, prices):
+    sale = read(source / "resale.json")
+    entries = [x for x in sale["catalog"] if not x.get("hidden") and x["kind"] != "register"]
+    if sale["revision"] != revision or sale["failures"] or audit_sales(sale["events"]):
+        raise ValueError("resale mismatch")
+    if {x["kind"]: x["price"] for x in entries} != prices or len(sale["events"]) != 4*len(entries):
+        raise ValueError("incomplete catalog")
+    for i, entry in enumerate(entries):
+        events = sale["events"][4*i:4*i+4]
+        if [x[1] for x in events] != ["buy", "sell", "buy", "undo"] or any(
+                events[j][2] != entry["price"] for j in (0, 2)):
+            raise ValueError("display and charge differ")
+    return sale["catalog"]
+
+
+def qualify(source, long_source, out, candidate=None, alternative=None):
     refs = references()
     rows = {}
     for path in source.glob("*-*.json"):
@@ -68,6 +103,14 @@ def qualify(source, long_source, out):
         costs["parcel_" + p["id"]] = p["cost"]
     if any(price % denomination(price) for price in costs.values()):
         raise ValueError("non-retail catalog quote")
+    revision = starters[0]["revision"]
+    live = verify_sales(source, revision, {k: q["live"] for k, q in quotes.items()})
+    if candidate:
+        if config != read(Path(__file__).parents[2] / "tests/fixtures/economy-policy.json"):
+            raise ValueError("policy fixture drift")
+        rounded = verify_sales(candidate, revision, catalog)
+    if alternative:
+        alternate = verify_sales(alternative, revision, dict(catalog, table_set=800))
     cases = {}
     for seed, group in rows.items():
         base = group["starter"]
@@ -75,6 +118,14 @@ def qualify(source, long_source, out):
         for amount in sorted({800, 827, 850, catalog["table_set"]}):
             profile = dict(catalog, table_set=amount)
             runs = {k: replay(r, policy, profile) for k,r in group.items()}
+            for name, row in group.items():
+                if row["catalog"] != live or row["xp"] != 0:
+                    raise ValueError("invalid live control")
+                path = f"{name}-{seed}.json"
+                if candidate and amount == catalog["table_set"]:
+                    verify_pair(row, read(candidate / path), runs[name], rounded)
+                if alternative and amount == 800 and name == "seat":
+                    verify_pair(row, read(alternative / path), runs[name], alternate)
             parcel = min(p["cost"] for p in base["parcels"] if p["unlocked"])
             plan = strategy(["table_set", "parcel"], group, profile, parcel)
             delta = (controls[1]["samples"][-1][4]-controls[1]["start"]
@@ -82,6 +133,10 @@ def qualify(source, long_source, out):
             scenario[amount] = dict(first=plan["purchases"], payback_5h=round(300*amount/delta, 3),
                                     payback_1h=returns(runs["starter"],runs["seat"])["minutes"],
                                     eligible=window.accepts(amount) and amount % denomination(amount) == 0,
+                                    returns={k: returns(runs[v], runs[k]) for k,v in PAIRS.items()},
+                                    strategies={k: strategy(seq, group, profile, parcel) for k,seq in
+                                        dict(save=["parcel"], decorate=["plant","table_set","parcel"],
+                                             collect=["table_set_refined","parcel"]).items()},
                                     layouts=runs)
         cases[seed] = scenario
     opportunities = {}
@@ -95,7 +150,8 @@ def qualify(source, long_source, out):
     out.mkdir(parents=True, exist_ok=True)
     (out / "policy.json").write_text(json.dumps(config, indent=2))
     evidence = dict(source=starters[0]["revision"], quotes=quotes, window=vars(window),
-                    opportunities=opportunities, cases=cases)
+                    opportunities=opportunities, cases=cases, candidate_checked=bool(candidate),
+                    alternative_checked=bool(alternative))
     (out / "retail.json").write_text(json.dumps(evidence, indent=2))
     print(window, catalog, floors)
 
@@ -104,4 +160,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("source", "long_source", "out"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--candidate", type=Path)
+    parser.add_argument("--alternative", type=Path)
     qualify(**vars(parser.parse_args()))

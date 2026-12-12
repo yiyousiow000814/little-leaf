@@ -20,6 +20,18 @@ def fixture():
 
 
 class Economy(unittest.TestCase):
+    def test_candidate_receipts(self):
+        from tools.qualification.economy_retail import verify_pair
+        row = dict(fixture(), seed=0, revision="test", catalog=[], parcels=[], xp=5)
+        plan = dict(fees=0, capex=0, horizons={3: dict(cash=50, debt=0, xp=5)})
+        verify_pair(row, row, plan, [])
+        for change in (dict(xp=10), dict(seed=1), dict(catalog=[1]),
+                       dict(payments=[[1607, 7, 200]]), dict(revision="other")):
+            with self.assertRaises(ValueError):
+                verify_pair(row, dict(row, **change), plan, [])
+        with self.assertRaises(ValueError):
+            verify_pair(row, row, dict(plan, fees=1), [])
+
     def test_merchandise_grid(self):
         from tools.qualification.economy_rounding import neighbors, retail, Window
         for n, expected in [(794, 800), (992, 1000), (2347, 2300), (18276, 18500),

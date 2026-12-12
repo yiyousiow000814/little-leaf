@@ -12,7 +12,9 @@ The tests/tooling suite discovers the fast checks. Ordinary CI excludes sweeps.
 python -m unittest tests.tooling.test_economy
 python tools/qualification/economy_probe.py "$GODOT_BIN" ../hours
 python tools/qualification/economy_probe.py "$GODOT_BIN" ../long --minutes 300 --layouts starter seat --seeds 0
-python -m tools.qualification.economy_report ../hours ../review --long-source ../long
+python tools/qualification/economy_probe.py "$GODOT_BIN" ../candidate --policy tests/fixtures/economy-policy.json
+python -m tools.qualification.economy_retail ../hours ../long ../review --candidate ../candidate
+python -m tools.qualification.economy_report ../hours ../sensitivity --long-source ../long
 ```
 
 ## Read the evidence
@@ -42,28 +44,39 @@ python -m tools.qualification.economy_report ../hours ../review --long-source ..
   retains ownership. Land follows adjacency at 10k/18k/30k. Parking costs 50k.
   Never rebuild historical basis from the current shop.
 
-## Calibration proposal for review
+## One inactive proposal
 
-Use A as the next playtest. Keep meal income, payroll and expansion tiers fixed.
-Ten minutes of starter wages leave 700 immediately spendable. Requiring about
-100 more coins for seating targets the first ten minutes without enforcing a cash
-floor. A ten-minute marginal payback at the measured 4600/hour gain implies
-767 coins. With the [US basket](../../tools/qualification/economy_us.csv),
-the median campus sandwich costs USD 7. The estimated table plus one chair costs
-USD 231.555 at midpoint. Scaling by 200/7 gives 6616 coins before compression.
-A uses 12% (794), B uses 15% (992) to stress slower saving. Both apply the same
-factor to movable goods. Treat non-seating quotes as screens pending family tests.
-Style ratios preserve existing collection premiums without promising faster service.
-Observation ranges describe the sampled products, not confidence limits. One quote
-cannot establish dispersion. Do not convert recurring rents, mixed land listings or
-residential renovation work into café purchase prices without comparable dimensions.
+The [fixture](../../tests/fixtures/economy-policy.json) overrides only proposed
+products, finishes and progression. Run all probes on one revision. To check the
+lower neighbor too, copy the fixture outside Git, change only table_set to 800,
+run the candidate command with that copy, a fresh directory and `--layouts seat`,
+then pass that directory as `--alternative` to economy_retail. The 827 case is
+a same-trace replay because it fails the catalog validator. Read retail.json for
+per-phase cash, opportunities, returns and strategy paths. A/B are sensitivity
+controls. Only the retail command checks the proposed policy against receipts.
 
-A uses the roadmap thresholds at 5 XP per settlement, reaching levels 2–6 after
-5, 15, 30, 50 and 75 payments. B tests longer gaps up to 180 payments. Milestones
-suggest goals and do not lock existing inventory. A recipe can require mastered
-ingredients and equipment independently. No XP is issued for editing. The offline
-migration fence starts at the next guest ID and excludes old in-flight orders.
-Before activation, bind pending reward snapshots and deduplication to the existing
-save lifecycle and verify downgrade/resave behavior. The Python snapshot is only a
-test fixture. Mastery, manual cleaning XP, reputation and collection bonuses are
-outside the measured reward stream.
+Use the [US basket](../../tools/qualification/economy_us.csv) with its original
+units. The $7 median sandwich maps to 200 coins. Movables use 12.5% of that scale.
+A table with one chair uses three quarters of a two-chair kit at midpoint.
+Styles inherit collection ratios. New paid goods need a matching basket key,
+production capability and progression metadata. Supply a measured payback and
+affordability window for productive additions. Missing references, no eligible
+neighbor or inverted dining tiers fail review. Keep raw ratios through selection.
+Below 100 use steps of 5, then 50, 100, 500 and 1000 at successive powers of ten.
+Use the nearest eligible neighbor, breaking ties by trailing zeros then lower cost.
+Never reprice wages, paid basis, refunds or balances through this grid.
+
+Five-hour marginal income of 4880/h and ten minutes of starter payroll give a
+seat window of 814–850. At minute nine 850 leaves 500. A 10-minute minimum
+payback is a design choice. Maintain hiring, payroll and land tiers. Residential
+work, rents and mixed listings cannot independently value café tiles or plots.
+
+Only isolated models install a policy. Existing saves begin with zero XP.
+Pending diners keep their reward through reload. Pre-policy diners earn none.
+Five XP per checkout and one per successful manual cleanup unlock optional
+goals at 0/25/75/150/250/375. Existing purchases remain available. Goals and
+recipe prerequisites have no live menu binding. A closed build can explicitly
+finance a missing essential for the exact shortfall with up to 50 per future
+payment. Stored equivalents preclude borrowing. Sales stay blocked while owed.
+The primary save path is excluded. Test older clients, cloud resaves, the player
+confirmation flow and current ownership integration before any activation.
