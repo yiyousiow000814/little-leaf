@@ -72,6 +72,28 @@ static func shift(suite)->Array:
  game.queue_free();await suite.process_frame;await suite.process_frame
  return trace
 
+# Interrupt the real save path after service. The last durable state still
+# owns the paid station in Storage. Failure must not make a sale durable or
+# compensate it twice on retry. Only use the disposable suite's own slot.
+static func failed_sale_write(suite,sold,stove_id:int,balance:int):
+ var before=FileAccess.get_sha256(PATH)
+ var temp=PATH+".tmp"
+ var blocked=DirAccess.make_dir_absolute(temp)
+ suite.check(blocked==OK,"create blocked staging path for the synthetic shift")
+ if blocked!=OK:return
+ var wrote=sold.save(PATH)
+ var failure=sold.last_error
+ var removed=DirAccess.remove_absolute(temp)
+ suite.check(removed==OK,"remove only the empty staging directory created by this replay")
+ suite.check(not wrote and failure=="Could not write the reconstructed save","staging failure reaches the caller")
+ suite.check(before!="" and FileAccess.get_sha256(PATH)==before,"failed sale write preserves committed bytes")
+ var prior=Model.new()
+ prior.catalog.append(SPEC.duplicate())
+ var loaded=prior.load_save(PATH)
+ suite.check(loaded and prior.stored_ids(KIND)==[stove_id] and prior.coins==balance,"restart after write failure recovers the packed item without a refund")
+ suite.check(prior.served==1 and prior.total_earned==prior.MEAL_PAYMENT and prior._next_item_id==stove_id+1,"recovery retains single settlement and next ID")
+ suite.check(sold.coins==balance+110 and sold.get_item(stove_id).is_empty(),"failed persistence leaves one pending sale in memory")
+
 static func play(suite,game,trace:Array):
  var m=game.model
  var wallet=m.coins
@@ -140,10 +162,15 @@ static func play(suite,game,trace:Array):
  reopened.begin_decoration_session()
  suite.check(suite.place(reopened,stove_id,Vector2i(6,6),1) and reopened.item_at(6,7).id==stove_id,"unpack rotated without purchase")
  var plan=Plan.new()
+ var stale=plan.prepare_sell(reopened,stove_id,Plan.Context.DECORATE)
+ reopened.catalog[-1].price=1001
+ suite.check(stale.ok and not plan.commit(reopened,stale),"catalog change invalidates the outstanding sale preview")
+ suite.check(reopened.coins==balance and reopened.get_item(stove_id).get("paid_cost")==SPEC.price,"stale preview preserves original paid basis")
  var sale=plan.prepare_sell(reopened,stove_id,Plan.Context.DECORATE)
  suite.check(sale.refund==110 and plan.commit(reopened,sale) and not plan.commit(reopened,sale),"resell once at half original paid cost")
  reopened.finish_decoration_session()
  checkpoint(trace,reopened,"sell",step)
+ failed_sale_write(suite,reopened,stove_id,balance)
  var final=Model.new()
  suite.check(reopened.save(PATH) and final.load_save(PATH),"reopen after removing the sold definition")
  suite.check(final.coins==balance+110 and final.total_earned==m.MEAL_PAYMENT and final.served==1 and final._next_item_id==stove_id+1 and final.stored_ids(KIND).is_empty() and final.get_item(stove_id).is_empty(),"no duplicate payment, resale, stock or ID reuse")
