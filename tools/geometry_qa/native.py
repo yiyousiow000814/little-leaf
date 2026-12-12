@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 import shutil
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
 
 from .coordinates import CAPTURE_MARKER, CAPTURE_OBSERVER, compare_coordinates
 
@@ -290,8 +290,14 @@ def main():
         raise SystemExit("Capture output must be outside production paths.")
     output.mkdir(parents=True, exist_ok=True)
 
-    with TemporaryDirectory(prefix="little-leaf-saveguard-geometry-") as temporary:
-        scratch = Path(temporary)
+    # Godot shader-cache leaves can exceed MAX_PATH even in a normal
+    # Windows profile. Keep extended paths private to Python cleanup.
+    directory = gettempdir()
+    prefix = ""
+    if os.name == "nt" and not directory.startswith("\\\\"):
+        prefix = "\\\\?\\"
+    with TemporaryDirectory(dir=prefix + directory, prefix="saveguard-geo-") as temporary:
+        scratch = Path(temporary.removeprefix(prefix))
         project = scratch / "project"
         stage_project(root, project, tests=True, ignore=shutil.ignore_patterns(".godot", "__pycache__"))
         env = {
