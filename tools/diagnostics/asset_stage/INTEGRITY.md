@@ -31,11 +31,11 @@ independent_review and artwork. Only record accepted reviews after actual
 review. Supply paths ending in result.json to --control and --trial.
 
 A successful control requires an intact positive triplet and a matching
-fault run. Seven actual captured frames independently replace the corresponding
+fault run. Eight actual captured frames independently replace the corresponding
 clean replay frames in temporary copies. This prevents a blank world from
-masking a missing chair, actor, wall, terrain, ring or motion defect. A
+masking a missing vehicle, chair, actor, wall, terrain, ring or motion defect. A
 separate digest-only substitution checks changes between thumbnail samples.
-The seven numbers in faults_rejected count changed thumbnail pixels.
+The eight numbers in faults_rejected count changed thumbnail pixels.
 Ten receipt mutations cover configuration, coverage, camera, assets,
 preparation, suppression, duration count, clock, visibility and run reuse.
 

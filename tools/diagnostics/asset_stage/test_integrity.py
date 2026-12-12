@@ -17,7 +17,7 @@ from verify_frames import differences, film, qualify, require
 
 
 FAULTS = {
-    23: "world", 42: "characters", 67: "furniture", 86: "walls",
+    20: "vehicles", 23: "world", 42: "characters", 67: "furniture", 86: "walls",
     101: "terrain", 111: "frozen movement", 120: "staff rings",
 }
 
@@ -74,7 +74,7 @@ def check_fault_source(timed, clean, damaged, reviewed):
         require(damaged[key] == clean[key], f"different fault workload: {key}")
     require(len(damaged["full"]) == 150, "incomplete fault replay")
     changed = {i for i, (a, b) in enumerate(zip(clean["full"], damaged["full"], strict=True)) if a != b}
-    require(set(FAULTS) <= changed <= set(FAULTS) | {20}, f"unexpected fault frames: {sorted(changed)}")
+    require(changed == set(FAULTS), f"unexpected fault frames: {sorted(changed)}")
 
 
 def enforce(measured, replay, reference, fault, reviewed_sha256):
@@ -104,6 +104,7 @@ def enforce(measured, replay, reference, fault, reviewed_sha256):
             path.write_text(json.dumps(row), encoding="utf-8")
             # Even a defect missed by every downsampled pixel must fail.
             if offset == 23:
+                shutil.copyfile(replay / "film.png", root / "film.png")
                 reject(measured, root, reference, reviewed_sha256, "full frame mismatch")
             frames = intact.copy()
             frames[offset] = broken[offset]

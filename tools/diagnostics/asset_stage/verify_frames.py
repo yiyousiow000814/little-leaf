@@ -79,7 +79,7 @@ def read(directory):
     require([v[0] for v in phases[:-3]] == expected, "invalid pre-roll")
     require(phases[-2][2]-phases[-3][2] == (48 if service else 47), "warmup count")
     require(phases[-1][2]-phases[-2][2] == 150, "frame count")
-    for log in ("native.log", "renderer.log"):
+    for log in ("native.log", "renderer.log", "engine.log"):
         path = directory / log
         if path.exists():
             require("ERROR:" not in path.read_text(errors="replace"), "engine error")

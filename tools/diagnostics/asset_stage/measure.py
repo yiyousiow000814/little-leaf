@@ -25,7 +25,7 @@ def timings(path):
             raise ValueError("Synthetic save attempted")
     columns = list(zip(*data["data"], strict=True))
     frame = sorted(columns[0])
-    if frame[0] <= 0:
+    if any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in frame):
         raise ValueError("Invalid frame clock")
     result = {"sample": path.parent.name, "adapter": data["adapter"],
               "fps": 1e6 / statistics.mean(frame),
@@ -55,4 +55,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("receipts", type=Path, nargs="+")
     for file in parser.parse_args().receipts:
-        print(json.dumps(timings(file), ensure_ascii=False))
+        print(json.dumps({"diagnostic_only": True, **timings(file)}, ensure_ascii=False))

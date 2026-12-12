@@ -329,7 +329,11 @@ def main():
      raise SystemExit("Contact coverage failed")
    if row["errors"] or len(row["data"])!=(3600 if arm=="WLLong" else 150) or row["info"][1] or row["info"][3]:
     raise SystemExit(str(out))
-   print(scenario,"FPS",len(row["data"])*1e6/sum(v[0] for v in row["data"]))
+   phase=row["supervision"]["phases"][-2][0]
+   if phase=="timing":
+    print(scenario,"diagnostic only, P95 ms",sorted(v[0] for v in row["data"])[(95*len(row["data"])-1)//100]/1000)
+   else:
+    print(scenario,phase,"excluded from timing")
 
 
 if __name__=="__main__":

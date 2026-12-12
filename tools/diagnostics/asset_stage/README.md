@@ -1,5 +1,28 @@
 # Finished artwork experiment for #528
 
+Read [incident analysis, comparable timings and blockers](integration.md) and the
+[mandatory gameplay admission checks](INTEGRITY.md) first. Use paired.py with
+`--diagnostic` for cost studies or with `--witnesses MANIFEST` after independent
+review. Never use a visual replay, setup, suppression or bake as a timing arm.
+
+To compare the high-detail path in the same stage, set GODOT_BIN and run
+
+```powershell
+python tools/diagnostics/asset_stage/stage.py C:/temp/leaf-pressure Qbake Wbake Gbake WM QE WEk pan_GEi pan_GZ pan_GVi GEi GZ GVi
+python tools/diagnostics/asset_stage/stage.py C:/temp/leaf-service QLbake WLbake GLbake WLM QLE WLEk pan_GLEi pan_GLZ pan_GLVi GLEi GLZ GLVi
+python tools/diagnostics/asset_stage/stage.py C:/temp/leaf-walls W104bake W104Z W104Vk apron_W104Vk
+```
+
+For the last command, run `wall_checks.py W104Z W104Vk apron_W104Vk` from the output directory using the script path in this lab. The report measures the two flat wall interiors and flags off-platform pose mismatches.
+
+Repeat in reverse measurement order with fresh directories. Use the same
+binaries for both directions and retain their hashes. The first four runtime
+arms pan. GEi and GLEi traverse the zoom range. V captures the corresponding
+artist comparison with the HUD hidden. Z is the original visual control.
+Use watch_ for full HUD replays. Stage creates a fresh output directory for
+each scenario, so use separate fresh profiles and directories when launching
+the same staged project twice for the reference and replay.
+
 This lab is isolated from the game. Run it from a clean checkout of the pinned game tree with Godot 4.6.3 and a working Compatibility display. Choose a fresh output directory outside the repository. SyntheticMain disables startup save loading, music and player writes. Each arm gets its own profile. The stage command refuses a changed game tree or an existing directory. Never open these fixtures as player saves.
 
 ```powershell
