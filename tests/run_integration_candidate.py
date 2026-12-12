@@ -252,7 +252,7 @@ def main():
                                for p in sorted(source_files)}
 
     def save():
-        (output / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
+        (output / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
     with args.lock.open("a+b") as lock:
         if os.name == "nt":
@@ -271,13 +271,13 @@ def main():
             # The Web staging file is MEMFS in production. Keep its native analogue
             # entirely inside this disposable copy, without changing delivered source.
             controller = project / "scripts/persistence/cafe_web_save.gd"
-            code = controller.read_text()
+            code = controller.read_text(encoding="utf-8")
             old = 'const STAGING_FILE="/tmp/little_leaf_vault_staging.json"'
             assert old in code, "Review native staging adaptation after source changes"
             code = code.replace(old, 'const STAGING_FILE="res://tests/synthetic_stage.json"')
             code = code.replace('DirAccess.make_dir_recursive_absolute("/tmp")',
                                 'DirAccess.make_dir_recursive_absolute("res://tests")')
-            controller.write_text(code)
+            controller.write_text(code, encoding="utf-8")
 
             def env_for(name):
                 env = os.environ.copy()
@@ -312,7 +312,7 @@ def main():
                         report["tool_launch_errno"] = errno.errorcode[error.errno]
                     raise
                 text = completed.stdout.decode("utf-8", errors="replace")
-                (output / (name + ".log")).write_text(text)
+                (output / (name + ".log")).write_text(text, encoding="utf-8")
                 payloads = []
                 for line in text.splitlines():
                     if marker == "@json":
@@ -359,7 +359,7 @@ def main():
                 if marker and (len(payloads) != 1 or record["checks"] <= 0):
                     raise RuntimeError("Missing/duplicate/empty result: " + name)
                 if name == "test_customer_litter":
-                    evidence = json.loads(Path(env["LL_LITTER_EVIDENCE"]).read_text())
+                    evidence = json.loads(Path(env["LL_LITTER_EVIDENCE"]).read_text(encoding="utf-8"))
                     if (record["checks"] < 56 or payloads[0].get("failures") != [] or
                             evidence.get("checks") != record["checks"] or
                             evidence.get("failures") != [] or "\nERROR:" in text):
@@ -412,7 +412,7 @@ def main():
                     elif case == "standalone-load":
                         shutil.copy2(save_dir / "staff-start-standalone.json", save_file)
                     elif case == "bad-load":
-                        save_file.write_text("not a valid cafe")
+                        save_file.write_text("not a valid cafe", encoding="utf-8")
                     flags = ["--visual-qa", "--skip-intro", "--skip-tutorial"]
                     if case == "fresh":
                         flags.append("--fresh-review")
