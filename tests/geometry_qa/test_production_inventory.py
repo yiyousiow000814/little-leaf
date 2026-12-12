@@ -44,6 +44,15 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertEqual(inventory.discover(self.root, paths)[1], ())
             altered_paths = paths + ["game/scripts/rendering/new_world_asset.gd"]
             self.assertTrue(any("paths changed" in issue for issue in inventory.discover(self.root, altered_paths)[1]))
+            policy = inventory.GAMEPLAY + "cafe_progression.gd"
+            if policy in paths:
+                with TemporaryDirectory() as folder:
+                    root = Path(folder)
+                    _copy_sources(self.root, root, set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy})
+                    self.assertEqual(inventory.discover(root, paths)[1], ())
+                    source = root / policy
+                    source.write_bytes(source.read_bytes() + b"\n# changed policy\n")
+                    self.assertTrue(any("paths changed" in issue for issue in inventory.discover(root, paths)[1]))
         elif issues:
             self.assertTrue(all("inventory review" in issue for issue in issues), issues)
 

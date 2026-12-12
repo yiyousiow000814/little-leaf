@@ -210,6 +210,17 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
 
     if tracked_paths is not None:
         tracked_paths = set(tracked_paths)
+        # #539 9049a6a1 delegates replacement to the catalog and model.place.
+        # Only this reviewed policy blob adds no independent geometry producer.
+        policy = GAMEPLAY + "cafe_progression.gd"
+        if policy in tracked_paths:
+            try:
+                policy_id = _blob_id((root / policy).read_bytes())
+            except OSError:
+                policy_id = None
+            if policy_id == "309ef53e8be386226fe01466f29f5fc6a44c9f23":
+                tracked_paths.remove(policy)
+
         if extended:
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")

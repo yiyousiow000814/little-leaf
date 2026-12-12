@@ -214,6 +214,9 @@ func _complete(identity:Dictionary)->bool:
  # Only this successful player transaction earns a coin. Shared NPC/domain
  # cleanup is unchanged; removed identities cannot reward or sound twice.
  game.model.coins+=CLEANUP_REWARD
+ if not game.model.review_policy.is_empty():
+  game.model.restaurant.manual+=1
+  game.model.restaurant.xp+=1
  if puffs.size()>=MAX_PUFFS:puffs.pop_front()
  puffs.append({"at":at,"age":0.0,"epoch":_epoch(),"record":snapshot,"coin_motion":new_coin_motion(at)})
  clear_hover()

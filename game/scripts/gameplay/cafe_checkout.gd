@@ -304,6 +304,7 @@ static func commit(m,id:int,ticket:int,register_id:int,token:int)->bool:
  if guest.is_empty() or guest.phase!="paying" or int(guest.get("checkout_token",-1))!=token or int(guest.checkout_ticket)!=ticket or not ready(m,guest,register_id):return false
  # All authoritative fields commit before any observer sees the money event.
  guest.paid=true;m.coins+=m.MEAL_PAYMENT;m.total_earned+=m.MEAL_PAYMENT;m.served+=1
+ if not m.review_policy.is_empty():m.Progression.settle(m,guest)
  depart(m,guest)
  m.last_event="Payment received · +%s coins"%m.Money.amount(m.MEAL_PAYMENT)
  m.meal_completed.emit(id,m.MEAL_PAYMENT)
