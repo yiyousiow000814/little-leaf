@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "897e2b382d8644e07921cf595bf1fe9b5dab186104a9d7145722180f9e2da841"
+CURRENT_ATLAS_MANIFEST_SHA = "8ddcddc38ad70860cc0eba0c4bcaaed75da5a9223c3522b6e7f6fc6885950adc"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,22 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Sidewalk arrival decoupling source tree ",
+        "11d9d18c77226d30773a8c39248f79394e94eb81, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
+        "Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. "
+        "Parity receipt SHA256 00ed51cac68d3b462cc631bfec9ea1ef47b2f5c92e58a7b712da1dc87c85deb1. "
+        "The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/world/cafe_parking.gd",
+                "fced2527c60ebc4d2ba03b37d331e35fde218ba121fe9bd7934639fb3dbd8bd9",
+                "8e6b7612be24a45dc4c5b70e1c7339f0135d6504655840f5e7ba6941b8e1cbe8",
+            ),
+        ),
+        "897e2b382d8644e07921cf595bf1fe9b5dab186104a9d7145722180f9e2da841",
+        source_count=85,
+    ),
     AtlasRollback(
         "; Storefront and exterior polish source tree ",
         "f2474deabb783d0a8ae5bba57c4aa8cb5c253fea, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "

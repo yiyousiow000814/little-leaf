@@ -164,7 +164,6 @@ var _wall_index: Dictionary = {}
 var _wall_index_revision: int = -1
 var _collision_revision:int=-1
 var _wall_collision:WallCollision
-var _admission_signature:Array=[]
 var coins: int = INITIAL_COINS
 # Ownership, not the bounding rectangle, controls every walkable/placeable tile.
 # `expanded` is retained for callers: true only when ALL finite parcels are owned.
@@ -438,7 +437,7 @@ func _copy_decoration_state(source:Dictionary):
 		var value=source[key]
 		set(key,value.duplicate(true) if value is Array or value is Dictionary else value)
 	_wall_index_revision=-1;_collision_revision=-1
-	_navigation_signature.clear();_admission_signature.clear()
+	_navigation_signature.clear()
 	_motion_preview_cache.clear();_mobility_validated.clear();_visible_land_bounds_dirty=true
 func cancel_decoration_session()->bool:
 	if not decoration_session_active:return false
@@ -1391,8 +1390,7 @@ func _spawn_customer() -> void:
 		for attempt in range(2):
 			if _next_customer_id%2==0 and Parking.reserve(self):continue
 			_spawn_walkers(1)
-	# The first actual request consumes this once, even if a changed layout
-	# sends it to the ordinary outside queue instead of a table.
+	# A real arrival consumes the first-guest shortcut even if it passes by.
 	if _next_customer_id>1:
 		first_guest_pending=false;first_guest_start=Vector2.INF
 
@@ -1400,8 +1398,10 @@ func _spawn_walkers(limit:int) -> void:
 	if not operating_open:return
 	if count_kind("stove") == 0 or count_kind("beverage") == 0 or count_kind("sink") == 0:
 		return
-	if not outside_queue.is_empty() or Parking.pending_count(self)>0:
-		for attempt in range(limit):OutsideQueue.add(self)
+	# A nearby walker or an inbound driver may reach the storefront first.
+	# Keep the seat available until someone can take it in person.
+	if Parking.pending_count(self)>0 or OutsideQueue.approaching_before_new_walk(self):
+		OutsideQueue.schedule_approach(self)
 		return
 	var used_tables: Dictionary = {}
 	var used_chairs: Dictionary = {}
@@ -1451,47 +1451,32 @@ func _spawn_walkers(limit:int) -> void:
 		_next_customer_id += 1
 		added += 1
 		arriving += 1
-	if added==0:
-		for attempt in range(limit):OutsideQueue.add(self)
+	if added==0:OutsideQueue.schedule_approach(self)
 
-func _admit_queued_visitor(visitor:Dictionary)->bool:
-	var oldest=Parking.oldest_pending(self)
-	if oldest>=0 and oldest<int(visitor.id):return false
-	var eligibility=[]
-	for guest in customers:eligibility.append([int(guest.id),int(guest.table_id),int(guest.chair_id),bool(guest.get("withdrawn",false)),guest.phase=="arriving"])
-	var signature=[navigation_signature(),hash(dining_sets),operating_open,eligibility,int(visitor.id),float(visitor.x),float(visitor.z)]
-	if signature==_admission_signature:return false
-	_admission_signature=signature
-	# A failed admission is stable until layout, seat ownership, arrival slots,
-	# or this FIFO request changes. Queue movement/wait timers still tick.
-	navigation_cells()
-	var admitted=_try_admit_queued_visitor(visitor)
-	if admitted:_admission_signature=[]
-	return admitted
-
-func _try_admit_queued_visitor(visitor:Dictionary)->bool:
+func admit_from_sidewalk(id:int,position:Vector2,origin_z:float,heading:Vector2)->bool:
 	if not operating_open or customers.filter(func(g):return g.phase=="arriving").size()>=MAX_ARRIVING:return false
 	var used_tables={};var used_chairs={}
 	for guest in customers:
 		if bool(guest.get("withdrawn",false)):continue
 		used_tables[int(guest.table_id)]=true;used_chairs[int(guest.chair_id)]=true
-	var position=Vector2(float(visitor.x),float(visitor.z))
 	var arrival_index:Dictionary={}
 	for pair in _seating_pairs():
 		if used_tables.has(int(pair.table_id)) or used_chairs.has(int(pair.chair_id)):continue
 		var access=_arrival_access(int(pair.chair_id),Vector2(ARRIVAL_LANE_X,position.y),int(pair.table_id),arrival_index)
 		if access.is_empty():continue
-		var route:Array[Vector2]=[Vector2(ARRIVAL_LANE_X,position.y)]
+		var route:Array[Vector2]=[]
 		route.append_array(access.route)
+		# Follow the current sidewalk lane until turning toward the entrance.
+		route[0]=Vector2(position.x,route[0].y)
 		var previous=position;var safe=true
 		for point in route:
 			if segment_blocked(previous,point):safe=false;break
 			previous=point
 		if not safe:continue
-		var guest={"id":visitor.id,"table_id":pair.table_id,"chair_id":pair.chair_id,"mobility":{},"phase":"arriving","elapsed":0.0,"duration":_route_length(position,route)/WALK_SPEED,"x":position.x,"z":position.y,"paid":false,"seated":false,"admitted":false,"withdrawn":false,"exit_completed":false,"meal_abandoned":false,"street_route_format":STREET_ROUTE_FORMAT,"street_origin_z":visitor.origin_z,"route":route,"route_index":0,"heading":Vector2.LEFT,"service_cell":access.approach,"waiting":false,"exterior_exit":false,"entry_cell":access.entry_cell,"entry_direction":access.entry_direction,"entry_outside":access.entry_outside,"departure_blocked":false,"dismounting":false,"egress_cell":Vector2i(-100,-100),"dismount_progress":0.0}
+		var guest={"id":id,"table_id":pair.table_id,"chair_id":pair.chair_id,"mobility":{},"phase":"arriving","elapsed":0.0,"duration":_route_length(position,route)/WALK_SPEED,"x":position.x,"z":position.y,"paid":false,"seated":false,"admitted":false,"withdrawn":false,"exit_completed":false,"meal_abandoned":false,"street_route_format":STREET_ROUTE_FORMAT,"street_origin_z":origin_z,"route":route,"route_index":0,"heading":heading,"service_cell":access.approach,"waiting":false,"exterior_exit":false,"entry_cell":access.entry_cell,"entry_direction":access.entry_direction,"entry_outside":access.entry_outside,"departure_blocked":false,"dismounting":false,"egress_cell":Vector2i(-100,-100),"dismount_progress":0.0}
 		Checkout.init_guest(self,guest)
 		guest["table_service_direction"]=_table_service_direction_in(get_item(int(pair.table_id)),items)
-		customers.append(guest);outside_queue.erase(visitor)
+		customers.append(guest)
 		Parking.admitted(self,guest)
 		return true
 	return false
@@ -2063,9 +2048,9 @@ func save_data()->Dictionary:
 	if not group_check.ok:return _save_data_error(str(group_check.error))
 	var reserved_error:=_reserved_chair_egress_error(built_walls,items,active_guests,draft_reach.call())
 	if reserved_error!="":return _save_data_error("Could not save inconsistent active service: "+reserved_error)
-	var outside=codec.encode({"format":OutsideQueue.FORMAT,"visitors":outside_queue})
-	var queue_check=OutsideQueue.validate(outside,customers,_next_customer_id)
+	var queue_check=OutsideQueue.validate(codec.encode({"format":OutsideQueue.FORMAT,"visitors":outside_queue}),customers,_next_customer_id)
 	if not queue_check.ok:return _save_data_error(str(queue_check.error))
+	var outside=codec.encode(OutsideQueue.save_data(queue_check.visitors))
 	var parking=codec.encode({"format":Parking.FORMAT,"owned":parking_owned,"paid_cost":parking_paid_cost,"visits":parking_visits})
 	var parking_check=Parking.validate(parking,customers,outside_queue,_next_customer_id,operating_open)
 	if not parking_check.ok:return _save_data_error(str(parking_check.error))
@@ -2265,7 +2250,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	var saved_first_guest=data.get("first_guest_pending",false)
 	if not saved_first_guest is bool:return _fail("Invalid first-visit eligibility")
 	if saved_first_guest and (int(runtime_state.next_customer_id)!=1 or not runtime_state.customers.is_empty() or not queue_check.visitors.is_empty() or int(data.served)!=0 or int(data.total_earned)!=0):return _fail("First-visit eligibility disagrees with progress")
-	if not saved_open and queue_check.visitors.any(func(v):return v.phase=="outside_queue"):return _fail("Closed cafe has an active outside request")
+	if not saved_open and queue_check.visitors.any(func(v):return v.phase in [OutsideQueue.APPROACH,"outside_queue"]):return _fail("Closed cafe has an active outside request")
 	var parking_check=Parking.validate(data.get("parking",Parking.empty_state()),runtime_state.customers,queue_check.visitors,int(runtime_state.next_customer_id),saved_open)
 	if not parking_check.ok:return _fail(str(parking_check.error))
 	if saved_checkout_pending:
@@ -2326,6 +2311,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	customers.assign(runtime_state.customers)
 	outside_queue.assign(queue_check.visitors)
 	parking_owned=parking_check.state.owned;parking_paid_cost=int(parking_check.state.paid_cost);parking_visits.assign(parking_check.state.visits)
+	OutsideQueue.resume_legacy_departures(self)
 	service_snapshot=runtime_state.service
 	operating_open=saved_open;included_bin_pending=saved_bin_pending
 	tutorial_state=preload("res://scripts/gameplay/cafe_tutorial_state.gd").read(data.get("tutorial"))
