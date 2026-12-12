@@ -139,6 +139,13 @@ moving hand or final raster.
 
 For registered bitmap parts, every declared baked turn must occupy an integral,
 in-page rectangle at four pixels per original art unit on the manifest-bound PNG.
+GEO05 checks the production draw origin against the declared crop offset at
+both zero and a signed fractional translation. GEO06 checks destination size
+against the original art dimensions. All four requested orientations must
+dispatch the correct source region without transposing, including shared images.
+Separate one-pixel horizontal offset and height mutations must fail exactly
+their own rule on every baked region. These checks cover local blit geometry
+before scene transforms. They do not certify the design of the authored pivot.
 GEO18 requires disjoint half-open pixel rectangles against **all** other turns and
 parts. Shared edges are legal. GEO14 requires at least one transparent pixel on
 all four sides of the occupied alpha bounds. The front normal (0,1) rotated

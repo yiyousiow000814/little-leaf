@@ -2,6 +2,7 @@
 from itertools import combinations
 from hashlib import sha256
 import json
+import math
 
 from .registry import FURNITURE_ATLAS
 from .report import RuleResult, Status
@@ -21,7 +22,7 @@ def cases(asset):
 
 
 def capture(project, output, observe):
-    """Inject two isolated production faults only in native.py's temporary project."""
+    """Inject isolated production faults only in native.py's temporary project."""
     target = project / FURNITURE_ATLAS.removeprefix("game/")
     original = target.read_bytes()
     anchor = b"\tregions=layout.regions"
@@ -35,9 +36,18 @@ def capture(project, output, observe):
         "alias": 'regions["counter/0"]=regions["counter/1"]',
         "trim": f'regions["counter/0"]=regions["counter/0"].grow_side(SIDE_LEFT,-{inset})',
     }
+    target_rect = b"Rect2(p+art_rect.position,art_rect.size)"
+    if original.count(target_rect) != 1:
+        raise ValueError("Furniture draw adapter changed")
     try:
         for name, statement in mutations.items():
             target.write_bytes(original.replace(anchor, anchor + b"\n\t" + statement.encode()))
+            receipts[name] = observe(name)
+        for name, replacement in (
+            ("pivot", b"Rect2(p+art_rect.position+Vector2.RIGHT,art_rect.size)"),
+            ("dimensions", b"Rect2(p+art_rect.position,art_rect.size+Vector2.DOWN)"),
+        ):
+            target.write_bytes(original.replace(target_rect, replacement))
             receipts[name] = observe(name)
     finally:
         target.write_bytes(original)
@@ -73,13 +83,62 @@ def check_cells(cells, expected, size):
     return peers
 
 
+def draw_cases(key, asset):
+    """Exercise every requested orientation even when only one image is baked."""
+    if len(cases(asset)) == 1:
+        return [f"{key.rsplit('/', 1)[0]}/{i}" for i in range(4)]
+    return [key]
+
+
+def compare_draws(receipts, owners):
+    requests = {turn: key for key, asset in owners.items() for turn in draw_cases(key, asset)}
+    result = {}
+    for name, data in receipts.items():
+        if set(data["draws"]) != set(requests):
+            raise ValueError(f"{name}: incomplete draw orientations")
+        if name in ("pivot", "dimensions") and data["cells"] != receipts["control"]["cells"]:
+            raise ValueError(f"{name}: draw mutation changed packing")
+        for turn, key in requests.items():
+            source = data["cells"][key][0]
+            calls = data["draws"][turn]
+            if len(calls) != 2:
+                raise ValueError(f"{name}: expected two draw calls for {turn}")
+            for target, region, transpose, clip in calls:
+                if (region != source or transpose is not False or clip is not True or len(target) != 4
+                        or any(type(x) not in (float, int) or not math.isfinite(x) for x in target)):
+                    raise ValueError(f"{name}: wrong draw mapping for {turn}")
+            if name != "control":
+                originals = receipts["control"]["draws"][turn]
+                for call, original in zip(calls, originals, strict=True):
+                    expected = original[0].copy()
+                    if name == "pivot":
+                        expected[0] += 1
+                    if name == "dimensions":
+                        expected[3] += 1
+                    if call[0] != expected:
+                        raise ValueError(f"{name}: draw fault not isolated for {turn}")
+        if name not in ("alias", "trim"):
+            result[name] = {}
+            for key, asset in owners.items():
+                x, y, w, h = asset.properties["visual_bounds"]["rect"]
+                actual = [call[0] for turn in draw_cases(key, asset) for call in data["draws"][turn]]
+                expected = [[x, y, w, h], [x-17.25, y+41.5, w, h]] * (len(actual)//2)
+                for rule, axis in (("GEO05", slice(0, 2)), ("GEO06", slice(2, 4))):
+                    result[name][key, rule] = ([a[axis] for a in actual], [b[axis] for b in expected])
+    for name, rule in (("pivot", "GEO05"), ("dimensions", "GEO06")):
+        failed = {pair for pair, (actual, expected) in result[name].items() if actual != expected}
+        if failed != {(key, rule) for key in owners}:
+            raise ValueError(f"{name}: expected only {rule} faults for every crop")
+    return result["control"]
+
+
 def results(root, path, revision, assets, faults):
     receipts = json.loads(path.read_text(encoding="utf-8"))
     manifest = json.loads((root / "game/data/prebaked_atlas_manifest.json").read_text(encoding="utf-8"))
     page = manifest["atlases"]["furniture"]
     size = [page["width"], page["height"]]
     digest = sha256((root / "game/assets/cache/furniture-atlas.png").read_bytes()).hexdigest()
-    if digest != page["png_sha256"] or set(receipts) != {"control", "alias", "trim"}:
+    if digest != page["png_sha256"] or set(receipts) != {"control", "alias", "trim", "pivot", "dimensions"}:
         raise ValueError("Unbound furniture atlas or missing fault capture")
     for data in receipts.values():
         if (data["source_revision"] != revision or data["sha256"] != digest
@@ -99,7 +158,11 @@ def results(root, path, revision, assets, faults):
     bad = check_cells(alias, expected, size)
     if bad[a] != [b] or bad[b] != [a] or guarded(a, *trim[a]):
         raise ValueError("Atlas fault escaped detection")
-    for name in ("alias", "trim"):
+    draws = compare_draws(receipts, owners)
+    for (key, rule), (measured, reference) in draws.items():
+        yield RuleResult(owners[key].id, key, rule, Status.PASS if measured == reference else Status.FAIL,
+                         measured, reference, revision, path.name, case=key, qualification_ref=REFERENCE)
+    for name in ("alias", "trim", "pivot", "dimensions"):
         faults.append(dict(id="furniture-" + name, status="PASS", scope="atlas-part", evidence=path.name))
     for key, asset in owners.items():
         for rule, passed, target in (
