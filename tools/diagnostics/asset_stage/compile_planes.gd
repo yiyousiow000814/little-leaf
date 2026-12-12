@@ -78,6 +78,8 @@ func _initialize():
 			return
 		result.sprites = {}
 		var names = ["ring"]
+		for side in ["front", "back"]:
+			names.append_array(["case-"+side+"-empty", "case-"+side+"-stowed", "strap-"+side, "tablet-"+side])
 		for turn in 4:
 			for phase in ["idle","paying","recent"]:
 				names.append("register-%s-%s" % [turn,phase])

@@ -759,6 +759,7 @@ func run():
   var now=Time.get_ticks_usec()
   if live_artist:
    # A stale draw list must not pass just because the previous scene was visible.
+   high_water=maxi(high_water,game.staff_states.size()+game.model.customers.size())
    var frame=art.canvas_stream.frame_id
    if frame!=generation and art.is_visible_in_tree() and art.modulate.a>0 and not art._visible_objects.is_empty():
     var slot=art._visible_objects[n%art._visible_objects.size()]

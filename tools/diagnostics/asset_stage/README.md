@@ -1,5 +1,6 @@
 # Finished artwork experiment for #528
 
+See [live cafe selection and verification](production.md) for the #567 integration.
 Read [incident analysis, comparable timings and blockers](integration.md) and the
 [mandatory gameplay admission checks](INTEGRITY.md) first. Use paired.py with
 `--diagnostic` for cost studies or with `--witnesses MANIFEST` after independent

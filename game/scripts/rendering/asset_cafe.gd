@@ -22,6 +22,46 @@ var decoded_bytes := 0
 var sprite_draws := {}
 var premult := CanvasItemMaterial.new()
 
+# The generic ground picker deliberately rejects unknown materials. Narrow
+# this exception to our own full-texture commands, retaining the original
+# presented-frame checks, bilinear alpha threshold and parent modulation.
+class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry.gd":
+	var surface: CanvasItemMaterial
+
+	func _node_hit(node: Node2D, screen: Vector2, opacity: float, images: Dictionary) -> int:
+		if node.get_script() != Shape or node.material != surface or node.draw_method != &"draw_texture_rect":
+			return super._node_hit(node, screen, opacity, images)
+		if not node.is_visible_in_tree():
+			return CLEAR
+		var args: Array = node.draw_arguments
+		var placement := node.get_global_transform_with_canvas()
+		if node.paint_revision != node.painted_revision or not placement.is_finite() or is_zero_approx(placement.determinant()):
+			return UNKNOWN
+		if surface.blend_mode != CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA or args.size() != 3 or args[2]:
+			return UNKNOWN
+		var source := Rect2(Vector2.ZERO, args[0].get_size())
+		var point := placement.affine_inverse() * screen
+		return _texture_hit([args[0], args[1], source, Color.WHITE, false], point, opacity * node.modulate.a * node.self_modulate.a, images)
+
+
+# Inherit update(), the solver, and fingertip repaint. These hooks are
+# called in a different order on the far side of the body.
+class Tablet extends "res://scripts/rendering/waiter_tablet_art.gd":
+	func draw_case(a, origin: Vector2):
+		var phase := "empty" if ordering else "stowed"
+		var key := "case-%s-%s" % ["back" if back else "front", phase]
+		if enabled and not a._equipment(key, origin):
+			super.draw_case(a, origin)
+
+	func draw_strap(a, origin: Vector2):
+		if enabled and not a._equipment("strap-back" if back else "strap-front", origin):
+			super.draw_strap(a, origin)
+
+	func draw_tablet(a, origin: Vector2):
+		if ordering and not a._equipment("tablet-back" if back else "tablet-front", origin, tablet_transform):
+			super.draw_tablet(a, origin)
+
+
 static func create(digest: String):
 	if digest.length() != 64 or not FileAccess.file_exists(BUNDLE) or FileAccess.get_sha256(BUNDLE) != digest:
 		return null
@@ -37,10 +77,16 @@ static func create(digest: String):
 	var pixels := 0
 	for source in candidate.sprite_bytes.values():
 		pixels += source.size.x * source.size.y
-	if candidate.sprite_bytes.size() > 67 or pixels > 30000000:
+	if candidate.sprite_bytes.size() > 75 or pixels > 30000000:
 		candidate.free()
 		return null
 	candidate.premult.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	if not candidate.sprite_bytes.is_empty():
+		var picker := SpritePicker.new()
+		picker.surface = candidate.premult
+		candidate.character_pick_geometry = picker
+		if candidate.sprite_bytes.has("tablet-front"):
+			candidate.directional_character.waiter_tablet = Tablet.new()
 	for key in data.pages:
 		var image := Image.new()
 		if image.load_png_from_buffer(data.pages[key]) != OK:
@@ -136,15 +182,25 @@ func _sprite(key: String) -> Array:
 	decoded_bytes += image.get_data_size()
 	var rect := Rect2(-Vector2(source.pivot) / source.scale, Vector2(source.size) / source.scale)
 	var sprite = [ImageTexture.create_from_image(image), rect, premult]
+	source.erase("png")
 	sprites[key] = sprite
 	sprite_builds += 1
 	return sprite
 
-func _sprite_command(key: String, sprite: Array) -> void:
+func _equipment(key: String, at: Vector2, frame := Transform2D.IDENTITY) -> bool:
+	if native_draw_target == null or opacity != 1.0:
+		return false
+	var sprite := _sprite(key)
+	if sprite.is_empty():
+		return false
+	_sprite_command(key, sprite, Transform2D(0, at) * frame)
+	return true
+
+func _sprite_command(key: String, sprite: Array, local := Transform2D.IDENTITY) -> void:
 	# A retained slot can later be used for unrelated objects. Configure
 	# first to reset its previous material and custom bounds. Only this
 	# one child receives premultiplied sampling, never its siblings.
-	native_draw_target.submit_shape(&"draw_texture_rect", [sprite[0], sprite[1], false], native_command_transform)
+	native_draw_target.submit_shape(&"draw_texture_rect", [sprite[0], sprite[1], false], native_command_transform * local)
 	var child = native_draw_target.shapes[native_draw_target.shape_cursor - 1]
 	child.material = sprite[2]
 	sprite_draws[key] = int(sprite_draws.get(key, 0)) + 1

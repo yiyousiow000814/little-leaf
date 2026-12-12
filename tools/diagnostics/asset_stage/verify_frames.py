@@ -49,7 +49,7 @@ def inspect(frames):
 # Admission is scoped to reviewed compiler outputs, including the optional
 # replacement textures. A walls-only replay cannot qualify the shirt pack.
 WALL_PACK = "9d074c7878ac724b29a3ae033305c517b44930b4d37af45ba39b51ee7bc6bd65"
-CLOTHING_PACK = "555a162392900b6208bec3c06ac35f4b2e1ecb5f9cf093fc630b427662fb53ca"
+CLOTHING_PACK = "729d52b866522cf2f567abe167f78c30ca487a8bafeec8b43fb0a059d087e73d"
 RIBBONS = "59f0c9bbd982fcffd3a2a899cc1a4b29837dc40ad24983156044bf0c1361e5d5"
 
 
@@ -62,13 +62,13 @@ def check_planes(row):
         require(row["sprites"] == [0, 0, 0, {}], "unexpected sprite substitution")
         return
     offered, resident, builds, calls = row["sprites"]
-    require(offered == 67 and 0 < resident == builds == len(calls) <= offered, "sprite lifetime")
+    require(offered == 75 and 0 < resident == builds == len(calls) <= offered, "sprite lifetime")
     require(all(type(v) is int and v > 0 for v in calls.values()), "empty draw")
     require("ring" in calls and all(any(key.startswith(prefix) for key in calls)
-            for prefix in ("register-", "shirt-", "apron-")), "unused sprite family")
+            for prefix in ("register-", "shirt-", "apron-", "strap-", "case-")), "unused sprite family")
 
 
-def read(directory):
+def read(directory, *, sweep=False):
     row = json.loads((directory / "result.json").read_text(encoding="utf-8"))
     guard = row.get("supervision")
     require(guard and guard["source"] and not guard["hidden"], "missing supervision or hidden layers")
@@ -78,7 +78,9 @@ def read(directory):
             "forbidden variant")
     require(row["switches"] == switches and row["renderer"], "different switch set")
     require(row["camera_digest"][0] == 396 and len(row["camera_digest"][1]) == 64, "incomplete camera")
-    if not mode.endswith("M"):
+    if sweep:
+        require(mode in ("GZ", "GLZ", "W104Z") and guard["phases"][-2][0] == "visual", "wrong sweep")
+    elif not mode.endswith("M"):
         world = row["world"]
         require(world["uncovered"] == 0 and world["camera_changes"] == 198 and world["chunks"] > 1, "missing world")
         require(row["actors"] > 0 and row["layers"] > 0 and guard["assets"], "missing assets")
@@ -89,7 +91,7 @@ def read(directory):
     if "planes" in switches:
         check_planes(row)
         count, fallback, _, ribbons, witnessed = row["planes"]
-        require(count == 84 and witnessed == 150 and not fallback and ribbons and mode.endswith("M"), "missing live components")
+        require(count == 84 and witnessed == 150 and not fallback and ribbons and (mode.endswith("M") or sweep), "missing live components")
     if "native" in switches:
         require(row["vertical"][0] >= 150 and row["vertical"][1] == 0, "inactive terrain")
     require(row["start"] == guard["phases"][-2][2], "unexpected first frame")
