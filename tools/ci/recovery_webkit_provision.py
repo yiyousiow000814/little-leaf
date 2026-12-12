@@ -36,8 +36,34 @@ def direct_dependency_names(bundle):
         raise ValueError("Unexpected Playwright Noble dependency request")
     return names
 
+# Signed Noble GCC 14.2.0-4ubuntu2~24.04.1 -> .2, job 150421747171.
+# Pin all 28 Inst and 28 Conf rows in order, including transient markers.
+# Some essential libraries are configured before the last unpack.
+GCC_PACKAGES = frozenset("""
+    libgomp1 libitm1 libatomic1 libasan8 liblsan0 libtsan2 libubsan1 libhwasan0
+    libquadmath0 libgfortran5 g++-14-x86-64-linux-gnu g++-14 gfortran-14 gcc-14
+    cpp-14 cpp-14-x86-64-linux-gnu libcc1-0 gcc-14-x86-64-linux-gnu
+    gfortran-14-x86-64-linux-gnu libgfortran-14-dev libgcc-14-dev gcc-14-base
+    libstdc++6 libstdc++-14-dev libobjc4 lib32gcc-s1 lib32stdc++6 libgcc-s1
+""".split())
+GCC_PLAN = "de9af174156822eccc3f6c8665d272cee8d25d3c1eb2bb0adc2a18a3f032f47b"
+
+
+def captured_gcc_installs(lines):
+    rows = []
+    for row in lines:
+        fields = row.split()
+        if (len(fields) >= 2 and fields[0] in ("Inst", "Conf")
+                and fields[1].split(":", 1)[0] in GCC_PACKAGES):
+            rows.append(row)
+    if hashlib.sha256("\n".join(rows).encode()).hexdigest() != GCC_PLAN:
+        return set()
+    return {row for row in rows if row.startswith("Inst ")}
+
+
 def operations(stdout):
     lines = stdout.splitlines()
+    gcc_installs = captured_gcc_installs(lines)
     # This exact Noble security transaction can transiently break dbus while
     # dbus-daemon and dbus-bin are unpacked. Defer accepting its two markers
     # until the entire signed plan has the exact seven install/configure rows.
@@ -71,6 +97,8 @@ def operations(stdout):
         if not line.startswith("Inst "):
             continue
         # Only empty annotations are ordinarily permitted.
+        if line in gcc_installs:
+            line = line[:line.rindex(")") + 1]
         if line in dbus_markers:
             pocket, pkg = dbus_markers[line]
             if dbus_pocket is not None and dbus_pocket != pocket:
@@ -237,16 +265,7 @@ def main(core, out):
     (out/"apt-official-sources.txt").write_text((root/"ubuntu.sources").read_text())
     refresh_webkit_indexes(apt_phase)
     install = ("install", "--no-remove", "--no-install-recommends")
-    plan = apt_phase("webkit-apt-solver", 15, "-s", *install, *names)
-    try:
-        selected = operations(plan)
-    except ValueError:
-        for row in plan.splitlines():
-            if row.startswith(("Inst ", "Conf ")) and (
-                "14.2.0-4ubuntu2" in row or re.search(r"\) \[[^\]]+\]$", row)
-            ):
-                print("APT plan:", row, file=sys.stderr)
-        raise
+    selected = operations(apt_phase("webkit-apt-solver", 15, "-s", *install, *names))
     (out/"webkit-transaction.json").write_text(json.dumps({
         "image": os.getenv("ImageVersion"), "selected": selected,
         "scope": "Ubuntu-only fresh signed indexes; no alternate package source"
