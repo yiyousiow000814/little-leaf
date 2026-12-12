@@ -1,0 +1,323 @@
+"""Discover procedural asset identities and flag unreviewed inventory sources.
+
+The reviewed extractors bind stable names to production painters and data.
+A matched producer identifies an asset; it does not establish dimensions
+or prove the asset's appearance in a completed frame.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from hashlib import sha1, sha256
+from pathlib import Path
+import re
+
+REVIEWED_REVISION = "eacde0f2fb242596bb4504211215120eeb320b35"
+RENDERING = "game/scripts/rendering/"
+WORLD = "game/scripts/world/"
+GAMEPLAY = "game/scripts/gameplay/"
+REVIEWED_DIRS = (RENDERING, WORLD, GAMEPLAY)
+
+VIEW = RENDERING + "illustrated_cafe.gd"
+FURNITURE = RENDERING + "illustrated_furniture.gd"
+COOKING = RENDERING + "cooking_tool_pose.gd"
+DINING = RENDERING + "dining_pose.gd"
+ACTOR = RENDERING + "directional_character_art.gd"
+TABLET = RENDERING + "waiter_tablet_art.gd"
+SINK = RENDERING + "cafe_sink_wash_art.gd"
+FLOOR = RENDERING + "cafe_floor_geometry.gd"
+FLOOR_ART = RENDERING + "floor_mess_art.gd"
+OPENINGS = RENDERING + "illustrated_openings.gd"
+GREENERY = RENDERING + "environment_greenery.gd"
+SHELTER = RENDERING + "bus_stop_shelter_art.gd"
+STAFF_RING = RENDERING + "staff_ground_ring.gd"
+COIN = RENDERING + "cafe_coin_mesh_renderer.gd"
+NEIGHBORHOOD = WORLD + "exterior_environment.gd"
+TRAFFIC = WORLD + "ambient_road_traffic.gd"
+START = GAMEPLAY + "cafe_starter_preset.gd"
+GROUND = RENDERING + "illustrated_ground.gd"
+MOVING = RENDERING + "moving_art_atlas.gd"
+
+REVIEWED_PATH_FINGERPRINT = '0c6a6b51044b71688ee019437cb1d2406e420bb66853876b5f8d2763c0477049'
+REVIEWED_BLOBS = {
+    OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
+    "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
+    "game/scripts/rendering/illustrated_furniture.gd": "e87bf6043523b5efb95cb0cef55a7e2367b57701",
+    "game/scripts/rendering/cooking_tool_pose.gd": "3745148b5c9b11952007a44976e0ed0507ea7a84",
+    "game/scripts/rendering/dining_pose.gd": "4ff74cc074b07799e9491cc6e49da2f34bdd8b51",
+    "game/scripts/rendering/directional_character_art.gd": "811fbfb9532b7960e4eb6da400bb3f51f6d2006d",
+    "game/scripts/rendering/waiter_tablet_art.gd": "aa123dbeb920c2742d6835ffce256a9e6dd18d14",
+    "game/scripts/rendering/cafe_sink_wash_art.gd": "eff9d8726fdd4f6f3cdd1465f287e0c8099d361b",
+    "game/scripts/rendering/cafe_floor_geometry.gd": "289ba9667563a440e5f0fb37d9efa1e2030d243c",
+    "game/scripts/rendering/floor_mess_art.gd": "0e415dcb020e28f58c82ff69f8745f86e8a139e6",
+    "game/scripts/rendering/environment_greenery.gd": "f3858d2357a331a273ed8044a5a0aa2d93fc62fb",
+    "game/scripts/rendering/bus_stop_shelter_art.gd": "9b57c57a154b27db05d282629e594658cb82e04a",
+    "game/scripts/rendering/staff_ground_ring.gd": "3116de6e2fc26c08be4841f9127afa2c966add59",
+    "game/scripts/rendering/cafe_coin_mesh_renderer.gd": "e7a9536b97f84404c325e7fa9ee85b4b3d1f471c",
+    "game/scripts/world/exterior_environment.gd": "65fedd3a971d7843a3ba49f90e4e367a75b6805c",
+    "game/scripts/world/ambient_road_traffic.gd": "9d874dee17cd5c76f9cac9c32667c9902da4c3a0",
+    "game/scripts/gameplay/cafe_starter_preset.gd": "3691f602effdc804a43161a85a117e2acfd84e6e",
+    "game/scripts/rendering/illustrated_ground.gd": "8ef57c3737ef458a68ef7e47759f11825a419cb6",
+    "game/scripts/rendering/moving_art_atlas.gd": "571531556691cc8cf49072f207d2538cd8e998d2",
+}
+
+# Reviewed together at the extension branch head. The menu contains
+# service metadata only. No new species or attachment is installed in
+# production. Decor aliases reuse existing solid furniture painters.
+# A different painter, menu or additional file reopens review.
+EXTENSION_REVISION = "c62b44a3a8bfb2617926b79cfa986ffdf00f8e44"
+MENU = GAMEPLAY + "cafe_menu.gd"
+EXTENSION_BLOBS = {
+    # First pour, held stroke, lifted dish and asphalt overlap change
+    # existing geometry only. Keep the four producer files inseparable.
+    VIEW: "c8da8a59f70da8e47a7a273e64374f5d6acd8677",
+    SINK: "1df6cd2195aa4428b117b0b7c70c4172902475d5",
+    RENDERING + "cleaning_tool_pose.gd": "072b5b891524d2748d7e4f9a25cd175a651fbaa5",
+    NEIGHBORHOOD: "f5e257664df096c65ab906cf2287a7e500a6cf8e",
+    ACTOR: "78b18cc0d61cd91315ca2a03fca6095d65ab34a2",
+    MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
+}
+
+
+def _extension_sources(root):
+    try:
+        return all(_blob_id((root / path).read_bytes()) == digest for path, digest in EXTENSION_BLOBS.items())
+    except OSError:
+        return False
+
+
+# Each row names a source producer and a distinguishing dependency or draw
+# operation. These anchors are a lower bound on discoverable identity.
+PAINTER_ASSETS = {
+    VIEW: (
+        ("food", "plated_meal", "_plate", ("_plate_rim(", "remaining", "rice_scale")),
+        ("drink", "juice", "_cup", ("var level=clampf(float(filled)", "e7bd68")),
+        ("container", "service_plate", "_plate_rim", ("outlined_ellipse(",)),
+        ("container", "serving_cover", "_covered_plate", ("_plate_rim(", "dome")),
+        ("container", "drinking_tumbler", "_cup", ("CUP_RIM_HEIGHT", "outlined_ellipse(")),
+        ("tool", "dustpan", "_dustpan", ("if loaded", "mouth")),
+        ("tool", "broom", "_draw_floor_tools", ('action=="sweeping"', "var heel=")),
+        ("tool", "mop", "_draw_floor_tools", ('action=="mopping"', "ellipse(brush")),
+        ("tool", "cleaning_cloth", "_action_prop", ('tool=="cloth"', "var cloth=")),
+        ("tool", "order_pad", "_action_prop", ('action=="taking_order"', "rounded_poly(")),
+        ("effect", "juice_fill_stream", "_station_payloads", ("_station_drink_fill(", "line(rim-")),
+        ("effect", "guest_world_bubble", "_draw_world_bubble", ("bubble(",)),
+    ),
+    FURNITURE: (
+        ("container", "stove_pan", "stove_pan", ("_stove_pan_handle(", "a.poly(body")),
+        ("container", "stove_pan_lid", "draw_stove_vessel", ("motion.lid", "outlined_ellipse(lid")),
+        ("effect", "stove_steam", "_draw_stove_steam", ("_prepare_stove_steam_meshes(", "art_draw_mesh(")),
+        ("effect", "burner_flame", "draw_stove_heat", ("point(0,0,34)", "rounded_poly(")),
+    ),
+    DINING: (
+        ("utensil", "dining_spoon", "draw", ("artist.ellipse(tip",)),
+    ),
+    ACTOR: (
+        ("apparel", "staff_apron", "draw_apparel", ("if staff", "shape(")),
+        ("apparel", "chef_toque", "hat", ("if profile", "hat_ear_port(")),
+        ("apparel", "shoe", "shoe", ("shoe_outline(",)),
+        ("apparel", "torso_shirt", "draw_torso", ("cloth", "shape(")),
+    ),
+    TABLET: (
+        ("tool", "waiter_tablet", "draw_tablet", ("origin",)),
+        ("apparel", "tablet_case", "draw_case", ("origin",)),
+        ("apparel", "tablet_strap", "draw_strap", ("origin",)),
+    ),
+    SINK: (
+        ("effect", "sink_water_stream", "draw_water", ("outlet",)),
+        ("effect", "sink_foam", "draw_foam", ("foam", "artist")),
+    ),
+    SHELTER: (
+        ("building", "bus_stop_shelter", "draw", ("front", "BACK", "FRONT")),
+    ),
+    START: (
+        ("building", "starter_cafe_shell", "structure", ("Walls.installed", "Footprint.WIDTH", "Footprint.DEPTH")),
+    ),
+    STAFF_RING: (
+        ("effect", "staff_ground_ring", "paint", ("artist",)),
+    ),
+    COIN: (
+        ("effect", "leaf_coin", "load_model", ("MODEL_PATH",)),
+    ),
+    NEIGHBORHOOD: (
+        ("vehicle", "road_car", "draw_car", ("corners", "var cabin=")),
+        ("vehicle", "street_bus", "draw_bus", ("bus_face(",)),
+        ("scenery", "bus_stop_bench", "_draw_shelter_back", ("quad_height(a,-13.05,6.3", "ShelterArt.draw(a,false)")),
+        ("scenery", "public_kerb", "draw_kerb", ("kerb_planes(",)),
+        ("surface", "public_carriageway", "draw_ground", ("Extent.RENDER_STREET_Z_MIN", "ROAD_LEFT", "ROAD_RIGHT")),
+        ("surface", "bus_stop_turnout", "draw_ground", ("stop_edges", "stop_paving")),
+        ("surface", "cafe_parking_bays", "draw_ground", ("parking_owned", "LOT.")),
+        ("surface", "parking_pedestrian_link", "draw_ground", ("PEDESTRIAN_LINK.",)),
+        ("surface", "parking_driveway_crossing", "draw_crossing", ("MOUTH.", "parking_owned")),
+    ),
+    GROUND: (
+        ("surface", "public_sidewalk", "draw_pavement", ("PAVEMENT",)),
+    ),
+}
+
+
+def _blob_id(raw: bytes) -> str:
+    return sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+
+
+def _path_fingerprint(paths: Iterable[str]) -> str:
+    scope = {path for path in paths if path.startswith(REVIEWED_DIRS) and path.endswith(".gd")}
+    return sha256("\n".join(sorted(scope)).encode()).hexdigest()
+
+
+def _procedure(text: str, name: str) -> str:
+    match = re.search(rf"(?m)^(?:static )?func {re.escape(name)}\(.*?(?=^\S|\Z)", text, re.DOTALL)
+    return match[0] if match else ""
+
+
+def _metadata(symbol, **facts):
+    return {"producer": symbol, "reviewed_revision": REVIEWED_REVISION, **facts}
+
+
+def discover(root: Path, tracked_paths: Iterable[str] | None = None):
+    """Return (asset rows, omissions to review) for procedural geometry."""
+    extended = _extension_sources(root)
+    reviewed = REVIEWED_BLOBS | EXTENSION_BLOBS if extended else REVIEWED_BLOBS
+    records = {}
+    issues = []
+    texts = {}
+
+    def register(category, identity, path, symbol, **facts):
+        key = (category, identity)
+        if key in records:
+            issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
+            return
+        if extended and path in EXTENSION_BLOBS:
+            facts["reviewed_revision"] = EXTENSION_REVISION
+        records[key] = (category, identity, path, _metadata(symbol, **facts))
+
+    for path, expected in reviewed.items():
+        try:
+            raw = (root / path).read_bytes()
+            texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
+        except (OSError, UnicodeError):
+            issues.append(f"{path}: reviewed procedural source is missing or unreadable")
+            continue
+        if _blob_id(raw) != expected:
+            issues.append(f"{path}: producer changed since inventory review, new or removed assets may be unaccounted for")
+
+    if tracked_paths is not None:
+        tracked_paths = set(tracked_paths)
+        # #539 9049a6a1 delegates replacement to the catalog and model.place.
+        # Only this reviewed policy blob adds no independent geometry producer.
+        policy = GAMEPLAY + "cafe_progression.gd"
+        if policy in tracked_paths:
+            try:
+                policy_id = _blob_id((root / policy).read_bytes())
+            except OSError:
+                policy_id = None
+            if policy_id == "309ef53e8be386226fe01466f29f5fc6a44c9f23":
+                tracked_paths.remove(policy)
+
+        if extended:
+            if MENU not in tracked_paths:
+                issues.append(f"{MENU}: reviewed extension source is not tracked")
+            tracked_paths.discard(MENU)
+    if tracked_paths is not None and _path_fingerprint(tracked_paths) != REVIEWED_PATH_FINGERPRINT:
+        issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
+
+    for path, entries in PAINTER_ASSETS.items():
+        if path not in texts:
+            continue
+        for category, identity, symbol, tokens in entries:
+            procedure = _procedure(texts[path], symbol)
+            if procedure and all(token in procedure for token in tokens):
+                facts = _shirt_variants(texts, issues) if (category, identity) == ("apparel", "torso_shirt") else {}
+                register(category, identity, path, symbol, **facts)
+            else:
+                issues.append(f"{path}::{symbol}: procedure for {category}:{identity} changed or is missing")
+
+    _add_variants(texts, issues, register)
+    return tuple(records[key] for key in sorted(records)), tuple(issues)
+
+
+def _add_variants(texts, issues, register):
+    if GREENERY in texts:
+        producer = _procedure(texts[GREENERY], "_init")
+        kinds = re.findall(r"(?m)^\t+pockets\.append\(([a-z_]+)\)$", producer)
+        callers = _procedure(texts.get(NEIGHBORHOOD, ""), "draw_props")
+        world = texts.get(NEIGHBORHOOD, "")
+        # Modulo rotation, buffer strip and explicit garden placements are
+        # independent. A declared pocket alone is not evidence of a caller.
+        indices = set()
+        regular = re.search(r"draw_pocket\(a,POCKETS\[i\],i%(\d+)\)", callers)
+        for name in ("POCKETS", "BUFFER_PLANTING"):
+            points = re.search(rf"(?m)^const {name}=\[(.*?)\]$", world)
+            if not points or f"for i in range({name}.size()):" not in callers:
+                continue
+            count = points[1].count("Vector2(")
+            if name == "POCKETS" and regular and int(regular[1]):
+                indices.update(range(min(count, int(regular[1]))))
+            if name == "BUFFER_PLANTING" and "draw_pocket(a,BUFFER_PLANTING[i],i)" in callers:
+                indices.update(range(count))
+        garden = re.search(r"(?ms)^const GARDEN_POCKETS=\[(.*?)^\]", world)
+        if garden and "for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])" in callers:
+            indices.update(map(int, re.findall(r"\[Vector2\([^)]+\),(\d+),", garden[1])))
+        painter = _procedure(texts[GREENERY], "draw_pocket")
+        if "draw_layers(a,pockets[index]" not in painter or "posmod(variant,pockets.size())" not in painter:
+            indices.clear()
+        if not kinds or len(set(kinds)) != len(kinds) or indices != set(range(len(kinds))):
+            issues.append(f"{GREENERY}: expected pocket indices 0..{len(kinds)-1}, observed {sorted(indices)}")
+        for index, kind in enumerate(kinds):
+            if index in indices:
+                register("scenery", f"planting_{kind}", GREENERY, "_init",
+                         variant_index=index, instance_source=NEIGHBORHOOD)
+
+    if OPENINGS in texts and VIEW in texts:
+        mat = _procedure(texts[OPENINGS], "entrance_mat")
+        if ("OpeningArt.entrance_mat(self,opening)" in _procedure(texts[VIEW], "_draw")
+                and "is_storefront_door(opening)" in mat and "quad(view," in mat):
+            register("surface", "entrance_mat", OPENINGS, "entrance_mat", instance_source=VIEW)
+        else:
+            issues.append(f"{OPENINGS}: storefront mat painter or world binding missing")
+
+    if FLOOR in texts:
+        producer = _procedure(texts[FLOOR], "_build")
+        production_types = re.findall(r"(?m)^\t+(?:var types=|if natural_scatter.*:types=)([^\n]+)$", producer)
+        labels = sorted({kind for assignment in production_types for kind in re.findall(r'"([a-z_]+)"', assignment)})
+        painter = _procedure(texts.get(FLOOR_ART, ""), "_draw_dry_piece")
+        if labels and 'piece.kind' in painter:
+            for label in labels:
+                branch = f'"{label}":'
+                # The expected crumb branch is the existing documented fallback.
+                known = branch in painter or label == "crumbs" and "_:" in painter
+                if known:
+                    register("debris", label, FLOOR, "_build", painter=FLOOR_ART)
+                else:
+                    issues.append(f"{FLOOR_ART}: {label} has no reviewed matching painter")
+        else:
+            issues.append(f"{FLOOR}: debris generation or painter dispatch did not match")
+        if 'entry.get("floor_spill",false)' in producer and "spill_outline" in _procedure(texts.get(FLOOR_ART, ""), "draw"):
+            register("effect", "floor_spill", FLOOR, "_build", painter=FLOOR_ART)
+        else:
+            issues.append(f"{FLOOR}: floor spill producer or painter did not match")
+
+    # The pan-food draw helper exists in source, but the current stove
+    # painter hides it while the pot is covered. The plated meal is the
+    # active food family. Flag a change to this rendering boundary.
+    covered_path = _procedure(texts.get(VIEW, ""), "_stove_food")
+    if COOKING in texts and "pass" not in covered_path:
+        issues.append(f"{VIEW}::_stove_food: review whether the dormant pan food is now a world asset")
+
+    if TRAFFIC in texts and NEIGHBORHOOD in texts:
+        road = _procedure(texts[TRAFFIC], "draw")
+        parking = _procedure(texts[NEIGHBORHOOD], "draw_oriented_car")
+        if "draw_car(" not in road or "draw_car(" not in parking:
+            issues.append(f"{NEIGHBORHOOD}: existing road and parking vehicle representations may have split")
+
+def _shirt_variants(texts, issues):
+    source = texts.get(MOVING, "")
+    if not source:
+        return {}
+    shirts = re.search(r"(?m)^const SHIRTS\s*=\s*\[([^\n]+)\]$", source)
+    palette = re.findall(r'"([0-9a-fA-F]{6})"', shirts[1]) if shirts else []
+    init = _procedure(source, "_init")
+    if not palette or len(set(palette)) != len(palette) or "for shirt in SHIRTS:" not in init:
+        issues.append(f"{MOVING}: atlas shirt palette declaration or painter binding changed")
+        return {}
+    return {"atlas_color_variants": palette, "variant_source": MOVING}

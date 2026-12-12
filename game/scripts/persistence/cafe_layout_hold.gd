@@ -63,7 +63,7 @@ static func project(state:Dictionary,items:Array,codec)->Dictionary:
  var floor=_map(projected.service.get("floor_tasks",{}).get("messes",[]),"id")
  var actual=_map(items,"id");var hosts={};var used={}
  for host in hold.hosts:
-  if not _shape(host,["id","kind","x","z","rot"]) or not codec._integer(host.id,1,1000000000) or host.kind not in HOST_KINDS or not codec._integer(host.x,0,17) or not codec._integer(host.z,0,17) or not codec._integer(host.rot,0,3):return _fail("Invalid held host descriptor")
+  if not _shape(host,["id","kind","x","z","rot"]) or not codec._integer(host.id,1,1000000000) or not host.kind is String or codec.workstation_roles.get(host.kind,host.kind) not in HOST_KINDS or not codec._integer(host.x,0,17) or not codec._integer(host.z,0,17) or not codec._integer(host.rot,0,3):return _fail("Invalid held host descriptor")
   var id=int(host.id)
   if hosts.has(id) or (actual.has(id) and actual[id].kind!=host.kind):return _fail("Duplicate or incompatible held host")
   hosts[id]=host

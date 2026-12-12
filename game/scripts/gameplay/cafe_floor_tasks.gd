@@ -68,13 +68,14 @@ func spawn(cell:Vector2i,kind:String,guest_id=-1,path_step=0)->int:
 func _build_walk_policy()->Dictionary:
  var first_solid={};var any_solid={};var kitchens={};var registers={};var bins={}
  for item in game.model.items:
-  var base=Vector2i(int(item.x),int(item.z));var kind=str(item.kind)
+  var base=Vector2i(int(item.x),int(item.z));var kind=game.model.service_kind(item.kind)
   # Walkability respects the first item (including a rug); bin-side clearance
   # rejects any solid, even if it follows a rug on the same historical tile.
-  if not first_solid.has(base):first_solid[base]=kind!="rug"
-  if kind!="rug":any_solid[base]=true
-  if kind in KITCHEN_KINDS:kitchens[base]=true
-  elif kind=="register":
+  for tile in game.model.furniture_cells(item):
+   if not first_solid.has(tile):first_solid[tile]=kind!="rug"
+   if kind!="rug":any_solid[tile]=true
+   if kind in KITCHEN_KINDS:kitchens[tile]=true
+  if kind=="register":
    var face=game.model.workface_cell(item)
    registers[face]=true;registers[base*2-face]=true
   elif kind=="bin" and game.model.is_floor_owned(base):bins[base]=true
@@ -106,7 +107,7 @@ func litter_allowed(cell:Vector2i)->bool:
  # There are no persisted zone labels in this baseline. Reserve the kitchen
  # station neighborhoods; future explicit zones use litter_exclusions above.
  for item in game.model.items:
-  if str(item.kind) in KITCHEN_KINDS and Rect2i(Vector2i(int(item.x)-1,int(item.z)-1),Vector2i(3,3)).has_point(cell):return false
+  if game.model.service_kind(item.kind) in KITCHEN_KINDS and game.model.furniture_bounds(item).grow(1).has_point(cell):return false
  return true
 func record(staff:Dictionary)->Dictionary:
  var entry:Dictionary=messes.get(int(staff.get("job_mess_id",-1)),{})

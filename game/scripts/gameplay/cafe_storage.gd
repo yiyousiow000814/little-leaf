@@ -12,6 +12,17 @@ static func item_for(model,id:int)->Dictionary:
 static func kind_for(model,id:int)->String:
  var group=group_for(model,id)
  return Dining.product_for_variant(str(group.variant)) if not group.is_empty() else str(item_for(model,id).get("kind",""))
+# One pass for the shelf. Grouped dining members are a single product.
+static func counts(model)->Dictionary:
+ var result={};var grouped={}
+ for group in model.storage.dining_sets:
+  grouped[int(group.table_id)]=true;grouped[int(group.seat_id)]=true
+  var kind=Dining.product_for_variant(str(group.variant))
+  result[kind]=result.get(kind,0)+1
+ for item in model.storage.items:
+  if not grouped.has(int(item.id)):
+   result[item.kind]=result.get(item.kind,0)+1
+ return result
 static func ids_for(model,kind:String)->Array:
  var result=[];var grouped={}
  for group in model.storage.dining_sets:
@@ -20,12 +31,25 @@ static func ids_for(model,kind:String)->Array:
  for item in model.storage.items:
   if not grouped.has(int(item.id)) and str(item.kind)==kind:result.append(int(item.id))
  result.sort();return result
+# A save must never replace a readable file with a kind the loader rejects.
+# Scope the cache to this snapshot so changed catalogs take effect immediately.
+static func _physical_kind_error(model,item:Dictionary,known:Dictionary,location:String)->String:
+ var kind=item.get("kind")
+ if kind is String:
+  if known.has(kind):return ""
+  if model.price_of(kind)>=0 and not model.is_dining_product(kind) and model.furniture_size(kind)!=Vector2i.ZERO:
+   known[kind]=true
+   return ""
+ return "%s furnishing #%d has unavailable or non-physical kind '%s'. Expected a physical catalog entry."%[location,int(item.id),str(kind)]
 static func validate(model,raw,placed:Array,next_id:int)->Dictionary:
  var bad={"ok":false,"error":"Invalid owned Storage"}
  if not raw is Dictionary or raw.size()!=2 or not raw.get("items") is Array or not raw.get("dining_sets") is Array:return bad
  var ids={};var registers=0;var stored:Array[Dictionary]=[]
+ var known={}
  for item in placed:
   if not model._valid_int(item.get("id"),1,1000000000) or ids.has(int(item.id)) or int(item.id)>=next_id:return bad
+  var error=_physical_kind_error(model,item,known,"Placed")
+  if error!="":return {"ok":false,"error":error}
   if item.has("paid_cost") and not model._valid_int(item.paid_cost,0,1000000000):return bad
   ids[int(item.id)]=true
   if item.kind=="register":registers+=1
@@ -34,7 +58,8 @@ static func validate(model,raw,placed:Array,next_id:int)->Dictionary:
   for key in entry:
    if key not in ["id","kind","x","z","rot","paid_cost"]:return bad
   if not model._valid_int(entry.get("id"),1,1000000000) or ids.has(int(entry.id)) or int(entry.id)>=next_id:return bad
-  if not entry.get("kind") is String or model.price_of(entry.kind)<0 or model.is_dining_product(entry.kind):return bad
+  var error=_physical_kind_error(model,entry,known,"Stored")
+  if error!="":return {"ok":false,"error":error}
   if not model._valid_int(entry.get("x"),0,model.MAX_WIDTH-1) or not model._valid_int(entry.get("z"),0,model.MAX_DEPTH-1) or not model._valid_int(entry.get("rot"),0,3):return bad
   if entry.has("paid_cost") and not model._valid_int(entry.paid_cost,0,1000000000):return bad
   var item={"id":int(entry.id),"kind":str(entry.kind),"x":int(entry.x),"z":int(entry.z),"rot":int(entry.rot)}

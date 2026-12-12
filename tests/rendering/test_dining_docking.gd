@@ -15,6 +15,8 @@ class CountedGroups extends RefCounted:
  func _iter_next(cursor):cursor[0]+=1;return cursor[0]<rows.size()
  func _iter_get(index):visits+=1;return rows[index]
 class LookupModel extends RefCounted:
+ var catalog=Model.new()
+ func service_kind(kind:String)->String:return catalog.service_kind(kind)
  var customers=[];var items=[];var dining_sets
 class LookupGame extends Node:
  var model=LookupModel.new()

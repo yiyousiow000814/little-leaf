@@ -2,6 +2,7 @@ extends RefCounted
 ## Compact paws grip the handles; long handles bridge the distance to the floor.
 ## All points use the same mirrored character-local ground plane.
 const ARM_LENGTH=10.5
+const SWEEP_START=.4
 const DiningPlacement=preload("res://scripts/gameplay/dining_placement.gd")
 const TABLE_TOP_RADII=DiningPlacement.ROUND_TOP-Vector2(3,2.5)
 static func table_inset(heading:Vector2)->float:
@@ -23,10 +24,11 @@ static func table_pose(near_shoulder:Vector2,far_shoulder:Vector2,table_top:Vect
 static func floor_pose(near_shoulder:Vector2,far_shoulder:Vector2,ground:Vector2,back:bool,phase:float,sweeping:bool)->Dictionary:
  var axis=Vector2(1,-.45 if back else .45).normalized()
  var pan=ground+axis*5.0
- # Each stroke finishes at the pan's lip. The last stroke stays at the lip
- # for the single floor -> pan ownership switch at completion.
- var stroke=sin(clampf(phase,0,1)*PI*2.0)
- var brush=pan-axis*(5.0+maxf(0.0,stroke)*5.0) if sweeping else ground+axis*stroke*2.5
+ # Settle into the stance, then make one accelerating stroke. Preserve
+ # endpoint velocity so the bristles still move when the litter clears.
+ var t=clampf(phase,0,1)
+ var sweep=clampf((t-SWEEP_START)/(1.0-SWEEP_START),0,1)
+ var brush=ground-axis*(9.0*(1.0-sweep*sweep*(2.0-sweep))) if sweeping else ground+axis*sin(t*PI*2.0)*2.5
  var near_hand=short_hand(near_shoulder,Vector2(brush.x*.45+5,-17))
  var far_hand=short_hand(far_shoulder,Vector2(pan.x,-16))
  if back:

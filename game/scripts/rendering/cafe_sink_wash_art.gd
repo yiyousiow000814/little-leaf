@@ -62,18 +62,28 @@ static func basis(rotation:int,tilt:float)->Transform2D:
   flat.y*=cos(tilt)
   axes.append(actual_surface(flat,height,rotation))
  return Transform2D(axes[0],axes[1],Vector2.ZERO)
+# In rear views the plate sits beside the cheek. Work across its near
+# half so the short paw can make a wider stroke without extending the arm.
+static func scrub_path(seconds:float,rear_side:float)->Vector2:
+ var cycle=fposmod(maxf(0,seconds-.8),1.15)/1.15
+ var radius=3.0 if rear_side!=0.0 else 2.0
+ var stroke=Vector2(sin(cycle*TAU)*radius,cos(cycle*TAU)*.85)
+ return Vector2(-2.5*rear_side,0)+stroke*(1.0-smoothstep(17.3,18.7,seconds))
+
 static func geometry(rotation:int,seconds:float,count:int)->Dictionary:
  var lift=smoothstep(0,.8,seconds);var lower=smoothstep(19.35,20.0,seconds)
  var initial_height=Geometry.height(Geometry.SINK_STACK_HEIGHT)+maxi(0,count-1)*2.2
  var z=lerpf(Geometry.SINK_BASIN_CENTER.y,.30+Geometry.SINK_WORK_SHIFT,lift);z=lerpf(z,.08+Geometry.SINK_WORK_SHIFT,lower)
- var height=lerpf(initial_height,22.5,lift);height=lerpf(height,Geometry.height(Geometry.SINK_STACK_HEIGHT),lower)
+ # Keep the raised rim above the opening. Ease the two mirrored rear
+ # views out from the head while keeping the same tap and stack anchors.
+ var turn=posmod(rotation,4)
+ var rear_side=1.0 if turn==0 else (-1.0 if turn==3 else 0.0)
+ var lateral=.065*rear_side*lift*(1.0-lower)
+ var height=lerpf(initial_height,21.5 if rear_side!=0.0 else 22.5,lift);height=lerpf(height,Geometry.height(Geometry.SINK_STACK_HEIGHT),lower)
  var tilt=deg_to_rad(28)*lift*(1.0-lower)
- var center=actual_surface(Vector2(0,z),height,rotation)
+ var center=actual_surface(Vector2(lateral,z),height,rotation)
  var plate_basis=basis(rotation,tilt)
- var cycle=fposmod(maxf(0,seconds-.8),1.15)/1.15
- var scrub=Vector2(sin(cycle*TAU)*2.0,cos(cycle*TAU)*.85)
- var rinsing=smoothstep(17.3,18.7,seconds)
- scrub*=1.0-rinsing
+ var scrub=scrub_path(seconds,rear_side)
  var water_height=height-(Geometry.SINK_TAP_OUTLET_Z-z)/maxf(.1,cos(tilt))*sin(tilt)*30.0
  var outlet=Geometry.surface(Vector2(0,Geometry.SINK_TAP_OUTLET_Z),Geometry.SINK_TAP_OUTLET_HEIGHT,rotation)
  var contact=actual_surface(Vector2(0,Geometry.SINK_TAP_OUTLET_Z),water_height,rotation)
@@ -100,8 +110,10 @@ static func grip(shoulder:Vector2,center:Vector2,plate_basis:Transform2D,referen
  return center+plate_basis*local
 static func pose(near:Vector2,far:Vector2,center:Vector2,plate_basis:Transform2D,seconds:float,reference:Dictionary={})->Dictionary:
  var ready=smoothstep(.25,.8,seconds)*(1.0-smoothstep(19.45,20,seconds))
- var cycle=fposmod(maxf(0,seconds-.8),1.15)/1.15
- var local=Vector2(sin(cycle*TAU)*2,cos(cycle*TAU)*.85)*(1.0-smoothstep(17.3,18.7,seconds))
+ # The character frame mirrors the plate basis. Recover the local stroke
+ # direction from that reflection, independently of the selected hand.
+ var rear_side=signf(plate_basis.x.x) if near.x>far.x else 0.0
+ var local=scrub_path(seconds,rear_side)
  var scrub=center+plate_basis*local
  var anchor:Vector2=reference.get("center",scrub)
  var use_near=near.distance_squared_to(anchor)<=far.distance_squared_to(anchor)

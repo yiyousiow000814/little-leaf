@@ -224,6 +224,8 @@ static func draw_ground(a,parking_owned:bool=false):
 	# The reference's four marked edges ease into the same public sidewalk.
 	# The bay first clears original paving; curved tile strips then cover its
 	# lawn side. The through road and shelter/waiting positions stay fixed.
+	# Overlap the two antialiased asphalt edges beneath the curved paving.
+	quad(a,ROAD_LEFT-.15,STOP_APPROACH.x,ROAD_LEFT+.15,STOP_APPROACH.y,"8b9b90")
 	var stop_polygon=projected(a,stop_edges)
 	# At distant zoomed-in map edges this long curve is fully offscreen.
 	# Skip its needless large-coordinate triangulation, as for nearby quads.

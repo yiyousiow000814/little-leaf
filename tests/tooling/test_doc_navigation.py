@@ -1,4 +1,4 @@
-"""Offline navigation checks for the maintained entry points.
+"""Offline navigation checks for tracked Markdown and required entry points.
 
 Supports single-line inline Markdown links and images with plain or angle-bracket
 destinations and optional quoted titles. Use percent encoding for spaces and
@@ -26,6 +26,12 @@ NAVIGATION = (
     "README.md", "AGENTS.md", "docs/README.md",
     *(f"docs/{section}/README.md" for section in sorted(DOCS_SECTIONS)),
     "tools/README.md", "tests/README.md",
+    "docs/design/music-catalog-config.md", "docs/design/ui-ux-design-system.md",
+    "docs/testing/manual-ground-cleanup.md", "docs/testing/memory-regression.md",
+    "docs/development/stove-work-reservation.md", "docs/release/qualified-artifact-reuse.md",
+    "docs/art-audio/AUDIO_BIBLE.md", "docs/art-audio/ART_BIBLE.md",
+    *(f".agents/skills/game-{domain}-{role}/SKILL.md"
+      for domain in ("art", "music") for role in ("production", "review")),
 )
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
@@ -98,7 +104,21 @@ def markdown_anchors(content):
     return anchors | heading_ids
 
 
-def navigation_errors(root, source):
+def tracked_navigation_errors(root, required=NAVIGATION):
+    # Use the Git spelling on case-insensitive hosts too. A private local
+    # document or an untracked asset cannot satisfy a link in the repository.
+    data = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+    files = set(data.decode("utf-8").split("\0")) - {""}
+    targets = files | {str(parent) for name in files for parent in PurePosixPath(name).parents}
+    pages = {name for name in files if name.lower().endswith(".md")}
+    for name in sorted(pages | set(required)):
+        if name not in files:
+            yield f"{name}:1: missing tracked navigation page"
+        else:
+            yield from navigation_errors(root, name, targets)
+
+
+def navigation_errors(root, source, targets=None):
     source_path = root / source
     if not source_path.is_file():
         yield f"{source}:1: missing navigation page"
@@ -129,6 +149,9 @@ def navigation_errors(root, source):
             if not path.resolve().is_relative_to(root) or not path.exists():
                 yield f"{location}: missing repository path {relative!r}"
                 continue
+            if targets is not None and relative not in targets:
+                yield f"{location}: untracked or differently cased path {relative!r}"
+                continue
             if url.fragment and path.suffix.lower() == ".md" and path.is_file():
                 if path not in anchor_cache:
                     anchor_cache[path] = markdown_anchors(path.read_text(encoding="utf-8"))
@@ -155,7 +178,7 @@ def docs_layout_errors(root):
 
 class DocumentationNavigationTests(unittest.TestCase):
     def test_maintained_navigation(self):
-        errors = [error for source in NAVIGATION for error in navigation_errors(ROOT, source)]
+        errors = list(tracked_navigation_errors(ROOT))
         self.assertEqual(errors, [], "\n".join(errors))
 
     def test_tracked_docs_layout(self):
@@ -219,6 +242,20 @@ class DocumentationNavigationFixtures(unittest.TestCase):
         self.assertEqual(list(navigation_errors(self.root, "README.md")), [
             "README.md:6: 'missing.md': missing repository path 'missing.md'",
         ])
+
+    def test_nested_navigation_uses_tracked_names_and_keeps_required_pages(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        page = "docs/design/索引.md"
+        self.write(page, "[OK](Guide.md#sample) [local](draft.md) [wrong](guide.md) [folder](..)\n")
+        self.write("docs/design/Guide.md", "# Sample\n")
+        self.write("docs/design/draft.md")
+        self.write("README.md")
+        subprocess.run(["git", "add", "--", page, "docs/design/Guide.md"], cwd=self.root, check=True)
+        errors = list(tracked_navigation_errors(self.root, ("README.md",)))
+        self.assertEqual(len(errors), 3, errors)
+        self.assertIn("README.md:1: missing tracked navigation page", errors)
+        for link in ("draft.md", "guide.md"):
+            self.assertTrue(any(e.startswith(f"{page}:1: '{link}'") for e in errors), errors)
 
     def test_unexpected_tracked_layout_entry(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)

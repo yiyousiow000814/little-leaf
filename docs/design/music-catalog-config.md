@@ -1,23 +1,16 @@
 # Authoring the music catalog
 
-Edit the [maintained catalog data](../../game/data/music_catalog.json), not filenames
-or music-panel code. This is project configuration, not an in-game editor, remote
-service or player save. The catalog defines the current songs and recordings; the
-[verification fixture](#verify-a-config-change) checks their metadata. The user
-requested one row per named song with its recordings and versions together.
+Edit [music_catalog.json](../../game/data/music_catalog.json). Keep one row per
+named song and group its versions together. [Verify changes](#verify-a-config-change)
+against the schema, playback behavior and source recordings.
 
 ## Add or edit a song
 
-- Each `songs` entry has a stable `id`, a clean player-facing `title`, and an
-  ordered `recordings` list. Change the title here to rename the displayed song.
-- Add a version under the existing song, including when its source filename or
-  tempo differs. Do not add a second song row with the same title.
-- Add a genuinely new song as another entry. Song order and recording order are
-  the displayed order. Put the ordinary Default before Premium A/Premium B.
-- Every recording has a unique stable `id`, `edition_label`, `edition_key`,
-  `tier` (`Default` or `Premium`), `audio_path`, boolean `selectable`, and `source`.
-  Existing recording IDs are saved preferences: never rename or recycle them.
-  The ID `automatic` is reserved for the runtime in both songs and recordings.
+- Use an existing song as a template. [Catalog.validate_document](../../game/scripts/ui/cafe_music_catalog.gd)
+  enforces the schema. Keep song IDs stable and never rename or recycle recording
+  IDs stored in preferences. Rename the displayed song through its `title`.
+- Song and recording order control display order. Put Default before Premium A/B.
+  A different filename or tempo can still belong to the same song.
 - `edition_label` is the visible version text. `edition_key` is the internal
   next/previous-song preference: current matching classes are `default`, `1nd`
   and `2nd`. These strings are configured metadata, never inferred from a
@@ -46,9 +39,7 @@ audio path, source metadata and stored preference remain intact. This label
 does not imply that a second premium recording was found or generated.
 The subsequent requested removals are recorded below.
 Premium remains currently free with the existing future-charging disclosure.
-The retained23-recording metadata is pinned by the catalog fixture's projection
-hash; deliberate future catalog changes must update that regression evidence
-without silently replacing an existing recording or source asset.
+Review changes to the fixture's metadata hash against the intended catalog diff.
 
 ## First-use rendering and volume follow-up (2026-10-16)
 
@@ -93,22 +84,19 @@ song or source file is imported by this follow-up.
 
 ## Verify a config change
 
-Run the existing focused integration fixture from the repository root:
+From the repository root, run
 
 ```sh
+python3 -m unittest tests.tooling.test_audio_provenance
 python3 tests/run_integration_candidate.py --only test_music_transport --output /tmp/little-leaf-catalog-review
 ```
 
-It validates schema/duplicates, stable original metadata, all real recording
-availability, config-only authoring, family navigation and the two main export
-include filters. The ordinary Web and CrazyGames presets include the JSON; the
-separate CrazyGamesMusic payload contains exactly the catalog recording paths.
-The main CrazyGames payload excludes only exact catalog audio paths, never a
-folder-wide wildcard that could hide SFX. Existing GeneralUser and TimGM notices
-remain included. This retains the existing delayed
-pack loader and bounded retry behavior. The focused fixture checks membership
-and the unchanged loader contract; exported platform packaging remains pending. Native import
-and these checks do not establish an exported/browser/audio-listening pass.
+[Source checks](../../tests/tooling/test_audio_provenance.py) verify recording
+bytes against provenance, including preserved sources for retired editions.
+[Transport checks](../../tests/presentation/test_music_transport.gd) exercise
+catalog edits, navigation, playback and export filters. Preserve GeneralUser
+and TimGM notices. Exported packages, browser playback and listening still
+require separate review.
 
 ## Scope and cost
 

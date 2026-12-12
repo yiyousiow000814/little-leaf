@@ -3,7 +3,10 @@ const AudioDrain=preload("res://tests/fixtures/audio_mixer_drain.gd")
 const OpeningArt=preload("res://scripts/rendering/illustrated_openings.gd")
 class Fixture extends "res://scripts/main.gd":
  var saves=0
- func _load_startup():save_writes_suppressed=true;fresh_start=true;MinimalStart.apply(model)
+ var variants=[]
+ func _load_startup():
+  save_writes_suppressed=true;fresh_start=true;MinimalStart.apply(model)
+  variants=preload("res://tests/building/storage_variants.gd").install(model)
  func _save():saves+=1;return true
  func _interaction_over_ui(_screen:Vector2)->bool:return false
 class CursorEvidence extends Control:
@@ -72,6 +75,17 @@ func run():
   evidence_layer=CanvasLayer.new();evidence_layer.layer=100;root.add_child(evidence_layer)
   marker=CursorEvidence.new();marker.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(marker)
   caption=Label.new();caption.position=Vector2(12,112);caption.add_theme_color_override("font_color",Color("203c34"));caption.add_theme_color_override("font_outline_color",Color("fff8df"));caption.add_theme_constant_override("outline_size",5);caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(caption)
+ # Exercise the real input path without adding a synthetic art asset.
+ var shelf=game.model.catalog.filter(func(row):return row.kind=="bookshelf")[0]
+ shelf.footprint=Vector2i(2,1)
+ fixture([["bookshelf",5,4]])
+ var shelf_id=int(game.model.item_at(5,4).id)
+ for turn in 4:
+  check(game.model.move(shelf_id,5,4,turn),"rotate test shelf")
+  var tile=[Vector2(6.5,4.5),Vector2(5.5,5.5),Vector2(4.5,4.5),Vector2(5.5,3.5)][turn]
+  await floor_case("secondary tile "+str(turn),game.illustration.iso(tile.x,tile.y),shelf_id,false)
+  game._cancel_selection()
+ shelf.erase("footprint")
  fixture([["table_set",4,4],["table_set",5,5]])
  var rear=game.model.item_at(4,4);var point=game.illustration.iso(4.5,4.5)
  check(game.illustration.hit_item(point)!=int(rear.id),"legacy rectangle reproduces neighboring-table mispick")
@@ -85,6 +99,41 @@ func run():
  fixture([["table_set",4,4]])
  var table=game.model.item_at(4,4);var group=game.model.dining_set_for(int(table.id));var seat=game.model.get_item(int(group.seat_id))
  await floor_case("04-dining-seat",game.illustration.iso(seat.x+.5,seat.z+.5),int(table.id))
+ # #521. Art center and exposed back wall, independent of hit geometry.
+ game._cancel_selection()
+ root.size=Vector2i(844,390)
+ await process_frame
+ game.illustration.update_projection()
+ await floor_case("08-open-top",game.illustration.iso(4.5,4.5,27),int(table.id))
+ game._cancel_selection()
+ check(game.model.move(int(table.id),3,0,1),"rotate Basic oak against back wall")
+ game._rebuild_furniture();game._update_ui()
+ await process_frame
+ game.illustration.update_projection()
+ await floor_case("09-wall-top",game.illustration.iso(3.5,.5,27),int(table.id))
+ game._cancel_selection()
+ # Align the fixture camera with the reported tabletop and foot landmarks.
+ var view=game.illustration
+ var original_pan=view.pan_offset
+ view.pan_offset+=Vector2(445,131)-view.iso(3.5,.5,27)
+ view.update_projection()
+ check(view.iso(3.5,.5).distance_to(Vector2(445,142))<1.0,"recorded base remains at (445,142)")
+ await floor_case("10-reported-pointer",Vector2(445,131),int(table.id))
+ game._cancel_selection()
+ await floor_case("11-reported-base",Vector2(445,142),int(table.id))
+ game._cancel_selection()
+ point=Vector2(445,124)
+ click(point)
+ check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","wall just beyond round top")
+ view.pan_offset=original_pan;view.update_projection()
+ game._cancel_selection()
+ point=game.illustration.iso(3.5,0,56)
+ click(point)
+ check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","exposed wall above tabletop remains selectable")
+ game._cancel_selection()
+ root.size=Vector2i(1360,880)
+ await process_frame
+ game.illustration.update_projection()
  fixture([["rug",4,4]])
  await floor_case("05-rug-only",game.illustration.iso(4.5,4.5),int(game.model.item_at(4,4).id))
  fixture([]);point=game.illustration.iso(2.5,0,70);click(point)
@@ -112,6 +161,7 @@ func run():
  if shop.objects_hidden():shop.toggle_objects()
  check(not game.illustration.objects_hidden() and game.build_tools.mode=="","Show objects restores visible Tiles browse without choosing a tool")
  await floor_case("shown-tiles-control",point,plant_id,false)
+ await preload("res://tests/building/storage_variants.gd").verify(self)
  game._cancel_selection();game.editing=false;var before=state();click(game.illustration.iso(4.5,4.5))
  check(game.selected_id<0 and state()==before,"non-Decorate click does not select or mutate furniture")
  check(game.saves==0,"all examples avoid original and synthetic saves")

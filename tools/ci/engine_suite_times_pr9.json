@@ -13,7 +13,7 @@
       "source_commit": "139658dddfb4aa7849c99916da4928ef840d61a6"
     }
   ],
-  "pacing": "Maximum observed per-suite native --unpaced-ui measurements across passing engine matrices, ordinary nine-runner PR pilot only. Staff start is the sum of five cases; assignment weights, never qualification filters.",
+  "pacing": "Maximum observed per-suite native --unpaced-ui measurements across passing engine matrices, ordinary nine-runner PR pilot only. Character appearance measured on run 48919958819 job 150456584838. Staff start is the sum of five cases; assignment weights, never qualification filters.",
   "seconds": {
     "staff-start": 20.67,
     "test_ambient_traffic_culling": 0.8,
@@ -35,6 +35,7 @@
     "test_cancel_icon": 5.84,
     "test_centered_wall_visuals": 0.91,
     "test_chair_ground_contact": 0.91,
+    "test_character_appearance": 1.08,
     "test_character_bubble": 0.91,
     "test_character_pick_geometry": 0.26,
     "test_chef_fire": 4.43,
@@ -85,6 +86,7 @@
     "test_frame_rate_alignment": 9.65,
     "test_fresh_service": 3.87,
     "test_furniture_worker_egress": 2.76,
+    "test_gentle_cooking": 2.48,
     "test_hud_icon_scale": 6.59,
     "test_hud_layout": 14.57,
     "test_inbox_save_cache": 0.24,

@@ -16,13 +16,17 @@ def verify():
     require(set(git("diff", "--name-only", PRODUCT).splitlines()) == ALLOWED,
             "Only the two reviewed diagnostic paths may differ from captured product")
     closure = verify_source()
+    return closure, verified_helpers()
+
+
+def verified_helpers():
     native = module("atlas_native_helpers", ROOT / "tools/diagnostics/storage_native_review.py")
     for name, digest in native.HELPERS.items():
         require(sha(ROOT / "tests/diagnostics/canonical_atlas" / name) == digest, "Canonical helper changed")
     manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
     require(tuple(manifest["atlases"][n]["rgba_sha256"] for n in native.NAMES) == native.EXPECTED_RGBA,
             "Fixed image references changed")
-    return closure, native
+    return native
 
 
 def main():
@@ -37,13 +41,18 @@ def main():
     closure, native = verify()
     if args.verify_only:
         print(json.dumps(closure)); return
+    render(args, native, PRODUCT, PRODUCTION)
+
+
+def render(args, native, product, production):
+    """Shared X11 replay. Callers validate their own exact product and source closure."""
     require(args.godot and args.output and sha(args.godot) == native.ENGINE_SHA, "Pinned official engine required")
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     require(not any(output.iterdir()) and not output.is_relative_to(ROOT), "Fresh external evidence directory required")
     guard = module("wall_atlas_guard_final", ROOT / "tools/qualification/verify_prebaked_atlases.py")
     producers = guard.sources()
-    report = {"head": args.expected_head, "tree": git("rev-parse", "HEAD^{tree}"), "product": PRODUCT,
-              "production_sha256": PRODUCTION, "producer_sha256": producers,
+    report = {"head": args.expected_head, "tree": git("rev-parse", "HEAD^{tree}"), "product": product,
+              "production_sha256": production, "producer_sha256": producers,
               "producer_closure_sha256": hashlib.sha256(json.dumps(producers, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
               "engine_sha256": sha(args.godot), "helpers_sha256": native.HELPERS,
               "manifest_written": False, "source_assets_written": False, "player_data_used": False,

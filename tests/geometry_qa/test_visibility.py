@@ -1,4 +1,5 @@
 import json
+from hashlib import sha256
 from pathlib import Path
 from struct import pack
 from tempfile import TemporaryDirectory
@@ -6,6 +7,8 @@ import unittest
 from zlib import compress, crc32
 
 from tools.geometry_qa.capture_oak import analyze, hide_gate_source
+from tools.geometry_qa import capture_self_occlusion as self_capture
+from tools.geometry_qa.fit_calibration import CASES, SPECIES, VIEWPORT, render_gallery, verify_fit_gallery
 from tools.geometry_qa.visibility import (
     BACKGROUND,
     AuthoredLayer,
@@ -58,6 +61,24 @@ def capture_png(raw, width, height, color_type):
 
 
 class VisibilityTests(unittest.TestCase):
+    def test_turnout_rejects_occluded_controls_and_distinguishes_a_pale_join(self):
+        from tools.geometry_qa.turnout import sample_join
+        receipt = {"source_revision": "test", "adapter": "fixture", "viewport": [16, 16]}
+        sample = {"frame": 1, "steps": 0, "file": "turnout-0.png", "join": [[12, 6], [4, 10]]}
+        with TemporaryDirectory() as folder:
+            target = Path(folder) / sample["file"]
+            asphalt = bytes((139, 155, 144))
+            blank = bytearray((b"\0" + asphalt * 16) * 16)
+            target.write_bytes(capture_png(blank, 16, 16, 2))
+            self.assertEqual(sample_join(target.parent, receipt, sample)["pale_columns"], [])
+            at = 7 * 49 + 1 + 8 * 3
+            blank[at:at + 3] = bytes((215, 220, 194))
+            target.write_bytes(capture_png(blank, 16, 16, 2))
+            self.assertEqual(sample_join(target.parent, receipt, sample)["pale_columns"], [8])
+            target.write_bytes(capture_png(bytes(len(blank)), 16, 16, 2))
+            with self.assertRaisesRegex(ValueError, "unoccluded"):
+                sample_join(target.parent, receipt, sample)
+
     def test_overlapping_world_parts_have_independent_depth(self):
         # Box centers are collinear along the view ray through pixel (100,100).
         # The tree's near edge comes after the rear person's near edge on that ray.
@@ -243,6 +264,131 @@ class OakCaptureTests(unittest.TestCase):
                     (target / "oak_capture.json").write_text(json.dumps(receipt))
                 result = analyze(isolated, vanilla)
                 self.assertEqual({row["status"] for row in result["results"]}, {expected})
+
+
+
+class SelfOcclusionCaptureTests(unittest.TestCase):
+    def test_injection_moves_only_relaxed_paint_and_keeps_source_newlines(self):
+        rear = b"  else:paw(far_shoulder,far_tip,shadow,4.4)"
+        torso = b'  if not retain_body_part("torso",species,cloth,staff):draw_torso(species,cloth)'
+        source = b"\r\n".join((b'  if not overlay:', rear, torso, b'  shoe(near_foot,true)', b''))
+        damaged = self_capture.inject_layer_fault(source)
+        self.assertIn(b"  elif not relaxed:paw(far_shoulder,far_tip,shadow,4.4)\r\n", damaged)
+        self.assertIn(torso + b"\r\n  if relaxed:paw(far_shoulder,far_tip,shadow,4.4)\r\n", damaged)
+        self.assertEqual(damaged.rsplit(b"\r\n", 2)[1], b"  shoe(near_foot,true)")
+        with self.assertRaises(ValueError):
+            self_capture.inject_layer_fault(source + source)
+
+    def _captures(self, root, reverse_layer=False, pristine_changed=False):
+        width, height = self_capture.CROP[2:]
+        colors = {c: capture_png(bytes((0, *(c * width))) * height, width, height, 6)
+                  for c in (BLACK, RED, GREEN)}
+        for mode in ("isolation", "vanilla"):
+            target = root / mode
+            target.mkdir()
+            rows = []
+            for part in self_capture.PARTS:
+                paw_first = part.endswith("-far") and not reverse_layer
+                visible = GREEN if paw_first else RED
+                if mode == "vanilla" and pristine_changed:
+                    visible = BLACK
+                passes = {"both": visible, "both-repeat": visible}
+                if mode == "isolation":
+                    passes.update({"background": BLACK, "paw": RED, "torso": GREEN})
+                for name, color in passes.items():
+                    filename = f"{part}-{name}.png"
+                    (target / filename).write_bytes(colors[color])
+                    sequence = len(rows) + 1
+                    rows.append({"part": part, "pass": name, "file": filename, "draw_frame": sequence,
+                                 "requested_pass": sequence, "submitted_pass": sequence})
+            receipt = {
+                "source": {
+                    "source_revision": "a" * 40, "source_tree": "b" * 40, "artist_sha256": "a" * 64,
+                    "fixture_sha256": "c" * 64, "capture_mode": mode,
+                    "observed_artist_sha256": ("d" if reverse_layer else "a") * 64,
+                    "mutation": self_capture.MUTATION if reverse_layer else None,
+                },
+                "engine": "native", "adapter": "fixture", "viewport": self_capture.VIEWPORT,
+                "origin": self_capture.ORIGIN, "scale": self_capture.SCALE, "crop": self_capture.CROP,
+                "frames": rows, "failures": [],
+            }
+            (target / self_capture.RECEIPT).write_text(json.dumps(receipt), encoding="utf-8")
+        return root / "isolation", root / "vanilla"
+
+    def test_png_order_is_measured_per_paw_and_view(self):
+        for reverse_layer, expected in ((False, ("PASS",) * 4), (True, ("FAIL", "PASS", "FAIL", "PASS"))):
+            with self.subTest(reverse_layer=reverse_layer), TemporaryDirectory() as tmp:
+                paths = self._captures(Path(tmp), reverse_layer=reverse_layer)
+                result = self_capture.analyze(*paths, "a" * 40)
+                self.assertEqual(tuple(row["status"] for row in result["results"]), expected)
+                self.assertEqual(tuple(row["part"] for row in result["results"]), self_capture.PARTS)
+
+    def test_registration_rejects_a_displaced_paw_under_matching_controls(self):
+        left, top, width, height = self_capture.CROP
+        stamp = FrameStamp("native", "self occlusion", 1, "fixture", self_capture.VIEWPORT)
+        all_pixels = {(x, y): BLACK for x in range(left, left + width) for y in range(top, top + height)}
+        origin_x = 260 + 6 * 4
+        baseline = frame(all_pixels, stamp)
+        for shift, expected in ((0, "PASS"), (3, "FAIL")):
+            isolated = {**all_pixels, **{
+                (x, y): RED
+                for x in range(origin_x - 5 + shift, origin_x + 5 + shift)
+                for y in range(top, top + height)
+            }}
+            result = self_capture._registration("front-far", baseline, frame(isolated, stamp), True)
+            self.assertEqual(result["status"], expected)
+            self.assertEqual(result["measured_center_x"], origin_x + shift)
+        self.assertEqual(self_capture._registration("front-far", baseline, baseline, True)["status"], "UNKNOWN")
+
+    def test_stale_painter_submission_is_rejected_despite_distinct_engine_draws(self):
+        with TemporaryDirectory() as tmp:
+            isolated, pristine = self._captures(Path(tmp))
+            path = isolated / self_capture.RECEIPT
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+            receipt["frames"][4]["submitted_pass"] = 4
+            path.write_text(json.dumps(receipt), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "requested painter pass"):
+                self_capture.analyze(isolated, pristine)
+
+    def test_diagnostic_disagreement_is_unknown_and_stale_revision_rejected(self):
+        with TemporaryDirectory() as tmp:
+            paths = self._captures(Path(tmp), pristine_changed=True)
+            self.assertEqual({row["status"] for row in self_capture.analyze(*paths)["results"]}, {"UNKNOWN"})
+            with self.assertRaises(ValueError):
+                self_capture.analyze(*paths, "c" * 40)
+
+
+
+class FitGalleryTests(unittest.TestCase):
+    def test_gallery_preserves_actual_panel_links_and_rejects_changed_png(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp)
+            width, height = VIEWPORT
+            png = capture_png(b"\0" * ((width * 3 + 1) * height), width, height, 2)
+            checksum = sha256(png).hexdigest()
+            frames = []
+            for case in CASES:
+                for index, species in enumerate(SPECIES):
+                    filename = f"{case}-{species}.png"
+                    (path / filename).write_bytes(png)
+                    frames.append({
+                        "case": case, "species": species, "file": filename, "sha256": checksum,
+                        "completed_draw_frame": len(frames) + 1, "zoom": 2.2, "ui_scale": 0.5,
+                        "actor_paint": {"species_index": index, "seat_mix": int(case == CASES[0])},
+                    })
+            receipt = {
+                "schema_version": 1, "source_revision": "c" * 40, "fixture_sha256": "d" * 64,
+                "unit_scale": 1.1, "viewport": VIEWPORT, "wall_detail": False,
+                "player_save_used": False, "save_requests": 0, "adapter": "native", "display": "x11",
+                "frames": frames,
+            }
+            (path / "fit.json").write_text(json.dumps(receipt), encoding="utf-8")
+            gallery = render_gallery(verify_fit_gallery(path, "c" * 40))
+            self.assertEqual(gallery.count("<img "), 9)
+            self.assertIn("href='door-threshold-fox.png'", gallery)
+            (path / "station-workface-bear.png").write_bytes(png + b"stale")
+            with self.assertRaisesRegex(ValueError, "altered"):
+                verify_fit_gallery(path, "c" * 40)
 
 
 if __name__ == "__main__":
