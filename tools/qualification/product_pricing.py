@@ -2,15 +2,17 @@
 import argparse
 import csv
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 from fractions import Fraction
 from math import ceil, floor
 from pathlib import Path
 from statistics import median
+from urllib.parse import urlsplit
 
 from .economy import HERE, audit, references
 from .economy_basic import opening_budget, validate_catalog
-from .economy_probe import PROBE, execute
+from .economy_probe import PROBE, execute, revision
 from .economy_progression import natural
 from .economy_retail import read
 from .economy_rounding import Window, denomination, retail
@@ -25,23 +27,19 @@ class Basis:
     market: str
     unit: str
     method: str
-    essential: bool = False
+    essential: bool
+    basic: str
+    reference: str
+    coins: int | None = None
+    comparables: dict = field(default_factory=dict)
 
 
-# Rules are keyed by installed role. Prices and physical definitions stay upstream.
-FAMILIES = {
-    "table_set": Basis("furniture", "commercial", "kit", "seating", True),
-    **dict.fromkeys(("stove", "beverage", "counter"),
-                    Basis("kitchen", "commercial", "unit", "service", True)),
-    **dict.fromkeys(("sink", "bin"), Basis("cleaning", "commercial", "unit", "service", True)),
-    **dict.fromkeys(("plant", "lamp", "bookshelf", "rug", "divider"),
-                    Basis("decoration", "household", "unit", "comparable")),
-    "floor": Basis("construction", "renovation", "ft2", "coverage"),
-}
+METHODS = {"seating": ("commercial", "kit"), "service": ("commercial", "unit"),
+           "comparable": ("household", "unit"), "coverage": ("renovation", "ft2")}
+RULES = read(HERE / "product_rules.json")
 # These existing candidates have style policy, no measured upgrade. No new exemptions.
 STYLE = {"table_set_cottage": "table_set", "table_set_retro": "table_set",
          "table_set_refined": "table_set", "cream_tile": "floor", "sage_tile": "floor"}
-BASIC = {"floor": "warm_oak"}
 CONFIG = read(HERE.parents[1] / "tests/fixtures/economy-basic.json")
 PRICES = CONFIG["catalog"] | CONFIG["floors"]
 
@@ -52,16 +50,39 @@ def label(value):
     return value
 
 
-def measured_return(pair, key, basic):
-    """Five-hour incremental net ceiling. Only matched service observations count."""
+def verify_substitution(pair, key, basic):
     before, after = pair
+    # Observe the installed objects. A product label on a receipt is insufficient.
+    def layout(row, identity):
+        objects = row["installed"]
+        changed = [obj for obj in objects if obj["id"] == row["slot"]]
+        if (len(changed) != 1 or changed[0]["kind"] != identity or
+                len({obj["id"] for obj in objects}) != len(objects)):
+            raise ValueError("wrong installed product")
+        prices = [item["price"] for item in row["catalog"] if item["kind"] == identity]
+        if prices != [changed[0]["paid_cost"]] or row["layout"] != "substitution":
+            raise ValueError("purchase or layout mismatch")
+        normalized = dict(changed[0], kind=basic)
+        del normalized["paid_cost"]
+        return [normalized if obj is changed[0] else obj for obj in objects]
+
+    if key == basic or layout(before, basic) != layout(after, key):
+        raise ValueError("non-isolated substitution")
     for row, identity in zip(pair, (basic, key)):
         audit(row)
         label(row["revision"])
-        if row["product"] != identity or len(row["samples"]) != 300:
+        if row["product"] != identity:
             raise ValueError("wrong investment observation")
-    if any(before[k] != after[k] for k in ("seed", "revision", "layout", "capital")):
+    matched = ("seed", "revision", "layout", "capital", "slot", "start", "duty", "catalog")
+    if any(before[k] != after[k] for k in matched):
         raise ValueError("unmatched investment controls")
+
+
+def measured_return(pair, key, basic):
+    verify_substitution(pair, key, basic)
+    before, after = pair
+    if any(len(row["samples"]) != 300 for row in pair):
+        raise ValueError("need five-hour observations")
 
     def net(row):
         _, gross, paid, debt, *_ = row["samples"][-1]
@@ -73,8 +94,41 @@ def measured_return(pair, key, basic):
     return delta
 
 
+def compare_service(godot, key, results):
+    """Optional slow check. Never accept a JSON claim as production evidence."""
+    product = results[key]
+    if product.get("basis") != "service" or product["basic"] == key:
+        raise ValueError("need an installed service variant")
+    head = revision()
+    pair = []
+    for identity in (product["basic"], key):
+        row = execute(godot, PROBE, ["substitution", "0", "18000", identity], "ECONOMY ", 1500)
+        if revision() != head:
+            raise ValueError("source changed during comparison")
+        pair.append(dict(row, revision=head))
+    lift = measured_return(pair, key, product["basic"])
+    if product["proposed"] - results[product["basic"]]["recommended"] > lift:
+        raise ValueError("premium exceeds measured return")
+    return dict(revision=head, incremental_net=lift, controls=pair)
+
+
 class Review:
-    def __init__(self, definitions, budget, controls=None):
+    def __init__(self, definitions, budget, controls=None, *, synthetic=False, rules=None):
+        self.synthetic = synthetic
+        if controls and not synthetic:
+            raise ValueError("external controls are synthetic only")
+        self.rules = {}
+        for family, data in (RULES if rules is None else rules).items():
+            rule = Basis(**data)
+            if (METHODS.get(rule.method) != (rule.market, rule.unit) or
+                    type(rule.essential) is not bool):
+                raise ValueError("invalid valuation method or unit")
+            label(rule.category)
+            label(rule.basic)
+            if rule.coins is not None:
+                if rule.basic in PRICES or natural(rule.coins, 1) % denomination(rule.coins):
+                    raise ValueError("invalid or conflicting Basic price")
+            self.rules[label(family)] = rule
         self.limit = natural(budget, 1) // 2
         self.controls = controls or {}
         self.rows = {}
@@ -88,35 +142,61 @@ class Review:
             self.rows[key] = row
         self.refs = references()
         with (HERE / "economy_us.csv").open(encoding="utf8") as stream:
-            self.units = {r["key"]: (r["category"], r["unit"]) for r in csv.DictReader(stream)}
+            self.sources = {r["key"]: r for r in csv.DictReader(stream)}
+        for rule in self.rules.values():
+            self.source(rule, rule.reference)
+            for ref, spec in rule.comparables.items():
+                self.source(rule, ref)
+                if ref == rule.reference or not isinstance(spec, list) or len(spec) != 2:
+                    raise ValueError("invalid reviewed comparable")
+                for value in spec:
+                    label(value)
+
+    def source(self, rule, key):
+        record = self.sources.get(label(key))
+        if not record or (record["category"], record["unit"]) != (rule.market, rule.unit):
+            raise ValueError("missing reference or incompatible reference unit")
+        date.fromisoformat(record["observed"])
+        if not record["urls"].split() or any(not urlsplit(url).hostname for url in record["urls"].split()):
+            raise ValueError("invalid source provenance")
+        return record
 
     def quote(self, row):
         key, family = row["kind"], label(row["role"])
-        rule = FAMILIES.get(family)
-        if rule is None:
-            raise ValueError("unknown family")
-        basic = BASIC.get(family, family)
-        anchor = self.rows.get(basic)
-        if (not anchor or anchor["role"] != family or anchor.get("hidden") or
-                basic not in PRICES or anchor.get("pricing")):
-            raise ValueError("missing or conflicting Basic reference")
-        if self.units.get(family) != (rule.market, rule.unit):
-            raise ValueError("incompatible reference unit")
-        width, depth = row["cells"]
-        area = natural(width, 1) * natural(depth, 1)
-        base = PRICES[basic]
-        usd = median(self.refs[family])
-        capability = family if rule.method in ("service", "seating") else None
-        info = dict(capability=capability, category=rule.category, family=family, basis=rule.method, basic=basic,
-                    cells=row["cells"], reference_usd=str(usd), unit=rule.unit)
         evidence = row.get("pricing", {})
         if not isinstance(evidence, dict):
             raise ValueError("malformed pricing evidence")
+        if "family" in evidence:
+            evidence = evidence.copy()
+            requested = label(evidence.pop("family"))
+            if requested != family:
+                # Unaliased decoration may select a comparable family. Never infer service.
+                if (family != key or family in self.rules or requested not in self.rules or
+                        self.rules[requested].method != "comparable"):
+                    raise ValueError("family contradicts installed role")
+                family = requested
+        rule = self.rules.get(family)
+        if rule is None:
+            raise ValueError("unknown family")
+        basic = rule.basic
+        anchor = self.rows.get(basic)
+        if (not anchor or anchor["role"] != family or anchor.get("hidden") or
+                (basic not in PRICES and rule.coins is None) or anchor.get("pricing")):
+            raise ValueError("missing or conflicting Basic reference")
+        width, depth = row["cells"]
+        area = natural(width, 1) * natural(depth, 1)
+        base = PRICES.get(basic, rule.coins)
+        usd = median(self.refs[rule.reference])
+        capability = family if rule.method in ("service", "seating") else None
+        info = dict(gameplay_value="unqualified (#541)", evidence="synthetic" if self.synthetic else "catalog",
+                    reference=rule.reference, capability=capability, category=rule.category, family=family, basis=rule.method, basic=basic,
+                    cells=row["cells"], reference_usd=str(usd), unit=rule.unit)
         minimum = row["live"] // 2 + 1
         if key in STYLE:
-            if family != STYLE[key] or evidence or PRICES[key] < minimum:
+            if family != STYLE[key] or row.get("pricing") or PRICES[key] < minimum:
                 raise ValueError("invalid style exception")
-            return dict(info, status="held", candidate=PRICES[key], tier=None,
+            return dict(family=family, cells=row["cells"], gameplay_value="unqualified (#541)",
+                        status="held", candidate=PRICES[key], tier=None,
                         special=False, level=None, quality="unverified", material="unspecified",
                         reason="Existing style policy only. No measured upgrade or class assignment.")
         if key == basic:
@@ -140,6 +220,21 @@ class Review:
             target = base
             reason = "retained Basic candidate"
         else:
+            if not self.synthetic:
+                # Production items select a reviewed observation. Never trust inline quotes.
+                if set(evidence) - {"tier", "level", "material", "quality", "special",
+                                    "reference", "proposed"}:
+                    raise ValueError("unreviewed evidence or gameplay claim")
+                ref = evidence["reference"]
+                record = self.source(rule, ref)
+                expected = (["unspecified", "baseline"] if ref == rule.reference
+                            else rule.comparables.get(ref))
+                if expected != [material, quality]:
+                    raise ValueError("unrelated comparable or unverified material or quality")
+                info.update(observation=ref, observed=record["observed"], urls=record["urls"])
+                evidence = dict(evidence, unit=record["unit"], source=ref,
+                                specification=[family, material, quality], usd=record["usd"].split())
+                del evidence["reference"]
             allowed = {"tier", "material", "quality", "level", "special", "unit",
                        "source", "usd", "proposed", "functional", "specification"}
             if set(evidence) - allowed or evidence["unit"] != rule.unit:
@@ -161,7 +256,7 @@ class Review:
             functional = evidence.get("functional", False)
             if type(functional) is not bool:
                 raise ValueError("invalid capability claim")
-            reason = f"{material}, {quality} via {source}, USD {median(points)}/{rule.unit} × {coverage}"
+            reason = f"{material}, {quality} via {source}, USD {median(points)}/{rule.unit} x {coverage}"
             if functional:
                 if rule.method not in ("service", "seating") or key not in self.controls:
                     raise ValueError("unverified functional claim")
@@ -179,7 +274,7 @@ class Review:
         if window.minimum > window.maximum:
             raise ValueError("no overlap between evidence, class and economic limits")
         price = retail(target, window)
-        listed = row["live"] if key != basic else 0
+        listed = row["live"] if key not in PRICES else 0
         proposed = natural(evidence.get("proposed", listed or price), 1)
         if listed and listed != proposed:
             raise ValueError("proposal contradicts listed price")
@@ -187,7 +282,7 @@ class Review:
             raise ValueError("proposed price outside justified retail range")
         return dict(info, status="review", minimum=window.minimum, maximum=window.maximum,
                     recommended=price, proposed=proposed,
-                    reason=f"{basic} {base}, {tier} {low}–{high}×, {reason} → {price}")
+                    reason=f"{basic} {base}, {tier} {low}-{high}x, {reason} -> {price}")
 
     def run(self):
         results = {}
@@ -212,7 +307,30 @@ class Review:
         return results
 
 
-def installed(godot, source, controls=None):
+def accept_catalog(rows, budget=600):
+    """Native content gate using the retained #539 opening limit, without simulation."""
+    live = {r["kind"]: r["live"] for r in rows if r["kind"] in CONFIG["catalog"] and not r.get("hidden")}
+    validate_catalog(CONFIG, budget, live)
+    review = Review(rows, budget)
+    for family, rule in review.rules.items():
+        if (rule.basic not in review.rows or review.rows[rule.basic].get("hidden") or
+                review.rows[rule.basic]["role"] != family):
+            raise ValueError("missing Basic definition " + rule.basic)
+    results = review.run()
+    for key in results:
+        if not review.rows[key]["live"]:
+            raise ValueError("missing listed price " + key)
+    if not PRICES.keys() <= results.keys():
+        raise ValueError("missing candidate definition")
+    return results
+
+
+def check_project(godot, project):
+    script = project / "tests/diagnostics/product_definitions.gd"
+    return accept_catalog(execute(godot, script, [], "PRODUCTS ", 60, project=project))
+
+
+def installed(godot, source):
     rows = execute(godot, PROBE.with_name("product_definitions.gd"), [], "PRODUCTS ", 60)
     starters = [read(p) for p in source.glob("starter-*.json")]
     if (len(starters) < 3 or len({r["revision"] for r in starters}) != 1 or
@@ -225,11 +343,7 @@ def installed(godot, source, controls=None):
         observed = [item for item in starter["catalog"] if item["kind"] in CONFIG["catalog"]]
         if len(observed) != len(live) or {r["kind"]: r["price"] for r in observed} != live:
             raise ValueError("opening catalog drift")
-    validate_catalog(CONFIG, budget, live)
-    results = Review(rows, budget, controls).run()
-    if not PRICES.keys() <= results.keys():
-        raise ValueError("missing candidate definition")
-    return results
+    return accept_catalog(rows, budget)
 
 
 if __name__ == "__main__":
@@ -237,7 +351,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("godot")
     parser.add_argument("source", type=Path)
-    parser.add_argument("--controls", type=Path)
+    parser.add_argument("--compare-service", metavar="KIND")
     args = parser.parse_args()
-    pairs = read(args.controls) if args.controls else None
-    print(json.dumps(installed(args.godot, args.source, pairs), indent=2))
+    report = installed(args.godot, args.source)
+    if args.compare_service:
+        report[args.compare_service]["experiment"] = compare_service(args.godot, args.compare_service, report)
+    print(json.dumps(report, indent=2))

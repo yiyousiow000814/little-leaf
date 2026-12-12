@@ -7,7 +7,7 @@ starter receipts from the existing probe. The output is a review report only.
 ```sh
 python -m tools.qualification.product_pricing "$GODOT_BIN" ../hours
 python -m unittest tests.tooling.test_economy tests.tooling.test_product_pricing
-python -m tests.tooling.test_product_pricing
+python tests/run_integration_candidate.py --only test_economy_revision --output ../product-qa
 ```
 
 ## One definition and its evidence
@@ -17,34 +17,62 @@ footprints, dining placement parts and floor costs. Use the catalog price even
 when the first bin is included. Hidden identities still participate in duplicate
 detection. Register is included. No gameplay code imports the evaluator.
 
-For a compatible Foundation workstation, keep the normal kind, price, footprint
-and workstation on the authoritative item. An example of its optional
-`pricing` field for a synthetic comparison follows. Supply original observations
-and a reviewable citation for real work. No product is installed by this example.
+Before the native economy suite, the integration runner loads the staged
+project with the pinned engine and writes `product-pricing.json` only after
+every visible paid item passes. It uses the retained 600-coin opening limit.
+The standalone command also rechecks the original starter traces. No network
+request, service simulation or benchmark runs in this content gate. #539's
+closed historical policy fixtures still require separate review before any
+new catalog becomes eligible for activation.
+
+For a compatible Foundation workstation, place this example definition in
+the installed catalog through the Foundation extension path. It is a test
+example only. Foundation must resolve the workstation role to stove.
 
 ```json
 {
-  "tier": "T2", "special": false, "level": 2,
-  "material": "steel", "quality": "tested finish",
-  "source": "synthetic comparison", "specification": ["stove", "steel", "tested finish"],
-  "unit": "unit", "usd": ["189.98"], "proposed": 300
+  "kind": "qa_station", "name": "QA", "price": 150, "workstation": "stove",
+  "pricing": {
+    "tier": "T1", "level": 1, "material": "unspecified",
+    "quality": "baseline", "reference": "stove"
+  }
 }
 ```
 
-New variants require evidence. Existing Basic definitions inherit T1 and
-unspecified material where no structured grade exists. Level is a separate
-positive progression requirement or null. Special Edition adds no price.
-The exporter resolves family from installed behavior, never from a claimed
-upgrade. Category, capability, dimensions in cells, basis, Basic identity,
-USD median and unit are returned with the recommendation. For offline designs
-use `Review(rows, budget, controls).run()` with the same exported shape
-(`kind, role, cells, live, pricing`). Zero live means unlisted for a design.
-A listed variant must agree with its proposal. See the [fixtures](../../tests/tooling/test_product_pricing.py).
-New families need a reviewed rule and Basic anchor. No family needs a complete ladder.
+This definition alone selects the commercial unit basket and the existing
+150-coin anchor. Changing T1 to T9 fails the native gate before policy tests.
+Level is null or a positive progression requirement. Optional `special` never
+adds a premium. Use `Review(rows, budget).run()` with an unlisted design
+(`live=0`) to obtain a recommendation before setting its catalog price.
+The production gate requires a positive matching list price. The original
+Basic prices are inactive proposals, intentionally distinct from live prices.
+
+[Family rules](../../tools/qualification/product_rules.json) refer to
+installed Basic identities and [reviewed observations](../../tools/qualification/economy_us.csv).
+For example a new family keyed by its Basic kind `reading_light` can reuse
+the following rule after review. An unaliased decoration can set
+`pricing.family` to that key. A family declaration cannot grant a service role.
+
+```json
+{
+  "category": "decoration", "market": "household", "unit": "unit",
+  "method": "comparable", "essential": false, "basic": "reading_light",
+  "reference": "lamp", "coins": 100
+}
+```
+
+This hypothetical anchor is exercised only in tests. Existing anchors read
+#539's fixture. A rule can admit additional reviewed CSV keys via
+`comparables`, mapping each key to its exact [material, quality] pair.
+Production evidence selects a key. Inline USD, URLs, self-attested returns
+or claims of attractiveness are rejected. The gate checks the market, unit,
+source URL, date, family and grade against repository evidence. Authenticity
+of an observation and the suitability of its proxy require human review.
+Only explicitly synthetic tests accept inline observations and supplied pairs.
 
 ## Decision rules
 
-1. Use the retained Basic price B from #539 and median M from economy_us.csv.
+1. Use the reviewed Basic price B and median M from economy_us.csv.
    Check market and unit. Dining compares like kits, equipment and cleaning
    compare commercial units, decoration compares household units. Flooring
    compares USD per square foot relative to the same Basic cell and scales by
@@ -59,12 +87,16 @@ New families need a reviewed rule and Basic anchor. No family needs a complete l
    Basic essentials. Apply #539 retail rounding inside the intersection.
    A proposal must be on the grid. Reject empty ranges and inversions within
    a family. Never round a balance, paid cost, undo or refund.
-4. For a functional premium set `functional` true and pass `--controls pairs.json`.
-   Map kind to two 300-minute probe receipts with `product` identifying Basic
-   then variant. Match seed, revision, layout and capital. Audit settlement and
-   cap the premium at positive incremental gross less payroll including debt.
-   The producer must establish the isolated product substitution. No current
-   upgrade is credited. Decorative and floor claims are ineligible.
+4. A cost recommendation always leaves gameplay value unqualified under
+   #541. To investigate an installed service variant separately, add
+   `--compare-service KIND` to the standalone command. Two fresh five-hour
+   engine runs place Basic then variant in the same slot on clean source.
+   The fixture restores equal operating cash after purchase. Check actual
+   installed IDs, paid costs, every other item, coordinates, seed, revision,
+   catalog, duty and settlement. Reject nonpositive net gains or a premium
+   above incremental gross less payroll including debt. The fixed workface
+   must support both products. One comparison cannot establish general
+   player value. No real higher-tier benefit is qualified.
 
 | Internal class | Provisional ratio | Synthetic stove at B = 150 | Synthetic floor at B = 5 |
 |---|---:|---:|---:|

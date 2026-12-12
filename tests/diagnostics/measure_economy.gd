@@ -8,6 +8,8 @@ class Fixture extends Main:
 	var layout: String
 	var capital := 0
 	var policy := {}
+	var substitution := ""
+	var slot := -1
 	func _load_startup():
 		save_writes_suppressed = true
 		fresh_start = true
@@ -37,6 +39,11 @@ class Fixture extends Main:
 			assert(model.hire_staff("waiter"), model.last_error)
 		if layout == "land":
 			assert(model.expand(), model.last_error)
+		if layout == "substitution":
+			# Same placement and operating cash. Purchase cost is evaluated separately.
+			slot = model._next_item_id
+			assert(model.place(substitution, 7, 1, 0), model.last_error)
+			model.coins = capital
 		if layout == "decor":
 			assert(model.place("plant", 1, 1, 0), model.last_error)
 
@@ -52,7 +59,9 @@ func run():
 		return
 	var game = Fixture.new()
 	game.layout = args[0]
-	if args.size() == 4:
+	if game.layout == "substitution":
+		game.substitution = args[3]
+	elif args.size() == 4:
 		game.policy = JSON.parse_string(FileAccess.get_file_as_string(args[3]))
 		assert(not game.policy.is_empty())
 	root.add_child(game)
@@ -69,6 +78,7 @@ func run():
 	var busy := {}
 	var orders := {}
 	var occupied := 0
+	var installed = m.items.duplicate(true) if game.slot >= 0 else []
 	var start = m.coins
 	var clock = Time.get_ticks_msec()
 	for i in range(int(args[2]) * 10):
@@ -99,6 +109,7 @@ func run():
 			samples.append([m.served, m.total_earned, m.total_wages_paid, m.wages_due, m.coins,
 				m._next_customer_id - 1, m.total_cleaned])
 	print("ECONOMY ", JSON.stringify({"layout":game.layout, "seed":int(args[1]),
+		"installed":installed, "slot":game.slot, "product":m.get_item(game.slot).kind if game.slot >= 0 else "",
 		"capital":game.capital, "start":start, "payments":payments, "samples":samples,
 		"orders":orders, "occupied":occupied, "busy":busy, "duty":m.duty_counts, "catalog":m.catalog, "parcels":m.expansion_parcels(),
 		"xp":m.restaurant.get("xp",0), "ms":Time.get_ticks_msec() - clock}))
