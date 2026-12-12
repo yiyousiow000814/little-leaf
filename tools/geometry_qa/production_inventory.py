@@ -79,11 +79,18 @@ EXTENSION_BLOBS = {
 }
 
 
+# Stable native slots change painter bookkeeping only. Keep both complete
+# producer sets reviewable, including the Foundation parent in comparisons.
+SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
+SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
+
+
 def _extension_sources(root):
     try:
-        return all(_blob_id((root / path).read_bytes()) == digest for path, digest in EXTENSION_BLOBS.items())
+        actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
     except OSError:
-        return False
+        return {}
+    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw
@@ -177,7 +184,7 @@ def _metadata(symbol, **facts):
 def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     """Return (asset rows, omissions to review) for procedural geometry."""
     extended = _extension_sources(root)
-    reviewed = REVIEWED_BLOBS | EXTENSION_BLOBS if extended else REVIEWED_BLOBS
+    reviewed = REVIEWED_BLOBS | extended
     records = {}
     issues = []
     texts = {}
@@ -187,8 +194,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         if key in records:
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
-        if extended and path in EXTENSION_BLOBS:
-            facts["reviewed_revision"] = EXTENSION_REVISION
+        if path in extended:
+            facts["reviewed_revision"] = SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():

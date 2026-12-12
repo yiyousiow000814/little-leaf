@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "5df44d425e3edeb20d3dfbe6aa323d0a8727c284466ce2a93d82365eb972a92f"
+CURRENT_ATLAS_MANIFEST_SHA = "dde9c25b6ca6d047ac435c981929e159e844ab1225fc215a31560b7a053675bf"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -25,13 +25,40 @@ class AtlasRollback(NamedTuple):
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
-        "; Foundation and economy composition qualification ",
-        "tree 1e8a39c3a560a3d529c7137fab4e1f6b80b96563 from Foundation 6d3924362908b6ec2d775e8563e6b5ff56106aef and economy 9049a6a1b40151f3b9b4c7da501484b63ee3db40. Godot 4.6.3 Linux X11 GL Compatibility. Nine regenerated, retained and source atlas images matched all three fixed RGBA references. Receipt SHA256 56d6c0532f85477e47aafb8746e2a7ebb81b6f36b9536d44f83514d9265bbe65. Independent economy parent manifest SHA256 fc4c74ae139d711e85e2496a53e3943bd96b2ae2ec7173c8ee3eb094c0535368; d90370d+dining-1d4fbce6eb5b644f229d0b1ae482c6a7b562be97918e4fd8898b3de3692bffe4 Godot 4.6.3 X11 llvmpipe matched 3 regenerated and retained RGBA hashes. Receipt dfbe668dc9faf9f561affe132451138a77ad828688fca05708988dcbcce2428b; 8b5ea05+dining-7a34cfa400d98c7e155b0e4acaa96420ed60910ab90aaf609632002a8a60886f Godot 4.6.3 X11 llvmpipe matched 3 regenerated and retained RGBA hashes. Receipt a68994a3ebc5738091c34f7cc39d3648bac72f771a8e855df97dc10d018b3006",
-        (("scripts/gameplay/cafe_dining_sets.gd",
-          "d50a1ce379094b6c4168afbaffcfc909c257554f4c84579eb7235e7c0d67d606",
-          "d574ff52d33a8acceeaa40011779d0a8143ffdab55efea50f1d4362b3df73333"),),
+        "; Inactive Economy after stable native drawing slots tree ",
+        "70356d391f5c8332b09d3ae138e16286fad0ba0c, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 a04d87f9ff9d6bda9752d3c66a77c8a1834401cd896d1aaf3efc9cc9737823d8. The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/gameplay/cafe_dining_sets.gd",
+                "d50a1ce379094b6c4168afbaffcfc909c257554f4c84579eb7235e7c0d67d606",
+                "d574ff52d33a8acceeaa40011779d0a8143ffdab55efea50f1d4362b3df73333",
+            ),
+        ),
+        "37af09e1c61233acbea304de370081253bc23d3c1d8de9590b3e3f9526dc1e17",
+        source_count=86,
+    ),
+    AtlasRollback(
+        "; Stable native drawing slots source tree ",
+        "c13a4619a9176b236bb4cc8c449c9a4d551ad0d5, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 3f14e9fc15a738f129fc0410560222a23a632145a56df151b8b951ec05ddeb48. The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/rendering/cafe_character_pick_geometry.gd",
+                "5dabcd576fc5bc50bc0c41c3cb3835545828ea2e8680ed759bed508e7e4a5046",
+                "4dee5fdaaf6145f02fc0154d5997b791441aa390d0bd548cec80b5fbfe286bf3",
+            ),
+            (
+                "scripts/rendering/cafe_shape_2d.gd",
+                "b5cf98619dcbed4bc541b373299dd70eb7833386c3349012f6b9ff3737fdfb89",
+                "1a50c97cfe511b76ee9df4450670a63384064a1e3c32ea8db67d00be438967ed",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5",
+                "6bff12c8c724640b417b66dfbc06a056644457c7fcd59418ba123bd46ed5b30a",
+            ),
+        ),
         "2fde59b598e26dce99759f1ae39437d3d7b007b4468943478782a53c02220249",
-        86,
+        source_count=86,
     ),
     AtlasRollback(
         "; Service contact and road join qualification ",
