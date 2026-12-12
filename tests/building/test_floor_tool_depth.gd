@@ -1,5 +1,11 @@
 extends SceneTree
 const Character=preload("res://scripts/rendering/directional_character_art.gd")
+class RetainedProbe extends "res://scripts/rendering/illustrated_cafe.gd":
+ var signature=[]
+ func retain_native_local_object(_callback:Callable,shape:Array,_placement:Transform2D)->bool:
+  signature=shape
+  return true
+
 class Recorder extends Node2D:
  var commands=[]
  func col(c):return Color(c)
@@ -19,7 +25,26 @@ var failures=[]
 func check(ok,label):
  checks+=1
  if not ok and not failures.has(label):failures.append(label);printerr("FAIL ",label)
+func check_retained_sweep():
+ var probe=RetainedProbe.new()
+ probe._native_guest_progress_key=true;probe._native_indoor_sweep_call=true
+ probe.canvas_stream.active=true;probe.canvas_stream.cursor=1
+ var owner={"contacts":[{"progress":-1.0}],"contact_progress":NAN}
+ probe.native_object_nodes[0]=owner
+ var previous=[]
+ for phase in [.1,.35,.45,.6,.75,.9,.99]:
+  probe.character(Vector2.ZERO,2,true,false,false,"sweeping",phase,Vector2(20,10),Vector2.RIGHT,"none","broom",{},"cleaner")
+  if phase<=.4:
+   check(owner.contact_progress==phase and owner.contacts[0].progress==phase,"retained stance keeps the real service clock")
+   if not previous.is_empty():check(probe.signature==previous,"unchanged wind-up reuses its command signature")
+  else:
+   check(probe.signature!=previous and probe.signature.back().progress==phase,"every moving stroke invalidates retained artwork")
+   check(is_nan(owner.contact_progress),"moving stroke clears stale retained contact time")
+  previous=probe.signature
+ probe.native_object_nodes.clear();probe.canvas_stream.active=false;probe.free()
+
 func _initialize():
+ check_retained_sweep()
  var art=Recorder.new();var character=Character.new()
  # These include the rejected near-vertical rear mop and back-right sweep.
  for back in [false,true]:
@@ -31,6 +56,12 @@ func _initialize():
      var phase=tick/100.0;art.commands.clear()
      var g=character.draw(art,Vector2.ZERO,2,back,false,0.0,true,false,{"action":action,"tool":"broom" if action=="sweeping" else "mop","progress":phase,"reach":contact-Vector2(3,-3),"role":"cleaner","shirt":"91b2ad"})
      var pose=g.cleaning_pose
+     if action=="sweeping":
+      var gap=pose.brush.distance_to(contact)
+      if tick<=40:check(gap>8.9,"wind-up starts clear of the floor contact")
+      else:check(gap<previous.brush.distance_to(contact),"one stroke closes on the litter without reversing")
+      if tick==90:check(gap>1.0,"last tenth of the gesture remains visible")
+      if tick==100:check(gap<.001,"bristles reach the actual target on removal")
      check(is_equal_approx(g.near_shoulder.distance_to(g.near_hand),10.5) and is_equal_approx(g.far_shoulder.distance_to(g.far_hand),10.5),"cleaning retains both short arms")
      var tools=-1;var torso=-1;var head=-1;var far_grip=-1
      for i in art.commands.size():

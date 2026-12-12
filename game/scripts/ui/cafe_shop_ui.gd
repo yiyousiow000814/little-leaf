@@ -140,6 +140,8 @@ func _illustration(parent:Control,kind:String)->Node2D:
  var art=Illustration.new();art.icon_kind=kind;parent.add_child(art);return art
 func _fit_thumbnail(kind:String,art:Node2D,slot_size:Vector2):
  if kind not in DECOR_THUMBNAILS:
+  for key in ["thumbnail_visual_bounds","thumbnail_padded_slot"]:
+   if art.has_meta(key):art.remove_meta(key)
   var ratio=minf(1,minf(slot_size.y/54.0,slot_size.x/77.0))
   art.scale=Vector2.ONE*.78*ratio;art.position=Vector2((slot_size.x-77*ratio)/2,3*ratio);return
  # The established static-art bounds include the original AA fringe. Convert
@@ -197,31 +199,17 @@ func setup():
   scroll.gui_input.connect(_product_input.bind(scroll))
   scroll.scroll_started.connect(_product_scroll_started.bind(scroll))
   scroll.scroll_ended.connect(_product_scroll_ended.bind(scroll))
-  var shelf_row=scroll.get_child(0);shelf_row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;shelf_row.alignment=BoxContainer.ALIGNMENT_CENTER;shelf_row.minimum_size_changed.connect(_queue_rail_fit)
+  var shelf_row=scroll.get_child(0);shelf_row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+  if shelf_row is BoxContainer:shelf_row.alignment=BoxContainer.ALIGNMENT_CENTER
+  shelf_row.minimum_size_changed.connect(_queue_rail_fit)
  category_back=_nav("‹",func():_scroll_categories(-1));category_back.accessibility_name="Previous categories"
  category_more=_nav("›",func():_scroll_categories(1));category_more.tooltip_text="Next categories · swipe to browse";category_more.accessibility_name="Next categories"
+ if game.get("virtual_catalog"):game.catalog_scroll.get_h_scroll_bar().value_changed.connect(_window_scrolled)
  product_back=_nav("‹",func():_page_products(-1));product_back.accessibility_name="Previous products"
  product_next=_nav("›",func():_page_products(1));product_next.accessibility_name="Next products"
  for arrow in [category_back,category_more,product_back,product_next]:arrow.add_theme_font_size_override("font_size",24)
  _setup_category_picker()
- for kind in game.catalog_cards:
-  var card:Button=game.catalog_cards[kind];_style(card)
-  var column:VBoxContainer=card.get_child(0);column.mouse_filter=Control.MOUSE_FILTER_IGNORE;column.add_theme_constant_override("separation",2)
-  column.offset_left=8;column.offset_right=-8;column.offset_top=4;column.offset_bottom=-4
-  var holder:Control=column.get_child(0);holder.custom_minimum_size=Vector2(132,84)
-  var art:Node2D=holder.get_child(0);art.position=Vector2(8,1);art.scale=Vector2(1.08,1.08)
-  for index in [1,2]:
-   var label:Label=column.get_child(index);label.add_theme_font_override("font",ui.hud.font_bold);label.add_theme_color_override("font_color",ui.hud.INK);label.add_theme_font_size_override("font_size",16 if index==1 else 21)
-  card.custom_minimum_size=Vector2(148,140);card.toggle_mode=true
-  var price_label:Label=game.catalog_prices[kind]
-  var price_row=HBoxContainer.new();price_row.alignment=BoxContainer.ALIGNMENT_CENTER;price_row.add_theme_constant_override("separation",5);price_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  column.add_child(price_row)
-  var coin=ui.hud._picture(price_row,ui.hud._texture("coin"));coin.custom_minimum_size=Vector2(21,21);coin.size_flags_vertical=Control.SIZE_SHRINK_CENTER;price_icons[kind]=coin
-  price_label.reparent(price_row);price_label.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;price_label.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-  var availability=ui.hud._label(column,"",11,Color("93482e"));availability.custom_minimum_size.y=16;availability.size_flags_horizontal=Control.SIZE_EXPAND_FILL;affordability_labels[kind]=availability
-  var badge=HBoxContainer.new();badge.mouse_filter=Control.MOUSE_FILTER_IGNORE;badge.add_theme_constant_override("separation",2);card.add_child(badge);stock_badges[kind]=badge
-  var crate=StockCrate.new();crate.custom_minimum_size=Vector2(14,16);crate.mouse_filter=Control.MOUSE_FILTER_IGNORE;badge.add_child(crate)
-  var count=ui.hud._label(badge,"",14);count.clip_text=false;count.mouse_filter=Control.MOUSE_FILTER_IGNORE;count.add_theme_font_override("font",ui.hud.font_bold);stock_counts[kind]=count
+ for kind in game.catalog_cards:_style_product(kind)
  for key in ["full","door","window"]:
   var card:Button=game.build_tools.tool_buttons[key];build_cards[key]=card;_style(card);card.custom_minimum_size=Vector2(148,140)
   var column:VBoxContainer=card.get_child(0);column.add_theme_constant_override("separation",2);column.offset_left=8;column.offset_right=-8;column.offset_top=4;column.offset_bottom=-4
@@ -458,6 +446,25 @@ func _position_category_panel():
  var anchor=category_picker.get_global_rect()
  category_panel.position=Vector2(clampf(anchor.position.x,safe.position.x,maxf(safe.position.x,safe.end.x-category_panel.size.x)),clampf(anchor.position.y-category_panel.size.y-8,safe.position.y,maxf(safe.position.y,safe.end.y-category_panel.size.y)))
 
+func _style_product(kind):
+ var card:Button=game.catalog_cards[kind];_style(card)
+ var column:VBoxContainer=card.get_child(0);column.mouse_filter=Control.MOUSE_FILTER_IGNORE;column.add_theme_constant_override("separation",2)
+ column.offset_left=8;column.offset_right=-8;column.offset_top=4;column.offset_bottom=-4
+ var holder:Control=column.get_child(0);holder.custom_minimum_size=Vector2(132,84)
+ var art:Node2D=holder.get_child(0);art.position=Vector2(8,1);art.scale=Vector2(1.08,1.08)
+ for index in [1,2]:
+  var label:Label=column.get_child(index);label.add_theme_font_override("font",ui.hud.font_bold);label.add_theme_color_override("font_color",ui.hud.INK);label.add_theme_font_size_override("font_size",16 if index==1 else 21)
+ card.custom_minimum_size=Vector2(148,140);card.toggle_mode=true
+ var price_label:Label=game.catalog_prices[kind]
+ var price_row=HBoxContainer.new();price_row.alignment=BoxContainer.ALIGNMENT_CENTER;price_row.add_theme_constant_override("separation",5);price_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ column.add_child(price_row)
+ var coin=ui.hud._picture(price_row,ui.hud._texture("coin"));coin.custom_minimum_size=Vector2(21,21);coin.size_flags_vertical=Control.SIZE_SHRINK_CENTER;price_icons[kind]=coin
+ price_label.reparent(price_row);price_label.size_flags_horizontal=Control.SIZE_SHRINK_CENTER;price_label.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+ var availability=ui.hud._label(column,"",11,Color("93482e"));availability.custom_minimum_size.y=16;availability.size_flags_horizontal=Control.SIZE_EXPAND_FILL;affordability_labels[kind]=availability
+ var badge=HBoxContainer.new();badge.mouse_filter=Control.MOUSE_FILTER_IGNORE;badge.add_theme_constant_override("separation",2);card.add_child(badge);stock_badges[kind]=badge
+ var crate=StockCrate.new();crate.custom_minimum_size=Vector2(14,16);crate.mouse_filter=Control.MOUSE_FILTER_IGNORE;badge.add_child(crate)
+ var count=ui.hud._label(badge,"",14);count.clip_text=false;count.mouse_filter=Control.MOUSE_FILTER_IGNORE;count.add_theme_font_override("font",ui.hud.font_bold);stock_counts[kind]=count
+
 func _flatten_card(card:Button):
  card.mouse_filter=Control.MOUSE_FILTER_PASS
  # Reflow the existing art/name/price/status children side by side. Their
@@ -514,11 +521,20 @@ func _scroll_to(scroll:ScrollContainer,target:float):
  scroll.set_meta("shop_scroll_target",int(target))
  tween.tween_property(scroll,"scroll_horizontal",int(target),.18)
  if scroll!=category_scroll:tween.finished.connect(_product_scroll_finished.bind(scroll))
+func _visible_categories()->Array:
+ return game.category_buttons.keys().filter(func(key):return game.category_buttons[key].visible)
 func _scroll_categories(direction:int):
+ # A single visible chip is the shelf's only category label.
+ if category_page_items==1:
+  var names=_visible_categories()
+  var index=names.find(game.catalog_category)
+  if index>=0 and index+direction>=0 and index+direction<names.size():
+   game._set_catalog_category(names[index+direction])
+  return
  _scroll_to(category_scroll,category_scroll.scroll_horizontal+direction*(category_scroll.size.x+6))
 func _reveal_category():
  if ui==null or not is_instance_valid(game):return
- var names=game.category_buttons.keys().filter(func(key):return game.category_buttons[key].visible);var index=names.find(game.catalog_category)
+ var index=_visible_categories().find(game.catalog_category)
  if index<0:return
  var button:Button=game.category_buttons[game.catalog_category]
  var start=floori(float(index)/category_page_items)*category_page_items*(button.size.x+6)
@@ -759,6 +775,71 @@ func _shelf_geometry(view:Vector2,width:float,content_height:float)->Dictionary:
  return {"height":height,"header_y":(height-44.0)*.5 if short_landscape else 23.0,
   "shelf_y":shelf_y,"card_height":height-shelf_y-23.0}
 
+func _layout_catalog(card_w,card_h,short_landscape,owned,kinds):
+ var name_h=18;var price_h=24;var image_h=minf(58,card_h-16)
+ for kind in kinds:
+  var card:Button=game.catalog_cards[kind]
+  card.custom_minimum_size=Vector2(card_w,card_h)
+  var price=game.model.price_of(kind)
+  var column:Control=card.get_child(0);var holder=column.get_child(0);holder.custom_minimum_size=Vector2(56,image_h);var art=holder.get_child(0)
+  holder.clip_contents=art.icon_kind in DECOR_THUMBNAILS
+
+  var price_label:Label=game.catalog_prices[kind]
+  column.get_child(1).custom_minimum_size.y=name_h;column.get_child(2).custom_minimum_size.y=price_h;column.get_child(3).custom_minimum_size.y=16
+  column.get_child(1).add_theme_font_size_override("font_size",13);price_label.add_theme_font_size_override("font_size",18)
+  card.set_pressed_no_signal(game.selected_kind==kind)
+  for label in [column.get_child(1),price_label]:label.add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else ui.hud.INK)
+  price_icons[kind].visible=not owned
+  stock_badges[kind].visible=owned
+  stock_counts[kind].text=str(int(game.catalog_stock.get(kind,0)))
+  stock_counts[kind].add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else ui.hud.INK)
+  price_label.text="" if owned else ui.Money.amount(price)
+  var shortfall=0 if owned else maxi(0,int(price)-int(game.model.coins))
+  affordability_labels[kind].add_theme_font_size_override("font_size",13 if short_landscape else 11)
+  affordability_labels[kind].text="Need "+ui.Money.amount(shortfall) if shortfall>0 else ""
+  affordability_labels[kind].add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else Color("93482e"))
+  if shortfall>0:price_label.add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else Color("93482e"))
+  card.accessibility_name=game.model.name_of(kind)
+  card.accessibility_description=("Need "+ui.Money.amount(shortfall)+" more coins. Preview available; purchase is blocked.") if shortfall>0 else "Available to place"
+  card.tooltip_text=column.get_child(1).text+" · "+ui.Money.amount(price)+" coins"+(" · need "+ui.Money.amount(shortfall)+" more; preview only" if shortfall>0 else "")
+  card.disabled=game.save_recovery_blocked
+  if owned:
+   affordability_labels[kind].text=""
+   card.accessibility_name=game.model.name_of(kind)
+   card.accessibility_description="%d in Storage"%int(game.catalog_stock.get(kind,0))
+   card.tooltip_text=game.model.name_of(kind)
+  if kind=="register" and not owned:
+   var pending=bool(game.model.included_checkout_pending or game.model.register_unplaced) and int(game.catalog_stock.get("register",0))==0
+   price_icons[kind].hide();price_label.text="Included" if pending else "Placed"
+   price_label.add_theme_font_size_override("font_size",17)
+   card.disabled=not pending or game.save_recovery_blocked
+   affordability_labels[kind].text="Counter + cashier" if pending else "Move it in the café"
+   affordability_labels[kind].add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else ui.hud.INK)
+   card.accessibility_name="Place included checkout counter" if pending else "Checkout counter already placed"
+   card.accessibility_description="One included checkout counter and cashier, no purchase fee" if pending else "Drag the checkout counter in the café to move it"
+   card.tooltip_text=card.accessibility_description
+  _layout_product_card(card,card_w,card_h,short_landscape,owned)
+  _fit_thumbnail(art.icon_kind,art,holder.size)
+  # HUD labels clip by default. Reserve actual digits before placing the badge,
+  # rather than measuring an empty/clipped HBox and waiting for a layout pass.
+  var count_label:Label=stock_counts[kind];var count_font=count_label.get_theme_font("font");var count_size=count_label.get_theme_font_size("font_size")
+  count_label.custom_minimum_size=Vector2(ceilf(count_font.get_string_size(count_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,count_size).x),ceilf(count_font.get_height(count_size)))
+  var badge:HBoxContainer=stock_badges[kind];var badge_size=Vector2(16+count_label.custom_minimum_size.x,maxf(16,count_label.custom_minimum_size.y))
+  _put(badge,Rect2(Vector2(card_w-8-badge_size.x,4),badge_size))
+
+func _empty_shelf_text()->String:
+ if game.catalog_mode!="Storage":return "No products in "+game.catalog_category
+ # Reuse the filter's counts. A dining set is one selectable item.
+ var destination=""
+ var quantity=0
+ for kind in game.catalog_stock:
+  var count=int(game.catalog_stock[kind])
+  if count<=0:continue
+  var group=game._catalog_group(kind)
+  if destination=="":destination=group
+  if group==destination:quantity+=count
+ if destination=="":return "No stored items"
+ return "None in %s\n%d in %s"%[game.catalog_category,quantity,destination]
 func sync(width:float):
  if not tiles_active():reset_inspection()
  if game.catalog_category!="Build" and build_page!="products":build_page="products";_sync_build_page()
@@ -861,8 +942,10 @@ func sync(width:float):
  if last_category!=game.catalog_category or not is_equal_approx(last_layout_width,category_width):
   last_category=game.catalog_category;last_layout_width=category_width;_reveal_category.call_deferred()
  var count=0
- for card in game.catalog_cards.values():
-  if card.visible:count+=1
+ if game.get("virtual_catalog"):count=game.catalog_products.size()
+ else:
+  for card in game.catalog_cards.values():
+   if card.visible:count+=1
  if parking_card.visible:count+=1
  if game.catalog_category=="Build":count=_visible_build_keys().size()
  var card_w=88.0 if owned else (_short_landscape_card_width() if short_landscape else (168.0 if tiny else 200.0))
@@ -909,57 +992,22 @@ func sync(width:float):
  var shelf_y=float(geometry.shelf_y)
  var shelf=Rect2(product_left+(product_width-shelf_width)*.5,shelf_y,shelf_width,card_h)
  product_shelf=shelf;_put(game.catalog_scroll,shelf);_put(ui.build_scroll,shelf)
- empty_stock.text="No stored items"
- empty_stock.visible=count==0 and game.catalog_category!="Build";_put(empty_stock,Rect2(shelf.position.x,shelf.position.y,shelf.size.x,shelf.size.y))
+ empty_stock.visible=count==0 and game.catalog_category!="Build"
+ if empty_stock.visible:empty_stock.text=_empty_shelf_text()
+ _put(empty_stock,shelf)
  game.catalog_scroll.visible=game.catalog_category!="Build";ui.build_scroll.visible=game.catalog_category=="Build"
  _put(product_back,Rect2(product_left,shelf_y+(card_h-44)/2,44,44));_put(product_next,Rect2(product_right-44,shelf_y+(card_h-44)/2,44,44))
- for kind in game.catalog_cards:
-  var card:Button=game.catalog_cards[kind];card.custom_minimum_size=Vector2(card_w,card_h)
-  var column:Control=card.get_child(0);var holder=column.get_child(0);holder.custom_minimum_size=Vector2(56,image_h);holder.clip_contents=kind in DECOR_THUMBNAILS
-  var art:Node2D=holder.get_child(0);_fit_thumbnail(kind,art,Vector2(56,image_h))
-  var price_label:Label=game.catalog_prices[kind]
-  column.get_child(1).custom_minimum_size.y=name_h;column.get_child(2).custom_minimum_size.y=price_h;column.get_child(3).custom_minimum_size.y=16
-  column.get_child(1).add_theme_font_size_override("font_size",13);price_label.add_theme_font_size_override("font_size",18)
-  card.set_pressed_no_signal(game.selected_kind==kind)
-  for label in [column.get_child(1),price_label]:label.add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else ui.hud.INK)
-  price_icons[kind].visible=not owned
-  stock_badges[kind].visible=owned
-  stock_counts[kind].text=str(int(game.catalog_stock.get(kind,0)))
-  stock_counts[kind].add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else ui.hud.INK)
-  price_label.text="" if owned else ui.Money.amount(game.model.price_of(kind))
-  var shortfall=0 if owned else maxi(0,int(game.model.price_of(kind))-int(game.model.coins))
-  affordability_labels[kind].add_theme_font_size_override("font_size",13 if short_landscape else 11)
-  affordability_labels[kind].text="Need "+ui.Money.amount(shortfall) if shortfall>0 else ""
-  affordability_labels[kind].add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else Color("93482e"))
-  if shortfall>0:price_label.add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else Color("93482e"))
-  card.accessibility_name=game.model.name_of(kind)
-  card.accessibility_description=("Need "+ui.Money.amount(shortfall)+" more coins. Preview available; purchase is blocked.") if shortfall>0 else "Available to place"
-  card.tooltip_text=column.get_child(1).text+" · "+ui.Money.amount(game.model.price_of(kind))+" coins"+(" · need "+ui.Money.amount(shortfall)+" more; preview only" if shortfall>0 else "")
-  card.disabled=game.save_recovery_blocked
-  if owned:
-   affordability_labels[kind].text=""
-   card.accessibility_name=game.model.name_of(kind)
-   card.accessibility_description="%d in Storage"%int(game.catalog_stock.get(kind,0))
-   card.tooltip_text=game.model.name_of(kind)
-  if kind=="register" and not owned:
-   var pending=bool(game.model.included_checkout_pending or game.model.register_unplaced) and int(game.catalog_stock.get("register",0))==0
-   price_icons[kind].hide();price_label.text="Included" if pending else "Placed"
-   price_label.add_theme_font_size_override("font_size",17)
-   card.disabled=not pending or game.save_recovery_blocked
-   affordability_labels[kind].text="Counter + cashier" if pending else "Move it in the café"
-   affordability_labels[kind].add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else ui.hud.INK)
-   card.accessibility_name="Place included checkout counter" if pending else "Checkout counter already placed"
-   card.accessibility_description="One included checkout counter and cashier, no purchase fee" if pending else "Drag the checkout counter in the café to move it"
-   card.tooltip_text=card.accessibility_description
- for kind in game.catalog_cards:
-  var card=game.catalog_cards[kind];_layout_product_card(card,card_w,card_h,short_landscape,owned)
-  var holder=card.get_child(0).get_child(0);_fit_thumbnail(kind,holder.get_child(0),holder.size)
-  # HUD labels clip by default. Reserve actual digits before placing the badge,
-  # rather than measuring an empty/clipped HBox and waiting for a layout pass.
-  var count_label:Label=stock_counts[kind];var count_font=count_label.get_theme_font("font");var count_size=count_label.get_theme_font_size("font_size")
-  count_label.custom_minimum_size=Vector2(ceilf(count_font.get_string_size(count_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,count_size).x),ceilf(count_font.get_height(count_size)))
-  var badge:HBoxContainer=stock_badges[kind];var badge_size=Vector2(16+count_label.custom_minimum_size.x,maxf(16,count_label.custom_minimum_size.y))
-  _put(badge,Rect2(Vector2(card_w-8-badge_size.x,4),badge_size))
+ if game.get("virtual_catalog"):
+  window_size=Vector2(card_w,card_h)
+  window_short=short_landscape
+  window_owned=owned
+  var strip=game.catalog_scroll.get_child(0)
+  strip.custom_minimum_size=Vector2(count*product_stride-product_gap if count else 0.0,card_h)
+  window_offset=maxf(0.0,floorf((shelf_width-strip.custom_minimum_size.x)*.5))
+  if parking_card.visible:
+   _put(parking_card,Rect2(window_offset+game.catalog_products.size()*product_stride,0,card_w,card_h))
+  _refresh_window(true)
+ else:_layout_catalog(card_w,card_h,short_landscape,owned,game.catalog_cards)
  _layout_parking_card(card_w,card_h,short_landscape)
  for key in _visible_build_keys():
   _layout_product_card(build_cards[key],card_w,card_h,short_landscape)
@@ -971,3 +1019,115 @@ func sync(width:float):
  _position_category_panel()
  footer_hint.hide()
  _sync_scroll_buttons.call_deferred();_queue_rail_fit();ui._set_tray_reveal(ui.tray_reveal)
+
+# The strip owns the entire logical scroll range. Rebind only slots crossing
+# its two-card overscan so an active pointer/focus keeps its original node.
+const BUFFER_CARDS=2
+var slots=[]
+var window_size=Vector2.ZERO
+var window_short=false
+var window_owned=false
+var window_offset=0.0
+var window_first=-1
+var window_busy=false
+
+func _window_scrolled(_value):
+ _refresh_window(false)
+
+func _unbind(slot):
+ var kind=slot.kind
+ for lookup in [game.catalog_cards,game.catalog_prices,price_icons,affordability_labels,stock_badges,stock_counts]:
+  lookup.erase(kind)
+ slot.kind=""
+ slot.card.remove_meta("product_index")
+ slot.card.hide()
+
+func _bind_product(strip,kind):
+ var slot=null
+ for candidate in slots:
+  if candidate.kind=="":
+   slot=candidate
+   break
+ if slot==null:
+  slot={"kind":kind}
+  var card=game._make_catalog_card(strip,kind,slot)
+  _style_product(kind)
+  _flatten_card(card)
+  slot.card=card
+  slot.price=game.catalog_prices[kind]
+  slot.coin=price_icons[kind]
+  slot.status=affordability_labels[kind]
+  slot.badge=stock_badges[kind]
+  slot.count=stock_counts[kind]
+  slots.append(slot)
+  card.gui_input.connect(_product_key.bind(slot))
+ else:
+  slot.kind=kind
+  game.catalog_cards[kind]=slot.card
+  game.catalog_prices[kind]=slot.price
+  price_icons[kind]=slot.coin
+  affordability_labels[kind]=slot.status
+  stock_badges[kind]=slot.badge
+  stock_counts[kind]=slot.count
+ var body=slot.card.get_child(0)
+ body.get_child(1).text=ui._product_name(kind)
+ var art=body.get_child(0).get_child(0)
+ art.icon_kind=game.model.furniture_art_kind(kind)
+ art.queue_redraw()
+ slot.card.show()
+
+func _refresh_window(force:bool):
+ if window_busy or product_stride<=0 or window_size.x<=0:return
+ var strip=game.catalog_scroll.get_child(0)
+ var kinds=game.catalog_products
+ # One extra card covers partial products at either edge during a drag.
+ var capacity=maxi(1,ceili(product_shelf.size.x/product_stride))+2*BUFFER_CARDS+1
+ var first=clampi(floori(game.catalog_scroll.scroll_horizontal/product_stride)-BUFFER_CARDS,0,maxi(0,kinds.size()-capacity))
+ if not force and first==window_first:return
+ window_first=first
+ window_busy=true
+ var visible=kinds.slice(first,first+capacity)
+ for slot in slots:
+  if slot.kind!="" and not visible.has(slot.kind):_unbind(slot)
+ var changed=[]
+ for i in visible.size():
+  var kind=visible[i]
+  if not game.catalog_cards.has(kind):
+   _bind_product(strip,kind)
+   changed.append(kind)
+  elif force:
+   var body=game.catalog_cards[kind].get_child(0)
+   body.get_child(1).text=ui._product_name(kind)
+   var art=body.get_child(0).get_child(0)
+   var identity=game.model.furniture_art_kind(kind)
+   if art.icon_kind!=identity:
+    art.icon_kind=identity
+    art.queue_redraw()
+  var card=game.catalog_cards[kind]
+  if force or not card.has_meta("product_index") or card.get_meta("product_index")!=first+i:
+   _put(card,Rect2(Vector2(window_offset+(first+i)*product_stride,0),window_size))
+  card.set_meta("product_index",first+i)
+  if card.get_index()!=i:strip.move_child(card,i)
+ _layout_catalog(window_size.x,window_size.y,window_short,window_owned,visible if force else changed)
+ window_busy=false
+
+func _product_key(event,slot):
+ if slot.kind=="" or not event is InputEventKey or not event.pressed:return
+ var direction=0
+ if event.is_action("ui_right") or event.is_action("ui_focus_next"):direction=1
+ elif event.is_action("ui_left") or event.is_action("ui_focus_prev"):direction=-1
+ if not direction:return
+ var index=int(slot.card.get_meta("product_index"))+direction
+ while index>=0 and index<game.catalog_products.size():
+  var target=game.catalog_cards.get(game.catalog_products[index])
+  if target==null or not target.disabled:break
+  index+=direction
+ if index<0 or index>=game.catalog_products.size():return
+ slot.card.accept_event()
+ var scroll=game.catalog_scroll
+ _stop_product_scroll(scroll)
+ var first=roundi(scroll.scroll_horizontal/product_stride)
+ if index<first:scroll.scroll_horizontal=roundi(index*product_stride)
+ elif index>=first+product_page_items:scroll.scroll_horizontal=roundi((index-product_page_items+1)*product_stride)
+ var kind=game.catalog_products[index]
+ if game.catalog_cards.has(kind):game.catalog_cards[kind].grab_focus()

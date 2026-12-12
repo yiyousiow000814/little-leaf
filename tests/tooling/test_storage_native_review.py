@@ -21,6 +21,20 @@ spec = importlib.util.spec_from_file_location("storage_native_review", ROOT / "t
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 
+# #534 head 75c13437, run 48911067017 job 150426424205, 707 headless
+# Storage UI checks. No new pixel claims against the frozen PR349 capture.
+# Superseded Shop SHA256 c925593714ab454d602c571680d3db8caa2dcb38fd665eadee1a5a97b36d528a.
+# ee10954 decor thumbnails passed Storage UI and picking on Windows headless.
+# See current_main_review_receipt for both exact-source reports.
+# Superseded Shop SHA256 be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27.
+# Virtual window evidence is reviewed alongside Main in current_main_review_receipt.
+CURRENT_SHOP_SHA = "f079307018fd3ae6fdbd6cb59dd6d6eda8a06632030672f9ed7a6667d560f488"
+STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
+# EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
+# Preserve PR349's exact historical test bytes separately from current QA.
+TOOLBAR_TEST = "tests/presentation/test_toolbar_help.gd"
+CURRENT_TOOLBAR_TEST_SHA = "1a59fc48d3450ab114fe01fa2c0d78a46aafe4f1b9d96b0357b19aa8d1ff66cd"
+CURRENT_STORAGE_TEST_SHA = "a8f1a3832e1ac759b4e139d2446da1d640faf5d79526a321966870c7ed20ac35"
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
 CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
@@ -211,7 +225,13 @@ class StorageNativeReviewTests(unittest.TestCase):
             expected = captured_sha
             if name == "game/scripts/ui/cafe_shop_ui.gd":
                 self.assertEqual(captured_sha, "5d3590d6e715eb5f09c2d82a11eaa99e4ca6d1da31e0638acbdeb9eecb3da22f")
-                expected = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
+                expected = CURRENT_SHOP_SHA
+            if name == TOOLBAR_TEST:
+                self.assertEqual(captured_sha, "0878e9ee1f7391720b60a772daa03fee2e61e7dda04e09ce46e02a02435d8962")
+                expected = CURRENT_TOOLBAR_TEST_SHA
+            if name == STORAGE_TEST:
+                self.assertEqual(captured_sha, "d934d9a86331ce368f69655d8297c789aa9d6ab17b8094e30dbf468af5b08355")
+                expected = CURRENT_STORAGE_TEST_SHA
             if name == "game/scripts/ui/cafe_hud.gd":
                 expected = CURRENT_HUD_SHA
             if name == "game/scripts/main.gd":
@@ -231,7 +251,9 @@ class StorageNativeReviewTests(unittest.TestCase):
 
     def test_post_capture_exceptions_accept_only_exact_qualified_postimages(self):
         expected = dict(review.REVIEWED_POSTIMAGES)
-        expected["game/scripts/ui/cafe_shop_ui.gd"] = "5854f2deabb6d99781847c33497a3eb66fb0a1a99f40f755b2b51820a15e12e3"
+        expected["game/scripts/ui/cafe_shop_ui.gd"] = CURRENT_SHOP_SHA
+        expected[STORAGE_TEST] = CURRENT_STORAGE_TEST_SHA
+        expected[TOOLBAR_TEST] = CURRENT_TOOLBAR_TEST_SHA
         expected["game/scripts/ui/cafe_hud.gd"] = CURRENT_HUD_SHA
         expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
@@ -243,7 +265,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             return expected[path.relative_to(ROOT).as_posix()]
         with patch.object(review, "file_sha", side_effect=current):
             self.check_current_postimages()
-            for name in ("game/scripts/ui/cafe_shop_ui.gd", "game/scripts/ui/cafe_hud.gd", "game/scripts/main.gd", intro,
+            for name in (TOOLBAR_TEST, STORAGE_TEST, "game/scripts/ui/cafe_shop_ui.gd", "game/scripts/ui/cafe_hud.gd", "game/scripts/main.gd", intro,
                          "game/data/prebaked_atlas_manifest.json", sfx):
                 exact = expected[name]
                 expected[name] = "0" * 64
@@ -313,6 +335,9 @@ class StorageNativeReviewTests(unittest.TestCase):
             sources = dict(manifest["source_sha256"])
             if row.source_count is not None:
                 self.assertEqual(len(sources), row.source_count, row.marker)
+            for name, qualified in row.additions:
+                self.assertIn(name, sources)
+                self.assertEqual(sources.pop(name), qualified, name)
             for name, qualified, previous in row.sources:
                 self.assertEqual(sources[name], qualified, name)
                 sources[name] = previous
@@ -327,12 +352,22 @@ class StorageNativeReviewTests(unittest.TestCase):
         parent_hashes = tuple(row.prior_manifest_sha256 for row in ATLAS_ROLLBACKS)
         self.assertEqual(len(parent_hashes), len(set(parent_hashes)))
         for row in ATLAS_ROLLBACKS:
-            self.assertEqual(len(row.sources), len({name for name, _, _ in row.sources}))
+            names = [name for name, _, _ in row.sources] + [name for name, _ in row.additions]
+            self.assertEqual(len(names), len(set(names)))
         manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
         reordered = (ATLAS_ROLLBACKS[1], ATLAS_ROLLBACKS[0], *ATLAS_ROLLBACKS[2:])
         with patch.dict(globals(), ATLAS_ROLLBACKS=reordered):
             with self.assertRaises(AssertionError):
                 self.reverse_recent_atlas_qualifications(manifest)
+
+    def test_new_atlas_producer_requires_reviewed_name_and_hash(self):
+        manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
+        name = "scripts/gameplay/cafe_menu.gd"
+        for replacement in (name, "scripts/gameplay/unreviewed.gd"):
+            altered = dict(manifest["source_sha256"])
+            altered[replacement] = "0" * 64 if replacement == name else altered.pop(name)
+            with self.subTest(replacement=replacement), self.assertRaises(AssertionError):
+                self.reverse_recent_atlas_qualifications({**manifest, "source_sha256": altered})
 
     def test_recent_atlas_qualification_refuses_unrecorded_and_duplicate_provenance(self):
         manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())

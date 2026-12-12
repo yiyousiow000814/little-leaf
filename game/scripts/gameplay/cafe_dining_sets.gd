@@ -122,7 +122,7 @@ static func can_place(model,x:int,z:int,rot:int,id:int=-1,actor_positions:Array=
   var cell=Vector2i(int(part.x),int(part.z))
   if not model.is_floor_owned(cell):return model._fail("Both parts need owned floor")
   for item in model.items:
-   if int(item.id) not in data.omitted and int(item.x)==cell.x and int(item.z)==cell.y:return model._fail("Part of this table set is occupied")
+   if int(item.id) not in data.omitted and model.furniture_bounds(item).has_point(cell):return model._fail("Part of this table set is occupied")
  var actor_error=model._furniture_actor_error(data.parts,data.layout,actor_positions)
  if actor_error!="":return model._fail(actor_error)
  if model.edge_blocked(Vector2i(x,z),Vector2i(int(data.parts[1].x),int(data.parts[1].z))):return model._fail("A wall separates the table and chair")
