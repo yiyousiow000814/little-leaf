@@ -218,6 +218,9 @@ static func stove_pickup_pose(near:Vector2,far:Vector2,carry:Vector2,target:Vect
 func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
  a=artist;origin=at;back=facing_back;profile=side_profile;swing=sin(phase*TAU)*2.0 if walking else 0.0
  var fur=FUR[species];var shadow="b77d42" if species==1 else "ded2b0";var cloth=str(settings.get("shirt",CLOTH[species]))
+ if settings.has("appearance"):
+  fur=settings.appearance.fur
+  shadow=settings.appearance.shadow
  var action=str(settings.get("action","idle"));var t=float(settings.get("progress",0));var payload=str(settings.get("payload","none"));var tool=str(settings.get("tool","none"))
  # Defensive presentation boundary: an old/direct caller can still pass a
  # kitchen phase. A customer waiting for food has empty hands, never a spatula.
@@ -409,16 +412,20 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   else:
    if overlay and drink_far:far_overlay_paw(far_shoulder,far_tip,shadow,4.4,species)
    a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor)
+   if settings.has("held_item"):Appearance.draw(a,settings.held_item,origin+near_tip,back)
  if not overlay:
   head_attention=waiter_tablet.head_attention
-  if head_attention>.0001:
-   # A small downward nod and eye shift follows the display, then returns to
-   # the guest. Only this moving head uses source geometry; idle stays cached.
+  var head_at=origin+(dining_pose.head_offset if not dining_pose.is_empty() else Vector2.ZERO)
+  if head_attention>.0001 or settings.has("appearance"):
+   # The baked heads cover stock palettes without tablet nods. Both a
+   # moving head and an extension palette need source geometry.
    var head_origin=origin
-   origin+=Vector2(-.25,.85)*head_attention
-   head(species)
+   head_at+=Vector2(-.25,.85)*head_attention
+   origin=head_at
+   head(species,fur)
    origin=head_origin
-  else:a._draw_head(origin+(dining_pose.head_offset if not dining_pose.is_empty() else Vector2.ZERO),species,back,blink,chef_hat,blocked,2 if profile else (3 if back else 0))
+  else:a._draw_head(head_at,species,back,blink,chef_hat,blocked,2 if profile else (3 if back else 0))
+  if settings.has("headwear"):Appearance.draw(a,settings.headwear,head_at,back)
   if not dining_pose.is_empty() and not back and (not hide or not dining_pose.over_table):DiningPose.draw(a,origin,dining_pose,fur,shadow)
   head_attention=0.0
  return {"near_shoulder":origin+near_shoulder,"near_hand":origin+near_tip,"far_shoulder":origin+far_shoulder,"far_hand":origin+far_tip,"washing_pose":washing_pose,"drop_pose":drop_pose,"dining_pose":dining_pose,"cooking_pose":cooking_pose,"pickup_pose":pickup_pose,"cleaning_pose":cleaning_pose,"wiping_pose":wiping_pose,"payment_pose":payment_pose,"carry":origin+carry,"far_hip":origin+far_hip,"far_foot":origin+far_foot,"near_hip":origin+near_hip,"near_foot":origin+near_foot,"body":legs.body,"near_slot":legs.near_slot,"far_slot":legs.far_slot,"near_shoe":origin+near_foot+legs.near_axis*1.5,"far_shoe":origin+far_foot+legs.far_axis*1.5}
@@ -468,7 +475,7 @@ func eye(at:Vector2,size:Vector2):
  else:
   dot(at,size,"4e624b");dot(at+Vector2(.2,-.5),Vector2(.25,.28),"f8f0d9")
  if blocked:a._face_line(origin+at+Vector2(-1,-2.6),origin+at+Vector2(1,-2),"758061",.7)
-func hat(species:int):
+func hat(species:int,fur:String):
  # Fitted toque: the crown is an asymmetric soft volume; the band wraps the
  # skull instead of ending as a flat white bar. All marks share the head's
  # authored view, so profile/rear are not front art pasted on another face.
@@ -506,10 +513,10 @@ func hat(species:int):
   # Only the exposed upper ear is repainted, never a complete ear over fabric.
   if profile:
    hat_ear_port([Vector2(-8,-61.4),Vector2(-9,-63),Vector2(-7,-68),Vector2(-4,-65),Vector2(-3.8,-61.1)],Vector2(-5.8,-61.2),Vector2(3.4,1.4),"dfd4b5",Vector2.ZERO,Vector2.ZERO)
-   hat_ear_port([Vector2(-3,-60.6),Vector2(-3,-69),Vector2(0,-73),Vector2(3,-69),Vector2(3.6,-60.2)],Vector2(.3,-60.4),Vector2(3.7,1.45),FUR[0],Vector2(.2,-66),Vector2(.4,-61.4))
+   hat_ear_port([Vector2(-3,-60.6),Vector2(-3,-69),Vector2(0,-73),Vector2(3,-69),Vector2(3.6,-60.2)],Vector2(.3,-60.4),Vector2(3.7,1.45),fur,Vector2(.2,-66),Vector2(.4,-61.4))
   else:
-   hat_ear_port([Vector2(-9.6,-60),Vector2(-10,-63),Vector2(-8,-67),Vector2(-5,-65),Vector2(-4.3,-59.7)],Vector2(-7,-59.8),Vector2(3.5,1.45),FUR[0],Vector2.ZERO if back else Vector2(-7,-62),Vector2.ZERO if back else Vector2(-6.5,-60.8))
-   hat_ear_port([Vector2(.4,-61.4),Vector2(0,-68),Vector2(3,-72),Vector2(6,-69),Vector2(6.4,-61.2)],Vector2(3.3,-61.2),Vector2(3.7,1.45),FUR[0],Vector2.ZERO if back else Vector2(3,-66),Vector2.ZERO if back else Vector2(3.3,-62.2))
+   hat_ear_port([Vector2(-9.6,-60),Vector2(-10,-63),Vector2(-8,-67),Vector2(-5,-65),Vector2(-4.3,-59.7)],Vector2(-7,-59.8),Vector2(3.5,1.45),fur,Vector2.ZERO if back else Vector2(-7,-62),Vector2.ZERO if back else Vector2(-6.5,-60.8))
+   hat_ear_port([Vector2(.4,-61.4),Vector2(0,-68),Vector2(3,-72),Vector2(6,-69),Vector2(6.4,-61.2)],Vector2(3.3,-61.2),Vector2(3.7,1.45),fur,Vector2.ZERO if back else Vector2(3,-66),Vector2.ZERO if back else Vector2(3.3,-62.2))
 
 func hat_ear_port(points:Array,center:Vector2,radius:Vector2,fur,inner_start:Vector2,inner_end:Vector2):
  ellipse(center,radius,"c3b28d")
@@ -529,10 +536,10 @@ func tail(rear:bool):
  else:
   shape([Vector2(-6,-15),Vector2(-12,-12),Vector2(-21,-17),Vector2(-23,-24),Vector2(-18,-25),Vector2(-14,-20),Vector2(-6,-20)],"bd8343",3.0)
   shape([Vector2(-21,-17),Vector2(-23,-24),Vector2(-18,-25),Vector2(-17,-20)],"f3e5c7",2.0)
-func head(species:int):
- var fur=FUR[species]
+func head(species:int,fur:String=""):
+ if fur.is_empty():fur=FUR[species]
  if profile:
-  profile_head(species)
+  profile_head(species,fur)
   return
  # The far ear is narrower and lower; near ear overlaps the back of the skull.
  if species==2:
@@ -552,7 +559,7 @@ func head(species:int):
    shape([Vector2(5,-49),Vector2(8,-55),Vector2(9,-46)],"af794b",1)
  ellipse(Vector2(-.5 if back else 0,-38),Vector2(13.1,12.7),fur)
  if back:
-  if chef_hat:hat(species)
+  if chef_hat:hat(species,fur)
   return
  if species==1:
   shape([Vector2(-10,-36),Vector2(-4,-34),Vector2(4,-36),Vector2(12,-34),Vector2(8,-28),Vector2(0,-26),Vector2(-8,-29)],"f4e8cd",3.3)
@@ -563,9 +570,8 @@ func head(species:int):
  a._face_line(origin+Vector2(9,-33.8),origin+Vector2(8.5,-32.5),"99866b",.65)
  a._face_line(origin+Vector2(8.5,-32.5),origin+Vector2(6.4,-32.0),"99866b",.65)
  dot(Vector2(1,-33.5),Vector2(1.8,1.0),Color(.81,.52,.42,.16))
- if chef_hat:hat(species)
-func profile_head(species:int):
- var fur=FUR[species]
+ if chef_hat:hat(species,fur)
+func profile_head(species:int,fur:String):
  if species==2:
   ellipse(Vector2(-8,-47),Vector2(4,5.5),"ded2b0");ellipse(Vector2(-1,-48),Vector2(4.7,5.7),fur);ellipse(Vector2(-1,-48),Vector2(2.5,3),"d6c19f")
  elif species==0:
@@ -586,7 +592,7 @@ func profile_head(species:int):
  a._face_line(origin+Vector2(10.3,-31.8),origin+Vector2(7.7,-31.5),"99866b",.65)
  dot(Vector2(2.5,-33.5),Vector2(1.7,1.0),Color(.81,.52,.42,.16))
 
- if chef_hat:hat(species)
+ if chef_hat:hat(species,fur)
 
 func draw_torso(species:int,cloth:String):
  if not back and species==1:tail(false)
@@ -621,3 +627,55 @@ func retain_body_part(part:String,species:int,cloth:String,staff:bool)->bool:
  if not a.has_method("retain_native_body_group"):return false
  var paint=a._paint_character_body_part.bind(part,species,cloth,staff,back,profile)
  return a.retain_native_body_group(paint,[part,species,cloth,staff,back,profile],a._art_transform.translated_local(origin))
+
+class Appearance:
+ ## Per-painter compatible extensions. Actor state holds names only. Shapes are
+ ## the existing painter rigs, shared by the silhouette, head, masks and tail.
+ enum Shape { RABBIT, FOX, BEAR }
+ var _species := {}
+ var _shirts := {}
+ var _hats := {}
+ var _payloads := {}
+
+ func register_species(id:String, shape:int, fur:Color, shadow:Color)->bool:
+  if id.is_empty() or _species.has(id) or not Shape.values().has(shape):return false
+  if fur.a!=1.0 or shadow.a!=1.0:return false
+  _species[id]={"shape":shape,"fur":fur.to_html(false),"shadow":shadow.to_html(false)}
+  _species[id].make_read_only()
+  return true
+
+ func register_shirt(id:String, color:Color)->bool:
+  if id.is_empty() or _shirts.has(id) or color.a!=1.0:return false
+  _shirts[id]=color.to_html(false)
+  return true
+
+ # Local destination in art pixels, relative to the head origin or solved paw.
+ # The actor transform already supplies mirroring and zoom.
+ func register_attachment(id:String, slot:String, texture:Texture2D, front:Rect2, rear:Rect2)->bool:
+  if id.is_empty() or slot not in ["hat","payload"] or texture==null:return false
+  if not front.is_finite() or not rear.is_finite() or not front.has_area() or not rear.has_area():return false
+  var catalog=_hats if slot=="hat" else _payloads
+  if catalog.has(id):return false
+  if slot=="payload":
+   if id in ["none","plate","covered_plate","drink","dishes","trash"]:return false
+   if not front.has_point(Vector2.ZERO) or not rear.has_point(Vector2.ZERO):return false
+  catalog[id]={"texture":texture,"front":front,"rear":rear}
+  catalog[id].make_read_only()
+  return true
+
+ func apply_actor(actor:Dictionary, pose:Dictionary):
+  if not _species.is_empty() and _species.has(actor.get("art_species")):
+   pose.appearance=_species[actor.art_species]
+  if not _shirts.is_empty() and _shirts.has(actor.get("art_shirt")):
+   pose.outfit=_shirts[actor.art_shirt]
+  if not _hats.is_empty() and _hats.has(actor.get("art_hat")):
+   pose.headwear=_hats[actor.art_hat]
+
+ func apply_payload(payload:String, options:Dictionary):
+  if _payloads.has(payload):options.held_item=_payloads[payload]
+
+ static func draw(artist, attachment:Dictionary, origin:Vector2, back:bool):
+  var rect:Rect2=attachment.rear if back else attachment.front
+  var texture:Texture2D=attachment.texture
+  rect.position+=origin
+  artist.art_draw_texture_rect_region(texture,rect,Rect2(Vector2.ZERO,texture.get_size()),artist.col(Color.WHITE))

@@ -170,6 +170,7 @@ SUITES = [
     ("test_pan_handle_workface", "PAN_HANDLE_WORKFACE_TESTS"),
     ("test_chef_hat", "CHEF_HAT_TESTS"),
     ("test_character_bubble", "CHARACTER_BUBBLE_RESULT"),
+    ("test_character_appearance", "CHARACTER_APPEARANCE_RESULT"),
     ("test_arm_occlusion", "ARM_OCCLUSION_RESULT"),
     ("test_dining_pose", "DINING_POSE_RESULT"),
     ("test_seated_proportions", "SEATED_PROPORTIONS_RESULT"),

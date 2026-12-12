@@ -91,6 +91,7 @@ var meal_chair_offsets={}
 var table_dining_directions={}
 const DirectionalCharacter=preload("res://scripts/rendering/directional_character_art.gd")
 var directional_character=DirectionalCharacter.new()
+var character_appearance=DirectionalCharacter.Appearance.new()
 var character_facings={}
 const CameraBounds=preload("res://scripts/rendering/cafe_camera_bounds.gd")
 var pan_offset=Vector2.ZERO
@@ -427,6 +428,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		var face=float(facing.mirror)
 		art_transform(iso(entry.position.x,entry.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		pose["mirror"]=face;pose["view_back"]=bool(facing.back)
+		character_appearance.apply_actor(actor,pose)
 		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
 		art_transform(Vector2.ZERO)
 	while next_tree<scenery_trees.size():
@@ -446,6 +448,7 @@ func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 		var face=-1.0 if heading.x-heading.y<-.01 else 1.0
 		art_transform(iso(actor.position.x,actor.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		pose["mirror"]=face;pose["view_back"]=heading.x+heading.y<0
+		character_appearance.apply_actor(actor,pose)
 		character(Vector2.ZERO,actor.appearance,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
 		art_transform(Vector2.ZERO)
 
@@ -1455,6 +1458,7 @@ func _draw():
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
 			var pose=motion.sample(key)
+			character_appearance.apply_actor(d,pose)
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
 			pose["seat_mix"]=seat_mix
@@ -1965,12 +1969,15 @@ static func _kitchen_visual_action(action:String,staff:bool,role:String)->String
 	return "idle" if staff and role=="chef" and action in ["preparing_food","plating"] else action
 
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
-	var species=posmod(id,3);var away=bool(pose.get("view_back",look.x+look.y<-.5))
+	var species=pose.appearance.shape if pose.has("appearance") else posmod(id,3)
+	var away=bool(pose.get("view_back",look.x+look.y<-.5))
 	var shirt=["9cbbbd","c98e83","d6b16b","a9b78a"][id%4] if not staff else {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}.get(role,"739c7f")
 	var options=pose.duplicate()
+	if pose.has("outfit"):shirt=pose.outfit
+	if payload!="none":character_appearance.apply_payload(payload,options)
 	# Keep the existing ready-meal handoff timing, without a plating gesture.
 	var visual_action=_kitchen_visual_action(action,staff,role)
-	options.merge({"role":role if staff else "customer","shirt":shirt,"action":visual_action,"progress":progress,"payload":payload,"tool":tool,"reach":reach,"seat_mix":float(pose.get("seat_mix",1.0 if seated else 0.0)),"blink":is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13,"chef_hat":staff and role=="chef"},true)
+	options.merge({"role":role if staff else "customer","shirt":shirt,"action":visual_action,"progress":progress,"payload":payload,"tool":tool,"reach":reach,"seat_mix":float(pose.get("seat_mix",1.0 if seated else 0.0)),"blink":is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13,"chef_hat":staff and role=="chef" and not pose.has("headwear")},true)
 	var phase = float(pose.get("phase", 0))
 	# Relaxed standby consumes no action-clock geometry. Keep its live contact
 	# metadata current without rebuilding unchanged native commands.
@@ -2111,7 +2118,10 @@ func _table_vase_point(table_id:int) -> Vector2:
 	return DiningPlacement.layout(_table_guest_direction(table_id)).vase
 
 func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef") -> Vector2:
-	var bounds=DirectionalCharacter.head_bounds(posmod(id,3),false,staff and role=="chef")
+	var species=pose.appearance.shape if pose.has("appearance") else posmod(id,3)
+	var bounds=DirectionalCharacter.head_bounds(species,false,staff and role=="chef" and not pose.has("headwear"))
+	if pose.has("headwear"):
+		bounds=bounds.merge(pose.headwear.rear if pose.get("view_back",false) else pose.headwear.front)
 	var body=DirectionalCharacter.body_offset(pose,moving,float(pose.get("phase",0)))
 	# The oval sits beside the upper-right ear/hat, not directly overhead.
 	# Mirror only the owner's body offset; this UI placement stays screen-right.
