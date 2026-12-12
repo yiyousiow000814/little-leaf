@@ -6,6 +6,7 @@ static var aa_shader: Shader
 static var contour_shader: Shader
 var contour_material: ShaderMaterial
 var contour_scale = -1.0
+var generation: int = -1
 var draw_method: StringName
 var draw_arguments: Array = []
 var paint_revision: int = 0

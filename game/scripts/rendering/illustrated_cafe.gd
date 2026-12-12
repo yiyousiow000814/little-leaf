@@ -26,6 +26,15 @@ var ground_occlusion_start = -1
 var ground_occlusion_end = -1
 const WorldShape=preload("res://scripts/rendering/cafe_shape_2d.gd")
 const NativeDrawNode=preload("res://scripts/rendering/cafe_native_draw_node.gd")
+# Native painter orders are sparse dictionary keys. Leave room for transient
+# floor art and guest symbols without allocating placeholders. Overflow keeps
+# every command and shifts later orders, just as in the dense renderer.
+const WORLD_FIRST_ORDER := 2048
+const GUEST_SYMBOL_ORDERS := 16
+var _visible_shapes: Array[WorldShape] = []
+var _visible_objects: Array[NativeDrawNode] = []
+var _next_shapes: Array[WorldShape] = []
+var _next_objects: Array[NativeDrawNode] = []
 var use_local_character_geometry=true
 var rounded_contours={}
 var rounded_seen_current={}
@@ -1323,7 +1332,9 @@ func _draw():
 		if not show_service:break
 		_draw_floor_mess(record)
 	if game.interaction!=null and game.interaction.get("manual_cleanup")!=null:game.interaction.manual_cleanup.draw(self)
-	if canvas_stream.active and use_native_object_nodes:ground_occlusion_start=canvas_stream.cursor
+	if canvas_stream.active and use_native_object_nodes:
+		canvas_stream.cursor = maxi(canvas_stream.cursor, WORLD_FIRST_ORDER)
+		ground_occlusion_start = canvas_stream.cursor
 	for opening in openings:OpeningArt.threshold(self,opening)
 	if preview and (int(interaction.drag_item_id)<0 or interaction.drag_active):
 		var outline=Color(.34,.50,.28,.80) if interaction.drag_footprint_valid else Color(.62,.37,.29,.80)
@@ -1565,6 +1576,7 @@ func _draw():
 			var bubble_symbol="…" if e.type=="guest" and str(d.phase)=="ordering" else ("!" if e.type=="staff" and action=="blocked" else "")
 			# Archived service fixtures keep their original ordering-only display.
 			if e.type=="guest" and game.has_method("_guest_bubble_symbol"):bubble_symbol=game._guest_bubble_symbol(d)
+			var symbol_end: int = canvas_stream.cursor + GUEST_SYMBOL_ORDERS
 			if not bool(e.get("reach_overlay",false)) and bubble_symbol!="":
 				var bubble_id=int(e.get("index",d.get("id",1)))
 				var anchor=_character_bubble_anchor(bubble_id,e.type=="staff",moving,pose,str(d.get("art_role",d.get("role","chef"))))
@@ -1572,6 +1584,8 @@ func _draw():
 				# the same local scale as the animal, including zoom/detail mode.
 				art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 				_draw_world_bubble(anchor,bubble_symbol)
+			if e.type=="guest" and ground_occlusion_start>=0:
+				canvas_stream.cursor = maxi(canvas_stream.cursor, symbol_end)
 			art_transform(Vector2.ZERO)
 	if ground_occlusion_start>=0 and canvas_stream.active and use_native_object_nodes:ground_occlusion_end=canvas_stream.cursor
 	if game.editing and game.build_tools!=null:
@@ -2145,7 +2159,8 @@ func _draw_world_bubble(p: Vector2, words: String) -> void:
 	var frame: int = canvas_stream.frame_id
 	if not entry.is_empty() and entry.frame == frame-1 and entry.center == p and entry.symbol == words and entry.placement == _art_transform and entry.raster == _stroke_to_raster and entry.tint == opacity and entry.modulate == self_modulate and entry.ellipse_mesh == use_retained_ellipse_geometry:
 		for shape in entry.shapes:
-			shape.set_meta(&"generation",frame)
+			shape.generation = frame
+			_next_shapes.append(shape)
 		canvas_stream.cursor += entry.shapes.size()
 		entry.frame = frame
 		return
@@ -2766,7 +2781,8 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 		var created = NativeDrawNode.new()
 		_insert_native_canvas_child(created, order)
 		native_object_nodes[order] = created
-	var node = native_object_nodes[order]
+	var node: NativeDrawNode = native_object_nodes[order]
+	_next_objects.append(node)
 	node.generation = canvas_stream.frame_id
 	node.draw_order = order
 	var outer = get_global_transform_with_canvas()
@@ -2784,7 +2800,8 @@ func _submit_native_world_shape(method: StringName, arguments: Array, placement:
 		shape = WorldShape.new()
 		_insert_native_canvas_child(shape, order)
 		native_world_shapes[order] = shape
-	shape.set_meta("generation", canvas_stream.frame_id)
+	shape.generation = canvas_stream.frame_id
+	_next_shapes.append(shape)
 	if shape.self_modulate != self_modulate:
 		shape.self_modulate = self_modulate
 	shape.configure(method, arguments, placement)
@@ -2809,12 +2826,26 @@ func _insert_native_canvas_child(child: Node2D, order: int) -> void:
 	_painter_orders.insert(destination, order)
 
 func _finish_native_objects() -> void:
-	for order in native_world_shapes:
-		var shape = native_world_shapes[order]
-		shape.visible = shape.get_meta("generation", -1) == canvas_stream.frame_id and canvas_stream.active
-	for node in native_object_nodes.values():
-		node.visible = node.generation == canvas_stream.frame_id and canvas_stream.active
-		if capture_render_contacts and node.visible:render_contacts.append_array(node.contacts)
+	# configure() already shows submitted nodes. A consecutive bubble cache hit
+	# was visible last frame. Only last frame's set can become hidden now.
+	var frame: int = canvas_stream.frame_id
+	for shape in _visible_shapes:
+		if shape.generation != frame:
+			shape.hide()
+	for node in _visible_objects:
+		if node.generation != frame:
+			node.hide()
+	_visible_shapes.clear()
+	_visible_objects.clear()
+	var old_shapes := _visible_shapes
+	_visible_shapes = _next_shapes
+	_next_shapes = old_shapes
+	var old_objects := _visible_objects
+	_visible_objects = _next_objects
+	_next_objects = old_objects
+	if capture_render_contacts:
+		for node in native_object_nodes.values():
+			if node.visible:render_contacts.append_array(node.contacts)
 
 func paint_native_object(target: Node2D, callback: Callable) -> void:
 	# Helpers keep the original geometry and raster stroke rules. Only the

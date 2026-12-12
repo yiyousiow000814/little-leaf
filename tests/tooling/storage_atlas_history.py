@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "2fde59b598e26dce99759f1ae39437d3d7b007b4468943478782a53c02220249"
+CURRENT_ATLAS_MANIFEST_SHA = "37af09e1c61233acbea304de370081253bc23d3c1d8de9590b3e3f9526dc1e17"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,29 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Stable native drawing slots source tree ",
+        "c13a4619a9176b236bb4cc8c449c9a4d551ad0d5, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 3f14e9fc15a738f129fc0410560222a23a632145a56df151b8b951ec05ddeb48. The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/rendering/cafe_character_pick_geometry.gd",
+                "5dabcd576fc5bc50bc0c41c3cb3835545828ea2e8680ed759bed508e7e4a5046",
+                "4dee5fdaaf6145f02fc0154d5997b791441aa390d0bd548cec80b5fbfe286bf3",
+            ),
+            (
+                "scripts/rendering/cafe_shape_2d.gd",
+                "b5cf98619dcbed4bc541b373299dd70eb7833386c3349012f6b9ff3737fdfb89",
+                "1a50c97cfe511b76ee9df4450670a63384064a1e3c32ea8db67d00be438967ed",
+            ),
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5",
+                "6bff12c8c724640b417b66dfbc06a056644457c7fcd59418ba123bd46ed5b30a",
+            ),
+        ),
+        "2fde59b598e26dce99759f1ae39437d3d7b007b4468943478782a53c02220249",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Service contact and road join qualification ",
         "source d2a6c205d01ff64e55cae86dc3e8d5c3eaed6945 / tree 40a3f163b6dcf347076949da56b223f731b09fac, https://github.com/yiyousiow000814/little-leaf/actions/runs/48928489889. Godot 4.6.3 Linux X11 GL Compatibility. Three regenerated, runtime and source atlas sets matched all nine RGBA references. Receipt SHA256 203159ec1b2c43e0189874c2eff2c199c37e6554718d8d3a17918e2406e982b5.",

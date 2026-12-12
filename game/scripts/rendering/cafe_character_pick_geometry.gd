@@ -56,7 +56,7 @@ func _node_state(node:Node2D,state:int)->int:
 	if not node.visible:return hash([state,node.get_instance_id(),node.get_parent().get_instance_id(),false])
 	state=hash([state,node.get_instance_id(),node.get_parent().get_instance_id(),node.get_global_transform_with_canvas(),true,node.modulate,node.self_modulate,node.material])
 	if node.get_script()==Shape:
-		state=hash([state,node.get_meta("generation",-1),node.draw_method,node.draw_arguments,node.paint_revision,node.painted_revision])
+		state=hash([state,node.generation,node.draw_method,node.draw_arguments,node.paint_revision,node.painted_revision])
 		if node.material is ShaderMaterial:state=hash([state,node.material.get_shader_parameter("stroke_width"),node.material.get_shader_parameter("geometry_scale")])
 	elif node.get_script()==Native:
 		state=hash([state,node.generation,node.appearance,node.draw_count,node.resources,node.paint_revision,node.painted_revision])
@@ -109,7 +109,7 @@ func occludes(art,screen:Vector2)->bool:
 			if not _in_world_span(art,int(order)):continue
 			var node=nodes[order]
 			if not is_instance_valid(node) or not node.is_visible_in_tree():continue
-			var generation=node.generation if node.get_script()==Native else int(node.get_meta("generation",-1))
+			var generation=node.generation if node.get_script() in [Native,Shape] else -1
 			if generation!=presented_frame:last_uncertain=true;return true
 			if node.get_script()==Native and not node.appearance.is_empty() and node.appearance[0][0]=="character" and node.contacts.is_empty():
 				last_uncertain=true;return true
