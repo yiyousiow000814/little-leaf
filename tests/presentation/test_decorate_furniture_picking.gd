@@ -72,6 +72,17 @@ func run():
   evidence_layer=CanvasLayer.new();evidence_layer.layer=100;root.add_child(evidence_layer)
   marker=CursorEvidence.new();marker.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(marker)
   caption=Label.new();caption.position=Vector2(12,112);caption.add_theme_color_override("font_color",Color("203c34"));caption.add_theme_color_override("font_outline_color",Color("fff8df"));caption.add_theme_constant_override("outline_size",5);caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(caption)
+ # Exercise the real input path without adding a synthetic art asset.
+ var shelf=game.model.catalog.filter(func(row):return row.kind=="bookshelf")[0]
+ shelf.footprint=Vector2i(2,1)
+ fixture([["bookshelf",5,4]])
+ var shelf_id=int(game.model.item_at(5,4).id)
+ for turn in 4:
+  check(game.model.move(shelf_id,5,4,turn),"rotate test shelf")
+  var tile=[Vector2(6.5,4.5),Vector2(5.5,5.5),Vector2(4.5,4.5),Vector2(5.5,3.5)][turn]
+  await floor_case("secondary tile "+str(turn),game.illustration.iso(tile.x,tile.y),shelf_id,false)
+  game._cancel_selection()
+ shelf.erase("footprint")
  fixture([["table_set",4,4],["table_set",5,5]])
  var rear=game.model.item_at(4,4);var point=game.illustration.iso(4.5,4.5)
  check(game.illustration.hit_item(point)!=int(rear.id),"legacy rectangle reproduces neighboring-table mispick")

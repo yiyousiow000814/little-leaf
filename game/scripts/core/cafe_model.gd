@@ -394,7 +394,7 @@ func dining_variant_for(id:int)->String:
 var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
 func navigation_signature()->Array:
-	return [revision,hash(items),hash(owned_parcels),hash(built_walls),hash(wall_attachments),width,depth]
+	return [revision,hash(items),hash(owned_parcels),hash(built_walls),hash(wall_attachments),width,depth,hash(catalog)]
 
 func navigation_cells()->Dictionary:
 	var signature=navigation_signature()
@@ -402,8 +402,8 @@ func navigation_cells()->Dictionary:
 		_navigation_signature=signature
 		_navigation_cells.clear()
 		for item in items:
-			var cell=Vector2i(int(item.x),int(item.z))
-			if not _navigation_cells.has(cell):_navigation_cells[cell]=str(item.kind)!="rug"
+			for cell in furniture_cells(item):
+				if not _navigation_cells.has(cell):_navigation_cells[cell]=str(item.kind)!="rug"
 		# Live geometry caches must also notice direct replacement/mutation.
 		_wall_index_revision=-1;_collision_revision=-1
 	return _navigation_cells
@@ -415,9 +415,69 @@ func get_item(id: int) -> Dictionary:
 	return {}
 
 
+# Cache only catalog positions. A changed or reordered definition is read
+# live, and no item or catalog Dictionary is retained by collision queries.
+var _furniture_slots:Dictionary={}
+func furniture_size(kind:String)->Vector2i:
+	var slot:int=_furniture_slots.get(kind,-1)
+	if slot<0 or slot>=catalog.size() or catalog[slot].kind!=kind:
+		_furniture_slots.clear()
+		for index in catalog.size():
+			var key=catalog[index].kind
+			if not _furniture_slots.has(key):_furniture_slots[key]=index
+		slot=_furniture_slots.get(kind,-1)
+	if slot<0 or not catalog[slot].has("footprint"):return Vector2i.ONE
+	var size=catalog[slot].footprint
+	if not size is Vector2i or size.x<1 or size.y<1 or size.x>MAX_WIDTH or size.y>MAX_DEPTH:return Vector2i.ZERO
+	return size
+
+# A catalog footprint specifies width and depth in cells. The saved anchor
+# is the front-left tile facing +z at turn zero. Grow away from the workface
+# so contact, rotation and ownership keep their existing single anchor.
+func furniture_bounds(item:Dictionary)->Rect2i:
+	var origin=Vector2i(int(item.x),int(item.z))
+	var size=furniture_size(str(item.kind))
+	if size==Vector2i.ONE or size==Vector2i.ZERO:return Rect2i(origin,size)
+	var far=size-Vector2i.ONE
+	match posmod(int(item.get("rot",0)),4):
+		0:return Rect2i(origin-Vector2i(0,far.y),size)
+		1:return Rect2i(origin,Vector2i(size.y,size.x))
+		2:return Rect2i(origin-Vector2i(far.x,0),size)
+		_:return Rect2i(origin-Vector2i(far.y,far.x),Vector2i(size.y,size.x))
+
+func furniture_cells(item:Dictionary)->Array[Vector2i]:
+	return _bounds_cells(furniture_bounds(item))
+
+func _bounds_cells(bounds:Rect2i)->Array[Vector2i]:
+	if bounds.size==Vector2i.ONE:return [bounds.position]
+	var cells:Array[Vector2i]=[]
+	for z in range(bounds.position.y,bounds.end.y):
+		for x in range(bounds.position.x,bounds.end.x):cells.append(Vector2i(x,z))
+	return cells
+
+# Rugs occupy floor for placement but never block a path. Unlike live
+# navigation's first-item rule, these plans reject any solid on a tile.
+func solid_cells(layout:Array)->Dictionary:
+	var blocked={}
+	for item in layout:
+		if item.kind=="rug":continue
+		var bounds=furniture_bounds(item)
+		if bounds.size==Vector2i.ONE:
+			blocked[bounds.position]=true
+			continue
+		for tile in _bounds_cells(bounds):blocked[tile]=true
+	return blocked
+
+func _split_by_wall(bounds:Rect2i,walls:Array)->bool:
+	if bounds.size==Vector2i.ONE:return false
+	for wall in walls:
+		var sides=WallGeometry.adjacent_cells(wall)
+		if bounds.has_point(sides[0]) and bounds.has_point(sides[1]):return true
+	return false
+
 func item_at(x: int, z: int) -> Dictionary:
 	for item in items:
-		if int(item.x) == x and int(item.z) == z:
+		if furniture_bounds(item).has_point(Vector2i(x,z)):
 			return item
 	return {}
 
@@ -538,14 +598,19 @@ func can_place(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0, 
 	if kind=="register" and ignore_id<0 and not stored_ids("register").is_empty():return _fail("Use the register you own in Storage")
 	if kind=="register" and ignore_id<0 and not (included_checkout_pending or register_unplaced):return _fail("The included register is already placed")
 	if price_of(kind) < 0:return _fail("Unknown furnishing")
-	if not is_floor_owned(Vector2i(x,z)):
-		return _fail("Buy this plot first" if not parcel_at(Vector2i(x,z)).is_empty() else "That tile is outside the cafe")
+	var candidate={"id":ignore_id,"kind":kind,"x":x,"z":z,"rot":posmod(rot,4)}
+	var bounds=furniture_bounds(candidate)
+	if not bounds.has_area():return _fail("Invalid furnishing footprint")
+	for cell in _bounds_cells(bounds):
+		if not is_floor_owned(cell):
+			return _fail("Buy this plot first" if not parcel_at(cell).is_empty() else "That tile is outside the cafe")
+	if _split_by_wall(bounds,built_walls):return _fail("A wall crosses this furnishing")
 	var proposed: Array[Dictionary] = []
 	for item in items:
 		if int(item.id)==ignore_id:continue
-		if int(item.x)==x and int(item.z)==z:return _fail("That tile is occupied")
+		if bounds.intersects(furniture_bounds(item)):return _fail("That tile is occupied")
 		proposed.append(item)
-	proposed.append({"id":ignore_id,"kind":kind,"x":x,"z":z,"rot":posmod(rot,4)})
+	proposed.append(candidate)
 	var actor_error:=Checkout.placement_error(self,proposed[-1],proposed,actor_positions) if kind=="register" else _furniture_actor_error([proposed[-1]],proposed,actor_positions)
 	if actor_error!="":return _fail(actor_error)
 	# Entry, walking routes and station workfaces are operational facts.
@@ -588,7 +653,7 @@ func placement_access_issues(kind:String,x:int,z:int,ignore_id:int=-1,rot:int=0)
 	return layout_access_issues(proposed)
 
 func can_move(id:int,x:int,z:int,rot:int=0,actor_positions:Array=[])->bool:
-	var key=[revision,id,x,z,rot,hash(items),hash(customers),hash(actor_positions),hash(built_walls),hash(wall_attachments),hash(owned_parcels)]
+	var key=[revision,id,x,z,rot,hash(catalog),hash(items),hash(customers),hash(actor_positions),hash(built_walls),hash(wall_attachments),hash(owned_parcels)]
 	var transaction:Dictionary
 	if _motion_preview_cache.get("key",[])==key:transaction=_motion_preview_cache
 	else:
@@ -722,11 +787,7 @@ func opening_readiness_error()->String:
 func _sale_reachable_in(layout: Array[Dictionary], query:Dictionary={}) -> Dictionary:
 	# Match the runtime's staff grid (x >= 1) and model wall-edge rules from
 	# the landing. Actor positions, reservations and current jobs are temporary.
-	var blocked: Dictionary = query.get("cells",{})
-	if query.is_empty():
-		for item in layout:
-			if str(item.kind) != "rug":
-				blocked[Vector2i(int(item.x), int(item.z))] = true
+	var blocked:Dictionary=solid_cells(layout) if query.is_empty() else query.cells
 	if blocked.has(ENTRY_LANDING):
 		return {}
 	var reachable: Dictionary = {ENTRY_LANDING: true}
@@ -1038,9 +1099,7 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 	var forward:=_chair_table_direction(chair_id,table_id)
 	var approaches:=chair_egress_cells(chair_id,table_id)
 	if approaches.is_empty():return {}
-	var solids={}
-	for item in items:
-		if item.kind!="rug":solids[Vector2i(int(item.x),int(item.z))]=true
+	var solids=solid_cells(items)
 	var targets={}
 	for entry in entrances:
 		if not solids.has(entry.cell) and is_floor_owned(entry.cell):targets[entry.cell]=true
@@ -1112,9 +1171,7 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 	if index.is_empty():
 		# This index belongs to one synchronous admission scan. A new scan
 		# always observes direct furniture edits, door changes and ownership.
-		var solids={}
-		for item in items:
-			if item.kind!="rug":solids[Vector2i(int(item.x),int(item.z))]=true
+		var solids=solid_cells(items)
 		index["solids"]=solids
 		index["reachable"]=_wall_reachable(built_walls,items,owned_parcels)
 		index["entries"]=boundary_entries()
@@ -1634,7 +1691,7 @@ func _table_side_open_in(cell: Vector2i, layout: Array[Dictionary]) -> bool:
 	if cell.x < 1 or not is_floor_owned(cell):
 		return false
 	for item in layout:
-		if int(item.x) == cell.x and int(item.z) == cell.y and str(item.kind) != "rug":
+		if str(item.kind) != "rug" and furniture_bounds(item).has_point(cell):
 			return false
 	return true
 
@@ -1968,11 +2025,7 @@ func stats_text() -> String:
 
 func _layout_has_access(layout: Array[Dictionary], layout_depth: int = MAX_DEPTH, layout_parcels: Variant = null) -> bool:
 	var ownership: Array = owned_parcels if layout_parcels == null else layout_parcels
-	var blocked: Dictionary = {}
-	for item in layout:
-		# Rugs still occupy a placement tile but do not block walking.
-		if item.kind != "rug":
-			blocked[Vector2i(int(item.x), int(item.z))] = true
+	var blocked=solid_cells(layout)
 	if blocked.has(ENTRANCE) or blocked.has(ENTRY_LANDING):
 		return false
 	var reachable: Dictionary = {ENTRANCE: true}
@@ -2072,6 +2125,16 @@ func save_data()->Dictionary:
 	var source_version=SaveContract.STORAGE_VERSION if has_storage else (SaveContract.LAYOUT_HOLD_VERSION if held_format else SAVE_VERSION)
 	var stock_check=Storage.validate(self,storage,items,_next_item_id)
 	if not stock_check.ok:return _save_data_error(stock_check.error)
+	# Catalog metadata may have changed since placement. Refuse to replace
+	# a readable profile if the new dimensions would fail on the next load.
+	if catalog.any(func(entry):return entry.has("footprint")):
+		var occupied={}
+		for item in items:
+			var bounds=furniture_bounds(item)
+			if _split_by_wall(bounds,built_walls):return _save_data_error("Wall splits a furnishing")
+			for cell in _bounds_cells(bounds):
+				if not is_floor_owned(cell) or occupied.has(cell):return _save_data_error("Invalid furniture footprint in layout")
+				occupied[cell]=true
 	var stock_service_error=Storage.held_error(stock_check.storage,service_snapshot)
 	if stock_service_error!="":return _save_data_error(stock_service_error)
 	var runtime=codec.encode({"customers":customers,"service":service_snapshot,"next_customer_id":_next_customer_id,"arrival_elapsed":_arrival_elapsed,"walking_customer_id":_walking_customer_id,"next_checkout_ticket":next_checkout_ticket,"checkout_format":SaveContract.CHECKOUT_FORMAT,"layout_motion_format":SaveContract.LAYOUT_MOTION_FORMAT})
@@ -2244,11 +2307,14 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 			return _fail("Invalid furniture identity")
 		if not _valid_int(raw.get("x"), 0, _width_for(saved_parcels)-1) or not _valid_int(raw.get("z"), 0, saved_depth - 1) or not _valid_int(raw.get("rot"), 0, 3):
 			return _fail("Invalid furniture position")
-		var point := Vector2i(int(raw.x), int(raw.z))
-		if not _floor_owned_in(point, saved_parcels) or (int(data.version)<12 and not _legacy_floor_owned(point,saved_parcels,int(data.version))):
-			return _fail("Saved furniture is on an unowned plot")
-		if (int(data.version)<SAVE_VERSION and point in [ENTRANCE,ENTRY_LANDING]) or occupied.has(point) or ids.has(int(raw.id)):
-			return _fail("Overlapping furniture or blocked entrance in save")
+		var bounds=furniture_bounds(raw)
+		if not bounds.has_area():return _fail("Invalid furnishing footprint")
+		for point in _bounds_cells(bounds):
+			if not _floor_owned_in(point, saved_parcels) or (int(data.version)<12 and not _legacy_floor_owned(point,saved_parcels,int(data.version))):
+				return _fail("Saved furniture is on an unowned plot")
+			if (int(data.version)<SAVE_VERSION and point in [ENTRANCE,ENTRY_LANDING]) or occupied.has(point) or ids.has(int(raw.id)):
+				return _fail("Overlapping furniture or blocked entrance in save")
+			occupied[point] = true
 		var item: Dictionary = {"id": int(raw.id), "kind": str(raw.kind), "x": int(raw.x), "z": int(raw.z), "rot": int(raw.rot)}
 		if raw.has("paid_cost"):
 			if int(data.version)!=SaveContract.STORAGE_VERSION or not _valid_int(raw.paid_cost,0,1000000000):return _fail("Invalid furniture purchase basis")
@@ -2258,7 +2324,6 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 				return _fail("Invalid historical stove level")
 			# Accepted old levels are deliberately omitted from reconstructed state.
 		validated.append(item)
-		occupied[point] = true
 		ids[int(item.id)] = true
 		highest_id = maxi(highest_id, int(item.id))
 	var register_count=validated.filter(func(item):return item.kind=="register").size()
@@ -2318,6 +2383,8 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	checkout_state_error=Checkout.staff_floor_error(self,active_service,saved_parcels,validated)
 	if checkout_state_error!="":return _fail(checkout_state_error)
 	var geometry=FurnitureMotion.copy_model(self)
+	for item in validated:
+		if _split_by_wall(furniture_bounds(item),checked_walls.walls):return _fail("Saved wall splits a furnishing")
 	var motion_error=geometry._layout_motion_geometry_error(active_guests,validated,checked_walls.walls,saved_parcels,checked_attachments.attachments)
 	if motion_error!="":return _fail("Invalid saved layout motion: "+motion_error)
 	var saved_actors:Array=[]
@@ -2452,9 +2519,9 @@ func _furniture_body_error(layout:Array,actors:Array) -> String:
 	# Physical clearance only. Reachability never enlarges occupied space.
 	for item in layout:
 		if str(item.kind)=="rug":continue
-		var minimum=Vector2(int(item.x),int(item.z));var maximum=minimum+Vector2.ONE
+		var bounds=Rect2(furniture_bounds(item))
 		for position in actors:
-			if position.distance_squared_to(position.clamp(minimum,maximum))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
+			if position.distance_squared_to(position.clamp(bounds.position,bounds.end))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
 				return "A staff member is using part of this space"
 	return ""
 
@@ -2464,22 +2531,20 @@ func _furniture_actor_error(parts:Array,layout:Array,actor_positions:Array) -> S
 	# does not pass through the drag preview. Rugs are still walkable.
 	for part in parts:
 		if str(part.kind)=="rug":continue
-		var minimum:=Vector2(int(part.x),int(part.z));var maximum:=minimum+Vector2.ONE
+		var bounds=Rect2(furniture_bounds(part))
 		for point in actors:
-			if point.distance_squared_to(point.clamp(minimum,maximum))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
+			if point.distance_squared_to(point.clamp(bounds.position,bounds.end))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
 				return "A staff member is using part of this space"
 		# A present guest is a real body; a future route is not a footprint.
 		for guest in customers:
 			if str(guest.phase) in ["dirty","cleaning"]:continue
 			var point=Vector2(float(guest.x),float(guest.z))
-			if point.distance_squared_to(point.clamp(minimum,maximum))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
+			if point.distance_squared_to(point.clamp(bounds.position,bounds.end))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
 				return "A guest is standing in this footprint"
 	return ""
 
 func _furniture_actor_component(start:Vector2i,layout:Array,walls=null,openings=null) -> Dictionary:
-	var blocked:Dictionary={}
-	for item in layout:
-		if str(item.kind)!="rug":blocked[Vector2i(int(item.x),int(item.z))]=true
+	var blocked=solid_cells(layout)
 	if start.x<1 or blocked.has(start) or not is_floor_owned(start):return {}
 	var wall_edges:Dictionary={}
 	if walls!=null:
@@ -2507,9 +2572,7 @@ func _wall_actor_list(extra:Array) -> Array[Vector2]:
 func _wall_reachable(walls:Array,layout:Array,ownership:Array,openings=null,known_keys=null) -> Dictionary:
 	# Preserve structural layout/save safety independently of guest admission.
 	# These original boundary seeds do not authorize a customer entrance.
-	var blocked:Dictionary={}
-	for item in layout:
-		if str(item.kind)!="rug":blocked[Vector2i(int(item.x),int(item.z))]=true
+	var blocked=solid_cells(layout)
 	var keys:Dictionary=WallReachability.blocked_grid_edges(walls,wall_attachments if openings==null else openings) if known_keys==null else known_keys
 	return _wall_reachable_from_cells(blocked,ownership,keys)
 
@@ -2584,6 +2647,8 @@ func _wall_candidate_error(wall:Dictionary,actors:Array,ignore_key:String="") ->
 	for point in actors:
 		if WallGeometry.body_touches(wall,point):return "An actor is crossing this edge · wait until the edge is clear"
 	if key!=ignore_key:
+		for item in items:
+			if _split_by_wall(furniture_bounds(item),[wall]):return "A wall cannot split a furnishing"
 		for group in dining_sets:
 			var table=get_item(int(group.table_id));var seat=get_item(int(group.seat_id))
 			if not table.is_empty() and not seat.is_empty() and WallGeometry.edge_between(Vector2i(int(table.x),int(table.z)),Vector2i(int(seat.x),int(seat.z)))==key:return "A wall cannot split a table set"
@@ -2808,7 +2873,8 @@ func _wall_warning_layout(rows:Array[Dictionary]=items,preview:bool=false)->Dict
 		var id=int(item.id);var cell=Vector2i(int(item.x),int(item.z))
 		if by_id.has(id):duplicate_ids=true
 		if not by_id.has(id):by_id[id]=cell;records[id]=item
-		if str(item.kind)!="rug":cells[cell]=true
+		if str(item.kind)!="rug":
+			for tile in furniture_cells(item):cells[tile]=true
 		if str(item.kind)=="table":tables[id]=cell
 		if str(item.kind) in ["chair","bench"] and not seats.has(cell):seats[cell]=i
 	var live={};var linked={}
@@ -2980,7 +3046,7 @@ func reroute_guest(guest:Dictionary) -> bool:
 		if route_index<0 or route_index>=guest.route.size():return false
 		var solids=[]
 		for item in items:
-			if item.kind!="rug":solids.append(Rect2(Vector2(item.x,item.z),Vector2.ONE).grow(.23))
+			if item.kind!="rug":solids.append(Rect2(furniture_bounds(item)).grow(.23))
 		var previous=position
 		for index in range(route_index,guest.route.size()):
 			var next:Vector2=guest.route[index]

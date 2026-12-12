@@ -25,7 +25,7 @@ static func issues(model,layout:Array)->Array:
    if reachable.has(at) and not model.edge_blocked(center,at):continue
    var blocker=-1
    for other in layout:
-    if str(other.kind)!="rug" and Vector2i(int(other.x),int(other.z))==at:blocker=int(other.id);break
+    if str(other.kind)!="rug" and model.furniture_bounds(other).has_point(at):blocker=int(other.id);break
    var label="Table service side" if kind=="table" else ("Bin service side" if kind=="bin" else kind.capitalize()+" "+str(face.side))
    result.append({"code":"blocked_workface","item_id":int(item.id),"kind":kind,"station_cell":center,"cell":at,"side":str(face.side),"blocking_item_id":blocker,"blocked_edge":model.edge_blocked(center,at),"reachable":reachable.has(at),"reason":label+" blocked · keep a connected working tile clear"})
  return result

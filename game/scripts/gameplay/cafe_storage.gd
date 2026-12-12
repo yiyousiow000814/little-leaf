@@ -26,7 +26,7 @@ static func _physical_kind_error(model,item:Dictionary,known:Dictionary,location
  var kind=item.get("kind")
  if kind is String:
   if known.has(kind):return ""
-  if model.price_of(kind)>=0 and not model.is_dining_product(kind):
+  if model.price_of(kind)>=0 and not model.is_dining_product(kind) and model.furniture_size(kind)!=Vector2i.ZERO:
    known[kind]=true
    return ""
  return "%s furnishing #%d has unavailable or non-physical kind '%s'. Expected a physical catalog entry."%[location,int(item.id),str(kind)]

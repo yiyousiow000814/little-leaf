@@ -1310,10 +1310,12 @@ func _draw():
 		var selected=_presentation_item(game.selected_id)
 		if not selected.is_empty():
 			for member in game.model.logical_members(game.selected_id):
-				var part=_presentation_item(member);var x=float(part.x);var z=float(part.z)
-				var corners=[iso(x+.04,z+.04),iso(x+.96,z+.04),iso(x+.96,z+.96),iso(x+.04,z+.96)]
-				poly(corners,Color(.96,.92,.68,.38))
-				for i in range(4):line(corners[i],corners[(i+1)%4],"90a072",1.2)
+				var part=_presentation_item(member)
+				for cell in game.model.furniture_cells(part):
+					var x=float(cell.x);var z=float(cell.y)
+					var corners=[iso(x+.04,z+.04),iso(x+.96,z+.04),iso(x+.96,z+.96),iso(x+.04,z+.96)]
+					poly(corners,Color(.96,.92,.68,.38))
+					for i in range(4):line(corners[i],corners[(i+1)%4],"90a072",1.2)
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if not show_service:break
 		_draw_floor_mess(record)
@@ -1323,10 +1325,10 @@ func _draw():
 	if preview and (int(interaction.drag_item_id)<0 or interaction.drag_active):
 		var outline=Color(.34,.50,.28,.80) if interaction.drag_footprint_valid else Color(.62,.37,.29,.80)
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
-			var c=Vector2i(int(part.x),int(part.z))
-			var corners=[iso(c.x+.03,c.y+.03),iso(c.x+.97,c.y+.03),iso(c.x+.97,c.y+.97),iso(c.x+.03,c.y+.97)]
-			poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))
-			for i in range(4):line(corners[i],corners[(i+1)%4],outline,1.7)
+			for c in game.model.furniture_cells(part):
+				var corners=[iso(c.x+.03,c.y+.03),iso(c.x+.97,c.y+.03),iso(c.x+.97,c.y+.97),iso(c.x+.03,c.y+.97)]
+				poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))
+				for i in range(4):line(corners[i],corners[(i+1)%4],outline,1.7)
 	# Placement colors belong only to the dragged furnishing's own footprint.
 	# Exterior rear foliage sits behind the cafe shell and its furnishings.
 	_scenery_tree(Vector2(13.5,-.5),1.10)

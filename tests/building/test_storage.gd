@@ -156,6 +156,7 @@ func run():
  FileAccess.open("user://storage-old-marker.json",FileAccess.WRITE).store_string(JSON.stringify(raw))
  check(not m.load_save("user://storage-old-marker.json"),"old version cannot disguise Storage")
  variant_lifecycle()
+ preload("res://tests/building/storage_footprint.gd").run(self)
  preload("res://tests/building/storage_catalog_recovery.gd").run(self)
  hold_marker_cases()
  print("STORAGE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"player_save_used":false}))

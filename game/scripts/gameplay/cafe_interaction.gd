@@ -207,7 +207,7 @@ func pick_furniture(screen:Vector2)->int:
 	var lift=view.iso(0,0)-view.iso(0,0,Dining.TABLE_HEIGHT)
 	var elevated=game._floor_cell(screen+lift)
 	for item in game.model.items:
-		if int(item.x)==cell.x and int(item.z)==cell.y:
+		if game.model.furniture_bounds(item).has_point(cell):
 			if str(item.kind)!="rug":return game.model.logical_item_id(int(item.id))
 			rug_id=maxi(rug_id,int(item.id))
 		# A raised tabletop may project onto empty floor or a wall. Reuse
