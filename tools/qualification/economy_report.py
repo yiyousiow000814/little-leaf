@@ -8,7 +8,7 @@ from .economy import MEAL, POLICIES, RESERVE, audit, audit_sales, prices, reconc
 from .economy_probe import LAYOUTS
 
 PAIRS = {"seat": "starter", "far": "starter", "stove": "seat", "chef": "stove",
-         "waiter": "seat", "land": "seat", "decor": "starter", "mature": "chef"}
+         "waiter": "seat", "land": "seat", "decor": "starter", "mature": "chef", "team": "mature", "cleaner": "mature"}
 
 
 def returns(before, after):
@@ -75,7 +75,8 @@ def analyze(rows, policy):
         flags.append("mature surplus can fund every parcel within horizon")
     if all(roi["seat"]["net_delta"] > roi[x]["net_delta"] for x in ("waiter", "stove", "land")):
         flags.append("seat leads tested alternatives in net gain")
-    return dict(prices=bands, runs=runs, returns=roi, strategies=paths, flags=flags)
+    return dict(prices=bands, runs=runs, returns=roi, strategies=paths, flags=flags,
+                arrival_seconds=rows["starter"]["payments"][0][0] / 10 if rows["starter"]["payments"] else None)
 
 
 def summarize(group):
@@ -87,6 +88,7 @@ def summarize(group):
              "First hour measured. Later hours repeat each layout. Current XP is disabled.", "",
              "| Metric | Current | A | B | Interpretation |", "|---|---|---|---|---|"]
     metrics = [
+        ("First payment (s)", lambda r: r["arrival_seconds"], "Opening phase sensitivity"),
         ("Revenue/h", lambda r: r["runs"]["starter"]["horizons"][60]["gross"], "One seat"),
         ("Net/h", lambda r: r["runs"]["starter"]["net"], "After wages"),
         ("First seat", lambda r: r["runs"]["starter"]["first"].get("seat"), "Minutes to afford"),
@@ -119,7 +121,7 @@ def report(source, out, long_source=None):
     if sales["failures"] or len(sales["events"]) != 4 * len(products) or audit_sales(sales["events"]):
         raise ValueError("incomplete resale checks")
     data = {}
-    revisions = set()
+    revisions = {sales["revision"]}
     for path in source.glob("*.json"):
         if path.name == "resale.json":
             continue

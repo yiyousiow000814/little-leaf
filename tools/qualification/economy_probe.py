@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tests/diagnostics/measure_economy.gd"
-LAYOUTS = "starter seat far decor debt stove chef waiter land mature slow sparse".split()
+LAYOUTS = "starter seat far decor debt stove chef waiter land mature team cleaner slow sparse".split()
 
 
 def execute(exe, script, args, marker, timeout):
@@ -27,11 +27,17 @@ def execute(exe, script, args, marker, timeout):
     return receipt
 
 
+def revision():
+    subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "game", "tests/diagnostics",
+                    "tools/qualification"], cwd=ROOT, check=True)
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+
 def collect(exe, layout, seed, minutes):
     receipt = execute(exe, PROBE, [layout, str(seed), str(minutes * 60)], "ECONOMY ", max(120, minutes * 5))
     if len(receipt["samples"]) != minutes or (receipt["layout"], receipt["seed"]) != (layout, seed):
         raise ValueError("incomplete run")
-    receipt["revision"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    receipt["revision"] = revision()
     return receipt
 
 
@@ -46,12 +52,16 @@ if __name__ == "__main__":
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
+    head = revision()
     sale = execute(args.godot, PROBE.with_name("measure_resale.gd"), [], "RESALE ", 60)
+    sale["revision"] = head
     (args.output / "resale.json").write_text(json.dumps(sale), encoding="utf-8")
 
     def measure(pair):
         layout, seed = pair
         row = collect(args.godot, layout, seed, args.minutes)
+        if row["revision"] != head:
+            raise ValueError("source changed during sweep")
         path = args.output / f"{layout}-{seed}.json"
         path.write_text(json.dumps(row), encoding="utf-8")
         print(path.name, row["samples"][-1], flush=True)

@@ -122,12 +122,15 @@ def replay(row, policy, price, wage_delta=0, cost_per_meal=0):
     net = len(row["payments"]) * margin - rate * 60
     # Reprice only purchases that differ from live. No staffing or land revaluation.
     layout = row["layout"]
-    seats = 4 if layout == "mature" else int(layout not in ("starter", "debt", "decor"))
+    mature = layout in ("mature", "team", "cleaner")
+    seats = 4 if mature else int(layout not in ("starter", "debt", "decor"))
     capex = seats * price["table_set"]
-    capex += price["stove"] if layout in ("stove", "chef", "mature") else 0
+    capex += price["stove"] if mature or layout in ("stove", "chef") else 0
     capex += parcel if layout == "land" else 0
     capex += price["plant"] if layout == "decor" else 0
-    fees = 2800 if layout in ("chef", "mature") else 2200 if layout == "waiter" else 0
+    fees = 2800 if mature or layout == "chef" else 0
+    fees += 2200 if layout in ("waiter", "team") else 0
+    fees += 1800 if layout == "cleaner" else 0
     if not policy["compression_percent"] and row["capital"] - row["start"] != capex + fees:
         raise ValueError("purchase basis mismatch")
     opening = row["capital"] - capex - fees

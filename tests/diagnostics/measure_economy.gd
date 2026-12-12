@@ -6,27 +6,31 @@ const STEP = 0.1
 
 class Fixture extends Main:
 	var layout: String
-	var capital := 1200
+	var capital := 0
 	func _load_startup():
 		save_writes_suppressed = true
 		fresh_start = true
 		MinimalStart.apply(model)
-		if layout in ["chef", "land", "mature", "waiter"]:
+		capital = model.coins
+		var mature = layout in ["mature", "team", "cleaner"]
+		if mature or layout in ["chef", "land", "waiter"]:
 			capital = 15000
 		if layout == "debt":
 			capital = 0
 		model.coins = capital
-		if layout in ["sparse", "slow", "seat", "far", "stove", "chef", "waiter", "land", "mature"]:
+		if mature or layout in ["sparse", "slow", "seat", "far", "stove", "chef", "waiter", "land"]:
 			var cell = Vector2i(3, 6) if layout == "far" else Vector2i(6, 5)
 			assert(model.place("table_set", cell.x, cell.y, 0), model.last_error)
-		if layout in ["stove", "chef", "mature"]:
+		if mature or layout in ["stove", "chef"]:
 			assert(model.place("stove", 7, 1, 0), model.last_error)
-		if layout in ["chef", "mature"]:
+		if mature or layout == "chef":
 			assert(model.hire_staff("chef"), model.last_error)
-		if layout == "mature":
+		if mature:
 			for cell in [Vector2i(3, 6), Vector2i(6, 2), Vector2i(9, 5)]:
 				assert(model.place("table_set", cell.x, cell.y, 0), model.last_error)
-		if layout == "waiter":
+		if layout == "cleaner":
+			assert(model.hire_staff("cleaner"), model.last_error)
+		if layout in ["waiter", "team"]:
 			assert(model.hire_staff("waiter"), model.last_error)
 		if layout == "land":
 			assert(model.expand(), model.last_error)
@@ -40,6 +44,9 @@ func _initialize():
 
 func run():
 	var args = OS.get_cmdline_user_args()
+	if not OS.is_debug_build():
+		quit(2)
+		return
 	var game = Fixture.new()
 	game.layout = args[0]
 	root.add_child(game)
