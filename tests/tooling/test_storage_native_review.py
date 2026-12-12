@@ -21,9 +21,6 @@ spec = importlib.util.spec_from_file_location("storage_native_review", ROOT / "t
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 
-# PR410 current headless Storage/Parking, Intro and live layout checks passed
-# in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
-CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
 # #534 head 75c13437, run 48911067017 job 150426424205, 707 headless
 # Storage UI checks. No new pixel claims against the frozen PR349 capture.
 # Superseded Shop SHA256 c925593714ab454d602c571680d3db8caa2dcb38fd665eadee1a5a97b36d528a.
@@ -36,6 +33,9 @@ STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 TOOLBAR_TEST = "tests/presentation/test_toolbar_help.gd"
 CURRENT_TOOLBAR_TEST_SHA = "1a59fc48d3450ab114fe01fa2c0d78a46aafe4f1b9d96b0357b19aa8d1ff66cd"
 CURRENT_STORAGE_TEST_SHA = "a8f1a3832e1ac759b4e139d2446da1d640faf5d79526a321966870c7ed20ac35"
+# PR410 current headless Storage/Parking, Intro and live layout checks passed
+# in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
+CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
 CURRENT_FEEDBACK_SFX_SHA = "6e29b7903f531efe62be39fadb6fff6d45d203b0017385e9d4316f23d8194cc3"
 # PR415 current-source headless Mail/Storage/Intro checks: 47760581622.
 # Combined desktop contact/audio revision passed current headless Mail,

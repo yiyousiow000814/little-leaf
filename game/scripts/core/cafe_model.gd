@@ -422,7 +422,11 @@ func navigation_cells()->Dictionary:
 		_navigation_signature=signature
 		_navigation_cells.clear()
 		for item in items:
-			for cell in furniture_cells(item):
+			var bounds=furniture_bounds(item)
+			if bounds.size==Vector2i.ONE:
+				if not _navigation_cells.has(bounds.position):_navigation_cells[bounds.position]=str(item.kind)!="rug"
+				continue
+			for cell in _bounds_cells(bounds):
 				if not _navigation_cells.has(cell):_navigation_cells[cell]=str(item.kind)!="rug"
 		# Live geometry caches must also notice direct replacement/mutation.
 		_wall_index_revision=-1;_collision_revision=-1
@@ -2898,7 +2902,10 @@ func _wall_warning_layout(rows:Array[Dictionary]=items,preview:bool=false)->Dict
 		if by_id.has(id):duplicate_ids=true
 		if not by_id.has(id):by_id[id]=cell;records[id]=item
 		if str(item.kind)!="rug":
-			for tile in furniture_cells(item):cells[tile]=true
+			var bounds=furniture_bounds(item)
+			if bounds.size==Vector2i.ONE:cells[bounds.position]=true
+			else:
+				for tile in _bounds_cells(bounds):cells[tile]=true
 		if str(item.kind)=="table":tables[id]=cell
 		if str(item.kind) in ["chair","bench"] and not seats.has(cell):seats[cell]=i
 	var live={};var linked={}

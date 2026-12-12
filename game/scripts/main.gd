@@ -1891,13 +1891,16 @@ func _idle_obstructs_guest(_point:Vector2,_guest:Dictionary)->bool:
 	# Compatibility helper: people can pass through other people.
 	return false
 
-func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vector2i:
+func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_claims:Dictionary={}) -> Vector2i:
 	_refresh_idle_homes()
+	var occupied=frame_claims.get("navigation_occupancy")
+	var geometry=frame_claims.get("route_geometry")
+	var geometry_key=hash(model.navigation_signature() if geometry==null else geometry)
 	var staff=staff_states[index]
 	var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 	var home:Vector2i=staff.get("idle_home_cell",Vector2i(-1,-1))
 	var station=model.get_item(int(staff.get("idle_home_id",-1)))
-	var physical_home_ok=allow_home and home!=Vector2i(-1,-1) and _staff_walkable(home) and not _static_service_path(from,home).is_empty()
+	var physical_home_ok=allow_home and home!=Vector2i(-1,-1) and _staff_walkable(home,occupied) and not _path_for_geometry(from,home,geometry_key).is_empty()
 	if staff.role=="chef" and bool(staff.get("on_duty",true)) and not station.is_empty():physical_home_ok=physical_home_ok and not model.edge_blocked(home,Vector2i(int(station.x),int(station.z)))
 	if staff.role=="chef" and bool(staff.get("on_duty",true)) and staff.job_kind=="" and not physical_home_ok and staff.blocked_reason=="" and model.count_service_kind("stove")==0:
 		staff.blocked_reason="Add a stove"
@@ -1907,18 +1910,18 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 			var record=service_guests[guest_id]
 			if record.plate_owner=="station" and int(record.plate_target_id)==int(station.id):
 				physical_home_ok=false;break
-	if physical_home_ok and _idle_cell_clear(home,index,claimed):
+	if physical_home_ok and _idle_cell_clear(home,index,claimed,occupied):
 		if float(staff.get("idle_return_delay",0.0))<=0.0:return home
 	else:staff.idle_return_delay=1.5
 	# Choose a free standing destination if the home is statically unavailable
 	# or reserved for work. The designated home never follows traffic.
 	# A valid current cell has distance zero and therefore wins the same
 	# nearest-cell ordering without enumerating the rest of the cafe.
-	if from.x>=1 and from.x<model.width and from.y>=0 and from.y<model.depth and not _is_station_workface(from) and _idle_cell_clear(from,index,claimed):
+	if from.x>=1 and from.x<model.width and from.y>=0 and from.y<model.depth and not _is_station_workface(from) and _idle_cell_clear(from,index,claimed,occupied):
 		var another_home=false
 		for peer in staff_states:
 			if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==from:another_home=true;break
-		if not another_home and not _static_service_path(from,from).is_empty():return from
+		if not another_home and not _path_for_geometry(from,from,geometry_key).is_empty():return from
 	# A saturated pool can otherwise repeat cold searches from this origin.
 	# This tree never outlives the fallback or enters the persistent pool.
 	var scope:Variant={} if static_service_trees.size()>=16 and not static_service_trees.has(from) and get_script().get_base_script()==null else null
@@ -1933,8 +1936,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true) -> Vecto
 	var bin_memo_revision:int=model.revision if exact_idle_model else -1
 	# No layout edits or yields inside this scan. Reuse the same first-item
 	# occupancy and geometry for every destination, including multi-cell items.
-	var occupied=model.navigation_cells()
-	var geometry_key=hash(model._navigation_signature)
+	if occupied==null:occupied=model.navigation_cells()
 	var station_ordinals={}
 	var bins=[]
 	for ordinal in model.items.size():
@@ -2113,7 +2115,7 @@ func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase
 			if action in ["sweeping","mopping"]:staff.art_target=floor_tasks.contact_target(floor_record,staff,action)
 	staff.art_station=staff.art_target
 
-func _staff_route_invalid(staff:Dictionary,geometry:Array)->bool:
+func _staff_route_invalid(staff:Dictionary,geometry:Array,occupied:Variant=null)->bool:
 	var cursor=int(staff.index)
 	# An exhausted route has no legs to validate. Keep its saved coordinates,
 	# but do not rehash them on every idle tick or certify a suffix not checked.
@@ -2124,7 +2126,7 @@ func _staff_route_invalid(staff:Dictionary,geometry:Array)->bool:
 	for index in range(cursor,staff.path.size()):
 		var cell:Vector2i=staff.path[index]
 		var next=Vector2(cell.x+.5,cell.y+.5)
-		if not _staff_walkable(cell) or model.segment_blocked(point,next):return true
+		if not _staff_walkable(cell,occupied) or model.segment_blocked(point,next):return true
 		point=next
 	staff.validated_route_signature=signature
 	return false
@@ -2188,7 +2190,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	# One selected geometry-valid endpoint per live task protects work from idle.
 	# Unselected alternatives and actor transit remain unreserved.
 	var navigation_occupancy=model.navigation_cells()
-	var route_geometry=model.navigation_signature()
+	var route_geometry=model._navigation_signature.duplicate()
 	var workfaces=[]
 	var stove_pickup_approaches: Array=[]
 	var geometry_work={} # Frame-local presentation evidence; never a reservation.
@@ -2208,7 +2210,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and model.service_kind(target.kind)=="stove":
 				# Keep a yielding chef out of the waiter's approach, including
 				# the adjacent tile where both workers would otherwise cross.
-				var approach:Array=staff.path if staff.destination==face and not _staff_route_invalid(staff,route_geometry) else _staff_route(index,face)
+				var approach:Array=staff.path if staff.destination==face and not _staff_route_invalid(staff,route_geometry,navigation_occupancy) else _staff_route(index,face)
 				for cell in approach:
 					if not stove_pickup_approaches.has(cell):stove_pickup_approaches.append(cell)
 				if not stove_pickup_approaches.has(from):stove_pickup_approaches.append(from)
@@ -2230,7 +2232,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		var target_item=_service_target(staff)
 		var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 		var idle_claims=workfaces+stove_pickup_approaches if staff.role=="chef" and not stove_pickup_approaches.is_empty() else workfaces
-		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,claimed+idle_claims)
+		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,claimed+idle_claims,true,front_claims)
 		var interaction_available=destination!=Vector2i(-1,-1)
 		var waiting_for_workspace=false
 		if staff.role=="chef" and staff.job_kind=="cook":
@@ -2255,7 +2257,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					if claim.get("cell",Vector2i(-1,-1))==planned[3] and bool(claim.get("productive",false)) and bool(claim.get("exclusive",false)) and not WorkClaims.task_conflicts(planned[0],claim.get("task",[])) and WorkClaims.conflicts(planned[4],claim):waiting_for_workspace=true;break
 			staff.blocked_reason="Waiting for the work space" if waiting_for_workspace else ("Waiting for the sink" if str(target_item.kind)=="sink" and not dishwashing.workface_available(staff,int(target_item.id)) else ("Floor cleanup side blocked · make space beside the mess in Decorate" if _is_floor_cleanup(staff) else ("Table service side blocked · make space beside the diner in Decorate" if str(target_item.kind)=="table" else "Work side blocked · make space in Decorate")));staff.blocked_target_id=int(target_item.id);staff.blocked_guest_id=int(staff.job_guest_id)
 		elif not target_item.is_empty(): staff.blocked_reason=""
-		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,model.service_kind(target_item.get("kind",""))!="stove")
+		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,model.service_kind(target_item.get("kind",""))!="stove",front_claims)
 		# v13 may restore an old avoidance timer; it has no effect on work now.
 		staff.yield_time=0.0
 		var claims_cell=(interaction_available and not target_item.is_empty()) or not workfaces.has(destination)
@@ -2265,7 +2267,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		_publish_work_peer(front_claims,index,destination)
 		if str(target_item.get("kind",""))=="sink" and destination!=model.workface_cell(target_item):front_claims[index]["lane"]=0
 		var at_destination=staff.pos.distance_to(Vector2(destination.x+.5,destination.y+.5))<.03
-		var route_invalid=_staff_route_invalid(staff,route_geometry)
+		var route_invalid=_staff_route_invalid(staff,route_geometry if front_claims.route_geometry!=null else model.navigation_signature(),front_claims.navigation_occupancy)
 		if route_invalid or staff.destination!=destination or (not at_destination and (staff.blocked_time>.25 or (not staff.path.is_empty() and staff.index>=staff.path.size()))):
 			staff.destination=destination
 			staff.path=_staff_route(index,destination)
@@ -2279,7 +2281,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			var point=Vector2(cell.x+.5,cell.y+.5)
 			var proposed=staff.pos.move_toward(point,delta*Model.STAFF_WALK_SPEED)
 			# Static obstacles remain solid; actor bodies and future legs do not.
-			var blocked=not _staff_walkable(cell,navigation_occupancy) or model.segment_blocked(staff.pos,point)
+			var blocked=not _staff_walkable(cell,front_claims.navigation_occupancy) or model.segment_blocked(staff.pos,point)
 			if not blocked:
 				var direction=point-staff.pos
 				if direction.length()>.005:
