@@ -29,6 +29,17 @@
 # Mail claim/render/UI 17/75/149 and Toolbar Help 2,348.
 # Report SHA256 d55ed02c3ed0a9e222fc0b1a16145a4ff3b024f676cf8c14898fba9e2d17d167.
 # The corresponding hosted run separately rejected the stale atlas manifest.
-CURRENT_MAIN_SHA256 = "2ef2b4ab9cfdf6a43fe72570b96c39712039f2c76ae8c2fd3df28b86030c691f"
-ENGINE_TESTED_COMMIT = "ee1095482319181755d9a28b6e704ce3e075a3b9"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48922290436"
+# CURRENT_MAIN_SHA256 = "2ef2b4ab9cfdf6a43fe72570b96c39712039f2c76ae8c2fd3df28b86030c691f"
+# ENGINE_TESTED_COMMIT = "ee1095482319181755d9a28b6e704ce3e075a3b9"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48922290436"
+
+# #534 occupancy reuse and indexed catalog. Windows Godot 4.6.3 official
+# passed 18 headless suites on cee18952 including Storage/UI 478/707, Mail
+# claim/render/UI 17/75/149, Toolbar 2348, work claims 195 and fresh service
+# 206. Independent review of the exact source report, SHA-256
+# b3c418f56708a00ea116e01955513eaecea0c62ef5b33295dd1fcc03ff544b01.
+# Frozen screenshots retain their original evidence. Hosted run below is
+# separate from these Windows checks.
+CURRENT_MAIN_SHA256 = "a5ec2f9f07fb215f071e7bddc4028f2998d9c342409661735c60d9fe8cbf5f77"
+ENGINE_TESTED_COMMIT = "cee189522c2eaec225b2608bbe7ad47c6163fc19"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48940189419"
