@@ -61,6 +61,25 @@ REVIEWED_BLOBS = {
     "game/scripts/rendering/moving_art_atlas.gd": "571531556691cc8cf49072f207d2538cd8e998d2",
 }
 
+# Reviewed together at the extension branch head. The menu contains
+# service metadata only. No new species or attachment is installed in
+# production. A different painter, menu or additional file reopens review.
+EXTENSION_REVISION = "17792ec0c126f0746db94355c1836482ef473f32"
+MENU = GAMEPLAY + "cafe_menu.gd"
+EXTENSION_BLOBS = {
+    VIEW: "26e9cf39e74adf98bbc831d85e8ae83ce6e26829",
+    ACTOR: "78b18cc0d61cd91315ca2a03fca6095d65ab34a2",
+    MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
+}
+
+
+def _extension_sources(root):
+    try:
+        return all(_blob_id((root / path).read_bytes()) == digest for path, digest in EXTENSION_BLOBS.items())
+    except OSError:
+        return False
+
+
 # Each row names a source producer and a distinguishing dependency or draw
 # operation. These anchors are a lower bound on discoverable identity.
 PAINTER_ASSETS = {
@@ -151,6 +170,8 @@ def _metadata(symbol, **facts):
 
 def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     """Return (asset rows, omissions to review) for procedural geometry."""
+    extended = _extension_sources(root)
+    reviewed = REVIEWED_BLOBS | EXTENSION_BLOBS if extended else REVIEWED_BLOBS
     records = {}
     issues = []
     texts = {}
@@ -160,9 +181,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         if key in records:
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
+        if extended and path in EXTENSION_BLOBS:
+            facts["reviewed_revision"] = EXTENSION_REVISION
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
-    for path, expected in REVIEWED_BLOBS.items():
+    for path, expected in reviewed.items():
         try:
             raw = (root / path).read_bytes()
             texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
@@ -172,6 +195,12 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         if _blob_id(raw) != expected:
             issues.append(f"{path}: producer changed since inventory review, new or removed assets may be unaccounted for")
 
+    if tracked_paths is not None:
+        tracked_paths = set(tracked_paths)
+        if extended:
+            if MENU not in tracked_paths:
+                issues.append(f"{MENU}: reviewed extension source is not tracked")
+            tracked_paths.discard(MENU)
     if tracked_paths is not None and _path_fingerprint(tracked_paths) != REVIEWED_PATH_FINGERPRINT:
         issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 

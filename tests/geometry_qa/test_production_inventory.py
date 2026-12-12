@@ -94,3 +94,21 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertIn(("scenery", "planting_fern"), keys)
             self.assertTrue(any("pocket indices" in issue for issue in issues))
             self.assertTrue(any("mat painter" in issue for issue in issues))
+
+    def test_menu_review_is_bound_to_both_painters(self):
+        from unittest.mock import patch
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _copy_sources(self.root, root, (inventory.ACTOR, inventory.VIEW))
+            menu = root / inventory.MENU
+            menu.parent.mkdir(exist_ok=True)
+            menu.write_bytes(b"extends RefCounted\n")
+            expected = {path: inventory._blob_id((root / path).read_bytes()) for path in inventory.EXTENSION_BLOBS}
+            with patch.object(inventory, "EXTENSION_BLOBS", expected):
+                self.assertTrue(inventory._extension_sources(root))
+                for path in expected:
+                    source = root / path
+                    content = source.read_bytes()
+                    source.write_bytes(content + b"# new geometry\n")
+                    self.assertFalse(inventory._extension_sources(root))
+                    source.write_bytes(content)
