@@ -48,6 +48,8 @@ const ArrivalBands=preload("res://scripts/gameplay/cafe_arrival_bands.gd")
 const Checkout=preload("res://scripts/gameplay/cafe_checkout.gd")
 const SAVE_SCHEMA = SaveContract.SCHEMA
 const SAVE_VERSION = SaveContract.VERSION
+# Older clients must reject settlement data they would discard on resave.
+const REVIEW_CHECKOUT = SaveContract.CHECKOUT_FORMAT + "+restaurant-review.v1"
 const INITIAL_COINS := 1200
 const BASE_WIDTH := Footprint.WIDTH
 const ORIGINAL_BASE_DEPTH := Footprint.LEGACY_DEPTH # Pre-v12 physical flooring only.
@@ -2163,6 +2165,7 @@ func save_data()->Dictionary:
 	# Match the active-service reader before touching either saved destination.
 	if not held_format and not active_guests.is_empty() and not _layout_has_access(items,depth,owned_parcels):
 		return _save_data_error("Saved layout blocks access to service stations")
+	if not review_policy.is_empty():data.checkout_format=REVIEW_CHECKOUT
 	return data
 
 
@@ -2181,6 +2184,13 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	if parse_result != OK or not json.data is Dictionary:
 		return _fail("Invalid reconstructed save JSON")
 	var data: Dictionary = json.data
+	if data.get("checkout_format")==REVIEW_CHECKOUT:
+		if review_policy.is_empty() or not data.has("restaurant_progress"):
+			return _fail("Economy review requires its policy and settlement record")
+		# The ordinary checkout payload still uses the existing codec.
+		data.checkout_format=SaveContract.CHECKOUT_FORMAT
+	elif data.has("restaurant_progress"):
+		return _fail("Unmarked economy review save")
 	if data.get("schema") != SAVE_SCHEMA or not _valid_int(data.get("version"), 1, SaveContract.STORAGE_VERSION) or not data.get("new_reconstruction") is bool or data.get("new_reconstruction") != true:
 		return _fail("This is not a supported reconstructed cafe save")
 	if not SaveContract.accepts_header(data):return _fail("Unsupported or foreign save format")
@@ -2340,7 +2350,6 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	# Imported openings keep their exact saved aperture and complete support.
 	var progress:Dictionary={}
 	if data.has("restaurant_progress"):
-		if review_policy.is_empty():return _fail("Economy review save requires its review policy")
 		var owned=validated+stock_check.storage.items+saved_sets.groups+stock_check.storage.dining_sets
 		progress=Progression.checked(data.restaurant_progress,runtime_state.customers,int(runtime_state.next_customer_id),int(data.served),owned)
 		if progress.is_empty():return _fail("Invalid restaurant progress")

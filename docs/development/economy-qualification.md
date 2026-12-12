@@ -78,5 +78,7 @@ goals at 0/25/75/150/250/375. Existing purchases remain available. Goals and
 recipe prerequisites have no live menu binding. A closed build can explicitly
 finance a missing essential for the exact shortfall with up to 50 per future
 payment. Stored equivalents preclude borrowing. Sales stay blocked while owed.
-The primary save path is excluded. Test older clients, cloud resaves, the player
-confirmation flow and current ownership integration before any activation.
+The primary save path is excluded. A review-only checkout marker makes old
+readers reject saves whose XP and debt they would otherwise discard. Test
+cloud resaves, the player confirmation flow and current ownership integration
+before any activation.

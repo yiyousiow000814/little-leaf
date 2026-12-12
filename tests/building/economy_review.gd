@@ -56,6 +56,16 @@ static func run(check:Callable):
 	check.call(not Rules.replace_missing(m,"stove",Vector2i(7,1),0,350),"no second loan")
 	m.finish_decoration_session()
 	check.call(m.save(PATH),"save replacement")
+	var financed=m.save_data()
+	check.call(not Model.SaveContract.accepts_header(financed) and not fresh({}).load_save(PATH),"old clients reject outstanding review debt")
+	for field in ["restaurant_progress","checkout_format"]:
+		var damaged=financed.duplicate(true)
+		damaged.erase(field)
+		var partial=FileAccess.open(PATH,FileAccess.WRITE)
+		partial.store_string(JSON.stringify(damaged))
+		partial.close()
+		check.call(not fresh(policy).load_save(PATH),"reject incomplete review "+field)
+	check.call(m.save(PATH),"restore financed review fixture")
 	m=fresh(policy)
 	check.call(m.load_save(PATH) and m.restaurant.principal==240 and m.set_operating_open(true),"reopen recovery")
 	var before=m.coins

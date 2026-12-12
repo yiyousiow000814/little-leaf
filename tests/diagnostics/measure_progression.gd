@@ -48,6 +48,17 @@ func run():
 		quit(2)
 		return
 	var policy=JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/economy-policy.json"))
+	var manual=start(policy)
+	var wallet=manual.model.coins
+	var mess=manual.floor_tasks.spawn(Vector2i(4,6),"banana")
+	var identity=manual.ground_mess_identity("floor",mess)
+	assert(manual.interaction.manual_cleanup._complete(identity))
+	assert(not manual.interaction.manual_cleanup._complete(identity))
+	await persist(manual)
+	manual=start(policy,true)
+	assert(manual.model.restaurant.manual==1 and manual.model.restaurant.xp==1 and manual.model.coins==wallet+1)
+	print("MANUAL_RELOAD_OK")
+	await persist(manual)
 	for legacy in [false,true]:
 		var g=start({} if legacy else policy)
 		advance(g,90)
