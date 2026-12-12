@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "897e2b382d8644e07921cf595bf1fe9b5dab186104a9d7145722180f9e2da841"
+CURRENT_ATLAS_MANIFEST_SHA = "67faeae14f6dc4f1495ad9e50c8c48ceef3f70a9bae0d2b8372e72aca7ce1c50"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -23,6 +23,16 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; d90370d+dining-",
+        "1d4fbce6eb5b644f229d0b1ae482c6a7b562be97918e4fd8898b3de3692bffe4 Godot 4.6.3 X11 llvmpipe "
+        "matched 3 regenerated and retained RGBA hashes. Receipt dfbe668dc9faf9f561affe132451138a77ad828688fca05708988dcbcce2428b",
+        (("scripts/gameplay/cafe_dining_sets.gd",
+          "1d4fbce6eb5b644f229d0b1ae482c6a7b562be97918e4fd8898b3de3692bffe4",
+          "300fe1979fd31f3700dbb02441cd0c96ba17406f4388755ef5e8bccf395a3dd3"),),
+        "897e2b382d8644e07921cf595bf1fe9b5dab186104a9d7145722180f9e2da841",
+        85,
+    ),
     AtlasRollback(
         "; Storefront and exterior polish source tree ",
         "f2474deabb783d0a8ae5bba57c4aa8cb5c253fea, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. "
