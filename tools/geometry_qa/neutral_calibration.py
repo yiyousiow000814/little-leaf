@@ -283,7 +283,7 @@ def measure_neutral(receipt, directory, *, expected_source_revision):
                "Approved species and facing-specific neutral proportions", CAPTURE_OBSERVER,
                "Landmark distances measured; anatomical proportion ranges remain open")
         record("GEO23", "joint-angles", "UNKNOWN", angles,
-               "Approved projected joint limits with articulated elbow and knee evidence", CAPTURE_OBSERVER,
+               "Reviewed neutral segment tilt ranges for the visible shoulder–hand and hip–foot axes", CAPTURE_OBSERVER,
                "Segment tilts from screen-down are available. Neutral arm and leg drawings do not expose intermediate joints.")
     statuses = {item.status for item in results if item.probe}
     capture_status = "FAIL" if "FAIL" in statuses else "PASS" if statuses == {"PASS"} and len(silhouettes) == 12 else "UNKNOWN"

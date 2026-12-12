@@ -268,7 +268,7 @@ def compare_anatomy(receipt, *, expected_source_revision):
                    probe=support.get("planted") is not False)
 
     for rule, case, reason in (
-        ("GEO21", "complete-skeleton", "Full body hierarchy and unarticulated knee policy require review"),
+        ("GEO21", "complete-skeleton", "Full hierarchy of visible anchors and attachment transforms requires review"),
         ("GEO22", "species-proportions", "No independently approved species head, torso and limb proportions"),
         ("GEO23", "species-joint-limits", "No independently approved projected joint limits by facing and action"),
         ("GEO24", "all-pose-limbs", "One grip and one neutral frame leave other poses and foreshortening unmeasured"),

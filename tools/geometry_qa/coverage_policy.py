@@ -4,13 +4,20 @@ from .report import CaseRequirement, CoverageContract, Exemption
 WORLD_UNITS = "docs/art-audio/ART_BIBLE.md#world-units-and-normal-scale-calibration"
 CAMERAS = ("landscape", "portrait", "wall_detail")
 
-# These two rows concern the global projection API. Individual asset coordinate
+# These three rows concern the global projection API. Individual asset coordinate
 # conventions, camera transitions, and rendered art have separate obligations.
 PROJECTION_CASES = {
     "GEO01": tuple(
         f"camera/{camera}/{case}"
         for camera in CAMERAS
         for case in ("viewport", "wall_detail", "ground_inverse")
+    ),
+    # Each fixture fixes viewport, pan, zoom, wall mode and the revealed
+    # plot. Measure both scale factors and both half-diamond axes.
+    "GEO02": tuple(
+        f"camera/{camera}/{case}"
+        for camera in CAMERAS
+        for case in ("map_size", "zoom", "ui_scale", "tile")
     ),
     "GEO03": tuple(f"camera/{camera}/projection" for camera in CAMERAS),
 }

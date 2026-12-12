@@ -42,7 +42,11 @@ class ProjectionPolicyTests(unittest.TestCase):
         self.capture = {"capture_kind": CAPTURE_KIND, "source_revision": REVISION,
                         "godot": "synthetic-rational-control", "cameras": []}
         for case, size, detail, origin, scale in CAMERAS:
+            zoom = {"landscape": Q(4, 5), "portrait": Q(5, 4), "wall_detail": Q(11, 10)}[case]
             self.capture["cameras"].append({
+                "map_size": (15, 12), "zoom": float(zoom),
+                "ui_scale": float(scale / zoom / (Q(31, 20) if detail else 1)),
+                "tile": tuple(float(scale * v) for v in GROUND_DIAMOND[1]),
                 "case": case, "viewport": size, "wall_detail": detail,
                 "ground_inverse": [inverse_ground(point, origin, scale)
                                    for point in ((38, 64), (-16, 725), (732.5, 341.25))],
@@ -67,18 +71,28 @@ class ProjectionPolicyTests(unittest.TestCase):
             (f"camera/{camera}/{case}", rule)
             for camera, *_ in CAMERAS
             for case, rule in (("viewport", "GEO01"), ("wall_detail", "GEO01"),
-                               ("ground_inverse", "GEO01"), ("projection", "GEO03"))
+                               ("ground_inverse", "GEO01"), ("map_size", "GEO02"),
+                               ("zoom", "GEO02"), ("ui_scale", "GEO02"), ("tile", "GEO02"),
+                               ("projection", "GEO03"))
         })
         self.assertTrue(all(row.qualification_ref == APPROVAL and row.revision == REVISION
                             and digest in row.evidence for row in rows if row.scope == "mandatory"))
-        self.assertEqual(projection["qualified_rule_ids"], ["GEO01", "GEO03"])
-        self.assertEqual(projection["counts"]["UNKNOWN"], 38)
+        self.assertEqual(projection["qualified_rule_ids"], ["GEO01", "GEO02", "GEO03"])
+        self.assertEqual(projection["counts"]["UNKNOWN"], 37)
         catalog = [ASSET, Asset("furniture:fixture", "furniture", "test catalog")]
         full = build_report(REVISION, catalog, rows, contract=coverage_contract(catalog))
         self.assertEqual(full["qualified_rule_ids"], [])
         self.assertEqual(full["rule_coverage"]["GEO03"], {
             "PASS": 1, "FAIL": 0, "UNKNOWN": 1, "NOT APPLICABLE": 0,
         })
+
+    def test_missing_scale_or_changed_detail_tile_cannot_qualify_units(self):
+        detail = self.capture["cameras"][-1]
+        scale = detail.pop("ui_scale")
+        self.assertEqual(self.reconcile()[2]["rule_coverage"]["GEO02"]["UNKNOWN"], 1)
+        detail["ui_scale"] = scale
+        detail["tile"] = [v * 154 / 155 for v in detail["tile"]]
+        self.assertEqual(self.reconcile()[2]["rule_coverage"]["GEO02"]["FAIL"], 1)
 
     def test_wrong_camera_mode_and_stale_provenance_do_not_qualify(self):
         self.capture["cameras"].pop()

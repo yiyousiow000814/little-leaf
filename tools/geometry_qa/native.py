@@ -31,6 +31,10 @@ class Mutation:
 
 MUTATIONS = (
     Mutation(
+        "wall detail unit scale", "scripts/rendering/illustrated_cafe.gd",
+        b"tile*=1.55", b"tile*=1.54", "GEO02", "camera/wall_detail/tile",
+    ),
+    Mutation(
         "projection angle", "scripts/rendering/illustrated_cafe.gd",
         b"(x+z)*tile.y)-Vector2(0,h*ui_scale",
         b"(x+z)*tile.y*0.85)-Vector2(0,h*ui_scale", "GEO03", "camera/landscape/projection",

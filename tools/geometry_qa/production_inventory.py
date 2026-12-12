@@ -63,11 +63,12 @@ REVIEWED_BLOBS = {
 
 # Reviewed together at the extension branch head. The menu contains
 # service metadata only. No new species or attachment is installed in
-# production. A different painter, menu or additional file reopens review.
-EXTENSION_REVISION = "17792ec0c126f0746db94355c1836482ef473f32"
+# production. Decor aliases reuse existing solid furniture painters.
+# A different painter, menu or additional file reopens review.
+EXTENSION_REVISION = "ee1095482319181755d9a28b6e704ce3e075a3b9"
 MENU = GAMEPLAY + "cafe_menu.gd"
 EXTENSION_BLOBS = {
-    VIEW: "26e9cf39e74adf98bbc831d85e8ae83ce6e26829",
+    VIEW: "c933da9b4c012f35567c07a1bd6845cf81b98908",
     ACTOR: "78b18cc0d61cd91315ca2a03fca6095d65ab34a2",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
 }

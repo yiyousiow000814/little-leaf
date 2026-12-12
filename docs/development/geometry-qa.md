@@ -113,7 +113,7 @@ outstanding production acceptance.
 | ID | Requirement | Existing coverage | Implementation | Qualification | Status | Remark |
 |---|---|---|---|---|---|---|
 | GEO01 | Coordinate System | Ground inverse and camera modes | kernel and API capture | Offline axes and inverses | Open | Capture on exact source |
-| GEO02 | Unit & Scale | World and furniture projection constants | unit scaling and capture | Offline basis ratio | Open | Physical scale references |
+| GEO02 | Unit & Scale | World and furniture projection constants | Three camera modes, both tile axes and scale factors | Rational fixtures and wall-detail scale mutation | Open | Asset-specific physical references |
 | GEO03 | Projection | Isometric axes and elevated projection | projection oracle and capture | Offline diamond and mutation | Open | Production coordinates and approved inclined edges |
 | GEO04 | Transformation | Camera and furniture rotations | affine transforms and capture | Offline round trips | Open | Runtime composition, retained pan and view transitions |
 | GEO05 | Pivot & Origin | Ground anchors and mirrored characters | anchor comparisons | Offline pivot mutation | Open | Measure per-family pivots and lifecycle |
