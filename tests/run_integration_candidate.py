@@ -155,6 +155,7 @@ SUITES = [
     ("test_compensation_inbox", "COMPENSATION_INBOX_RESULT"),
     ("test_stove_optional", "STOVE_OPTIONAL_RESULT"),
     ("test_stove_work_reservation", "STOVE_WORK_RESERVATION_RESULT"),
+    ("test_gentle_cooking", "GENTLE_COOKING_RESULT"),
     ("test_stove_reservation_ui", "STOVE_RESERVATION_UI_RESULT"),
     ("test_stove_pause_service", "STOVE_PAUSE_SERVICE_RESULT"),
     ("test_workface_ground_guidance", "WORKFACE_GROUND_GUIDANCE_RESULT"),

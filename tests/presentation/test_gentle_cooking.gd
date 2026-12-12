@@ -42,7 +42,8 @@ func run():
    var seconds=sample*.04
    var target=(ground+Furniture.stove_handle_points(rotation)[1]+Pose.vessel(seconds).pot)*Vector2(mirror,1)-Pose.body_weight(seconds)
    var grip=Pose.grip_pose(near,far,target,seconds)
-   check(grip.grip_error<.5,"Hand silhouette contacts actual moving grip")
+   var gap=grip.hand.distance_to(target)
+   check(gap<.5,"Cooking grip turn %d t=%.2fs expected <0.5 art px, measured %.6f from hand %s to handle %s"%[rotation,seconds,gap,grip.hand,target])
    check(absf(grip.shoulder.distance_to(grip.elbow)-Pose.UPPER_ARM)<.0001,"Grip upper arm length fixed")
    check(absf(grip.elbow.distance_to(grip.hand)-Pose.FOREARM)<.0001,"Grip forearm length fixed")
    check(grip.use_near==back,"Correct near/far arm chosen in every rotation")
