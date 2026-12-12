@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "37af09e1c61233acbea304de370081253bc23d3c1d8de9590b3e3f9526dc1e17"
+CURRENT_ATLAS_MANIFEST_SHA = "b193048ad3bbf620cc0480cfe625852a6f72e819e17e48412e11379d24e974e0"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,19 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Stationary background source tree ",
+        "e86b3b85bbd04d0d011c2288f5398826d0c0c239, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 1a96b7cc643d659dd628cef5f429f57e3b87caf05e2a598dcf9f9b62e1ccd012. The atlas images, imports and cells are byte-identical to main.",
+        (
+            (
+                "scripts/rendering/cafe_background_cache.gd",
+                "a5cd4dabbf31134bd33d3a24a930de9ebd02e01099d2bf71c1ef4f0a4784bb4c",
+                "11cb8b2ff175dc354533c1ce043c53520ea062797aca7a837c168520549d14fd",
+            ),
+        ),
+        "37af09e1c61233acbea304de370081253bc23d3c1d8de9590b3e3f9526dc1e17",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Stable native drawing slots source tree ",
         "c13a4619a9176b236bb4cc8c449c9a4d551ad0d5, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 3f14e9fc15a738f129fc0410560222a23a632145a56df151b8b951ec05ddeb48. The atlas images, imports and cells are byte-identical to main.",
