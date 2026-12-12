@@ -17,8 +17,11 @@ class Fixture extends Main:
 func _initialize():
 	run.call_deferred()
 
+func make_fixture():
+	return Fixture.new()
+
 func start(policy, resume=false):
-	var g=Fixture.new()
+	var g=make_fixture()
 	g.policy=policy
 	g.resume=resume
 	root.add_child(g)

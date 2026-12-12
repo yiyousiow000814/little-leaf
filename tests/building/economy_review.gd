@@ -58,6 +58,22 @@ static func run(check:Callable):
 	m.finish_decoration_session()
 	check.call(m.save(PATH),"save replacement")
 	var financed=m.save_data()
+	var decorated=fresh(policy)
+	check.call(decorated.load_save(PATH),"read financed fixture")
+	decorated.coins=2000
+	var decoration=decorated._next_item_id
+	check.call(decorated.place("plant",1,1),"unrelated paid receipt")
+	var redirected=decorated.save_data().duplicate(true)
+	redirected.restaurant_progress.financed=[decoration]
+	redirected.restaurant_progress.principal=1
+	var corrupt=FileAccess.open(PATH,FileAccess.WRITE)
+	corrupt.store_string(JSON.stringify(redirected))
+	corrupt.close()
+	var before_load=m.coins
+	check.call(not m.load_save(PATH) and m.coins==before_load and m.restaurant==financed.restaurant_progress and m.restaurant.principal==240,"refuse decoration collateral atomically")
+	var early=Rules.goals(decorated)[1]
+	check.call(early.owned and early.accessible and not early.unlocked and Rules.level(decorated)==1,"early purchase retains access without a level grant")
+	check.call(m.save(PATH),"restore original debt without decoration")
 	check.call(not Model.SaveContract.accepts_header(financed) and not fresh({}).load_save(PATH),"old clients reject outstanding review debt")
 	for field in ["restaurant_progress","checkout_format"]:
 		var damaged=financed.duplicate(true)

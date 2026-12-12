@@ -1,6 +1,11 @@
 extends "res://tests/diagnostics/measure_progression.gd"
 ## Continue the same live service clock across purchases, without resetting jobs.
 const First=preload("res://scripts/gameplay/cafe_first_guest.gd")
+var simulation_tick=0
+var replay_seed=540
+
+func checkpoint(_g,_events):
+	pass
 
 func purchase(g,key:String):
 	var m=g.model
@@ -30,6 +35,8 @@ func run():
 	var policy=JSON.parse_string(FileAccess.get_file_as_string(args[0]))
 	var path=Array(args[1].split(",",false))
 	if int(args[2])>0:policy.catalog.table_set=int(args[2])
+	if args.size()>5:replay_seed=int(args[5])
+	seed(replay_seed)
 	var g=start(policy)
 	var m=g.model
 	var costs=policy.catalog.duplicate()
@@ -38,7 +45,10 @@ func run():
 	var samples=[]
 	var payments=[]
 	var clock=Time.get_ticks_msec()
-	m.meal_completed.connect(func(id,amount):payments.append([id,amount]))
+	var timeline=[]
+	m.meal_completed.connect(func(id,amount):
+		payments.append([id,amount])
+		timeline.append([simulation_tick,id,amount]))
 	for minute in range(int(args[3])+1):
 		while not path.is_empty() and m.coins-m.wages_due>=int(costs[path[0]])+int(args[4]):
 			var key=path.pop_front()
@@ -46,13 +56,16 @@ func run():
 			assert(charge==int(costs[key]))
 			events.append([minute,key,charge,m.coins])
 		samples.append([minute,m.served,m.total_earned,m.total_wages_paid,m.wages_due,m.coins,m.restaurant.xp])
+		checkpoint(g,events)
 		if minute==int(args[3]):break
 		for tick in 600:
 			if m.first_guest_pending and m._arrival_elapsed+.100001>=m.ARRIVAL_INTERVAL:
 				m.first_guest_start=First.offscreen_start(g)
+			simulation_tick+=1
 			advance_tick(g)
 	print("INVEST ",JSON.stringify({"seat":m.price_of("table_set"),"plan":args[1],"events":events,"buffer":int(args[4]),
-		"samples":samples,"payments":payments,"ms":Time.get_ticks_msec()-clock}))
+		"samples":samples,"payments":payments,"timeline":timeline,"seed":replay_seed,
+		"ms":Time.get_ticks_msec()-clock}))
 	g.queue_free()
 	await process_frame
 	await process_frame

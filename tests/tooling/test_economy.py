@@ -20,6 +20,23 @@ def fixture():
 
 
 class Economy(unittest.TestCase):
+    def test_route_replay_rejects_false_success(self):
+        from tools.qualification.economy_replay import compare, result
+        done = 'INVEST {"ms":1}\n'
+        failure = ("ERROR: FATAL: Index p_index = 1 is out of bounds (count = 1).\n"
+                   "at: operator[] (./core/templates/local_vector.h:206)\n"
+                   "[0] _work_route_length (res://scripts/main.gd:1130)")
+        with self.assertRaisesRegex(ValueError, "LocalVector"):
+            result(done+failure, 0)
+        for log, code in (("",0), (done,1), (done*2,0), (done+"SCRIPT ERROR:",0)):
+            with self.assertRaises(ValueError):
+                result(log, code)
+        trace = [{"tick":0}, {"tick":600,"route":5}]
+        with self.assertRaisesRegex(ValueError, "tick 600"):
+            compare(trace, [trace[0], dict(trace[1], route=6)])
+        with self.assertRaises(ValueError):
+            compare(trace, trace[:1])
+
     def test_basic_catalog_and_investment_faults(self):
         from pathlib import Path
         from tools.qualification.economy_basic import validate_catalog, verify_path
@@ -36,6 +53,12 @@ class Economy(unittest.TestCase):
                    events=[[0,"plant",300,900],[0,"resell",-150,1050]],
                    samples=[[0,0,0,0,0,1050,0],[1,1,200,50,0,1200,5]])
         self.assertEqual(verify_path(row,config)["net"],150)
+        self.assertEqual(verify_path(dict(row,timeline=[[600,1,200]]),config)["xp"],5)
+        for timeline in ([], [[601,1,200]], [[1,2,200]], [[1,True,200]], [[0,1,200]]):
+            with self.assertRaises(ValueError):
+                verify_path(dict(row,timeline=timeline),config)
+        with self.assertRaises(ValueError):
+            verify_path(dict(row,events=[[False,"plant",300,900],row["events"][1]]),config)
         for change in (dict(payments=[[1,200]]*2),dict(buffer=901),dict(plan="plant,resell,resell",
                        events=row["events"]+[[1,"resell",-150,1350]])):
             with self.assertRaises(ValueError):
@@ -149,6 +172,7 @@ class Economy(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(curve, [starter, goal])
         for bad in [[goal], [starter, Goal("x", 2, requires=("x",))],
+                    [starter, Goal("early", 1, requires=("garden",)), goal],
                     [starter, Goal("soup", 2, ingredients=("pea",))]]:
             with self.assertRaises(ValueError):
                 validate([0, 25], bad)

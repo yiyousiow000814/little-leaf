@@ -79,15 +79,30 @@ def calibrate(rows):
 def verify_path(row, config):
     """Rebuild spend, payroll, receipts and restaurant XP from controller events."""
     catalog = dict(config["catalog"], table_set=row["seat"], parcel=10000, waiter=2200)
-    if row["seat"] % denomination(row["seat"]):
+    if type(row["seat"]) is not int or row["seat"] <= 0 or row["seat"] % denomination(row["seat"]):
         raise ValueError("invalid seat")
+    if type(row["buffer"]) is not int or row["buffer"] < 0:
+        raise ValueError("invalid reserve")
     events = list(row["events"])
+    for minute, key, charge, cash in events:
+        if any(type(x) is not int for x in (minute, charge, cash)) or minute < 0:
+            raise ValueError("invalid purchase")
     if [e[1] for e in events] != row["plan"].split(","):
         raise ValueError("unreached or unexpected purchase")
     if not row["samples"] or len({i for i,_ in row["payments"]}) != len(row["payments"]):
         raise ValueError("duplicate payment or missing path")
-    if any(type(i) is not int or i <= 0 or price != 200 for i,price in row["payments"]):
+    if any(type(i) is not int or i <= 0 or type(price) is not int or price != 200 for i,price in row["payments"]):
         raise ValueError("invalid settlement")
+    # Older receipts carry IDs but lack ticks. Never invent their payment times.
+    timeline = row.get("timeline", [])
+    if "timeline" in row:
+        if [[i, amount] for _, i, amount in timeline] != row["payments"]:
+            raise ValueError("settlement identity mismatch")
+        last = 1
+        for tick, i, amount in timeline:
+            if any(type(v) is not int for v in (tick, i, amount)) or tick < last:
+                raise ValueError("invalid settlement clock")
+            last = tick
     rate, wages, spent, count, plants = 50, 0, 0, 0, 0
     for minute, sample in enumerate(row["samples"]):
         t, served, gross, paid, debt, cash, xp = sample
@@ -97,6 +112,10 @@ def verify_path(row, config):
             wages += rate
         if t != minute or served < count or gross != served*200 or xp != served*config["reward"]:
             raise ValueError("service or reward drift")
+        if timeline and (served > len(timeline) or
+                         (served and timeline[served-1][0] > minute*600) or
+                         (served < len(timeline) and timeline[served][0] <= minute*600)):
+            raise ValueError("settlement outside service minute")
         count = served
         if paid+debt != wages or debt and cash:
             raise ValueError("payroll drift")

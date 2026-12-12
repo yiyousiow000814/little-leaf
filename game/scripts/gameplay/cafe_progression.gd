@@ -4,6 +4,7 @@ extends RefCounted
 const ESSENTIAL = ["stove", "beverage", "sink", "table_set"]
 const MAX_VALUE = 1000000000
 const PAYMENT_LIMIT = 50
+const Dining=preload("res://scripts/gameplay/cafe_dining_sets.gd")
 
 static func fresh(first:int, served:int)->Dictionary:
 	return {"format":1, "first":first, "served":served, "xp":0, "manual":0,
@@ -64,6 +65,17 @@ static func level(model)->int:
 			result += 1
 	return result
 
+static func owns_product(model, key:String)->bool:
+	if key=="starter":return true
+	if key=="parcel":return not model.owned_parcels.is_empty()
+	if model.is_dining_product(key):
+		for group in model.dining_sets + model.storage.dining_sets:
+			if group.variant==Dining.variant_for_product(key):return true
+	else:
+		for item in model.items + model.storage.items:
+			if item.kind==key:return true
+	return false
+
 static func goals(model)->Array:
 	var result = []
 	for i in model.review_policy.goals.size():
@@ -73,7 +85,10 @@ static func goals(model)->Array:
 			price = 0
 		if key == "parcel":
 			price = int(model.next_parcel().get("cost",-1))
-		result.append({"goal":key, "unlocked":i < level(model), "price":price,
+		var owned=owns_product(model,key)
+		# Reaching a milestone and retaining an earlier purchase are independent.
+		var unlocked=i < level(model)
+		result.append({"goal":key, "owned":owned, "unlocked":unlocked, "accessible":owned or unlocked, "price":price,
 			"affordable":price >= 0 and model.coins >= price})
 	return result
 
@@ -128,13 +143,23 @@ static func checked(raw, guests:Array, next:int, served:int, owned:Array)->Dicti
 	if result.pending.size()!=raw.pending.size():
 		return {}
 	var basis = 0
+	var replacements = {}
 	for id in raw.financed:
 		if not integer(id,1) or int(id) in result.financed:
 			return {}
 		var matches = owned.filter(func(item):return int(item.id)==int(id) and item.has("paid_cost"))
 		if matches.size()!=1:
 			return {}
-		basis += int(matches[0].paid_cost)
+		# Only replace_missing can originate collateral. A paid receipt alone
+		# does not make decoration, upgraded seating or duplicate loans valid.
+		var item=matches[0]
+		var kind=item.get("kind","")
+		if item.get("variant","")==Dining.variant_for_product("table_set"):
+			kind="table_set"
+		if kind not in ESSENTIAL or replacements.has(kind) or not integer(item.paid_cost,1):
+			return {}
+		replacements[kind]=true
+		basis += int(item.paid_cost)
 		result.financed.append(int(id))
 	if (raw.principal == 0) != result.financed.is_empty() or raw.principal > basis:
 		return {}

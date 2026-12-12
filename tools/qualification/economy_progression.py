@@ -32,9 +32,12 @@ def validate(curve, goals):
     names = {g.name for g in goals}
     if len(names) != len(goals) or {g.level for g in goals} != set(range(1, len(curve)+1)):
         raise ValueError("duplicate or empty milestone")
+    levels = {g.name: g.level for g in goals}
     for g in goals:
         natural(g.price)
         natural(g.level, 1)
+        if any(levels.get(key, g.level+1) > g.level for key in g.requires):
+            raise ValueError("missing or later milestone prerequisite")
         if g.ingredients and g.level != 1:
             raise ValueError("recipe double gate")
     available = {g.name for g in goals if g.level == 1 and not (

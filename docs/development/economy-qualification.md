@@ -63,6 +63,27 @@ Git. Verify with `python -m tools.qualification.economy_basic ../hours --paths .
 This keeps live staff, journeys and checkout running across Apply and hiring.
 The optional recipe snapshot check runs when the Foundation menu is present.
 
+## Reproduce the routing and recovery checks
+
+Run `python -m tools.qualification.economy_replay "$GODOT_BIN" ../stage ../decor-run`
+on an imported project containing tests. Two fresh profiles run 180,000 ticks
+each. Seed 540 is a new diagnostic control. The original concurrent failure
+at c14c155 did not capture an RNG state, exact tick or native instruction
+addresses. Preserve both engine logs and the last flushed minute of state.
+Use `--watch TICK` with a new output directory for individual queries. On the
+combined tree the replay also emits Foundation journey hashes. The controller
+intentionally caches by starting cell and topology across subcell centering.
+Only misses are recomputed. Even two identical completions cannot close an
+unexplained native crash.
+
+Use the debug editor with a disposable saveguard profile to run
+`res://tests/diagnostics/measure_essential_recovery.gd`. Both legacy saves
+must reopen, service payroll and clear the confirmed principal. To verify a
+transport, return the original debt and paid files as
+`{single,three}-{browser,cloud}-{debt,paid}.json` in that profile. Run again
+with `-- returned` for byte comparison, repeated reloads and resumed service.
+Only isolated review readers can accept those files. Do not use a live vault.
+
 ## Earlier retail control
 
 The [original fixture](../../tests/fixtures/economy-policy.json) overrides only proposed
