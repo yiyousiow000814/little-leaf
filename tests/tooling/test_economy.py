@@ -20,13 +20,37 @@ def fixture():
 
 
 class Economy(unittest.TestCase):
+    def test_merchandise_grid(self):
+        from tools.qualification.economy_rounding import neighbors, retail, Window
+        for n, expected in [(794, 800), (992, 1000), (2347, 2300), (18276, 18500),
+                            (99,100), (9999,10000), (99999,100000), (102505,103000)]:
+            self.assertEqual(retail(n), expected)
+        self.assertEqual(neighbors(827), [800,850])
+        self.assertEqual(neighbors(2347), [2300,2400])
+        self.assertEqual(retail(Fraction(46311,56), Window(814,850)), 850)
+        self.assertEqual(retail(Fraction(82499,100)), 800)
+        self.assertEqual(retail(Fraction(82501,100)), 850)
+        for n in [-1,0,True,99.5,10**9+1]:
+            with self.assertRaises(ValueError):
+                retail(n)
+        with self.assertRaises(ValueError):
+            retail(827, Window(814,849))
+
+    def test_reference_precision_and_relative_value(self):
+        from tools.qualification.economy import exact_quote
+        ref = references()
+        self.assertEqual(exact_quote(ref["table_set"], 7, "12.5", True)[1], Fraction(46311,56))
+        for value in range(1, 10001):
+            from tools.qualification.economy_rounding import retail
+            self.assertLessEqual(retail(value), retail(value+1))
+
     def test_basket_and_rounding(self):
         self.assertEqual(quote([Fraction(7, 4)], Fraction(7), 15), [8, 8, 8])
         self.assertEqual(quote([Fraction(70)], Fraction(7), 10, True), [100, 150, 200])
         refs = references()
         catalog = [dict(kind="register", price=0), dict(kind="table_set", price=280)]
         result = prices(catalog, POLICIES["A"], refs)
-        self.assertEqual(result["table_set"]["suggested"], 794)
+        self.assertEqual(result["table_set"]["suggested"], 800)
         self.assertTrue(result["table_set"]["outside"])
         for invalid in [0, -1, True, 1.2, 2**53]:
             with self.assertRaises(ValueError):

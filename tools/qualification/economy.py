@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from statistics import median
 
+from .economy_rounding import Window, retail, neighbors
 from .economy_progression import Goal, Progress, natural, validate
 
 HERE = Path(__file__).parent
@@ -27,19 +28,24 @@ def references():
     return result
 
 
-def quote(values, anchor, compression, kit=False):
+def exact_quote(values, anchor, compression, kit=False):
     # One chair removed from a two-chair kit. Its unknown share is 0..1/2.
     # Report the full uncertainty interval and use its midpoint share.
     if not values or min(values) <= 0 or anchor <= 0:
         raise ValueError("missing reference")
-    scale = Fraction(MEAL * natural(compression, 1), 100) / anchor
+    scale = Fraction(MEAL, 100) * Fraction(compression) / anchor
+    if scale <= 0:
+        raise ValueError("invalid compression")
     points = (min(values), median(values), max(values))
     shares = (Fraction(1, 2), Fraction(3, 4), 1) if kit else (1, 1, 1)
-    return [natural(int(v * scale * s + Fraction(1, 2)), 1)
-            for v, s in zip(points, shares)]
+    return [v * scale * s for v, s in zip(points, shares)]
 
 
-def prices(catalog, policy, refs):
+def quote(values, anchor, compression, kit=False):
+    return [natural(int(v + Fraction(1, 2)), 1) for v in exact_quote(values, anchor, compression, kit)]
+
+
+def prices(catalog, policy, refs, windows=None):
     result = {}
     for item in catalog:
         key = item["kind"]
@@ -54,11 +60,17 @@ def prices(catalog, policy, refs):
         if ref not in refs:
             raise ValueError("missing price reference: " + key)
         rate = policy["compression_percent"]
-        band = quote(refs[ref], median(refs["meal"]), rate, ref == "table_set") if rate else None
+        band = exact_quote(refs[ref], median(refs["meal"]), rate, ref == "table_set") if rate else None
         if style and rate:
             base = next(x["price"] for x in catalog if x["kind"] == ref)
-            band = [int(Fraction(x * live, base) + Fraction(1, 2)) for x in band]
-        result[key] = dict(live=live, suggested=band[1] if band else live, interval=band,
+            band = [x * live / base for x in band]
+        suggested = live
+        if band:
+            window = (windows or {}).get(key, Window())
+            suggested = retail(band[1], window)
+        result[key] = dict(live=live, suggested=suggested, exact=str(band[1]) if band else None,
+                           options=neighbors(band[1]) if band else [],
+                           interval=[int(x + Fraction(1, 2)) for x in band] if band else None,
                            outside=bool(band and not band[0] <= live <= band[2]), premium=style)
     return result
 
