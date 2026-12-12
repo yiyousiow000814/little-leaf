@@ -51,6 +51,15 @@
 # cafe_web_save.gd on Windows. No frozen capture or atlas was replaced.
 # Evidence SHA256 0572343725d26362d0034606b90b4b03b2a223bd07daaf7a9fe8781f172bfe7d
 # The first hosted run identifies the source before updating these pins.
-CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
-ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+# CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
+# ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+
+# PR #563 movement and service queries. Verified all nine engine archive
+# digests, synthetic merge and raw Main bytes. 164 suites passed 50,057,656
+# checks including Mail claim/render/UI 17/75/149, Storage/UI 1014/707,
+# fresh service 206 and work claims 204. Preflight rejected the previous
+# Main pin in this run. No change to frozen visual evidence.
+CURRENT_MAIN_SHA256 = "8b3eeb84747cdc8dd4d7cd0bceac690b6afcbe1ca9d70cb53acf2ca275a42bc6"
+ENGINE_TESTED_COMMIT = "c4cd9a6644e91443ddd153ad9054966c73313b8e"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48981584514"

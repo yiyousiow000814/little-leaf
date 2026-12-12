@@ -1287,9 +1287,8 @@ func _bin_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,cla
 	return best
 
 func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed=[],front_claims:Dictionary={})->Vector2i:
-	var intent=_work_intent(staff,item,from)
 	if str(item.get("kind",""))=="floor_disposal":
-		return from if _staff_walkable(from) and _work_cell_available(from,staff,intent,claimed,front_claims) else Vector2i(-1,-1)
+		return from if _staff_walkable(from) and _work_cell_available(from,staff,_work_intent(staff,item,from),claimed,front_claims) else Vector2i(-1,-1)
 	if staff.job_kind=="floor" and _is_floor_cleanup(staff):return floor_tasks.destination(staff,from,claimed,front_claims)
 	if _is_floor_cleanup(staff) and service_guests.has(int(staff.job_guest_id)):
 		staff.table_face_id=-1;staff.table_face_cell=Vector2i(-1,-1)
@@ -1303,7 +1302,7 @@ func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed
 		if staff.job_kind=="cleanup" and int(staff.job_step)==1:return dishwashing.drop_destination(staff,item,from,claimed,bool(front_claims.get("planning",false)),front_claims)
 		if not bool(front_claims.get("planning",false)) and not dishwashing.front_available(staff,item,claimed,front_claims):return Vector2i(-1,-1)
 	var cell=_service_cell(item,from,[],str(staff.role))
-	return cell if cell!=Vector2i(-1,-1) and _work_cell_available(cell,staff,intent,claimed,front_claims) else Vector2i(-1,-1)
+	return cell if cell!=Vector2i(-1,-1) and _work_cell_available(cell,staff,_work_intent(staff,item,from),claimed,front_claims) else Vector2i(-1,-1)
 
 func _update_floor_state(record:Dictionary):
 	var guest=record.guest
@@ -1536,8 +1535,14 @@ func _tick_live_service(delta: float):
 			entry.guest.elapsed=0.0 if entry.phase=="drinking" else minf(float(entry.guest.elapsed),entry.duration)
 	_sync_service_guests()
 
+# The movement pass already materializes first-item occupancy and the exact
+# route signature. Share them with nested helpers only until settlement.
+var _sweep_occupancy:Variant=null
+var _sweep_path_key:Variant=null
+
 func _staff_walkable(cell: Vector2i, occupied:Variant=null) -> bool:
 	if cell.x<1 or not model.is_floor_owned(cell): return false
+	if occupied==null:occupied=_sweep_occupancy
 	if occupied!=null:return not occupied.get(cell,false)
 	var item=model.item_at(cell.x,cell.y)
 	return item.is_empty() or str(item.kind)=="rug"
@@ -1551,7 +1556,7 @@ func _reset_static_service_routes(revision: int = -1) -> void:
 func _static_service_path(from: Vector2i, to: Vector2i) -> Array:
 	# Furniture-only reachability is stable while a layout is unchanged. Cache
 	# it with a hard size cap; actor bodies are not part of navigation.
-	return _path_for_geometry(from,to,hash(model.navigation_signature()))
+	return _path_for_geometry(from,to,_sweep_path_key if _sweep_path_key!=null else hash(model.navigation_signature()))
 
 func _path_for_geometry(from:Vector2i,to:Vector2i,geometry_key:int)->Array:
 	if static_service_revision!=geometry_key:
@@ -1683,6 +1688,9 @@ func _retire_service_station_references():
 	# These IDs locate unfinished physical work; completed meals do not keep
 	# an idle stove, pass or beverage station alive as historical provenance.
 	for record in service_guests.values():
+		# Retirement only clears station references. No owner scan is needed
+		# for a record that already has all three cleared.
+		if record.get("meal_station_id")==-1 and record.get("meal_pass_id")==-1 and record.get("drink_station_id")==-1:continue
 		if _layout_guest_held(int(record.guest.id)):continue
 		var needs_stove=record.plate_owner=="station"
 		var needs_pass=bool(record.pass_reserved) or record.plate_owner=="counter"
@@ -1979,7 +1987,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	_refresh_idle_homes()
 	var occupied=frame_claims.get("navigation_occupancy")
 	var geometry=frame_claims.get("route_geometry")
-	var geometry_key=hash(model.navigation_signature() if geometry==null else geometry)
+	var geometry_key=_sweep_path_key if _sweep_path_key!=null and geometry!=null else hash(model.navigation_signature() if geometry==null else geometry)
 	var staff=staff_states[index]
 	var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 	var home:Vector2i=staff.get("idle_home_cell",Vector2i(-1,-1))
@@ -2263,6 +2271,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	# Unselected alternatives and actor transit remain unreserved.
 	var navigation_occupancy=model.navigation_cells()
 	var route_geometry=model._navigation_signature.duplicate()
+	_sweep_occupancy=navigation_occupancy
+	_sweep_path_key=hash(route_geometry)
 	var workfaces=[]
 	var stove_pickup_approaches: Array=[]
 	var geometry_work={} # Frame-local presentation evidence; never a reservation.
@@ -2315,7 +2325,15 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					staff.work_endpoint=[[int(staff.job_guest_id),int(staff.job_token),int(staff.job_step),int(target_item.id),destination],route_geometry]
 			else:staff.work_wait_seconds=float(staff.get("work_wait_seconds",0.0))+delta
 		var unclaimed_position:Vector2=staff.pos
-		var unclaimed_destination=_service_destination(staff,target_item,from,[],front_claims) if not target_item.is_empty() else Vector2i(-1,-1)
+		# A successful order or cleaning choice pins the winning cell. Removing
+		# anonymous claims cannot invalidate that pin. Keep failed searches,
+		# station arbitration and the later post-movement contact check live.
+		var unclaimed_destination=Vector2i(-1,-1)
+		if not target_item.is_empty():
+			if interaction_available and (staff.job_kind=="order" or _is_floor_cleanup(staff)):
+				unclaimed_destination=destination
+			else:
+				unclaimed_destination=_service_destination(staff,target_item,from,[],front_claims)
 		if not target_item.is_empty() and unclaimed_destination==Vector2i(-1,-1):
 			var planned=geometry_work.get(index,[])
 			if not planned.is_empty() and planned[0]==WorkClaims.task(staff) and int(planned[1])==int(staff.job_step) and int(planned[2])==int(target_item.id):
@@ -2442,6 +2460,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if model.checkout_ready(guest,register_id):
 				_clear_service_job(staff)
 				# Settlement emits synchronously; listeners can edit the layout.
+				_sweep_occupancy=null
+				_sweep_path_key=null
 				front_claims.workface_layout=null
 				front_claims.checkout_cells=null
 				# Do not refresh model navigation (and the wall index) earlier than before.
@@ -2466,6 +2486,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if staff.job_kind=="brew":record.drink_done=true
 			record[{"order":"order_done","cook":"meal_ready","brew":"drink_ready","deliver_meal":"meal_done","deliver_drink":"drink_done","cleanup":"cleanup_done"}[staff.job_kind]]=true
 			_clear_service_job(staff)
+	_sweep_occupancy=null
+	_sweep_path_key=null
 	# The whole frame's real cooking and table contacts win ties at the deadline.
 	if delta>0.0:_resolve_meal_deadlines()
 
