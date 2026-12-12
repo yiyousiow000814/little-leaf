@@ -111,6 +111,7 @@ class Artist extends "res://scripts/rendering/illustrated_cafe.gd":
 
 var output: String
 var metadata = {}
+var occluded = []
 var masks: FileAccess
 
 func _initialize():
@@ -291,7 +292,18 @@ func run():
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		var image = viewport.get_texture().get_image()
-		if image == null or image.get_format() != Image.FORMAT_RGBA8 or not save_part(key, item, image, artist.pivot_px):
+		if image == null or image.get_format() != Image.FORMAT_RGBA8:
+			quit(1)
+			return
+		# Back-facing controls are omitted by the original painter and atlas.
+		if item.get("part") == "stove_controls" and item.turn in [1, 2]:
+			if image.get_used_rect().has_area():
+				printerr("Unexpected back-facing control ", key)
+				quit(1)
+				return
+			occluded.append(item.crop)
+			continue
+		if not save_part(key, item, image, artist.pivot_px):
 			printerr("Export failed at ", key)
 			quit(1)
 			return
@@ -329,7 +341,7 @@ func run():
 			"line":preload("res://scripts/rendering/illustrated_ground.gd").floor_line(style).to_html()}
 	var manifest = {"floors":floors, "revision":revision, "engine":Engine.get_version_info().string,
 		"scale":SCALE, "gutter":PAD, "alpha":"premultiplied", "coverage_sha256":FileAccess.get_sha256(stream),
-		"parts":metadata, "steam":steam}
+		"parts":metadata, "occluded":occluded, "steam":steam}
 	var json = FileAccess.open(output.path_join("parts.json"), FileAccess.WRITE)
 	if not json:
 		quit(1)
