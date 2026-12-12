@@ -238,8 +238,8 @@ def main():
         raise SystemExit("Use a new output directory to preserve prior evidence")
     qa = ROOT / "qa-project"
     qa.mkdir(exist_ok=True)
-    if qa.is_symlink():
-        raise RuntimeError("Disposable fixture root cannot be a symlink")
+    if qa.is_symlink() or qa.resolve() != qa.parent.resolve() / qa.name:
+        raise RuntimeError("Disposable fixture root cannot be a symlink or junction")
     godot = os.environ.get("GODOT_BIN", "godot")
     report = {"mode": "headless engine only", "source_commit": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
                     capture_output=True, text=True).stdout.strip() or "source archive",

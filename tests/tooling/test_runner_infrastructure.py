@@ -269,7 +269,12 @@ class RunnerInfrastructureTests(unittest.TestCase):
     def test_symlink_fixture_root_is_rejected(self):
         outside = Path(self.temp.name) / 'outside'
         outside.mkdir()
-        (self.root / 'qa-project').symlink_to(outside, target_is_directory=True)
+        if os.name == 'nt':
+            subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J', 'qa-project', str(outside)],
+                           cwd=self.root, check=True, capture_output=True)
+            self.assertTrue((self.root / 'qa-project').samefile(outside))
+        else:
+            (self.root / 'qa-project').symlink_to(outside, target_is_directory=True)
         with mock.patch('sys.argv', self.argv), self.assertRaisesRegex(RuntimeError, 'cannot be a symlink'):
             self.runner.main()
         self.assertEqual(list(outside.iterdir()), [])
