@@ -26,6 +26,7 @@
 
 - **CI10 Main Web CI** ([PR #502](https://github.com/yiyousiow000814/little-leaf/pull/502)). The timing record compares five and nine native shards and tracks full Guard-to-Gate duration separately from runner queueing.
 
+- **Software rendering** ([PR #553](https://github.com/yiyousiow000814/little-leaf/pull/553)). Review stationary background reuse for Linux llvmpipe. [Two-table service](https://github.com/yiyousiow000814/little-leaf/issues/528) remains below 60 FPS. Hardware and Web retain direct drawing.
 - **Full-scene Web rendering** ([PR #506](https://github.com/yiyousiow000814/little-leaf/pull/506)). The Web floor-stroke optimization is merged. [PR #507](https://github.com/yiyousiow000814/little-leaf/pull/507) evaluates the independent staff simulation follow-up. The 60 FPS target, asset expansion and physical-device qualification remain open.
 
 ### 持续有效的产品范围补充
