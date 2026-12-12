@@ -54,6 +54,8 @@ if __name__ == "__main__":
             or len({p.resolve() for p in paths}) != len(paths)):
         parser.error("Use balanced independent pairs and at least two runs per arm")
     if not args.diagnostic:
+        if any(path.name != "result.json" for path in paths):
+            parser.error("Only the verified result.json may enter a gameplay pool")
         from verify_frames import qualify, read
         from test_integrity import enforce
         witnesses = json.loads(args.witnesses.read_bytes())
