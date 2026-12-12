@@ -1,11 +1,90 @@
 """Stage real filesystem fixtures through the production source layout API."""
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
 from tools.build.project_layout import stage_project
+
+
+def check_resource_metadata(root, paths):
+    """Check tracked Godot sidecars before any editor import can rewrite them."""
+    owners = {}
+    for name in sorted(paths):
+        path = PurePosixPath(name)
+        if requires_raw_input(path) and name + ".import" not in paths:
+            raise ValueError(f"{name}: missing raw HUD import")
+        if path.suffix not in (".uid", ".import"):
+            continue
+        source = path.with_suffix("").as_posix()
+        if source not in paths:
+            raise ValueError(f"{name}: missing tracked source")
+        text = (root / name).read_text(encoding="utf-8")
+        if path.suffix == ".import":
+            if re.findall(r'^source_file="([^"]+)"$', text, re.M) != ["res://" + source]:
+                raise ValueError(f"{name}: incorrect source_file")
+            importers = re.findall(r'^importer="([^"]+)"$', text, re.M)
+            if len(importers) != 1:
+                raise ValueError(f"{name}: expected one importer")
+            if importers == ["keep"]:
+                continue
+            if requires_raw_input(path.with_suffix("")):
+                raise ValueError(f"{name}: raw HUD input requires importer=keep")
+            ids = re.findall(r'^uid="([^"]+)"$', text, re.M)
+        else:
+            ids = [text.strip()]
+        if len(ids) != 1 or not re.fullmatch(r"uid://[a-z0-9]+", ids[0]):
+            raise ValueError(f"{name}: invalid UID")
+        if ids[0] in owners:
+            raise ValueError(f"{name}: duplicate UID with {owners[ids[0]]}")
+        owners[ids[0]] = name
+
+
+def requires_raw_input(path):
+    # CafeHud reads these as bytes or loads the actual font file.
+    if path.suffix in (".png", ".svg"):
+        return path.as_posix().startswith(("assets/ui/wood_hud/", "assets/ui/fidelity_hud/"))
+    return path.as_posix() in ("assets/fonts/Nunito-Variable.ttf", "assets/fonts/Nunito-ExtraBold.ttf")
+
+
+class ProjectResourceTests(unittest.TestCase):
+    def test_tracked_game_resources(self):
+        game = Path(__file__).resolve().parents[2] / "game"
+        files = subprocess.check_output(["git", "ls-files", "-z"], cwd=game)
+        paths = set(files.decode("utf-8").split("\0")) - {""}
+        self.assertIn("project.godot", paths)
+        check_resource_metadata(game, paths)
+
+    def test_editor_repair_cannot_hide_broken_inputs(self):
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            image = "assets/ui/fidelity_hud/face.png"
+            sidecar = root / (image + ".import")
+            sidecar.parent.mkdir(parents=True)
+            original = f'[remap]\nimporter="keep"\n[deps]\nsource_file="res://{image}"\n'
+            sidecar.write_text(original, encoding="utf-8")
+            script = root / "actor.gd.uid"
+            script.write_text("uid://abc\n", encoding="utf-8")
+            paths = {image, image + ".import", "actor.gd", "actor.gd.uid"}
+            check_resource_metadata(root, paths)
+            for removed, error in (("actor.gd", "missing tracked source"),
+                                   (image + ".import", "missing raw HUD import")):
+                with self.assertRaisesRegex(ValueError, error):
+                    check_resource_metadata(root, paths - {removed})
+            for changed, error in (("keep", "importer=keep"), (image, "incorrect source_file")):
+                sidecar.write_text(original.replace(changed, "wrong"), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, error):
+                    check_resource_metadata(root, paths)
+            sidecar.write_text(original, encoding="utf-8")
+            imported = 'importer="texture"\nuid="uid://abc"\nsource_file="res://tile.png"\n'
+            (root / "tile.png.import").write_text(imported, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate UID"):
+                check_resource_metadata(root, paths | {"tile.png", "tile.png.import"})
+            script.write_text("bad-uid\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid UID"):
+                check_resource_metadata(root, paths)
 
 
 class ProjectStagingBoundaryTests(unittest.TestCase):

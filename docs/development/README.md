@@ -89,7 +89,9 @@ At task closeout, enumerate every remote branch page and every open, closed and 
 
 ## Project files
 
-Keep asset inputs, `.import` settings and script `.uid` files tracked. Some fonts and HUD assets use `importer="keep"`; preserve those settings. Generated `.godot/` files, exports and player saves stay out of Git.
+Track inputs and sidecars. [Resource checks](../../tests/tooling/test_project_staging_boundaries.py)
+verify tracked import paths, raw HUD inputs and UID ownership. Keep caches,
+exports and player saves out of Git.
 
 See [assets and licenses](../art-audio/README.md) before reusing or distributing content. Older review notes and recovery records are in the [archive](../testing/history/README.md).
 
