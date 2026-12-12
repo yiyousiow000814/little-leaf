@@ -167,7 +167,11 @@ func _ready():
 	_connect_model_events()
 	_rebuild_room()
 	_rebuild_furniture()
-	illustration=Illustration.new()
+	var bundle = ProjectSettings.get_setting("little_leaf/render/planes_sha256", "")
+	if bundle is String and not bundle.is_empty():
+		illustration = preload("res://scripts/rendering/asset_cafe.gd").create(bundle)
+	if illustration == null:
+		illustration = Illustration.new()
 	illustration.game=self
 	add_child(illustration)
 	if fresh_start:illustration.focus_fresh_start()

@@ -46,13 +46,35 @@ def inspect(frames):
             raise ValueError(f"frozen world at {i}")
 
 
+# Admission is scoped to reviewed compiler outputs, including the optional
+# replacement textures. A walls-only replay cannot qualify the shirt pack.
+WALL_PACK = "9d074c7878ac724b29a3ae033305c517b44930b4d37af45ba39b51ee7bc6bd65"
+CLOTHING_PACK = "555a162392900b6208bec3c06ac35f4b2e1ecb5f9cf093fc630b427662fb53ca"
+RIBBONS = "59f0c9bbd982fcffd3a2a899cc1a4b29837dc40ad24983156044bf0c1361e5d5"
+
+
+def check_planes(row):
+    assets = row["supervision"]["assets"]
+    require(assets.get("steam.bin") == RIBBONS, "wrong steam")
+    pack = assets.get("cafe_planes.bin")
+    require(pack in (WALL_PACK, CLOTHING_PACK), "unreviewed wall pack")
+    if pack == WALL_PACK:
+        require(row["sprites"] == [0, 0, 0, {}], "unexpected sprite substitution")
+        return
+    offered, resident, builds, calls = row["sprites"]
+    require(offered == 67 and 0 < resident == builds == len(calls) <= offered, "sprite lifetime")
+    require(all(type(v) is int and v > 0 for v in calls.values()), "empty draw")
+    require("ring" in calls and all(any(key.startswith(prefix) for key in calls)
+            for prefix in ("register-", "shirt-", "apron-")), "unused sprite family")
+
+
 def read(directory):
     row = json.loads((directory / "result.json").read_text(encoding="utf-8"))
     guard = row.get("supervision")
     require(guard and guard["source"] and not guard["hidden"], "missing supervision or hidden layers")
     require(not row["errors"] and not row["info"][1] and not row["info"][3], "incomplete run")
     *switches, mode = guard["scenario"].split("_")
-    require(not set(switches)-{"watch","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
+    require(not set(switches)-{"watch","planes","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
             "forbidden variant")
     require(row["switches"] == switches and row["renderer"], "different switch set")
     require(row["camera_digest"][0] == 396 and len(row["camera_digest"][1]) == 64, "incomplete camera")
@@ -62,6 +84,12 @@ def read(directory):
         require(row["actors"] > 0 and row["layers"] > 0 and guard["assets"], "missing assets")
         if mode.startswith("G"):
             require(row["dining"][0] > 0 and row["detail"][1] > 0 and row["ground"][0] > 0, "incomplete G")
+    if mode.endswith("M"):
+        require(row.get("live_frames") == 150, "stale or missing native draw")
+    if "planes" in switches:
+        check_planes(row)
+        count, fallback, _, ribbons, witnessed = row["planes"]
+        require(count == 84 and witnessed == 150 and not fallback and ribbons and mode.endswith("M"), "missing live components")
     if "native" in switches:
         require(row["vertical"][0] >= 150 and row["vertical"][1] == 0, "inactive terrain")
     require(row["start"] == guard["phases"][-2][2], "unexpected first frame")
@@ -114,7 +142,7 @@ def qualify(measured, replay, reference, expected_digest):
         require(check["scenario"] == "watch_"+source["scenario"], "different experiment")
         require(check["assets"] == source["assets"] and check["source"] == source["source"], "different build")
         require(signature(row) == signature(timed), "different endpoints")
-        for key in ("renderer","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical"):
+        for key in ("renderer","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","planes","sprites","decoded_bytes","live_frames"):
             if key == "painter":
                 require({k:v for k,v in row.get(key, {}).items() if k != "usec"} ==
                         {k:v for k,v in timed.get(key, {}).items() if k != "usec"}, "different painter")

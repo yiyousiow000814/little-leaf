@@ -575,7 +575,7 @@ func run():
  flags.resize(flags.size()-1)
  report["switches"]=Array(flags)
  reuse_enabled="reuse" in flags
- for flag in flags:require(flag in ["pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
+ for flag in flags:require(flag in ["planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
  wide=job.begins_with("F")
  if job.begins_with("G"):ground_assets=preload("res://ground_assets.gd").new()
  joint_probe=ground_assets!=null or job.begins_with("J")
@@ -618,9 +618,15 @@ func run():
  if job in ["V","Z"]:stage_hide=OS.get_environment("LEAF_ISOLATE")
  if job in ["bake","Z","M","P","U","E","V"]:
   seed(13017)
+  if "planes" in flags:
+   require(job in ["M","Z"],"Expected the live artist")
+   ProjectSettings.set_setting("little_leaf/render/planes_sha256",FileAccess.get_file_as_string("res://planes.sha").strip_edges())
   game=SyntheticMain.new()
   get_tree().root.add_child(game)
   art=game.illustration
+  if "planes" in flags:
+   ProjectSettings.set_setting("little_leaf/render/planes_sha256",null)
+   require(art.get_script()==preload("res://scripts/rendering/asset_cafe.gd") and art.ribbons,"Missing live components")
   if "steam" in flags:
    var asset=preload("res://scripts/rendering/asset_steam.gd")
    var digest=FileAccess.get_file_as_string("res://steam.sha")
@@ -742,10 +748,28 @@ func run():
  if diagnostic or guard.fault:phase="suppression"
  elif guard.replay or job in ["V","Z"] or "photo" in flags:phase="visual"
  guard.phase(phase)
+ var live_planes="planes" in flags
+ var plane_frames=0
+ var live_artist=job in ["M","Z"] and not diagnostic
+ var generation=-1
+ var witnessed=0
  var last=Time.get_ticks_usec()
  for n in N:
   await RenderingServer.frame_post_draw
   var now=Time.get_ticks_usec()
+  if live_artist:
+   # A stale draw list must not pass just because the previous scene was visible.
+   var frame=art.canvas_stream.frame_id
+   if frame!=generation and art.is_visible_in_tree() and art.modulate.a>0 and not art._visible_objects.is_empty():
+    var slot=art._visible_objects[n%art._visible_objects.size()]
+    if slot.generation==frame and slot.is_visible_in_tree() and slot.modulate.a>0:
+     witnessed+=1
+   generation=frame
+  if live_planes:
+   if art.is_visible_in_tree() and art.selected and art.plane_count==game.model.built_walls.size()*4 and art.fallback_count==0 and art.ribbons:
+    plane_frames+=1
+   else:
+    guard.failures.append(n)
   if guard.replay:guard.sample(self,n)
   if joint_probe and job=="Z":trace_web(art.live_rows())
   phase_samples.append([camera_us,collect-input_us,input_us,traffic_us,depth_us,rig_us])
@@ -785,6 +809,14 @@ func run():
   art.background_cache=candidate.original
   candidate.release()
   require(candidate.pages.is_empty() and not candidate.canvas.is_valid(),"Terrain leaked")
+ if live_artist:
+  report["live_frames"]=witnessed
+  require(witnessed==N,"Stale or hidden native slot")
+ if "planes" in flags:
+  report["decoded_bytes"]=art.decoded_bytes
+  report["sprites"]=[art.sprite_bytes.size(),art.sprites.size(),art.sprite_builds,art.sprite_draws]
+  report["planes"]=[art.plane_count,art.fallback_count,art.switches,art.ribbons,plane_frames]
+  require(plane_frames==N and art.plane_count>0 and art.fallback_count==0,"Unexpected plane fallback")
  report["isolated"]=stage_hide
  report["actors"]=high_water
  if sweep:

@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-SOURCE="05d5ff2c60943f843fc8dd4495529f74fa0198bc"
+SOURCE="a7e3fc28eda6317d7285814739160bfb59705993"
 PIN="fdaa593e77479eb20d2b2a3730d995e3f8bc3268"
 
 
@@ -93,11 +93,12 @@ def adapt(src,d,contract):
  shutil.copytree(src,d,ignore=shutil.ignore_patterns(".godot","export_templates"))
  for f in ["wall_apron.gd","supervision.gd","perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd","land_bake.gd","land_view.gd","sprite_pages.gd","limb_patch.gd","dining_detail.gd","ground_assets.gd","floor_strip.gdshader"]:
   shutil.copyfile(HERE/f,d/f)
- for name in ["asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
+ shutil.copyfile(ROOT/"game/scripts/main.gd",d/"scripts/main.gd")
+ for name in ["asset_cafe.gd", "asset_cafe.gd.uid", "asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
   source=ROOT/"game/scripts/rendering"/name
   if source.is_file():shutil.copyfile(source,d/"scripts/rendering"/name)
  identity=hashlib.sha256()
- for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",*d.glob("scripts/rendering/asset_*.gd")]):
+ for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",*d.glob("scripts/rendering/asset_*.gd")]):
   identity.update(f.name.encode()+b"\\0"+f.read_bytes())
  (d/"candidate.sha").write_text(SOURCE+"/"+identity.hexdigest())
  axes=contract["world_half_axes"]
@@ -107,7 +108,7 @@ def adapt(src,d,contract):
  p=d/"project.godot"
  p.write_text(p.read_text().replace('run/main_scene="res://main.tscn"','run/main_scene="res://perf_web.tscn"'))
  p=d/'export_presets.cfg'
- p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="candidate.sha,steam.bin,steam.sha,terrain.json,ground_scene_live.bin,ground_live.bin,dining_live.bin,detail_live.bin,exterior.json,exterior_live.json,ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
+ p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="candidate.sha,cafe_planes.bin,planes.sha,steam.bin,steam.sha,terrain.json,ground_scene_live.bin,ground_live.bin,dining_live.bin,detail_live.bin,exterior.json,exterior_live.json,ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
  for file in ['illustrated_cafe','directional_character_art']:
   rel=Path('scripts/rendering')/(file+'.gd')
   z=(src/rel).read_text()
@@ -241,16 +242,25 @@ def main():
  parser.add_argument("arms",nargs="*",default=["bake","V","A","B","C","D","E","M"])
  parser.add_argument("--requests",type=Path,help="Rejected WLLong result for a new WLbake")
  parser.add_argument("--engine",default=os.environ.get("GODOT_BIN","godot"))
+ parser.add_argument("--planes",type=Path,help="Trusted compiled #567 wall bundle")
+ parser.add_argument("--steam",type=Path,help="Matching #566 original ribbon arrays")
  args=parser.parse_args()
  root=args.scratch.resolve()
  if root.exists() or root.is_relative_to(ROOT):
   parser.error("Use a fresh scratch directory outside this repository")
  project=root/"stage"
  stage(project)
+ if args.planes:
+  if not args.steam:parser.error("The live comparison requires matching steam")
+  shutil.copyfile(args.planes,project/"cafe_planes.bin")
+  shutil.copyfile(args.steam,project/"steam.bin")
+  (project/"planes.sha").write_text(hashlib.sha256(args.planes.read_bytes()).hexdigest())
  for scenario in ["import"]+args.arms:
   *variants,arm=scenario.split("_")
-  if set(variants)-set("zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
+  if set(variants)-set("planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
    parser.error("Invalid experiment")
+  if "planes" in variants and (not args.planes or arm not in ("WM","WLM","W104M","W104Z","GZ","GLZ")):
+   parser.error("Use --planes and a live M or Z scenario")
   if variants and arm.endswith("bake"):parser.error("Use the canonical bake")
   if "native" in variants and arm not in ["WM","WLM","GZ","GLZ"]:parser.error("Expected original renderer")
   population=next((str(n) for n in [13,26,104] if arm.startswith("W"+str(n))),"")

@@ -59,7 +59,7 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_optional_art_consumers_are_reviewed_individually(self):
         from tools.geometry_qa.asset_sources import generator
 
-        for name, symbol in (("exterior", "select"), ("terrain", "select"), ("steam", "install")):
+        for name, symbol in (("exterior", "select"), ("terrain", "select"), ("steam", "install"), ("cafe", "create")):
             path = inventory.RENDERING + f"asset_{name}.gd"
             with self.subTest(path=path), TemporaryDirectory() as directory:
                 root = Path(directory)

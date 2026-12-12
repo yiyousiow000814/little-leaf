@@ -17,7 +17,7 @@ from .visibility import _png_chunks
 # Each entry point is checked in its own script. A moved or missing
 # implementation must be reconciled before registration.
 _ROLES = {
-    "retained drawing assets": "asset_exterior.select asset_terrain.select asset_steam.install",
+    "retained drawing assets": "asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
     "interaction": """cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell

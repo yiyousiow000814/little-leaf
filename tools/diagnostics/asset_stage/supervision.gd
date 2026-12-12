@@ -39,6 +39,7 @@ func setup(controller,mode):
  elif stem.begins_with("W") and stem.ends_with("Ek"):
   names=["land"+suffix,"terrain"+suffix]
  elif stem in ["QE","QLE"]:names=["shift.bin" if live else "world.bin"]
+ if arm.contains("planes_"):names.append_array(["cafe_planes.bin","steam.bin"])
  if arm.contains("native_"):names.append("terrain"+suffix)
  if arm.contains("steam_"):names.append("steam.bin")
  if arm.contains("split_"):names.append("exterior"+("_live" if live else "")+".json")
