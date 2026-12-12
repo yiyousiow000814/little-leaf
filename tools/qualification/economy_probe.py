@@ -12,19 +12,23 @@ PROBE = ROOT / "tests/diagnostics/measure_economy.gd"
 LAYOUTS = "starter seat far decor debt stove chef waiter land mature slow sparse".split()
 
 
-def collect(exe, layout, seed, minutes):
+def execute(exe, script, args, marker, timeout):
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, HOME=home, APPDATA=home, LOCALAPPDATA=home,
                    XDG_DATA_HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home)
-        cmd = [exe, "--headless", "--path", ROOT / "game", "--script", PROBE,
-               "--", layout, str(seed), str(minutes * 60)]
+        cmd = [exe, "--headless", "--path", ROOT / "game", "--script", script, "--", *args]
         run = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                             timeout=max(120, minutes * 5), encoding="utf-8")
+                             timeout=timeout, encoding="utf-8")
     prefix = json.loads((ROOT / "tools/ci/toolchain.json").read_text())["godot"]["runtime_prefix"]
     if run.returncode or prefix not in run.stdout or any(
             token in run.stdout for token in ("ERROR:", "WARNING:", "SCRIPT ERROR")):
-        raise RuntimeError(f"{layout} {seed}: {run.stdout[-1000:]}")
-    receipt, = [json.loads(line[8:]) for line in run.stdout.splitlines() if line.startswith("ECONOMY ")]
+        raise RuntimeError(f"{script} {args}: {run.stdout[-1000:]}")
+    receipt, = [json.loads(line[len(marker):]) for line in run.stdout.splitlines() if line.startswith(marker)]
+    return receipt
+
+
+def collect(exe, layout, seed, minutes):
+    receipt = execute(exe, PROBE, [layout, str(seed), str(minutes * 60)], "ECONOMY ", max(120, minutes * 5))
     if len(receipt["samples"]) != minutes or (receipt["layout"], receipt["seed"]) != (layout, seed):
         raise ValueError("incomplete run")
     receipt["revision"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -41,6 +45,9 @@ if __name__ == "__main__":
     parser.add_argument("--layouts", choices=LAYOUTS, nargs="+", default=LAYOUTS)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+
+    sale = execute(args.godot, PROBE.with_name("measure_resale.gd"), [], "RESALE ", 60)
+    (args.output / "resale.json").write_text(json.dumps(sale), encoding="utf-8")
 
     def measure(pair):
         layout, seed = pair

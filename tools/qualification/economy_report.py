@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from .economy import MEAL, POLICIES, RESERVE, audit, prices, reconcile_long, references, replay
+from .economy import MEAL, POLICIES, RESERVE, audit, audit_sales, prices, reconcile_long, references, replay
 from .economy_probe import LAYOUTS
 
 PAIRS = {"seat": "starter", "far": "starter", "stove": "seat", "chef": "stove",
@@ -114,16 +114,24 @@ def summarize(group):
 
 
 def report(source, out, long_source=None):
+    sales = json.loads((source / "resale.json").read_text(encoding="utf-8"))
+    products = [x for x in sales["catalog"] if not x.get("hidden") and x["kind"] != "register"]
+    if sales["failures"] or len(sales["events"]) != 4 * len(products) or audit_sales(sales["events"]):
+        raise ValueError("incomplete resale checks")
     data = {}
     revisions = set()
     for path in source.glob("*.json"):
+        if path.name == "resale.json":
+            continue
         row = json.loads(path.read_text(encoding="utf-8"))
+        if row["catalog"] != sales["catalog"]:
+            raise ValueError("mixed catalog")
         revisions.add(row["revision"])
         rows = data.setdefault(row["seed"], {})
         if row["layout"] in rows:
             raise ValueError("duplicate scenario")
         rows[row["layout"]] = row
-    if len(revisions) != 1 or len(data) < 3 or any(set(rows) != set(LAYOUTS) for rows in data.values()):
+    if 0 not in data or len(revisions) != 1 or len(data) < 3 or any(set(rows) != set(LAYOUTS) for rows in data.values()):
         raise ValueError("incomplete or mixed evidence")
     result = []
     for seed, rows in sorted(data.items()):
@@ -148,12 +156,13 @@ def report(source, out, long_source=None):
         for name in ("starter", "seat"):
             long = json.loads((long_source / f"{name}-0.json").read_text(encoding="utf-8"))
             long_runs[name] = reconcile_long(data[0][name], long)
-    lines = [summarize(result), "## Five-hour projection checks", ""]
+    lines = [summarize(result), f"Verified ordinary sale and undo for {len(products)} products.",
+             "", "## Five-hour projection checks", ""]
     for key, check in long_runs.items():
         lines.append(f"- {key} paid {check['actual']} orders against {check['projected']} projected.")
     lines.extend(["", "## Opening phase zero", "",
                   "| Layout | Generated | Paid | Net/h | Busy waiter share |", "|---|---|---|---|---|"])
-    baseline = result[0]
+    baseline = next(r for r in result if r["seed"] == 0)
     for name, service in baseline["service"].items():
         net = baseline["current"]["runs"][name]["net"]
         busy = service["busy_share"].get("waiter", 0)
