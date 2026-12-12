@@ -24,6 +24,12 @@ class Recorder extends RefCounted:
 	func callback():callbacks+=1
 class BoundsArt extends "res://scripts/rendering/illustrated_cafe.gd":
 	var points=[]
+	var fill_count=0
+	# This recorder runs outside _draw; the oak posts, slab and seat emit
+	# packed fills directly, without passing through poly().
+	func _retained_fill(vertices:PackedVector2Array,_tint:Color):
+		fill_count+=1
+		for vertex in vertices:points.append(vertex)
 	func _face_line(a:Vector2,b:Vector2,c,width=1.0):line(a,b,c,width)
 	func _face_ellipse(at:Vector2,radius:Vector2,c):ellipse(at,radius,c)
 	func poly(shape:Array,_color):points.append_array(shape)
@@ -58,11 +64,18 @@ func _run_checks():
 	art.queue_free();await process_frame
 
 	var art_bounds=BoundsArt.new();art_bounds.use_cached_heads=false;art_bounds.use_cached_moving_art=false;art_bounds.furniture_art.cache_enabled=false
+	var guard=Rect2(-128,-192,256,272)
+	var probe=PackedVector2Array([Vector2.ZERO,Vector2(127,7),Vector2(129,1)])
+	art_bounds._retained_fill(probe,Color.WHITE)
+	check(PackedVector2Array(art_bounds.points)==probe,"packed fill records all vertices in order")
+	check(art_bounds.points.filter(func(p):return not guard.has_point(p))==[probe[2]],"only the outlying fill vertex breaches the furniture guard")
 	for kind in ["counter","stove","beverage","sink","bookshelf","bench","divider","rug","table","chair","plant","lamp","register","bin"]:
 		for rotation in 4:
+			art_bounds.fill_count=0
 			art_bounds.points=[];art_bounds.item(kind,Vector2.ZERO,rotation,0)
 			if kind=="chair":art_bounds._chair(Vector2.ZERO,rotation,true)
-			for point in art_bounds.points:check(Rect2(-128,-192,256,272).has_point(point),"furniture guard contains %s rotation %s"%[kind,rotation])
+			if kind in ["table","chair"]:check(art_bounds.fill_count>0,"packed fills exercised for %s rotation %s"%[kind,rotation])
+			for point in art_bounds.points:check(guard.has_point(point),"furniture guard contains %s rotation %s"%[kind,rotation])
 	art_bounds.free()
 	var recorder=Recorder.new();var greenery=Greenery.new();var removed=0
 	for viewport in [Rect2(0,0,390,844),Rect2(0,0,1360,880),Rect2(0,0,844,390)]:
