@@ -76,6 +76,7 @@ static func play(suite,game,trace:Array):
  purchase(suite,m,trace,0,false)
  var station=m.get_item(stove_id)
  suite.check(m.usable_stoves()==1 and m.workface_cell(station)==Vector2i(7,2),"only purchased workstation supplies a connected front")
+ suite.check(m.set_operating_open(true),"open service before spawning the replay diner")
  m._spawn_customer()
  suite.check(m.customers.size()==1,"one generated diner")
  if m.customers.size()!=1:return
