@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "dde9c25b6ca6d047ac435c981929e159e844ab1225fc215a31560b7a053675bf"
+CURRENT_ATLAS_MANIFEST_SHA = "6723e8f527ead88f6583bead1d47f7ea003d090fb8fc4dd29df190e0c8aec680"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -21,9 +21,30 @@ class AtlasRollback(NamedTuple):
     prior_manifest_sha256: str
     source_count: int | None = None
     additions: tuple[tuple[str, str], ...] = ()
+    # Only an explicit artwork change can replace the pinned asset metadata.
+    atlas_fields: tuple[tuple[str, str, str | int, str | int], ...] = ()
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Basic oak square dining pair tree ",
+        "78c4a83b5f202983e53d06c3bec475d97910d876, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.0.7 llvmpipe. Nine Basic cells replaced; 54 other furniture cells unchanged. Generated, imported, runtime and source PNG RGBA matched for all three atlases. Native parity SHA-256 d4acdef8bfd0b997d8a5cddbee0d5e4049f1f96b6955a6841d3e8aee6ad4c003.",
+        (
+            ("assets/cache/furniture-atlas.png", "d4ad857b5055f9c3ac3187674aec9e66d44319813818c6a3b04f5b1395d3c1a8", "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa"),
+            ("scripts/gameplay/cafe_dining_sets.gd", "942e76f4c43ea734bfe755e404c079e21b296c4dc62e6b737b773abb6bbfb625", "d50a1ce379094b6c4168afbaffcfc909c257554f4c84579eb7235e7c0d67d606"),
+            ("scripts/gameplay/dining_placement.gd", "32b7eb7b609972ff977adda936720608081b3c9f9a32ee286b1621b73b8d429b", "b8968c491cb1added9519e3e248b067e66b5c44f5cbf2bf545d6daf293a65689"),
+            ("scripts/rendering/furniture_static_atlas.gd", "e1046c2d2cf729f41cfc7db34f5e2fba13b1880d26c61d8bbc8632922022713b", "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f"),
+            ("scripts/rendering/illustrated_cafe.gd", "29d9bdf305e17fb0a4040e72e3d8be99c10a7660ba302a8d12c5a2ae742136ae", "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5"),
+            ("scripts/rendering/table_work_contact.gd", "bb62d9b88a56d4e0fbc358ae327814068b1bd791f1d5dad63c17b437959a3c41", "ed5ec5b3cc8754909e2ad1241cc067eb6a22659295cb216e925e7c97d91d8d98"),
+        ),
+        "dde9c25b6ca6d047ac435c981929e159e844ab1225fc215a31560b7a053675bf",
+        source_count=86,
+        atlas_fields=(
+            ("furniture", "png_sha256", "d4ad857b5055f9c3ac3187674aec9e66d44319813818c6a3b04f5b1395d3c1a8", "04990f4440c95c1779fadfe7af057ca6ab24d54073932da545e22155512d22aa"),
+            ("furniture", "encoded_bytes", 344804, 318192),
+            ("furniture", "rgba_sha256", "1b2302b340aa926aa24b02652ebe7cea3b4499d81dc6160821f6b1ed269e3084", "ba615c7535d6e3806d1b6b27abf2c50575e59486c8b9ab8c08d4eadff401b5ac"),
+        ),
+    ),
     AtlasRollback(
         "; Inactive Economy after stable native drawing slots tree ",
         "70356d391f5c8332b09d3ae138e16286fad0ba0c, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 a04d87f9ff9d6bda9752d3c66a77c8a1834401cd896d1aaf3efc9cc9737823d8. The atlas images, imports and cells are byte-identical to main.",
