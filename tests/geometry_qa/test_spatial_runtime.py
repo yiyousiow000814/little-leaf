@@ -111,12 +111,18 @@ class SpatialRuntimeTests(unittest.TestCase):
         self.assertEqual(passing(spatial + owned), footprints - {("dining:table_set_retro", "GEO16")})
         receipt["source_revision"] = "b" * 40
         self.assertEqual(passing(spatial + owned), set())
+        receipt = control_receipt()
+        assets[:] = [Asset("furniture:rug", "furniture", MODEL)]
+        self.assertEqual(passing(spatial[:-1]), {("furniture:rug", "GEO16")})
+        self.assertEqual(passing(spatial[-1:]), {("furniture:rug", "GEO18")})
+        del receipt["singles"]["rug/3"]["guest"]
+        self.assertEqual(passing(spatial[-1:]), set())
 
     def test_exact_mutant_effects_with_unchanged_controls(self):
         original = control_receipt()
         baseline = compare(original)
         control = {(r.rule, r.case) for r in baseline.values()}
-        rotation, wall, body, shift = SPATIAL_MUTATIONS
+        rotation, wall, body, shift, rug = SPATIAL_MUTATIONS
         rotated = deepcopy(original)
         for key, row in rotated["dining"].items():
             turn = int(key[-1])
@@ -129,13 +135,18 @@ class SpatialRuntimeTests(unittest.TestCase):
         tunnel["door"].update(wall_cross=False, wall_cross_reverse=False, door_diagonal_into_jamb=False)
         inflated = deepcopy(original)
         inflated["clearance"].update(plant_body_clear=False, plant_body_corner_clear=False)
+        blocked = deepcopy(original)
+        blocked["clearance"]["rug_body_overlap"] = False
+        for turn in range(4):
+            for actor in ("staff", "guest"):
+                blocked["singles"][f"rug/{turn}"][actor] = original["singles"][f"plant/{turn}"][actor]
         shifted = deepcopy(original)
         for key, row in inflated["singles"].items():
             shifted["singles"][key]["preview"][0][1] += 1
             if not key.startswith("rug/"):
                 row.update(staff=[False] * 7, guest=[False] * 7)
         for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3),
-                                      (body, inflated, 74), (shift, shifted, 40)):
+                                      (body, inflated, 74), (shift, shifted, 40), (rug, blocked, 9)):
             rows = tuple(compare(data).values())
             self.assertEqual(verify_spatial_fault(mutation, control, rows), count)
             for broken in (rows[1:], rows + rows[:1], tuple(

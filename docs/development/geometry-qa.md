@@ -80,7 +80,9 @@ lookup and free neighbors on a 3 × 3 grid, plus admission on row 8 and
 rejection on row 9. A shifted preview must move only those 40 anchors.
 GEO18 checks staff and guest disks against nine solids at the center,
 four edges and two corners. The enlarged disk must reject three previously
-clear points per actor and turn. The walkable rug is a negative control.
+clear points per actor and turn. The walkable rug remains clear at all seven points.
+Removing its placement exception must produce exactly the solid pattern
+for both actors in all four turns and reject the center overlap control.
 Hidden parts, included equipment and future definitions require separate review.
 
 The 18 static furniture atlas crops are image regions copied by

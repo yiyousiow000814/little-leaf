@@ -85,6 +85,11 @@ SPATIAL_MUTATIONS = (
         b'return [{"id":id if id>=0 else -100,"kind":kind,"x":x+1,"z":z,"rot":rot}]',
         "GEO16", "tile/plant/0/preview",
     ),
+    Mutation(
+        "clearance: walkable rug blocks actor placement", "scripts/core/cafe_model.gd",
+        b'if str(part.kind)=="rug":continue', b'if str(part.kind)=="invalid_rug":continue',
+        "GEO18", "clearance/rug_body_overlap",
+    ),
 )
 
 ASSEMBLY_MUTATIONS = (
@@ -268,6 +273,10 @@ def verify_spatial_fault(mutation, control, comparisons):
         failures.update(("GEO18", f"tile/{kind}/{turn}/{actor}")
                         for kind in SINGLE_TILES if kind != "rug"
                         for turn in range(4) for actor in ("staff", "guest"))
+    elif mutation.case == "clearance/rug_body_overlap":
+        failures = {("GEO18", "clearance/rug_body_overlap")}
+        failures.update(("GEO18", f"tile/rug/{turn}/{actor}")
+                        for turn in range(4) for actor in ("staff", "guest"))
     elif mutation.case == "tile/plant/0/preview":
         failures = {("GEO16", f"tile/{kind}/{turn}/preview")
                     for kind in SINGLE_TILES for turn in range(4)}
@@ -278,6 +287,9 @@ def verify_spatial_fault(mutation, control, comparisons):
         if row.case.startswith("tile/") and (row.rule, row.case) in failures:
             _, kind, turn, field = row.case.split("/")
             expected = [[kind, 5, 4, int(turn)]] if field == "preview" else [False] * 7
+            if kind == "rug" and field in ("staff", "guest"):
+                from .spatial_runtime import tile_reference
+                expected = tile_reference("plant", int(turn))[field]
             if row.measured != expected:
                 raise ValueError(f"{mutation.id}: incorrect fault at {row.case}")
         if row.case in rotated and row.measured != rotated[row.case]:

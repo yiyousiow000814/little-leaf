@@ -68,12 +68,11 @@ SPATIAL_CASES.update({
 
 for kind in SINGLE_TILES:
     for rule, fields in TILE_CASES.items():
-        # The enlarged disk is deliberately irrelevant to rugs. Keep rug
-        # intersection scoped until a rug-specific production fault is tested.
-        if kind == "rug" and rule == "GEO18":
-            continue
         key = (f"furniture:{kind}", rule)
         anchor = "tile/plant/0/preview" if rule == "GEO16" else "clearance/plant_body_clear"
+        if kind == "rug" and rule == "GEO18":
+            anchor = "clearance/rug_body_overlap"
+            SPATIAL_CASES[key] = MODEL, anchor, (anchor,)
         prior = SPATIAL_CASES[key][2] if key in SPATIAL_CASES else ()
         SPATIAL_CASES[key] = MODEL, anchor, prior + tuple(
             f"tile/{kind}/{turn}/{field}" for turn in range(4) for field in fields
