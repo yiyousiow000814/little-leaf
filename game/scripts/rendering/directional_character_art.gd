@@ -170,7 +170,7 @@ static func shoe_outline(ankle:Vector2,axis:Vector2)->Array:
  var center=ankle+axis*1.5;var across=axis.orthogonal();var outline=[]
  for q in [Vector2(-3.9,-1.25),Vector2(-2.8,-2.0),Vector2(1.4,-2.2),Vector2(3.5,-1.6),Vector2(4.1,-.3),Vector2(3.5,1.45),Vector2(1.4,2.15),Vector2(-2.8,1.9),Vector2(-3.9,.95)]:outline.append(center+axis*q.x+across*q.y)
  return outline
-func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
+func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO,leg_down=Vector2.ZERO):
  var axis:Vector2=axis_override if axis_override.length_squared()>.01 else (Vector2.RIGHT if profile else Vector2(1,-.48 if back else .48).normalized())
  var center=ankle+axis*1.5;var across=axis.orthogonal()
  var local=a.has_method("art_local_begin") and a.use_local_character_geometry and (a.canvas_stream.active or a.native_draw_target!=null)
@@ -181,6 +181,25 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
   placement=a.art_local_begin(origin+center)
   center=Vector2.ZERO;stroke_origin=Vector2.ZERO
  var outline=shoe_outline(center-axis*1.5,axis)
+ if leg_down!=Vector2.ZERO:
+  # Keep the contact contour used by table clearance. Inset only the leather
+  # above it; the cuff follows the shin even when a turning foot still points away.
+  var upper=[]
+  for vertex in outline:upper.append(vertex-Vector2(0,.45))
+  var socket=center-axis*1.5
+  var side=Vector2(leg_down.y,-leg_down.x)*(2.08 if near else 1.98)
+  var throat=socket-leg_down*(2.55 if back else 2.95)
+  var cuff=[throat-side,throat+leg_down*.17,throat+side,socket+side*.78,socket-side*.78]
+  if local:
+   a.rounded_poly(outline,.45,"68694f")
+   a.rounded_poly(upper,.8,"80785b")
+   a.rounded_poly(cuff,.88,"80785b")
+   a.art_local_end(placement)
+  else:
+   shape(outline,"68694f",.45)
+   shape(upper,"80785b",.8)
+   shape(cuff,"80785b",.88)
+  return
  if local:a.rounded_poly(outline,.45,"80785b")
  else:shape(outline,"80785b",.45)
  var heel=center-axis*2.9
@@ -191,8 +210,24 @@ func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
   var vamp=center+axis*.65-Vector2(0,.55)
   a.line(stroke_origin+(vamp-across*1.15),stroke_origin+(vamp+across*1.15),"b1a782",.7)
  if local:a.art_local_end(placement)
-func leg(hip:Vector2,ankle:Vector2,color,width:float,_seat_mix:float,_axis:Vector2):
- a._round_limb(origin+hip,origin+ankle,color,width)
+func leg(hip:Vector2,ankle:Vector2,color,width:float,seat_mix:float,near:bool)->Vector2:
+ # Seat transitions and the side illustration keep their original short legs.
+ if seat_mix>0.0 or profile:
+  a._round_limb(origin+hip,origin+ankle,color,width)
+  return Vector2.ZERO
+ # A single waist behind both legs, tucked under the existing shirt hem.
+ if not near:
+  shape([Vector2(-4.85,-14),Vector2(4.85,-14),Vector2(4.76,-8.95),Vector2(0,-9.78),Vector2(-4.55,-9.3)],color,1.75)
+ # The bend is contour only. No knee joint or change to the solved hip/foot.
+ var r=width*.5
+ var root=Vector2(clampf(hip.x,-3.56,3.56),-14.05)
+ var thigh=Vector2(clampf(hip.x,-4.2,4.2),-10.9)
+ var knee=Vector2(lerpf(hip.x,ankle.x,.44)+.4,lerpf(thigh.y,ankle.y,.42))
+ var shin=hip.lerp(ankle,.74)
+ var half=Vector2(r,0)
+ shape([root+half*1.34,thigh+half*1.43,knee+half*1.31,shin+half*.88,ankle+half*.77,
+  ankle-half*.84,shin-half*.91,knee-half*1.09,thigh-half*1.38,root-half*1.41],color,1.46)
+ return (ankle-hip).normalized()
 
 const PICKUP_UPPER=5.5
 const PICKUP_LOWER=6.5
@@ -334,11 +369,11 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
  var far_hip:Vector2=legs.far_hip;var near_hip:Vector2=legs.near_hip
  var far_foot:Vector2=legs.far_foot;var near_foot:Vector2=legs.near_foot
  if not overlay:
-  leg(far_hip,far_foot,"938b6c",3.8,seat_mix,legs.far_axis);shoe(far_foot,false,legs.far_axis)
-  leg(near_hip,near_foot,"a19774",4.1,seat_mix,legs.near_axis)
- if not overlay:
+  var far_down=leg(far_hip,far_foot,"938b6c",3.8,seat_mix,false)
+  shoe(far_foot,false,legs.far_axis,far_down)
+  var near_down=leg(near_hip,near_foot,"a19774",4.1,seat_mix,true)
   if not retain_body_part("torso",species,cloth,staff):draw_torso(species,cloth)
-  shoe(near_foot,true,legs.near_axis)
+  shoe(near_foot,true,legs.near_axis,near_down)
   if not retain_body_part("apparel",species,cloth,staff):draw_apparel(species,staff)
  if not overlay and waiter_tablet.enabled:
   waiter_tablet.draw_strap(a,origin)
