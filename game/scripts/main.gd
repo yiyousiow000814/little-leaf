@@ -907,6 +907,33 @@ func _add_staff(role: String, restored_position=null) -> bool:
 		"art_action":"idle","art_phase":0.0,"art_contact":false,"art_tool":"none","art_service_kind":"","art_guest_id":-1,"art_guest_phase":"","art_target":start,"art_target_id":-1,"art_station":start,"art_payload":"none"})
 	return true
 
+# Build once per synchronous movement pass. Keep item order so bins before
+# a matching service face still query the wall index in their original order.
+func _idle_stations(frame:Dictionary)->Dictionary:
+	if frame.has("idle_stations"):return frame.idle_stations
+	var station_ordinals={}
+	var bins=[]
+	for ordinal in model.items.size():
+		var item:Dictionary=model.items[ordinal]
+		var kind=model.service_kind(item.kind)
+		if kind=="bin":bins.append([ordinal,item]);continue
+		if not kind in ["stove","beverage","sink","counter","register"]:continue
+		var face:Vector2i=model.workface_cell(item)
+		if not station_ordinals.has(face):station_ordinals[face]=ordinal
+		if kind in ["counter","register"]:
+			var rear=Vector2i(int(item.x),int(item.z))*2-face
+			if not station_ordinals.has(rear):station_ordinals[rear]=ordinal
+	var result={"faces":station_ordinals,"bins":bins}
+	if frame.get("navigation_occupancy")!=null:frame.idle_stations=result
+	return result
+
+func _idle_workface(cell:Vector2i,stations:Dictionary)->bool:
+	var first:int=stations.faces.get(cell,model.items.size())
+	for entry in stations.bins:
+		if entry[0]>=first:break
+		if model.bin_service_cells(entry[1]).has(cell):return true
+	return first<model.items.size()
+
 func _is_station_workface(cell: Vector2i) -> bool:
 	for item in model.items:
 		if str(item.kind)=="bin" and model.bin_service_cells(item).has(cell):return true
@@ -1883,9 +1910,11 @@ func _refresh_idle_homes():
 			cursor+=1
 		group.cursor=cursor
 
-func _idle_cell_clear(cell:Vector2i,_index:int,claimed:Array,occupied:Variant=null)->bool:
+func _idle_cell_clear(cell:Vector2i,_index:int,claimed:Array,occupied:Variant=null,frame:Dictionary={})->bool:
 	# Keep distinct standing destinations, without moving aside for traffic.
-	return _staff_walkable(cell,occupied) and not model.checkout_claims().has(cell) and not _is_door_landing(cell) and not claimed.has(cell)
+	if not _staff_walkable(cell,occupied) or _workface_checkout_claimed(frame,cell):return false
+	var doors=frame.get("idle_doors")
+	return not (_is_door_landing(cell) if doors==null else _idle_fallback_door_landing(cell,doors)) and not claimed.has(cell)
 
 func _idle_obstructs_guest(_point:Vector2,_guest:Dictionary)->bool:
 	# Compatibility helper: people can pass through other people.
@@ -1910,14 +1939,15 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 			var record=service_guests[guest_id]
 			if record.plate_owner=="station" and int(record.plate_target_id)==int(station.id):
 				physical_home_ok=false;break
-	if physical_home_ok and _idle_cell_clear(home,index,claimed,occupied):
+	if physical_home_ok and _idle_cell_clear(home,index,claimed,occupied,frame_claims):
 		if float(staff.get("idle_return_delay",0.0))<=0.0:return home
 	else:staff.idle_return_delay=1.5
 	# Choose a free standing destination if the home is statically unavailable
 	# or reserved for work. The designated home never follows traffic.
 	# A valid current cell has distance zero and therefore wins the same
 	# nearest-cell ordering without enumerating the rest of the cafe.
-	if from.x>=1 and from.x<model.width and from.y>=0 and from.y<model.depth and not _is_station_workface(from) and _idle_cell_clear(from,index,claimed,occupied):
+	var stations=_idle_stations(frame_claims)
+	if from.x>=1 and from.x<model.width and from.y>=0 and from.y<model.depth and not _idle_workface(from,stations) and _idle_cell_clear(from,index,claimed,occupied,frame_claims):
 		var another_home=false
 		for peer in staff_states:
 			if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==from:another_home=true;break
@@ -1928,8 +1958,11 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	# This memo is private to this synchronous fallback. Use original
 	# resolution for first-seen ordinals, with no dictionary until a valid door.
 	var exact_idle_model:bool=get_script().get_base_script()==null and model.get_script()==Model
-	var door_apertures:Variant=[null] if exact_idle_model and not model.wall_attachments.is_empty() else null
-	var checkout_cells:Variant=null
+	# Direct callers have no movement snapshot. Retain the local memo only
+	# for stock code, and never carry it across a settlement listener.
+	var idle_frame=frame_claims
+	if exact_idle_model and not frame_claims.has("checkout_cells"):
+		idle_frame={"checkout_cells":null,"idle_doors":[null]}
 	# Local first-touch bin geometry, invalidated by the stock navigation cache.
 	var bin_memo:Variant=null
 	var bin_memo_navigation:Variant=null
@@ -1937,18 +1970,8 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	# No layout edits or yields inside this scan. Reuse the same first-item
 	# occupancy and geometry for every destination, including multi-cell items.
 	if occupied==null:occupied=model.navigation_cells()
-	var station_ordinals={}
-	var bins=[]
-	for ordinal in model.items.size():
-		var item:Dictionary=model.items[ordinal]
-		var kind=model.service_kind(item.kind)
-		if kind=="bin":bins.append([ordinal,item]);continue
-		if not kind in ["stove","beverage","sink","counter","register"]:continue
-		var face:Vector2i=model.workface_cell(item)
-		if not station_ordinals.has(face):station_ordinals[face]=ordinal
-		if kind in ["counter","register"]:
-			var rear=Vector2i(int(item.x),int(item.z))*2-face
-			if not station_ordinals.has(rear):station_ordinals[rear]=ordinal
+	var station_ordinals:Dictionary=stations.faces
+	var bins:Array=stations.bins
 	var after_last:int=model.items.size()
 	var reserved_homes={}
 	for peer in staff_states:
@@ -1978,13 +2001,7 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 					service_cells=bin_memo[bin_ordinal]
 				if service_cells.has(cell):workface=true;break
 			if workface:continue
-			if not exact_idle_model:
-				if not _idle_cell_clear(cell,index,claimed,occupied):continue
-			else:
-				if not _staff_walkable(cell,occupied):continue
-				if checkout_cells==null:checkout_cells=model.checkout_claims()
-				if checkout_cells.has(cell):continue
-				if (_is_door_landing(cell) if door_apertures==null else _idle_fallback_door_landing(cell,door_apertures)) or claimed.has(cell):continue
+			if not _idle_cell_clear(cell,index,claimed,occupied,idle_frame):continue
 			if reserved_homes.has(cell):continue
 			var route=_idle_scoped_static_path(from,cell,scope,geometry_key)
 			if route.is_empty():continue
@@ -2225,7 +2242,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	var worked_stations={}
 	# Jobs are assigned before the movement sweep; checkout listeners can add one.
 	var active_station_peers:Variant=null
-	var front_claims={"workface_layout":planning_claims.workface_layout,"peer_cells":null,"checkout_cells":planning_claims.checkout_cells,"navigation_occupancy":navigation_occupancy,"route_geometry":route_geometry} # Realized claims still survive completion.
+	var front_claims={"idle_doors":[null] if model.get_script()==Model else null,"workface_layout":planning_claims.workface_layout,"peer_cells":null,"checkout_cells":planning_claims.checkout_cells,"navigation_occupancy":navigation_occupancy,"route_geometry":route_geometry} # Realized claims still survive completion.
 	for index in _chef_work_order():
 		var staff=staff_states[index]
 		if model.layout_held("staff",index):continue
@@ -2373,6 +2390,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				front_claims.workface_layout=null
 				front_claims.checkout_cells=null
 				# Do not refresh model navigation (and the wall index) earlier than before.
+				front_claims.erase("idle_stations")
+				front_claims.idle_doors=null
 				front_claims.navigation_occupancy=null
 				front_claims.route_geometry=null
 				front_claims.peer_cells=null
