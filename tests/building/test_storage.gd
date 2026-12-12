@@ -127,6 +127,7 @@ func run():
   loaded.begin_decoration_session();check(place(loaded,id,Vector2i(3,6)),kind+" reloaded stock unpacks")
   loaded.finish_decoration_session();check(loaded.items==before and loaded.dining_sets==groups and loaded.coins==wallet,kind+" recorded value and variant survive")
   loaded.begin_decoration_session();check(store(loaded,id) and loaded.cancel_decoration_session() and loaded.items==before,kind+" repeated pack Cancel cannot duplicate")
+  preload("res://tests/building/storage_catalog_recovery.gd").generated_restarts(self,loaded,kind,id,int(spec.price))
  # Retain the original coverage floor even if a definition disappears or
  # is accidentally hidden. The list does not decide which cases run.
  for required in ["plant","stove","table_set","table_set_cottage","table_set_retro","table_set_refined"]:
