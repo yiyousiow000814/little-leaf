@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from math import atan2, degrees, dist, hypot
 
-from .anatomy_capture import CONTACT_PX, POSITION_PX, SOURCE_CONTACT
+from .anatomy_capture import CONTACT_PX, POSITION_PX, SOURCE_CONTACT, elbow_bend
 
 from .spatial_runtime import SpatialComparison, _finite
 
@@ -161,6 +161,7 @@ def compare_calibration_spatial(receipt: Mapping, *, expected_source_revision: s
                  passes, CONTRACTS["workface"])
         if station == "stove":
             _compare_grips(station_rows, emit)
+    _compare_other_elbows(station_rows, emit)
     return tuple(results)
 
 
@@ -191,6 +192,9 @@ def _compare_grips(stations, emit):
                 shoulder, elbow, hand = (row[k] for k in ("shoulder", "elbow", "hand"))
                 if not index:
                     rest = row
+                passed, measured, constraint = elbow_bend(row, "cooking", side, mirror)
+                emit(asset, "GEO23", case + "/bend", measured, constraint,
+                     False if row.get("side") != side else passed, CAPTURE_OBSERVER)
                 lengths = {"upper": dist(shoulder, elbow), "forearm": dist(elbow, hand)}
                 for leg in ("near", "far"):
                     lengths[leg] = dist(row[leg + "_hip"], row[leg + "_foot"])
@@ -217,3 +221,27 @@ def _compare_grips(stations, emit):
                      {"side": row.get("side"), "tip_error_px": error, "solver_error_px": residual},
                      {"side": side, "tip_error_below_px": CONTACT_PX, "max_solver_error_px": POSITION_PX},
                      row.get("side") == side and error < CONTACT_PX and residual <= POSITION_PX, SOURCE_CONTACT)
+
+
+def _compare_other_elbows(stations, emit):
+    for action, station in (("collecting_plate", "stove"), ("washing", "sink"), ("dropping_dishes", "sink")):
+        for turn, (dx, dz) in enumerate(FRONT_OFFSETS):
+            samples = _group(_group(stations.get(f"{station}/{turn}")).get(action))
+            mirror = 1 if dz > dx else -1
+            back = dx + dz > 0
+            slots = ("selected",) if station == "stove" else ("near", "far")
+            for species in range(3):
+                for index in range(21):
+                    for slot in slots:
+                        key = f"{species}/{index}/{slot}"
+                        row = _group(samples.get(key))
+                        side = ("near" if back else "far") if slot == "selected" else slot
+                        case = f"calibration/{action}/turn-{turn}/{key}/bend"
+                        points = {k: row[k] for k in ("shoulder", "elbow", "hand") if _point(row.get(k))}
+                        passed, measured, expected = elbow_bend(points, action, side, mirror)
+                        if row and (row.get("side") != side or row.get("mirror") != mirror
+                                    or row.get("back") is not back):
+                            measured = {"pose": measured, "captured": dict(row)}
+                            expected["back"] = back
+                            passed = False
+                        emit(f"species:{species}", "GEO23", case, measured, expected, passed, CAPTURE_OBSERVER)

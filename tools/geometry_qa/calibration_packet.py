@@ -73,11 +73,12 @@ def collect(out, revision):
             "measured": row["measured"], "expected": row["expected"], "status": row["status"],
             "evidence": f"{row['evidence']} · {_digest(neutral_path)}",
         })
+    spatial_digest = _digest(spatial_log)
     for row in spatial_checks:
         findings.append({
             "label": f"{row.rule} · {row.asset_id} · {row.case}",
             "measured": row.measured, "expected": row.expected, "status": row.status,
-            "evidence": f"{row.observation} · {_digest(spatial_log)}",
+            "evidence": f"{row.observation} · {spatial_digest}",
         })
     for row in assembly_checks:
         findings.append({
@@ -114,9 +115,10 @@ def main():
         "failures": [row for row in packet["findings"] if row["status"] == "FAIL"][:24],
     }, allow_nan=False))
     missing = [row["label"] for row in packet["findings"]
-               if "calibration/cooking/" in row["label"] and row["status"] == "UNKNOWN"]
+               if ("calibration/cooking/" in row["label"] or row["label"].endswith("/bend"))
+               and row["status"] == "UNKNOWN"]
     if missing:
-        raise SystemExit(f"Incomplete cooking pose capture: {missing}")
+        raise SystemExit(f"Incomplete joint or cooking pose capture: {missing}")
     if packet["neutral_probe_status"] != "PASS" or counts["FAIL"]:
         raise SystemExit(1)
 

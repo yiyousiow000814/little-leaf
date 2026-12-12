@@ -6,11 +6,11 @@ import argparse
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 import json
-from math import dist, isfinite
+from math import dist, isfinite, pi
 from pathlib import Path
 import re
 
-from .anatomy import Band, BodyMeasure, contacts, proportions, skeleton
+from .anatomy import Band, BodyMeasure, JointLimit, contacts, joint_limit, proportions, skeleton
 
 
 CAPTURE_MARKER = "GEOMETRY_QA_CHARACTER_ANCHORS "
@@ -21,7 +21,33 @@ SOURCE_CONTACT = "tests/presentation/test_gentle_cooking.gd"
 POSITION_PX = 0.001  # Binary32 painter coordinates and a short frame translation.
 CONTACT_PX = 0.5  # Existing whole-hand silhouette fixture margin.
 TIME_SECONDS = 0.000001
-SAMPLE_STEP = 0.1
+SAMPLE_STEP = 0.025
+SAMPLE_COUNT = 13
+
+
+def elbow_bend(points, action, limb, mirror):
+    """Signed projected branch only. The full angle domain grants no art limits."""
+    expected = {"action": action, "limb": limb, "plane": "screen y down", "mirror": mirror}
+    if (limb not in ("near", "far") or mirror not in (-1, 1)
+            or not all(k in points for k in ("shoulder", "elbow", "hand"))):
+        return None, "missing arm or facing", expected
+    if action in ("cooking", "collecting_plate"):
+        # The hanging elbow lies below the shoulder-hand chord. Its signed
+        # side reverses when the wrist crosses the shoulder, even on one arm.
+        dx = points["hand"][0] - points["shoulder"][0]
+        if abs(dx) <= POSITION_PX:
+            return None, "vertical chord has no lower branch", expected
+        side = 1 if dx > 0 else -1
+    elif action in ("washing", "dropping_dishes"):
+        # Opposing grips stay on their own branch through a wrist crossing.
+        side = 1 if limb == "near" else -1
+    else:
+        return None, "undeclared joint plane", expected
+    screen = {k: (mirror * points[k][0], points[k][1]) for k in ("shoulder", "elbow", "hand")}
+    expected["side"] = side * mirror
+    result = joint_limit(screen, JointLimit("shoulder", "elbow", "hand", Band(0, pi), side * mirror),
+                         length_tolerance=POSITION_PX, angle_tolerance=1e-6)
+    return result.passed, {"joint": result.measured, "screen_px": screen}, expected
 
 
 @dataclass(frozen=True)
@@ -103,8 +129,8 @@ def _frames(receipt, source_revision):
     if receipt.get("sample_step_seconds") != SAMPLE_STEP:
         raise ValueError("Unexpected step in anatomy capture")
     samples = receipt.get("samples")
-    if not isinstance(samples, list) or len(samples) != 5:
-        raise ValueError("Anatomy capture requires a neutral frame and four cooking frames")
+    if not isinstance(samples, list) or len(samples) != 1 + SAMPLE_COUNT:
+        raise ValueError("Anatomy capture requires a neutral frame and thirteen cooking frames")
     rows = []
     previous_frame = 0
     for index, frame in enumerate(samples):
@@ -181,6 +207,8 @@ def compare_anatomy(receipt, *, expected_source_revision):
         selected_shoulder = points.get(f"{side}_shoulder") if side in ("near", "far") else None
         result = skeleton(grip, {"shoulder": None, "elbow": "shoulder", "hand": "elbow"}, POSITION_PX)
         record("GEO21", f"{prefix}/local-arm-chain", result.passed, result.measured, result.expected, CAPTURE_OBSERVER)
+        passed, measured, expected = elbow_bend(grip, "cooking", side, _number(actor.get("mirror")))
+        record("GEO23", f"{prefix}/bend", passed, measured, expected, CAPTURE_OBSERVER)
         length("GEO24", f"{prefix}/upper-arm", grip, "shoulder", "elbow", 5.5)
         length("GEO24", f"{prefix}/forearm", grip, "elbow", "hand", 6.5)
 

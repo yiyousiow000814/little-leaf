@@ -4,8 +4,8 @@ extends SceneTree
 
 const MARKER := "GEOMETRY_QA_CHARACTER_ANCHORS"
 const FIXTURE_ID := "generated-cafe-cooking"
-const SAMPLE_COUNT := 4
-const SAMPLE_STEP := 0.1
+const SAMPLE_COUNT := 13
+const SAMPLE_STEP := 0.025
 
 
 class GeneratedMain extends "res://scripts/main.gd":
@@ -160,8 +160,13 @@ func run() -> void:
 	else:
 		observer.sample_action = "cooking"
 		for index in range(SAMPLE_COUNT):
-			_step(game)
+			_step(game, SAMPLE_STEP if index else 0.1)
 			var capture := await _capture(game, observer)
+			var path := OS.get_environment("GEOMETRY_MOTION_OUTPUT")
+			if not path.is_empty():
+				var image := root.get_texture().get_image()
+				if image.get_size() != root.size or image.save_png(path.path_join("motion-%02d.png" % index)) != OK:
+					observer.errors.append("Missing fixed-scale frame %d" % index)
 			var active: Array = capture.get("actors", [])
 			var body_paints := active.filter(func(actor): return not actor["reach_overlay"])
 			if body_paints.size() != 1:
@@ -206,7 +211,7 @@ func _advance_to_cooking(game) -> Dictionary:
 		for staff in game.staff_states:
 			if staff.job_kind == "cook" and int(staff.job_step) == 1 and staff.job_elapsed > .5:
 				for settle in range(10):
-					game.illustration.update_motion(SAMPLE_STEP)
+					game.illustration.update_motion(0.1)
 				return staff
 	return {}
 
@@ -237,13 +242,13 @@ func _seek_neutral(game) -> Dictionary:
 	return state
 
 
-func _step(game) -> void:
+func _step(game, delta := 0.1) -> void:
 	game.model._arrival_elapsed = 0.0
-	game._tick_live_service(SAMPLE_STEP)
+	game._tick_live_service(delta)
 	game._update_people()
-	game._animate_staff(SAMPLE_STEP)
-	game.illustration.update_motion(SAMPLE_STEP)
-	game.illustration._update_cooking_motion(SAMPLE_STEP)
+	game._animate_staff(delta)
+	game.illustration.update_motion(delta)
+	game.illustration._update_cooking_motion(delta)
 
 
 func _capture(game, observer: AnchorObserver) -> Dictionary:

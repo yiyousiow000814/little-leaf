@@ -23,11 +23,22 @@ def _control():
                                     (-24.375, 12.1875), (-24.375, -12.1875))):
         work[f"stove/{turn}"]["grips"] = [
             {"species": species, "seconds": seconds, "side": "near" if turn in (0, 3) else "far",
-             "shoulder": [0, 0], "elbow": [5.5, 0], "hand": [5.5, 6.5], "solver_hand": [5.5, 6.5],
+             "shoulder": [0, 0], "elbow": [5.5 * (60.5 / 72.5 - 1), 6.5 * 60.5 / 72.5], "hand": [5.5, 6.5], "solver_hand": [5.5, 6.5],
              "tip": [(5.5 if x > 0 else -5.5) - x, 6.5 - y],
              "near_hip": [2, -10], "near_foot": [2, -.5], "far_hip": [-2, -11], "far_foot": [-2, -1.5]}
             for species in range(3) for seconds in (0, .65, 1.3, 1.95, 2.6)
         ]
+        for action in ("washing", "dropping_dishes", "collecting_plate"):
+            station = "stove" if action == "collecting_plate" else "sink"
+            slots = ("selected",) if station == "stove" else ("near", "far")
+            work[f"{station}/{turn}"][action] = {
+                f"{species}/{index}/{slot}": {
+                    "mirror": 1 if x > 0 else -1, "back": y < 0,
+                    "side": ("near" if y < 0 else "far") if slot == "selected" else slot,
+                    "shoulder": [0, 0], "elbow": [2, -1 if slot == "far" else 1], "hand": [4, 0],
+                }
+                for species in range(3) for index in range(21) for slot in slots
+            }
     heads = {}
     for species in range(3):
         for facing, (rear, mirror) in FACINGS.items():
@@ -52,8 +63,8 @@ def _compare(receipt):
 class CalibrationSpatialTest(unittest.TestCase):
     def test_passes_scoped_head_and_workface_control_with_distances(self):
         rows = _compare(_control())
-        self.assertEqual(len(rows), 70 + 3 * 4 * 5 * 4)
-        self.assertEqual(rows["calibration/cooking/2/turn-3/1.95s/links"].measured["observed_elbow_deg"], 90)
+        self.assertEqual(len(rows), 70 + 3 * 4 * 5 * (5 + 21))
+        self.assertAlmostEqual(rows["calibration/cooking/2/turn-3/1.95s/links"].measured["observed_elbow_deg"], 90)
         self.assertEqual({row.status for row in rows.values()}, {"PASS"})
         self.assertEqual(rows["calibration/docking/stove/0"].measured["distance_center_to_target_tiles"], .625)
         self.assertEqual(rows["calibration/lintel/0/south/neutral"].measured["projected_lintel_clearance_px"], 23)
@@ -72,6 +83,27 @@ class CalibrationSpatialTest(unittest.TestCase):
         for rule in ("links", "planted", "reach", "handle"):
             self.assertEqual(rows[key + rule].status, "FAIL")
         self.assertEqual(rows["calibration/cooking/2/turn-2/0.65s/handle"].status, "PASS")
+
+    def test_reflection_preserves_lengths_and_grip_but_reverses_branch(self):
+        data = _control()
+        for turn in range(4):
+            for row in data["work"][f"stove/{turn}"]["grips"]:
+                row["elbow"] = [5.5, 0]
+        results = _compare(data)
+        failed = [key for key, value in results.items() if value.status != "PASS"]
+        self.assertEqual(len(failed), 60)
+        self.assertTrue(all(key.endswith("/bend") and results[key].rule == "GEO23" for key in failed))
+
+    def test_other_actions_reject_reflected_missing_and_stale_limbs(self):
+        data = _control()
+        work = data["work"]
+        work["sink/1"]["washing"]["0/2/far"]["elbow"][1] = 1
+        del work["sink/2"]["dropping_dishes"]["1/3/near"]
+        work["stove/3"]["collecting_plate"]["2/4/selected"]["mirror"] = 1
+        rows = _compare(data)
+        self.assertEqual(rows["calibration/washing/turn-1/0/2/far/bend"].status, "FAIL")
+        self.assertEqual(rows["calibration/dropping_dishes/turn-2/1/3/near/bend"].status, "UNKNOWN")
+        self.assertEqual(rows["calibration/collecting_plate/turn-3/2/4/selected/bend"].status, "FAIL")
 
     def test_wrong_arm_and_missing_species_cannot_pass(self):
         receipt = _control()

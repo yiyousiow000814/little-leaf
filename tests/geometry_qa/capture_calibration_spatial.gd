@@ -130,6 +130,10 @@ func _work(model,art) -> Dictionary:
 			}
 			if kind=="stove":
 				results["stove/%d"%turn]["grips"]=_grips(art,turn,target-center-offset)
+				results["stove/%d"%turn]["collecting_plate"]=_joint_samples(art,staff,turn,workface,"collecting_plate")
+			if kind=="sink":
+				for task in ["washing","dropping_dishes"]:
+					results["sink/%d"%turn][task]=_joint_samples(art,staff,turn,workface,task)
 	return results
 
 # Sample the production joint solver via the character painter. Suppress both
@@ -163,3 +167,52 @@ func _grips(art,turn:int,delta:Vector2) -> Array:
 
 func _pair(value) -> Array:
 	return [value.x,value.y]
+
+
+# Other two-link painter paths. Compact legs and paws have no intermediate pivot.
+const Sink=preload("res://scripts/rendering/cafe_sink_wash_art.gd")
+
+func _joint_samples(art,staff,turn,workface,action):
+	var actor=Character.new()
+	var rows={}
+	var state=staff.duplicate()
+	state.destination=workface
+	state.art_action=action
+	var delta=state.art_target-state.pos-art._staff_docking(state,"staff_qa")
+	var ground=Vector2((delta.x-delta.y)*39.0,(delta.x+delta.y)*19.5)
+	var flip=Vector2(-1 if ground.x<0 else 1,1)
+	var start=(Character.carry_anchor(ground.y<0)+Vector2(4,0))*flip-ground
+	for index in range(21):
+		var t=index/20.0
+		var settings={"action":action,"progress":t,"mirror":flip.x,"reach_overlay":true,"hide_reach":true}
+		var key="pickup_pose"
+		if action=="collecting_plate":
+			settings.pickup_grip=(ground+Furniture.KitchenGeometry.surface(Vector2(0,.27),34,turn))*flip
+			settings.pickup_plate=(ground+art._stove_plate_point(turn))*flip
+		elif action=="dropping_dishes":
+			key="drop_pose"
+			settings.sink_drop_center=(ground+Sink.drop_geometry(turn,t,start,0,true).center)*flip
+		else:
+			key="washing_pose"
+			var seconds=[0.,.25,.5,.8,.9,1.,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,1.95,17.3,18.7,19.45,19.75,20.][index]
+			var wash=Sink.geometry(turn,seconds,1)
+			var ref=Sink.geometry(turn,1.,1)
+			settings.reach=(ground+wash.center)*flip
+			settings.washing_seconds=seconds
+			settings.washing_basis=Transform2D(wash.basis.x*flip,wash.basis.y*flip,Vector2.ZERO)
+			settings.washing_grip_reference={"center":(ground+ref.center)*flip,"basis":Transform2D(ref.basis.x*flip,ref.basis.y*flip,Vector2.ZERO)}
+		for species in range(3):
+			var pose=actor.draw(art,Vector2.ZERO,species,ground.y<0,false,0.,true,false,settings)
+			var part=pose[key]
+			var sides=["near","far"]
+			if key=="pickup_pose":
+				sides=["near" if part.use_near else "far"]
+			for side in sides:
+				var arm=part if key=="pickup_pose" else part[side]
+				var slot=side if key!="pickup_pose" else "selected"
+				rows["%d/%d/%s"%[species,index,slot]]={
+					"side":side,"mirror":flip.x,"back":ground.y<0,
+					"shoulder":_pair(pose[side+"_shoulder"]),"elbow":_pair(arm.elbow+pose.body),
+					"hand":_pair(pose[side+"_hand"]),
+				}
+	return rows

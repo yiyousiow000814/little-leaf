@@ -248,6 +248,7 @@ def main():
         if args.character_anchors:
             from . import anatomy_capture
             (project / "geometry_qa_disposable.txt").write_text(revision + "\n", encoding="utf-8")
+            env["GEOMETRY_MOTION_OUTPUT"] = str(output.resolve())
             command.remove("--headless")
             receipt = _capture(
                 command, output / "anatomy.log", env, revision,

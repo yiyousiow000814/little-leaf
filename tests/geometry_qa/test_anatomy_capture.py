@@ -2,7 +2,7 @@ import json
 import unittest
 
 from tools.geometry_qa.anatomy_capture import (
-    CAPTURE_MARKER, compare_anatomy, load_capture, probe_status,
+    CAPTURE_MARKER, compare_anatomy, elbow_bend, load_capture, probe_status,
 )
 
 
@@ -20,8 +20,8 @@ def receipt():
         },
     }
     samples = [{"phase": "neutral", "completed_draw_frame": 3, "actors": [neutral]}]
-    for index in range(4):
-        clock = 0.6 + index * 0.1
+    for index in range(13):
+        clock = 0.6 + index * 0.025
         actor = {
             "role": "chef", "species_index": 0, "action": "cooking", "reach_overlay": False,
             "cooking_seconds": clock, "mirror": -1,
@@ -31,7 +31,7 @@ def receipt():
                 "near_shoe": [8, -11], "far_shoe": [11, -8],
             },
             "grip_origin": [13, -25], "grip_target_input": [18.5, -18.5], "grip_side": "near",
-            "grip": {"shoulder": [0, 0], "elbow": [5.5, 0], "hand": [5.5, 6.5], "grip_target": [5.5, 6.5]},
+            "grip": {"shoulder": [0, 0], "elbow": [5.5 * (60.5 / 72.5 - 1), 6.5 * 60.5 / 72.5], "hand": [5.5, 6.5], "grip_target": [5.5, 6.5]},
             "support": {
                 "left": {"ground": [2, -1], "planted": True, "plant": 1},
                 "right": {"ground": [-1, 2], "planted": True, "plant": 1},
@@ -49,7 +49,7 @@ def receipt():
         "actor_anchors_space": "artist-local projected pixels before draw transform",
         "grip_anchors_space": "body-local projected pixels before draw transform",
         "support_anchors_space": "actor-relative unmirrored projected pixels",
-        "viewport_pixels": [1360, 880], "sample_step_seconds": 0.1,
+        "viewport_pixels": [1360, 880], "sample_step_seconds": 0.025,
         "player_save_used": False, "save_requests": 0, "samples": samples, "errors": [],
     }
 
@@ -67,6 +67,27 @@ class NativeAnatomyCaptureTests(unittest.TestCase):
         })
         self.assertEqual(rows["species-proportions"].status, "UNKNOWN")
         self.assertEqual(rows["cooking/0/near-planted-anchor"].measured, 0)
+
+    def test_mid_motion_reflection_preserves_contact_and_lengths(self):
+        data = receipt()
+        data["samples"][7]["actors"][0]["grip"]["elbow"] = [5.5, 0]
+        rows = findings(data)
+        self.assertEqual([name for name, row in rows.items() if row.status == "FAIL"], ["cooking/6/bend"])
+        self.assertEqual(probe_status(rows.values()), "FAIL")
+
+    def test_projected_crossings_and_ambiguous_branches(self):
+        for mirror in (-1, 1):
+            for dx in (-2, 2):
+                points = {"shoulder": (0, 0), "hand": (dx, 0), "elbow": (dx / 2, 1)}
+                for limb in ("near", "far"):
+                    self.assertTrue(elbow_bend(points, "collecting_plate", limb, mirror)[0])
+                    self.assertTrue(elbow_bend(points, "cooking", limb, mirror)[0])
+                points["elbow"] = (dx / 2, 0)
+                self.assertIsNone(elbow_bend(points, "cooking", "near", mirror)[0])
+            vertical = {"shoulder": (0, 0), "hand": (0, 2), "elbow": (-1, 1)}
+            self.assertIsNone(elbow_bend(vertical, "cooking", "near", mirror)[0])
+            self.assertTrue(elbow_bend(vertical, "washing", "near", mirror)[0])
+            self.assertFalse(elbow_bend(vertical, "washing", "far", mirror)[0])
 
     def test_fixed_length_mutation_with_unchanged_target_fails(self):
         data = receipt()
