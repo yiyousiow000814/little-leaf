@@ -33,6 +33,30 @@ func question_buttons(node:Node)->Array:
  if node is Button and node.text=="?":found.append(node)
  for child in node.get_children():found.append_array(question_buttons(child))
  return found
+var activations=0
+func extension_panel(ui):
+ var owners=ui.themed_popups.size()
+ var panel=ui._panel()
+ var list=VBoxContainer.new();panel.add_child(list)
+ for i in 32:list.add_child(game.button("Fixture "+str(i),func():activations+=1))
+ ui._wrap_themed_popup(panel,320)
+ var scroll=panel.get_child(0)
+ for view in [Vector2i(390,844),Vector2i(844,390)]:
+  root.size=view;panel.show();await settle()
+  var last=list.get_child(-1)
+  last.grab_focus();await settle()
+  check(root.get_visible_rect().encloses(panel.get_global_rect()),str(view)+" extension inside viewport")
+  check(last.has_focus() and scroll.scroll_vertical>0,str(view)+" extension follows focus")
+  check(last.get_theme_font("font")==game.ArtFont,str(view)+" extension inherits text style")
+  check(ui.has_open_popup() and ui._popup_panels().count(panel)==1,str(view)+" extension has one modal owner")
+  var before=activations
+  await click(last.get_global_rect().get_center(),view.x<view.y)
+  check(activations==before+1,str(view)+" extension receives one pointer action")
+  await key(KEY_ESCAPE)
+  check(not panel.visible and not ui.has_open_popup(),str(view)+" Escape releases extension modal")
+  panel.hide()
+ panel.queue_free();await settle()
+ check(ui.themed_popups.size()==owners and not ui.has_open_popup(),"extension disposal leaves no stale owner")
 func run():
  game=TestMain.new();root.add_child(game);game.set_process(false);game.paused=true
  await process_frame
@@ -134,6 +158,7 @@ func run():
   check(ui.help_scrim.visible==ui.help_modal,str(view)+" resize restores backdrop")
   check((hud.layout_host.mouse_behavior_recursive==Control.MOUSE_BEHAVIOR_DISABLED)==ui.help_modal,str(view)+" resize restores toolbar input")
  await key(KEY_ESCAPE)
+ await extension_panel(ui)
  check(game.saves==0,"no save writes")
  print("TOOLBAR_HELP_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"geometry":geometry}))
  for player in game.audio_players.values():player.stop();player.stream=null

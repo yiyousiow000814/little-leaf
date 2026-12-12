@@ -57,9 +57,10 @@ class MailNativeReviewTests(unittest.TestCase):
         captured_boot = "39f7cbefab4a6155e79ff00537dde479b88b0b87b314d38014bcf1764ea32635"
         # The ownership continuation is not part of the historical Mail capture.
         current_adapter = "d637747b96d713d691b8f9675bdd05a77a3a686dc3ec752022751ddca87375f0"
-        # Responsive UI and its regression fixture have their own captures.
+        # Current compact UI is separately headless-tested by Toolbar Help and Support Mail.
+        # The original Mail capture remains pinned below.
         current_layout = {
-            "game/scripts/ui/cafe_compact_ui.gd": "6ee7b31a1d6e642ac59e5a5bc4faea746b5caef3ee82c7d801f921bf5548a862",
+            "game/scripts/ui/cafe_compact_ui.gd": "e10792973b90a4c273f96798a7ebdd25045579592093c54a987bb10c74d5e009",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
         }
