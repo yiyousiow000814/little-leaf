@@ -50,7 +50,48 @@ func run():
 		check(cache.update(artist), "camera update remains eligible")
 		check(cache.rebuilds == builds, "pan and zoom reuse background geometry")
 		check(cache.meshes == retained, "camera motion preserves mesh resources")
+	if not Background.software_raster:
+		for n in 5:
+			cache.update(artist)
+		check(not cache.cached and not cache.target.is_valid(), "direct path avoids target allocation")
+	else:
+		for n in 3:
+			cache.update(artist)
+			check(cache.cached == (n == 2), "only stationary frames can switch to the texture")
+		var target = cache.target
+		var layer = cache.layer
+		var output = cache.output
+		check(target.is_valid() and output.is_valid() and layer.is_valid(), "one full-size target")
+		check(cache.raster_size == artist.get_viewport_rect().size, "no resampling")
+		cache.hide()
+		cache.update(artist)
+		check(cache.cached and cache.target == target, "hidden world can resume")
+		for n in 5:
+			artist.origin.x += 0.25
+			cache.update(artist)
+			check(not cache.cached, "fractional pan returns to direct drawing")
+		for n in 3:
+			cache.update(artist)
+		check(cache.cached and cache.target == target, "motion reuses the one target")
+		artist.tile *= 1.01
+		cache.update(artist)
+		check(not cache.cached, "scale changes invalidate the raster")
+		for n in 3:
+			cache.update(artist)
+		artist.opacity *= 0.8
+		cache.update(artist)
+		check(not cache.cached and cache.rebuilds > builds, "changed appearance invalidates")
+		artist.opacity = 1.0
+		cache.update(artist)
+		for n in 3:
+			cache.update(artist)
+		artist.modulate = Color(1, 1, 1, 0.7)
+		cache.update(artist)
+		check(not cache.cached, "inherited tint needs direct composition")
+		artist.modulate = Color.WHITE
 	cache.release()
+	check(not cache.cached and not cache.output.is_valid() and not cache.target.is_valid()
+		and not cache.layer.is_valid(), "release frees target and canvases")
 	check(not cache.canvas.is_valid() and cache.meshes.is_empty(), "release clears retained resources")
 	check(cache.previous_scale == -1.0 and cache.previous_grass == null and cache.material == null,
 		"release clears transform and material state")

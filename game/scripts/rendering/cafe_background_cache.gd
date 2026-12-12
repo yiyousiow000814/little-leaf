@@ -92,8 +92,95 @@ func _new_item(parent: RID, index: int) -> RID:
 	return item
 
 
+# The extra render target pays for itself on Mesa software rendering.
+# Hardware and Web keep the direct path, including during camera movement.
+# Bound the RGBA8 backing image to 16 MiB without reducing resolution.
+const MAX_RASTER_PIXELS := 4 * 1024 * 1024
+static var software_raster := (
+	OS.has_feature("linux") and not OS.has_feature("web")
+	and DisplayServer.get_name() != "headless"
+	and RenderingServer.get_video_adapter_name().begins_with("llvmpipe")
+)
+
+# One full-resolution backing image for the opaque world underlay.
+var target: RID
+var layer: RID
+var output: RID
+var last_view := []
+var stationary := 0
+var cached := false
+var raster_size := Vector2.ZERO
+
+
+func _release_target():
+	for handle in [output, target, layer]:
+		if handle.is_valid():
+			RenderingServer.free_rid(handle)
+	target = RID()
+	output = RID()
+	layer = RID()
+	last_view.clear()
+	stationary = 0
+	cached = false
+	raster_size = Vector2.ZERO
+
+
+func _begin_target(artist):
+	layer = RenderingServer.canvas_create()
+	target = RenderingServer.viewport_create()
+	RenderingServer.viewport_set_parent_viewport(target, artist.get_viewport().get_viewport_rid())
+	RenderingServer.viewport_attach_canvas(target, layer)
+	RenderingServer.viewport_set_active(target, true)
+	output = _new_item(artist.get_canvas_item(), -2)
+	RenderingServer.canvas_item_set_draw_behind_parent(output, true)
+	RenderingServer.canvas_item_set_default_texture_filter(
+		output, RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	)
+
+
+func _present(artist, size: Vector2, offset: Vector2, scale: float):
+	# Keep the original direct rendering path throughout intro, pan and zoom.
+	# Never translate, stretch, or filter a raster from a different camera.
+	var view = [size, offset, scale, rebuilds]
+	if last_view != view:
+		last_view = view
+		stationary = 0
+	else:
+		stationary = mini(3, stationary + 1)
+	var reuse = (
+		stationary == 3 and artist.modulate == Color.WHITE
+		and size == Vector2(Vector2i(size)) and size.x > 0 and size.y > 0
+		and size.x * size.y <= MAX_RASTER_PIXELS
+	)
+	if cached == reuse:
+		if cached and not used:
+			RenderingServer.canvas_item_set_visible(output, true)
+		return
+	cached = reuse
+	if not cached:
+		RenderingServer.canvas_item_set_visible(output, false)
+		RenderingServer.canvas_item_set_parent(canvas, artist.get_canvas_item())
+		RenderingServer.canvas_item_set_parent(screen_canvas, artist.get_canvas_item())
+		return
+	if not target.is_valid():
+		_begin_target(artist)
+	RenderingServer.canvas_item_set_parent(canvas, layer)
+	RenderingServer.canvas_item_set_parent(screen_canvas, layer)
+	if raster_size != size:
+		raster_size = size
+		RenderingServer.viewport_set_size(target, int(size.x), int(size.y))
+		RenderingServer.canvas_item_clear(output)
+		RenderingServer.canvas_item_add_texture_rect(
+			output, Rect2(Vector2.ZERO, size), RenderingServer.viewport_get_texture(target)
+		)
+	RenderingServer.viewport_set_update_mode(target, RenderingServer.VIEWPORT_UPDATE_ONCE)
+	RenderingServer.canvas_item_set_visible(output, true)
+
+
 func hide():
 	fallback.hide()
+	if output.is_valid():
+		RenderingServer.canvas_item_set_visible(output, false)
 	if canvas.is_valid():
 		RenderingServer.canvas_item_set_visible(canvas, false)
 	if screen_canvas.is_valid():
@@ -103,6 +190,7 @@ func hide():
 
 func release():
 	fallback.release()
+	_release_target()
 	for item in geometry_items:
 		RenderingServer.free_rid(item)
 	geometry_items.clear()
@@ -122,6 +210,9 @@ func release():
 
 func _notification(what):
 	if what == NOTIFICATION_PREDELETE:
+		for handle in [output, target, layer]:
+			if handle.is_valid():
+				RenderingServer.free_rid(handle)
 		for item in geometry_items:
 			RenderingServer.free_rid(item)
 		if canvas.is_valid():
@@ -233,5 +324,7 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 		previous_grass = artist.grass_mesh
 	RenderingServer.canvas_item_set_visible(canvas, true)
 	RenderingServer.canvas_item_set_visible(screen_canvas, true)
+	if software_raster:
+		_present(artist, size, artist.origin + presentation_offset, scale)
 	used = true
 	return true
