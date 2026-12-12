@@ -1,5 +1,5 @@
 extends SceneTree
-## Run from tools/qualification/economy.py in a disposable profile.
+## Run from tools/qualification/economy_probe.py in a disposable profile.
 const Main = preload("res://scripts/main.gd")
 const First = preload("res://scripts/gameplay/cafe_first_guest.gd")
 const STEP = 0.1
