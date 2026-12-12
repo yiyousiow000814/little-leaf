@@ -217,6 +217,19 @@ func install_workstations(game):
   check(isolated.usable_stoves()==0,"blocked compatible stove unavailable at turn "+str(turn))
   isolated.items.pop_back()
   isolated._notify()
+ # A compatible service role must not collapse the physical footprint.
+ var wide=hot.duplicate(true)
+ wide.kind="qa_wide"
+ wide.footprint=Vector2i(2,1)
+ isolated.catalog=isolated.catalog.duplicate(true)
+ isolated.catalog.append(wide)
+ isolated.items[0].kind=wide.kind
+ for turn in 4:
+  isolated.items[0].rot=turn
+  isolated._notify()
+  var second=Vector2i(8,4)+[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP][turn]
+  check(isolated.usable_stoves()==1 and isolated.workface_accessible(isolated.items[0]),"multi-cell stove accessible at turn "+str(turn))
+  check(not isolated._walkable(second) and not isolated.can_place("plant",second.x,second.y),"service alias preserves second cell "+str(turn))
 
 
 func pickup_reload(legacy:bool,variants=false):
