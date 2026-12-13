@@ -86,8 +86,10 @@ func run():
  var remaining=20.0-float(cleaner.job_elapsed)
  advance(remaining-.05)
  check(game.dishwashing.dishes.size()==1 and game.dishwashing.completed==0,"dish not clean before twenty simulation seconds")
+ check(cleaner.art_action=="washing" and cleaner.art_contact and cleaner.art_target_id==sink().id,"last wash contact remains live until the dish is clean")
  advance(.05)
  check(game.dishwashing.dishes.is_empty() and game.dishwashing.completed==1 and record().plate_owner=="clean","dish cleans exactly once at twenty seconds")
+ check(cleaner.job_kind=="" and cleaner.art_action=="idle" and not cleaner.art_contact and cleaner.art_target_id==-1 and cleaner.art_payload=="none","finished wash releases its visual target on the same step as the dish")
  advance(5)
  check(game.dishwashing.completed==1,"no duplicate wash after completion")
  # Table lifecycle can finish while queued dish is still waiting independently.
