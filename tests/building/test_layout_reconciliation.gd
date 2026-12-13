@@ -141,6 +141,31 @@ func unusable_layout():
   var restored=Reconcile.plan(m,blocked,m.service_snapshot)
   check(restored.ok and not restored.service.has("layout_hold") and restored.data.version in [15,17],"compatible floor releases all original service and validates the ordinary client contract")
   if restored.ok:check_clock_identity(original,{"customers":restored.customers,"service":restored.service},"restored floor")
+func check_paused_move(game,carrying:bool):
+ var label="held cup" if carrying else "empty hand"
+ check(game.model.load_save("res://tests/fixtures/drink-pickup-v17.json"),label+" loads the pickup")
+ game._restore_service_runtime()
+ for tick in (6 if carrying else 0):game._tick_live_service(.1);game._animate_staff(.1)
+ var worker=game.staff_states[1];var payload="drink" if carrying else "none"
+ check(worker.art_action=="collecting_drink" and worker.art_target_id==2 and worker.art_contact==carrying and worker.art_payload==payload,label+" starts at the machine")
+ var elapsed=worker.job_elapsed;var token=worker.job_token;var coins=game.model.coins
+ game.paused=true;game._toggle_edit()
+ check(not game.model.move(2,7,1),label+" occupied destination rejects the move")
+ game._toggle_edit()
+ check(not game.editing and worker.art_target_id==2 and worker.art_contact==carrying and worker.art_payload==payload,label+" unchanged Apply preserves pickup")
+ game._toggle_edit()
+ check(game.model.move(2,6,1),label+" draft moves the same machine")
+ game._cancel_edit()
+ worker=game.staff_states[1]
+ check(game.model.get_item(2).x==9 and worker.art_target==Vector2(9.5,1.5) and worker.art_contact==carrying and worker.art_payload==payload,label+" Cancel restores pickup")
+ game._toggle_edit()
+ check(game.model.move(2,6,1),label+" second draft moves the machine")
+ game._toggle_edit()
+ check(game.paused and not game.editing and game.model.get_item(2).x==6 and game.model.coins==coins,label+" Apply commits without a purchase")
+ check(worker.station_id==2 and worker.job_token==token and worker.job_elapsed==elapsed,label+" keeps the same job and progress")
+ check(worker.art_target_id==-1 and worker.art_target==worker.pos and not worker.art_contact and worker.art_action=="idle" and worker.art_payload==payload,label+" releases the old pose without changing the cup")
+ game.paused=false
+
 func cancel_and_failure(game):
  game.editing=false;check(game.model.load_save("user://fixture-cooking.json"),"failure fixture loads");game._restore_service_runtime()
  var baseline=game._service_save_snapshot();var items=game.model.items.duplicate(true);var wallet=game.model.coins
@@ -350,6 +375,7 @@ func run():
  if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  await check_route_reset_after_layout()
+ for carrying in [false,true]:check_paused_move(game,carrying)
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
  game.queue_free();await process_frame;await process_frame
