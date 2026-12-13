@@ -16,12 +16,19 @@ ACTIVE = "_animate_staff/for other_index in active_station_peers"
 SCOPES = ("main._animate_staff", "asset_cafe._present_live")
 
 
+PEER_BUILD = "_staff_work_peers/for peer in staff_states.size()"
+
+
 def guard(visits, staff):
     # Roster-backed, settled, routed fixture only. Detached callers can
     # legitimately do a linear identity lookup outside this contract.
     for key in (HOME, GUESTS, RETIRE, "identity fallback"):
         if visits.get(key, 0):
             raise ValueError(f"Repeated global lookup: {key}")
+    # Assignment (including floor releases) and movement each lazily
+    # initialize one cell index. Local peer lists remain unrestricted.
+    if visits.get(PEER_BUILD, 0) > 2*staff:
+        raise ValueError("Repeated full endpoint indexing")
     if visits.get("roster mutation") != staff or not visits.get("identity query"):
         raise ValueError("Missing identity probe or repeated roster build")
 

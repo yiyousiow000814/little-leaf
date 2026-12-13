@@ -1,5 +1,133 @@
 # Live renderer and routing costs
 
+## Indexed service and retained presentation
+
+Runtime 6b588d4 on Main 8d2c856 against 688f6d6 on 2ed4b30 (the runtime reported
+at 1ea4531). Same Windows RTX 3090, Godot 4.6.3 OpenGL and 1360 × 880. The
+difference includes Main's paused machine-move fix. No editing occurred in timing.
+Neither opt-in is enabled by default. See [method](INTEGRITY.md) and [rollback](production.md).
+
+### Fixed pressure
+
+Two runs per revision in ABBA order for each population, 48 warmup and 150
+timed frames. Each cell lists the two runs, in order. Frame columns have no
+nested timers. Staff and cafe columns come from separate two-scope runs and
+include all children of each callback. Milliseconds except FPS.
+
+| Actors | Runtime | FPS | P50 | P95 | P99 | Max | Whole staff mean | Whole cafe mean |
+|---|---|---|---|---|---|---|---|---|
+| 52 | prior | 49.05 / 43.65 | 20.10 / 22.47 | 23.10 / 28.42 | 29.09 / 33.42 | 35.66 / 38.05 | 3.41 / 3.64 | 5.52 / 5.89 |
+| 52 | indexed | 54.84 / 49.69 | 17.92 / 19.84 | 21.42 / 23.78 | 25.37 / 25.36 | 27.10 / 28.27 | 3.15 / 3.13 | 5.28 / 5.32 |
+| 104 | prior | 26.45 / 30.14 | 37.55 / 32.54 | 45.47 / 37.77 | 48.79 / 39.07 | 49.97 / 49.63 | 8.29 / 8.24 | 10.52 / 10.27 |
+| 104 | indexed | 30.09 / 27.44 | 32.36 / 35.74 | 38.62 / 43.65 | 41.98 / 53.04 | 42.00 / 72.72 | 8.86 / 7.41 | 11.56 / 9.54 |
+
+At 52 the mean submission stayed at 7,617 primitives and 538 draws. At 104
+it stayed at 9,126 and 702. Both 104 FPS ranges overlap. None of these runs
+had a 100 ms frame. The 104 candidate had the worst single interval (72.72 ms).
+No speed acceptance. In particular, the cafe callback does not include later
+draws or the separate motion update. The whole staff callback includes
+planning, assignments, work, movement and idle selection. Upstream service
+synchronization and guest simulation are additional costs.
+
+### Exclusive Top 10 at 52
+
+One deep diagnostic per revision. Exclusive time within the selected scope
+tree in ms/frame. Untimed children remain in their parent. Residuals are
+accounting intervals. Do not add these to inclusive costs.
+
+| Scope | Prior | Indexed |
+|---|---:|---:|
+| `asset_cafe._present_live` | 3.851 | 3.302 |
+| `pre to post draw residual` | 3.317 | 3.061 |
+| `asset_cafe._paint_native_character` | 2.003 | 1.885 |
+| `main._animate_staff` | 1.892 | 1.464 |
+| `main._service_destination` | 1.429 | 1.325 |
+| `illustrated_cafe.update_motion` | 1.279 | 1.207 |
+| `outside targeted scripts` | 1.170 | 1.046 |
+| `asset_cafe.character` | 0.903 | 0.837 |
+| `main._tick_live_service` | 0.755 | 0.526 |
+| `cafe_native_draw_node.submit_shape` | 0.522 | 0.471 |
+
+### Five-minute open service
+
+Independent real clocks, same event probes. Prior is a historical sample.
+Populations vary with arrivals and departures. All service phases observed.
+
+| Opening | Runtime | FPS | P50 | P95 | P99 | Max | >100 ms | Payments | Arrivals | Run ID |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 52 | prior | 52.74 | 18.44 | 23.78 | 27.61 | 63.39 | 0 | 11 | 19 | 2ca8bed934f1f6fa5886c21dcbf8cb8b |
+| 52 | indexed | 55.02 | 17.73 | 22.66 | 26.01 | 44.33 | 0 | 11 | 19 | 7d18b50aa948e937929b0dbe79b472b2 |
+| 104 | prior | 29.13 | 33.64 | 41.76 | 47.32 | 97.22 | 0 | 9 | 16 | dcba400e29de526f85e605fe244f1ac4 |
+| 104 | indexed | 31.71 | 30.91 | 38.36 | 42.68 | 92.27 | 0 | 9 | 16 | 6369369ff1cce1acd1532bc77550504b |
+
+### Population probes
+
+Two repeats per size, 16 warmup and 48 timed frames. Median of per-run
+statistics. S holds 30 guests, G holds 22 staff, X is synthetic total with
+10 guests and overlapping staff starts. The fixed seed is an 18 × 18 closing
+layout with 66 items. Diagnostic counts bypass admission. Per-loop probes
+disproportionately inflate earlier nested scans. Use visits to compare work.
+These timings cannot qualify gameplay. Delta is change in indexed mean
+frame ms per added actor versus the preceding size on that axis.
+
+| Case | P95 prior | P95 indexed | Staff ms | Cafe ms | Delta | Prior home visits | Work peers prior | Work peers indexed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| S10 | 20.13 | 19.15 | 2.07 | 4.79 | - | 0.0 | 20.2 | 13.0 |
+| S20 | 27.67 | 25.81 | 3.71 | 5.90 | 0.593 | 40.6 | 52.0 | 23.1 |
+| S40 | 39.47 | 34.20 | 6.55 | 7.28 | 0.362 | 385.8 | 292.6 | 44.0 |
+| S60 | 46.87 | 43.02 | 9.08 | 9.65 | 0.414 | 870.4 | 465.7 | 53.0 |
+| S80 | 63.31 | 44.87 | 10.23 | 10.12 | 0.166 | 1561.1 | 610.3 | 59.0 |
+| G5 | 26.29 | 26.72 | 3.62 | 4.24 | - | 88.7 | 72.6 | 24.4 |
+| G10 | 27.57 | 22.81 | 3.54 | 4.13 | -0.293 | 66.7 | 75.6 | 27.4 |
+| G15 | 28.64 | 25.47 | 3.86 | 5.00 | 0.483 | 66.7 | 75.6 | 27.4 |
+| G20 | 27.65 | 25.68 | 3.93 | 5.34 | 0.076 | 66.7 | 75.6 | 27.4 |
+| G25 | 27.47 | 25.34 | 3.92 | 5.66 | 0.095 | 66.7 | 75.6 | 27.4 |
+| G30 | 29.60 | 26.26 | 3.87 | 5.58 | -0.172 | 66.7 | 75.6 | 27.4 |
+| X25 | 22.53 | 19.83 | 2.68 | 3.93 | - | 15.0 | 39.8 | 18.1 |
+| X50 | 34.07 | 29.48 | 5.81 | 5.67 | 0.353 | 377.4 | 311.1 | 39.0 |
+| X100 | 50.89 | 45.68 | 9.69 | 9.78 | 0.320 | 2119.2 | 660.1 | 39.0 |
+| X200 | 106.61 | 84.53 | 18.38 | 17.16 | 0.306 | 19977.0 | 1358.0 | 39.0 |
+| X400 | 234.08 | 130.58 | 34.41 | 30.14 | 0.215 | 119203.8 | 2848.1 | 133.2 |
+| X800 | 599.83 | 228.00 | 63.45 | 60.45 | 0.231 | 557418.2 | 5775.5 | 284.7 |
+
+At S80, active-station peers fell from 204.25 to 4.90 per frame.
+The index took 80 roster writes, 357 identity lookups and 54 claim queries
+per frame. G30 still made 34.90 destination calls per frame on both builds.
+X800 still made 6,144 standing comparisons per frame. S80 and G30 had no
+new station searches or offer writes in these closing intervals. Use the
+separate assignment and custody tests for transitions, without inferring
+a station-selection speedup from these fixtures.
+
+Indexed runs recorded zero idle-home or idle-guest scans, identity fallbacks
+and old nested worker visits in reference retirement. One index row per
+staff member per sweep. All routed runs held one graph with 839,808 bytes
+of packed pairs. Across the indexed matrix, median cold preparation took
+42.42 ms (39.85–49.54). Peak sampled Godot static memory
+ranged from 338.7 to 388.7 MiB. This excludes driver memory. Some runs
+on both revisions logged ObjectDB warnings at exit. No leak-free claim.
+
+* Identity, home counts, station membership and claim counts use average
+  constant-time dictionary queries after linear indexing. Packed distances
+  and hops are direct reads. Materializing a path costs its length.
+* Retirement groups staff by visit once per call when there are live
+  references. Multiple releases can still request separate passes. Ordered
+  offers retain their slots, but eligibility still reconciles the guest
+  list each assignment pass. Chef priority sorting and contested sink
+  checks remain. The entire simulation has no proven linear bound.
+* Retirement of historical references, queue reconciliation, peer lists and
+  eligibility still have costs outside the controlled comparisons. Presentation
+  ordering counters include 36 sorts at G30 across setup and sampling on both
+  builds. Neither repeated destination calls nor overall sorting disappeared.
+* Retained presentation reuses sampled poses, stance solutions and dining
+  state. Motion, contact checks, row order and native layer submission
+  remain significant. No new actor collision policy or animation throttling.
+* Separate state replays matched all 150 frames at 52 and 104. Normal and
+  zoom capture hashes matched all 150 frames each within the same renderer.
+  These are scoped witnesses. Independent visual, CPU-only and ARM
+  qualification remain open. The 64-ring limit is unchanged.
+
+## Previous retained and routing report
+
 Draft #557 runtime 688f6d600e484e486a7c5ba8517f7f0e054f13dd on Main
 2ed4b3050c649f76729a8dbd683d0189b4638ff6. Inactive. See [selection and rollback](production.md),
 [measurement rules](INTEGRITY.md) and [previous report](https://github.com/yiyousiow000814/little-leaf/blob/58349accf89c59d15cbc55dc0a4ea1fe73e00ec4/tools/diagnostics/asset_stage/costs.md).

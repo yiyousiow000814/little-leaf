@@ -3,14 +3,16 @@ from pathlib import Path
 import re
 import unittest
 
-from scaling_report import GUESTS, HOME, RETIRE, guard
+from scaling_report import GUESTS, HOME, PEER_BUILD, RETIRE, guard
 
 
 class Scaling(unittest.TestCase):
     def test_settled_roster(self):
         visits = {"roster mutation": 80, "identity query": 305,
                   "_animate_staff/for other_index in active_station_peers": 143}
-        guard(visits, 80)
+        guard({**visits, PEER_BUILD: 160}, 80)
+        with self.assertRaises(ValueError):
+            guard({**visits, PEER_BUILD: 240}, 80)
         for key in (HOME, GUESTS, RETIRE, "identity fallback", "roster mutation", "identity query"):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 guard({**visits, key: 0 if key == "identity query" else 1}, 80)
