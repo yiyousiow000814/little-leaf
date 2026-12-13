@@ -51,6 +51,18 @@
 # cafe_web_save.gd on Windows. No frozen capture or atlas was replaced.
 # Evidence SHA256 0572343725d26362d0034606b90b4b03b2a223bd07daaf7a9fe8781f172bfe7d
 # The first hosted run identifies the source before updating these pins.
-CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
-ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+# CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
+# ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+
+# PR #581 changes the native accepted-read diagnostic, not discovery or saves.
+# Attempt 1, verified synthetic merge e22b164ce01b93c68b03e450ea4731f8ffb4905f
+# (same tree as c9ddec5e). Verified nine ZIP digests and all 1,749 source hashes.
+# Godot 4.6.3 headless: 164 suites / 50,057,653 checks, including Save Log 34,
+# Mail claim/render/UI 17/75/149, Storage/UI 1,014/707 and fresh service 206.
+# Merged report SHA-256
+# d799ecbb5cd076a26cbf475ade70c90f02f31e92f9c7a44cc58eb164093db2f7.
+# The old pin failed preflight. No browser or historical visual claim.
+CURRENT_MAIN_SHA256 = "5b5530278b7afa5f3b9e907ce1b28040c6b1cd61bed9fa386559877cc51a5516"
+ENGINE_TESTED_COMMIT = "c9ddec5ee70e00ec083b40685801096645122cb8"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49069559833"
