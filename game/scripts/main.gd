@@ -1028,6 +1028,7 @@ class StaffSweep:
 	var idle_exclusions={}
 	var chef_exclusions={}
 	var assignment_cells={"peer_cells":null}
+	var releasing=true
 	var washers={}
 	var bodies={}
 	var moving=false
@@ -1238,7 +1239,7 @@ func _mark_work_peer_cell(index:Dictionary,cell:Vector2i,peer:int)->void:
 
 func _staff_work_peers(cell:Vector2i,frame:Dictionary):
 	if not frame.has("peer_cells"):
-		if _offers==null:return range(staff_states.size())
+		if _sweep==null or (not _sweep.releasing and _offers==null):return range(staff_states.size())
 		frame=_sweep.assignment_cells
 	if frame.peer_cells==null:
 		var cells={}
@@ -1308,8 +1309,14 @@ func _available_work_route_length(cell:Vector2i,staff:Dictionary,intent:Dictiona
 			# Independent shared-stance work cannot steal a real selected
 			# equipment workspace, including an in-flight later roster owner.
 			if not intent.exclusive and peer.exclusive:return -1
-			var order=_chef_work_order()
-			if own<0 or order.find(index)<order.find(own):return -1
+			if own<0:return -1
+			# Only active cooks can change slots. Every other pair stays
+			# in roster order even when the chef priority order changes.
+			if staff.job_kind!="cook" and staff_states[index].job_kind!="cook":
+				if index<own:return -1
+			else:
+				var order=_chef_work_order()
+				if order.find(index)<order.find(own):return -1
 	# Only identifiable frame claims can be waived, never anonymous extras.
 	return route_length if remaining<=0 else -1
 
@@ -1803,6 +1810,11 @@ func _clear_service_job(staff: Dictionary):
 	staff.job_guest_id=-1; staff.job_mess_id=-1;staff.job_dish_id=-1;staff.job_token=-1; staff.job_kind=""; staff.job_step=0; staff.job_elapsed=0.0; staff.station_id=-1
 	staff.table_face_id=-1;staff.table_face_cell=Vector2i(-1,-1)
 	staff.erase("work_route_key");staff.erase("work_route_lengths")
+	# Release can remove a face before the next blocked floor task is
+	# evaluated. Keep the assignment index live across both passes.
+	if _sweep!=null and _sweep.releasing and _sweep.assignment_cells.peer_cells!=null:
+		var slot=_staff_index(staff)
+		if slot>=0:_publish_assignment(slot)
 	_retire_service_station_references()
 
 func _retire_service_station_references():
@@ -2549,6 +2561,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 			if str(record.trash_owner) not in ["staff","bin"] and floor_tasks.destination_for_record(record,staff,from,[])==Vector2i(-1,-1):_clear_service_job(staff)
 		elif staff.job_kind=="take_payment" and bool(service_guests[int(staff.job_guest_id)].guest.paid):_clear_service_job(staff)
+	if _sweep!=null:_sweep.releasing=false
 	for index in staff_states.size():
 		if staff_states[index].job_kind!="":continue
 		if _offers==null and model.active_routes!=null:
