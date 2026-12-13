@@ -492,7 +492,12 @@ func _prune_departed_guest_motion():
 		character_facings.erase(key)
 		carry_hand_offsets.erase(key)
 
+# The staff facing pass already samples the complete foot pose. Transfer it
+# once to the retained body row. Overlays must receive their own mutable pose.
+var _staff_samples:Dictionary={}
+
 func update_motion(delta: float):
+	_staff_samples.clear()
 	if not is_instance_valid(game):return
 	for index in sink_drop_lowering.keys():
 		if int(index)>=game.staff_states.size() or str(game.staff_states[int(index)].get("art_action",""))!="dropping_dishes":sink_drop_lowering.erase(index)
@@ -548,7 +553,9 @@ func update_motion(delta: float):
 			if bounded!=target:next_offset=bounded-staff.pos
 		stance_offsets[key]=next_offset
 		motion.update(key,staff.pos+next_offset,delta)
-		var direction=_staff_visual_heading(staff,motion.sample(key))
+		var sample=motion.sample(key)
+		var direction=_staff_visual_heading(staff,sample)
+		if frame_library!=null:_staff_samples[key]=[staff,sample,direction]
 		_update_character_facing(key,direction)
 		var facing=character_facings[key]
 		var mirror=float(facing.mirror)
@@ -614,7 +621,7 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 		if claim.is_empty() or bool(claim.exclusive):continue
 		var key="staff_%s"%index
 		var entry={"key":key,"worker":index,"actor_id":staff.node.get_instance_id(),"center":center,"contact":staff.art_target,"target_id":int(target.id),"kind":str(target.kind),"action":str(staff.art_action),"natural":natural[key],"claim":claim}
-		_shared_contact_geometry(entry,target)
+		if entry.action=="wiping" and target.kind=="table":entry.geometry_target=target
 		if not groups.has(cell):groups[cell]=[]
 		groups[cell].append(entry);live[key]=cell
 	# Completion removes task ownership immediately, not the body that is still
@@ -637,7 +644,7 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 			if str(staff.art_action)==str(old.action) and staff.art_target==old.contact and staff.pos.distance_to(old.center)<.03:
 				entry.contact=old.contact;entry.target_id=old.target_id;entry.kind=old.kind
 				var target=_presentation_item(int(old.target_id))
-				if not target.is_empty():_shared_contact_geometry(entry,target)
+				if not target.is_empty() and entry.action=="wiping" and target.kind=="table":entry.geometry_target=target
 			if not groups.has(cell):groups[cell]=[]
 			groups[cell].append(entry);live[old.key]=cell
 	var wall_query := {}
@@ -649,11 +656,16 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 		# retained display state or its signature.
 		var descriptors=[]
 		for entry in entries:
-			var descriptor=entry.duplicate();descriptor.erase("clearance_items");descriptors.append(descriptor)
-			entry.clearance_items=SharedWorkStance.local_clearance(entry,game.model,stance_offsets.get(entry.key,Vector2.ZERO))
+			if entry.has("geometry_target"):
+				var target=entry.geometry_target
+				entry.erase("geometry_target")
+				_shared_contact_geometry(entry,target,false)
+			descriptors.append(entry.duplicate())
 		var signature=[game.model.get_instance_id(),game.model.revision,descriptors]
 		var cached=shared_stance_cache.get(cell,{})
-		if cached.get("signature",[])!=signature:
+		var changed=cached.get("signature",[])!=signature
+		if changed:
+			_prepare_stance_clearance(entries)
 			cached={"signature":signature.duplicate(true),"entries":descriptors.duplicate(true),"placement":SharedWorkStance.solve(entries,game.model,stance_offsets,cached.get("placement",{}).get("domains",{}),cached.get("placement",{}).get("offsets",{}),wall_query)}
 			shared_stance_stats.candidate_checks+=int(cached.placement.metrics.candidate_checks)
 		var settled=bool(cached.placement.clear) and entries.all(func(entry):return (stance_offsets.get(entry.key,Vector2.ZERO) as Vector2).is_equal_approx(cached.placement.offsets[entry.key]))
@@ -668,6 +680,7 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 				if motion.settled(entry.key):
 					if not cached.has("resting_contacts"):cached.resting_contacts={}
 					cached.resting_contacts[entry.key]=true
+		if not settled and not changed:_prepare_stance_clearance(entries)
 		var next={"offsets":cached.placement.offsets,"clear":true} if settled else SharedWorkStance.step(entries,game.model,cached.placement,stance_offsets,delta,motion,wall_query)
 		shared_stance_stats.candidate_steps+=int(next.get("candidate_steps",0));shared_stance_stats.motion_previews+=int(next.get("motion_previews",0))
 		if not settled and bool(next.clear):
@@ -714,12 +727,19 @@ func _shared_departure_lookahead(staff:Dictionary,previous:Vector2)->Vector2:
 		point=target;remaining-=length
 	return point
 
-func _shared_contact_geometry(entry:Dictionary,target:Dictionary):
+func _shared_contact_geometry(entry:Dictionary,target:Dictionary,include_items:bool=true):
 	if str(entry.action)!="wiping" or str(target.kind)!="table":return
 	# Only this actual target's authored contact envelope replaces its tile
 	# proxy. All unrelated furniture, owned-floor and wall checks stay intact.
 	entry.table_geometry=SharedWorkStance.TableContact.geometry(_dining_style(int(target.id)),int(target.get("rot",0)))
-	entry.clearance_items=game.model.items.filter(func(item):return int(item.id)!=int(target.id))
+
+	if include_items:entry.clearance_items=game.model.items.filter(func(item):return int(item.id)!=int(target.id))
+
+func _prepare_stance_clearance(entries:Array):
+	for entry in entries:
+		if entry.has("table_geometry"):
+			entry.clearance_items=game.model.items.filter(func(item):return int(item.id)!=int(entry.target_id))
+		entry.clearance_items=SharedWorkStance.local_clearance(entry,game.model,stance_offsets.get(entry.key,Vector2.ZERO))
 
 func _update_character_facing(key:String,heading:Vector2):
 	if heading.length_squared()<.00001:return
@@ -1551,7 +1571,10 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			var d=e.entry
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
-			var pose=motion.sample(key)
+			var cached=_staff_samples.get(key) if slots!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
+			if cached!=null and not is_same(cached[0],d):cached=null
+			var pose=cached[1] if cached!=null else motion.sample(key)
+			if cached!=null:_staff_samples.erase(key)
 			character_appearance.apply_actor(d,pose)
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
@@ -1564,7 +1587,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				if seated and not bool(d.get("dismounting",false)):
 					var table=_presentation_item(int(d.table_id))
 					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
-			else:direction=_staff_visual_heading(d,pose)
+			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
 			var facing=character_facings.get(key,{"back":direction.x+direction.y<0,"mirror":-1.0 if direction.x-direction.y<-.01 else 1.0})
 			var face=float(facing.mirror)

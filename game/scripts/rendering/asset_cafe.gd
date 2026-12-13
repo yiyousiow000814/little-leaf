@@ -2233,6 +2233,18 @@ func _clear_station_inputs():
 	station_heat.clear()
 	table_directions.clear()
 
+var _table_surfaces:Dictionary={}
+
+func _table_surface_point(table_id:int,drink=false)->Vector2:
+	if not live_world:return super._table_surface_point(table_id,drink)
+	var direction=_table_guest_direction(table_id)
+	if not _table_surfaces.has(direction):
+		# Unit cardinal/diagonal arrangements recur across unrelated tables.
+		if _table_surfaces.size()>=16:return super._table_surface_point(table_id,drink)
+		_table_surfaces[direction]=DiningPlacement.layout(direction)
+	var layout=_table_surfaces[direction]
+	return layout.cup if drink else layout.plate
+
 func _table_guest_direction(table_id:int) -> Vector2:
 	if frame_library == null or _drawing_guest_rows == null:return super._table_guest_direction(table_id)
 	if not table_directions.has(table_id):table_directions[table_id] = super._table_guest_direction(table_id)
@@ -3163,26 +3175,35 @@ func _move_world():
 			if picking:node.generation=canvas_stream.frame_id
 		fixed_camera=camera
 
+var _visible_meals={}
+
 func _refresh_dining():
 	# Observe occupants, never scan empty seats. A changing docking offset
 	# dirties only the seat. A changed table pairing can also move the vase.
-	var occupants={}
+	var meal_tables={}
 	for guest in game.model.customers:
 		var seated:bool=guest.get("seated",false) or seat_blends.get(int(guest.id),0.0)>.01
-		var state=[guest.chair_id,guest.table_id,seated,guest.phase=="eating"]
 		var old=guest_dining.get(guest.id)
-		if state!=old:
+		if old==null or old[0]!=guest.chair_id or old[1]!=guest.table_id or old[2]!=seated or old[3]!=(guest.phase=="eating"):
+			var state=[guest.chair_id,guest.table_id,seated,guest.phase=="eating"]
 			if old!=null:
 				dirty_items[old[0]]=true
 				dirty_items[old[1]]=true
 			dirty_items[state[0]]=true
 			dirty_items[state[1]]=true
-		occupants[guest.id]=state
-	for id in guest_dining:
-		if not occupants.has(id):
+			guest_dining[guest.id]=state
+		var record:Dictionary=game.service_guests.get(guest.id,{})
+		if not record.has("plate_owner") or record.plate_owner=="table" or record.get("drink_owner")=="table":
+			meal_tables[guest.table_id]=true
+	if guest_dining.size()!=game.model.customers.size():
+		var remaining={}
+		for guest in game.model.customers:remaining[guest.id]=true
+		for id in guest_dining.keys():
+			if remaining.has(id):continue
 			dirty_items[guest_dining[id][0]]=true
 			dirty_items[guest_dining[id][1]]=true
-	guest_dining=occupants
+			guest_dining.erase(id)
+	_visible_meals=meal_tables
 	for id in meal_chair_offsets:
 		if active_chairs.get(id)!=meal_chair_offsets[id]:dirty_items[id]=true
 	for id in active_chairs:
@@ -3290,7 +3311,7 @@ func _present_live()->void:
 	_draw_street_people(true,street_rows)
 	_present_people()
 	_paint_rows(station_rows,true,world_queries,range(station_rows.size()))
-	for id in _drawing_guest_rows.table:
+	for id in _visible_meals:
 		if not furniture_rows.has(id):continue
 		var row=furniture_rows[id][0]
 		canvas_stream.cursor=row.order+1
