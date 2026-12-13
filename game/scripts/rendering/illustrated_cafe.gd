@@ -1571,7 +1571,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			var d=e.entry
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
-			var cached=_staff_samples.get(key) if slots!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
+			var cached=_staff_samples.get(key) if frame_library!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
 			if cached!=null and not is_same(cached[0],d):cached=null
 			var pose=cached[1] if cached!=null else motion.sample(key)
 			if cached!=null:_staff_samples.erase(key)
