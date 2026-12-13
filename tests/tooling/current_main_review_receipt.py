@@ -73,6 +73,18 @@
 # 164 processes, 50,057,649 checks. Storage/UI 1014/707, Mail claim,
 # render and UI 17/75/149. The previous Main pin failed independently.
 # No frozen captures changed. No visual or browser claim from this run.
-CURRENT_MAIN_SHA256 = "10d1075db969076e35c9fa4b3e09f5274e27c1065f400a4218d3ef773d2fedda"
-ENGINE_TESTED_COMMIT = "6ab126d6ecbf2ce2cd9d65b67694e0d79f7af7d5"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084493866"
+# CURRENT_MAIN_SHA256 = "10d1075db969076e35c9fa4b3e09f5274e27c1065f400a4218d3ef773d2fedda"
+# ENGINE_TESTED_COMMIT = "6ab126d6ecbf2ce2cd9d65b67694e0d79f7af7d5"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084493866"
+
+# PR #591 releases a removed station's pose on paused layout Apply.
+# Verified nine native archives against their published digests, attempt 1.
+# Synthetic merge below and b1aec39a share the same tree. Godot 4.6.3:
+# 164 headless processes, 50,058,590 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1014/1620, fresh service 206 and layout reconciliation 1346.
+# Merged native summary SHA-256:
+# 18c5cba0f0403bb52b7dbba3bd999c9b41ef687f55f6f0067ea4803065640801.
+# Preflight rejected the old Main pin. No visual or browser qualification.
+CURRENT_MAIN_SHA256 = "ddf29b84a65bd3939378ed2fc3b682696ede64bb9b97bb493a45229eea6dda4a"
+ENGINE_TESTED_COMMIT = "73690befa21e0fd28713119d8c974e6f9f0c7d56"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49108206918"
