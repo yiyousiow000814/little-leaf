@@ -105,8 +105,9 @@ func _prepare(artist, data, tile: Vector2) -> bool:
 		var region: Rect2 = row[1][1]
 		var sprite := RegionSprite.new()
 		sprite.use_parent_material = true
-		sprite.position = row[0]
-		sprite.bind_region(pages[row[1][0]],region,Rect2(Vector2.ZERO,region.size),true)
+		# Keep world corners in the quad, not the transform. Factoring a
+		# translated transform per tile changes fractional-zoom rounding.
+		sprite.bind_region(pages[row[1][0]],region,Rect2(row[0],region.size),true)
 		chunks.add_child(sprite)
 	return true
 
