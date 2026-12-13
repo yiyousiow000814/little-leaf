@@ -26,6 +26,34 @@ func capture(label:String):
  await RenderingServer.frame_post_draw
  check(root.get_texture().get_image().save_png(capture_dir.path_join(label+".png"))==OK,"captured "+label)
  rows.append({"label":label,"selected_id":game.selected_id,"selected_kind":game.selected_kind,"context_visible":game.compact_ui.context.visible,"context_title":game.compact_ui.context_label.text,"session_cancel_visible":game.compact_ui.hud.edit_cancel.visible,"session_apply_visible":game.compact_ui.hud.done_face.visible})
+func check_seat_hit(point:Vector2,target:int,label:String):
+ game._cancel_selection()
+ var m=game.model;var ui=game.compact_ui
+ var before=JSON.stringify([m.items,m.dining_sets,m.storage,m.coins,m.revision,game.saves])
+ var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point;root.push_input(motion,true)
+ for pressed in [true,false]:
+  var e=InputEventMouseButton.new();e.position=point;e.global_position=point;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=pressed;root.push_input(e,true)
+ refresh()
+ check(game.selected_id==target,label+" resolves to the expected owner")
+ if target>=0:
+  check(ui.store_button.is_visible_in_tree() and ui.remove_button.text=="Sell +70",label+" opens the starter set's actions")
+ else:check(not ui.has_item_action(),label+" leaves the surrounding floor clear")
+ check(JSON.stringify([m.items,m.dining_sets,m.storage,m.coins,m.revision,game.saves])==before,label+" preserves layout, ownership, money and saves")
+func exposed_seat():
+ var m=game.model;var view=game.illustration
+ var first=int(m.dining_sets[0].table_id)
+ game._set_catalog_category("Tables")
+ for turn in 4:
+  game._cancel_selection()
+  check(m.move(first,3,3,turn),"starter facing "+str(turn))
+  game._rebuild_furniture();refresh();view.update_projection()
+  var seat=m.get_item(m.dining_set_for(first).seat_id)
+  var center=view.iso(seat.x+.5,seat.z+.5,18)
+  var scale=(view.iso(0,0)-view.iso(0,0,18)).y/18.0
+  for delta in [Vector2(-7,-3),Vector2(7,-3),Vector2(0,-5),Vector2(0,0)]:
+   check_seat_hit(center+delta*scale,first,"seat %d %s"%[turn,delta])
+  check_seat_hit(center+Vector2(0,-10)*scale,-1,"outside seat %d"%turn)
+ game._cancel_selection()
 func run():
  root.size=Vector2i(1360,880)
  game=Fixture.new();root.add_child(game);game.set_process(false);game.paused=true
@@ -34,6 +62,8 @@ func run():
  game.illustration.zoom=1.0;game.illustration.pan_offset=Vector2.ZERO;game.illustration.update_projection()
  var included_register=game.model.checkout_register().duplicate(true)
  for staff in game.staff_states:staff.pos=Vector2(1.5,7.5)
+ await process_frame
+ exposed_seat()
  for kind in game.catalog_cards:
   if kind=="table_set_legacy_bench":continue # Owned historic variant, never a new purchase.
   game._cancel_selection()

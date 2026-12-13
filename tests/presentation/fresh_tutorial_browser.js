@@ -396,6 +396,16 @@ async function main() {
     const beforeDecorate = await waitState('staff-closed', s => s.tutorial.step === 3);
     await click('decorate');
     await visible('return-to-cafe', [stage('return').text], stage('return').guide);
+    // #556: exposed left side and the old working side of the same seat.
+    // No placement, rotation, sale or Store; leave the normal Apply below.
+    await page.mouse.click(564, 419);
+    await visible('starter-seat-left', ['Sell +70'], [715, 624, 74, 27], CUE_MS, {pixelScale: 2, exactLabel: true});
+    await page.keyboard.press('Escape');
+    await page.mouse.click(564, 415); // Just outside the raised seat, on empty ground.
+    await visible('starter-seat-outside', [stage('return').text], stage('return').guide);
+    await page.mouse.click(580, 427);
+    await visible('starter-seat-right', ['Sell +70'], [715, 624, 74, 27], CUE_MS, {pixelScale: 2, exactLabel: true});
+    await page.keyboard.press('Escape');
     const duringDecorate = await snapshot();
     check(duringDecorate && canonical(duringDecorate.tutorial) === canonical(beforeDecorate.tutorial) && duringDecorate.items_sha256 === beforeDecorate.items_sha256,
       'Visible live tutorial step4 keeps the durable entry-step3 and layout baseline until Apply');
