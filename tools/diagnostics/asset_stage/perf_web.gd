@@ -575,7 +575,7 @@ func run():
  flags.resize(flags.size()-1)
  report["switches"]=Array(flags)
  reuse_enabled="reuse" in flags
- for flag in flags:require(flag in ["planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
+ for flag in flags:require(flag in ["cast","planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
  wide=job.begins_with("F")
  if job.begins_with("G"):ground_assets=preload("res://ground_assets.gd").new()
  joint_probe=ground_assets!=null or job.begins_with("J")
@@ -620,11 +620,13 @@ func run():
   seed(13017)
   if "planes" in flags:
    require(job in ["M","Z"],"Expected the live artist")
+   ProjectSettings.set_setting("little_leaf/render/live_cast","cast" in flags)
    ProjectSettings.set_setting("little_leaf/render/planes_sha256",FileAccess.get_file_as_string("res://planes.sha").strip_edges())
   game=SyntheticMain.new()
   get_tree().root.add_child(game)
   art=game.illustration
   if "planes" in flags:
+   ProjectSettings.set_setting("little_leaf/render/live_cast",null)
    ProjectSettings.set_setting("little_leaf/render/planes_sha256",null)
    require(art.get_script()==preload("res://scripts/rendering/asset_cafe.gd") and art.ribbons,"Missing live components")
   if "steam" in flags:
@@ -749,6 +751,7 @@ func run():
  elif guard.replay or job in ["V","Z"] or "photo" in flags:phase="visual"
  guard.phase(phase)
  var live_planes="planes" in flags
+ var cast_frames=0
  var plane_frames=0
  var live_artist=job in ["M","Z"] and not diagnostic
  var generation=-1
@@ -767,11 +770,14 @@ func run():
      witnessed+=1
    generation=frame
   if live_planes:
+   if "cast" in flags and art.live_cast and art.witness_frame==generation:cast_frames+=1
    if art.is_visible_in_tree() and art.selected and art.plane_count==game.model.built_walls.size()*4 and art.fallback_count==0 and art.ribbons:
     plane_frames+=1
    else:
     guard.failures.append(n)
-  if guard.replay:guard.sample(self,n)
+  if guard.replay:
+   guard.sample(self,n)
+   if live_artist and n in [0,74,149]:sample_character_layers(n)
   if joint_probe and job=="Z":trace_web(art.live_rows())
   phase_samples.append([camera_us,collect-input_us,input_us,traffic_us,depth_us,rig_us])
   data.append([now-last,pre_us-began,now-pre_us,elapsed,collect,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),Performance.get_monitor(Performance.OBJECT_COUNT)-alloc,OS.get_static_memory_usage(),Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)])
@@ -816,6 +822,7 @@ func run():
  if "planes" in flags:
   report["decoded_bytes"]=art.decoded_bytes
   report["sprites"]=[art.sprite_bytes.size(),art.sprites.size(),art.sprite_builds,art.sprite_draws]
+  if "cast" in flags:report["cast"]=[art.presented,art.original,art.reused,art.cast.size(),art.fallbacks,art.cap_hits,art.retained_world,cast_frames]
   report["planes"]=[art.plane_count,art.fallback_count,art.switches,art.ribbons,plane_frames]
   require(plane_frames==N and art.plane_count>0 and art.fallback_count==0,"Unexpected plane fallback")
  report["isolated"]=stage_hide
@@ -1381,3 +1388,23 @@ func animate(list):
   require(painter.valid(),"Painter order diverged")
  if world:world.peak_exterior=maxi(world.peak_exterior,exterior_count)
  high_water=maxi(high_water,bodies)
+
+# Replay only. Exercise the actual completed child commands in painter order.
+# This is a local alpha/attachment probe, not a pointer lifecycle test.
+func sample_character_layers(n):
+ var images={}
+ var samples=[]
+ for slot in art._visible_objects:
+  if slot.appearance.is_empty() or slot.appearance[0][0]!="character":continue
+  var frame=slot.get_global_transform_with_canvas()
+  var hits=[]
+  for point in [Vector2(0,-39),Vector2(-7,-24),Vector2(7,-24),Vector2(0,-18),Vector2(0,0),Vector2(32,-40)]:
+   hits.append(art.character_pick_geometry._node_hit(slot,frame*point,1.0,images))
+  var contacts=[]
+  for contact in slot.contacts:
+   var record=contact.duplicate()
+   record.erase("native_owner")
+   contacts.append(hash(record))
+  samples.append([slot.draw_order,slot.appearance[0][2],slot.appearance[0][3],hits,contacts])
+ if not report.has("layer_samples"):report["layer_samples"]={}
+ report.layer_samples[str(n)]=samples

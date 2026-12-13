@@ -53,6 +53,26 @@ CLOTHING_PACK = "7c12cb2b9d2f93962222365f779d8b47ddbc0cab837f56a2c27a7a0438309ad
 RIBBONS = "59f0c9bbd982fcffd3a2a899cc1a4b29837dc40ad24983156044bf0c1361e5d5"
 
 
+def check_cast(row):
+    require("planes" in row["switches"] and "cast" in row, "inactive cast")
+    presented, original, reused, rigs, fallback, caps, retained, frames = row["cast"]
+    counts = [presented, original, reused, rigs, caps, retained, frames]
+    require(all(type(v) is int and v >= 0 for v in counts) and
+            presented >= frames == 150 and rigs > 0 and caps > 0 and
+            isinstance(fallback, dict) and
+            all(type(v) is int and v > 0 for v in fallback.values()) and
+            original == sum(fallback.values()), "incomplete character coverage")
+    if "watch" in row["switches"]:
+        samples = row.get("layer_samples", {})
+        require(set(samples) == {"0", "74", "149"} and all(samples.values()),
+                "missing character checkpoints")
+        for rows in samples.values():
+            for order, actor, staff, hits, contacts in rows:
+                require(type(order) is int and type(actor) is int and type(staff) is bool and
+                        len(hits) == 6 and all(hit in (0, 1, 2) for hit in hits) and
+                        len(contacts) == 1 and type(contacts[0]) is int, "invalid layer sample")
+
+
 def check_planes(row):
     assets = row["supervision"]["assets"]
     require(assets.get("steam.bin") == RIBBONS, "wrong steam")
@@ -74,7 +94,7 @@ def read(directory, *, sweep=False):
     require(guard and guard["source"] and not guard["hidden"], "missing supervision or hidden layers")
     require(not row["errors"] and not row["info"][1] and not row["info"][3], "incomplete run")
     *switches, mode = guard["scenario"].split("_")
-    require(not set(switches)-{"watch","planes","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
+    require(not set(switches)-{"watch","cast","planes","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
             "forbidden variant")
     require(row["switches"] == switches and row["renderer"], "different switch set")
     require(row["camera_digest"][0] == 396 and len(row["camera_digest"][1]) == 64, "incomplete camera")
@@ -88,6 +108,10 @@ def read(directory, *, sweep=False):
             require(row["dining"][0] > 0 and row["detail"][1] > 0 and row["ground"][0] > 0, "incomplete G")
     if mode.endswith("M"):
         require(row.get("live_frames") == 150, "stale or missing native draw")
+    if "cast" in switches:
+        check_cast(row)
+    else:
+        require("cast" not in row, "unexpected cast")
     if "planes" in switches:
         check_planes(row)
         count, fallback, _, ribbons, witnessed = row["planes"]
@@ -135,8 +159,10 @@ def qualify(measured, replay, reference, expected_digest):
     require(source["phases"][-2][0] == "timing", "diagnostic arm")
     require(source["scenario"].split("_")[-1] in {"WM","WLM","QE","QLE","WEk","WLEk","GEi","GLEi","W104Ek"}, "unsupported workload")
     nonces = {source["run_id"]}
+    witnesses = []
     for directory in (replay, reference):
         row = read(directory)
+        witnesses.append(row)
         check = row["supervision"]
         require(check["run_id"] not in nonces and len(check["run_id"]) == 32, "copied witness")
         nonces.add(check["run_id"])
@@ -144,12 +170,15 @@ def qualify(measured, replay, reference, expected_digest):
         require(check["scenario"] == "watch_"+source["scenario"], "different experiment")
         require(check["assets"] == source["assets"] and check["source"] == source["source"], "different build")
         require(signature(row) == signature(timed), "different endpoints")
-        for key in ("renderer","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","planes","sprites","decoded_bytes","live_frames"):
+        for key in ("renderer","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","cast","planes","sprites","decoded_bytes","live_frames"):
             if key == "painter":
                 require({k:v for k,v in row.get(key, {}).items() if k != "usec"} ==
                         {k:v for k,v in timed.get(key, {}).items() if k != "usec"}, "different painter")
             else:
                 require(row.get(key) == timed.get(key), "different "+key)
+    if "cast" in timed["switches"]:
+        require(witnesses[0]["layer_samples"] == witnesses[1]["layer_samples"],
+                "different replay alpha or contacts")
     require(reference_digest(reference) == expected_digest, "unreviewed reference")
     hashes = []
     for clip in (replay, reference):

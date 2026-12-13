@@ -37,9 +37,13 @@ def compare(original, candidate):
     require(before["renderer"] == after["renderer"], "different renderer")
     require("planes" not in before["switches"] and
             after["switches"].count("planes") == 1 and
-            b["scenario"].replace("planes_", "") == a["scenario"], "expected only plane switch")
+            b["scenario"].replace("cast_planes_", "planes_").replace("planes_", "") == a["scenario"], "expected only plane switch")
     require(before["actors"] == after["actors"] > 0, "different workload")
     if a["scenario"].startswith("watch_"):
+        if "cast" in after["switches"]:
+            samples = after.get("layer_samples", {})
+            require(set(samples) == {"0", "74", "149"} and all(samples.values()) and
+                    samples == before.get("layer_samples"), "different character alpha or contacts")
         for row in before, after:
             require(len(row["full"]) == 150 and len(set(row["full"])) == 150, "incomplete film")
         changed = [n for n, (x, y) in enumerate(zip(before["full"], after["full"], strict=True)) if x != y]
