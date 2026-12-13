@@ -19,9 +19,33 @@ from tools.geometry_qa.spatial import (
     prism_overlap,
     reachable_paths,
     segment_distance,
+    moving_disk_clearance,
     swept_disk_clearance,
 )
 from tools.geometry_qa import spatial_source
+
+
+class SynchronousMotion(unittest.TestCase):
+    def test_crossing_between_disjoint_samples_and_offset_arrivals(self):
+        crossing = moving_disk_clearance((-1, 0), (1, 0), .25, (0, -1), (0, 1), .25)
+        self.assertAlmostEqual(crossing.fraction, .5)
+        self.assertAlmostEqual(crossing.clearance, -.5)
+        self.assertAlmostEqual(crossing.overlap[0], .5-.25/math.sqrt(2))
+        self.assertAlmostEqual(crossing.overlap[1], .5+.25/math.sqrt(2))
+        later = moving_disk_clearance((-1, 0), (1, 0), .25, (0, -2), (0, 0), .25)
+        self.assertGreater(later.clearance, 0)
+        self.assertIsNone(later.overlap)
+
+    def test_relative_rest_grazing_and_clipped_arrival(self):
+        together = moving_disk_clearance((0, 0), (1, 0), .2, (.25, 0), (1.25, 0), .2)
+        self.assertEqual(together.overlap, (0, 1))
+        tangent = moving_disk_clearance((-1, .5), (1, .5), .25, (0, 0), (0, 0), .25)
+        self.assertEqual(tangent.clearance, 0)
+        self.assertIsNone(tangent.overlap)
+        arrival = moving_disk_clearance((0, 0), (1, 0), .25, (1, 0), (1, 0), .25)
+        self.assertEqual(arrival.overlap, (.5, 1))
+        with self.assertRaises(ValueError):
+            moving_disk_clearance((0, 0), (1, 0), 0, (1, 0), (1, 0), .25)
 
 
 class FootprintTests(unittest.TestCase):

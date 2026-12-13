@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Leaf · Scale review</title>
+<style>
+body{margin:auto;max-width:1220px;background:#f8f5ec;color:#233f38;font:16px/1.45 system-ui;padding:1rem}
+h1{font:2rem Georgia;margin:.4rem 0}nav{position:sticky;top:0;background:#f8f5ec;padding:.6rem 0;z-index:1;border-bottom:1px solid #adb7a8}
+button{border:1px solid #608477;padding:.5rem .82rem;background:transparent;color:inherit;border-radius:5px;margin:.15rem;cursor:pointer}
+[aria-pressed=true]{background:#28564b;color:white}article{position:relative}img,svg{width:100%;display:block}svg{position:absolute;inset:0;pointer-events:none}text{font:bold 14px system-ui;paint-order:stroke;stroke:#f8f5ec;stroke-width:5;fill:#163d3e}
+.hidden svg{display:none}small,a{color:#436957}a{margin-right:1rem}
+</style>
+<small>LITTLE LEAF　 /　 DIMENSIONAL REVIEW　 01</small>
+<h1>Character, furniture &amp; clearance</h1>
+<nav id="buttons"></nav><p id="note"></p>
+<article id="plate"><img id="art" alt="Native calibration scene"><svg id="marks"></svg></article>
+<p id="caption"></p><small id="source"></small>
+<script>
+const [data,c,doors,measured]=/*OBSERVATIONS*/;
+const $=id=>document.getElementById(id), svg=$('marks');
+let view=2, tech=false;
+function mark(tag,attrs,label){
+ const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const k in attrs)e.setAttribute(k,attrs[k]);
+ if(label)e.textContent=label;svg.append(e)
+}
+const path=(points,color='#137d84')=>mark('polyline',{points:points.join(' '),stroke:color,'stroke-width':2,fill:'none'});
+const dot=([cx,cy],fill='#d84620',r=4)=>mark('circle',{cx,cy,r,fill,stroke:'white'});
+const text=(x,y,str)=>mark('text',{x,y},str);
+function show(i){
+ view=i;const f=data.frames[i],d=doors[i-4],s=d?d.scale:data.scale;
+ $('buttons').replaceChildren();
+ const labels=['Turn 0','Turn 1','Turn 2','Turn 3',...doors.map(o=>'Door · '+o.species)];
+ for(const [j,name] of [...labels,'Dimensions'].entries()){
+  const b=document.createElement('button');b.textContent=name;
+  b.setAttribute('aria-pressed',j===labels.length?tech:j===i);
+  b.onclick=()=>{if(j===labels.length){tech=!tech;show(view)}else show(j)};$('buttons').append(b)
+ }
+ $('plate').className=tech?'':'hidden';
+ $('art').src=d?d.file:'turn-'+i+'.png';
+ svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+data.viewport.join(' '));
+ $('source').textContent='Game source '+(d?d.source:data.source_revision)+' · '+s.toFixed(3)+' px / unit · '+(d?d.sha256:f.sha256);
+ $('note').textContent=d?'Production doorway fixture · same scale and viewport. The ground strip projects one tile inside the threshold.':'Bunny, fox and bear · standing, Cottage dining and cooking. Bottom row from left — counter, sink, stove, beverage (order reverses with depth), checkout, plant, lamp and shelf.';
+ $('caption').textContent=tech?'Teal shows projected references and observed joint links. Orange marks origins and grip. Violet shows the seat’s saved cell. Standing ranges come from paired silhouette captures. Hidden points remain visible.':'Native artwork · switch on Dimensions for the technical plate. Square top approved at 1 × 1 tile. All other proportions retain the compatibility baseline.';
+ if(d){
+  const [a,b]=d.door.threshold_pixels,[u,v]=d.door.lintel_pixels;
+  path([a,b,v,u,a]);dot(d.actor_render_anchor_pixels);
+  const move=([x,y])=>[x+s*c.world_half_axes[0],y+s*c.world_half_axes[1]];
+  path([a,move(a),move(b),b]);text(u[0]+15,u[1],'Lintel '+d.door.lintel_height_authored_px);
+  text(a[0]+45,a[1]+66,d.door.width_tiles+' tile aisle');return
+ }
+ const [w,h]=c.world_half_axes.map(v=>v*s);
+ function cell(x,y,color){path([[x-w,y],[x,y-h],[x+w,y],[x,y+h],[x-w,y]],color)}
+ for(const row of f.rows){
+  const [x,y]=row.anchor;dot(row.anchor);
+  if(row.kind){
+   if(row.kind==='chair'){
+    cell(...row.saved,'#795392')
+   }else cell(x,y);
+   const z={table:c.dining.table,chair:c.dining.seat,counter:c.kitchen,stove:c.stations.stove_base.surface,sink:c.kitchen,beverage:c.kitchen,register:c.checkout}[row.kind];
+   if(row.kind==='table'){
+    cell(x,y-z*s,'#b74d26');for(const slot of ['plate','vase','cup'])dot(row[slot],'#795392');
+    text(x-84,y+60,'1 × 1 tile · Cottage')
+   }
+   if(z){path([[x,y],[x,y-z*s]]);text(x+6,y-7,z+' u')}
+  }else{
+   const p=row.anchors;
+   for(const side of ['near','far']){
+    const limb=['hand','shoulder','hip','foot','shoe'].map(k=>p[side+'_'+k]);
+    path(limb);limb.forEach(v=>dot(v,'#137d84',3))
+   }
+   if(p.tip){path([p.shoulder,p.hand,p.tip],'#d84620');dot(p.tip);dot(p.plate_contact,'#795392',2)}
+   if(p.elbow){path([p.shoulder,p.elbow,p.hand],'#d84620');dot(p.elbow);dot(p.grip_target)}
+   if(row.pose==='stand'){cell(x,y);const [low,high]=measured[row.species].above;path([[x-70,y],[x-84,y],[x-84,y-low*s],[x-70,y-low*s]]);text(x-210,31,low+'–'+high);text(x-210,55,row.species);text(x-210,80,'1 tile · '+2*w/s+' × '+2*h/s)}
+  }
+ }
+}
+show(view)
+</script>

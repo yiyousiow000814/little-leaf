@@ -1,5 +1,66 @@
 extends RefCounted
 
+const Plan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
+const Model=preload("res://scripts/core/cafe_model.gd")
+
+# Start from the clean unpacked receipt in the catalog enrollment journey.
+# Each identity gets a reproducible permutation of the same interruption budget.
+static func generated_restarts(suite,m,kind:String,id:int,paid:int):
+ var rng=RandomNumberGenerator.new()
+ rng.seed=540+kind.hash()
+ var pending=["apply","apply","cancel","cancel","restart","restart"]
+ var commands=[]
+ var path="user://generated-ownership.json"
+ var baseline=m.items.duplicate(true)
+ var groups=m.dining_sets.duplicate(true)
+ var balance=m.coins
+ var next_id=m._next_item_id
+ var packed=false
+ while not pending.is_empty():
+  var decision=pending.pop_at(rng.randi_range(0,pending.size()-1))
+  commands.append(["restore" if packed else "pack",decision])
+  m.begin_decoration_session()
+  var winner=Plan.new()
+  var rival=Plan.new()
+  var first
+  var competing
+  if packed:
+   first=winner.prepare(m,kind,-1,0,Vector2i(3,6),[],Plan.Context.DECORATE,Plan.Source.STORAGE,id)
+   competing=rival.prepare(m,kind,-1,0,Vector2i(3,6),[],Plan.Context.DECORATE,Plan.Source.STORAGE,id)
+  else:
+   first=winner.prepare_store(m,id)
+   competing=rival.prepare_sell(m,id,Plan.Context.DECORATE)
+  var label=kind+" seed="+str(rng.seed)+" commands="+JSON.stringify(commands)
+  if not first.ok or not competing.ok or not winner.commit(m,first):
+   suite.check(false,label+" competing plans unavailable: "+m.last_error)
+   return
+  suite.check(not rival.commit(m,competing) and m.coins==balance,label+" stale owner cannot publish")
+  if decision=="apply":
+   m.finish_decoration_session()
+   packed=not packed
+  elif decision=="cancel":
+   suite.check(m.cancel_decoration_session(),label+" cancel")
+  # On restart, deliberately save while still editing and discard the model.
+  var recovered=Model.new()
+  if not m.save(path) or not recovered.load_save(path):
+   suite.check(false,label+" recovery: "+m.last_error+" "+recovered.last_error)
+   return
+  m=recovered
+  suite.check(m.coins==balance and m._next_item_id==next_id,label+" wallet and next ID conserved")
+  suite.check(m.get_item(id).is_empty()==packed and m.stored_ids(kind)==([id] if packed else []),label+" one owner")
+  if not packed:
+   suite.check(m.items==baseline and m.dining_sets==groups and m.storage.items.is_empty(),label+" original identity, members and basis")
+ # Two applied transitions return the product to the floor. Cash out once.
+ m.begin_decoration_session()
+ var sale=Plan.new()
+ var quote=sale.prepare_sell(m,id,Plan.Context.DECORATE)
+ var refund=int(paid/2)
+ suite.check(quote.ok and quote.refund==refund and sale.commit(m,quote) and not sale.commit(m,quote),kind+" one sale at purchased basis")
+ m.finish_decoration_session()
+ var final=Model.new()
+ suite.check(m.save(path) and final.load_save(path) and final.coins==balance+refund and final._next_item_id==next_id and final.get_item(id).is_empty() and final.storage.items.is_empty(),kind+" durable sale without ID reuse")
+ print("OWNER_SEQUENCE ",JSON.stringify([kind,rng.seed,commands,final.coins]))
+
 # Invoked only after test_storage's disposable-profile guard.
 static func run(suite):
  for packed in [false,true]:

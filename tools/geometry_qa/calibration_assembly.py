@@ -14,7 +14,9 @@ from .assembly_runtime import CAPTURE_KIND, DINING_KINDS
 from .kernel import WORLD
 
 
-STATIONS = {"counter": 0, "sink": 0, "stove_base": 1, "beverage_base": 0, "register": 0}
+from .master import CURRENT
+
+STATIONS = {name: entry["box"] for name, entry in CURRENT["stations"].items()}
 ASSET_IDS = {"stove_base": "stove", "beverage_base": "beverage"}
 
 

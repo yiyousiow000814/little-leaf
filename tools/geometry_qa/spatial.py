@@ -170,6 +170,52 @@ def swept_disk_clearance(start: Point, finish: Point, radius: float, obstacle: R
 
 
 @dataclass(frozen=True)
+class MovingClearance:
+    fraction: float
+    clearance: float
+    overlap: tuple[float, float] | None
+
+
+def moving_disk_clearance(
+    a0: Point, a1: Point, a_radius: float, b0: Point, b1: Point, b_radius: float,
+) -> MovingClearance:
+    """Synchronous linear tracks over the same interval in world X/Z.
+
+    Report the nearest time and the bounds of strict penetration, clipped
+    to [0, 1]. Tangency alone has no overlap. There is no default radius or
+    reservation policy. Split paths at turns, stops and discontinuities first.
+    """
+    for point in (a0, a1, b0, b1):
+        _point(point)
+    for radius in (a_radius, b_radius):
+        _nonnegative(radius, "body radius")
+        if radius == 0:
+            raise ValueError("body radius must be positive")
+    radius = a_radius + b_radius
+    x, z = a0[0]-b0[0], a0[1]-b0[1]
+    dx, dz = a1[0]-b1[0]-x, a1[1]-b1[1]-z
+    speed = hypot(dx, dz)
+    if not all(map(isfinite, (x, z, radius, speed))):
+        raise ValueError("relative motion outside finite range")
+    if not speed:
+        gap = hypot(x, z)-radius
+        return MovingClearance(0.0, gap, (0.0, 1.0) if gap < 0 else None)
+
+    # Project the relative track onto its unit direction. The half chord
+    # measures distance inside the sum of the two supplied radii.
+    ux, uz = dx/speed, dz/speed
+    along = -(x*ux+z*uz)
+    fraction = min(1.0, max(0.0, along/speed))
+    distance = hypot(x+dx*fraction, z+dz*fraction)
+    interval = None
+    if distance < radius:
+        normal = abs(x*uz-z*ux)
+        half = radius * max(0.0, 1.0-(normal/radius)**2)**.5
+        interval = (max(0.0, (along-half)/speed), min(1.0, (along+half)/speed))
+    return MovingClearance(fraction, distance-radius, interval)
+
+
+@dataclass(frozen=True)
 class OpeningEntry:
     fraction: float
     point: Point

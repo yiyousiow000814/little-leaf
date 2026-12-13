@@ -14,10 +14,10 @@ static func geometry(style:String,rotation:int)->Dictionary:
  if _styles.has(key):return _styles[key]
  var top=PackedVector2Array();var supports=[]
  if style in ["cottage","refined"]:
-  var corners=Dining.COTTAGE_TOP if style=="cottage" else Dining.REFINED_TOP
+  var corners=Dining.SQUARE_TOP if style=="cottage" else Dining.REFINED_TOP
   var points=[]
   for point in corners:points.append(Dining.plane(point.rotated(rotation*PI*.5)))
-  top=Contour.rounded(points,2.3)
+  top=PackedVector2Array(points) if style=="cottage" else Contour.rounded(points,2.3)
   for point in (Dining.COTTAGE_LEGS if style=="cottage" else Dining.REFINED_LEGS):
    var q=point if style=="cottage" else point*1.16
    supports.append({"point":Dining.plane(q.rotated(rotation*PI*.5))+Vector2(0,Dining.TABLE_HEIGHT-1),"radius":1.9 if style=="cottage" else 2.0})
