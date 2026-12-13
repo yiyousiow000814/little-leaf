@@ -1,6 +1,6 @@
 # Live cafe renderer selection
 
-Draft #557, reference Main 08e69e8 (includes #584 and #583). No replacement enabled in the
+Draft #557, reference Main 58580b8 (includes #584 and #587). No replacement enabled in the
 project. A disposable build may set `little_leaf/render/planes_sha256` to the
 digest of a compiled `res://cafe_planes.bin` before the main scene starts.
 Omit the setting to revert. Keep `res://steam.bin` alongside the bundle.
@@ -50,9 +50,26 @@ Table identity includes the live vase position, style and rotation. Meals stay
 live. Register states select independent idle, paying and recent frames.
 The pose solver still owns joints, contacts, gaze, reach and occlusion. The
 part atlas supplies the head, torso, apparel, shoes and capped limbs. Unsupported
-poses, equipment, spill states and kitchen effects retain their scoped artwork.
+poses, equipment and spill states retain their scoped artwork.
 World props use the live greenery mesh identity. The renderer never selects a
 screen crop by recorded tick.
+
+### Retained workstations
+
+The foreground borrows static furniture cells and retains ordered slots by
+station identity. Motion comes from the live artist clocks. The stove uses
+24 heat phases, separate pot, lid, output and tinted steam sprites. The sink
+clips dishes and hit coverage at the basin and keeps the front tap above the
+wash. The beverage station selects 33 fill states plus a separate pour and
+front cut. The 1.5-second puddle fade remains independent. Pose crops use
+pages up to 4096 square and other detail crops up to 2048. Check device
+limits before distributing a pack.
+
+Run the pinned engine against a disposable imported project with traffic.bin
+using --headless --script and the absolute path of each diagnostic in
+tools/diagnostics. Run check_station_layers.gd, check_shared_frames.gd,
+check_packed_ring.gd and asset_stage/check_frame_contract.gd. The station
+probe exercises all four turns, moving effects, reuse and removal.
 
 ### Moon and Astra handoff
 

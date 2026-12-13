@@ -70,3 +70,16 @@ Review sampling, antialiasing and intentional artist changes separately from
 defects. Lost layers, frozen motion, clipping, seams, physical contact and
 interaction errors remain blockers. The wall test uses solid interior
 witnesses and injected gaps. It grants no authority to replace references.
+
+Station passes are part of the reviewed coverage inventory. The budget
+rejects legacy and fallback keys for stove, sink and beverage even if a
+counter disappears or a limit attempts to allow the effect. Older receipts
+without station coverage belong with their original verifier. Run
+`python test_geometry_budget.py` for synthetic mutations.
+
+For exclusive diagnostics run `python trace_live.py SOURCE_STAGE NEW_STAGE`
+outside the project data tree with a fresh disposable destination. Run the
+same isolated WM texture command against NEW_STAGE and rank its receipt
+with `python trace_live.py PATH/TO/result.json`. Nested timers subtract child
+scopes. The per-frame sum must reconcile to within 100 microseconds. Keep
+traces separate from speed samples, witness references and acceptance.

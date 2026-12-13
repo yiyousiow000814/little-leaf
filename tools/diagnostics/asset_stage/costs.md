@@ -1,89 +1,102 @@
 # Live texture renderer costs
 
-Windows, 13 December 2026. [#584](https://github.com/yiyousiow000814/little-leaf/pull/584)
-merged the opt-in world terrain installer. The foreground stays in Draft #557.
-Neither the setting nor an asset pack ships enabled. See [selection and rollback](production.md)
-and [benchmark admission](INTEGRITY.md).
+Main 58580b8 contains inactive terrain (#584) and shared frames (#587).
+Draft #557 keeps the original renderer selected. See [rollback](production.md)
+and [admission](INTEGRITY.md). No owner-approved replacement reference yet.
 
-## Matched gameplay diagnostics
+## Matched Windows diagnostics
 
-Main 08e69e8, candidate 6d65cb8, stage
-`08e69e8f997bc77cfd71805b5740036e66020a4d/8978fc82e84df50ca36d814a2af457a278157c107b0798f9fd00856583b63379`.
-Texture pack SHA-256 `85629072a8c4780e9144fbb73a9667d7fcd84e72159922f9bce318bfdc254f35`.
+Runtime b31b7c3, Main plus candidate hooks in both arms. Stage
+`58580b8f3ac24543523fbdddf075fc44f6ffba1f/2c33af0c1a673fef963ca962a3605b3310f40b4ddb2b991aafc4f94fb12bfa29`.
+Traffic and sprite pack SHA-256 `206a17bfe7e789226d7f7c264b6f4bfe541e14009aa01865ecf6004e315f1c3c`.
 Terrain SHA-256 `01a816cc924f8820fdc6dff8b7eaf229dead6648dc55e67e4164381d6d653388`.
-The staged project overlays the candidate hooks. Both arms use that project,
-one with the original renderer. These are local comparisons, without an
-independent original-path audit or approved renderer references.
+Godot 4.6.3 OpenGL, RTX 3090, 1360 × 880, VSync off, fixed simulation 60.
+Isolated launches in texture, original, original, texture order, 48 warmup
+and 150 timed frames each. Complete-frame nearest ranks, mean calls and
+primitives. The 104-actor row is a single scaling diagnostic.
 
-Godot 4.6.3, RTX 3090 OpenGL, 1360 × 880, VSync off, fixed simulation 60.
-Separate profiles, 48 warmup frames, two launches per arm in texture,
-original, original, texture order. Complete-frame nearest ranks over 300
-samples per arm, draw calls and submitted primitives averaged per frame.
-
-| Workload | FPS | P50 ms | P95 ms | P99 ms | >14.17 ms | Calls | Primitives |
+| Actors and renderer | FPS | P50 ms | P95 ms | P99 ms | >14.17 ms | Calls | Primitives |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| WM 52 original | 14.83 | 67.011 | 78.276 | 88.285 | 300 | 3021.13 | 454435.20 |
-| WM 52 texture | 31.99 | 30.665 | 36.619 | 40.215 | 300 | 579.33 | 7614.13 |
-| WLM 6 original | 46.09 | 21.126 | 26.084 | 29.257 | 300 | 616.06 | 204988.69 |
-| WLM 6 texture | 101.94 | 9.483 | 12.219 | 14.044 | 3 | 240.16 | 5818.22 |
+| 6 original | 46.74 | 20.980 | 26.292 | 29.445 | 300/300 | 616.06 | 204988.69 |
+| 6 texture | 105.20 | 9.013 | 12.488 | 15.714 | 7/300 | 209.59 | 2769.42 |
+| 52 original | 14.32 | 68.791 | 83.901 | 90.037 | 300/300 | 3021.13 | 454435.20 |
+| 52 texture | 34.64 | 28.339 | 33.513 | 35.865 | 300/300 | 567.43 | 7614.13 |
+| 104 texture | 18.35 | 51.705 | 64.144 | 133.625 | 150/150 | 834.27 | 9123.08 |
 
-Under pressure the renderer removed 98.32% of submitted primitives. Peak
-was 9,751 primitives and 681 calls. Live character dispatch and pose painting
-averaged 6.37 ms, excluding motion sampling, ordering and child submission.
-This alone exceeds the 1 ms goal. No complete-frame acceptance.
+[Starting measurements and historical replays](https://github.com/yiyousiow000814/little-leaf/blob/40190903d95c9f64758222c5e05fd9948f1f993b/tools/diagnostics/asset_stage/costs.md).
+QE reduced 454,434 primitives to 3,192 (99.30%) with partial coverage.
+Live pressure retains 98.32%, peaking at 9,751 primitives and 669 calls.
+Since 4019090 pressure rose from 31.99 FPS, P95 fell from 36.619 ms
+and calls fell from 579.33. Service rose from 101.94 FPS but P95 increased
+from 12.219 ms and P99 from 14.044 ms. Controls varied across sessions.
+These comparisons do not isolate individual changes.
 
-The installed floor replaces tile triangles and native per-edge strokes with
-one palette quad. Rigid arm and leg spans replace three segments with one
-crop each. The preceding ec17d38 live fixture averaged 13,328 primitives
-before those two changes and 7,614 after. The comparison describes the
-combined geometry change. Do not attribute the entire time difference to it.
+## Work removed and coverage per pressure launch
 
-Per pressure launch there were 181 resident builds, 182 bindings and 106
-order updates including warmup. Measurement saw 52 new retained world shapes,
-8,597 pose callbacks, 87,758 resolved pose layers, 3,300 staff rings,
-13,650 item and 9,600 traffic passes. Full-body artist frames were absent.
-The W pose solver remains live. Tracked fallback and legacy item calls
-were stove 450, sink 150, beverage 150. Service saw 150 per station.
-The service wardrobe previously missed 371 torso layers. The complete
-shirt palette removed those misses. These counts identify fallback requests.
-They do not isolate their milliseconds or account for all painter internals.
+- 3953850 reuses seated empty-hand poses across irrelevant reach changes.
+  Contacts still update. Callbacks fell from 8,597 to 4,205 and layer
+  requests from 87,758 to 43,838. Separate same-pack replays matched for
+  both workloads across that optimization. Dispatch and deferred pose
+  painting fell from 6.37 to 4.30 ms (6 actors 1.13 ms, 104 actors 9.12 ms).
+  Motion, ordering and child submission remain additional costs.
+- 3953850 uses retained workstation parts. Tracked stove, sink and beverage
+  painter calls fell from 450/150/150 to zero, with the same sprite pass
+  counts. Service replaced 150 each. Active item passes rose from 13,650
+  to 14,400. Traffic 9,600 and rings 3,300. Warmup-inclusive resident
+  builds/bindings/order updates 191/192/106. New measured world shapes 52.
+- b31b7c3 clips sink hits to the opening and exports all 24 head variants.
+  Four previously absent chef combinations caused 125 painter hits at 104
+  actors. Tracked legacy and fallback inventories are now empty for these
+  fixtures. The intermediate 483-call result excluded those variants.
+  No authored full-body clips were present. Existing layered pose solving,
+  unsupported outfits, interactions and layout fallbacks remain in scope
+  for review. Counters cannot certify every painter or animation.
 
-## Visual review
+## Exclusive pressure time
 
-Straight blending of premultiplied edges darkened silhouettes. Separate
-alpha handling now preserves edge colour and limits filtering to the crop.
-Staff arcs use their original four polygons at 128 pixels per unit, with
-white transparent RGB and a two-texel margin. Detailed dining and pose
-crops improve inspection zoom. Independent fractional edges in W left
-coverage valleys. The W underlap is restricted to matching opaque
-neighbours. Live wall slots use the compiled planes. The flat-wall test
-passed on frame 122 and caught both deliberately injected gaps.
+Separate 150-frame nested wall trace in milliseconds per frame. Instrumentation
+adds overhead. Both residuals include work outside the named scopes. The draw
+interval can contain native submission, synchronization and waiting. Neither
+residual is a measurement of GPU or CPU execution alone.
 
-Each renderer repeated its own 150 frame hashes in both workloads.
-All 150 cross-renderer hashes differed in each workload. Local replay
-digests check consistency only. They are not approved image baselines.
-The owner accepted the overall appearance for development. Review contacts,
-picking, openings, depth, placement, workstation animations and Moon's
-four-direction layers before approving new references or cost ceilings.
+| Rank | Scope | 4019090 | b31b7c3 |
+| ---: | --- | ---: | ---: |
+| 1 | Cafe draw and traversal outside children | 5.576 | 5.775 |
+| 2 | Staff animation | 4.816 | 4.951 |
+| 3 | Outside targeted scripts and draw interval | 3.723 | 3.719 |
+| 4 | Pre to post draw residual | 3.531 | 3.446 |
+| 5 | Native character painting | 3.798 | 2.072 |
+| 6 | Retained node draw | 1.785 | 1.491 |
+| 7 | Character dispatch | 1.131 | 1.386 |
+| 8 | Motion sampling | 1.321 | 1.351 |
+| 9 | Shape submission | 1.749 | 1.118 |
+| 10 | Furniture frame selection | 0.940 | 1.116 |
 
-## Historical replay
+Worst traced frame (index 102) took 47.827 ms, including cafe traversal
+8.716, draw residual 7.255 and outside scopes 6.314. Other means include
+wall slices 1.014, node configuration 0.897, service tick 0.802,
+layer presentation 0.593, order 0.386 and road traffic 0.186.
+Prioritize traversal and changed-only actor inputs. Staff motion and service
+need joint profiling with their owners before attributing time to navigation.
+Walking speed, overlap and service policy are unchanged.
 
-The original b44cea4 E/LE implementation led to the QE/QLE controller at
-a03bbfe58a024efc0bec7adee30f8e115be03f10. Replayed in isolation on game
-tree fa37d18c6c4411b9e329685a9188fa9fad11cc3f. Means of two launch summaries
-per arm, same Windows engine and viewport, historical instrumentation.
+## Evidence boundaries
 
-| Mode | FPS | P50 ms | P95 ms | P99 ms |
-| --- | ---: | ---: | ---: | ---: |
-| QM | 7.81 | 125.369 | 181.199 | 211.662 |
-| QE | 42.69 | 22.898 | 33.995 | 38.934 |
-| QLM | 23.89 | 39.847 | 64.260 | 77.987 |
-| QLE | 147.30 | 6.348 | 10.131 | 13.144 |
+Each renderer repeated 150/150 frame hashes for both workloads. Cross-renderer
+hashes differ throughout. Local consistency does not approve an image.
+Wall interiors and injected gaps, staff rings, head and shirt combinations,
+station motion and removal have focused tests. Independent picking, contact,
+occlusion, placement, artist review and Web/ARM qualification remain open.
 
-Pressure dropped from 454,433.87 to 3,191.81 primitives (99.30%) and
-3,021.13 to 666.79 calls. The earlier 57 and 175 FPS did not repeat.
-That prototype lacked live artwork and interaction coverage. The subsequent
-W pressure replay on Main 79660b1 averaged 3,241 primitives and 512 calls
-with 23.617 ms P95. Keep both as architecture references only.
+The owner evidence package covers earlier 4019090 matched repeats. Fixed-step
+recorded/control FPS for service original 41.92/41.94, texture 107.37/98.18,
+pressure original 14.45/11.57 and texture 31.14/31.70. Single pairs show
+variation, insufficient to assign a stable capture overhead. Real-delta
+scripted pressure recordings ran at 15.55 and 33.78 FPS. No recording or
+instrumented trace contributes to the table.
 
-[Archived bundled geometry comparisons](https://github.com/yiyousiow000814/little-leaf/blob/c41bcf15b84a6754b3417bce57b8e55b72d80f7e/tools/diagnostics/asset_stage/costs.md)
+Single WSL X11 llvmpipe scaling pair, two raster threads, concurrent QA,
+driver unable to change VSync. Original 4.70 FPS, P50/95/99
+205.301/289.631/388.496 ms, 3021 calls and 454433 primitives. Texture
+10.32 FPS, 94.043/134.436/146.245 ms, 567 calls, 7613 primitives and
+8.32 ms dispatch plus pose paint. Both late 150/150. Diagnostic only.
