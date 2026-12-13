@@ -92,12 +92,12 @@ EXTENSION_BLOBS = {
 # producer sets reviewable, including the Foundation parent in comparisons.
 NATIVE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
 # #557 extracts static furniture dispatch, retaining the original painter set.
-SLOT_REVISION = "b3478b6f32efc1d638e58faa0742eb1d4a60e2b1"
-SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "6c79538b0d36627aa8b940b53637ffbe48459468"}
+FURNITURE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "6c79538b0d36627aa8b940b53637ffbe48459468"}
 # #557 separates the front tap pass without changing the appliance geometry.
-STATION_BLOBS = EXTENSION_BLOBS | {VIEW: "94251ecef0320a5805601333df858c347f749714"}
+SLOT_REVISION = "395385078d62386bccc488267fb68c5bd57fc610"
+SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "94251ecef0320a5805601333df858c347f749714"}
 SLOT_REVISIONS = {
-    STATION_BLOBS[VIEW]: "395385078d62386bccc488267fb68c5bd57fc610",
+    FURNITURE_SLOT_BLOBS[VIEW]: "b3478b6f32efc1d638e58faa0742eb1d4a60e2b1",
     EXTENSION_BLOBS[VIEW]: EXTENSION_REVISION,
     NATIVE_SLOT_BLOBS[VIEW]: "12aab19862bd05b43cee5c47a05901cfefee37ab",
     SLOT_BLOBS[VIEW]: SLOT_REVISION,
@@ -109,7 +109,7 @@ def _extension_sources(root):
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, SLOT_BLOBS, STATION_BLOBS) else {}
+    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, FURNITURE_SLOT_BLOBS, SLOT_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw
