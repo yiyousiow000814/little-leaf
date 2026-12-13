@@ -87,11 +87,11 @@ SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"
 # #577 moves the unchanged item and chair layer keys and ordering out of _draw.
 # Its companion consumes existing art on input, never paints a new world asset.
 # Review them together: an old painter plus the new consumer is not a cohort.
-DINING_REVISION = "04936e9f70c8e69e60f097ae3a7c120b89c5a2da"
+DINING_REVISION = "0aef18c9f4679f3cc5aa90abab951128209a25c0"
 DINING_HIT = GAMEPLAY + "dining_hit.gd"
 DINING_BLOBS = SLOT_BLOBS | {
     VIEW: "9a4a543d083d04409496fcea86cde3bcfb37a7d6",
-    DINING_HIT: "3754ec439dfa16c23b63ea53b65c74f566f5c57f",
+    DINING_HIT: "261f587fc8d256ccfe00c5ce949ffcad4fa296b1",
 }
 
 
