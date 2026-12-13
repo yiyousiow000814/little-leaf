@@ -1,0 +1,120 @@
+"""Create a separate native Main diagnostic from an isolated imported W stage."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+
+import trace_live
+
+
+def once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError("Unexpected stage at "+old)
+    return text.replace(old, new)
+
+
+def prepare(source, target, sustained):
+    if not (source/"candidate.sha").is_file() or target.resolve().is_relative_to(source.resolve()):
+        raise ValueError("Separate disposable stages required")
+    shutil.copytree(source, target)
+    scene = target/"perf_web.gd"
+    code = scene.read_text()
+    code = once(code, "  game=SyntheticMain.new()", '''  if not "--fresh-review" in OS.get_cmdline_user_args():
+   push_error("Disposable native profile required")
+   get_tree().quit(2)
+   return
+  game=preload("res://scripts/main.gd").new()
+  game.paused=true''')
+    code = once(code, '"save_calls":game.save_calls', '"writes_suppressed":game.save_writes_suppressed')
+    code = once(code, "  art=game.illustration", '''  require(game.save_writes_suppressed and game.get_script().get_base_script()==null,"Unexpected controller")
+  art=game.illustration''')
+    if sustained:
+        code = active(code, target)
+    scene.write_bytes(code.encode())
+    stamp = target/"candidate.sha"
+    digest = hashlib.sha256(scene.read_bytes())
+    for name in ("scripts/main.gd","scripts/rendering/illustrated_cafe.gd","scope557.gd"):
+        if (target/name).is_file():
+            digest.update((target/name).read_bytes())
+    stamp.write_bytes((stamp.read_text().strip()+"/native-"+digest.hexdigest()).encode())
+
+
+def active(code, target):
+    # Only four coarse synchronous scopes. Attribute elapsed gaps separately.
+    names = ["other","draw interval"]
+    for path, funcs in (("main", ["_process","_tick_live_service","_animate_staff"]),
+                        ("rendering/illustrated_cafe", ["_draw"])):
+        file = target/"scripts"/(path+".gd")
+        source = file.read_text()
+        for name in funcs:
+            source = trace_live.wrap(source, name, len(names))
+            names.append(path+"."+name)
+        file.write_bytes(source.encode())
+    (target/"scope557.gd").write_bytes(trace_live.CLOCK.encode())
+    code = once(code, "func on_pre(): pre_us = Time.get_ticks_usec()", '''func on_pre():
+ pre_us=Time.get_ticks_usec()
+ preload("res://scope557.gd").switch(1)''')
+    code = once(code, "var N=150", """var N=1000000
+var camera_epoch=0
+var samples=[]
+var next_sample=0
+func service_sample(n,elapsed_us):
+ var guests=[]
+ var actions={}
+ for guest in game.model.customers:
+  guests.append([guest.id,guest.phase,guest.get("paid",false)])
+ for staff in game.staff_states:
+  var action=staff.get("art_action","")
+  actions[action]=actions.get(action,0)+1
+ samples.append([n,elapsed_us,game.animation_time,game.model.served,guests,actions])
+ next_sample=elapsed_us+250000""")
+    start = code.index("  if service:\n   # Controls")
+    stop = code.index("  if sweep:",start)
+    code = code[:start]+'''  require(game.model.set_operating_open(true),"Opening readiness failed")
+  if service:
+   var deadline=Time.get_ticks_usec()+60000000
+   while game.model.customers.size()<2 and Time.get_ticks_usec()<deadline:
+    await RenderingServer.frame_post_draw
+   require(game.model.customers.size()==2,"Service warmup population")
+  report["active_setup"]=state_info()
+  camera_epoch=Time.get_ticks_usec()
+'''+code[stop:]
+    code = once(code, " var phase=TAU*(i%198)/198.0 if lifetime else TAU*i/float(W+N)",
+                " var phase=TAU*(Time.get_ticks_usec()-camera_epoch)/30000000.0")
+    code = once(code, ' guard.phase(phase)', ''' guard.phase("active-service")
+ camera_epoch=Time.get_ticks_usec()''')
+    code = once(code, " var last=Time.get_ticks_usec()", ''' var scopes=preload("res://scope557.gd")
+ scopes.totals.resize(6)
+ report["exclusive_names"]=%s
+ report["exclusive_us"]=[]
+ report["ticks"]=[]
+ report["service_samples"]=samples
+ var start_us=Time.get_ticks_usec()
+ var last=start_us
+ scopes.switch(0)
+ scopes.totals.fill(0)''' % json.dumps(names))
+    code = once(code, "  var now=Time.get_ticks_usec()\n  if live_artist:", '''  var now=Time.get_ticks_usec()
+  require(scopes.switch(0)==1,"Missing draw boundary")
+  report.exclusive_us.append(Array(scopes.totals))
+  scopes.totals.fill(0)
+  report.ticks.append([Engine.get_process_frames(),game.animation_time,game.model.customers.size(),game.staff_states.size(),get_window().has_focus()])
+  if now-start_us>=next_sample:service_sample(n,now-start_us)
+  if game.paused or not game.model.operating_open or not game.ui.visible:guard.failures.append(n)
+  if live_artist:''')
+    return once(code, "  last=now\n print(\"FINISH", '''  last=now
+  if now-start_us>=300000000:
+   started=false
+   sweep_tick=-1
+   N=data.size()
+   break
+ print("FINISH''')
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source",type=Path)
+    parser.add_argument("target",type=Path)
+    parser.add_argument("--sustained",action="store_true")
+    args = parser.parse_args()
+    prepare(args.source,args.target,args.sustained)

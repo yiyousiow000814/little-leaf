@@ -1167,7 +1167,7 @@ func _bind_resident(shape: Array) -> bool:
 
 func _assign_resident(key, node, order: int) -> void:
 	var current = native_object_nodes.get(order)
-	if bundled and node != null and current == node and node.draw_order == order:
+	if (bundled or frame_library != null) and node != null and current == node and node.draw_order == order:
 		return
 	if current != null and not current.has_meta(&"resident"):
 		anonymous[order] = current
@@ -1189,6 +1189,7 @@ func _release_absent():
 		if native_object_nodes.get(node.draw_order) == node:
 			native_object_nodes.erase(node.draw_order)
 		residents.erase(key)
+		waiting_poses.erase(key)
 		node.queue_free()
 
 func _ring_batch():
@@ -2036,7 +2037,7 @@ var index_builds := 0
 var has_rugs := false
 
 func _index_presentation_items(cells: Variant = null) -> Dictionary:
-	if not bundled or game.editing:
+	if (not bundled and frame_library == null) or game.editing:
 		return super._index_presentation_items(cells)
 	var items: Array = game.model.items
 	var current := items.size() == item_rows.size() and not item_rows.is_empty()
@@ -2064,7 +2065,7 @@ func _index_presentation_items(cells: Variant = null) -> Dictionary:
 	return item_index
 
 func _begin_drawing_lookups() -> void:
-	if not bundled or game.editing:
+	if (not bundled and frame_library == null) or game.editing:
 		super._begin_drawing_lookups()
 		return
 	var guests: Array = game.model.customers
@@ -2092,7 +2093,7 @@ func _begin_drawing_lookups() -> void:
 	_drawing_chair_cells = chair_cells
 
 func _draw_ground_rugs(items: Array):
-	if not bundled or game.editing or has_rugs or (game.interaction != null and game.interaction.preview_active):
+	if (not bundled and frame_library == null) or game.editing or has_rugs or (game.interaction != null and game.interaction.preview_active):
 		super._draw_ground_rugs(items)
 
 # Only the latest unchanged dry geometry is reusable. Slot movement does
@@ -2151,13 +2152,100 @@ func _count_legacy(key: String):
 
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
 	var start := Time.get_ticks_usec() if frame_library != null else 0
+	# Only the fully seated compatibility pose is independent of reach.
+	# Preserve blink, clothing, heading and every incoming motion field.
+	var quiet: bool = frame_library != null and _native_guest_progress_key and _native_indoor_guest_call and not staff and not moving and seated and action in ["ordering","waiting_meal","waiting_drink"] and payload=="none" and tool=="none" and pose.get("seat_mix",0.0)==1.0 and not pose.get("dismounting",false) and not pose.get("reach_overlay",false) and not game.editing and opacity==1.0 and canvas_stream.active and use_native_object_nodes
+	var key := Vector3i(id,0,0)
+	if quiet:
+		var saved = waiting_poses.get(key)
+		var node = residents.get(key)
+		var blink := fposmod(game.animation_time+id*1.73,4.6)<.13
+		if saved != null and node != null and node.generation != canvas_stream.frame_id and node.paint_revision==saved.revision and node.painted_revision==saved.revision and node.contacts.size()==1 and node.has_meta(&"rest_contacts") and saved.action==action and saved.blink==blink and saved.pose==pose and saved.point==p and saved.look==look:
+			_assign_resident(key,node,canvas_stream.cursor)
+			node.configure(self,node.paint,node.appearance,_art_transform)
+			var anchors: Transform2D = node.get_meta(&"rest_contacts")
+			node.contacts[0].target_error = anchors.x.distance_to(reach)
+			node.contacts[0].prop_target_error = anchors.y.distance_to(reach)
+			node.contacts[0].progress = progress
+			node.contact_progress = progress
+			node.generation = canvas_stream.frame_id
+			_next_objects.append(node)
+			canvas_stream.cursor += 1
+			frame_actor_us += Time.get_ticks_usec()-start
+			return
 	super.character(p,id,staff,moving,seated,action,progress,reach,look,payload,tool,pose,role)
+	if quiet:
+		var owner = residents.get(key)
+		if owner != null and owner.generation==canvas_stream.frame_id and owner.appearance.size()==2 and owner.appearance[1]==frame_library:
+			waiting_poses[key] = {"revision":owner.paint_revision,"action":action,"point":p,"look":look,"pose":pose.duplicate(true),"blink":owner.appearance[0][12].blink}
 	if frame_library != null:frame_actor_us += Time.get_ticks_usec()-start
 
 
 func _fallback_frame(key: String):
 	frame_fallbacks[key] = int(frame_fallbacks.get(key,0)) + 1
 var frame_inventory := {}
+var dining_inventory := {}
+var waiting_poses := {}
+var station_generation := -1
+var station_drinks: Variant
+var station_motion := {}
+var station_heat := {}
+var table_directions := {}
+
+func _finish_drawing_lookups() -> void:
+	_clear_station_inputs()
+	super._finish_drawing_lookups()
+
+func _ensure_station_inputs():
+	if station_generation == canvas_stream.frame_id:return
+	station_generation = canvas_stream.frame_id
+	_clear_station_inputs()
+
+func _clear_station_inputs():
+	station_drinks = null
+	station_motion.clear()
+	station_heat.clear()
+	table_directions.clear()
+
+func _table_guest_direction(table_id:int) -> Vector2:
+	if frame_library == null or _drawing_guest_rows == null:return super._table_guest_direction(table_id)
+	if not table_directions.has(table_id):table_directions[table_id] = super._table_guest_direction(table_id)
+	return table_directions[table_id]
+
+func _stove_heat_state(item_id:int) -> Dictionary:
+	if frame_library == null or _drawing_guest_rows == null:return super._stove_heat_state(item_id)
+	_ensure_station_inputs()
+	if not station_heat.has(item_id):station_heat[item_id] = super._stove_heat_state(item_id)
+	return station_heat[item_id]
+
+func _stove_vessel_motion(item_id:int) -> Dictionary:
+	if frame_library == null or _drawing_guest_rows == null:return super._stove_vessel_motion(item_id)
+	_ensure_station_inputs()
+	if not station_motion.has(item_id):station_motion[item_id] = super._stove_vessel_motion(item_id)
+	return station_motion[item_id]
+
+# Preserve authoritative record order, including duplicate pickups. A
+# reservation is visible only for the waiter with the matching job token.
+func _drinks_for(station:int) -> Array:
+	_ensure_station_inputs()
+	if station_drinks == null:
+		station_drinks = {}
+		var workers := {}
+		for staff in game.staff_states:
+			if staff.get("art_action","") != "preparing_drink":continue
+			var key := Vector3i(staff.art_target_id,staff.art_guest_id,staff.job_token)
+			if not workers.has(key):workers[key] = clampf((float(staff.art_phase)-.15)/.70,0.0,1.0)
+		for record in game.service_guests.values()+game.floor_tasks.messes.values():
+			var owner: String = record.get("drink_owner","")
+			if owner not in ["station","beverage"]:continue
+			var id: int = record.get("drink_target_id" if owner=="station" else "drink_station_id",-1)
+			var fill: float = 1.0 if owner=="station" else workers.get(Vector3i(id,record.guest.id,record.token),-1.0)
+			if fill < 0:continue
+			if not station_drinks.has(id):station_drinks[id] = []
+			station_drinks[id].append(fill)
+	var result: Array = station_drinks.get(station,[])
+	if _drawing_guest_rows == null:station_drinks = null
+	return result
 
 
 func _ready():
@@ -2208,6 +2296,8 @@ func _sync_frame_inventory():
 	frame_model = model
 	frame_revision = model.revision
 	frame_inventory.clear()
+	dining_inventory.clear()
+	waiting_poses.clear()
 	for entry in model.items:
 		var kind: String = entry.kind
 		var asset = frame_library.assets.get(kind)
@@ -2228,6 +2318,21 @@ func _sync_frame_inventory():
 		row.dynamic = kind in ["stove","sink","beverage"]
 
 func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2):
+	if frame_library != null and not game.editing and not entry.get("preview",false) and entry.kind in ["table","chair"]:
+		var turn: int = _chair_rotation(entry) if entry.kind == "chair" else entry.get("rot",0)
+		var rows: Array = dining_inventory.get(entry.id,[])
+		var depth: float = float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
+		if rows.is_empty() or not is_same(rows[0].entry,entry) or rows[0].depth != depth or rows[0].meal_offset != meal_offset or rows[0].turn != turn or rows[0].kind != entry.kind:
+			rows = []
+			super.append_furniture_layers(rows,entry,meal_offset)
+			for row in rows:
+				row.kind = entry.kind
+				row.turn = turn
+				row.tie_key = row.type+str(entry.id)
+				row.binding = ["dining",entry.id,row.type]
+			dining_inventory[entry.id] = rows
+		entities.append_array(rows)
+		return
 	if frame_library != null and not entry.get("preview",false) and frame_inventory.has(entry.id):
 		entities.append(frame_inventory[entry.id].entity)
 	else:
@@ -2370,9 +2475,19 @@ func _try_frame_item(entity:Dictionary)->bool:
 			_present_layer(["register",entry.id],cell,_art_transform)
 			return true
 	if entry.kind in ["table","chair"] and not entry.get("preview",false):
-		var cell = dining_cell(entity)
+		var cell
+		if entity.has("binding"):
+			var variant := _drawing_furniture_variant(entry)
+			var direction := _table_guest_direction(entry.id) if entry.kind=="table" else Vector2.ZERO
+			if entity.get("variant") != variant or entity.get("direction") != direction:
+				entity.variant = variant
+				entity.direction = direction
+				entity.cell = dining_cell(entity)
+			cell = entity.cell
+		else:cell = dining_cell(entity)
 		if cell == null:return false
-		_present_layer(["dining",entry.id,entity.type],cell,_art_transform)
+		if entity.has("binding"):_present_layer(entity.binding,cell,_art_transform)
+		else:_present_layer(["dining",entry.id,entity.type],cell,_art_transform)
 		if entry.kind == "table" and not game.editing:_meal(entry.id)
 		return true
 	var row = frame_inventory.get(entry.id)
@@ -2716,9 +2831,7 @@ func _kitchen_payload(kind:String):
 			_kitchen_sprite("output","output",Transform2D(0,_stove_plate_point(kitchen_turn)))
 		return
 	var index := 0
-	for record in game.service_guests.values()+game.floor_tasks.messes.values():
-		var fill := _station_drink_fill(record,kitchen_id)
-		if fill < 0:continue
+	for fill in _drinks_for(kitchen_id):
 		var bottom := _drink_surface_point(kitchen_turn)
 		_kitchen_sprite("cup/"+str(index),"cup"+str(clampi(roundi(fill*32),0,32)),Transform2D(0,bottom))
 		if fill>0 and fill<1 and kitchen_turn in [0,3]:
