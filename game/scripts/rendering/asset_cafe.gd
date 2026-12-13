@@ -2614,8 +2614,11 @@ func _rig_stamp(id: String, point: Vector2, angle := 0.0) -> bool:
 
 func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked:bool,view:int=-1):
 	if directional_character is AtlasPose:
-		if not blocked and view in [0,3]:
-			if _rig_stamp(str(["head",species,away,blink,chef_hat,DirectionalCharacter.FUR[species]]),p):return
+		if view in [0,3]:
+			var head := ["head",species,away,blink,chef_hat,DirectionalCharacter.FUR[species]]
+			# The original back view exits before the eye and brow pass.
+			if blocked and not away:head.append(true)
+			if _rig_stamp(str(head),p):return
 		else:_count_legacy("head/view/"+str(view)+"/blocked/"+str(blocked))
 	super._draw_head(p,species,away,blink,chef_hat,blocked,view)
 

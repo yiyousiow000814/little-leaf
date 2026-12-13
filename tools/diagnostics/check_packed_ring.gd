@@ -20,6 +20,7 @@ func _check(pack: Dictionary) -> bool:
 				for hat in [false,true]:
 					var fur = preload("res://scripts/rendering/directional_character_art.gd").FUR[species]
 					if not frames.cells.has("rig/"+str(["head",species,back,blink,hat,fur])):return false
+					if not back and not frames.cells.has("rig/"+str(["head",species,false,blink,hat,fur,true])):return false
 			for shirt in ["9cbbbd","c98e83","d6b16b","a9b78a","739c7f","b99578","91b2ad","b68b92"]:
 				if not frames.cells.has("rig/"+str(["body",species,back,shirt])):return false
 	for id in ["rig/bubble","rig/impatient","rig/blocked"]:

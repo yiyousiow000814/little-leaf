@@ -1,6 +1,6 @@
 # Live cafe renderer selection
 
-Draft #557, reference Main 58580b8 (includes #584 and #587). No replacement enabled in the
+Draft #557, reference Main 2ed4b30 (includes #584, #587 and #590). No replacement enabled in the
 project. A disposable build may set `little_leaf/render/planes_sha256` to the
 digest of a compiled `res://cafe_planes.bin` before the main scene starts.
 Omit the setting to revert. Keep `res://steam.bin` alongside the bundle.

@@ -32,7 +32,8 @@ class Budget(unittest.TestCase):
 
     def test_migrated_effect_cannot_be_whitelisted(self):
         for table in ("legacy", "fallbacks"):
-            for key in ("stove/unknown-steam", "item/beverage/item", "item/sink/item", "rig/impatient", "rig/dry/paper/1"):
+            for key in ("stove/unknown-steam", "item/beverage/item", "item/sink/item", "rig/impatient", "rig/dry/paper/1",
+                        "head/view/0/blocked/true", "head/view/3/blocked/true", 'rig/["head", 1]'):
                 row = deepcopy(self.row)
                 row["sheets"]["stations"] = {}
                 row["sheets"][table][key] = 1

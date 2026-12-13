@@ -21,6 +21,7 @@ def check_migrated(sheet):
     for table in ("legacy", "fallbacks"):
         for key in inventory(sheet[table]):
             if (key.removeprefix("item/").split("/")[0] in {"stove","sink","beverage"}
+                    or key.startswith(("head/view/0/","head/view/3/",'rig/["head",'))
                     or key.startswith("rig/dry/") or key in {"rig/bubble","rig/impatient","rig/blocked"}):
                 raise ValueError("Migrated art returned to painter: "+key)
 

@@ -307,7 +307,9 @@ func bake_sheet(a):
    "head":
     dc.blink=b[3]
     dc.chef_hat=b[4]
+    dc.blocked=b.size()==8 and b[6]==true
     dc.head(b[1],b[5])
+    dc.blocked=false
    "body":dc.draw_torso(b[1],b[3])
    "wear":dc.draw_apparel(b[1],b[3])
    "shoe":dc.shoe(Vector2.ZERO,b[1],Vector2.RIGHT)
@@ -342,6 +344,12 @@ func bake_detail(pending,path):
  var pivots={}
  var pose_tiles=[]
  var sources=pending.duplicate()
+ # The blocked brow is visible only from the front. Keep it in the same
+ # local frame as the eyes, for both blink phases and both hats.
+ for head in pending:
+  if head[0]=="head" and not head[2]:
+   var expression=head.slice(0,6)+[true]
+   sources.append(expression+[str(expression)])
  for kind in ["lid","plate","dirty","output","pour","hand","stream","impatient","blocked"]:sources.append(["kitchen",kind,0,kind])
  for kind in ["jet","cup","vapor","tap"]:
   for index in {"jet":24,"cup":33,"vapor":2,"tap":4}[kind]:
