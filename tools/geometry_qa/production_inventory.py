@@ -46,11 +46,11 @@ REVIEWED_BLOBS = {
     # #557 optional consumers of existing artwork. Registration identifies
     # the exact implementations, without inferring new content or coverage.
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "64f36ca22c777c475513e9521008fa8a96498af2",
+    RENDERING + "asset_cafe.gd": "31abd8d3bcf31eaf0924e290413b3f7ade63c96a",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
-    "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
+    "game/scripts/rendering/illustrated_cafe.gd": "64756feb4c2fb6ab015eca2c0e4b373a96cde41b",
     "game/scripts/rendering/illustrated_furniture.gd": "e87bf6043523b5efb95cb0cef55a7e2367b57701",
     "game/scripts/rendering/cooking_tool_pose.gd": "3745148b5c9b11952007a44976e0ed0507ea7a84",
     "game/scripts/rendering/dining_pose.gd": "4ff74cc074b07799e9491cc6e49da2f34bdd8b51",
