@@ -136,3 +136,32 @@ unchanged legacy cache counts. Inspect fallback_searches separately from
 setup and unsupported cases. Settled pressure keeps static builds, bindings
 and dirty counts unchanged. Real service can move chairs. Both require one
 live presentation update per measured frame and a nonempty installed world.
+
+## Scaling diagnostics
+
+Use the same fixed native stage recipe from service_stage.py for each revision.
+The axes in scaling.py resize the *diagnostic* roster after installing the
+same closing layout. The setup block describes the seed. Verify the live
+counts before, after and on every frame. Synthetic runs deliberately share
+starts and exceed admission. The existing 64-ring display limit remains.
+Neither synthetic nor resized cases certify visual coverage.
+
+```sh
+python scaling.py OLD_NATIVE OLD_PROBED --run OLD_RUNS
+python scaling.py NEW_NATIVE NEW_PROBED --run NEW_RUNS
+python scaling_report.py OLD_RUNS NEW_RUNS comparison.json
+python scope_pair.py NEW_NATIVE NEW_WHOLE
+python -m unittest discover -s . -p 'test_*.py'
+```
+
+Use fresh external directories. Each repeat reverses order, with 16 warmup
+and 48 timed frames per cell. Keep both repetitions. Report medians of
+per-run statistics and adjacent differences divided by added actors, never
+a pooled percentile. Categories are disjoint comparisons. Each 48-frame
+P99 equals that run's maximum. Visits count loop entries and named probes
+in selected methods only. A missing probe is not proof of constant cost.
+Exclusive scopes include instrumentation, including exit counters outside
+the inner inclusive clock. Use scope_pair.py with the ordinary 150-frame
+fixed driver to time whole callbacks without child timers. Use untimed-code
+native stages for frame comparisons and separate witnesses for replay.
+The five-minute active service protocol above remains required.
