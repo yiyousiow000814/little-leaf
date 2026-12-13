@@ -165,3 +165,39 @@ the inner inclusive clock. Use scope_pair.py with the ordinary 150-frame
 fixed driver to time whole callbacks without child timers. Use untimed-code
 native stages for frame comparisons and separate witnesses for replay.
 The five-minute active service protocol above remains required.
+
+## Fixed trajectory isolation for #557
+
+Prepare a fresh imported asset stage with the same binaries as the fixed
+W104M and WM runs above. With GODOT_BIN set to Godot 4.6.3 debug, run from
+tools/diagnostics/asset_stage using absolute paths outside the checkout.
+
+    python service_stage.py ASSET_STAGE FIXED_NATIVE
+    python run_isolation.py FIXED_NATIVE NEW_RESULT
+    python -m unittest discover -p "test_*.py"
+
+Use an uncapped visible desktop. For software use a separate Linux result
+directory under Xvfb and set LIBGL_ALWAYS_SOFTWARE=1, GALLIUM_DRIVER=llvmpipe
+and LP_NUM_THREADS=4. Pass --software and verify the adapter in the receipts.
+This wrapper records locally on each host. For byte-identical cross-host
+inputs copy the Windows frames.bin and use launch() with that tape instead.
+Budget at least 1 GiB for the two diagnostic recordings plus stage copies.
+Never ship these recordings or use a recorded identity as an art key.
+
+The two timing passes reverse case order. Separate diagnostic passes check
+nested scopes and route hashes. Static holds simulation and motion at warmup
+while the camera still follows the fixture. Simulation keeps live service,
+traffic and station effects but bypasses all human motion and painting.
+Backdrop and sprites restore the world and ambient pedestrian sprites.
+Only sprites adds ordered cafe bodies including recorded reach planes.
+Neither processes live poses, ground rings or order bubbles. Presentation
+restores live motion and the full painter from recorded state without
+main simulation or UI processing. Complete runs both. Compare sprites
+against backdrop to isolate the marginal cost of cafe bodies. The difference
+between presentation and complete includes the rest of Main processing.
+
+Use setup_cpu_ms only as a subset of native rendering. The pre/post draw
+interval includes synchronization and is not a GPU timer. Diagnostic arms
+must never enter geometry acceptance, replace sustained service, or be
+exposed as gameplay options. The collector currently requires atlas rig
+poses and fails closed on unsupported actor command streams.

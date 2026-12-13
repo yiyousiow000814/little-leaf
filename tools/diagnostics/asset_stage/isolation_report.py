@@ -15,10 +15,11 @@ def validate_bypass(row, arm, actors):
     poses = arm in ("presentation", "complete")
     sprite = arm in ("sprites", "backdrop")
     sheet = row["sheets"]
-    if (mode != arm or arm not in CASES or ticks != 150 or live != 150*simulation
+    if (any(type(n) is not int or n < 0 for n in row["isolation"][1:])
+            or mode != arm or arm not in CASES or ticks != 150 or live != 150*simulation
             or motion != 150*poses or swaps != 150*playback
             or bodies != 150*actors*(arm == "sprites") or draws != bodies+hands+ambient
-            or shown != draws or bool(cells) != sprite or bool(ambient) != sprite
+            or (hands and arm != "sprites") or shown != draws or bool(cells) != sprite or bool(ambient) != sprite
             or (arm == "sprites" and min(changes, moves) <= 0)
             or any(bool(sheet[k]) != poses for k in ("poses", "pose_layers", "rings"))
             ):

@@ -50,6 +50,8 @@ def check_routes(nav):
 
 
 def metrics(row):
+    if "isolation" in row or "/isolate-" in row.get("supervision", {}).get("source", ""):
+        raise ValueError("Isolation runs cannot qualify a renderer")
     data = row["data"]
     sheet = row["sheets"]
     if len(data) != 150 or row["live_frames"] != 150:
