@@ -7,7 +7,7 @@ from verify_frames import check_cast, check_planes, check_persistent, require, R
 
 # Independent Main observations at 979c5ef, with neither live switch enabled.
 SLOTS = json.loads(Path(__file__).with_name("original_slots.json").read_bytes())
-MODES = ("", "persistent_cast_planes_", "compiled_persistent_cast_planes_")
+MODES = ("", "compiled_persistent_cast_planes_", "packets_compiled_persistent_cast_planes_")
 GAME = "a7e3fc28eda6317d7285814739160bfb59705993"
 
 
@@ -74,4 +74,10 @@ def bind(row, scenario, contract, label):
                 "no compiled work")
         if scene == "WM" and "zoom" not in switches:
             require(min(row["compiled"][1:4]) > 0, "inactive packets")
+    require(("packets" in switches) == ("packets" in row), "packet witness mismatch")
+    if "packets" in switches:
+        enabled, ellipses, litter, marks, pages, warm, panels, strips = row["packets"]
+        require(enabled is True and min(ellipses, panels) > 0 and pages == warm == 0, "unexpected packet configuration")
+        if scene == "WM":
+            require(min(litter, marks, strips) > 0, "missing live batches")
     return counts

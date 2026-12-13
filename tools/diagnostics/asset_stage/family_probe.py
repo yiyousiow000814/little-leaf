@@ -212,7 +212,7 @@ def probe(project, root, engine):
     d = root / "project"
     shutil.copytree(project, d, ignore=shutil.ignore_patterns("export_templates", ".godot"))
     instrument(d)
-    for job in ["import", "persistent_cast_planes_WM", "compiled_persistent_cast_planes_WM"]:
+    for job in ["import", "compiled_persistent_cast_planes_WM", "packets_compiled_persistent_cast_planes_WM"]:
         out = root / job
         profile = out / "profile"
         profile.mkdir(parents=True)

@@ -35,6 +35,14 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 	var surface: CanvasItemMaterial
 	var caps: ShaderMaterial
 
+	func command_hit(method:StringName,args:Array,point:Vector2,opacity:float,transform:Transform2D,material:Material,images:Dictionary)->int:
+		if method == &"ordered_triangles" and args.size() == 6:
+			for center in args[3]:
+				if args[5].a * opacity > ALPHA and point.distance_to(center) <= args[4]:
+					return HIT
+			return CLEAR
+		return super.command_hit(method,args,point,opacity,transform,material,images)
+
 	func _node_state(node: Node2D, state: int) -> int:
 		state = super._node_state(node, state)
 		if node.visible and node.get_script() == Shape and node.draw_method == &"draw_multimesh":
@@ -113,6 +121,10 @@ static func create(digest: String):
 		candidate.compiled = ProjectSettings.get_setting("little_leaf/render/compiled", false)
 		candidate.background_cache = GroundRanges.new()
 		candidate.background_cache.compiled = candidate.compiled
+		candidate.packets_enabled = candidate.compiled and ProjectSettings.get_setting("little_leaf/render/packets",false)
+		if candidate.packets_enabled:
+			candidate.ellipse_geometry = CompactEllipses.new()
+			candidate.background_cache.discard_source = true
 	candidate.layouts = data.layouts
 	candidate.sprite_bytes = data.get("sprites", {})
 	var pixels := 0
@@ -897,6 +909,7 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 	var last_view := Rect2()
 	var last_scale := -1.0
 
+	var discard_source := false
 	var grass_data := []
 	var grass_total := 0
 	var grass_regions := []
@@ -1019,6 +1032,10 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 			RenderingServer.canvas_item_add_mesh(parent, paving.get_rid(), Transform2D.IDENTITY, Color.WHITE)
 		if compiled:
 			_index_layer(parent, data)
+			# The range records own the extracted arrays until invalidation.
+			# The full mesh has already been removed from the canvas.
+			if discard_source:
+				meshes[index] = null
 			return
 		for start in range(0, elements.size(), RANGE):
 			var ids := elements.slice(start, mini(start + RANGE, elements.size()))
@@ -1178,7 +1195,7 @@ func _draw_depth_tree(entry: Dictionary):
 func _draw_floor_mess(record: Dictionary):
 	if not _floor_mess_active(record):
 		return
-	if previous_unit != ui_scale * zoom or not _can_replay():
+	if (not packets_enabled and previous_unit != ui_scale * zoom) or not _can_replay():
 		super._draw_floor_mess(record)
 		return
 	var cleanup = game.interaction.get("manual_cleanup") if game.interaction != null else null
@@ -1193,5 +1210,229 @@ func _draw_floor_mess(record: Dictionary):
 		return
 	var first: int = canvas_stream.cursor
 	var start := _next_shapes.size()
+	if packets_enabled and _stroke_raster_scale <= 1.0:
+		litter_transform = canvas_stream.transform
+		litter_packet = LitterTriangles.new(litter_strips)
 	super._draw_floor_mess(record)
+	_flush_litter()
+	litter_packet = null
 	_remember_span(first, start, key)
+
+# A solid, opaque, convex ellipse already covers its inward feather.
+# Keep the original outer strip (including its exact UV displacements),
+# and triangulate the region inside its opaque boundary only once.
+class CompactEllipses extends "res://scripts/rendering/cafe_ellipse_geometry.gd":
+	var reductions := 0
+	func get_scalable_mesh(points: PackedVector2Array, size: Vector2, tint: Color) -> ArrayMesh:
+		var key := [size, tint]
+		if scalable_meshes.has(key):
+			return scalable_meshes[key]
+		var original := super.get_scalable_mesh(points, size, tint)
+		if original == null or tint.a != 1.0 or minf(size.x,size.y) < 1.8:
+			return original
+		var arrays := original.surface_get_arrays(0)
+		var stride := (points.size()+1)*2
+		if arrays[Mesh.ARRAY_VERTEX].size() != points.size() + stride*3:
+			return original
+		var v: PackedVector2Array = arrays[Mesh.ARRAY_VERTEX]
+		var start := points.size()+stride
+		if v[start].length_squared() < v[start+stride].length_squared():
+			start += stride
+		arrays[Mesh.ARRAY_INDEX] = _shell_indices(stride)
+		for channel in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR]:
+			arrays[channel] = arrays[channel].slice(start,start+stride)
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		scalable_meshes[key] = mesh
+		reductions += 1
+		return mesh
+
+	# Precompile only opaque, convex body panels whose full inset stays
+	# within the opaque boundary at all supported AA widths.
+	var panels := {}
+	var reduced_panels := 0
+	func panel(points: PackedVector2Array, tint: Color) -> ArrayMesh:
+		if tint.a != 1.0 or points.size() < 5:
+			return null
+		var key := [points,tint]
+		if panels.has(key):
+			return panels[key]
+		if panels.size() >= LIMIT:
+			panels.erase(panels.keys()[0])
+		panels[key] = null
+		var closed := points.duplicate()
+		closed.append(points[0])
+		var core := TrianglePacket.new()
+		var full := TrianglePacket.new()
+		core.append_closed_outline(closed,tint,.7,0.0)
+		full.append_closed_outline(closed,tint,.7,1.25)
+		var stride := closed.size()*2
+		var out := stride
+		var inside := stride*2
+		if Geometry2D.is_point_in_polygon(core.vertices[out], points):
+			out = stride*2
+			inside = stride
+		var edge := PackedVector2Array()
+		for i in range(0,stride-2,2):
+			edge.append(core.vertices[out+i])
+		if Geometry2D.convex_hull(edge).size() != edge.size()+1 or not Geometry2D.triangulate_polygon(edge).size() == (edge.size()-2)*3:
+			return null
+		for i in range(0,stride-2,2):
+			if (not Geometry2D.is_point_in_polygon(core.vertices[inside+i],edge)
+					or not Geometry2D.is_point_in_polygon(full.vertices[inside+i+1],edge)):
+				return null
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		var offsets := PackedVector2Array()
+		for i in range(out,out+stride):
+			offsets.append(full.vertices[i]-core.vertices[i])
+		arrays[Mesh.ARRAY_VERTEX] = core.vertices.slice(out,out+stride)
+		arrays[Mesh.ARRAY_COLOR] = core.colors.slice(out,out+stride)
+		arrays[Mesh.ARRAY_TEX_UV] = offsets
+		arrays[Mesh.ARRAY_INDEX] = _shell_indices(stride)
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		reduced_panels += 1
+		panels[key] = mesh
+		return mesh
+
+
+	func _shell_indices(stride: int) -> PackedInt32Array:
+		var ids := PackedInt32Array()
+		for i in range(2, stride-4, 2):
+			ids.append_array(PackedInt32Array([0, i, i+2]))
+		for i in range(0, stride-2, 2):
+			ids.append_array(PackedInt32Array([i,i+1,i+2, i+2,i+1,i+3]))
+		return ids
+
+var packets_enabled := false
+# Closed strokes use the same strip topology for every owner. Share
+# only indices, never projected positions, colors or task ownership.
+class LitterTriangles extends "res://scripts/rendering/ordered_pocket_triangles.gd":
+	var strips: Dictionary
+	func _init(cache: Dictionary):
+		strips = cache
+	func append_strip(points: PackedVector2Array, tints: PackedColorArray):
+		var key := Vector2i(vertices.size(),points.size())
+		if not strips.has(key):
+			if strips.size() >= 512:
+				strips.erase(strips.keys()[0])
+			var ids := PackedInt32Array()
+			for i in range(key.x,key.x+key.y-2,2):
+				ids.append_array(PackedInt32Array([i,i+1,i+2,i+2,i+1,i+3]))
+			strips[key] = ids
+		vertices.append_array(points)
+		colors.append_array(tints)
+		indices.append_array(strips[key])
+
+var litter_strips := {}
+var litter_batches := 0
+var litter_packet
+var litter_transform := Transform2D.IDENTITY
+const TrianglePacket = preload("res://scripts/rendering/ordered_pocket_triangles.gd")
+const LinePacket = preload("res://scripts/rendering/retained_aa_strokes.gd")
+
+func _flush_litter():
+	if litter_packet == null or litter_packet.indices.is_empty():
+		return
+	var packet = litter_packet
+	litter_packet = LitterTriangles.new(litter_strips)
+	_submit_native_world_shape(&"ordered_triangles", [packet.indices,packet.vertices,packet.colors], litter_transform)
+	litter_batches += 1
+
+func poly(points: Array, c):
+	if packets_enabled and native_draw_target != null and native_draw_target.uses_scalable_body() and opacity == 1.0:
+		var panel = ellipse_geometry.panel(PackedVector2Array(points),col(c))
+		if panel != null:
+			native_draw_target.submit_shape(&"retained_aa_mesh",[panel,.7],native_command_transform)
+			return
+	if litter_packet != null:
+		if litter_transform == canvas_stream.transform and litter_packet.append_contour(PackedVector2Array(points),col(c),.7):
+			return
+		_flush_litter()
+	super.poly(points,c)
+
+func line(start: Vector2, finish: Vector2, c, width=1.0):
+	if litter_packet != null:
+		if litter_transform == canvas_stream.transform and width > 0:
+			var part := LinePacket.new()
+			part.add_line(start,finish,col(c),width)
+			litter_packet.append_triangles(part.vertices,part.colors,part.indices)
+			return
+		_flush_litter()
+	super.line(start,finish,c,width)
+
+func ellipse(p: Vector2, size: Vector2, c):
+	if litter_packet != null:
+		_flush_litter()
+	super.ellipse(p,size,c)
+
+
+# Dot fans and AA strips follow Godot 4.6.3 renderer_canvas_cull.cpp
+# (MIT, docs/third-party/GODOT-AA-LICENSE.txt). Preserve each native
+# center's rounding and the fan/strip order, including when dots overlap.
+var dot_centers := PackedVector2Array()
+var dot_count := 0
+var dot_batches := 0
+var dot_template := {}
+var dot_axes := PackedVector2Array()
+
+func _dot_mesh(radius: float, tint: Color):
+	var r := TrianglePacket.f32(radius)
+	if dot_template.get("radius") == r and dot_template.tint == tint and dot_template.count == dot_count:
+		return
+	if dot_axes.is_empty():
+		var step := TrianglePacket.f32(TAU/64)
+		for i in 65:
+			dot_axes.append(Vector2.from_angle(TrianglePacket.f32(i*step)))
+	var outer := TrianglePacket.f32(r + (TrianglePacket.f32(r*1.25) if r < .5 else 1.25))
+	var vertices := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for i in 65:
+		vertices.append(dot_axes[i]*r)
+		vertices.append(dot_axes[i]*outer)
+		colors.append(tint)
+		colors.append(Color(tint,0))
+	vertices.append(Vector2.ZERO)
+	colors.append(tint)
+	for i in range(0,128,2):
+		indices.append_array(PackedInt32Array([130,i,i+2]))
+	for i in range(0,128,2):
+		indices.append_array(PackedInt32Array([i,i+1,i+2,i+2,i+1,i+3]))
+	var merged := TrianglePacket.new()
+	for i in dot_count:
+		merged.append_triangles(vertices,colors,indices)
+	dot_template = {"radius":r,"tint":tint,"count":dot_count,"vertices":vertices,
+		"indices":merged.indices,"colors":merged.colors}
+
+func _draw_world_bubble(p: Vector2, words: String) -> void:
+	if not packets_enabled or not _can_replay():
+		super._draw_world_bubble(p,words)
+		return
+	var mark := bubble_symbol_geometry(words)
+	if mark.size() != 2 or not mark.has("radius") or not mark.has("dots") or mark.dots.size() < 2:
+		super._draw_world_bubble(p,words)
+		return
+	dot_count = mark.dots.size()
+	dot_centers.clear()
+	super._draw_world_bubble(p,words)
+	# Preserve the following actor's original painter slot, even on cache hits.
+	canvas_stream.cursor += dot_count-1
+	dot_count = 0
+
+func art_draw_circle(pos: Vector2,radius: float,tint: Color,filled: bool=true,width: float=-1.0,antialiased: bool=false):
+	if dot_count == 0:
+		super.art_draw_circle(pos,radius,tint,filled,width,antialiased)
+		return
+	dot_centers.append(pos)
+	if dot_centers.size() < dot_count:
+		return
+	_dot_mesh(radius,tint)
+	var vertices := PackedVector2Array()
+	for center in dot_centers:
+		vertices.append_array(Transform2D(0,center)*dot_template.vertices)
+	_submit_native_world_shape(&"ordered_triangles",[dot_template.indices,vertices,dot_template.colors,
+		dot_centers.duplicate(),radius,tint],canvas_stream.transform)
+	dot_batches += 1
+

@@ -44,7 +44,7 @@ def instrument(d):
                                                   '_paint_native_character', 'retain_native_body_group',
                                                   '_paint_furniture_body', '_draw_wall_slice']),
         ('scripts/rendering/asset_cafe.gd', ['_select_layout', '_draw_wall_slice', '_submit_plane',
-                                            '_paint_native_character']),
+                                            '_paint_native_character', '_draw_floor_mess', '_draw_world_bubble']),
     ]:
         p = d / file
         s = p.read_text()
@@ -96,8 +96,8 @@ def trace(project, root, engine):
     d = root / "project"
     shutil.copytree(project, d, ignore=shutil.ignore_patterns("export_templates", ".godot"))
     instrument(d)
-    for job in ["import", "WM", "persistent_cast_planes_WM", "compiled_persistent_cast_planes_WM",
-                "WLM", "persistent_cast_planes_WLM", "compiled_persistent_cast_planes_WLM"]:
+    for job in ["import", "WM", "compiled_persistent_cast_planes_WM", "packets_compiled_persistent_cast_planes_WM",
+                "WLM", "compiled_persistent_cast_planes_WLM", "packets_compiled_persistent_cast_planes_WLM"]:
         out = root / job
         profile = out / "profile"
         profile.mkdir(parents=True)
