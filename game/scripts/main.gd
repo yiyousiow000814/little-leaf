@@ -999,8 +999,75 @@ func _is_station_workface(cell: Vector2i) -> bool:
 func _layout_guest_held(id:int)->bool:
 	return model.layout_held("guests",id)
 
+# The roster is stable for a synchronous sweep, except at settlement callbacks.
+# Keep identity separate from value equality for runtime actors. Detached test
+# and preview dictionaries retain the original first-equal lookup semantics.
+var _sweep:Variant=null
+
+func _staff_index(staff:Dictionary)->int:
+	if _sweep!=null:
+		var slot:int=_sweep.identity.get(staff.get("node"),-1)
+		if slot>=0 and slot<staff_states.size() and is_same(staff_states[slot],staff):return slot
+	return staff_states.find(staff)
+
+class StaffSweep:
+	var identity={}
+	var homes={}
+	var plates={}
+	var drinks={}
+	var stations={}
+	var equipment={}
+	var resources={}
+	var targets={}
+	var claims={}
+	var idle_exclusions={}
+	var chef_exclusions={}
+	var assignment_cells={"peer_cells":null}
+	var standing_cursor={}
+	var offer_cursor={}
+	var work_rows={}
+	var claimed:Array
+
+	func index_staff(index:int,staff:Dictionary):
+		if is_instance_valid(staff.get("node")):identity[staff.node]=index
+		var home=staff.get("idle_home_cell",Vector2i(-1,-1))
+		homes[home]=homes.get(home,0)+1
+
+	func add_custody(row:Dictionary):
+		if row.plate_owner=="station":plates[row.plate_target_id]=plates.get(row.plate_target_id,0)+1
+		if row.drink_owner=="station":drinks[row.drink_target_id]=drinks.get(row.drink_target_id,0)+1
+
+	func release_custody(row:Dictionary):
+		if row.plate_owner=="station":plates[row.plate_target_id]-=1
+		if row.drink_owner=="station":drinks[row.drink_target_id]-=1
+
+	func index_station(index:int,staff:Dictionary,target:Dictionary):
+		if target.is_empty() or int(target.id)!=int(staff.station_id):return
+		if not equipment.has(target.id):equipment[target.id]={}
+		equipment[target.id][index]=true
+
+	func busy(id:int,index:int)->bool:
+		if plates.get(id,0)>0 or drinks.get(id,0)>0:return true
+		var owners:Dictionary=equipment.get(id,{})
+		return owners.size()>int(owners.has(index))
+
+	func claim(cell:Vector2i):
+		claims[cell]=claims.get(cell,0)+1
+
+	func reserved(cell:Vector2i,chef:bool)->bool:
+		return claims.has(cell) or idle_exclusions.has(cell) or (chef and chef_exclusions.has(cell))
+
+	func publish(index:int,resource:Array):
+		var previous=targets.get(index,[])
+		if previous==resource:return
+		if not previous.is_empty():resources[previous].erase(index)
+		if not resource.is_empty():
+			if not resources.has(resource):resources[resource]={}
+			resources[resource][index]=true
+		targets[index]=resource
+
 func _layout_staff_held(staff:Dictionary)->bool:
-	return model.layout_held("staff",staff_states.find(staff))
+	return model.layout_held("staff",_staff_index(staff))
 
 func _sync_service_guests():
 	var active={}
@@ -1075,7 +1142,7 @@ func _task_owned(identity:Array,except_index:int=-1)->bool:
 	return false
 
 func _work_intent(staff:Dictionary,target:Dictionary,cell:Vector2i,prospective:Dictionary={})->Dictionary:
-	return WorkClaims.contact(staff if prospective.is_empty() else prospective,target,cell,staff_states.find(staff))
+	return WorkClaims.contact(staff if prospective.is_empty() else prospective,target,cell,_staff_index(staff))
 
 func _floor_work_intent(staff:Dictionary,entry:Dictionary,cell:Vector2i)->Dictionary:
 	var guest=entry.get("guest",{})
@@ -1129,7 +1196,7 @@ func _work_contact_valid(staff:Dictionary,target:Dictionary,cell:Vector2i,frame_
 			valid=cell in [face,center+side,center-side]
 		valid=valid and not model.edge_blocked(center,cell)
 	if not valid:return false
-	return _work_route_length(staff,known_index if known_index>=0 else staff_states.find(staff),Vector2i(staff.pos.floor()),cell,frame_claims)>=0
+	return _work_route_length(staff,known_index if known_index>=0 else _staff_index(staff),Vector2i(staff.pos.floor()),cell,frame_claims)>=0
 
 func _staff_work_claim(staff:Dictionary,cell:Vector2i,frame_claims:Dictionary={},known_index:int=-1)->Dictionary:
 	if staff.get("table_face_cell",Vector2i(-1,-1))!=cell and staff.destination!=cell:return {}
@@ -1154,7 +1221,9 @@ func _mark_work_peer_cell(index:Dictionary,cell:Vector2i,peer:int)->void:
 	owners.insert(owners.bsearch(peer),peer)
 
 func _staff_work_peers(cell:Vector2i,frame:Dictionary):
-	if not frame.has("peer_cells"):return range(staff_states.size())
+	if not frame.has("peer_cells"):
+		if _offers==null:return range(staff_states.size())
+		frame=_sweep.assignment_cells
 	if frame.peer_cells==null:
 		var cells={}
 		var positions=[]
@@ -1173,6 +1242,17 @@ func _staff_work_peers(cell:Vector2i,frame:Dictionary):
 		frame.peer_positions=positions
 	return frame.peer_cells.get(cell,[])
 
+func _publish_assignment(peer:int):
+	var frame=_sweep.assignment_cells
+	if frame.peer_cells==null:return
+	var worker=staff_states[peer]
+	var cells=[worker.destination]
+	if worker.table_face_cell!=worker.destination:cells.append(worker.table_face_cell)
+	if frame.peer_positions[peer]==cells:return
+	for old in frame.peer_positions[peer]:frame.peer_cells[old].erase(peer)
+	for cell in cells:_mark_work_peer_cell(frame.peer_cells,cell,peer)
+	frame.peer_positions[peer]=cells
+
 func _publish_work_peer(frame:Dictionary,peer:int,cell:Vector2i)->void:
 	if frame.peer_cells==null:return
 	var index:Dictionary=frame.peer_cells
@@ -1184,14 +1264,15 @@ func _publish_work_peer(frame:Dictionary,peer:int,cell:Vector2i)->void:
 
 func _available_work_route_length(cell:Vector2i,staff:Dictionary,intent:Dictionary,claimed:Array,frame_claims:Dictionary={})->int:
 	if intent.is_empty():return -1
-	var own=staff_states.find(staff)
+	var own=int(intent.get("worker",-1))
+	if own<0 or own>=staff_states.size() or not is_same(staff_states[own],staff):own=_staff_index(staff)
 	if model.layout_held("staff",own) or not _staff_workface_walkable(cell,frame_claims) or _workface_checkout_claimed(frame_claims,cell):return -1
 	var route_length=_work_route_length(staff,own,Vector2i(staff.pos.floor()),cell,frame_claims)
 	if route_length<0:return -1
 	# Plan one real geometry-valid endpoint per task so idle standing gives way
 	# to all work. Resource/task acquisition remains in the assignment owners.
 	if bool(frame_claims.get("planning",false)):return route_length
-	var remaining=claimed.count(cell)
+	var remaining=_sweep.claims.get(cell,0) if _sweep!=null and is_same(claimed,_sweep.claimed) else claimed.count(cell)
 	for index in _staff_work_peers(cell,frame_claims):
 		if index==own:continue
 		if frame_claims.has(index):
@@ -1259,7 +1340,7 @@ func _table_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,c
 	if not order_guest.is_empty() and staff.job_kind=="":prospective={"role":staff.role,"job_kind":"order","job_step":0,"job_guest_id":int(order_guest.id),"job_token":int(service_guests[int(order_guest.id)].token)}
 	var intent=_work_intent(staff,item,Vector2i(-1,-1),prospective)
 	var pinned:Vector2i=staff.get("table_face_cell",Vector2i(-1,-1))
-	var staff_index=staff_states.find(staff)
+	var staff_index=_staff_index(staff)
 	var force_replan=float(staff.get("stalled_time",0.0))>.65
 	var pinned_to_table=int(staff.get("table_face_id",-1))==int(item.id)
 	var tried_ordinary_order_pin=pinned_to_table and not order_guest.is_empty() and model.ordinary_table_service_face(item,pinned,order_layout)
@@ -1291,7 +1372,7 @@ func _table_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,c
 func _bin_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed:Array,frame_claims:Dictionary={})->Vector2i:
 	var intent=_work_intent(staff,item,Vector2i(-1,-1))
 	var cells=model.bin_service_cells(item,null,_workface_layout(frame_claims))
-	var staff_index=staff_states.find(staff)
+	var staff_index=_staff_index(staff)
 	var pinned:Vector2i=staff.get("destination",Vector2i(-1,-1))
 	# Keep an in-flight approach stable. Replan when a peer, wall or changed
 	# layout makes that route unavailable; no new persistent save fields.
@@ -1481,7 +1562,7 @@ func _meal_prepared(record:Dictionary)->bool:
 		# Cooking actually completed when the existing job entered plating.
 		# This saved stage also covers plating and the chef's trip to the pass.
 		if worker.job_kind=="cook" and int(worker.job_step)>=2:return true
-		if worker.job_kind=="deliver_meal" and bool(record.meal_ready) and owner=="staff" and int(record.plate_staff_index)==staff_states.find(worker):return true
+		if worker.job_kind=="deliver_meal" and bool(record.meal_ready) and owner=="staff" and int(record.plate_staff_index)==_staff_index(worker):return true
 	return false
 
 func _resolve_meal_deadlines():
@@ -1677,7 +1758,7 @@ func _item_service_locked(id: int) -> bool:
 
 func _local_trash_target(staff:Dictionary,known_index:int=-1)->Dictionary:
 	# Disposal stays a timed stage for old saves, but needs no furniture trip.
-	return {"id":-3000000-(known_index if known_index>=0 else staff_states.find(staff)),"kind":"floor_disposal","x":floori(staff.pos.x),"z":floori(staff.pos.y),"rot":0}
+	return {"id":-3000000-(known_index if known_index>=0 else _staff_index(staff)),"kind":"floor_disposal","x":floori(staff.pos.x),"z":floori(staff.pos.y),"rot":0}
 
 func _service_target(staff: Dictionary, known_index:int=-1) -> Dictionary:
 	if staff.job_kind=="wash":return dishwashing.target(staff)
@@ -1744,6 +1825,19 @@ func _occupied_service_station_ids(staff_index:int)->Dictionary:
 	return occupied
 
 func _service_station(kind: String, from: Vector2i, staff_index: int) -> Dictionary:
+	# Only assignment adds owners monotonically. Completion and cleanup
+	# outside that window still consult live targets.
+	if _offers!=null and _sweep!=null:
+		if _sweep.stations.is_empty():
+			for item in model.items:
+				var category=model.service_kind(item.kind)
+				if not _sweep.stations.has(category):_sweep.stations[category]=[]
+				_sweep.stations[category].append(item)
+			for peer in staff_states.size():
+				_index_equipment(peer)
+		for item in _sweep.stations.get(kind,[]):
+			if not _sweep.busy(item.id,staff_index) and _service_cell(item,from)!=Vector2i(-1,-1):return item
+		return {}
 	var occupied={}
 	var scanned=false
 	for item in model.items:
@@ -1800,6 +1894,11 @@ var _assignment_owners:Dictionary={}
 
 # Index only during the synchronous assignment sweep. A guest can have
 # separate payment, clearing and litter owners. WorkClaims still arbitrates.
+func _index_equipment(index:int):
+	var worker=staff_states[index]
+	if worker.job_kind!="" and not model.layout_held("staff",index):
+		_sweep.index_station(index,worker,_service_target(worker,index))
+
 func _index_assignment(index:int):
 	var task=WorkClaims.task(staff_states[index])
 	if task.is_empty():return
@@ -1808,23 +1907,48 @@ func _index_assignment(index:int):
 	_assignment_owners[key].append([index,task])
 
 
+# Keep order by customer ordinal. A transition rewrites only changed queue
+# slots. Reference comparisons also catch save restoration with identical IDs.
+var _queues={"order":[],"cook":[],"brew":[],"deliver_meal":[],"deliver_drink":[],"cleanup":[]}
+var offer_mutations:=0
+
+func _offer_kind(guest:Dictionary,record:Dictionary)->String:
+	if guest.get("withdrawn",false) or _layout_guest_held(int(guest.id)):return ""
+	match guest.phase:
+		"ordering":
+			if not record.order_done:return "order"
+		"cooking":
+			if not record.meal_ready:return "cook"
+			if not record.meal_done and record.plate_owner in ["station","counter"]:return "deliver_meal"
+		"drinking":
+			if not record.drink_ready:return "brew"
+			if not record.drink_done:return "deliver_drink"
+		"dirty","cleaning","leaving","checkout_walk","checkout_wait","paying":
+			if not record.cleanup_done:return "cleanup"
+	return ""
+
 func _service_offers()->Dictionary:
-	var offers={"order":[],"cook":[],"brew":[],"deliver_meal":[],"deliver_drink":[],"cleanup":[]}
+	var counts={}
 	for guest in model.customers:
-		if guest.get("withdrawn",false) or _layout_guest_held(int(guest.id)):continue
-		var record=service_guests[int(guest.id)]
-		match guest.phase:
-			"ordering":
-				if not record.order_done:offers.order.append(guest)
-			"cooking":
-				if not record.meal_ready:offers.cook.append(guest)
-				elif not record.meal_done:offers.deliver_meal.append(guest)
-			"drinking":
-				if not record.drink_ready:offers.brew.append(guest)
-				elif not record.drink_done:offers.deliver_drink.append(guest)
-			"dirty","cleaning","leaving","checkout_walk","checkout_wait","paying":
-				if not record.cleanup_done:offers.cleanup.append(guest)
-	return offers
+		if guest.get("withdrawn",false) or not service_guests.has(int(guest.id)):continue
+		var kind=_offer_kind(guest,service_guests[int(guest.id)])
+		if kind=="":continue
+		if kind!="cleanup" and (guest.get("meal_abandoned",false) or _assignment_owners.has(["guest",int(guest.id)])):continue
+		var ordinal:int=counts.get(kind,0)
+		var queue:Array=_queues[kind]
+		if ordinal==queue.size():
+			queue.append(guest)
+			offer_mutations+=1
+		elif not is_same(queue[ordinal],guest):
+			queue[ordinal]=guest
+			offer_mutations+=1
+		counts[kind]=ordinal+1
+	for kind in _queues:
+		var length:int=counts.get(kind,0)
+		if _queues[kind].size()!=length:
+			offer_mutations+=_queues[kind].size()-length
+			_queues[kind].resize(length)
+	return _queues
 
 func _assign_service_job(staff: Dictionary, index: int):
 	if _layout_staff_held(staff):return
@@ -1847,7 +1971,10 @@ func _assign_service_job(staff: Dictionary, index: int):
 			# Only the authoritative FIFO head can pass checkout_ready.
 			# Do not skip a held or unready head to pay a later guest.
 			candidates=model.checkout_queue().slice(0,1)
-		for guest in candidates:
+		var serial=_offers!=null and kind not in ["cleanup","take_payment"]
+		var cursor:int=_sweep.offer_cursor.get(kind,0) if serial else 0
+		for ordinal in range(cursor,candidates.size()):
+			var guest=candidates[ordinal]
 			if _layout_guest_held(int(guest.id)) or bool(guest.get("withdrawn",false)):continue
 			if bool(guest.get("meal_abandoned",false)) and kind!="cleanup":continue
 			var record=service_guests[int(guest.id)]
@@ -1860,7 +1987,11 @@ func _assign_service_job(staff: Dictionary, index: int):
 			if kind=="deliver_drink" and (phase!="drinking" or not record.drink_ready or record.drink_done): continue
 			if kind=="cleanup" and (not _cleanup_ready(guest,staff.role=="waiter") or record.cleanup_done or _cleanup_role_step(record,str(staff.role))>=SERVICE_STEPS.cleanup.size()): continue
 			var task_state={"job_kind":kind,"job_guest_id":int(guest.id),"job_token":int(record.token),"job_step":_cleanup_role_step(record,str(staff.role)) if kind=="cleanup" else 0}
-			if _task_owned(WorkClaims.task(task_state),index):continue
+			if _task_owned(WorkClaims.task(task_state),index):
+				if serial and cursor==ordinal:
+					cursor+=1
+					_sweep.offer_cursor[kind]=cursor
+				continue
 			if kind=="cleanup":
 				var cleanup_step=_cleanup_role_step(record,str(staff.role))
 				if str(SERVICE_STEPS.cleanup[cleanup_step].action) in ["sweeping","mopping"] and floor_tasks.destination_for_record(record,staff,from,[])==Vector2i(-1,-1):
@@ -1904,6 +2035,7 @@ func _assign_service_job(staff: Dictionary, index: int):
 			staff.job_step=0;staff.job_elapsed=0.0;staff.station_id=int(station.id)
 			if kind!="order":staff.table_face_id=-1;staff.table_face_cell=Vector2i(-1,-1)
 			staff.yield_time=0.0
+			if serial and cursor==ordinal:_sweep.offer_cursor[kind]=cursor+1
 			if kind=="take_payment":guest.checkout_token=int(record.token)
 			if kind=="cook": record.meal_station_id=int(station.id)
 			if kind=="brew": record.drink_station_id=int(station.id)
@@ -2029,11 +2161,16 @@ func _idle_cell_clear(cell:Vector2i,_index:int,claimed:Array,occupied:Variant=nu
 	# Keep distinct standing destinations, without moving aside for traffic.
 	if not _staff_walkable(cell,occupied) or _workface_checkout_claimed(frame,cell):return false
 	var doors=frame.get("idle_doors")
-	return not (_is_door_landing(cell) if doors==null else _idle_fallback_door_landing(cell,doors)) and not claimed.has(cell)
+	return not (_is_door_landing(cell) if doors==null else _idle_fallback_door_landing(cell,doors)) and not _idle_reserved(cell,_index,claimed,frame)
 
 func _idle_obstructs_guest(_point:Vector2,_guest:Dictionary)->bool:
 	# Compatibility helper: people can pass through other people.
 	return false
+
+func _idle_reserved(cell:Vector2i,index:int,claimed:Array,frame:Dictionary)->bool:
+	if _sweep!=null and is_same(claimed,_sweep.claimed) and frame.has("peer_cells"):
+		return _sweep.reserved(cell,staff_states[index].role=="chef")
+	return claimed.has(cell)
 
 func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_claims:Dictionary={}) -> Vector2i:
 	_refresh_idle_homes()
@@ -2050,10 +2187,12 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 		staff.blocked_reason="Add a stove"
 		staff.blocked_target_id=int(station.get("id",-1))
 	if physical_home_ok and staff.role=="chef" and model.service_kind(station.get("kind",""))=="stove":
-		for guest_id in service_guests:
-			var record=service_guests[guest_id]
-			if record.plate_owner=="station" and int(record.plate_target_id)==int(station.id):
-				physical_home_ok=false;break
+		if _sweep!=null:physical_home_ok=_sweep.plates.get(station.id,0)==0
+		else:
+			for guest_id in service_guests:
+				var record=service_guests[guest_id]
+				if record.plate_owner=="station" and int(record.plate_target_id)==int(station.id):
+					physical_home_ok=false;break
 	if physical_home_ok and _idle_cell_clear(home,index,claimed,occupied,frame_claims):
 		if float(staff.get("idle_return_delay",0.0))<=0.0:return home
 	else:staff.idle_return_delay=1.5
@@ -2064,8 +2203,10 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	var stations=_idle_stations(frame_claims)
 	if from.x>=1 and from.x<model.width and from.y>=0 and from.y<model.depth and not _idle_workface(from,stations) and _idle_cell_clear(from,index,claimed,occupied,frame_claims):
 		var another_home=false
-		for peer in staff_states:
-			if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==from:another_home=true;break
+		if _sweep!=null:another_home=_sweep.homes.get(from,0)>int(home==from)
+		else:
+			for peer in staff_states:
+				if not is_same(peer,staff) and peer.get("idle_home_cell",Vector2i(-1,-1))==from:another_home=true;break
 		if not another_home and (model.active_routes.service.lookup(from,from)!=0 if model.active_routes!=null else not _path_for_geometry(from,from,geometry_key).is_empty()):return from
 	# A saturated pool can otherwise repeat cold searches from this origin.
 	# This tree never outlives the fallback or enters the persistent pool.
@@ -2089,8 +2230,9 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	var bins:Array=stations.bins
 	var after_last:int=model.items.size()
 	var reserved_homes={}
-	for peer in staff_states:
-		if not is_same(peer,staff):reserved_homes[peer.get("idle_home_cell",Vector2i(-1,-1))]=true
+	if _sweep==null:
+		for peer in staff_states:
+			if not is_same(peer,staff):reserved_homes[peer.get("idle_home_cell",Vector2i(-1,-1))]=true
 	var best=from;var best_distance=-1
 	if model.active_routes!=null:
 		# Static exclusions are shared. Re-evaluate work, checkout and home
@@ -2115,6 +2257,24 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 			var ordered=[]
 			for bucket in buckets:ordered.append_array(bucket)
 			routes.standing[from]=ordered
+			var rank_by_cell={}
+			for i in ordered.size():rank_by_cell[ordered[i]]=i
+			routes.standing_rank[from]=rank_by_cell
+		if _sweep!=null:
+			# Within one sweep claims can only accumulate. Never skip a
+			# reserved home for its own worker. Cache the first remaining
+			# public choice per origin and chef exclusion set.
+			var key=Vector3i(from.x,from.y,int(staff.role=="chef"))
+			var choices:Array=routes.standing[from]
+			var cursor:int=_sweep.standing_cursor.get(key,0)
+			while cursor<choices.size():
+				var candidate:Vector2i=choices[cursor]
+				if not _sweep.homes.has(candidate) and not _idle_reserved(candidate,index,claimed,idle_frame) and not _workface_checkout_claimed(idle_frame,candidate):break
+				cursor+=1
+			_sweep.standing_cursor[key]=cursor
+			var rank:int=routes.standing_rank[from].get(home,-1)
+			if rank>=0 and rank<cursor and _sweep.homes.get(home,0)==1 and not _idle_reserved(home,index,claimed,idle_frame) and not _workface_checkout_claimed(idle_frame,home):return home
+			return choices[cursor] if cursor<choices.size() else from
 		for candidate in routes.standing[from]:
 			if not reserved_homes.has(candidate) and not claimed.has(candidate) and not _workface_checkout_claimed(idle_frame,candidate):return candidate
 		return from
@@ -2215,7 +2375,9 @@ func _settle_swept_trash(record:Dictionary,action:String,phase:float)->bool:
 	return true
 
 func _finish_stove_meal(staff:Dictionary,record:Dictionary,stove:Dictionary):
+	if _sweep!=null:_sweep.release_custody(record)
 	record.plate_owner="station";record.plate_target_id=int(stove.id);record.plate_staff_index=-1;record.meal_pass_id=-1
+	if _sweep!=null:_sweep.add_custody(record)
 	record.meal_ready=true
 	_clear_service_job(staff)
 	_set_staff_art(staff,"idle",stove,0.0)
@@ -2228,6 +2390,11 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 	var record:Dictionary=service_guests.get(int(staff.job_guest_id),{})
 	if record.is_empty() or int(staff.job_token)!=int(record.token):return
 	if bool(record.guest.get("meal_abandoned",false)) and staff.job_kind!="cleanup":return
+	if _sweep!=null:_sweep.release_custody(record)
+	_apply_contact(staff,index,action,target,phase,record)
+	if _sweep!=null:_sweep.add_custody(record)
+
+func _apply_contact(staff:Dictionary,index:int,action:String,target:Dictionary,phase:float,record:Dictionary):
 	if action=="plating" and phase>=.65:
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
 	elif action=="placing_plate" and target.kind=="counter" and phase>=Model.MEAL_PICKUP_PHASE and record.plate_owner=="staff" and int(record.plate_staff_index)==index:
@@ -2327,6 +2494,10 @@ func _chef_work_order()->Array:
 func _animate_staff(delta: float, guests_synced:bool=false):
 	if not guests_synced:_sync_service_guests()
 	_refresh_idle_homes()
+	if model.active_routes!=null:
+		_sweep=StaffSweep.new()
+		for index in staff_states.size():_sweep.index_staff(index,staff_states[index])
+		for record in service_guests.values():_sweep.add_custody(record)
 	for staff in staff_states:
 		if not _layout_staff_held(staff):staff.idle_return_delay=maxf(0.0,float(staff.get("idle_return_delay",0.0))-delta)
 	# Drop only stale runtime jobs (guest removed/reset or its furnishing gone).
@@ -2351,10 +2522,13 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	for index in staff_states.size():
 		if staff_states[index].job_kind!="":continue
 		if _offers==null and model.active_routes!=null:
-			_offers=_service_offers()
 			for peer in staff_states.size():_index_assignment(peer)
+			_offers=_service_offers()
 		_assign_service_job(staff_states[index],index)
-		if _offers!=null:_index_assignment(index)
+		if _offers!=null:
+			_index_assignment(index)
+			_publish_assignment(index)
+			if not _sweep.stations.is_empty():_index_equipment(index)
 	_offers=null
 	_assignment_owners.clear()
 	for index in range(staff_states.size()):
@@ -2374,10 +2548,14 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		var chef_work=staff.role=="chef" and staff.job_kind=="cook"
 		if not chef_work:staff.erase("work_endpoint")
 		if staff.job_kind=="":continue
-		var target=_service_target(staff)
+		var target=_service_target(staff,index)
+		if _sweep!=null:_sweep.publish(index,WorkClaims.contact(staff,target,staff.destination,index).get("resource",[]))
 		var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 		var face=_service_destination(staff,target,from,[],planning_claims) if not target.is_empty() else Vector2i(-1,-1)
 		if face!=Vector2i(-1,-1):
+			if _sweep!=null:
+				if not _sweep.work_rows.has(face):_sweep.work_rows[face]=[]
+				_sweep.work_rows[face].append(index)
 			geometry_work[index]=[WorkClaims.task(staff),int(staff.job_step),int(target.id),face,_work_intent(staff,target,face)]
 			if not workfaces.has(face):workfaces.append(face)
 			if staff.job_kind=="deliver_meal" and int(staff.job_step)==0 and _service_target_kind(target)=="stove":
@@ -2398,14 +2576,24 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	var worked_stations={}
 	# Jobs are assigned before the movement sweep; checkout listeners can add one.
 	var active_station_peers:Variant=null
+	if _sweep!=null:
+		_sweep.claimed=claimed
+		for cell in workfaces:_sweep.idle_exclusions[cell]=true
+		for cell in stove_pickup_approaches:_sweep.chef_exclusions[cell]=true
+	var previous_worker=-1
 	var front_claims={"idle_doors":[null] if model.get_script()==Model else null,"workface_layout":planning_claims.workface_layout,"peer_cells":null,"checkout_cells":planning_claims.checkout_cells,"navigation_occupancy":navigation_occupancy,"route_geometry":route_geometry} # Realized claims still survive completion.
 	for index in _chef_work_order():
+		if _sweep!=null and previous_worker>=0:
+			var prior=staff_states[previous_worker]
+			var current=_service_target(prior,previous_worker)
+			_sweep.publish(previous_worker,WorkClaims.contact(prior,current,prior.destination,previous_worker).get("resource",[]))
+		previous_worker=-1
 		var staff=staff_states[index]
 		if model.layout_held("staff",index):continue
-		var target_item=_service_target(staff)
+		var target_item=_service_target(staff,index)
 		var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
-		var idle_claims=workfaces+stove_pickup_approaches if staff.role=="chef" and not stove_pickup_approaches.is_empty() else workfaces
-		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,claimed+idle_claims,true,front_claims)
+		var idle_claims=claimed if _sweep!=null else claimed+(workfaces+stove_pickup_approaches if staff.role=="chef" else workfaces)
+		var destination=_service_destination(staff,target_item,from,claimed,front_claims) if not target_item.is_empty() else _staff_idle_cell(index,idle_claims,true,front_claims)
 		var interaction_available=destination!=Vector2i(-1,-1)
 		var waiting_for_workspace=false
 		if staff.role=="chef" and staff.job_kind=="cook":
@@ -2420,7 +2608,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		# anonymous claims. Recheck failures, shared stations and contact.
 		var unclaimed_destination=Vector2i(-1,-1)
 		if not target_item.is_empty():
-			if model.active_routes!=null and interaction_available and (staff.job_kind=="order" or _is_floor_cleanup(staff)):
+			if model.active_routes!=null and interaction_available and (staff.job_kind=="order" or _is_floor_cleanup(staff) or _service_target_kind(target_item) in ["stove","beverage","counter","register"]):
 				unclaimed_destination=destination
 			else:unclaimed_destination=_service_destination(staff,target_item,from,[],front_claims)
 		if not target_item.is_empty() and unclaimed_destination==Vector2i(-1,-1):
@@ -2428,7 +2616,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if not planned.is_empty() and planned[0]==WorkClaims.task(staff) and int(planned[1])==int(staff.job_step) and int(planned[2])==int(target_item.id):
 				# Explain only a proven exclusive resource hold. Duplicate ownership,
 				# missing routes and malformed anonymous claims remain real faults.
-				for peer_index in geometry_work:
+				for peer_index in (_sweep.work_rows.get(planned[3],[]) if _sweep!=null else geometry_work):
 					if peer_index==index:continue
 					var peer=staff_states[peer_index]
 					var claim=front_claims.get(peer_index,{})
@@ -2436,13 +2624,18 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 					if claim.get("cell",Vector2i(-1,-1))==planned[3] and bool(claim.get("productive",false)) and bool(claim.get("exclusive",false)) and not WorkClaims.task_conflicts(planned[0],claim.get("task",[])) and WorkClaims.conflicts(planned[4],claim):waiting_for_workspace=true;break
 			staff.blocked_reason="Waiting for the work space" if waiting_for_workspace else ("Waiting for the sink" if str(target_item.kind)=="sink" and not dishwashing.workface_available(staff,int(target_item.id)) else ("Floor cleanup side blocked · make space beside the mess in Decorate" if _is_floor_cleanup(staff) else ("Table service side blocked · make space beside the diner in Decorate" if str(target_item.kind)=="table" else "Work side blocked · make space in Decorate")));staff.blocked_target_id=int(target_item.id);staff.blocked_guest_id=int(staff.job_guest_id)
 		elif not target_item.is_empty(): staff.blocked_reason=""
-		if not interaction_available: destination=_staff_idle_cell(index,claimed+idle_claims,_service_target_kind(target_item)!="stove",front_claims)
+		if not interaction_available: destination=_staff_idle_cell(index,idle_claims,_service_target_kind(target_item)!="stove",front_claims)
 		# v13 may restore an old avoidance timer; it has no effect on work now.
 		staff.yield_time=0.0
 		var claims_cell=(interaction_available and not target_item.is_empty()) or not workfaces.has(destination)
-		if claims_cell:claimed.append(destination)
+		if claims_cell:
+			claimed.append(destination)
+			if _sweep!=null:_sweep.claim(destination)
 		front_claims[index]=_work_intent(staff,target_item,destination) if interaction_available and not target_item.is_empty() else {"cell":destination,"productive":false}
 		front_claims[index]["claimed"]=claims_cell
+		if _sweep!=null and geometry_work.has(index) and geometry_work[index][3]!=destination:
+			if not _sweep.work_rows.has(destination):_sweep.work_rows[destination]=[]
+			_sweep.work_rows[destination].append(index)
 		_publish_work_peer(front_claims,index,destination)
 		if str(target_item.get("kind",""))=="sink" and destination!=model.workface_cell(target_item):front_claims[index]["lane"]=0
 		var at_destination=staff.pos.distance_to(Vector2(destination.x+.5,destination.y+.5))<.03
@@ -2494,16 +2687,20 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		# A fixed workface at the same position still has the same unclaimed
 		# verdict: only this worker's own ignored peer slot changed this turn.
 		var same_workface=front_claims.route_geometry!=null and front_claims.navigation_occupancy!=null and staff.pos==unclaimed_position and _service_target_kind(target_item) in ["stove","beverage","register","counter"] and is_instance_valid(staff.get("node")) and not _is_floor_cleanup(staff)
+		if _sweep!=null and staff.pos==unclaimed_position and staff.job_kind=="order" and destination==staff.table_face_cell:same_workface=true
 		var arrival_destination=unclaimed_destination if same_workface else _service_destination(staff,target_item,from,[],front_claims)
 		if destination!=arrival_destination:continue
 		var step=SERVICE_STEPS[staff.job_kind][int(staff.job_step)]
 		if service_guests.has(int(staff.job_guest_id)) and not service_guests[int(staff.job_guest_id)].guest.get("mobility",{}).is_empty() and str(step.kind) in ["table","register"]:continue
+		previous_worker=index
 		var action_seconds=_service_step_seconds(staff,step,target_item)
 		var station_key=Vector3i(int(target_item.id),destination.x,destination.y) if str(step.kind)=="sink" else int(target_item.id)
 		if int(front_claims[index].get("lane",0))>0:station_key=Vector4i(int(target_item.id),destination.x,destination.y,int(front_claims[index].lane))
 		var station_busy=worked_stations.has(station_key)
 		if str(step.kind) not in ["table","sink"]:
-			if active_station_peers==null:
+			if _sweep!=null:
+				active_station_peers=_sweep.resources.get(front_claims[index].resource,{})
+			elif active_station_peers==null:
 				var active:Array[int]=[]
 				for peer_index in staff_states.size():
 					if staff_states[peer_index].job_kind!="":active.append(peer_index)
@@ -2563,6 +2760,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				front_claims.route_geometry=null
 				front_claims.peer_cells=null
 				active_station_peers=null
+				_sweep=null
 				front_claims.erase("peer_positions")
 				model.commit_checkout_payment(int(guest.id),int(guest.checkout_ticket),register_id,token)
 			continue
@@ -2579,6 +2777,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			record[{"order":"order_done","cook":"meal_ready","brew":"drink_ready","deliver_meal":"meal_done","deliver_drink":"drink_done","cleanup":"cleanup_done"}[staff.job_kind]]=true
 			_clear_service_job(staff)
 	# The whole frame's real cooking and table contacts win ties at the deadline.
+	_sweep=null
 	if delta>0.0:_resolve_meal_deadlines()
 
 func _find_path(start: Vector2i,goal: Vector2i) -> Array:

@@ -513,6 +513,7 @@ class LayoutRoutes:
 	var reachable:Dictionary
 	var idle:Variant=null
 	var standing:Dictionary={}
+	var standing_rank:Dictionary={}
 	var faces:Dictionary={}
 	var entries:Array
 	var bytes:=0
@@ -558,6 +559,7 @@ class LayoutRoutes:
 		faces.clear()
 		idle=null
 		standing.clear()
+		standing_rank.clear()
 		for item in m.items:
 			var id=int(item.id)
 			var center=Vector2i(item.x,item.z)
