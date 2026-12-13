@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "59a4ff5c1604b45f6df36e802407759f0146c5b93ddc14ab4cc25675120b4ceb"
+CURRENT_ATLAS_MANIFEST_SHA = "a90e378d60a43663ee75f8046116d8dae193e0cfcd784d7d9be7d35be30a4e9a"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,16 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    # Canonical replay tree 58cd8b3eb7a6645f613a6223486f098f40af1674
+    AtlasRollback(
+        "; #557 sink tap dispatch ",
+        "307d0079ffff57c9167d959de5d5032c3f4ac2b9 official Godot 4.6.3 X11 llvmpipe replay_prebaked_atlases.py receipt de73831b5626e3c439aa9403efe80d15ed1cea5d36dbcc4e542b8b8d0415e8f6 all three fixed RGBA and nine independent PNG decodes equal, review pending",
+        (("scripts/rendering/illustrated_cafe.gd",
+          "6037915e07fb4d308b0152bfc792613f1e1dfe7b1d9615a0164f30058f72dfb6",
+          "eb473a5971dfb23bb575ea56cc831f9f117b553a90ec15a22653e2e8d44c7b3a"),),
+        "59a4ff5c1604b45f6df36e802407759f0146c5b93ddc14ab4cc25675120b4ceb",
+        86,
+    ),
     AtlasRollback(
         " Draft #557 directional frame dispatch, tree ",
         "8efcf2ea9c19fb50aed595fa308a33ccec175031. Official Godot 4.6.3 X11 llvmpipe canonical RGBA exact. Receipt SHA256 c5640f34b20456d957bb6da68181735dac935140cd4a34791648cb7d029f3365.",

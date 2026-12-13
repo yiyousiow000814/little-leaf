@@ -40,10 +40,12 @@ def metrics(row):
     for key in ("builds", "binds", "sorts"):
         result[key] = count(sheet[key], 1)
     result["coverage"] = {k: count(sheet[k]) for k in ("actors", "poses", "pose_layers", "rings", "items", "traffic")}
-    for name, passes in inventory(sheet["stations"]).items():
+    stations = inventory(sheet["stations"])
+    for name, passes in stations.items():
         result["coverage"]["station/"+name] = passes
-        for table in ("legacy","fallbacks"):
-            if any(key.startswith("item/"+name+"/") for key in result[table]):
+    for name in ("stove", "sink", "beverage"):
+        for table in ("legacy", "fallbacks"):
+            if any(key.startswith(("item/"+name+"/", name+"/")) for key in result[table]):
                 raise ValueError("Migrated station returned to painter")
     if not sheet["actors"] and not (sheet["poses"] and sheet["pose_layers"]):
         raise ValueError("No character presentation")

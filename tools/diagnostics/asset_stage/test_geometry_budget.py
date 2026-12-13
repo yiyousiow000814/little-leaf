@@ -30,6 +30,15 @@ class Budget(unittest.TestCase):
     def check(self, row):
         enforce(row, self.path, self.digest, "witness")
 
+    def test_migrated_effect_cannot_be_whitelisted(self):
+        for table in ("legacy", "fallbacks"):
+            for key in ("stove/unknown-steam", "item/beverage/item", "item/sink/item"):
+                row = deepcopy(self.row)
+                row["sheets"]["stations"] = {}
+                row["sheets"][table][key] = 1
+                with self.subTest(table=table, key=key), self.assertRaises(ValueError):
+                    metrics(row)
+
     def test_mutations(self):
         self.check(self.row)
         for key, value in (("actors", 7799), ("items", 8999), ("traffic", 0), ("rings", True),
