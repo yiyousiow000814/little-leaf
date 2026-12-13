@@ -36,7 +36,7 @@ def prepare(source, target, sustained, events=False):
     scene.write_bytes(code.encode())
     stamp = target/"candidate.sha"
     digest = hashlib.sha256(scene.read_bytes())
-    for name in ("scripts/main.gd","scripts/rendering/illustrated_cafe.gd","scope557.gd") + (("scripts/core/cafe_model.gd",) if events else ()):
+    for name in ("scripts/main.gd","scripts/rendering/illustrated_cafe.gd","scope557.gd") + (("scripts/core/cafe_model.gd","scripts/gameplay/cafe_floor_tasks.gd") if events else ()):
         if (target/name).is_file():
             digest.update((target/name).read_bytes())
     stamp.write_bytes((stamp.read_text().strip()+"/native-"+digest.hexdigest()).encode())
@@ -49,8 +49,11 @@ def active(code, target, events):
               "rendering/illustrated_cafe": ["_draw"]}
     if events:
         groups["main"].extend(["_resolve_meal_deadlines","_assign_service_job","_staff_idle_cell",
-                               "_service_destination","_update_ui"])
-        groups["core/cafe_model"] = ["_begin_departure","_advance_walk","_spawn_customer","path_between"]
+                               "_service_destination","_update_ui","_sync_service_guests",
+                               "_retry_layout_holds","_advance_meal_wait"])
+        groups["core/cafe_model"] = ["_begin_departure","_advance_walk","_spawn_customer","path_between",
+                                     "_tick_step","guest_access_for","_departure_distances","segment_blocked"]
+        groups["gameplay/cafe_floor_tasks"] = ["observe_walks","spawn","_build_walk_policy"]
     for path, funcs in groups.items():
         file = target/"scripts"/(path+".gd")
         source = file.read_text()

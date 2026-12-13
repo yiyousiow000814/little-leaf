@@ -97,7 +97,7 @@ Keep the original SyntheticMain fixture unchanged for historical comparison.
 
 Set GODOT_BIN to the pinned console engine. Use fresh paths. Add --events to
 the first command for a separate diagnostic round with nested timers.
-The four coarse scopes and the additional nine scopes measure wall time.
+The four coarse scopes and the additional event scopes measure wall time.
 Never combine the rounds. Omit --sustained and --run for fixed-step native
 replay. Use that stage with trace_live.py SOURCE NEW --deep to audit the
 idle scan. Supply --fixed-fps 60 only on fixed runs, and -- --fresh-review
