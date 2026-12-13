@@ -64,6 +64,15 @@
 # 35f5b18ce551f64c2cd64de4cac1389adb096facf35a4cd9ff80c226930b7f39.
 # Preflight rejected the previous Main pin. Browser jobs did not run.
 # This headless receipt does not replace any frozen visual evidence.
-CURRENT_MAIN_SHA256 = "7cf298a91e33b6ac6d8a4d649ef9ff7348f24278255d2d50a09745e2fe10f9f4"
-ENGINE_TESTED_COMMIT = "beb6fb777cf0506ca0c5120de7aae6b492191aeb"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49057300929"
+# CURRENT_MAIN_SHA256 = "7cf298a91e33b6ac6d8a4d649ef9ff7348f24278255d2d50a09745e2fe10f9f4"
+# ENGINE_TESTED_COMMIT = "beb6fb777cf0506ca0c5120de7aae6b492191aeb"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49057300929"
+
+# #584 inactive renderer integration including #578. Verified all nine archive
+# digests and merged their hosted headless reports for this synthetic merge.
+# 164 processes, 50,057,649 checks. Storage/UI 1014/707, Mail claim,
+# render and UI 17/75/149. The previous Main pin failed independently.
+# No frozen captures changed. No visual or browser claim from this run.
+CURRENT_MAIN_SHA256 = "10d1075db969076e35c9fa4b3e09f5274e27c1065f400a4218d3ef773d2fedda"
+ENGINE_TESTED_COMMIT = "6ab126d6ecbf2ce2cd9d65b67694e0d79f7af7d5"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084493866"
