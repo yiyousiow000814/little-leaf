@@ -41,12 +41,12 @@ MOVING = RENDERING + "moving_art_atlas.gd"
 REVIEWED_PATH_FINGERPRINT = '2548f47a35ddd98a20e26465a4d264d7a63d0c6efd9c430d9a66cc7bee9d0ab0'
 REVIEWED_BLOBS = {
     GAMEPLAY + "dining_hit.gd": "966a7ec74fc3344b854bb8649640dd7be6f38811",
-    RENDERING + "asset_frames.gd": "c2637fdaf6bc46b422f913e81a545aaa7fe95ab2",
+    RENDERING + "asset_frames.gd": "074ca6472547684fe504c86d7df75925cd828f42",
     RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
     # #557 optional consumers of existing artwork. Registration identifies
     # the exact implementations, without inferring new content or coverage.
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "2451ef4d9a7032164174cb4a3ccdeff1a2b50a45",
+    RENDERING + "asset_cafe.gd": "3f3ad9536b243f86c9fa89b61901a78a8c48ae48",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
@@ -94,7 +94,10 @@ NATIVE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6
 # #557 extracts static furniture dispatch, retaining the original painter set.
 SLOT_REVISION = "b3478b6f32efc1d638e58faa0742eb1d4a60e2b1"
 SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "6c79538b0d36627aa8b940b53637ffbe48459468"}
+# #557 separates the front tap pass without changing the appliance geometry.
+STATION_BLOBS = EXTENSION_BLOBS | {VIEW: "94251ecef0320a5805601333df858c347f749714"}
 SLOT_REVISIONS = {
+    STATION_BLOBS[VIEW]: "395385078d62386bccc488267fb68c5bd57fc610",
     EXTENSION_BLOBS[VIEW]: EXTENSION_REVISION,
     NATIVE_SLOT_BLOBS[VIEW]: "12aab19862bd05b43cee5c47a05901cfefee37ab",
     SLOT_BLOBS[VIEW]: SLOT_REVISION,
@@ -106,7 +109,7 @@ def _extension_sources(root):
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, SLOT_BLOBS) else {}
+    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, SLOT_BLOBS, STATION_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw
