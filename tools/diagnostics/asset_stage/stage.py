@@ -96,11 +96,13 @@ def adapt(src,d,contract):
  shutil.copyfile(ROOT/"game/scripts/main.gd",d/"scripts/main.gd")
  cafe=Path("scripts/rendering/illustrated_cafe.gd")
  shutil.copyfile(ROOT/"game"/cafe,d/cafe)
- for name in ["asset_cafe.gd", "asset_cafe.gd.uid", "asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
+ for rel in ["scripts/gameplay/cafe_interaction.gd","scripts/gameplay/dining_hit.gd","scripts/gameplay/dining_hit.gd.uid"]:
+  shutil.copyfile(ROOT/"game"/rel,d/rel)
+ for name in ["asset_frames.gd","asset_frames.gd.uid","asset_cafe.gd", "asset_cafe.gd.uid", "asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
   source=ROOT/"game/scripts/rendering"/name
   if source.is_file():shutil.copyfile(source,d/"scripts/rendering"/name)
  identity=hashlib.sha256()
- for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",d/cafe,*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
+ for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",d/cafe,d/"scripts/gameplay/cafe_interaction.gd",d/"scripts/gameplay/dining_hit.gd",*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
   identity.update(f.name.encode()+b"\\0"+f.read_bytes())
  (d/"candidate.sha").write_text(SOURCE+"/"+identity.hexdigest())
  axes=contract["world_half_axes"]
@@ -116,10 +118,11 @@ def adapt(src,d,contract):
   z=(d/rel).read_text()
   if file=='illustrated_cafe':
    i=z.index('\tfor guest in game.model.customers:',z.index('# Admission and painting share'))
-   j=z.index('\t# Preserve the exact depth comparator',i)
+   j=z.index('\tvar order=painter_order(entities)',i)
    k=z.index('\t\t\tvar d=e.entry\n\t\t\tvar key:',j)
    l=z.index('\t\t\t_native_indoor_guest_call=false',k)
    live=z[i:j]+'\tfor e in entities:\n\t\tif not e.has("motion_key"):continue\n\t\tcurrent_actor=e\n'+'\n'.join(x[1:] for x in z[k:l].splitlines())+'\n'
+   live=live.replace('\t\tif frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach):\n\t','')
    live=live.replace('art_transform(p,0,','_art_transform=Transform2D(0,').replace('if game.wall_detail else 1.0))','if game.wall_detail else 1.0),0,p+_presentation_offset)')
    live=live.replace("_presentation_item(","stage_item(")
    live=live.replace("_table_surface_point(","stage_table_surface(")

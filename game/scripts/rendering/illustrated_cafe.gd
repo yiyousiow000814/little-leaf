@@ -1228,6 +1228,37 @@ func _draw_staff_ground_rings(show_service:bool):
 		if not retain_native_local_object(callback,["staff-ground-ring",index],_art_transform):callback.call()
 	art_transform(Vector2.ZERO)
 
+# The artist and Decorate resolve the same physical layers, even before the next draw.
+func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2):
+	var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
+	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
+	if entry.kind in ["chair","bench"]:
+		var r=_chair_rotation(entry)
+		entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
+
+func painter_order(entities:Array)->Array[int]:
+	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
+	var depths:=PackedFloat64Array()
+	var keys:=PackedStringArray()
+	var order:Array[int]=[]
+	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
+	for i in entities.size():
+		var entity:Dictionary=entities[i]
+		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
+	order.sort_custom(func(a:int,b:int):
+		var ad:float=depths[a];var bd:float=depths[b]
+		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
+	return order
+
+# Optional resources belong to the active candidate only.
+var frame_library
+
+func _frame_item(_entity:Dictionary)->bool:
+	return false
+
+func _frame_actor(_entity:Dictionary,_pose:Dictionary,_action:String,_moving:bool,_seated:bool,_payload:String,_progress:float,_reach:Vector2)->bool:
+	return false
+
 func _draw():
 	var playtest_started=Time.get_ticks_usec()
 	ground_occlusion_start=-1;ground_occlusion_end=-1
@@ -1305,10 +1336,12 @@ func _draw():
 	_parcel_ground(hovered_parcel)
 	var interaction=game.interaction if "interaction" in game else null
 	var preview=show_objects and interaction!=null and interaction.preview_active
-	var render_items=[]
-	var moving_members=game.model.logical_members(int(interaction.drag_item_id)) if preview and interaction.drag_active and int(interaction.drag_item_id)>=0 else []
-	for actual in game.model.items if show_objects else []:
-		if int(actual.id) not in moving_members:render_items.append(actual)
+	# A preview alone needs a private list for filtering and insertion.
+	var render_items: Array = game.model.items if show_objects and not preview else []
+	if preview:
+		var moving_members=game.model.logical_members(int(interaction.drag_item_id)) if interaction.drag_active and int(interaction.drag_item_id)>=0 else []
+		for actual in game.model.items:
+			if int(actual.id) not in moving_members:render_items.append(actual)
 	if preview and (int(interaction.drag_item_id)<0 or interaction.drag_active):
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
 			var entry=part.duplicate();entry["preview"]=true
@@ -1373,11 +1406,7 @@ func _draw():
 		if entry.kind=="rug":continue
 		var meal_offset=_meal_chair_offset(entry)
 		if not _render_anchor_visible(iso(entry.x+.5+meal_offset.x,entry.z+.5+meal_offset.y)):continue
-		var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
-		entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
-		if entry.kind in ["chair","bench"]:
-			var r=_chair_rotation(entry)
-			entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
+		append_furniture_layers(entities,entry,meal_offset)
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
@@ -1419,17 +1448,7 @@ func _draw():
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
-	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
-	var depths:=PackedFloat64Array()
-	var keys:=PackedStringArray()
-	var order:Array[int]=[]
-	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
-	for i in entities.size():
-		var entity:Dictionary=entities[i]
-		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
-	order.sort_custom(func(a:int,b:int):
-		var ad:float=depths[a];var bd:float=depths[b]
-		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
+	var order=painter_order(entities)
 	for slot in order:
 		var e:Dictionary=entities[slot]
 		if e.type=="scenery_tree":
@@ -1450,6 +1469,10 @@ func _draw():
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
 			opacity=.63 if bool(d.get("preview",false)) else 1.0
 			art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
+			if frame_library != null and _frame_item(e):
+				art_transform(Vector2.ZERO)
+				opacity=1.0
+				continue
 			var art_kind=game.model.furniture_art_kind(d.kind)
 			var static_body = (art_kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
 			if static_body:
@@ -1562,7 +1585,8 @@ func _draw():
 				reach=Vector2(contact.x*face,contact.y)-anchor
 			_native_indoor_guest_call=e.type=="guest"
 			_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
-			character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
+			if frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach):
+				character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
 			_native_indoor_guest_call=false
 			_native_indoor_sweep_call=false
 			if e.type=="staff" and not bool(d.get("on_duty",true)):

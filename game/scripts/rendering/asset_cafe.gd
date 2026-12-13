@@ -196,6 +196,19 @@ static func create(digest: String):
 		if candidate.packets_enabled:
 			candidate.ellipse_geometry = CompactEllipses.new()
 			candidate.background_cache.discard_source = true
+	if data.has("frames"):
+		if not candidate.persistent or not data.frames is Dictionary:
+			candidate.free()
+			return null
+		candidate.frame_library = Frames.new()
+		if not candidate.frame_library.load_pack(data.frames):
+			candidate.free()
+			return null
+	if data.has("frame_parts"):
+		if not candidate.persistent or not data.frame_parts is Array:
+			candidate.free()
+			return null
+		candidate.frame_parts = data.frame_parts
 	candidate.layouts = data.layouts
 	candidate.sprite_bytes = data.get("sprites", {})
 	var pixels := 0
@@ -235,6 +248,8 @@ static func create(digest: String):
 
 func _draw() -> void:
 	_select_layout()
+	if frame_library != null and is_instance_valid(game):
+		_sync_frame_inventory()
 	super._draw()
 	if compiled:
 		previous_unit = ui_scale * zoom
@@ -1972,3 +1987,217 @@ func _store_dry(key: Array, record: Dictionary, start: int):
 		dry_packets.erase(dry_packets.keys()[0])
 	dry_packets[id] = [key,node.draw_arguments]
 	dry_builds += 1
+
+# Baked layers share the ordinary resident map, visibility sweep, native shape
+# picker and painter cursor. A cell change alone invalidates the texture command.
+const Frames = preload("res://scripts/rendering/asset_frames.gd")
+const DiningHit = preload("res://scripts/gameplay/dining_hit.gd")
+var frame_parts := []
+var frame_inventory := {}
+
+
+func _ready():
+	super._ready()
+	if frame_parts.is_empty():return
+	if frame_library == null:frame_library = Frames.new()
+	for part in frame_parts:
+		if not part is String or not frame_library.from_static(furniture_art.static_atlas,part):
+			frame_library = null
+			return
+
+var frame_revision := -1
+var frame_model
+var frame_binds := 0
+var frame_builds := 0
+var frame_sorts := 0
+var frame_picker
+var _last_order: Array[int] = []
+var _last_depths := PackedFloat64Array()
+var _last_keys := PackedStringArray()
+
+func _sync_frame_inventory():
+	var model = game.model
+	if frame_model == model and frame_revision == model.revision:return
+	frame_model = model
+	frame_revision = model.revision
+	frame_inventory.clear()
+	for entry in model.items:
+		var kind: String = entry.kind
+		var asset = frame_library.assets.get(kind)
+		if asset == null or model._catalog_slot(kind) < 0 or asset.footprint != model.furniture_size(kind):continue
+		# Dining sets, ground and counters have additional physical passes.
+		if kind in ["rug","chair","bench","table","counter","register"]:continue
+		var turn := posmod(int(entry.get("rot",0)),4)
+		var layers := []
+		super.append_furniture_layers(layers,entry,Vector2.ZERO)
+		var clips: Dictionary = asset.directions[turn]
+		var idle: Array = clips.idle.sample(0.0)
+		var bindings := []
+		for layer in idle:
+			if layer.plane == "body":bindings.append([["item",entry.id,layer.slot],layer.cell])
+		var row := {"entity":layers[0],"clips":clips,"idle":idle,"bindings":bindings}
+		layers[0].tie_key = "item" + str(entry.id)
+		frame_inventory[int(entry.id)] = row
+		row.dynamic = kind in ["stove","sink","beverage"]
+
+func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2):
+	if frame_library != null and not entry.get("preview",false) and frame_inventory.has(entry.id):
+		entities.append(frame_inventory[entry.id].entity)
+	else:
+		super.append_furniture_layers(entities,entry,meal_offset)
+
+func painter_order(entities:Array)->Array[int]:
+	if frame_library == null:return super.painter_order(entities)
+	# Never reuse across a changed tie key, insertion or approximate-depth tie.
+	var changed := _last_order.size() != entities.size()
+	_last_depths.resize(entities.size())
+	_last_keys.resize(entities.size())
+	for i in entities.size():
+		var e: Dictionary = entities[i]
+		var key: String = e.tie_key if e.has("tie_key") else str(e.type)+str(e.entry.get("id",0))
+		if _last_depths[i] != e.depth or _last_keys[i] != key:
+			changed = true
+			_last_depths[i] = e.depth
+			_last_keys[i] = key
+	if changed:
+		frame_sorts += 1
+		_last_order.resize(entities.size())
+		for i in entities.size():_last_order[i] = i
+		_last_order.sort_custom(_frame_before)
+	return _last_order
+
+func _frame_before(a: int,b: int) -> bool:
+	var ad := _last_depths[a]
+	var bd := _last_depths[b]
+	return ad < bd if not is_equal_approx(ad,bd) else _last_keys[a] < _last_keys[b]
+
+func _paint_cell(cell: Frames.Cell):
+	art_draw_texture_rect_region(cell.texture,cell.bounds,cell.region)
+
+func _present_layer(key: Array, cell: Frames.Cell, placement: Transform2D):
+	var order: int = canvas_stream.cursor
+	var node = residents.get(key)
+	if node == null:
+		frame_builds += 1
+	if node == null or node.draw_order != order or native_object_nodes.get(order) != node:
+		_assign_resident(key,node,order)
+		node = native_object_nodes[order]
+	if node.appearance.is_empty() or node.appearance[1] != cell:
+		frame_binds += 1
+		node.configure(self,_paint_cell.bind(cell),[["frame"],cell],placement)
+	else:
+		if node.transform != placement:node.transform = placement
+		if node.modulate != self_modulate:node.modulate = self_modulate
+		if node.light_mask != light_mask:node.light_mask = light_mask
+		if node.visibility_layer != visibility_layer:node.visibility_layer = visibility_layer
+		if not node.visible:node.show()
+	node.generation = canvas_stream.frame_id
+	_next_objects.append(node)
+	canvas_stream.cursor += 1
+
+func _station_layers(entry: Dictionary, row: Dictionary) -> Array:
+	if game.editing:return row.idle
+	var clip := "idle"
+	var progress := 0.0
+	match entry.kind:
+		"stove":
+			if _has_stove_output(entry.id):
+				clip = "ready"
+			else:
+				var heat := _stove_heat_state(entry.id)
+				if not heat.is_empty():
+					if heat.strength == 0:return []
+					clip = "cooking"
+					progress = heat.elapsed / maxf(.001,heat.elapsed + heat.remaining)
+					if not row.clips.has(clip):return []
+					return row.clips[clip].sample(progress if row.clips[clip].clock == "progress" else heat.elapsed)
+		"sink":
+			var state = _sink_draw_row(entry.id)
+			if state == null or not state.get("drops",[]).is_empty():return []
+			if not state.is_empty() and not state.ids.is_empty():
+				clip = "dishes_%d" % state.ids.size()
+				if not state.washers.is_empty():
+					clip = "washing_%d" % state.ids.size()
+					progress = state.washers[0].get("art_phase",0.0)
+		"beverage":
+			for record in game.service_guests.values():
+				var fill := _station_drink_fill(record,entry.id)
+				if fill >= 0:
+					clip = "cup"
+					progress = fill
+					break
+	if clip == "idle":return row.idle
+	if not row.clips.has(clip):return []
+	var sequence: Frames.Clip = row.clips[clip]
+	return sequence.sample(game.animation_time if sequence.clock == "seconds" else progress)
+
+func _frame_item(entity:Dictionary)->bool:
+	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
+	var entry: Dictionary = entity.entry
+	var row = frame_inventory.get(entry.id)
+	if row == null or entry.get("preview",false):return false
+	if not row.dynamic or game.editing:
+		for binding in row.bindings:_present_layer(binding[0],binding[1],_art_transform)
+		return true
+	var layers: Array = _station_layers(entry,row)
+	if layers.is_empty():return false
+	var front: bool = entity.type == "beverage_foreground"
+	for layer in layers:
+		if (layer.plane == "foreground") != front:continue
+		_present_layer(["item",entry.id,layer.slot],layer.cell,_art_transform)
+	return true
+
+func frame_pick(screen: Vector2) -> int:
+	_sync_frame_inventory()
+	if frame_picker == null:frame_picker = DiningHit.new()
+	return frame_picker.pick(game,screen)
+
+func frame_covers(id: int, local: Vector2) -> bool:
+	for layer in frame_inventory[id].idle:
+		if layer.plane == "body" and layer.cell.covers(local):return true
+	return false
+
+func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
+	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
+	var actor: Dictionary = entity.entry
+	var species: String = actor.get("art_species","")
+	if not pose.has("appearance"):return false
+	var asset = frame_library.assets.get(species)
+	if asset == null or pose.get("dismounting",false) or (pose.seat_mix > 0 and pose.seat_mix < 1):return false
+	var turn := (2 if pose.view_back else 0) + int(pose.mirror < 0)
+	var clips: Dictionary = asset.directions[turn]
+	var name := "walking" if moving and action in ["idle","walking"] else action
+	if seated:name = "seated/" + name
+	# Exact outfit and equipment variant. No silent substitution of a bare body.
+	for field in ["art_shirt","art_hat","art_tool"]:
+		var value: String = actor.get(field,"none")
+		if value != "none":name += "/" + field + "=" + value
+	if payload != "none":name += "/payload=" + payload
+	if entity.type == "staff":name += "/role=" + str(actor.get("art_role",actor.get("role","chef")))
+	var clip: Frames.Clip = clips.get(name)
+	if clip == null:return false
+	var time := progress
+	if clip.clock == "stride":time = pose.get("phase",0.0)
+	elif clip.clock == "seconds":time = game.animation_time
+	var layers := clip.sample(time)
+	var overlay := bool(entity.get("reach_overlay",false))
+	var split := overlay or bool(entity.get("hide_reach",false))
+	var has_reach := false
+	var has_contact := false
+	for layer in layers:
+		if layer.plane == "reach":has_reach = true
+		if layer.attach == "reach" and (not split or layer.plane == "reach"):has_contact = true
+		if layer.attach == "carry" and not pose.has("carry_hand"):return false
+	if split and (not has_reach or not has_contact):return false
+	if action in ["cooking","washing","eating","paying","taking_payment","placing_plate","preparing_drink","collecting_plate","collecting_drink","serving","wiping","dropping_dishes"] and not has_contact:return false
+	var actor_id = actor.node.get_instance_id() if entity.type == "staff" else actor.id
+	var face := Vector2(pose.mirror,1)
+	var placement := _art_transform.scaled_local(face)
+	for layer in layers:
+		if split and (layer.plane == "reach") != overlay:continue
+		var at := placement
+		if layer.attach != "":
+			var target: Vector2 = reach if layer.attach == "reach" else pose.carry_hand
+			at = placement.translated_local(target * face - layer.cell.anchors[layer.attach])
+		_present_layer([entity.type,actor_id,layer.slot],layer.cell,at)
+	return true
