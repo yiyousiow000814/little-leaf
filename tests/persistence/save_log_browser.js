@@ -151,6 +151,31 @@ async function main() {
     report.snapshot_sha256 = digest(copied); report.events = events;
     fs.writeFileSync(path.join(output, 'copied-save-log.txt'), copied + '\n');
     await page.screenshot({path: path.join(output, 'exported-save-log-copied.png')});
+    // Keep the original pointer and Escape route. A stale 'copied' status from it
+    // cannot satisfy the keyboard check: the system clipboard has a new marker.
+    const marker = 'MIXED_COPY_' + digest(sourceCommit + ':' + copied);
+    await page.evaluate(value => navigator.clipboard.writeText(value), marker);
+    await page.keyboard.press('Escape');
+    await click('settings'); await click('help'); await click('log');
+    const keyFrame = async (key, name) => {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(250);
+      check(await page.evaluate(() => document.hasFocus() && document.activeElement === document.getElementById('canvas')), name + ' keeps the game canvas focused');
+      await page.screenshot({path: path.join(output, 'exported-save-log-' + name + '.png')});
+    };
+    await keyFrame('Tab', 'first-tab');
+    await keyFrame('Tab', 'copy-focus');
+    await keyFrame('Tab', 'back-focus');
+    await keyFrame('Shift+Tab', 'return-to-copy');
+    check(await page.evaluate(() => navigator.clipboard.readText()) === marker, 'mixed navigation does not copy before Enter');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(async value =>
+      LittleLeafSaveLog.copyStatus === 'copied' && (await navigator.clipboard.readText()) === value,
+      copied, {timeout: 10000, polling: 100});
+    check(await page.evaluate(() => LittleLeafSaveLog.text()) === copied, 'reverse Tab and Enter copied the unchanged snapshot');
+    await page.keyboard.press('Tab');
+    await keyFrame('Enter', 'back-to-help');
+    check(!external.length && !errors.length, 'mixed input added no external requests or script errors');
     report.passed = true;
   } catch (error) {
     report.passed = false; report.error = error.stack; process.exitCode = 1;
