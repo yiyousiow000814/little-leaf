@@ -2,6 +2,7 @@
 import argparse
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -10,6 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARD_COUNTS = (1, 2, 3, 4, 5, 9)
+MAIN5_TIMING_FIXTURE = ROOT / 'tests/fixtures/ci10_main5_benchmark_timing.json'
 
 
 def integration_runner():
@@ -29,6 +31,37 @@ def suite_names():
 def timing_file(count):
     filename = 'engine_suite_times_pr9.json' if count == 9 else 'engine_suite_times.json'
     return Path(__file__).with_name(filename)
+
+
+def compare_main5_timing():
+    """Return a local A/B selection only; never supply a run or merge assignment."""
+    fixture = json.loads(MAIN5_TIMING_FIXTURE.read_text())
+    if (not isinstance(fixture, dict) or type(fixture.get('schema')) is not int or fixture['schema'] != 1
+            or fixture.get('scope') != 'offline-main-five-shard-benchmark'):
+        raise ValueError('Unexpected Main five-shard benchmark timing fixture')
+    labels = ('training_runs', 'holdout_runs')
+    samples = [fixture.get(label) for label in labels]
+    if any(not isinstance(group, list) or len(group) != 3
+           or any(type(run) is not int or run <= 0 for run in group) for group in samples):
+        raise ValueError('Expected three training and three held-out run IDs')
+    if len(set(samples[0] + samples[1])) != 6:
+        raise ValueError('Training and held-out run IDs must be distinct')
+    names = suite_names()
+    timing = fixture.get('seconds')
+    if not isinstance(timing, dict) or set(timing) != set(names):
+        raise ValueError('Benchmark weights must cover the exact canonical suite IDs')
+    if any(type(value) not in (int, float) or not value > 0 or not math.isfinite(value)
+           for value in timing.values()):
+        raise ValueError('Benchmark suite weights must be finite positive seconds')
+    return {
+        'purpose': 'local-timing-comparison-only',
+        'qualification': False,
+        'count': 5,
+        'training_runs': samples[0],
+        'holdout_runs': samples[1],
+        'baseline': plan(5, names=names),
+        'candidate': plan(5, names=names, timing=timing),
+    }
 
 
 def read_timings(path):
@@ -182,12 +215,23 @@ def merge_reports(paths, count, source, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['run', 'merge'])
+    parser.add_argument('action', choices=['run', 'merge', 'compare-main5-timing'])
     parser.add_argument('--count', type=int, default=5)
     parser.add_argument('--shard', type=int)
-    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--output', type=Path)
     parser.add_argument('--reports', type=Path)
     args = parser.parse_args()
+    if args.action == 'compare-main5-timing':
+        if args.count != 5 or any(value is not None for value in (args.shard, args.reports, args.output)):
+            parser.error('This read-only comparison requires count=5 and no shard, reports or output argument')
+        try:
+            comparison = compare_main5_timing()
+        except (OSError, ValueError, OverflowError) as error:
+            parser.error(str(error))
+        print(json.dumps(comparison, indent=2))
+        return
+    if args.output is None:
+        parser.error('the following arguments are required: --output')
     if args.action == 'run':
         assignments = plan(args.count)
         if args.shard not in range(args.count):

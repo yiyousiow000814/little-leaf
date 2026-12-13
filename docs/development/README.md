@@ -24,6 +24,8 @@ Deeper diagnostics must answer a specific symptom or hypothesis; deeper does not
 
 The runner uses a disposable project and generated saves. It checks engine behavior, not browser storage or rendered visuals.
 
+The [CI verification and efficiency record](ci-verification-backlog.md) covers platform QA, Atlas parity, the music-panel benchmark, Main timing and retired diagnostics.
+
 The [verification entrypoint](../../tests/README.md) separates regression checks,
 tooling guards, fixtures and manual diagnostics. The [CI command guide](../../tools/README.md)
 classifies recurring checks, on-demand tools and historical investigations.

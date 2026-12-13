@@ -261,6 +261,21 @@ func warm_static_routes(cafe, label:String):
   check(cafe._static_service_path(origin,finish)==cafe.model.path_between(origin,finish),label+" keeps ordered route to "+str(finish))
  check(cafe.static_service_trees.has(origin),label+" actually warms a shared predecessor tree")
 
+func stop_fixture_audio(cafe:Fixture)->void:
+ # Desktop allocates up to four SFX voices; the portable path owns one.
+ for player in cafe.audio_players.values():
+  player.stop()
+  player.stream=null
+ var controls=cafe.settings_controls
+ var voices:Array[AudioStreamPlayer]=controls.native_sfx_voices
+ if voices.is_empty():
+  controls.sfx_player.stop()
+  controls.sfx_player.stream=null
+ else:
+  for voice in voices:
+   voice.stop()
+   voice.stream=null
+
 func check_route_reset_after_layout():
  var cafe=Fixture.new();root.add_child(cafe);cafe.set_process(false);cafe.illustration.set_process(false)
  cafe.model.coins=10000
@@ -274,8 +289,7 @@ func check_route_reset_after_layout():
  check(not cafe.editing,"route fixture publishes through ordinary Confirm")
  check(cafe.static_service_paths.is_empty() and cafe.static_service_trees.is_empty() and cafe.static_service_missed_origins.is_empty(),"layout publication clears all warm routes before the next query")
  warm_static_routes(cafe,"post-Confirm")
- for player in cafe.audio_players.values():player.stop();player.stream=null
- cafe.settings_controls.sfx_player.stop();cafe.settings_controls.sfx_player.stream=null
+ stop_fixture_audio(cafe)
  cafe.queue_free();await process_frame;await process_frame
 
 func ordinary_layout_contract():
@@ -300,8 +314,7 @@ func ordinary_layout_contract():
  publish_for_test(model,proposal)
  check(model.save("user://geometry-held-no-guests.json"),"geometry allowance remains persistable")
  var loaded=Model.new();check(loaded.load_save("user://geometry-held-no-guests.json") and loaded.register_unplaced and loaded.operating_open,"explicit geometry allowance reloads without silently closing service")
- for player in cafe.audio_players.values():player.stop();player.stream=null
- cafe.settings_controls.sfx_player.stop();cafe.settings_controls.sfx_player.stream=null
+ stop_fixture_audio(cafe)
  cafe.queue_free();await process_frame;await process_frame
 
 func run():
@@ -328,8 +341,7 @@ func run():
  if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  await check_route_reset_after_layout()
- for player in game.audio_players.values():player.stop();player.stream=null
- game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
+ stop_fixture_audio(game)
  game.queue_free();await process_frame;await process_frame
  var audio_drain=await AudioDrain.wait_for_mixer_cycles(self)
  check(audio_drain.ok,"layout teardown observes two mixer cycles within 1s")
