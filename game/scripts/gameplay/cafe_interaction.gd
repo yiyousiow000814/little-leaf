@@ -236,7 +236,7 @@ func pick_furniture(screen:Vector2)->int:
 	if rug_id<0 and not seat.is_empty() and lift.y>0 and game.model.dining_variant_for(int(seat.id))=="oak_single":
 		var local=(screen-view.iso(seat.x+.5,seat.z+.5))*(Dining.TABLE_HEIGHT/lift.y)
 		var surface=SeatSurface.new()
-		surface.r=int(seat.rot)
+		surface.r=int(seat.get("rot",0))
 		surface.chair_seat(true,false)
 		if Geometry2D.is_point_in_polygon(local,surface.top):
 			return game.model.logical_item_id(int(seat.id))
