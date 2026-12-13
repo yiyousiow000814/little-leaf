@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "a90e378d60a43663ee75f8046116d8dae193e0cfcd784d7d9be7d35be30a4e9a"
+CURRENT_ATLAS_MANIFEST_SHA = "c73f40727c7e7574fa1249022f47bd8c97bd9b6f1e4dfd342c13dd092294402d"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,16 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    # Canonical replay tree fdd15d60489f29a16664f1f9cf348bfed091399a
+    AtlasRollback(
+        "; #557 retained presentation ",
+        "9050b69e42835d12f189ee7cfc9c45196ccfed2f official Godot 4.6.3 X11 llvmpipe replay_prebaked_atlases.py receipt c5a0d0739c83bcc604c01711c2dfbbfb8781fe2938e16fe81442ad4d08fffc48 all three fixed RGBA and nine independent PNG decodes equal, review pending",
+        (("scripts/rendering/illustrated_cafe.gd",
+          "536eff4278c4f4098cdd213763ff339477b5db2f8531d138319e60a4b87718e4",
+          "6037915e07fb4d308b0152bfc792613f1e1dfe7b1d9615a0164f30058f72dfb6"),),
+        "a90e378d60a43663ee75f8046116d8dae193e0cfcd784d7d9be7d35be30a4e9a",
+        86,
+    ),
     # Canonical replay tree 58cd8b3eb7a6645f613a6223486f098f40af1674
     AtlasRollback(
         "; #557 sink tap dispatch ",
