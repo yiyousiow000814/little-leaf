@@ -58,13 +58,57 @@ func capture(label:String,point:Vector2,expected:int):
 func floor_case(label:String,point:Vector2,expected:int,capture_frame=true):
  var before=state()
  game.interaction._begin_left(point);game.interaction._release_left(point)
- check(game.selected_id==expected,label+" interaction selects clicked cell's logical item")
+ check(game.selected_id==expected,label+" interaction selects the visible logical item")
  game._cancel_selection()
  if label=="01-neighbor-table":game._set_catalog_category("Build")
  click(point)
  check(game.selected_id==expected,label+" compact/full-input path agrees with interaction")
  check(state()==before,label+" clicking preserves layout, wallet, revision and saves")
  if capture_frame:await capture(label,point,expected)
+func layered_selection():
+ var m=game.model;var view=game.illustration
+ # Resolve paint order, not numeric ID, even across a digit boundary.
+ var row=[]
+ view.append_furniture_layers(row,{"kind":"table","x":4,"z":5,"id":9},Vector2.ZERO)
+ view.append_furniture_layers(row,{"kind":"table","x":5,"z":4,"id":11},Vector2.ZERO)
+ check(row[view.painter_order(row)[-1]].entry.id==9,"lexical tie at equal depth")
+ # No yield between changing a rotation/camera and the first pointer.
+ var pan=view.pan_offset;var zoom=view.zoom
+ for product in m.DiningSets.PRODUCTS:
+  if product=="table_set_legacy_bench":continue # ownership only, not for sale
+  fixture([[product,4,4]])
+  var id=int(m.item_at(4,4).id)
+  for turn in 4:
+   check(m.move(id,4,4,turn),product+" turn "+str(turn))
+   game._rebuild_furniture();game._update_ui()
+   view.zoom=zoom+.1*turn;view.pan_offset=pan+Vector2(10,-4)*turn;view.update_projection()
+   var seat=m.get_item(m.dining_set_for(id).seat_id)
+   await floor_case(product+" top "+str(turn),view.iso(4.5,4.5,27),id,false)
+   game._cancel_selection()
+   await floor_case(product+" paired seat "+str(turn),view.iso(seat.x+.5,seat.z+.5,18),id,false)
+   game._cancel_selection()
+ view.zoom=zoom;view.pan_offset=pan;view.update_projection()
+ # Same projected wood, with a solid panel, empty aperture and opaque jamb.
+ fixture([["table_set",4,4]])
+ var target=int(m.item_at(4,4).id)
+ var lift=(view.iso(0,0)-view.iso(0,0,27)).y/27.0
+ var point=view.iso(4.5,4.5,27)+Vector2(16,0)*lift
+ check(m.place_wall("x",5,5),"install front wall")
+ click(point)
+ check(game.selected_id<0 and game.compact_ui._selected_wall_key()=="x:5:5","opaque panel hides the table")
+ game._cancel_selection()
+ var host=OpeningArt.Geometry.Walls.identity(m.get_wall("x:5:5"))
+ for kind in ["window","door"]:
+  check(m.place_wall_attachment(kind,host,.5),"install "+kind)
+  var opening=m.wall_attachments[-1].id
+  await floor_case("visible through "+kind,point,target,false)
+  game._cancel_selection()
+  click(view.iso(4.5,4.5,27)+Vector2(3,0)*lift)
+  check(game.selected_id<0 and game.build_tools.opening_source_id==opening,"front "+kind+" trim hides the table")
+  game._cancel_selection()
+  check(m.remove_wall_attachment(opening),"remove "+kind)
+ check(m.remove_wall("x:5:5"),"remove front panel")
+
 func run():
  root.size=Vector2i(1360,880);game=Fixture.new();root.add_child(game);game.set_process(false);game.paused=true
  await process_frame
@@ -92,13 +136,16 @@ func run():
   for direction in [-1,1]:
    var local=Vector2(4.5,4.5)+Vector2(side)*(.5+direction*.02)
    var surface=game.illustration.iso(local.x,local.y,27)
-   var cell=game._floor_cell(surface)
-   var ground=game.model.item_at(cell.x,cell.y)
+   # The two sides of a shared edge are visibly different even where the
+   # floor diamond behind the nearer table belongs to the previous chair.
    var expected=first if direction<0 else second
-   if not ground.is_empty():expected=game.model.logical_item_id(int(ground.id))
-   check(game.interaction.pick_furniture(surface)==expected,"shared edge respects solid ground priority "+str(turn))
+   check(game.interaction.pick_furniture(surface)==expected,"visible side of shared edge "+str(turn)+"/"+str(direction))
   var member=game.model.get_item(int(game.model.dining_set_for(first).seat_id))
-  check(game.interaction.pick_furniture(game.illustration.iso(member.x+.5,member.z+.5))==first,"paired chair resolves its table")
+  var foot=game.illustration.iso(member.x+.5,member.z+.5)
+  # When a second top covers the rear chair's ground anchor it wins.
+  check(game.interaction.pick_furniture(foot)==(second if turn in [1,2] else first),"chair foot occlusion "+str(turn))
+  check(game.interaction.pick_furniture(game.illustration.iso(member.x+.5,member.z+.5,18))==first,"visible paired seat resolves its table")
+ await layered_selection()
  # Exercise the real input path without adding a synthetic art asset.
  var shelf=game.model.catalog.filter(func(row):return row.kind=="bookshelf")[0]
  shelf.footprint=Vector2i(2,1)
@@ -113,9 +160,17 @@ func run():
  fixture([["table_set",4,4],["table_set",5,5]])
  var rear=game.model.item_at(4,4);var point=game.illustration.iso(4.5,4.5)
  check(game.illustration.hit_item(point)!=int(rear.id),"legacy rectangle reproduces neighboring-table mispick")
- await floor_case("01-neighbor-table",point,int(rear.id))
+ var top_lift=(game.illustration.iso(0,0)-game.illustration.iso(0,0,27)).y
+ var exposed=point-Vector2(0,top_lift*.40)
+ # At the original two ground centers the front table's rim is visible.
+ # Keep those samples and a second point in each exposed rear cell.
+ await floor_case("01-neighbor-table",point,int(game.model.item_at(5,5).id))
+ game._cancel_selection()
+ await floor_case("01-neighbor-exposed",exposed,int(rear.id))
  fixture([["plant",4,4],["table_set",5,5]])
- await floor_case("02-occupied-cell",game.illustration.iso(4.5,4.5),int(game.model.item_at(4,4).id))
+ await floor_case("02-occupied-cell",point,int(game.model.item_at(5,5).id))
+ game._cancel_selection()
+ await floor_case("02-occupied-exposed",exposed,int(game.model.item_at(4,4).id))
  fixture([["lamp",5,5]])
  point=game.illustration.iso(4.65,4.35)
  check(game.model.item_at(4,4).is_empty() and game.illustration.hit_item(point)>=0,"empty cell lies inside the lamp's coarse rectangle")
@@ -148,7 +203,16 @@ func run():
  game._cancel_selection()
  point=Vector2(445,124)
  click(point)
- check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","wall just beyond round top")
+ # This original sample is wall on the round top, wood on the square one.
+ var local=(point-view.iso(3.5,.5))/((view.iso(0,0)-view.iso(0,0,27)).y/27.0)
+ var surface_outline=preload("res://scripts/rendering/table_work_contact.gd").geometry("basic",1).top
+ if Geometry2D.is_point_in_polygon(local,surface_outline):
+  check(game.selected_id==int(table.id) and game.compact_ui._selected_wall_key()=="","covered wall belongs to the tabletop")
+ else:
+  check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","wall just beyond tabletop")
+ game._cancel_selection()
+ click(Vector2(464,131))
+ check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","exposed wall beside either top")
  view.pan_offset=original_pan;view.update_projection()
  game._cancel_selection()
  point=game.illustration.iso(3.5,0,56)

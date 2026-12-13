@@ -52,7 +52,9 @@ func exposed_seat():
   var scale=(view.iso(0,0)-view.iso(0,0,18)).y/18.0
   for delta in [Vector2(-7,-3),Vector2(7,-3),Vector2(0,-5),Vector2(0,0)]:
    check_seat_hit(center+delta*scale,first,"seat %d %s"%[turn,delta])
-  check_seat_hit(center+Vector2(0,-10)*scale,-1,"outside seat %d"%turn)
+  # Two facings put an upright at the original outside-seat sample.
+  check_seat_hit(center+Vector2(0,-10)*scale,first if turn in [1,2] else -1,"seat edge or back %d"%turn)
+  check_seat_hit(center+Vector2(0,-30)*scale,-1,"clear above chair %d"%turn)
  game._cancel_selection()
 func run():
  root.size=Vector2i(1360,880)
