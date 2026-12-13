@@ -1,0 +1,547 @@
+{
+	"alpha": "premultiplied",
+	"coverage_sha256": "080f86fa31ddaeba0d7dcee6ca38ec4d7b439c500e88ec8510ccd6b43773f0da",
+	"engine": "4.6.3-stable (official)",
+	"floors": {
+
+	},
+	"gutter": 2,
+	"occluded": [],
+	"parts": {
+		"shirt-0-back-91b2ad": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-0-back-91b2ad.png",
+			"mask": [
+				568620,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "d4ed7c3ddc4301359fa155b6cb2bee5423ee8f70696023a865a0c88f413071bf",
+			"shirt": "91b2ad",
+			"species": 0
+		},
+		"shirt-0-back-9cbbbd": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-0-back-9cbbbd.png",
+			"mask": [
+				694988,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "e0b3508db74ac07061d692c11d3157233ddbdbfc4d9ab80aa4d942c628fc77f1",
+			"shirt": "9cbbbd",
+			"species": 0
+		},
+		"shirt-0-back-b99578": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-0-back-b99578.png",
+			"mask": [
+				821356,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "d9a2c4610e3fb79ea54ce36ba90ef1df7ff4fecb47925d3e42d7b7afb68e6ccb",
+			"shirt": "b99578",
+			"species": 0
+		},
+		"shirt-0-front-91b2ad": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-0-front-91b2ad.png",
+			"mask": [
+				0,
+				405,
+				351
+			],
+			"pivot": [
+				233.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "f98d9fc9e58a76cd44ebf09f0093f3329aa8a151d2ec618f7603f4959cd12aab",
+			"shirt": "91b2ad",
+			"species": 0
+		},
+		"shirt-0-front-9cbbbd": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-0-front-9cbbbd.png",
+			"mask": [
+				142155,
+				405,
+				351
+			],
+			"pivot": [
+				233.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "c995d4542344f36e44cd5bdbf639f347a3be957e6120d07935c633359e73f315",
+			"shirt": "9cbbbd",
+			"species": 0
+		},
+		"shirt-0-front-a9b78a": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-0-front-a9b78a.png",
+			"mask": [
+				284310,
+				405,
+				351
+			],
+			"pivot": [
+				233.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "0d1b5a9aa8398182b7e203232cd45fab183b6e40257245739dd4bab0860e78d8",
+			"shirt": "a9b78a",
+			"species": 0
+		},
+		"shirt-0-front-b99578": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-0-front-b99578.png",
+			"mask": [
+				426465,
+				405,
+				351
+			],
+			"pivot": [
+				233.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "af46eca4ce35c59280db4fdb3bdfa65a403d9e1003dad944e98bb209cb701540",
+			"shirt": "b99578",
+			"species": 0
+		},
+		"shirt-1-back-739c7f": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-1-back-739c7f.png",
+			"mask": [
+				1712124,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "a7194f2ef501bf76d148284d37b967efd968408dbb421c0487780605b603b2b4",
+			"shirt": "739c7f",
+			"species": 1
+		},
+		"shirt-1-back-91b2ad": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-1-back-91b2ad.png",
+			"mask": [
+				1838492,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "d4ed7c3ddc4301359fa155b6cb2bee5423ee8f70696023a865a0c88f413071bf",
+			"shirt": "91b2ad",
+			"species": 1
+		},
+		"shirt-1-back-a9b78a": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-1-back-a9b78a.png",
+			"mask": [
+				1964860,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "f357f972ebc3a51c1e4e39577f6f1fb8f336905420c15eaa3f92bc1e64ab385d",
+			"shirt": "a9b78a",
+			"species": 1
+		},
+		"shirt-1-back-b68b92": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-1-back-b68b92.png",
+			"mask": [
+				2091228,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "e5b2f7d9dd0eb734821174a3d69da8dfc9ffcc3eec2e3274662d6f72269bb9cd",
+			"shirt": "b68b92",
+			"species": 1
+		},
+		"shirt-1-back-c98e83": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-1-back-c98e83.png",
+			"mask": [
+				2217596,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "ac440af174cb64171d178ccd8d4bd4b02c75789b07181b2ce77c287e083616a4",
+			"shirt": "c98e83",
+			"species": 1
+		},
+		"shirt-1-back-d6b16b": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-1-back-d6b16b.png",
+			"mask": [
+				2343964,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "051ce1138ee3199aa699fd99591c7e8f79c7803b6088452fd13dff92ba4779a0",
+			"shirt": "d6b16b",
+			"species": 1
+		},
+		"shirt-1-front-739c7f": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-1-front-739c7f.png",
+			"mask": [
+				947724,
+				588,
+				325
+			],
+			"pivot": [
+				416.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "0739cc9b0274f0db9791ef20ef43088ea571a3e26ac225be6a7f55caae83b449",
+			"shirt": "739c7f",
+			"species": 1
+		},
+		"shirt-1-front-91b2ad": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-1-front-91b2ad.png",
+			"mask": [
+				1138824,
+				588,
+				325
+			],
+			"pivot": [
+				416.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "a9276ac7564fc67b849981c5e02a9b4dadb1fb4e812c2391e873d9b09903ee2a",
+			"shirt": "91b2ad",
+			"species": 1
+		},
+		"shirt-1-front-b68b92": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-1-front-b68b92.png",
+			"mask": [
+				1329924,
+				588,
+				325
+			],
+			"pivot": [
+				416.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "0a75bebbcf5a9c62d77afde8578d355f243f3e619300e2c8404a1a083371b6b7",
+			"shirt": "b68b92",
+			"species": 1
+		},
+		"shirt-1-front-c98e83": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-1-front-c98e83.png",
+			"mask": [
+				1521024,
+				588,
+				325
+			],
+			"pivot": [
+				416.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "2a5be5ba1a200c3911de49ff888bf234e668a5b49d477262db2b443add3908ea",
+			"shirt": "c98e83",
+			"species": 1
+		},
+		"shirt-2-back-739c7f": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-2-back-739c7f.png",
+			"mask": [
+				3050457,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "a7194f2ef501bf76d148284d37b967efd968408dbb421c0487780605b603b2b4",
+			"shirt": "739c7f",
+			"species": 2
+		},
+		"shirt-2-back-9cbbbd": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-2-back-9cbbbd.png",
+			"mask": [
+				3176825,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "e0b3508db74ac07061d692c11d3157233ddbdbfc4d9ab80aa4d942c628fc77f1",
+			"shirt": "9cbbbd",
+			"species": 2
+		},
+		"shirt-2-back-a9b78a": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-2-back-a9b78a.png",
+			"mask": [
+				3303193,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "f357f972ebc3a51c1e4e39577f6f1fb8f336905420c15eaa3f92bc1e64ab385d",
+			"shirt": "a9b78a",
+			"species": 2
+		},
+		"shirt-2-back-b68b92": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-2-back-b68b92.png",
+			"mask": [
+				3429561,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "e5b2f7d9dd0eb734821174a3d69da8dfc9ffcc3eec2e3274662d6f72269bb9cd",
+			"shirt": "b68b92",
+			"species": 2
+		},
+		"shirt-2-back-b99578": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-2-back-b99578.png",
+			"mask": [
+				3555929,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "d9a2c4610e3fb79ea54ce36ba90ef1df7ff4fecb47925d3e42d7b7afb68e6ccb",
+			"shirt": "b99578",
+			"species": 2
+		},
+		"shirt-2-back-d6b16b": {
+			"asset": "apparel:torso_shirt",
+			"back": true,
+			"file": "shirt-2-back-d6b16b.png",
+			"mask": [
+				3682297,
+				352,
+				359
+			],
+			"pivot": [
+				183.0,
+				535.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "051ce1138ee3199aa699fd99591c7e8f79c7803b6088452fd13dff92ba4779a0",
+			"shirt": "d6b16b",
+			"species": 2
+		},
+		"shirt-2-front-739c7f": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-2-front-739c7f.png",
+			"mask": [
+				2470332,
+				357,
+				325
+			],
+			"pivot": [
+				185.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "10d558db68858b7ff1efc38efe8002d11613587cabc277f75229ace4419e016d",
+			"shirt": "739c7f",
+			"species": 2
+		},
+		"shirt-2-front-a9b78a": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-2-front-a9b78a.png",
+			"mask": [
+				2586357,
+				357,
+				325
+			],
+			"pivot": [
+				185.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "0ae7ed8d8563e5f23b60fe0a7d8cd95564bdef3c2161e191f0c3e40398b1eb06",
+			"shirt": "a9b78a",
+			"species": 2
+		},
+		"shirt-2-front-b68b92": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-2-front-b68b92.png",
+			"mask": [
+				2702382,
+				357,
+				325
+			],
+			"pivot": [
+				185.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "4ea083909bf9284ada3225e17c74cac4d7ddc4d4dfed36fdaf6c85e3aef9e317",
+			"shirt": "b68b92",
+			"species": 2
+		},
+		"shirt-2-front-b99578": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-2-front-b99578.png",
+			"mask": [
+				2818407,
+				357,
+				325
+			],
+			"pivot": [
+				185.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "3fff97791291afc6121d525103c7fe4de43074755691b2f1530657fb653d8fa1",
+			"shirt": "b99578",
+			"species": 2
+		},
+		"shirt-2-front-c98e83": {
+			"asset": "apparel:torso_shirt",
+			"back": false,
+			"file": "shirt-2-front-c98e83.png",
+			"mask": [
+				2934432,
+				357,
+				325
+			],
+			"pivot": [
+				185.0,
+				516.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "987b2cd5d7d1d685ada3f0ad3793498b54144f7e6f66c2557e248d6fbaa6873c",
+			"shirt": "c98e83",
+			"species": 2
+		}
+	},
+	"revision": "a7e3fc28eda6317d7285814739160bfb59705993",
+	"scale": 18,
+	"steam": []
+}

@@ -1,0 +1,182 @@
+{
+  "poses": "0.json",
+  "fields": [
+    "settings",
+    "local joints",
+    "painted limb strokes"
+  ],
+  "parents": {
+    "body": null,
+    "near_shoulder": "body",
+    "near_hand": "near_shoulder",
+    "near_hip": "body",
+    "near_foot": "near_hip",
+    "near_shoe": "near_foot",
+    "far_shoulder": "body",
+    "far_hand": "far_shoulder",
+    "far_hip": "body",
+    "far_foot": "far_hip",
+    "far_shoe": "far_foot"
+  },
+  "held": "1.json",
+  "held_fields": [
+    "tick",
+    "near tip",
+    "painted strokes",
+    "cup grip"
+  ],
+  "intervals": [
+    {
+      "first_tick": 7215,
+      "phase": "approach",
+      "min_tip": 8.945287819995135,
+      "max_tip": 10.499999999999998,
+      "max_overrun": 1.5547121800048647
+    },
+    {
+      "first_tick": 7215,
+      "phase": "hold",
+      "min_tip": 7.3884456521198585,
+      "max_tip": 9.33670463421426,
+      "max_overrun": 3.1115543478801415
+    },
+    {
+      "first_tick": 10778,
+      "phase": "approach",
+      "min_tip": 9.20798485284145,
+      "max_tip": 10.499999999999998,
+      "max_overrun": 1.2920151471585495
+    },
+    {
+      "first_tick": 10778,
+      "phase": "hold",
+      "min_tip": 7.547195763774955,
+      "max_tip": 9.772629155706548,
+      "max_overrun": 2.9528042362250453
+    }
+  ],
+  "opaque_overlap_at_8x": [
+    [
+      7242,
+      974
+    ],
+    [
+      7243,
+      1039
+    ],
+    [
+      7244,
+      1110
+    ],
+    [
+      7245,
+      1146
+    ],
+    [
+      7246,
+      1156
+    ],
+    [
+      7247,
+      1149
+    ],
+    [
+      7248,
+      1142
+    ],
+    [
+      7249,
+      1150
+    ],
+    [
+      7250,
+      1116
+    ],
+    [
+      7251,
+      1080
+    ],
+    [
+      7252,
+      1055
+    ],
+    [
+      7253,
+      1017
+    ],
+    [
+      7254,
+      954
+    ],
+    [
+      7255,
+      903
+    ],
+    [
+      7256,
+      884
+    ],
+    [
+      10805,
+      830
+    ],
+    [
+      10806,
+      907
+    ],
+    [
+      10807,
+      1026
+    ],
+    [
+      10808,
+      1117
+    ],
+    [
+      10809,
+      1151
+    ],
+    [
+      10810,
+      1153
+    ],
+    [
+      10811,
+      1149
+    ],
+    [
+      10812,
+      1158
+    ],
+    [
+      10813,
+      1126
+    ],
+    [
+      10814,
+      1087
+    ],
+    [
+      10815,
+      1055
+    ],
+    [
+      10816,
+      1016
+    ],
+    [
+      10817,
+      954
+    ],
+    [
+      10818,
+      903
+    ],
+    [
+      10819,
+      884
+    ]
+  ],
+  "glass_opaque_radius": 0.3944710900327837,
+  "reference": "Back-facing turn zero with fixed displayed stance. Open physical depth, joint limits and other approaches. Profile plus seat is a synthetic input, not a live observation."
+}

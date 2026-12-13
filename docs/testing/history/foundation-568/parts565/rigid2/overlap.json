@@ -1,0 +1,2162 @@
+[
+  {
+    "angle": -0.42317340764747,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.443794250488281,
+      -27.87787437438965
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7242,
+    "turn": 0.0,
+    "cup_arm": 979,
+    "cup_overlay": 979,
+    "overlay": 5205
+  },
+  {
+    "angle": -0.39294519067107286,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.36890697479248,
+      -27.544532775878906
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7243,
+    "turn": 0.0,
+    "cup_arm": 1052,
+    "cup_overlay": 1052,
+    "overlay": 5210
+  },
+  {
+    "angle": -0.33985295512295083,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.2415132522583,
+      -26.977474212646484
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7244,
+    "turn": 0.0,
+    "cup_arm": 1164,
+    "cup_overlay": 1164,
+    "overlay": 5198
+  },
+  {
+    "angle": -0.26325942518704415,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.070905685424805,
+      -26.218063354492188
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7245,
+    "turn": 0.0,
+    "cup_arm": 1292,
+    "cup_overlay": 1292,
+    "overlay": 5210
+  },
+  {
+    "angle": -0.16137015092020832,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.866378784179688,
+      -25.307666778564453
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7246,
+    "turn": 0.0,
+    "cup_arm": 1416,
+    "cup_overlay": 1416,
+    "overlay": 5211
+  },
+  {
+    "angle": -0.035472996830246725,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.637225151062012,
+      -24.28765106201172
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7247,
+    "turn": 0.0,
+    "cup_arm": 1511,
+    "cup_overlay": 1511,
+    "overlay": 5208
+  },
+  {
+    "angle": 0.10886733384226294,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.392736434936523,
+      -23.19938087463379
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7248,
+    "turn": 0.0,
+    "cup_arm": 1573,
+    "cup_overlay": 1573,
+    "overlay": 5206
+  },
+  {
+    "angle": 0.2617211152468632,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.142208099365234,
+      -22.084224700927734
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7249,
+    "turn": 0.0,
+    "cup_arm": 1564,
+    "cup_overlay": 1564,
+    "overlay": 5206
+  },
+  {
+    "angle": 0.41073514972616004,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.894932746887207,
+      -20.983543395996094
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7250,
+    "turn": 0.0,
+    "cup_arm": 1448,
+    "cup_overlay": 1448,
+    "overlay": 5206
+  },
+  {
+    "angle": 0.5446491549086729,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.660202026367188,
+      -19.938709259033203
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7251,
+    "turn": 0.0,
+    "cup_arm": 1291,
+    "cup_overlay": 1291,
+    "overlay": 5206
+  },
+  {
+    "angle": 0.6559607995684632,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.447311401367188,
+      -18.99108123779297
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7252,
+    "turn": 0.0,
+    "cup_arm": 1162,
+    "cup_overlay": 1162,
+    "overlay": 5201
+  },
+  {
+    "angle": 0.741725326815931,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.265552520751953,
+      -18.18203353881836
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7253,
+    "turn": 0.0,
+    "cup_arm": 1057,
+    "cup_overlay": 1057,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.8031082383050834,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.124218940734863,
+      -17.55292510986328
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7254,
+    "turn": 0.0,
+    "cup_arm": 988,
+    "cup_overlay": 988,
+    "overlay": 5201
+  },
+  {
+    "angle": 0.8411770828950321,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.03260326385498,
+      -17.145126342773438
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7255,
+    "turn": 0.0,
+    "cup_arm": 935,
+    "cup_overlay": 935,
+    "overlay": 5204
+  },
+  {
+    "angle": 0.8545915835276982,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.0,
+      -17.0
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7256,
+    "turn": 0.0,
+    "cup_arm": 915,
+    "cup_overlay": 915,
+    "overlay": 5209
+  },
+  {
+    "angle": -0.42554915554093303,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.831262588500977,
+      -28.07160758972168
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10805,
+    "turn": 0.0,
+    "cup_arm": 841,
+    "cup_overlay": 841,
+    "overlay": 5205
+  },
+  {
+    "angle": -0.3965203102722245,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.744501113891602,
+      -27.732330322265625
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10806,
+    "turn": 0.0,
+    "cup_arm": 907,
+    "cup_overlay": 907,
+    "overlay": 5201
+  },
+  {
+    "angle": -0.34550805957402747,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.596908569335938,
+      -27.15517234802246
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10807,
+    "turn": 0.0,
+    "cup_arm": 1035,
+    "cup_overlay": 1035,
+    "overlay": 5202
+  },
+  {
+    "angle": -0.27176319302182284,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.399251937866211,
+      -26.38223648071289
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10808,
+    "turn": 0.0,
+    "cup_arm": 1171,
+    "cup_overlay": 1171,
+    "overlay": 5206
+  },
+  {
+    "angle": -0.173194304192713,
+    "back": true,
+    "far": false,
+    "grip": [
+      15.162296295166016,
+      -25.45562744140625
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10809,
+    "turn": 0.0,
+    "cup_arm": 1316,
+    "cup_overlay": 1316,
+    "overlay": 5205
+  },
+  {
+    "angle": -0.05044621972334206,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.896809577941895,
+      -24.417444229125977
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10810,
+    "turn": 0.0,
+    "cup_arm": 1431,
+    "cup_overlay": 1431,
+    "overlay": 5213
+  },
+  {
+    "angle": 0.09180519281875771,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.613557815551758,
+      -23.309791564941406
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10811,
+    "turn": 0.0,
+    "cup_arm": 1510,
+    "cup_overlay": 1510,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.24440739191797461,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.323307037353516,
+      -22.174774169921875
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10812,
+    "turn": 0.0,
+    "cup_arm": 1528,
+    "cup_overlay": 1528,
+    "overlay": 5193
+  },
+  {
+    "angle": 0.3951617656215058,
+    "back": true,
+    "far": false,
+    "grip": [
+      14.036825180053711,
+      -21.054489135742188
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10813,
+    "turn": 0.0,
+    "cup_arm": 1434,
+    "cup_overlay": 1434,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.5322322213349658,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.76487922668457,
+      -19.991046905517578
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10814,
+    "turn": 0.0,
+    "cup_arm": 1285,
+    "cup_overlay": 1285,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.6471942492604359,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.518233299255371,
+      -19.02654266357422
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10815,
+    "turn": 0.0,
+    "cup_arm": 1160,
+    "cup_overlay": 1160,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.7362913823730531,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.307656288146973,
+      -18.20308494567871
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10816,
+    "turn": 0.0,
+    "cup_arm": 1059,
+    "cup_overlay": 1059,
+    "overlay": 5201
+  },
+  {
+    "angle": 0.8002380920339502,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.143913269042969,
+      -17.562772750854492
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10817,
+    "turn": 0.0,
+    "cup_arm": 990,
+    "cup_overlay": 990,
+    "overlay": 5206
+  },
+  {
+    "angle": 0.8399337805920083,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.037773132324219,
+      -17.1477108001709
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10818,
+    "turn": 0.0,
+    "cup_arm": 938,
+    "cup_overlay": 938,
+    "overlay": 5208
+  },
+  {
+    "angle": 0.8539235012894877,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.0,
+      -17.0
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10819,
+    "turn": 0.0,
+    "cup_arm": 919,
+    "cup_overlay": 919,
+    "overlay": 5209
+  },
+  {
+    "angle": 1.2110691504414492,
+    "back": false,
+    "far": true,
+    "grip": [
+      4.105339527130127,
+      -14.402629852294922
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9716,
+    "turn": 1.0,
+    "cup_arm": 2260,
+    "cup_overlay": 1134,
+    "overlay": 2148
+  },
+  {
+    "angle": 1.2126776304752906,
+    "back": false,
+    "far": true,
+    "grip": [
+      4.040823936462402,
+      -14.512866973876953
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9717,
+    "turn": 1.0,
+    "cup_arm": 2289,
+    "cup_overlay": 1132,
+    "overlay": 2151
+  },
+  {
+    "angle": 1.2154860375703964,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.9310734272003174,
+      -14.700396537780762
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9718,
+    "turn": 1.0,
+    "cup_arm": 2326,
+    "cup_overlay": 1119,
+    "overlay": 2130
+  },
+  {
+    "angle": 1.2194590701093888,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.7840945720672607,
+      -14.951537132263184
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9719,
+    "turn": 1.0,
+    "cup_arm": 2375,
+    "cup_overlay": 1092,
+    "overlay": 2113
+  },
+  {
+    "angle": 1.224573626295262,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.607893466949463,
+      -15.252610206604004
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9720,
+    "turn": 1.0,
+    "cup_arm": 2426,
+    "cup_overlay": 1050,
+    "overlay": 2085
+  },
+  {
+    "angle": 1.2307227968851515,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.4104762077331543,
+      -15.589935302734375
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9721,
+    "turn": 1.0,
+    "cup_arm": 2488,
+    "cup_overlay": 1011,
+    "overlay": 2056
+  },
+  {
+    "angle": 1.2377658312903896,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.1998486518859863,
+      -15.94983196258545
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9722,
+    "turn": 1.0,
+    "cup_arm": 2545,
+    "cup_overlay": 950,
+    "overlay": 2018
+  },
+  {
+    "angle": 1.2455541743499792,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.9840173721313477,
+      -16.318620681762695
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9723,
+    "turn": 1.0,
+    "cup_arm": 2604,
+    "cup_overlay": 881,
+    "overlay": 1981
+  },
+  {
+    "angle": 1.2538946304450758,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.7709882259368896,
+      -16.682621002197266
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9724,
+    "turn": 1.0,
+    "cup_arm": 2653,
+    "cup_overlay": 813,
+    "overlay": 1945
+  },
+  {
+    "angle": 1.2624645443192322,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.5687673091888428,
+      -17.028154373168945
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9725,
+    "turn": 1.0,
+    "cup_arm": 2696,
+    "cup_overlay": 744,
+    "overlay": 1895
+  },
+  {
+    "angle": 1.2707226804427478,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.3853607177734375,
+      -17.341537475585938
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9726,
+    "turn": 1.0,
+    "cup_arm": 2734,
+    "cup_overlay": 668,
+    "overlay": 1862
+  },
+  {
+    "angle": 1.2779535485844764,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.2287745475769043,
+      -17.609094619750977
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9727,
+    "turn": 1.0,
+    "cup_arm": 2744,
+    "cup_overlay": 596,
+    "overlay": 1820
+  },
+  {
+    "angle": 1.2835270647563404,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.1070148944854736,
+      -17.8171443939209
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9728,
+    "turn": 1.0,
+    "cup_arm": 2741,
+    "cup_overlay": 541,
+    "overlay": 1787
+  },
+  {
+    "angle": 1.287080011624328,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.028088092803955,
+      -17.95200538635254
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9729,
+    "turn": 1.0,
+    "cup_arm": 2740,
+    "cup_overlay": 505,
+    "overlay": 1772
+  },
+  {
+    "angle": 1.2883374292987488,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.0,
+      -18.0
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 9730,
+    "turn": 1.0,
+    "cup_arm": 2739,
+    "cup_overlay": 494,
+    "overlay": 1766
+  },
+  {
+    "angle": 1.2110691504414492,
+    "back": false,
+    "far": true,
+    "grip": [
+      4.105339527130127,
+      -14.402629852294922
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10701,
+    "turn": 1.0,
+    "cup_arm": 2260,
+    "cup_overlay": 1134,
+    "overlay": 2148
+  },
+  {
+    "angle": 1.2126776304752906,
+    "back": false,
+    "far": true,
+    "grip": [
+      4.040823936462402,
+      -14.512866973876953
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10702,
+    "turn": 1.0,
+    "cup_arm": 2289,
+    "cup_overlay": 1132,
+    "overlay": 2151
+  },
+  {
+    "angle": 1.2154860375703964,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.9310734272003174,
+      -14.700396537780762
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10703,
+    "turn": 1.0,
+    "cup_arm": 2326,
+    "cup_overlay": 1119,
+    "overlay": 2130
+  },
+  {
+    "angle": 1.2194590701093888,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.7840945720672607,
+      -14.951537132263184
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10704,
+    "turn": 1.0,
+    "cup_arm": 2375,
+    "cup_overlay": 1092,
+    "overlay": 2113
+  },
+  {
+    "angle": 1.224573626295262,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.607893466949463,
+      -15.252610206604004
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10705,
+    "turn": 1.0,
+    "cup_arm": 2426,
+    "cup_overlay": 1050,
+    "overlay": 2085
+  },
+  {
+    "angle": 1.2307227968851515,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.4104762077331543,
+      -15.589935302734375
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10706,
+    "turn": 1.0,
+    "cup_arm": 2488,
+    "cup_overlay": 1011,
+    "overlay": 2056
+  },
+  {
+    "angle": 1.2377658312903896,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.1998486518859863,
+      -15.94983196258545
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10707,
+    "turn": 1.0,
+    "cup_arm": 2545,
+    "cup_overlay": 950,
+    "overlay": 2018
+  },
+  {
+    "angle": 1.2455541743499792,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.9840173721313477,
+      -16.318620681762695
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10708,
+    "turn": 1.0,
+    "cup_arm": 2604,
+    "cup_overlay": 881,
+    "overlay": 1981
+  },
+  {
+    "angle": 1.2538946304450758,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.7709882259368896,
+      -16.682621002197266
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10709,
+    "turn": 1.0,
+    "cup_arm": 2653,
+    "cup_overlay": 813,
+    "overlay": 1945
+  },
+  {
+    "angle": 1.2624645443192322,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.5687673091888428,
+      -17.028154373168945
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10710,
+    "turn": 1.0,
+    "cup_arm": 2696,
+    "cup_overlay": 744,
+    "overlay": 1895
+  },
+  {
+    "angle": 1.2707226804427478,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.3853607177734375,
+      -17.341537475585938
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10711,
+    "turn": 1.0,
+    "cup_arm": 2734,
+    "cup_overlay": 668,
+    "overlay": 1862
+  },
+  {
+    "angle": 1.2779535485844764,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.2287745475769043,
+      -17.609094619750977
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10712,
+    "turn": 1.0,
+    "cup_arm": 2744,
+    "cup_overlay": 596,
+    "overlay": 1820
+  },
+  {
+    "angle": 1.2835270647563404,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.1070148944854736,
+      -17.8171443939209
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10713,
+    "turn": 1.0,
+    "cup_arm": 2741,
+    "cup_overlay": 541,
+    "overlay": 1787
+  },
+  {
+    "angle": 1.287080011624328,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.028088092803955,
+      -17.95200538635254
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10714,
+    "turn": 1.0,
+    "cup_arm": 2740,
+    "cup_overlay": 505,
+    "overlay": 1772
+  },
+  {
+    "angle": 1.2883374292987488,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.0,
+      -18.0
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 10715,
+    "turn": 1.0,
+    "cup_arm": 2739,
+    "cup_overlay": 494,
+    "overlay": 1766
+  },
+  {
+    "angle": 0.4953945546504842,
+    "back": false,
+    "far": true,
+    "grip": [
+      15.371342658996582,
+      -20.036497116088867
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7311,
+    "turn": 2.0,
+    "cup_arm": 488,
+    "cup_overlay": 490,
+    "overlay": 3801
+  },
+  {
+    "angle": 0.5531110135155065,
+    "back": false,
+    "far": true,
+    "grip": [
+      14.961591720581055,
+      -19.974090576171875
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7312,
+    "turn": 2.0,
+    "cup_arm": 507,
+    "cup_overlay": 516,
+    "overlay": 3758
+  },
+  {
+    "angle": 0.6426019943471407,
+    "back": false,
+    "far": true,
+    "grip": [
+      14.264549255371094,
+      -19.86792755126953
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7313,
+    "turn": 2.0,
+    "cup_arm": 537,
+    "cup_overlay": 554,
+    "overlay": 3672
+  },
+  {
+    "angle": 0.7438852980244836,
+    "back": false,
+    "far": true,
+    "grip": [
+      13.331064224243164,
+      -19.72575569152832
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7314,
+    "turn": 2.0,
+    "cup_arm": 606,
+    "cup_overlay": 644,
+    "overlay": 3544
+  },
+  {
+    "angle": 0.8505160786600858,
+    "back": false,
+    "far": true,
+    "grip": [
+      12.211983680725098,
+      -19.555316925048828
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7315,
+    "turn": 2.0,
+    "cup_arm": 722,
+    "cup_overlay": 779,
+    "overlay": 3361
+  },
+  {
+    "angle": 0.9725759785611946,
+    "back": false,
+    "far": true,
+    "grip": [
+      10.958154678344727,
+      -19.364355087280273
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7316,
+    "turn": 2.0,
+    "cup_arm": 802,
+    "cup_overlay": 895,
+    "overlay": 3076
+  },
+  {
+    "angle": 1.1183635084821706,
+    "back": false,
+    "far": true,
+    "grip": [
+      9.620428085327148,
+      -19.160614013671875
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7317,
+    "turn": 2.0,
+    "cup_arm": 846,
+    "cup_overlay": 987,
+    "overlay": 2564
+  },
+  {
+    "angle": 1.2841089433943895,
+    "back": false,
+    "far": true,
+    "grip": [
+      8.249649047851562,
+      -18.951841354370117
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7318,
+    "turn": 2.0,
+    "cup_arm": 950,
+    "cup_overlay": 937,
+    "overlay": 1789
+  },
+  {
+    "angle": 1.4539250783542828,
+    "back": false,
+    "far": true,
+    "grip": [
+      6.896666526794434,
+      -18.745777130126953
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7319,
+    "turn": 2.0,
+    "cup_arm": 1153,
+    "cup_overlay": 250,
+    "overlay": 619
+  },
+  {
+    "angle": 1.6078205223556152,
+    "back": false,
+    "far": true,
+    "grip": [
+      5.612330436706543,
+      -18.550168991088867
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7320,
+    "turn": 2.0,
+    "cup_arm": 1427,
+    "cup_overlay": 181,
+    "overlay": 446
+  },
+  {
+    "angle": 1.7330153452414196,
+    "back": false,
+    "far": true,
+    "grip": [
+      4.44748592376709,
+      -18.372758865356445
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7321,
+    "turn": 2.0,
+    "cup_arm": 1741,
+    "cup_overlay": 159,
+    "overlay": 423
+  },
+  {
+    "angle": 1.831608952062841,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.4529829025268555,
+      -18.221294403076172
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7322,
+    "turn": 2.0,
+    "cup_arm": 2027,
+    "cup_overlay": 126,
+    "overlay": 392
+  },
+  {
+    "angle": 1.9086655386831795,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.679668426513672,
+      -18.103515625
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7323,
+    "turn": 2.0,
+    "cup_arm": 2202,
+    "cup_overlay": 100,
+    "overlay": 380
+  },
+  {
+    "angle": 1.9590535762062307,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.1783924102783203,
+      -18.027170181274414
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7324,
+    "turn": 2.0,
+    "cup_arm": 2277,
+    "cup_overlay": 84,
+    "overlay": 377
+  },
+  {
+    "angle": 1.976936504967775,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.0,
+      -18.0
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 7325,
+    "turn": 2.0,
+    "cup_arm": 2290,
+    "cup_overlay": 78,
+    "overlay": 375
+  },
+  {
+    "angle": 0.4953945546504842,
+    "back": false,
+    "far": true,
+    "grip": [
+      15.371342658996582,
+      -20.036497116088867
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11042,
+    "turn": 2.0,
+    "cup_arm": 488,
+    "cup_overlay": 490,
+    "overlay": 3801
+  },
+  {
+    "angle": 0.5531110135155065,
+    "back": false,
+    "far": true,
+    "grip": [
+      14.961591720581055,
+      -19.974090576171875
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11043,
+    "turn": 2.0,
+    "cup_arm": 507,
+    "cup_overlay": 516,
+    "overlay": 3758
+  },
+  {
+    "angle": 0.6426019943471407,
+    "back": false,
+    "far": true,
+    "grip": [
+      14.264549255371094,
+      -19.86792755126953
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11044,
+    "turn": 2.0,
+    "cup_arm": 537,
+    "cup_overlay": 554,
+    "overlay": 3673
+  },
+  {
+    "angle": 0.7438852980244836,
+    "back": false,
+    "far": true,
+    "grip": [
+      13.331064224243164,
+      -19.72575569152832
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11045,
+    "turn": 2.0,
+    "cup_arm": 606,
+    "cup_overlay": 644,
+    "overlay": 3544
+  },
+  {
+    "angle": 0.8505160786600858,
+    "back": false,
+    "far": true,
+    "grip": [
+      12.211983680725098,
+      -19.555316925048828
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11046,
+    "turn": 2.0,
+    "cup_arm": 722,
+    "cup_overlay": 779,
+    "overlay": 3361
+  },
+  {
+    "angle": 0.9725759785611946,
+    "back": false,
+    "far": true,
+    "grip": [
+      10.958154678344727,
+      -19.364355087280273
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11047,
+    "turn": 2.0,
+    "cup_arm": 802,
+    "cup_overlay": 895,
+    "overlay": 3076
+  },
+  {
+    "angle": 1.1183635084821706,
+    "back": false,
+    "far": true,
+    "grip": [
+      9.620428085327148,
+      -19.160614013671875
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11048,
+    "turn": 2.0,
+    "cup_arm": 846,
+    "cup_overlay": 987,
+    "overlay": 2564
+  },
+  {
+    "angle": 1.2841089433943895,
+    "back": false,
+    "far": true,
+    "grip": [
+      8.249649047851562,
+      -18.951841354370117
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11049,
+    "turn": 2.0,
+    "cup_arm": 950,
+    "cup_overlay": 937,
+    "overlay": 1789
+  },
+  {
+    "angle": 1.4539250783542828,
+    "back": false,
+    "far": true,
+    "grip": [
+      6.896666526794434,
+      -18.745777130126953
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11050,
+    "turn": 2.0,
+    "cup_arm": 1153,
+    "cup_overlay": 250,
+    "overlay": 619
+  },
+  {
+    "angle": 1.6078205223556152,
+    "back": false,
+    "far": true,
+    "grip": [
+      5.612330436706543,
+      -18.550168991088867
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11051,
+    "turn": 2.0,
+    "cup_arm": 1427,
+    "cup_overlay": 181,
+    "overlay": 446
+  },
+  {
+    "angle": 1.7330153452414196,
+    "back": false,
+    "far": true,
+    "grip": [
+      4.44748592376709,
+      -18.372758865356445
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11052,
+    "turn": 2.0,
+    "cup_arm": 1741,
+    "cup_overlay": 159,
+    "overlay": 423
+  },
+  {
+    "angle": 1.831608952062841,
+    "back": false,
+    "far": true,
+    "grip": [
+      3.4529829025268555,
+      -18.221294403076172
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11053,
+    "turn": 2.0,
+    "cup_arm": 2027,
+    "cup_overlay": 126,
+    "overlay": 392
+  },
+  {
+    "angle": 1.9086655386831795,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.679668426513672,
+      -18.103515625
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11054,
+    "turn": 2.0,
+    "cup_arm": 2202,
+    "cup_overlay": 100,
+    "overlay": 380
+  },
+  {
+    "angle": 1.9590535762062307,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.1783924102783203,
+      -18.027170181274414
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11055,
+    "turn": 2.0,
+    "cup_arm": 2277,
+    "cup_overlay": 84,
+    "overlay": 377
+  },
+  {
+    "angle": 1.976936504967775,
+    "back": false,
+    "far": true,
+    "grip": [
+      2.0,
+      -18.0
+    ],
+    "shoulder": [
+      6.0,
+      -26.5
+    ],
+    "tick": 11056,
+    "turn": 2.0,
+    "cup_arm": 2290,
+    "cup_overlay": 78,
+    "overlay": 375
+  },
+  {
+    "angle": -1.9039960041920159,
+    "back": true,
+    "far": false,
+    "grip": [
+      3.7438173294067383,
+      -33.728729248046875
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7343,
+    "turn": 3.0,
+    "cup_arm": 806,
+    "cup_overlay": 806,
+    "overlay": 5204
+  },
+  {
+    "angle": -1.8826125443953539,
+    "back": true,
+    "far": false,
+    "grip": [
+      4.027462959289551,
+      -33.216094970703125
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7344,
+    "turn": 3.0,
+    "cup_arm": 892,
+    "cup_overlay": 892,
+    "overlay": 5200
+  },
+  {
+    "angle": -1.8434913929294652,
+    "back": true,
+    "far": false,
+    "grip": [
+      4.509984016418457,
+      -32.34403610229492
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7345,
+    "turn": 3.0,
+    "cup_arm": 1035,
+    "cup_overlay": 1035,
+    "overlay": 5205
+  },
+  {
+    "angle": -1.7799027818061937,
+    "back": true,
+    "far": false,
+    "grip": [
+      5.156180381774902,
+      -31.176162719726562
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7346,
+    "turn": 3.0,
+    "cup_arm": 1250,
+    "cup_overlay": 1250,
+    "overlay": 5206
+  },
+  {
+    "angle": -1.6495057759153473,
+    "back": true,
+    "far": false,
+    "grip": [
+      5.930852890014648,
+      -29.776092529296875
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7347,
+    "turn": 3.0,
+    "cup_arm": 1706,
+    "cup_overlay": 1706,
+    "overlay": 5207
+  },
+  {
+    "angle": -1.3743777232527823,
+    "back": true,
+    "far": false,
+    "grip": [
+      6.798803329467773,
+      -28.207443237304688
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7348,
+    "turn": 3.0,
+    "cup_arm": 2510,
+    "cup_overlay": 2510,
+    "overlay": 5203
+  },
+  {
+    "angle": -0.9472726274550238,
+    "back": true,
+    "far": false,
+    "grip": [
+      7.724832534790039,
+      -26.533828735351562
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7349,
+    "turn": 3.0,
+    "cup_arm": 3050,
+    "cup_overlay": 3050,
+    "overlay": 5203
+  },
+  {
+    "angle": -0.41100367959573586,
+    "back": true,
+    "far": false,
+    "grip": [
+      8.67374038696289,
+      -24.818862915039062
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7350,
+    "turn": 3.0,
+    "cup_arm": 2490,
+    "cup_overlay": 2490,
+    "overlay": 5205
+  },
+  {
+    "angle": 0.11426880931040267,
+    "back": true,
+    "far": false,
+    "grip": [
+      9.610329627990723,
+      -23.126163482666016
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7351,
+    "turn": 3.0,
+    "cup_arm": 2178,
+    "cup_overlay": 2178,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.49107077807638566,
+    "back": true,
+    "far": false,
+    "grip": [
+      10.499399185180664,
+      -21.519344329833984
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7352,
+    "turn": 3.0,
+    "cup_arm": 1978,
+    "cup_overlay": 1978,
+    "overlay": 5203
+  },
+  {
+    "angle": 0.7010975459255252,
+    "back": true,
+    "far": false,
+    "grip": [
+      11.30575180053711,
+      -20.062021255493164
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7353,
+    "turn": 3.0,
+    "cup_arm": 1497,
+    "cup_overlay": 1497,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.8027366199791283,
+    "back": true,
+    "far": false,
+    "grip": [
+      11.994186401367188,
+      -18.81781005859375
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7354,
+    "turn": 3.0,
+    "cup_arm": 1171,
+    "cup_overlay": 1171,
+    "overlay": 5204
+  },
+  {
+    "angle": 0.8551057671848473,
+    "back": true,
+    "far": false,
+    "grip": [
+      12.529505729675293,
+      -17.850326538085938
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7355,
+    "turn": 3.0,
+    "cup_arm": 967,
+    "cup_overlay": 967,
+    "overlay": 5198
+  },
+  {
+    "angle": 0.8836434024593104,
+    "back": true,
+    "far": false,
+    "grip": [
+      12.876509666442871,
+      -17.22318458557129
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7356,
+    "turn": 3.0,
+    "cup_arm": 819,
+    "cup_overlay": 819,
+    "overlay": 5204
+  },
+  {
+    "angle": 0.8935056609178436,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.0,
+      -17.0
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 7357,
+    "turn": 3.0,
+    "cup_arm": 761,
+    "cup_overlay": 761,
+    "overlay": 5209
+  },
+  {
+    "angle": -1.9039960041920159,
+    "back": true,
+    "far": false,
+    "grip": [
+      3.7438173294067383,
+      -33.728729248046875
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10973,
+    "turn": 3.0,
+    "cup_arm": 806,
+    "cup_overlay": 806,
+    "overlay": 5204
+  },
+  {
+    "angle": -1.8826125443953539,
+    "back": true,
+    "far": false,
+    "grip": [
+      4.027462959289551,
+      -33.216094970703125
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10974,
+    "turn": 3.0,
+    "cup_arm": 892,
+    "cup_overlay": 892,
+    "overlay": 5200
+  },
+  {
+    "angle": -1.8434913929294652,
+    "back": true,
+    "far": false,
+    "grip": [
+      4.509984016418457,
+      -32.34403610229492
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10975,
+    "turn": 3.0,
+    "cup_arm": 1035,
+    "cup_overlay": 1035,
+    "overlay": 5205
+  },
+  {
+    "angle": -1.7799027818061937,
+    "back": true,
+    "far": false,
+    "grip": [
+      5.156180381774902,
+      -31.176162719726562
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10976,
+    "turn": 3.0,
+    "cup_arm": 1250,
+    "cup_overlay": 1250,
+    "overlay": 5206
+  },
+  {
+    "angle": -1.6495057759153473,
+    "back": true,
+    "far": false,
+    "grip": [
+      5.930852890014648,
+      -29.776092529296875
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10977,
+    "turn": 3.0,
+    "cup_arm": 1706,
+    "cup_overlay": 1706,
+    "overlay": 5207
+  },
+  {
+    "angle": -1.3743777232527823,
+    "back": true,
+    "far": false,
+    "grip": [
+      6.798803329467773,
+      -28.207443237304688
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10978,
+    "turn": 3.0,
+    "cup_arm": 2510,
+    "cup_overlay": 2510,
+    "overlay": 5203
+  },
+  {
+    "angle": -0.9472726274550238,
+    "back": true,
+    "far": false,
+    "grip": [
+      7.724832534790039,
+      -26.533828735351562
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10979,
+    "turn": 3.0,
+    "cup_arm": 3050,
+    "cup_overlay": 3050,
+    "overlay": 5203
+  },
+  {
+    "angle": -0.41100367959573586,
+    "back": true,
+    "far": false,
+    "grip": [
+      8.67374038696289,
+      -24.818862915039062
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10980,
+    "turn": 3.0,
+    "cup_arm": 2490,
+    "cup_overlay": 2490,
+    "overlay": 5205
+  },
+  {
+    "angle": 0.11426880931040267,
+    "back": true,
+    "far": false,
+    "grip": [
+      9.610329627990723,
+      -23.126163482666016
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10981,
+    "turn": 3.0,
+    "cup_arm": 2178,
+    "cup_overlay": 2178,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.49107077807638566,
+    "back": true,
+    "far": false,
+    "grip": [
+      10.499399185180664,
+      -21.519344329833984
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10982,
+    "turn": 3.0,
+    "cup_arm": 1978,
+    "cup_overlay": 1978,
+    "overlay": 5203
+  },
+  {
+    "angle": 0.7010975459255252,
+    "back": true,
+    "far": false,
+    "grip": [
+      11.30575180053711,
+      -20.062021255493164
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10983,
+    "turn": 3.0,
+    "cup_arm": 1497,
+    "cup_overlay": 1497,
+    "overlay": 5207
+  },
+  {
+    "angle": 0.8027366199791283,
+    "back": true,
+    "far": false,
+    "grip": [
+      11.994186401367188,
+      -18.81781005859375
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10984,
+    "turn": 3.0,
+    "cup_arm": 1171,
+    "cup_overlay": 1171,
+    "overlay": 5204
+  },
+  {
+    "angle": 0.8551057671848473,
+    "back": true,
+    "far": false,
+    "grip": [
+      12.529505729675293,
+      -17.850326538085938
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10985,
+    "turn": 3.0,
+    "cup_arm": 967,
+    "cup_overlay": 967,
+    "overlay": 5198
+  },
+  {
+    "angle": 0.8836434024593104,
+    "back": true,
+    "far": false,
+    "grip": [
+      12.876509666442871,
+      -17.22318458557129
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10986,
+    "turn": 3.0,
+    "cup_arm": 819,
+    "cup_overlay": 819,
+    "overlay": 5204
+  },
+  {
+    "angle": 0.8935056609178436,
+    "back": true,
+    "far": false,
+    "grip": [
+      13.0,
+      -17.0
+    ],
+    "shoulder": [
+      7.0,
+      -24.0
+    ],
+    "tick": 10987,
+    "turn": 3.0,
+    "cup_arm": 761,
+    "cup_overlay": 761,
+    "overlay": 5209
+  }
+]

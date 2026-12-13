@@ -1,0 +1,1204 @@
+{
+	"alpha": "premultiplied",
+	"coverage_sha256": "4557c7ede72c55287bacf05a683aa83b0027d9826a54fc03f572eef0675ee177",
+	"engine": "4.6.3-stable (official)",
+	"floors": {
+		"floor:cream_tile": {
+			"line": "c9c7b2ff",
+			"parity": [
+				"ece8d4ff",
+				"ece8d4ff"
+			]
+		},
+		"floor:sage_tile": {
+			"line": "b5bea7ff",
+			"parity": [
+				"cbd7baff",
+				"cbd7baff"
+			]
+		},
+		"floor:warm_oak": {
+			"line": "d4bf95ff",
+			"parity": [
+				"edd5abff",
+				"edd5abff"
+			]
+		}
+	},
+	"gutter": 2,
+	"occluded": [],
+	"parts": {
+		"broom-0": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				1.0,
+				0.0
+			],
+			"file": "broom-0.png",
+			"mask": [
+				847425,
+				103,
+				112
+			],
+			"pivot": [
+				48.0,
+				56.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "4f81e5def62aa5a5670a75fe1d5dff90f303d641e5bc2ff35b0151fe46204f0e",
+			"shaft": false
+		},
+		"broom-1": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				0.7071067690849304,
+				0.7071067690849304
+			],
+			"file": "broom-1.png",
+			"mask": [
+				883977,
+				215,
+				138
+			],
+			"pivot": [
+				89.0,
+				63.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "cd95c00f3d03cdfee822d18cc18f9a1cd10df9c2b9f2deb7e321409c6ca30625",
+			"shaft": false
+		},
+		"broom-2": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				-4.371138828673793e-08,
+				1.0
+			],
+			"file": "broom-2.png",
+			"mask": [
+				939371,
+				242,
+				103
+			],
+			"pivot": [
+				121.0,
+				48.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "570c5d6cb9c86af664f0c5c5a06bd20548f7c69d0bf00c76016454cf7e6bd129",
+			"shaft": false
+		},
+		"broom-3": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				-0.7071067690849304,
+				0.7071067690849304
+			],
+			"file": "broom-3.png",
+			"mask": [
+				990729,
+				215,
+				138
+			],
+			"pivot": [
+				126.0,
+				63.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "f729c2d28780fed105024613fa3262e941ca61a94a976e82c585cea20faa573c",
+			"shaft": false
+		},
+		"broom-4": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				-1.0,
+				-8.742277657347586e-08
+			],
+			"file": "broom-4.png",
+			"mask": [
+				1050371,
+				103,
+				112
+			],
+			"pivot": [
+				55.0,
+				56.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "cecdab37b4a9a79b221b18b43b8c9e7791e81d5bdd7bba80aad5c0f80c339f9a",
+			"shaft": false
+		},
+		"broom-5": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				-0.7071068286895752,
+				-0.7071067094802856
+			],
+			"file": "broom-5.png",
+			"mask": [
+				1086923,
+				215,
+				138
+			],
+			"pivot": [
+				126.0,
+				75.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "54832cb751f9f11feb3a8a1f96ae0523a7aa7d74ba43235e81336aeed619cf8b",
+			"shaft": false
+		},
+		"broom-6": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				1.1924880638503055e-08,
+				-1.0
+			],
+			"file": "broom-6.png",
+			"mask": [
+				1142317,
+				242,
+				103
+			],
+			"pivot": [
+				121.0,
+				55.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "6a70b9da0164a2228f2259b35e9e4f912e15936584e0f06f8a7c1181ac70b639",
+			"shaft": false
+		},
+		"broom-7": {
+			"anchor": "brush",
+			"asset": "tool:broom",
+			"axis": [
+				0.7071066498756409,
+				-0.70710688829422
+			],
+			"file": "broom-7.png",
+			"mask": [
+				1193675,
+				215,
+				138
+			],
+			"pivot": [
+				89.0,
+				75.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "46098870ac7c959f550558f3ceb08e2206cc5d43b06e19103c88ea6737ae91d0",
+			"shaft": false
+		},
+		"bubble-0": {
+			"asset": "effect:guest_world_bubble",
+			"file": "bubble-0.png",
+			"mask": [
+				0,
+				551,
+				423
+			],
+			"pivot": [
+				307.0,
+				190.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "69d4e4c43d4eec386aea921df2fa8df93b7faacbbfe9bfb9eb0f0214c7a5c7a3",
+			"symbol": "…"
+		},
+		"bubble-1": {
+			"asset": "effect:guest_world_bubble",
+			"file": "bubble-1.png",
+			"mask": [
+				233073,
+				551,
+				423
+			],
+			"pivot": [
+				307.0,
+				190.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "c86416117d701aa8c296c8a8be547420700bee5a1d73e389b2d2deac52da8e1c",
+			"symbol": "!"
+		},
+		"bubble-2": {
+			"asset": "effect:guest_world_bubble",
+			"file": "bubble-2.png",
+			"mask": [
+				466146,
+				551,
+				423
+			],
+			"pivot": [
+				307.0,
+				190.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "d53d736c174b1f45385d0e190eeac6eb479b4f1be60e97208c736017090c32dd",
+			"symbol": "angry"
+		},
+		"east_airy": {
+			"asset": "tree:east_airy",
+			"factor": 0.95,
+			"file": "east_airy.png",
+			"ground": [
+				0.0,
+				18.799999237060547
+			],
+			"mask": [
+				6624136,
+				1765,
+				2717
+			],
+			"occlusion": "local",
+			"pivot": [
+				917.0,
+				2554.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "88fa3cde2900bfa74b8eca779cc7b1a185248d04be3ea1e50cba0b8214b5274e",
+			"shape": "airy",
+			"tree_id": "east_airy"
+		},
+		"east_airy_far": {
+			"asset": "tree:east_airy_far",
+			"factor": 0.85,
+			"file": "east_airy_far.png",
+			"ground": [
+				20.299999237060547,
+				13.800000190734863
+			],
+			"mask": [
+				18987691,
+				1581,
+				2433
+			],
+			"occlusion": "local",
+			"pivot": [
+				821.0,
+				2286.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "b143eb849f32a4be7a8e278150a4b2c5a8fec78ef1b4b6bbba3ab335f6cd588e",
+			"shape": "airy",
+			"tree_id": "east_airy_far"
+		},
+		"east_oak": {
+			"asset": "tree:east_oak",
+			"factor": 1.0,
+			"file": "east_oak.png",
+			"ground": [
+				7.699999809265137,
+				14.0
+			],
+			"mask": [
+				11419641,
+				1750,
+				2646
+			],
+			"occlusion": "local",
+			"pivot": [
+				862.0,
+				2438.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "0ebc90928e704eefc4df8b066449667b404c42ace6642f9eafbc22f612c994c2",
+			"shape": "oak",
+			"tree_id": "east_oak"
+		},
+		"east_sapling": {
+			"asset": "tree:east_sapling",
+			"factor": 0.62,
+			"file": "east_sapling.png",
+			"ground": [
+				22.100000381469727,
+				14.0
+			],
+			"mask": [
+				22834264,
+				807,
+				1206
+			],
+			"occlusion": "local",
+			"pivot": [
+				360.0,
+				1096.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "cde799e572b0dfd962a4fce12243ca1c1ee8de3fc3bc211bfb3d42962d055169",
+			"shape": "sapling",
+			"tree_id": "east_sapling"
+		},
+		"fan": {
+			"asset": "scenery:planting_fan",
+			"file": "fan.png",
+			"mask": [
+				2331588,
+				507,
+				403
+			],
+			"pivot": [
+				240.0,
+				351.0
+			],
+			"pocket": 0,
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "1bb0764078708ce1212c1a461e04deac40fa218c3295ae1ea29e4fb51064e87d"
+		},
+		"fern": {
+			"asset": "scenery:planting_fern",
+			"file": "fern.png",
+			"mask": [
+				2814420,
+				676,
+				292
+			],
+			"pivot": [
+				338.0,
+				241.0
+			],
+			"pocket": 2,
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "5d0ef69dc682e84ca5875849f063d5833f123dade498872bc8f6d7c1d82c9b2b"
+		},
+		"flame-0": {
+			"asset": "effect:burner_flame",
+			"file": "flame-0.png",
+			"mask": [
+				1302478,
+				552,
+				84
+			],
+			"pivot": [
+				277.0,
+				475.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"seconds": 0.0,
+			"sha256": "b2ede0e16a89f1dcae80a18c3a0fccf89ee60db8b31a74992b8c84eae8de6917",
+			"slot": "before_pan",
+			"turn": 0
+		},
+		"flame-1": {
+			"asset": "effect:burner_flame",
+			"file": "flame-1.png",
+			"mask": [
+				1434568,
+				552,
+				84
+			],
+			"pivot": [
+				277.0,
+				475.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"seconds": 0.0,
+			"sha256": "b2ede0e16a89f1dcae80a18c3a0fccf89ee60db8b31a74992b8c84eae8de6917",
+			"slot": "before_pan",
+			"turn": 1
+		},
+		"flame-2": {
+			"asset": "effect:burner_flame",
+			"file": "flame-2.png",
+			"mask": [
+				1524384,
+				552,
+				84
+			],
+			"pivot": [
+				277.0,
+				475.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"seconds": 0.0,
+			"sha256": "b2ede0e16a89f1dcae80a18c3a0fccf89ee60db8b31a74992b8c84eae8de6917",
+			"slot": "before_pan",
+			"turn": 2
+		},
+		"flame-3": {
+			"asset": "effect:burner_flame",
+			"file": "flame-3.png",
+			"mask": [
+				1620006,
+				552,
+				84
+			],
+			"pivot": [
+				277.0,
+				475.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"seconds": 0.0,
+			"sha256": "b2ede0e16a89f1dcae80a18c3a0fccf89ee60db8b31a74992b8c84eae8de6917",
+			"slot": "before_pan",
+			"turn": 3
+		},
+		"flowers": {
+			"asset": "scenery:planting_flowers",
+			"file": "flowers.png",
+			"mask": [
+				3011812,
+				506,
+				350
+			],
+			"pivot": [
+				253.0,
+				275.0
+			],
+			"pocket": 3,
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "7901c9fc9883af175382b598681be76f83ccf9c3de7cac3b6fa73d245aa05139"
+		},
+		"foam-0": {
+			"asset": "effect:sink_foam",
+			"center": [
+				-12.670000076293945,
+				-12.954999923706055
+			],
+			"file": "foam-0.png",
+			"mask": [
+				1288528,
+				150,
+				93
+			],
+			"outlet": [
+				-8.079999923706055,
+				-40.459999084472656
+			],
+			"pivot": [
+				327.0,
+				253.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				-14.16585922241211,
+				-11.544690132141113
+			],
+			"seconds": 2.0,
+			"sha256": "7b73b18eaf4401c403241f7f588194f610d0e8e451321b29711671734fea2f0e",
+			"slot": "foam",
+			"turn": 0,
+			"water_contact": [
+				-8.079999923706055,
+				-20.650257110595703
+			]
+		},
+		"foam-1": {
+			"asset": "effect:sink_foam",
+			"center": [
+				-14.879999160766602,
+				-29.940000534057617
+			],
+			"file": "foam-1.png",
+			"mask": [
+				1424451,
+				151,
+				67
+			],
+			"outlet": [
+				-8.079999923706055,
+				-48.540000915527344
+			],
+			"pivot": [
+				334.0,
+				567.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				-14.467790603637695,
+				-29.63602066040039
+			],
+			"seconds": 2.0,
+			"sha256": "d5d986a6886083d76b8c1043bd4648d8dc3724a7b6440092db877ae2ff50cc81",
+			"slot": "foam",
+			"turn": 1,
+			"water_contact": [
+				-8.079999923706055,
+				-29.730257034301758
+			]
+		},
+		"foam-2": {
+			"asset": "effect:sink_foam",
+			"center": [
+				14.880001068115234,
+				-29.939998626708984
+			],
+			"file": "foam-2.png",
+			"mask": [
+				1514401,
+				149,
+				67
+			],
+			"outlet": [
+				8.080000877380371,
+				-48.540000915527344
+			],
+			"pivot": [
+				-207.0,
+				562.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				15.483819007873535,
+				-29.380916595458984
+			],
+			"seconds": 2.0,
+			"sha256": "fb7a9b497bbaa90ced8a25a59fe2c7fe6499f83b7f8a80a692ca3c44488c326f",
+			"slot": "foam",
+			"turn": 2,
+			"water_contact": [
+				8.080000877380371,
+				-29.730257034301758
+			]
+		},
+		"foam-3": {
+			"asset": "effect:sink_foam",
+			"center": [
+				12.669999122619629,
+				-12.954999923706055
+			],
+			"file": "foam-3.png",
+			"mask": [
+				1605963,
+				151,
+				93
+			],
+			"outlet": [
+				8.079999923706055,
+				-40.459999084472656
+			],
+			"pivot": [
+				-209.0,
+				250.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				15.689898490905762,
+				-11.256778717041016
+			],
+			"seconds": 2.0,
+			"sha256": "6d8a39990d903d3473880f2aa5839bbbf269dae3b76af5da1557186268f26770",
+			"slot": "foam",
+			"turn": 3,
+			"water_contact": [
+				8.079999923706055,
+				-20.650257110595703
+			]
+		},
+		"legacy-pad": {
+			"asset": "tool:order_pad",
+			"file": "legacy-pad.png",
+			"mask": [
+				699219,
+				182,
+				233
+			],
+			"pivot": [
+				-116.0,
+				567.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "5a7788cb3f3ac8b2e70c1563581f8765795c622ac0ff72acf4cbeec33c30dd96",
+			"slot": "legacy_not_tablet"
+		},
+		"mop-0": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				1.0,
+				0.0
+			],
+			"file": "mop-0.png",
+			"mask": [
+				858961,
+				236,
+				106
+			],
+			"pivot": [
+				118.0,
+				55.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "2817799914cdc6568021d06345938e997e36640e4f8898a9cc71d88b5c444fff",
+			"shaft": false
+		},
+		"mop-1": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				0.7071067690849304,
+				0.7071067690849304
+			],
+			"file": "mop-1.png",
+			"mask": [
+				913647,
+				236,
+				109
+			],
+			"pivot": [
+				118.0,
+				51.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "6e056ec35bfc508c0945d5b28fdb6ab78c2be267f5657b323694f8b00bdb9be0",
+			"shaft": false
+		},
+		"mop-2": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				-4.371138828673793e-08,
+				1.0
+			],
+			"file": "mop-2.png",
+			"mask": [
+				964297,
+				236,
+				112
+			],
+			"pivot": [
+				118.0,
+				51.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "244337ca3044ab5f5f2c60619c64b828abf718eb4ad4d8635d17d33a076d74bc",
+			"shaft": false
+		},
+		"mop-3": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				-0.7071067690849304,
+				0.7071067690849304
+			],
+			"file": "mop-3.png",
+			"mask": [
+				1020399,
+				236,
+				127
+			],
+			"pivot": [
+				118.0,
+				51.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "b9071dd7a13b4b60e9be7dbf2f14c66c8f0c17dfd68444c93cb5bd0e597ddef8",
+			"shaft": false
+		},
+		"mop-4": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				-1.0,
+				-8.742277657347586e-08
+			],
+			"file": "mop-4.png",
+			"mask": [
+				1061907,
+				236,
+				106
+			],
+			"pivot": [
+				118.0,
+				51.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "2e42c6773038417040ff570f7d858ea42a55baf013726fde8fb19038a5a4fde0",
+			"shaft": false
+		},
+		"mop-5": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				-0.7071068286895752,
+				-0.7071067094802856
+			],
+			"file": "mop-5.png",
+			"mask": [
+				1116593,
+				236,
+				109
+			],
+			"pivot": [
+				118.0,
+				58.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "3a880cb39dac2990619ad7cb66bb436832c9ba0da156110549efa118f3537d24",
+			"shaft": false
+		},
+		"mop-6": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				1.1924880638503055e-08,
+				-1.0
+			],
+			"file": "mop-6.png",
+			"mask": [
+				1167243,
+				236,
+				112
+			],
+			"pivot": [
+				118.0,
+				61.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "8a27200197f414c2918185d83ad2e564e8c51dee4daa9a5a1ee01ce14db8a27a",
+			"shaft": false
+		},
+		"mop-7": {
+			"anchor": "brush",
+			"asset": "tool:mop",
+			"axis": [
+				0.7071066498756409,
+				-0.70710688829422
+			],
+			"file": "mop-7.png",
+			"mask": [
+				1223345,
+				236,
+				127
+			],
+			"pivot": [
+				118.0,
+				76.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "53a8cc5e83e1e3c91ebb22049570d8c1cf6a5018cb309d051f28c8e6be92c09f",
+			"shaft": false
+		},
+		"parking_columnar": {
+			"asset": "tree:parking_columnar",
+			"factor": 0.9,
+			"file": "parking_columnar.png",
+			"ground": [
+				16.0,
+				-6.400000095367432
+			],
+			"mask": [
+				16050141,
+				1078,
+				2725
+			],
+			"occlusion": "local",
+			"pivot": [
+				530.0,
+				2570.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "2852629f0f0e8354e737f3293690ffb33a0e2661f6447d0ae6f18c91578c4ac4",
+			"shape": "columnar",
+			"tree_id": "parking_columnar"
+		},
+		"pour-0": {
+			"asset": "effect:juice_fill_stream",
+			"file": "pour-0.png",
+			"includes": "cup",
+			"mask": [
+				1348846,
+				172,
+				245
+			],
+			"phase": 0.5,
+			"pivot": [
+				120.0,
+				450.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "143d06f0cb759a9ecf1eb10bbfcba332ee4e2569e24dd27d1ebfb561b111d362",
+			"turn": 0
+		},
+		"pour-3": {
+			"asset": "effect:juice_fill_stream",
+			"file": "pour-3.png",
+			"includes": "cup",
+			"mask": [
+				1666374,
+				171,
+				245
+			],
+			"phase": 0.5,
+			"pivot": [
+				-174.0,
+				554.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "2b5d5662aa1852491ca8d2b0db121042629666d292b397e3b178abeb8cdbd155",
+			"turn": 3
+		},
+		"shrub": {
+			"asset": "scenery:planting_shrub",
+			"file": "shrub.png",
+			"mask": [
+				2535909,
+				731,
+				381
+			],
+			"pivot": [
+				355.0,
+				296.0
+			],
+			"pocket": 1,
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "0e56a13b969db1fdd30e4204440b88ce2bc4acb7551568e90839998f35ae7fbd"
+		},
+		"spill": {
+			"asset": "effect:floor_spill",
+			"file": "spill.png",
+			"mask": [
+				1708269,
+				1201,
+				519
+			],
+			"pivot": [
+				591.0,
+				268.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"seed": 47,
+			"sha256": "e2080fb7b104332f20e02d460283361ec7ac1e9875baf46b8c3e5cd0e6f0bbfa"
+		},
+		"spoon--1": {
+			"anchor": "hand",
+			"asset": "utensil:dining_spoon",
+			"bite": -1,
+			"file": "spoon--1.png",
+			"grip": "white",
+			"mask": [
+				741625,
+				230,
+				92
+			],
+			"pivot": [
+				46.0,
+				46.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "b9019f3287267fcbd1a82a4cbf226389708206e1a86b73e70ce0eee516751d1c",
+			"tip": [
+				8,
+				0
+			]
+		},
+		"spoon-0": {
+			"anchor": "hand",
+			"asset": "utensil:dining_spoon",
+			"bite": 0,
+			"file": "spoon-0.png",
+			"grip": "white",
+			"mask": [
+				762785,
+				230,
+				92
+			],
+			"pivot": [
+				46.0,
+				46.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "ac7b6cdbdce50dc8f072feaa561fdf74dab5e66c0237c3d77e25e82d8dac091c",
+			"tip": [
+				8,
+				0
+			]
+		},
+		"spoon-1": {
+			"anchor": "hand",
+			"asset": "utensil:dining_spoon",
+			"bite": 1,
+			"file": "spoon-1.png",
+			"grip": "white",
+			"mask": [
+				783945,
+				230,
+				92
+			],
+			"pivot": [
+				46.0,
+				46.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "740669582b3e4cfc129f47a88107a0fe4f8117d71919116b8cee1592485547f9",
+			"tip": [
+				8,
+				0
+			]
+		},
+		"spoon-2": {
+			"anchor": "hand",
+			"asset": "utensil:dining_spoon",
+			"bite": 2,
+			"file": "spoon-2.png",
+			"grip": "white",
+			"mask": [
+				805105,
+				230,
+				92
+			],
+			"pivot": [
+				46.0,
+				46.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "e0f23a5b1b334a20d5298084822cc80a759bfed026d3a39472754a4343fdb75b",
+			"tip": [
+				8,
+				0
+			]
+		},
+		"spoon-3": {
+			"anchor": "hand",
+			"asset": "utensil:dining_spoon",
+			"bite": 3,
+			"file": "spoon-3.png",
+			"grip": "white",
+			"mask": [
+				826265,
+				230,
+				92
+			],
+			"pivot": [
+				46.0,
+				46.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "61e564e64ab1092b6d274a3fcf26c17cc891c5d38962a2d20acefff828b80116",
+			"tip": [
+				8,
+				0
+			]
+		},
+		"street_oak": {
+			"asset": "tree:street_oak",
+			"factor": 0.86,
+			"file": "street_oak.png",
+			"ground": [
+				-13.100000381469727,
+				1.5
+			],
+			"mask": [
+				3188912,
+				1508,
+				2278
+			],
+			"occlusion": "street",
+			"pivot": [
+				765.0,
+				2098.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "085d9edfd1ab994ea890925be2c9372096638bbc96c1b9861db934b502f4c799",
+			"shape": "oak",
+			"tree_id": "street_oak"
+		},
+		"water-0": {
+			"asset": "effect:sink_water_stream",
+			"center": [
+				-12.670000076293945,
+				-12.954999923706055
+			],
+			"file": "water-0.png",
+			"mask": [
+				1253317,
+				97,
+				363
+			],
+			"outlet": [
+				-8.079999923706055,
+				-40.459999084472656
+			],
+			"pivot": [
+				187.0,
+				719.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				-14.16585922241211,
+				-11.544690132141113
+			],
+			"seconds": 2.0,
+			"sha256": "081fde04c254519bc07b6ade6ce122e30c63bda7fc63f2b56f22e2c5fde1757c",
+			"slot": "water",
+			"turn": 0,
+			"water_contact": [
+				-8.079999923706055,
+				-20.650257110595703
+			]
+		},
+		"water-1": {
+			"asset": "effect:sink_water_stream",
+			"center": [
+				-14.879999160766602,
+				-29.940000534057617
+			],
+			"file": "water-1.png",
+			"mask": [
+				1390986,
+				97,
+				345
+			],
+			"outlet": [
+				-8.079999923706055,
+				-48.540000915527344
+			],
+			"pivot": [
+				187.0,
+				864.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				-14.467790603637695,
+				-29.63602066040039
+			],
+			"seconds": 2.0,
+			"sha256": "58ac99aee653d8cda71c82a10542d7d3c9b680450306429dec8cbcf316a43a11",
+			"slot": "water",
+			"turn": 1,
+			"water_contact": [
+				-8.079999923706055,
+				-29.730257034301758
+			]
+		},
+		"water-2": {
+			"asset": "effect:sink_water_stream",
+			"center": [
+				14.880001068115234,
+				-29.939998626708984
+			],
+			"file": "water-2.png",
+			"mask": [
+				1480936,
+				97,
+				345
+			],
+			"outlet": [
+				8.080000877380371,
+				-48.540000915527344
+			],
+			"pivot": [
+				-104.0,
+				864.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				15.483819007873535,
+				-29.380916595458984
+			],
+			"seconds": 2.0,
+			"sha256": "f5c64c7d43e71a609b4ecc109117ef0f47d045895274759761b51ddab5fcebbe",
+			"slot": "water",
+			"turn": 2,
+			"water_contact": [
+				8.080000877380371,
+				-29.730257034301758
+			]
+		},
+		"water-3": {
+			"asset": "effect:sink_water_stream",
+			"center": [
+				12.669999122619629,
+				-12.954999923706055
+			],
+			"file": "water-3.png",
+			"mask": [
+				1570752,
+				97,
+				363
+			],
+			"outlet": [
+				8.079999923706055,
+				-40.459999084472656
+			],
+			"pivot": [
+				-104.0,
+				719.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"scrub": [
+				15.689898490905762,
+				-11.256778717041016
+			],
+			"seconds": 2.0,
+			"sha256": "734f8dc0809a6dece22fefd16c20887c4ece299fade6f39ae7da34e1aa9f8203",
+			"slot": "water",
+			"turn": 3,
+			"water_contact": [
+				8.079999923706055,
+				-20.650257110595703
+			]
+		}
+	},
+	"revision": "dd87ef12aae16aea5dbea6333d526601ae626c0a",
+	"scale": 18,
+	"steam": [
+		{
+			"asset": "effect:stove_steam",
+			"file": "steam-0.res",
+			"sha256": "3fcf8d2194b809f36837aa50671105a132cde19de701d802a82cbe723208bafe"
+		},
+		{
+			"asset": "effect:stove_steam",
+			"file": "steam-1.res",
+			"sha256": "897a9c9d54e85d5526d84a7d6320a9e3ee5f8fac78285440180383b4df247e27"
+		}
+	]
+}

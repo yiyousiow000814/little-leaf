@@ -1,0 +1,2014 @@
+{
+  "expected": "9ca5a82aaffa265623bf38a8885508ad1478950371d9e32d2ce424e2d316d23a",
+  "actual": "9ca5a82aaffa265623bf38a8885508ad1478950371d9e32d2ce424e2d316d23a",
+  "actions": {
+    "carrying_dishes": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "collecting",
+              "exit": "dropping_dishes",
+              "start": 9433,
+              "end": 9665,
+              "phase": [
+                0.0,
+                0.0
+              ],
+              "visual": [
+                "carrying_dishes"
+              ],
+              "contact_ticks": 0
+            },
+            {
+              "key": "staff_1",
+              "entry": "collecting",
+              "exit": null,
+              "start": 12929,
+              "end": 13110,
+              "phase": [
+                0.0,
+                0.0
+              ],
+              "visual": [
+                "carrying_dishes"
+              ],
+              "contact_ticks": 0
+            }
+          ],
+          "sockets": {
+            "carry": 415,
+            "tablet": 415
+          },
+          "directions": {
+            "front/right": 332,
+            "back/right": 83
+          },
+          "payloads": {
+            "dishes/none": 415
+          },
+          "split": 0,
+          "max_near_arm": 10.500001280253214,
+          "leg_error": 7.518421547558773e-07,
+          "max_grip_delta": 4.071647256951141,
+          "branch_examples": {
+            "carry": {
+              "sample": 9433,
+              "pose": [
+                -0.5,
+                -18.0
+              ]
+            },
+            "tablet": {
+              "sample": 9433,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        },
+        "cleanup": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "collecting",
+              "exit": "dropping_dishes",
+              "start": 37,
+              "end": 137,
+              "phase": [
+                0.0,
+                0.0
+              ],
+              "visual": [
+                "carrying_dishes"
+              ],
+              "contact_ticks": 0
+            }
+          ],
+          "sockets": {
+            "carry": 101,
+            "tablet": 101
+          },
+          "directions": {
+            "front/right": 79,
+            "front/left": 11,
+            "back/right": 11
+          },
+          "payloads": {
+            "dishes/none": 101
+          },
+          "split": 0,
+          "max_near_arm": 10.500000665912943,
+          "leg_error": 0,
+          "max_grip_delta": 13.520824399405235,
+          "branch_examples": {
+            "carry": {
+              "sample": 37,
+              "pose": [
+                17.0,
+                -23.0
+              ]
+            },
+            "tablet": {
+              "sample": 37,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  0.0,
+                  0.0
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "carrying_drink": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "collecting_drink",
+              "exit": "serving",
+              "start": 7257,
+              "end": 7455,
+              "phase": [
+                0.0,
+                0.0
+              ],
+              "visual": [
+                "carrying_drink"
+              ],
+              "contact_ticks": 0
+            },
+            {
+              "key": "staff_1",
+              "entry": "collecting_drink",
+              "exit": "serving",
+              "start": 10820,
+              "end": 10984,
+              "phase": [
+                0.0,
+                0.0
+              ],
+              "visual": [
+                "carrying_drink"
+              ],
+              "contact_ticks": 0
+            }
+          ],
+          "sockets": {
+            "carry": 364,
+            "tablet": 364
+          },
+          "directions": {
+            "back/left": 265,
+            "front/left": 99
+          },
+          "payloads": {
+            "drink/none": 364
+          },
+          "split": 0,
+          "max_near_arm": 10.500001280253214,
+          "leg_error": 7.218965798472254e-07,
+          "max_grip_delta": 9.280041300157146,
+          "branch_examples": {
+            "carry": {
+              "sample": 7257,
+              "pose": [
+                -11.5,
+                -17.0
+              ]
+            },
+            "tablet": {
+              "sample": 7257,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "carrying_plate": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "collecting_plate",
+              "exit": "serving",
+              "start": 6593,
+              "end": 6757,
+              "phase": [
+                0.0,
+                0.0
+              ],
+              "visual": [
+                "carrying_plate"
+              ],
+              "contact_ticks": 0
+            },
+            {
+              "key": "staff_1",
+              "entry": "collecting_plate",
+              "exit": "serving",
+              "start": 10223,
+              "end": 10354,
+              "phase": [
+                0.0,
+                0.0
+              ],
+              "visual": [
+                "carrying_plate"
+              ],
+              "contact_ticks": 0
+            }
+          ],
+          "sockets": {
+            "carry": 297,
+            "tablet": 297
+          },
+          "directions": {
+            "back/left": 198,
+            "front/left": 99
+          },
+          "payloads": {
+            "covered_plate/none": 297
+          },
+          "split": 0,
+          "max_near_arm": 10.500001280253214,
+          "leg_error": 6.963060581455238e-07,
+          "max_grip_delta": 9.280041300157146,
+          "branch_examples": {
+            "carry": {
+              "sample": 6593,
+              "pose": [
+                -11.5,
+                -17.0
+              ]
+            },
+            "tablet": {
+              "sample": 6593,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "collecting": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "carrying_dishes",
+              "start": 9388,
+              "end": 9432,
+              "phase": [
+                0.022222222222222223,
+                1.0
+              ],
+              "visual": [
+                "collecting"
+              ],
+              "contact_ticks": 16
+            },
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "carrying_dishes",
+              "start": 12884,
+              "end": 12928,
+              "phase": [
+                0.022222222222222223,
+                1.0
+              ],
+              "visual": [
+                "collecting"
+              ],
+              "contact_ticks": 16
+            }
+          ],
+          "sockets": {
+            "carry": 90,
+            "tablet": 90
+          },
+          "directions": {
+            "front/left": 45,
+            "back/left": 45
+          },
+          "payloads": {
+            "none/none": 58,
+            "dishes/none": 32
+          },
+          "split": 45,
+          "max_near_arm": 10.500000819879991,
+          "leg_error": 6.498282161260249e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 9388,
+              "pose": [
+                2.0,
+                -18.0
+              ]
+            },
+            "tablet": {
+              "sample": 9388,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        },
+        "cleanup": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "carrying_dishes",
+              "start": 22,
+              "end": 36,
+              "phase": [
+                0.06666666666666667,
+                1.0
+              ],
+              "visual": [
+                "collecting"
+              ],
+              "contact_ticks": 6
+            }
+          ],
+          "sockets": {
+            "carry": 15,
+            "tablet": 15
+          },
+          "directions": {
+            "front/left": 15
+          },
+          "payloads": {
+            "none/none": 9,
+            "dishes/none": 6
+          },
+          "split": 15,
+          "max_near_arm": 10.499999943314963,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 22,
+              "pose": [
+                17.0,
+                -23.0
+              ]
+            },
+            "tablet": {
+              "sample": 22,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  0.0,
+                  0.0
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "collecting_drink": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "preparing_drink",
+              "exit": "carrying_drink",
+              "start": 7215,
+              "end": 7256,
+              "phase": [
+                0.02380952380952381,
+                1.0
+              ],
+              "visual": [
+                "collecting_drink"
+              ],
+              "contact_ticks": 15
+            },
+            {
+              "key": "staff_1",
+              "entry": "preparing_drink",
+              "exit": "carrying_drink",
+              "start": 10778,
+              "end": 10819,
+              "phase": [
+                0.02380952380952381,
+                1.0
+              ],
+              "visual": [
+                "collecting_drink"
+              ],
+              "contact_ticks": 15
+            }
+          ],
+          "sockets": {
+            "carry": 84,
+            "tablet": 84
+          },
+          "directions": {
+            "back/right": 84
+          },
+          "payloads": {
+            "none/none": 54,
+            "drink/none": 30
+          },
+          "split": 0,
+          "max_near_arm": 10.484338689510723,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 7215,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            },
+            "tablet": {
+              "sample": 7215,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "collecting_plate": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "carrying_plate",
+              "start": 6551,
+              "end": 6592,
+              "phase": [
+                0.02380952380952381,
+                1.0
+              ],
+              "visual": [
+                "collecting_plate"
+              ],
+              "contact_ticks": 15
+            },
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "carrying_plate",
+              "start": 10181,
+              "end": 10222,
+              "phase": [
+                0.02380952380952381,
+                1.0
+              ],
+              "visual": [
+                "collecting_plate"
+              ],
+              "contact_ticks": 15
+            }
+          ],
+          "sockets": {
+            "carry": 84,
+            "pickup": 84,
+            "tablet": 84
+          },
+          "directions": {
+            "back/right": 84
+          },
+          "payloads": {
+            "none/none": 54,
+            "covered_plate/none": 30
+          },
+          "split": 0,
+          "max_near_arm": 10.610787735750078,
+          "leg_error": 7.129873829114786e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 6551,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            },
+            "pickup": {
+              "sample": 6551,
+              "pose": {
+                "contact": 0.0,
+                "contact_error": 27.803314208984375,
+                "elbow": [
+                  6.6776933670043945,
+                  -18.50945281982422
+                ],
+                "hand": [
+                  13.0,
+                  -17.0
+                ],
+                "plate": [
+                  17.0,
+                  -19.0
+                ],
+                "plate_error": 33.089759826660156,
+                "plate_target": [
+                  38.91223907470703,
+                  -43.79487609863281
+                ],
+                "shoulder": [
+                  7.0,
+                  -24.0
+                ],
+                "target": [
+                  29.73223876953125,
+                  -39.20487594604492
+                ],
+                "use_near": true
+              }
+            },
+            "tablet": {
+              "sample": 6551,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        },
+        "legacy_save": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": null,
+              "start": 7156,
+              "end": 7183,
+              "phase": [
+                0.02380952380952381,
+                0.6666666666666666
+              ],
+              "visual": [
+                "collecting_plate"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 28,
+            "tablet": 28
+          },
+          "directions": {
+            "back/right": 28
+          },
+          "payloads": {
+            "none/none": 27,
+            "plate/none": 1
+          },
+          "split": 0,
+          "max_near_arm": 10.500000819879991,
+          "leg_error": 7.076406554062942e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 7156,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            },
+            "tablet": {
+              "sample": 7156,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "disposing_trash": {
+      "status": "UNKNOWN",
+      "observations": {
+        "cleanup": {
+          "intervals": [
+            {
+              "key": "staff_2",
+              "entry": "standby",
+              "exit": "standby",
+              "start": 1401,
+              "end": 1418,
+              "phase": [
+                0.05555555555555556,
+                1.0
+              ],
+              "visual": [
+                "disposing_trash"
+              ],
+              "contact_ticks": 7
+            }
+          ],
+          "sockets": {
+            "carry": 18,
+            "disposal": 18
+          },
+          "directions": {
+            "front/right": 18
+          },
+          "payloads": {
+            "none/dustpan": 18
+          },
+          "split": 0,
+          "max_near_arm": 10.49999981186565,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 1401,
+              "pose": [
+                17.0,
+                -23.0
+              ]
+            },
+            "disposal": {
+              "sample": 1401,
+              "pose": {
+                "axis": [
+                  0.9995115399360657,
+                  0.031251583248376846
+                ],
+                "hand": [
+                  -5.9552106857299805,
+                  -13.552109718322754
+                ],
+                "pan": [
+                  3.82114315032959,
+                  -6.243013381958008
+                ]
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "dropping_dishes": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "carrying_dishes",
+              "exit": "walking",
+              "start": 9666,
+              "end": 9710,
+              "phase": [
+                0.022222222222222223,
+                1.0
+              ],
+              "visual": [
+                "dropping_dishes"
+              ],
+              "contact_ticks": 16
+            }
+          ],
+          "sockets": {
+            "carry": 45,
+            "drop": 45,
+            "tablet": 45
+          },
+          "directions": {
+            "back/right": 45
+          },
+          "payloads": {
+            "dishes/none": 29,
+            "none/none": 16
+          },
+          "split": 0,
+          "max_near_arm": 10.479999542236328,
+          "leg_error": 5.92700866164364e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 9666,
+              "pose": [
+                3.493839740753174,
+                -17.86419677734375
+              ]
+            },
+            "drop": {
+              "sample": 9666,
+              "pose": {
+                "far": {
+                  "elbow": [
+                    -0.7719151973724365,
+                    -26.02079963684082
+                  ],
+                  "error": 0.0,
+                  "hand": [
+                    -2.2782745361328125,
+                    -20.991548538208008
+                  ],
+                  "shoulder": [
+                    -6.0,
+                    -26.5
+                  ],
+                  "target": [
+                    -2.2782745361328125,
+                    -20.991548538208008
+                  ]
+                },
+                "held": true,
+                "near": {
+                  "elbow": [
+                    2.7115182876586914,
+                    -20.97156524658203
+                  ],
+                  "error": 0.0,
+                  "hand": [
+                    7.559307098388672,
+                    -22.986865997314453
+                  ],
+                  "shoulder": [
+                    7.0,
+                    -24.0
+                  ],
+                  "target": [
+                    7.559307098388672,
+                    -22.986865997314453
+                  ]
+                }
+              }
+            },
+            "tablet": {
+              "sample": 9666,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        },
+        "cleanup": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "carrying_dishes",
+              "exit": "walking",
+              "start": 138,
+              "end": 152,
+              "phase": [
+                0.06666666666666667,
+                1.0
+              ],
+              "visual": [
+                "dropping_dishes"
+              ],
+              "contact_ticks": 6
+            }
+          ],
+          "sockets": {
+            "carry": 15,
+            "drop": 15,
+            "tablet": 15
+          },
+          "directions": {
+            "back/right": 15
+          },
+          "payloads": {
+            "dishes/none": 9,
+            "none/none": 6
+          },
+          "split": 0,
+          "max_near_arm": 10.479999698647596,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 138,
+              "pose": [
+                17.0,
+                -23.0
+              ]
+            },
+            "drop": {
+              "sample": 138,
+              "pose": {
+                "far": {
+                  "elbow": [
+                    -0.7567918300628662,
+                    -26.233036041259766
+                  ],
+                  "error": 0.0,
+                  "hand": [
+                    -3.4381561279296875,
+                    -21.71941566467285
+                  ],
+                  "shoulder": [
+                    -6.0,
+                    -26.5
+                  ],
+                  "target": [
+                    -3.4381561279296875,
+                    -21.71941566467285
+                  ]
+                },
+                "held": true,
+                "near": {
+                  "elbow": [
+                    4.451723575592041,
+                    -28.59007453918457
+                  ],
+                  "error": 0.0,
+                  "hand": [
+                    6.399425506591797,
+                    -23.714733123779297
+                  ],
+                  "shoulder": [
+                    7.0,
+                    -24.0
+                  ],
+                  "target": [
+                    6.399425506591797,
+                    -23.714733123779297
+                  ]
+                }
+              }
+            },
+            "tablet": {
+              "sample": 138,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  0.0,
+                  0.0
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "mopping": {
+      "status": "UNKNOWN",
+      "observations": {
+        "cleanup": {
+          "intervals": [
+            {
+              "key": "staff_2",
+              "entry": "sweeping",
+              "exit": "walking",
+              "start": 39,
+              "end": 68,
+              "phase": [
+                0.03333333333333333,
+                1.0
+              ],
+              "visual": [
+                "mopping"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 30,
+            "floor": 30
+          },
+          "directions": {
+            "front/left": 30
+          },
+          "payloads": {
+            "none/mop": 30
+          },
+          "split": 0,
+          "max_near_arm": 10.500000904074291,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 39,
+              "pose": [
+                17.0,
+                -23.0
+              ]
+            },
+            "floor": {
+              "sample": 39,
+              "pose": {
+                "axis": [
+                  0.911921501159668,
+                  0.41036465764045715
+                ],
+                "brush": [
+                  6.733582496643066,
+                  9.532386779785156
+                ],
+                "far_hand": [
+                  10.379899978637695,
+                  -16.957124710083008
+                ],
+                "near_hand": [
+                  2.518329620361328,
+                  -19.567012786865234
+                ],
+                "pan": [
+                  10.819191932678223,
+                  11.370911598205566
+                ],
+                "shaft_top": [
+                  1.6581652164459229,
+                  -25.505035400390625
+                ]
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "placing_plate": {
+      "status": "UNKNOWN",
+      "observations": {
+        "legacy_save": {
+          "intervals": [
+            {
+              "key": "staff_0",
+              "entry": "carrying_to_pass",
+              "exit": "walking",
+              "start": 6876,
+              "end": 6923,
+              "phase": [
+                0.020833333333333332,
+                1.0
+              ],
+              "visual": [
+                "placing_plate"
+              ],
+              "contact_ticks": 17
+            }
+          ],
+          "sockets": {
+            "carry": 48
+          },
+          "directions": {
+            "front/left": 48
+          },
+          "payloads": {
+            "plate/none": 31,
+            "none/none": 17
+          },
+          "split": 48,
+          "max_near_arm": 10.500000646696275,
+          "leg_error": 6.013532729554072e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 6876,
+              "pose": [
+                11.506159782409668,
+                -17.13580322265625
+              ]
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "plating": {
+      "status": "UNKNOWN",
+      "observations": {
+        "legacy_save": {
+          "intervals": [
+            {
+              "key": "staff_0",
+              "entry": "cooking",
+              "exit": "carrying_to_pass",
+              "start": 6486,
+              "end": 6575,
+              "phase": [
+                0.011111111111111112,
+                1.0
+              ],
+              "visual": [
+                "idle"
+              ],
+              "contact_ticks": 32
+            }
+          ],
+          "sockets": {
+            "carry": 90
+          },
+          "directions": {
+            "back/right": 90
+          },
+          "payloads": {
+            "none/none": 58,
+            "plate/none": 32
+          },
+          "split": 0,
+          "max_near_arm": 10.500000102103167,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 6486,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "preparing_drink": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "collecting_drink",
+              "start": 7005,
+              "end": 7214,
+              "phase": [
+                0.0047619047619047615,
+                1.0
+              ],
+              "visual": [
+                "preparing_drink"
+              ],
+              "contact_ticks": 1
+            },
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "collecting_drink",
+              "start": 10568,
+              "end": 10777,
+              "phase": [
+                0.0047619047619047615,
+                1.0
+              ],
+              "visual": [
+                "preparing_drink"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 420,
+            "tablet": 420
+          },
+          "directions": {
+            "back/right": 420
+          },
+          "payloads": {
+            "none/none": 420
+          },
+          "split": 0,
+          "max_near_arm": 10.50000222346658,
+          "leg_error": 6.380261297067591e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 7005,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            },
+            "tablet": {
+              "sample": 7005,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "preparing_food": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_0",
+              "entry": "standby",
+              "exit": "cooking",
+              "start": 3696,
+              "end": 3785,
+              "phase": [
+                0.011111111111111112,
+                1.0
+              ],
+              "visual": [
+                "idle"
+              ],
+              "contact_ticks": 1
+            },
+            {
+              "key": "staff_0",
+              "entry": "walking",
+              "exit": "cooking",
+              "start": 6624,
+              "end": 6713,
+              "phase": [
+                0.011111111111111112,
+                1.0
+              ],
+              "visual": [
+                "idle"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 180
+          },
+          "directions": {
+            "back/right": 180
+          },
+          "payloads": {
+            "none/none": 180
+          },
+          "split": 0,
+          "max_near_arm": 10.500000912159916,
+          "leg_error": 6.596677817327645e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 3696,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            }
+          }
+        },
+        "legacy_save": {
+          "intervals": [
+            {
+              "key": "staff_0",
+              "entry": "standby",
+              "exit": "cooking",
+              "start": 3696,
+              "end": 3785,
+              "phase": [
+                0.011111111111111112,
+                1.0
+              ],
+              "visual": [
+                "idle"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 90
+          },
+          "directions": {
+            "back/right": 90
+          },
+          "payloads": {
+            "none/none": 90
+          },
+          "split": 0,
+          "max_near_arm": 10.500000705779298,
+          "leg_error": 6.596677817327645e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 3696,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "serving": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "carrying_plate",
+              "exit": "walking",
+              "start": 6758,
+              "end": 6805,
+              "phase": [
+                0.020833333333333332,
+                1.0
+              ],
+              "visual": [
+                "serving"
+              ],
+              "contact_ticks": 17
+            },
+            {
+              "key": "staff_1",
+              "entry": "carrying_drink",
+              "exit": "walking",
+              "start": 7456,
+              "end": 7503,
+              "phase": [
+                0.020833333333333332,
+                1.0
+              ],
+              "visual": [
+                "serving"
+              ],
+              "contact_ticks": 17
+            },
+            {
+              "key": "staff_1",
+              "entry": "carrying_plate",
+              "exit": "walking",
+              "start": 10355,
+              "end": 10402,
+              "phase": [
+                0.020833333333333332,
+                1.0
+              ],
+              "visual": [
+                "serving"
+              ],
+              "contact_ticks": 17
+            },
+            {
+              "key": "staff_1",
+              "entry": "carrying_drink",
+              "exit": "walking",
+              "start": 10985,
+              "end": 11032,
+              "phase": [
+                0.020833333333333332,
+                1.0
+              ],
+              "visual": [
+                "serving"
+              ],
+              "contact_ticks": 17
+            }
+          ],
+          "sockets": {
+            "carry": 192,
+            "tablet": 192
+          },
+          "directions": {
+            "front/left": 96,
+            "back/left": 96
+          },
+          "payloads": {
+            "covered_plate/none": 62,
+            "none/none": 68,
+            "drink/none": 62
+          },
+          "split": 96,
+          "max_near_arm": 10.500000819879991,
+          "leg_error": 6.539672572358768e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 6758,
+              "pose": [
+                11.506159782409668,
+                -17.13580322265625
+              ]
+            },
+            "tablet": {
+              "sample": 6758,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "taking_order": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 3516,
+              "end": 3695,
+              "phase": [
+                0.005555555555555556,
+                1.0
+              ],
+              "visual": [
+                "taking_order"
+              ],
+              "contact_ticks": 1
+            },
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 4043,
+              "end": 4222,
+              "phase": [
+                0.005555555555555556,
+                1.0
+              ],
+              "visual": [
+                "taking_order"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 360,
+            "tablet": 360
+          },
+          "directions": {
+            "front/left": 180,
+            "back/left": 180
+          },
+          "payloads": {
+            "none/notepad": 360
+          },
+          "split": 0,
+          "max_near_arm": 10.500000990574506,
+          "leg_error": 6.206805345243538e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 3516,
+              "pose": [
+                2.0,
+                -18.0
+              ]
+            },
+            "tablet": {
+              "sample": 3516,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -12.026628494262695,
+                  -14.781376838684082
+                ],
+                "ordering": true
+              }
+            }
+          }
+        },
+        "legacy_save": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 3516,
+              "end": 3695,
+              "phase": [
+                0.005555555555555556,
+                1.0
+              ],
+              "visual": [
+                "taking_order"
+              ],
+              "contact_ticks": 1
+            },
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 4043,
+              "end": 4222,
+              "phase": [
+                0.005555555555555556,
+                1.0
+              ],
+              "visual": [
+                "taking_order"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 360,
+            "tablet": 360
+          },
+          "directions": {
+            "front/left": 180,
+            "back/left": 180
+          },
+          "payloads": {
+            "none/notepad": 360
+          },
+          "split": 0,
+          "max_near_arm": 10.500000990574506,
+          "leg_error": 6.206805345243538e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 3516,
+              "pose": [
+                2.0,
+                -18.0
+              ]
+            },
+            "tablet": {
+              "sample": 3516,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -12.026628494262695,
+                  -14.781376838684082
+                ],
+                "ordering": true
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "taking_payment": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_3",
+              "entry": "standby",
+              "exit": "standby",
+              "start": 9263,
+              "end": 9358,
+              "phase": [
+                0.010416666666666666,
+                1.0
+              ],
+              "visual": [
+                "taking_payment"
+              ],
+              "contact_ticks": 1
+            },
+            {
+              "key": "staff_3",
+              "entry": "standby",
+              "exit": "standby",
+              "start": 12832,
+              "end": 12927,
+              "phase": [
+                0.010416666666666666,
+                1.0
+              ],
+              "visual": [
+                "taking_payment"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 192,
+            "payment": 192
+          },
+          "directions": {
+            "back/left": 192
+          },
+          "payloads": {
+            "none/none": 192
+          },
+          "split": 0,
+          "max_near_arm": 10.500002454860692,
+          "leg_error": 6.621313630716941e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 9263,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            },
+            "payment": {
+              "sample": 9263,
+              "pose": {
+                "contact": false,
+                "hand": [
+                  8.04478931427002,
+                  -13.552109718322754
+                ],
+                "length": 10.5,
+                "target": [
+                  21.705013275146484,
+                  -37.85247802734375
+                ],
+                "use_near": true
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "washing": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_2",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 9728,
+              "end": 10927,
+              "phase": [
+                0.0008333333333333333,
+                1.0
+              ],
+              "visual": [
+                "washing"
+              ],
+              "contact_ticks": 1200
+            }
+          ],
+          "sockets": {
+            "carry": 1200,
+            "wash": 1199
+          },
+          "directions": {
+            "back/right": 1200
+          },
+          "payloads": {
+            "none/none": 1200
+          },
+          "split": 0,
+          "max_near_arm": 10.500000852017374,
+          "leg_error": 6.132713270545764e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 9728,
+              "pose": [
+                13.0,
+                -17.0
+              ]
+            },
+            "wash": {
+              "sample": 9728,
+              "pose": {
+                "contact": false,
+                "far": {
+                  "elbow": [
+                    -0.9855539798736572,
+                    -28.0549373626709
+                  ],
+                  "error": 17.785018920898438,
+                  "hand": [
+                    4.182211875915527,
+                    -28.980514526367188
+                  ],
+                  "shoulder": [
+                    -6.0,
+                    -26.5
+                  ],
+                  "target": [
+                    21.461872100830078,
+                    -33.19005584716797
+                  ]
+                },
+                "near": {
+                  "elbow": [
+                    11.783782958984375,
+                    -26.16284942626953
+                  ],
+                  "error": 6.356673717498779,
+                  "hand": [
+                    16.264801025390625,
+                    -28.898353576660156
+                  ],
+                  "shoulder": [
+                    7.0,
+                    -24.0
+                  ],
+                  "target": [
+                    21.88439178466797,
+                    -31.869464874267578
+                  ]
+                },
+                "stage": "scrub",
+                "support": {
+                  "elbow": [
+                    -0.9855539798736572,
+                    -28.0549373626709
+                  ],
+                  "error": 17.785018920898438,
+                  "hand": [
+                    4.182211875915527,
+                    -28.980514526367188
+                  ],
+                  "shoulder": [
+                    -6.0,
+                    -26.5
+                  ],
+                  "target": [
+                    21.461872100830078,
+                    -33.19005584716797
+                  ]
+                },
+                "use_near": true,
+                "work": {
+                  "elbow": [
+                    11.783782958984375,
+                    -26.16284942626953
+                  ],
+                  "error": 6.356673717498779,
+                  "hand": [
+                    16.264801025390625,
+                    -28.898353576660156
+                  ],
+                  "shoulder": [
+                    7.0,
+                    -24.0
+                  ],
+                  "target": [
+                    21.88439178466797,
+                    -31.869464874267578
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "cleanup": {
+          "intervals": [
+            {
+              "key": "staff_2",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 158,
+              "end": 557,
+              "phase": [
+                0.0025,
+                1.0
+              ],
+              "visual": [
+                "washing"
+              ],
+              "contact_ticks": 400
+            }
+          ],
+          "sockets": {
+            "carry": 400,
+            "wash": 399
+          },
+          "directions": {
+            "back/right": 400
+          },
+          "payloads": {
+            "none/none": 400
+          },
+          "split": 0,
+          "max_near_arm": 10.500000852017374,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 158,
+              "pose": [
+                17.0,
+                -23.0
+              ]
+            },
+            "wash": {
+              "sample": 158,
+              "pose": {
+                "contact": false,
+                "far": {
+                  "elbow": [
+                    -0.9849764108657837,
+                    -28.05307388305664
+                  ],
+                  "error": 17.704071044921875,
+                  "hand": [
+                    4.183133125305176,
+                    -28.976730346679688
+                  ],
+                  "shoulder": [
+                    -6.0,
+                    -26.5
+                  ],
+                  "target": [
+                    21.385700225830078,
+                    -33.16072082519531
+                  ]
+                },
+                "near": {
+                  "elbow": [
+                    11.783076286315918,
+                    -26.164409637451172
+                  ],
+                  "error": 6.273420810699463,
+                  "hand": [
+                    16.263200759887695,
+                    -28.90137481689453
+                  ],
+                  "shoulder": [
+                    7.0,
+                    -24.0
+                  ],
+                  "target": [
+                    21.80823516845703,
+                    -31.83538246154785
+                  ]
+                },
+                "stage": "scrub",
+                "support": {
+                  "elbow": [
+                    -0.9849764108657837,
+                    -28.05307388305664
+                  ],
+                  "error": 17.704071044921875,
+                  "hand": [
+                    4.183133125305176,
+                    -28.976730346679688
+                  ],
+                  "shoulder": [
+                    -6.0,
+                    -26.5
+                  ],
+                  "target": [
+                    21.385700225830078,
+                    -33.16072082519531
+                  ]
+                },
+                "use_near": true,
+                "work": {
+                  "elbow": [
+                    11.783076286315918,
+                    -26.164409637451172
+                  ],
+                  "error": 6.273420810699463,
+                  "hand": [
+                    16.263200759887695,
+                    -28.90137481689453
+                  ],
+                  "shoulder": [
+                    7.0,
+                    -24.0
+                  ],
+                  "target": [
+                    21.80823516845703,
+                    -31.83538246154785
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    },
+    "wiping": {
+      "status": "UNKNOWN",
+      "observations": {
+        "service": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 9943,
+              "end": 10014,
+              "phase": [
+                0.01388888888888889,
+                1.0
+              ],
+              "visual": [
+                "wiping"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 72,
+            "tablet": 72,
+            "wipe": 72
+          },
+          "directions": {
+            "front/left": 72
+          },
+          "payloads": {
+            "none/cloth": 72
+          },
+          "split": 72,
+          "max_near_arm": 10.500000994324221,
+          "leg_error": 4.813734904018929e-07,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 9943,
+              "pose": [
+                2.0,
+                -18.0
+              ]
+            },
+            "tablet": {
+              "sample": 9943,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  -10.934192657470703,
+                  -17.2315731048584
+                ],
+                "ordering": false
+              }
+            },
+            "wipe": {
+              "sample": 9943,
+              "pose": {
+                "contact": false,
+                "hand": [
+                  15.379533767700195,
+                  -21.78042984008789
+                ],
+                "use_near": false
+              }
+            }
+          }
+        },
+        "cleanup": {
+          "intervals": [
+            {
+              "key": "staff_1",
+              "entry": "walking",
+              "exit": "walking",
+              "start": 231,
+              "end": 254,
+              "phase": [
+                0.04166666666666667,
+                1.0
+              ],
+              "visual": [
+                "wiping"
+              ],
+              "contact_ticks": 1
+            }
+          ],
+          "sockets": {
+            "carry": 24,
+            "tablet": 24,
+            "wipe": 24
+          },
+          "directions": {
+            "back/left": 24
+          },
+          "payloads": {
+            "none/cloth": 24
+          },
+          "split": 0,
+          "max_near_arm": 10.50000080890564,
+          "leg_error": 0,
+          "max_grip_delta": 0,
+          "branch_examples": {
+            "carry": {
+              "sample": 231,
+              "pose": [
+                17.0,
+                -23.0
+              ]
+            },
+            "tablet": {
+              "sample": 231,
+              "pose": {
+                "contact": false,
+                "enabled": true,
+                "grip": [
+                  0.0,
+                  0.0
+                ],
+                "ordering": false
+              }
+            },
+            "wipe": {
+              "sample": 231,
+              "pose": {
+                "contact": false,
+                "hand": [
+                  15.65490436553955,
+                  -29.944965362548828
+                ],
+                "use_near": true
+              }
+            }
+          }
+        }
+      },
+      "rendered_cycle": "UNKNOWN"
+    }
+  }
+}

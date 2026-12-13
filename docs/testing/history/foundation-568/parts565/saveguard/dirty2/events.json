@@ -1,0 +1,458 @@
+{
+ "idle": [
+  {
+   "action": "idle",
+   "key": "staff_0",
+   "start": 1,
+   "end": 1500,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": null
+  },
+  {
+   "action": "idle",
+   "key": "staff_1",
+   "start": 311,
+   "end": 311,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "standby"
+  }
+ ],
+ "walking": [
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 1,
+   "end": 21,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": "collecting"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 153,
+   "end": 230,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "dropping_dishes",
+   "exit": "wiping"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 255,
+   "end": 310,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "wiping",
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 1,
+   "end": 21,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": "sweeping"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 69,
+   "end": 157,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "mopping",
+   "exit": "washing"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 558,
+   "end": 568,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "washing",
+   "exit": "standby"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 801,
+   "end": 878,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "sweeping"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 904,
+   "end": 983,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "sweeping",
+   "exit": "standby"
+  }
+ ],
+ "collecting": [
+  {
+   "action": "collecting",
+   "key": "staff_1",
+   "start": 22,
+   "end": 36,
+   "phase": [
+    0.06666666666666667,
+    1.0
+   ],
+   "visual": "collecting",
+   "payloads": [
+    "none",
+    "dishes"
+   ],
+   "contact": 6,
+   "split": 15,
+   "entry": "walking",
+   "exit": "carrying_dishes"
+  }
+ ],
+ "carrying_dishes": [
+  {
+   "action": "carrying_dishes",
+   "key": "staff_1",
+   "start": 37,
+   "end": 137,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "carrying_dishes",
+   "payloads": [
+    "dishes"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "collecting",
+   "exit": "dropping_dishes"
+  }
+ ],
+ "dropping_dishes": [
+  {
+   "action": "dropping_dishes",
+   "key": "staff_1",
+   "start": 138,
+   "end": 152,
+   "phase": [
+    0.06666666666666667,
+    1.0
+   ],
+   "visual": "dropping_dishes",
+   "payloads": [
+    "dishes",
+    "none"
+   ],
+   "contact": 6,
+   "split": 0,
+   "entry": "carrying_dishes",
+   "exit": "walking"
+  }
+ ],
+ "wiping": [
+  {
+   "action": "wiping",
+   "key": "staff_1",
+   "start": 231,
+   "end": 254,
+   "phase": [
+    0.04166666666666667,
+    1.0
+   ],
+   "visual": "wiping",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  }
+ ],
+ "standby": [
+  {
+   "action": "standby",
+   "key": "staff_1",
+   "start": 312,
+   "end": 1500,
+   "phase": [
+    0.6660000000000137,
+    0.16999999999966064
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": null
+  },
+  {
+   "action": "standby",
+   "key": "staff_2",
+   "start": 569,
+   "end": 800,
+   "phase": [
+    0.892000000000043,
+    0.739999999999978
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_2",
+   "start": 984,
+   "end": 1400,
+   "phase": [
+    0.21199999999989494,
+    0.539999999999706
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "disposing_trash"
+  },
+  {
+   "action": "standby",
+   "key": "staff_2",
+   "start": 1419,
+   "end": 1500,
+   "phase": [
+    0.6919999999996982,
+    0.3399999999996606
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "disposing_trash",
+   "exit": null
+  },
+  {
+   "action": "standby",
+   "key": "staff_3",
+   "start": 1,
+   "end": 1500,
+   "phase": [
+    0.518,
+    0.5099999999996605
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": null
+  }
+ ],
+ "sweeping": [
+  {
+   "action": "sweeping",
+   "key": "staff_2",
+   "start": 22,
+   "end": 38,
+   "phase": [
+    0.05882352941176471,
+    1.0
+   ],
+   "visual": "sweeping",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "mopping"
+  },
+  {
+   "action": "sweeping",
+   "key": "staff_2",
+   "start": 879,
+   "end": 903,
+   "phase": [
+    0.04,
+    1.0
+   ],
+   "visual": "sweeping",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  }
+ ],
+ "mopping": [
+  {
+   "action": "mopping",
+   "key": "staff_2",
+   "start": 39,
+   "end": 68,
+   "phase": [
+    0.03333333333333333,
+    1.0
+   ],
+   "visual": "mopping",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "sweeping",
+   "exit": "walking"
+  }
+ ],
+ "washing": [
+  {
+   "action": "washing",
+   "key": "staff_2",
+   "start": 158,
+   "end": 557,
+   "phase": [
+    0.0025,
+    1.0
+   ],
+   "visual": "washing",
+   "payloads": [
+    "none"
+   ],
+   "contact": 400,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  }
+ ],
+ "disposing_trash": [
+  {
+   "action": "disposing_trash",
+   "key": "staff_2",
+   "start": 1401,
+   "end": 1418,
+   "phase": [
+    0.05555555555555556,
+    1.0
+   ],
+   "visual": "disposing_trash",
+   "payloads": [
+    "none"
+   ],
+   "contact": 7,
+   "split": 0,
+   "entry": "standby",
+   "exit": "standby"
+  }
+ ]
+}

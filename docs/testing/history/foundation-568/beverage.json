@@ -1,0 +1,74 @@
+{
+  "counts": {
+    "empty": 248,
+    "flow": 588,
+    "full": 472,
+    "hidden_flow": 588,
+    "staff": 120
+  },
+  "errors": [],
+  "frames": 2016,
+  "source": "2dcb260efaa15a55baf1d9d64f185adb0e4e959a",
+  "views": [
+    {
+      "after_split_reach": "",
+      "cup_bottom": [
+        -2.3799996376037598,
+        -14.029999732971191
+      ],
+      "interaction": "original station id, placement and artwork hit mask",
+      "layers": [
+        "beverage_base-0",
+        "beverage_accessories-0",
+        "beverage_machine-0",
+        "@_station_payloads"
+      ],
+      "turn": 0
+    },
+    {
+      "after_split_reach": "foreground-1",
+      "cup_bottom": [
+        -13.9399995803833,
+        -22.190000534057617
+      ],
+      "interaction": "original station id, placement and artwork hit mask",
+      "layers": [
+        "beverage_base-1",
+        "beverage_accessories-1",
+        "@_station_payloads",
+        "beverage_machine-1"
+      ],
+      "turn": 1
+    },
+    {
+      "after_split_reach": "foreground-2",
+      "cup_bottom": [
+        2.3800008296966553,
+        -27.969999313354492
+      ],
+      "interaction": "original station id, placement and artwork hit mask",
+      "layers": [
+        "beverage_base-2",
+        "@_station_payloads",
+        "beverage_machine-2",
+        "beverage_accessories-2"
+      ],
+      "turn": 2
+    },
+    {
+      "after_split_reach": "",
+      "cup_bottom": [
+        13.9399995803833,
+        -19.809999465942383
+      ],
+      "interaction": "original station id, placement and artwork hit mask",
+      "layers": [
+        "beverage_base-3",
+        "beverage_machine-3",
+        "@_station_payloads",
+        "beverage_accessories-3"
+      ],
+      "turn": 3
+    }
+  ]
+}

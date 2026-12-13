@@ -1,0 +1,13 @@
+{
+  "source_game": "fdaa593e77479eb20d2b2a3730d995e3f8bc3268",
+  "scope": "Source bindings only. No display, hit or pose acceptance.",
+  "atlas_requests": 72,
+  "empty": [
+    "stove_controls/1",
+    "stove_controls/2"
+  ],
+  "products": 19,
+  "turns": 76,
+  "dining_assemblies": 20,
+  "observed_body_requests": 30
+}

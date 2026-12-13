@@ -1,0 +1,1454 @@
+{
+ "standby": [
+  {
+   "action": "standby",
+   "key": "staff_0",
+   "start": 1,
+   "end": 3695,
+   "phase": [
+    0.0,
+    0.8506666666663119
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": "preparing_food"
+  },
+  {
+   "action": "standby",
+   "key": "staff_0",
+   "start": 10480,
+   "end": 13110,
+   "phase": [
+    0.94400000000498,
+    0.9573333333438967
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": null
+  },
+  {
+   "action": "standby",
+   "key": "staff_1",
+   "start": 133,
+   "end": 3350,
+   "phase": [
+    0.5219999999999996,
+    0.10066666666636515
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_1",
+   "start": 3863,
+   "end": 3910,
+   "phase": [
+    0.4686666666662891,
+    0.593999999999614
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_1",
+   "start": 4357,
+   "end": 6485,
+   "phase": [
+    0.7859999999995466,
+    0.46066666666589384
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_1",
+   "start": 7805,
+   "end": 9356,
+   "phase": [
+    0.9806666666659716,
+    0.11666666666926417
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_1",
+   "start": 11368,
+   "end": 12953,
+   "phase": [
+    0.4820000000068667,
+    0.7086666666768977
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_2",
+   "start": 201,
+   "end": 3330,
+   "phase": [
+    0.8733333333333322,
+    0.21733333333303406
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_2",
+   "start": 4383,
+   "end": 9829,
+   "phase": [
+    0.025333333332875796,
+    0.5480000000036007
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "walking"
+  },
+  {
+   "action": "standby",
+   "key": "staff_2",
+   "start": 11980,
+   "end": 13110,
+   "phase": [
+    0.28400000000816306,
+    0.2973333333439001
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": null
+  },
+  {
+   "action": "standby",
+   "key": "staff_3",
+   "start": 1,
+   "end": 9396,
+   "phase": [
+    0.51,
+    0.5633333333360149
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": "taking_payment"
+  },
+  {
+   "action": "standby",
+   "key": "staff_3",
+   "start": 9493,
+   "end": 13033,
+   "phase": [
+    0.8220000000028875,
+    0.2620000000103957
+   ],
+   "visual": "standby",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "taking_payment",
+   "exit": "taking_payment"
+  }
+ ],
+ "preparing_food": [
+  {
+   "action": "preparing_food",
+   "key": "staff_0",
+   "start": 3696,
+   "end": 3785,
+   "phase": [
+    0.011111111111111112,
+    1.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "standby",
+   "exit": "cooking"
+  },
+  {
+   "action": "preparing_food",
+   "key": "staff_0",
+   "start": 6624,
+   "end": 6713,
+   "phase": [
+    0.011111111111111112,
+    1.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "cooking"
+  }
+ ],
+ "cooking": [
+  {
+   "action": "cooking",
+   "key": "staff_0",
+   "start": 3786,
+   "end": 6484,
+   "phase": [
+    0.00037037037037037035,
+    0.9996296296296013
+   ],
+   "visual": "cooking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "preparing_food",
+   "exit": "idle"
+  },
+  {
+   "action": "cooking",
+   "key": "staff_0",
+   "start": 6714,
+   "end": 9412,
+   "phase": [
+    0.00037037037037037035,
+    0.9996296296296013
+   ],
+   "visual": "cooking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "preparing_food",
+   "exit": "idle"
+  }
+ ],
+ "idle": [
+  {
+   "action": "idle",
+   "key": "staff_0",
+   "start": 6485,
+   "end": 6592,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "cooking",
+   "exit": "walking"
+  },
+  {
+   "action": "idle",
+   "key": "staff_0",
+   "start": 9413,
+   "end": 9413,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "cooking",
+   "exit": "walking"
+  },
+  {
+   "action": "idle",
+   "key": "staff_0",
+   "start": 9447,
+   "end": 10446,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "idle",
+   "key": "staff_0",
+   "start": 10479,
+   "end": 10479,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "standby"
+  },
+  {
+   "action": "idle",
+   "key": "staff_1",
+   "start": 4356,
+   "end": 4356,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "standby"
+  },
+  {
+   "action": "idle",
+   "key": "staff_1",
+   "start": 11367,
+   "end": 11367,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "standby"
+  },
+  {
+   "action": "idle",
+   "key": "staff_2",
+   "start": 200,
+   "end": 200,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "standby"
+  },
+  {
+   "action": "idle",
+   "key": "staff_2",
+   "start": 4382,
+   "end": 4382,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "standby"
+  },
+  {
+   "action": "idle",
+   "key": "staff_2",
+   "start": 10703,
+   "end": 10987,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "idle",
+   "key": "staff_2",
+   "start": 11979,
+   "end": 11979,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "idle",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": "standby"
+  }
+ ],
+ "walking": [
+  {
+   "action": "walking",
+   "key": "staff_0",
+   "start": 6593,
+   "end": 6623,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "preparing_food"
+  },
+  {
+   "action": "walking",
+   "key": "staff_0",
+   "start": 9414,
+   "end": 9446,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_0",
+   "start": 10447,
+   "end": 10478,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 1,
+   "end": 132,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": "standby"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 3351,
+   "end": 3515,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "taking_order"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 3696,
+   "end": 3862,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "taking_order",
+   "exit": "standby"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 3911,
+   "end": 4042,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "taking_order"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 4223,
+   "end": 4355,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "taking_order",
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 6486,
+   "end": 6550,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "collecting_plate"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 6807,
+   "end": 7105,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "serving",
+   "exit": "preparing_drink"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 7638,
+   "end": 7804,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "serving",
+   "exit": "standby"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 9357,
+   "end": 9521,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "collecting"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 9845,
+   "end": 10076,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "dropping_dishes",
+   "exit": "wiping"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 10149,
+   "end": 10314,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "wiping",
+   "exit": "collecting_plate"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 10537,
+   "end": 10735,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "serving",
+   "exit": "preparing_drink"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 11235,
+   "end": 11366,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "serving",
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_1",
+   "start": 12954,
+   "end": 13085,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "collecting"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 1,
+   "end": 199,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": null,
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 3331,
+   "end": 3663,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "sweeping"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 3715,
+   "end": 4030,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "sweeping",
+   "exit": "sweeping"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 4082,
+   "end": 4381,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "sweeping",
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 9830,
+   "end": 9995,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": "washing"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 10537,
+   "end": 10702,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "washing",
+   "exit": "idle"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 10988,
+   "end": 11153,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "idle",
+   "exit": "washing"
+  },
+  {
+   "action": "walking",
+   "key": "staff_2",
+   "start": 11813,
+   "end": 11978,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "walking",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "washing",
+   "exit": "idle"
+  }
+ ],
+ "taking_order": [
+  {
+   "action": "taking_order",
+   "key": "staff_1",
+   "start": 3516,
+   "end": 3695,
+   "phase": [
+    0.005555555555555556,
+    1.0
+   ],
+   "visual": "taking_order",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "taking_order",
+   "key": "staff_1",
+   "start": 4043,
+   "end": 4222,
+   "phase": [
+    0.005555555555555556,
+    1.0
+   ],
+   "visual": "taking_order",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  }
+ ],
+ "collecting_plate": [
+  {
+   "action": "collecting_plate",
+   "key": "staff_1",
+   "start": 6551,
+   "end": 6592,
+   "phase": [
+    0.02380952380952381,
+    1.0
+   ],
+   "visual": "collecting_plate",
+   "payloads": [
+    "none",
+    "covered_plate"
+   ],
+   "contact": 15,
+   "split": 0,
+   "entry": "walking",
+   "exit": "carrying_plate"
+  },
+  {
+   "action": "collecting_plate",
+   "key": "staff_1",
+   "start": 10315,
+   "end": 10356,
+   "phase": [
+    0.02380952380952381,
+    1.0
+   ],
+   "visual": "collecting_plate",
+   "payloads": [
+    "none",
+    "covered_plate"
+   ],
+   "contact": 15,
+   "split": 0,
+   "entry": "walking",
+   "exit": "carrying_plate"
+  }
+ ],
+ "carrying_plate": [
+  {
+   "action": "carrying_plate",
+   "key": "staff_1",
+   "start": 6593,
+   "end": 6758,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "carrying_plate",
+   "payloads": [
+    "covered_plate"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "collecting_plate",
+   "exit": "serving"
+  },
+  {
+   "action": "carrying_plate",
+   "key": "staff_1",
+   "start": 10357,
+   "end": 10488,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "carrying_plate",
+   "payloads": [
+    "covered_plate"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "collecting_plate",
+   "exit": "serving"
+  }
+ ],
+ "serving": [
+  {
+   "action": "serving",
+   "key": "staff_1",
+   "start": 6759,
+   "end": 6806,
+   "phase": [
+    0.020833333333333332,
+    1.0
+   ],
+   "visual": "serving",
+   "payloads": [
+    "covered_plate",
+    "none"
+   ],
+   "contact": 17,
+   "split": 48,
+   "entry": "carrying_plate",
+   "exit": "walking"
+  },
+  {
+   "action": "serving",
+   "key": "staff_1",
+   "start": 7590,
+   "end": 7637,
+   "phase": [
+    0.020833333333333332,
+    1.0
+   ],
+   "visual": "serving",
+   "payloads": [
+    "drink",
+    "none"
+   ],
+   "contact": 17,
+   "split": 0,
+   "entry": "carrying_drink",
+   "exit": "walking"
+  },
+  {
+   "action": "serving",
+   "key": "staff_1",
+   "start": 10489,
+   "end": 10536,
+   "phase": [
+    0.020833333333333332,
+    1.0
+   ],
+   "visual": "serving",
+   "payloads": [
+    "covered_plate",
+    "none"
+   ],
+   "contact": 17,
+   "split": 0,
+   "entry": "carrying_plate",
+   "exit": "walking"
+  },
+  {
+   "action": "serving",
+   "key": "staff_1",
+   "start": 11187,
+   "end": 11234,
+   "phase": [
+    0.020833333333333332,
+    1.0
+   ],
+   "visual": "serving",
+   "payloads": [
+    "drink",
+    "none"
+   ],
+   "contact": 17,
+   "split": 0,
+   "entry": "carrying_drink",
+   "exit": "walking"
+  }
+ ],
+ "preparing_drink": [
+  {
+   "action": "preparing_drink",
+   "key": "staff_1",
+   "start": 7106,
+   "end": 7315,
+   "phase": [
+    0.0047619047619047615,
+    1.0
+   ],
+   "visual": "preparing_drink",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "collecting_drink"
+  },
+  {
+   "action": "preparing_drink",
+   "key": "staff_1",
+   "start": 10736,
+   "end": 10945,
+   "phase": [
+    0.0047619047619047615,
+    1.0
+   ],
+   "visual": "preparing_drink",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "collecting_drink"
+  }
+ ],
+ "collecting_drink": [
+  {
+   "action": "collecting_drink",
+   "key": "staff_1",
+   "start": 7316,
+   "end": 7357,
+   "phase": [
+    0.02380952380952381,
+    1.0
+   ],
+   "visual": "collecting_drink",
+   "payloads": [
+    "none",
+    "drink"
+   ],
+   "contact": 15,
+   "split": 0,
+   "entry": "preparing_drink",
+   "exit": "carrying_drink"
+  },
+  {
+   "action": "collecting_drink",
+   "key": "staff_1",
+   "start": 10946,
+   "end": 10987,
+   "phase": [
+    0.02380952380952381,
+    1.0
+   ],
+   "visual": "collecting_drink",
+   "payloads": [
+    "none",
+    "drink"
+   ],
+   "contact": 15,
+   "split": 0,
+   "entry": "preparing_drink",
+   "exit": "carrying_drink"
+  }
+ ],
+ "carrying_drink": [
+  {
+   "action": "carrying_drink",
+   "key": "staff_1",
+   "start": 7358,
+   "end": 7589,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "carrying_drink",
+   "payloads": [
+    "drink"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "collecting_drink",
+   "exit": "serving"
+  },
+  {
+   "action": "carrying_drink",
+   "key": "staff_1",
+   "start": 10988,
+   "end": 11186,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "carrying_drink",
+   "payloads": [
+    "drink"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "collecting_drink",
+   "exit": "serving"
+  }
+ ],
+ "collecting": [
+  {
+   "action": "collecting",
+   "key": "staff_1",
+   "start": 9522,
+   "end": 9566,
+   "phase": [
+    0.022222222222222223,
+    1.0
+   ],
+   "visual": "collecting",
+   "payloads": [
+    "none",
+    "dishes"
+   ],
+   "contact": 16,
+   "split": 0,
+   "entry": "walking",
+   "exit": "carrying_dishes"
+  },
+  {
+   "action": "collecting",
+   "key": "staff_1",
+   "start": 13086,
+   "end": 13110,
+   "phase": [
+    0.022222222222222223,
+    0.5555555555555555
+   ],
+   "visual": "collecting",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "walking",
+   "exit": null
+  }
+ ],
+ "carrying_dishes": [
+  {
+   "action": "carrying_dishes",
+   "key": "staff_1",
+   "start": 9567,
+   "end": 9799,
+   "phase": [
+    0.0,
+    0.0
+   ],
+   "visual": "carrying_dishes",
+   "payloads": [
+    "dishes"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "collecting",
+   "exit": "dropping_dishes"
+  }
+ ],
+ "dropping_dishes": [
+  {
+   "action": "dropping_dishes",
+   "key": "staff_1",
+   "start": 9800,
+   "end": 9844,
+   "phase": [
+    0.022222222222222223,
+    1.0
+   ],
+   "visual": "dropping_dishes",
+   "payloads": [
+    "dishes",
+    "none"
+   ],
+   "contact": 16,
+   "split": 0,
+   "entry": "carrying_dishes",
+   "exit": "walking"
+  }
+ ],
+ "wiping": [
+  {
+   "action": "wiping",
+   "key": "staff_1",
+   "start": 10077,
+   "end": 10148,
+   "phase": [
+    0.01388888888888889,
+    1.0
+   ],
+   "visual": "wiping",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  }
+ ],
+ "sweeping": [
+  {
+   "action": "sweeping",
+   "key": "staff_2",
+   "start": 3664,
+   "end": 3714,
+   "phase": [
+    0.0196078431372549,
+    1.0
+   ],
+   "visual": "sweeping",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "sweeping",
+   "key": "staff_2",
+   "start": 4031,
+   "end": 4081,
+   "phase": [
+    0.0196078431372549,
+    1.0
+   ],
+   "visual": "sweeping",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  }
+ ],
+ "washing": [
+  {
+   "action": "washing",
+   "key": "staff_2",
+   "start": 9996,
+   "end": 10536,
+   "phase": [
+    0.0008333333333333333,
+    0.4508333333333347
+   ],
+   "visual": "washing",
+   "payloads": [
+    "none"
+   ],
+   "contact": 541,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  },
+  {
+   "action": "washing",
+   "key": "staff_2",
+   "start": 11154,
+   "end": 11812,
+   "phase": [
+    0.4516666666666681,
+    1.0
+   ],
+   "visual": "washing",
+   "payloads": [
+    "none"
+   ],
+   "contact": 659,
+   "split": 0,
+   "entry": "walking",
+   "exit": "walking"
+  }
+ ],
+ "taking_payment": [
+  {
+   "action": "taking_payment",
+   "key": "staff_3",
+   "start": 9397,
+   "end": 9492,
+   "phase": [
+    0.010416666666666666,
+    1.0
+   ],
+   "visual": "taking_payment",
+   "payloads": [
+    "none"
+   ],
+   "contact": 1,
+   "split": 0,
+   "entry": "standby",
+   "exit": "standby"
+  },
+  {
+   "action": "taking_payment",
+   "key": "staff_3",
+   "start": 13034,
+   "end": 13110,
+   "phase": [
+    0.010416666666666666,
+    0.8020833333333335
+   ],
+   "visual": "taking_payment",
+   "payloads": [
+    "none"
+   ],
+   "contact": 0,
+   "split": 0,
+   "entry": "standby",
+   "exit": null
+  }
+ ]
+}

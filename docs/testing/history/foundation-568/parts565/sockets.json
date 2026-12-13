@@ -1,0 +1,159 @@
+{
+  "manifest": "a43e435214f4f8a09fa42a58e8b80fe4c67743518322d70bada3643b69cb256c",
+  "trace": "saveguard/roles/tablet.json",
+  "units": "unmirrored local art",
+  "views": {
+    "front": {
+      "shoulder": {
+        "local": [
+          4.279999999999999,
+          -25.060000000000002
+        ],
+        "opaque_lower_bounds": {
+          "shirt-0-front-739c7f": 1.8703214687570526,
+          "shirt-0-front-b68b92": 1.8703214687570526,
+          "shirt-0-front-c98e83": 1.8703214687570526,
+          "shirt-0-front-d6b16b": 1.8703214687570526,
+          "shirt-1-front-9cbbbd": 1.8703214687570526,
+          "shirt-1-front-a9b78a": 1.8703214687570526,
+          "shirt-1-front-b99578": 1.8703214687570526,
+          "shirt-1-front-d6b16b": 1.8703214687570526,
+          "shirt-2-front-91b2ad": 1.8703214687570526,
+          "shirt-2-front-9cbbbd": 1.8703214687570526,
+          "shirt-2-front-d6b16b": 1.8703214687570526,
+          "strap-front": 1.1290064152510033
+        },
+        "min_radius": 1.1290064152510033
+      },
+      "approach": {
+        "local": [
+          -7.88,
+          -16.74
+        ],
+        "opaque_lower_bounds": {
+          "case-front-empty": 0.0,
+          "case-front-stowed": 0.0,
+          "strap-front": 1.1256279210620583
+        },
+        "min_radius": 0.0
+      },
+      "case": {
+        "local": [
+          -8.867999999999999,
+          -16.064
+        ],
+        "opaque_lower_bounds": {
+          "case-front-empty": 0.8729623423500742,
+          "case-front-stowed": 0.8729623423500742,
+          "strap-front": 0.5724917359295436
+        },
+        "min_radius": 0.5724917359295436
+      },
+      "grip": 0.9129085964000918,
+      "dwell": [
+        [
+          3586,
+          3587,
+          3588,
+          3589,
+          3590,
+          3591,
+          3592,
+          3593
+        ],
+        [
+          3614,
+          3615,
+          3616,
+          3617,
+          3618
+        ]
+      ],
+      "max_holder_error": 0.0,
+      "max_tip_surface_distance": 9.5367431640625e-07,
+      "tip_local": [
+        2.9999990463256836,
+        -1.2999992370605469
+      ],
+      "tip_opaque_radius": 1.1714458825421443,
+      "mirror": [
+        -1.0
+      ]
+    },
+    "back": {
+      "shoulder": {
+        "local": [
+          3.2899999999999996,
+          -26.91
+        ],
+        "opaque_lower_bounds": {
+          "shirt-0-back-739c7f": 1.8869881354237168,
+          "shirt-0-back-a9b78a": 1.8869881354237168,
+          "shirt-0-back-b68b92": 1.8869881354237168,
+          "shirt-0-back-c98e83": 1.8869881354237168,
+          "shirt-0-back-d6b16b": 1.8869881354237168,
+          "shirt-1-back-9cbbbd": 1.8869881354237168,
+          "shirt-1-back-b99578": 1.8869881354237168,
+          "shirt-2-back-91b2ad": 1.8869881354237168,
+          "shirt-2-back-c98e83": 1.8869881354237168,
+          "strap-back": 1.133171458963452
+        },
+        "min_radius": 1.133171458963452
+      },
+      "approach": {
+        "local": [
+          -7.1899999999999995,
+          -17.39
+        ],
+        "opaque_lower_bounds": {
+          "case-back-empty": 0.14083693626278274,
+          "case-back-stowed": 0.14083693626278274,
+          "strap-back": 1.1256391984544056
+        },
+        "min_radius": 0.14083693626278274
+      },
+      "case": {
+        "local": [
+          -8.0415,
+          -16.616500000000002
+        ],
+        "opaque_lower_bounds": {
+          "case-back-empty": 0.9390299346913786,
+          "case-back-stowed": 0.9390299346913786,
+          "strap-back": 0.5645764254990141
+        },
+        "min_radius": 0.5645764254990141
+      },
+      "grip": 0.9129085964000918,
+      "dwell": [
+        [
+          4113,
+          4114,
+          4115,
+          4116,
+          4117,
+          4118,
+          4119,
+          4120
+        ],
+        [
+          4141,
+          4142,
+          4143,
+          4144,
+          4145
+        ]
+      ],
+      "max_holder_error": 0.0,
+      "max_tip_surface_distance": 3.5948139137979482,
+      "tip_local": [
+        -0.5892379226783788,
+        -1.5001371555027845
+      ],
+      "tip_opaque_radius": 1.8660141798153904,
+      "mirror": [
+        -1.0
+      ]
+    }
+  }
+}

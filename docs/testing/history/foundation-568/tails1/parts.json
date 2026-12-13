@@ -1,0 +1,72 @@
+{
+	"alpha": "premultiplied",
+	"coverage_sha256": "7e920d76d51d46dd275e2072eb69982e171344af0cba401e520d547d0e2c2794",
+	"engine": "4.6.3-stable (official)",
+	"floors": {
+
+	},
+	"gutter": 2,
+	"occluded": [],
+	"parts": {
+		"tail-0-back": {
+			"asset": "species:0",
+			"back": true,
+			"file": "tail-0-back.png",
+			"mask": [
+				0,
+				152,
+				148
+			],
+			"pivot": [
+				112.0,
+				299.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "5b20e73ece8de350b0b4df9ac09337ea64308a0097d581ab6b265b558ae771dc",
+			"slot": "guest_tail",
+			"species": 0
+		},
+		"tail-1-back": {
+			"asset": "species:1",
+			"back": true,
+			"file": "tail-1-back.png",
+			"mask": [
+				22496,
+				354,
+				288
+			],
+			"pivot": [
+				362.0,
+				483.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "d29ea796f4ffa509072c9367b332777628ebc6ad77519117721334235e3c6376",
+			"slot": "guest_tail",
+			"species": 1
+		},
+		"tail-2-back": {
+			"asset": "species:2",
+			"back": true,
+			"file": "tail-2-back.png",
+			"mask": [
+				124448,
+				152,
+				148
+			],
+			"pivot": [
+				112.0,
+				299.0
+			],
+			"replay_filter": "linear",
+			"scale": 18,
+			"sha256": "5b20e73ece8de350b0b4df9ac09337ea64308a0097d581ab6b265b558ae771dc",
+			"slot": "guest_tail",
+			"species": 2
+		}
+	},
+	"revision": "efd7eb5e1ed847e1b2f2ad1f3cbf945727eaecb3",
+	"scale": 18,
+	"steam": []
+}
