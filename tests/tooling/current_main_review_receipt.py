@@ -73,6 +73,30 @@
 # 164 processes, 50,057,649 checks. Storage/UI 1014/707, Mail claim,
 # render and UI 17/75/149. The previous Main pin failed independently.
 # No frozen captures changed. No visual or browser claim from this run.
-CURRENT_MAIN_SHA256 = "10d1075db969076e35c9fa4b3e09f5274e27c1065f400a4218d3ef773d2fedda"
-ENGINE_TESTED_COMMIT = "6ab126d6ecbf2ce2cd9d65b67694e0d79f7af7d5"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084493866"
+# CURRENT_MAIN_SHA256 = "10d1075db969076e35c9fa4b3e09f5274e27c1065f400a4218d3ef773d2fedda"
+# ENGINE_TESTED_COMMIT = "6ab126d6ecbf2ce2cd9d65b67694e0d79f7af7d5"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084493866"
+
+# PR #593 releases a paused pickup pose after a same-ID machine move.
+# Verified nine native shard archives and published digests, attempt 1.
+# The synthetic merge below and 1af39410 share a tree. Godot 4.6.3:
+# 164 headless processes, 50,058,594 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1014/1620, fresh service 206 and layout reconciliation 1350.
+# Merged native summary SHA-256:
+# 99df87fb04309e9a1cff889ba4bd46db8806aa90d5455dab4e1681bb21a17b08.
+# Preflight rejected the old Main pin. No browser or visual claim here.
+# CURRENT_MAIN_SHA256 = "ca67ff5e1800fcd55f564025f1fbed2dfd7fe38e74e59daf1535d5a47655bd5b"
+# ENGINE_TESTED_COMMIT = "4c3217d70457b758dfd9021493bd4fe80093676d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49117566385"
+
+# PR #591 after #593: release the paused pose when a machine goes into Storage.
+# Verified all nine published archive digests and merged the native reports,
+# attempt 1. The synthetic merge below shares the exact tree of f9397bec.
+# Godot 4.6.3: 164 headless processes, 50,058,610 checks. Mail claim/render/UI
+# 17/75/149, Storage/UI 1014/1620, fresh service 206, layout reconciliation 1366.
+# Merged native summary SHA-256:
+# b05f40dfb18227b88dbc20e65680bceeaf2369ba7167b04f33ef2c18496c2eb7.
+# Preflight rejected the previous Main pin. Not a browser or visual receipt.
+CURRENT_MAIN_SHA256 = "2786e96f9f92a8ae197a5275ad9e0b870bb0c0c591ba76f8a13ce4122775d437"
+ENGINE_TESTED_COMMIT = "1e79786fd485add0634e4d017809acde62c4fc83"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49121062383"
