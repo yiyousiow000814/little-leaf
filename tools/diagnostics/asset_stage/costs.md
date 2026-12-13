@@ -5,7 +5,10 @@
 Runtime 6b588d4 on Main 8d2c856 against 688f6d6 on 2ed4b30 (the runtime reported
 at 1ea4531). Same Windows RTX 3090, Godot 4.6.3 OpenGL and 1360 × 880. The
 difference includes Main's paused machine-move fix. No editing occurred in timing.
-Neither opt-in is enabled by default. See [method](INTEGRITY.md) and [rollback](production.md).
+After measurement, 5b349e4 incorporated #591 (paused station removal)
+and #595 (clear buffers on an explicit rebuild). The combined source passed
+333,317 routed Linux checks across 41 processes. The frame timings remain
+bound to the measured revisions. Neither opt-in is enabled by default. See [method](INTEGRITY.md) and [rollback](production.md).
 
 ### Fixed pressure
 
