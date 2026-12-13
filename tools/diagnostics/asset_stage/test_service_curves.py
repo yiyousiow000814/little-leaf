@@ -2,10 +2,21 @@
 from copy import deepcopy
 import unittest
 
+from trace_live import wrap
 from service_curves import TEXTURE, curve, distribution, validate
 
 
 class Curves(unittest.TestCase):
+    def test_service_wrapper_preserves_indentation(self):
+        for indent in (" ", "    ", "\t"):
+            source = "func spawn(id:int)->int:\n"+indent+"return id\n"
+            result = wrap(source, "spawn", 4)
+            self.assertIn("\n"+indent+"return scope_result", result)
+            self.assertTrue(result.endswith("_traced_spawn(id:int)->int:\n"+indent+"return id\n"))
+            for line in result.splitlines():
+                if not line.startswith("func "):
+                    self.assertTrue(line.startswith(indent) and not line[len(indent)].isspace())
+
     def test_uneven_clock(self):
         frames = [10000, 50000, 100000, 110000, 10000]
         result = distribution(frames)

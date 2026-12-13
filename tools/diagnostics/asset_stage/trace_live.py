@@ -41,7 +41,12 @@ def wrap(text, name, slot):
     if returns:
         body.append("\treturn scope_result")
     body.append(header[0].replace("func ", "func _traced_"))
-    return text[:header.start()]+"\n".join(body)+text[header.end():]
+    # Godot requires one indentation style across the entire script.
+    indent = re.match(r"[ \t]+", text[header.end()+1:])
+    if indent is None:
+        raise ValueError("Expected indented body for "+name)
+    wrapper = "\n".join(body).replace("\n\t", "\n"+indent[0])
+    return text[:header.start()]+wrapper+text[header.end():]
 
 DEEP = {
     "main": "_staff_idle_cell _idle_scoped_static_path _build_static_service_path _staff_route _assign_service_job _service_destination _update_ui",
