@@ -31,6 +31,9 @@ var pairs := 0
 # color8 contour. The submitted mesh keeps its actual coverage in local
 # coordinates so the picker can query that same topology without a shader.
 var bundled := false
+# llvmpipe changes edge coverage on projected shadows and compiled shoes.
+# Choose once at setup. Keep the original scalable shadow and shoe commands.
+var native_edges := false
 var shoe_count := 0
 var shoe_surface := ShaderMaterial.new()
 const SHOE_SHADER = """
@@ -187,6 +190,7 @@ static func create(digest: String):
 		candidate.compiled = ProjectSettings.get_setting("little_leaf/render/compiled", false)
 		candidate.background_cache = GroundRanges.new()
 		candidate.background_cache.compiled = candidate.compiled
+		candidate.native_edges = RenderingServer.get_video_adapter_name().to_lower().begins_with("llvmpipe")
 		candidate.packets_enabled = candidate.compiled and ProjectSettings.get_setting("little_leaf/render/packets",false)
 		candidate.bundled = candidate.packets_enabled and ProjectSettings.get_setting("little_leaf/render/bundled",false)
 		if candidate.packets_enabled:
@@ -209,7 +213,7 @@ static func create(digest: String):
 			candidate.cap_material.shader = preload("res://shaders/retained_aa_geometry.gdshader")
 			candidate.cap_material.set_shader_parameter("stroke_width", .7)
 			picker.caps = candidate.cap_material
-			if candidate.bundled:
+			if candidate.bundled and not candidate.native_edges:
 				candidate.shoe_surface.shader = Shader.new()
 				candidate.shoe_surface.shader.code = SHOE_SHADER
 				picker.shoes = candidate.shoe_surface
@@ -663,7 +667,7 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 		var canonical := axis == rest
 		var supported: bool = a.bundled and (axis.is_equal_approx(rest)
 				or axis.is_equal_approx(Vector2(1, -.5 if back else .5).normalized()))
-		if (a.compiled and a._stroke_raster_scale <= 1.0 and (supported or canonical)
+		if (a.compiled and not a.native_edges and a._stroke_raster_scale <= 1.0 and (supported or canonical)
 				and pair_inside(origin + foot, origin + foot, 12)):
 			var joined = shoe_layers[int(near)]
 			# A joined layer owns the full span. Native ranges also store an end.
@@ -1754,7 +1758,7 @@ func _shadow(p: Vector2, size: Vector2, tint: Color) -> bool:
 func ellipse(p: Vector2, size: Vector2, c):
 	if litter_packet != null:
 		_flush_litter()
-	if (bundled and c is Color and c.a < 1.0 and canvas_stream.active and use_native_object_nodes
+	if (bundled and not native_edges and c is Color and c.a < 1.0 and canvas_stream.active and use_native_object_nodes
 			and native_draw_target == null and use_retained_ellipse_geometry and size.x > 1.0 and size.y > 1.0
 			and _plate_transform == Transform2D.IDENTITY and _plate_clip.is_empty()
 			and _stroke_to_raster.x == Vector2.RIGHT and _stroke_to_raster.y == Vector2.DOWN
