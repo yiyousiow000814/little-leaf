@@ -92,3 +92,57 @@ or back slots and witnessed frames. Counts before the last field include
 setup. The last field requires a current rig submission on each measured
 frame in these moving-camera fixtures. Neither these probes nor matched
 films prove pointer release or the absence of timed-only defects.
+
+## Persistent backend review
+
+In an isolated game with the wall and steam files above, set both
+`little_leaf/render/live_cast` and `little_leaf/render/persistent` to true
+before starting the scene. Removing only the second setting returns to Live
+Cast. No exported setting selects either path by default.
+
+Resident character nodes follow role, ID and reach layer. Separate furniture
+parts and rings keep their own identities. Anonymous painter slots remain
+available for duplicate or unidentified entries and edit previews. Stale
+residents are checked every 60 presentation frames after a 60-frame grace
+period. The displayed tree still drives picking. Interior limb endpoints
+share two-instance meshes, with individual cap commands near viewport edges
+to preserve the original culling and antialiasing. Ground packets preserve
+the original contiguous index order and change visibility on camera changes.
+The game still computes depth, visits the world and draws unsupported details
+through the original artist. This does not provide a complete sprite renderer.
+
+Reproduce from a full checkout with Godot 4.6.3 stable on PATH (or set
+`GODOT_BIN`), Python 3.11+, NumPy and Pillow. From this directory run the
+following in PowerShell with a fresh external output location. Keep the
+native window focused throughout. Use the same device for every arm.
+
+```powershell
+$r = Join-Path $env:TEMP ("leaf-" + [guid]::NewGuid())
+python build_backend.py "$r/assets"
+if ($LASTEXITCODE) { throw "Asset generation failed" }
+$assets = @("--planes","$r/assets/cafe_planes.bin","--steam","$r/assets/steam.bin")
+$modes = @("WLM","cast_planes_WLM","persistent_cast_planes_WLM","WM","cast_planes_WM","persistent_cast_planes_WM")
+$watch = @($modes | ForEach-Object { "watch_$_" })
+$zoom = @($modes | ForEach-Object { "watch_zoom_$_" })
+python stage.py "$r/first" @modes @watch @zoom @assets
+if ($LASTEXITCODE) { throw "First pass failed" }
+[array]::Reverse($modes)
+python stage.py "$r/second" @modes @watch @assets
+if ($LASTEXITCODE) { throw "Reverse pass failed" }
+python review_backend.py "$r/first" "$r/second"
+python trace_backend.py "$r/first/stage" "$r/trace"
+python test_planes.py
+```
+
+The trace uses a copy and labels all runs diagnostic. Each cost triple is
+calls, inclusive milliseconds and self milliseconds averaged over 150 frames.
+Self subtracts only other timed scopes nested in the call. Character painting
+uses `_paint_native_character` on Main and `present` on both alternatives.
+`character` measures preparation separately. Child counts cover construction
+inside `_child_at_cursor`, excluding other allocations. The two timing arms
+per renderer use raw post-draw intervals. Replays compare every full frame
+after masking the FPS label, plus three checkpoint images, alpha and contact
+samples. The review script checks internal consistency only. Follow
+[benchmark admission](INTEGRITY.md) separately for the fault controls and the
+independently reviewed reference. Neither replay consistency nor the guards
+can establish that every pixel of a timed run was correct.

@@ -22,14 +22,45 @@ var sprite_builds := 0
 var decoded_bytes := 0
 var sprite_draws := {}
 var premult := CanvasItemMaterial.new()
+var cap_material := ShaderMaterial.new()
+var pairs := 0
 
 # The generic ground picker deliberately rejects unknown materials. Narrow
 # this exception to our own full-texture commands, retaining the original
 # presented-frame checks, bilinear alpha threshold and parent modulation.
 class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry.gd":
 	var surface: CanvasItemMaterial
+	var caps: ShaderMaterial
+
+	func _node_state(node: Node2D, state: int) -> int:
+		state = super._node_state(node, state)
+		if node.visible and node.get_script() == Shape and node.draw_method == &"draw_multimesh":
+			var mm: MultiMesh = node.draw_arguments[0]
+			state = hash([state, mm.mesh, mm.get_instance_transform_2d(0), mm.get_instance_transform_2d(1)])
+		return state
 
 	func _node_hit(node: Node2D, screen: Vector2, opacity: float, images: Dictionary) -> int:
+		# The second endpoint has no draw command while both caps share
+		# the first slot. Never accept an unfinished or unknown command.
+		if (caps != null and node.get_script() == Shape and node.draw_method == &""
+				and node.draw_arguments.is_empty() and node.paint_revision == node.painted_revision):
+			return CLEAR
+		if node.get_script() == Shape and caps != null and node.material == caps and node.draw_method == &"draw_multimesh":
+			if not node.is_visible_in_tree():
+				return CLEAR
+			if node.paint_revision != node.painted_revision:
+				return UNKNOWN
+			var mm: MultiMesh = node.draw_arguments[0]
+			var placement := node.get_global_transform_with_canvas()
+			if not placement.is_finite() or is_zero_approx(placement.determinant()) or mm.instance_count != 2:
+				return UNKNOWN
+			for i in 2:
+				var transform := placement * mm.get_instance_transform_2d(i)
+				var scale := maxf(transform.x.length(), 1.0)
+				var result := _mesh_hit(mm.mesh, transform.affine_inverse() * screen, opacity * node.modulate.a * node.self_modulate.a, minf(.7 * scale, 1.0) / scale)
+				if result != CLEAR:
+					return result
+			return CLEAR
 		if node.get_script() != Shape or node.material != surface or node.draw_method != &"draw_texture_rect":
 			return super._node_hit(node, screen, opacity, images)
 		if not node.is_visible_in_tree():
@@ -74,6 +105,9 @@ static func create(digest: String):
 		return null
 	var candidate = new()
 	candidate.live_cast = ProjectSettings.get_setting("little_leaf/render/live_cast", false)
+	candidate.persistent = candidate.live_cast and ProjectSettings.get_setting("little_leaf/render/persistent", false)
+	if candidate.persistent:
+		candidate.background_cache = GroundRanges.new()
 	candidate.layouts = data.layouts
 	candidate.sprite_bytes = data.get("sprites", {})
 	var pixels := 0
@@ -83,9 +117,13 @@ static func create(digest: String):
 		candidate.free()
 		return null
 	candidate.premult.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	if not candidate.sprite_bytes.is_empty():
+	if candidate.persistent or not candidate.sprite_bytes.is_empty():
 		var picker := SpritePicker.new()
 		picker.surface = candidate.premult
+		if candidate.persistent:
+			candidate.cap_material.shader = preload("res://shaders/retained_aa_geometry.gdshader")
+			candidate.cap_material.set_shader_parameter("stroke_width", .7)
+			picker.caps = candidate.cap_material
 		candidate.character_pick_geometry = picker
 		if candidate.sprite_bytes.has("tablet-front"):
 			candidate.directional_character.waiter_tablet = Tablet.new()
@@ -108,6 +146,8 @@ func _draw() -> void:
 	if live_cast:
 		cast_frames += 1
 		if cast_frames % 60 == 0:
+			if persistent:
+				_release_absent()
 			for key in cast.keys():
 				if cast[key].seen < canvas_stream.frame_id - 60:
 					cast.erase(key)
@@ -219,6 +259,29 @@ func _sprite_command(key: String, sprite: Array, local := Transform2D.IDENTITY) 
 	sprite_draws[key] = int(sprite_draws.get(key, 0)) + 1
 
 func retain_native_local_object(callback: Callable, shape: Array, placement: Transform2D) -> bool:
+	if persistent and use_native_object_nodes and canvas_stream.active and not shape.is_empty():
+		if game.editing or not _bind_resident(shape):
+			_restore_slot(canvas_stream.cursor)
+			return super.retain_native_local_object(callback, shape, placement)
+		if shape[0] == "station-part" and station_id >= 0 and shape[3]:
+			# Only atlas layers are zoom independent. Vessel, heat, payload
+			# and front equipment are still submitted in live sequence order.
+			var owner = native_object_nodes[canvas_stream.cursor]
+			var next = [shape, furniture_art.static_atlas.texture, opacity]
+			if owner.appearance == next:
+				station_hits += 1
+			owner.generation = canvas_stream.frame_id
+			owner.configure(self, callback, next, placement)
+			_next_objects.append(owner)
+			canvas_stream.cursor += 1
+			return true
+		if shape[0] == "staff-ground-ring" and not sprite_bytes.has("ring"):
+			var owner = native_object_nodes[canvas_stream.cursor]
+			owner.generation = canvas_stream.frame_id
+			owner.configure(self, _ring_batch, [shape, opacity], placement)
+			_next_objects.append(owner)
+			canvas_stream.cursor += 1
+			return true
 	# Only the simple chairs have a single immutable atlas command on
 	# both sides of a diner. Consult the same scale boundary as the artist.
 	# Preserve separate depth slots for the seat and the back.
@@ -260,7 +323,11 @@ func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: 
 		if not sprite.is_empty():
 			_sprite_command(key, sprite)
 			return
+	var previous := station_id
+	if persistent:
+		station_id = int(d.get("id", -1))
 	super._paint_furniture_body(part, d, rotation, variant, art_kind)
+	station_id = previous
 
 func retain_native_body_group(callback: Callable, shape: Array, placement: Transform2D) -> bool:
 	# The parent selects the atlas or the original inspection artwork
@@ -334,6 +401,8 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 	var seen := -1
 	var last_slot := 0
 	var revision := -1
+	var joints := [null, null, null]
+	var endpoints := [null, null, null]
 	var shoe_layers := [[], []]
 	var basis := Transform2D.IDENTITY
 
@@ -363,10 +432,53 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 		if slot.shape_cursor > start:
 			shoe_layers[i] = [axis, back, start, slot.shape_cursor]
 
-	func limb(start: Vector2, finish: Vector2, color: String, width: float):
+	func pair_inside(start: Vector2, finish: Vector2, width: float) -> bool:
+		var transform: Transform2D = a.native_draw_target.get_global_transform_with_canvas()
+		var safe: Rect2 = a.get_viewport_rect().grow(-(width * transform.x.length() + 5.0))
+		return safe.has_point(transform * start) and safe.has_point(transform * finish)
+
+	func limb(index: int, start: Vector2, finish: Vector2, color: String, width: float):
 		var tint := Color(color)
 		var radius := Vector2.ONE * width * .5
 		a._segment(start, finish, tint, width)
+		if a.persistent and pair_inside(start, finish, width):
+			var source = a.cap_meshes.get(tint)
+			if source == null:
+				var mesh = a.ellipse_geometry.get_scalable_mesh(a._ellipse_vertices(Vector2.ZERO, radius), radius, tint)
+				if mesh != null:
+					source = [mesh, radius]
+					a.cap_meshes[tint] = source
+			if source != null and source[1] == radius and a.native_draw_target.has_meta(&"resident"):
+				var pair: MultiMesh = joints[index]
+				if pair == null:
+					pair = MultiMesh.new()
+					pair.transform_format = MultiMesh.TRANSFORM_2D
+					pair.instance_count = 2
+					joints[index] = pair
+				if pair.mesh != source[0]:
+					pair.mesh = source[0]
+				# Preserve the authored endpoints and skip identical GPU writes.
+				var previous = endpoints[index]
+				if previous == null or previous[0] != start or previous[1] != finish:
+					var bounds := Rect2(start, Vector2.ZERO).expand(finish).grow(5.0 + width)
+					pair.custom_aabb = AABB(Vector3(bounds.position.x, bounds.position.y, -1), Vector3(bounds.size.x, bounds.size.y, 2))
+					pair.set_instance_transform_2d(0, Transform2D(0, start))
+					pair.set_instance_transform_2d(1, Transform2D(0, finish))
+					endpoints[index] = [start, finish]
+				var slot = a.native_draw_target
+				var child = slot._child_at_cursor(slot.CafeShape)
+				if child.draw_method != &"draw_multimesh" or child.draw_arguments[0] != pair:
+					child.configure(&"draw_multimesh", [pair, null], Transform2D.IDENTITY)
+					child.material = a.cap_material
+				slot.shape_cursor += 1
+				# Preserve sibling positions at the viewport boundary. The second
+				# endpoint receives an empty list until it needs its own draw.
+				var spare = slot._child_at_cursor(slot.CafeShape)
+				if spare.draw_method != &"":
+					spare.configure(&"", [], Transform2D.IDENTITY)
+				slot.shape_cursor += 1
+				a.pairs += 1
+				return
 		a._cap(start, radius, tint)
 		a._cap(finish, radius, tint)
 
@@ -443,10 +555,10 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 		if cooking and not work.use_near:
 			CookingPose.draw(a, origin, work, shadow, shadow)
 		else:
-			limb(origin + far, origin + (far + (far_tip - far).normalized() * 10.5), shadow, 4.4)
-		limb(origin + legs.far_hip, origin + legs.far_foot, "938b6c", 3.8)
+			limb(0, origin + far, origin + (far + (far_tip - far).normalized() * 10.5), shadow, 4.4)
+		limb(1, origin + legs.far_hip, origin + legs.far_foot, "938b6c", 3.8)
 		footwear(legs.far_foot, false, legs.far_axis)
-		limb(origin + legs.near_hip, origin + legs.near_foot, "a19774", 4.1)
+		limb(2, origin + legs.near_hip, origin + legs.near_foot, "a19774", 4.1)
 		retain_body_part("torso", species, opts.shirt, staff)
 		footwear(legs.near_foot, true, legs.near_axis)
 		retain_body_part("apparel", species, opts.shirt, staff)
@@ -490,7 +602,8 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 			and opacity == 1.0 and use_retained_ellipse_geometry and _stroke_raster_scale > 0
 			and _supports(options, staff)):
 		var cooking: bool = options.action == "cooking"
-		var key := Vector3i(id, int(staff), int(options.get("reach_overlay", false)) if options.has("reach_overlay") else 2)
+		var layer := int(options.get("reach_overlay", false)) if options.has("reach_overlay") else 2
+		var key := Vector3i(id, int(staff), layer)
 		var rig: Rig = cast.get(key)
 		if rig == null:
 			rig = Rig.new()
@@ -509,3 +622,226 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 		original += 1
 		fallbacks[action] = int(fallbacks.get(action, 0)) + 1
 	return super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
+
+# The model supplies identity. Depth only determines a position among
+# siblings, as in the replay painter. Keep anonymous slots separate so
+# a wall or vehicle can never take over an articulated subtree.
+var persistent := false
+var residents := {}
+var anonymous := {}
+var ring_packet := []
+var relocations := 0
+# Traffic uses the same resident meshes and the same conservative margin
+# as CafeShape. Leave its reserved painter order intact when outside the
+# viewport, so entry or exit never shifts later world or character commands.
+var vehicle_bounds := {}
+var skipped_vehicles := 0
+
+func draw_scaled_contours(mesh: ArrayMesh, ground: Vector2, scale: float):
+	if (persistent and scale > 0 and canvas_stream.active and not game.editing
+			and _presentation_offset == Vector2.ZERO and canvas_stream.transform == Transform2D.IDENTITY
+			and get_global_transform_with_canvas() == Transform2D.IDENTITY):
+		if not vehicle_bounds.has(mesh):
+			if vehicle_bounds.size() >= 64:
+				vehicle_bounds.clear()
+			var box := mesh.get_aabb()
+			vehicle_bounds[mesh] = Rect2(box.position.x, box.position.y, box.size.x, box.size.y)
+		var local: Rect2 = vehicle_bounds[mesh]
+		var rect := Rect2(ground + local.position * scale, local.size * scale)
+		if not rect.grow(6.0).intersects(get_viewport_rect(), true):
+			canvas_stream.cursor += 1
+			skipped_vehicles += 1
+			return
+	super.draw_scaled_contours(mesh, ground, scale)
+
+var station_id := -1
+var station_hits := 0
+var batches := 0
+
+func _identity(shape: Array):
+	match shape[0]:
+		"character":
+			var pose: Dictionary = shape[12]
+			var layer := 2 if not pose.has("reach_overlay") else int(pose.reach_overlay)
+			return Vector3i(shape[2], int(shape[3]), layer)
+		"furniture":
+			return Vector3i(int(shape[2].id), 2, int(shape[1] == "chair_back"))
+		"station-part":
+			if station_id >= 0:
+				return [station_id, shape[1]]
+		"staff-ground-ring":
+			return Vector3i(shape[1], 3, 0)
+	return null
+
+func _place_resident(node: Node2D, order: int):
+	if node.draw_order == order:
+		return
+	var old: int = node.draw_order
+	if native_object_nodes.get(old) == node:
+		native_object_nodes.erase(old)
+	var before := node.get_index()
+	var low := 0
+	var high := get_child_count()
+	while low < high:
+		var mid := (low + high) >> 1
+		if int(get_child(mid).get_meta(&"native_painter_order", -1)) <= order:
+			low = mid + 1
+		else:
+			high = mid
+	var target := low - int(low > before)
+	if target != before:
+		move_child(node, target)
+		relocations += 1
+	node.set_meta(&"native_painter_order", order)
+	if _painter_order_frame == canvas_stream.frame_id and _painter_orders.size() == get_child_count():
+		_painter_orders.remove_at(before)
+		_painter_orders.insert(target, order)
+	node.draw_order = order
+
+func _restore_slot(order: int):
+	var current = native_object_nodes.get(order)
+	if current != null and current.has_meta(&"resident"):
+		if anonymous.has(order):
+			native_object_nodes[order] = anonymous[order]
+		else:
+			native_object_nodes.erase(order)
+
+func _bind_resident(shape: Array) -> bool:
+	var order: int = canvas_stream.cursor
+	var key = _identity(shape)
+	if key == null:
+		return false
+	var node = residents.get(key)
+	if node != null and node.generation == canvas_stream.frame_id:
+		return false
+	var current = native_object_nodes.get(order)
+	if current != null and not current.has_meta(&"resident"):
+		anonymous[order] = current
+	if node == null:
+		node = NativeDrawNode.new()
+		node.set_meta(&"resident", key)
+		_insert_native_canvas_child(node, order)
+		node.draw_order = order
+		residents[key] = node
+	else:
+		_place_resident(node, order)
+	native_object_nodes[order] = node
+	return true
+
+func _release_absent():
+	for key in residents.keys():
+		var node = residents[key]
+		if node.generation >= canvas_stream.frame_id - 60:
+			continue
+		if native_object_nodes.get(node.draw_order) == node:
+			native_object_nodes.erase(node.draw_order)
+		residents.erase(key)
+		node.queue_free()
+
+func _ring_batch():
+	if ring_packet.is_empty():
+		var mesh = preload("res://scripts/rendering/ordered_pocket_triangles.gd").new()
+		for arc in StaffGroundRing._geometry:
+			var colors := PackedColorArray()
+			colors.resize(arc.size())
+			colors.fill(Color(1, 1, 1, .82))
+			mesh.append_triangles(arc, colors, Geometry2D.triangulate_polygon(arc))
+		ring_packet = [mesh.indices, mesh.vertices, mesh.colors]
+	native_draw_target.submit_shape(&"ordered_triangles", ring_packet, Transform2D.IDENTITY)
+	batches += 1
+
+# Keep authored triangle order. Index ranges are independent visibility
+# units, never sorted by center, clipped or sampled as a different texture.
+class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
+	const RANGE := 6144
+	var built := -1
+	var packets := []
+	var total := 0
+	var submitted := 0
+	var last_view := Rect2()
+	var last_scale := -1.0
+
+	func clear_ranges():
+		for packet in packets:
+			RenderingServer.free_rid(packet[0])
+		packets.clear()
+		total = 0
+		built = -1
+		last_scale = -1.0
+
+	func release():
+		clear_ranges()
+		super.release()
+
+	func _notification(what):
+		if what == NOTIFICATION_PREDELETE:
+			for packet in packets:
+				RenderingServer.free_rid(packet[0])
+
+	func _partition(index: int, paving: Mesh):
+		var source = meshes[index]
+		if source.get_surface_count() != 1:
+			return
+		var data: Array = source.surface_get_arrays(0)
+		var elements: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+		if elements.size() <= RANGE:
+			return
+		var parent: RID = geometry_items[index]
+		RenderingServer.canvas_item_clear(parent)
+		if index == 1:
+			RenderingServer.canvas_item_add_mesh(parent, paving.get_rid(), Transform2D.IDENTITY, Color.WHITE)
+		for start in range(0, elements.size(), RANGE):
+			var ids := elements.slice(start, mini(start + RANGE, elements.size()))
+			var low := ids[0]
+			var high := low
+			for id in ids:
+				low = mini(low, id)
+				high = maxi(high, id)
+			for n in ids.size():
+				ids[n] -= low
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			for channel in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR]:
+				arrays[channel] = data[channel].slice(low, high + 1)
+			arrays[Mesh.ARRAY_INDEX] = ids
+			var edge := 1.0
+			for offset in arrays[Mesh.ARRAY_TEX_UV]:
+				edge = maxf(edge, maxf(absf(offset.x), absf(offset.y)) + 1.0)
+			var part := ArrayMesh.new()
+			part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+			var box := part.get_aabb()
+			var bounds := Rect2(box.position.x, box.position.y, box.size.x, box.size.y)
+			var item := _new_item(parent, packets.size())
+			RenderingServer.canvas_item_set_material(item, material.get_rid())
+			RenderingServer.canvas_item_set_custom_rect(item, true, Rect2(-100000, -100000, 200000, 200000))
+			RenderingServer.canvas_item_add_mesh(item, part.get_rid())
+			packets.append([item, part, bounds, edge, true, ids.size()])
+			total += ids.size()
+		meshes[index] = null
+
+	func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) -> bool:
+		var cached := super.update(artist, landed_origin, presentation_offset)
+		if not used:
+			return cached
+		if built != rebuilds:
+			clear_ranges()
+			# Layer 1 has the original pavement under its AA commands.
+			for index in [0, 1, 2]:
+				_partition(index, artist.ground_art.pavement_mesh)
+			built = rebuilds
+		var view: Rect2 = artist.get_viewport_rect()
+		view.position -= artist.origin + presentation_offset
+		if view == last_view and previous_scale == last_scale:
+			return cached
+		last_view = view
+		last_scale = previous_scale
+		submitted = 0
+		for packet in packets:
+			var screen := Rect2(packet[2].position * previous_scale, packet[2].size * previous_scale)
+			var active := screen.grow(packet[3]).intersects(view, true)
+			if active != packet[4]:
+				RenderingServer.canvas_item_set_visible(packet[0], active)
+				packet[4] = active
+			if active:
+				submitted += packet[5]
+		return cached

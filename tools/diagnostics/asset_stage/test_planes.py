@@ -1,10 +1,23 @@
 """Run alongside the renderer fault controls. No reference approval implied."""
 import unittest
 
-from verify_frames import check_cast, check_planes, WALL_PACK, CLOTHING_PACK, RIBBONS
+from verify_frames import check_persistent, check_cast, check_planes, WALL_PACK, CLOTHING_PACK, RIBBONS
 
 
 class PlaneReceipts(unittest.TestCase):
+    def test_persistent_witness(self):
+        stats = [True, 28, 211, 440, 8179, 297912, 85428, 1398, 0]
+        row = {"switches": ["persistent", "cast", "planes"], "persistent": stats}
+        check_persistent(row)
+        for index, value in enumerate([False, 0, -1, 0, 0, 1, 0, -1, -1]):
+            invalid = stats.copy()
+            invalid[index] = value
+            with self.assertRaises(ValueError):
+                check_persistent(dict(row, persistent=invalid))
+        for bad in (["persistent"], ["cast", "planes"]):
+            with self.assertRaises(ValueError):
+                check_persistent(dict(row, switches=bad))
+
     def test_cast_and_layer_witnesses(self):
         stats = [240, 3, 2, 10, {"paying": 3}, 1000, 18, 150]
         samples = {str(i): [[200, 1, False, [0, 1, 1, 0, 0, 0], [543]]]
