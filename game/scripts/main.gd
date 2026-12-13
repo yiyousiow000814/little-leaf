@@ -498,6 +498,11 @@ func _publish_layout_plan(proposal:Dictionary):
 		if released_sweep:staff.erase("work_wait_seconds")
 		if released_sweep or model.layout_held("staff",index):
 			staff.erase("work_endpoint");_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
+		elif staff.art_action=="collecting_drink" and staff.art_target_id==staff.station_id:
+			# Apply may move this machine without changing its ID before the next pose update.
+			var machine=model.get_item(int(staff.station_id))
+			if not machine.is_empty() and staff.art_target!=Vector2(machine.x+.5,machine.z+.5):
+				_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
 	floor_tasks.restore(proposal.service.floor_tasks);dishwashing.restore(proposal.service.dishwashing)
 	_reset_static_service_routes();idle_home_revision=-1

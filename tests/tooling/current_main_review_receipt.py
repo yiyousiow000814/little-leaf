@@ -89,6 +89,18 @@
 # #557 opt-in layout routing. Synthetic merge tree matches 688f6d6 on 2ed4b30.
 # Verified nine archive digests and merged all 164 processes, 50,058,574 checks.
 # Storage/UI 1014/1620, Mail claim/render/UI 17/75/149. Headless only.
-CURRENT_MAIN_SHA256 = "02ad40f98c6bcf2798ba0f0ac8c2fb622f07af5c1b8645afb688309218f0a624"
-ENGINE_TESTED_COMMIT = "e4a870e083c4ac57d0b3b1c9a2b251a03bfaf0f0"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49112364186"
+# CURRENT_MAIN_SHA256 = "02ad40f98c6bcf2798ba0f0ac8c2fb622f07af5c1b8645afb688309218f0a624"
+# ENGINE_TESTED_COMMIT = "e4a870e083c4ac57d0b3b1c9a2b251a03bfaf0f0"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49112364186"
+
+# PR #593 releases a paused pickup pose after a same-ID machine move.
+# Verified nine native shard archives and published digests, attempt 1.
+# The synthetic merge below and 1af39410 share a tree. Godot 4.6.3:
+# 164 headless processes, 50,058,594 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1014/1620, fresh service 206 and layout reconciliation 1350.
+# Merged native summary SHA-256:
+# 99df87fb04309e9a1cff889ba4bd46db8806aa90d5455dab4e1681bb21a17b08.
+# Preflight rejected the old Main pin. No browser or visual claim here.
+CURRENT_MAIN_SHA256 = "ca67ff5e1800fcd55f564025f1fbed2dfd7fe38e74e59daf1535d5a47655bd5b"
+ENGINE_TESTED_COMMIT = "4c3217d70457b758dfd9021493bd4fe80093676d"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49117566385"
