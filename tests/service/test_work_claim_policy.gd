@@ -505,6 +505,25 @@ func cold_idle_origin_scope():
   else:
    check(model.route_searches==6 and model.origin_searches==0,"baseline performs six cache-miss searches")
  check(not scope.is_empty(),"valid cold paths actually exercised the temporary tree")
+ check(not scope.has("scan_occupancy"),"a direct route scope never opts into scan-local navigation reuse")
+ # Use the actual model. A warm path must neither refresh navigation nor
+ # allocate a second route; a new scan must observe an unnotified layout edit.
+ g.model=Main.Model.new();g.MinimalStart.apply(g.model)
+ var revision=g.model.revision
+ var north=origin+Vector2i.UP
+ for stage in 3:
+  if stage==1:g.model.items.append({"id":99191,"kind":"plant","x":north.x,"z":north.y,"rot":0})
+  if stage==2:g.model.items.pop_back()
+  g._reset_static_service_routes(hash(g.model.navigation_signature()))
+  g.static_service_trees=residents.duplicate()
+  var scan={"scan_occupancy":null}
+  var route=g._idle_scoped_static_path(origin,north,scan)
+  check(g.model.revision==revision and route.is_empty()==(stage==1),"a new cold lookup sees live occupancy without a revision change")
+  check(is_same(scan.scan_occupancy,g.model._navigation_cells),"cold scan borrows the live occupancy without copying it")
+  var warm={"scan_occupancy":null}
+  check(is_same(route,g._idle_scoped_static_path(origin,north,warm)) and warm.scan_occupancy==null,"cached route keeps identity without touching the scan memo")
+  var side=origin+Vector2i.LEFT
+  check(g._idle_scoped_static_path(origin,side,scan)==g.model.path_between(origin,side),"second target keeps the same shortest route")
  release(g)
 
 func idle_fallback_aperture_scope():
