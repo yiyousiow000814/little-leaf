@@ -84,10 +84,23 @@ EXTENSION_BLOBS = {
 SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
 SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
 
+# #577 moves the unchanged item and chair layer keys and ordering out of _draw.
+# Its companion consumes existing art on input, never paints a new world asset.
+# Review them together: an old painter plus the new consumer is not a cohort.
+DINING_REVISION = "04936e9f70c8e69e60f097ae3a7c120b89c5a2da"
+DINING_HIT = GAMEPLAY + "dining_hit.gd"
+DINING_BLOBS = SLOT_BLOBS | {
+    VIEW: "9a4a543d083d04409496fcea86cde3bcfb37a7d6",
+    DINING_HIT: "3754ec439dfa16c23b63ea53b65c74f566f5c57f",
+}
+
 
 def _extension_sources(root):
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
+        if (root / DINING_HIT).is_file():
+            actual[DINING_HIT] = _blob_id((root / DINING_HIT).read_bytes())
+            return actual if actual == DINING_BLOBS else {}
     except OSError:
         return {}
     return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
@@ -195,7 +208,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
+            facts["reviewed_revision"] = (DINING_REVISION if extended == DINING_BLOBS else
+                                          SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
@@ -225,6 +239,10 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
             tracked_paths.discard(MENU)
+        if extended == DINING_BLOBS:
+            if DINING_HIT not in tracked_paths:
+                issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
+            tracked_paths.discard(DINING_HIT)
     if tracked_paths is not None and _path_fingerprint(tracked_paths) != REVIEWED_PATH_FINGERPRINT:
         issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
