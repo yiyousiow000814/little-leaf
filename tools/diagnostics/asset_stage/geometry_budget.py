@@ -37,7 +37,11 @@ def metrics(row):
     result["world_shape_builds"] = count(sheet["world_shape_builds"])
     for key in ("legacy", "fallbacks"):
         result[key] = inventory(sheet[key])
-    result["coverage"] = {k: count(sheet[k]) for k in ("actors", "rings", "items", "traffic")}
+    for key in ("builds", "binds", "sorts"):
+        result[key] = count(sheet[key], 1)
+    result["coverage"] = {k: count(sheet[k]) for k in ("actors", "poses", "pose_layers", "rings", "items", "traffic")}
+    if not sheet["actors"] and not (sheet["poses"] and sheet["pose_layers"]):
+        raise ValueError("No character presentation")
     return result
 
 

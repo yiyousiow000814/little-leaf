@@ -18,7 +18,8 @@ class Budget(unittest.TestCase):
         self.row = {"supervision": fixture, "camera_digest": [396, "trace"], "adapter": "gpu",
                     "live_frames": 150, "frame_dispatch_us": 120000,
                     "data": [[8000, 0, 0, 0, 0, 425, 5000] for _ in range(150)],
-                    "sheets": {"actors": 7800, "traffic": 9600, "items": 9000, "rings": 3300,
+                    "sheets": {"poses": 0, "pose_layers": 0, "binds": 200, "builds": 160, "sorts": 1,
+                               "actors": 7800, "traffic": 9600, "items": 9000, "rings": 3300,
                                "legacy": {"item/table/item": 50}, "fallbacks": {"item/table/item": 50},
                                "world_shape_builds": 2}}
         raw = json.dumps(dict(fixture, review="accepted", camera=self.row["camera_digest"],

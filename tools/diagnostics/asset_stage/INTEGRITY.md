@@ -43,3 +43,30 @@ All readbacks and injected faults belong to visual runs. A replay cannot
 exclude a transient failure unique to the timed run. A defect common to both
 witnesses still needs original-art comparison. No output here grants approval
 for an incomplete action set or replaces device, interaction and lifecycle QA.
+
+## Reviewed texture budgets
+
+Use `test_geometry_budget.py` for synthetic rejection checks. A sheets timing
+entry in the independent witness manifest also requires `geometry` (a path
+relative to the manifest) and `geometry_sha256`. That digest covers the
+reviewed JSON file. Its review must be accepted. Bind reference to the exact
+reviewed_sha256, scenario and assets to the timing supervision record, camera
+to camera_digest, and adapter to the measured GPU. The limits object has the
+same keys as one geometry_runs entry from diagnostic pooling. Counts for each
+coverage field must match. The two asset dictionaries contain individual
+ceilings. A missing asset in the budget grants zero fallback calls. Changes in
+the expected workload, geometry, cost ceilings or identities need review.
+Do not convert diagnostic output into an accepted budget automatically.
+
+World shape builds count new retained world-shape nodes during measurement.
+Builds, binds and sorts include warmup. Poses count the live solver callbacks,
+pose_layers count requests resolved from the W part atlas, and actors counts
+full-body sheet passes. Character CPU covers sheet selection, character
+dispatch and deferred native pose callbacks. It excludes motion sampling,
+ordering, child draw submission and GPU work. A zero replay-adapter phase on
+the native backend does not establish a zero character cost.
+
+Review sampling, antialiasing and intentional artist changes separately from
+defects. Lost layers, frozen motion, clipping, seams, physical contact and
+interaction errors remain blockers. The wall test uses solid interior
+witnesses and injected gaps. It grants no authority to replace references.

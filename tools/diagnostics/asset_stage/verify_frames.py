@@ -141,6 +141,8 @@ def read(directory, *, sweep=False):
     require(("sheets" in switches) == ("sheets" in row), "wrong texture path")
     if "sheets" in switches:
         sheet = row["sheets"]
+        from geometry_budget import metrics
+        metrics(row)
         require(set(switches) in ({"sheets","native","planes"},{"watch","sheets","native","planes"})
                 and row["backend"] == [False, True, False] and sheet["traffic"] > 0
                 and sheet["binds"] >= sheet["builds"] > 0 and sheet["sorts"] > 0

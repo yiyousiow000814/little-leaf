@@ -245,6 +245,7 @@ def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument("scratch",type=Path)
  parser.add_argument("arms",nargs="*",default=["bake","V","A","B","C","D","E","M"])
+ parser.add_argument("--service-parts",type=Path,help="Optional original #573 register and equipment source")
  parser.add_argument("--texture-pack",action="store_true",help="Export W rings and live traffic with J dining detail after Jbake")
  parser.add_argument("--requests",type=Path,help="Rejected WLLong result for a new WLbake")
  parser.add_argument("--engine",default=os.environ.get("GODOT_BIN","godot"))
@@ -330,7 +331,7 @@ def main():
       with (out/"texture.log").open("wb") as stream:
        subprocess.run([args.engine,"--headless","--path",str(project),"--quit-after","20",
                        "--script",str(HERE/"export_traffic.gd"),"--",out/"arch.bin",project/"traffic.bin",
-                       project/"joint.bin",out/"dining.bin"],env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=90,check=True)
+                       project/"joint.bin",out/"dining.bin",*([args.service_parts.resolve()] if args.service_parts else [])],env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=90,check=True)
       if "ERROR:" in (out/"texture.log").read_text() or not (project/"traffic.bin").is_file():
        raise SystemExit("Incomplete live texture export")
     suffix="_live.bin" if arm[1]=="L" else ".bin"

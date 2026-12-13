@@ -42,7 +42,7 @@ func _initialize():
 	# The detailed bake stores local silhouettes and world replay slots.
 	# Only the former enter gameplay. Live model placement owns every slot.
 	var dining := {}
-	if args.size() == 4:
+	if args.size() >= 4:
 		var detail = FileAccess.open(args[3],FileAccess.READ).get_var(false)
 		var cache := {}
 		for layer in detail[0][1]:
@@ -56,11 +56,39 @@ func _initialize():
 			var key := "dining/" + str(dining.size())
 			dining[layer[1]] = key
 			rows.append([key,-layer[2],float(detail[2]),crop.save_png_to_buffer()])
+	if args.size() == 5:
+		assert(FileAccess.get_sha256(args[4])=="7c12cb2b9d2f93962222365f779d8b47ddbc0cab837f56a2c27a7a0438309ad1")
+		var original = FileAccess.open(args[4],FileAccess.READ).get_var(false)
+		for key in original.sprites:
+			if not key.begins_with("register-") and not key.begins_with("case-") and not key.begins_with("strap-") and not key.begins_with("tablet-"):continue
+			var part = original.sprites[key]
+			var crop := Image.new()
+			assert(crop.load_png_from_buffer(part.png)==OK)
+			preload("res://straight_alpha.gd").convert(crop)
+			rows.append(["rig/"+key,part.pivot,part.scale,crop.save_png_to_buffer()])
+	# A white coverage mask also serves the small paw contacts and shadows.
+	var dot := Image.create_empty(132,132,false,Image.FORMAT_RGBA8)
+	for y in 132:
+		for x in 132:
+			var coverage := clampf(64.5-Vector2(x-65.5,y-65.5).length(),0,1)
+			dot.set_pixel(x,y,Color(1,1,1,coverage))
+	rows.append(["rig/disc",Vector2(66,66),64.0,dot.save_png_to_buffer()])
 	var packed = preload("res://sprite_pages.gd").build(rows,false)
 	var pages := []
 	for png in packed[0]:pages.append({"png":png,"cells":{}})
 	for row in packed[1]:
-		pages[row[3][0]].cells[row[0] if row[0]=="ring" or row[0].begins_with("dining/") else "car/"+row[0]] = {"region":row[3][1],"pivot":row[1],"pixels_per_unit":row[2]}
+		pages[row[3][0]].cells[row[0] if row[0]=="ring" or row[0].begins_with("rig/") or row[0].begins_with("dining/") else "car/"+row[0]] = {"region":row[3][1],"pivot":row[1],"pixels_per_unit":row[2]}
+	if args.size() >= 4:
+		var detail = FileAccess.open(args[3].get_base_dir().path_join("detail.bin"),FileAccess.READ).get_var(false)
+		var first := pages.size()
+		for png in detail[0][0]:
+			var image := Image.new()
+			assert(image.load_png_from_buffer(png)==OK)
+			preload("res://straight_alpha.gd").convert(image)
+			pages.append({"png":image.save_png_to_buffer(),"cells":{}})
+		for layer in detail[0][1]:
+			var id: String = layer[1]
+			pages[first+layer[3][0]].cells["rig/"+id] = {"region":layer[3][1],"pivot":detail[1][id],"pixels_per_unit":7.0 if id.begins_with("tree:") or id.begins_with("pocket:") else float(detail[2]*2)}
 	var output := FileAccess.open(args[1],FileAccess.WRITE)
 	output.store_var({"format":1,"pages":pages,"assets":[],"dining":dining},false)
 	output.close()

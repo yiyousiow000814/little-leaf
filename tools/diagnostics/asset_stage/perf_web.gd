@@ -33,6 +33,7 @@ var dining_detail=false
 var details=false
 var detail_cells={}
 var detail_bank={}
+var dry_sources={}
 var magnified=false
 var detail_pivot=Vector2.ZERO
 var detail_scale=1
@@ -233,6 +234,22 @@ func bake_sheet(a):
  dc.origin=Vector2.ZERO
  for i in batch.size():
   var b=batch[i]
+  if b[0]=="dry":
+   detail_pivot=Vector2(600,760)
+   a.tile=Vector2(39,19.5)
+   a.origin=Vector2.ZERO
+   a.art_transform(detail_pivot,0,Vector2.ONE*18)
+   preload("res://scripts/rendering/floor_mess_art.gd")._draw_dry_piece(a,b[1],1.0)
+   continue
+  if b[0]=="greenery":
+   var plants=a.Neighborhood.greenery
+   detail_pivot=Vector2(600,1400)
+   a.art_transform(Vector2.ZERO)
+   if b[1]=="tree":
+    plants.draw_layers(a,plants.trees[b[2]],detail_pivot,7.0,plants.tree_bounds[b[2]])
+   else:
+    plants.draw_layers(a,plants.pockets[b[2]],detail_pivot,7.0,plants.pocket_bounds[b[2]])
+   continue
   if b[0]=="car":
    var pivot=Vector2(202+310*i,400)
    a.origin=pivot
@@ -285,7 +302,11 @@ func bake_detail(pending,path):
  a.sheet_callback=bake_sheet
  var tiles=[]
  var pivots={}
- for spec in pending:
+ var sources=pending.duplicate()
+ for id in dry_sources:sources.append(["dry",dry_sources[id],id])
+ for kind in art.Neighborhood.greenery.trees:sources.append(["greenery","tree",kind,"tree:"+kind])
+ for index in art.Neighborhood.greenery.pockets.size():sources.append(["greenery","pocket",index,"pocket:"+str(index)])
+ for spec in sources:
   if spec[0]=="ring":continue
   batch=[spec]
   vp.render_target_update_mode=SubViewport.UPDATE_ONCE
@@ -397,6 +418,15 @@ func capture():
   if meal_test:set_meal_phase(i)
   await RenderingServer.frame_post_draw
   var list=art.live_rows()
+  if joint_probe:
+   # Collect every distinct local orientation before cleanup can retire it.
+   for record in game.floor_tasks.messes.values():
+    for piece in game.floor_tasks.geometry.ensure(record).pieces:
+     var id=preload("res://scripts/rendering/asset_frames.gd").litter_id(piece)
+     if not dry_sources.has(id):
+      var local=piece.duplicate()
+      local.center=Vector2.ZERO
+      dry_sources[id]=local
   for row in list:parts(row,true)
   frames.append(list.duplicate(true))
   car_frames.append(traffic())
@@ -462,6 +492,8 @@ func capture():
    wardrobe[key]=spec+[key]
   print("COVERAGE ",wardrobe.size())
  var pending=wardrobe.values()+[["ring",0,false,"ring"],["brush",0,false,"brush"],["pan",0,false,"pan"],["bubble",0,false,"bubble"],["shadow",0,false,"shadow"],["shoe",true,false,"sn"],["shoe",false,false,"sf"],["arm",4.8,false,"an"],["arm",4.4,false,"af"],["arm",4.1,false,"ln"],["arm",3.8,false,"lf"]]
+ if joint_probe:
+  pending.append_array([["shoe",true,true,"sn-back"],["shoe",false,true,"sf-back"]])
  if meal_test:
   for bite in range(-1,4):pending.append(["spoon",bite,false,"bite"+str(bite)])
  var definitions={}
@@ -641,7 +673,10 @@ func run():
    ProjectSettings.set_setting("little_leaf/render/persistent",null)
    ProjectSettings.set_setting("little_leaf/render/live_cast",null)
    ProjectSettings.set_setting("little_leaf/render/planes_sha256",null)
-   require(art.get_script()==preload("res://scripts/rendering/asset_cafe.gd") and art.ribbons,"Missing live components")
+   if not require(art.get_script()==preload("res://scripts/rendering/asset_cafe.gd") and art.ribbons,"Missing live components"):
+    push_error("Candidate or atlas load failed")
+    get_tree().quit(3)
+    return
   if "steam" in flags:
    var asset=preload("res://scripts/rendering/asset_steam.gd")
    var digest=FileAccess.get_file_as_string("res://steam.sha")
@@ -754,6 +789,8 @@ func run():
   art.frame_geometry=0
   art.frame_actor_us=0
   art.frame_rings=0
+  art.frame_pose_calls=0
+  art.frame_pose_layers=0
   art.traffic_passes=0
   art.frame_actor_passes=0
   art.frame_item_passes=0
@@ -833,7 +870,7 @@ func run():
   await layout.lifecycle()
  if "sheets" in flags:
   require(art.frame_library!=null and art.traffic_passes>0 and not art.bundled,"Inactive atlas layers")
-  report["sheets"]={"legacy":art.frame_legacy,"world_shape_builds":art.frame_geometry,"rings":art.frame_rings,"traffic":art.traffic_passes,"actors":art.frame_actor_passes,"items":art.frame_item_passes,"builds":art.frame_builds,"binds":art.frame_binds,"sorts":art.frame_sorts,"fallbacks":art.frame_fallbacks}
+  report["sheets"]={"poses":art.frame_pose_calls,"pose_layers":art.frame_pose_layers,"legacy":art.frame_legacy,"world_shape_builds":art.frame_geometry,"rings":art.frame_rings,"traffic":art.traffic_passes,"actors":art.frame_actor_passes,"items":art.frame_item_passes,"builds":art.frame_builds,"binds":art.frame_binds,"sorts":art.frame_sorts,"fallbacks":art.frame_fallbacks}
   report["frame_dispatch_us"]=art.frame_actor_us
  if "native" in flags:
   var candidate=art.background_cache

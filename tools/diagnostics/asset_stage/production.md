@@ -1,6 +1,6 @@
 # Live cafe renderer selection
 
-Draft #557, reference Main a7e3fc28 (#567). No replacement enabled in the
+Draft #557, reference Main ec17d38 (#584). No replacement enabled in the
 project. A disposable build may set `little_leaf/render/planes_sha256` to the
 digest of a compiled `res://cafe_planes.bin` before the main scene starts.
 Omit the setting to revert. Keep `res://steam.bin` alongside the bundle.
@@ -15,6 +15,75 @@ faces together, preserving the original UVs on textured faces. There is no
 overlap apron. Door furniture, entrance mat and threshold keep their original
 slots. The two steam ribbons use the artist's arrays with live transforms,
 release times and tint.
+
+## Production texture path
+
+The terrain installer from [#584](https://github.com/yiyousiow000814/little-leaf/pull/584)
+is inactive on Main. Set `little_leaf/render/terrain_sha256` only for the matching
+`res://terrain.bin`. The live foreground uses the wall and steam inputs below
+plus `little_leaf/render/atlas_layers=true` and the SHA-256 of `res://traffic.bin`
+in `little_leaf/render/traffic_sha256`. Clear the selection settings and restart
+to roll back. No pack or enabled setting ships here.
+
+The W importer keeps crops, local pivots and source density. It discards
+recorded slots, movement and simulation. One resource owner decodes each page
+once and retains the alpha plane for hit tests. Straight-alpha pages carry
+edge RGB into transparent samples before linear filtering. Crops have two
+texels of separation. Continuous terrain instead uses premultiplied pages and
+samples the corresponding neighbour. High zoom uses the detailed dining and
+pose sources. The narrower magnification filter applies to traffic, leaving
+interactive cells on the same clipped bilinear kernel as the picker.
+
+Table identity includes the live vase position, style and rotation. Meals stay
+live. Register states select independent idle, paying and recent frames.
+The pose solver still owns joints, contacts, gaze, reach and occlusion. The
+part atlas supplies the head, torso, apparel, shoes and capped limbs. Unsupported
+poses, equipment, spill states and kitchen effects retain their scoped artwork.
+World props use the live greenery mesh identity. The renderer never selects a
+screen crop by recorded tick.
+
+### Moon and Astra handoff
+
+The optional `frames` dictionary in the plane pack uses format 1. Supply
+`pages` with straight RGBA PNG bytes and named `cells`. Each cell gives a
+pixel Rect2 region, local pixel Vector2 pivot, positive float pixels_per_unit
+and optional local pixel anchors for reach and carry. Each asset gives an id,
+positive integer version, Vector2i footprint and four direction dictionaries
+in front positive, front negative, back positive and back negative facing
+order. Each must include idle. All slots in a step share its positive float
+duration. The clip clock is progress, seconds or stride. Each ordered layer
+binds a unique slot to a cell. The body slot is mandatory. Use the reach plane
+for the separate hand pass and foreground for the station front. An attached
+part must supply the corresponding anchor.
+
+Register the actor species and use its exact action key. Seated actions have
+the prefix `seated/`. Append nonempty equipment in art_shirt, art_hat, art_tool,
+payload and staff role order, e.g. `walking/art_shirt=linen/role=chef`. The
+full-body path takes priority when the entire pose is covered. No bare-body
+substitution. Validate the production bookshelf and stove exports with the
+artist before assigning visual references. The offscreen test uses existing
+atlas bytes solely for timing, transform and ownership assertions.
+
+### Windows fixture
+
+Use absolute paths and a fresh external scratch directory. The optional
+service source is the original 75-layer loose pack from the existing
+`build_backend.py --sprites` recipe. The exporter checks its digest.
+
+```powershell
+$lab = (Resolve-Path tools/diagnostics/asset_stage).Path
+python "$lab/stage.py" $scratch Jbake watch_sheets_native_planes_WM sheets_native_planes_WM watch_zoom_sheets_native_planes_WM watch_pan_apron_sharp_JEi watch_WM --texture-pack --service-parts $loose --planes $bundle --steam $steam
+python "$lab/check_texture_edges.py" "$scratch/watch_WM" "$scratch/watch_sheets_native_planes_WM"
+python "$lab/check_texture_edges.py" "$scratch/watch_WM" "$scratch/watch_pan_apron_sharp_JEi"
+python "$lab/test_geometry_budget.py"
+& $env:GODOT_BIN --headless --path "$scratch/stage" --script "$lab/check_frame_contract.gd" --quit-after 20
+```
+
+For service, also bake WLbake before WLM so the live terrain manifest includes
+both layouts. Verify each replay twice on separate profiles. Use the reviewed
+witness gate in [INTEGRITY.md](INTEGRITY.md). The earlier bundled comparisons
+below remain historical controls.
+
 
 ## Reproduce on a disposable profile
 

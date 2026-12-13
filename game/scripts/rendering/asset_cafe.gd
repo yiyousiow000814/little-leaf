@@ -433,6 +433,13 @@ func _sprite(key: String) -> Array:
 func _equipment(key: String, at: Vector2, frame := Transform2D.IDENTITY) -> bool:
 	if native_draw_target == null or opacity != 1.0:
 		return false
+	if frame_library != null:
+		var cell = frame_library.cells.get("rig/"+key)
+		if cell != null:
+			var xf: Transform2D = native_command_transform * Transform2D(0,at) * frame
+			native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,cell.bounds,cell.region,Color.WHITE,false,true],xf)
+			frame_pose_layers += 1
+			return true
 	var sprite := _sprite(key)
 	if sprite.is_empty():
 		return false
@@ -460,6 +467,17 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 		if game.editing or not _bind_resident(shape):
 			_restore_slot(canvas_stream.cursor)
 			return super.retain_native_local_object(callback, shape, placement)
+		if (directional_character is AtlasPose and shape[0] == "character" and opacity == 1.0
+				and shape[8] in ["idle","ordering","walking","standby","waiting_meal","waiting_drink"]
+				and _supports(shape[12],shape[3]) and shape[12].role != "waiter"):
+			# Atlas-only poses are independent of camera scale. Still invalidate
+			# on every pose input including blink, reach and contact clocks.
+			var owner = native_object_nodes[canvas_stream.cursor]
+			owner.configure(self,callback,[shape,frame_library],placement)
+			owner.generation = canvas_stream.frame_id
+			_next_objects.append(owner)
+			canvas_stream.cursor += 1
+			return true
 		if compiled and shape[0] == "character" and _quiet_packet(shape, callback, placement):
 			return true
 		if (compiled and shape[0] == "furniture" and shape[2].kind == "table" and shape[4] == "basic"
@@ -997,7 +1015,10 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 	if live_cast:
 		original += 1
 		fallbacks[action] = int(fallbacks.get(action, 0)) + 1
-	if frame_library != null:_count_legacy(("staff/" if staff else "guest/") + str(species) + "/" + action)
+	if frame_library != null:
+		if directional_character is AtlasPose:
+			frame_pose_calls += 1
+		else:_count_legacy(("staff/" if staff else "guest/") + str(species) + "/" + action)
 	# A retained callback runs after character() returns. Inline callbacks
 	# are already timed by the caller.
 	var deferred := frame_library != null and native_draw_target != null
@@ -1025,7 +1046,23 @@ var relocations := 0
 var vehicle_bounds := {}
 var skipped_vehicles := 0
 
+var _plant_cells := {}
+
 func draw_scaled_contours(mesh: ArrayMesh, ground: Vector2, scale: float):
+	# Only the exact meshes registered by the live greenery artist qualify.
+	# Keep visibility, order, shadow, ground anchor and zoom under its control.
+	if frame_library != null and opacity == 1.0 and scale > 0.0:
+		if not _plant_cells.has(mesh):
+			var known: Dictionary = Neighborhood.greenery.static_contours
+			var key = known.find_key(mesh)
+			if _plant_cells.size()>=64:_plant_cells.clear()
+			_plant_cells[mesh] = frame_library.cells.get("rig/"+key[0]) if key != null and key[1] == 1.0 else null
+		var cell = _plant_cells[mesh]
+		if cell != null:
+			var rect := Rect2(ground+cell.bounds.position*scale,cell.bounds.size*scale)
+			art_draw_texture_rect_region(cell.texture,rect,cell.region)
+			return
+		_fallback_frame("contour/"+str(Neighborhood.greenery.static_contours.find_key(mesh)))
 	if (persistent and scale > 0 and canvas_stream.active and not game.editing
 			and _presentation_offset == Vector2.ZERO and canvas_stream.transform == Transform2D.IDENTITY
 			and get_global_transform_with_canvas() == Transform2D.IDENTITY):
@@ -1526,6 +1563,22 @@ func _append_dry(shape: Dictionary, record: Dictionary) -> bool:
 func _draw_floor_mess(record: Dictionary):
 	if not _floor_mess_active(record):
 		return
+	if frame_library != null and not record.get("floor_spill",false) and record.get("trash_owner","none") == "floor":
+		var feedback = game.interaction.get("manual_cleanup") if game.interaction != null else null
+		if (feedback == null or feedback.hovered.is_empty()) and opacity == 1.0:
+			var unit: float = ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
+			var geometry = game.floor_tasks.geometry.ensure(record)
+			for piece in geometry.pieces:
+				var key := "rig/"+Frames.litter_id(piece)
+				var cell = frame_library.cells.get(key)
+				if cell != null:
+					var pos := iso(piece.center.x,piece.center.y)
+					art_draw_texture_rect_region(cell.texture,Rect2(pos+unit*cell.bounds.position,unit*cell.bounds.size),cell.region)
+				else:
+					_fallback_frame(key)
+					_count_legacy(key)
+					FloorMessArt._draw_dry_piece(self,piece,unit)
+			return
 	if (not packets_enabled and previous_unit != ui_scale * zoom) or not _can_replay():
 		super._draw_floor_mess(record)
 		return
@@ -1813,6 +1866,14 @@ func _shadow(p: Vector2, size: Vector2, tint: Color) -> bool:
 	return true
 
 func ellipse(p: Vector2, size: Vector2, c):
+	if (frame_library != null and _plate_transform == Transform2D.IDENTITY and _plate_clip.is_empty()
+			and (native_draw_target != null or (canvas_stream.active and use_native_object_nodes))
+			and size.x > 0.0 and size.y > 0.0):
+		var disc = frame_library.cells.get("rig/disc")
+		if disc != null:
+			var bounds := Rect2(p+disc.bounds.position*size,disc.bounds.size*size)
+			art_draw_texture_rect_region(disc.texture,bounds,disc.region,col(c))
+			return
 	if litter_packet != null:
 		_flush_litter()
 	if (bundled and not native_edges and c is Color and c.a < 1.0 and canvas_stream.active and use_native_object_nodes
@@ -1896,6 +1957,11 @@ func _dot_bubble(p: Vector2, words: String, mark: Dictionary):
 	art_draw_set_transform_matrix(_art_transform)
 
 func _draw_world_bubble(p: Vector2, words: String) -> void:
+	if frame_library != null and words == "…" and canvas_stream.active and native_draw_target == null and opacity == 1.0:
+		var cell = frame_library.cells.get("rig/bubble")
+		if cell != null:
+			art_draw_texture_rect_region(cell.texture,Rect2(p+cell.bounds.position,cell.bounds.size),cell.region)
+			return
 	if not packets_enabled or not _can_replay():
 		super._draw_world_bubble(p,words)
 		return
@@ -2068,12 +2134,15 @@ var frame_inventory := {}
 
 func _ready():
 	super._ready()
-	if frame_parts.is_empty():return
+	if frame_parts.is_empty() and frame_library == null:return
 	if frame_library == null:frame_library = Frames.new()
 	for part in frame_parts:
 		if not part is String or not frame_library.from_static(furniture_art.static_atlas,part):
 			frame_library = null
 			return
+	if frame_library.cells.has("rig/shadow"):
+		directional_character = AtlasPose.new()
+		if frame_library.cells.has("rig/tablet-front"):directional_character.waiter_tablet = Tablet.new()
 
 var frame_revision := -1
 var frame_model
@@ -2263,6 +2332,13 @@ func _frame_item(entity:Dictionary)->bool:
 func _try_frame_item(entity:Dictionary)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var entry: Dictionary = entity.entry
+	if entry.kind == "register" and not entry.get("preview",false):
+		var state = CheckoutArt.register_visual_state(self,entry.id)
+		var phase = "recent" if state.recent else ("paying" if state.light == "e2c973" else "idle")
+		var cell = frame_library.cells.get("rig/register-%s-%s" % [int(entry.rot),phase])
+		if cell != null:
+			_present_layer(["register",entry.id],cell,_art_transform)
+			return true
 	if entry.kind in ["table","chair"] and not entry.get("preview",false):
 		var cell = dining_cell(entity)
 		if cell == null:return false
@@ -2311,7 +2387,8 @@ func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,se
 	var ok := _try_frame_actor(entity,pose,action,moving,seated,payload,progress,reach)
 	frame_actor_us += Time.get_ticks_usec() - start
 	if ok:frame_actor_passes += 1
-	else:_fallback_frame("actor/" + str(entity.entry.get("art_species",entity.type)) + "/" + action)
+	elif entity.entry.has("art_species") or not directional_character is AtlasPose:
+		_fallback_frame("actor/" + str(entity.entry.get("art_species",entity.type)) + "/" + action)
 	return ok
 
 func _try_frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
@@ -2358,3 +2435,76 @@ func _try_frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:boo
 			at = placement.translated_local(target * face - layer.cell.anchors[layer.attach])
 		_present_layer([entity.type,actor_id,layer.slot],layer.cell,at)
 	return true
+
+# Keep the live solver and its exact contacts, tool targets and split ordering.
+# W artwork is addressed by appearance, never by recorded actor or tick.
+var frame_pose_calls := 0
+var frame_pose_layers := 0
+
+func _rig_cell(id: String):
+	var cell = frame_library.cells.get("rig/"+id)
+	if cell == null or native_draw_target == null or opacity != 1.0:
+		_fallback_frame("rig/"+id)
+		_count_legacy("rig/"+id)
+		return null
+	frame_pose_layers += 1
+	return cell
+
+func _rig_stamp(id: String, point: Vector2, angle := 0.0) -> bool:
+	var cell = _rig_cell(id)
+	if cell == null:return false
+	var xf: Transform2D = native_command_transform * Transform2D(angle,point)
+	native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,cell.bounds,cell.region,Color.WHITE,false,true],xf)
+	return true
+
+func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked:bool,view:int=-1):
+	if directional_character is AtlasPose:
+		if not blocked and view in [0,3]:
+			if _rig_stamp(str(["head",species,away,blink,chef_hat,DirectionalCharacter.FUR[species]]),p):return
+		else:_count_legacy("head/view/"+str(view)+"/blocked/"+str(blocked))
+	super._draw_head(p,species,away,blink,chef_hat,blocked,view)
+
+class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
+	func retain_body_part(part:String,species:int,cloth:String,staff:bool)->bool:
+		# Front customers have no apron or tail pass.
+		if part == "apparel" and not staff and not back:return true
+		var key := str(["body",species,back,cloth]) if part=="torso" else str(["wear",species,back,staff])
+		if not profile and a._rig_stamp(key,origin):return true
+		return super.retain_body_part(part,species,cloth,staff)
+
+	func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
+		var key := ("sn" if near else "sf") + ("-back" if back else "")
+		if axis_override.length_squared()>.01 and a._rig_stamp(key,origin+ankle,axis_override.angle()):return
+		super.shoe(ankle,near,axis_override)
+
+	func ellipse(p:Vector2,r:Vector2,c):
+		if r == Vector2(10,3.1) and c == Color(.37,.42,.29,.12) and a._rig_stamp("shadow",origin+p-Vector2(0,2)):return
+		super.ellipse(p,r,c)
+
+	func leg(hip:Vector2,ankle:Vector2,color,width:float,seat_mix:float,axis:Vector2):
+		if _stroke("ln" if width>4 else "lf",hip,ankle,Color(color)):return
+		super.leg(hip,ankle,color,width,seat_mix,axis)
+
+	func paw(start:Vector2,tip:Vector2,c,width=4.7):
+		var finish := start+(tip-start).normalized()*10.5
+		if width in [4.4,4.8] and _stroke("an" if width>4.5 else "af",start,finish,Color(c)):return finish
+		return super.paw(start,tip,c,width)
+
+	func _stroke(id:String,start:Vector2,tip:Vector2,tint:Color) -> bool:
+		var cell = a._rig_cell(id)
+		if cell == null or tip == start:return false
+		var delta := tip-start
+		var xf: Transform2D = a.native_command_transform * Transform2D(delta.angle(),origin+start)
+		# Stretch only the straight middle of the W ten-unit stroke.
+		var bounds: Rect2 = cell.bounds
+		var density: float = cell.region.size.x/bounds.size.x
+		var length := delta.length()
+		var target := [bounds.position.x,0.0,length,length+bounds.end.x-10.0]
+		var source := [bounds.position.x,0.0,10.0,bounds.end.x]
+		for i in 3:
+			var rect := Rect2(target[i],bounds.position.y,target[i+1]-target[i],bounds.size.y)
+			var uv: Rect2 = cell.region
+			uv.position.x += (source[i]-bounds.position.x)*density
+			uv.size.x = (source[i+1]-source[i])*density
+			a.native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,rect,uv,tint,false,true],xf)
+		return true

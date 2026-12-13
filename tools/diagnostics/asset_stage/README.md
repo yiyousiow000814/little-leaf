@@ -1,4 +1,12 @@
-# Finished artwork experiment for #528
+# Texture renderer for #528
+
+Start with the [opt-in runtime](production.md), [measured costs](costs.md)
+and [admission checks](INTEGRITY.md). Main includes inactive terrain via
+#584. #557 owns live foreground integration. Compare the two renderers for
+specific defects at ordinary and inspection scales. Preserve deterministic
+same-configuration replay and require separate approval for new references.
+
+## Historical artwork experiment
 
 See [live cafe selection and verification](production.md) for the #567 integration.
 Read [incident analysis, comparable timings and blockers](integration.md) and the

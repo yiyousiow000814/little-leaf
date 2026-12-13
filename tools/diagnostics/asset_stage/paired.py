@@ -45,6 +45,8 @@ def pool(paths, expected=None):
     if sheets:
         if len(sheets) != len(paths):
             raise ValueError("Mixed texture arm")
+        # The replay adapter timers are unused by the native artist.
+        result.pop("adapter_input_and_rig_ms")
         result["geometry_runs"] = sheets
     return expected, result
 

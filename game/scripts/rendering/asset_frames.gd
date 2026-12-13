@@ -1,7 +1,7 @@
 extends RefCounted
 ## Compiled extension of the plane bundle. The owner holds one texture and
 ## one pick mask per page. No file reads, texture uploads or image reads in draw.
-const MAX_PIXELS := 16 * 1024 * 1024
+const MAX_PIXELS := 48 * 1024 * 1024
 const MAX_LAYERS := 16
 const MAX_STEPS := 32768
 # Narrow only the magnified filter footprint. Keep the linear transition
@@ -27,6 +27,10 @@ void fragment() {
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	return material
+
+# Saved orientations affect raised folds, so do not rotate a flattened crop.
+static func litter_id(piece: Dictionary) -> String:
+	return "dry/"+str(piece.kind)+"/"+var_to_bytes([float(piece.size),float(piece.angle)]).hex_encode()
 
 var dining := {}
 var cells := {}
@@ -152,7 +156,7 @@ func load_pack(pack: Dictionary, traffic_only := false) -> bool:
 		image.convert(Image.FORMAT_LA8)
 		if page.cells.is_empty():return false
 		for id in page.cells:
-			if traffic_only and (not id is String or (id != "ring" and not id.begins_with("dining/") and not id.begins_with("car/"))):return false
+			if traffic_only and (not id is String or (id != "ring" and not id.begins_with("rig/") and not id.begins_with("dining/") and not id.begins_with("car/"))):return false
 			var c = page.cells[id]
 			if not id is String or not c is Dictionary or not c.get("region") is Rect2 or not c.get("pivot") is Vector2:return false
 			if not c.get("pixels_per_unit") is float or not c.get("anchors",{}) is Dictionary:return false
