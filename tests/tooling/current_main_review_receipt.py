@@ -51,6 +51,18 @@
 # cafe_web_save.gd on Windows. No frozen capture or atlas was replaced.
 # Evidence SHA256 0572343725d26362d0034606b90b4b03b2a223bd07daaf7a9fe8781f172bfe7d
 # The first hosted run identifies the source before updating these pins.
-CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
-ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+# CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
+# ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+
+# PR #580 scopes cold-fallback occupancy to one synchronous idle selection.
+# Verified all nine native ZIP sizes, SHA-256s and all 1,749 source hashes.
+# Attempt 1 tested merge 78afc482ac0c8e135410425ed8baf19e05efdf23, the same
+# tree as 3e5644c1. Godot 4.6.3 headless: 164 suites, 50,057,660 checks.
+# Mail claim/render/UI 17/75/149, Storage/UI 1,014/707, fresh service 206,
+# work claims 208, optional stove 40 and work reservations 61. Merged report
+# SHA-256 8b3965624e28a51be69c11bd301efc1f16960b52b8ef0ad7cfef5151968f3942.
+# Preflight rejected the old pin. No browser or frozen visual claim.
+CURRENT_MAIN_SHA256 = "86a0e022613e45b22d6a780ec9c5d0a0e037dc54b68e1ae1ec3eb7f48e2b3c54"
+ENGINE_TESTED_COMMIT = "3e5644c1a81987b428e56b5a9c6128495709e083"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49067805982"
