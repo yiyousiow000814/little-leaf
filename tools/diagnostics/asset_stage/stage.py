@@ -98,11 +98,11 @@ def adapt(src,d,contract):
  shutil.copyfile(ROOT/"game"/cafe,d/cafe)
  for rel in ["scripts/gameplay/cafe_interaction.gd","scripts/gameplay/dining_hit.gd","scripts/gameplay/dining_hit.gd.uid"]:
   shutil.copyfile(ROOT/"game"/rel,d/rel)
- for name in ["asset_frames.gd","asset_frames.gd.uid","asset_cafe.gd", "asset_cafe.gd.uid", "asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
+ for name in ["atlas_sprite.gd","atlas_sprite.gd.uid","asset_frames.gd","asset_frames.gd.uid","asset_cafe.gd", "asset_cafe.gd.uid", "asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
   source=ROOT/"game/scripts/rendering"/name
   if source.is_file():shutil.copyfile(source,d/"scripts/rendering"/name)
  identity=hashlib.sha256()
- for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",d/cafe,d/"scripts/gameplay/cafe_interaction.gd",d/"scripts/gameplay/dining_hit.gd",*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
+ for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",d/cafe,d/"scripts/rendering/atlas_sprite.gd",d/"scripts/gameplay/cafe_interaction.gd",d/"scripts/gameplay/dining_hit.gd",*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
   identity.update(f.name.encode()+b"\\0"+f.read_bytes())
  (d/"candidate.sha").write_text(SOURCE+"/"+identity.hexdigest())
  axes=contract["world_half_axes"]
@@ -262,7 +262,7 @@ def main():
   (project/"planes.sha").write_text(hashlib.sha256(args.planes.read_bytes()).hexdigest())
  for scenario in ["import"]+args.arms:
   *variants,arm=scenario.split("_")
-  if set(variants)-set("bundled packets compiled persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
+  if set(variants)-set("sheets bundled packets compiled persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
    parser.error("Invalid experiment")
   if "bundled" in variants and "packets" not in variants:
    parser.error("bundled requires packets")

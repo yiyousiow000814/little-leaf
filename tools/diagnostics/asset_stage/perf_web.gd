@@ -575,7 +575,7 @@ func run():
  flags.resize(flags.size()-1)
  report["switches"]=Array(flags)
  reuse_enabled="reuse" in flags
- for flag in flags:require(flag in ["bundled","packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
+ for flag in flags:require(flag in ["sheets","bundled","packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
  wide=job.begins_with("F")
  if job.begins_with("G"):ground_assets=preload("res://ground_assets.gd").new()
  joint_probe=ground_assets!=null or job.begins_with("J")
@@ -620,6 +620,9 @@ func run():
   seed(13017)
   if "planes" in flags:
    require(job in ["M","Z"],"Expected the live artist")
+   if "sheets" in flags:
+    ProjectSettings.set_setting("little_leaf/render/atlas_layers",true)
+    ProjectSettings.set_setting("little_leaf/render/traffic_sha256",guard.details["traffic.bin"])
    ProjectSettings.set_setting("little_leaf/render/bundled","bundled" in flags)
    ProjectSettings.set_setting("little_leaf/render/packets","packets" in flags)
    ProjectSettings.set_setting("little_leaf/render/compiled","compiled" in flags)
@@ -630,6 +633,8 @@ func run():
   get_tree().root.add_child(game)
   art=game.illustration
   if "planes" in flags:
+   ProjectSettings.set_setting("little_leaf/render/atlas_layers",null)
+   ProjectSettings.set_setting("little_leaf/render/traffic_sha256",null)
    ProjectSettings.set_setting("little_leaf/render/bundled",null)
    ProjectSettings.set_setting("little_leaf/render/packets",null)
    ProjectSettings.set_setting("little_leaf/render/compiled",null)
@@ -743,6 +748,15 @@ func run():
   if joint_probe and job=="Z":trace_web(art.live_rows())
   if n in [0,20]:print('CURRENT ',tick)
  print("WARM ",tick)
+ if "sheets" in flags:
+  art.frame_fallbacks.clear()
+  art.frame_legacy.clear()
+  art.frame_geometry=0
+  art.frame_actor_us=0
+  art.frame_rings=0
+  art.traffic_passes=0
+  art.frame_actor_passes=0
+  art.frame_item_passes=0
  var data=[]
  var alloc=Performance.get_monitor(Performance.OBJECT_COUNT)
  initial_nodes=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
@@ -817,6 +831,10 @@ func run():
  if layout:
   layout.finish()
   await layout.lifecycle()
+ if "sheets" in flags:
+  require(art.frame_library!=null and art.traffic_passes>0 and not art.bundled,"Inactive atlas layers")
+  report["sheets"]={"legacy":art.frame_legacy,"world_shape_builds":art.frame_geometry,"rings":art.frame_rings,"traffic":art.traffic_passes,"actors":art.frame_actor_passes,"items":art.frame_item_passes,"builds":art.frame_builds,"binds":art.frame_binds,"sorts":art.frame_sorts,"fallbacks":art.frame_fallbacks}
+  report["frame_dispatch_us"]=art.frame_actor_us
  if "native" in flags:
   var candidate=art.background_cache
   report["vertical"]=[candidate.presented,candidate.rejected,candidate.pages.size()]
@@ -1150,7 +1168,7 @@ func prepare():
    root.add_child(part)
    rig.append(part)
   var ring=Sprite2D.new()
-  if premul_parts and "ring" in flags:ring.material=terrain.material
+  if premul_parts:ring.material=terrain.material
   ring.centered=false
   stage.add_child(ring)
   ring.hide()

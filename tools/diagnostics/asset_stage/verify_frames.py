@@ -105,7 +105,7 @@ def read(directory, *, sweep=False):
     require(guard and guard["source"] and not guard["hidden"], "missing supervision or hidden layers")
     require(not row["errors"] and not row["info"][1] and not row["info"][3], "incomplete run")
     *switches, mode = guard["scenario"].split("_")
-    require(not set(switches)-{"watch","bundled","packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
+    require(not set(switches)-{"watch","sheets","bundled","packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
             "forbidden variant")
     require(row["switches"] == switches and row["renderer"], "different switch set")
     require(row["camera_digest"][0] == 396 and len(row["camera_digest"][1]) == 64, "incomplete camera")
@@ -138,6 +138,14 @@ def read(directory, *, sweep=False):
         check_planes(row)
         count, fallback, _, ribbons, witnessed = row["planes"]
         require(count == 84 and witnessed == 150 and not fallback and ribbons and (mode.endswith("M") or sweep), "missing live components")
+    require(("sheets" in switches) == ("sheets" in row), "wrong texture path")
+    if "sheets" in switches:
+        sheet = row["sheets"]
+        require(set(switches) in ({"sheets","native","planes"},{"watch","sheets","native","planes"})
+                and row["backend"] == [False, True, False] and sheet["traffic"] > 0
+                and sheet["binds"] >= sheet["builds"] > 0 and sheet["sorts"] > 0
+                and re.fullmatch("[0-9a-f]{64}", guard["assets"]["traffic.bin"])
+                and all(type(v) is int and v > 0 for v in sheet["fallbacks"].values()), "inactive texture path")
     if "native" in switches:
         require(row["vertical"][0] >= 150 and row["vertical"][1] == 0, "inactive terrain")
     require(row["start"] == guard["phases"][-2][2], "unexpected first frame")
@@ -192,7 +200,7 @@ def qualify(measured, replay, reference, expected_digest):
         require(check["scenario"] == "watch_"+source["scenario"], "different experiment")
         require(check["assets"] == source["assets"] and check["source"] == source["source"], "different build")
         require(signature(row) == signature(timed), "different endpoints")
-        for key in ("renderer","backend","bundled","packets","compiled","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","persistent","cast","planes","sprites","decoded_bytes","live_frames"):
+        for key in ("renderer","backend","sheets","bundled","packets","compiled","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","persistent","cast","planes","sprites","decoded_bytes","live_frames"):
             if key == "painter":
                 require({k:v for k,v in row.get(key, {}).items() if k != "usec"} ==
                         {k:v for k,v in timed.get(key, {}).items() if k != "usec"}, "different painter")

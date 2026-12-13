@@ -38,14 +38,17 @@ START = GAMEPLAY + "cafe_starter_preset.gd"
 GROUND = RENDERING + "illustrated_ground.gd"
 MOVING = RENDERING + "moving_art_atlas.gd"
 
-REVIEWED_PATH_FINGERPRINT = '78614b39ccc5850b0d5d2454fd563acd7209601a932e0022a071d3020260f8f4'
+REVIEWED_PATH_FINGERPRINT = '2548f47a35ddd98a20e26465a4d264d7a63d0c6efd9c430d9a66cc7bee9d0ab0'
 REVIEWED_BLOBS = {
+    GAMEPLAY + "dining_hit.gd": "f89435af321b3612a872954df80ff0ed20997965",
+    RENDERING + "asset_frames.gd": "18c34dd73c67770253633e54f0cfc7b43ba8b633",
+    RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
     # #557 optional consumers of existing artwork. Registration identifies
     # the exact implementations, without inferring new content or coverage.
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "393b063a24aa64537db86e50a85908288be098fb",
+    RENDERING + "asset_cafe.gd": "cfb04d5d26fb6bda11bb12891a471b9ec6850ae5",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
-    RENDERING + "asset_terrain.gd": "48d1f92c2d374e86e89189875cb3072da9ce1297",
+    RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
     "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
     "game/scripts/rendering/illustrated_furniture.gd": "e87bf6043523b5efb95cb0cef55a7e2367b57701",
@@ -89,8 +92,8 @@ EXTENSION_BLOBS = {
 # producer sets reviewable, including the Foundation parent in comparisons.
 NATIVE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
 # #557 extracts static furniture dispatch, retaining the original painter set.
-SLOT_REVISION = "c52fb1668802d7cef54acbfc76f8029d78017ac0"
-SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "549c6b194e70fa837e6060166531c788089db390"}
+SLOT_REVISION = "b3478b6f32efc1d638e58faa0742eb1d4a60e2b1"
+SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "6c79538b0d36627aa8b940b53637ffbe48459468"}
 SLOT_REVISIONS = {
     EXTENSION_BLOBS[VIEW]: EXTENSION_REVISION,
     NATIVE_SLOT_BLOBS[VIEW]: "12aab19862bd05b43cee5c47a05901cfefee37ab",

@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "9d2bda57f5350c8ee1d1eda2c9515670bef6f6700bec6f2f1d8f7abc8071ab4c"
+CURRENT_ATLAS_MANIFEST_SHA = "59a4ff5c1604b45f6df36e802407759f0146c5b93ddc14ab4cc25675120b4ceb"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,15 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        " Draft #557 directional frame dispatch, tree ",
+        "8efcf2ea9c19fb50aed595fa308a33ccec175031. Official Godot 4.6.3 X11 llvmpipe canonical RGBA exact. Receipt SHA256 c5640f34b20456d957bb6da68181735dac935140cd4a34791648cb7d029f3365.",
+        (("scripts/rendering/illustrated_cafe.gd",
+          "eb473a5971dfb23bb575ea56cc831f9f117b553a90ec15a22653e2e8d44c7b3a",
+          "bd6bc560d818022ffb3dc721510d1a383a4bc0a42f43dbce17f8bb8b1bc3219b"),),
+        "9d2bda57f5350c8ee1d1eda2c9515670bef6f6700bec6f2f1d8f7abc8071ab4c",
+        86,
+    ),
     AtlasRollback(
         " Draft #557 combined with #560, tree ",
         "66f9d860e088ec7d88015de8e5bc009d95f52f4c. Official Godot 4.6.3 X11 llvmpipe canonical RGBA exact. Receipt SHA256 ce0acb13c7d4701c58cb83d1184c5ee06bf8cae0f0d483ae0b1b74d600d70944.",

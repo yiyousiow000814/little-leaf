@@ -17,9 +17,19 @@ class Cell:
 	var anchors: Dictionary
 
 	func covers(local: Vector2) -> bool:
-		if not bounds.has_point(local):return false
+		return sample_alpha(local) >= .5
+
+	func sample_alpha(local: Vector2) -> float:
+		if not bounds.has_point(local):return 0.0
 		var point := region.position + (local - bounds.position) * region.size / bounds.size
-		return alpha.get_pixelv(Vector2i(point)).a >= .5
+		# Match clipped bilinear sampling in the shared picking transform.
+		var uv := (point - Vector2(.5,.5)).clamp(region.position,region.end-Vector2.ONE)
+		var base := uv.floor()
+		var hi := (base + Vector2.ONE).min(region.end - Vector2.ONE)
+		var weight := uv - base
+		var top := lerpf(alpha.get_pixelv(Vector2i(base)).a,alpha.get_pixel(int(hi.x),int(base.y)).a,weight.x)
+		var bottom := lerpf(alpha.get_pixel(int(base.x),int(hi.y)).a,alpha.get_pixelv(Vector2i(hi)).a,weight.x)
+		return lerpf(top,bottom,weight.y)
 
 class Clip:
 	var frames := []
@@ -94,9 +104,9 @@ func add_asset(source: Dictionary) -> bool:
 	assets[id] = {"version":source.version,"footprint":source.footprint,"directions":directions}
 	return true
 
-func load_pack(pack: Dictionary) -> bool:
+func load_pack(pack: Dictionary, traffic_only := false) -> bool:
 	if pack.get("format") != 1 or not pack.get("pages") is Array or not pack.get("assets") is Array:return false
-	if pack.pages.is_empty() or pack.pages.size() > 64 or pack.assets.is_empty():return false
+	if pack.pages.is_empty() or pack.pages.size() > 64 or pack.assets.is_empty() != traffic_only:return false
 	for page in pack.pages:
 		if not page is Dictionary or not page.get("png") is PackedByteArray or not page.get("cells") is Dictionary:return false
 		var png: PackedByteArray = page.png
@@ -114,7 +124,9 @@ func load_pack(pack: Dictionary) -> bool:
 		image.convert(Image.FORMAT_RGBA8)
 		var texture := ImageTexture.create_from_image(image)
 		image.convert(Image.FORMAT_LA8)
+		if page.cells.is_empty():return false
 		for id in page.cells:
+			if traffic_only and (not id is String or (id != "ring" and not id.begins_with("car/"))):return false
 			var c = page.cells[id]
 			if not id is String or not c is Dictionary or not c.get("region") is Rect2 or not c.get("pivot") is Vector2:return false
 			if not c.get("pixels_per_unit") is float or not c.get("anchors",{}) is Dictionary:return false
@@ -131,6 +143,6 @@ func from_static(atlas, part: String) -> bool:
 	for turn in 4:
 		var key: String = atlas.key(part,turn)
 		if not atlas.regions.has(key):return false
-		if not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):return false
+		if not cells.has(key) and not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):return false
 		dirs.append({"idle":{"clock":"progress","steps":[{"duration":1.0,"layers":[{"slot":"body","cell":key}]}]}})
 	return add_asset({"id":part,"version":1,"footprint":Vector2i.ONE,"directions":dirs})

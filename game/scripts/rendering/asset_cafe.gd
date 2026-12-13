@@ -104,12 +104,23 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 
 	func _node_state(node: Node2D, state: int) -> int:
 		state = super._node_state(node, state)
+		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
+			var sprite: Sprite2D = node.appearance[2]
+			state = hash([state,sprite.visible,sprite.transform,sprite.texture,sprite.region_rect,sprite.offset,sprite.modulate,sprite.self_modulate])
 		if node.visible and node.get_script() == Shape and node.draw_method == &"draw_multimesh":
 			var mm: MultiMesh = node.draw_arguments[0]
 			state = hash([state, mm.mesh, mm.get_instance_transform_2d(0), mm.get_instance_transform_2d(1)])
 		return state
 
 	func _node_hit(node: Node2D, screen: Vector2, opacity: float, images: Dictionary) -> int:
+		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
+			var sprite: Sprite2D = node.appearance[2]
+			if not sprite.is_visible_in_tree():return CLEAR
+			var cell = node.appearance[1]
+			var local := node.get_global_transform_with_canvas()
+			if not local.is_finite() or is_zero_approx(local.determinant()) or sprite.texture != cell.texture or sprite.region_rect != cell.region:return UNKNOWN
+			var alpha := opacity * node.modulate.a * node.self_modulate.a * sprite.modulate.a * sprite.self_modulate.a
+			return HIT if cell.sample_alpha(local.affine_inverse() * screen) * alpha > ALPHA else CLEAR
 		if shoes != null and node.get_script() == Shape and node.material == shoes:
 			if not node.is_visible_in_tree():
 				return CLEAR
@@ -185,7 +196,8 @@ static func create(digest: String):
 		return null
 	var candidate = new()
 	candidate.live_cast = ProjectSettings.get_setting("little_leaf/render/live_cast", false)
-	candidate.persistent = candidate.live_cast and ProjectSettings.get_setting("little_leaf/render/persistent", false)
+	var textures := bool(ProjectSettings.get_setting("little_leaf/render/atlas_layers",false))
+	candidate.persistent = textures or (candidate.live_cast and ProjectSettings.get_setting("little_leaf/render/persistent", false))
 	if candidate.persistent:
 		candidate.compiled = ProjectSettings.get_setting("little_leaf/render/compiled", false)
 		candidate.background_cache = GroundRanges.new()
@@ -209,6 +221,20 @@ static func create(digest: String):
 			candidate.free()
 			return null
 		candidate.frame_parts = data.frame_parts
+	if textures and candidate.frame_parts.is_empty() and candidate.frame_library == null:
+		candidate.frame_parts = ["bookshelf","divider","lamp","plant","chair_seat","chair_back"]
+	var traffic_hash = ProjectSettings.get_setting("little_leaf/render/traffic_sha256","")
+	if textures and traffic_hash != "":
+		var path := "res://traffic.bin"
+		if not traffic_hash is String or traffic_hash.length()!=64 or not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=traffic_hash:
+			candidate.free()
+			return null
+		if candidate.frame_library == null:candidate.frame_library = Frames.new()
+		var source := FileAccess.open(path,FileAccess.READ)
+		var traffic = source.get_var(false) if source else null
+		if not traffic is Dictionary or not candidate.frame_library.load_pack(traffic,true):
+			candidate.free()
+			return null
 	candidate.layouts = data.layouts
 	candidate.sprite_bytes = data.get("sprites", {})
 	var pixels := 0
@@ -248,12 +274,13 @@ static func create(digest: String):
 
 func _draw() -> void:
 	_select_layout()
+	traffic_cursor = 0
 	if frame_library != null and is_instance_valid(game):
 		_sync_frame_inventory()
 	super._draw()
 	if compiled:
 		previous_unit = ui_scale * zoom
-	if live_cast:
+	if live_cast or frame_library != null:
 		cast_frames += 1
 		if cast_frames % 60 == 0:
 			if persistent:
@@ -423,6 +450,13 @@ func _sprite_command(key: String, sprite: Array, local := Transform2D.IDENTITY) 
 
 func retain_native_local_object(callback: Callable, shape: Array, placement: Transform2D) -> bool:
 	if persistent and use_native_object_nodes and canvas_stream.active and not shape.is_empty():
+		if frame_library != null and shape[0] == "staff-ground-ring" and opacity == 1.0:
+			var ring_cell = frame_library.cells.get("ring")
+			if ring_cell != null:
+				_present_layer(["ring",shape[1]],ring_cell,placement)
+				frame_rings += 1
+				return true
+			_fallback_frame("ring")
 		if game.editing or not _bind_resident(shape):
 			_restore_slot(canvas_stream.cursor)
 			return super.retain_native_local_object(callback, shape, placement)
@@ -550,6 +584,7 @@ func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: 
 	var previous := station_id
 	if persistent:
 		station_id = int(d.get("id", -1))
+	if frame_library != null:_count_legacy("item/" + str(d.kind) + "/" + part)
 	super._paint_furniture_body(part, d, rotation, variant, art_kind)
 	station_id = previous
 
@@ -962,7 +997,14 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 	if live_cast:
 		original += 1
 		fallbacks[action] = int(fallbacks.get(action, 0)) + 1
-	return super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
+	if frame_library != null:_count_legacy(("staff/" if staff else "guest/") + str(species) + "/" + action)
+	# A retained callback runs after character() returns. Inline callbacks
+	# are already timed by the caller.
+	var deferred := frame_library != null and native_draw_target != null
+	var start := Time.get_ticks_usec() if deferred else 0
+	var result := super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
+	if deferred:frame_actor_us += Time.get_ticks_usec()-start
+	return result
 
 # The model supplies identity. Depth only determines a position among
 # siblings, as in the replay painter. Keep anonymous slots separate so
@@ -1992,12 +2034,40 @@ func _store_dry(key: Array, record: Dictionary, start: int):
 # picker and painter cursor. A cell change alone invalidates the texture command.
 const Frames = preload("res://scripts/rendering/asset_frames.gd")
 const DiningHit = preload("res://scripts/gameplay/dining_hit.gd")
+const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 var frame_parts := []
+var frame_fallbacks := {}
+var traffic_cursor := 0
+var traffic_passes := 0
+var frame_actor_passes := 0
+var frame_item_passes := 0
+var frame_actor_us := 0
+var frame_rings := 0
+var frame_geometry := 0
+var frame_legacy := {}
+
+func _submit_native_world_shape(method: StringName, arguments: Array, placement: Transform2D) -> void:
+	if frame_library != null and not native_world_shapes.has(canvas_stream.cursor):
+		frame_geometry += 1
+	super._submit_native_world_shape(method,arguments,placement)
+
+func _count_legacy(key: String):
+	frame_legacy[key] = int(frame_legacy.get(key,0)) + 1
+
+func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
+	var start := Time.get_ticks_usec() if frame_library != null else 0
+	super.character(p,id,staff,moving,seated,action,progress,reach,look,payload,tool,pose,role)
+	if frame_library != null:frame_actor_us += Time.get_ticks_usec()-start
+
+
+func _fallback_frame(key: String):
+	frame_fallbacks[key] = int(frame_fallbacks.get(key,0)) + 1
 var frame_inventory := {}
 
 
 func _ready():
 	super._ready()
+	preload("res://scripts/rendering/asset_terrain.gd").install(self)
 	if frame_parts.is_empty():return
 	if frame_library == null:frame_library = Frames.new()
 	for part in frame_parts:
@@ -2014,6 +2084,22 @@ var frame_picker
 var _last_order: Array[int] = []
 var _last_depths := PackedFloat64Array()
 var _last_keys := PackedStringArray()
+
+# W packed each colour and heading once. The traffic simulation keeps a
+# stable ordered lane array. Parking and rotated vehicles have separate poses.
+func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> bool:
+	if frame_library != null and canvas_stream.active and use_native_object_nodes:
+		var id := "car/" + str(int(heading.y)) + str(tint)
+		if not oriented:
+			traffic_cursor += 1
+			var cell = frame_library.cells.get(id)
+			if cell != null and not game.wall_detail and opacity == 1.0:
+				var placement := Transform2D(0,Vector2.ONE*(tile.x/39.0),0,iso(at.x,at.y)+_presentation_offset)
+				_present_layer(["road",traffic_cursor],cell,placement)
+				traffic_passes += 1
+				return true
+		_fallback_frame("oriented/" + id if oriented else id)
+	return super.retain_native_car(at,heading,tint,oriented)
 
 func _sync_frame_inventory():
 	var model = game.model
@@ -2048,18 +2134,40 @@ func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2
 
 func painter_order(entities:Array)->Array[int]:
 	if frame_library == null:return super.painter_order(entities)
-	# Never reuse across a changed tie key, insertion or approximate-depth tie.
-	var changed := _last_order.size() != entities.size()
+	# Start in the previous native order and walk only crossed neighbours,
+	# as in persistent_painter. Rebuild on membership or tie ambiguity.
+	var reset := _last_order.size() != entities.size()
+	var moved := false
 	_last_depths.resize(entities.size())
 	_last_keys.resize(entities.size())
 	for i in entities.size():
 		var e: Dictionary = entities[i]
 		var key: String = e.tie_key if e.has("tie_key") else str(e.type)+str(e.entry.get("id",0))
-		if _last_depths[i] != e.depth or _last_keys[i] != key:
-			changed = true
-			_last_depths[i] = e.depth
+		if _last_keys[i] != key:
+			reset = true
 			_last_keys[i] = key
-	if changed:
+		if _last_depths[i] != e.depth:
+			moved = true
+			_last_depths[i] = e.depth
+	if moved and not reset:
+		var shifts := 0
+		for i in range(1,_last_order.size()):
+			var slot := _last_order[i]
+			var j := i
+			while j>0:
+				var prev := _last_order[j-1]
+				if is_equal_approx(_last_depths[slot],_last_depths[prev]) and (_last_depths[slot]!=_last_depths[prev] or _last_keys[slot]==_last_keys[prev]):
+					reset = true
+					break
+				if not _frame_before(slot,prev):break
+				_last_order[j] = prev
+				shifts += 1
+				j -= 1
+			if reset or shifts > entities.size():
+				reset = true
+				break
+			_last_order[j] = slot
+	if reset:
 		frame_sorts += 1
 		_last_order.resize(entities.size())
 		for i in entities.size():_last_order[i] = i
@@ -2071,9 +2179,6 @@ func _frame_before(a: int,b: int) -> bool:
 	var bd := _last_depths[b]
 	return ad < bd if not is_equal_approx(ad,bd) else _last_keys[a] < _last_keys[b]
 
-func _paint_cell(cell: Frames.Cell):
-	art_draw_texture_rect_region(cell.texture,cell.bounds,cell.region)
-
 func _present_layer(key: Array, cell: Frames.Cell, placement: Transform2D):
 	var order: int = canvas_stream.cursor
 	var node = residents.get(key)
@@ -2082,15 +2187,20 @@ func _present_layer(key: Array, cell: Frames.Cell, placement: Transform2D):
 	if node == null or node.draw_order != order or native_object_nodes.get(order) != node:
 		_assign_resident(key,node,order)
 		node = native_object_nodes[order]
-	if node.appearance.is_empty() or node.appearance[1] != cell:
+	if node.appearance.is_empty():
+		var sprite := RegionSprite.new()
+		node.add_child(sprite)
+		node.set_meta(&"frame_sprite",true)
+		node.appearance = [["frame"],null,sprite]
+	if node.appearance[1] != cell:
 		frame_binds += 1
-		node.configure(self,_paint_cell.bind(cell),[["frame"],cell],placement)
-	else:
-		if node.transform != placement:node.transform = placement
-		if node.modulate != self_modulate:node.modulate = self_modulate
-		if node.light_mask != light_mask:node.light_mask = light_mask
-		if node.visibility_layer != visibility_layer:node.visibility_layer = visibility_layer
-		if not node.visible:node.show()
+		node.appearance[1] = cell
+		node.appearance[2].bind_region(cell.texture,cell.region,cell.bounds)
+	if node.transform != placement:node.transform = placement
+	if node.modulate != self_modulate:node.modulate = self_modulate
+	if node.light_mask != light_mask:node.light_mask = light_mask
+	if node.visibility_layer != visibility_layer:node.visibility_layer = visibility_layer
+	if not node.visible:node.show()
 	node.generation = canvas_stream.frame_id
 	_next_objects.append(node)
 	canvas_stream.cursor += 1
@@ -2132,8 +2242,23 @@ func _station_layers(entry: Dictionary, row: Dictionary) -> Array:
 	return sequence.sample(game.animation_time if sequence.clock == "seconds" else progress)
 
 func _frame_item(entity:Dictionary)->bool:
+	if _try_frame_item(entity):
+		frame_item_passes += 1
+		return true
+	_fallback_frame("item/" + str(entity.entry.kind) + "/" + str(entity.type))
+	return false
+
+func _try_frame_item(entity:Dictionary)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var entry: Dictionary = entity.entry
+	if entry.kind == "chair" and not entry.get("preview",false) and _dining_style(entry.id,_drawing_furniture_variant(entry)) == "basic":
+		var rear: bool = entity.type == "chair_back"
+		var part := "chair_back" if rear else "chair_seat"
+		var turn: int = entity.rot if rear else _chair_rotation(entry)
+		var cell = frame_library.cells.get(furniture_art.static_atlas.key(part,turn))
+		if cell != null:
+			_present_layer([part,entry.id],cell,_art_transform)
+			return true
 	var row = frame_inventory.get(entry.id)
 	if row == null or entry.get("preview",false):return false
 	if not row.dynamic or game.editing:
@@ -2158,6 +2283,14 @@ func frame_covers(id: int, local: Vector2) -> bool:
 	return false
 
 func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
+	var start := Time.get_ticks_usec()
+	var ok := _try_frame_actor(entity,pose,action,moving,seated,payload,progress,reach)
+	frame_actor_us += Time.get_ticks_usec() - start
+	if ok:frame_actor_passes += 1
+	else:_fallback_frame("actor/" + str(entity.entry.get("art_species",entity.type)) + "/" + action)
+	return ok
+
+func _try_frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var actor: Dictionary = entity.entry
 	var species: String = actor.get("art_species","")
