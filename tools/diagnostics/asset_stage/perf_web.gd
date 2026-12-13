@@ -575,7 +575,7 @@ func run():
  flags.resize(flags.size()-1)
  report["switches"]=Array(flags)
  reuse_enabled="reuse" in flags
- for flag in flags:require(flag in ["packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
+ for flag in flags:require(flag in ["bundled","packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
  wide=job.begins_with("F")
  if job.begins_with("G"):ground_assets=preload("res://ground_assets.gd").new()
  joint_probe=ground_assets!=null or job.begins_with("J")
@@ -620,6 +620,7 @@ func run():
   seed(13017)
   if "planes" in flags:
    require(job in ["M","Z"],"Expected the live artist")
+   ProjectSettings.set_setting("little_leaf/render/bundled","bundled" in flags)
    ProjectSettings.set_setting("little_leaf/render/packets","packets" in flags)
    ProjectSettings.set_setting("little_leaf/render/compiled","compiled" in flags)
    ProjectSettings.set_setting("little_leaf/render/persistent","persistent" in flags)
@@ -629,6 +630,7 @@ func run():
   get_tree().root.add_child(game)
   art=game.illustration
   if "planes" in flags:
+   ProjectSettings.set_setting("little_leaf/render/bundled",null)
    ProjectSettings.set_setting("little_leaf/render/packets",null)
    ProjectSettings.set_setting("little_leaf/render/compiled",null)
    ProjectSettings.set_setting("little_leaf/render/persistent",null)
@@ -831,6 +833,7 @@ func run():
   report["decoded_bytes"]=art.decoded_bytes
   report["sprites"]=[art.sprite_bytes.size(),art.sprites.size(),art.sprite_builds,art.sprite_draws]
   if "cast" in flags:report["cast"]=[art.presented,art.original,art.reused,art.cast.size(),art.fallbacks,art.cap_hits,art.retained_world,cast_frames]
+  if "bundled" in flags:report["bundled"]=[art.bundled,art.shoe_count,art.index_hits,art.index_builds,art.dry_hits,art.dry_builds,art.shadow_hits,art.shadow_builds,art.shell_hits,art.source_builds,art.source_replays]
   if "packets" in flags:report["packets"]=[art.packets_enabled,art.ellipse_geometry.reductions,art.litter_batches,art.dot_batches,art.sprite_pages.size(),art.warm_pages.size(),art.ellipse_geometry.reduced_panels,art.litter_strips.size()]
   if "compiled" in flags:report["compiled"]=[art.compiled,art.compiled_shoes,art.pose_hits,art.fast_slots,art.background_cache.grass_total,art.span_hits,art.background_cache.grass_visible]
   if "persistent" in flags:report["persistent"]=[art.persistent,art.residents.size(),art.relocations,art.batches,art.pairs,art.background_cache.total,art.background_cache.submitted,art.station_hits,art.skipped_vehicles]

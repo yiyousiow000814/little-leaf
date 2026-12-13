@@ -96,8 +96,8 @@ def trace(project, root, engine):
     d = root / "project"
     shutil.copytree(project, d, ignore=shutil.ignore_patterns("export_templates", ".godot"))
     instrument(d)
-    for job in ["import", "WM", "compiled_persistent_cast_planes_WM", "packets_compiled_persistent_cast_planes_WM",
-                "WLM", "compiled_persistent_cast_planes_WLM", "packets_compiled_persistent_cast_planes_WLM"]:
+    for job in ["import", "WM", "packets_compiled_persistent_cast_planes_WM", "bundled_packets_compiled_persistent_cast_planes_WM",
+                "WLM", "packets_compiled_persistent_cast_planes_WLM", "bundled_packets_compiled_persistent_cast_planes_WLM"]:
         out = root / job
         profile = out / "profile"
         profile.mkdir(parents=True)

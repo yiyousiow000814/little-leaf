@@ -150,6 +150,36 @@ hit circles and original antialiased boundaries in one ordered mesh.
 Tests must exercise both batches in pressure and actual opaque layers in
 both scenes. A zero batch count is expected in the ordinary timing window.
 
+### Bundled geometry experiment
+
+Add `little_leaf/render/bundled` only to an external packet build. Removing
+that last setting restores the packet control. Neither path is selected by
+default. See the [measured cost ledger](costs.md) for the acceptance limits.
+
+* At resource creation the renderer uses the existing circle and artist,
+  keeping contour topology, UV conventions and exact colour precision.
+  Translucent world ellipses under a translated unit basis reuse ordered
+  triangles. Radius changes rebuild projected joins from both axes. They
+  no longer allocate a separate mesh per tree shadow. Other bases retain
+  the existing scalable shader.
+* At a layout or visual change the artist rebinds wall callbacks, indexes
+  live item and guest rows, and records dry contours in world coordinates.
+  Piece snapshots include the saved geometry. A changed piece, fold or
+  unsupported contour takes the original artist path. Spills and cleanup
+  hover use the original paint sequence. Shells reuse only verified local
+  placements, with marks transformed separately in raster coordinates.
+* Simulation remains responsible for tasks, reservations and contacts.
+  Per-frame work still includes the exact depth comparator, projection,
+  movement, pose and attachment placement. Grounded shoes compile from
+  the original outline and accent commands using the actual axis. The
+  same triangle packet supplies coverage to the presented picker. Unsupported
+  rotations and scales retain the original compatible commands.
+* Bundle counters in order are enabled, joined shoes, index hits and builds,
+  dry packet hits and builds, shadow hits and builds, bubble shell hits,
+  source piece builds and contour replays. These include setup. Use timed
+  and replay receipts from the same source and assets. Positive counters
+  alone establish neither pixel equivalence nor useful frame savings.
+
 The optional exporter can set `LITTLE_LEAF_PACK_PAGES=1` when running
 `compile_planes.gd` with sprite folders in a staged project containing
 `sprite_pages.gd`. The existing packer preserves separate layer keys,
@@ -168,7 +198,7 @@ $r = Join-Path $env:TEMP ("leaf-" + [guid]::NewGuid())
 python build_backend.py "$r/assets"
 if ($LASTEXITCODE) { throw "Asset generation failed" }
 $assets = @("--planes","$r/assets/cafe_planes.bin","--steam","$r/assets/steam.bin")
-$modes = @("WLM","compiled_persistent_cast_planes_WLM","packets_compiled_persistent_cast_planes_WLM","WM","compiled_persistent_cast_planes_WM","packets_compiled_persistent_cast_planes_WM")
+$modes = @("WLM","packets_compiled_persistent_cast_planes_WLM","bundled_packets_compiled_persistent_cast_planes_WLM","WM","packets_compiled_persistent_cast_planes_WM","bundled_packets_compiled_persistent_cast_planes_WM")
 $watch = @($modes | ForEach-Object { "watch_$_" })
 $zoom = @($modes | ForEach-Object { "watch_zoom_$_" })
 python stage.py "$r/first" @modes @watch @zoom @assets

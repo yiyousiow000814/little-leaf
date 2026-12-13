@@ -257,8 +257,10 @@ def main():
   (project/"planes.sha").write_text(hashlib.sha256(args.planes.read_bytes()).hexdigest())
  for scenario in ["import"]+args.arms:
   *variants,arm=scenario.split("_")
-  if set(variants)-set("packets compiled persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
+  if set(variants)-set("bundled packets compiled persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
    parser.error("Invalid experiment")
+  if "bundled" in variants and "packets" not in variants:
+   parser.error("bundled requires packets")
   if "packets" in variants and "compiled" not in variants:
    parser.error("packets requires compiled")
   if "compiled" in variants and "persistent" not in variants:

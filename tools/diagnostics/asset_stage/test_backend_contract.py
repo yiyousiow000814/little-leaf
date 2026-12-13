@@ -18,6 +18,7 @@ class ContractTests(unittest.TestCase):
             supervision=dict(source=self.source, run_id="b"*32, scenario=self.mode,
                              assets={"cafe_planes.bin": WALL_PACK, "steam.bin": RIBBONS}),
             switches=self.mode.split("_")[:-1], backend=[True]*3, live_frames=150,
+            bundled=[True, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1],
             packets=[True, 1, 1, 1, 0, 0, 1, 1],
             compiled=[True, 1, 1, 1, 100, 1, 30], persistent=[True, 1, 0, 1, 1, 1, 1, 0, 0],
             sprites=[0, 0, 0, {}], decoded_bytes=0, cast=[150, 0, 0, 1, {}, 1, 1, 150],
@@ -30,6 +31,10 @@ class ContractTests(unittest.TestCase):
 
     def test_substitution(self):
         for key, value in [
+            ("bundled", [True, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1]),
+            ("bundled", [False] + [1]*10), ("bundled", [True] + [1]*9),
+            ("bundled", [True] + [1]*9 + [0]), ("bundled", [True] + [1]*9 + [True]),
+            ("bundled", [True] + [1]*6 + [0, 1, 1, 1]),
             ("packets", [True, 1, 1, 1, 0, 0, 0, 1]), ("packets", [True, 1, 0, 0, 0, 0, 0, 0]), ("packets", [True, 1, 1, 1, 4, 2, 1, 1]),
             ("driver", "dummy"), ("renderer", "other"), ("backend", [True, True, False]),
             ("live_frames", 149), ("actors", 26), ("camera_digest", []),

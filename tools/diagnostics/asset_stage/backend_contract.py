@@ -7,7 +7,7 @@ from verify_frames import check_cast, check_planes, check_persistent, require, R
 
 # Independent Main observations at 979c5ef, with neither live switch enabled.
 SLOTS = json.loads(Path(__file__).with_name("original_slots.json").read_bytes())
-MODES = ("", "compiled_persistent_cast_planes_", "packets_compiled_persistent_cast_planes_")
+MODES = ("", "packets_compiled_persistent_cast_planes_", "bundled_packets_compiled_persistent_cast_planes_")
 GAME = "a7e3fc28eda6317d7285814739160bfb59705993"
 
 
@@ -80,4 +80,13 @@ def bind(row, scenario, contract, label):
         require(enabled is True and min(ellipses, panels) > 0 and pages == warm == 0, "unexpected packet configuration")
         if scene == "WM":
             require(min(litter, marks, strips) > 0, "missing live batches")
+    require(("bundled" in switches) == ("bundled" in row), "bundle witness mismatch")
+    if "bundled" in switches:
+        witness = row["bundled"]
+        require(isinstance(witness, list) and len(witness) == 11 and
+                all(type(n) is int and n >= 0 for n in witness[1:]), "invalid bundle counters")
+        active, shoes, hits, builds, _, dry_builds, _, shadows, shells, sources, uses = witness
+        require(active is True and min(hits, builds, shadows) > 0, "inactive presentation cache")
+        if scene == "WM":
+            require(min(shoes, dry_builds, shells, sources, uses) > 0, "missing shared geometry")
     return counts

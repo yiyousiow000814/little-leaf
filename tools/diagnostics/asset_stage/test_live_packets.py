@@ -20,7 +20,7 @@ PROBE = """
  var art = game.illustration
  var enabled = OS.get_environment("EXPECT_PACKETS") == "1"
  check(art.get_script().resource_path.ends_with("/asset_cafe.gd")==enabled,"renderer")
- if enabled:check(art.packets_enabled and art.compiled and art.ribbons,"configuration")
+ if enabled:check(art.bundled and art.packets_enabled and art.compiled and art.ribbons,"configuration")
  var limits = art.camera_zoom_limits()
  var geometry = preload("res://scripts/rendering/cafe_floor_geometry.gd")
  var records = []
@@ -60,7 +60,20 @@ PROBE = """
       mask.append(hit)
       hits+=hit
     records.append([seed,zoom,amount,digest.finish().hex_encode(),hits,mask.hex_encode(),str(entry.mess_shape.spill_outline),str(center)])
- if enabled:check(art.litter_batches>0,"no live litter")
+ if enabled:
+  check(art.litter_batches>0 and art.source_builds>0,"no live litter")
+  var rows=game.model.items
+  var old=rows[0]
+  var replacement=old.duplicate(true)
+  art._index_presentation_items()
+  rows[0]=replacement
+  check(is_same(art._index_presentation_items()[old.id],replacement),"equal row replacement")
+  replacement.x+=1
+  var builds=art.index_builds
+  art._index_presentation_items()
+  check(art.index_builds==builds+1,"moved item")
+  rows[0]=old
+  check(is_same(art._index_presentation_items()[old.id],old),"restored row")
  game.queue_free()
  var drain=await AudioDrain.wait_for_mixer_cycles(self)
  check(drain.ok,"mixer retirement")
@@ -106,7 +119,7 @@ def run(output, assets, engine):
         if enabled:
             (project / "override.cfg").write_text(
                 f'[little_leaf]\nrender/planes_sha256="{WALL_PACK}"\nrender/live_cast=true\n'
-                'render/persistent=true\nrender/compiled=true\nrender/packets=true\n')
+                'render/persistent=true\nrender/compiled=true\nrender/packets=true\nrender/bundled=true\n')
         for script, label in [(test, "MANUAL_GROUND_CLEANUP_RESULT"), ("probe.gd", "GROUND_FRAMES")]:
             args = ["--resolution", "1360x880", "--audio-driver", "Dummy", "--fixed-fps", "60",
                     "--disable-vsync", "--script", "res://" + script, "--", "--visual-qa",

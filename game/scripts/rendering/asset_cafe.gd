@@ -27,6 +27,61 @@ var sprite_draws := {}
 var premult := CanvasItemMaterial.new()
 var cap_material := ShaderMaterial.new()
 var pairs := 0
+# Preserve primitive-line half precision when the native accents join a
+# color8 contour. The submitted mesh keeps its actual coverage in local
+# coordinates so the picker can query that same topology without a shader.
+var bundled := false
+var shoe_count := 0
+var shoe_surface := ShaderMaterial.new()
+const SHOE_SHADER = """
+shader_type canvas_item;
+void vertex() {
+	if (UV.x > 6.0) {
+		vec3 step_size = exp2(floor(log2(max(COLOR.rgb,vec3(0.001)))) - 10.0);
+		COLOR.rgb = floor(COLOR.rgb/step_size)*step_size;
+	} else {
+		VERTEX += UV * 0.7;
+	}
+	UV = vec2(0.0);
+}
+"""
+
+func _join_shoe(packet: Array):
+	if packet[0].size() != 1:
+		return null
+	var segment = packet[0][0]
+	var data = segment[0].surface_get_arrays(0)
+	var vertices: PackedVector2Array = data[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+	# CPU picking uses the same opaque core, AA offsets and ordered line
+	# triangles. Never infer ownership from a raster rectangle.
+	if segment[1] != .7:
+		return null
+	var visible := vertices.duplicate()
+	for i in vertices.size():
+		visible[i] += uv[i]*segment[1]
+	for entry in packet[1]:
+		var line := LinePacket.new()
+		var args = entry.draw_arguments
+		line.add_line(args[0],args[1],args[2],args[3])
+		for id in line.indices:
+			indices.append(id+vertices.size())
+		vertices.append_array(line.vertices)
+		visible.append_array(line.vertices)
+		colors.append_array(line.colors)
+		for i in line.vertices.size():
+			uv.append(Vector2(8,0))
+	data[Mesh.ARRAY_VERTEX]=vertices
+	data[Mesh.ARRAY_TEX_UV]=uv
+	data[Mesh.ARRAY_INDEX]=indices
+	data[Mesh.ARRAY_COLOR]=colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	mesh.set_meta(&"pick", [visible,colors,indices])
+	return mesh
+
 
 # The generic ground picker deliberately rejects unknown materials. Narrow
 # this exception to our own full-texture commands, retaining the original
@@ -34,6 +89,7 @@ var pairs := 0
 class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry.gd":
 	var surface: CanvasItemMaterial
 	var caps: ShaderMaterial
+	var shoes: ShaderMaterial
 
 	func command_hit(method:StringName,args:Array,point:Vector2,opacity:float,transform:Transform2D,material:Material,images:Dictionary)->int:
 		if method == &"ordered_triangles" and args.size() == 6:
@@ -51,6 +107,16 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 		return state
 
 	func _node_hit(node: Node2D, screen: Vector2, opacity: float, images: Dictionary) -> int:
+		if shoes != null and node.get_script() == Shape and node.material == shoes:
+			if not node.is_visible_in_tree():
+				return CLEAR
+			var frame := node.get_global_transform_with_canvas()
+			if node.paint_revision != node.painted_revision or node.draw_method != &"draw_mesh" or not frame.is_finite() or is_zero_approx(frame.determinant()):
+				return UNKNOWN
+			if node.draw_arguments.size() != 2 or not node.draw_arguments[0].has_meta(&"pick"):
+				return UNKNOWN
+			var packet = node.draw_arguments[0].get_meta(&"pick")
+			return _triangles_hit(packet[0],packet[1],packet[2],frame.affine_inverse()*screen,opacity*node.modulate.a*node.self_modulate.a)
 		# The second endpoint has no draw command while both caps share
 		# the first slot. Never accept an unfinished or unknown command.
 		if (caps != null and node.get_script() == Shape and node.draw_method == &""
@@ -122,6 +188,7 @@ static func create(digest: String):
 		candidate.background_cache = GroundRanges.new()
 		candidate.background_cache.compiled = candidate.compiled
 		candidate.packets_enabled = candidate.compiled and ProjectSettings.get_setting("little_leaf/render/packets",false)
+		candidate.bundled = candidate.packets_enabled and ProjectSettings.get_setting("little_leaf/render/bundled",false)
 		if candidate.packets_enabled:
 			candidate.ellipse_geometry = CompactEllipses.new()
 			candidate.background_cache.discard_source = true
@@ -142,6 +209,10 @@ static func create(digest: String):
 			candidate.cap_material.shader = preload("res://shaders/retained_aa_geometry.gdshader")
 			candidate.cap_material.set_shader_parameter("stroke_width", .7)
 			picker.caps = candidate.cap_material
+			if candidate.bundled:
+				candidate.shoe_surface.shader = Shader.new()
+				candidate.shoe_surface.shader.code = SHOE_SHADER
+				picker.shoes = candidate.shoe_surface
 		candidate.character_pick_geometry = picker
 		if candidate.sprite_bytes.has("tablet-front"):
 			candidate.directional_character.waiter_tablet = Tablet.new()
@@ -172,7 +243,16 @@ func _draw() -> void:
 				if cast[key].seen < canvas_stream.frame_id - 60:
 					cast.erase(key)
 
+# The live camera and layout are constant throughout one sorted draw.
+# A row stays bound until the authoritative wall or attachment snapshot changes.
+var wall_commands := {}
+var checked_projection := false
+
+func _submit_current_plane(row: Dictionary):
+	_submit_plane(row, projected)
+
 func _select_layout() -> void:
+	checked_projection = false
 	plane_count = 0
 	fallback_count = 0
 	selected = false
@@ -185,6 +265,7 @@ func _select_layout() -> void:
 		attachment_snapshot = attachments.duplicate(true)
 		active_layout = {}
 		projected.clear()
+		wall_commands.clear()
 		switches += 1
 		for layout in layouts:
 			if _matches(layout.walls, walls) and _matches(layout.attachments, attachments):
@@ -200,17 +281,22 @@ func _draw_wall_slice(piece: Dictionary, alpha: float, tint: Color, wall_queries
 			# JSON has a final decimal roundoff. The live depth and tie still
 			# determine the slot. Never use the serialized depth to sort.
 			if absf(row.depth - piece.depth) < 1e-12 and row.span == Vector2(piece.wall_t0, piece.wall_t1):
-				var camera := Transform2D(Vector2(tile.x / 39.0, 0), Vector2(0, tile.y / 19.5), origin)
-				if projected.is_empty() or projection != camera or height_scale != ui_scale * zoom:
-					projection = camera
-					height_scale = ui_scale * zoom
-					projected.resize(active_layout.coordinates.size())
-					for i in projected.size():
-						var p = active_layout.coordinates[i]
-						if p != null:
-							projected[i] = iso(p[0], p[1], p[2])
+				if not bundled or not checked_projection:
+					checked_projection = true
+					var camera := Transform2D(Vector2(tile.x / 39.0, 0), Vector2(0, tile.y / 19.5), origin)
+					if projected.is_empty() or projection != camera or height_scale != ui_scale * zoom:
+						projection = camera
+						height_scale = ui_scale * zoom
+						projected.resize(active_layout.coordinates.size())
+						for i in projected.size():
+							var p = active_layout.coordinates[i]
+							if p != null:
+								projected[i] = iso(p[0], p[1], p[2])
 				var key = ["asset-wall", switches, row.index, origin, tile, height_scale]
-				if retain_native_local_object(_submit_plane.bind(row, projected), key, _art_transform):
+				if bundled and not wall_commands.has(row.index):
+					wall_commands[row.index] = _submit_current_plane.bind(row)
+				var paint: Callable = wall_commands[row.index] if bundled else _submit_plane.bind(row, projected)
+				if retain_native_local_object(paint, key, _art_transform):
 					plane_count += 1
 					return
 	fallback_count += 1
@@ -508,7 +594,15 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 
 	func footwear(foot: Vector2, near: bool, axis: Vector2):
 		var slot = a.native_draw_target
-		if a.compiled and a._stroke_raster_scale <= 1.0 and axis == Vector2(1, -.48 if back else .48).normalized() and pair_inside(origin + foot, origin + foot, 12):
+		# Re-normalized grounded feet can differ by one ULP from the source
+		# resting axis. Reuse the eligibility class, never round the key or
+		# the coordinates. Turning and dismounting keep their native artist.
+		var rest := Vector2(1, -.48 if back else .48).normalized()
+		var canonical := axis == rest
+		var supported: bool = a.bundled and (axis.is_equal_approx(rest)
+				or axis.is_equal_approx(Vector2(1, -.5 if back else .5).normalized()))
+		if (a.compiled and a._stroke_raster_scale <= 1.0 and (supported or canonical)
+				and pair_inside(origin + foot, origin + foot, 12)):
 			var key := [axis, back]
 			var packet = a.shoes.get(key)
 			if packet == null:
@@ -523,6 +617,21 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 					a.shoes[key] = packet
 				if not packet.is_empty():
 					var position := Transform2D(0, origin + (foot + axis * 1.5))
+					if a.bundled and packet.size() == 2:
+						packet.append(a._join_shoe(packet))
+					if a.bundled and packet[2] != null:
+						var node = slot._child_at_cursor(slot.CafeShape)
+						if node.material != a.shoe_surface or node.draw_arguments[0] != packet[2]:
+							node.configure(&"draw_mesh",[packet[2],null],position)
+							node.material = a.shoe_surface
+						elif node.transform != position:
+							node.transform = position
+						node.show()
+						slot.shape_cursor += 1
+						a.compiled_shoes += 1
+						a.shoe_count += 1
+						shoe_layers[int(near)] = []
+						return
 					for segment in packet[0]:
 						slot.submit_shape(&"retained_aa_mesh", segment, position)
 					for line in packet[1]:
@@ -862,6 +971,8 @@ func _bind_resident(shape: Array) -> bool:
 	if node != null and node.generation == canvas_stream.frame_id:
 		return false
 	var current = native_object_nodes.get(order)
+	if bundled and node != null and current == node and node.draw_order == order:
+		return true
 	if current != null and not current.has_meta(&"resident"):
 		anonymous[order] = current
 	if node == null:
@@ -1192,6 +1303,87 @@ func _draw_depth_tree(entry: Dictionary):
 	super._draw_depth_tree(entry)
 	_remember_span(first, start, key)
 
+# Capture the artist's ground coordinates and unrounded heights once per
+# saved piece. Only accept a complete, unambiguous source contour. Folds
+# and future commands that need their own painter retain the original path.
+class DryContours:
+	var layers := []
+	var valid := true
+	var ground := []
+	var heights := []
+	var source: Dictionary
+
+	func iso(x: float, z: float, height = 0.0) -> Vector2:
+		ground.append(Vector2(x,z))
+		heights.append(height)
+		return Vector2(x,z)
+
+	func poly(points: Array, tint):
+		if ground.is_empty():
+			valid = false
+			return
+		var smooth := points.size() == 2*ground.size()
+		if points != (FloorMessArt._soften(ground,.12) if smooth else ground):
+			valid = false
+		layers.append([ground,heights,tint,smooth])
+		ground = []
+		heights = []
+
+	func line(_a, _b, _tint, _width):
+		valid = false
+
+	func _init(piece: Dictionary):
+		source = piece.duplicate(true)
+		FloorMessArt._draw_dry_piece(self,source,1.0)
+		valid = valid and ground.is_empty() and not layers.is_empty()
+
+	func append(art, packet) -> bool:
+		if not valid:
+			return false
+		for layer in layers:
+			var ground_points: Array = layer[0]
+			var screen := []
+			for i in ground_points.size():
+				var v: Vector2 = ground_points[i]
+				screen.append(art.iso(v.x,v.y,layer[1][i]))
+			if layer[3]:
+				screen = FloorMessArt._soften(screen,.12)
+			if not packet.append_contour(PackedVector2Array(screen),art.col(layer[2]),.7):
+				return false
+		return true
+
+var dry_contours := {}
+var source_builds := 0
+var source_replays := 0
+
+func _append_dry(shape: Dictionary, record: Dictionary) -> bool:
+	if record.get("trash_owner","none") != "floor":
+		return false
+	var id = record.get("id",record.get("token"))
+	if id == null:
+		return false
+	var saved: Array = dry_contours.get(id,[])
+	var pieces: Array = shape.pieces
+	if saved.size() != pieces.size():
+		saved = []
+		saved.resize(pieces.size())
+	for i in pieces.size():
+		if saved[i] == null or saved[i].source != pieces[i]:
+			saved[i] = DryContours.new(pieces[i])
+			source_builds += 1
+	if dry_contours.size() >= 128 and not dry_contours.has(id):
+		dry_contours.erase(dry_contours.keys()[0])
+	dry_contours[id] = saved
+	for recipe in saved:
+		if not recipe.append(self,litter_packet):
+			# A projection-dependent fold must rerun the artist's original
+			# ground triangulation. Nothing has been submitted yet.
+			litter_packet = ProjectedContour.new(litter_strips)
+			return false
+	source_replays += 1
+	return true
+
+
 func _draw_floor_mess(record: Dictionary):
 	if not _floor_mess_active(record):
 		return
@@ -1214,11 +1406,18 @@ func _draw_floor_mess(record: Dictionary):
 	# cleanup level. Keep mixed spill and litter records together in order.
 	if packets_enabled and _stroke_raster_scale <= 1.0 and not record.get("floor_spill", false):
 		litter_transform = canvas_stream.transform
-		litter_packet = LitterTriangles.new(litter_strips)
-	super._draw_floor_mess(record)
+		if bundled and _dry_packet(key,litter_transform,record):
+			_remember_span(first, start, key)
+			return
+		litter_packet = ProjectedContour.new(litter_strips) if bundled else LitterTriangles.new(litter_strips)
+	if not bundled or litter_packet == null or not _append_dry(shape,record):
+		super._draw_floor_mess(record)
 	_flush_litter()
+	var dry: bool = bundled and litter_packet != null
 	litter_packet = null
 	_remember_span(first, start, key)
+	if dry and spans.has(first) and spans[first][0] == canvas_stream.frame_id:
+		_store_dry(spans[first][1], record, start)
 
 # A solid, opaque, convex ellipse already covers its inward feather.
 # Keep the original outer strip (including its exact UV displacements),
@@ -1327,6 +1526,79 @@ class LitterTriangles extends "res://scripts/rendering/ordered_pocket_triangles.
 		colors.append_array(tints)
 		indices.append_array(strips[key])
 
+class ProjectedContour extends LitterTriangles:
+	var ellipse_fill := PackedInt32Array()
+	# Layout and tints are independent of projection. Keep the original
+	# triangulation decision (thin folds may change at raster precision).
+	func append_contour(points: PackedVector2Array, color: Color, width: float) -> bool:
+		var triangles := ellipse_fill if not ellipse_fill.is_empty() else Geometry2D.triangulate_polygon(points)
+		if triangles.is_empty():
+			return false
+		var count := points.size()
+		var first := (points[1]-points[0]).normalized()
+		var last := (points[0]-points[count-1]).normalized()
+		if first.is_zero_approx() or last.is_zero_approx():
+			return super.append_contour(points,color,width)
+		var base: int = vertices.size()
+		var stride := (count+1)*2
+		var topology := [base, count, triangles, color]
+		var cached = strips.get(topology)
+		if cached == null:
+			var ids := PackedInt32Array()
+			for index in triangles:
+				ids.append(base+index)
+			for strip in 3:
+				var start := base+count+stride*strip
+				for i in range(start,start+stride-2,2):
+					ids.append_array(PackedInt32Array([i,i+1,i+2,i+2,i+1,i+3]))
+			var tints := PackedColorArray()
+			tints.resize(count+stride*3)
+			tints.fill(color)
+			for i in range(count+stride+1,tints.size(),2):
+				tints[i] = Color(color,0)
+			cached = [ids,tints]
+			if strips.size() >= 512:
+				strips.erase(strips.keys()[0])
+			strips[topology] = cached
+		indices.append_array(cached[0])
+		colors.append_array(cached[1])
+		var projected_points := PackedVector2Array()
+		projected_points.resize(count+stride*3)
+		var previous := last
+		var w := f32(width)
+		var feather := f32(minf(w,1.0)*1.25)
+		for i in count+1:
+			var p := points[i%count]
+			var current := previous
+			if i < count:
+				projected_points[i] = p
+				current = (points[(i+1)%count]-p).normalized()
+				if current.is_zero_approx():
+					current = previous
+			else:
+				previous = first
+			var direction := edge(current,previous)
+			var offset := direction*(w*.5)
+			var border := direction*feather
+			var j := count+i*2
+			projected_points[j] = p+offset
+			projected_points[j+1] = p-offset
+			projected_points[j+stride] = p+offset
+			projected_points[j+stride+1] = p+offset+border
+			projected_points[j+stride*2] = p-offset
+			projected_points[j+stride*2+1] = p-offset-border
+			if not ellipse_fill.is_empty():
+				# Match the scalable mesh's rounded UV displacement before
+				# applying its 0.7 stroke to an unscaled canvas.
+				var delta := direction*1.25
+				var l := p+offset
+				var r := p-offset
+				projected_points[j+stride+1] = l+((l+delta)-l)*w
+				projected_points[j+stride*2+1] = r+((r-delta)-r)*w
+			previous = current
+		vertices.append_array(projected_points)
+		return true
+
 var litter_strips := {}
 var litter_batches := 0
 var litter_packet
@@ -1364,9 +1636,48 @@ func line(start: Vector2, finish: Vector2, c, width=1.0):
 		_flush_litter()
 	super.line(start,finish,c,width)
 
+# Screen-space translucent ellipses (notably tree shadows) change size on
+# zoom. Retain their topology, not a separate GPU mesh per projected radius.
+var shadow_fill := PackedInt32Array()
+var shadow_cache := {}
+var shadow_frame := -1
+var shadow_builds := 0
+var shadow_hits := 0
+
+func _shadow(p: Vector2, size: Vector2, tint: Color) -> bool:
+	if shadow_frame != canvas_stream.frame_id:
+		if shadow_cache.size() > 64:
+			shadow_cache.clear()
+		shadow_frame = canvas_stream.frame_id
+	var key := [size,tint]
+	var packet = shadow_cache.get(key)
+	if packet == null:
+		if shadow_fill.is_empty():
+			shadow_fill = Geometry2D.triangulate_polygon(_unit_circle)
+		tint = Color8(int(tint.r*255),int(tint.g*255),int(tint.b*255),int(tint.a*255))
+		var batch := ProjectedContour.new(litter_strips)
+		batch.ellipse_fill = shadow_fill
+		if not batch.append_contour(_ellipse_vertices(Vector2.ZERO,size),tint,.7):
+			return false
+		packet = [batch.indices,batch.vertices,batch.colors]
+		shadow_cache[key] = packet
+		shadow_builds += 1
+	else:
+		shadow_hits += 1
+	var saved = art_local_begin(p)
+	_submit_native_world_shape(&"ordered_triangles",packet,canvas_stream.transform)
+	art_local_end(saved)
+	return true
+
 func ellipse(p: Vector2, size: Vector2, c):
 	if litter_packet != null:
 		_flush_litter()
+	if (bundled and c is Color and c.a < 1.0 and canvas_stream.active and use_native_object_nodes
+			and native_draw_target == null and use_retained_ellipse_geometry and size.x > 1.0 and size.y > 1.0
+			and _plate_transform == Transform2D.IDENTITY and _plate_clip.is_empty()
+			and _stroke_to_raster.x == Vector2.RIGHT and _stroke_to_raster.y == Vector2.DOWN
+			and _shadow(p,size,col(c))):
+		return
 	super.ellipse(p,size,c)
 
 
@@ -1408,6 +1719,39 @@ func _dot_mesh(radius: float, tint: Color):
 	dot_template = {"radius":r,"tint":tint,"count":dot_count,"vertices":vertices,
 		"indices":merged.indices,"colors":merged.colors}
 
+# Cache authored local commands only when the exact transforms demonstrate
+# translation independence. The symbol stays in raster coordinates.
+var bubble_shells := {}
+var shell_hits := 0
+
+func _dot_bubble(p: Vector2, words: String, mark: Dictionary):
+	var key := [p,words,retain_fills,retain_outlines]
+	var shell = bubble_shells.get(key)
+	var centered := _art_transform.translated_local(p)
+	if shell == null:
+		var first: int = canvas_stream.cursor
+		super.bubble(p,words)
+		if canvas_stream.cursor != first+4:
+			return
+		var compiled_shell := []
+		for i in 3:
+			var node = native_world_shapes.get(first+i)
+			if node == null or node.transform != (centered if i == 0 else _art_transform):
+				return
+			compiled_shell.append([node.draw_method,node.draw_arguments])
+		if bubble_shells.size() >= MAX_RETAINED_BUBBLES:
+			bubble_shells.erase(bubble_shells.keys()[0])
+		bubble_shells[key] = compiled_shell
+		return
+	shell_hits += 1
+	for i in 3:
+		_submit_native_world_shape(shell[i][0],shell[i][1],centered if i == 0 else _art_transform)
+	art_draw_set_transform_matrix(_stroke_from_raster)
+	var tint: Color = col("829270")
+	for point in mark.dots:
+		art_draw_circle(_stroke_to_raster*(p+point),float(mark.radius)*_stroke_raster_scale,tint,true,-1.0,true)
+	art_draw_set_transform_matrix(_art_transform)
+
 func _draw_world_bubble(p: Vector2, words: String) -> void:
 	if not packets_enabled or not _can_replay():
 		super._draw_world_bubble(p,words)
@@ -1418,7 +1762,10 @@ func _draw_world_bubble(p: Vector2, words: String) -> void:
 		return
 	dot_count = mark.dots.size()
 	dot_centers.clear()
-	super._draw_world_bubble(p,words)
+	if bundled and use_retained_ellipse_geometry and _stroke_raster_scale > 0.0 and _stroke_raster_scale <= 1.0:
+		_dot_bubble(p,words,mark)
+	else:
+		super._draw_world_bubble(p,words)
 	# Preserve the following actor's original painter slot, even on cache hits.
 	canvas_stream.cursor += dot_count-1
 	dot_count = 0
@@ -1437,3 +1784,105 @@ func art_draw_circle(pos: Vector2,radius: float,tint: Color,filled: bool=true,wi
 	_submit_native_world_shape(&"ordered_triangles",[dot_template.indices,vertices,dot_template.colors,
 		dot_centers.duplicate(),radius,tint],canvas_stream.transform)
 	dot_batches += 1
+
+# Retain indexes across motion updates and draw. The entries themselves
+# remain live references. Replacing an equal dictionary must invalidate it.
+var item_index := {}
+var chair_cells := {}
+var item_rows := []
+var item_fields := []
+var guest_index := {}
+var guest_rows := []
+var guest_fields := []
+var index_hits := 0
+var index_builds := 0
+var has_rugs := false
+
+func _index_presentation_items(cells: Variant = null) -> Dictionary:
+	if not bundled or game.editing:
+		return super._index_presentation_items(cells)
+	var items: Array = game.model.items
+	var current := items.size() == item_rows.size() and not item_rows.is_empty()
+	if current:
+		for i in items.size():
+			var item: Dictionary = items[i]
+			var old: Array = item_fields[i]
+			if not is_same(item_rows[i],item) or old[0] != item.id or old[1] != item.kind or old[2] != item.x or old[3] != item.z:
+				current = false
+				break
+	if current:
+		index_hits += 1
+	else:
+		index_builds += 1
+		chair_cells = {}
+		item_index = super._index_presentation_items(chair_cells)
+		item_rows = items.duplicate()
+		item_fields.clear()
+		has_rugs = false
+		for item in items:
+			item_fields.append([item.id,item.kind,item.x,item.z])
+			has_rugs = has_rugs or item.kind == "rug"
+	if cells != null:
+		cells.merge(chair_cells)
+	return item_index
+
+func _begin_drawing_lookups() -> void:
+	if not bundled or game.editing:
+		super._begin_drawing_lookups()
+		return
+	var guests: Array = game.model.customers
+	var current := not guest_index.is_empty() and guests.size() == guest_rows.size()
+	if current:
+		for i in guests.size():
+			var guest: Dictionary = guests[i]
+			var old: Array = guest_fields[i]
+			if not is_same(guest_rows[i],guest) or old[0] != guest.id or old[1] != guest.table_id or old[2] != guest.chair_id:
+				current = false
+				break
+	if not current:
+		super._begin_drawing_lookups()
+		guest_rows = guests.duplicate()
+		guest_index = _drawing_guest_rows
+		guest_fields.clear()
+		for guest in guests:
+			guest_fields.append([guest.id,guest.table_id,guest.chair_id])
+		index_builds += 1
+		return
+	index_hits += 1
+	_drawing_stove_workers = null
+	_drawing_guest_rows = guest_index
+	_presentation_item_rows = _index_presentation_items()
+	_drawing_chair_cells = chair_cells
+
+func _draw_ground_rugs(items: Array):
+	if not bundled or game.editing or has_rugs or (game.interaction != null and game.interaction.preview_active):
+		super._draw_ground_rugs(items)
+
+# Only the latest unchanged dry geometry is reusable. Slot movement does
+# not invalidate a batch. Its model-owned ground shape stays authoritative.
+var dry_packets := {}
+var dry_hits := 0
+var dry_builds := 0
+
+func _dry_packet(key: Array, placement: Transform2D, record: Dictionary) -> bool:
+	var id = record.get("id",record.get("token"))
+	if id == null:
+		return false
+	var cached = dry_packets.get(id)
+	if cached == null or cached[0] != key:
+		return false
+	_submit_native_world_shape(&"ordered_triangles", cached[1], placement)
+	dry_hits += 1
+	return true
+
+func _store_dry(key: Array, record: Dictionary, start: int):
+	var id = record.get("id",record.get("token"))
+	if id == null or _next_shapes.size() != start+1:
+		return
+	var node = _next_shapes[start]
+	if node.draw_method != &"ordered_triangles" or node.draw_arguments.size() != 3:
+		return
+	if dry_packets.size() >= 128 and not dry_packets.has(id):
+		dry_packets.erase(dry_packets.keys()[0])
+	dry_packets[id] = [key,node.draw_arguments]
+	dry_builds += 1
