@@ -76,6 +76,9 @@ func _contains(view,layer:Dictionary,local:Vector2)->bool:
 		_source.footprint=Footprint.new()
 		_source.vase=vase
 		_source.turn=turn
+		# Legacy parts may omit rot. Supply the same default locally; never
+		# add a field to the live model just to sample its silhouette.
+		if not entry.has("rot"):entry=entry.merged({"rot":turn})
 		_source._paint_furniture_body(layer.type,entry,turn,variant,art_kind)
 		shapes[key]=_source.footprint
 	return shapes[key].covers(local)
