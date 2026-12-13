@@ -14,6 +14,7 @@ var fallback_count := 0
 var switches := 0
 var projected := PackedVector2Array()
 var projection := Transform2D()
+var height_scale := 0.0
 var ribbons := false
 var sprite_bytes := {}
 var sprites := {}
@@ -69,7 +70,7 @@ static func create(digest: String):
 	if not file:
 		return null
 	var data = file.get_var(false)
-	if not data is Dictionary or data.get("format") != 1 or data.get("tile") != Vector2(39, 19.5):
+	if not data is Dictionary or data.get("format") != 2 or data.get("tile") != Vector2(39, 19.5):
 		return null
 	var candidate = new()
 	candidate.layouts = data.layouts
@@ -133,10 +134,15 @@ func _draw_wall_slice(piece: Dictionary, alpha: float, tint: Color, wall_queries
 			# determine the slot. Never use the serialized depth to sort.
 			if absf(row.depth - piece.depth) < 1e-12 and row.span == Vector2(piece.wall_t0, piece.wall_t1):
 				var camera := Transform2D(Vector2(tile.x / 39.0, 0), Vector2(0, tile.y / 19.5), origin)
-				if projected.is_empty() or projection != camera:
+				if projected.is_empty() or projection != camera or height_scale != ui_scale * zoom:
 					projection = camera
-					projected = camera * active_layout.points
-				var key = ["asset-wall", switches, row.index, origin]
+					height_scale = ui_scale * zoom
+					projected.resize(active_layout.coordinates.size())
+					for i in projected.size():
+						var p = active_layout.coordinates[i]
+						if p != null:
+							projected[i] = iso(p[0], p[1], p[2])
+				var key = ["asset-wall", switches, row.index, origin, tile, height_scale]
 				if retain_native_local_object(_submit_plane.bind(row, projected), key, _art_transform):
 					plane_count += 1
 					return

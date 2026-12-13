@@ -1,6 +1,36 @@
 extends SceneTree
 ## Run offline against the #567 exporter output. Preserve indexed shared
 ## vertices across depth boundaries. Batch only consecutive untextured faces.
+const Paint = preload("res://scripts/rendering/illustrated_openings.gd")
+const Queries = preload("res://scripts/rendering/illustrated_wall_queries.gd")
+
+# The #567 table is indexed in projected pixels. Recover the original
+# iso() operands offline, checking every used index against that table.
+# Runtime must add the camera origin before subtracting vertical height.
+class Positions extends RefCounted:
+	var game = {"model": {"built_walls": []}}
+	var raw := {}
+	var ambiguous := false
+
+	func iso(x, z, h = 0.0):
+		var pixel := Vector2(39 * (x - z), 19.5 * (x + z) - h)
+		var values := PackedFloat64Array([x, z, h])
+		if raw.has(pixel) and raw[pixel] != values:
+			ambiguous = true
+		raw[pixel] = values
+		return pixel
+
+	func art_draw_polygon(_points, _colors, _uv, _texture):
+		pass
+
+	func collect(walls, attachments):
+		game.model.built_walls = walls
+		var queries = Queries.new(walls, attachments)
+		for wall in walls:
+			for piece in Paint.built_depth_entries(wall):
+				Paint.built_preparation(self, piece, attachments, queries)
+				Paint.draw_built_piece(self, piece, attachments)
+
 func _initialize():
 	var args = OS.get_cmdline_user_args()
 	if args.size() not in [3,4,5] or FileAccess.file_exists(args[2]):
@@ -12,7 +42,7 @@ func _initialize():
 	if data == null or data.tile != [39.0, 19.5] or (args[1] != "-" and steam.length() != 64):
 		quit(2)
 		return
-	var result = {"format":1, "tile":Vector2(39,19.5), "pages":{}, "layouts":[], "steam":steam}
+	var result = {"format":2, "tile":Vector2(39,19.5), "pages":{}, "layouts":[], "steam":steam}
 	for key in data.textures:
 		var page = data.textures[key]
 		var source = args[0].path_join(page.file)
@@ -26,6 +56,15 @@ func _initialize():
 		for point in source.points:
 			points.append(Vector2(point[0],point[1]))
 		var layout = {"name":label, "points":points, "walls":source.walls, "attachments":source.attachments, "entries":{}}
+		var input := Positions.new()
+		input.collect(source.walls, source.attachments)
+		if input.ambiguous:
+			printerr("Conflicting source positions ", label)
+			quit(2)
+			return
+		layout.coordinates = []
+		for point in points:
+			layout.coordinates.append(input.raw.get(point))
 		for wall in source.walls:
 			layout.entries[wall.id] = [null,null,null,null]
 		for i in source.layers.size():
@@ -50,6 +89,10 @@ func _initialize():
 				var vertices := PackedVector2Array()
 				for index in quad.points:
 					if index != int(index) or index < 0 or index >= points.size():
+						quit(2)
+						return
+					if layout.coordinates[int(index)] == null:
+						printerr("Unresolved point ",label," ",points[int(index)])
 						quit(2)
 						return
 					vertices.append(points[int(index)])

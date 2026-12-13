@@ -51,6 +51,16 @@
 # cafe_web_save.gd on Windows. No frozen capture or atlas was replaced.
 # Evidence SHA256 0572343725d26362d0034606b90b4b03b2a223bd07daaf7a9fe8781f172bfe7d
 # The first hosted run identifies the source before updating these pins.
-CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
-ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+# CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
+# ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+
+# PR #557 optional artist selection. Verified GitHub SHA-256 digests on
+# all nine native archives and exact Main bytes on all nine summaries.
+# 164 test processes, 50,057,647 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1,014/707, fresh service 206 and character pick geometry 72.
+# The run's tooling preflight rejected the superseded Main pin. This
+# evidence covers the passing headless shards only, never visual acceptance.
+CURRENT_MAIN_SHA256 = "5c19b7ef18d3152b12ec3199dabe9b6f0c47262619d684ea2bc3394dc02cc627"
+ENGINE_TESTED_COMMIT = "10afd6627f77bb0c4025cf712b65707e7dbda948"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49043054223"

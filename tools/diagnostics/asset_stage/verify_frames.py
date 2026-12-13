@@ -48,8 +48,8 @@ def inspect(frames):
 
 # Admission is scoped to reviewed compiler outputs, including the optional
 # replacement textures. A walls-only replay cannot qualify the shirt pack.
-WALL_PACK = "9d074c7878ac724b29a3ae033305c517b44930b4d37af45ba39b51ee7bc6bd65"
-CLOTHING_PACK = "729d52b866522cf2f567abe167f78c30ca487a8bafeec8b43fb0a059d087e73d"
+WALL_PACK = "7808948f6d94e98008e84e2b223dc2a54de2f754ade9670b3ac038bcd4b51164"
+CLOTHING_PACK = "7c12cb2b9d2f93962222365f779d8b47ddbc0cab837f56a2c27a7a0438309ad1"
 RIBBONS = "59f0c9bbd982fcffd3a2a899cc1a4b29837dc40ad24983156044bf0c1361e5d5"
 
 
