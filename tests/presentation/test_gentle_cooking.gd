@@ -2,6 +2,13 @@ extends SceneTree
 const Pose=preload("res://scripts/rendering/cooking_tool_pose.gd")
 const Art=preload("res://scripts/rendering/illustrated_cafe.gd")
 const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
+const Stove=preload("res://scripts/rendering/asset_stove.gd")
+class StoveProbe extends Stove:
+ var ids=[]
+ var points=[]
+ func _paint(_artist,cell,p:Vector2)->void:
+  ids.append(Stove.library.cells.find_key(cell))
+  if cell.anchors.has("reach"):points.append(p+cell.anchors.reach)
 class GeneratedMain extends "res://scripts/main.gd":
  func _load_startup():
   save_writes_suppressed=true;fresh_start=false;MinimalStart.apply(model)
@@ -13,6 +20,24 @@ var failures=[]
 func check(ok,label):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
+func check_stove_frames(art,chef):
+ check(art.furniture_art is Stove,"live stove pack loaded")
+ if not art.furniture_art is Stove:return
+ var saved=chef.job_elapsed
+ var reader=StoveProbe.new()
+ for turn in 4:
+  var key="t%d-"%turn
+  for sample in [[0.0,"lid"],[.1,"ports-02"],[5.8,"vent-03"],[2675.0/60.0,"ports-11"],[44.6,"heat-00"],[2699.0/60.0,"heat-23"]]:
+   chef.job_elapsed=sample[0]
+   reader.ids.clear();reader.points.clear()
+   reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
+   check(key+sample[1] in reader.ids and reader.ids.count(key+"body")==1,"slot %s: %s"%[sample,reader.ids])
+   check((key+"dial" in reader.ids)==(turn in [0,3]),"only front controls")
+   check(reader.ids.size()==(1+int(turn in [0,3])+(1 if sample[0]>=44.6 else (3 if sample[0]==0 else 4))),"no overlay duplication")
+   var reach=Furniture.stove_handle_points(turn)[1]+art._stove_vessel_motion(chef.station_id).pot
+   check(reader.points.size()==1 and reader.points[0].distance_to(reach)<.001,"one aligned grip")
+ chef.job_elapsed=saved
+
 func _initialize():run.call_deferred()
 func run():
  root.size=Vector2i(1360,880)
@@ -60,6 +85,7 @@ func run():
   var art=game.illustration
   var id=int(chef.station_id)
   check(not art._stove_heat_state(id).is_empty(),"owned active cooking")
+  check_stove_frames(art,chef)
   var logical:Vector2=chef.pos
   var key="staff_%s"%game.staff_states.find(chef)
   for settle in 10:art.update_motion(.1)
