@@ -474,3 +474,23 @@ actual texture use and moving-camera frames against loose layers and the
 approved wall-only configuration. A packing match alone cannot pass. Inspect
 `summary.json` for differences even when the command exits with a failure.
 Do not pool these runs with gameplay timings.
+
+## Installed layers and committed routes
+
+On supported routed or unrouted live texture scenes, the foreground owns
+installed fixed rows, independent moving layers and changed dining poses.
+A layout revision compares committed records by ID. Picking before the
+presentation tick resolves against the current revision. Shell changes,
+renderer transitions and replacement materials can reinstall the world.
+See costs.md for known limits. The existing original path remains available.
+
+Routing is independently opt-in via little_leaf/navigation/precomputed
+before constructing the model. Omit it to roll back. No route table is saved.
+The live service and worker sweep share one snapshot. The controller never
+opens that scope in decoration mode. Notifications suspend the snapshot
+around synchronous listeners. A deep equality guard on committed inputs
+handles direct mutations at scope entry. Only changed walkability, walls
+or ownership rebuild the graph. Workfaces refresh separately. Assignment
+and contact arbitration stay live, including shared stations and checkout.
+Legacy searches remain available outside the scope, for dynamic exclusions
+and for the default profile.

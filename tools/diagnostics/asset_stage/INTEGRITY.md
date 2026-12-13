@@ -120,3 +120,19 @@ frames over 1/60 second. Counts use strict thresholds in microseconds.
 Outputs remain available when final coverage checks reject a round.
 Only exit code zero passes these diagnostics. Independent gameplay,
 reference, platform and performance gates still apply.
+
+## Layout routing and resident inventory
+
+Set LEAF_ROUTES=1 for both arms of a routed comparison. Remove it for both
+arms of the old profile. LEAF_ROUTE_REPLAY=1 records SHA-256 digests of
+serialized worker and guest state each frame, for separate fixed replays
+only. Timing admission rejects replay instrumentation. Run check_routes.gd
+with the pinned debug engine against an imported candidate to exercise the
+original searches as an independent oracle, including mid-cell movement,
+Cancel, wall changes and workface rotation.
+
+Unchanged routed interiors must retain one graph, packed profiles and
+unchanged legacy cache counts. Inspect fallback_searches separately from
+setup and unsupported cases. Settled pressure keeps static builds, bindings
+and dirty counts unchanged. Real service can move chairs. Both require one
+live presentation update per measured frame and a nonempty installed world.
