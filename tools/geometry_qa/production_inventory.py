@@ -43,7 +43,7 @@ REVIEWED_BLOBS = {
     # #557 optional consumers of existing artwork. Registration identifies
     # the exact implementations, without inferring new content or coverage.
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "5b53b0567f9e74316443709789dcdd2a7dd303d0",
+    RENDERING + "asset_cafe.gd": "05aeb4d17d1c7f40216ffca6518919f02948641f",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_terrain.gd": "48d1f92c2d374e86e89189875cb3072da9ce1297",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
@@ -87,8 +87,15 @@ EXTENSION_BLOBS = {
 
 # Stable native slots change painter bookkeeping only. Keep both complete
 # producer sets reviewable, including the Foundation parent in comparisons.
-SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
-SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
+NATIVE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
+# #557 extracts static furniture dispatch, retaining the original painter set.
+SLOT_REVISION = "c52fb1668802d7cef54acbfc76f8029d78017ac0"
+SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "549c6b194e70fa837e6060166531c788089db390"}
+SLOT_REVISIONS = {
+    EXTENSION_BLOBS[VIEW]: EXTENSION_REVISION,
+    NATIVE_SLOT_BLOBS[VIEW]: "12aab19862bd05b43cee5c47a05901cfefee37ab",
+    SLOT_BLOBS[VIEW]: SLOT_REVISION,
+}
 
 
 def _extension_sources(root):
@@ -96,7 +103,7 @@ def _extension_sources(root):
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
+    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, SLOT_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw
@@ -201,7 +208,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
+            facts["reviewed_revision"] = SLOT_REVISIONS[extended[VIEW]]
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():

@@ -59,6 +59,26 @@ func classify(data,scale,view,contour,target):
    target[3]+=absf((second-first).cross(third-first))*.5
   else:target[2]+=1
 
+# Re-evaluate the exact retained grass window without changing live commands.
+# Smaller spans increase the number of bounds checks at a window crossing.
+func grass_ranges(bg):
+ var result={}
+ if not bg.compiled or bg.grass_data.is_empty():return result
+ var points=bg.grass_data[Mesh.ARRAY_VERTEX]
+ for stride in [72, 24, 12, 6, 3]:
+  var tested=0
+  var retained=0
+  for part in bg.grass_regions:
+   var ids=part[1]
+   for start in range(0,ids.size(),stride):
+    var stop=mini(start+stride,ids.size())
+    var bounds=Rect2(points[ids[start]],Vector2.ZERO)
+    for i in range(start+1,stop):bounds=bounds.expand(points[ids[i]])
+    tested+=1
+    if bounds.grow(1).intersects(bg.grass_view,true):retained+=stop-start
+  result[str(stride)]=[tested,retained]
+ return result
+
 func visibility(bg):
  var grass=[0,0,0,0.0]
  var contours=[0,0,0,0.0]
@@ -67,7 +87,7 @@ func visibility(bg):
  for packet in bg.packets:
   if packet[1]!=null and (bg.compiled or packet[4]):
    classify(packet[1].surface_get_arrays(0),bg.previous_scale,bg.last_view,true,contours)
- return {"grass":grass,"contours":contours}
+ return {"grass":grass,"contours":contours,"grass_ranges":grass_ranges(bg)}
 
 
 func census():
@@ -233,6 +253,8 @@ def probe(project, root, engine):
         data = json.loads(line[7:])
         if data["counters"]["restore"][:2] != [0, 0] or not data["states"]:
             raise ValueError("unrestored or absent controls")
+        if data["bounds"]["grass_ranges"]["72"][1] != data["submitted_indices"][1]:
+            raise ValueError("grass window does not reproduce the live selection")
         data["parent"] = (project/"candidate.sha").read_text().strip()
         (out/"counts.json").write_text(json.dumps(data, indent=2))
         print(job, data["counters"]["all"][2])
