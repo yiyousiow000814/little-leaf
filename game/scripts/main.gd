@@ -485,6 +485,10 @@ func _publish_layout_plan(proposal:Dictionary):
 	for index in staff_states.size():
 		var staff=staff_states[index];var saved=proposal.service.staff[index]
 		var released_sweep=staff.job_kind=="floor" and saved.job_kind==""
+		# A paused Apply can remove the station before the next pose update.
+		var old_station=int(staff.station_id)
+		var lost_station_pose=(old_station>0 and old_station!=int(saved.station_id)
+			and old_station==int(staff.get("art_target_id",-1)) and model.get_item(old_station).is_empty())
 		var changed=released_sweep
 		for key in ["pos","destination","path","station_id","table_face_id","table_face_cell"]:
 			if staff.get(key)!=saved.get(key):changed=true
@@ -492,7 +496,7 @@ func _publish_layout_plan(proposal:Dictionary):
 		if changed:
 			for key in ["work_endpoint","validated_route_signature","work_route_key","work_route_lengths"]:staff.erase(key)
 		if released_sweep:staff.erase("work_wait_seconds")
-		if released_sweep or model.layout_held("staff",index):
+		if released_sweep or lost_station_pose or model.layout_held("staff",index):
 			staff.erase("work_endpoint");_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
 	floor_tasks.restore(proposal.service.floor_tasks);dishwashing.restore(proposal.service.dishwashing)
