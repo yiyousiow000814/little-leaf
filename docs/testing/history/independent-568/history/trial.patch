@@ -1,0 +1,69 @@
+--- a/game/scripts/main.gd
++++ b/game/scripts/main.gd
+@@ -1104,7 +1104,7 @@
+ 	elif _is_floor_cleanup(staff):
+ 		var record=floor_tasks.record(staff) if staff.job_kind=="floor" else service_guests.get(int(staff.job_guest_id),{})
+ 		var action=str(SERVICE_STEPS[staff.job_kind][int(staff.job_step)].action)
+-		valid=not record.is_empty() and floor_tasks.geometry.work_cells(record,action).has(cell) and floor_tasks.geometry.space_available(cell)
++		valid=not record.is_empty() and floor_tasks.geometry.work_cells(record,action).has(cell) and floor_tasks.geometry.space_available(cell,{},frame_claims)
+ 	elif kind=="table":
+ 		valid=model.ordinary_table_service_face(target,cell,_workface_layout(frame_claims))
+ 		if staff.job_kind=="order" and service_guests.has(int(staff.job_guest_id)):valid=valid or model.order_rear_cell(target,service_guests[int(staff.job_guest_id)].guest,_workface_layout(frame_claims))==cell
+--- a/game/scripts/rendering/cafe_floor_geometry.gd
++++ b/game/scripts/rendering/cafe_floor_geometry.gd
+@@ -189,29 +189,43 @@
+ 	work_cell_cache[cache_key]=result
+ 	return result
+ 
+-func space_available(cell:Vector2i)->bool:
+-	if game.model.checkout_claims().has(cell):return false
++# Only collect shapes during a synchronous search. Work, ownership,
++# cleanup and movement may change between searches.
++func _blocking_outlines()->Array:
++	var outlines=[]
++	if game.floor_tasks!=null:
++		for mess in game.floor_tasks.messes.values():
++			if mess.has("mess_shape"):outlines.append(mess.mess_shape.outline)
++	if "service_guests" in game:
++		for record in game.service_guests.values():
++			if bool(record.get("floor_dirty",false)) and not bool(record.get("floor_cleaned",false)) and record.has("mess_shape"):outlines.append(record.mess_shape.outline)
++	return outlines
++
++func space_available(cell:Vector2i,obstacles:Dictionary={},frame_claims:Dictionary={})->bool:
++	if frame_claims.has("checkout_cells"):
++		if game._workface_checkout_claimed(frame_claims,cell):return false
++	else:
++		if not obstacles.has("checkout"):obstacles.checkout=game.model.checkout_claims()
++		if obstacles.checkout.has(cell):return false
++	if not obstacles.has("outlines"):obstacles.outlines=_blocking_outlines()
+ 	var point=Vector2(cell)+Vector2(.5,.5)
+-	if game.floor_tasks!=null:
+-		for other_mess in game.floor_tasks.messes.values():
+-			if other_mess.has("mess_shape") and not outside(point,other_mess.mess_shape.outline):return false
+-	if "service_guests" in game:
+-		for other_mess in game.service_guests.values():
+-			if bool(other_mess.get("floor_dirty",false)) and not bool(other_mess.get("floor_cleaned",false)) and other_mess.has("mess_shape") and not outside(point,other_mess.mess_shape.outline):return false
++	for outline in obstacles.outlines:
++		if not outside(point,outline):return false
+ 	return true
+ 
+-func available(cell:Vector2i,staff:Dictionary,claimed:Array,intent:Dictionary={},frame_claims:Dictionary={})->bool:
++func available(cell:Vector2i,staff:Dictionary,claimed:Array,intent:Dictionary={},frame_claims:Dictionary={},obstacles:Dictionary={})->bool:
+ 	if intent.is_empty():intent=game._work_intent(staff,game._service_target(staff),cell)
+-	return space_available(cell) and game._work_cell_available(cell,staff,intent,claimed,frame_claims)
++	return space_available(cell,obstacles,frame_claims) and game._work_cell_available(cell,staff,intent,claimed,frame_claims)
+ 
+ func destination(entry:Dictionary,staff:Dictionary,from:Vector2i,claimed:Array,action:String="",frame_claims:Dictionary={})->Vector2i:
+ 	var intent=game._floor_work_intent(staff,entry,NO_CELL)
+ 	var cells=work_cells(entry,action)
++	var obstacles={}
+ 	var pinned:Vector2i=entry.get("floor_work_cell",NO_CELL)
+-	if cells.has(pinned) and available(pinned,staff,claimed,intent,frame_claims) and (from==pinned or not game._static_service_path(from,pinned).is_empty()):return pinned
++	if cells.has(pinned) and available(pinned,staff,claimed,intent,frame_claims,obstacles) and (from==pinned or not game._static_service_path(from,pinned).is_empty()):return pinned
+ 	var best=NO_CELL;var shortest=1000000
+ 	for cell in cells:
+-		if not available(cell,staff,claimed,intent,frame_claims):continue
++		if not available(cell,staff,claimed,intent,frame_claims,obstacles):continue
+ 		var route=game._static_service_path(from,cell)
+ 		if route.is_empty() and from!=cell:continue
+ 		if route.size()<shortest:best=cell;shortest=route.size()

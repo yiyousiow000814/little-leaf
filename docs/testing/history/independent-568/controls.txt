@@ -1,0 +1,6 @@
+{'invalid_receipts_rejected': 10, 'faults_rejected': {'vehicles': 450, 'world': 7644, 'characters': 1226, 'furniture': 1490, 'walls': 1112, 'terrain': 2030, 'frozen movement': 131, 'staff rings': 33}}
+a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+win W104Z
+Tick 48 changed pixels 0 maximum 0
+Tick 122 changed pixels 0 maximum 0
+Tick 197 changed pixels 0 maximum 0

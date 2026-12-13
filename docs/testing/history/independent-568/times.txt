@@ -1,0 +1,16 @@
+A-ordinary-[56] 300 p95 frame/pre/draw 26.122 21.328 6.058 mean cpu 0.244 0.739 0.128 1.167
+B-ordinary-[47] 300 p95 frame/pre/draw 28.579 23.421 6.266 mean cpu 0.127 0.768 0.141 1.101
+A-pressure-[12] 300 p95 frame/pre/draw 84.86 73.406 12.054 mean cpu 0.36 5.782 0.122 6.415
+B-pressure-[03] 300 p95 frame/pre/draw 86.417 74.291 12.402 mean cpu 0.196 5.502 0.12 5.967
+win-WLM-[ab] 300 p95 frame/pre/draw 28.104 22.484 6.084 mean cpu
+win-planes_WLM-[ab] 300 p95 frame/pre/draw 36.335 30.99 7.634 mean cpu
+win-WM-[ab] 300 p95 frame/pre/draw 87.217 75.35 12.821 mean cpu
+win-planes_WM-[ab] 300 p95 frame/pre/draw 79.675 68.57 11.929 mean cpu
+web-WLM-[ab] 300 p95 frame/pre/draw 31.4 21.0 9.9 mean cpu
+web-planes_WLM-[ab] 300 p95 frame/pre/draw 26.6 17.5 9.5 mean cpu
+web-WM-[ab] 300 p95 frame/pre/draw 99.2 67.4 32.5 mean cpu
+web-planes_WM-[ab] 300 p95 frame/pre/draw 115.0 77.2 38.2 mean cpu
+sw-WLM-[ab] 300 p95 frame/pre/draw 53.982 20.344 34.201 mean cpu
+sw-planes_WLM-[ab] 300 p95 frame/pre/draw 48.694 16.674 32.715 mean cpu
+sw-WM-[ab] 300 p95 frame/pre/draw 116.39 62.687 56.889 mean cpu
+sw-planes_WM-[ab] 300 p95 frame/pre/draw 108.462 56.598 54.748 mean cpu

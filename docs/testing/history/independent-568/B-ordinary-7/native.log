@@ -1,0 +1,16 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 595.97 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 3090
+
+LEAF_PHASE pan_WLM preparation 1797121229.868 c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada
+NATIVE_READY children=8 ui=27
+LEAF_PHASE pan_WLM service pre-roll · hidden art 1797121230.692 c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada
+LEAF_PHASE pan_WLM service pre-roll · restore 30 1797121235.453 c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada
+LEAF_PHASE pan_WLM warmup 1797121235.821 c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada
+ARM M
+CURRENT 1
+RUNNING
+CURRENT 21
+WARM 48
+LEAF_PHASE pan_WLM timing 1797121237.122 c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada
+FINISH 198
+LEAF_PHASE pan_WLM finished 1797121240.604 c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada

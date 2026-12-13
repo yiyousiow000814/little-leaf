@@ -1,0 +1,33 @@
+live575 win a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+win-WLM-a live 150 peak MiB 166.15 delta MiB 3.57 P95 27.972 witness count 2
+structural pass win-WLM-a
+win-WLM-b live 150 peak MiB 166.15 delta MiB 3.57 P95 28.241 witness count 2
+structural pass win-WLM-b
+pixel pass win-watch_WLM-r win-watch_planes_WLM-r
+pixel pass win-watch_WLM-v win-watch_planes_WLM-v
+win-planes_WLM-a live 150 peak MiB 166.99 delta MiB 3.55 P95 31.792 witness count 2
+structural pass win-planes_WLM-a
+win-planes_WLM-b live 150 peak MiB 166.99 delta MiB 3.55 P95 41.656 witness count 2
+structural pass win-planes_WLM-b
+win-WM-a live 150 peak MiB 225.53 delta MiB 21.67 P95 90.291 witness count 0
+win-WM-b live 150 peak MiB 225.53 delta MiB 21.67 P95 81.309 witness count 0
+win-planes_WM-a live 150 peak MiB 226.42 delta MiB 21.68 P95 79.187 witness count 0
+win-planes_WM-b live 150 peak MiB 226.42 delta MiB 21.68 P95 79.827 witness count 0
+live575 web a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+web-WLM-a live 150 peak MiB 0.0 delta MiB 0.0 P95 31.1 witness count 0
+web-WLM-b live 150 peak MiB 0.0 delta MiB 0.0 P95 31.5 witness count 0
+web-planes_WLM-a live 150 peak MiB 0.0 delta MiB 0.0 P95 26.2 witness count 0
+web-planes_WLM-b live 150 peak MiB 0.0 delta MiB 0.0 P95 28.5 witness count 0
+web-WM-a live 150 peak MiB 0.0 delta MiB 0.0 P95 102.0 witness count 0
+web-WM-b live 150 peak MiB 0.0 delta MiB 0.0 P95 94.9 witness count 0
+web-planes_WM-a live 150 peak MiB 0.0 delta MiB 0.0 P95 92.1 witness count 0
+web-planes_WM-b live 150 peak MiB 0.0 delta MiB 0.0 P95 124.4 witness count 0
+live575 sw a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+sw-WLM-a live 150 peak MiB 164.47 delta MiB 3.58 P95 53.38 witness count 0
+sw-WLM-b live 150 peak MiB 164.47 delta MiB 3.58 P95 54.009 witness count 0
+sw-planes_WLM-a live 150 peak MiB 165.32 delta MiB 3.55 P95 47.711 witness count 0
+sw-planes_WLM-b live 150 peak MiB 165.32 delta MiB 3.55 P95 49.828 witness count 0
+sw-WM-a live 150 peak MiB 224.01 delta MiB 21.72 P95 119.326 witness count 0
+sw-WM-b live 150 peak MiB 224.01 delta MiB 21.72 P95 115.999 witness count 0
+sw-planes_WM-a live 150 peak MiB 224.9 delta MiB 21.74 P95 107.909 witness count 0
+sw-planes_WM-b live 150 peak MiB 224.9 delta MiB 21.74 P95 110.491 witness count 0

@@ -1,0 +1,22 @@
+visual ordinary A-ordinary-watch1 of 150 mismatches 0 [] 0
+visual ordinary B-ordinary-watch0 of 150 mismatches 0 [] 0
+visual ordinary B-ordinary-watch1 of 150 mismatches 0 [] 0
+replay identity check only ordinary A 9f9f55329a1cd9a1052fca47d0f3b09a20ade53f98e16848f06fbbb3e8c7cc49
+ordinary A p95 per run [('A-ordinary-0', 94.255), ('A-ordinary-3', 31.327), ('A-ordinary-5', 25.542), ('A-ordinary-6', 26.42)]
+input, service, refresh, controller, frame, p95, p99, late, engine max MiB 0.361 1.0059 0.2014 1.6609 32.0068 79.521 95.712 600 165.77
+source f93ad29242dbb9b7dfac1a5ba86811d2962abe854963a2944eff9aa7f0b79e32 end 842db03d68253572b05b6336a8ccd96cfe492f2e0ca2f5aa5b2e2db2a844b97f
+replay identity check only ordinary B a678604bf00890f31ac9a471f5a45a765350b22d7952243cffeac80bbb139bfc
+ordinary B p95 per run [('B-ordinary-1', 114.052), ('B-ordinary-2', 81.735), ('B-ordinary-4', 27.487), ('B-ordinary-7', 29.984)]
+input, service, refresh, controller, frame, p95, p99, late, engine max MiB 0.3075 1.4866 0.309 2.25 46.738 96.49 114.328 600 165.79
+source c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada end 842db03d68253572b05b6336a8ccd96cfe492f2e0ca2f5aa5b2e2db2a844b97f
+visual pressure A-pressure-watch1 of 150 mismatches 0 [] 0
+visual pressure B-pressure-watch0 of 150 mismatches 0 [] 0
+visual pressure B-pressure-watch1 of 150 mismatches 0 [] 0
+replay identity check only pressure A b2e4abafc2f7c2df843f27b2797529e1b79a96b5f1e5a9a8aa9f954105c4afbd
+pressure A p95 per run [('A-pressure-1', 87.064), ('A-pressure-2', 83.228)]
+input, service, refresh, controller, frame, p95, p99, late, engine max MiB 0.3599 5.7818 0.1221 6.4154 69.4516 84.86 93.42 300 225.16
+source f93ad29242dbb9b7dfac1a5ba86811d2962abe854963a2944eff9aa7f0b79e32 end 275fc20a75bb1bffd83ba87ee105e4593b65e178faecc6c3b77ed0b1588af660
+replay identity check only pressure B 88b5dfa2777ecaf8ef7ec7c44f71d52db894cad9054826f502413e37d799c15e
+pressure B p95 per run [('B-pressure-0', 89.292), ('B-pressure-3', 83.157)]
+input, service, refresh, controller, frame, p95, p99, late, engine max MiB 0.1964 5.5017 0.1195 5.9667 68.8101 86.417 96.956 300 225.16
+source c22b461afd17bf3c2cb34661d29ed07e8993f4b9c9edbfa7fd75c845ebb06ada end 275fc20a75bb1bffd83ba87ee105e4593b65e178faecc6c3b77ed0b1588af660

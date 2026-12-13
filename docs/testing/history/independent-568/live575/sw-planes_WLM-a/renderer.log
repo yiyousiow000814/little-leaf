@@ -1,0 +1,156 @@
+WorkerThreadPool: 22 threads, 6 max low-priority.
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+TextServer: Added interface "Dummy"
+TextServer: Added interface "ICU / HarfBuzz / Graphite (Built-in)"
+Unrecognized output string "misc2" in mapping:
+030000008a2e0000dd10000011010000,Hand Held Legend GC Ultimate,a:b0,b:b2,back:b17,dpdown:b5,dpleft:b6,dpright:b7,dpup:b4,guide:b18,leftshoulder:b10,leftstick:b8,lefttrigger:a3,leftx:a0,lefty:a1,misc1:b19,misc2:b24,paddle1:b13,paddle2:b12,rightshoulder:b11,rightstick:b9,righttrigger:a4,rightx:a2,righty:a5,start:b16,x:b1,y:b3,platform:Linux,
+Unrecognized output string "misc2" in mapping:
+030000000d0f0000ab01000011010000,Horipad Steam,a:b0,b:b1,back:b10,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b12,leftshoulder:b6,leftstick:b13,lefttrigger:a5,leftx:a0,lefty:a1,misc2:b2,paddle1:b19,paddle2:b18,paddle3:b15,paddle4:b5,rightshoulder:b7,rightstick:b14,righttrigger:a4,rightx:a2,righty:a3,start:b11,x:b3,y:b4,platform:Linux,
+Unrecognized output string "misc2" in mapping:
+050000000d0f00009601000091000000,Horipad Steam,a:b0,b:b1,back:b10,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b12,leftshoulder:b6,leftstick:b13,lefttrigger:a5,leftx:a0,lefty:a1,misc2:b2,paddle1:b19,paddle2:b18,paddle3:b15,paddle4:b5,rightshoulder:b7,rightstick:b14,righttrigger:a4,rightx:a2,righty:a3,start:b11,x:b3,y:b4,platform:Linux,
+Unrecognized output string "misc2" in mapping:
+030000007e0500006920000011010000,Nintendo Switch 2 Pro Controller,a:b0,b:b1,back:b14,dpdown:b8,dpleft:b10,dpright:b9,dpup:b11,guide:b16,leftshoulder:b12,leftstick:b15,lefttrigger:b13,leftx:a0,lefty:a1~,misc1:b17,misc2:b20,paddle1:b18,paddle2:b19,rightshoulder:b4,rightstick:b7,righttrigger:b5,rightx:a2,righty:a3~,start:b6,x:b2,y:b3,platform:Linux,
+SDL: Init OK!
+Xshape 1.1 detected.
+Xinerama 1.1 detected.
+Xrandr 1.6 detected.
+Xrender 0.11 detected.
+Xinput 2.2 detected.
+XInput: Refreshing devices.
+XInput: No touch devices found.
+Detecting GPUs, set DRI_PRIME in the environment to override GPU detection logic.
+Only one GPU found, using default.
+Accessibility: window 0 adapter created.
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:364)
+XcursorGetTheme could not get cursor theme
+Failed loading custom cursor: left_ptr
+Failed loading custom cursor: xterm
+Failed loading custom cursor: hand2
+Failed loading custom cursor: cross
+Failed loading custom cursor: watch
+Failed loading custom cursor: left_ptr_watch
+Failed loading custom cursor: fleur
+Failed loading custom cursor: dnd-move
+Failed loading custom cursor: crossed_circle
+Failed loading custom cursor: v_double_arrow
+Failed loading custom cursor: h_double_arrow
+Failed loading custom cursor: size_bdiag
+Failed loading custom cursor: size_fdiag
+Failed loading custom cursor: move
+Failed loading custom cursor: row_resize
+Failed loading custom cursor: col_resize
+Failed loading custom cursor: question_arrow
+DBus 1.14.10 detected.
+Using "default" pen tablet driver...
+Shader 'CanvasSdfShaderGLES3' SHA256: 44dd8d7fdfa30a9d471d49a55809ad372753570e83bdf9638f0137132fbce2e8
+Shader 'SkeletonShaderGLES3' SHA256: 1c2dd9f6ca1457834ae7fc2565125fbf94f15253d82818ed13dc3bb637473d37
+Shader 'ParticlesShaderGLES3' SHA256: 4766835442523d0f21d0b2e83694b20e4ab5e853e2b7f474147fba8e8c0be8f1
+Shader 'ParticlesCopyShaderGLES3' SHA256: d44d99f2422d6505baf58cb3797b2732f42cb74a5f8307d995a16f8b4963c368
+Shader 'CopyShaderGLES3' SHA256: 032a4e8396aaa97c2fd80dea07b9ef2469f7349d767bd0561abfab8eddb63bf0
+Shader 'CubemapFilterShaderGLES3' SHA256: 1d38632003b873b073d00d9d043c14a89f8dc1e47caff6d4ea7f6c495ec1b2a4
+Shader 'GlowShaderGLES3' SHA256: 31236222f0d2d61ef41a63212af57c2201a2c9472ad71d9810d77b2962bcec97
+Shader 'PostShaderGLES3' SHA256: d0bb319b23e408c10290a0ca79099af71b438c79d36691de33645661a7e6e366
+Shader 'FeedShaderGLES3' SHA256: 09534a64d7fe1e979a2a280542077431701b9a581fdd63c46a80b36ece9a9fc4
+Shader 'CanvasShaderGLES3' SHA256: f1684ecccaf155c3c5f9ec5803a88b53b2e3da6cfe467e7b26340536e7cac7bc
+Shader 'CanvasOcclusionShaderGLES3' SHA256: 3dc175b308edf5bfecdf28c4ac098b31a0f96b91df1a1ed9d152aae09824c058
+Shader 'SceneShaderGLES3' SHA256: 9edf4d9fa57ba93c9a1a8a5b7f83d136b0ae4124671a2c883624b13e3e5b0486
+Shader 'SkyShaderGLES3' SHA256: b4586398b287ae88b5b08ccbedc5d2aceb191232b6194f139378b038d1950c95
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+WARNING: Started the engine as `root`/superuser. This is a security risk, and subsystems like audio may not work correctly.
+Set the environment variable `GODOT_SILENCE_ROOT_WARNING` to 1 to silence this warning.
+     at: setup2 (main/main.cpp:3478)
+
+TextServer: Primary interface set to: "ICU / HarfBuzz / Graphite (Built-in)".
+CORE API HASH: 2475187701
+EDITOR API HASH: 3867286884
+SceneTreeFTI: traversal method DEFAULT
+Loaded system CA certificates
+Loading resource: res://perf_web.tscn
+Loading resource: res://perf_web.gd
+Loading resource: res://assets/fonts/NotoSans-Regular.ttf
+Loading resource: res://.godot/imported/NotoSans-Regular.ttf-674bcff8e78e1ac2b0101362155b4faa.fontdata
+Loading resource: res://shaders/retained_contours.gdshader
+Loading resource: res://assets/exterior/bus_stop_c/C-back.png
+Loading resource: res://.godot/imported/C-back.png-f87d673b4b8f02f4b124afd35ed7577c.ctex
+Loading resource: res://assets/exterior/bus_stop_c/C-front.png
+Loading resource: res://.godot/imported/C-front.png-1831434537ada6d5411a8b49a0251805.ctex
+Loading resource: res://assets/exterior/bus_stop_c/common-back.tres
+Loading resource: res://shaders/bus_shelter_common_sample.gdshader
+Loading resource: res://assets/exterior/bus_stop_c/C-whole.png
+Loading resource: res://.godot/imported/C-whole.png-672baf59cd9e511b6dbf7795c9bab953.ctex
+Loading resource: res://shaders/retained_aa_geometry.gdshader
+Loading resource: res://assets/audio/sfx/SfxCash.mp3
+Loading resource: res://.godot/imported/SfxCash.mp3-d57623e61e8e31d907b52c9a0c37bb3c.mp3str
+Loading resource: res://assets/audio/sfx/placement_volume_v02.wav
+Loading resource: res://.godot/imported/placement_volume_v02.wav-fe1c4a35d4d62c105f1722d44a646488.sample
+Loading resource: res://assets/audio/sfx/SfxCoinDrop.mp3
+Loading resource: res://.godot/imported/SfxCoinDrop.mp3-61fcee1098a18acdce6e23778a8e5e1c.mp3str
+Loading resource: res://assets/audio/sfx/SfxCoinPickUp.mp3
+Loading resource: res://.godot/imported/SfxCoinPickUp.mp3-7d5512a3a27d1831135db6e510cb7f20.mp3str
+Loading resource: res://shaders/soft_ui_material.gdshader
+Loading resource: res://assets/ui/music_botanical/gilded_control.gdshader
+Loading resource: res://assets/ui/music_pearlwood/selected_song_leaves_r25.svg
+Loading resource: res://.godot/imported/selected_song_leaves_r25.svg-0f0804842522219038a873854b93668b.ctex
+Loading resource: res://assets/ui/music_botanical/gold_flowering_stem.png
+Loading resource: res://.godot/imported/gold_flowering_stem.png-11aad1a758c4c61d116437a48aa9bab9.ctex
+Loading resource: res://assets/ui/music_pearlwood/petal_support.svg
+Loading resource: res://.godot/imported/petal_support.svg-cd2f7fc49db0df65e844beb68feca6d0.ctex
+Loading resource: res://assets/ui/music_pearlwood/base.png
+Loading resource: res://.godot/imported/base.png-0b0f9b6a6c98769c232fd3182ac53d0a.ctex
+Loading resource: res://assets/ui/music_pearlwood/petal.png
+Loading resource: res://.godot/imported/petal.png-76527c4be6402f5370d52d4ffe61d528.ctex
+Loading resource: res://assets/ui/music_pearlwood/petal-cupped-front-r22.png
+Loading resource: res://.godot/imported/petal-cupped-front-r22.png-84759af8f5796c6ed230d58bf0b3a18e.ctex
+Loading resource: res://assets/ui/music_pearlwood/petal-curled-back-r22.png
+Loading resource: res://.godot/imported/petal-curled-back-r22.png-0d975922f67e6e31c98e7ba2e48a74c7.ctex
+Loading resource: res://assets/ui/music_pearlwood/leaf.png
+Loading resource: res://.godot/imported/leaf.png-8853474849d3bd1ebb6decbc2cccf30a.ctex
+Loading resource: res://assets/ui/music_pearlwood/record.png
+Loading resource: res://.godot/imported/record.png-0d7a26c4406145224c9324c787806fd3.ctex
+Loading resource: res://assets/ui/music_pearlwood/cabinet_rim_mask.gdshader
+Loading resource: res://assets/ui/music_pearlwood/pearlwood_crop.gdshader
+Loading resource: res://assets/ui/music_pearlwood/pearlwood_leaf.gdshader
+Loading resource: res://assets/ui/music_pearlwood/pearlwood_record.gdshader
+Loading resource: res://assets/ui/music_botanical/continuous_gold_botanical.png
+Loading resource: res://.godot/imported/continuous_gold_botanical.png-5ec0c19a7d3bb6ede1cf433acd8c5038.ctex
+Loading resource: res://assets/ui/music_botanical/corner-leaf-fan-r25.png
+Loading resource: res://.godot/imported/corner-leaf-fan-r25.png-812d1232bbcb9355a237df12eaa602cf.ctex
+Loading resource: res://assets/ui/music_botanical/sculpted-curl-r24.png
+Loading resource: res://.godot/imported/sculpted-curl-r24.png-faf537eb9a361c31cc17ea2db478d1a2.ctex
+Loading resource: res://assets/ui/music_botanical/local_botanical_blend.gdshader
+Loading resource: res://assets/ui/music_botanical/reference_botanical_mask.gdshader
+Loading resource: res://assets/ui/music_pearlwood/pearlwood_board_wood.gdshader
+Loading resource: res://assets/ui/music_pearlwood/original_wood_treatment.gdshaderinc
+Loading resource: res://assets/ui/music_pearlwood/original_corner_foliage.gdshader
+Loading resource: res://assets/ui/music_botanical/cream_gold_board.png
+Loading resource: res://.godot/imported/cream_gold_board.png-d3716aec1345ad5d3d85467e6be15819.ctex
+Loading resource: res://assets/ui/music_botanical/cream_gold_frame_clip_r27.gdshader
+Loading resource: res://assets/ui/music_botanical/folio_depth.gdshader
+Loading resource: res://assets/ui/music_pearlwood/music_air_ripple.gdshader
+Loading resource: res://assets/branding/little_leaf_approved_v3.png
+Loading resource: res://.godot/imported/little_leaf_approved_v3.png-f70d63c8093529b679fbeca0cd45b70d.ctex
+Loading resource: res://floor_strip.gdshader
+LEAF_PHASE planes_WLM preparation 1797120407.15307 a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+Loading resource: res://assets/cache/moving-atlas.png
+Loading resource: res://.godot/imported/moving-atlas.png-836e7a134b67a94734cb85742fdbd2d0.ctex
+Loading resource: res://assets/cache/furniture-atlas.png
+Loading resource: res://.godot/imported/furniture-atlas.png-9fcf2a5c7e1ecb812f60ff725d96cde1.ctex
+Loading resource: res://assets/cache/heads-atlas.png
+Loading resource: res://.godot/imported/heads-atlas.png-5f6970a7c0bf05844c7ab03e96146fe4.ctex
+NATIVE_READY children=8 ui=27
+LEAF_PHASE planes_WLM service pre-roll · hidden art 1797120409.9693 a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+LEAF_PHASE planes_WLM service pre-roll · restore 30 1797120429.75988 a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+LEAF_PHASE planes_WLM warmup 1797120430.90466 a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+ARM M
+CURRENT 1
+RUNNING
+CURRENT 21
+WARM 48
+LEAF_PHASE planes_WLM timing 1797120433.10353 a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+FINISH 198
+LEAF_PHASE planes_WLM finished 1797120439.60085 a7e3fc28eda6317d7285814739160bfb59705993/41fe226e53c9cced9e0d95dc33ec94affa663a065ea0abd728d6e305fed27d68
+XR: Clearing primary interface
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Accessibility: window 0 adapter destroyed.

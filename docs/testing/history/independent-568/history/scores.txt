@@ -1,0 +1,32 @@
+C-service-0 0.533 0.865 1.936 0.792 0.031 3.623 5.587 0
+C-service-3 0.558 0.905 2.015 0.864 0.038 3.822 6.502 0
+D-rush-1 5.176 5.734 8.161 2.125 0.074 16.094 21.058 107
+D-rush-4 4.972 5.492 7.878 2.025 0.065 15.459 20.836 105
+D-rush-deep 6.051 6.579 8.279 2.063 0.072 16.993 21.253 138
+illustrated_cafe.live_rows 2.553 3.329
+rig 1.576 2.164
+illustrated_cafe.update_motion 1.418 2.48
+cafe_floor_geometry.space_available 0.876 1.824
+main._animate_staff 0.828 1.071
+camera 0.732 1.015
+directional_character_art.solve 0.561 0.723
+illustrated_cafe._update_street_pedestrians 0.422 0.669
+deferred 0.325 0.646
+main.input 0.317 0.606
+floor 0.8756866666666666
+D-service-1 0.525 0.921 2.066 0.884 0.037 3.907 7.015 0
+D-service-2 0.66 1.17 2.547 1.165 0.066 4.949 8.03 0
+X-rush-2 6.208 7.091 11.108 2.843 0.119 21.161 29.073 150
+X-rush-3 5.493 6.15 9.55 2.466 0.092 18.258 23.514 148
+X-rush-deep 5.57 6.092 7.984 2.003 0.071 16.151 19.357 137
+illustrated_cafe.live_rows 2.439 3.047
+rig 1.563 1.915
+illustrated_cafe.update_motion 1.341 2.24
+main._animate_staff 0.78 0.954
+camera 0.698 0.794
+cafe_floor_geometry.space_available 0.608 1.286
+directional_character_art.solve 0.554 0.661
+illustrated_cafe._update_street_pedestrians 0.393 0.509
+deferred 0.324 0.619
+main.input 0.32 0.519
+floor 0.6081666666666666

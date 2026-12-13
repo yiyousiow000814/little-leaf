@@ -1,0 +1,164 @@
+diff --git a/game/scripts/gameplay/cafe_checkout.gd b/game/scripts/gameplay/cafe_checkout.gd
+index cbae3b7..d8fd48d 100644
+--- a/game/scripts/gameplay/cafe_checkout.gd
++++ b/game/scripts/gameplay/cafe_checkout.gd
+@@ -26,10 +26,12 @@ static func queue(m)->Array:
+ static func claimed_cells(m,except_id:int=-1)->Dictionary:
+  var result={}
+  for guest in m.customers:
+-  if int(guest.id)==except_id or m.layout_held("guests",int(guest.id)):continue
+   var cell=guest.get("checkout_cell",NONE)
+-  if cell!=NONE and (str(guest.phase) in STAGES or (guest.phase=="leaving" and point(guest).distance_to(m.cell_center(cell))<.8)):
+-   result[cell]=int(guest.id)
++  if cell==NONE:continue
++  var id=int(guest.id)
++  if id==except_id or m.layout_held("guests",id):continue
++  if str(guest.phase) in STAGES or (guest.phase=="leaving" and point(guest).distance_to(m.cell_center(cell))<.8):
++   result[cell]=id
+  return result
+ static func busy(m,id:int)->bool:
+  var claimed_by={}
+diff --git a/game/scripts/gameplay/cafe_manual_cleanup.gd b/game/scripts/gameplay/cafe_manual_cleanup.gd
+index 51d677e..d3f5647 100644
+--- a/game/scripts/gameplay/cafe_manual_cleanup.gd
++++ b/game/scripts/gameplay/cafe_manual_cleanup.gd
+@@ -103,15 +103,20 @@ func hover(screen:Vector2):
+  if released:clear_hover();return
+  # refresh() is also called for a stationary mouse each gameplay frame.
+  # Cache only cheap identity/visibility scalars, never painter geometry.
+- var state=[screen,_projection(),_epoch(),game.model.revision,allowed(),game.interaction._over_ui(screen)]
+- for records in [game.floor_tasks.messes,game.service_guests]:
+-  state.append(records.size())
++ var state=[]
++ for ledger in ["floor","guest"]:
++  var records=game.floor_tasks.messes if ledger=="floor" else game.service_guests
+   for id in records:
+    var record:Dictionary=records[id]
+-   state.append([id,record.get("token",-1),record.get("floor_dirty",false),record.get("floor_cleaned",false),record.get("trash_owner","none"),record.get("floor_spill",false),record.get("spill_cleaned",false),record.get("spill_remaining",0.0)])
++   if not record.get("floor_dirty",false) or record.get("floor_cleaned",false):continue
++   state.append([ledger,id,record.get("token",-1),record.get("trash_owner","none"),record.get("floor_spill",false),record.get("spill_cleaned",false),record.get("spill_remaining",0.0)])
++ if state.is_empty() or not game.interaction._point_in_view(screen) or game.interaction._over_ui(screen):
++  clear_hover()
++  return
++ state.append([screen,_projection(),_epoch(),game.model.revision])
+  if state==hover_state:return
+  hover_state=state
+- var identity=hit(screen,false)
++ var identity=_paint_hit(screen,false,true)
+  hover_projection=_projection() if not identity.is_empty() else []
+  if identity==hovered:return
+  hovered=identity
+@@ -135,6 +140,9 @@ func allowed()->bool:
+  return not (is_instance_valid(game.settings) and game.settings.visible)
+ func hit(screen:Vector2,certified=true)->Dictionary:
+  if not allowed() or not game.interaction._point_in_view(screen) or game.interaction._over_ui(screen):return {}
++ return _paint_hit(screen,certified)
++
++func _paint_hit(screen:Vector2,certified:bool,hover_only=false)->Dictionary:
+  var art=game.illustration
+  art.update_projection()
+  # Reverse the renderer's floor order when silhouettes overlap.
+@@ -142,9 +150,11 @@ func hit(screen:Vector2,certified=true)->Dictionary:
+   var records=game.floor_tasks.messes if ledger=="floor" else game.service_guests
+   var ids=records.keys();ids.reverse()
+   for id in ids:
++   if hover_only and not records[id].get("floor_dirty",false):continue
+    var identity:Dictionary=game.ground_mess_identity(ledger,int(id))
+    var record:Dictionary=game.resolve_ground_mess(identity)
+    if record.is_empty() or not art._floor_mess_active(record):continue
++   if hover_only and not _near_paint(art,record,screen):continue
+    var paint=HitPaint.new(art,screen)
+    MessArt.draw(paint,record)
+    # Press/hover only nominate the original litter silhouette. No coarse
+@@ -152,6 +162,16 @@ func hit(screen:Vector2,certified=true)->Dictionary:
+    # the renderer certifies actual painted coverage in its completed frame.
+    if paint.hit:return {} if certified and art.ground_mess_occluded(screen) else identity
+  return {}
++# Raising a fold only changes screen Y. Every dry piece fits within a
++# half-cell radius before scaling, so even after rotation |dx-dz| < 1.
++# Leave wet silhouettes and legacy shapes on the full paint path.
++func _near_paint(art,record:Dictionary,screen:Vector2)->bool:
++ if record.get("floor_spill",false) or not record.has("mess_shape"):return true
++ for piece in record.mess_shape.pieces:
++  var center:Vector2=piece.center
++  if absf(screen.x-art.iso(center.x,center.y).x)<=art.tile.x*piece.size+2.0:return true
++ return false
++
+ func begin(screen:Vector2):
+  cancel()
+  pending=hit(screen,false)
+diff --git a/tests/service/test_manual_ground_cleanup.gd b/tests/service/test_manual_ground_cleanup.gd
+index 8ff7449..2207b61 100644
+--- a/tests/service/test_manual_ground_cleanup.gd
++++ b/tests/service/test_manual_ground_cleanup.gd
+@@ -67,6 +67,8 @@ func run():
+    var before_coin=game.model.coins
+    var id=fresh(kind);check(id>0,"valid "+kind+" fixture")
+    var point=await point_for(id);check(point.x>0,"paint silhouette hit "+kind)
++   cleaner.hover(point)
++   check(cleaner.hovered==game.ground_mess_identity("floor",id),"hover includes painted edge of "+kind)
+    event(point,true);event(point,false);await settle()
+    check(not alive(id) and game.floor_tasks.completed==1,"one tap completes "+kind)
+    check(cleaner.puffs.size()==1,"one successful puff "+kind)
+@@ -235,6 +237,21 @@ func reward_visual_checks():
+  cleaner.hover(point)
+  check(cleaner.hovered==hit_before and not hit_before.is_empty(),"hover uses original litter silhouette")
+  check(cleaner.hit(point,false)==hit_before and entry.mess_shape==shape_before,"hover never changes hit geometry or saved shape")
++ var cover=Control.new()
++ game.ui.add_child(cover)
++ cover.position=point-Vector2(5,5);cover.size=Vector2(10,10)
++ cleaner.hover(point)
++ check(cleaner.hovered.is_empty(),"a control appearing over a stationary pointer clears the highlight")
++ cover.hide()
++ cleaner.hover(point)
++ check(cleaner.hovered==hit_before,"removing the control restores the same silhouette")
++ cover.queue_free()
++ entry.floor_cleaned=true
++ cleaner.hover(point)
++ check(cleaner.hovered.is_empty(),"last mess cleaned clears a stationary highlight")
++ entry.floor_cleaned=false
++ cleaner.hover(point)
++ check(cleaner.hovered==hit_before,"newly active litter under a stationary pointer is detected")
+  check(game.model.coins==wallet,"hover never rewards")
+  cleaner.hover(Vector2(-20,-20))
+  check(cleaner.hovered.is_empty(),"hover exits outside viewport")
+diff --git a/tests/service/test_work_claim_policy.gd b/tests/service/test_work_claim_policy.gd
+index 29fe7aa..50fde8e 100644
+--- a/tests/service/test_work_claim_policy.gd
++++ b/tests/service/test_work_claim_policy.gd
+@@ -107,6 +107,7 @@ func report():
+ func _initialize():run.call_deferred()
+ func run():
+  route_cache_contract()
++ checkout_cell_owners()
+  late_checkout_peer_admission()
+  idle_workface_ordering()
+  cold_idle_origin_scope()
+@@ -356,6 +357,27 @@ func route_cache_contract():
+  release(g)
+ 
+ 
++class CheckoutTraceModel extends "res://scripts/core/cafe_model.gd":
++ var lookups=[]
++ func layout_held(scope:String,id:int)->bool:
++  if scope=="guests":lookups.append(id)
++  return super.layout_held(scope,id)
++
++func checkout_cell_owners():
++ var model=CheckoutTraceModel.new()
++ model.customers.clear()
++ model.customers.append({"id":1,"phase":"ordering"})
++ model.customers.append({"id":2,"phase":"checkout_wait","checkout_cell":Vector2i(-100,-100)})
++ model.customers.append({"id":3,"phase":"checkout_walk","checkout_cell":CELL})
++ model.customers.append({"id":4,"phase":"leaving","checkout_cell":CELL,"x":4.5,"z":4.5})
++ model.customers.append({"id":5,"phase":"paying","checkout_cell":CELL})
++ model.service_snapshot={"layout_hold":{"guests":[{"id":5}]}}
++ check(model.checkout_claims()=={CELL:4},"departing guest retains the cell ahead of a held payer")
++ check(model.lookups==[3,4,5],"guests without a checkout cell skip layout membership searches")
++ check(model.checkout_claims(4)=={CELL:3},"excluding the departing guest preserves the previous claim")
++ model.customers[3].x=5.5
++ check(model.checkout_claims()=={CELL:3},"departure beyond the existing threshold relinquishes the claim")
++
+ func late_checkout_peer_admission():
+  var g=CheckoutSweep.new();g.save_writes_suppressed=true;g.MinimalStart.apply(g.model)
+  g.model.first_guest_pending=false;g.model._spawn_walkers(1);g.model.operating_open=false;g._update_people()
