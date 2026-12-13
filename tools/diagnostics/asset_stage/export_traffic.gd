@@ -88,7 +88,10 @@ func _initialize():
 			pages.append({"png":image.save_png_to_buffer(),"cells":{}})
 		for layer in detail[0][1]:
 			var id: String = layer[1]
-			pages[first+layer[3][0]].cells["rig/"+id] = {"region":layer[3][1],"pivot":detail[1][id],"pixels_per_unit":7.0 if id.begins_with("tree:") or id.begins_with("pocket:") else float(detail[2]*2)}
+			var density := float(detail[2]*2)
+			if id.begins_with("tree:") or id.begins_with("pocket:"):density = 7.0
+			if id.begins_with("litter/"):density = preload("res://scripts/rendering/asset_frames.gd").LITTER_DENSITY
+			pages[first+layer[3][0]].cells["rig/"+id] = {"region":layer[3][1],"pivot":detail[1][id],"pixels_per_unit":density}
 	var output := FileAccess.open(args[1],FileAccess.WRITE)
 	output.store_var({"format":1,"pages":pages,"assets":[],"dining":dining},false)
 	output.close()

@@ -1,7 +1,17 @@
 extends RefCounted
 ## Compiled extension of the plane bundle. The owner holds one texture and
 ## one pick mask per page. No file reads, texture uploads or image reads in draw.
-const MAX_PIXELS := 48 * 1024 * 1024
+# Aggregate page area, including the live shift's oriented litter and
+# expressions. The per-texture hardware ceiling remains 4096.
+const MAX_PIXELS := 64 * 1024 * 1024
+const LITTER_VIEWS := 256
+const LITTER_DENSITY := 6.0
+const LITTER_KINDS := ["banana","paper","bag","crumbs"]
+
+static func litter_view(kind:String, angle:float) -> String:
+	var index := posmod(roundi(angle*LITTER_VIEWS/TAU),LITTER_VIEWS)
+	return "litter/"+kind+"/"+str(index)
+
 const MAX_LAYERS := 16
 const MAX_STEPS := 32768
 # Narrow only the magnified filter footprint. Keep the linear transition
@@ -73,6 +83,43 @@ class Clip:
 	func sample(value: float) -> Array:
 		var t := clampf(value, 0, 1) * length if clock == "progress" else fposmod(value, length)
 		return frames[mini(ends.bsearch(t, false), frames.size()-1)]
+
+# Only cache complete, authored variants. Assets cannot be replaced in a
+# library. A new version gets a new owner and therefore a fresh lookup.
+var _actor_clips := {}
+
+func actor_layers(actor: Dictionary, staff: bool, back: bool, mirrored: bool,
+		action: String, moving: bool, seated: bool, payload: String,
+		progress: float, stride: float, seconds: float) -> Array:
+	var species = actor.get("art_species","")
+	var asset = assets.get(species)
+	if asset == null:return []
+	var turn := (2 if back else 0) + int(mirrored)
+	var motion := "walking" if moving and action in ["idle","walking"] else action
+	var shirt = actor.get("art_shirt","none")
+	var hat = actor.get("art_hat","none")
+	var tool = actor.get("art_tool","none")
+	var role = actor.get("art_role",actor.get("role","chef")) if staff else ""
+	if staff and (not role is String or role.is_empty()):return []
+	var key := [species,turn,motion,seated,shirt,hat,tool,payload,role]
+	var clip: Clip = _actor_clips.get(key)
+	if clip == null:
+		# Reject embedded path components, including a shirt posing as a
+		# shirt plus a tool. Never fall through to a bare body or idle.
+		for value in [motion,shirt,hat,tool,payload,role]:
+			if not value is String or "/" in value:return []
+		var name := ("seated/" if seated else "") + motion
+		if shirt!="none":name += "/art_shirt="+shirt
+		if hat!="none":name += "/art_hat="+hat
+		if tool!="none":name += "/art_tool="+tool
+		if payload!="none":name += "/payload="+payload
+		if staff:name += "/role="+role
+		clip = asset.directions[turn].get(name)
+		if clip == null:return []
+		_actor_clips[key] = clip
+	# A single sample selects body, clothing, equipment and contact planes.
+	return clip.sample(stride if clip.clock=="stride" else (seconds if clip.clock=="seconds" else progress))
+
 
 func add_cell(id: String, texture: Texture2D, alpha: Image, region: Rect2, pivot: Vector2, scale: float, anchors: Dictionary) -> bool:
 	if id.is_empty() or cells.has(id) or texture == null or alpha == null:return false

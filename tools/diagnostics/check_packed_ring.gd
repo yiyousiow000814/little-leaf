@@ -5,7 +5,7 @@ const Frames = preload("res://scripts/rendering/asset_frames.gd")
 func _initialize():
 	var file := FileAccess.open("res://traffic.bin",FileAccess.READ)
 	if file == null or not _check(file.get_var(false)):
-		push_error("Missing or damaged staff ring or shirt coverage")
+		push_error("Missing or damaged shift atlas coverage")
 		quit(1)
 		return
 	print("PACKED RING, HEAD AND SHIRT COVERAGE PASS")
@@ -22,6 +22,18 @@ func _check(pack: Dictionary) -> bool:
 					if not frames.cells.has("rig/"+str(["head",species,back,blink,hat,fur])):return false
 			for shirt in ["9cbbbd","c98e83","d6b16b","a9b78a","739c7f","b99578","91b2ad","b68b92"]:
 				if not frames.cells.has("rig/"+str(["body",species,back,shirt])):return false
+	for id in ["rig/bubble","rig/impatient","rig/blocked"]:
+		if not frames.cells.has(id) or frames.cells[id].sample_alpha(Vector2.ZERO)<.95:return false
+	for kind in Frames.LITTER_KINDS:
+		var ids := {}
+		for i in Frames.LITTER_VIEWS:
+			var angle := i*TAU/Frames.LITTER_VIEWS
+			var id := "rig/"+Frames.litter_view(kind,angle)
+			if ids.has(id) or not frames.cells.has(id):return false
+			if Frames.litter_view(kind,angle-TAU)!=Frames.litter_view(kind,angle):return false
+			ids[id] = true
+			var part = frames.cells[id]
+			if part.alpha.get_region(Rect2i(part.region)).get_used_rect().get_area()<=0:return false
 	var cell = frames.cells.ring
 	# Probe beyond the diagonal bilinear footprint (sqrt(2) / 128).
 	for quarter in 4:

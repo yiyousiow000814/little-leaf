@@ -228,17 +228,30 @@ const W=48
 var N=150
 var lifetime=false
 
+const ShiftFrames=preload("res://scripts/rendering/asset_frames.gd")
+const LITTER_TILE=Vector2i(400,390)
+const LITTER_PIVOT=Vector2(200,220)
+
 func bake_sheet(a):
  var dc=a.directional_character
  dc.a=a
  dc.origin=Vector2.ZERO
  for i in batch.size():
   var b=batch[i]
+  if b[0]=="litter":
+   a.tile=Vector2(39,19.5)
+   a.origin=Vector2.ZERO
+   var pivot=LITTER_PIVOT+Vector2(Vector2i(i%3,i/3)*LITTER_TILE)
+   a.art_transform(pivot,0,Vector2.ONE*ShiftFrames.LITTER_DENSITY)
+   preload("res://scripts/rendering/floor_mess_art.gd")._draw_dry_piece(a,b[1],1.0)
+   continue
   if b[0]=="kitchen":
    detail_pivot=Vector2(600,1120)
    a.art_transform(detail_pivot,0,Vector2.ONE*DETAIL*2)
    var f=a.furniture_art
    match b[1]:
+    "impatient":a.bubble(Vector2.ZERO,"angry")
+    "blocked":a.bubble(Vector2.ZERO,"!")
     "jet":f.draw_stove_heat(a,Vector2.ZERO,0,b[2]*TAU/24.0/8.5)
     "cup":a._cup(Vector2.ZERO,float(b[2])/32.0)
     "hand":a.rounded_poly([Vector2(0,-7),Vector2(5,-7),Vector2(4,-1),Vector2(1,-1)],1,"eee2bf")
@@ -329,7 +342,7 @@ func bake_detail(pending,path):
  var pivots={}
  var pose_tiles=[]
  var sources=pending.duplicate()
- for kind in ["lid","plate","dirty","output","pour","hand","stream"]:sources.append(["kitchen",kind,0,kind])
+ for kind in ["lid","plate","dirty","output","pour","hand","stream","impatient","blocked"]:sources.append(["kitchen",kind,0,kind])
  for kind in ["jet","cup","vapor","tap"]:
   for index in {"jet":24,"cup":33,"vapor":2,"tap":4}[kind]:
    sources.append(["kitchen",kind,index,kind+str(index)])
@@ -354,6 +367,26 @@ func bake_detail(pending,path):
   pivots[spec[-1]]=detail_pivot-Vector2(region.position)
   var target=tiles if spec[0] in ["kitchen","dry","greenery"] else pose_tiles
   target.append([0,spec[-1],region.position,image.get_region(region).save_png_to_buffer()])
+ # Keep the exact fixture crops above. New angles are independently
+ # projected, never obtained by rotating a flattened isometric image.
+ for kind in ShiftFrames.LITTER_KINDS:
+  for first in range(0,ShiftFrames.LITTER_VIEWS,12):
+   batch=[]
+   for j in mini(12,ShiftFrames.LITTER_VIEWS-first):
+    var angle=(first+j)*TAU/ShiftFrames.LITTER_VIEWS
+    batch.append(["litter",{"kind":kind,"center":Vector2.ZERO,"size":1.0,"angle":angle},ShiftFrames.litter_view(kind,angle)])
+   vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+   a.queue_redraw()
+   await RenderingServer.frame_post_draw
+   var page=vp.get_texture().get_image()
+   for j in batch.size():
+    var crop=page.get_region(Rect2i(Vector2i(j%3,j/3)*LITTER_TILE,LITTER_TILE))
+    var region=crop.get_used_rect().grow(2)
+    if region.size.x<=4 or region.size.y<=4 or not Rect2i(Vector2i.ZERO,LITTER_TILE).encloses(region):
+     push_error("Missing or clipped litter view "+batch[j][2])
+     return
+    pivots[batch[j][2]]=LITTER_PIVOT-Vector2(region.position)
+    tiles.append([0,batch[j][2],region.position,crop.get_region(region).save_png_to_buffer()])
  a.sheet_callback=Callable()
  vp.queue_free()
  detail_scale=1

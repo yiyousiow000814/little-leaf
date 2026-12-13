@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import statistics
 
-from geometry_budget import inventory
+from geometry_budget import inventory, check_migrated
 
 LIMITS = (14170, 16670, 33330, 50000, 100000)
 TEXTURE = "sheets_native_planes_"
@@ -146,6 +146,9 @@ def export(root, output):
                 for i,item in enumerate(curve(us)):
                     writer.writerow([*item,*d["ticks"][i],*d["data"][i][5:7],*d["exclusive_us"][i]])
     (output/"summary.json").write_text(json.dumps(combined,indent=2)+"\n")
+    for row in combined.values():
+        if "inventory" in row:
+            check_migrated(row["inventory"])
     if any(not all(row["activity"].values()) or row["unfocused"] for row in combined.values()):
         raise ValueError("Check turnover, activity or focus before using the diagnostic curves")
 

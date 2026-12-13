@@ -17,6 +17,14 @@ def inventory(values):
     return {key: count(v, 1) for key, v in values.items()}
 
 
+def check_migrated(sheet):
+    for table in ("legacy", "fallbacks"):
+        for key in inventory(sheet[table]):
+            if (key.removeprefix("item/").split("/")[0] in {"stove","sink","beverage"}
+                    or key.startswith("rig/dry/") or key in {"rig/bubble","rig/impatient","rig/blocked"}):
+                raise ValueError("Migrated art returned to painter: "+key)
+
+
 def metrics(row):
     data = row["data"]
     sheet = row["sheets"]
@@ -43,10 +51,7 @@ def metrics(row):
     stations = inventory(sheet["stations"])
     for name, passes in stations.items():
         result["coverage"]["station/"+name] = passes
-    for name in ("stove", "sink", "beverage"):
-        for table in ("legacy", "fallbacks"):
-            if any(key.startswith(("item/"+name+"/", name+"/")) for key in result[table]):
-                raise ValueError("Migrated station returned to painter")
+    check_migrated(sheet)
     if not sheet["actors"] and not (sheet["poses"] and sheet["pose_layers"]):
         raise ValueError("No character presentation")
     return result

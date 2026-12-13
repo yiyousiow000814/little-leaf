@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import os
+import subprocess
 from pathlib import Path
 import shutil
 
@@ -14,7 +16,7 @@ def once(text, old, new):
     return text.replace(old, new)
 
 
-def prepare(source, target, sustained):
+def prepare(source, target, sustained, events=False):
     if not (source/"candidate.sha").is_file() or target.resolve().is_relative_to(source.resolve()):
         raise ValueError("Separate disposable stages required")
     shutil.copytree(source, target)
@@ -30,21 +32,26 @@ def prepare(source, target, sustained):
     code = once(code, "  art=game.illustration", '''  require(game.save_writes_suppressed and game.get_script().get_base_script()==null,"Unexpected controller")
   art=game.illustration''')
     if sustained:
-        code = active(code, target)
+        code = active(code, target, events)
     scene.write_bytes(code.encode())
     stamp = target/"candidate.sha"
     digest = hashlib.sha256(scene.read_bytes())
-    for name in ("scripts/main.gd","scripts/rendering/illustrated_cafe.gd","scope557.gd"):
+    for name in ("scripts/main.gd","scripts/rendering/illustrated_cafe.gd","scope557.gd") + (("scripts/core/cafe_model.gd",) if events else ()):
         if (target/name).is_file():
             digest.update((target/name).read_bytes())
     stamp.write_bytes((stamp.read_text().strip()+"/native-"+digest.hexdigest()).encode())
 
 
-def active(code, target):
+def active(code, target, events):
     # Only four coarse synchronous scopes. Attribute elapsed gaps separately.
     names = ["other","draw interval"]
-    for path, funcs in (("main", ["_process","_tick_live_service","_animate_staff"]),
-                        ("rendering/illustrated_cafe", ["_draw"])):
+    groups = {"main": ["_process","_tick_live_service","_animate_staff"],
+              "rendering/illustrated_cafe": ["_draw"]}
+    if events:
+        groups["main"].extend(["_resolve_meal_deadlines","_assign_service_job","_staff_idle_cell",
+                               "_service_destination","_update_ui"])
+        groups["core/cafe_model"] = ["_begin_departure","_advance_walk","_spawn_customer","path_between"]
+    for path, funcs in groups.items():
         file = target/"scripts"/(path+".gd")
         source = file.read_text()
         for name in funcs:
@@ -85,7 +92,7 @@ func service_sample(n,elapsed_us):
     code = once(code, ' guard.phase(phase)', ''' guard.phase("active-service")
  camera_epoch=Time.get_ticks_usec()''')
     code = once(code, " var last=Time.get_ticks_usec()", ''' var scopes=preload("res://scope557.gd")
- scopes.totals.resize(6)
+ scopes.totals.resize(%d)
  report["exclusive_names"]=%s
  report["exclusive_us"]=[]
  report["ticks"]=[]
@@ -93,7 +100,7 @@ func service_sample(n,elapsed_us):
  var start_us=Time.get_ticks_usec()
  var last=start_us
  scopes.switch(0)
- scopes.totals.fill(0)''' % json.dumps(names))
+ scopes.totals.fill(0)''' % (len(names),json.dumps(names)))
     code = once(code, "  var now=Time.get_ticks_usec()\n  if live_artist:", '''  var now=Time.get_ticks_usec()
   require(scopes.switch(0)==1,"Missing draw boundary")
   report.exclusive_us.append(Array(scopes.totals))
@@ -111,10 +118,41 @@ func service_sample(n,elapsed_us):
  print("FINISH''')
 
 
+def run_shift(stage, root, engine):
+    """Launch one renderer at a time. Keep the raw receipt on failures."""
+    from service_curves import TEXTURE, validate
+    root = root.resolve()
+    if root.is_relative_to(stage.resolve()) or root.is_relative_to(Path(__file__).resolve().parents[3]):
+        raise ValueError("Use an external results directory")
+    root.mkdir()
+    args = [engine, "--path", str(stage.resolve()), "--resolution", "1360x880",
+            "--disable-vsync", "--audio-driver", "Dummy", "--", "--fresh-review"]
+    for arm in (TEXTURE+"WM","WM","WLM",TEXTURE+"WLM",TEXTURE+"W104M","W104M"):
+        work = root/arm
+        work.mkdir()
+        env = dict(os.environ, PERF_SCENE=arm, PERF_OUTPUT=str(work))
+        for key in ("HOME","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_CACHE_HOME"):
+            env[key] = str(work/"profile")
+        log = work/"engine.log"
+        with log.open("wb") as f:
+            subprocess.run(args,stdout=f,stderr=subprocess.STDOUT,env=env,timeout=420,check=True)
+        data = json.loads((work/"result.json").read_bytes())
+        if "ERROR:" in log.read_text(errors="replace") or data["supervision"]["source"] != (stage/"candidate.sha").read_text().strip():
+            raise ValueError("Engine errors or stale stage")
+        validate(data)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source",type=Path)
     parser.add_argument("target",type=Path)
     parser.add_argument("--sustained",action="store_true")
+    parser.add_argument("--events",action="store_true",help="Additional nested service attribution, diagnostic only")
+    parser.add_argument("--run",type=Path,help="Run six five-minute shifts into this new directory")
+    parser.add_argument("--engine",default=os.environ.get("GODOT_BIN","godot"))
     args = parser.parse_args()
-    prepare(args.source,args.target,args.sustained)
+    if (args.run or args.events) and not args.sustained:
+        parser.error("--run and --events require --sustained")
+    prepare(args.source,args.target,args.sustained,args.events)
+    if args.run:
+        run_shift(args.target,args.run,args.engine)

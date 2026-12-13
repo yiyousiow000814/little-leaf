@@ -116,6 +116,22 @@ func _run():
 	var copy := chair.duplicate()
 	view.append_furniture_layers(layers,copy,Vector2(.2,0))
 	assert(is_same(layers[8].entry,copy) and not is_same(layers[6],layers[8]))
+	# Moving a resident through an anonymous slot must not orphan the
+	# displaced owner when it moves on before that slot is used again.
+	var slot := 5000
+	var initial = preload("res://scripts/rendering/cafe_native_draw_node.gd").new()
+	view._insert_native_canvas_child(initial,slot)
+	view.native_object_nodes[slot] = initial
+	view._assign_resident("moving",null,slot)
+	var count := view.get_child_count()
+	for i in 200:
+		view._assign_resident("moving",view.residents["moving"],slot+1)
+		view._restore_slot(slot)
+		assert(view.native_object_nodes.get(slot)==initial)
+		view._assign_resident("moving",view.residents["moving"],slot)
+	assert(view.get_child_count()==count)
+	view._release_absent()
+	assert(initial.is_queued_for_deletion() and not view.anonymous.has(slot))
 	view.free()
 	host.free()
 	print("STATION LAYERS PASS")

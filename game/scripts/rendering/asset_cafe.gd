@@ -1148,7 +1148,10 @@ func _place_resident(node: Node2D, order: int):
 
 func _restore_slot(order: int):
 	var current = native_object_nodes.get(order)
-	if current != null and current.has_meta(&"resident"):
+	# Moving a resident erases its previous slot. Restore the displaced
+	# anonymous owner even when that slot is now empty. Otherwise a new
+	# owner replaces the only reference to a still-parented subtree.
+	if current == null or current.has_meta(&"resident"):
 		if anonymous.has(order):
 			native_object_nodes[order] = anonymous[order]
 		else:
@@ -1182,6 +1185,15 @@ func _assign_resident(key, node, order: int) -> void:
 	native_object_nodes[order] = node
 
 func _release_absent():
+	# Anonymous painter slots follow depth rather than actor identity.
+	# Retire cold subtrees after the same grace period as named residents.
+	if frame_library != null:
+		for slot in anonymous.keys():
+			var owner = anonymous[slot]
+			if owner.generation >= canvas_stream.frame_id - 60:continue
+			anonymous.erase(slot)
+			if native_object_nodes.get(slot) == owner:native_object_nodes.erase(slot)
+			owner.queue_free()
 	for key in residents.keys():
 		var node = residents[key]
 		if node.generation >= canvas_stream.frame_id - 60:
@@ -1591,9 +1603,15 @@ func _draw_floor_mess(record: Dictionary):
 			for piece in geometry.pieces:
 				var key := "rig/"+Frames.litter_id(piece)
 				var cell = frame_library.cells.get(key)
+				var scale := unit
+				if cell == null and piece.kind in Frames.LITTER_KINDS:
+					# Raised folds are projected offline at each heading. Only
+					# uniform size and the exact live ground pivot vary here.
+					cell = frame_library.cells.get("rig/"+Frames.litter_view(piece.kind,piece.angle))
+					scale *= float(piece.size)
 				if cell != null:
 					var pos := iso(piece.center.x,piece.center.y)
-					art_draw_texture_rect_region(cell.texture,Rect2(pos+unit*cell.bounds.position,unit*cell.bounds.size),cell.region)
+					art_draw_texture_rect_region(cell.texture,Rect2(pos+scale*cell.bounds.position,scale*cell.bounds.size),cell.region)
 				else:
 					_fallback_frame(key)
 					_count_legacy(key)
@@ -1986,11 +2004,14 @@ func _dot_bubble(p: Vector2, words: String, mark: Dictionary):
 	art_draw_set_transform_matrix(_art_transform)
 
 func _draw_world_bubble(p: Vector2, words: String) -> void:
-	if frame_library != null and words == "…" and canvas_stream.active and native_draw_target == null and opacity == 1.0:
-		var cell = frame_library.cells.get("rig/bubble")
+	if frame_library != null and words in ["…","angry","!"] and canvas_stream.active and native_draw_target == null and opacity == 1.0:
+		var id := "rig/bubble" if words=="…" else ("rig/impatient" if words=="angry" else "rig/blocked")
+		var cell = frame_library.cells.get(id)
 		if cell != null:
 			art_draw_texture_rect_region(cell.texture,Rect2(p+cell.bounds.position,cell.bounds.size),cell.region)
 			return
+		_fallback_frame(id)
+		_count_legacy(id)
 	if not packets_enabled or not _can_replay():
 		super._draw_world_bubble(p,words)
 		return
@@ -2534,7 +2555,7 @@ func frame_covers(id: int, local: Vector2) -> bool:
 
 func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
 	var start := Time.get_ticks_usec()
-	var ok := _try_frame_actor(entity,pose,action,moving,seated,payload,progress,reach)
+	var ok: bool = pose.has("appearance") and _try_frame_actor(entity,pose,action,moving,seated,payload,progress,reach)
 	frame_actor_us += Time.get_ticks_usec() - start
 	if ok:frame_actor_passes += 1
 	elif entity.entry.has("art_species") or not directional_character is AtlasPose:
@@ -2544,26 +2565,10 @@ func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,se
 func _try_frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var actor: Dictionary = entity.entry
-	var species: String = actor.get("art_species","")
-	if not pose.has("appearance"):return false
-	var asset = frame_library.assets.get(species)
-	if asset == null or pose.get("dismounting",false) or (pose.seat_mix > 0 and pose.seat_mix < 1):return false
-	var turn := (2 if pose.view_back else 0) + int(pose.mirror < 0)
-	var clips: Dictionary = asset.directions[turn]
-	var name := "walking" if moving and action in ["idle","walking"] else action
-	if seated:name = "seated/" + name
-	# Exact outfit and equipment variant. No silent substitution of a bare body.
-	for field in ["art_shirt","art_hat","art_tool"]:
-		var value: String = actor.get(field,"none")
-		if value != "none":name += "/" + field + "=" + value
-	if payload != "none":name += "/payload=" + payload
-	if entity.type == "staff":name += "/role=" + str(actor.get("art_role",actor.get("role","chef")))
-	var clip: Frames.Clip = clips.get(name)
-	if clip == null:return false
-	var time := progress
-	if clip.clock == "stride":time = pose.get("phase",0.0)
-	elif clip.clock == "seconds":time = game.animation_time
-	var layers := clip.sample(time)
+	if pose.get("dismounting",false) or (pose.seat_mix > 0 and pose.seat_mix < 1):return false
+	var layers: Array = frame_library.actor_layers(actor,entity.type=="staff",pose.view_back,pose.mirror<0,
+		action,moving,seated,payload,progress,pose.get("phase",0.0),game.animation_time)
+	if layers.is_empty():return false
 	var overlay := bool(entity.get("reach_overlay",false))
 	var split := overlay or bool(entity.get("hide_reach",false))
 	var has_reach := false
