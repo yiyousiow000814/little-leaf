@@ -43,7 +43,9 @@ func _check():
 	for id in ["a","b"]:
 		steps.append({"duration":.5,"layers":[{"slot":"body","cell":id},{"slot":"coat","cell":id},{"slot":"paw","plane":"reach","attach":"reach","cell":id}]})
 	var clip := {"clock":"progress","steps":steps}
-	var direction := {"idle":clip,"eating/art_shirt=test":clip}
+	var direction := {"idle":clip,"seated/eating/art_shirt=test":clip,
+		"walking/art_shirt=test/art_hat=cap/art_tool=tray/payload=drink/role=waiter":{"steps":steps,"clock":"stride"},
+		"standby":{"steps":steps,"clock":"seconds"}}
 	var definition := {"id":"test","version":1,"footprint":Vector2i.ONE,"directions":[direction,direction,direction,direction]}
 	var pack := {"format":1,"pages":[page],"assets":[definition]}
 	var test := Frames.new()
@@ -52,6 +54,21 @@ func _check():
 	var seq = test.assets.test.directions[0].idle
 	assert(seq.sample(.499)[0].cell == test.cells.a and seq.sample(.5)[1].cell == test.cells.b)
 	assert(seq.sample(1.0)[2].cell == test.cells.b)
+	var guest := {"art_species":"test","art_shirt":"test"}
+	var staff := {"art_species":"test","art_shirt":"test","art_hat":"cap","art_tool":"tray","role":"waiter"}
+	for i in 1200:
+		var turn := i%4
+		var layers := test.actor_layers(guest,false,turn>=2,turn%2==1,"eating",false,true,"none",.5,0,0)
+		assert(is_same(layers,test.assets.test.directions[turn]["seated/eating/art_shirt=test"].frames[1]))
+		assert(layers[0].cell==layers[1].cell and layers[1].cell==layers[2].cell)
+		assert(test.actor_layers(staff,true,turn>=2,turn%2==1,"idle",true,false,"drink",0,.5,0)[2].cell==test.cells.b)
+	assert(test._actor_clips.size()==8)
+	assert(test.actor_layers({"art_species":"test"},false,false,false,"standby",false,false,"none",0,0,1.5)[0].cell==test.cells.b)
+	staff.art_hat = "missing"
+	assert(test.actor_layers(staff,true,false,false,"idle",true,false,"drink",0,.5,0).is_empty())
+	guest.art_shirt = "test/art_hat=cap"
+	assert(test.actor_layers(guest,false,false,false,"eating",false,true,"none",.5,0,0).is_empty())
+	assert(test._actor_clips.size()==9)
 	var bad = definition.duplicate(true)
 	bad.directions.pop_back()
 	assert(not Frames.new().load_pack({"format":1,"pages":[page],"assets":[bad]}))
