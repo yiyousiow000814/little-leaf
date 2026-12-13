@@ -51,6 +51,28 @@
 # cafe_web_save.gd on Windows. No frozen capture or atlas was replaced.
 # Evidence SHA256 0572343725d26362d0034606b90b4b03b2a223bd07daaf7a9fe8781f172bfe7d
 # The first hosted run identifies the source before updating these pins.
-CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
-ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+# CURRENT_MAIN_SHA256 = "6f5e5abfb432e201d4907d8ab6c1dc003767cf4ef10f276a8a7687e7929193bf"
+# ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
+
+# PR #578 releases the cleaner pose only when the current sink empties.
+# Verified all 9 Godot 4.6.3 headless archives and published digests, attempt 1.
+# The tested merge 3ac2d232f0d1b1b8f2697b0127c78e9f24334fa0 shares the
+# exact tree of beb6fb77. Mail claim/render/UI passed 17/75/149 checks,
+# Storage/UI 1014/707, fresh service 206 and the wash queue 854.
+# Merged native report SHA-256:
+# 35f5b18ce551f64c2cd64de4cac1389adb096facf35a4cd9ff80c226930b7f39.
+# Preflight rejected the previous Main pin. Browser jobs did not run.
+# This headless receipt does not replace any frozen visual evidence.
+# CURRENT_MAIN_SHA256 = "7cf298a91e33b6ac6d8a4d649ef9ff7348f24278255d2d50a09745e2fe10f9f4"
+# ENGINE_TESTED_COMMIT = "beb6fb777cf0506ca0c5120de7aae6b492191aeb"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49057300929"
+
+# #584 inactive renderer integration including #578. Verified all nine archive
+# digests and merged their hosted headless reports for this synthetic merge.
+# 164 processes, 50,057,649 checks. Storage/UI 1014/707, Mail claim,
+# render and UI 17/75/149. The previous Main pin failed independently.
+# No frozen captures changed. No visual or browser claim from this run.
+CURRENT_MAIN_SHA256 = "10d1075db969076e35c9fa4b3e09f5274e27c1065f400a4218d3ef773d2fedda"
+ENGINE_TESTED_COMMIT = "6ab126d6ecbf2ce2cd9d65b67694e0d79f7af7d5"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084493866"

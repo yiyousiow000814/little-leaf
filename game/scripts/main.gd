@@ -170,6 +170,7 @@ func _ready():
 	illustration=Illustration.new()
 	illustration.game=self
 	add_child(illustration)
+	preload("res://scripts/rendering/asset_terrain.gd").install(illustration)
 	if fresh_start:illustration.focus_fresh_start()
 	interaction=Interaction.new(self)
 	camera_gestures=CameraGestures.new(self)
@@ -2429,7 +2430,12 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		payload=_staff_payload(staff,index)
 		_set_staff_art(staff,str(step.action),target_item,phase,payload)
 		if staff.job_elapsed+0.000001<action_seconds: continue
-		if staff.job_kind=="wash":dishwashing.complete(staff);continue
+		if staff.job_kind=="wash":
+			dishwashing.complete(staff)
+			# Release the empty sink without inserting an idle beat between dishes.
+			if staff.job_kind=="" and dishwashing.count_at(int(target_item.id))==0:
+				_set_staff_art(staff,"idle",{},0.0)
+			continue
 		if staff.job_kind=="floor":floor_tasks.complete_step(staff,index);continue
 		var record=service_guests[int(staff.job_guest_id)]
 		if step.action=="cooking" and not record.pass_reserved:

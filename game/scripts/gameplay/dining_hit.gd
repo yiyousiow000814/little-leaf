@@ -8,9 +8,19 @@ const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 class Footprint:
 	var faces:Array[PackedVector2Array]=[]
 	var strokes:Array=[]
+	var regions:Array=[]
 	var bounds:Rect2
-	func covers(point:Vector2)->bool:
+	func covers(point:Vector2,view,images:Dictionary)->bool:
 		if not bounds.has_point(point):return false
+		for tile in regions:
+			var rect:Rect2=tile[0]
+			if not rect.has_point(point):continue
+			var region:Rect2=tile[1]
+			var uv=(point-rect.position)/rect.size
+			var sample=region.position+uv*region.size-Vector2(.5,.5)
+			# Only the current, owner-bound CPU alpha. No GPU or scene readback.
+			var texture=view.furniture_art.static_atlas.texture
+			if images.has(texture) and view.character_pick_geometry._texture_alpha(texture,sample,images)>=.5:return true
 		for face in faces:
 			if Geometry2D.is_point_in_polygon(point,face):return true
 		for stroke in strokes:
@@ -29,6 +39,13 @@ class Source extends "res://scripts/rendering/illustrated_cafe.gd":
 	var turn:int
 	func _chair_rotation(_entry)->int:return turn
 	func _table_vase_point(_id:int)->Vector2:return vase
+	# The source emits these primitives directly for undecorated details.
+	# Resolve them as data here; never delegate to CanvasItem.
+	func _face_line(a:Vector2,b:Vector2,c,width:float):art_line(a,b,col(c),width)
+	func _face_ellipse(p:Vector2,size:Vector2,c):_retained_fill(_ellipse_vertices(p,size),col(c))
+	func art_draw_texture_rect_region(_texture:Texture2D,rect:Rect2,region:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip_uv:bool=true):
+		footprint.bounds=footprint.bounds.merge(rect)
+		footprint.regions.append([rect,region])
 	func _retained_fill(points:PackedVector2Array,tint:Color):
 		if tint.a<.5:return # soft shadows and glass do not own the click
 		for p in points:footprint.bounds=footprint.bounds.expand(p)
@@ -60,7 +77,7 @@ class WallPoint:
 var shapes={}
 var _source:Source
 
-func _contains(view,layer:Dictionary,local:Vector2)->bool:
+func _contains(view,layer:Dictionary,local:Vector2,images:Dictionary)->bool:
 	var entry:Dictionary=layer.entry
 	var id=int(entry.id)
 	var rear=layer.type=="chair_back"
@@ -70,9 +87,12 @@ func _contains(view,layer:Dictionary,local:Vector2)->bool:
 	if variant=="" and entry.kind in ["table","chair","bench"]:variant=view.game.model.dining_variant_for(id)
 	var vase=view._table_vase_point(id) if entry.kind=="table" else Vector2.ZERO
 	if entry.kind in ["chair","bench"]:turn=int(layer.rot) if rear else view._chair_rotation(entry)
-	var key=[art_kind,variant,turn,rear,vase]
+	var cached=not images.is_empty()
+	var key=[art_kind,variant,turn,rear,vase,cached,view.furniture_art.expanded_parts_enabled]
 	if not shapes.has(key):
 		if _source==null:_source=Source.new()
+		_source.furniture_art.cache_enabled=cached
+		_source.furniture_art.expanded_parts_enabled=view.furniture_art.expanded_parts_enabled
 		_source.footprint=Footprint.new()
 		_source.vase=vase
 		_source.turn=turn
@@ -81,7 +101,7 @@ func _contains(view,layer:Dictionary,local:Vector2)->bool:
 		if not entry.has("rot"):entry=entry.merged({"rot":turn})
 		_source._paint_furniture_body(layer.type,entry,turn,variant,art_kind)
 		shapes[key]=_source.footprint
-	return shapes[key].covers(local)
+	return shapes[key].covers(local,view,images)
 
 func _append_walls(view,screen:Vector2,layers:Array):
 	var model=view.game.model
@@ -101,57 +121,44 @@ func _append_walls(view,screen:Vector2,layers:Array):
 			Openings.draw_built_piece(sample,piece,[])
 			if sample.hit:layers.append(piece)
 	if walls==null:return
+	var handles=[]
 	for opening in walls.apertures:
 		var left=view.iso(opening.a.x,opening.a.y).x
 		var right=view.iso(opening.b.x,opening.b.y).x
 		if screen.x<minf(left,right)-view.tile.x*.5 or screen.x>maxf(left,right)+view.tile.x*.5:continue
-		for piece in Openings.depth_entries(opening):
+		var frame=Openings.depth_entries(opening)
+		if Openings.hit_opening(view,screen,opening):handles.append(frame[0])
+		for piece in frame:
 			sample.hit=false
 			Openings.casing(sample,piece.entry,piece.part)
 			if sample.hit:layers.append(piece)
+	if layers.is_empty():layers.append_array(handles)
 
-func pick(game,screen:Vector2)->int:
+# Resolve the visible physical owner on the input event, including a real wall or
+# frame. An empty doorway is a handle only when nothing is visible through it.
+func pick(game,screen:Vector2)->Dictionary:
 	var model=game.model
 	var view=game.illustration
-	var cell=game._floor_cell(screen)
 	var scale=(view.iso(0,0)-view.iso(0,0,Dining.TABLE_HEIGHT)).y/Dining.TABLE_HEIGHT
-	var solid=-1
-	var rug=-1
+	if scale<=0:return {}
+	var atlas=view.furniture_art.static_atlas
+	var basis=view.get_global_transform_with_canvas().scaled_local(Vector2.ONE*scale)
+	var images=view.ground_hit_images() if view.furniture_art.cache_enabled and atlas.is_ready() and view.art_stroke_scale(basis)<=atlas.BAKE_SCALE else {}
 	var layers=[]
-	var others=[]
-	var dining_cell=false
 	for entry in model.items:
-		if entry.kind=="rug":
-			if model.furniture_bounds(entry).has_point(cell):rug=maxi(rug,int(entry.id))
-			continue
-		var dining=entry.kind in ["table","chair","bench"]
-		if model.furniture_bounds(entry).has_point(cell):
-			solid=int(entry.id)
-			dining_cell=dining
-		if scale<=0:continue
 		var offset=screen-view.iso(entry.x+.5,entry.z+.5)
 		# Broad phase only. One cell either side and up to five half-rows above.
 		if absf(offset.x)>view.tile.x*1.25 or offset.y>view.tile.y*1.25 or offset.y< -5*view.tile.y:continue
-		if not dining:
-			others.append(entry)
-			continue
 		var parts=[]
 		view.append_furniture_layers(parts,entry,Vector2.ZERO)
 		for part in parts:
-			if _contains(view,part,offset/scale):layers.append(part)
-	# Don't broaden unrelated tools: resolve foreground props only when a
-	# dining cell or actual dining surface is beneath the pointer.
-	if dining_cell or not layers.is_empty():
-		for entry in others:
-			var parts=[]
-			view.append_furniture_layers(parts,entry,Vector2.ZERO)
-			for part in parts:
-				if _contains(view,part,(screen-view.iso(entry.x+.5,entry.z+.5))/scale):layers.append(part)
-		_append_walls(view,screen,layers)
+			if _contains(view,part,offset/scale,images):layers.append(part)
 	if _source!=null:
 		_source.free()
 		_source=null
-	if layers.is_empty():return model.logical_item_id(solid) if solid>=0 else rug
+	_append_walls(view,screen,layers)
+	if layers.is_empty():return {}
 	var front:Dictionary=layers[view.painter_order(layers)[-1]]
-	if front.type in ["built_wall","opening_frame"]:return -1
-	return model.logical_item_id(int(front.entry.id))
+	if front.type=="built_wall":return {"wall":front.entry}
+	if front.type=="opening_frame":return {"opening":int(front.entry.id)}
+	return {"item":model.logical_item_id(int(front.entry.id))}

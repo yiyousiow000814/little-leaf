@@ -194,9 +194,12 @@ func rotate_selection():
 	else:
 		game.rotation_step = next
 
-func pick_furniture(screen:Vector2)->int:
-	if not game.editing or game.illustration.objects_hidden():return -1
+func visible_target(screen:Vector2)->Dictionary:
+	if not game.editing or game.illustration.objects_hidden():return {}
 	return dining_hit.pick(game,screen)
+
+func pick_furniture(screen:Vector2)->int:
+	return int(visible_target(screen).get("item",-1))
 
 func _begin_left(screen: Vector2, device: int = 0):
 	if _left_down: return

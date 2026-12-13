@@ -83,9 +83,12 @@ func run():
   game._rotate();refresh()
   check(game.compact_ui.context.visible and game.selected_id>=0,kind+" rotation retains selection actions")
   if kind=="plant" or kinds.is_empty():await capture("selected-"+kind)
-  var point=game.illustration.iso(item.x+.5,item.z+.5)
+  # Grab visible material, not the shadow between legs. The drag target
+  # still uses the game grid and the original pointer-to-anchor offset.
+  var lift=0 if item.kind=="rug" else 18
+  var point=game.illustration.iso(item.x+.5,item.z+.5,lift)
   game.interaction._begin_left(point);game.interaction._move_left(point+Vector2(18,0))
-  point=game.illustration.iso(7.5,5.5);game.interaction.refresh(point)
+  point=game.illustration.iso(7.5,5.5,lift);game.interaction.refresh(point)
   check(game.interaction.drag_active and game.interaction.drag_valid,kind+" real move preview")
   game.interaction._release_left(point);refresh()
   check(game.selected_id<0 and game.selected_kind=="",kind+" successful move ends item selection")

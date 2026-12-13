@@ -75,9 +75,13 @@ func layered_selection():
  # No yield between changing a rotation/camera and the first pointer.
  var pan=view.pan_offset;var zoom=view.zoom
  for product in m.DiningSets.PRODUCTS:
-  if product=="table_set_legacy_bench":continue # ownership only, not for sale
-  fixture([[product,4,4]])
+  # Use the old owned set. There must be no Shop path to purchase a bench.
+  var legacy=product=="table_set_legacy_bench"
+  fixture([["table_set" if legacy else product,4,4]])
   var id=int(m.item_at(4,4).id)
+  if legacy:
+   var old=m.dining_set_for(id)
+   m.get_item(int(old.seat_id)).kind="bench";old.variant="legacy_bench";old.paid_cost=175
   for turn in 4:
    check(m.move(id,4,4,turn),product+" turn "+str(turn))
    game._rebuild_furniture();game._update_ui()
@@ -108,6 +112,35 @@ func layered_selection():
   game._cancel_selection()
   check(m.remove_wall_attachment(opening),"remove "+kind)
  check(m.remove_wall("x:5:5"),"remove front panel")
+
+func exposed_layers():
+ var m=game.model;var view=game.illustration
+ # The same shelf stands above the floor diamond of a rear table, or in
+ # front of a wall. Ownership must not depend on a nearby table existing.
+ for where in [Vector2i(7,0),Vector2i(4,4)]:
+  fixture([["bookshelf",where.x,where.y]] if where.y==0 else [["table_set",3,3],["bookshelf",where.x,where.y]])
+  var owner=int(m.item_at(where.x,where.y).id)
+  for turn in 4:
+   check(m.move(owner,where.x,where.y,turn),"shelf rotation")
+   for h in [39,60]:
+    await floor_case("shelf %s/%d/%d"%[where,turn,h],view.iso(where.x+.5,where.y+.5,h),owner,false)
+    game._cancel_selection()
+ # Switch which wall has the hole without waiting for another draw.
+ fixture([])
+ for cell in [4,5]:check(m.place_wall("x",cell,cell),"paired wall")
+ for cell in [4,5]:
+  var wall=m.get_wall("x:%d:%d"%[cell,cell])
+  check(m.place_wall_attachment("window",OpeningArt.Geometry.Walls.identity(wall),.5),"paired window")
+  var aperture=m.wall_openings()[-1]
+  var before=state()
+  for trim in [false,true]:
+   var q=(aperture.a if trim else (aperture.a+aperture.b)*.5)+OpeningArt.front(aperture.host)
+   click(view.iso(q.x,q.y,(aperture.bottom+aperture.top)*.5))
+   var expected="wall x:5:5" if cell==4 else ("opening id "+str(aperture.id) if trim else "wall x:4:4")
+   check(selected_description()==expected and state()==before,"window vs foreground: "+expected)
+   game._cancel_selection()
+  check(m.remove_wall_attachment(aperture.id),"remove paired window")
+ for cell in [4,5]:check(m.remove_wall("x:%d:%d"%[cell,cell]),"remove paired wall")
 
 func run():
  root.size=Vector2i(1360,880);game=Fixture.new();root.add_child(game);game.set_process(false);game.paused=true
@@ -146,6 +179,7 @@ func run():
   check(game.interaction.pick_furniture(foot)==(second if turn in [1,2] else first),"chair foot occlusion "+str(turn))
   check(game.interaction.pick_furniture(game.illustration.iso(member.x+.5,member.z+.5,18))==first,"visible paired seat resolves its table")
  await layered_selection()
+ await exposed_layers()
  # Exercise the real input path without adding a synthetic art asset.
  var shelf=game.model.catalog.filter(func(row):return row.kind=="bookshelf")[0]
  shelf.footprint=Vector2i(2,1)
@@ -154,7 +188,11 @@ func run():
  for turn in 4:
   check(game.model.move(shelf_id,5,4,turn),"rotate test shelf")
   var tile=[Vector2(6.5,4.5),Vector2(5.5,5.5),Vector2(4.5,4.5),Vector2(5.5,3.5)][turn]
-  await floor_case("secondary tile "+str(turn),game.illustration.iso(tile.x,tile.y),shelf_id,false)
+  # The fixture reserves two cells but still paints only one shelf.
+  check(game.model.item_at(int(tile.x),int(tile.y)).id==shelf_id,"secondary cell reserves space "+str(turn))
+  await floor_case("secondary empty tile "+str(turn),game.illustration.iso(tile.x,tile.y),-1,false)
+  game._cancel_selection()
+  await floor_case("shelf in reserved pair "+str(turn),game.illustration.iso(5.5,4.5,39),shelf_id,false)
   game._cancel_selection()
  shelf.erase("footprint")
  fixture([["table_set",4,4],["table_set",5,5]])
@@ -166,7 +204,13 @@ func run():
  # Keep those samples and a second point in each exposed rear cell.
  await floor_case("01-neighbor-table",point,int(game.model.item_at(5,5).id))
  game._cancel_selection()
- await floor_case("01-neighbor-exposed",exposed,int(rear.id))
+ # A front post sits on the central ray of the square set. The original
+ # round set has only floor between its legs here. Neither branch is a cell hit.
+ var center_post:bool=preload("res://scripts/rendering/table_work_contact.gd").geometry("basic",0).supports.any(func(s):
+  return s.has("polygon") and Geometry2D.is_point_in_polygon(Vector2(0,14),s.polygon))
+ await floor_case("01-neighbor-exposed",exposed,int(rear.id) if center_post else -1)
+ game._cancel_selection()
+ await floor_case("01-neighbor-rear-top",game.illustration.iso(4.5,4.5,27),int(rear.id))
  fixture([["plant",4,4],["table_set",5,5]])
  await floor_case("02-occupied-cell",point,int(game.model.item_at(5,5).id))
  game._cancel_selection()
@@ -199,7 +243,7 @@ func run():
  check(view.iso(3.5,.5).distance_to(Vector2(445,142))<1.0,"recorded base remains at (445,142)")
  await floor_case("10-reported-pointer",Vector2(445,131),int(table.id))
  game._cancel_selection()
- await floor_case("11-reported-base",Vector2(445,142),int(table.id))
+ await floor_case("11-reported-base",Vector2(445,142),int(table.id) if center_post else -1)
  game._cancel_selection()
  point=Vector2(445,124)
  click(point)
@@ -232,7 +276,7 @@ func run():
  point=game.illustration.iso(center.x,center.y,(opening.bottom+opening.top)*.5);click(point)
  check(game.build_tools.opening_source_id==int(opening.id) and game.selected_id<0,"opening remains in its hosted selection domain")
  await capture("07-opening",point,-1)
- fixture([["plant",4,4]]);point=game.illustration.iso(4.5,4.5)
+ fixture([["plant",4,4]]);point=game.illustration.iso(4.5,4.5,12)
  var plant_id=int(game.model.item_at(4,4).id);var shop=game.compact_ui.shop_ui
  for full_input in [false,true]:
   game._cancel_selection();game._set_catalog_category("Build");shop.show_tiles()
@@ -248,6 +292,8 @@ func run():
  game._cancel_selection();game._set_catalog_category("Build");shop.show_tiles()
  if shop.objects_hidden():shop.toggle_objects()
  check(not game.illustration.objects_hidden() and game.build_tools.mode=="","Show objects restores visible Tiles browse without choosing a tool")
+ await floor_case("shown-tiles-shadow",game.illustration.iso(4.5,4.5),-1,false)
+ game._cancel_selection()
  await floor_case("shown-tiles-control",point,plant_id,false)
  await preload("res://tests/building/storage_variants.gd").verify(self)
  game._cancel_selection();game.editing=false;var before=state();click(game.illustration.iso(4.5,4.5))

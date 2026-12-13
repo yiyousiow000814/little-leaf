@@ -1,6 +1,7 @@
 extends SceneTree
 ## Actual GUI input and ordinary service ticks, entirely generated profiles.
 const Main=preload("res://scripts/main.gd")
+const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 const State=preload("res://scripts/gameplay/cafe_tutorial_state.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
 class LoadedMain extends "res://scripts/main.gd":
@@ -36,6 +37,33 @@ func click(button:Control,touch=false):
    var event=InputEventMouseButton.new();event.position=center;event.global_position=center;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;root.push_input(event,true)
   await process_frame
  await settle()
+func press_key(key:Key,reverse=false):
+ for down in [true,false]:
+  var event=InputEventKey.new();event.keycode=key;event.physical_keycode=key
+  event.shift_pressed=reverse;event.pressed=down;root.push_input(event,true)
+  await process_frame
+ await settle()
+func keyboard_guide():
+ await close_game();root.size=Vector2i(390,844)
+ game=Main.new();root.add_child(game)
+ game.set_process(false);game.illustration.set_process(false);game.tutorial.set_process(false);await settle()
+ var guide=game.tutorial;var ui=game.compact_ui
+ var coins=game.model.coins;var items=game.model.items.duplicate(true)
+ check(guide.active() and root.gui_get_focus_owner()==null,"guide does not take focus on startup")
+ await press_key(KEY_TAB,true)
+ check(root.gui_get_focus_owner()==game.business_button and not game.model.operating_open,"Shift+Tab reaches Open without activating it")
+ var targets=[game.business_button,ui.staff_access,ui.staff_panel.done_button,game.edit_button,
+  game.edit_button,guide.next_button,guide.next_button,guide.finish_button]
+ for button in targets:
+  for attempt in 10:
+   if root.gui_get_focus_owner()==button:break
+   await press_key(KEY_TAB)
+  var reached=root.gui_get_focus_owner()==button and button.is_visible_in_tree()
+  check(reached,"keyboard reaches "+guide.copy.text)
+  if not reached:return
+  await press_key(KEY_ENTER)
+ check(game.model.tutorial_state.status=="completed" and game.model.operating_open and not game.editing and not ui.has_open_popup(),"keyboard completes onboarding")
+ check(game.model.coins==coins and game.model.items==items,"keyboard walkthrough leaves wallet and layout intact")
 func mouse_button(point:Vector2,pressed:bool):
  var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;root.push_input(event,true)
  await process_frame
@@ -61,8 +89,11 @@ func check_drag_release():
  root.size=Vector2i(1360,880);await settle()
  var before=game.model.items.duplicate(true);var coins=game.model.coins
  var item=game.model.items.filter(func(value):return value.kind=="table")[0]
- var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
- check(game._floor_cell(point)==Vector2i(item.x,item.z),"furniture drag begins on its actual occupied grid cell")
+ var ground=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
+ check(game._floor_cell(ground)==Vector2i(item.x,item.z),"drag fixture maps to the actual occupied grid cell")
+ check(game.interaction.pick_furniture(ground)==-1,"exposed floor under the table is not a handle")
+ var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5,Dining.TABLE_HEIGHT)
+ check(game.interaction.pick_furniture(point)==item.id,"furniture drag begins on the visible table")
  await mouse_move(point,false);await mouse_button(point,true);await mouse_move(point+Vector2(24,0),true)
  check(game.interaction.drag_active,"actual furniture drag starts outside guide")
  await mouse_button(game.tutorial.copy.get_global_rect().get_center(),false)
@@ -280,6 +311,7 @@ func run():
   if frame%100==0:await process_frame
  check(not game.model.customers.is_empty() and str(game.model.customers[0].phase)=="ordering","Skip reaches a naturally arriving seated guest without tutorial intervention")
  times.skip_first_seated_guest=skip_seconds
+ await keyboard_guide()
  var result={"checks":checks,"failures":failures,"phases":phases,"times":times,"initial_coins":initial_coins,"final_coins":final_coins,"captures":captures,"layouts":layouts,"web_layout":web_layout,"player_save_used":false}
  var output=OS.get_environment("LL_UI_RESULT")
  if output!="":

@@ -425,8 +425,11 @@ func sync():
  var world_visible=not has_open_popup()
  var narrow=width<650
  earnings.position=Vector2(width-132,164) if narrow else Vector2(maxf(32,game.top_text.get_global_rect().end.x-122),88)
- staff_access.visible=not narrow
- mobile_staff_access.visible=narrow and world_visible
+ # The HUD owns the live Staff button at all widths. A transient hide
+ # drops keyboard focus before the HUD shows the same button again.
+ if hud==null or not is_instance_valid(hud.layout_host):
+  staff_access.visible=not narrow
+  mobile_staff_access.visible=narrow and world_visible
  if is_instance_valid(blockage_button):
   blockage_button.position=Vector2(18,155) if narrow else Vector2(32,116)
   blockage_button.visible=not game.editing and world_visible and not WorkfaceGuidance.blocked_station(game).is_empty()
@@ -786,8 +789,10 @@ func handle_input(event:InputEvent)->bool:
  var any_open=false
  for popup in panels:
   if is_instance_valid(popup) and popup.visible:any_open=true;break
+ if event is InputEventKey and event.pressed and event.keycode==KEY_TAB:
+  if any_open and _help_tab(event):return true
+  if game.get("tutorial")!=null and game.tutorial.focus_on_tab(event,any_open):return true
  if not any_open:return false
- if event is InputEventKey and event.pressed and _help_tab(event):return true
  if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
   if music_panel!=null and music_panel.panel.visible:music_panel.dismiss()
   game.settings_controls.dismiss();pending_wall={};_hide_popups();sync();return true
@@ -801,18 +806,17 @@ func handle_unhandled_input(event:InputEvent)->bool:
  if not game.editing or game.selected_kind!="" or game.build_tools.mode not in ["","select_opening"]:return false
  if not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT:return false
  if game.interaction==null or game.interaction._over_ui(event.position):return false
- # Shop categories only filter products. Existing world objects remain
- # selectable, while active placement and the clicked furniture cell keep priority.
- if game.interaction.pick_furniture(event.position)>=0:
+ # Resolve one visible layer. A rear opening must not win through a solid panel.
+ game.illustration.update_projection()
+ var target=game.interaction.visible_target(event.position)
+ if target.has("item"):
   clear_selection()
   if game.build_tools.mode=="select_opening":game.build_tools.cancel()
   return false
- var opening=game.illustration.hit_wall_attachment(event.position)
- if opening>=0:
+ if target.has("opening"):
   game.build_tools.choose("select_opening");return false
- var wall=game.illustration.hit_wall(event.position)
- if not wall.is_empty():
-  game._cancel_selection();selected_wall=game.model.WallGeometry.key_of(wall);sync();return true
+ if target.has("wall"):
+  game._cancel_selection();selected_wall=game.model.WallGeometry.key_of(target.wall);sync();return true
  var host=game.illustration.hit_wall_host(event.position)
  if not host.is_empty() and host.shell:
   game._cancel_selection();selected_shell=str(host.segment_key);sync();return true
