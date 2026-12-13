@@ -50,6 +50,7 @@ func prepare(model,kind:String,id:int,rotation:int,cell:Vector2i,actors:Array=[]
  # Physical fit drives the footprint. Funds and runtime custody still govern
  # the separate atomic transaction, so a fitting preview can remain unbuyable.
  _receipt={"action":_action,"context":_context,"ok":bool(_plan_result.ok),"physical_ok":problem=="","error":str(_plan_result.get("error","")),"issue":_plan_result.get("issue",{}).duplicate(true),"cell":cell}
+ if _plan_result.get("entrance_blocked",false):_receipt["entrance_blocked"]=true
  return _receipt
 
 static func geometry_model(model):
@@ -139,14 +140,20 @@ func _physical_problem(model,cell:Vector2i,actors:Array)->String:
  model.last_error=previous_error;model.last_placement_issue=previous_issue
  return problem
 
+func _with_entrance(shadow,plan:Dictionary)->Dictionary:
+ # Read the entire proposed layout, including the old tile freed by a move.
+ # This is guidance only. It never changes fit, transaction or route rules.
+ if _context==Context.DECORATE and plan.ok:plan["entrance_blocked"]=shadow.boundary_entries().is_empty()
+ return plan
+
 func _plan(model,cell:Vector2i,actors:Array)->Dictionary:
  if _action==Action.PLACE_FROM_STORAGE:
   var shadow=geometry_model(model);var ok=shadow.place_stored(_stored_id,cell.x,cell.y,_rotation,[])
-  return {"ok":ok,"error":shadow.last_error,"items":shadow.items,"groups":shadow.dining_sets,"storage":shadow.storage,"storage_used":shadow.storage_used,"register_unplaced":shadow.register_unplaced,"event":shadow.last_event}
+  return _with_entrance(shadow,{"ok":ok,"error":shadow.last_error,"items":shadow.items,"groups":shadow.dining_sets,"storage":shadow.storage,"storage_used":shadow.storage_used,"register_unplaced":shadow.register_unplaced,"event":shadow.last_event})
  if _context==Context.DECORATE and _id>=0:
   var shadow=geometry_model(model)
   var ok=shadow._move_static(_id,cell.x,cell.y,_rotation,[])
-  return {"ok":ok,"error":shadow.last_error,"items":shadow.items,"groups":shadow.dining_sets,"guests":[],"noop":false}
+  return _with_entrance(shadow,{"ok":ok,"error":shadow.last_error,"items":shadow.items,"groups":shadow.dining_sets,"guests":[],"noop":false})
  if _id>=0:return Motion.plan(model,_id,cell.x,cell.y,_rotation,actors)
  var shadow=geometry_model(model) if _context==Context.DECORATE else Motion.copy_model(model)
  shadow.duty_counts=model.duty_counts.duplicate(true);shadow.duty_targets=model.duty_targets.duplicate(true)
@@ -166,7 +173,7 @@ func _plan(model,cell:Vector2i,actors:Array)->Dictionary:
    "cashier_count":shadow.duty_counts.get("cashier",0),
    "cashier_target":shadow.duty_targets.get("cashier",0),
   })
- return plan
+ return _with_entrance(shadow,plan)
 
 func commit(model,receipt:Dictionary,actors:Array=[])->bool:
  if _state.is_empty() or stamp(model,actors)!=_state:return model._fail("Placement changed · review the floor again")
