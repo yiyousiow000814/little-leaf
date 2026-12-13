@@ -197,10 +197,20 @@ func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 func from_static(atlas, part: String) -> bool:
 	if not atlas.is_ready() or not atlas.PART_BOUNDS.has(part) or assets.has(part):return false
 	var alpha = atlas.hit_alpha_for(atlas.texture)
+	# Single-view pieces share one cell among all four placement directions.
+	var previous := cells
+	cells = cells.duplicate()
+	for turn in atlas.rotations_for(part):
+		var key: String = atlas.key(part,turn)
+		if not atlas.regions.has(key) or not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):
+			cells = previous
+			return false
 	var dirs := []
 	for turn in 4:
 		var key: String = atlas.key(part,turn)
-		if not atlas.regions.has(key) or cells.has(key):return false
-		if not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):return false
 		dirs.append({"idle":{"clock":"progress","steps":[{"duration":1.0,"layers":[{"slot":"body","cell":key}]}]}})
-	return add_asset({"id":part,"version":1,"footprint":Vector2i.ONE,"directions":dirs})
+	var previous_steps := steps
+	if add_asset({"id":part,"version":1,"footprint":Vector2i.ONE,"directions":dirs}):return true
+	steps = previous_steps
+	cells = previous
+	return false

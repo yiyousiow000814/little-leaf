@@ -13,6 +13,9 @@ func _check():
 	assert(Baked.try_load(atlas,"furniture",atlas.size))
 	var lib := Frames.new()
 	assert(lib.from_static(atlas,"bookshelf"))
+	assert(lib.from_static(atlas,"lamp"))
+	assert(lib.assets.lamp.directions[0].idle.sample(0)[0].cell == lib.assets.lamp.directions[3].idle.sample(0)[0].cell)
+	assert(not lib.from_static(atlas,"lamp"))
 	var sprite := RegionSprite.new()
 	var cell = lib.assets.bookshelf.directions[0].idle.sample(0)[0].cell
 	for i in 1200:
