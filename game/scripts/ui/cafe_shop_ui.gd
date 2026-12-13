@@ -429,6 +429,7 @@ func _setup_category_picker():
  for category in game.category_buttons:
   var button=ui._small_button(category,_pick_category.bind(category),124);_style(button);button.custom_minimum_size=Vector2(124,44);button.add_theme_font_size_override("font_size",13);button.toggle_mode=true;grid.add_child(button);category_panel_buttons[category]=button
  category_panel.resized.connect(_position_category_panel)
+ category_panel.hidden.connect(_restore_category_focus,CONNECT_DEFERRED)
 func _draw_category_picker_arrow():
  # Draw the indicator directly: bundled Web fonts need not contain U+25BE.
  var font=category_picker.get_theme_font("font")
@@ -440,6 +441,17 @@ func _draw_category_picker_arrow():
 func _toggle_category_picker():
  if category_panel.visible:category_panel.hide();ui.sync();return
  ui._popup_at(category_panel,280);_position_category_panel();ui.sync()
+ # The popup hides the shelf and its focused button. Keep keyboard selection
+ # on the visible categories (Storage has no Build), not the HUD behind it.
+ var choices=category_panel_buttons.values().filter(func(b):return b.is_visible_in_tree() and not b.disabled)
+ for i in choices.size():
+  var button=choices[i]
+  button.focus_previous=button.get_path_to(choices[i-1])
+  button.focus_next=button.get_path_to(choices[(i+1)%choices.size()])
+ if not choices.is_empty():category_panel_buttons.get(game.catalog_category,choices[0]).grab_focus()
+func _restore_category_focus():
+ if is_instance_valid(category_picker) and category_picker.is_visible_in_tree() and game.get_viewport().gui_get_focus_owner()==null:
+  category_picker.grab_focus()
 func _pick_category(category:String):
  category_panel.hide();game._set_catalog_category(category)
 func _position_category_panel():

@@ -28,13 +28,13 @@ spec.loader.exec_module(review)
 # See current_main_review_receipt for both exact-source reports.
 # Superseded Shop SHA256 be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27.
 # Virtual window evidence is reviewed alongside Main in current_main_review_receipt.
-CURRENT_SHOP_SHA = "5048ff2ce8a7373ab12e4d5801cef74045e2a81786b0498736bf764c2ee10ab2"
+CURRENT_SHOP_SHA = "4618d5da77e1609b6a0b2cf3b1ea524a8164e18855cb68b21a603ecd87e8d44f"
 STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.
 TOOLBAR_TEST = "tests/presentation/test_toolbar_help.gd"
 CURRENT_TOOLBAR_TEST_SHA = "1a59fc48d3450ab114fe01fa2c0d78a46aafe4f1b9d96b0357b19aa8d1ff66cd"
-CURRENT_STORAGE_TEST_SHA = "3aa8b04806f2ed9a5de70e27a5e3cd2b5f766001fbc23ca0fc871e78be5466c3"
+CURRENT_STORAGE_TEST_SHA = "c73a0808395b5150f3e884a45d68377003c6579cf5917f543aa429bd205ee54b"
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
 CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"

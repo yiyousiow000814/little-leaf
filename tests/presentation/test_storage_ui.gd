@@ -96,6 +96,29 @@ func short_shelf():
  root.size=Vector2i(844,600);await settle()
  check(not shop.category_picker.visible and game.catalog_cards.plant.size.y>58,"#552 full-height layout at same width")
  root.size=view;await settle()
+func category_key(code:Key,backwards=false):
+ for pressed in [true,false]:
+  var event=InputEventKey.new();event.keycode=code;event.shift_pressed=backwards;event.pressed=pressed;root.push_input(event,true)
+  await process_frame
+ await settle()
+func picker_keyboard():
+ var shop=game.compact_ui.shop_ui;var buttons=shop.category_panel_buttons
+ shop.category_picker.grab_focus()
+ await category_key(KEY_ENTER)
+ check(buttons.Tables.has_focus(),"#552 picker starts on the active category")
+ await category_key(KEY_TAB,true)
+ check(buttons.Build.has_focus(),"#552 reverse Tab stays inside the picker")
+ await category_key(KEY_TAB)
+ check(buttons.Tables.has_focus(),"#552 Tab wraps to Tables")
+ await category_key(KEY_RIGHT)
+ check(buttons.Kitchen.has_focus(),"#552 directional focus uses visible categories")
+ await category_key(KEY_ENTER)
+ check(game.catalog_category=="Kitchen" and shop.category_picker.has_focus(),"#552 selection returns focus to picker")
+ if not shop.category_panel.visible:await category_key(KEY_ENTER)
+ check(buttons.Kitchen.has_focus(),"#552 reopening follows selection")
+ await category_key(KEY_ESCAPE)
+ check(not shop.category_panel.visible and shop.category_picker.has_focus(),"#552 Escape returns focus to picker")
+ await category("Tables")
 func compact_catalog(view:Vector2i):
  var shop=game.compact_ui.shop_ui
  var previous_size=root.size
@@ -106,6 +129,7 @@ func compact_catalog(view:Vector2i):
  await settle()
  var wallet=game.model.coins
  check(shop.category_picker.visible==picker and shop.category_page_items==1 and (picker or shop.category_back.disabled) and game.catalog_cards.table_set.visible,"#532 compact Shop starts on Tables "+str(view))
+ if picker:await picker_keyboard()
  for expected in ["Kitchen","Drinks","Cleaning","Decor","Build","Decor"]:
   var reverse=game.catalog_category=="Build"
   if picker:
@@ -126,6 +150,11 @@ func compact_catalog(view:Vector2i):
  await click(shop.storage_mode)
  check(shop.empty_stock.is_visible_in_tree() and shop.empty_stock.text=="No stored items","#533 empty inventory")
  check(shop.background.size.y<=96,"#552 empty Storage does not reserve an art and quantity row")
+ if picker:
+  shop.category_picker.grab_focus()
+  await category_key(KEY_ENTER);await category_key(KEY_TAB,true)
+  check(shop.category_panel_buttons.Decor.has_focus(),"#552 keyboard skips unavailable Storage Build")
+  await category_key(KEY_ESCAPE)
  await click(shop.shop_mode)
  var id=game.model._next_item_id
  check(game.model.place("plant",3,6),"#533 place Plant")
