@@ -55,6 +55,24 @@ func _quiet_button(text:String,callback:Callable)->Button:
   button.add_theme_stylebox_override(state,style)
  for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:button.add_theme_color_override(state,Color("5d7051"))
  return button
+func focus_on_tab(event:InputEventKey,popup_open:bool)->bool:
+ # Seed keyboard traversal on demand, not on pointer use or a periodic sync.
+ if event.echo or event.alt_pressed or event.ctrl_pressed or event.meta_pressed:return false
+ if not active() or not panel.is_visible_in_tree() or game.save_recovery_blocked:return false
+ var ui=game.compact_ui
+ var focused=get_viewport().gui_get_focus_owner()
+ if popup_open:
+  # Staff Done is a separate focus island. Leave every other popup alone.
+  if game.settings.visible or target_control!=ui.staff_panel.done_button:return false
+  if focused!=null and focused!=ui.staff_access:return false
+ elif focused!=null:
+  # After Apply, a forward Tab can reach Next outside the toolbar.
+  if game.editing or event.shift_pressed or focused!=game.edit_button or step()!=State.ORDER:return false
+ var button=target_control
+ if button==null:button=next_button if next_button.visible else finish_button
+ if not button is BaseButton or not button.is_visible_in_tree() or button.disabled:return false
+ button.grab_focus()
+ return get_viewport().gui_get_focus_owner()==button
 func owns_pointer(event:InputEvent)->bool:
  return panel.visible and (event is InputEventMouseButton or event is InputEventScreenTouch) and panel.get_global_rect().has_point(event.position)
 func active()->bool:return game.model.tutorial_state.get("status","")=="active"
