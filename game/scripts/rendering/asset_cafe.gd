@@ -2140,6 +2140,7 @@ func _ready():
 		if not part is String or not frame_library.from_static(furniture_art.static_atlas,part):
 			frame_library = null
 			return
+	ground_art = PaletteFloor.new()
 	if frame_library.cells.has("rig/shadow"):
 		directional_character = AtlasPose.new()
 		if frame_library.cells.has("rig/tablet-front"):directional_character.waiter_tablet = Tablet.new()
@@ -2491,6 +2492,14 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 		return super.paw(start,tip,c,width)
 
 	func _stroke(id:String,start:Vector2,tip:Vector2,tint:Color) -> bool:
+		var length := tip.distance_to(start)
+		var natural := 10.5 if id.begins_with("a") else 9.5
+		var full = a.frame_library.cells.get("rig/"+id+"-whole")
+		if full != null and absf(length-natural)<.0001:
+			var at: Transform2D = a.native_command_transform * Transform2D((tip-start).angle(),origin+start)
+			a.native_draw_target.submit_shape(&"draw_texture_rect_region",[full.texture,full.bounds,full.region,tint,false,true],at)
+			a.frame_pose_layers += 1
+			return true
 		var cell = a._rig_cell(id)
 		if cell == null or tip == start:return false
 		var delta := tip-start
@@ -2498,7 +2507,6 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 		# Stretch only the straight middle of the W ten-unit stroke.
 		var bounds: Rect2 = cell.bounds
 		var density: float = cell.region.size.x/bounds.size.x
-		var length := delta.length()
 		var target := [bounds.position.x,0.0,length,length+bounds.end.x-10.0]
 		var source := [bounds.position.x,0.0,10.0,bounds.end.x]
 		for i in 3:
@@ -2508,3 +2516,76 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 			uv.size.x = (source[i+1]-source[i])*density
 			a.native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,rect,uv,tint,false,true],xf)
 		return true
+
+# One source texel per installed cell, as in the G palette pass. Keep
+# grout and grain widths in screen pixels across the whole camera sweep.
+class PaletteFloor extends "res://scripts/rendering/illustrated_ground.gd":
+	var cell
+	var surface: ShaderMaterial
+
+	func _build_floor(model):
+		floor_mesh = null
+		floor_rebuilds += 1
+		floor_cells.clear()
+		var palette := Image.create_empty(model.MAX_WIDTH,model.MAX_DEPTH,false,Image.FORMAT_RGBA8)
+		var lines := Image.create_empty(model.MAX_WIDTH,model.MAX_DEPTH,false,Image.FORMAT_RGBA8)
+		for z in model.MAX_DEPTH:
+			for x in model.MAX_WIDTH:
+				var pos := Vector2i(x,z)
+				if not model.is_floor_owned(pos):continue
+				var style: String = model.floor_style_at(pos)
+				if style.is_empty():continue
+				floor_cells.append(pos)
+				palette.set_pixelv(pos,floor_palette(style)[posmod(x+z,2)])
+				var line := floor_line(style)
+				line.a = 1.0 if style == "warm_oak" and (x*7+z*13)%11 == 0 else 0.0
+				lines.set_pixelv(pos,line)
+		cell = Frames.Cell.new()
+		cell.texture = ImageTexture.create_from_image(palette)
+		cell.region = Rect2(Vector2.ZERO,palette.get_size())
+		cell.bounds = cell.region
+		cell.alpha = palette
+		if surface == null:
+			surface = ShaderMaterial.new()
+			var shader := Shader.new()
+			shader.code = """
+shader_type canvas_item;
+uniform sampler2D joints : filter_nearest, repeat_disable;
+varying vec4 tint;
+void vertex() { tint=COLOR; }
+void fragment() {
+	vec2 p=UV/TEXTURE_PIXEL_SIZE;
+	vec2 dx=dFdx(p), dy=dFdy(p);
+	vec2 units=max(vec2(length(vec2(dx.x,dy.x)),length(vec2(dx.y,dy.y))),vec2(0.000001));
+	vec2 q=fract(p);
+	vec2 uv=(floor(p)+0.5)*TEXTURE_PIXEL_SIZE;
+	vec4 base=texture(TEXTURE,uv);
+	vec4 line=texture(joints,uv);
+	vec2 dist=min(q,1.0-q)/units;
+	vec2 coverage=clamp(vec2(0.825)-dist,0.0,1.0);
+	base.rgb=mix(base.rgb,line.rgb,1.0-(1.0-coverage.x)*(1.0-coverage.y));
+	float grain=clamp(0.8-abs(q.y-0.4)/units.y,0.0,1.0);
+	grain*=step(0.3,q.x)*step(q.x,0.56)*line.a;
+	base.rgb=mix(base.rgb,vec3(0.69,0.56,0.35),0.13*grain);
+	COLOR=base*tint;
+}
+"""
+			surface.shader = shader
+		surface.set_shader_parameter("joints",ImageTexture.create_from_image(lines))
+
+	func draw_floor(artist):
+		if not artist.canvas_stream.active or not artist.use_native_object_nodes:
+			if floor_mesh == null:super._build_floor(model_ref.get_ref())
+			artist._fallback_frame("floor/non-native")
+			super.draw_floor(artist)
+			return
+		if not floor_cells.is_empty():
+			var basis := Vector2(artist.tile.x,artist.tile.y)
+			var xf := Transform2D(basis,Vector2(-basis.x,basis.y),artist.origin+artist._presentation_offset)
+			var key := ["installed-floor"]
+			artist._present_layer(key,cell,xf)
+			var sprite: Sprite2D = artist.residents[key].appearance[2]
+			if sprite.material != surface:
+				sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				sprite.material = surface
+		artist.art_transform(Vector2.ZERO)

@@ -16,10 +16,41 @@ class Host extends Node:
 	var illustration
 	func _floor_cell(_at):return Vector2i.ZERO
 
+class Lot extends RefCounted:
+	const MAX_WIDTH = 3
+	const MAX_DEPTH = 2
+	var revision := 0
+	var style := "warm_oak"
+	func is_floor_owned(pos):return pos.x != 2
+	func floor_style_at(pos):return style if pos.y == 0 else ""
+
+func _check_floor():
+	var lot := Lot.new()
+	var ground := View.PaletteFloor.new()
+	ground.prepare(lot)
+	var page = ground.cell.texture
+	var surface = ground.surface
+	assert(ground.floor_cells.size() == 2 and ground.floor_mesh == null)
+	assert(ground.cell.alpha.get_pixel(2,0).a == 0 and ground.cell.alpha.get_pixel(0,1).a == 0)
+	assert(ground.cell.alpha.get_pixel(0,0).is_equal_approx(Color("edd5ab")))
+	lot.revision += 1
+	ground.prepare(lot)
+	assert(ground.cell.texture == page and ground.floor_rebuilds == 1)
+	lot.style = "sage_tile"
+	lot.revision += 1
+	ground.prepare(lot)
+	assert(ground.cell.texture != page and ground.surface == surface)
+	assert(ground.cell.alpha.get_pixel(0,0).is_equal_approx(Color("cbd7ba")))
+	lot.style = ""
+	lot.revision += 1
+	ground.prepare(lot)
+	assert(ground.floor_cells.is_empty() and ground.floor_rebuilds == 3)
+
 func _initialize():
 	_checks.call_deferred()
 
 func _checks():
+	_check_floor()
 	var atlas := Static.new()
 	assert(Baked.try_load(atlas,"furniture",atlas.size))
 	var lib := Frames.new()

@@ -274,6 +274,7 @@ func bake_sheet(a):
    "body":dc.draw_torso(b[1],b[3])
    "wear":dc.draw_apparel(b[1],b[3])
    "shoe":dc.shoe(Vector2.ZERO,b[1],Vector2.RIGHT)
+   "whole":a._round_limb_legacy(Vector2.ZERO,Vector2(b[3],0),"ffffff",b[1])
    "arm":a._round_limb_legacy(Vector2.ZERO,Vector2(10,0),"ffffff",b[1])
    "shadow":dc.ellipse(Vector2(0,2),Vector2(10,3.1),Color(.37,.42,.29,.12))
    "ring":
@@ -303,6 +304,8 @@ func bake_detail(pending,path):
  var tiles=[]
  var pivots={}
  var sources=pending.duplicate()
+ for arm in pending:
+  if arm[0]=="arm":sources.append(["whole",arm[1],false,10.5 if arm[-1].begins_with("a") else 9.5,arm[-1]+"-whole"])
  for id in dry_sources:sources.append(["dry",dry_sources[id],id])
  for kind in art.Neighborhood.greenery.trees:sources.append(["greenery","tree",kind,"tree:"+kind])
  for index in art.Neighborhood.greenery.pockets.size():sources.append(["greenery","pocket",index,"pocket:"+str(index)])
@@ -491,6 +494,14 @@ func capture():
    var key=str(spec)
    wardrobe[key]=spec+[key]
   print("COVERAGE ",wardrobe.size())
+ if joint_probe:
+  # The ordinary shift and the pressure shift dress different species.
+  # Bake the live shirt palette for both torso orientations, even off shift.
+  for species in solver.FUR.size():
+   for back in [false,true]:
+    for shirt in ["9cbbbd","c98e83","d6b16b","a9b78a","739c7f","b99578","91b2ad","b68b92"]:
+     var torso=["body",species,back,shirt]
+     wardrobe[str(torso)]=torso+[str(torso)]
  var pending=wardrobe.values()+[["ring",0,false,"ring"],["brush",0,false,"brush"],["pan",0,false,"pan"],["bubble",0,false,"bubble"],["shadow",0,false,"shadow"],["shoe",true,false,"sn"],["shoe",false,false,"sf"],["arm",4.8,false,"an"],["arm",4.4,false,"af"],["arm",4.1,false,"ln"],["arm",3.8,false,"lf"]]
  if joint_probe:
   pending.append_array([["shoe",true,true,"sn-back"],["shoe",false,true,"sf-back"]])
