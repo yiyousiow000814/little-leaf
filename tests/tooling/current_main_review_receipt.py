@@ -55,12 +55,15 @@
 # ENGINE_TESTED_COMMIT = "dd6e09bcf4e4d8da20b1a719934ccf77403a2d5d"
 # ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/48950898007"
 
-# PR #557 optional artist selection. Verified GitHub SHA-256 digests on
-# all nine native archives and exact Main bytes on all nine summaries.
-# 164 test processes, 50,057,647 checks. Mail claim/render/UI 17/75/149,
-# Storage/UI 1,014/707, fresh service 206 and character pick geometry 72.
-# The run's tooling preflight rejected the superseded Main pin. This
-# evidence covers the passing headless shards only, never visual acceptance.
-CURRENT_MAIN_SHA256 = "5c19b7ef18d3152b12ec3199dabe9b6f0c47262619d684ea2bc3394dc02cc627"
-ENGINE_TESTED_COMMIT = "10afd6627f77bb0c4025cf712b65707e7dbda948"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49043054223"
+# PR #578 releases the cleaner pose only when the current sink empties.
+# Verified all 9 Godot 4.6.3 headless archives and published digests, attempt 1.
+# The tested merge 3ac2d232f0d1b1b8f2697b0127c78e9f24334fa0 shares the
+# exact tree of beb6fb77. Mail claim/render/UI passed 17/75/149 checks,
+# Storage/UI 1014/707, fresh service 206 and the wash queue 854.
+# Merged native report SHA-256:
+# 35f5b18ce551f64c2cd64de4cac1389adb096facf35a4cd9ff80c226930b7f39.
+# Preflight rejected the previous Main pin. Browser jobs did not run.
+# This headless receipt does not replace any frozen visual evidence.
+CURRENT_MAIN_SHA256 = "7cf298a91e33b6ac6d8a4d649ef9ff7348f24278255d2d50a09745e2fe10f9f4"
+ENGINE_TESTED_COMMIT = "beb6fb777cf0506ca0c5120de7aae6b492191aeb"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49057300929"
