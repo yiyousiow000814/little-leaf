@@ -133,6 +133,23 @@ keep the original compatible paths. Static Basic tables and unchanged
 tree and litter spans can replay. A changed layout, frame discontinuity,
 hover, edit or presentation change can still force a visit.
 
+## Compact character layers and decorative batches
+
+With compiled rendering enabled, set `little_leaf/render/packets` to true
+before creating the scene. Remove this last switch for the compiled control.
+No project defaults change. The new path keeps boundary samples for opaque
+body ellipses and eligible convex apparel panels while simplifying their
+interiors. Clothing, species, pose, contact, tool and foreground decisions
+remain separate. Unsupported shapes and shoe rotations retain prior commands.
+Ground ranges retain CPU data for camera changes and release duplicate source
+mesh storage. World depth traversal still runs.
+
+Eligible litter marks share ordered triangle submissions. Hover, spills
+and cleanup keep the existing game logic. Bubble dots keep their separate
+hit circles and original antialiased boundaries in one ordered mesh.
+Tests must exercise both batches in pressure and actual opaque layers in
+both scenes. A zero batch count is expected in the ordinary timing window.
+
 The optional exporter can set `LITTLE_LEAF_PACK_PAGES=1` when running
 `compile_planes.gd` with sprite folders in a staged project containing
 `sprite_pages.gd`. The existing packer preserves separate layer keys,
@@ -151,7 +168,7 @@ $r = Join-Path $env:TEMP ("leaf-" + [guid]::NewGuid())
 python build_backend.py "$r/assets"
 if ($LASTEXITCODE) { throw "Asset generation failed" }
 $assets = @("--planes","$r/assets/cafe_planes.bin","--steam","$r/assets/steam.bin")
-$modes = @("WLM","persistent_cast_planes_WLM","compiled_persistent_cast_planes_WLM","WM","persistent_cast_planes_WM","compiled_persistent_cast_planes_WM")
+$modes = @("WLM","compiled_persistent_cast_planes_WLM","packets_compiled_persistent_cast_planes_WLM","WM","compiled_persistent_cast_planes_WM","packets_compiled_persistent_cast_planes_WM")
 $watch = @($modes | ForEach-Object { "watch_$_" })
 $zoom = @($modes | ForEach-Object { "watch_zoom_$_" })
 python stage.py "$r/first" @modes @watch @zoom @assets
@@ -164,6 +181,7 @@ python propose_pins.py "$r/first" "$r/second" --expected-source $source --out "$
 python review_backend.py "$r/first" "$r/second" --contract "$r/proposal.json"
 python test_backend_contract.py
 python test_pages.py "$r/first/stage"
+python test_live_packets.py "$r/live" "$r/assets"
 python family_probe.py "$r/first/stage" "$r/families"
 python trace_backend.py "$r/first/stage" "$r/trace"
 python test_planes.py
@@ -204,3 +222,24 @@ samples. The review script checks internal consistency only. Follow
 [benchmark admission](INTEGRITY.md) separately for the fault controls and the
 independently reviewed reference. Neither replay consistency nor the guards
 can establish that every pixel of a timed run was correct.
+
+## Optional live atlas comparison
+
+Regenerate the 75-layer bundle from the pinned #573 producer using the original
+20 and 28 shirt requests. Use a fresh directory per invocation.
+
+```powershell
+python build_backend.py "$r/export" --sprites
+if ($LASTEXITCODE) { throw "Producer or digest mismatch" }
+$loose = "$r/export/loose.bin"
+$original = "$r/first/watch_packets_compiled_persistent_cast_planes_WM"
+python probe_live_pages.py "$r/first/stage" $loose $original "$r/pages"
+python probe_live_pages.py "$r/first/stage" $loose $original "$r/full" --pages 15
+```
+
+The four-page comparison keeps the register painter in both sprite arms.
+The 15-page variant includes all twelve register states. The probe compares
+actual texture use and moving-camera frames against loose layers and the
+approved wall-only configuration. A packing match alone cannot pass. Inspect
+`summary.json` for differences even when the command exits with a failure.
+Do not pool these runs with gameplay timings.

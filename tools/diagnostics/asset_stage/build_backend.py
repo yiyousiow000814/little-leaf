@@ -1,12 +1,13 @@
 """Rebuild the live backend inputs from the pinned game, without a player profile."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
 
 import stage
-from verify_frames import WALL_PACK, RIBBONS
+from verify_frames import WALL_PACK, RIBBONS, CLOTHING_PACK
 
 STEAM = """extends SceneTree
 func _initialize():
@@ -22,7 +23,7 @@ func _initialize():
 """
 
 
-def build(root, engine):
+def build(root, engine, sprites=False):
     if root.is_relative_to(stage.ROOT):
         raise ValueError("Use a new directory outside the checkout")
     root.mkdir(parents=True)
@@ -39,6 +40,7 @@ def build(root, engine):
         subprocess.run([engine, "--path", project, "--audio-driver", "Dummy", *args],
                        check=True, env=env, timeout=180)
 
+    env.pop("LITTLE_LEAF_PACK_PAGES", None)
     run("--headless", "--import")
     export = root / "capture_wall_planes.gd"
     export.write_bytes(stage.git("show", stage.SOURCE + ":tests/geometry_qa/capture_wall_planes.gd"))
@@ -56,10 +58,27 @@ def build(root, engine):
         if digest != expected:
             raise ValueError("Different asset generation, stop before comparing")
 
+    if sprites:
+        # Preserve the original request split and insertion order for byte parity.
+        producer = "79660b1f3304e0dff2941016c2199bcd5f2e265d"
+        script = root / "capture_service_parts.gd"
+        script.write_bytes(stage.git("show", producer + ":tests/geometry_qa/capture_service_parts.gd"))
+        batches = json.loads((stage.HERE / "shirt_requests.json").read_bytes())
+        for name, selection, requests in zip(("parts", "shirts"), ("", "appearance"), batches, strict=True):
+            env.update(LEAF_PARTS_DIR=str(root / name), LEAF_PARTS_SET=selection,
+                       LEAF_BAKE_REQUESTS=json.dumps(requests), GEOMETRY_QA_SOURCE_REVISION=producer)
+            run("--script", script)
+        loose = root / "loose.bin"
+        run("--headless", "--script", stage.HERE / "compile_planes.gd", "--",
+            root / "walls", steam, loose, root / "parts", root / "shirts")
+        if hashlib.sha256(loose.read_bytes()).hexdigest() != CLOTHING_PACK:
+            raise ValueError("Different loose layers, stop before comparing")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--engine", default=os.environ.get("GODOT_BIN", "godot"))
+    parser.add_argument("--sprites", action="store_true")
     args = parser.parse_args()
-    build(args.output.resolve(), args.engine)
+    build(args.output.resolve(), args.engine, args.sprites)
