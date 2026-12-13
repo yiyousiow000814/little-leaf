@@ -254,4 +254,5 @@ func verify_route_table():
  check(service.lookup(Vector2i(-1,0),far)==0 and service.lookup(Vector2i(18,0),far)==0,"no index aliasing")
  service.build(m,{far:true},false)
  check(service.lookup(Vector2i.ZERO,far)==0 and service.neighbours.size()==324,"replacement drops old edges and routes")
+ for node in [game.people,game.ui]:node.free()
  game.free()
