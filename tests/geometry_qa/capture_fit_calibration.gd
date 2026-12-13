@@ -160,10 +160,11 @@ func run() -> void:
 	receipt.close()
 	print("GEOMETRY_QA_FIT_CALIBRATION ", JSON.stringify({"cases": frames.size(), "revision": revision, "scale": same_scale}))
 	await _dispose_game(game)
-	if not await _wash_release(output, revision):
-		push_error("Could not capture native dish release")
-		quit(1)
-		return
+	for view in ["wash-release", "wash-normal", "wash-fresh"]:
+		if not await _wash_release(output, revision, view):
+			push_error("Could not capture native dish release: %s" % view)
+			quit(1)
+			return
 	quit()
 
 
@@ -303,7 +304,7 @@ class WashObserver extends "res://scripts/rendering/directional_character_art.gd
 
 
 # Seed only the queue and approach. Normal service, contact and drawing own the transition.
-func _wash_fixture(game: GeneratedMain, turn: int, count: int) -> Dictionary:
+func _wash_fixture(game: GeneratedMain, turn: int, count: int, view: String) -> Dictionary:
 	root.add_child(game)
 	game.set_process(false)
 	game.illustration.set_process(false)
@@ -342,12 +343,21 @@ func _wash_fixture(game: GeneratedMain, turn: int, count: int) -> Dictionary:
 	game.dishwashing.next_id = count + 1
 	if not game.dishwashing.assign(cleaner, game.staff_states.find(cleaner)) or cleaner.station_id != sink.id:
 		return {}
-	_center_camera(game.illustration, (_item_anchor(sink) + cleaner.pos) * 0.5)
+	if view == "wash-release":
+		_center_camera(game.illustration, (_item_anchor(sink) + cleaner.pos) * 0.5)
+	else:
+		# The neutral 1x camera and the desktop fresh-start framing are distinct.
+		game.illustration.pan_offset = Vector2.ZERO
+		game.illustration.zoom = 1.0
+		game.illustration.update_projection()
+		if view == "wash-fresh":
+			game.illustration.focus_fresh_start()
 	return {"sink": sink, "cleaner": cleaner}
 
 
 func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, frames: Array) -> bool:
-	var fixture := _wash_fixture(game, turn, count)
+	var view := folder.get_file()
+	var fixture := _wash_fixture(game, turn, count, view)
 	if fixture.is_empty():
 		return false
 	var sink: Dictionary = fixture.sink
@@ -355,15 +365,29 @@ func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, fram
 	var observer := WashObserver.new()
 	game.illustration.directional_character = observer
 	const DT := 1.0 / 60.0
-	for tick in range(1, 122):
+	var closeup := view == "wash-release"
+	var first := 119 if closeup else 118
+	var prior_draw := 0
+	for tick in range(1, 122 if closeup else 123):
+		if not closeup and tick > first:
+			await process_frame
 		game.animation_time += DT
 		game._animate_staff(DT)
 		game.illustration.update_motion(DT)
-		if tick < 119:
+		if tick < first:
 			continue
 		observer.paints.clear()
 		var before := Engine.get_frames_drawn()
-		var completed := await _completed_frame(game.illustration, before)
+		var completed: int
+		if closeup or tick == first:
+			completed = await _completed_frame(game.illustration, before)
+		else:
+			# One native draw per successive service step after the camera has settled.
+			before = prior_draw
+			game.illustration.queue_redraw()
+			await RenderingServer.frame_post_draw
+			completed = Engine.get_frames_drawn()
+		prior_draw = completed
 		var remaining: int = game.dishwashing.count_at(sink.id)
 		var name := "turn-%d-dishes-%d-step-%d.png" % [turn, count, tick]
 		if (completed <= before or observer.paints.is_empty() or game.save_requests != 0
@@ -372,6 +396,10 @@ func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, fram
 				or (tick == 120 and (worker.job_kind != "" or worker.art_action != ("washing" if remaining else "idle")))
 				or (tick == 121 and remaining and worker.job_dish_id != 2)):
 			push_error("Missing wash transition at %s" % name)
+			return false
+		if not closeup and ((view == "wash-normal" and not is_equal_approx(game.illustration.zoom, 1.0))
+				or (tick > 120 and worker.art_action != ("washing" if remaining else "walking"))):
+			push_error("Wrong service view or follow-through at %s" % name)
 			return false
 		for paint in observer.paints:
 			if not paint.native_target or paint.action != worker.art_action or (tick <= 120 and paint.back != (turn == 0)):
@@ -386,11 +414,15 @@ func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, fram
 			"completed": game.dishwashing.completed, "job": worker.job_kind, "dish": worker.job_dish_id,
 			"action": worker.art_action, "contact": worker.art_contact, "target": worker.art_target_id,
 			"position": _pair(worker.pos), "paints": observer.paints.duplicate(true)})
+		if not closeup:
+			var art = game.illustration
+			frames.back().camera = {"zoom": art.zoom, "ui_scale": art.ui_scale, "tile": _pair(art.tile),
+				"cleaner_pixels": _pair(art.iso(worker.pos.x, worker.pos.y))}
 	return true
 
 
-func _wash_release(output: String, revision: String) -> bool:
-	var folder := output.path_join("wash-release")
+func _wash_release(output: String, revision: String, view: String) -> bool:
+	var folder := output.path_join(view)
 	if DirAccess.make_dir_absolute(folder) != OK:
 		return false
 	var frames := []
