@@ -18,6 +18,9 @@ var height_scale := 0.0
 var ribbons := false
 var sprite_bytes := {}
 var sprites := {}
+var sprite_pages := []
+var page_refs := {}
+var warm_pages := {}
 var sprite_builds := 0
 var decoded_bytes := 0
 var sprite_draws := {}
@@ -107,13 +110,16 @@ static func create(digest: String):
 	candidate.live_cast = ProjectSettings.get_setting("little_leaf/render/live_cast", false)
 	candidate.persistent = candidate.live_cast and ProjectSettings.get_setting("little_leaf/render/persistent", false)
 	if candidate.persistent:
+		candidate.compiled = ProjectSettings.get_setting("little_leaf/render/compiled", false)
 		candidate.background_cache = GroundRanges.new()
+		candidate.background_cache.compiled = candidate.compiled
 	candidate.layouts = data.layouts
 	candidate.sprite_bytes = data.get("sprites", {})
 	var pixels := 0
 	for source in candidate.sprite_bytes.values():
 		pixels += source.size.x * source.size.y
-	if candidate.sprite_bytes.size() > 75 or pixels > 30000000:
+	candidate.sprite_pages = data.get("sprite_pages", [])
+	if candidate.sprite_pages.is_empty() and pixels > 30000000:
 		candidate.free()
 		return null
 	candidate.premult.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
@@ -143,6 +149,8 @@ static func create(digest: String):
 func _draw() -> void:
 	_select_layout()
 	super._draw()
+	if compiled:
+		previous_unit = ui_scale * zoom
 	if live_cast:
 		cast_frames += 1
 		if cast_frames % 60 == 0:
@@ -221,22 +229,60 @@ static func _matches(saved: Array, live: Array) -> bool:
 				return false
 	return true
 
+# A visible command pins its own region and page. Only two additional
+# recently accessed pages stay warm, regardless of the catalog size.
+func _region(source: Dictionary) -> Texture2D:
+	var index: int = source.page
+	if index < 0 or index >= sprite_pages.size():
+		return null
+	var page = page_refs[index].get_ref() if page_refs.has(index) else null
+	if page == null:
+		var image := Image.new()
+		if image.load_png_from_buffer(sprite_pages[index]) != OK:
+			return null
+		decoded_bytes += image.get_data_size()
+		page = ImageTexture.create_from_image(image)
+		page_refs[index] = weakref(page)
+	var region: Rect2 = source.region
+	if region.size != Vector2(source.size) or not Rect2(Vector2.ZERO, page.get_size()).encloses(region.grow(2)):
+		return null
+	warm_pages.erase(index)
+	warm_pages[index] = page
+	if warm_pages.size() > 2:
+		warm_pages.erase(warm_pages.keys()[0])
+	var tile := AtlasTexture.new()
+	tile.atlas = page
+	tile.region = region
+	tile.filter_clip = true
+	return tile
+
+
 func _sprite(key: String) -> Array:
-	if sprites.has(key):
-		return sprites[key]
 	if not sprite_bytes.has(key):
 		return []
 	var source = sprite_bytes[key]
-	var image := Image.new()
-	if image.load_png_from_buffer(source.png) != OK or image.get_size() != source.size:
-		return []
-	# The roster may cycle through every shirt on each redraw. Bound
-	# admission by the reviewed pack, then decode each used key once.
-	decoded_bytes += image.get_data_size()
 	var rect := Rect2(-Vector2(source.pivot) / source.scale, Vector2(source.size) / source.scale)
-	var sprite = [ImageTexture.create_from_image(image), rect, premult]
-	source.erase("png")
-	sprites[key] = sprite
+	var texture: Texture2D
+	if source.has("page"):
+		if sprites.has(key):
+			texture = sprites[key].get_ref()
+			if texture != null:
+				return [texture, rect, premult]
+		texture = _region(source)
+		if texture == null:
+			return []
+		sprites[key] = weakref(texture)
+	else:
+		if sprites.has(key):
+			return sprites[key]
+		var image := Image.new()
+		if image.load_png_from_buffer(source.png) != OK or image.get_size() != source.size:
+			return []
+		decoded_bytes += image.get_data_size()
+		texture = ImageTexture.create_from_image(image)
+		source.erase("png")
+		sprites[key] = [texture, rect, premult]
+	var sprite = [texture, rect, premult]
 	sprite_builds += 1
 	return sprite
 
@@ -263,6 +309,22 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 		if game.editing or not _bind_resident(shape):
 			_restore_slot(canvas_stream.cursor)
 			return super.retain_native_local_object(callback, shape, placement)
+		if compiled and shape[0] == "character" and _quiet_packet(shape, callback, placement):
+			return true
+		if (compiled and shape[0] == "furniture" and shape[2].kind == "table" and shape[4] == "basic"
+				and opacity == 1.0 and furniture_art.expanded_parts_enabled and furniture_art._can_cache(self)
+				and _stroke_raster_scale > 0.0 and _stroke_raster_scale <= 1.0 and use_retained_ellipse_geometry):
+			# Below the one-pixel stroke threshold the table atlas, vase,
+			# flowers and outlines are all in local coordinates.
+			var owner = native_object_nodes[canvas_stream.cursor]
+			var key = [shape, furniture_art.static_atlas.texture]
+			if owner.appearance == key:
+				fast_slots += 1
+			owner.configure(self, callback, key, placement)
+			owner.generation = canvas_stream.frame_id
+			_next_objects.append(owner)
+			canvas_stream.cursor += 1
+			return true
 		if shape[0] == "station-part" and station_id >= 0 and shape[3]:
 			# Only atlas layers are zoom independent. Vessel, heat, payload
 			# and front equipment are still submitted in live sequence order.
@@ -397,17 +459,67 @@ func _segment(start: Vector2, finish: Vector2, tint: Color, width: float):
 	native_draw_target.submit_shape(&"draw_line", [Vector2.ZERO, end, tint, width, true], line_frame)
 
 
+class ShoeCommands extends RefCounted:
+	var commands := []
+	var use_local_character_geometry = true
+	var canvas_stream = {"active": true}
+	func art_local_begin(_offset):
+		return Transform2D.IDENTITY
+	func art_local_end(_saved):
+		pass
+	func rounded_poly(points, r, color):
+		var smooth := PackedVector2Array()
+		for i in points.size():
+			var v: Vector2 = points[i]
+			var prev: Vector2 = points[posmod(i - 1, points.size())]
+			var next: Vector2 = points[(i + 1) % points.size()]
+			var start := v + (prev - v).normalized() * minf(r, v.distance_to(prev) * .3)
+			var end := v + (next - v).normalized() * minf(r, v.distance_to(next) * .3)
+			for k in 6:
+				var t := float(k) / 5.0
+				smooth.append((1-t)*(1-t)*start + 2*(1-t)*t*v + t*t*end)
+		commands.append({"transform": Transform2D.IDENTITY, "draw_method": &"draw_colored_polygon", "draw_arguments": [smooth, Color(color), PackedVector2Array(), null]})
+		smooth.append(smooth[0])
+		commands.append({"transform": Transform2D.IDENTITY, "draw_method": &"scalable_polyline", "draw_arguments": [smooth, Color(color), .7]})
+	func line(start, finish, color, width):
+		commands.append({"transform": Transform2D.IDENTITY, "draw_method": &"scalable_line", "draw_arguments": [start, finish, Color(color), width]})
+
 class Rig extends "res://scripts/rendering/directional_character_art.gd":
 	var seen := -1
 	var last_slot := 0
 	var revision := -1
-	var joints := [null, null, null]
-	var endpoints := [null, null, null]
+	var contact_tip := Vector2.ZERO
+	var joints := [null, null, null, null]
+	var endpoints := [null, null, null, null]
 	var shoe_layers := [[], []]
 	var basis := Transform2D.IDENTITY
 
 	func footwear(foot: Vector2, near: bool, axis: Vector2):
 		var slot = a.native_draw_target
+		if a.compiled and a._stroke_raster_scale <= 1.0 and axis == Vector2(1, -.48 if back else .48).normalized() and pair_inside(origin + foot, origin + foot, 12):
+			var key := [axis, back]
+			var packet = a.shoes.get(key)
+			if packet == null:
+				# A new axis is painted by the source artist first. Compile
+				# only recurrent axes, so turning cannot flood the mesh cache.
+				if a.shoes.size() >= 128:
+					a.shoes.erase(a.shoes.keys()[0])
+				a.shoes[key] = false
+			else:
+				if packet is bool:
+					packet = compile_shoe(axis)
+					a.shoes[key] = packet
+				if not packet.is_empty():
+					var position := Transform2D(0, origin + (foot + axis * 1.5))
+					for segment in packet[0]:
+						slot.submit_shape(&"retained_aa_mesh", segment, position)
+					for line in packet[1]:
+						var args = line.draw_arguments
+						var factor: float = maxf(1.0, a._stroke_raster_scale)
+						slot.submit_shape(&"draw_line", [args[0]*factor, args[1]*factor, args[2], args[3]*factor, true], position.scaled_local(Vector2.ONE / factor))
+					a.compiled_shoes += 1
+					shoe_layers[int(near)] = []
+					return
 		var i := int(near)
 		var layer = shoe_layers[i]
 		var start: int = slot.shape_cursor
@@ -431,6 +543,16 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 				return
 		if slot.shape_cursor > start:
 			shoe_layers[i] = [axis, back, start, slot.shape_cursor]
+
+	func compile_shoe(axis: Vector2) -> Array:
+		# Let the original shoe artist produce its rounded outline, line
+		# colors and accents in local space, with no secondary scene tree.
+		var recorder := ShoeCommands.new()
+		var target = a
+		a = recorder
+		shoe(Vector2.ZERO, false, axis)
+		a = target
+		return [NativeDrawNode.BodyGeometry.build(recorder.commands, 2), recorder.commands.slice(2)]
 
 	func pair_inside(start: Vector2, finish: Vector2, width: float) -> bool:
 		var transform: Transform2D = a.native_draw_target.get_global_transform_with_canvas()
@@ -567,7 +689,10 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 			if not back:
 				waiter_tablet.draw_case(a, origin)
 		if not cooking or not work.use_near:
-			paw(near, tip, FUR[species], 4.8)
+			if a.compiled and not a.use_cached_moving_art:
+				limb(3, origin + near, origin + (near + (tip - near).normalized() * 10.5), FUR[species], 4.8)
+			else:
+				paw(near, tip, FUR[species], 4.8)
 		elif not hide:
 			CookingPose.draw(a, origin, work, FUR[species], shadow)
 		if not cleaning.is_empty():
@@ -611,6 +736,7 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 				rig.waiter_tablet = Tablet.new()
 			cast[key] = rig
 		var tip := rig.present(self, p, species, away, moving, phase, staff, options)
+		rig.contact_tip = tip
 		var carry: Vector2 = rig.origin + options.get("carry_hand", DirectionalCharacter.carry_anchor(away))
 		witness_frame = native_draw_target.generation
 		presented += 1
@@ -626,6 +752,11 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 # The model supplies identity. Depth only determines a position among
 # siblings, as in the replay painter. Keep anonymous slots separate so
 # a wall or vehicle can never take over an articulated subtree.
+var compiled := false
+var fast_slots := 0
+var pose_hits := 0
+var shoes := {}
+var compiled_shoes := 0
 var persistent := false
 var residents := {}
 var anonymous := {}
@@ -758,6 +889,7 @@ func _ring_batch():
 # units, never sorted by center, clipped or sampled as a different texture.
 class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 	const RANGE := 6144
+	var compiled := false
 	var built := -1
 	var packets := []
 	var total := 0
@@ -765,7 +897,54 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 	var last_view := Rect2()
 	var last_scale := -1.0
 
+	var grass_data := []
+	var grass_total := 0
+	var grass_regions := []
+	var grass_visible := 0
+	var grass_view := Rect2()
+	var blades: ArrayMesh
+
+	func _grass_ranges(source: Mesh):
+		grass_data = source.surface_get_arrays(0)
+		var elements: PackedInt32Array = grass_data[Mesh.ARRAY_INDEX]
+		grass_total = elements.size()
+		var points: PackedVector2Array = grass_data[Mesh.ARRAY_VERTEX]
+		# Preserve source order, even across translucent accent blades.
+		for start in range(0, elements.size(), 72):
+			var ids := elements.slice(start, mini(start + 72, elements.size()))
+			var extent := Rect2(points[ids[0]], Vector2.ZERO)
+			for id in ids:
+				extent = extent.expand(points[id])
+			grass_regions.append([extent.grow(1), ids])
+
+	func _grass_packet(view: Rect2):
+		var local := Rect2(view.position / previous_scale, view.size / previous_scale)
+		var replace := not grass_view.encloses(local) or grass_view.size.x > local.size.x * 2.5
+		if replace:
+			grass_view = local.grow(maxf(64, local.size.x * .15))
+			var ids := PackedInt32Array()
+			for part in grass_regions:
+				if part[0].intersects(grass_view, true):
+					ids.append_array(part[1])
+			grass_visible = ids.size()
+			blades = null
+			if not ids.is_empty():
+				grass_data[Mesh.ARRAY_INDEX] = ids
+				blades = ArrayMesh.new()
+				blades.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, grass_data, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		if replace or previous_scale != last_scale:
+			RenderingServer.canvas_item_clear(canvas)
+			if blades != null:
+				RenderingServer.canvas_item_add_mesh(canvas, blades.get_rid(), Transform2D(0, Vector2.ONE * previous_scale, 0, Vector2.ZERO))
+
+	func _free_grass():
+		grass_data.clear()
+		grass_regions.clear()
+		grass_view = Rect2()
+		blades = null
+
 	func clear_ranges():
+		_free_grass()
 		for packet in packets:
 			RenderingServer.free_rid(packet[0])
 		packets.clear()
@@ -782,6 +961,50 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 			for packet in packets:
 				RenderingServer.free_rid(packet[0])
 
+	# One command per depth layer. Cull small index runs, never reorder the
+	# surviving triangles. Shader offsets (UV) are in screen pixels.
+	func _index_layer(parent: RID, data: Array):
+		var item := _new_item(parent, 0)
+		RenderingServer.canvas_item_set_material(item, material.get_rid())
+		RenderingServer.canvas_item_set_custom_rect(item, true, Rect2(-100000,-100000,200000,200000))
+		var ids: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+		var points: PackedVector2Array = data[Mesh.ARRAY_VERTEX]
+		var offsets: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+		var runs := []
+		for start in range(0, ids.size(), 48):
+			var run := ids.slice(start, mini(ids.size(), start + 48))
+			var bounds := Rect2(points[run[0]], Vector2.ZERO)
+			var margin := 1.0
+			for id in run:
+				bounds = bounds.expand(points[id])
+				margin = maxf(margin, maxf(absf(offsets[id].x), absf(offsets[id].y)) + 1.0)
+			runs.append([bounds, margin, run])
+		total += ids.size()
+		data[Mesh.ARRAY_INDEX] = PackedInt32Array()
+		packets.append([item, null, data, runs, Rect2(), 0.0])
+
+	func _submit_layer(packet: Array, view: Rect2) -> int:
+		var local := Rect2(view.position / previous_scale, view.size / previous_scale)
+		var data: Array = packet[2]
+		if packet[4].encloses(local) and previous_scale >= packet[5] and previous_scale <= packet[5] * 2:
+			return data[Mesh.ARRAY_INDEX].size()
+		packet[4] = local.grow(local.size.x * .08)
+		packet[5] = previous_scale * .8
+		var selected := PackedInt32Array()
+		for run in packet[3]:
+			if run[0].intersects(packet[4].grow(run[1] / packet[5]), true):
+				selected.append_array(run[2])
+		if selected != data[Mesh.ARRAY_INDEX]:
+			data[Mesh.ARRAY_INDEX] = selected
+			RenderingServer.canvas_item_clear(packet[0])
+			packet[1] = null
+			if not selected.is_empty():
+				var part := ArrayMesh.new()
+				part.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+				packet[1] = part
+				RenderingServer.canvas_item_add_mesh(packet[0], part.get_rid())
+		return selected.size()
+
 	func _partition(index: int, paving: Mesh):
 		var source = meshes[index]
 		if source.get_surface_count() != 1:
@@ -794,6 +1017,9 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 		RenderingServer.canvas_item_clear(parent)
 		if index == 1:
 			RenderingServer.canvas_item_add_mesh(parent, paving.get_rid(), Transform2D.IDENTITY, Color.WHITE)
+		if compiled:
+			_index_layer(parent, data)
+			return
 		for start in range(0, elements.size(), RANGE):
 			var ids := elements.slice(start, mini(start + RANGE, elements.size()))
 			var low := ids[0]
@@ -832,15 +1058,22 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 			# Layer 1 has the original pavement under its AA commands.
 			for index in [0, 1, 2]:
 				_partition(index, artist.ground_art.pavement_mesh)
+			if compiled:
+				_grass_ranges(artist.grass_mesh)
 			built = rebuilds
 		var view: Rect2 = artist.get_viewport_rect()
 		view.position -= artist.origin + presentation_offset
 		if view == last_view and previous_scale == last_scale:
 			return cached
+		if compiled:
+			_grass_packet(view)
 		last_view = view
 		last_scale = previous_scale
 		submitted = 0
 		for packet in packets:
+			if compiled:
+				submitted += _submit_layer(packet, view)
+				continue
 			var screen := Rect2(packet[2].position * previous_scale, packet[2].size * previous_scale)
 			var active := screen.grow(packet[3]).intersects(view, true)
 			if active != packet[4]:
@@ -849,3 +1082,116 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 			if active:
 				submitted += packet[5]
 		return cached
+
+
+# In relaxed poses the simulation clock, reach and carry target can keep
+# moving without affecting a single visible part. Retain the authored pose,
+# continuing to publish its current contact distances to the gameplay owner.
+func _quiet_packet(shape: Array, callback: Callable, placement: Transform2D) -> bool:
+	var opts: Dictionary = shape[12]
+	if (shape[4] or opts.action not in ["idle", "standby", "blocked", "ordering", "waiting_meal", "waiting_drink"]
+			or (opts.action == "standby" and float(opts.get("seat_mix",0)) > 0.0)
+			or opts.payload != "none" or opts.role == "waiter" or not _supports(opts, shape[3])
+			or opacity != 1.0 or not use_local_character_geometry or not use_retained_ellipse_geometry
+			or not use_cached_heads or not head_atlas.is_ready() or not use_retained_head_nodes
+			or get_global_transform_with_canvas() != Transform2D.IDENTITY
+			or _stroke_raster_scale <= 0.0 or _stroke_raster_scale > minf(1.0, HeadAtlas.BAKE_SCALE)
+			or not get_viewport_rect().encloses(placement * Rect2(-50,-90,100,120))):
+		return false
+	# Store a compact visual signature separately. Keep the native shape
+	# schema for picking and probes, including the current actor identity.
+	var owner = native_object_nodes[canvas_stream.cursor]
+	var visual := opts.duplicate()
+	for field in ["progress", "reach", "phase", "cooking_elapsed", "cooking_remaining", "cooking_strength", "carry_hand"]:
+		visual.erase(field)
+	var key := [shape[1], shape[5], shape[6], shape[8], visual, head_atlas.texture, use_cached_moving_art, moving_atlas.texture, placement.x.sign()]
+	if owner.appearance.size() == 2 and owner.appearance[1] == key and owner.contacts.size() == 1 and owner.painted_revision == owner.paint_revision:
+		var contact = owner.contacts[0]
+		var rig = cast.get(_identity(shape))
+		if rig != null and rig.last_slot == owner.get_instance_id():
+			contact.progress = shape[9]
+			contact.target_error = rig.contact_tip.distance_to(shape[10])
+			contact.prop_target_error = (rig.origin + opts.get("carry_hand", DirectionalCharacter.carry_anchor(shape[6]))).distance_to(shape[10])
+			rig.seen = canvas_stream.frame_id
+			pose_hits += 1
+			owner.configure(self, callback, owner.appearance, placement)
+		else:
+			return false
+	else:
+		owner.configure(self, callback, [shape, key], placement)
+	owner.generation = canvas_stream.frame_id
+	_next_objects.append(owner)
+	canvas_stream.cursor += 1
+	return true
+
+# Static command spans are owned by their actual native nodes. A different
+# slot, camera, paint state, or skipped generation forces fresh submission.
+var spans := {}
+var previous_unit := -1.0
+var span_hits := 0
+
+func _span_current(key: Array) -> bool:
+	var first: int = canvas_stream.cursor
+	var packet = spans.get(first)
+	if packet == null or packet[0] != canvas_stream.frame_id - 1 or packet[1] != key:
+		return false
+	for node in packet[2]:
+		if not is_instance_valid(node) or node.generation != packet[0] or not node.visible:
+			return false
+	packet[0] = canvas_stream.frame_id
+	for node in packet[2]:
+		node.generation = canvas_stream.frame_id
+	_next_shapes.append_array(packet[2])
+	canvas_stream.cursor += packet[2].size()
+	span_hits += 1
+	return true
+
+func _remember_span(first: int, start: int, key: Array):
+	if first == canvas_stream.cursor or _next_shapes.size() - start != canvas_stream.cursor - first:
+		return
+	if spans.size() >= 128 and not spans.has(first):
+		spans.erase(spans.keys()[0])
+	spans[first] = [canvas_stream.frame_id, key.duplicate(true), _next_shapes.slice(start)]
+
+func _can_replay() -> bool:
+	return (compiled and canvas_stream.active and use_native_object_nodes and native_draw_target == null
+			and not game.editing and not game.wall_detail
+			and get_global_transform_with_canvas() == Transform2D.IDENTITY and opacity == 1.0
+			and self_modulate == Color.WHITE and _plate_transform == Transform2D.IDENTITY and _plate_clip.is_empty())
+
+func _draw_depth_tree(entry: Dictionary):
+	if not _can_replay():
+		super._draw_depth_tree(entry)
+		return
+	if previous_unit != ui_scale * zoom:
+		super._draw_depth_tree(entry)
+		return
+	var key := ["tree", entry, origin, tile, zoom, ui_scale, _art_transform,
+			render_view_rect(), moving_atlas.texture, use_cached_moving_art, use_retained_ellipse_geometry]
+	if _span_current(key):
+		return
+	var first: int = canvas_stream.cursor
+	var start := _next_shapes.size()
+	super._draw_depth_tree(entry)
+	_remember_span(first, start, key)
+
+func _draw_floor_mess(record: Dictionary):
+	if not _floor_mess_active(record):
+		return
+	if previous_unit != ui_scale * zoom or not _can_replay():
+		super._draw_floor_mess(record)
+		return
+	var cleanup = game.interaction.get("manual_cleanup") if game.interaction != null else null
+	if cleanup != null and not cleanup.hovered.is_empty():
+		super._draw_floor_mess(record)
+		return
+	# Always run the original migration/metadata check, even on a paint hit.
+	var shape = game.floor_tasks.geometry.ensure(record)
+	var key := ["mess", origin, tile, zoom, ui_scale, _art_transform, use_retained_ellipse_geometry,
+			shape, record.get("floor_spill"), record.get("spill_cleaned"), record.get("spill_remaining"), record.get("trash_owner")]
+	if _span_current(key):
+		return
+	var first: int = canvas_stream.cursor
+	var start := _next_shapes.size()
+	super._draw_floor_mess(record)
+	_remember_span(first, start, key)

@@ -257,13 +257,15 @@ def main():
   (project/"planes.sha").write_text(hashlib.sha256(args.planes.read_bytes()).hexdigest())
  for scenario in ["import"]+args.arms:
   *variants,arm=scenario.split("_")
-  if set(variants)-set("persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
+  if set(variants)-set("compiled persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
    parser.error("Invalid experiment")
+  if "compiled" in variants and "persistent" not in variants:
+   parser.error("compiled requires persistent")
   if "persistent" in variants and "cast" not in variants:
    parser.error("persistent requires cast")
   if "cast" in variants and "planes" not in variants:
    parser.error("cast requires planes")
-  if "planes" in variants and (not args.planes or arm not in ("WM","WLM","W104M","W104Z","GZ","GLZ")):
+  if "planes" in variants and (not args.planes or arm not in ("WM","WLM","W13M","W26M","W104M","W104Z","GZ","GLZ")):
    parser.error("Use --planes and a live M or Z scenario")
   if variants and arm.endswith("bake"):parser.error("Use the canonical bake")
   if "native" in variants and arm not in ["WM","WLM","GZ","GLZ"]:parser.error("Expected original renderer")

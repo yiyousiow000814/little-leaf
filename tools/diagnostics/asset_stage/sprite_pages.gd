@@ -70,3 +70,22 @@ static func build(rows:Array,terrain:bool):
   var row=rows[i]
   out.append([row[0],regions[i]] if terrain else [row[0],row[1],row[2],regions[i]])
  return [pages,out]
+
+# Pack independent exporter layers without combining their poses or tints.
+static func pack_layers(bundle:Dictionary) -> bool:
+ var rows=[]
+ for key in bundle.sprites:
+  var source=bundle.sprites[key]
+  if source.scale<=0 or not source.pivot.is_finite():return false
+  rows.append([key,source.pivot,source.scale,source.png])
+ var packed=build(rows,false)
+ if packed.is_empty():return false
+ for row in packed[1]:
+  if row[3][1].size!=Vector2(bundle.sprites[row[0]].size):return false
+ bundle.sprite_pages=packed[0]
+ for row in packed[1]:
+  var source=bundle.sprites[row[0]]
+  source.page=row[3][0]
+  source.region=row[3][1]
+  source.erase("png")
+ return true

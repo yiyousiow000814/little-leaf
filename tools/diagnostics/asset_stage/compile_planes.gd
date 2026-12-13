@@ -144,6 +144,11 @@ func _initialize():
 			if not result.sprites.has(key):
 				quit(2)
 				return
+		if OS.get_environment("LITTLE_LEAF_PACK_PAGES") == "1":
+			var packer = load("res://sprite_pages.gd")
+			if not packer or not packer.pack_layers(result):
+				quit(2)
+				return
 	var output = FileAccess.open(args[2], FileAccess.WRITE)
 	if not output:
 		quit(2)
