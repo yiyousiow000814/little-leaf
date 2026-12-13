@@ -67,6 +67,9 @@ func _contains(view,layer:Dictionary,local:Vector2)->bool:
 	var id=int(entry.id)
 	if view.frame_library != null and view.frame_inventory.has(id):
 		return view.frame_covers(id,local)
+	if view.frame_library != null and entry.kind in ["chair","table"]:
+		var cell = view.dining_cell(layer)
+		if cell != null:return cell.covers(local)
 	var rear=layer.type=="chair_back"
 	var turn=int(entry.get("rot",0))
 	var art_kind=view.game.model.furniture_art_kind(entry.kind)

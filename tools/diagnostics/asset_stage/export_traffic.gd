@@ -5,6 +5,7 @@ func _initialize():
 	var args := OS.get_cmdline_user_args()
 	var input := FileAccess.open(args[0],FileAccess.READ)
 	var bundle: Array = input.get_var(false)
+	var stream = input.get_var(false) if args.size() >= 3 else null
 	input.close()
 	var images := {}
 	var rows := []
@@ -38,13 +39,39 @@ func _initialize():
 					break
 	assert(ring.get_used_rect().grow(2).intersection(Rect2i(Vector2i.ZERO,ring.get_size())) == ring.get_used_rect().grow(2))
 	rows.append(["ring",pivot,float(Radius),ring.save_png_to_buffer()])
+	# The detailed bake stores local silhouettes and world replay slots.
+	# Only the former enter gameplay. Live model placement owns every slot.
+	var dining := {}
+	if args.size() == 4:
+		var detail = FileAccess.open(args[3],FileAccess.READ).get_var(false)
+		var cache := {}
+		for layer in detail[0][1]:
+			var page_id: int = layer[3][0]
+			if not cache.has(page_id):
+				var page := Image.new()
+				assert(page.load_png_from_buffer(detail[0][0][page_id])==OK)
+				cache[page_id] = page
+			var crop: Image = cache[page_id].get_region(Rect2i(layer[3][1]))
+			preload("res://straight_alpha.gd").convert(crop)
+			var key := "dining/" + str(dining.size())
+			dining[layer[1]] = key
+			rows.append([key,-layer[2],float(detail[2]),crop.save_png_to_buffer()])
 	var packed = preload("res://sprite_pages.gd").build(rows,false)
 	var pages := []
 	for png in packed[0]:pages.append({"png":png,"cells":{}})
 	for row in packed[1]:
-		pages[row[3][0]].cells["ring" if row[0]=="ring" else "car/"+row[0]] = {"region":row[3][1],"pivot":row[1],"pixels_per_unit":row[2]}
+		pages[row[3][0]].cells[row[0] if row[0]=="ring" or row[0].begins_with("dining/") else "car/"+row[0]] = {"region":row[3][1],"pivot":row[1],"pixels_per_unit":row[2]}
 	var output := FileAccess.open(args[1],FileAccess.WRITE)
-	output.store_var({"format":1,"pages":pages,"assets":[]},false)
+	output.store_var({"format":1,"pages":pages,"assets":[],"dining":dining},false)
 	output.close()
 	print("TRAFFIC ",rows.size()," cells ",pages.size()," pages ",FileAccess.get_sha256(args[1]))
+	if args.size() >= 3:
+		# W uses premultiplied pages, unlike the standalone straight-alpha pack.
+		ring.premultiply_alpha()
+		bundle[2]["ring"] = [bundle[1].size(),Rect2(Vector2.ZERO,ring.get_size()),pivot,float(Radius)]
+		bundle[1].append(ring.save_png_to_buffer())
+		var world := FileAccess.open(args[2],FileAccess.WRITE)
+		world.store_var(bundle,false)
+		world.store_var(stream,false)
+		world.close()
 	quit()

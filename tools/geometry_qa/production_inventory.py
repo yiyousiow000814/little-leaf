@@ -40,13 +40,13 @@ MOVING = RENDERING + "moving_art_atlas.gd"
 
 REVIEWED_PATH_FINGERPRINT = '2548f47a35ddd98a20e26465a4d264d7a63d0c6efd9c430d9a66cc7bee9d0ab0'
 REVIEWED_BLOBS = {
-    GAMEPLAY + "dining_hit.gd": "f89435af321b3612a872954df80ff0ed20997965",
-    RENDERING + "asset_frames.gd": "18c34dd73c67770253633e54f0cfc7b43ba8b633",
+    GAMEPLAY + "dining_hit.gd": "966a7ec74fc3344b854bb8649640dd7be6f38811",
+    RENDERING + "asset_frames.gd": "5fe2d27490b693d3f0db19c6468b12a13acea949",
     RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
     # #557 optional consumers of existing artwork. Registration identifies
     # the exact implementations, without inferring new content or coverage.
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "cfb04d5d26fb6bda11bb12891a471b9ec6850ae5",
+    RENDERING + "asset_cafe.gd": "6684f0b7a7b8d100559394ac6e7d4d0957a61282",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",

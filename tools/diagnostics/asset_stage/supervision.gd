@@ -35,6 +35,7 @@ func setup(controller,mode):
  var suffix="_live.bin" if live else ".bin"
  if stem.begins_with("G") and not stem.ends_with("Z") and not stem.ends_with("bake"):
   for key in ["ground_scene","terrain","detail","dining","ground"]:names.append(key+suffix)
+ elif stem=="JEi":names=["joint.bin","terrain.bin","detail.bin","dining.bin"]
  elif stem in ["W104Ek","W104Vk"]:names=["land104.bin","terrain.bin"]
  elif stem.begins_with("W") and stem.ends_with("Ek"):
   names=["land"+suffix,"terrain"+suffix]

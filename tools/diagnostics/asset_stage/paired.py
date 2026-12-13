@@ -22,9 +22,13 @@ def signature(data):
 def pool(paths, expected=None):
     durations = []
     actors = []
+    sheets = []
     for path in paths:
         timings(path)
         data = json.loads(path.read_text(encoding="utf-8"))
+        if "sheets" in data:
+            from geometry_budget import metrics
+            sheets.append(metrics(data))
         current = signature(data)
         if expected is None:
             expected = current
@@ -38,6 +42,10 @@ def pool(paths, expected=None):
               "adapter_input_and_rig_ms": statistics.mean(actors)/1000}
     for p in (50, 95, 99):
         result[f"p{p}"] = durations[math.ceil(len(durations)*p/100)-1]/1000
+    if sheets:
+        if len(sheets) != len(paths):
+            raise ValueError("Mixed texture arm")
+        result["geometry_runs"] = sheets
     return expected, result
 
 
@@ -88,6 +96,10 @@ if __name__ == "__main__":
                 parser.error("Reference not qualified for complete gameplay")
             qualify(path.parent, args.witnesses.parent / entry["replay"],
                     args.witnesses.parent / entry["reference"], entry["reviewed_sha256"])
+            if "sheets" in current:
+                from geometry_budget import enforce as enforce_geometry
+                enforce_geometry(current, home / entry["geometry"], entry["geometry_sha256"],
+                                 entry["reviewed_sha256"])
     reference, left = pool(args.control)
     _, right = pool(args.trial, reference)
     print(json.dumps({"diagnostic_only": args.diagnostic, "control": left, "trial": right}, indent=2))

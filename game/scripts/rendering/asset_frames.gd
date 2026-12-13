@@ -4,6 +4,31 @@ extends RefCounted
 const MAX_PIXELS := 16 * 1024 * 1024
 const MAX_LAYERS := 16
 const MAX_STEPS := 32768
+# Narrow only the magnified filter footprint. Keep the linear transition
+# centered on the same edge. UVs never move outside the original two taps.
+# The two encodings must use different blend equations.
+static func magnification_filter(premultiplied: bool) -> ShaderMaterial:
+	var shader := Shader.new()
+	var blend := "blend_premul_alpha" if premultiplied else "blend_mix"
+	shader.code = """
+shader_type canvas_item;
+render_mode %s;
+varying vec4 tint;
+void vertex() { tint = COLOR; }
+void fragment() {
+	vec2 p = UV / TEXTURE_PIXEL_SIZE;
+	vec2 width = clamp(fwidth(p), vec2(0.55), vec2(1.0));
+	vec2 center = floor(p) + 0.5;
+	vec2 delta = p - center;
+	vec2 uv = center + sign(delta) * max(vec2(0.0), (abs(delta) - 0.5) / width + 0.5);
+	COLOR = texture(TEXTURE, uv * TEXTURE_PIXEL_SIZE) * tint;
+}
+""" % blend
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	return material
+
+var dining := {}
 var cells := {}
 var assets := {}
 var pixels := 0
@@ -77,6 +102,7 @@ func _clip(source: Dictionary) -> Clip:
 			seen[layer.slot] = true
 			var plane = layer.get("plane","body")
 			if plane not in ["body","reach","foreground"]:return null
+			if layer.slot == "body" and plane != "body":return null
 			var cell: Cell = cells[layer.cell]
 			var attach = layer.get("attach","")
 			if attach not in ["","reach","carry"] or (attach != "" and not cell.anchors.has(attach)):return null
@@ -126,11 +152,20 @@ func load_pack(pack: Dictionary, traffic_only := false) -> bool:
 		image.convert(Image.FORMAT_LA8)
 		if page.cells.is_empty():return false
 		for id in page.cells:
-			if traffic_only and (not id is String or (id != "ring" and not id.begins_with("car/"))):return false
+			if traffic_only and (not id is String or (id != "ring" and not id.begins_with("dining/") and not id.begins_with("car/"))):return false
 			var c = page.cells[id]
 			if not id is String or not c is Dictionary or not c.get("region") is Rect2 or not c.get("pivot") is Vector2:return false
 			if not c.get("pixels_per_unit") is float or not c.get("anchors",{}) is Dictionary:return false
 			if not add_cell(id,texture,image,c.region,c.pivot,c.pixels_per_unit,c.get("anchors",{})):return false
+	if traffic_only:
+		var parts = pack.get("dining",{})
+		if not parts is Dictionary:return false
+		for key in parts:
+			if not key is Array or key.size()!=6 or key[0] not in ["item","chair_back"] or key[1] not in ["table","chair"]:return false
+			if not key[2] is int or not key[3] is String or not key[4] is String or not key[5] is Vector2 or not key[5].is_finite():return false
+			var id = parts[key]
+			if not id is String or not id.begins_with("dining/") or not cells.has(id) or dining.has(key):return false
+			dining[key] = cells[id]
 	for source in pack.assets:
 		if not source is Dictionary or not add_asset(source):return false
 	return true

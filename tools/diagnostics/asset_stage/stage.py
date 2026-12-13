@@ -13,8 +13,8 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-SOURCE="a7e3fc28eda6317d7285814739160bfb59705993"
-PIN="fdaa593e77479eb20d2b2a3730d995e3f8bc3268"
+SOURCE="2ef4b349d2c76d50dedbd2d6405ea691714c82e8"
+PIN="c6f815ba8b4a5eb86fed09ab6a3fd4a50de2a0e9"
 
 
 def git(*args):
@@ -112,7 +112,7 @@ def adapt(src,d,contract):
  p=d/"project.godot"
  p.write_text(p.read_text().replace('run/main_scene="res://main.tscn"','run/main_scene="res://perf_web.tscn"'))
  p=d/'export_presets.cfg'
- p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="candidate.sha,cafe_planes.bin,planes.sha,steam.bin,steam.sha,terrain.json,ground_scene_live.bin,ground_live.bin,dining_live.bin,detail_live.bin,exterior.json,exterior_live.json,ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
+ p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="candidate.sha,traffic.bin,cafe_planes.bin,planes.sha,steam.bin,steam.sha,terrain.json,ground_scene_live.bin,ground_live.bin,dining_live.bin,detail_live.bin,exterior.json,exterior_live.json,ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
  for file in ['illustrated_cafe','directional_character_art']:
   rel=Path('scripts/rendering')/(file+'.gd')
   z=(d/rel).read_text()
@@ -245,6 +245,7 @@ def main():
  parser=argparse.ArgumentParser(description=__doc__)
  parser.add_argument("scratch",type=Path)
  parser.add_argument("arms",nargs="*",default=["bake","V","A","B","C","D","E","M"])
+ parser.add_argument("--texture-pack",action="store_true",help="Export W rings and live traffic with J dining detail after Jbake")
  parser.add_argument("--requests",type=Path,help="Rejected WLLong result for a new WLbake")
  parser.add_argument("--engine",default=os.environ.get("GODOT_BIN","godot"))
  parser.add_argument("--planes",type=Path,help="Trusted compiled #567 wall bundle")
@@ -262,8 +263,10 @@ def main():
   (project/"planes.sha").write_text(hashlib.sha256(args.planes.read_bytes()).hexdigest())
  for scenario in ["import"]+args.arms:
   *variants,arm=scenario.split("_")
-  if set(variants)-set("sheets bundled packets compiled persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
+  if set(variants)-set("sharp sheets bundled packets compiled persistent cast planes zoom pan split reuse unlit clear native nohi nocaps nostrips nodining noland ring photo steam watch fault apron".split()) or {"zoom","pan"}.issubset(variants):
    parser.error("Invalid experiment")
+  if "sheets" in variants and (not {"native","planes"}.issubset(variants) or not (project/"traffic.bin").is_file()):
+   parser.error("sheets requires native, planes and Jbake --texture-pack")
   if "bundled" in variants and "packets" not in variants:
    parser.error("bundled requires packets")
   if "packets" in variants and "compiled" not in variants:
@@ -323,6 +326,13 @@ def main():
    if arm[0] in "WFJG":
     if arm=="Jbake":
      for name in ("detail.bin","dining.bin"):shutil.copyfile(out/name,project/name)
+     if args.texture_pack:
+      with (out/"texture.log").open("wb") as stream:
+       subprocess.run([args.engine,"--headless","--path",str(project),"--quit-after","20",
+                       "--script",str(HERE/"export_traffic.gd"),"--",out/"arch.bin",project/"traffic.bin",
+                       project/"joint.bin",out/"dining.bin"],env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=90,check=True)
+      if "ERROR:" in (out/"texture.log").read_text() or not (project/"traffic.bin").is_file():
+       raise SystemExit("Incomplete live texture export")
     suffix="_live.bin" if arm[1]=="L" else ".bin"
     if arm[0]=="G":
      from sparse import compile_layout
@@ -333,7 +343,8 @@ def main():
     shutil.copyfile(out/"terrain.bin",project/("terrain"+suffix))
     manifest={"res://"+f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in project.glob("terrain*.bin")}
     (project/"terrain.json").write_text(json.dumps(manifest))
-    shutil.copyfile(out/"arch.bin",project/(("ground_scene" if arm[0]=="G" else "joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+suffix))
+    if not (arm=="Jbake" and args.texture_pack):
+     shutil.copyfile(out/"arch.bin",project/(("ground_scene" if arm[0]=="G" else "joint" if arm[0]=="J" else "wide" if arm[0]=="F" else "land"+population)+suffix))
     continue
    shutil.copyfile(out/"arch.bin",project/{"Qbake":"world.bin","QLbake":"shift.bin","Sbake":"small.bin","Hbake":"meal.bin","Lbake":"service.bin"}.get(arm,"arch.bin"))
   elif arm!="import":

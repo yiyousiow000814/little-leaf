@@ -2042,6 +2042,7 @@ var traffic_passes := 0
 var frame_actor_passes := 0
 var frame_item_passes := 0
 var frame_actor_us := 0
+var frame_filter: ShaderMaterial
 var frame_rings := 0
 var frame_geometry := 0
 var frame_legacy := {}
@@ -2084,6 +2085,8 @@ var frame_picker
 var _last_order: Array[int] = []
 var _last_depths := PackedFloat64Array()
 var _last_keys := PackedStringArray()
+var _depth_changed := PackedByteArray()
+var _foreground_slots := {}
 
 # W packed each colour and heading once. The traffic simulation keeps a
 # stable ordered lane array. Parking and rotated vehicles have separate poses.
@@ -2138,10 +2141,14 @@ func painter_order(entities:Array)->Array[int]:
 	# as in persistent_painter. Rebuild on membership or tie ambiguity.
 	var reset := _last_order.size() != entities.size()
 	var moved := false
+	_foreground_slots.clear()
+	_depth_changed.resize(entities.size())
 	_last_depths.resize(entities.size())
 	_last_keys.resize(entities.size())
 	for i in entities.size():
 		var e: Dictionary = entities[i]
+		if e.type == "beverage_foreground":_foreground_slots[e.entry.id] = true
+		_depth_changed[i] = int(_last_depths[i] != e.depth)
 		var key: String = e.tie_key if e.has("tie_key") else str(e.type)+str(e.entry.get("id",0))
 		if _last_keys[i] != key:
 			reset = true
@@ -2156,6 +2163,8 @@ func painter_order(entities:Array)->Array[int]:
 			var j := i
 			while j>0:
 				var prev := _last_order[j-1]
+				# An unchanged tied pair already has the original painter's order.
+				if not _depth_changed[slot] and not _depth_changed[prev]:break
 				if is_equal_approx(_last_depths[slot],_last_depths[prev]) and (_last_depths[slot]!=_last_depths[prev] or _last_keys[slot]==_last_keys[prev]):
 					reset = true
 					break
@@ -2189,6 +2198,10 @@ func _present_layer(key: Array, cell: Frames.Cell, placement: Transform2D):
 		node = native_object_nodes[order]
 	if node.appearance.is_empty():
 		var sprite := RegionSprite.new()
+		# Interactive sprites retain the exact bilinear pick kernel.
+		if key[0] == "road":
+			if frame_filter == null:frame_filter = Frames.magnification_filter(false)
+			sprite.material = frame_filter
 		node.add_child(sprite)
 		node.set_meta(&"frame_sprite",true)
 		node.appearance = [["frame"],null,sprite]
@@ -2251,14 +2264,12 @@ func _frame_item(entity:Dictionary)->bool:
 func _try_frame_item(entity:Dictionary)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var entry: Dictionary = entity.entry
-	if entry.kind == "chair" and not entry.get("preview",false) and _dining_style(entry.id,_drawing_furniture_variant(entry)) == "basic":
-		var rear: bool = entity.type == "chair_back"
-		var part := "chair_back" if rear else "chair_seat"
-		var turn: int = entity.rot if rear else _chair_rotation(entry)
-		var cell = frame_library.cells.get(furniture_art.static_atlas.key(part,turn))
-		if cell != null:
-			_present_layer([part,entry.id],cell,_art_transform)
-			return true
+	if entry.kind in ["table","chair"] and not entry.get("preview",false):
+		var cell = dining_cell(entity)
+		if cell == null:return false
+		_present_layer(["dining",entry.id,entity.type],cell,_art_transform)
+		if entry.kind == "table" and not game.editing:_meal(entry.id)
+		return true
 	var row = frame_inventory.get(entry.id)
 	if row == null or entry.get("preview",false):return false
 	if not row.dynamic or game.editing:
@@ -2267,10 +2278,24 @@ func _try_frame_item(entity:Dictionary)->bool:
 	var layers: Array = _station_layers(entry,row)
 	if layers.is_empty():return false
 	var front: bool = entity.type == "beverage_foreground"
+	var split := _foreground_slots.has(entry.id)
+	if split and not layers.any(func(layer):return layer.plane == "foreground"):return false
 	for layer in layers:
-		if (layer.plane == "foreground") != front:continue
+		if split and (layer.plane == "foreground") != front:continue
 		_present_layer(["item",entry.id,layer.slot],layer.cell,_art_transform)
 	return true
+
+func dining_cell(entity: Dictionary):
+	var entry: Dictionary = entity.entry
+	var rear: bool = entity.type == "chair_back"
+	var turn: int = entry.get("rot",0)
+	if entry.kind == "chair":turn = entity.rot if rear else _chair_rotation(entry)
+	var variant := _drawing_furniture_variant(entry)
+	var style := _dining_style(entry.id,variant)
+	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
+	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
+	if cell != null or entry.kind != "chair" or style != "basic":return cell
+	return frame_library.cells.get(furniture_art.static_atlas.key("chair_back" if rear else "chair_seat",turn))
 
 func frame_pick(screen: Vector2) -> int:
 	_sync_frame_inventory()

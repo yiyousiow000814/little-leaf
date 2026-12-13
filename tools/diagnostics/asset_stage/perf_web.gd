@@ -575,7 +575,7 @@ func run():
  flags.resize(flags.size()-1)
  report["switches"]=Array(flags)
  reuse_enabled="reuse" in flags
- for flag in flags:require(flag in ["sheets","bundled","packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
+ for flag in flags:require(flag in ["sharp","sheets","bundled","packets","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","reuse","nocaps","nostrips","nodining","noland","nohi","native","ring","photo","steam","watch","fault","apron"],"Invalid experiment "+flag)
  wide=job.begins_with("F")
  if job.begins_with("G"):ground_assets=preload("res://ground_assets.gd").new()
  joint_probe=ground_assets!=null or job.begins_with("J")
@@ -1101,6 +1101,9 @@ func prepare():
  if terrain_stage:
   terrain=preload("res://land_view.gd").new()
   if "unlit" in flags:terrain.material.light_mode=CanvasItemMaterial.LIGHT_MODE_UNSHADED
+  if "sharp" in flags:
+   require(premul_parts and not probe and not "unlit" in flags,"Requires premultiplied gameplay textures")
+   terrain.material=preload("res://scripts/rendering/asset_frames.gd").magnification_filter(true)
   if probe:probe.premultiplied=terrain.material
   terrain.install(self,FileAccess.open("res://terrain_live.bin" if service else "res://terrain.bin",FileAccess.READ))
   if "clear" in flags:
@@ -1272,7 +1275,7 @@ func animate(list):
    if row[6] and not overlay:
     var ring=r[17]
     show_part(ring,"ring",Vector2.ZERO)
-    ring.transform=preload("res://scripts/rendering/illustrated_cafe.gd").StaffGroundRing.placement(row[1].origin,clock,row[1].x.length()).scaled_local(Vector2.ONE/40)
+    ring.transform=preload("res://scripts/rendering/illustrated_cafe.gd").StaffGroundRing.placement(row[1].origin,clock,row[1].x.length()).scaled_local(Vector2.ONE/(cells["ring"][3] if cells["ring"].size()==4 else 40.0))
     if world:ring.transform=world.to_world*ring.transform
     t0=Time.get_ticks_usec()
     if full_sort:seq.append([-997,id,ring])

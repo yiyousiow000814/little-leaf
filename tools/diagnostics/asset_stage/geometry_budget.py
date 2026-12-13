@@ -1,0 +1,69 @@
+"""Cost ceilings for independently accepted, complete sprite fixtures only."""
+from hashlib import sha256
+import json
+import math
+from statistics import mean
+
+
+def count(value, minimum=0):
+    if type(value) is not int or value < minimum:
+        raise ValueError("Invalid renderer counter")
+    return value
+
+
+def inventory(values):
+    if not isinstance(values, dict) or any(not isinstance(k, str) or not k.strip() for k in values):
+        raise ValueError("Missing asset identity")
+    return {key: count(v, 1) for key, v in values.items()}
+
+
+def metrics(row):
+    data = row["data"]
+    sheet = row["sheets"]
+    if len(data) != 150 or row["live_frames"] != 150:
+        raise ValueError("Incomplete sprite fixture")
+    result = {}
+    for name, index in (("primitives", 6), ("calls", 5), ("frame_us", 0)):
+        seq = [frame[index] for frame in data]
+        if any(type(n) not in (float, int) or not math.isfinite(n) or n <= 0 for n in seq):
+            raise ValueError("Invalid " + name)
+        if index:
+            result[name] = mean(seq)
+            result[name + "_peak"] = max(seq)
+        else:
+            for p in (50, 95, 99):
+                result[f"p{p}_ms"] = sorted(seq)[math.ceil(p * len(seq)/100)-1]/1000
+    result["actor_dispatch_and_paint_ms"] = count(row["frame_dispatch_us"], 1)/150000
+    result["world_shape_builds"] = count(sheet["world_shape_builds"])
+    for key in ("legacy", "fallbacks"):
+        result[key] = inventory(sheet[key])
+    result["coverage"] = {k: count(sheet[k]) for k in ("actors", "rings", "items", "traffic")}
+    return result
+
+
+def enforce(row, path, digest, reference):
+    raw = path.read_bytes()
+    if sha256(raw).hexdigest() != digest:
+        raise ValueError("Changed renderer budget")
+    budget = json.loads(raw)
+    expected = row["supervision"]
+    if (budget["review"] != "accepted" or budget["reference"] != reference
+            or budget["scenario"] != expected["scenario"] or budget["assets"] != expected["assets"]
+            or budget["camera"] != row["camera_digest"] or budget["adapter"] != row["adapter"]):
+        raise ValueError("Unreviewed or mismatched renderer budget")
+    limits = budget["limits"]
+    for name, actual in metrics(row).items():
+        bound = limits[name]
+        if name == "coverage":
+            if inventory_with_zero(bound) != actual:
+                raise ValueError("Changed sprite coverage")
+        elif name in ("legacy", "fallbacks"):
+            allowed = inventory(bound)
+            if any(n > allowed.get(asset, 0) for asset, n in actual.items()):
+                raise ValueError("Unexpected " + name + " " + repr(actual))
+        elif type(bound) not in (float, int) or not math.isfinite(bound) or actual > bound:
+            raise ValueError(f"Exceeded {name} limit")
+
+
+def inventory_with_zero(values):
+    return {key: count(value) for key, value in values.items()}
