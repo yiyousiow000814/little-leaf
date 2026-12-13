@@ -181,6 +181,10 @@ func run() -> void:
 			push_error("Could not continue a stored machine order from the prior native process (held=%s)" % held)
 			quit(1)
 			return
+	if not await _fox_compare(output, revision):
+		push_error("Could not verify four-way fox walking and standby samples")
+		quit(1)
+		return
 	quit()
 
 
@@ -693,3 +697,226 @@ func _reopen_pickup(game: PickupGame, output: String, revision: String, held: bo
 		and payments == [[1, 200]] and model.served == 1 and model.total_earned == 200
 		and model.coins + model.total_wages_paid == 1240 and model.stored_ids("beverage") == [2]
 		and write_pickup_receipt(folder, revision, game.source, frames, payments))
+
+
+# Original four-way staff route. Only the empty-handed test observer can
+# consume this derived page. No actor metadata is added to the game or save.
+class FoxPreview:
+	const Frames = preload("res://scripts/rendering/asset_frames.gd")
+	const PAGE = "res://tests/fixtures/fox-waiter-straight.png"
+	const DIGEST = "c524b19b4fca9ad510f566a89d037173a0a96f15031005eaf5447f6e160186f1"
+	const MODEL = {"art_species": "test-fox", "role": "waiter", "art_shirt": "uniform"}
+	const FACES = ["FR", "FL", "BR", "BL"]
+	const STEP = .72 / 24.0
+	var bank = Frames.new()
+	var original
+	var tick := 0
+	var distance := 0.0
+	var enabled := false
+	var called := -1
+	var receiver
+	var key := ""
+
+	static func selected(t: int) -> bool:
+		# Two independent, continuous straight sections; do not include or synthesize the turn.
+		return (424 <= t and t <= 489) or (496 <= t and t <= 519) or t == 570
+
+	func load_sheet() -> bool:
+		if FileAccess.get_sha256(PAGE) != DIGEST:
+			return false
+		var cells := {}
+		var directions := []
+		# Each facing has 24 walking frames and a separate authored idle.
+		for face in FACES:
+			var walk := []
+			var clips := {"walking/art_shirt=uniform/role=waiter": {"clock": "stride", "steps": walk}}
+			for i in 25:
+				var name := "%s/%02d" % [face, i]
+				var n := cells.size()
+				var pos := Vector2(n % 10, floori(n / 10.0)) * 224
+				cells[name] = {"region": Rect2(pos, Vector2(224, 224)), "pivot": Vector2(112, 168), "pixels_per_unit": 2.0}
+				var frame := {"duration": STEP, "layers": [{"slot": "body", "cell": name}]}
+				if i == 24:
+					clips["idle"] = {"clock": "progress", "steps": [frame]}
+					clips["standby/art_shirt=uniform/role=waiter"] = clips["idle"]
+				else:
+					walk.append(frame)
+			directions.append(clips)
+		var page := {"png": FileAccess.get_file_as_bytes(PAGE), "cells": cells}
+		var actor := {"id": MODEL.art_species, "version": 1, "footprint": Vector2i.ONE, "directions": directions}
+		if not bank.load_pack({"format": 1, "pages": [page], "assets": [actor]}):
+			return false
+		for turn in 4:
+			for i in 25:
+				var parts = bank.actor_layers(MODEL, true, turn >= 2, turn % 2 == 1,
+						"walking" if i < 24 else "standby", i < 24, false, "none", 0., (i + .5) * STEP, 0.)
+				if parts.size() != 1 or parts[0].cell != bank.cells["%s/%02d" % [FACES[turn], i]]:
+					return false
+		return bank.actor_layers(MODEL, true, false, false, "walking", true, false, "drink", 0., 0., 0.).is_empty()
+
+	func draw(artist, at, species, back, moving, phase, staff, profile, settings):
+		if (not selected(tick) or not staff or settings.role != "waiter" or species != 1 or profile
+				or at != Vector2.ZERO or settings.payload != "none" or settings.tool != "none"
+				or settings.get("reach_overlay", false) or settings.get("hide_reach", false)
+				or settings.has("outfit") or settings.has("headwear") or artist.capture_render_contacts):
+			return original.draw(artist, at, species, back, moving, phase, staff, profile, settings)
+		var person = artist.game.staff_states[1]
+		var mirror: bool = settings.mirror < 0
+		var face = FACES[(2 if back else 0) + int(mirror)]
+		var expected = ("FR" if tick < 496 else "FL") if moving else "BR"
+		if (face != expected or moving != (tick < 570) or settings.action != ("walking" if moving else "standby")
+				or not person.on_duty or person.job_kind != "" or person.art_contact or artist.game.wall_detail
+				or person.has("art_species") or person.has("art_shirt")):
+			return original.draw(artist, at, species, back, moving, phase, staff, profile, settings)
+		called = tick
+		receiver = artist.native_draw_target
+		if not enabled:
+			return original.draw(artist, at, species, back, moving, phase, staff, profile, settings)
+		var parts = bank.actor_layers(MODEL, true, back, mirror, settings.action, moving, false, "none", 0., distance + STEP / 2., 0.)
+		key = "%s/%02d" % [face, posmod(roundi(distance / STEP), 24) if moving else 24]
+		if parts.size() != 1 or parts[0].cell != bank.cells[key]:
+			called = -1
+			return original.draw(artist, at, species, back, moving, phase, staff, profile, settings)
+		var cell = parts[0].cell
+		var rect: Rect2 = cell.bounds
+		# The walk cycle is rooted at the actual foot, not the upper-body lead.
+		if moving:
+			var pos = artist._render_position("staff_1", person.pos)
+			rect.position += (artist.iso(person.pos.x, person.pos.y) - artist.iso(pos.x, pos.y)) / (artist.ui_scale * artist.zoom)
+		# The four faces are individually authored. Cancel the parent's reflection once.
+		var prior = artist._art_transform
+		if mirror:
+			artist._set_art_matrix(prior.scaled_local(Vector2(-1, 1)))
+		artist.art_draw_texture_rect_region(cell.texture, rect, cell.region)
+		if mirror:
+			artist._set_art_matrix(prior)
+		# Empty hands only. No hand-contact or grip qualification.
+		return {"near_hand": Vector2.ZERO, "carry": Vector2.ZERO}
+
+	func visible(target: Vector2) -> bool:
+		if (called != tick or not is_instance_valid(receiver) or not receiver.is_visible_in_tree()
+				or receiver.painted_revision != receiver.paint_revision):
+			return false
+		if not enabled:
+			return true
+		if receiver.shape_cursor != 1:
+			return false
+		var shape = receiver.shapes[0]
+		var cell = bank.cells[key]
+		var xf = shape.get_global_transform_with_canvas()
+		return (shape.is_visible_in_tree() and shape.draw_method == &"draw_texture_rect_region"
+				and shape.painted_revision == shape.paint_revision and shape.draw_arguments[0] == cell.texture
+				and shape.draw_arguments[2] == cell.region and xf.determinant() > 0
+				and (xf * (shape.draw_arguments[1].position - cell.bounds.position)).distance_to(target) < .002)
+
+
+func _fox_draw_tick(view) -> void:
+	view.queue_redraw()
+	await RenderingServer.frame_post_draw
+	await process_frame
+
+
+func _fox_screen(file: String, point: Vector2) -> Dictionary:
+	var image := root.get_texture().get_image()
+	if image == null or image.get_size() != Vector2i(1360, 880):
+		return {}
+	var area := Rect2i(Vector2i(point.round()) - Vector2i(88, 120), Vector2i(176, 160))
+	if not Rect2i(Vector2i.ZERO, image.get_size()).encloses(area):
+		return {}
+	var detail := file.get_basename() + "-detail.png"
+	if image.save_png(file) != OK or image.get_region(area).save_png(detail) != OK:
+		return {}
+	return {"file": file.get_file(), "sha256": FileAccess.get_sha256(file), "draw": Engine.get_frames_drawn(),
+			"detail": detail.get_file(), "detail_sha256": FileAccess.get_sha256(detail), "crop": [area.position.x, area.position.y, 176, 160]}
+
+
+func _fox_pass(game: PickupGame, observer: FoxPreview, folder: String) -> Array:
+	seed(540)
+	root.size = Vector2i(1360, 880)
+	root.add_child(game)
+	var view = game.illustration
+	game.set_process(false)
+	view.set_process(false)
+	game.tutorial.set_process(false)
+	for frame in 8:
+		await process_frame
+	game._update_ui()
+	view.update_projection()
+	if (game.save_recovery_blocked or not game.save_writes_suppressed or game.model.loaded_save_version != 17
+			or game.fresh_start or game.cafe_intro.active or game.staff_states[1].role != "waiter"
+			or game.staff_states.filter(func(s): return s.role == "waiter").size() != 1):
+		return []
+	observer.original = view.directional_character
+	view.directional_character = observer
+	view.update_motion(0.)
+	var name := "preview" if observer.enabled else "original"
+	var rows := []
+	var previous: Vector2 = game.staff_states[1].pos
+	for tick in range(1, 571):
+		game._process(1. / 60.)
+		view._process(1. / 60.)
+		var actor = game.staff_states[1]
+		var step: Vector2 = actor.pos - previous
+		observer.tick = tick
+		observer.distance += previous.distance_to(actor.pos)
+		previous = actor.pos
+		if not FoxPreview.selected(tick):
+			if tick % 48 == 0 or tick == 491:
+				await process_frame
+			continue
+		var velocity := Vector2(.03, 0) if tick < 496 else (Vector2(0, .03) if tick < 570 else Vector2.ZERO)
+		if not step.is_equal_approx(velocity) or game.paused or game.editing or game.model.coins != 990:
+			return []
+		await _fox_draw_tick(view)
+		var anchor = actor.pos if tick < 570 else view._render_position("staff_1", actor.pos)
+		var point: Vector2 = view.get_global_transform_with_canvas() * view.iso(anchor.x, anchor.y)
+		if not observer.visible(point):
+			push_error("Unbound fox frame: %s at %d" % [name, tick])
+			return []
+		var image := _fox_screen(folder.path_join("%s-%d.png" % [name, tick]), point)
+		if image.is_empty():
+			return []
+		rows.append({"tick": tick, "world": _pair(actor.pos), "foot": _pair(point), "action": actor.art_action,
+				"origin": _pair(view.origin), "zoom": view.zoom, "ui_scale": view.ui_scale, "balance": game.model.coins,
+				"cell": observer.key, "order": observer.receiver.draw_order, "capture": image})
+	view.directional_character = observer.original
+	return rows
+
+
+func _fox_compare(output: String, revision: String) -> bool:
+	var source := FileAccess.get_sha256(PICKUP_SAVE)
+	var folder := output.path_join("fox-four-way")
+	if (source != "649b481dcab196779937afecae425c8e21715f9c7cd9e2806f73d473e9582fba"
+			or DirAccess.make_dir_absolute(folder) != OK):
+		return false
+	var cases := []
+	for enabled in [false, true]:
+		var observer := FoxPreview.new()
+		observer.enabled = enabled
+		if enabled and not observer.load_sheet():
+			return false
+		var sample := PickupGame.new()
+		var rows := await _fox_pass(sample, observer, folder)
+		await _dispose_game(sample)
+		if rows.size() != 91 or FileAccess.get_sha256(PICKUP_SAVE) != source:
+			return false
+		cases.append(rows)
+	for i in cases[0].size():
+		var before = cases[0][i]
+		var after = cases[1][i]
+		for field in ["tick", "world", "foot", "action", "origin", "zoom", "ui_scale", "balance", "order"]:
+			if before[field] != after[field]:
+				return false
+		if before.capture.detail_sha256 == after.capture.detail_sha256:
+			return false
+	var receipt := FileAccess.open(folder.path_join("readback.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "source": source, "page": FoxPreview.DIGEST,
+			"staff_index": 1, "display": DisplayServer.get_name(), "viewport": [1360, 880],
+			"original": cases[0].filter(func(row): return row.tick in [444, 508, 570]),
+		"preview": cases[1].filter(func(row): return row.tick in [444, 508, 570]),
+		"motion": {"ticks_per_second": 60, "inclusive": [[424, 489], [496, 519]],
+			"original": cases[0].slice(0, -1), "preview": cases[1].slice(0, -1)}}, "  "))
+	receipt.close()
+	return true
