@@ -886,6 +886,7 @@ func run():
   art.traffic_passes=0
   art.frame_actor_passes=0
   art.frame_item_passes=0
+  report["installed_start"]=[art.layout_builds,art.fixed_binds,art.live_ticks,art.dirty_updates]
   art.kitchen_passes.clear()
  var data=[]
  var alloc=Performance.get_monitor(Performance.OBJECT_COUNT)
@@ -963,6 +964,7 @@ func run():
   await layout.lifecycle()
  if "sheets" in flags:
   require(art.frame_library!=null and art.traffic_passes>0 and not art.bundled,"Inactive atlas layers")
+  report["installed_end"]=[art.layout_builds,art.fixed_binds,art.live_ticks,art.dirty_updates,art.fixed_nodes.size()]
   report["sheets"]={"stations":art.kitchen_passes,"poses":art.frame_pose_calls,"pose_layers":art.frame_pose_layers,"legacy":art.frame_legacy,"world_shape_builds":art.frame_geometry,"rings":art.frame_rings,"traffic":art.traffic_passes,"actors":art.frame_actor_passes,"items":art.frame_item_passes,"builds":art.frame_builds,"binds":art.frame_binds,"sorts":art.frame_sorts,"fallbacks":art.frame_fallbacks}
   report["frame_dispatch_us"]=art.frame_actor_us
  if "native" in flags:

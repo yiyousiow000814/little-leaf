@@ -10,7 +10,7 @@ import statistics
 TARGETS = {
     "main": "_process _tick_live_service _animate_staff _update_people",
     "rendering/illustrated_cafe": "update_motion item _sink_dishes _station_payloads",
-    "rendering/asset_cafe": "_draw _paint_native_character character _frame_actor _frame_item _draw_wall_slice painter_order _begin_drawing_lookups _present_layer _assign_resident",
+    "rendering/asset_cafe": "_draw _present_live _paint_native_character character _frame_actor _frame_item _draw_wall_slice painter_order _begin_drawing_lookups _present_layer _assign_resident",
     "rendering/cafe_native_draw_node": "_draw configure submit_shape",
     "rendering/asset_terrain": "update",
     "world/ambient_road_traffic": "draw",

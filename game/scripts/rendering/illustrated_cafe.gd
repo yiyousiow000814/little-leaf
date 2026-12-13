@@ -379,7 +379,19 @@ func _process(delta):
 		motion_delta=game.cafe_intro.motion_delta(delta)
 		if game.save_recovery_blocked or (game.compact_ui!=null and game.compact_ui.viewport_too_small):motion_delta=0.0
 	update_motion(motion_delta)
+	if frame_library!=null and _live_supported():
+		# Camera controllers and input can still run later in this tick.
+		# Submit once after processing, before CanvasItem draws are flushed.
+		_present_live.call_deferred()
+		return
 	if not use_idle_retention or render_idle.needs_redraw(self):queue_redraw()
+
+func _live_supported()->bool:
+	return false
+
+func _present_live()->void:
+	pass
+
 func _update_street_pedestrians(delta:float):
 	if not is_instance_valid(game):return
 	var active=not game.editing and not game.paused and not game.save_recovery_blocked
@@ -1407,6 +1419,54 @@ func _draw():
 		var meal_offset=_meal_chair_offset(entry)
 		if not _render_anchor_visible(iso(entry.x+.5+meal_offset.x,entry.z+.5+meal_offset.y)):continue
 		append_furniture_layers(entities,entry,meal_offset)
+	_append_people(entities,show_service)
+	_paint_rows(entities,show_service,wall_queries)
+	if ground_occlusion_start>=0 and canvas_stream.active and use_native_object_nodes:ground_occlusion_end=canvas_stream.cursor
+	if game.editing and game.build_tools!=null:
+		game.build_tools.draw_wall_selection(self)
+		for opening in openings:
+			if int(opening.id)==game.build_tools.opening_source_id:OpeningArt.selection_outline(self,opening)
+	if show_objects and game.build_tools!=null:game.build_tools.paint_stroke.draw_walls(self)
+	# Plot boards are editing affordances. Keep their ground anchors centered
+	# inside the actual purchase boundary and readable over retained foliage.
+	if game.editing and game.model.has_method("expansion_parcels"):
+		for parcel in game.model.expansion_parcels():
+				if not parcel.owned and parcel.visible:_parcel_sign(parcel)
+	# Do not expose the presentation offset to resize anchoring or input projection.
+	origin = gameplay_origin+camera_translation
+	# Simulation, picking and visibility queries outside _draw use projected
+	# screen coordinates. Restore the matching view after local-space painting.
+	_warmup_view = gameplay_view
+	_presentation_offset = intro_offset if use_retained_presentation else Vector2.ZERO
+	art_transform(Vector2.ZERO)
+	_finish_native_objects()
+	canvas_stream.finish()
+	character_pick_geometry.drawing(self)
+	_finish_drawing_lookups()
+	playtest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0
+
+# Body and reach are independent painter passes. The resident artist
+# supplies stable rows while the reference artist borrows none.
+var _people_pool:Variant=null
+
+func _add_person(entities:Array,key:String,entry:Dictionary,depth:float,anchor:Vector2,index:int,split:bool,overlay:bool):
+	var identity=key+"/hand" if overlay else key
+	var row:Dictionary={} if _people_pool==null else _people_pool.get(identity,{})
+	if row.is_empty():
+		row={"type":"guest" if index<0 else "staff","motion_key":key,"entry":entry,"depth":depth,"anchor":anchor}
+		if overlay:row.reach_overlay=true
+		else:row.hide_reach=split
+		if index>=0:row.index=index
+		if _people_pool!=null:_people_pool[identity]=row
+	else:
+		if not is_same(row.entry,entry):row.entry=entry
+		if row.depth!=depth:row.depth=depth
+		if row.anchor!=anchor:row.anchor=anchor
+		if not overlay and row.hide_reach!=split:row.hide_reach=split
+	if _people_pool!=null:row.seen=canvas_stream.frame_id
+	entities.append(row)
+
+func _append_people(entities:Array,show_service:bool):
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
@@ -1422,8 +1482,8 @@ func _draw():
 			var surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
 			# Keep the torso behind the table, but its spoon above the real dish.
 			var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
-			entities.append({"depth":body_depth,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"hide_reach":split})
-			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"reach_overlay":true})
+			_add_person(entities,motion_key,guest,body_depth,anchor,-1,split,false)
+			if split:_add_person(entities,motion_key,guest,surface_depth+.02,anchor,-1,split,true)
 	for i in range(game.staff_states.size()):
 		if not show_service:break
 		var staff=game.staff_states[i]
@@ -1439,18 +1499,21 @@ func _draw():
 		var interacting=visual_action in ["cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
 		var split=interacting and body_depth<target_depth
-		entities.append({"depth":body_depth,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"hide_reach":split})
+		_add_person(entities,motion_key,staff,body_depth,anchor,i,split,false)
 		if split:
 			# Torso remains behind the cabinet. Its reaching forearm and held
 			# order are above the actual worktop, not painted underneath it.
-			entities.append({"depth":target_depth+.02,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"reach_overlay":true})
+			_add_person(entities,motion_key,staff,target_depth+.02,anchor,i,split,true)
 			if game.model.service_kind(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
-	var order=painter_order(entities)
+
+func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=null):
+	var order=painter_order(entities) if slots==null else slots
 	for slot in order:
 		var e:Dictionary=entities[slot]
+		if slots!=null:canvas_stream.cursor=e.order
 		if e.type=="scenery_tree":
 			_draw_depth_tree(e)
 			continue
@@ -1606,29 +1669,7 @@ func _draw():
 			if e.type=="guest" and ground_occlusion_start>=0:
 				canvas_stream.cursor = maxi(canvas_stream.cursor, symbol_end)
 			art_transform(Vector2.ZERO)
-	if ground_occlusion_start>=0 and canvas_stream.active and use_native_object_nodes:ground_occlusion_end=canvas_stream.cursor
-	if game.editing and game.build_tools!=null:
-		game.build_tools.draw_wall_selection(self)
-		for opening in openings:
-			if int(opening.id)==game.build_tools.opening_source_id:OpeningArt.selection_outline(self,opening)
-	if show_objects and game.build_tools!=null:game.build_tools.paint_stroke.draw_walls(self)
-	# Plot boards are editing affordances. Keep their ground anchors centered
-	# inside the actual purchase boundary and readable over retained foliage.
-	if game.editing and game.model.has_method("expansion_parcels"):
-		for parcel in game.model.expansion_parcels():
-				if not parcel.owned and parcel.visible:_parcel_sign(parcel)
-	# Do not expose the presentation offset to resize anchoring or input projection.
-	origin = gameplay_origin+camera_translation
-	# Simulation, picking and visibility queries outside _draw use projected
-	# screen coordinates. Restore the matching view after local-space painting.
-	_warmup_view = gameplay_view
-	_presentation_offset = intro_offset if use_retained_presentation else Vector2.ZERO
-	art_transform(Vector2.ZERO)
-	_finish_native_objects()
-	canvas_stream.finish()
-	character_pick_geometry.drawing(self)
-	_finish_drawing_lookups()
-	playtest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0
+
 func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
 	# Direct edits may mutate an existing Array/Dictionary; own exact snapshots.
 	if _wall_manifest_queries != null and walls == _wall_manifest_walls and attachments == _wall_manifest_attachments:

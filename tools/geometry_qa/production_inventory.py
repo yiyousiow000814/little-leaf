@@ -46,7 +46,7 @@ REVIEWED_BLOBS = {
     # #557 optional consumers of existing artwork. Registration identifies
     # the exact implementations, without inferring new content or coverage.
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "c4c118cf7eb4bb59c8eaca1daf9c2485e2d03edb",
+    RENDERING + "asset_cafe.gd": "9f61442f85e501159b197bff1c9428213cf1cdc6",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
@@ -95,7 +95,7 @@ NATIVE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6
 FURNITURE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "6c79538b0d36627aa8b940b53637ffbe48459468"}
 # #557 separates the front tap pass without changing the appliance geometry.
 SLOT_REVISION = "395385078d62386bccc488267fb68c5bd57fc610"
-SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "94251ecef0320a5805601333df858c347f749714"}
+SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "d3c941eecf45ad058149a2f0bf324ce968952469"}
 SLOT_REVISIONS = {
     FURNITURE_SLOT_BLOBS[VIEW]: "b3478b6f32efc1d638e58faa0742eb1d4a60e2b1",
     EXTENSION_BLOBS[VIEW]: EXTENSION_REVISION,

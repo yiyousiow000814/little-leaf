@@ -118,7 +118,7 @@ def adapt(src,d,contract):
   z=(d/rel).read_text()
   if file=='illustrated_cafe':
    i=z.index('\tfor guest in game.model.customers:',z.index('# Admission and painting share'))
-   j=z.index('\tvar order=painter_order(entities)',i)
+   j=z.index('func _paint_rows(',i)
    k=z.index('\t\t\tvar d=e.entry\n\t\t\tvar key:',j)
    l=z.index('\t\t\t_native_indoor_guest_call=false',k)
    live=z[i:j]+'\tfor e in entities:\n\t\tif not e.has("motion_key"):continue\n\t\tcurrent_actor=e\n'+'\n'.join(x[1:] for x in z[k:l].splitlines())+'\n'

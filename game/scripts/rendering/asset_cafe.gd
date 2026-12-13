@@ -277,6 +277,8 @@ static func create(digest: String):
 	return candidate
 
 func _draw() -> void:
+	if live_world and _live_supported():return
+	_drop_world()
 	_select_layout()
 	traffic_cursor = 0
 	if frame_library != null and is_instance_valid(game):
@@ -1190,13 +1192,13 @@ func _release_absent():
 	if frame_library != null:
 		for slot in anonymous.keys():
 			var owner = anonymous[slot]
-			if owner.generation >= canvas_stream.frame_id - 60:continue
+			if fixed_nodes.has(owner) or owner.generation >= canvas_stream.frame_id - 60:continue
 			anonymous.erase(slot)
 			if native_object_nodes.get(slot) == owner:native_object_nodes.erase(slot)
 			owner.queue_free()
 	for key in residents.keys():
 		var node = residents[key]
-		if node.generation >= canvas_stream.frame_id - 60:
+		if fixed_nodes.has(node) or node.generation >= canvas_stream.frame_id - 60:
 			continue
 		if native_object_nodes.get(node.draw_order) == node:
 			native_object_nodes.erase(node.draw_order)
@@ -2060,6 +2062,9 @@ var has_rugs := false
 func _index_presentation_items(cells: Variant = null) -> Dictionary:
 	if (not bundled and frame_library == null) or game.editing:
 		return super._index_presentation_items(cells)
+	if live_world and layout_revision==game.model.revision and layout_model==game.model:
+		if cells!=null:cells.merge(chair_cells)
+		return item_index
 	var items: Array = game.model.items
 	var current := items.size() == item_rows.size() and not item_rows.is_empty()
 	if current:
@@ -2316,10 +2321,16 @@ func _sync_frame_inventory():
 	if frame_model == model and frame_revision == model.revision:return
 	frame_model = model
 	frame_revision = model.revision
-	frame_inventory.clear()
-	dining_inventory.clear()
-	waiting_poses.clear()
-	for entry in model.items:
+	if live_world and layout_model==model and layout_revision!=model.revision:
+		for id in changed_items:
+			frame_inventory.erase(id)
+			dining_inventory.erase(id)
+	else:
+		frame_inventory.clear()
+		dining_inventory.clear()
+		waiting_poses.clear()
+	for entry in (changed_items.values() if live_world and layout_model==model and layout_revision!=model.revision else model.items):
+		if entry==null:continue
 		var kind: String = entry.kind
 		var asset = frame_library.assets.get(kind)
 		if asset == null or model._catalog_slot(kind) < 0 or asset.footprint != model.furniture_size(kind):continue
@@ -2509,7 +2520,7 @@ func _try_frame_item(entity:Dictionary)->bool:
 		if cell == null:return false
 		if entity.has("binding"):_present_layer(entity.binding,cell,_art_transform)
 		else:_present_layer(["dining",entry.id,entity.type],cell,_art_transform)
-		if entry.kind == "table" and not game.editing:_meal(entry.id)
+		if entry.kind == "table" and not game.editing and not live_world:_meal(entry.id)
 		return true
 	var row = frame_inventory.get(entry.id)
 	if entry.get("preview",false):return false
@@ -2812,7 +2823,9 @@ func _present_station(entry:Dictionary, pass_name:String):
 	var front := pass_name == "beverage_foreground"
 	var kind: String = entry.kind
 	kitchen_passes[kind] = int(kitchen_passes.get(kind,0))+1
-	for part in kitchen_order[kind][kitchen_turn]:
+	var effects=station_effects.get(kitchen_id) if not front else null
+	for part in (effects if effects!=null else kitchen_order[kind][kitchen_turn]):
+		if effects!=null:canvas_stream.cursor=effects[part]
 		if front and part not in ["beverage_machine","beverage_accessories"]:continue
 		match part:
 			"heat":
@@ -2828,6 +2841,7 @@ func _present_station(entry:Dictionary, pass_name:String):
 				var key: String = furniture_art.static_atlas.key(part,kitchen_turn)
 				_kitchen_sprite(("front/" if front else "base/")+part,key)
 	if kind == "sink" and not game.editing:
+		if effects!=null:canvas_stream.cursor=furniture_rows[kitchen_id][0].order+3072
 		kitchen_sink = true
 		_sink_dishes(kitchen_id)
 		kitchen_sink = false
@@ -2915,3 +2929,380 @@ void fragment(){
 	if not sprite.has_meta(&"opening") or sprite.get_meta(&"opening") != opening:
 		sprite.set_meta(&"opening",opening)
 		sprite.material.set_shader_parameter("basin",opening*sprite.transform)
+
+# Each installed layer owns a permanent painter position. The open interval
+# following it belongs to live actors, their reach passes and payloads.
+const WORLD_BASE := 1048576
+const BAND := 1048576
+var live_world := false
+var layout_model
+var layout_revision := -1
+var fixed_nodes := {}
+var fixed_camera := Transform2D.IDENTITY
+var world_rows := []
+var furniture_rows := {}
+var station_rows := []
+var station_effects := {}
+var layout_items := {}
+var layout_shell := []
+var changed_items := {}
+var static_owners := {}
+var street_rows := []
+var bus_orders := []
+var live_rows_buffer := []
+var actor_rows := {}
+var live_ticks := 0
+var layout_builds := 0
+var dirty_updates := 0
+var fixed_binds := 0
+var world_queries
+var guest_dining := {}
+var dirty_items := {}
+var active_chairs := {}
+var world_materials := []
+
+func _live_supported()->bool:
+	return frame_library != null and persistent and is_instance_valid(game) and icon_kind=="" and use_command_retention and use_retained_geometry and use_native_object_nodes and use_retained_presentation and use_batched_ground and use_background_cache and not game.editing and not game.wall_detail and not objects_hidden() and (game.cafe_intro==null or not game.cafe_intro.active) and (game.interaction==null or not game.interaction.preview_active) and material==null and not use_parent_material and clip_children==CanvasItem.CLIP_CHILDREN_DISABLED and get_global_transform_with_canvas()==Transform2D.IDENTITY and self_modulate==Color.WHITE and modulate==Color.WHITE
+
+func _drop_world():
+	if not live_world:return
+	for node in fixed_nodes:node.hide()
+	fixed_nodes.clear()
+	actor_rows.clear()
+	world_rows.clear()
+	station_rows.clear()
+	station_effects.clear()
+	layout_items.clear()
+	layout_shell.clear()
+	changed_items.clear()
+	static_owners.clear()
+	furniture_rows.clear()
+	street_rows.clear()
+	bus_orders.clear()
+	guest_dining.clear()
+	active_chairs.clear()
+	dirty_items.clear()
+	layout_revision = -1
+	layout_model = null
+	world_queries = null
+	live_world = false
+
+func _install_station(row:Dictionary):
+	var entry:Dictionary=row.entry
+	station_rows.append(row)
+	if not kitchen_ready or entry.kind not in kitchen_order or frame_inventory.has(entry.id):return
+	kitchen_id=entry.id
+	kitchen_turn=posmod(entry.rot,4)
+	var effects={}
+	station_effects[entry.id]=effects
+	art_transform(iso(entry.x+.5,entry.z+.5),0,Vector2.ONE*ui_scale*zoom)
+	var order:int=row.order
+	for part in kitchen_order[entry.kind][kitchen_turn]:
+		if part in ["heat","payload","stove_pan"]:
+			effects[part]=order
+		else:
+			canvas_stream.cursor=order
+			_kitchen_sprite("base/"+part,furniture_art.static_atlas.key(part,kitchen_turn))
+		order+=128
+	kitchen_id=-1
+	art_transform(Vector2.ZERO)
+
+func _world_camera()->Transform2D:
+	return Transform2D(0,Vector2.ONE*ui_scale*zoom,0,origin+_presentation_offset)
+
+func _pin_nodes(start:int, shapes:int, owners:Array):
+	# Detach from the one-frame visibility sweep. Keep the very same nodes
+	# and world transforms in the hit-test maps and scene-tree draw order.
+	var inverse := _world_camera().affine_inverse()
+	for pair in [[_next_objects,start],[_next_shapes,shapes]]:
+		var pending:Array=pair[0]
+		for n in range(pair[1],pending.size()):
+			var node=pending[n]
+			fixed_nodes[node]=inverse*node.transform
+			if node not in owners:owners.append(node)
+		pending.resize(pair[1])
+
+func _bus_gap():
+	bus_orders.append(canvas_stream.cursor)
+	canvas_stream.cursor+=4096
+
+func _before_world(a:Dictionary,b:Dictionary)->bool:
+	return a.depth<b.depth if not is_equal_approx(a.depth,b.depth) else a.sort_key<b.sort_key
+
+func _install_world():
+	layout_builds+=1
+	layout_model=game.model
+	layout_revision=game.model.revision
+	_select_layout()
+	render_wall_attachments=game.model.wall_attachments
+	_refresh_installed_wall_manifest(game.model.built_walls,render_wall_attachments)
+	world_queries=_wall_manifest_queries
+	ground_art.prepare(game.model)
+	var view=_warmup_view
+	# The scene tree will cull installed nodes after pan and zoom.
+	_warmup_view=Rect2(-100000,-100000,200000,200000)
+	Neighborhood.draw_props(self,_bus_gap,_bus_gap)
+	canvas_stream.cursor=20000
+	ground_art.draw_floor(self)
+	for opening in world_queries.apertures:OpeningArt.entrance_mat(self,opening)
+	_draw_ground_rugs(game.model.items)
+	canvas_stream.cursor=60000
+	for opening in world_queries.apertures:OpeningArt.threshold(self,opening)
+	_scenery_tree(Vector2(13.5,-.5),1.10)
+	_pin_nodes(0,0,[])
+	for tree in Neighborhood.TREES:
+		var ground:Vector2=tree.ground
+		if not _scenery_tree_visible_at(ground):continue
+		var row={"depth":ground.x+ground.y,"type":"scenery_tree","entry":{"id":str(ground)},"tree_id":tree.id,"position":ground,"scale":tree.scale,"variant":tree.variant}
+		if tree.occlusion=="street":street_rows.append(row)
+		else:world_rows.append(row)
+	world_rows.append({"depth":26.0,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.5,11.5),"scale":.78,"variant":"oak"})
+	world_rows.append_array(_wall_manifest_entries)
+	for entry in game.model.items:
+		if entry.kind=="rug":continue
+		var parts=[]
+		append_furniture_layers(parts,entry,_meal_chair_offset(entry))
+		furniture_rows[entry.id]=parts
+		world_rows.append_array(parts)
+	for row in world_rows:row.sort_key=str(row.type)+str(row.entry.get("id",0))
+	world_rows.sort_custom(_before_world)
+	for n in world_rows.size():
+		var row:Dictionary=world_rows[n]
+		row.order=WORLD_BASE+(n+1)*BAND
+		_install_row(row)
+	layout_shell=_shell_state().duplicate(true)
+	for entry in game.model.items:layout_items[entry.id]=entry.duplicate(true)
+	_warmup_view=view
+	fixed_camera=_world_camera()
+
+func _install_row(row:Dictionary):
+	var owners=[]
+	if row.type in ["item","chair_back"]:
+		if not static_owners.has(row.entry.id):static_owners[row.entry.id]=[]
+		owners=static_owners[row.entry.id]
+	var binds=frame_binds
+	if row.type=="item" and row.entry.kind in ["register","sink","stove","beverage","counter"]:
+		_install_station(row)
+	else:_paint_rows([row],true,world_queries,[0])
+	fixed_binds+=frame_binds-binds
+	_pin_nodes(0,0,owners)
+
+func _shell_state()->Array:
+	var m=game.model
+	return [m.built_walls,m.wall_attachments,m.floor_finishes,m.owned_parcels,m.width,m.depth,m.dining_sets,m.parking_owned]
+
+func _find_changes():
+	# A model revision may only be a payroll or service notification.
+	# Diff the placement snapshot once on notification, never on movement.
+	if layout_shell!=_shell_state():
+		_drop_world()
+		return
+	var remaining=layout_items.duplicate()
+	for entry in game.model.items:
+		var id=entry.id
+		remaining.erase(id)
+		if layout_items.get(id)==entry and is_same(item_index.get(id),entry):continue
+		if entry.kind=="rug" or layout_items.get(id,{}).get("kind")=="rug":
+			_drop_world()
+			return
+		changed_items[id]=entry
+	for id in remaining:
+		if remaining[id].kind=="rug":
+			_drop_world()
+			return
+		changed_items[id]=null
+
+func _insert_row(row:Dictionary, prior_order:int=-1)->bool:
+	row.sort_key=str(row.type)+str(row.entry.get("id",0))
+	var pos=world_rows.bsearch_custom(row,_before_world)
+	var lower:int=world_rows[pos-1].order if pos else WORLD_BASE
+	var upper:int=world_rows[pos].order if pos<world_rows.size() else lower+BAND*2
+	row.order=prior_order if prior_order>lower and prior_order<upper else (lower+upper)>>1
+	if mini(row.order-lower,upper-row.order)<131072:return false
+	world_rows.insert(pos,row)
+	_install_row(row)
+	dirty_updates+=1
+	return true
+
+func _apply_changes():
+	layout_revision=game.model.revision
+	for id in changed_items:
+		for node in static_owners.get(id,[]):
+			node.hide()
+			fixed_nodes.erase(node)
+		static_owners.erase(id)
+		station_effects.erase(id)
+		for row in furniture_rows.get(id,[]):
+			world_rows.erase(row)
+			station_rows.erase(row)
+		furniture_rows.erase(id)
+		layout_items.erase(id)
+		dirty_updates+=1
+	for id in changed_items:
+		var entry=changed_items[id]
+		if entry==null:continue
+		layout_items[id]=entry.duplicate(true)
+		var parts=[]
+		append_furniture_layers(parts,entry,_meal_chair_offset(entry))
+		furniture_rows[id]=parts
+		for row in parts:
+			if not _insert_row(row):
+				_drop_world()
+				return
+	changed_items.clear()
+
+func _move_world():
+	var camera:=_world_camera()
+	var changed:=fixed_camera!=camera
+	var picking:bool=character_pick_geometry.query_active()
+	if changed or picking:
+		for node in fixed_nodes:
+			if changed:node.transform=camera*fixed_nodes[node]
+			if picking:node.generation=canvas_stream.frame_id
+		fixed_camera=camera
+
+func _refresh_dining():
+	# Observe occupants, never scan empty seats. A changing docking offset
+	# dirties only the seat. A changed table pairing can also move the vase.
+	var occupants={}
+	for guest in game.model.customers:
+		var seated:bool=guest.get("seated",false) or seat_blends.get(int(guest.id),0.0)>.01
+		var state=[guest.chair_id,guest.table_id,seated,guest.phase=="eating"]
+		var old=guest_dining.get(guest.id)
+		if state!=old:
+			if old!=null:
+				dirty_items[old[0]]=true
+				dirty_items[old[1]]=true
+			dirty_items[state[0]]=true
+			dirty_items[state[1]]=true
+		occupants[guest.id]=state
+	for id in guest_dining:
+		if not occupants.has(id):
+			dirty_items[guest_dining[id][0]]=true
+			dirty_items[guest_dining[id][1]]=true
+	guest_dining=occupants
+	for id in meal_chair_offsets:
+		if active_chairs.get(id)!=meal_chair_offsets[id]:dirty_items[id]=true
+	for id in active_chairs:
+		if not meal_chair_offsets.has(id):dirty_items[id]=true
+	active_chairs=meal_chair_offsets.duplicate()
+	for id in dirty_items:
+		if not furniture_rows.has(id):continue
+		var entry:Dictionary=furniture_rows[id][0].entry
+		if entry.kind not in ["table","chair"]:continue
+		var parts=[]
+		append_furniture_layers(parts,entry,_meal_chair_offset(entry))
+		var old:Array=furniture_rows[id]
+		for n in parts.size():
+			var row:Dictionary=parts[n]
+			if is_same(row,old[n]) and (entry.kind!="table" or row.get("direction")==_table_guest_direction(id)):continue
+			var prior:Dictionary=old[n]
+			world_rows.erase(prior)
+			if not _insert_row(row,prior.order):
+				_drop_world()
+				_install_world()
+				return
+		furniture_rows[id]=parts
+	dirty_items.clear()
+
+func _present_people():
+	var people=live_rows_buffer
+	people.clear()
+	_people_pool=actor_rows
+	_append_people(people,true)
+	_people_pool=null
+	if live_ticks%60==0:
+		for key in actor_rows.keys():
+			if actor_rows[key].seen<canvas_stream.frame_id-60:actor_rows.erase(key)
+	var slots=painter_order(people)
+	var band=-1
+	var order=0
+	for index in slots:
+		var row:Dictionary=people[index]
+		row.sort_key=_last_keys[index]
+		if row.get("sorted_depth")!=row.depth or row.get("sorted_revision")!=dirty_updates or row.get("sorted_key")!=row.sort_key:
+			row.position=world_rows.bsearch_custom(row,_before_world)
+			row.sorted_depth=row.depth
+			row.sorted_revision=dirty_updates
+			row.sorted_key=row.sort_key
+		var position:int=row.position
+		if position!=band:
+			band=position
+			order=(world_rows[position-1].order if position else WORLD_BASE)+4096
+		row.order=order
+		order+=256
+	_paint_rows(people,true,world_queries,slots)
+
+func _present_live()->void:
+	if not is_inside_tree() or not is_visible_in_tree():return
+	if not _live_supported():
+		_drop_world()
+		queue_redraw()
+		return
+	var began=Time.get_ticks_usec()
+	var materials=[furniture_art.static_atlas.texture,head_atlas.texture,moving_atlas.texture,visibility_layer,light_mask]
+	if layout_model!=game.model or materials!=world_materials:
+		_drop_world()
+		world_materials=materials
+	elif layout_revision!=game.model.revision:_find_changes()
+	update_projection()
+	var size=get_viewport_rect().size
+	_warmup_view=Rect2(Vector2(0,-size.y*1.35)-pan_offset,Vector2(size.x,size.y*2.35))
+	origin-=pan_offset
+	_presentation_offset=pan_offset
+	canvas_stream.begin(self,true)
+	retained_geometry.begin_frame()
+	rounded_seen_previous=rounded_seen_current
+	rounded_seen_current={}
+	render_contacts.clear()
+	traffic_cursor=0
+	art_transform(Vector2.ZERO)
+	if not background_cache.update(self,origin,_presentation_offset):
+		origin+=pan_offset
+		_presentation_offset=Vector2.ZERO
+		canvas_stream.finish()
+		_drop_world()
+		queue_redraw()
+		return
+	_sync_frame_inventory()
+	_begin_drawing_lookups()
+	if live_world and layout_revision!=game.model.revision:_apply_changes()
+	if not live_world:
+		live_world=true
+		_install_world()
+	else:_move_world()
+	_refresh_dining()
+	canvas_stream.cursor=bus_orders[0]
+	_draw_bus_stop_people(true)
+	canvas_stream.cursor=bus_orders[1]
+	_draw_bus_stop_people(false)
+	canvas_stream.cursor=10000
+	road_traffic.draw(self)
+	canvas_stream.cursor=30000
+	_draw_staff_ground_rings(true)
+	for record in game.service_guests.values():_draw_floor_mess(record)
+	for record in game.floor_tasks.messes.values():_draw_floor_mess(record)
+	if game.interaction!=null and game.interaction.get("manual_cleanup")!=null:game.interaction.manual_cleanup.draw(self)
+	ground_occlusion_start=60000
+	canvas_stream.cursor=70000
+	_draw_street_people(true,street_rows)
+	_present_people()
+	_paint_rows(station_rows,true,world_queries,range(station_rows.size()))
+	for id in _drawing_guest_rows.table:
+		if not furniture_rows.has(id):continue
+		var row=furniture_rows[id][0]
+		canvas_stream.cursor=row.order+1
+		art_transform(iso(row.entry.x+.5,row.entry.z+.5),0,Vector2.ONE*ui_scale*zoom)
+		_meal(id)
+	ground_occlusion_end=WORLD_BASE+(world_rows.size()+2)*BAND
+	origin+=pan_offset
+	_warmup_view.position+=pan_offset
+	_presentation_offset=Vector2.ZERO
+	art_transform(Vector2.ZERO)
+	_finish_native_objects()
+	canvas_stream.finish()
+	character_pick_geometry.drawing(self)
+	_finish_drawing_lookups()
+	live_ticks+=1
+	if live_ticks%60==0:_release_absent()
+	playtest_draw_ms=(Time.get_ticks_usec()-began)/1000.0
