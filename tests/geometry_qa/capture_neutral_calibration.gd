@@ -233,6 +233,11 @@ func run() -> void:
 	game.queue_free()
 	await process_frame
 	await process_frame
+	# Run the separate short-landscape observation only after the neutral plates are complete.
+	if not await _shop_review(output, revision):
+		push_error("Could not verify the short-landscape Shop")
+		quit(1)
+		return
 	quit()
 
 
@@ -291,3 +296,181 @@ func _save_measurement(game, output: String, filename: String) -> Dictionary:
 
 func _pair(point: Vector2) -> Array[float]:
 	return [point.x, point.y]
+
+
+# Native Shop checks use viewport input, not UI handlers or account data.
+const SHOP_SIZE := Vector2i(844, 390)
+var _shop_steps: Array[Dictionary] = []
+var _shop_frames: Array[Dictionary] = []
+
+
+func _shop_input(game, name: String, target) -> bool:
+	var point := Vector2.ZERO
+	if target is Control:
+		var rect: Rect2 = target.get_global_rect()
+		if (not target.is_visible_in_tree() or rect.size.x < 44 or rect.size.y < 44
+				or not Rect2(Vector2.ZERO, Vector2(SHOP_SIZE)).encloses(rect)):
+			push_error("Unreachable Shop target: %s" % name)
+			return false
+		point = rect.get_center()
+	elif target is Vector2:
+		point = target
+	else:
+		return false
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	root.push_input(motion, true)
+	for pressed in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.position = point
+		button.global_position = point
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = pressed
+		root.push_input(button, true)
+		await process_frame
+	game._update_ui()
+	game.illustration.update_projection()
+	await create_timer(0.3).timeout
+	for frame in 5:
+		await process_frame
+	_shop_steps.append({"input": name, "point": _pair(point), "category": game.catalog_category,
+		"mode": game.catalog_mode, "coins": game.model.coins, "selection": game.selected_id,
+		"preview": game.selected_kind, "owned": game.selected_stored_id,
+		"stored": game.model.stored_ids("plant").duplicate()})
+	return true
+
+
+func _shop_key(game, code: Key, expected: Control, backwards := false) -> bool:
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.pressed = pressed
+		key.shift_pressed = backwards
+		root.push_input(key, true)
+		await process_frame
+	game._update_ui()
+	for frame in 5:
+		await process_frame
+	_shop_steps.append({"key": OS.get_keycode_string(code), "shift": backwards, "focus": str(expected.get_path())})
+	return expected.is_visible_in_tree() and expected.has_focus()
+
+
+func _shop_frame(game, folder: String, name: String, items := []) -> bool:
+	if not await _redraw(game):
+		return false
+	var window := DisplayServer.window_get_size(root.get_window_id())
+	var viewport := root.get_visible_rect().size
+	if window != SHOP_SIZE or root.size != SHOP_SIZE or viewport != Vector2(SHOP_SIZE) or game.compact_ui.viewport_too_small:
+		return false
+	var cards := {}
+	var shelf: Rect2 = game.catalog_scroll.get_global_rect()
+	for kind in items:
+		var card: Control = game.catalog_cards[kind]
+		var bounds := card.get_global_rect()
+		if not card.is_visible_in_tree() or not shelf.encloses(bounds) or not root.get_visible_rect().encloses(bounds):
+			return false
+		cards[kind] = [_pair(bounds.position), _pair(bounds.size)]
+	var path := folder.path_join(name + ".png")
+	var image := root.get_texture().get_image()
+	if not is_instance_valid(image) or image.get_size() != SHOP_SIZE or image.save_png(path) != OK:
+		return false
+	_shop_frames.append({"file": path.get_file(), "sha256": FileAccess.get_sha256(path),
+		"draw": Engine.get_frames_drawn(), "after_input": _shop_steps.size(), "cards": cards,
+		"window": [window.x, window.y], "viewport": _pair(viewport), "coins": game.model.coins,
+		"tray_height": game.compact_ui.shop_ui.background.size.y,
+		"safe_height": game.illustration.camera_safe_rect().size.y})
+	return true
+
+
+func _shop_floor(game, name: String) -> bool:
+	var art = game.illustration
+	art.update_projection()
+	game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(3.5, 6.5))
+	var point: Vector2 = art.iso(3.5, 6.5)
+	if game._floor_cell(point) != Vector2i(3, 6) or not game.interaction._point_in_view(point) or game.interaction._over_ui(point):
+		return false
+	return await _shop_input(game, name, point)
+
+
+func _shop_flow(game, folder: String) -> bool:
+	var ui = game.compact_ui
+	var shop = ui.shop_ui
+	var id: int = game.model._next_item_id
+	var coins: int = game.model.coins
+	if not game.save_writes_suppressed or not game.fresh_start or not await _shop_input(game, "decorate", game.edit_button):
+		return false
+	if not game.editing or not shop.category_picker.is_visible_in_tree() or game.catalog_category != "Tables":
+		return false
+	shop.category_picker.grab_focus()
+	var buttons: Dictionary = shop.category_panel_buttons
+	if (not await _shop_key(game, KEY_ENTER, buttons.Tables) or not await _shop_key(game, KEY_TAB, buttons.Build, true)
+			or not await _shop_key(game, KEY_TAB, buttons.Tables) or not await _shop_frame(game, folder, "picker")
+			or not await _shop_key(game, KEY_ESCAPE, shop.category_picker) or shop.category_panel.visible):
+		return false
+	if (not await _shop_input(game, "categories", shop.category_picker) or not await _shop_input(game, "decor", buttons.Decor)
+			or game.catalog_category != "Decor" or not await _shop_frame(game, folder, "decor", ["plant", "lamp"])):
+		return false
+	if (not await _shop_input(game, "next", shop.product_next) or not await _shop_frame(game, folder, "page", ["bookshelf"])
+			or not await _shop_input(game, "back", shop.product_back) or not await _shop_input(game, "plant", game.catalog_cards.plant)
+			or game.selected_kind != "plant" or game.model.coins != coins):
+		return false
+	if (not await _shop_floor(game, "buy") or game.model.coins != coins - 45 or game.model.get_item(id).get("kind") != "plant"
+			or not await _shop_frame(game, folder, "bought")):
+		return false
+	if game.selected_kind != "" and not await _shop_input(game, "end-placement", ui.cancel_button):
+		return false
+	if (not await _shop_floor(game, "select") or game.selected_id != id or not await _shop_input(game, "store", ui.store_button)
+			or game.model.stored_ids("plant") != [id] or game.model.coins != coins - 45):
+		return false
+	if (not await _shop_input(game, "storage", shop.storage_mode) or game.catalog_mode != "Storage"
+			or not await _shop_frame(game, folder, "owned", ["plant"])
+			or not await _shop_input(game, "retrieve", game.catalog_cards.plant) or game.selected_stored_id != id
+			or game.model.coins != coins - 45):
+		return false
+	if (not await _shop_floor(game, "replace") or game.model.coins != coins - 45 or not game.model.stored_ids("plant").is_empty()
+			or game.model.get_item(id).get("kind") != "plant" or not await _shop_frame(game, folder, "empty")):
+		return false
+	if not await _shop_input(game, "apply", game.edit_button) or game.editing or game.model.coins != coins - 45:
+		return false
+	return game.model.get_item(id).get("kind") == "plant" and await _shop_frame(game, folder, "applied")
+
+
+func _shop_review(output: String, revision: String) -> bool:
+	var folder := output.path_join("short-shop")
+	if not "--fresh-review" in OS.get_cmdline_user_args() or not "--visual-qa" in OS.get_cmdline_user_args() or DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	seed(552)
+	root.size = SHOP_SIZE
+	await process_frame
+	var game = preload("res://scripts/main.gd").new()
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	game._update_ui()
+	game.illustration.update_projection()
+	for frame in 12:
+		await process_frame
+	var valid := await _shop_flow(game, folder)
+	for player in game.audio_players.values():
+		player.stop()
+		player.stream = null
+	game.settings_controls.sfx_player.stop()
+	game.settings_controls.sfx_player.stream = null
+	for tween in get_processed_tweens():
+		tween.kill()
+	game.queue_free()
+	await process_frame
+	await process_frame
+	if not valid:
+		push_error("Last Shop inputs: %s" % JSON.stringify(_shop_steps.slice(-3)))
+		return false
+	var receipt := FileAccess.open(folder.path_join("shop.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "engine": Engine.get_version_info().string,
+		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "display": DisplayServer.get_name(),
+		"adapter": RenderingServer.get_video_adapter_name(), "seed": 552, "inputs": _shop_steps, "frames": _shop_frames}, "  "))
+	receipt.close()
+	return true
