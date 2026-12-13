@@ -83,3 +83,40 @@ same isolated WM texture command against NEW_STAGE and rank its receipt
 with `python trace_live.py PATH/TO/result.json`. Nested timers subtract child
 scopes. The per-frame sum must reconcile to within 100 microseconds. Keep
 traces separate from speed samples, witness references and acceptance.
+
+## Native controller and sustained service
+
+Use the imported, isolated Windows W stage from the fixed comparison.
+Never point a stage or output at a working project or a player profile.
+Leave the machine foreground and unrecorded. The runner creates a private
+profile per launch, uses --fresh-review and verifies suppressed writes.
+Keep the original SyntheticMain fixture unchanged for historical comparison.
+
+    python service_stage.py SOURCE_STAGE NEW_STAGE --sustained --run NEW_RESULTS
+    python service_curves.py NEW_RESULTS NEW_CURVES
+
+Set GODOT_BIN to the pinned console engine. Use fresh paths. Add --events to
+the first command for a separate diagnostic round with nested timers.
+The four coarse scopes and the additional nine scopes measure wall time.
+Never combine the rounds. Omit --sustained and --run for fixed-step native
+replay. Use that stage with trace_live.py SOURCE NEW --deep to audit the
+idle scan. Supply --fixed-fps 60 only on fixed runs, and -- --fresh-review
+on all native launches. A deep trace changes overhead and gets its own hash.
+
+An open shift ends on the first frame at or beyond 300 real seconds.
+The camera repeats every 30 real seconds. Initial staff/guest counts are
+4/2, 22/30 and 74/30. Guests can leave. Samples begin on frame index 0 and
+repeat on the first frame at least 250 ms later. The verifier checks elapsed
+time, simulation clock, guest identities and staff totals against each
+expected tick, and requires evidence of each service stage and turnover.
+No fixed population refill or artificial tick compensation is applied.
+
+CSV frames are one-based. Tick means Godot process frame. Simulation time
+is the game clock. FPS uses frames per elapsed second. The trailing line
+includes the entire frame crossing the one-second boundary. Percentiles
+use nearest rank. Low FPS is the reciprocal mean duration of the slowest
+ceil(N/100) or ceil(N/1000) frames. The longest streak sums consecutive
+frames over 1/60 second. Counts use strict thresholds in microseconds.
+Outputs remain available when final coverage checks reject a round.
+Only exit code zero passes these diagnostics. Independent gameplay,
+reference, platform and performance gates still apply.

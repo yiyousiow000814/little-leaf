@@ -34,11 +34,15 @@ class Curves(unittest.TestCase):
                       stations=dict(stove=300,beverage=300,sink=300))
         data = dict(before=state,after=state,supervision=receipt,sheets=sheets,errors=[],info=[[],[],[],[]],
                     active_setup=dict(staff=22,guests=30),size="(1360, 880)",live_frames=300,
+                    service_samples=[[i,(i+1)*1000000,i,0,[[g,"waiting",False] for g in range(30)],
+                                      {"idle":22}] for i in range(300)],
                     ticks=[[i,i,30,22,True] for i in range(300)],
                     exclusive_names=["other"],exclusive_us=[[1000000]]*300,
                     data=[[1000000,800000,200000,0,0,500,7900]]*300)
         validate(data)
         for key,value in (("live_frames",299),("ticks",data["ticks"][:-1]),
+                          ("service_samples",data["service_samples"][1:]),
+                          ("service_samples",data["service_samples"]*2),
                           ("exclusive_us",[]),("captures",True),("errors",["lost sprite"]),
                           ("sheets",dict(sheets,stations={})),
                           ("sheets",dict(sheets,legacy={"item/stove/item":1})),

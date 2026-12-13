@@ -16,6 +16,16 @@ overlap apron. Door furniture, entrance mat and threshold keep their original
 slots. The two steam ribbons use the artist's arrays with live transforms,
 release times and tint.
 
+During service the candidate reuses dining depth rows and waiting poses,
+invalidating on their live inputs. Workstation inputs are scoped to one
+draw. The shared clip resolver selects a synchronized outfit and direction
+when a matching clip exists. Current art still uses the retained pose path.
+The revised pack includes blocked and impatient bubbles and 256 projected
+rotations per dry litter kind. The nearest projected angle differs by at
+most 0.704 degrees. World positions, depth and collision geometry stay
+authoritative. Allow up to 64 Mi pixels in total with the existing 4096
+page ceiling. Use the digest from the matching export for each run.
+
 ## Production texture path
 
 The terrain installer from [#584](https://github.com/yiyousiow000814/little-leaf/pull/584)

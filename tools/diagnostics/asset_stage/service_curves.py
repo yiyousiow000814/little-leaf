@@ -70,11 +70,23 @@ def validate(d):
         raise ValueError("Expected first complete frame across five minutes")
     if abs((phases[-1][1]-phases[-2][1])*1e6-duration)>1000000:
         raise ValueError("Phase clock disagreement")
+    samples = iter(d["service_samples"])
+    elapsed = next_sample = 0
     for i,(row,tick,scope) in enumerate(zip(rows,d["ticks"],d["exclusive_us"],strict=True)):
         if (tick[0] != i+d["ticks"][0][0] or tick[3] != staff
                 or min(row[0],row[5],row[6]) <= 0 or len(scope) != len(d["exclusive_names"])
                 or any(v < 0 for v in scope) or (i and tick[1] < d["ticks"][i-1][1])):
             raise ValueError(f"Invalid sample at {i+1}")
+        elapsed += row[0]
+        if elapsed >= next_sample:
+            sample = next(samples, None)
+            if (not sample or sample[:3] != [i, elapsed, tick[1]]
+                    or len(sample[4]) != tick[2] or len({g[0] for g in sample[4]}) != tick[2]
+                    or sum(inventory(sample[5]).values()) != staff):
+                raise ValueError(f"Unmatched service state at {i+1}")
+            next_sample = elapsed+250000
+    if next(samples, None) is not None or d["ticks"][-1][1] <= d["ticks"][0][1]:
+        raise ValueError("Extra service states or stationary clock")
     if scene.startswith(TEXTURE):
         sheets = d["sheets"]
         if (not sheets["traffic"] or not sheets["items"] or not sheets["rings"]
