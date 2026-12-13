@@ -31,6 +31,12 @@ static func record(event:String,fields:Dictionary={}):
  entries.append(line)
  if entries.size()>LIMIT:entries.pop_front();dropped+=1
 
+static func native_read_accepted(source:String,primary:String):
+ # Discovery uses an absolute path; the profile contract uses user://.
+ # Only classify an accepted read. Never log a path or change discovery.
+ var is_primary=ProjectSettings.globalize_path(source).simplify_path()==ProjectSettings.globalize_path(primary).simplify_path()
+ record("read_accepted",{"layer":"native","source":"native-primary" if is_primary else "native-import"})
+
 static func _version()->String:
  return str(ProjectSettings.get_setting("application/config/version","unknown"))
 

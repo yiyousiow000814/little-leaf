@@ -37,6 +37,15 @@ func run():
  check(log.panel.visible and not game.settings.visible and not ui.help_panel.visible and ui.has_open_popup(),"Help Log opens within modal flow")
  check("Session only" in log.log_text.text and "app " in log.log_text.text,"version and copy-before-refresh notice visible")
  var model=game.model;var source=game.startup_save_source;var blocked=game.save_recovery_blocked
+ var primary=game.SAVE_FILE
+ var absolute=game.SaveProfiles.progress_candidates(primary)[0]
+ var other=absolute.get_base_dir().path_join("copied-profile").path_join(primary.get_file())
+ for path in [primary,absolute,other]:
+  SaveLog.native_read_accepted(path,primary)
+  log._refresh()
+  var label="native-import" if path==other else "native-primary"
+  check(SaveLog.entries[-1].ends_with("read_accepted layer=native source="+label) and SaveLog.entries[-1] in log.log_text.text,"Help Log reports "+label+" for the accepted profile")
+  check(primary.get_file() not in log.log_text.text and absolute not in log.log_text.text,"accepted source never exposes the profile path")
  SaveLog.record("save_failure",{"layer":"controller","profileId":"SECRET_PROFILE_ID","revision":12,"code":"secret url /wallet?token=SECRET","payload":"SECRET_SAVE_PAYLOAD","coins":99999})
  var text=SaveLog.text()
  check(not "SECRET" in text and not "99999" in text and "code=STORAGE_ERROR" in text,"native log excludes IDs payloads wallets and raw errors")

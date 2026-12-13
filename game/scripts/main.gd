@@ -258,7 +258,7 @@ func _load_startup():
 	startup_save_source=source
 	if source!="":
 		if model.load_save(source):
-			SaveLog.record("read_accepted",{"layer":"native","source":"native-primary" if source==SAVE_FILE else "native-import"})
+			SaveLog.native_read_accepted(source,SAVE_FILE)
 			return
 		# Never skip a corrupt primary/import source or treat it as absent.
 		# Recovery preserves both profile files and prevents all progress writes.
