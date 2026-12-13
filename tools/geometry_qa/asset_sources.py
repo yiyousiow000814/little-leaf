@@ -21,7 +21,7 @@ _ROLES = {
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
     "interaction": """cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
         cafe_tile_paint_preview.draw cafe_workface_guidance.blocked_station illustrated_wall_queries.walls_at""",
-    "retained drawing": """cafe_background_cache._new_item cafe_background_native.release
+    "retained drawing": """asset_terrain.select atlas_sprite.bind_region asset_frames.load_pack cafe_background_cache._new_item cafe_background_native.release
         cafe_canvas_draw.draw_polygon cafe_native_draw_node.submit_shape cafe_render_idle.needs_redraw
         cafe_shape_2d._draw cafe_shell_draw_cache.draw retained_canvas_geometry.begin_frame
         retained_canvas_stream.command illustrated_cafe.art_draw_polygon""",
