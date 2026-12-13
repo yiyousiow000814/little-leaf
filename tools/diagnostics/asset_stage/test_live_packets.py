@@ -62,6 +62,23 @@ PROBE = """
     records.append([seed,zoom,amount,digest.finish().hex_encode(),hits,mask.hex_encode(),str(entry.mess_shape.spill_outline),str(center)])
  if enabled:
   check(art.litter_batches>0 and art.source_builds>0,"no live litter")
+  # Compare expanded triangle streams, including tint, alpha and winding.
+  # A second contour exercises nonzero base indices and a repeat hits the cache.
+  var cache = {}
+  for repeat in 2:
+   var packed_outline = preload("res://scripts/rendering/asset_cafe.gd").ProjectedContour.new(cache)
+   var original_outline = preload("res://scripts/rendering/ordered_pocket_triangles.gd").new()
+   for width in [.7, 1.25]:
+    var points = PackedVector2Array([Vector2(-4,2),Vector2(0,-3),Vector2(8,1),Vector2(3,2),Vector2(2,5)])
+    var tint = Color(.25,.5,.75,.65)
+    check(original_outline.append_contour(points,tint,width),"source contour")
+    check(packed_outline.append_contour(points,tint,width),"indexed contour")
+   check(packed_outline.vertices.size()==original_outline.vertices.size()-24,"shared feather vertices")
+   check(packed_outline.indices.size()==original_outline.indices.size(),"triangle count")
+   for i in original_outline.indices.size():
+    var source_index = original_outline.indices[i]
+    var target_index = packed_outline.indices[i]
+    check(original_outline.vertices[source_index]==packed_outline.vertices[target_index] and original_outline.colors[source_index]==packed_outline.colors[target_index],"ordered AA coverage")
   var rows=game.model.items
   var old=rows[0]
   var replacement=old.duplicate(true)

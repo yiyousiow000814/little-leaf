@@ -1453,12 +1453,7 @@ func _draw():
 			var art_kind=game.model.furniture_art_kind(d.kind)
 			var static_body = (art_kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
 			if static_body:
-				var variant=_drawing_furniture_variant(d)
-				var body = _paint_furniture_body.bind(e.type, d, int(e.get("rot", 0)),variant,art_kind)
-				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant), _table_vase_point(int(d.id)) if d.kind=="table" else Vector2.ZERO]
-				if art_kind!=d.kind:appearance.append(art_kind)
-				if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
-				if not retain_native_local_object(body, appearance, _art_transform):body.call()
+				_present_static_furniture(e.type, d, int(e.get("rot", 0)), art_kind)
 			else:
 				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")),art_kind)
 			if d.kind=="table" and show_service: _meal(d.id)
@@ -2895,6 +2890,14 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	native_command_transform = saved_native_command_transform
 	opacity = saved_opacity
 	native_draw_target = null
+
+func _present_static_furniture(part: String, d: Dictionary, rotation: int, art_kind: String) -> void:
+	var variant=_drawing_furniture_variant(d)
+	var body = _paint_furniture_body.bind(part, d, rotation,variant,art_kind)
+	var appearance = ["furniture", part, d, rotation, _dining_style(int(d.id),variant), _table_vase_point(int(d.id)) if d.kind=="table" else Vector2.ZERO]
+	if art_kind!=d.kind:appearance.append(art_kind)
+	if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
+	if not retain_native_local_object(body, appearance, _art_transform):body.call()
 
 func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String,art_kind:String="")->void:
 	if part=="beverage_foreground":furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))

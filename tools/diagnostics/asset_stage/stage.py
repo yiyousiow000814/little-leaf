@@ -94,15 +94,17 @@ def adapt(src,d,contract):
  for f in ["wall_apron.gd","supervision.gd","perf_web.gd","perf_web.tscn","persistent_painter.gd","litter_coverage.gd","projected_world.gd","furniture_view.gd","layout_probe.gd","stage_checks.gd","presented_probe.gd","straight_alpha.gd","land_bake.gd","land_view.gd","sprite_pages.gd","limb_patch.gd","dining_detail.gd","ground_assets.gd","floor_strip.gdshader"]:
   shutil.copyfile(HERE/f,d/f)
  shutil.copyfile(ROOT/"game/scripts/main.gd",d/"scripts/main.gd")
+ cafe=Path("scripts/rendering/illustrated_cafe.gd")
+ shutil.copyfile(ROOT/"game"/cafe,d/cafe)
  for name in ["asset_cafe.gd", "asset_cafe.gd.uid", "asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
   source=ROOT/"game/scripts/rendering"/name
   if source.is_file():shutil.copyfile(source,d/"scripts/rendering"/name)
  identity=hashlib.sha256()
- for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
+ for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",d/cafe,*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
   identity.update(f.name.encode()+b"\\0"+f.read_bytes())
  (d/"candidate.sha").write_text(SOURCE+"/"+identity.hexdigest())
  axes=contract["world_half_axes"]
- source=(src/"scripts/rendering/illustrated_cafe.gd").read_text()
+ source=(d/cafe).read_text()
  grass=re.search(r'art_draw_rect\(Rect2\(Vector2.ZERO,size\),Color\("([0-9a-f]+)"\)\)',source)[1]
  (d/"art_units.gd").write_text("extends RefCounted\nconst TILE=Vector2(%s,%s)\n"%tuple(axes)+"const GRASS=Color(\""+grass+"\")\n")
  p=d/"project.godot"
@@ -111,7 +113,7 @@ def adapt(src,d,contract):
  p.write_text((src/'export_presets.cfg').read_text().replace('include_filter="','include_filter="candidate.sha,cafe_planes.bin,planes.sha,steam.bin,steam.sha,terrain.json,ground_scene_live.bin,ground_live.bin,dining_live.bin,detail_live.bin,exterior.json,exterior_live.json,ground_scene.bin,ground.bin,dining.bin,detail.bin,land13.bin,land26.bin,land104.bin,joint.bin,terrain.bin,terrain_live.bin,land.bin,land_live.bin,wide.bin,wide_live.bin,arch.bin,world.bin,shift.bin,small.bin,service.bin,meal.bin,'))
  for file in ['illustrated_cafe','directional_character_art']:
   rel=Path('scripts/rendering')/(file+'.gd')
-  z=(src/rel).read_text()
+  z=(d/rel).read_text()
   if file=='illustrated_cafe':
    i=z.index('\tfor guest in game.model.customers:',z.index('# Admission and painting share'))
    j=z.index('\t# Preserve the exact depth comparator',i)

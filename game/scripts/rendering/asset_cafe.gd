@@ -474,6 +474,51 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 func _chair_layer(rear: bool, turn: int):
 	furniture_art._cached_part(self, "chair_back" if rear else "chair_seat", Vector2.ZERO, turn)
 
+func _present_static_furniture(part: String, d: Dictionary, rotation: int, art_kind: String) -> void:
+	if (bundled and not game.editing and use_native_object_nodes and canvas_stream.active
+			and d.kind == art_kind and (art_kind == "chair" or art_kind == "table")
+			and opacity == 1.0 and furniture_art.expanded_parts_enabled
+			and _reuse_dining_layer(part, d, rotation)):
+		return
+	super._present_static_furniture(part, d, rotation, art_kind)
+
+func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
+	# Inspect the actual painted snapshot before allocating a callback or key.
+	# Seat direction and vase position can change without a layout edit.
+	var rear := part == "chair_back"
+	var id := int(d.id)
+	var key := Vector3i(id, 2, int(rear))
+	var node = residents.get(key)
+	if (node == null or node.generation == canvas_stream.frame_id or not node.visible
+			or node.paint_revision != node.painted_revision or node.modulate != self_modulate
+			or node.light_mask != light_mask or node.visibility_layer != visibility_layer):
+		return false
+	var previous: Array = node.appearance
+	if (previous.size() != 2 or previous[1] != furniture_art.static_atlas.texture
+			or _dining_style(id, _drawing_furniture_variant(d)) != "basic" or not furniture_art._can_cache(self)):
+		return false
+	var layer: Array = previous[0]
+	if d.kind == "chair":
+		if (layer.size() != 3 or layer[0] != "chair-atlas" or layer[1] != rear
+				or layer[2] != (rotation if rear else _chair_rotation(d))):
+			return false
+		retained_world += 1
+	else:
+		if (not use_retained_ellipse_geometry or _stroke_raster_scale <= 0.0 or _stroke_raster_scale > 1.0
+				or layer.size() != 6 or layer[0] != "furniture" or layer[1] != part
+				or layer[2] != d or layer[3] != rotation or layer[4] != "basic" or layer[5] != _table_vase_point(id)):
+			return false
+		fast_slots += 1
+	var order: int = canvas_stream.cursor
+	if node.draw_order != order or native_object_nodes.get(order) != node:
+		_assign_resident(key, node, order)
+	if node.transform != _art_transform:
+		node.transform = _art_transform
+	node.generation = canvas_stream.frame_id
+	_next_objects.append(node)
+	canvas_stream.cursor += 1
+	return true
+
 func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: String, art_kind: String = "") -> void:
 	if native_draw_target != null and part == "item" and d.kind == "register" and opacity == 1.0 and not sprite_bytes.is_empty():
 		var state = CheckoutArt.register_visual_state(self, int(d.id))
@@ -591,8 +636,25 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 	var endpoints := [null, null, null, null]
 	var shoe_layers := [[], []]
 	var basis := Transform2D.IDENTITY
+	var screen := Transform2D.IDENTITY
+	var viewport := Rect2()
 
 	func footwear(foot: Vector2, near: bool, axis: Vector2):
+		var slot = a.native_draw_target
+		var first: int = slot.shape_cursor
+		_paint_foot(foot, near, axis)
+		if not a.bundled:
+			return
+		# Fill, outline and up to two accents own four consecutive slots.
+		# A joined mesh must not consume the next limb or torso's position.
+		# NativeDrawNode shows the entire active prefix, so clear spare lists.
+		while slot.shape_cursor < first + 4:
+			var spare = slot._child_at_cursor(slot.CafeShape)
+			if spare.draw_method != &"":
+				spare.configure(&"", [], Transform2D.IDENTITY)
+			slot.shape_cursor += 1
+
+	func _paint_foot(foot: Vector2, near: bool, axis: Vector2):
 		var slot = a.native_draw_target
 		# Re-normalized grounded feet can differ by one ULP from the source
 		# resting axis. Reuse the eligibility class, never round the key or
@@ -603,6 +665,18 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 				or axis.is_equal_approx(Vector2(1, -.5 if back else .5).normalized()))
 		if (a.compiled and a._stroke_raster_scale <= 1.0 and (supported or canonical)
 				and pair_inside(origin + foot, origin + foot, 12)):
+			var joined = shoe_layers[int(near)]
+			# A joined layer owns the full span. Native ranges also store an end.
+			if (joined.size() == 3 and joined[0] == axis and joined[1] == back
+					and joined[2] == slot.shape_cursor):
+				var anchor: Vector2 = origin + (foot + axis * 1.5)
+				var mesh_node = slot.shapes[slot.shape_cursor]
+				if mesh_node.position != anchor:
+					mesh_node.position = anchor
+				slot.shape_cursor += 4
+				a.compiled_shoes += 1
+				a.shoe_count += 1
+				return
 			var key := [axis, back]
 			var packet = a.shoes.get(key)
 			if packet == null:
@@ -630,7 +704,7 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 						slot.shape_cursor += 1
 						a.compiled_shoes += 1
 						a.shoe_count += 1
-						shoe_layers[int(near)] = []
+						shoe_layers[int(near)] = [axis, back, slot.shape_cursor - 1]
 						return
 					for segment in packet[0]:
 						slot.submit_shape(&"retained_aa_mesh", segment, position)
@@ -647,7 +721,7 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 		# Shoe outlines and accents have one local origin. Keep the actual
 		# submitted commands, including AA widths. Never reuse across owners,
 		# changed axes, missing revisions, or a changed raster basis.
-		if not layer.is_empty() and layer[0] == axis and layer[1] == back and layer[2] == start:
+		if layer.size() == 4 and layer[0] == axis and layer[1] == back and layer[2] == start:
 			var point: Vector2 = origin + (foot + axis * 1.5)
 			for j in range(start, layer[3]):
 				var child = slot.shapes[j]
@@ -676,9 +750,8 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 		return [NativeDrawNode.BodyGeometry.build(recorder.commands, 2), recorder.commands.slice(2)]
 
 	func pair_inside(start: Vector2, finish: Vector2, width: float) -> bool:
-		var transform: Transform2D = a.native_draw_target.get_global_transform_with_canvas()
-		var safe: Rect2 = a.get_viewport_rect().grow(-(width * transform.x.length() + 5.0))
-		return safe.has_point(transform * start) and safe.has_point(transform * finish)
+		var safe := viewport.grow(-(width * screen.x.length() + 5.0))
+		return safe.has_point(screen * start) and safe.has_point(screen * finish)
 
 	func limb(index: int, start: Vector2, finish: Vector2, color: String, width: float):
 		var tint := Color(color)
@@ -729,7 +802,9 @@ class Rig extends "res://scripts/rendering/directional_character_art.gd":
 		a = artist
 		var slot = a.native_draw_target
 		seen = slot.generation
-		var outer: Transform2D = slot.get_global_transform_with_canvas()
+		screen = slot.get_global_transform_with_canvas()
+		viewport = a.get_viewport_rect()
+		var outer := screen
 		outer.origin = Vector2.ZERO
 		if last_slot != slot.get_instance_id() or revision != slot.painted_revision or revision + 1 != slot.paint_revision or basis != outer:
 			shoe_layers = [[], []]
@@ -970,9 +1045,13 @@ func _bind_resident(shape: Array) -> bool:
 	var node = residents.get(key)
 	if node != null and node.generation == canvas_stream.frame_id:
 		return false
+	_assign_resident(key, node, order)
+	return true
+
+func _assign_resident(key, node, order: int) -> void:
 	var current = native_object_nodes.get(order)
 	if bundled and node != null and current == node and node.draw_order == order:
-		return true
+		return
 	if current != null and not current.has_meta(&"resident"):
 		anonymous[order] = current
 	if node == null:
@@ -984,7 +1063,6 @@ func _bind_resident(shape: Array) -> bool:
 	else:
 		_place_resident(node, order)
 	native_object_nodes[order] = node
-	return true
 
 func _release_absent():
 	for key in residents.keys():
@@ -1547,14 +1625,19 @@ class ProjectedContour extends LitterTriangles:
 			var ids := PackedInt32Array()
 			for index in triangles:
 				ids.append(base+index)
-			for strip in 3:
-				var start := base+count+stride*strip
-				for i in range(start,start+stride-2,2):
-					ids.append_array(PackedInt32Array([i,i+1,i+2,i+2,i+1,i+3]))
+			# The opaque sides of both feather strips are the core vertices.
+			# Share their indices, preserving the three strips' triangle order.
+			var start := base + count
+			for i in range(start, start + stride - 2, 2):
+				ids.append_array(PackedInt32Array([i,i+1,i+2,i+2,i+1,i+3]))
+			for side in 2:
+				for i in range(start + side, start + stride - 2, 2):
+					var fade := i + stride
+					ids.append_array(PackedInt32Array([i,fade,i+2,i+2,fade,fade+2]))
 			var tints := PackedColorArray()
-			tints.resize(count+stride*3)
+			tints.resize(count+stride*2)
 			tints.fill(color)
-			for i in range(count+stride+1,tints.size(),2):
+			for i in range(count+stride,tints.size()):
 				tints[i] = Color(color,0)
 			cached = [ids,tints]
 			if strips.size() >= 512:
@@ -1563,7 +1646,7 @@ class ProjectedContour extends LitterTriangles:
 		indices.append_array(cached[0])
 		colors.append_array(cached[1])
 		var projected_points := PackedVector2Array()
-		projected_points.resize(count+stride*3)
+		projected_points.resize(count+stride*2)
 		var previous := last
 		var w := f32(width)
 		var feather := f32(minf(w,1.0)*1.25)
@@ -1579,22 +1662,21 @@ class ProjectedContour extends LitterTriangles:
 				previous = first
 			var direction := edge(current,previous)
 			var offset := direction*(w*.5)
-			var border := direction*feather
 			var j := count+i*2
-			projected_points[j] = p+offset
-			projected_points[j+1] = p-offset
-			projected_points[j+stride] = p+offset
-			projected_points[j+stride+1] = p+offset+border
-			projected_points[j+stride*2] = p-offset
-			projected_points[j+stride*2+1] = p-offset-border
-			if not ellipse_fill.is_empty():
+			var l := p+offset
+			var r := p-offset
+			projected_points[j] = l
+			projected_points[j+1] = r
+			if ellipse_fill.is_empty():
+				var border := direction*feather
+				projected_points[j+stride] = l+border
+				projected_points[j+stride+1] = r-border
+			else:
 				# Match the scalable mesh's rounded UV displacement before
 				# applying its 0.7 stroke to an unscaled canvas.
 				var delta := direction*1.25
-				var l := p+offset
-				var r := p-offset
-				projected_points[j+stride+1] = l+((l+delta)-l)*w
-				projected_points[j+stride*2+1] = r+((r-delta)-r)*w
+				projected_points[j+stride] = l+((l+delta)-l)*w
+				projected_points[j+stride+1] = r+((r-delta)-r)*w
 			previous = current
 		vertices.append_array(projected_points)
 		return true
