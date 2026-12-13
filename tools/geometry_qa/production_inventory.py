@@ -50,7 +50,7 @@ REVIEWED_BLOBS = {
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
-    "game/scripts/rendering/illustrated_cafe.gd": "64756feb4c2fb6ab015eca2c0e4b373a96cde41b",
+    "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
     "game/scripts/rendering/illustrated_furniture.gd": "e87bf6043523b5efb95cb0cef55a7e2367b57701",
     "game/scripts/rendering/cooking_tool_pose.gd": "3745148b5c9b11952007a44976e0ed0507ea7a84",
     "game/scripts/rendering/dining_pose.gd": "4ff74cc074b07799e9491cc6e49da2f34bdd8b51",
@@ -94,9 +94,12 @@ NATIVE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6
 # #557 extracts static furniture dispatch, retaining the original painter set.
 FURNITURE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "6c79538b0d36627aa8b940b53637ffbe48459468"}
 # #557 separates the front tap pass without changing the appliance geometry.
-SLOT_REVISION = "395385078d62386bccc488267fb68c5bd57fc610"
-SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "d3c941eecf45ad058149a2f0bf324ce968952469"}
+PREVIOUS_SLOT_REVISION = "395385078d62386bccc488267fb68c5bd57fc610"
+PREVIOUS_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "d3c941eecf45ad058149a2f0bf324ce968952469"}
+SLOT_REVISION = "ec4e124af1f360cb2b26adac5ba60482532bc155"
+SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "64756feb4c2fb6ab015eca2c0e4b373a96cde41b"}
 SLOT_REVISIONS = {
+    PREVIOUS_SLOT_BLOBS[VIEW]: PREVIOUS_SLOT_REVISION,
     FURNITURE_SLOT_BLOBS[VIEW]: "b3478b6f32efc1d638e58faa0742eb1d4a60e2b1",
     EXTENSION_BLOBS[VIEW]: EXTENSION_REVISION,
     NATIVE_SLOT_BLOBS[VIEW]: "12aab19862bd05b43cee5c47a05901cfefee37ab",
@@ -109,7 +112,7 @@ def _extension_sources(root):
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, FURNITURE_SLOT_BLOBS, SLOT_BLOBS) else {}
+    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, FURNITURE_SLOT_BLOBS, PREVIOUS_SLOT_BLOBS, SLOT_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw

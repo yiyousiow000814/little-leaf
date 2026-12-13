@@ -101,6 +101,16 @@
 # Merged native summary SHA-256:
 # 99df87fb04309e9a1cff889ba4bd46db8806aa90d5455dab4e1681bb21a17b08.
 # Preflight rejected the old Main pin. No browser or visual claim here.
-CURRENT_MAIN_SHA256 = "ca67ff5e1800fcd55f564025f1fbed2dfd7fe38e74e59daf1535d5a47655bd5b"
-ENGINE_TESTED_COMMIT = "4c3217d70457b758dfd9021493bd4fe80093676d"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49117566385"
+# CURRENT_MAIN_SHA256 = "ca67ff5e1800fcd55f564025f1fbed2dfd7fe38e74e59daf1535d5a47655bd5b"
+# ENGINE_TESTED_COMMIT = "4c3217d70457b758dfd9021493bd4fe80093676d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49117566385"
+
+# #557 indexed workforce and Main #593. Verified all nine native archives
+# and digests against the synthetic merge (same tree as cf33111).
+# 50,058,594 checks, 164 processes. Mail claim/render/UI 17/75/149,
+# Storage/UI 1014/1620. Merged native summary SHA-256:
+# 9b3ae7423e38ddb86c7b4454f90ff0030e88347847c9318dd228bc14973b59ba.
+# Preflight rejected the stale pin. No browser or renderer acceptance.
+CURRENT_MAIN_SHA256 = "2c250518ca00b8b3fdbc8c8db5edccd80e4caa8f5b09fe86b7cd60613bf23913"
+ENGINE_TESTED_COMMIT = "7d8c8fd42fed5afb24ee53c75f0d61a777685a60"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49120473757"
