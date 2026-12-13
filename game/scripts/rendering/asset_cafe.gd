@@ -1210,7 +1210,9 @@ func _draw_floor_mess(record: Dictionary):
 		return
 	var first: int = canvas_stream.cursor
 	var start := _next_shapes.size()
-	if packets_enabled and _stroke_raster_scale <= 1.0:
+	# Transparent spills need the native fill and line quantization at every
+	# cleanup level. Keep mixed spill and litter records together in order.
+	if packets_enabled and _stroke_raster_scale <= 1.0 and not record.get("floor_spill", false):
 		litter_transform = canvas_stream.transform
 		litter_packet = LitterTriangles.new(litter_strips)
 	super._draw_floor_mess(record)
@@ -1435,4 +1437,3 @@ func art_draw_circle(pos: Vector2,radius: float,tint: Color,filled: bool=true,wi
 	_submit_native_world_shape(&"ordered_triangles",[dot_template.indices,vertices,dot_template.colors,
 		dot_centers.duplicate(),radius,tint],canvas_stream.transform)
 	dot_batches += 1
-
