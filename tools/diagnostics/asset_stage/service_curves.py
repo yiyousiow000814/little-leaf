@@ -56,7 +56,7 @@ def validate(d):
     if (not receipt["run_id"] or "/native-" not in receipt["source"]
             or [p[0] for p in phases] != ["preparation", "warmup", "active-service", "finished"]
             or phases[-1][2]-phases[-2][2] != n or d["live_frames"] != n
-            or d["size"] != "(1360, 880)" or d.get("captures") or d.get("isolated")
+            or d["size"] != "(1360, 880)" or d.get("captures") or d.get("isolated") or "route_replay" in d
             or d["errors"] or receipt["hidden"] or d["info"][1] or d["info"][3]
             or d["active_setup"]["staff"] != staff or d["active_setup"]["guests"] != guests):
         raise ValueError("Incomplete service run")

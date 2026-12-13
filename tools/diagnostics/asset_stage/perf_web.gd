@@ -742,6 +742,7 @@ func run():
  if job in ["V","Z"]:stage_hide=OS.get_environment("LEAF_ISOLATE")
  if job in ["bake","Z","M","P","U","E","V"]:
   seed(13017)
+  ProjectSettings.set_setting("little_leaf/navigation/precomputed",OS.get_environment("LEAF_ROUTES")=="1")
   if "planes" in flags:
    require(job in ["M","Z"],"Expected the live artist")
    if "sheets" in flags:
@@ -888,6 +889,11 @@ func run():
   art.frame_item_passes=0
   report["installed_start"]=[art.layout_builds,art.fixed_binds,art.live_ticks,art.dirty_updates]
   art.kitchen_passes.clear()
+ var navigation_replay=OS.get_environment("LEAF_ROUTE_REPLAY")=="1"
+ if navigation_replay:report["route_replay"]=[]
+ var prior_paths=game.static_service_paths.size() if game else 0
+ var prior_origins=game.static_service_trees.size() if game else 0
+ var prior_builds=game.model.installed_routes.builds if game and game.model.installed_routes!=null else 0
  var data=[]
  var alloc=Performance.get_monitor(Performance.OBJECT_COUNT)
  initial_nodes=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
@@ -928,6 +934,15 @@ func run():
     plane_frames+=1
    else:
     guard.failures.append(n)
+  if navigation_replay:
+   var snapshot=[]
+   for worker in game.staff_states:
+    snapshot.append([worker.pos,worker.destination,worker.path,worker.index,worker.job_kind,worker.job_step,worker.job_elapsed,worker.job_token,worker.job_guest_id,worker.station_id,worker.blocked_reason])
+   for guest in game.model.customers:snapshot.append([guest.id,guest.phase,guest.x,guest.z,guest.elapsed,guest.get("paid",false)])
+   var digest=HashingContext.new()
+   digest.start(HashingContext.HASH_SHA256)
+   digest.update(var_to_bytes(snapshot))
+   report.route_replay.append(digest.finish().hex_encode())
   if guard.replay:
    guard.sample(self,n)
    if live_artist and n in [0,74,149]:sample_character_layers(n)
@@ -954,6 +969,11 @@ func run():
  print("FINISH ",tick)
  report["data"]=data
  report["presentation_us"]=phase_samples
+ if game and game.model.routing_enabled:
+  var routes=game.model.installed_routes
+  require(routes!=null,"Routing requested without an active service tick")
+  if routes!=null:
+   report["navigation"]={"revision":routes.topology_revision,"builds":routes.builds,"warm_builds":prior_builds,"us":routes.build_us,"pair_bytes":routes.bytes,"staff":routes.staff.reads,"service":routes.service.reads,"guest_shared":routes.guest==routes.service,"guest":0 if routes.guest==routes.service else routes.guest.reads,"fallback_searches":routes.fallback_searches,"prior_paths":prior_paths,"prior_origins":prior_origins,"old_paths":game.static_service_paths.size(),"old_origins":game.static_service_trees.size()}
  if job=="V":
   var checks=preload("res://stage_checks.gd")
   checks.ordering(self)

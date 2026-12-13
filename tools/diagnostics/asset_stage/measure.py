@@ -8,6 +8,7 @@ from pathlib import Path
 
 def timings(path):
     data = json.loads(path.read_text(encoding="utf-8"))
+    if "route_replay" in data:raise ValueError("Navigation witness cannot be timed")
     receipt = data.get("supervision")
     if receipt and (receipt["hidden"] or receipt["phases"][-2][0] != "timing"):
         raise ValueError("Suppressed, hidden or diagnostic presentation")

@@ -64,8 +64,8 @@ def idle_events(text):
     scan = text[start:end]
     if scan.count("var route=_idle_scoped_static_path") != 1:
         raise ValueError("Unexpected idle loop")
-    scan = scan.replace("var route=_idle_scoped_static_path",
-                        "probe_scans+=1\n\t\t\tvar route=_idle_scoped_static_path")
+    marker = "if model.active_routes!=null:" if "if model.active_routes!=null:" in scan else "var route=_idle_scoped_static_path"
+    scan = scan.replace(marker, "probe_scans+=1\n\t\t\t"+marker,1)
     return text[:start]+"""
 	var probe_start=Time.get_ticks_usec()
 	var probe_paths=static_service_paths.size()

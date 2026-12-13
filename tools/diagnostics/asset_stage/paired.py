@@ -16,7 +16,7 @@ def signature(data):
             raise ValueError("Interrupted run or hidden HUD")
         return state
     return (data["engine"], data["driver"], data["display"], data["adapter"],
-            data["size"], data["range"], data.get("camera_digest"), checkpoint("before"), checkpoint("after"))
+            "navigation" in data, data["size"], data["range"], data.get("camera_digest"), checkpoint("before"), checkpoint("after"))
 
 
 def pool(paths, expected=None):
