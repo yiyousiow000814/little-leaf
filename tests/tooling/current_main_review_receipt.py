@@ -121,6 +121,18 @@
 # Storage/UI 1014/1620. Merged native summary SHA-256:
 # 953c3e7fa0c8289595e25a7a54c810485aa02dd3fe93ba4000df827712e94732.
 # Preflight rejected the stale pin. No browser or visual qualification.
-CURRENT_MAIN_SHA256 = "ced96a526e91f79cb48ac3b742550198a8b488244b3edfda4989e0ee0cb1e195"
-ENGINE_TESTED_COMMIT = "4dbb8a9a7d26fe55b26031dc4ea0c008ca726100"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49121118552"
+# CURRENT_MAIN_SHA256 = "ced96a526e91f79cb48ac3b742550198a8b488244b3edfda4989e0ee0cb1e195"
+# ENGINE_TESTED_COMMIT = "4dbb8a9a7d26fe55b26031dc4ea0c008ca726100"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49121118552"
+
+# PR #591 after #593: release the paused pose when a machine goes into Storage.
+# Verified all nine published archive digests and merged the native reports,
+# attempt 1. The synthetic merge below shares the exact tree of f9397bec.
+# Godot 4.6.3: 164 headless processes, 50,058,610 checks. Mail claim/render/UI
+# 17/75/149, Storage/UI 1014/1620, fresh service 206, layout reconciliation 1366.
+# Merged native summary SHA-256:
+# b05f40dfb18227b88dbc20e65680bceeaf2369ba7167b04f33ef2c18496c2eb7.
+# Preflight rejected the previous Main pin. Not a browser or visual receipt.
+CURRENT_MAIN_SHA256 = "2786e96f9f92a8ae197a5275ad9e0b870bb0c0c591ba76f8a13ce4122775d437"
+ENGINE_TESTED_COMMIT = "1e79786fd485add0634e4d017809acde62c4fc83"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49121062383"

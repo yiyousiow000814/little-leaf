@@ -445,6 +445,8 @@ class RouteTable:
 
 	func build(model,blocked:Dictionary,staff:bool):
 		var directions=[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP] if staff else model.DIRECTIONS
+		neighbours.clear()
+		words.clear()
 		open.resize(COUNT)
 		for id in COUNT:
 			var cell=point(id)
