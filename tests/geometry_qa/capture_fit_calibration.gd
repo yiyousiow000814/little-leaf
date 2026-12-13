@@ -159,6 +159,16 @@ func run() -> void:
 	receipt.store_string(JSON.stringify(report, "  "))
 	receipt.close()
 	print("GEOMETRY_QA_FIT_CALIBRATION ", JSON.stringify({"cases": frames.size(), "revision": revision, "scale": same_scale}))
+	await _dispose_game(game)
+	for view in ["wash-release", "wash-normal", "wash-fresh"]:
+		if not await _wash_release(output, revision, view):
+			push_error("Could not capture native dish release: %s" % view)
+			quit(1)
+			return
+	quit()
+
+
+func _dispose_game(game: GeneratedMain) -> void:
 	for player in game.audio_players.values():
 		player.stop()
 		player.stream = null
@@ -169,7 +179,6 @@ func run() -> void:
 	game.queue_free()
 	await process_frame
 	await process_frame
-	quit()
 
 
 func _first_item(game: GeneratedMain, kind: String) -> Dictionary:
@@ -280,3 +289,158 @@ func _working_surface(art, item: Dictionary, projected: Vector2) -> Dictionary:
 
 func _pair(point: Vector2) -> Array[float]:
 	return [point.x, point.y]
+
+
+class WashObserver extends "res://scripts/rendering/directional_character_art.gd":
+	var paints: Array[Dictionary] = []
+
+	func draw(artist: Node2D, at: Vector2, species: int, facing_back: bool,
+			walking = false, phase = 0.0, staff = false, side_profile = false, settings: Dictionary = {}):
+		var pose: Dictionary = super.draw(artist, at, species, facing_back, walking, phase, staff, side_profile, settings)
+		if staff and settings.get("role") == "cleaner":
+			paints.append({"action": settings.action, "back": facing_back, "mirror": settings.mirror,
+				"native_target": artist.native_draw_target != null, "wash_pose": not pose.washing_pose.is_empty()})
+		return pose
+
+
+# Seed only the queue and approach. Normal service, contact and drawing own the transition.
+func _wash_fixture(game: GeneratedMain, turn: int, count: int, view: String) -> Dictionary:
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	game.cafe_intro.finish()
+	game.paused = false
+	game.wall_detail = false
+	var sink := _first_item(game, "sink")
+	if sink.is_empty():
+		return {}
+	if sink.rot != turn:
+		if not game.model.move(sink.id, sink.x, sink.z, turn, []):
+			return {}
+		sink = game.model.get_item(sink.id)
+		game._rebuild_furniture()
+	game.model.operating_open = true
+	game._update_people()
+	var cleaners: Array = game.staff_states.filter(func(worker): return worker.role == "cleaner")
+	if cleaners.size() != 1:
+		return {}
+	var cleaner: Dictionary = cleaners[0]
+	for worker in game.staff_states:
+		game._clear_service_job(worker)
+		worker.on_duty = is_same(worker, cleaner)
+		worker.duty_pending = false
+	var face: Vector2i = game.model.workface_cell(sink)
+	if sink.rot != turn or game._service_cell(sink, face) != face:
+		return {}
+	cleaner.pos = game.model.cell_center(face)
+	cleaner.destination = face
+	cleaner.path.clear()
+	cleaner.index = 0
+	cleaner.art_heading = _item_anchor(sink) - cleaner.pos
+	for id in range(1, count + 1):
+		var elapsed: float = game.dishwashing.WASH_SECONDS - 2.0 if id == 1 else 0.0
+		game.dishwashing.dishes[id] = {"id": id, "sink_id": sink.id, "elapsed": elapsed}
+	game.dishwashing.next_id = count + 1
+	if not game.dishwashing.assign(cleaner, game.staff_states.find(cleaner)) or cleaner.station_id != sink.id:
+		return {}
+	if view == "wash-release":
+		_center_camera(game.illustration, (_item_anchor(sink) + cleaner.pos) * 0.5)
+	else:
+		# The neutral 1x camera and the desktop fresh-start framing are distinct.
+		game.illustration.pan_offset = Vector2.ZERO
+		game.illustration.zoom = 1.0
+		game.illustration.update_projection()
+		if view == "wash-fresh":
+			game.illustration.focus_fresh_start()
+	return {"sink": sink, "cleaner": cleaner}
+
+
+func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, frames: Array) -> bool:
+	var view := folder.get_file()
+	var fixture := _wash_fixture(game, turn, count, view)
+	if fixture.is_empty():
+		return false
+	var sink: Dictionary = fixture.sink
+	var worker: Dictionary = fixture.cleaner
+	var observer := WashObserver.new()
+	game.illustration.directional_character = observer
+	const DT := 1.0 / 60.0
+	var closeup := view == "wash-release"
+	var first := 119 if closeup else 118
+	var prior_draw := 0
+	for tick in range(1, 122 if closeup else 123):
+		if not closeup and tick > first:
+			await process_frame
+		game.animation_time += DT
+		game._animate_staff(DT)
+		game.illustration.update_motion(DT)
+		if tick < first:
+			continue
+		observer.paints.clear()
+		var before := Engine.get_frames_drawn()
+		var completed: int
+		if closeup or tick == first:
+			completed = await _completed_frame(game.illustration, before)
+		else:
+			# One native draw per successive service step after the camera has settled.
+			before = prior_draw
+			game.illustration.queue_redraw()
+			await RenderingServer.frame_post_draw
+			completed = Engine.get_frames_drawn()
+		prior_draw = completed
+		var remaining: int = game.dishwashing.count_at(sink.id)
+		var name := "turn-%d-dishes-%d-step-%d.png" % [turn, count, tick]
+		if (completed <= before or observer.paints.is_empty() or game.save_requests != 0
+				or game.dishwashing.completed != int(tick >= 120) or remaining != count - int(tick >= 120)
+				or worker.art_contact != (remaining > 0) or worker.art_target_id != (sink.id if remaining else -1)
+				or (tick == 120 and (worker.job_kind != "" or worker.art_action != ("washing" if remaining else "idle")))
+				or (tick == 121 and remaining and worker.job_dish_id != 2)):
+			push_error("Missing wash transition at %s" % name)
+			return false
+		if not closeup and ((view == "wash-normal" and not is_equal_approx(game.illustration.zoom, 1.0))
+				or (tick > 120 and worker.art_action != ("washing" if remaining else "walking"))):
+			push_error("Wrong service view or follow-through at %s" % name)
+			return false
+		for paint in observer.paints:
+			if not paint.native_target or paint.action != worker.art_action or (tick <= 120 and paint.back != (turn == 0)):
+				push_error("Wrong cleaner paint at %s" % name)
+				return false
+		var path := folder.path_join(name)
+		var image := root.get_texture().get_image()
+		if not is_instance_valid(image) or image.is_empty() or image.get_size() != root.size or image.save_png(path) != OK:
+			return false
+		frames.append({"file": name, "sha256": FileAccess.get_sha256(path), "completed_draw_frame": completed,
+			"turn": turn, "initial_dishes": count, "step_60hz": tick, "remaining": remaining, "sink_id": sink.id,
+			"completed": game.dishwashing.completed, "job": worker.job_kind, "dish": worker.job_dish_id,
+			"action": worker.art_action, "contact": worker.art_contact, "target": worker.art_target_id,
+			"position": _pair(worker.pos), "paints": observer.paints.duplicate(true)})
+		if not closeup:
+			var art = game.illustration
+			frames.back().camera = {"zoom": art.zoom, "ui_scale": art.ui_scale, "tile": _pair(art.tile),
+				"cleaner_pixels": _pair(art.iso(worker.pos.x, worker.pos.y))}
+	return true
+
+
+func _wash_release(output: String, revision: String, view: String) -> bool:
+	var folder := output.path_join(view)
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	var frames := []
+	for setup in [[0, 1], [2, 1], [0, 2]]:
+		seed(574)
+		var game := GeneratedMain.new()
+		var valid := await _wash_case(game, setup[0], setup[1], folder, frames)
+		await _dispose_game(game)
+		if not valid:
+			return false
+	var tree := output.get_base_dir().path_join("source-tree.txt")
+	var receipt := FileAccess.open(folder.path_join("wash.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"source_tree": FileAccess.get_file_as_string(tree).strip_edges() if FileAccess.file_exists(tree) else "UNKNOWN",
+		"main_sha256": FileAccess.get_sha256("res://scripts/main.gd"), "engine": Engine.get_version_info().string,
+		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(),
+		"seed": 574, "viewport": [root.size.x, root.size.y], "frames": frames}, "  "))
+	receipt.close()
+	return true
