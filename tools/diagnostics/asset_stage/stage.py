@@ -96,13 +96,13 @@ def adapt(src,d,contract):
  shutil.copyfile(ROOT/"game/scripts/main.gd",d/"scripts/main.gd")
  cafe=Path("scripts/rendering/illustrated_cafe.gd")
  shutil.copyfile(ROOT/"game"/cafe,d/cafe)
- for rel in ["scripts/core/cafe_model.gd","scripts/gameplay/cafe_checkout.gd","scripts/gameplay/cafe_interaction.gd","scripts/gameplay/dining_hit.gd","scripts/gameplay/dining_hit.gd.uid"]:
+ for rel in ["scripts/core/cafe_model.gd","scripts/gameplay/cafe_checkout.gd","scripts/gameplay/cafe_dishwashing.gd","scripts/gameplay/cafe_interaction.gd","scripts/gameplay/dining_hit.gd","scripts/gameplay/dining_hit.gd.uid"]:
   shutil.copyfile(ROOT/"game"/rel,d/rel)
  for name in ["atlas_sprite.gd","atlas_sprite.gd.uid","asset_frames.gd","asset_frames.gd.uid","asset_cafe.gd", "asset_cafe.gd.uid", "asset_exterior.gd", "asset_exterior.gd.uid", "asset_terrain.gd", "asset_terrain.gd.uid","asset_steam.gd","asset_steam.gd.uid"]:
   source=ROOT/"game/scripts/rendering"/name
   if source.is_file():shutil.copyfile(source,d/"scripts/rendering"/name)
  identity=hashlib.sha256()
- for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",d/"scripts/core/cafe_model.gd",d/"scripts/gameplay/cafe_checkout.gd",d/cafe,d/"scripts/rendering/atlas_sprite.gd",d/"scripts/gameplay/cafe_interaction.gd",d/"scripts/gameplay/dining_hit.gd",*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
+ for f in sorted([*HERE.glob("*.gd"),*HERE.glob("*.gdshader"),HERE/"stage.py",d/"scripts/main.gd",d/"scripts/core/cafe_model.gd",d/"scripts/gameplay/cafe_checkout.gd",d/"scripts/gameplay/cafe_dishwashing.gd",d/cafe,d/"scripts/rendering/atlas_sprite.gd",d/"scripts/gameplay/cafe_interaction.gd",d/"scripts/gameplay/dining_hit.gd",*d.glob("scripts/rendering/asset_*.gd")],key=lambda p:p.name):
   identity.update(f.name.encode()+b"\\0"+f.read_bytes())
  (d/"candidate.sha").write_text(SOURCE+"/"+identity.hexdigest())
  axes=contract["world_half_axes"]

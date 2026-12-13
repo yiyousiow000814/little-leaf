@@ -1023,6 +1023,15 @@ class StaffSweep:
 	var idle_exclusions={}
 	var chef_exclusions={}
 	var assignment_cells={"peer_cells":null}
+	var washers={}
+	var bodies={}
+	var moving=false
+
+	func move_body(before:Vector2i,after:Vector2i):
+		if before!=after:
+			bodies[before]-=1
+			bodies[after]=bodies.get(after,0)+1
+
 	var standing_cursor={}
 	var offer_cursor={}
 	var work_rows={}
@@ -1030,6 +1039,8 @@ class StaffSweep:
 
 	func index_staff(index:int,staff:Dictionary):
 		if is_instance_valid(staff.get("node")):identity[staff.node]=index
+		var cell=Vector2i(staff.pos.floor())
+		bodies[cell]=bodies.get(cell,0)+1
 		var home=staff.get("idle_home_cell",Vector2i(-1,-1))
 		homes[home]=homes.get(home,0)+1
 
@@ -1234,6 +1245,8 @@ func _staff_work_peers(cell:Vector2i,frame:Dictionary):
 			if not recorded:
 				var face:Vector2i=staff.get("table_face_cell",Vector2i(-1,-1))
 				if face!=endpoints[0]:endpoints.append(face)
+			if model.active_routes!=null:
+				endpoints=endpoints.filter(func(point):return point.x>=0 and point.y>=0)
 			positions.append(endpoints)
 			for endpoint in endpoints:
 				if not cells.has(endpoint):cells[endpoint]=[]
@@ -1248,6 +1261,7 @@ func _publish_assignment(peer:int):
 	var worker=staff_states[peer]
 	var cells=[worker.destination]
 	if worker.table_face_cell!=worker.destination:cells.append(worker.table_face_cell)
+	cells=cells.filter(func(point):return point.x>=0 and point.y>=0)
 	if frame.peer_positions[peer]==cells:return
 	for old in frame.peer_positions[peer]:frame.peer_cells[old].erase(peer)
 	for cell in cells:_mark_work_peer_cell(frame.peer_cells,cell,peer)
@@ -1389,9 +1403,8 @@ func _bin_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,cla
 	return best
 
 func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed=[],front_claims:Dictionary={})->Vector2i:
-	var intent=_work_intent(staff,item,from)
 	if str(item.get("kind",""))=="floor_disposal":
-		return from if _staff_walkable(from) and _work_cell_available(from,staff,intent,claimed,front_claims) else Vector2i(-1,-1)
+		return from if _staff_walkable(from) and _work_cell_available(from,staff,_work_intent(staff,item,from),claimed,front_claims) else Vector2i(-1,-1)
 	if staff.job_kind=="floor" and _is_floor_cleanup(staff):return floor_tasks.destination(staff,from,claimed,front_claims)
 	if _is_floor_cleanup(staff) and service_guests.has(int(staff.job_guest_id)):
 		staff.table_face_id=-1;staff.table_face_cell=Vector2i(-1,-1)
@@ -1405,7 +1418,7 @@ func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed
 		if staff.job_kind=="cleanup" and int(staff.job_step)==1:return dishwashing.drop_destination(staff,item,from,claimed,bool(front_claims.get("planning",false)),front_claims)
 		if not bool(front_claims.get("planning",false)) and not dishwashing.front_available(staff,item,claimed,front_claims):return Vector2i(-1,-1)
 	var cell=_service_cell(item,from,[],str(staff.role))
-	return cell if cell!=Vector2i(-1,-1) and _work_cell_available(cell,staff,intent,claimed,front_claims) else Vector2i(-1,-1)
+	return cell if cell!=Vector2i(-1,-1) and _work_cell_available(cell,staff,_work_intent(staff,item,from),claimed,front_claims) else Vector2i(-1,-1)
 
 func _update_floor_state(record:Dictionary):
 	var guest=record.guest
@@ -1790,13 +1803,23 @@ func _clear_service_job(staff: Dictionary):
 func _retire_service_station_references():
 	# These IDs locate unfinished physical work; completed meals do not keep
 	# an idle stove, pass or beverage station alive as historical provenance.
+	# #563's empty-reference fast path avoids any roster access when there
+	# is no work to retire. Group remaining live owners once by visit.
+	var owners:Variant=null
 	for record in service_guests.values():
 		if _layout_guest_held(int(record.guest.id)):continue
+		if record.get("meal_station_id")==-1 and record.get("meal_pass_id")==-1 and record.get("drink_station_id")==-1:continue
+		if owners==null:
+			owners={}
+			for peer in staff_states:
+				if peer.job_kind not in ["cook","deliver_meal","brew","deliver_drink"]:continue
+				var task=[int(peer.job_guest_id),int(peer.job_token)]
+				if not owners.has(task):owners[task]=[]
+				owners[task].append(peer)
 		var needs_stove=record.plate_owner=="station"
 		var needs_pass=bool(record.pass_reserved) or record.plate_owner=="counter"
 		var needs_drink=record.drink_owner=="station"
-		for worker in staff_states:
-			if int(worker.job_guest_id)!=int(record.guest.id) or int(worker.job_token)!=int(record.token):continue
+		for worker in owners.get([int(record.guest.id),int(record.token)],[]):
 			match str(worker.job_kind):
 				"cook":
 					needs_stove=true
@@ -1900,7 +1923,9 @@ func _index_equipment(index:int):
 		_sweep.index_station(index,worker,_service_target(worker,index))
 
 func _index_assignment(index:int):
-	var task=WorkClaims.task(staff_states[index])
+	var worker=staff_states[index]
+	if worker.job_kind=="wash":_sweep.washers[worker.station_id]=true
+	var task=WorkClaims.task(worker)
 	if task.is_empty():return
 	var key=[task[0],task[1]]
 	if not _assignment_owners.has(key):_assignment_owners[key]=[]
@@ -2577,6 +2602,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	# Jobs are assigned before the movement sweep; checkout listeners can add one.
 	var active_station_peers:Variant=null
 	if _sweep!=null:
+		_sweep.moving=true
 		_sweep.claimed=claimed
 		for cell in workfaces:_sweep.idle_exclusions[cell]=true
 		for cell in stove_pickup_approaches:_sweep.chef_exclusions[cell]=true
@@ -2658,6 +2684,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				var direction=point-staff.pos
 				if direction.length()>.005:
 					staff.art_heading=direction
+				if _sweep!=null:_sweep.move_body(from,Vector2i(proposed.floor()))
 				moved=staff.pos.distance_to(proposed)>.0001; staff.pos=proposed; staff.blocked_time=0.0
 				if staff.pos.distance_to(point)<.015: staff.index+=1
 			else:
