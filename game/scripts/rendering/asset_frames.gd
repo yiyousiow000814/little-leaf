@@ -39,11 +39,15 @@ var pixels := 0
 var steps := 0
 
 class Cell:
+	const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 	var texture: Texture2D
 	var alpha: Image
 	var region: Rect2
 	var bounds: Rect2
 	var anchors: Dictionary
+
+	func bind_to(sprite: RegionSprite) -> void:
+		sprite.bind_region(texture,region,bounds)
 
 	func covers(local: Vector2) -> bool:
 		return sample_alpha(local) >= .5
@@ -134,7 +138,22 @@ func add_asset(source: Dictionary) -> bool:
 	assets[id] = {"version":source.version,"footprint":source.footprint,"directions":directions}
 	return true
 
+# A second pack may extend a live library. Stage only the dictionaries.
+# Failed decodes must leave the first pack and its resource budget intact.
 func load_pack(pack: Dictionary, traffic_only := false) -> bool:
+	var previous := [cells,assets,dining,pixels,steps]
+	cells = cells.duplicate()
+	assets = assets.duplicate()
+	dining = dining.duplicate()
+	if _append_pack(pack,traffic_only):return true
+	cells = previous[0]
+	assets = previous[1]
+	dining = previous[2]
+	pixels = previous[3]
+	steps = previous[4]
+	return false
+
+func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 	if pack.get("format") != 1 or not pack.get("pages") is Array or not pack.get("assets") is Array:return false
 	if pack.pages.is_empty() or pack.pages.size() > 64 or pack.assets.is_empty() != traffic_only:return false
 	for page in pack.pages:
@@ -176,12 +195,22 @@ func load_pack(pack: Dictionary, traffic_only := false) -> bool:
 
 # Adapt the existing approved atlas without copying a single texture or pixel.
 func from_static(atlas, part: String) -> bool:
-	if not atlas.is_ready() or not atlas.PART_BOUNDS.has(part):return false
+	if not atlas.is_ready() or not atlas.PART_BOUNDS.has(part) or assets.has(part):return false
 	var alpha = atlas.hit_alpha_for(atlas.texture)
+	# Single-view pieces share one cell among all four placement directions.
+	var previous := cells
+	cells = cells.duplicate()
+	for turn in atlas.rotations_for(part):
+		var key: String = atlas.key(part,turn)
+		if not atlas.regions.has(key) or not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):
+			cells = previous
+			return false
 	var dirs := []
 	for turn in 4:
 		var key: String = atlas.key(part,turn)
-		if not atlas.regions.has(key):return false
-		if not cells.has(key) and not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):return false
 		dirs.append({"idle":{"clock":"progress","steps":[{"duration":1.0,"layers":[{"slot":"body","cell":key}]}]}})
-	return add_asset({"id":part,"version":1,"footprint":Vector2i.ONE,"directions":dirs})
+	var previous_steps := steps
+	if add_asset({"id":part,"version":1,"footprint":Vector2i.ONE,"directions":dirs}):return true
+	steps = previous_steps
+	cells = previous
+	return false

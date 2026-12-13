@@ -234,6 +234,30 @@ func bake_sheet(a):
  dc.origin=Vector2.ZERO
  for i in batch.size():
   var b=batch[i]
+  if b[0]=="kitchen":
+   detail_pivot=Vector2(600,1120)
+   a.art_transform(detail_pivot,0,Vector2.ONE*DETAIL*2)
+   var f=a.furniture_art
+   match b[1]:
+    "jet":f.draw_stove_heat(a,Vector2.ZERO,0,b[2]*TAU/24.0/8.5)
+    "cup":a._cup(Vector2.ZERO,float(b[2])/32.0)
+    "hand":a.rounded_poly([Vector2(0,-7),Vector2(5,-7),Vector2(4,-1),Vector2(1,-1)],1,"eee2bf")
+    "stream":a.line(Vector2.ZERO,Vector2(0,16),Color.WHITE,1.0)
+    "pour":a.line(Vector2(0,-.5),Vector2(0,1.3),"e7bd68",.75)
+    "output":a._covered_plate(Vector2.ZERO)
+    "plate":a._plate(Vector2.ZERO,-1.0,false)
+    "dirty":a._plate(Vector2.ZERO,0.0,true)
+    "vapor":
+     f._prepare_stove_steam_meshes()
+     a.art_draw_mesh(f._stove_steam_meshes[b[2]])
+    "tap":f.draw_sink_front_tap(a,Vector2.ZERO,b[2])
+    "lid":
+     # Same local pivot as illustrated_furniture.draw_stove_vessel.
+     a.outlined_ellipse(Vector2.ZERO,Vector2(8.4*f.PAN_WIDTH,4.1*f.PAN_DEPTH),"b5c2a7","dce0c9",1.0)
+     a.ellipse(Vector2(0,-.6),Vector2(6.8*f.PAN_WIDTH,2.8*f.PAN_DEPTH),"c9d1b7")
+     a.line(Vector2(0,-1),Vector2(0,-3),"6d8475",1.6)
+     a.ellipse(Vector2(0,-3),Vector2(2.1,1),"79674e")
+   continue
   if b[0]=="dry":
    detail_pivot=Vector2(600,760)
    a.tile=Vector2(39,19.5)
@@ -303,7 +327,12 @@ func bake_detail(pending,path):
  a.sheet_callback=bake_sheet
  var tiles=[]
  var pivots={}
+ var pose_tiles=[]
  var sources=pending.duplicate()
+ for kind in ["lid","plate","dirty","output","pour","hand","stream"]:sources.append(["kitchen",kind,0,kind])
+ for kind in ["jet","cup","vapor","tap"]:
+  for index in {"jet":24,"cup":33,"vapor":2,"tap":4}[kind]:
+   sources.append(["kitchen",kind,index,kind+str(index)])
  for arm in pending:
   if arm[0]=="arm":sources.append(["whole",arm[1],false,10.5 if arm[-1].begins_with("a") else 9.5,arm[-1]+"-whole"])
  for id in dry_sources:sources.append(["dry",dry_sources[id],id])
@@ -323,14 +352,21 @@ func bake_detail(pending,path):
    push_error("Detail clipped "+spec[-1])
    return
   pivots[spec[-1]]=detail_pivot-Vector2(region.position)
-  tiles.append([0,spec[-1],region.position,image.get_region(region).save_png_to_buffer()])
+  var target=tiles if spec[0] in ["kitchen","dry","greenery"] else pose_tiles
+  target.append([0,spec[-1],region.position,image.get_region(region).save_png_to_buffer()])
  a.sheet_callback=Callable()
  vp.queue_free()
  detail_scale=1
- var packed=preload("res://sprite_pages.gd").build(tiles,false)
- if packed.is_empty():
+ # Keep consecutive character regions together. Adding another cup frame
+ # must never split a head from its torso on every actor in the scene.
+ var packed=preload("res://sprite_pages.gd").build(pose_tiles,false,4096)
+ var rest=preload("res://sprite_pages.gd").build(tiles,false)
+ if packed.is_empty() or rest.is_empty():
   push_error("Detail packing failed")
   return
+ for row in rest[1]:row[3][0]+=packed[0].size()
+ packed[0].append_array(rest[0])
+ packed[1].append_array(rest[1])
  var file=FileAccess.open(path,FileAccess.WRITE)
  file.store_var([packed,pivots,DETAIL])
  file.close()
@@ -805,6 +841,7 @@ func run():
   art.traffic_passes=0
   art.frame_actor_passes=0
   art.frame_item_passes=0
+  art.kitchen_passes.clear()
  var data=[]
  var alloc=Performance.get_monitor(Performance.OBJECT_COUNT)
  initial_nodes=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
@@ -881,7 +918,7 @@ func run():
   await layout.lifecycle()
  if "sheets" in flags:
   require(art.frame_library!=null and art.traffic_passes>0 and not art.bundled,"Inactive atlas layers")
-  report["sheets"]={"poses":art.frame_pose_calls,"pose_layers":art.frame_pose_layers,"legacy":art.frame_legacy,"world_shape_builds":art.frame_geometry,"rings":art.frame_rings,"traffic":art.traffic_passes,"actors":art.frame_actor_passes,"items":art.frame_item_passes,"builds":art.frame_builds,"binds":art.frame_binds,"sorts":art.frame_sorts,"fallbacks":art.frame_fallbacks}
+  report["sheets"]={"stations":art.kitchen_passes,"poses":art.frame_pose_calls,"pose_layers":art.frame_pose_layers,"legacy":art.frame_legacy,"world_shape_builds":art.frame_geometry,"rings":art.frame_rings,"traffic":art.traffic_passes,"actors":art.frame_actor_passes,"items":art.frame_item_passes,"builds":art.frame_builds,"binds":art.frame_binds,"sorts":art.frame_sorts,"fallbacks":art.frame_fallbacks}
   report["frame_dispatch_us"]=art.frame_actor_us
  if "native" in flags:
   var candidate=art.background_cache

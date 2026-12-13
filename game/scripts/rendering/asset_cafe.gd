@@ -473,6 +473,21 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 			# Atlas-only poses are independent of camera scale. Still invalidate
 			# on every pose input including blink, reach and contact clocks.
 			var owner = native_object_nodes[canvas_stream.cursor]
+			# Seated guests waiting empty-handed never extend an arm toward
+			# the table. Camera roundoff changes reach, which is still used
+			# by contact diagnostics. Keep all other pose inputs in the key.
+			if (not shape[3] and not shape[4] and shape[8] in ["ordering","waiting_meal","waiting_drink"]
+					and shape[11]=="none" and shape[12].seat_mix==1.0
+					and owner.appearance.size()==2 and owner.appearance[1]==frame_library
+					and owner.paint_revision==owner.painted_revision and owner.contacts.size()==1
+					and owner.has_meta(&"rest_contacts")):
+				var previous: Array = owner.appearance[0]
+				previous[10] = shape[10]
+				previous[12].reach = shape[10]
+				var anchors: Transform2D = owner.get_meta(&"rest_contacts")
+				owner.contacts[0].target_error = anchors.x.distance_to(shape[10])
+				owner.contacts[0].prop_target_error = anchors.y.distance_to(shape[10])
+				owner.paint = callback
 			owner.configure(self,callback,[shape,frame_library],placement)
 			owner.generation = canvas_stream.frame_id
 			_next_objects.append(owner)
@@ -1823,6 +1838,11 @@ func poly(points: Array, c):
 	super.poly(points,c)
 
 func line(start: Vector2, finish: Vector2, c, width=1.0):
+	if kitchen_sink:
+		var axis := finish-start
+		if axis.length_squared()>0:
+			_next_effect("stream",Transform2D(axis.angle()-PI*.5,Vector2(width,axis.length()/16),0,start),col(c))
+		return
 	if litter_packet != null:
 		if litter_transform == canvas_stream.transform and width > 0:
 			var part := LinePacket.new()
@@ -1866,6 +1886,10 @@ func _shadow(p: Vector2, size: Vector2, tint: Color) -> bool:
 	return true
 
 func ellipse(p: Vector2, size: Vector2, c):
+	if kitchen_sink:
+		var local: Transform2D = _plate_transform*Transform2D(0,size,0,p)
+		_clip_dish(_next_effect("disc",local,col(c)),local)
+		return
 	if (frame_library != null and _plate_transform == Transform2D.IDENTITY and _plate_clip.is_empty()
 			and (native_draw_target != null or (canvas_stream.active and use_native_object_nodes))
 			and size.x > 0.0 and size.y > 0.0):
@@ -2141,6 +2165,7 @@ func _ready():
 			frame_library = null
 			return
 	ground_art = PaletteFloor.new()
+	_prepare_kitchen()
 	if frame_library.cells.has("rig/shadow"):
 		directional_character = AtlasPose.new()
 		if frame_library.cells.has("rig/tablet-front"):directional_character.waiter_tablet = Tablet.new()
@@ -2277,7 +2302,7 @@ func _present_layer(key: Array, cell: Frames.Cell, placement: Transform2D):
 	if node.appearance[1] != cell:
 		frame_binds += 1
 		node.appearance[1] = cell
-		node.appearance[2].bind_region(cell.texture,cell.region,cell.bounds)
+		cell.bind_to(node.appearance[2])
 	if node.transform != placement:node.transform = placement
 	if node.modulate != self_modulate:node.modulate = self_modulate
 	if node.light_mask != light_mask:node.light_mask = light_mask
@@ -2347,7 +2372,12 @@ func _try_frame_item(entity:Dictionary)->bool:
 		if entry.kind == "table" and not game.editing:_meal(entry.id)
 		return true
 	var row = frame_inventory.get(entry.id)
-	if row == null or entry.get("preview",false):return false
+	if entry.get("preview",false):return false
+	if row == null:
+		if kitchen_ready and entry.kind in ["stove","sink","beverage"]:
+			_present_station(entry,entity.type)
+			return true
+		return false
 	if not row.dynamic or game.editing:
 		for binding in row.bindings:_present_layer(binding[0],binding[1],_art_transform)
 		return true
@@ -2466,6 +2496,12 @@ func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked
 	super._draw_head(p,species,away,blink,chef_hat,blocked,view)
 
 class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
+	func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
+		var result = super.draw(artist,at,species,facing_back,walking,phase,staff,side_profile,settings)
+		if not staff and not walking and settings.get("action") in ["ordering","waiting_meal","waiting_drink"] and artist.native_draw_target != null:
+			artist.native_draw_target.set_meta(&"rest_contacts",Transform2D(result.near_hand,result.carry,Vector2.ZERO))
+		return result
+
 	func retain_body_part(part:String,species:int,cloth:String,staff:bool)->bool:
 		# Front customers have no apron or tail pass.
 		if part == "apparel" and not staff and not back:return true
@@ -2589,3 +2625,165 @@ void fragment() {
 				sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				sprite.material = surface
 		artist.art_transform(Vector2.ZERO)
+
+# The original kitchen clocks decide position, visibility and painter order.
+# The texture pack supplies the pixels. No recorded service states are replayed.
+const Worktop = FurnitureArt.KitchenGeometry
+var kitchen_ready := false
+var kitchen_cells := {}
+var kitchen_order := {}
+var kitchen_id := -1
+var kitchen_slot := 0
+var kitchen_turn := 0
+var kitchen_sink := false
+var kitchen_steam := false
+var kitchen_passes := {}
+var basin_shader: Shader
+
+func _prepare_kitchen():
+	var atlas = furniture_art.static_atlas
+	if not atlas.is_ready() or not frame_library.cells.has("rig/lid"):return
+	var required := ["lid","plate","dirty","output","pour","hand","stream","disc"]
+	for kind in ["jet","cup","vapor"]:
+		for index in {"jet":24,"cup":33,"vapor":2}[kind]:required.append(kind+str(index))
+	for turn in 4:
+		if Worktop.sink_tap_in_front(turn):required.append("tap"+str(turn))
+	for name in required:
+		var cell = frame_library.cells.get("rig/"+name)
+		if cell == null:return
+		kitchen_cells[name] = cell
+	var alpha = atlas.hit_alpha_for(atlas.texture)
+	for kind in ["stove","beverage","sink"]:
+		kitchen_order[kind] = []
+		for turn in 4:
+			var parts := FurnitureArt.part_sequence(kind,turn)
+			kitchen_order[kind].append(parts)
+			for part in parts:
+				if part in ["heat","payload"]:continue
+				var key: String = atlas.key(part,turn)
+				if not atlas.regions.has(key):return
+				var id := "station/"+key
+				if not frame_library.add_cell(id,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position*atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):return
+				kitchen_cells[key] = frame_library.cells[id]
+	kitchen_ready = true
+
+func _kitchen_sprite(slot:String, name:String, local := Transform2D.IDENTITY, tint := Color.WHITE) -> Sprite2D:
+	var key := ["station",kitchen_id,slot]
+	_present_layer(key,kitchen_cells[name],_art_transform*local)
+	var sprite: Sprite2D = residents[key].appearance[2]
+	if sprite.self_modulate != tint:sprite.self_modulate = tint
+	return sprite
+
+func _next_effect(name:String, local:Transform2D, tint := Color.WHITE) -> Sprite2D:
+	kitchen_slot += 1
+	return _kitchen_sprite(name+str(kitchen_slot),name,local,tint)
+
+func _present_station(entry:Dictionary, pass_name:String):
+	kitchen_id = entry.id
+	kitchen_turn = posmod(entry.rot,4)
+	kitchen_slot = 0
+	var front := pass_name == "beverage_foreground"
+	var kind: String = entry.kind
+	kitchen_passes[kind] = int(kitchen_passes.get(kind,0))+1
+	for part in kitchen_order[kind][kitchen_turn]:
+		if front and part not in ["beverage_machine","beverage_accessories"]:continue
+		match part:
+			"heat":
+				var heat := _stove_heat_state(kitchen_id)
+				if not heat.is_empty():
+					var age := 0.0 if _cooking_reduced_motion() else float(heat.elapsed)
+					var phase := posmod(roundi(age*8.5*24.0/TAU),24)
+					_kitchen_sprite("heat","jet"+str(phase))
+			"payload":
+				if not game.editing:_kitchen_payload(kind)
+			"stove_pan":_kitchen_vessel()
+			_:
+				var key: String = furniture_art.static_atlas.key(part,kitchen_turn)
+				_kitchen_sprite(("front/" if front else "base/")+part,key)
+	if kind == "sink" and not game.editing:
+		kitchen_sink = true
+		_sink_dishes(kitchen_id)
+		kitchen_sink = false
+	kitchen_id = -1
+
+func _kitchen_payload(kind:String):
+	if kind == "stove":
+		if _has_stove_output(kitchen_id):
+			_kitchen_sprite("output","output",Transform2D(0,_stove_plate_point(kitchen_turn)))
+		return
+	var index := 0
+	for record in game.service_guests.values()+game.floor_tasks.messes.values():
+		var fill := _station_drink_fill(record,kitchen_id)
+		if fill < 0:continue
+		var bottom := _drink_surface_point(kitchen_turn)
+		_kitchen_sprite("cup/"+str(index),"cup"+str(clampi(roundi(fill*32),0,32)),Transform2D(0,bottom))
+		if fill>0 and fill<1 and kitchen_turn in [0,3]:
+			_kitchen_sprite("pour/"+str(index),"pour",Transform2D(0,bottom-Vector2(0,CUP_RIM_HEIGHT)))
+		index += 1
+
+func _kitchen_vessel():
+	var state := _stove_vessel_motion(kitchen_id)
+	if not state.get("visible",true):return
+	var center := Worktop.surface(Vector2.ZERO,34)
+	var age := float(state.get("steam_age",-1))
+	if age >= 0:
+		kitchen_steam = true
+		furniture_art.a = self
+		furniture_art._draw_stove_steam(center+state.pot+Vector2(0,-7),age,state.get("steam",0),state.get("steam_burst",0),state.get("steam_release_age",-1))
+		kitchen_steam = false
+	_kitchen_sprite("pot",furniture_art.static_atlas.key("stove_pan",kitchen_turn),Transform2D(0,state.pot))
+	_kitchen_sprite("lid","lid",Transform2D(state.get("lid_tilt",0),center+Vector2(0,-7.6)+state.lid))
+
+func art_draw_mesh(mesh:Mesh,texture:Texture2D=null,xf:Transform2D=Transform2D.IDENTITY,tint:Color=Color.WHITE):
+	if kitchen_steam:
+		var index: int = furniture_art._stove_steam_meshes.find(mesh)
+		if index >= 0:
+			_next_effect("vapor"+str(index),xf,tint)
+			return
+		_fallback_frame("stove/unknown-steam")
+		_count_legacy("stove/unknown-steam")
+	super.art_draw_mesh(mesh,texture,xf,tint)
+
+func _sink_front_tap(rotation:int):
+	if not kitchen_sink:return super._sink_front_tap(rotation)
+	if Worktop.sink_tap_in_front(rotation):_kitchen_sprite("tap","tap"+str(rotation))
+
+func rounded_poly(points:Array,r:float,c):
+	if kitchen_sink:
+		var face := signf(points[1].x-points[0].x)
+		_next_effect("hand",Transform2D(0,Vector2(face,1),0,points[0]+Vector2(0,7)))
+		return
+	super.rounded_poly(points,r,c)
+
+func _plate(at:Vector2,remaining=1.0,dirty=false):
+	if not kitchen_sink:return super._plate(at,remaining,dirty)
+	var local: Transform2D = _plate_transform.translated_local(at)
+	var sprite := _next_effect("dirty" if dirty else "plate",local)
+	_clip_dish(sprite,local)
+
+func _clip_dish(sprite:Sprite2D,local:Transform2D):
+	if _plate_clip.is_empty():
+		if sprite.material != null:sprite.material = null
+		return
+	# Map through the two projected basin radii. The moving plate retains
+	# its authored local tilt and clip even as the camera moves or scales.
+	if basin_shader == null:
+		basin_shader = Shader.new()
+		basin_shader.code = """
+shader_type canvas_item;
+uniform mat3 basin;
+varying vec2 p;
+void vertex(){p=(basin*vec3(VERTEX,1.0)).xy;}
+void fragment(){
+	float r=length(p);
+	float width=max(fwidth(r),0.00001);
+	COLOR.a*=1.0-smoothstep(1.0-width*0.5,1.0+width*0.5,r);
+}
+"""
+	if sprite.material == null:
+		sprite.material = ShaderMaterial.new()
+		sprite.material.shader = basin_shader
+	var center: Vector2 = (_plate_clip[0]+_plate_clip[32])*.5
+	var basis := Transform2D(_plate_clip[0]-center,_plate_clip[16]-center,center)
+	var xf := basis.affine_inverse()*local*sprite.transform
+	if sprite.material.get_shader_parameter("basin") != xf:sprite.material.set_shader_parameter("basin",xf)

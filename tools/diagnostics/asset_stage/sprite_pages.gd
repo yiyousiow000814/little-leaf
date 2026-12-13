@@ -22,7 +22,8 @@ static func reconcile(tiles,sequence):
    destination.blit_rect(sequence[j][1],source,overlap.position-padded.position)
  return true
 
-static func build(rows:Array,terrain:bool):
+static func build(rows:Array,terrain:bool,limit:int=LIMIT):
+ if limit not in [2048,4096]:return []
  var pages=[]
  var regions={}
  var sequence=[]
@@ -35,7 +36,7 @@ static func build(rows:Array,terrain:bool):
  sequence.sort_custom(func(a,b):
   var h=a[1].get_height()-b[1].get_height()
   return h>0 if h!=0 else a[0]<b[0])
- var page=Image.create_empty(LIMIT,LIMIT,false,Image.FORMAT_RGBA8)
+ var page=Image.create_empty(limit,limit,false,Image.FORMAT_RGBA8)
  var x=0
  var y=0
  var height=0
@@ -45,12 +46,12 @@ static func build(rows:Array,terrain:bool):
   im.convert(Image.FORMAT_RGBA8)
   var margin=0 if terrain else PAD
   var size=im.get_size()+Vector2i.ONE*margin*2
-  if maxi(size.x,size.y)>LIMIT:return []
-  if x+size.x>LIMIT:
+  if maxi(size.x,size.y)>limit:return []
+  if x+size.x>limit:
    y+=height
    x=0
    height=0
-  if y+size.y>LIMIT:
+  if y+size.y>limit:
    pages.append(page.get_region(Rect2i(0,0,width,y+height)).save_png_to_buffer())
    # Godot Color.TRANSPARENT is transparent white. Premultiplied
    # filter margins must have zero RGB even when the page is reused.

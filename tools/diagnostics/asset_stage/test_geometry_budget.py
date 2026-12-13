@@ -18,7 +18,7 @@ class Budget(unittest.TestCase):
         self.row = {"supervision": fixture, "camera_digest": [396, "trace"], "adapter": "gpu",
                     "live_frames": 150, "frame_dispatch_us": 120000,
                     "data": [[8000, 0, 0, 0, 0, 425, 5000] for _ in range(150)],
-                    "sheets": {"poses": 0, "pose_layers": 0, "binds": 200, "builds": 160, "sorts": 1,
+                    "sheets": {"stations": {"stove": 450, "sink": 150, "beverage": 150}, "poses": 0, "pose_layers": 0, "binds": 200, "builds": 160, "sorts": 1,
                                "actors": 7800, "traffic": 9600, "items": 9000, "rings": 3300,
                                "legacy": {"item/table/item": 50}, "fallbacks": {"item/table/item": 50},
                                "world_shape_builds": 2}}
@@ -34,7 +34,7 @@ class Budget(unittest.TestCase):
         self.check(self.row)
         for key, value in (("actors", 7799), ("items", 8999), ("traffic", 0), ("rings", True),
                            ("legacy", {"item/chair/item": 1}), ("fallbacks", {"item/table/item": 51}),
-                           ("world_shape_builds", 3)):
+                           ("stations", {}), ("stations", {"stove": 449}), ("legacy", {"item/stove/item": 1}), ("world_shape_builds", 3)):
             row = deepcopy(self.row)
             row["sheets"][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):

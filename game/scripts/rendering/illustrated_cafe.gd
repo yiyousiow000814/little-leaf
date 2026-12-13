@@ -2526,6 +2526,9 @@ func _sink_dishes(sink_id: int):
 		_plate_transform=Transform2D.IDENTITY;_plate_clip=PackedVector2Array()
 		SinkWashArt.draw_water(self,wash,action_geometry)
 		SinkWashArt.draw_foam(self,action_geometry)
+	_sink_front_tap(rotation)
+
+func _sink_front_tap(rotation:int):
 	furniture_art.draw_sink_front_tap(self,Vector2.ZERO,rotation)
 
 func _drink_in_hand(_guest,_record) -> bool:
