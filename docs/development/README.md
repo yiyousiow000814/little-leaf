@@ -16,8 +16,6 @@ Normal play reads and writes local saves. Use a separate profile and copied save
 
 ## Test
 
-The [CI verification and efficiency record](ci-verification-backlog.md) covers platform QA, Atlas parity, the music-panel benchmark, Main timing and retired diagnostics.
-
 With Python 3 and the [pinned Godot version](../../tools/ci/toolchain.json) on Linux or macOS:
 
 ```sh
@@ -29,6 +27,8 @@ Choose the smallest suite that observes the affected behavior. Adapt the [focuse
 Deeper diagnostics must answer a specific symptom or hypothesis; deeper does not mean enabling every test, profiler or recording. Expand only for a failure, dependency interaction or unresolved concern. Preserve important save-integrity checks and follow required release gates separately. Once relevant checks pass, continue the task instead of blanket reruns.
 
 The runner uses a disposable project and generated saves. It checks engine behavior, not browser storage or rendered visuals.
+
+The [CI verification and efficiency record](ci-verification-backlog.md) covers platform QA, Atlas parity, the music-panel benchmark, Main timing and retired diagnostics.
 
 The [verification entrypoint](../../tests/README.md) separates regression checks,
 tooling guards, fixtures and manual diagnostics. The [CI command guide](../../tools/README.md)

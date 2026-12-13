@@ -35,6 +35,7 @@ let out = (request.results ?? []).compactMap { r -> [String: Any]? in
 print(String(data: try JSONSerialization.data(withJSONObject:out),encoding:.utf8)!)
 """
 SAFARI = "com.apple.mobilesafari"
+MODELS = {"iphone": "iPhone 16", "ipad": "iPad Pro 11-inch (M4)"}
 RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-26-2"
 UID = re.compile(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")
 REQUIRED_EXPORT_FILES = {"index.html", "index.js", "index.pck", "index.wasm"}
@@ -87,21 +88,26 @@ def reopen_point(rows, width, height):
     return None
 
 
-def bound_safari_capabilities(capabilities, expected_udid):
+def bound_device(capabilities, expected_udid):
+    """The driver's selected udid is required; a request echo cannot replace it."""
     if not isinstance(capabilities, dict) or not isinstance(expected_udid, str) or not UID.fullmatch(expected_udid):
+        return False
+    return all(isinstance(value, str) and value.lower() == expected_udid.lower()
+               for value in (capabilities.get("udid"), capabilities.get("appium:udid", expected_udid)))
+
+
+def bound_safari_capabilities(capabilities, expected_udid):
+    if not bound_device(capabilities, expected_udid):
         return False
 
     def equal(name, expected):
         value = capabilities.get(name)
         return isinstance(value, str) and value.lower() == expected.lower()
 
-    # XCUITest's actual selected target is caps.udid. A namespaced request
-    # echo cannot stand in for it or mask a contradiction.
     return (
         equal("browserName", "safari") and equal("platformName", "ios")
-        and equal("udid", expected_udid)
-        and ("platformVersion" not in capabilities or capabilities.get("platformVersion") in ("26.2", "26.2.0"))
-        and ("appium:udid" not in capabilities or equal("appium:udid", expected_udid))
+        and all(name not in capabilities or capabilities[name] in ("26.2", "26.2.0")
+                for name in ("platformVersion", "appium:platformVersion"))
         and (equal("automationName", "xcuitest") or equal("appium:automationName", "xcuitest"))
         and all(name not in capabilities or equal(name, "xcuitest")
                 for name in ("automationName", "appium:automationName"))
@@ -122,9 +128,10 @@ def safari_context(values):
     return selected
 
 
-def observed_simulator(inventory, expected_udid, expected_model):
-    """Bind the selected booted Simulator to the native runtime and canonical type."""
-    if not isinstance(inventory, dict):
+def observed_simulator(inventory, expected_udid, expected_model, *, probe_only=None):
+    """Distinguish a disposable instance's name from its canonical device type."""
+    if (not isinstance(inventory, dict) or expected_model not in MODELS.values()
+            or not isinstance(expected_udid, str) or not UID.fullmatch(expected_udid)):
         return None
     types, groups = inventory.get("devicetypes"), inventory.get("devices")
     if (not isinstance(types, list) or not all(isinstance(device, dict) for device in types)
@@ -135,8 +142,12 @@ def observed_simulator(inventory, expected_udid, expected_model):
                 if device.get("name") == expected_model and isinstance(device.get("identifier"), str)]
     selected = [(runtime, device) for runtime, devices in groups.items()
                 for device in devices if device.get("udid") == expected_udid]
-    if (len(type_ids) != 1 or len(selected) != 1 or selected[0][0] != RUNTIME
-            or selected[0][1].get("state") != "Booted" or selected[0][1].get("name") != expected_model
+    names = [expected_model]
+    if type(probe_only) is bool:
+        target = next(key for key, model in MODELS.items() if model == expected_model)
+        names.append(f"LittleLeaf-CI496-{target}-{'probe' if probe_only else 'full'}")
+    if (len(type_ids) != 1 or not type_ids[0] or len(selected) != 1 or selected[0][0] != RUNTIME
+            or selected[0][1].get("state") != "Booted" or selected[0][1].get("name") not in names
             or selected[0][1].get("deviceTypeIdentifier") != type_ids[0]):
         return None
     return selected[0][0], type_ids[0]
@@ -153,11 +164,16 @@ def safari_session_request(udid, probe_url):
 
 def cold_reopen(context, mobile, wait, attach, navigate):
     context("NATIVE_APP")
-    require(mobile("queryAppState", bundleId=SAFARI) == 4, "SIM_SAFARI_NOT_FOREGROUND_BEFORE_STOP")
+    def in_state(expected):
+        # JSON true compares equal to 1 in Python but is not an app state.
+        state = mobile("queryAppState", bundleId=SAFARI)
+        return type(state) is int and state == expected
+
+    require(in_state(4), "SIM_SAFARI_NOT_FOREGROUND_BEFORE_STOP")
     require(mobile("terminateApp", bundleId=SAFARI) is True, "SIM_SAFARI_STOP_NOT_CONFIRMED")
-    wait(lambda: mobile("queryAppState", bundleId=SAFARI) == 1, 15, "SIM_SAFARI_STILL_RUNNING")
+    wait(lambda: in_state(1), 15, "SIM_SAFARI_STILL_RUNNING")
     mobile("launchApp", bundleId=SAFARI, asAppUnderTest=False)
-    wait(lambda: mobile("queryAppState", bundleId=SAFARI) == 4, 15, "SIM_SAFARI_NOT_ACTIVE")
+    wait(lambda: in_state(4), 15, "SIM_SAFARI_NOT_ACTIVE")
     attach()
     navigate("/index.html")
 
@@ -235,7 +251,7 @@ def main():
     p.add_argument("--web", type=pathlib.Path, required=True)
     for name in ("sha", "tree", "run", "attempt", "udid"):
         p.add_argument("--" + name, required=True)
-    p.add_argument("--platform", choices=["iphone", "ipad"], required=True)
+    p.add_argument("--platform", choices=MODELS, required=True)
     p.add_argument("--port", type=int, default=4723)
     p.add_argument("--probe-only", action="store_true")
     a = p.parse_args()
@@ -249,8 +265,8 @@ def main():
         p.error("Use the approved hosted macOS ARM64 runner")
     inventory = json.loads(subprocess.check_output(
         ["xcrun", "simctl", "list", "--json"], text=True))
-    expected = "iPhone 16" if a.platform == "iphone" else "iPad Pro 11-inch (M4)"
-    device = observed_simulator(inventory, a.udid, expected)
+    expected = MODELS[a.platform]
+    device = observed_simulator(inventory, a.udid, expected, probe_only=a.probe_only)
     if device is None:
         p.error("Expected the matching booted iOS 26.2 simulator type")
     runtime, device_type = device

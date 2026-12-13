@@ -18,10 +18,11 @@ import time
 import urllib.error
 import urllib.request
 
-SAFARI = "com.apple.mobilesafari"
-RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-26-2"
-MODELS = {"iphone": "iPhone 16", "ipad": "iPad Pro 11-inch (M4)"}
-UID = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+if __package__:
+    from .safari_simulator_smoke import MODELS, RUNTIME, SAFARI, UID, bound_device, safari_context
+else:
+    from safari_simulator_smoke import MODELS, RUNTIME, SAFARI, UID, bound_device, safari_context
+
 ERRORS = {"invalid argument", "invalid session id", "no such window", "session not created",
           "timeout", "script timeout", "unknown command", "unknown error", "unsupported operation"}
 PAGE = b"<!doctype html><title>Little Leaf synthetic session probe</title>"
@@ -121,10 +122,7 @@ def run_stages(send, udid, target, *, poll=wait):
                 "NATIVE_WDA_CAPABILITIES")
         sid = candidate_id
         caps = response.get("capabilities")
-        require(isinstance(caps, dict), "NATIVE_WDA_CAPABILITIES")
-        target_uid = caps.get("appium:udid", caps.get("udid"))
-        require(isinstance(target_uid, str) and target_uid.lower() == udid.lower()
-                and not caps.get("browserName"), "NATIVE_WDA_CAPABILITIES")
+        require(bound_device(caps, udid) and not caps.get("browserName"), "NATIVE_WDA_CAPABILITIES")
         trace.append("NATIVE_WDA_SESSION")
         prefix = "/session/" + sid
 
@@ -142,10 +140,13 @@ def run_stages(send, udid, target, *, poll=wait):
             values = step("WEBVIEW_DISCOVERY", "GET", prefix + "/contexts")
             require(isinstance(values, list), "WEBVIEW_DISCOVERY")
             require(all(isinstance(view, dict) for view in values), "WEBVIEW_SCHEMA")
-            found = [view["id"] for view in values if view.get("bundleId") == SAFARI
-                     and isinstance(view.get("id"), str) and view["id"].startswith("WEBVIEW_")]
-            require(len(found) <= 1, "WEBVIEW_AMBIGUOUS")
-            return found[0] if found else None
+            matches = sum(view.get("bundleId") == SAFARI for view in values)
+            require(matches <= 1, "WEBVIEW_AMBIGUOUS")
+            if not matches:
+                return None
+            selected = safari_context(values)
+            require(selected is not None, "WEBVIEW_SCHEMA")
+            return selected
 
         context = poll(unique_view, 25, "WEBVIEW_DISCOVERY")
         trace.append("WEBVIEW_DISCOVERY")
@@ -253,7 +254,7 @@ def disposable_trial(args):
             "XCODE_PIN")
     require(host(appium, "--version").strip() == "3.4.0", "APPIUM_PIN")
     drivers = json.loads(host(appium, "driver", "list", "--installed", "--json"))
-    require(drivers.get("xcuitest", {}).get("version") == "12.22.8", "XCUITEST_PIN")
+    require(drivers.get("xcuitest", {}).get("version") == "12.12.2", "XCUITEST_PIN")
     sim = ("xcrun", "simctl")
     booted = lambda: json.loads(host(*sim, "list", "devices", "booted", "--json"))["devices"]
     require(not any(booted().values()), "ISOLATED_HOST_REQUIRED")
@@ -271,8 +272,13 @@ def disposable_trial(args):
             host(*sim, "bootstatus", udid, "-b", timeout=210)
         except StageError as error:
             raise StageError("SIMULATOR_BOOT", error.cause) from None
-        running = [(runtime, d) for runtime, devices in booted().items() for d in devices]
+        try:
+            running = [(runtime, d) for runtime, devices in booted().items() for d in devices]
+        except StageError as error:
+            raise StageError("POST_BOOT_INVENTORY", error.cause) from None
         require(len(running) == 1 and running[0][0] == RUNTIME
+                and running[0][1].get("state") == "Booted"
+                and running[0][1].get("deviceTypeIdentifier") == kind[0]
                 and running[0][1].get("name") == name and running[0][1].get("udid") == udid,
                 "EXACT_FRESH_SIMULATOR")
         with socket.socket() as reservation:

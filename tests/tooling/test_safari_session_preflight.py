@@ -128,11 +128,13 @@ class SafariSessionPreflightTests(unittest.TestCase):
         })
 
     def test_wrong_device_reply_stops_before_launch(self):
-        responses = self.values()
-        responses[0]["capabilities"]["udid"] = "another"
-        result, reqs = self.scenario([responses[0], None])
-        self.assertEqual(result["stage"], "NATIVE_WDA_CAPABILITIES")
-        self.assertEqual([x.method for x in reqs], ["POST", "DELETE"])
+        for caps in ({"udid": "another"}, {"appium:udid": self.udid},
+                     {"appium:udid": self.udid, "udid": "another"},
+                     {"appium:udid": "another", "udid": self.udid}):
+            with self.subTest(caps=caps):
+                result, reqs = self.scenario([{"sessionId": self.sid, "capabilities": caps}, None])
+                self.assertEqual(result["stage"], "NATIVE_WDA_CAPABILITIES")
+                self.assertEqual([x.method for x in reqs], ["POST", "DELETE"])
 
     def test_ambiguous_context_stops_before_switch_and_webkit(self):
         values = self.values()
@@ -140,6 +142,13 @@ class SafariSessionPreflightTests(unittest.TestCase):
                                                  {"id":"WEBVIEW_2","bundleId":pre.SAFARI}],None])
         self.assertEqual(result["stage"], "WEBVIEW_AMBIGUOUS")
         self.assertEqual([r.method for r in reqs], ["POST","POST","POST","GET","DELETE"])
+
+    def test_duplicate_context_id_never_switches_even_when_one_bundle_matches(self):
+        values = self.values()
+        values[3].append({"id": "WEBVIEW_test", "bundleId": "another-app"})
+        result, reqs = self.scenario(values[:4] + [None])
+        self.assertEqual(result["stage"], "WEBVIEW_SCHEMA")
+        self.assertEqual([r.method for r in reqs], ["POST", "POST", "POST", "GET", "DELETE"])
 
     def test_unknown_webview_bundle_is_never_switched(self):
         values = self.values()
@@ -183,9 +192,22 @@ class SafariSessionPreflightTests(unittest.TestCase):
         command.assert_not_called()
         popen.assert_not_called()
 
+    def test_unqualified_driver_rejected_before_simulator_work(self):
+        versions = ["Xcode 26.2\nBuild version 17C52\n", "3.4.0\n", '{"xcuitest":{"version":"12.22.8"}}']
+        args = Mock(platform="iphone", appium="/mock-appium", startup_log=None)
+        with patch.object(pre, "admit_host"), \
+                patch.object(pre, "approved_tools", return_value=("/mock-appium", {})), \
+                patch.object(pre, "command", side_effect=versions) as command, \
+                patch.object(pre.subprocess, "Popen") as launch:
+            with self.assertRaises(pre.StageError) as checked:
+                pre.disposable_trial(args)
+        self.assertEqual(checked.exception.stage, "XCUITEST_PIN")
+        self.assertEqual(command.call_count, 3)
+        launch.assert_not_called()
+
     def test_already_booted_simulator_stops_before_create(self):
         inventory = json.dumps({"devices": {pre.RUNTIME: [{"udid": self.udid, "name":"existing"}]}})
-        cmds = ["Xcode 26.2\nBuild version 17C52\n","3.4.0\n",'{"xcuitest":{"version":"12.22.8"}}',inventory]
+        cmds = ["Xcode 26.2\nBuild version 17C52\n","3.4.0\n",'{"xcuitest":{"version":"12.12.2"}}',inventory]
         host = {"GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted"}
         args = Mock(approve_disposable_simulator=True, platform="ipad", appium="/mock-appium", startup_log=None)
         with patch.object(pre, "command",side_effect=cmds) as command, patch.object(pre.subprocess,"Popen") as popen, patch.object(pre.sys,"platform","darwin"), patch.object(pre.platform,"machine",return_value="arm64"), patch.object(pre,"approved_tools",return_value=("/mock-appium", {})), patch.dict(pre.os.environ,host,clear=True):
@@ -195,28 +217,35 @@ class SafariSessionPreflightTests(unittest.TestCase):
         self.assertEqual(len(command.mock_calls),4)
         popen.assert_not_called()
 
-    def test_boot_and_delete_failures_are_preserved_independently(self):
-        setup = [
+    def test_boot_inventory_and_delete_failures_are_preserved_independently(self):
+        initial = [
             "Xcode 26.2\nBuild version 17C52\n",
             "3.4.0\n",
-            '{"xcuitest":{"version":"12.22.8"}}',
+            '{"xcuitest":{"version":"12.12.2"}}',
             '{"devices":{}}',
             '{"devicetypes":[{"name":"iPhone 16","identifier":"test-device"}]}',
             self.udid,
-            pre.StageError("HOST_COMMAND_FAILED", "TIMED_OUT"),
-            pre.StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT"),
-            pre.StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT"),
         ]
-        args = Mock(platform="iphone", appium="/mock-appium", startup_log=None)
-        with patch.object(pre, "admit_host"), patch.object(pre, "approved_tools", return_value=("/mock-appium", {})), patch.object(pre, "command", side_effect=setup) as command:
-            result = pre.disposable_trial(args)
-        self.assertFalse(result["passed"])
-        self.assertFalse(result["game_verified"])
-        self.assertEqual((result["stage"], result["cause"]), ("SIMULATOR_BOOT", "TIMED_OUT"))
-        self.assertEqual(result["cleanup"], {
-            "stage": "DISPOSABLE_SIMULATOR_CLEANUP_FAILED", "cause": "NONZERO_EXIT"
-        })
-        self.assertEqual(command.call_args.args, ("xcrun", "simctl", "delete", self.udid))
+        for stage, booted in (("SIMULATOR_BOOT", []), ("POST_BOOT_INVENTORY", [""])):
+            setup = initial + booted + [
+                pre.StageError("HOST_COMMAND_FAILED", "TIMED_OUT"),
+                pre.StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT"),
+                pre.StageError("HOST_COMMAND_FAILED", "NONZERO_EXIT"),
+            ]
+            args = Mock(platform="iphone", appium="/mock-appium", startup_log=None)
+            with self.subTest(stage=stage), patch.object(pre, "admit_host"), \
+                    patch.object(pre, "approved_tools", return_value=("/mock-appium", {})), \
+                    patch.object(pre, "command", side_effect=setup) as command, \
+                    patch.object(pre.subprocess, "Popen") as launch:
+                result = pre.disposable_trial(args)
+                launch.assert_not_called()
+                self.assertFalse(result["passed"])
+                self.assertFalse(result["game_verified"])
+                self.assertEqual((result["stage"], result["cause"]), (stage, "TIMED_OUT"))
+                self.assertEqual(result["cleanup"], {
+                    "stage": "DISPOSABLE_SIMULATOR_CLEANUP_FAILED", "cause": "NONZERO_EXIT"
+                })
+                self.assertEqual(command.call_args.args, ("xcrun", "simctl", "delete", self.udid))
 
 
 if __name__ == "__main__":

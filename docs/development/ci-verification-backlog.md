@@ -21,13 +21,13 @@ The failed Simulator runs selected ordinary Main Web source `f8d11df88c110dc8f2c
 
 Start with the separate, opt-in native-first session preflight. Both iPhone runs stopped within session creation, but the Appium browser-mode request also tries to attach Safari WebKit and navigate before returning. The historical iPad failure had no exact substage. This diagnostic starts a native Home-screen session, opens Mobile Safari, selects one context with the exact Safari bundle ID, starts WebKit automation, and reads a synthetic loopback page. It does not acquire a game build, run WebGL2, touch a game canvas, access an account, or prove Safari save compatibility.
 
-For a separately approved run, use one clean standard GitHub-hosted `macos-15` ARM64 job, no pre-booted simulator, read-only checkout with persistent credentials disabled, no secrets or personal devices, and the pinned Xcode 26.2 build 17C52 and installed iOS 26.2 Simulator runtime. This is the runner class that reached session setup in the earlier jobs, not proof of current image or capacity. Provision Appium 3.4.0 and XCUITest 12.22.8 from the reviewed official npm inputs in job-private `RUNNER_TEMP`. Retain installer integrity and resolved dependency evidence; the preflight's version checks do not verify registry provenance. Use the provisioned paths below. The flag is for running inside the approved job, not for granting approval to dispatch it. Start with `iphone`; run the same command in a separately isolated job with `ipad` only after the iPhone setup can be characterized.
+For a separately approved run, use one clean standard GitHub-hosted `macos-15` ARM64 job, no pre-booted simulator, read-only checkout with persistent credentials disabled, no secrets or personal devices, and the pinned Xcode 26.2 build 17C52 and installed iOS 26.2 Simulator runtime. This is the runner class that reached session setup in the earlier jobs, not proof of current image or capacity. Provision Appium 3.4.0 and XCUITest 12.12.2 using the [reviewed, checksum-locked installation](https://github.com/yiyousiow000814/little-leaf/blob/670a1bf58b7200518d759ef60a7a3d2529ac7dab/.github/workflows/qa-ci496-safari-cold-reopen.yml#L42-L63) in job-private `RUNNER_TEMP`. [This Apple job](https://github.com/yiyousiow000814/little-leaf/actions/runs/48831684135/job/150147481398) verified installation but failed before a native session; it is not a Safari pass. Retain installer integrity and resolved dependency evidence; the preflight's version checks do not verify registry provenance. Use the provisioned paths below. The flag is for running inside the approved job, not for granting approval to dispatch it. Start with `iphone`; run the same command in a separately isolated job with `ipad` only after the iPhone setup can be characterized.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode_26.2.app/Contents/Developer
-export APPIUM_HOME="$RUNNER_TEMP/little-leaf-ci03/driver"
+export APPIUM_HOME="$RUNNER_TEMP/little-leaf-ci03/appium"
 python3 tools/qualification/safari_session_preflight.py \
-  --appium "$RUNNER_TEMP/little-leaf-ci03/appium/node_modules/.bin/appium" \
+  --appium "$APPIUM_HOME/node_modules/.bin/appium" \
   --platform iphone --approve-disposable-simulator
 ```
 
@@ -109,7 +109,7 @@ gh run list -R "$repo" -w 'Check and build Web' -b main -e push -s success -L 6 
 gh api --paginate "repos/$repo/actions/runs/$run_id/jobs" --jq '.jobs[]'
 ```
 
-The optional `python3 tools/ci/engine_shards.py compare-main5-timing` command compares the existing plan with a historical five-shard calibration on recorded inputs. It does not launch tests, change any default assignment, create qualification evidence or establish a live Main time gain.
+The optional `python3 tools/ci/engine_shards.py compare-main5-timing` command compares plans only when the current inventory exactly matches the 157 entries at [521593cd](https://github.com/yiyousiow000814/little-leaf/blob/521593cd160d7975c70e3751e2ae6a246c6254f0/tests/run_integration_candidate.py). New or removed suite IDs must reject this historical calibration. The offline regression replays the original inventory separately, without assigning invented timings to new suites. It does not launch tests, change any default assignment, create qualification evidence or establish a live Main time gain.
 
 ## CI11 Retired QA inventory
 

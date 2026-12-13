@@ -1,5 +1,6 @@
 """The historical five-shard benchmark is isolated from canonical acceptance."""
 import contextlib
+import hashlib
 import io
 import json
 import sys
@@ -10,11 +11,28 @@ from tools.ci import engine_shards as shards
 
 
 class MainFiveTimingBenchmarkTests(unittest.TestCase):
+    def historical_inventory(self):
+        # Independent fingerprint of sorted SUITES plus staff-start from the
+        # runner at 521593cd (blob eb05fac858a3ef3a6cc46809054402290e8d3bdb).
+        names = sorted(json.loads(shards.MAIN5_TIMING_FIXTURE.read_text())['seconds'])
+        self.assertEqual(hashlib.sha256('\n'.join(names).encode()).hexdigest(),
+                         '640145593fe1ae08e052c6cfdea624c25c910681986be14411bccc9015bb988b')
+        return names
+
+    def test_live_inventory_requires_exact_coverage_or_rejects_historical_weights(self):
+        live = shards.suite_names()
+        if sorted(live) == self.historical_inventory():
+            self.assertCountEqual(sum(shards.compare_main5_timing()['candidate'], []), live)
+        else:
+            with self.assertRaisesRegex(ValueError, 'exact canonical suite IDs'):
+                shards.compare_main5_timing()
+
     def test_exact_coverage_and_one_staff_start_group(self):
-        report = shards.compare_main5_timing()
-        names = shards.suite_names()
+        names = self.historical_inventory()
+        with mock.patch.object(shards, 'suite_names', return_value=names):
+            report = shards.compare_main5_timing()
         self.assertIs(report['qualification'], False)
-        self.assertEqual(report['baseline'], shards.plan(5))
+        self.assertEqual(report['baseline'], shards.plan(5, names=names))
         self.assertNotEqual(report['candidate'], report['baseline'])
         self.assertEqual(set(report['training_runs']), {48212609274, 48218847758, 48220670155})
         self.assertEqual(set(report['holdout_runs']), {48224363524, 48226013261, 48233804058})
@@ -27,6 +45,8 @@ class MainFiveTimingBenchmarkTests(unittest.TestCase):
 
     def test_all_canonical_plans_work_without_benchmark_fixture(self):
         expected = {count: shards.plan(count) for count in shards.SHARD_COUNTS}
+        for plan in expected.values():
+            self.assertCountEqual(sum(plan, []), shards.suite_names())
         with mock.patch.object(shards, 'MAIN5_TIMING_FIXTURE',
                                shards.ROOT / 'tests/fixtures/DOES-NOT-EXIST.json'):
             self.assertEqual({count: shards.plan(count) for count in shards.SHARD_COUNTS}, expected)
@@ -37,7 +57,8 @@ class MainFiveTimingBenchmarkTests(unittest.TestCase):
             change(data)
             fake = mock.Mock()
             fake.read_text.return_value = json.dumps(data)
-            with mock.patch.object(shards, 'MAIN5_TIMING_FIXTURE', fake):
+            with mock.patch.object(shards, 'suite_names', return_value=self.historical_inventory()), \
+                    mock.patch.object(shards, 'MAIN5_TIMING_FIXTURE', fake):
                 with self.assertRaises(ValueError):
                     shards.compare_main5_timing()
 
@@ -65,7 +86,8 @@ class MainFiveTimingBenchmarkTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
 
     def test_diagnostic_cli_emits_no_qualification_and_does_not_launch_suite(self):
-        with mock.patch.object(sys, 'argv', ['engine_shards.py', 'compare-main5-timing']):
+        with mock.patch.object(shards, 'suite_names', return_value=self.historical_inventory()), \
+                mock.patch.object(sys, 'argv', ['engine_shards.py', 'compare-main5-timing']):
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 with mock.patch.object(shards.subprocess, 'run') as launch:
                     shards.main()

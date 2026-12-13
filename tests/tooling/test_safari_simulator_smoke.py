@@ -72,12 +72,15 @@ class SafariSimulatorSmokeTests(unittest.TestCase):
             call.navigate("/index.html"),
         ])
 
-        driver.reset_mock()
-        driver.mobile.side_effect = [4, True, 3]
-        with self.assertRaisesRegex(RuntimeError, "SIM_SAFARI_STILL_RUNNING"):
-            smoke.cold_reopen(driver.context, driver.mobile, wait, driver.attach, driver.navigate)
-        driver.navigate.assert_not_called()
-        driver.attach.assert_not_called()
+        for invalid in (3, True, 1.0, "1", None):
+            with self.subTest(state=invalid):
+                driver.reset_mock()
+                driver.mobile.side_effect = [4, True, invalid]
+                with self.assertRaisesRegex(RuntimeError, "SIM_SAFARI_STILL_RUNNING"):
+                    smoke.cold_reopen(driver.context, driver.mobile, wait, driver.attach, driver.navigate)
+                self.assertEqual(driver.mobile.call_count, 3)
+                driver.navigate.assert_not_called()
+                driver.attach.assert_not_called()
 
         driver.reset_mock()
         driver.mobile.side_effect = [1]
@@ -163,6 +166,7 @@ class SafariIdentityTests(unittest.TestCase):
             dict(actual, **{"appium:udid": self.other}),
             dict(actual, platformName="Android"),
             dict(actual, platformVersion="26.1"),
+            dict(actual, platformVersion="26.2", **{"appium:platformVersion": "26.1"}),
             dict(actual, browserName="Chrome"),
             dict(actual, automationName="WebDriver"),
             dict(actual, **{"appium:automationName": "Other"}),
@@ -192,6 +196,28 @@ class SafariIdentityTests(unittest.TestCase):
         ):
             with self.subTest(replies=replies):
                 self.assertIsNone(smoke.safari_context(replies))
+
+    def test_disposable_name_is_not_the_model_or_a_substitute_for_device_identity(self):
+        types = {"iphone": "iPhone 16", "ipad": "iPad Pro 11-inch (M4)"}
+        for target, model in types.items():
+            for mode in ("probe", "full"):
+                with self.subTest(target=target, mode=mode):
+                    kind = "com.apple.CoreSimulator.SimDeviceType." + target
+                    label = f"LittleLeaf-CI496-{target}-{mode}"
+                    device = {"name": label, "udid": self.uid, "state": "Booted", "deviceTypeIdentifier": kind}
+
+                    def check(*devices, probe=mode == "probe", runtime=smoke.RUNTIME):
+                        inventory = {"devices": {runtime: list(devices)},
+                                     "devicetypes": [{"identifier": kind, "name": model}]}
+                        return smoke.observed_simulator(inventory, self.uid, model, probe_only=probe)
+
+                    self.assertEqual(check(device), (smoke.RUNTIME, kind))
+                    self.assertIsNone(check(device, probe=mode != "probe"))
+                    self.assertIsNone(check(device, runtime="other-runtime"))
+                    self.assertIsNone(check(device, device))
+                    for mismatch in ({"name": label + "-other"}, {"name": []}, {"state": "Shutdown"},
+                                     {"deviceTypeIdentifier": "other-type"}, {"udid": self.other}):
+                        self.assertIsNone(check(dict(device, **mismatch)))
 
     def test_simctl_requires_pinned_runtime_and_actual_model_type(self):
         iphone = {"identifier": "com.apple.CoreSimulator.SimDeviceType.iPhone-16", "name": "iPhone 16"}
