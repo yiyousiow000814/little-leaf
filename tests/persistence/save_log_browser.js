@@ -157,10 +157,23 @@ async function main() {
     await page.evaluate(value => navigator.clipboard.writeText(value), marker);
     await page.keyboard.press('Escape');
     await click('settings'); await click('help'); await click('log');
+    report.keyboard_focus = {};
     const keyFrame = async (key, name) => {
       await page.keyboard.press(key);
       await page.waitForTimeout(250);
-      check(await page.evaluate(() => document.hasFocus() && document.activeElement === document.getElementById('canvas')), name + ' keeps the game canvas focused');
+      // Godot 4.6.3 focuses its hidden IME sibling even for a read-only
+      // TextEdit. Buttons must return keyboard ownership to the canvas.
+      const owner = await page.evaluate(() => {
+        const canvas = document.getElementById('canvas');
+        if (!canvas || !document.hasFocus()) return 'unfocused';
+        if (document.activeElement === canvas) return 'canvas';
+        const ime = document.querySelectorAll('.ime[contenteditable="true"]');
+        return ime.length === 1 && document.activeElement === ime[0] &&
+          ime[0].tagName === 'DIV' && ime[0].parentElement === canvas.parentElement &&
+          ime[0].style.display === 'block' && ime[0].style.pointerEvents === 'none' ? 'godot-ime' : 'other';
+      });
+      report.keyboard_focus[name] = owner;
+      check(owner === (name === 'first-tab' ? 'godot-ime' : 'canvas'), name + ' keyboard owner: ' + owner);
       await page.screenshot({path: path.join(output, 'exported-save-log-' + name + '.png')});
     };
     await keyFrame('Tab', 'first-tab');
