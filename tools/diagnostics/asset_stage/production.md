@@ -1,6 +1,6 @@
 # Live cafe renderer selection
 
-Draft #557, reference Main ec17d38 (#584). No replacement enabled in the
+Draft #557, reference Main 08e69e8 (includes #584 and #583). No replacement enabled in the
 project. A disposable build may set `little_leaf/render/planes_sha256` to the
 digest of a compiled `res://cafe_planes.bin` before the main scene starts.
 Omit the setting to revert. Keep `res://steam.bin` alongside the bundle.
@@ -33,6 +33,18 @@ texels of separation. Continuous terrain instead uses premultiplied pages and
 samples the corresponding neighbour. High zoom uses the detailed dining and
 pose sources. The narrower magnification filter applies to traffic, leaving
 interactive cells on the same clipped bilinear kernel as the picker.
+
+The native floor uses one isometric sprite with a texel per lot cell.
+Nearest sampling keeps unowned land and removed finishes transparent. A
+second page supplies grout colour and the original wood grain mask.
+Derivatives keep line widths in screen pixels. The floor content key controls
+replacement of both pages. Pan, zoom and unrelated model revisions leave
+them alone. Non-native canvas modes report a scoped floor fallback.
+
+The exporter covers the eight standard shirt colours across three species
+and two torso orientations even when the pressure cast omits an outfit.
+Fixed-length arm and leg strokes use single source crops. Variable reaches
+retain their two end caps and a stretchable centre.
 
 Table identity includes the live vase position, style and rotation. Meals stay
 live. Register states select independent idle, paying and recent frames.
@@ -77,6 +89,7 @@ python "$lab/check_texture_edges.py" "$scratch/watch_WM" "$scratch/watch_sheets_
 python "$lab/check_texture_edges.py" "$scratch/watch_WM" "$scratch/watch_pan_apron_sharp_JEi"
 python "$lab/test_geometry_budget.py"
 & $env:GODOT_BIN --headless --path "$scratch/stage" --script "$lab/check_frame_contract.gd" --quit-after 20
+& $env:GODOT_BIN --headless --path "$scratch/stage" --script "$lab/../check_packed_ring.gd" --quit-after 20
 ```
 
 For service, also bake WLbake before WLM so the live terrain manifest includes
