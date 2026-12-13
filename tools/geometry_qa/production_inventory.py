@@ -95,6 +95,10 @@ DINING_BLOBS = SLOT_BLOBS | {
     VIEW: "9a4a543d083d04409496fcea86cde3bcfb37a7d6",
     DINING_HIT: "261f587fc8d256ccfe00c5ce949ffcad4fa296b1",
 }
+# Same painter, new input-only consumer for wall, furniture and transparent gaps.
+# Keep the earlier pair verifiable without admitting an arbitrary mix of sources.
+VISIBLE_REVISION = "744885473b5d3a7f52c9e9f3938abc03d922be95"
+VISIBLE_BLOBS = DINING_BLOBS | {DINING_HIT: "b7343ad51862d3b870ab91d31647b767cc275f41"}
 
 
 def _extension_sources(root):
@@ -102,7 +106,7 @@ def _extension_sources(root):
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
             actual[DINING_HIT] = _blob_id((root / DINING_HIT).read_bytes())
-            return actual if actual == DINING_BLOBS else {}
+            return actual if actual in (DINING_BLOBS, VISIBLE_BLOBS) else {}
     except OSError:
         return {}
     return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
@@ -210,7 +214,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = (DINING_REVISION if extended == DINING_BLOBS else
+            facts["reviewed_revision"] = (VISIBLE_REVISION if extended == VISIBLE_BLOBS else
+                                          DINING_REVISION if extended == DINING_BLOBS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
@@ -241,7 +246,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
             tracked_paths.discard(MENU)
-        if extended == DINING_BLOBS:
+        if extended in (DINING_BLOBS, VISIBLE_BLOBS):
             if DINING_HIT not in tracked_paths:
                 issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
             tracked_paths.discard(DINING_HIT)

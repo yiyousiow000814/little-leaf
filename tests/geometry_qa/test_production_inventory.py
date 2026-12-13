@@ -42,6 +42,10 @@ class ProductionInventoryTests(unittest.TestCase):
         if (self.root / ".manifest.json").is_file():
             paths = json.loads((self.root / ".manifest.json").read_text(encoding="utf-8"))["paths"]
             self.assertEqual(inventory.discover(self.root, paths)[1], ())
+            if inventory.DINING_HIT in paths:
+                omitted = set(paths) - {inventory.DINING_HIT}
+                self.assertTrue(any("consumer is not tracked" in issue
+                                    for issue in inventory.discover(self.root, omitted)[1]))
             altered_paths = paths + ["game/scripts/rendering/new_world_asset.gd"]
             self.assertTrue(any("paths changed" in issue for issue in inventory.discover(self.root, altered_paths)[1]))
             policy = inventory.GAMEPLAY + "cafe_progression.gd"
@@ -110,7 +114,12 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if view == inventory.DINING_BLOBS[inventory.VIEW]:
-            cohort, revision = inventory.DINING_BLOBS, inventory.DINING_REVISION
+            consumer = inventory._blob_id((self.root / inventory.DINING_HIT).read_bytes())
+            if consumer == inventory.VISIBLE_BLOBS[inventory.DINING_HIT]:
+                cohort, revision = inventory.VISIBLE_BLOBS, inventory.VISIBLE_REVISION
+            else:
+                self.assertEqual(consumer, inventory.DINING_BLOBS[inventory.DINING_HIT])
+                cohort, revision = inventory.DINING_BLOBS, inventory.DINING_REVISION
         elif view == inventory.SLOT_BLOBS[inventory.VIEW]:
             cohort, revision = inventory.SLOT_BLOBS, inventory.SLOT_REVISION
         elif os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE"):
