@@ -718,7 +718,8 @@ class FoxPreview:
 	var key := ""
 
 	static func selected(t: int) -> bool:
-		return (432 <= t and t <= 455) or (496 <= t and t <= 519) or t == 570
+		# Two independent, continuous straight sections; do not include or synthesize the turn.
+		return (424 <= t and t <= 489) or (496 <= t and t <= 519) or t == 570
 
 	func load_sheet() -> bool:
 		if FileAccess.get_sha256(PAGE) != DIGEST:
@@ -872,13 +873,12 @@ func _fox_pass(game: PickupGame, observer: FoxPreview, folder: String) -> Array:
 		if not observer.visible(point):
 			push_error("Unbound fox frame: %s at %d" % [name, tick])
 			return []
-		if tick in [444, 508, 570]:
-			var image := _fox_screen(folder.path_join("%s-%d.png" % [name, tick]), point)
-			if image.is_empty():
-				return []
-			rows.append({"tick": tick, "world": _pair(actor.pos), "foot": _pair(point), "action": actor.art_action,
-					"origin": _pair(view.origin), "zoom": view.zoom, "ui_scale": view.ui_scale, "balance": game.model.coins,
-					"cell": observer.key, "order": observer.receiver.draw_order, "capture": image})
+		var image := _fox_screen(folder.path_join("%s-%d.png" % [name, tick]), point)
+		if image.is_empty():
+			return []
+		rows.append({"tick": tick, "world": _pair(actor.pos), "foot": _pair(point), "action": actor.art_action,
+				"origin": _pair(view.origin), "zoom": view.zoom, "ui_scale": view.ui_scale, "balance": game.model.coins,
+				"cell": observer.key, "order": observer.receiver.draw_order, "capture": image})
 	view.directional_character = observer.original
 	return rows
 
@@ -898,10 +898,10 @@ func _fox_compare(output: String, revision: String) -> bool:
 		var sample := PickupGame.new()
 		var rows := await _fox_pass(sample, observer, folder)
 		await _dispose_game(sample)
-		if rows.size() != 3 or FileAccess.get_sha256(PICKUP_SAVE) != source:
+		if rows.size() != 91 or FileAccess.get_sha256(PICKUP_SAVE) != source:
 			return false
 		cases.append(rows)
-	for i in 3:
+	for i in cases[0].size():
 		var before = cases[0][i]
 		var after = cases[1][i]
 		for field in ["tick", "world", "foot", "action", "origin", "zoom", "ui_scale", "balance", "order"]:
@@ -914,6 +914,9 @@ func _fox_compare(output: String, revision: String) -> bool:
 		return false
 	receipt.store_string(JSON.stringify({"revision": revision, "source": source, "page": FoxPreview.DIGEST,
 			"staff_index": 1, "display": DisplayServer.get_name(), "viewport": [1360, 880],
-			"original": cases[0], "preview": cases[1]}, "  "))
+			"original": cases[0].filter(func(row): return row.tick in [444, 508, 570]),
+		"preview": cases[1].filter(func(row): return row.tick in [444, 508, 570]),
+		"motion": {"ticks_per_second": 60, "inclusive": [[424, 489], [496, 519]],
+			"original": cases[0].slice(0, -1), "preview": cases[1].slice(0, -1)}}, "  "))
 	receipt.close()
 	return true
