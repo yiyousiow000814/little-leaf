@@ -441,6 +441,37 @@ async function main() {
       ordered_served: order.served, paid_served: paid.served, earned_delta: paid.earned - order.earned};
     report.first_payment_seconds = elapsed();
     await page.screenshot({path: path.join(output, 'natural-payment-after-tutorial.png'), timeout: Math.min(10000, budget.remaining())});
+
+    // A separate, reversible Decorate check after real service. These are the
+    // native 1360x880 starter layout centres; no zoom, fixture or save edits.
+    const entranceControl = async (name, [x, y, width, height]) => {
+      report.stage = name;
+      // The existing tray takes 200 ms to open or close. Let the game run.
+      await page.waitForTimeout(350);
+      await page.screenshot({path: path.join(output, name + '.png'), timeout: Math.min(10000, budget.remaining())});
+      // Match the exact inclusive source clip used by visible() above.
+      return page.screenshot({clip: {x, y, width: width + 1, height: height + 1}, timeout: Math.min(10000, budget.remaining())});
+    };
+    const preview = [600, 115, 160, 28], placed = [618, 115, 124, 28];
+    await click('decorate');
+    await page.waitForTimeout(350);
+    await page.mouse.click(1009, 725); // Decor
+    await page.waitForTimeout(150);
+    await page.mouse.click(418, 799); // Plant
+    await page.waitForTimeout(150);
+    await page.mouse.move(486, 357); // Clear neighbour (0,3).
+    const near = await entranceControl('entrance-clear', preview);
+    await page.mouse.move(399, 400); // Sole door mat (0,5).
+    await visible('entrance-preview', ['Blocks the last entrance'], preview, CUE_MS, {pixelScale: 2});
+    check(!near.equals(fs.readFileSync(path.join(output, 'entrance-preview-text.png'))), 'The nearby tile does not show the same warning');
+    await page.mouse.click(399, 400);
+    await visible('entrance-placed', ['Entrance blocked'], placed, CUE_MS, {pixelScale: 2});
+    await page.mouse.click(814, 53); // Cancel decorating, not Apply.
+    await page.mouse.move(399, 400);
+    const cancelled = await entranceControl('entrance-cancel', placed);
+    check(!cancelled.equals(fs.readFileSync(path.join(output, 'entrance-placed-text.png'))), 'Cancel clears the rendered blocked hint');
+    await snapshot(); // The original saved layout and genuine wallet reconciliation still hold.
+
     check(report.errors.length === 0, 'No exported engine or browser errors');
     report.duration_seconds = elapsed(); report.status = 'passed'; report.browser_verified = true;
     await context.close();
