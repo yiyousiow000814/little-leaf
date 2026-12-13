@@ -1572,7 +1572,10 @@ func _build_static_service_path(from:Vector2i,to:Vector2i,key:Vector4i,geometry_
 		if idle_scope==null:
 			path=model.path_between(from,to)
 		else:
-			var occupied=model.navigation_cells()
+			var occupied=idle_scope.get("scan_occupancy")
+			if occupied==null:
+				occupied=model.navigation_cells()
+				if idle_scope.has("scan_occupancy"):idle_scope.scan_occupancy=occupied
 			# The original invalid/identity target paths do not touch a wall.
 			if from==to or not model.is_floor_owned(from) or not model.is_floor_owned(to) or occupied.get(from,false) or occupied.get(to,false):
 				path=model.path_between(from,to)
@@ -2018,6 +2021,9 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 	var idle_frame=frame_claims
 	if exact_idle_model and not frame_claims.has("checkout_cells"):
 		idle_frame={"checkout_cells":null,"idle_doors":[null]}
+	# Only this synchronous stock scan can reuse the first cold query's
+	# navigation result. Direct scopes and overrides still validate each miss.
+	if exact_idle_model and scope!=null:scope.scan_occupancy=null
 	# Local first-touch bin geometry, invalidated by the stock navigation cache.
 	var bin_memo:Variant=null
 	var bin_memo_navigation:Variant=null
