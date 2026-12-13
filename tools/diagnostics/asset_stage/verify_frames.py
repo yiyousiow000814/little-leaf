@@ -69,7 +69,7 @@ def check_cast(row):
         for rows in samples.values():
             for order, actor, staff, hits, contacts in rows:
                 require(type(order) is int and type(actor) is int and type(staff) is bool and
-                        len(hits) == 6 and all(hit in (0, 1, 2) for hit in hits) and
+                        len(hits) == 6 and all(type(hit) is int and hit in (0, 1) for hit in hits) and
                         len(contacts) == 1 and type(contacts[0]) is int, "invalid layer sample")
 
 
@@ -105,7 +105,7 @@ def read(directory, *, sweep=False):
     require(guard and guard["source"] and not guard["hidden"], "missing supervision or hidden layers")
     require(not row["errors"] and not row["info"][1] and not row["info"][3], "incomplete run")
     *switches, mode = guard["scenario"].split("_")
-    require(not set(switches)-{"watch","persistent","cast","planes","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
+    require(not set(switches)-{"watch","compiled","persistent","cast","planes","pan","zoom","split","clear","unlit","ring","reuse","apron","native","steam"},
             "forbidden variant")
     require(row["switches"] == switches and row["renderer"], "different switch set")
     require(row["camera_digest"][0] == 396 and len(row["camera_digest"][1]) == 64, "incomplete camera")
@@ -182,7 +182,7 @@ def qualify(measured, replay, reference, expected_digest):
         require(check["scenario"] == "watch_"+source["scenario"], "different experiment")
         require(check["assets"] == source["assets"] and check["source"] == source["source"], "different build")
         require(signature(row) == signature(timed), "different endpoints")
-        for key in ("renderer","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","persistent","cast","planes","sprites","decoded_bytes","live_frames"):
+        for key in ("renderer","backend","compiled","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","persistent","cast","planes","sprites","decoded_bytes","live_frames"):
             if key == "painter":
                 require({k:v for k,v in row.get(key, {}).items() if k != "usec"} ==
                         {k:v for k,v in timed.get(key, {}).items() if k != "usec"}, "different painter")

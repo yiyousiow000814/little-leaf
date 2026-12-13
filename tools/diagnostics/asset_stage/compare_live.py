@@ -37,7 +37,7 @@ def compare(original, candidate):
     require(before["renderer"] == after["renderer"], "different renderer")
     require("planes" not in before["switches"] and
             after["switches"].count("planes") == 1 and
-            b["scenario"].replace("persistent_cast_", "cast_").replace("cast_planes_", "planes_").replace("planes_", "") == a["scenario"], "expected only plane switch")
+            b["scenario"].replace("compiled_persistent_", "persistent_").replace("persistent_cast_", "cast_").replace("cast_planes_", "planes_").replace("planes_", "") == a["scenario"], "expected only plane switch")
     require(before["actors"] == after["actors"] > 0, "different workload")
     if a["scenario"].startswith("watch_"):
         if "cast" in after["switches"]:

@@ -9,10 +9,10 @@ from compare_live import compare
 from paired import pool
 from verify_frames import qualify, read, reference_digest, require, RIBBONS, WALL_PACK
 
-MODES = ("", "cast_planes_", "persistent_cast_planes_")
+from backend_contract import MODES, bind
 
 
-def review(first, second):
+def review(first, second, contract):
     nonces = set()
     sources = set()
     for scene in ("WLM", "WM"):
@@ -24,6 +24,13 @@ def review(first, second):
                 for tag in (("", "watch_", "watch_zoom_") if root == first else ("", "watch_")):
                     folder = root / (tag + mode)
                     row = read(folder)
+                    label = ("first/" if root == first else "second/") + tag + mode
+                    actual = (reference_digest(folder) if tag else
+                              hashlib.sha256((folder / "result.json").read_bytes()).hexdigest())
+                    require(contract["receipts"][label] == actual, "changed receipt " + label)
+                    counts = bind(row, tag + mode, contract, label)
+                    if counts:
+                        print(label, counts)
                     guard = row["supervision"]
                     require(guard["scenario"] == tag + mode, "unexpected mode")
                     require(guard["run_id"] not in nonces, "duplicated receipt")
@@ -39,9 +46,8 @@ def review(first, second):
                     if not tag:
                         receipts.append(row)
             replay, reference = [root / ("watch_" + mode) for root in (second, first)]
-            # The automatic digest here checks consistency only. Moon still
-            # needs to independently inspect and pin a reviewed reference.
-            digest = reference_digest(reference)
+            digest = contract["references"][mode]
+            require(reference_digest(reference) == digest, "changed pinned reference")
             for root in first, second:
                 qualify(root / mode, replay, reference, digest)
             expected, summary = pool([root / mode / "result.json" for root in (first, second)], expected)
@@ -58,5 +64,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=Path)
     parser.add_argument("second", type=Path)
+    parser.add_argument("--contract", type=Path, required=True)
     args = parser.parse_args()
-    review(args.first, args.second)
+    review(args.first, args.second, json.loads(args.contract.read_bytes()))

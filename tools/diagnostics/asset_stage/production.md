@@ -111,6 +111,36 @@ the original contiguous index order and change visibility on camera changes.
 The game still computes depth, visits the world and draws unsupported details
 through the original artist. This does not provide a complete sprite renderer.
 
+## Compiled packets
+
+In the persistent configuration, set `little_leaf/render/compiled` to true
+before creating the cafe to enable this experiment. Removing that setting
+restores the previous backend. The selected configuration uses original
+geometry where small differences in pixel coverage remain visible.
+
+Grass and the three ordered contour layers keep source vertices. Each
+layer selects an ordered subset of triangle indices. Projection changes
+within a conservative camera envelope reuse the mesh. Outside the envelope
+the index subset changes. Shader offsets are screen pixels, so the contour
+margin uses the smallest scale valid for the envelope. This reduces
+submission at a CPU and memory cost and retains original depth breaks.
+
+Quiet character slots retain the command list under the same local visual
+state and refresh contact errors independently. Moving shoes can use a
+shared compiled outline only at their canonical axis, inside the viewport
+at small scales. Detail, rotation, contact work and viewport boundaries
+keep the original compatible paths. Static Basic tables and unchanged
+tree and litter spans can replay. A changed layout, frame discontinuity,
+hover, edit or presentation change can still force a visit.
+
+The optional exporter can set `LITTLE_LEAF_PACK_PAGES=1` when running
+`compile_planes.gd` with sprite folders in a staged project containing
+`sprite_pages.gd`. The existing packer preserves separate layer keys,
+pivots and scales with transparent black padding. Pages load on demand.
+The artist holds two warm pages plus any textures still owned by live
+commands. Compressed bytes remain in the bundle. This mode is for resource
+testing only. It is excluded from all three configurations below.
+
 Reproduce from a full checkout with Godot 4.6.3 stable on PATH (or set
 `GODOT_BIN`), Python 3.11+, NumPy and Pillow. From this directory run the
 following in PowerShell with a fresh external output location. Keep the
@@ -121,7 +151,7 @@ $r = Join-Path $env:TEMP ("leaf-" + [guid]::NewGuid())
 python build_backend.py "$r/assets"
 if ($LASTEXITCODE) { throw "Asset generation failed" }
 $assets = @("--planes","$r/assets/cafe_planes.bin","--steam","$r/assets/steam.bin")
-$modes = @("WLM","cast_planes_WLM","persistent_cast_planes_WLM","WM","cast_planes_WM","persistent_cast_planes_WM")
+$modes = @("WLM","persistent_cast_planes_WLM","compiled_persistent_cast_planes_WLM","WM","persistent_cast_planes_WM","compiled_persistent_cast_planes_WM")
 $watch = @($modes | ForEach-Object { "watch_$_" })
 $zoom = @($modes | ForEach-Object { "watch_zoom_$_" })
 python stage.py "$r/first" @modes @watch @zoom @assets
@@ -129,10 +159,38 @@ if ($LASTEXITCODE) { throw "First pass failed" }
 [array]::Reverse($modes)
 python stage.py "$r/second" @modes @watch @assets
 if ($LASTEXITCODE) { throw "Reverse pass failed" }
-python review_backend.py "$r/first" "$r/second"
+$source = (Get-Content "$r/first/stage/candidate.sha" -Raw).Trim()
+python propose_pins.py "$r/first" "$r/second" --expected-source $source --out "$r/proposal.json"
+python review_backend.py "$r/first" "$r/second" --contract "$r/proposal.json"
+python test_backend_contract.py
+python test_pages.py "$r/first/stage"
+python family_probe.py "$r/first/stage" "$r/families"
 python trace_backend.py "$r/first/stage" "$r/trace"
 python test_planes.py
 ```
+
+The proposal is a local consistency check only. For independent review,
+rebuild the expected source separately and verify the reference pictures,
+hashes and run IDs before supplying the reviewed file to `--contract`.
+Do not regenerate pins in response to a failure. The slot inventory in
+`original_slots.json` records original WM and WLM observations per checkpoint
+and camera. It includes the specific Windows device and requires separate
+review when adding a new device. An unknown alpha query, extra or absent
+slot, unexpected switch, fallback or different asset is a failure.
+
+`family_probe.py` pauses an isolated copy at tick 122. It reports marginal
+changes when disabling a group and requires restoration of total counters.
+Each row contains primitive and draw call differences, the remaining totals
+and six pre-to-post intervals in microseconds. This intervention changes
+batch boundaries. Character subgroups overlap their parent. The state rows
+count active shape commands, transitions in texture, material, shader and
+method, then adjacent identical states in child order. They omit direct
+canvas commands and do not measure driver state changes. Bounds classify
+submitted triangles as wholly outside, inside or crossing the viewport,
+then sum projected areas for the inside triangles. This is geometric
+coverage before occlusion, not a fragment count. CPU rows give calls and
+inclusive microseconds over 74 preceding intervals. Never use paused or
+suppressed frames for gameplay timing.
 
 The trace uses a copy and labels all runs diagnostic. Each cost triple is
 calls, inclusive milliseconds and self milliseconds averaged over 150 frames.
