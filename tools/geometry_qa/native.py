@@ -498,7 +498,20 @@ def main():
                 ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial"),
             )
             (output / "anatomy-capture.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+            project_source = project / BEND_MUTATIONS[0].path
+            before_fault = project_source.read_bytes()
             _render_reflection(command, project, output, env, revision, receipt)
+            # Temporary #568 A/B study only. Never sample the injected elbow.
+            if project_source.read_bytes() != before_fault:
+                raise RuntimeError("Cottage capture requires the original producer")
+            for lane in ("side", "rear"):
+                observation = _capture(
+                    command, output / f"cottage-{lane}.log", env, revision,
+                    anatomy_capture.CAPTURE_OBSERVER, "GEOMETRY_QA_COTTAGE ",
+                    ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial", f"--cottage-{lane}"),
+                )
+                if observation.get("rear") is not (lane == "rear"):
+                    raise RuntimeError(f"Unexpected Cottage {lane} witness")
             return
 
         receipt = _capture(command, output / "coordinates.log", env, revision)
