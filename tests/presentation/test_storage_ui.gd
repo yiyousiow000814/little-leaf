@@ -60,28 +60,72 @@ func capture(state:String,view:Vector2i):
  if capture_dir=="":return
  await RenderingServer.frame_post_draw
  check(root.get_texture().get_image().save_png(capture_dir.path_join(state+"-"+str(view.x)+"x"+str(view.y)+".png"))==OK,"capture "+state+str(view))
-func compact_catalog():
+func compact_cards(view:Vector2i):
+ var shop=game.compact_ui.shop_ui
+ board_fit("Shop",view)
+ var shelf=game.catalog_scroll.get_global_rect()
+ for control in [shop.shop_mode,shop.storage_mode,shop.category_picker,shop.product_back,shop.product_next]:
+  if control.is_visible_in_tree():check(control.size.x>=44 and control.size.y>=44,"#552 reachable "+control.name+str(view))
+ for card in game.catalog_cards.values()+[shop.parking_card]:
+  if not card.is_visible_in_tree():continue
+  var body=card.get_child(0);var art=body.get_child(0);var name_label=body.get_child(1);var price=body.get_child(2);var status=body.get_child(3)
+  check(card.size.y>=44 and (not shelf.intersects(card.get_global_rect()) or shelf.grow(.5).encloses(card.get_global_rect())),"#552 complete card "+name_label.text+str(view))
+  for label in [name_label,price.get_child(1),status]:
+   if not label.is_visible_in_tree():continue
+   var ink=label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size"))
+   check(ink.x<=label.size.x+.5 and card.get_global_rect().grow(.5).encloses(label.get_global_rect()),"#552 readable "+label.text+str(view))
+  check(not price.get_rect().intersects(name_label.get_rect()) and not price.get_rect().intersects(art.get_rect()),"#552 name and icon clear price "+name_label.text+str(view))
+func short_shelf():
+ var shop=game.compact_ui.shop_ui
+ var view=Vector2i(844,390)
+ check(shop.background.size.y<=104 and game.illustration.camera_safe_rect().size.y>=167,"#552 recover at least20 logical px of usable cafe at844x390")
+ for kind in ["plant","lamp"]:
+  var card=game.catalog_cards[kind];var body=card.get_child(0)
+  check(game.catalog_scroll.get_global_rect().encloses(card.get_global_rect()),"#552 first page includes "+kind)
+  check(body.get_child(1).get_rect().end.x<=body.get_child(2).position.x and game.catalog_prices[kind].text==game.compact_ui.Money.amount(game.model.price_of(kind)),"#552 name and actual price in one row "+kind)
+ for button in [shop.product_next,shop.product_next,shop.product_back,shop.product_back]:
+  check(not button.disabled,"#552 paging remains available")
+  await click(button);await settled_page();compact_cards(view)
+ check(game.catalog_scroll.scroll_horizontal==0 and shop.product_back.disabled,"#552 first page restored")
+ for width in [566,599,600,640,699,700,844]:
+  root.size=Vector2i(width,390)
+  game.set_meta("hud_safe_insets",Vector4(32,0,20,12) if width==844 else Vector4.ZERO)
+  await settle();compact_cards(root.size)
+  check(game.catalog_scroll.get_global_rect().encloses(game.catalog_cards.plant.get_global_rect()),"#552 no half card at "+str(width))
+ game.set_meta("hud_safe_insets",Vector4.ZERO)
+ root.size=Vector2i(844,600);await settle()
+ check(not shop.category_picker.visible and game.catalog_cards.plant.size.y>58,"#552 full-height layout at same width")
+ root.size=view;await settle()
+func compact_catalog(view:Vector2i):
  var shop=game.compact_ui.shop_ui
  var previous_size=root.size
- var view=Vector2i(844,390)
+ var picker=view.x==844
  root.size=view
  game._toggle_edit()
  for frame in 25:await process_frame
  await settle()
  var wallet=game.model.coins
- check(shop.category_page_items==1 and shop.category_back.disabled and game.catalog_cards.table_set.visible,"#532 compact Shop starts on Tables")
+ check(shop.category_picker.visible==picker and shop.category_page_items==1 and (picker or shop.category_back.disabled) and game.catalog_cards.table_set.visible,"#532 compact Shop starts on Tables "+str(view))
  for expected in ["Kitchen","Drinks","Cleaning","Decor","Build","Decor"]:
   var reverse=game.catalog_category=="Build"
-  await click(shop.category_back if reverse else shop.category_more)
-  var button=game.category_buttons[expected]
-  check(game.catalog_category==expected and button.button_pressed and shop.category_scroll.get_global_rect().grow(.5).encloses(button.get_global_rect()),"#532 arrow selects and reveals "+expected)
-  if expected=="Build":check(game.compact_ui.build_scroll.visible and shop.category_more.disabled,"#532 Build is the last Shop page")
+  if picker:
+   await category(expected)
+   check(shop.category_picker.text.strip_edges()==expected and not shop.category_panel.visible,"#552 picker closes on "+expected)
+   if expected!="Build":compact_cards(view)
+   if expected=="Drinks":check(not shop.product_back.visible and not shop.product_next.visible,"#552 singleton needs no paging")
+  else:
+   await click(shop.category_back if reverse else shop.category_more)
+   var button=game.category_buttons[expected]
+   check(game.catalog_category==expected and button.button_pressed and shop.category_scroll.get_global_rect().grow(.5).encloses(button.get_global_rect()),"#532 arrow selects and reveals "+expected)
+  if expected=="Build":check(game.compact_ui.build_scroll.visible and (picker or shop.category_more.disabled),"#532 Build is the last Shop page")
   if expected=="Decor":
    check(game.catalog_cards.plant.is_visible_in_tree() and not game.catalog_cards.table_set.visible and not game.compact_ui.build_scroll.visible,"#532 Decor shows plant without a second click")
    await capture("shop-decor-back" if reverse else "shop-decor-forward",view)
+ if picker:await short_shelf()
  await category("Tables")
  await click(shop.storage_mode)
  check(shop.empty_stock.is_visible_in_tree() and shop.empty_stock.text=="No stored items","#533 empty inventory")
+ check(shop.background.size.y<=96,"#552 empty Storage does not reserve an art and quantity row")
  await click(shop.shop_mode)
  var id=game.model._next_item_id
  check(game.model.place("plant",3,6),"#533 place Plant")
@@ -94,9 +138,10 @@ func compact_catalog():
  check(game.catalog_scroll.get_global_rect().encloses(shop.empty_stock.get_global_rect()),"#533 stock hint fits shelf")
  await capture("storage-filtered",view)
  for expected in ["Kitchen","Drinks","Cleaning","Decor"]:
-  await click(shop.category_more)
-  check(game.catalog_category==expected,"Storage arrow selects "+expected)
- check(shop.category_more.disabled and not game.category_buttons.Build.visible and game.catalog_cards.plant.visible and not shop.empty_stock.visible,"Storage stops at Decor")
+  if picker:await category(expected)
+  else:await click(shop.category_more)
+  check(game.catalog_category==expected,"Storage selects "+expected)
+ check((not shop.category_panel_buttons.Build.visible if picker else shop.category_more.disabled) and not game.category_buttons.Build.visible and game.catalog_cards.plant.visible and not shop.empty_stock.visible,"Storage stops at Decor")
  check(game.model.stored_ids("plant")==[id] and game.model.coins==paid,"#533 navigation preserves identity and balance")
  game._cancel_edit()
  check(game.model.coins==wallet and game.model.stored_ids("plant").is_empty(),"#533 Cancel restores original balance and inventory")
@@ -106,7 +151,10 @@ func compact_catalog():
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
  game=Fixture.new();root.add_child(game);game.set_process(false);game.paused=true;await process_frame
- if not boundary_capture:await compact_catalog()
+ if not boundary_capture:
+  await compact_catalog(Vector2i(844,390))
+  game._set_catalog_category("Tables")
+  await compact_catalog(Vector2i(960,390))
  for kind in ["plant","lamp","bookshelf","rug","divider","sink","stove"]:
   var quantity=105 if kind=="plant" else (2 if kind=="lamp" else 1)
   for count in quantity:

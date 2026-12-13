@@ -5,6 +5,9 @@ const Illustration=preload("res://scripts/rendering/illustrated_cafe.gd")
 const ThumbnailAtlas=preload("res://scripts/rendering/furniture_static_atlas.gd")
 const ViewportLayout=preload("res://scripts/ui/cafe_viewport_layout.gd")
 const GroundArt=preload("res://scripts/rendering/illustrated_ground.gd")
+# A 44px preview, two 6px gaps, text/price and the original card gutters.
+const COMPACT_CARD_WIDTH=202.0
+const COMPACT_CARD_HEIGHT=58.0
 const DECOR_THUMBNAILS=["plant","lamp","bookshelf","rug","divider"]
 var owner_ref:WeakRef
 var ui:
@@ -495,7 +498,20 @@ func _layout_product_card(card:Button,width:float,height:float,short_landscape:b
  var status:Label=body.get_child(3);status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  var has_status=status.text!="";status.visible=has_status;var status_height=maxf(16,status.get_combined_minimum_size().y) if has_status else 0.0
  var copy_height=title_height+2+price_height+(2+status_height if has_status else 0)
- if tiny:
+ var compact=short_landscape and is_equal_approx(height,COMPACT_CARD_HEIGHT)
+ var price_width=ceilf(price.get_combined_minimum_size().x)
+ if compact and has_status:
+  # An unavailable item keeps both its name and the full reason, not an ellipsis.
+  var row_y=body_height-price_height
+  _put(image,Rect2(0,0,art_width,row_y-2))
+  _put(title,Rect2(text_x,(row_y-2-title_height)*.5,text_width,title_height))
+  _put(price,Rect2(0,row_y,price_width,price_height))
+  _put(status,Rect2(price_width+6,row_y+(price_height-status_height)*.5,body_width-price_width-6,status_height))
+ elif compact and title.get_combined_minimum_size().x+6+price_width<=text_width:
+  _put(image,Rect2(0,0,art_width,body_height))
+  _put(title,Rect2(text_x,(body_height-title_height)*.5,text_width-price_width-6,title_height))
+  _put(price,Rect2(body_width-price_width,(body_height-price_height)*.5,price_width,price_height))
+ elif tiny and not compact:
   var row_height=maxf(42,price_height+(2+status_height if has_status else 0))
   var block_height=title_height+4+row_height
   var top=maxf(0,(body_height-block_height)*.5)
@@ -855,18 +871,24 @@ func sync(width:float):
  var owned=game.catalog_mode=="Storage"
  var compact_source=short_landscape or w<358.0
  var source_width=112.0 if short_landscape else (128.0 if compact_source else 170.0)
- # Only the minimum supported short Shop lane needs its measured compact picker.
- # Storage and the accepted desktop/portrait/844px arrangements stay unchanged.
- var tight_shop=not owned and short_landscape and available_width<600.0
+ # Keep the stacked fallback when even one horizontal card would be too narrow.
+ var tight_shop=not owned and short_landscape and available_width<844.0
+ var compact_prices=short_landscape and not owned and available_width>=640.0 and game.catalog_category!="Build"
  var category_count=game.category_buttons.values().filter(func(button):return button.visible).size()
- var picker_landscape=(short_landscape and available_width<700.0) or w-64-source_width-12<216
+ # Keep the arrow rail only if its margins and controls still leave two whole cards.
+ var product_gap=_active_products().get_child(0).get_theme_constant("separation")
+ var rail_space=w-64-source_width-12-52-64-112
+ var picker_landscape=(short_landscape and rail_space-_short_landscape_chip_width()<2*COMPACT_CARD_WIDTH+product_gap) or w-64-source_width-12<216
  var title_height=ceilf(ui.hud.font_bold.get_height(13))
  var price_height=maxf(24,ceilf(ui.hud.font_bold.get_height(18)))
  var status_height=maxf(16,ceilf(ui.hud.font_bold.get_height(13 if short_landscape else 11)))
  var copy_height=title_height+4+maxf(42,price_height+2+status_height)+8
  if not narrow and not short_landscape:copy_height=title_height*2+2+price_height+2+status_height+8
  stock_badge_height=maxf(20,ceilf(ui.hud.font_bold.get_height(14)))
- var geometry=_shelf_geometry(view,available_width,52.0+stock_badge_height if owned else copy_height)
+ var content_height=52.0+stock_badge_height if owned else copy_height
+ if compact_prices:content_height=COMPACT_CARD_HEIGHT
+ if owned and short_landscape and game.catalog_products.is_empty():content_height=44.0
+ var geometry=_shelf_geometry(view,available_width,content_height)
  h=geometry.height
  var header_y=float(geometry.header_y)
  root.custom_minimum_size=Vector2(w,h);root.size=Vector2(w,h);root.position=Vector2.ZERO
@@ -885,7 +907,8 @@ func sync(width:float):
  var repair_width=0.0
  var tail=repair_width+8 if repair_width>0 else 0.0
  var category_margin=26.0 if tight_shop else 32.0
- var category_start=category_margin+source_width+12.0
+ var picker_gap=6.0 if short_landscape and picker_landscape else 12.0
+ var category_start=category_margin+source_width+picker_gap
  var minimum_chip=100.0 if narrow else 112.0
  var categories_overflow=short_landscape or category_count*minimum_chip+maxi(0,category_count-1)*6>w-category_start-category_margin-tail
  category_more.visible=categories_overflow and not picker_landscape;category_back.visible=categories_overflow and not picker_landscape;category_scroll.visible=not picker_landscape
@@ -949,13 +972,12 @@ func sync(width:float):
  if parking_card.visible:count+=1
  if game.catalog_category=="Build":count=_visible_build_keys().size()
  var card_w=88.0 if owned else (_short_landscape_card_width() if short_landscape else (168.0 if tiny else 200.0))
+ if compact_prices:card_w=maxf(COMPACT_CARD_WIDTH,card_w)
  var margin=category_margin
- var picker_gap=6.0 if tight_shop else 12.0
  var product_left=category_x+category_width+(picker_gap if picker_landscape else 64) if short_landscape else float(margin)
  if nested and short_landscape:product_left=heading_x+heading_width+12 if tiles_heading.visible or (hide_objects_button.visible and not stacked_inspection) else category_margin+back_width+12
  var product_right=w-margin-tail if short_landscape else w-margin
  var product_width=product_right-product_left
- var product_gap=_active_products().get_child(0).get_theme_constant("separation")
  var content_width=count*card_w+maxi(0,count-1)*product_gap
  var arrows=content_width>product_width
  var side=(50 if tight_shop else (56 if narrow or short_landscape else 48)) if arrows else 0
@@ -966,6 +988,7 @@ func sync(width:float):
   # or the 44px arrow targets for a sliver of a neighbouring product.
   next_page_items=maxi(1,floori((shelf_width+product_gap)/(card_w+product_gap)))
   card_w=floori((shelf_width-product_gap*(next_page_items-1))/next_page_items)
+  if compact_prices:card_w=minf(card_w,224.0)
   if owned:card_w=minf(card_w,96.0) # Never stretch icon-only stock into text-card width.
   shelf_width=card_w*next_page_items+product_gap*(next_page_items-1)
  var next_key=str([game.catalog_mode,count,game.catalog_category,build_page,narrow,short_landscape,card_w,shelf_width])
