@@ -420,7 +420,18 @@ func _shop_flow(game, folder: String) -> bool:
 		return false
 	if game.selected_kind != "" and not await _shop_input(game, "end-placement", ui.cancel_button):
 		return false
-	if (not await _shop_floor(game, "select") or game.selected_id != id or not await _shop_input(game, "store", ui.store_button)
+	# The old placement point is the faint shadow, not the pot. Keep it as a miss.
+	if (not await _shop_floor(game, "select-shadow") or game.selected_id != -1
+			or game.selected_kind != "" or game.model.coins != coins - 45
+			or not await _shop_frame(game, folder, "placed")):
+		return false
+	# Halfway up the authored pot (h=1..17), in the same camera as the miss.
+	var pot: Vector2 = game.illustration.iso(3.5, 6.5, 9)
+	if (not game.interaction._point_in_view(pot) or game.interaction._over_ui(pot)
+			or not await _shop_input(game, "select", pot) or game.selected_id != id
+			or game.model.get_item(id).get("paid_cost") != 45
+			or not await _shop_frame(game, folder, "selected")
+			or not await _shop_input(game, "store", ui.store_button)
 			or game.model.stored_ids("plant") != [id] or game.model.coins != coins - 45):
 		return false
 	if (not await _shop_input(game, "storage", shop.storage_mode) or game.catalog_mode != "Storage"
