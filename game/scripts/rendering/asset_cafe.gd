@@ -104,6 +104,8 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 
 	func _node_state(node: Node2D, state: int) -> int:
 		state = super._node_state(node, state)
+		if node.get_script() == Native and node.has_meta(&"atlas_prefix"):
+			state = hash([state,node.get_meta(&"atlas_prefix")])
 		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
 			var sprite: Sprite2D = node.appearance[2]
 			state = hash([state,sprite.visible,sprite.transform,sprite.texture,sprite.region_rect,sprite.offset,sprite.modulate,sprite.self_modulate,sprite.get_meta(&"opening",Transform2D.IDENTITY)])
@@ -113,6 +115,17 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 		return state
 
 	func _node_hit(node: Node2D, screen: Vector2, opacity: float, images: Dictionary) -> int:
+		if node.get_script() == Native and node.has_meta(&"atlas_prefix") and node.is_visible_in_tree():
+			var prefix: Array = node.get_meta(&"atlas_prefix")
+			if node.paint_revision != node.painted_revision:return UNKNOWN
+			if prefix[0] == node.draw_count:
+				var world := node.get_global_transform_with_canvas()
+				var alpha := opacity * node.modulate.a * node.self_modulate.a
+				for command in prefix[1]:
+					var at: Transform2D = world * command[0]
+					if not at.is_finite() or is_zero_approx(at.determinant()):return UNKNOWN
+					var result := _texture_hit(command[1],at.affine_inverse()*screen,alpha,images)
+					if result != CLEAR:return result
 		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
 			var sprite: Sprite2D = node.appearance[2]
 			if not sprite.is_visible_in_tree():return CLEAR
@@ -443,7 +456,7 @@ func _equipment(key: String, at: Vector2, frame := Transform2D.IDENTITY) -> bool
 		var cell = frame_library.cells.get("rig/"+key)
 		if cell != null:
 			var xf: Transform2D = native_command_transform * Transform2D(0,at) * frame
-			native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,cell.bounds,cell.region,Color.WHITE,false,true],xf)
+			_actor_texture(cell,cell.bounds,cell.region,Color.WHITE,xf)
 			frame_pose_layers += 1
 			return true
 	var sprite := _sprite(key)
@@ -1044,7 +1057,15 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 	# are already timed by the caller.
 	var deferred := frame_library != null and native_draw_target != null
 	var start := Time.get_ticks_usec() if deferred else 0
+	if deferred and directional_character is AtlasPose:
+		_atlas_owner = native_draw_target
+		_atlas_prefix = []
 	var result := super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
+	if _atlas_owner != null:
+		_atlas_owner.draw_set_transform_matrix(Transform2D.IDENTITY)
+		_atlas_owner.set_meta(&"atlas_prefix",[_atlas_owner.draw_count,_atlas_prefix])
+		_atlas_owner = null
+		_atlas_prefix = []
 	if deferred:frame_actor_us += Time.get_ticks_usec()-start
 	return result
 
@@ -2580,7 +2601,9 @@ func frame_covers(id: int, local: Vector2) -> bool:
 
 func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
 	var start := Time.get_ticks_usec()
-	var ok: bool = pose.has("appearance") and _try_frame_actor(entity,pose,action,moving,seated,payload,progress,reach)
+	# Authored species are identified by the frame library. They need no
+	# parallel registration with the compatibility character painter.
+	var ok: bool = entity.entry.has("art_species") and _try_frame_actor(entity,pose,action,moving,seated,payload,progress,reach)
 	frame_actor_us += Time.get_ticks_usec() - start
 	if ok:frame_actor_passes += 1
 	elif entity.entry.has("art_species") or not directional_character is AtlasPose:
@@ -2630,11 +2653,26 @@ func _rig_cell(id: String):
 	frame_pose_layers += 1
 	return cell
 
+# Keep atlas commands on the actor's own retained CanvasItem. Parent
+# commands paint before children, so once a line, group or other child
+# intervenes, all remaining layers must follow it in the usual slots.
+var _atlas_owner: Node2D
+var _atlas_prefix := []
+
+func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D):
+	var args := [cell.texture,rect,uv,tint,false,true]
+	if _atlas_owner != null and native_draw_target == _atlas_owner and native_draw_target.shape_cursor == 0:
+		_atlas_owner.draw_set_transform_matrix(xf)
+		_atlas_owner.draw_texture_rect_region(cell.texture,rect,uv,tint,false,true)
+		_atlas_prefix.append([xf,args])
+	else:
+		native_draw_target.submit_shape(&"draw_texture_rect_region",args,xf)
+
 func _rig_stamp(id: String, point: Vector2, angle := 0.0) -> bool:
 	var cell = _rig_cell(id)
 	if cell == null:return false
 	var xf: Transform2D = native_command_transform * Transform2D(angle,point)
-	native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,cell.bounds,cell.region,Color.WHITE,false,true],xf)
+	_actor_texture(cell,cell.bounds,cell.region,Color.WHITE,xf)
 	return true
 
 func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked:bool,view:int=-1):
@@ -2685,7 +2723,7 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 		var full = a.frame_library.cells.get("rig/"+id+"-whole")
 		if full != null and absf(length-natural)<.0001:
 			var at: Transform2D = a.native_command_transform * Transform2D((tip-start).angle(),origin+start)
-			a.native_draw_target.submit_shape(&"draw_texture_rect_region",[full.texture,full.bounds,full.region,tint,false,true],at)
+			a._actor_texture(full,full.bounds,full.region,tint,at)
 			a.frame_pose_layers += 1
 			return true
 		var cell = a._rig_cell(id)
@@ -2702,7 +2740,7 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 			var uv: Rect2 = cell.region
 			uv.position.x += (source[i]-bounds.position.x)*density
 			uv.size.x = (source[i+1]-source[i])*density
-			a.native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,rect,uv,tint,false,true],xf)
+			a._actor_texture(cell,rect,uv,tint,xf)
 		return true
 
 # One source texel per installed cell, as in the G palette pass. Keep

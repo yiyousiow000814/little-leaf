@@ -95,6 +95,11 @@ func present(art):
   last[key]=part
 
 func collect(node,xf:Transform2D,batch:Array):
+ if node.has_meta(&"atlas_prefix"):
+  var prefix=node.get_meta(&"atlas_prefix")
+  if prefix[0]==node.draw_count:
+   for part in prefix[1]:
+    batch.append([xf*part[0],part[1],&"draw_texture_rect_region"])
  for child in node.get_children():
   if not child.visible:continue
   var local=xf*child.transform

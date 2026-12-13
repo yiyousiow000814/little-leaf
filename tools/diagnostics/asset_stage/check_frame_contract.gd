@@ -49,6 +49,27 @@ func _check_floor():
 func _initialize():
 	_checks.call_deferred()
 
+func _check_prefix_picker(cell, opaque:Vector2, gap:Vector2):
+	var picker = View.SpritePicker.new()
+	var node = preload("res://scripts/rendering/cafe_native_draw_node.gd").new()
+	root.add_child(node)
+	node.paint_revision = 12
+	node.painted_revision = 12
+	var at = Transform2D(.25,Vector2(-2,2),0,Vector2(150,180))
+	var args = [cell.texture,cell.bounds,cell.region,Color.WHITE,false,true]
+	var images = {cell.texture:cell.alpha}
+	node.set_meta(&"atlas_prefix",[node.draw_count,[[at,args]]])
+	var world = node.get_global_transform_with_canvas()*at
+	assert(picker._node_hit(node,world*opaque,1.0,images)==picker.HIT)
+	assert(picker._node_hit(node,world*gap,1.0,images)==picker.CLEAR)
+	assert(picker._node_hit(node,world*opaque,0.0,images)==picker.CLEAR)
+	node.painted_revision -= 1
+	assert(picker._node_hit(node,world*opaque,1.0,images)==picker.UNKNOWN)
+	node.painted_revision += 1
+	node.draw_count += 1
+	assert(picker._node_hit(node,world*opaque,1.0,images)==picker.CLEAR)
+	node.free()
+
 func _checks():
 	_check_floor()
 	var atlas := Static.new()
@@ -74,6 +95,7 @@ func _checks():
 			if cell.covers(p):opaque = p
 			else:gap = p
 	assert(opaque.is_finite() and gap.is_finite())
+	_check_prefix_picker(cell,opaque,gap)
 	var center = view.iso(.5,.5)
 	assert(view.frame_pick(center+opaque)==21)
 	assert(view.frame_pick(center+gap)==-1)
@@ -136,6 +158,14 @@ func _checks():
 		assert(view.residents[["guest",12,"body"]].transform.determinant() > 0)
 		view._finish_native_objects()
 	assert(view.frame_builds == 3 and view.frame_binds == 1800 and view.cast.is_empty() and view.shoe_count==0)
+	# An authored character does not need a compatibility species descriptor.
+	var authored = pose.duplicate()
+	authored.erase("appearance")
+	view.canvas_stream.begin(view,true)
+	entity.reach_overlay = false
+	assert(view._frame_actor(entity,authored,"eating",false,false,"none",.5,target))
+	assert(view.canvas_stream.cursor == 3)
+	view._finish_native_objects()
 	assert(not view._frame_actor(entity,pose,"washing",false,false,"none",.5,target))
 	actor.art_hat = "missing"
 	assert(not view._frame_actor(entity,pose,"eating",false,false,"none",.5,target))
