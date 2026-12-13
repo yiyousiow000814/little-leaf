@@ -101,6 +101,17 @@ func category_key(code:Key,backwards=false):
   var event=InputEventKey.new();event.keycode=code;event.shift_pressed=backwards;event.pressed=pressed;root.push_input(event,true)
   await process_frame
  await settle()
+func canceled_category(button:Button):
+ var point=button.get_global_rect().get_center()
+ var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point;Input.parse_input_event(motion)
+ var coins=game.model.coins;var next_id=game.model._next_item_id
+ for pressed in [true,false]:
+  var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT
+  event.pressed=pressed;event.canceled=not pressed
+  Input.parse_input_event(event);Input.flush_buffered_events();await settled_page()
+  if pressed:check(button.scale.y<1.0,"#552 press reached the category control")
+ check(button.get_global_rect().size.y>=44 and button.has_focus(),"#552 canceled press restores full category target without pointer exit")
+ check(game.catalog_category=="Kitchen" and game.model.coins==coins and game.model._next_item_id==next_id and game.selected_kind=="","#552 canceled category input cannot change the selection or charge")
 func picker_keyboard():
  var shop=game.compact_ui.shop_ui;var buttons=shop.category_panel_buttons
  shop.category_picker.grab_focus()
@@ -116,8 +127,17 @@ func picker_keyboard():
  check(game.catalog_category=="Kitchen" and shop.category_picker.has_focus(),"#552 selection returns focus to picker")
  if not shop.category_panel.visible:await category_key(KEY_ENTER)
  check(buttons.Kitchen.has_focus(),"#552 reopening follows selection")
+ await canceled_category(buttons.Decor)
  await category_key(KEY_ESCAPE)
  check(not shop.category_panel.visible and shop.category_picker.has_focus(),"#552 Escape returns focus to picker")
+ await category_key(KEY_ENTER)
+ root.size=Vector2i(960,390);await settle()
+ check(not shop.category_panel.visible and game.category_buttons.Kitchen.has_focus() and shop.category_scroll.get_global_rect().grow(.5).encloses(game.category_buttons.Kitchen.get_global_rect()),"#552 open picker returns focus to visible rail category")
+ root.size=Vector2i(844,390);await settle()
+ check(shop.category_picker.has_focus(),"#552 narrow layout keeps keyboard access after rail")
+ root.size=Vector2i(960,390);await settle()
+ check(game.category_buttons.Kitchen.has_focus(),"#552 closed picker follows reflow")
+ root.size=Vector2i(844,390);await settle()
  await category("Tables")
 func compact_catalog(view:Vector2i):
  var shop=game.compact_ui.shop_ui

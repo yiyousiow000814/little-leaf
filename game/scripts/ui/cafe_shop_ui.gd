@@ -28,6 +28,7 @@ var category_back:Button
 var category_picker:Button
 var category_panel:PanelContainer
 var category_panel_buttons={}
+var held_category:Button
 var product_back:Button
 var product_next:Button
 var category_icons={}
@@ -428,8 +429,23 @@ func _setup_category_picker():
  var grid=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",8);grid.add_theme_constant_override("v_separation",8);category_panel.add_child(grid)
  for category in game.category_buttons:
   var button=ui._small_button(category,_pick_category.bind(category),124);_style(button);button.custom_minimum_size=Vector2(124,44);button.add_theme_font_size_override("font_size",13);button.toggle_mode=true;grid.add_child(button);category_panel_buttons[category]=button
+  button.gui_input.connect(_watch_category_press.bind(button))
  category_panel.resized.connect(_position_category_panel)
+ category_panel.hidden.connect(_release_category_press)
  category_panel.hidden.connect(_restore_category_focus,CONNECT_DEFERRED)
+# A canceled mouse release (also emulated by touch) reaches Window, not the
+# captured button. Watch just that press to unwind HUD motion without a click.
+func _watch_category_press(event:InputEvent,button:Button):
+ if not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not event.canceled):return
+ held_category=button
+ var window=game.get_window()
+ if not window.window_input.is_connected(_release_category_press):window.window_input.connect(_release_category_press)
+func _release_category_press(event:InputEvent=null):
+ if held_category==null:return
+ if event!=null and not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed):return
+ game.get_window().window_input.disconnect(_release_category_press)
+ if event==null or event.canceled:ui.hud._press_motion(held_category,false)
+ held_category=null
 func _draw_category_picker_arrow():
  # Draw the indicator directly: bundled Web fonts need not contain U+25BE.
  var font=category_picker.get_theme_font("font")
@@ -450,8 +466,9 @@ func _toggle_category_picker():
   button.focus_next=button.get_path_to(choices[(i+1)%choices.size()])
  if not choices.is_empty():category_panel_buttons.get(game.catalog_category,choices[0]).grab_focus()
 func _restore_category_focus():
- if is_instance_valid(category_picker) and category_picker.is_visible_in_tree() and game.get_viewport().gui_get_focus_owner()==null:
-  category_picker.grab_focus()
+ if not is_instance_valid(category_picker) or not root.is_visible_in_tree() or game.get_viewport().gui_get_focus_owner()!=null:return
+ var target:Button=category_picker if category_picker.visible else game.category_buttons.get(game.catalog_category)
+ if is_instance_valid(target) and target.is_visible_in_tree() and not target.disabled:target.grab_focus()
 func _pick_category(category:String):
  category_panel.hide();game._set_catalog_category(category)
 func _position_category_panel():
@@ -706,9 +723,12 @@ func _product_scroll_ended(scroll:ScrollContainer):
 func _dispose_product_scroll():
  var window=game.get_window()
  if window.focus_exited.is_connected(_cancel_product_contacts):window.focus_exited.disconnect(_cancel_product_contacts)
+ if window.window_input.is_connected(_release_category_press):window.window_input.disconnect(_release_category_press)
+ held_category=null
  for scroll in [game.catalog_scroll,ui.build_scroll]:_stop_product_scroll(scroll)
  product_contacts.clear()
 func _cancel_product_contacts():
+ _release_category_press()
  for scroll in [game.catalog_scroll,ui.build_scroll]:
   product_contacts.erase(scroll.get_instance_id());_stop_product_scroll(scroll);_queue_product_snap(scroll)
 func _queue_product_snap(scroll:ScrollContainer):
@@ -923,6 +943,11 @@ func sync(width:float):
  var category_start=category_margin+source_width+picker_gap
  var minimum_chip=100.0 if narrow else 112.0
  var categories_overflow=short_landscape or category_count*minimum_chip+maxi(0,category_count-1)*6>w-category_start-category_margin-tail
+ # Only transfer focus when reflow removes its category control. Products keep their focus.
+ if category_picker.visible!=picker_landscape and game.editing and not nested:
+  var focused=game.get_viewport().gui_get_focus_owner()
+  if focused!=null and (focused in [category_picker,category_back,category_more] or category_scroll.is_ancestor_of(focused)):
+   _restore_category_focus.call_deferred()
  category_more.visible=categories_overflow and not picker_landscape;category_back.visible=categories_overflow and not picker_landscape;category_scroll.visible=not picker_landscape
  category_picker.visible=picker_landscape;category_picker.text=game.catalog_category+"   "
  if not picker_landscape or not game.editing:category_panel.hide()
