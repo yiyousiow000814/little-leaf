@@ -106,7 +106,7 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 		state = super._node_state(node, state)
 		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
 			var sprite: Sprite2D = node.appearance[2]
-			state = hash([state,sprite.visible,sprite.transform,sprite.texture,sprite.region_rect,sprite.offset,sprite.modulate,sprite.self_modulate])
+			state = hash([state,sprite.visible,sprite.transform,sprite.texture,sprite.region_rect,sprite.offset,sprite.modulate,sprite.self_modulate,sprite.get_meta(&"opening",Transform2D.IDENTITY)])
 		if node.visible and node.get_script() == Shape and node.draw_method == &"draw_multimesh":
 			var mm: MultiMesh = node.draw_arguments[0]
 			state = hash([state, mm.mesh, mm.get_instance_transform_2d(0), mm.get_instance_transform_2d(1)])
@@ -120,7 +120,11 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 			var local := node.get_global_transform_with_canvas()
 			if not local.is_finite() or is_zero_approx(local.determinant()) or sprite.texture != cell.texture or sprite.region_rect != cell.region:return UNKNOWN
 			var alpha := opacity * node.modulate.a * node.self_modulate.a * sprite.modulate.a * sprite.self_modulate.a
-			return HIT if cell.sample_alpha(local.affine_inverse() * screen) * alpha > ALPHA else CLEAR
+			var point := local.affine_inverse() * screen
+			if sprite.has_meta(&"opening"):
+				var opening: Transform2D = sprite.get_meta(&"opening")
+				if (opening*point).length_squared() > 1.0:return CLEAR
+			return HIT if cell.sample_alpha(point) * alpha > ALPHA else CLEAR
 		if shoes != null and node.get_script() == Shape and node.material == shoes:
 			if not node.is_visible_in_tree():
 				return CLEAR
@@ -2764,6 +2768,7 @@ func _plate(at:Vector2,remaining=1.0,dirty=false):
 func _clip_dish(sprite:Sprite2D,local:Transform2D):
 	if _plate_clip.is_empty():
 		if sprite.material != null:sprite.material = null
+		if sprite.has_meta(&"opening"):sprite.remove_meta(&"opening")
 		return
 	# Map through the two projected basin radii. The moving plate retains
 	# its authored local tilt and clip even as the camera moves or scales.
@@ -2785,5 +2790,7 @@ void fragment(){
 		sprite.material.shader = basin_shader
 	var center: Vector2 = (_plate_clip[0]+_plate_clip[32])*.5
 	var basis := Transform2D(_plate_clip[0]-center,_plate_clip[16]-center,center)
-	var xf := basis.affine_inverse()*local*sprite.transform
-	if sprite.material.get_shader_parameter("basin") != xf:sprite.material.set_shader_parameter("basin",xf)
+	var opening := basis.affine_inverse()*local
+	if not sprite.has_meta(&"opening") or sprite.get_meta(&"opening") != opening:
+		sprite.set_meta(&"opening",opening)
+		sprite.material.set_shader_parameter("basin",opening*sprite.transform)

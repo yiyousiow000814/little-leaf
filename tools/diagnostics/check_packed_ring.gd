@@ -8,7 +8,7 @@ func _initialize():
 		push_error("Missing or damaged staff ring or shirt coverage")
 		quit(1)
 		return
-	print("PACKED RING AND SHIRT COVERAGE PASS")
+	print("PACKED RING, HEAD AND SHIRT COVERAGE PASS")
 	quit()
 
 func _check(pack: Dictionary) -> bool:
@@ -16,6 +16,10 @@ func _check(pack: Dictionary) -> bool:
 	if not frames.load_pack(pack,true) or not frames.cells.has("ring"):return false
 	for species in 3:
 		for back in [false,true]:
+			for blink in [false,true]:
+				for hat in [false,true]:
+					var fur = preload("res://scripts/rendering/directional_character_art.gd").FUR[species]
+					if not frames.cells.has("rig/"+str(["head",species,back,blink,hat,fur])):return false
 			for shirt in ["9cbbbd","c98e83","d6b16b","a9b78a","739c7f","b99578","91b2ad","b68b92"]:
 				if not frames.cells.has("rig/"+str(["body",species,back,shirt])):return false
 	var cell = frames.cells.ring

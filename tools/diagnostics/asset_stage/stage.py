@@ -13,8 +13,8 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
-SOURCE="08e69e8f997bc77cfd71805b5740036e66020a4d"
-PIN="d9d43d0279a840f0f3d866b778be9b7a6366ab09"
+SOURCE="58580b8f3ac24543523fbdddf075fc44f6ffba1f"
+PIN="b5f030fdb08c2bc633359dc8909c33df4442f23d"
 
 
 def git(*args):
@@ -281,7 +281,7 @@ def main():
   if "planes" in variants and (not args.planes or arm not in ("WM","WLM","W13M","W26M","W104M","W104Z","GZ","GLZ")):
    parser.error("Use --planes and a live M or Z scenario")
   if variants and arm.endswith("bake"):parser.error("Use the canonical bake")
-  if "native" in variants and arm not in ["WM","WLM","GZ","GLZ"]:parser.error("Expected original renderer")
+  if "native" in variants and arm not in ["WM","WLM","W13M","W26M","W104M","GZ","GLZ"]:parser.error("Expected original renderer")
   population=next((str(n) for n in [13,26,104] if arm.startswith("W"+str(n))),"")
   if population and arm[1+len(population):] not in ("bake","M","Z","E","V","Vp","Ep","Vk","Ek"):
    parser.error("Unknown population mode")

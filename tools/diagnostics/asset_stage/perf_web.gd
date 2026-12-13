@@ -535,6 +535,10 @@ func capture():
   # Bake the live shirt palette for both torso orientations, even off shift.
   for species in solver.FUR.size():
    for back in [false,true]:
+    for blink in [false,true]:
+     for hat in [false,true]:
+      var head=["head",species,back,blink,hat,solver.FUR[species]]
+      wardrobe[str(head)]=head+[str(head)]
     for shirt in ["9cbbbd","c98e83","d6b16b","a9b78a","739c7f","b99578","91b2ad","b68b92"]:
      var torso=["body",species,back,shirt]
      wardrobe[str(torso)]=torso+[str(torso)]

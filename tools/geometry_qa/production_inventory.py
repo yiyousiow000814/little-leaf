@@ -46,7 +46,7 @@ REVIEWED_BLOBS = {
     # #557 optional consumers of existing artwork. Registration identifies
     # the exact implementations, without inferring new content or coverage.
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "3f3ad9536b243f86c9fa89b61901a78a8c48ae48",
+    RENDERING + "asset_cafe.gd": "48f42ae68bc66c3e606a7bbcca746f2c1bb3fd86",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
