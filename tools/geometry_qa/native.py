@@ -431,6 +431,95 @@ def _render_reflection(command, project, output, env, revision, baseline):
     print(f"Paired native frames rejected {len(failures)} reflected elbows at unchanged scale")
 
 
+def _cottage_study(command, project, output, env, revision, observer):
+    """#594 diagnostic only: keep stock A intact. B is never a qualification result."""
+    name = "scripts/rendering/directional_character_art.gd"
+    target = project / name
+    if (target.is_symlink() or target.stat().st_nlink != 1 or not target.resolve().is_relative_to(project.resolve())
+            or (project / "geometry_qa_disposable.txt").read_text().strip() != revision):
+        raise RuntimeError("Cottage comparison requires an isolated stamped copy")
+    original = target.read_bytes()
+    original_sha = sha256(original).hexdigest()
+    if original_sha != "acc37c9ca66381dae56ec740e366b3f610c884b3517e8180297b4619462680ea":
+        raise RuntimeError("Unexpected leg producer for this study")
+    changes = [
+        (
+            'if bool(settings.get("grounded_feet",false)) and not bool(settings.get("dismounting",false)) and not side_profile:',
+            'var dismounting=bool(settings.get("dismounting",false))\n if bool(settings.get("grounded_feet",false)) and not side_profile and (not dismounting or seated<1.0):',
+        ),
+        (
+            ' near_axis=near_axis.lerp(seat_axis,seated).normalized();far_axis=far_axis.lerp(seat_axis,seated).normalized()',
+            ' if dismounting and not near_slot.is_empty():\n  # A diner already has live foot targets as the chair releases. Turn the\n  # shoes along the short arc as the legs lower, not on the last frame.\n  near_axis=seat_axis.slerp(near_axis,1.0-seated)\n  far_axis=seat_axis.slerp(far_axis,1.0-seated)\n else:\n  near_axis=near_axis.lerp(seat_axis,seated).normalized();far_axis=far_axis.lerp(seat_axis,seated).normalized()',
+        ),
+        (
+            'var blend=0.0 if bool(settings.get("dismounting",false)) else clampf(float(settings.get("blend",1.0 if walking else 0.0)),0,1)\n',
+            'var blend=0.0 if dismounting else clampf(float(settings.get("blend",1.0 if walking else 0.0)),0,1)\n',
+        ),
+    ]
+    changed = original
+    for old, new in changes:
+        if changed.count(old.encode()) != 1:
+            raise RuntimeError("Unexpected dismount study anchor")
+        changed = changed.replace(old.encode(), new.encode(), 1)
+    candidate_sha = sha256(changed).hexdigest()
+    if candidate_sha != "e91d2be64fbc1aa31f6451514b55581ba469aec1e60d3791de62c0d9eee86658":
+        raise RuntimeError("Unexpected diagnostic source")
+    files = {"controller": "scripts/main.gd", "actor": name, "observer": observer,
+             "cafe": "scripts/rendering/illustrated_cafe.gd", "motion": "scripts/rendering/illustrated_motion.gd",
+             "cooking": BEND_MUTATIONS[0].path}
+
+    def sources():
+        return {k: sha256((project / path).read_bytes()).hexdigest() for k, path in files.items()}
+
+    def views(directory, expected):
+        for lane in ("side", "rear"):
+            observation = _capture(
+                command, directory / f"cottage-{lane}.log", dict(env, GEOMETRY_MOTION_OUTPUT=str(directory)), revision,
+                observer, "GEOMETRY_QA_COTTAGE ",
+                ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial", f"--cottage-{lane}"),
+            )
+            if observation.get("rear") is not (lane == "rear") or sources() != expected:
+                raise RuntimeError(f"Unexpected Cottage {lane} witness")
+        evidence = {}
+        for case in ("side", "rear0", "rear1"):
+            path = directory / f"dismount-{case}" / "sequence.json"
+            data = json.loads(path.read_bytes())
+            if data["revision"] != revision or any(data[k + "_sha256"] != s for k, s in expected.items() if k != "cooking"):
+                raise RuntimeError(f"Unbound {case} sequence")
+            evidence[case] = data
+        return evidence
+
+    before = sources()
+    baseline = views(output, before)
+    destination = output / "study-B-only"
+    destination.mkdir(exist_ok=True)
+    during = dict(before, actor=candidate_sha)
+    try:
+        target.write_bytes(changed)
+        if sources() != during:
+            raise RuntimeError("Unexpected diagnostic producer set")
+        candidate = views(destination, during)
+    finally:
+        target.write_bytes(original)
+        after = sources()
+        if after != before or target.read_bytes() != original:
+            raise RuntimeError("Cottage study failed to restore the original producer")
+    for case, control in baseline.items():
+        study = candidate[case]
+        if any(control[k] != study[k] for k in control if k not in ("actor_sha256", "frames")):
+            raise RuntimeError(f"Camera or identity changed: {case}")
+        if len(control["frames"]) != len(study["frames"]):
+            raise RuntimeError(f"Unpaired sample count: {case}")
+        for a, b in zip(control["frames"], study["frames"]):
+            if any(a[k] != b[k] for k in ("step", "cell", "progress", "phase", "planted", "file")):
+                raise RuntimeError(f"Changed gameplay trace at {case} step {a['step']}")
+    (destination / "diagnostic.json").write_text(json.dumps({
+        "scope": "Temporary native B, not the committed game or an approval. A is the unchanged game.",
+        "source_revision": revision, "producer": name, "changes": changes, "files": files,
+        "original": before, "study": during, "restored": after,
+    }, indent=2) + "\n", encoding="utf-8")
+
+
 def main():
     from tools.build.project_layout import stage_project
 
@@ -504,14 +593,7 @@ def main():
             # Temporary #568 A/B study only. Never sample the injected elbow.
             if project_source.read_bytes() != before_fault:
                 raise RuntimeError("Cottage capture requires the original producer")
-            for lane in ("side", "rear"):
-                observation = _capture(
-                    command, output / f"cottage-{lane}.log", env, revision,
-                    anatomy_capture.CAPTURE_OBSERVER, "GEOMETRY_QA_COTTAGE ",
-                    ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial", f"--cottage-{lane}"),
-                )
-                if observation.get("rear") is not (lane == "rear"):
-                    raise RuntimeError(f"Unexpected Cottage {lane} witness")
+            _cottage_study(command, project, output, env, revision, anatomy_capture.CAPTURE_OBSERVER)
             return
 
         receipt = _capture(command, output / "coordinates.log", env, revision)
