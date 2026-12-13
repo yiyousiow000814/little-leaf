@@ -512,6 +512,7 @@ class LayoutRoutes:
 	var solids:Dictionary
 	var reachable:Dictionary
 	var idle:Variant=null
+	var standing:Dictionary={}
 	var faces:Dictionary={}
 	var entries:Array
 	var bytes:=0
@@ -556,6 +557,7 @@ class LayoutRoutes:
 		entries=m.boundary_entries()
 		faces.clear()
 		idle=null
+		standing.clear()
 		for item in m.items:
 			var id=int(item.id)
 			var center=Vector2i(item.x,item.z)

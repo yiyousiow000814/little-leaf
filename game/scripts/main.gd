@@ -1066,6 +1066,10 @@ func _is_floor_cleanup(staff:Dictionary)->bool:
 	return index>=0 and index<SERVICE_STEPS.cleanup.size() and str(SERVICE_STEPS.cleanup[index].action) in ["sweeping","mopping"]
 
 func _task_owned(identity:Array,except_index:int=-1)->bool:
+	if _offers!=null and not identity.is_empty():
+		for owner in _assignment_owners.get([identity[0],identity[1]],[]):
+			if owner[0]!=except_index and WorkClaims.task_conflicts(identity,owner[1]):return true
+		return false
 	for index in staff_states.size():
 		if index!=except_index and WorkClaims.task_conflicts(identity,WorkClaims.task(staff_states[index])):return true
 	return false
@@ -1792,6 +1796,17 @@ func _cleanup_ready(guest: Dictionary, allow_checkout:bool=false) -> bool:
 # A roster pass is synchronous. Index eligible phases once and still
 # arbitrate every assignment against ownership as earlier workers commit.
 var _offers:Variant=null
+var _assignment_owners:Dictionary={}
+
+# Index only during the synchronous assignment sweep. A guest can have
+# separate payment, clearing and litter owners. WorkClaims still arbitrates.
+func _index_assignment(index:int):
+	var task=WorkClaims.task(staff_states[index])
+	if task.is_empty():return
+	var key=[task[0],task[1]]
+	if not _assignment_owners.has(key):_assignment_owners[key]=[]
+	_assignment_owners[key].append([index,task])
+
 
 func _service_offers()->Dictionary:
 	var offers={"order":[],"cook":[],"brew":[],"deliver_meal":[],"deliver_drink":[],"cleanup":[]}
@@ -2088,14 +2103,21 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 					var candidate=Vector2i(column,row)
 					if _staff_walkable(candidate,occupied) and not _idle_workface(candidate,stations) and not _is_door_landing(candidate):
 						routes.idle.append(candidate)
-		for candidate in routes.idle:
-			var distance=absi(candidate.x-from.x)+absi(candidate.y-from.y)
-			if best_distance>=0 and distance>=best_distance:continue
-			if reserved_homes.has(candidate) or claimed.has(candidate) or _workface_checkout_claimed(idle_frame,candidate):continue
-			if not routes.service.lookup(from,candidate):continue
-			best=candidate
-			best_distance=distance
-		return best
+		# Stable buckets preserve first-in-row ties. Dynamic claims never
+		# enter the shared order, even when the same worker stays idle.
+		if not routes.standing.has(from):
+			var buckets=[]
+			for candidate in routes.idle:
+				if not routes.service.lookup(from,candidate):continue
+				var distance=absi(candidate.x-from.x)+absi(candidate.y-from.y)
+				while buckets.size()<=distance:buckets.append([])
+				buckets[distance].append(candidate)
+			var ordered=[]
+			for bucket in buckets:ordered.append_array(bucket)
+			routes.standing[from]=ordered
+		for candidate in routes.standing[from]:
+			if not reserved_homes.has(candidate) and not claimed.has(candidate) and not _workface_checkout_claimed(idle_frame,candidate):return candidate
+		return from
 	# Row-major enumeration already breaks equal distances by y, then x.
 	for z in range(model.depth):
 		for x in range(1,model.width):
@@ -2328,9 +2350,13 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		elif staff.job_kind=="take_payment" and bool(service_guests[int(staff.job_guest_id)].guest.paid):_clear_service_job(staff)
 	for index in staff_states.size():
 		if staff_states[index].job_kind!="":continue
-		if _offers==null and model.active_routes!=null:_offers=_service_offers()
+		if _offers==null and model.active_routes!=null:
+			_offers=_service_offers()
+			for peer in staff_states.size():_index_assignment(peer)
 		_assign_service_job(staff_states[index],index)
+		if _offers!=null:_index_assignment(index)
 	_offers=null
+	_assignment_owners.clear()
 	for index in range(staff_states.size()):
 		if model.layout_held("staff",index):continue
 		_prepare_cleanup_step(staff_states[index],index);floor_tasks.prepare(staff_states[index],index)
