@@ -82,6 +82,13 @@
 # 164 processes, 50,058,562 checks. Storage/UI 1014/1620, Mail claim,
 # render and UI 17/75/149. The previous Main pin failed independently.
 # No frozen captures changed. No visual or browser claim from this run.
-CURRENT_MAIN_SHA256 = "4c9d1661068e1dda93ce85a4eb0fdc43da518b13d2582e870b2dae19916d0be7"
-ENGINE_TESTED_COMMIT = "3f0c8bd4c851e0e3955ff84a4f2fcdc623e7fa6c"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49086103786"
+# CURRENT_MAIN_SHA256 = "4c9d1661068e1dda93ce85a4eb0fdc43da518b13d2582e870b2dae19916d0be7"
+# ENGINE_TESTED_COMMIT = "3f0c8bd4c851e0e3955ff84a4f2fcdc623e7fa6c"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49086103786"
+
+# #557 opt-in layout routing. Synthetic merge tree matches 688f6d6 on 2ed4b30.
+# Verified nine archive digests and merged all 164 processes, 50,058,574 checks.
+# Storage/UI 1014/1620, Mail claim/render/UI 17/75/149. Headless only.
+CURRENT_MAIN_SHA256 = "02ad40f98c6bcf2798ba0f0ac8c2fb622f07af5c1b8645afb688309218f0a624"
+ENGINE_TESTED_COMMIT = "e4a870e083c4ac57d0b3b1c9a2b251a03bfaf0f0"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49112364186"
