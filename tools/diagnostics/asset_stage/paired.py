@@ -26,8 +26,13 @@ def pool(paths, expected=None):
     for path in paths:
         timings(path)
         data = json.loads(path.read_text(encoding="utf-8"))
+        if "navigation" in data:
+            from geometry_budget import check_routes
+            check_routes(data["navigation"])
         if "sheets" in data:
-            from geometry_budget import metrics
+            from geometry_budget import metrics, check_resident
+            if data["supervision"]["scenario"] in ("sheets_native_planes_WM", "sheets_native_planes_W104M"):
+                check_resident(data, settled=True)
             sheets.append(metrics(data))
         current = signature(data)
         if expected is None:

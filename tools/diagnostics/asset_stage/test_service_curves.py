@@ -44,6 +44,7 @@ class Curves(unittest.TestCase):
         sheets = dict(traffic=10,items=15,rings=20,actors=100,legacy={},fallbacks={},
                       stations=dict(stove=300,beverage=300,sink=300))
         data = dict(before=state,after=state,supervision=receipt,sheets=sheets,errors=[],info=[[],[],[],[]],
+                    installed_start=[1,0,48,0],installed_end=[1,0,348,14,230],
                     active_setup=dict(staff=22,guests=30),size="(1360, 880)",live_frames=300,
                     service_samples=[[i,(i+1)*1000000,i,0,[[g,"waiting",False] for g in range(30)],
                                       {"idle":22}] for i in range(300)],

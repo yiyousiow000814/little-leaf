@@ -26,6 +26,29 @@ def check_migrated(sheet):
                 raise ValueError("Migrated art returned to painter: "+key)
 
 
+def check_resident(row, *, settled):
+    """Unchanged layout only. Active service can legitimately shift chairs."""
+    before = row["installed_start"]
+    after = row["installed_end"]
+    if len(before) != 4 or len(after) != 5:
+        raise ValueError("Incomplete retained inventory counters")
+    for value in [*before, *after]:
+        count(value)
+    if (before[0] != 1 or before[:2] != after[:2] or not after[4]
+            or after[2] - before[2] != count(row["live_frames"], 1)
+            or after[3] < before[3] or (settled and before[3] != after[3])):
+        raise ValueError("Static reconstruction, binding or missed live presentation")
+
+
+def check_routes(nav):
+    """A warmed interior fixture must stay on the installed graph."""
+    if (count(nav["warm_builds"], 1) != 1 or count(nav["builds"]) != 1
+            or count(nav["revision"]) != 1 or count(nav["fallback_searches"])
+            or count(nav["pair_bytes"]) != 324 * 324 * 4 * (2 if nav["guest_shared"] else 3)
+            or any(count(nav["prior_"+k]) != count(nav["old_"+k]) for k in ("paths", "origins"))):
+        raise ValueError("Unexpected navigation rebuild, search or legacy cache change")
+
+
 def metrics(row):
     data = row["data"]
     sheet = row["sheets"]

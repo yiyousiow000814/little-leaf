@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import statistics
 
-from geometry_budget import inventory, check_migrated
+from geometry_budget import inventory, check_migrated, check_resident, check_routes
 
 LIMITS = (14170, 16670, 33330, 50000, 100000)
 TEXTURE = "sheets_native_planes_"
@@ -87,7 +87,10 @@ def validate(d):
             next_sample = elapsed+250000
     if next(samples, None) is not None or d["ticks"][-1][1] <= d["ticks"][0][1]:
         raise ValueError("Extra service states or stationary clock")
+    if "navigation" in d:
+        check_routes(d["navigation"])
     if scene.startswith(TEXTURE):
+        check_resident(d, settled=False)
         sheets = d["sheets"]
         if (not sheets["traffic"] or not sheets["items"] or not sheets["rings"]
                 or not (sheets["actors"] or (sheets["poses"] and sheets["pose_layers"]))
@@ -144,7 +147,7 @@ def export(root, output):
                     or "ERROR:" in (path/"engine.log").read_text()):
                 raise ValueError("Duplicate, captured or failed run")
             seen.add(receipt["run_id"])
-            signature = [receipt["source"],d["adapter"],d["driver"],d["display"],d["engine"]]
+            signature = [receipt["source"],d["adapter"],d["driver"],d["display"],d["engine"],"navigation" in d]
             if common is not None and signature != common:
                 raise ValueError("Unmatched stage or device")
             common = signature

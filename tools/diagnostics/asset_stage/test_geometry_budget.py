@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from geometry_budget import enforce, metrics
+from geometry_budget import enforce, metrics, check_resident, check_routes
 
 
 class Budget(unittest.TestCase):
@@ -29,6 +29,27 @@ class Budget(unittest.TestCase):
 
     def check(self, row):
         enforce(row, self.path, self.digest, "witness")
+
+    def test_residency(self):
+        row = dict(installed_start=[1, 0, 48, 0], installed_end=[1, 0, 198, 0, 230], live_frames=150)
+        check_resident(row, settled=True)
+        for i in range(5):
+            broken = deepcopy(row)
+            broken["installed_end"][i] = 0 if i == 4 else row["installed_end"][i]+1
+            with self.assertRaises(ValueError):
+                check_resident(broken, settled=True)
+            if i == 3:
+                check_resident(broken, settled=False)
+
+    def test_warm_graph(self):
+        nav = dict(warm_builds=1, builds=1, revision=1, pair_bytes=839808, guest_shared=True,
+                   prior_paths=48, old_paths=48, prior_origins=1, old_origins=1, fallback_searches=0)
+        check_routes(nav)
+        for k in nav:
+            if k == "guest_shared":
+                continue
+            with self.assertRaises(ValueError):
+                check_routes(dict(nav, **{k: nav[k]+1}))
 
     def test_migrated_effect_cannot_be_whitelisted(self):
         for table in ("legacy", "fallbacks"):
