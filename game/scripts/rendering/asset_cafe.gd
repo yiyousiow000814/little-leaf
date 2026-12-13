@@ -660,6 +660,10 @@ var batches := 0
 
 func _identity(shape: Array):
 	match shape[0]:
+		"bus", "shelter-back", "shelter-front":
+			# One fixed stop in ExteriorEnvironment.draw_props. Keep the
+			# two roof cuts separate when pedestrians cross under them.
+			return shape[0]
 		"character":
 			var pose: Dictionary = shape[12]
 			var layer := 2 if not pose.has("reach_overlay") else int(pose.reach_overlay)
