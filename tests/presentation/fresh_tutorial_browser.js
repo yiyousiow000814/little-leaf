@@ -442,35 +442,101 @@ async function main() {
     report.first_payment_seconds = elapsed();
     await page.screenshot({path: path.join(output, 'natural-payment-after-tutorial.png'), timeout: Math.min(10000, budget.remaining())});
 
-    // A separate, reversible Decorate check after real service. These are the
-    // native 1360x880 starter layout centres; no zoom, fixture or save edits.
-    const entranceControl = async (name, [x, y, width, height]) => {
+    // Exercise the starter entrance after real service. A second capture after
+    // OCR can show a different hover. Read the panel from the SAME full frame.
+    const entranceFrame = async (name, text = '') => {
       report.stage = name;
-      // The existing tray takes 200 ms to open or close. Let the game run.
-      await page.waitForTimeout(350);
-      await page.screenshot({path: path.join(output, name + '.png'), timeout: Math.min(10000, budget.remaining())});
-      // Match the exact inclusive source clip used by visible() above.
-      return page.screenshot({clip: {x, y, width: width + 1, height: height + 1}, timeout: Math.min(10000, budget.remaining())});
+      await page.waitForTimeout(350); // Tray animation is 200 ms.
+      const frame = await page.screenshot({path: path.join(output, name + '.png'), timeout: Math.min(10000, budget.remaining())});
+      const clip = name === 'entrance-preview' ? [600, 115, 161, 29] : [618, 115, 125, 29];
+      const {paper, pixels} = await page.evaluate(async ({data, clip}) => {
+        const raw = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([raw], {type: 'image/png'}), ...clip);
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const ctx = canvas.getContext('2d'); ctx.drawImage(bitmap, 0, 0); bitmap.close();
+        // The existing opaque #fbefdc hint covers the inner crop, even if
+        // terrain or traffic behind it changes. Compare pixels, not PNG bytes.
+        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let count = 0;
+        for (let i = 0; i < rgba.length; i += 4) {
+          if (Math.abs(rgba[i] - 251) <= 2 && Math.abs(rgba[i + 1] - 239) <= 2 && Math.abs(rgba[i + 2] - 220) <= 2) count++;
+        }
+        return {paper: count / (rgba.length / 4), pixels: Array.from(new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer()))};
+      }, {data: frame.toString('base64'), clip});
+      const crop = Buffer.from(pixels);
+      fs.writeFileSync(path.join(output, name + '-text.png'), crop);
+      const proof = report.rendered_stages[name] = {clip, paper, frame_sha256: hash(frame), attempts: 1};
+      if (!text) {
+        proof.matched = paper < 0.1;
+        proof.observed = 'panel absent';
+        check(proof.matched, 'No advisory panel in ' + name);
+        return;
+      }
+      check(paper > 0.6, 'Visible advisory panel in ' + name);
+      const input = path.join(output, name + '-ocr-input.png');
+      fs.writeFileSync(input, Buffer.from(await scalePixels(crop)));
+      const cue = recognizeCue(input, [text], tesseract, budget.deadline(CUE_MS), true);
+      Object.assign(proof, {phrases: [text], observed: cue.observed, matched: cue.matched, pixel_scale: 2});
+      check(cue.matched, 'Actual rendered pixels show ' + name + ': ' + text);
     };
-    const preview = [600, 115, 160, 28], placed = [618, 115, 124, 28];
+    // The tutorial wallet invariant above forbids purchases. Check the two
+    // post-tutorial Apply receipts separately, without editing the vault.
+    const plantReceipt = async stored => {
+      const handle = await page.waitForFunction(inStorage => {
+        const ack = JSON.parse(window.__littleLeafVault.bootJson);
+        const saved = JSON.parse(ack.payload);
+        const items = inStorage ? saved.storage?.items : saved.items;
+        return items?.some(item => item.kind === 'plant') && ack;
+      }, stored, {timeout: budget.remaining(budget.deadline(SAVE_MS))});
+      const ack = await handle.jsonValue(); await handle.dispose();
+      const state = summarize(ack), saved = JSON.parse(ack.payload);
+      const plants = [...saved.items, ...saved.storage.items].filter(item => item.kind === 'plant');
+      const plant = plants[0];
+      check(plants.length === 1 && plant.x === 0 && plant.z === 5 && plant.paid_cost === 45,
+        'A single Plant from the entrance mat persists ' + (stored ? 'in Storage' : 'on the floor'));
+      assert.equal(hash(canonical(saved.items.filter(item => item.kind !== 'plant'))), initial.items_sha256);
+      check(state.open && state.tutorial.status === 'completed' && !state.paid_campaigns.length &&
+        state.earned === state.served * layout.meal_payment && state.coins + state.wages + 45 === layout.initial_coins + state.earned,
+        'OPEN with one 45-coin charge ' + (stored ? 'after Store' : 'after Apply'));
+      report[stored ? 'entrance_stored' : 'entrance_applied'] = {stored, plant, ...state};
+      return plant.id;
+    };
+    const selectPlant = async () => {
+      await click('decorate');
+      await page.waitForTimeout(350);
+      await page.mouse.click(1009, 725); // Decor
+      await page.waitForTimeout(150);
+      await page.mouse.click(418, 799); // Plant
+      await page.waitForTimeout(150);
+    };
+    const mat = [399, 400]; // Native 1360x880 starter tile (0,5).
+    await selectPlant();
+    await page.mouse.move(486, 357); // Clear neighbour (0,3).
+    await entranceFrame('entrance-clear');
+    await page.mouse.move(...mat);
+    await entranceFrame('entrance-preview', 'Blocks the last entrance');
+    await page.mouse.click(...mat);
+    await entranceFrame('entrance-placed', 'Entrance blocked');
+    await page.mouse.click(814, 53); // Cancel decorating, not Apply.
+    await page.mouse.move(...mat);
+    await entranceFrame('entrance-cancel');
+    await snapshot(); // Original layout and wallet still reconcile.
+    await selectPlant();
+    await page.mouse.click(...mat);
+    await page.waitForTimeout(350);
+    await click('return'); // Apply the blocked layout.
+    const plantId = await plantReceipt(false);
+    await entranceFrame('entrance-applied', 'Entrance blocked');
     await click('decorate');
     await page.waitForTimeout(350);
-    await page.mouse.click(1009, 725); // Decor
-    await page.waitForTimeout(150);
-    await page.mouse.click(418, 799); // Plant
-    await page.waitForTimeout(150);
-    await page.mouse.move(486, 357); // Clear neighbour (0,3).
-    const near = await entranceControl('entrance-clear', preview);
-    await page.mouse.move(399, 400); // Sole door mat (0,5).
-    await visible('entrance-preview', ['Blocks the last entrance'], preview, CUE_MS, {pixelScale: 2});
-    check(!near.equals(fs.readFileSync(path.join(output, 'entrance-preview-text.png'))), 'The nearby tile does not show the same warning');
-    await page.mouse.click(399, 400);
-    await visible('entrance-placed', ['Entrance blocked'], placed, CUE_MS, {pixelScale: 2});
-    await page.mouse.click(814, 53); // Cancel decorating, not Apply.
-    await page.mouse.move(399, 400);
-    const cancelled = await entranceControl('entrance-cancel', placed);
-    check(!cancelled.equals(fs.readFileSync(path.join(output, 'entrance-placed-text.png'))), 'Cancel clears the rendered blocked hint');
-    await snapshot(); // The original saved layout and genuine wallet reconciliation still hold.
+    await page.mouse.click(...mat);
+    await page.waitForTimeout(350);
+    await page.mouse.click(669, 640); // Store the selected Plant.
+    await entranceFrame('entrance-stored');
+    await click('return');
+    check(await plantReceipt(true) === plantId, 'Apply preserves Plant identity in Storage');
+    await entranceFrame('entrance-restored');
+    budget.remaining();
 
     check(report.errors.length === 0, 'No exported engine or browser errors');
     report.duration_seconds = elapsed(); report.status = 'passed'; report.browser_verified = true;
