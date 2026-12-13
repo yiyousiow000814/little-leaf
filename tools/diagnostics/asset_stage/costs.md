@@ -1,92 +1,123 @@
-# Bundled geometry decision record
+# Bundled geometry cost ledger
 
-Draft #557 • 13 December 2026 • **Hold**. Original remains selected. [Reproduction and switches](production.md). No gameplay, save, pathfinding or art changes.
+**Hold Draft #557.** Original selected. Windows 13 December 2026. A = `39dbd2ee08153521e0ca7716ac1f55df6ef17962`, B = `c52fb1668802d7cef54acbfc76f8029d78017ac0`. C = `b0dffd1b7df7a71be1280efb3ebff89b232fbf5d`, llvmpipe correction. All use bundled mode. Windows timings are A and B. [Earlier controls and raw samples](https://github.com/yiyousiow000814/little-leaf/pull/557#issuecomment-7666843305) · [Reproduction](production.md) · [Admission](INTEGRITY.md).
 
 ## Complete frames
 
-Windows 4.6.3 GL compatibility, RTX 3090, 1360×880. Fixed simulation step 1/60, VSync off. Service includes the original 1,440-step lead-in. Two reverse-order blocks per scene, 48 warm then 150 samples per arm. The order was original → packets → bundled, then reversed along with scene order. Each row pools both blocks. Times in ms, median and nearest-rank tails. Pre, render interval and remaining gap are means. Private memory is the maximum process sample within measurement, in MiB.
+Godot 4.6.3 GL compatibility on RTX 3090, 1360×880. Fixed 1/60 simulation, VSync off, live controller, 1,440-step service lead-in. Fresh A B B A launches per workload. 48 warm then 150 timed, 300 per row. Midpoint median, nearest-rank tails in ms. Pre, draw interval, post-to-start gap and counts are means. Last column counts frames over 14.17 ms. No image readback, nested tracing or suppressed layers during timing.
 
-| Scene / build | P50 | P95 | P99 | Mean | Pre | Draw | Gap | Calls | Primitives | Peak |
+| Scene | P50 | P95 | P99 | Mean | Pre | Draw | Gap | Calls | Primitives | Late |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Service original |22.661|29.193|34.208|23.104|18.625|4.412|0.067|616|204989|606.3|
-| Service packets |17.543|23.475|27.396|18.042|14.187|3.787|0.067|580|74805|596.0|
-| Service bundled |17.438|28.652|34.670|19.042|14.647|4.304|0.091|580|74790|589.0|
-| 52 original |69.609|90.940|96.406|71.211|61.085|10.044|0.082|3021|454435|751.0|
-| 52 packets |48.328|54.736|58.858|48.286|40.795|7.405|0.086|2125|281439|663.5|
-| 52 bundled |44.602|52.654|56.342|44.774|38.149|6.538|0.087|1853|281500|653.8|
+| Service A |14.939|20.213|22.160|15.605|12.022|3.526|0.057|580|74790|205|
+| Service B |16.215|19.899|22.331|16.472|12.718|3.688|0.066|580|74790|279|
+| 52 A |40.850|52.807|57.758|42.221|35.962|6.186|0.073|1853|281500|300|
+| 52 B |39.562|51.551|58.892|41.143|34.907|6.165|0.071|1853|281500|300|
+| 104 A |74.121|90.209|151.121|76.708|67.206|9.419|0.083|3069|401648|300|
+| 104 B |74.360|91.177|154.452|76.777|67.144|9.550|0.083|3069|401648|300|
 
-* Pressure P95 improved in both orders (55.967 → 52.499 and 54.556 → 53.675). Relative to packets, mean fell 3.512 ms and calls fell 272 while primitives **rose 61**. Still 38.484 ms over budget at P95.
-* Service P95 changed 24.950 → 31.666 and 23.285 → 19.493. Keep the regression. At bundled offsets 50–62 mean pre/draw went from 25.038/6.373 in block one to 11.316/3.350 in block two at the same 569 calls and 72,777 primitives. Counts cannot explain this split. No eligible joined shoes in ordinary camera service.
-* Separate service ABBA repeat, all four timings checked against the same replay pair. P95 22.480 → 17.984 and 22.898 → 21.635. Pooled repeat P50/P95/P99 17.684/22.525/26.662 → 15.580/20.519/23.019. Excluded from the primary comparison above.
-* Frozen family probe, marginal primitives/calls with restoration checked. Characters 123602/1281 → 123676/1016 explain the entire 265-call dip in that snapshot (2058 → 1793). Furniture 14820/255, workstations 7172/146, bubbles 20670/180, litter 5483/6, trees 5378/6 and traffic 31434/12 unchanged. Families overlap. Suppression provides no gameplay timing.
+* Service P95 in execution order was 21.586 / 19.816 / 20.109 / 16.474. The last control averaged 11.07 pre and 3.26 draw versus 12.97 and 3.79 in the first. No joined shoes in service. Keep the median, mean, P99 and late-frame regressions. The first standalone A launch at 19.130 P95 is excluded.
+* Pressure P95 was 55.082 / 56.761 / 48.215 / 50.481. One direction regressed. B's second pass at offset 27 spent 20.7 ms between pre and post draw. Pressure mean fell 1.079 ms, P99 rose 1.134 ms. At 104 the corresponding P95s were 90.209 / 90.466 / 91.276 / 92.738. The 104 control has no independent witness contract.
+* [Moon handoff](https://github.com/yiyousiow000814/little-leaf/pull/557#issuecomment-7666547256) remains applicable. At 104, offsets 4 and 5 took 150–183 ms in all four launches, mostly before draw. At offsets 4, 5, 38, 71 a separate trace spent 86.62 / 98.07 / 70.60 / 69.94 ms A and 83.31 / 80.67 / 70.15 / 75.14 ms B in `_staff_idle_cell` self. Leave idle selection, navigation, clearance and service ownership there.
 
-## Operation ledger
+## Software control
 
-Each cell is **mean calls per frame / exclusive elapsed ms per frame** in a separate 150-frame instrumented pressure run. Order and historical column follow [the original probe](https://github.com/yiyousiow000814/little-leaf/pull/557#issuecomment-7666078878). P and B use the same updated probes on packets and bundled respectively. Zero means the named path was bypassed. See replacement costs below. Nested timers perturb execution, include any waits and exclude instrumented descendants. Treat small changes as unresolved. Only the combined P → B impact above was measured in complete frames. No per-row frame savings are inferred.
+Linux X11 Xvfb, Mesa 25.2.8 llvmpipe LLVM 20.1.2, two workers. Same stages, separately imported. The driver warned that it cannot change VSync. These are within-device diagnostics only. All 1,200 intervals missed budget. Service averaged 580 calls and 74,790 primitives and pressure 1,853 and 281,500 in both builds.
 
-| ID | Scope | Historical | P | B | Invariant and live work | Disposition and follow-up |
-|---|---|---:|---:|---:|---|---|
-| 01 | Projected joins | 139.26 / 2.002 | 139.26 / 2.018 | 25.67 / 0.878 | Exact radius and projection required. Reuse template and cached positions. Count project.aa with aa.loop below. | Partial, renderer to move rigid projected offsets into verified transforms |
-| 02 | Rig footwear | 54.37 / 1.378 | 54.37 / 1.428 | 54.37 / 1.216 | Local contour and accents now share an artist-built shoe for eligible feet. Pose and pivot remain live. | Moving-axis template rejected, six pressure replay differences |
-| 03 | Service destination | 43.83 / 1.237 | 43.83 / 1.245 | 43.83 / 1.233 | Query static geometry once per valid state. Check live reservations each decision. | Moon owns clearance and route materialization |
-| 04 | Rig presentation | 27.19 / 1.167 | 27.19 / 1.210 | 27.19 / 1.226 | Reuse actor and garment identities. Evaluate moving bones and contacts. | Renderer to separate unresolved pose and attachment writes |
-| 05 | Furniture binding | 96 / 1.129 | 96 / 1.146 | 96 / 1.134 | Item and cell indexes survive equal layout, changed row identity rebuilds. | Renderer still needs a change signal before upstream Callable creation |
-| 06 | Individual drawing | 225.03 / 1.076 | 225.03 / 1.126 | 225.83 / 1.112 | Eligible shoe parts share a single ordered mesh. | Renderer to replace remaining polylines without changing coverage |
-| 07 | AA strips | 139.26 / 1.049 | 139.26 / 1.058 | 25.67 / 0.477 | Reuse strip layouts and tints for projected dry pieces and shadows. | Topology reused, position and feather updates remain |
-| 08 | Triangle joins | 241.14 / 1.003 | 241.14 / 1.033 | 102.89 / 0.750 | Rebase each supported index pattern once. Append already offset spans. | Topology reused, variable arrays and original fallback remain |
-| 09 | Litter surfaces | 60.53 / 1.001 | 60.53 / 1.022 | 31.09 / 0.750 | Retain source contours per saved piece, project to actual camera. | Unsupported folds and spills stay native, renderer owns further fold compilation |
-| 10 | Wall slices | 84 / 0.980 | 84 / 1.017 | 84 / 0.961 | Bind per layout and check camera once per draw. | Projected positions still update on camera change, exact aperture and depth required |
-| 11 | Triangle submission | 121.01 / 0.977 | 121.01 / 1.070 | 127.01 / 1.097 | Moving radii use ordered arrays without a new mesh. | Renderer owns extra triangle API cost and retained buffer evaluation |
-| 12 | Node configuration | 352.55 / 0.960 | 352.55 / 1.002 | 352.55 / 0.971 | Retain placement separately from paint. Keep deep snapshots. | Shallow-copy experiment rejected due to changed geometry |
-| 13 | Bubble shell | 30 / 0.890 | 30 / 0.909 | 0 / 0.000 | Reuse verified command placements by content and anchor. | Dynamic raster mark centers remain, change of scale or style may rebuild |
-| 14 | World submission | 238.45 / 0.865 | 238.45 / 0.906 | 238.45 / 0.847 | Reuse actual slot and shape IDs, preserve generation and opacity. | Renderer to eliminate recurring submissions where unchanged |
-| 15 | Furniture painting | 6 / 0.844 | 6 / 0.895 | 6 / 0.873 | Keep the shell separate from station payloads and live steam. | Renderer owns remaining dynamic layers and original-to-loose mismatch |
-| 16 | Staff animation | 1 / 0.826 | 1 / 0.848 | 1 / 0.851 | Keep motion, arbitration and custody live. | Moon owns repeated idle and destination work |
-| 17 | Drawing callbacks | 119.88 / 0.815 | 119.88 / 0.841 | 120.19 / 0.893 | Bypass invariant joins via compiled packets on redraw. | Renderer owns remaining callback setup and native dispatch |
-| 18 | Service tick | 1 / 0.813 | 1 / 0.843 | 1 / 0.808 | Continue full service and payroll progression. | Moon owns model and route lifetime changes |
-| 19 | Sorted dispatch | 1 / 0.675 | 1 / 0.683 | 1 / 0.661 | Keep the live comparator and tie order, reuse metadata. | Renderer still needs incremental inventory dispatch |
-| 20 | Resident binding | 270.99 / 0.636 | 270.99 / 0.659 | 270.99 / 0.492 | Already-current resident skips map replacement and relocation. | Renderer owns remaining identity lookup, live crossings still required |
+| Scene | P50 | P95 | P99 | Mean | Pre | Draw |
+|---|---:|---:|---:|---:|---:|---:|
+| Service A |39.607|45.988|48.960|40.240|12.648|27.476|
+| Service B |38.834|44.856|50.843|39.544|12.413|27.022|
+| 52 A |77.522|88.080|94.619|78.050|35.453|42.487|
+| 52 B |77.597|87.138|92.528|78.037|35.192|42.734|
 
-### Replacement paths and accumulated small costs
+The software draw interval alone exceeds the entire frame target. Service P99 regressed. Treat the 0.013 ms pressure mean difference as unresolved.
 
-| Scope | P | B |
-|---|---:|---:|
-| `project.aa` | 0 / 0.000 | 111 / 0.852 |
-| `project.tri` | 0 / 0.000 | 125.13 / 0.133 |
-| `project.topology` | 0 / 0.000 | 111 / 0.172 |
-| `project.copy` | 0 / 0.000 | 111 / 0.042 |
-| `asset_cafe.append_contour` | 0 / 0.000 | 125.13 / 0.236 |
-| `asset_cafe._shadow` | 0 / 0.000 | 6 / 0.094 |
-| `asset_cafe._append_dry` | 0 / 0.000 | 7.01 / 0.179 |
-| `asset_cafe._dot_bubble` | 0 / 0.000 | 30 / 0.421 |
-| `ellipse.miss` | 4.47 / 0.087 | 0 / 0.000 |
-| `ellipse.offsets` | 4.47 / 0.128 | 0 / 0.000 |
-| `ellipse.upload` | 4.47 / 0.149 | 0 / 0.000 |
-| `panel.miss` | 0.01 / 0.000 | 0.01 / 0.000 |
-| `node.deep` | 120.65 / 0.318 | 121.32 / 0.312 |
-| `shape.deep` | 385.17 / 0.318 | 386.32 / 0.306 |
-| `child.build` | 2.33 / 0.029 | 4.07 / 0.046 |
+### Software parity correction
 
-### Instrumented accounting
+On llvmpipe, bundled A and B matched each other on all 300 motion frames but differed from original on 79/150 service and 62/150 pressure frames. All three pressure checkpoints matched, showing why the full sequence matters. At service tick 197 the three differing pixels were on tree-shadow edges, maximum channel delta one.
 
-| Build and scene | Rig incl | Character prep incl | World remainder | Pre | Timers | Camera | Unassigned | Child builds / 150 |
+In a visual-only B copy, restoring the scalable shadow path cleared service and reduced pressure to offset 130 alone. At tick 178 pixel (860,358) changed from RGB (153,142,110) to (152,142,110). The packets control had the same sequence. Restoring original limb caps alongside shadows left offset 130 unchanged. Restoring original footwear instead cleared it. C selects those two source paths once at setup on llvmpipe. No device-wide acceptance is inferred.
+
+Fresh B C C B launches, same software settings. Do not pool with the first experiment. The cost of the correction includes the original shader mesh builds and separate shoe commands. Both B and C missed the frame target in all 300 frames of each scene.
+
+| Scene | P50 | P95 | P99 | Mean | Pre | Draw | Calls | Primitives |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| pacWLM | 2.049 | 0.478 | 4.901 | 19.824 | 15.129 | 0.274 | 4.421 | 16 |
-| bunWLM | 2.009 | 0.462 | 3.269 | 18.094 | 13.515 | 0.271 | 4.308 | 16 |
-| pacWM | 5.107 | 2.672 | 11.32 | 52.544 | 42.516 | 0.701 | 9.327 | 350 |
-| bunWM | 5.021 | 2.535 | 9.633 | 48.749 | 39.222 | 0.686 | 8.841 | 611 |
+| Service B |38.388|43.838|48.229|39.171|12.256|26.808|580|74790|
+| Service C |41.126|46.981|51.268|41.515|13.998|27.399|580|74805|
+| 52 B |77.474|90.828|95.539|78.846|35.496|43.236|1853|281500|
+| 52 C |79.252|90.731|95.508|79.523|36.116|43.298|2164|281426|
 
-World remainder uses the historical definition, inclusive illustrated draw minus character preparation, ground rings, messes, bubbles and walls. Deferred rig painting is separate. The last three time columns split pre-draw into all nested exclusive timers, camera and residual. Residual includes recording overhead, unwrapped scripts and native work. These timings cannot be substituted into the uninstrumented table.
+Separate software traces, ms/frame. Service B → C rig 1.971 → 2.036, preparation 0.466 → 0.489, world 3.396 → 4.710, residual 3.748 → 3.903. Pressure rig 4.924 → 5.024, preparation 2.779 → 2.791, world 8.984 → 9.857, residual 7.863 → 7.781. Child builds unchanged at 11 service and 263 pressure. No joined or compiled shoe submissions or projected shadow reuse/builds on C here.
 
-* Account for shifted costs. Old AA loop plus new projected positions cost 2.018 → 1.730 ms in pressure. Topology, copy, triangle selection and contour dispatch are separate costs. The accelerated dry path retained 12 source recipes with 1,020 uses on replay, including setup. **Zero** projected dry hits across 1,640 builds under camera motion. Per-vertex reprojection and some triangulation remain. Preserve the existing spill and folded-edge painter until equivalent.
-* In service, old ellipse misses and mesh uploads each fell from 5.77/frame to zero. Offset/upload/evict self was 0.188/0.126/0.119 ms. The replacement still ran 6.97 projected AA passes/frame for 0.244 ms plus 0.100 ms shadow dispatch. Only 76 exact hits across 1,424 position builds including setup. The next experiment should compare a retained analytic offset against exact nonuniform AA on software before any expansion.
-* Pressure child builds regressed 350 → 611. Separate call-site trace attributed the entire +261 to characters. Shape ↔ nested child replacements 88 → 205, body part additions 86 → 189, retained head additions 23 → 46, other actor additions 69 → 87. Both wall paths built 84. Renderer to retain stable per-part spans through footwear eligibility changes. No claim this alone explains the service tail, which had equal builds.
-* On a separate bundled Godot GPU trace, periodic CanvasItems reports averaged 0.725 ms service (3 reports) and 1.967 ms pressure (7). Nearest Windows thread samples gave 16.146/43.021 ms main-thread CPU per frame with wall minus main CPU of 2.448/1.637 ms. Endpoints missed by up to 65 ms over 150 frames. This bounds interpretation only. Scheduling, waits and native work remain unresolved. GPU work overlaps CPU. Renderer owner needs matching native symbols and thread wait stacks before assigning the residual.
-* Keep 1.8 cells/s, overlap, service and model logic intact. [Moon handoff](https://github.com/yiyousiow000814/little-leaf/pull/557#issuecomment-7666547256) covers 03/16/18 including 104-actor idle selection. Validate carried and released items with the shared picking owner before activation.
+| Pressure self, ranked by software C | B | C |
+|---|---:|---:|
+| Footwear |1.216|1.436|
+| Floor mess surface |1.419|1.411|
+| Pointer |1.282|1.257|
+| Service destination (Moon) |1.184|1.159|
+| Rig presentation |1.143|1.118|
+| Furniture binding |1.034|1.030|
+| Original AA loop |0.705|0.956|
+| Native world shape submission |0.917|0.909|
+| Wall slices |0.906|0.895|
+| Native configuration |0.893|0.870|
 
-## Visual and lifecycle gates
+## Windows exclusive costs at 52
 
-* All 30 primary run identities passed local receipt review. Two fixed-camera-sequence replays and a zoom sweep per scene matched all 150 FPS-masked full-frame fingerprints against original for each candidate. Bundled normal service/pressure had 186/1098 known probes and zoom 204/852, zero unknown or missing. Replays cannot exclude transient defects unique to timing. No independent approval inferred.
-* Live native cleanup passed 287 checks per arm, 24 original vs bundled ground image and picking samples with 1,218 points apiece. Page lifecycle and malformed contract tests passed. Long-session memory, arbitrary edited layouts, unsupported contact transitions, Web, software and physical ARM remain open. Peak memory above is limited to the sampled windows.
-* Atlas excluded. Historical four-page actual consumption on a34f2e9, motion frames 48/122/197 after FPS mask. Original → loose changed 3306/3683/2579 pixels (max channel 150/136/135). Loose → packed changed 23/7/9 (maximum one each). Both failed across the full 150 frames. Renderer owner must isolate layer-local source coverage and pivots first, then compare normalized page sampling at exact texel centers. No tolerance increase.
-* Hold for independent rerun and ordinary stability. Next renderer priorities are real projection reuse, changed-only furniture binding and fewer dynamic rig submissions. The 1 ms rig, 14.17 ms P95 and exploratory 500-call and 5–10k primitive objectives all remain open.
+Separate instrumented launches. Mean calls and exclusive elapsed ms/frame, ranked by B. Self excludes timed descendants and can include stalls. Absolute times are perturbed. Rounded ties share rank.
+
+| Scope | Calls B | A | B |
+|---|---:|---:|---:|
+| Footwear |54.37|1.222|1.245|
+| Service destination (Moon) |43.83|1.231|1.206|
+| Rig presentation |27.19|1.237|1.161|
+| Furniture binding |96|1.159|1.065|
+| Shape draw via callv |224.52|1.133|1.048|
+| Triangle submission |127.01|1.123|1.019|
+| Wall slices |84|1.015|0.921|
+| Original AA loop |25.67|0.876|0.841|
+| Artist callback |119.84|0.885|0.830|
+| Furniture paint |6|0.873|0.830|
+
+Rig and character preparation are separate inclusive scopes. World is illustrated draw less character preparation, ground rings, messes, bubbles and walls. Timers sum all exclusive scopes. Residual = pre − timers − camera, including unwrapped script, native work, waits and recording overhead. Builds count only new children at the painter cursor over 150 frames, peak in parentheses.
+
+| Scene | Rig | Prep | World | Pre | Timers | Camera | Residual | Builds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Service A |2.065|0.446|3.203|17.589|13.141|0.266|4.183|16 (9)|
+| Service B |1.912|0.413|2.918|16.289|12.166|0.251|3.873|11 (9)|
+| 52 A |5.309|2.597|9.908|49.380|39.806|0.698|8.877|611 (49)|
+| 52 B |5.009|2.450|8.830|45.957|37.177|0.663|8.117|263 (34)|
+| 104 A |13.659|5.234|13.988|95.158|78.872|0.747|15.539|1618 (94)|
+| 104 B |12.797|4.865|12.174|86.510|72.095|0.691|13.724|403 (34)|
+
+### Separate Windows CPU samples
+
+Two additional launches per arm per scene in A B B A order. Times in ms/frame from first-thread counter deltas. Private MiB is the largest process sample inside measurement. An earlier collector attempt exited before recording thread deltas and is excluded.
+
+| Scene | Sampled wall | User CPU | Kernel CPU | Wall less thread | Peak MiB |
+|---|---:|---:|---:|---:|---:|
+| Service A |17.772|15.833|0.417|1.522|593.5|
+| Service B |15.691|13.906|0.156|1.629|590.2|
+| 52 A |47.080|46.146|0.260|0.674|652.1|
+| 52 B |45.295|43.333|0.417|1.545|643.7|
+
+Nearest phase endpoints missed by up to 68.6 ms per 150-frame launch. Pressure is primarily CPU-bound in this sample. Unwrapped on-thread work and timer overhead warrant investigation before assigning 8.117 ms to waits. The off-thread interval cannot distinguish preemption, driver synchronization and other blocking. The service wall-time direction reversed versus the primary comparison. Keep the two experiments separate.
+
+## Replacement work
+
+* The original artist emits fill, outline and one or two accents. A joined shoe displaced later slots by two or three, replacing shapes with nested body/head nodes and vice versa. Reserve four ordered positions, clearing spare commands. Reuse the exact joined mesh only on consecutive matching slot, paint revision, basis, facing, axis and eligibility. A separate span and viewport-only intervention matched all 150 pressure hashes and built 263 children versus 611 (packets reference 350). Its single P95 was 49.450 versus 48.745. Keep for lifetime stability. Footwear inclusive rose 1.349 → 1.367 ms even as child creation self fell 0.049 → 0.021. More retained spare nodes are a lifetime risk. The 1 ms target remains open even before adding preparation.
+* Test existing chair/table snapshots before allocating bindings. Keep depth relocation, camera transforms, changing seat direction, vase point, atlas and edit fallback live. Pressure binding inclusive 2.084 → 1.502 ms. Native configurations fell 352.55 → 262.55 and resident bindings 270.99 → 180.99 per frame. These overlap the inclusive figure. Sorting and 96 admission tests remain.
+* Reuse the opaque edge indices of both AA feather strips. A contour of n points now writes n + 4(n+1) vertices instead of n + 6(n+1), preserving every triangle. Projected AA self 0.847 → 0.784, topology 0.178 → 0.158, copy 0.044 → 0.040. Contour inclusive 2.234 → 2.093 including 111 AA loops/frame. Zero dry projection hits for 1,640 builds in pressure. Exact position and feather evaluation remain.
+* Frozen B tick 122, restored counts checked. Characters account for 123,676 primitives and 1,016 calls, including 19,356 torso and 9,514 apparel primitives. Other marginal groups include traffic 31,434, bubbles 20,670, grass 17,520 and furniture 14,820. Groups overlap. 13,665 grass triangles and 8,514 contour triangles lie outside the viewport. Holding the retained grass window fixed, shrinking 72-index groups to 12 would cut 52,560 → 40,932 submitted indices but raise region tests 1,626 → 9,756. Even per-triangle tests retain 39,366 indices. Keep the live grouping unchanged. Evaluate the size of the retained window and rebuild cost together.
+
+## Correctness and limits
+
+All eight Windows service and 52 timing receipts passed local triplet checks. Two B moving replays and one zoom sweep per scene matched original at all 900 FPS-masked frame positions. B known probes were 186 / 204 service and 1,098 / 852 pressure for motion / zoom, zero missing, extra or unknown. Two 150-frame baseline replays per scene also matched the previous sequence digests. The 52 tick 122 pair was inspected at native size. C matched original on 300/300 llvmpipe motion frames and 600/600 Windows motion and zoom frames. Windows C sequences also matched B with zero unknown, missing or unexpected probes. Timed-only defects remain possible. No new Windows timing claim for C.
+
+Native cleanup passed 287 checks per arm. All 24 image/pick samples matched at 1,218 points each. Expanded indexed AA triangles match the original positions and colors in the new two-width test. Three canonical atlases regenerated exactly on X11 llvmpipe, nine PNG decodes matched. Separate CPU page checks matched 63/63 crops across four pages and 75/75 across fifteen, including catalog order, pivots, scale, integer bounds and exact padded RGBA against loose sprites. This isolates packing only. The optional 75-sprite path remains excluded. The [prior failure](https://github.com/yiyousiow000814/little-leaf/pull/557#issuecomment-7666843305) still requires layer-local source, pivot, order and sampling work. No tolerance change.
+
+Independent admission and negative controls, extended memory, edited layouts, all contacts and releases, browser and hardware ARM remain open. No gameplay, save or default switch change.
+
+### Main compatibility
+
+Main `79660b1f3304e0dff2941016c2199bcd5f2e265d` combined cleanly with A. B's evidence update and #560 now conflict in the manifest and Storage rollback history. In an isolated C plus Main preview, take Main's versions of both evidence files before replay. Input tree `66f9d860e088ec7d88015de8e5bc009d95f52f4c`, canonical receipt SHA256 `ce0acb13c7d4701c58cb83d1184c5ee06bf8cae0f0d483ae0b1b74d600d70944`. Only illustrated_cafe.gd changed among 86 producers. All three references matched. Appending that proof over Main passed atlas verification, 193 geometry tests and 23 review tests with one skip in the preview. Neither branch was reconciled. Regenerate and review for any changed inputs.

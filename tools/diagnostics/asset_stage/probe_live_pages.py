@@ -31,7 +31,11 @@ func _initialize():
     var output = FileAccess.open(args[1]+"/loose.bin",FileAccess.WRITE)
     output.store_var(bundle,false)
     output.close()
-    assert(preload("res://sprite_pages.gd").pack_layers(bundle))
+    var sources = bundle.sprites.duplicate(true)
+    if not preload("res://sprite_pages.gd").pack_layers(bundle) or not verify_regions(sources,bundle):
+        push_error("Sprite catalog, placement or padded pixels changed")
+        quit(1)
+        return
     var regions = {}
     for key in bundle.sprites:
         regions[key]=bundle.sprites[key].page
@@ -40,6 +44,36 @@ func _initialize():
     output.store_var(bundle,false)
     output.close()
     quit()
+
+# Separate a changed source crop from differences introduced at draw time.
+# Verify one decoded page at a time. Include the entire two-texel apron.
+func verify_regions(sources, bundle):
+    if sources.keys()!=bundle.sprites.keys():return false
+    var count=0
+    for index in bundle.sprite_pages.size():
+        var page=Image.new()
+        if page.load_png_from_buffer(bundle.sprite_pages[index])!=OK:return false
+        page.convert(Image.FORMAT_RGBA8)
+        for key in sources:
+            var tile=bundle.sprites[key]
+            if tile.page!=index:continue
+            var source=sources[key]
+            if source.pivot!=tile.pivot or source.scale!=tile.scale or source.size!=tile.size:return false
+            var region=Rect2i(tile.region)
+            if Rect2(region)!=tile.region or region.size!=source.size:return false
+            var padded=region.grow(2)
+            if not Rect2i(Vector2i.ZERO,page.get_size()).encloses(padded):return false
+            var loose=Image.new()
+            if loose.load_png_from_buffer(source.png)!=OK or loose.get_size()!=region.size:return false
+            loose.convert(Image.FORMAT_RGBA8)
+            var expected=Image.create_empty(padded.size.x,padded.size.y,false,Image.FORMAT_RGBA8)
+            expected.fill(Color(0,0,0,0))
+            expected.blit_rect(loose,Rect2i(Vector2i.ZERO,region.size),Vector2i(2,2))
+            if expected.get_data()!=page.get_region(padded).get_data():
+                push_error("Padded RGBA mismatch for "+str(key))
+                return false
+            count+=1
+    return count==sources.size()
 """
 
 

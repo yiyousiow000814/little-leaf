@@ -253,6 +253,95 @@ samples. The review script checks internal consistency only. Follow
 independently reviewed reference. Neither replay consistency nor the guards
 can establish that every pixel of a timed run was correct.
 
+## Reproduce the shoe and dining comparison
+
+Use the [ledger](costs.md) revisions in separate clean checkouts. Set
+`PYTHONUTF8=1` on Windows. Use the same complete wall and steam bytes from
+`build_backend.py` for both arms. For each checkout run `stage.py` as above
+with just the bundled WLM, WM and W104M modes in a fresh external directory.
+Exclude these pilot launches. Check the staged `candidate.sha` suffixes
+before reusing the imported stages. The common prefix is the full SOURCE
+commit in stage.py. Main 79660b1f has the same pinned game tree.
+
+* A `af26cc26114b93315143fb8a59760fda4cb385e859dfee08c8393ac595b53bdf`
+* B `2de129b51bdbb2123c79453ccdabccc984e92444f043374f0abfeb9c618f5b44`
+
+The B stage includes the checkout's illustrated_cafe.gd in the digest
+because it now supplies the extracted static furniture dispatch. Both
+original and bundled replays within B use that same script.
+
+For each scene in order WLM, WM, W104M launch A B B A from the two imported
+stages. Use fresh output and profile directories every time. For example,
+in a disposable PowerShell session with absolute paths and no other engine:
+
+```powershell
+$prefix = "bundled_packets_compiled_persistent_cast_planes_"
+foreach ($scene in "WLM","WM","W104M") {
+  foreach ($pass in "A0","B1","B2","A3") {
+    $project = Join-Path $r ($pass.Substring(0,1) + "/stage")
+    $env:PERF_SCENE = $prefix + $scene
+    $env:PERF_OUTPUT = Join-Path $r "$pass/$env:PERF_SCENE"
+    $profilePath = Join-Path $env:PERF_OUTPUT "profile"
+    New-Item -ItemType Directory -Path $profilePath -ErrorAction Stop | Out-Null
+    foreach ($key in "HOME","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_CACHE_HOME") {
+      Set-Item -Path "Env:$key" -Value $profilePath
+    }
+    & $env:GODOT_BIN --path $project --resolution 1360x880 --fixed-fps 60 --disable-vsync --audio-driver Dummy
+    if ($LASTEXITCODE) { throw "Launch failed" }
+  }
+}
+```
+
+Run the same timing order on Linux without W104M. Import separate copies
+without .godot on Xvfb 1600×1000×24, LIBGL_ALWAYS_SOFTWARE=1,
+GALLIUM_DRIVER=llvmpipe, LP_NUM_THREADS=2. Do not pool devices.
+Check engine logs, `measure.timings`, `verify_frames.read`, asset and source
+pins, unique nonces and `paired.signature` per scene. Use data columns
+0/1/2 in microseconds and 5/6 for counters. Report midpoint median and
+nearest ranks 285 and 297 of 300. Keep all launches, including slow ones.
+For each Windows WLM and WM repeat the launch with watch_ on both builds.
+Use watch_zoom_ on B and the corresponding original modes without the
+bundled prefix for compare_live.py. Check each timing against its own two
+visual launches with qualify and check bind against original_slots.json.
+These local checks do not substitute for the independent contract.
+
+The detailed nested probe uses [the handoff instrumentation](https://github.com/yiyousiow000814/little-leaf/pull/557#issuecomment-7666843305)
+on disposable copies. Map asset_cafe spans by unchanged boundary lines
+from A to B before inserting timers. The projected triangle, topology,
+AA and copy ranges in B are 1612, 1620–1647, 1648–1680 and 1681 inclusive.
+In staged illustrated_cafe subtract five from boundaries at or after A
+line 1770. Check item.bind encloses the static and dynamic branches.
+Use the bundled prefix for each launch, with A then B at 52 and 104,
+B then A in service. Sum exclusive microseconds over the 150 samples
+and divide by 150000. Count child.build calls separately. For the frozen
+family probe, grass_ranges maps index stride to region tests and retained
+index count at the live window. The 72-index control must match the artist.
+
+For supplemental Windows process sampling repeat the service and pressure
+launches separately in A B B A order using the GUI binary paired with
+the console build. Record wall time, first thread ID and cumulative user
+and system seconds from psutil.Process.threads(), plus memory_info().private,
+sleeping 6 ms between polls. Use the nearest observations to the last two
+supervision phase timestamps. Require a stable thread ID across the window.
+Report endpoint uncertainty and keep all these launches out of the primary pool.
+
+For software visual isolation, compare watch_WM and watch_WLM with the
+corresponding bundled watches on each revision separately. Do not use
+Windows pins on Linux. In a disposable B copy only, set candidate.sha to
+diagnostic-only/artist-shadow, bypass the call to _shadow in ellipse and
+rerun both visual modes. In a second visual copy add 130 to the PNG offsets
+in supervision.gd sample() for both renderers. This adds tick 178 without
+changing the FPS mask or hash comparison. Compare the complete hash sequence
+also against the packets control. Never pool modified copies or use them as
+references. The C correction uses the original ellipse and footwear paths on llvmpipe
+only. The stage suffix is
+`59e9c8023daa5a7f0e622460962e96e379fcd3cf309c0dcf801730e8e957a115`.
+Repeat the software launches in B C C B order. Confirm zero joined shoes,
+compiled shoes and projected shadow hits and builds in the C receipts.
+Keep Windows admission unchanged. Compare the new software visual arms
+to their own original without changing the mask. C adds four lines above
+the asset_cafe spans listed for B. Verify mapped boundaries before tracing.
+
 ## Optional live atlas comparison
 
 Regenerate the 75-layer bundle from the pinned #573 producer using the original
@@ -267,6 +356,9 @@ python probe_live_pages.py "$r/first/stage" $loose $original "$r/pages"
 python probe_live_pages.py "$r/first/stage" $loose $original "$r/full" --pages 15
 ```
 
+Before drawing, the exporter checks unchanged catalog order, pivot, scale,
+integer bounds and exact RGBA including two transparent black border texels
+on every side of each decoded crop. This is a CPU-side packing check.
 The four-page comparison keeps the register painter in both sprite arms.
 The 15-page variant includes all twelve register states. The probe compares
 actual texture use and moving-camera frames against loose layers and the
