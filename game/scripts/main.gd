@@ -174,6 +174,7 @@ func _ready():
 		illustration = Illustration.new()
 	illustration.game=self
 	add_child(illustration)
+	preload("res://scripts/rendering/asset_terrain.gd").install(illustration)
 	if fresh_start:illustration.focus_fresh_start()
 	interaction=Interaction.new(self)
 	camera_gestures=CameraGestures.new(self)

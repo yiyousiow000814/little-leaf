@@ -2068,7 +2068,6 @@ var frame_inventory := {}
 
 func _ready():
 	super._ready()
-	preload("res://scripts/rendering/asset_terrain.gd").install(self)
 	if frame_parts.is_empty():return
 	if frame_library == null:frame_library = Frames.new()
 	for part in frame_parts:

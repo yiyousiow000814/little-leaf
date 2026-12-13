@@ -68,11 +68,11 @@
 # ENGINE_TESTED_COMMIT = "beb6fb777cf0506ca0c5120de7aae6b492191aeb"
 # ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49057300929"
 
-# #557 inactive renderer integration including #578. Verified all nine archive
+# #584 inactive renderer integration including #578. Verified all nine archive
 # digests and merged their hosted headless reports for this synthetic merge.
 # 164 processes, 50,057,649 checks. Storage/UI 1014/707, Mail claim,
 # render and UI 17/75/149. The previous Main pin failed independently.
 # No frozen captures changed. No visual or browser claim from this run.
-CURRENT_MAIN_SHA256 = "e5a6296303370ee14af7beac8bc650c4c8246ba8299807b7f7c639fd04ab76b6"
-ENGINE_TESTED_COMMIT = "f15ebef4f5a53f1d92638f0bd442bd56e8475547"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084821823"
+CURRENT_MAIN_SHA256 = "10d1075db969076e35c9fa4b3e09f5274e27c1065f400a4218d3ef773d2fedda"
+ENGINE_TESTED_COMMIT = "6ab126d6ecbf2ce2cd9d65b67694e0d79f7af7d5"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49084493866"
