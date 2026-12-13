@@ -103,15 +103,20 @@ func hover(screen:Vector2):
  if released:clear_hover();return
  # refresh() is also called for a stationary mouse each gameplay frame.
  # Cache only cheap identity/visibility scalars, never painter geometry.
- var state=[screen,_projection(),_epoch(),game.model.revision,allowed(),game.interaction._over_ui(screen)]
- for records in [game.floor_tasks.messes,game.service_guests]:
-  state.append(records.size())
+ var state=[]
+ for ledger in ["floor","guest"]:
+  var records=game.floor_tasks.messes if ledger=="floor" else game.service_guests
   for id in records:
    var record:Dictionary=records[id]
-   state.append([id,record.get("token",-1),record.get("floor_dirty",false),record.get("floor_cleaned",false),record.get("trash_owner","none"),record.get("floor_spill",false),record.get("spill_cleaned",false),record.get("spill_remaining",0.0)])
+   if not record.get("floor_dirty",false) or record.get("floor_cleaned",false):continue
+   state.append([ledger,id,record.get("token",-1),record.get("trash_owner","none"),record.get("floor_spill",false),record.get("spill_cleaned",false),record.get("spill_remaining",0.0)])
+ if state.is_empty() or not game.interaction._point_in_view(screen) or game.interaction._over_ui(screen):
+  clear_hover()
+  return
+ state.append([screen,_projection(),_epoch(),game.model.revision])
  if state==hover_state:return
  hover_state=state
- var identity=hit(screen,false)
+ var identity=_paint_hit(screen,false,true)
  hover_projection=_projection() if not identity.is_empty() else []
  if identity==hovered:return
  hovered=identity
@@ -135,6 +140,9 @@ func allowed()->bool:
  return not (is_instance_valid(game.settings) and game.settings.visible)
 func hit(screen:Vector2,certified=true)->Dictionary:
  if not allowed() or not game.interaction._point_in_view(screen) or game.interaction._over_ui(screen):return {}
+ return _paint_hit(screen,certified)
+
+func _paint_hit(screen:Vector2,certified:bool,hover_only=false)->Dictionary:
  var art=game.illustration
  art.update_projection()
  # Reverse the renderer's floor order when silhouettes overlap.
@@ -142,9 +150,11 @@ func hit(screen:Vector2,certified=true)->Dictionary:
   var records=game.floor_tasks.messes if ledger=="floor" else game.service_guests
   var ids=records.keys();ids.reverse()
   for id in ids:
+   if hover_only and not records[id].get("floor_dirty",false):continue
    var identity:Dictionary=game.ground_mess_identity(ledger,int(id))
    var record:Dictionary=game.resolve_ground_mess(identity)
    if record.is_empty() or not art._floor_mess_active(record):continue
+   if hover_only and not _near_paint(art,record,screen):continue
    var paint=HitPaint.new(art,screen)
    MessArt.draw(paint,record)
    # Press/hover only nominate the original litter silhouette. No coarse
@@ -152,6 +162,16 @@ func hit(screen:Vector2,certified=true)->Dictionary:
    # the renderer certifies actual painted coverage in its completed frame.
    if paint.hit:return {} if certified and art.ground_mess_occluded(screen) else identity
  return {}
+# Raising a fold only changes screen Y. Every dry piece fits within a
+# half-cell radius before scaling, so even after rotation |dx-dz| < 1.
+# Leave wet silhouettes and legacy shapes on the full paint path.
+func _near_paint(art,record:Dictionary,screen:Vector2)->bool:
+ if record.get("floor_spill",false) or not record.has("mess_shape"):return true
+ for piece in record.mess_shape.pieces:
+  var center:Vector2=piece.center
+  if absf(screen.x-art.iso(center.x,center.y).x)<=art.tile.x*piece.size+2.0:return true
+ return false
+
 func begin(screen:Vector2):
  cancel()
  pending=hit(screen,false)

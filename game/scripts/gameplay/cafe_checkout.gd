@@ -26,10 +26,12 @@ static func queue(m)->Array:
 static func claimed_cells(m,except_id:int=-1)->Dictionary:
  var result={}
  for guest in m.customers:
-  if int(guest.id)==except_id or m.layout_held("guests",int(guest.id)):continue
   var cell=guest.get("checkout_cell",NONE)
-  if cell!=NONE and (str(guest.phase) in STAGES or (guest.phase=="leaving" and point(guest).distance_to(m.cell_center(cell))<.8)):
-   result[cell]=int(guest.id)
+  if cell==NONE:continue
+  var id=int(guest.id)
+  if id==except_id or m.layout_held("guests",id):continue
+  if str(guest.phase) in STAGES or (guest.phase=="leaving" and point(guest).distance_to(m.cell_center(cell))<.8):
+   result[cell]=id
  return result
 static func busy(m,id:int)->bool:
  var claimed_by={}

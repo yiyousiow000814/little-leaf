@@ -107,6 +107,7 @@ func report():
 func _initialize():run.call_deferred()
 func run():
  route_cache_contract()
+ checkout_cell_owners()
  late_checkout_peer_admission()
  idle_workface_ordering()
  cold_idle_origin_scope()
@@ -355,6 +356,27 @@ func route_cache_contract():
   check(not g._work_contact_valid(staff,stove,face,{},index) and is_same(failed,staff.get("work_route_lengths",{})) and int(failed.get(face,0))==-1,"repeated unreachable query keeps the same negative memo")
  release(g)
 
+
+class CheckoutTraceModel extends "res://scripts/core/cafe_model.gd":
+ var lookups=[]
+ func layout_held(scope:String,id:int)->bool:
+  if scope=="guests":lookups.append(id)
+  return super.layout_held(scope,id)
+
+func checkout_cell_owners():
+ var model=CheckoutTraceModel.new()
+ model.customers.clear()
+ model.customers.append({"id":1,"phase":"ordering"})
+ model.customers.append({"id":2,"phase":"checkout_wait","checkout_cell":Vector2i(-100,-100)})
+ model.customers.append({"id":3,"phase":"checkout_walk","checkout_cell":CELL})
+ model.customers.append({"id":4,"phase":"leaving","checkout_cell":CELL,"x":4.5,"z":4.5})
+ model.customers.append({"id":5,"phase":"paying","checkout_cell":CELL})
+ model.service_snapshot={"layout_hold":{"guests":[{"id":5}]}}
+ check(model.checkout_claims()=={CELL:4},"departing guest retains the cell ahead of a held payer")
+ check(model.lookups==[3,4,5],"guests without a checkout cell skip layout membership searches")
+ check(model.checkout_claims(4)=={CELL:3},"excluding the departing guest preserves the previous claim")
+ model.customers[3].x=5.5
+ check(model.checkout_claims()=={CELL:3},"departure beyond the existing threshold relinquishes the claim")
 
 func late_checkout_peer_admission():
  var g=CheckoutSweep.new();g.save_writes_suppressed=true;g.MinimalStart.apply(g.model)
