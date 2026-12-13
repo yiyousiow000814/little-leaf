@@ -2316,12 +2316,14 @@ func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> b
 		_fallback_frame("oriented/" + id if oriented else id)
 	return super.retain_native_car(at,heading,tint,oriented)
 
-func _sync_frame_inventory():
+# Picking may precede the first presentation tick after a commit. Only that
+# tick has already collected the dirty IDs for this revision.
+func _sync_frame_inventory(incremental:bool=false):
 	var model = game.model
 	if frame_model == model and frame_revision == model.revision:return
 	frame_model = model
 	frame_revision = model.revision
-	if live_world and layout_model==model and layout_revision!=model.revision:
+	if incremental and layout_model==model and layout_revision!=model.revision:
 		for id in changed_items:
 			frame_inventory.erase(id)
 			dining_inventory.erase(id)
@@ -2329,7 +2331,7 @@ func _sync_frame_inventory():
 		frame_inventory.clear()
 		dining_inventory.clear()
 		waiting_poses.clear()
-	for entry in (changed_items.values() if live_world and layout_model==model and layout_revision!=model.revision else model.items):
+	for entry in (changed_items.values() if incremental and layout_model==model and layout_revision!=model.revision else model.items):
 		if entry==null:continue
 		var kind: String = entry.kind
 		var asset = frame_library.assets.get(kind)
@@ -3264,7 +3266,7 @@ func _present_live()->void:
 		_drop_world()
 		queue_redraw()
 		return
-	_sync_frame_inventory()
+	_sync_frame_inventory(live_world)
 	_begin_drawing_lookups()
 	if live_world and layout_revision!=game.model.revision:_apply_changes()
 	if not live_world:
