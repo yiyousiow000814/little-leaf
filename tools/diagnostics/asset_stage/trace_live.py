@@ -43,15 +43,50 @@ def wrap(text, name, slot):
     body.append(header[0].replace("func ", "func _traced_"))
     return text[:header.start()]+"\n".join(body)+text[header.end():]
 
-def prepare(source, output):
+DEEP = {
+    "main": "_staff_idle_cell _idle_scoped_static_path _build_static_service_path _staff_route _assign_service_job _service_destination _update_ui",
+    "core/cafe_model": "path_between path_tree_from",
+    "rendering/illustrated_cafe": "_process _draw_staff_ground_rings _finish_native_objects paint_native_object _meal",
+    "rendering/cafe_shape_2d": "_draw configure",
+    "rendering/asset_cafe": "_select_layout append_furniture_layers _present_station",
+}
+
+
+def idle_events(text):
+    # Measure the exhaustive fallback only. Never override the stock guard.
+    start = text.index("\n\tfor z in range(model.depth):", text.index("var exact_idle_model:"))
+    end = text.index("\n\treturn best", start)
+    scan = text[start:end]
+    if scan.count("var route=_idle_scoped_static_path") != 1:
+        raise ValueError("Unexpected idle loop")
+    scan = scan.replace("var route=_idle_scoped_static_path",
+                        "probe_scans+=1\n\t\t\tvar route=_idle_scoped_static_path")
+    return text[:start]+"""
+	var probe_start=Time.get_ticks_usec()
+	var probe_paths=static_service_paths.size()
+	var probe_scans=0
+""" + scan + """
+	idle_events.append([index,staff.role,staff.job_kind,str(from),str(best),probe_scans,
+		static_service_trees.size(),probe_paths,static_service_paths.size(),
+		Time.get_ticks_usec()-probe_start,str(staff.pos),str(staff.destination),allow_home,exact_idle_model])
+""" + text[end:] + "\nvar idle_events=[]\n"
+
+
+def prepare(source, output, deep=False):
     shutil.copytree(source,output)
     names = ["outside targeted scripts", "pre to post draw residual"]
-    for path, functions in TARGETS.items():
+    targets = TARGETS.copy()
+    if deep:
+        for path, names_to_add in DEEP.items():
+            targets[path] = (targets.get(path, "")+" "+names_to_add).strip()
+    for path, functions in targets.items():
         file = output/"scripts"/(path+".gd")
         code = file.read_text(encoding="utf8")
         for func in functions.split():
             code = wrap(code,func,len(names))
             names.append(path.split("/")[-1]+"."+func)
+        if deep and path == "main":
+            code = idle_events(code)
         file.write_bytes(code.encode())
     (output/"scope557.gd").write_bytes(CLOCK.encode())
     file = output/"perf_web.gd"
@@ -71,10 +106,22 @@ def prepare(source, output):
   report.exclusive_us.append(Array(scopes.totals))
   scopes.totals.fill(0)
   if live_artist:""")
+    if deep:
+        code = code.replace(" report[\"exclusive_us\"]=[]", """ report["exclusive_us"]=[]
+ report["idle"]=[]
+ report["native"]=[]
+ game.idle_events.clear()
+ var has_setup=RenderingServer.has_method("get_frame_setup_time_cpu")""")
+        code = code.replace("  scopes.totals.fill(0)", """  scopes.totals.fill(0)
+  report.idle.append(game.idle_events)
+  game.idle_events=[]
+  var setup_ms=RenderingServer.call("get_frame_setup_time_cpu") if has_setup else null
+  report.native.append([Engine.get_process_frames(),game.animation_time,began-last,setup_ms])""")
+        assert code.count("report.idle.append")==1
     assert "exclusive_us.append" in code
     file.write_bytes(code.encode())
     stamp = output/"candidate.sha"
-    stamp.write_bytes((stamp.read_text().strip()+"/trace-"+hashlib.sha256(Path(__file__).read_bytes()).hexdigest()).encode())
+    stamp.write_bytes((stamp.read_text().strip()+("/deep-" if deep else "/trace-")+hashlib.sha256(Path(__file__).read_bytes()).hexdigest()).encode())
 
 def rank(receipt):
     data = json.loads(receipt.read_bytes())
@@ -90,6 +137,7 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source",type=Path)
     parser.add_argument("output",type=Path,nargs="?")
+    parser.add_argument("--deep",action="store_true")
     args = parser.parse_args()
-    if args.output:prepare(args.source,args.output)
+    if args.output:prepare(args.source,args.output,args.deep)
     else:rank(args.source)

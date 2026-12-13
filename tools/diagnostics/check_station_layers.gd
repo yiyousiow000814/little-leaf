@@ -40,6 +40,18 @@ func _run():
 	host.staff_states = [cook,waiter]
 	view._drawing_guest_rows = {}
 	view.cooking_motion_strength = 1.0
+	# A stale job must not expose the next owner's cup. Independent front
+	# and body passes read the same rows until the next draw begins.
+	waiter.job_token = 2
+	host.floor_tasks.messes[4] = {"drink_owner":"station","drink_target_id":17}
+	assert(view._drinks_for(13).is_empty())
+	assert(view._drinks_for(17)==[1.0])
+	waiter.job_token = 1
+	view.canvas_stream.begin(view,true)
+	var cups = view._drinks_for(13)
+	assert(cups.size()==1 and is_equal_approx(cups[0],view._station_drink_fill(host.service_guests[1],13)))
+	assert(is_same(cups,view._drinks_for(13)))
+	host.floor_tasks.messes.clear()
 	var base
 	var prior_jet
 	var prior_cup
@@ -87,6 +99,23 @@ func _run():
 	assert(not view.residents[["station",11,"pot"]].visible)
 	assert(not view.residents[["station",13,"cup/0"]].visible)
 	assert(view.frame_fallbacks.is_empty() and view.frame_legacy.is_empty())
+	view._finish_drawing_lookups()
+	assert(view.station_drinks == null and view.station_motion.is_empty() and view.station_heat.is_empty())
+	# Unchanged dining rows retain identity. Chair orientation and diner
+	# movement change both depth cuts. Equal replacements own new entries.
+	var chair := {"kind":"chair","id":52,"rot":0,"x":1,"z":0}
+	var layers := []
+	view.append_furniture_layers(layers,chair,Vector2.ZERO)
+	view.append_furniture_layers(layers,chair,Vector2.ZERO)
+	assert(is_same(layers[0],layers[2]) and is_same(layers[1],layers[3]))
+	chair.rot = 2
+	view.append_furniture_layers(layers,chair,Vector2.ZERO)
+	assert(layers[5].rot==2 and layers[5].depth<layers[4].depth)
+	view.append_furniture_layers(layers,chair,Vector2(.2,0))
+	assert(is_equal_approx(layers[6].depth,2.2) and layers[6].meal_offset!=Vector2.ZERO)
+	var copy := chair.duplicate()
+	view.append_furniture_layers(layers,copy,Vector2(.2,0))
+	assert(is_same(layers[8].entry,copy) and not is_same(layers[6],layers[8]))
 	view.free()
 	host.free()
 	print("STATION LAYERS PASS")
