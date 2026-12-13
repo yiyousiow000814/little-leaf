@@ -29,7 +29,7 @@ func _initialize():
 					game.staff_states[0].pos=Vector2(origin)+offset
 					var expected=game._staff_route(0,target)
 					m.active_routes=table
-					assert(expected==game._staff_route(0,target))
+					assert(var_to_bytes(expected)==var_to_bytes(game._staff_route(0,target)))
 					assert(game._work_route_length(game.staff_states[0],0,origin,target)==(expected.size() if not expected.is_empty() or origin==target else -1))
 					m.end_routing()
 	var cells=m.items.duplicate(true)

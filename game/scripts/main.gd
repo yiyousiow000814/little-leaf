@@ -2133,7 +2133,11 @@ func _staff_route(index: int, destination: Vector2i) -> Array:
 	var start=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 	if model.active_routes!=null:
 		if Model.RouteTable.index(start)>=0:
-			return model.active_routes.staff.route(start,destination,staff.pos.distance_to(Vector2(start)+Vector2(.5,.5))<.015)
+			# Preserve the controller's untyped Array contract. Typed route
+			# arrays serialize differently, even for identical waypoints.
+			var waypoints=[]
+			waypoints.assign(model.active_routes.staff.route(start,destination,staff.pos.distance_to(Vector2(start)+Vector2(.5,.5))<.015))
+			return waypoints
 		model.active_routes.fallback_searches+=1
 	# Transit is constrained only by owned floor, furniture and walls.
 	var occupied=model.navigation_cells()
