@@ -929,7 +929,7 @@ func _legacy_spill(game: GeneratedMain, output: String, revision: String) -> boo
 		if not await _wet_frame(game, folder, "%dx-dry" % scale, frames):return false
 		if not art.tile.is_equal_approx(Vector2(39, 19.5) * scale):return false
 		tasks.restore(saved)
-		for amount in ([100, 30] if scale == 2 else [100, 50, 30, 24]):
+		for amount in ([100, 30, 25] if scale == 2 else [100, 50, 30, 25, 24]):
 			tasks.messes[1].spill_remaining = amount * .01
 			for style in ["original", "film"]:
 				game.interaction.manual_cleanup = original if style == "original" else cleanup
@@ -937,7 +937,7 @@ func _legacy_spill(game: GeneratedMain, output: String, revision: String) -> boo
 				if not await _wet_frame(game, folder, key, frames):return false
 	# The saved rim at (+14, -7) in the 1x view is outside the late stroke.
 	var rim := center - Vector2(0, 14.0 / art.tile.x)
-	for tap in [[24, line, false], [30, center, false], [30, line, true], [50, center, true], [30, rim, false]]:
+	for tap in [[24, line, false], [30, center, false], [30, line, true], [50, center, true], [30, rim, false], [25, center, false], [25, line, true]]:
 		tasks.restore(saved)
 		tasks.messes[1].spill_remaining = tap[0] * .01
 		cleanup.cancel()

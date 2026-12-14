@@ -69,12 +69,13 @@ static func _draw_spill(art, shape: Dictionary, remaining: float, unit: float) -
 		_fill(art, _band(edge, center, top, 12, 6, .965, .42), Color("f8f6df39"), remaining * rim)
 		_fill(art, _band(edge, center, top, 5, 4, .898, .787), Color("fff9eab3"), remaining * rim)
 		_fill(art, _band(edge, center, left, 4, 3, .92, .80), Color("fff9e29e"), remaining * rim)
-	if rim < 1 and remaining > .25:
+	# Mirror the stored line alpha: a restored quarter is still actionable.
+	if rim < 1 and Color(.85, .93, .87, .8 * remaining).a > .2:
 		var n := (b - a).orthogonal().normalized() * minf(.8 * unit, 1.5)
 		var u := a.lerp(b, .28)
 		var v := b.lerp(a, .28)
 		var glint := PackedVector2Array([a, u + n, v + n, b, v - n, u - n])
-		_fill(art, glint, Color("fff9eab3"), remaining * (1.0 - rim) * smoothstep(.25, .265, remaining))
+		_fill(art, glint, Color("fff9eab3"), remaining * (1.0 - rim) * lerpf(.75, 1.0, smoothstep(.25, .30, remaining)))
 
 
 static func _fill(art, points: PackedVector2Array, tint: Color, remaining: float) -> void:
