@@ -170,7 +170,7 @@ class CalibrationSpatialTest(unittest.TestCase):
         self.assertEqual(rows["calibration/washing/turn-1/1/lifted-rim"].status, "FAIL")
         self.assertEqual(rows["calibration/washing/turn-2/1/lifted-rim"].status, "UNKNOWN")
 
-    def test_cleanup_timing_contact_and_missing_samples_are_distinct(self):
+    def _sweep(self):
         peel = [[0, 0], [2, 0], [2, 2], [0, 2]]
         cases = []
         for back, mirror in ((True, 1), (False, 1), (False, -1), (True, -1)):
@@ -178,13 +178,42 @@ class CalibrationSpatialTest(unittest.TestCase):
                        "brush": [[1, -1], [1.5, -1], [1.5, 3], [1, 3]]} for i in range(50)]
             cases.append({"frames": frames, "peel": [peel], "after": [], "removed": 50,
                           "completed": 1, "owner": "disposed"})
+        return {"source_revision": REVISION, "step": 1/60, "cases": cases}
+
+    def test_cleanup_timing_contact_and_missing_samples_are_distinct(self):
+        receipt = self._sweep()
+        cases = receipt["cases"]
         cases[0]["frames"][-1]["brush"] = [[3, 0], [4, 1], [3, 2]]
         cases[1]["frames"][3]["owner"] = "disposed"
         cases[2]["frames"].pop()
-        receipt = {"source_revision": REVISION, "step": 1/60, "cases": cases}
         results = compare_sweep(receipt, expected_source_revision=REVISION)
-        self.assertEqual([r.status for r in results],
+        self.assertEqual([r.status for r in results if r.rule == "GEO27"],
                          ["PASS", "FAIL", "FAIL", "PASS", "UNKNOWN", "UNKNOWN", "PASS", "PASS"])
+        self.assertEqual([r.status for r in results if r.rule == "GEO28"],
+                         ["UNKNOWN", "UNKNOWN", "UNKNOWN", "FAIL"])  # last brush is stationary
+
+    def test_sweep_fill_moves_without_freezing_reversing_or_jumping(self):
+        receipt = self._sweep()
+        for case in receipt["cases"]:
+            for i, frame in enumerate(case["frames"]):
+                for p in frame["brush"]:
+                    p[0] -= frame["mirror"] * .30 * min(30, 49 - i)
+        valid = compare_sweep(receipt, expected_source_revision=REVISION)
+        self.assertEqual([r.status for r in valid], ["PASS"] * 12)
+
+        north, east, south, west = [c["frames"] for c in receipt["cases"]]
+        for frame in north[-25:]:
+            frame["brush"] = north[-1]["brush"]
+        for frame in east[:-1]:
+            frame["brush"] = east[0]["brush"]
+        for frame in south[33:]:
+            for p in frame["brush"]:
+                p[0] += .31  # .01 px reversal, no oversized steps
+        for p in west[33]["brush"]:
+            p[0] -= .20  # still advancing, but a .50 px step
+        results = compare_sweep(receipt, expected_source_revision=REVISION)
+        self.assertEqual([r.status for r in results if r.rule == "GEO27"], ["PASS"] * 8)
+        self.assertEqual([r.status for r in results if r.rule == "GEO28"], ["FAIL"] * 4)
 
     def test_wrong_arm_and_missing_species_cannot_pass(self):
         receipt = _control()
