@@ -28,6 +28,26 @@ class FurnitureRegions(unittest.TestCase):
         with self.assertRaises(ValueError):
             regions.check_cells(cells, expected, [8, 4])
 
+    def test_equal_size_turns_cannot_trade_sources(self):
+        cells = {f"part/{i}": [[4*i, 0, 4, 4], [1, 1, 2, 2]] for i in reversed(range(4))}
+        expected = dict.fromkeys(cells, [4, 4])
+        regions.check_source_order(cells, expected, 16)
+        # Same dimensions, guards and non-overlap even if both blits follow the wrong cells.
+        cells["part/1"], cells["part/2"] = cells["part/2"], cells["part/1"]
+        self.assertFalse(any(regions.check_cells(cells, expected, [16, 4]).values()))
+        with self.assertRaisesRegex(ValueError, "part/1"):
+            regions.check_source_order(cells, expected, 16)
+
+    def test_least_waste_then_earliest_shelf(self):
+        sizes = {"d": [12, 20], "c": [36, 24], "b": [36, 28], "a": [28, 32]}
+        origins = {"a": [0, 0], "b": [0, 32], "c": [0, 60], "d": [36, 32]}
+        cells = {k: [[*p, *sizes[k]], [1, 1, 2, 2]] for k, p in origins.items()}
+        regions.check_source_order(cells, sizes, 48)
+        for wrong in ([28, 0], [36, 60]):  # First fit; later equal-waste shelf.
+            cells["d"][0][:2] = wrong
+            with self.assertRaisesRegex(ValueError, "source for d"):
+                regions.check_source_order(cells, sizes, 48)
+
     def test_single_image_still_requires_four_requested_turns(self):
         from copy import deepcopy
         asset = Asset("atlas-part:future", "atlas-part", FURNITURE_ATLAS, dict(
