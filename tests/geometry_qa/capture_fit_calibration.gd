@@ -708,6 +708,10 @@ const StoveArt = preload("res://scripts/rendering/asset_stove.gd")
 
 class StoveGame extends GeneratedMain:
 	var completion: Array = []
+	# Retained station slots can reuse the original painter callback across
+	# captures. Keep that painter alive for this entire restaurant.
+	var original_furniture := Furniture.new()
+	var fixed_patches := {}
 
 	func _load_startup():
 		super._load_startup()
@@ -732,7 +736,7 @@ func _stove_pair(game: StoveGame, folder: String, key: String, frames: Array) ->
 	if painter != game._stove_art:return false
 	var local_frame := Rect2i(Vector2i(art.iso(8.5, 1.5)) - Vector2i(40, 68), Vector2i(80, 86))
 	var old_pixels: PackedByteArray
-	var control := Furniture.new()
+	var control = game.original_furniture
 	control.cache_enabled = painter.cache_enabled
 	var record: Dictionary = game.service_guests[1]
 	var state := JSON.stringify(game._current_service_snapshot(), "", true, true).sha256_text()
@@ -743,6 +747,17 @@ func _stove_pair(game: StoveGame, folder: String, key: String, frames: Array) ->
 		var path := folder.path_join(key + "-" + style + ".png")
 		var image := root.get_texture().get_image()
 		if image.get_size() != root.size or image.save_png(path) != OK:return false
+		# Unobstructed material below the pan and on the two neighboring
+		# stations must stay visible. Both painters share the neighbors.
+		var patches := {
+			style: Rect2i(Vector2i(art.iso(8.5, 1.5)) + Vector2i(-13, -5), Vector2i(11, 7)),
+			"machine": Rect2i(Vector2i(art.iso(9.5, 1.5)) + Vector2i(3, -41), Vector2i(14, 15)),
+			"sink": Rect2i(Vector2i(art.iso(10.5, 1.5)) + Vector2i(2, -15), Vector2i(11, 15)),
+		}
+		for slot in patches:
+			var sample := image.get_region(patches[slot]).get_data()
+			if not game.fixed_patches.has(slot):game.fixed_patches[slot] = sample
+			elif sample != game.fixed_patches[slot]:return false
 		var pixels := image.get_region(local_frame).get_data()
 		if style == "original":old_pixels = pixels
 		elif pixels == old_pixels:return false
