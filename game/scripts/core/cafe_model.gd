@@ -2459,6 +2459,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	var saved_depth:int=(BASE_DEPTH if saved_parcels.is_empty() else 10) if int(data.version)<6 else _depth_for(saved_parcels)
 	var validated: Array[Dictionary] = []
 	var occupied: Dictionary = {}
+	var extensions: Dictionary = {}
 	var ids: Dictionary = {}
 	var highest_id := 0
 	for raw in data.items:
@@ -2476,6 +2477,8 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 			if (int(data.version)<SAVE_VERSION and point in [ENTRANCE,ENTRY_LANDING]) or occupied.has(point) or ids.has(int(raw.id)):
 				return _fail("Overlapping furniture or blocked entrance in save")
 			occupied[point] = true
+			# A wider catalog definition can cover a saved path without overlapping another item.
+			if bounds.size!=Vector2i.ONE and raw.kind!="rug" and point!=Vector2i(raw.x,raw.z):extensions[point]=true
 		var item: Dictionary = {"id": int(raw.id), "kind": str(raw.kind), "x": int(raw.x), "z": int(raw.z), "rot": int(raw.rot)}
 		if raw.has("paid_cost"):
 			if int(data.version)!=SaveContract.STORAGE_VERSION or not _valid_int(raw.paid_cost,0,1000000000):return _fail("Invalid furniture purchase basis")
@@ -2607,11 +2610,28 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	_next_customer_id=int(runtime_state.next_customer_id)
 	_arrival_elapsed=float(runtime_state.arrival_elapsed)
 	_walking_customer_id=int(runtime_state.walking_customer_id)
+	if not extensions.is_empty():_restore_expanded_departures(active_guests,extensions)
 	last_error=""
 	last_event="Cafe loaded · active service preserved" if int(data.version)>=3 else "Legacy cafe loaded · layout and wallet preserved"
 	_notify()
 	return true
 
+
+func _restore_expanded_departures(active_guests:Array,extensions:Dictionary)->void:
+	for guest in active_guests:
+		if guest.phase!="leaving" or not guest.paid or guest.get("settlement_mode","legacy")!="register":continue
+		if guest.exterior_exit or guest.departure_blocked:continue
+		var position:=Vector2(guest.x,guest.z)
+		var start:=Vector2i(position.floor())
+		if not _walkable(start):continue
+		for index in range(int(guest.route_index),guest.route.size()):
+			if not extensions.has(Vector2i(guest.route[index].floor())):continue
+			var elapsed=guest.elapsed;var duration=guest.duration
+			if reroute_guest(guest) and guest.route.size()>1 and guest.route[0]==cell_center(start):
+				# The replacement path may start at a center already behind the guest.
+				if Geometry2D.get_closest_point_to_segment(position,guest.route[0],guest.route[1])==position:guest.route_index=1
+			guest.elapsed=elapsed;guest.duration=duration
+			break
 
 func _valid_int(value: Variant, low: int, high: int) -> bool:
 	if not (value is int or value is float):
