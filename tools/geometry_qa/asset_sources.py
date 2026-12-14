@@ -5,6 +5,7 @@ Do not infer acceptance, dimensions or coverage from a filename.
 """
 from __future__ import annotations
 
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -21,7 +22,7 @@ _ROLES = {
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
     "interaction": """cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
         cafe_tile_paint_preview.draw cafe_workface_guidance.blocked_station illustrated_wall_queries.walls_at""",
-    "retained drawing": """cafe_background_cache._new_item cafe_background_native.release
+    "retained drawing": """asset_terrain.select atlas_sprite.bind_region asset_frames.load_pack cafe_background_cache._new_item cafe_background_native.release
         cafe_canvas_draw.draw_polygon cafe_native_draw_node.submit_shape cafe_render_idle.needs_redraw
         cafe_shape_2d._draw cafe_shell_draw_cache.draw retained_canvas_geometry.begin_frame
         retained_canvas_stream.command illustrated_cafe.art_draw_polygon""",
@@ -32,7 +33,7 @@ _ROLES = {
     "pose and contact": """character_arm_occlusion.torso_points cleaning_tool_pose.table_pose
         cooking_tool_pose.stroke dining_pose.grip directional_character_art.leg_pose illustrated_motion.project
         shared_work_stance.solve table_work_contact.contact waiter_tablet_art.update""",
-    "station and furnishing": """cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
+    "station and furnishing": """asset_stove.draw_item cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
         dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
         lamp_art.draw_lamp""",
     "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw
@@ -66,6 +67,8 @@ def generator(root, path):
 
 
 STOP = "game/assets/exterior/bus_stop_c/"
+STOVE = "game/assets/furniture/stove_b.frames"
+STOVE_ART = "game/scripts/rendering/asset_stove.gd"
 MODEL = "game/assets/effects/leaf_coin_3d.glb"
 IMAGE = MODEL[:-4] + "_Original_LittleLeaf_Coin.png"
 
@@ -106,6 +109,19 @@ def _coin(root):
 
 
 def resource(root, path):
+    if path == STOVE:
+        digest = sha256((root / path).read_bytes()).hexdigest()
+        metadata = json.loads((root / path).with_name("PROVENANCE.json").read_text(encoding="utf-8"))
+        binding = (root / STOVE_ART).read_text(encoding="utf-8")
+        main = (root / "game/scripts/main.gd").read_text(encoding="utf-8")
+        if (metadata["file"] != Path(path).name or metadata["sha256"] != digest
+                or f'const SHA256 = "{digest}"' not in binding
+                or 'const PACK = "res://assets/furniture/stove_b.frames"' not in binding
+                or 'frames.load_pack(bytes_to_var(FileAccess.get_file_as_bytes(PACK)))' not in binding
+                or 'preload("res://scripts/rendering/asset_stove.gd").install(illustration)' not in main):
+            raise ValueError("unbound stove frames or changed artwork")
+        return {"parent": "furniture:stove", "binding": STOVE_ART,
+                "sha256": digest, "coordinate_space": "furniture local"}
     if path in (MODEL, IMAGE):
         if '"res://assets/effects/leaf_coin_3d.glb"' not in (root / COIN).read_text(encoding="utf-8"):
             raise ValueError("unbound coin model")

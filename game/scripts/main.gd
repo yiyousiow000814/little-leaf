@@ -140,6 +140,7 @@ var startup_readiness
 var startup_preparation_report = {}
 var tutorial
 var illustration: Node2D
+var _stove_art
 var interaction
 var settings_controls
 var responsive_view=Vector2(-1,-1)
@@ -170,6 +171,8 @@ func _ready():
 	illustration=Illustration.new()
 	illustration.game=self
 	add_child(illustration)
+	preload("res://scripts/rendering/asset_terrain.gd").install(illustration)
+	_stove_art=preload("res://scripts/rendering/asset_stove.gd").install(illustration)
 	if fresh_start:illustration.focus_fresh_start()
 	interaction=Interaction.new(self)
 	camera_gestures=CameraGestures.new(self)
@@ -459,6 +462,7 @@ func _toggle_edit():
 	if not editing:
 		model.service_snapshot=_service_save_snapshot()
 		model.begin_decoration_session()
+		if _stove_art!=null:_stove_art.clear_releases()
 		editing=true
 	else:
 		var proposal=LayoutReconcile.plan(model,model._decoration_baseline.items,_current_service_snapshot())
@@ -484,6 +488,10 @@ func _publish_layout_plan(proposal:Dictionary):
 	for index in staff_states.size():
 		var staff=staff_states[index];var saved=proposal.service.staff[index]
 		var released_sweep=staff.job_kind=="floor" and saved.job_kind==""
+		# A paused Apply can remove the station before the next pose update.
+		var old_station=int(staff.station_id)
+		var lost_station_pose=(old_station>0 and old_station!=int(saved.station_id)
+			and old_station==int(staff.get("art_target_id",-1)) and model.get_item(old_station).is_empty())
 		var changed=released_sweep
 		for key in ["pos","destination","path","station_id","table_face_id","table_face_cell"]:
 			if staff.get(key)!=saved.get(key):changed=true
@@ -491,8 +499,13 @@ func _publish_layout_plan(proposal:Dictionary):
 		if changed:
 			for key in ["work_endpoint","validated_route_signature","work_route_key","work_route_lengths"]:staff.erase(key)
 		if released_sweep:staff.erase("work_wait_seconds")
-		if released_sweep or model.layout_held("staff",index):
+		if released_sweep or lost_station_pose or model.layout_held("staff",index):
 			staff.erase("work_endpoint");_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
+		elif staff.art_action=="collecting_drink" and staff.art_target_id==staff.station_id:
+			# Apply may move this machine without changing its ID before the next pose update.
+			var machine=model.get_item(int(staff.station_id))
+			if not machine.is_empty() and staff.art_target!=Vector2(machine.x+.5,machine.z+.5):
+				_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
 	floor_tasks.restore(proposal.service.floor_tasks);dishwashing.restore(proposal.service.dishwashing)
 	_reset_static_service_routes();idle_home_revision=-1
@@ -653,6 +666,7 @@ func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->
 	return float(step.seconds)
 
 func _restore_service_runtime():
+	if _stove_art!=null:_stove_art.clear_releases()
 	# Homes belong to the runtime roster, even when revision and count match.
 	idle_home_revision=-1;idle_home_count=-1
 	ground_mess_generation+=1
@@ -2429,11 +2443,18 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		payload=_staff_payload(staff,index)
 		_set_staff_art(staff,str(step.action),target_item,phase,payload)
 		if staff.job_elapsed+0.000001<action_seconds: continue
-		if staff.job_kind=="wash":dishwashing.complete(staff);continue
+		if staff.job_kind=="wash":
+			dishwashing.complete(staff)
+			# Release the empty sink without inserting an idle beat between dishes.
+			if staff.job_kind=="" and dishwashing.count_at(int(target_item.id))==0:
+				_set_staff_art(staff,"idle",{},0.0)
+			continue
 		if staff.job_kind=="floor":floor_tasks.complete_step(staff,index);continue
 		var record=service_guests[int(staff.job_guest_id)]
 		if step.action=="cooking" and not record.pass_reserved:
 			_finish_stove_meal(staff,record,target_item)
+			if _stove_art!=null and not illustration._cooking_reduced_motion():
+				_stove_art.on_ready(record,target_item,animation_time+delta)
 			continue
 		if staff.job_kind=="take_payment":
 			var guest=record.guest;var token=int(staff.job_token);var register_id=int(staff.station_id)

@@ -273,16 +273,20 @@ async function main() {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     browser = await chromium.launch({headless: false, chromiumSandbox: true, channel});
     report.browser = {channel, version: browser.version(), playwright: '1.63.0', sandbox: true};
-    const context = await browser.newContext({viewport: VIEWPORT, deviceScaleFactor: 1});
-    // Keep the entire scenario on one isolated, foreground, localhost origin.
+    // Isolate pointer and keyboard routes. Neither can inherit the other's saves.
     const url = 'http://127.0.0.1:' + server.address().port;
-    await context.route('**/*', route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
-    page = await context.newPage();
-    page.setDefaultTimeout(15000);
-    observePageFailures(page, report.errors);
-    await page.goto(url + '/empty');
-    const empty = await page.evaluate(async () => ({databases: await indexedDB.databases(), local: localStorage.length, session: sessionStorage.length}));
-    check(empty.databases.length === 0 && empty.local === 0 && empty.session === 0, 'Browser profile and origin contain no existing saves or seeded fixtures');
+    const freshContext = async () => {
+      const context = await browser.newContext({viewport: VIEWPORT, deviceScaleFactor: 1});
+      await context.route('**/*', route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
+      page = await context.newPage();
+      page.setDefaultTimeout(15000);
+      observePageFailures(page, report.errors);
+      await page.goto(url + '/empty');
+      const empty = await page.evaluate(async () => ({databases: await indexedDB.databases(), local: localStorage.length, session: sessionStorage.length}));
+      check(empty.databases.length === 0 && empty.local === 0 && empty.session === 0, 'Browser profile and origin contain no existing saves or seeded fixtures');
+      return context;
+    };
+    const context = await freshContext();
     started = Date.now(); budget = flowBudget(started);
     report.budget_ms = {service: SERVICE_MS, completion: COMPLETION_MS, overall: SERVICE_MS + COMPLETION_MS};
     const stopStartup = observeStartup(page, url, report.startup = {});
@@ -291,21 +295,21 @@ async function main() {
     const boot = await page.evaluate(() => JSON.parse(window.__littleLeafVault.bootJson));
     check(boot.ok && boot.source === 'fresh' && boot.revision === 0 && boot.payload === null, 'Unmodified exported shell boots a genuinely fresh ordinary-Web profile');
     check(await page.evaluate(() => window.LittleLeafCloudSettings === undefined) && report.errors.length === 0, 'Ordinary Web starts without a Firebase bridge or missing-interface engine errors');
-    let initial, lastRevision = -1, lastBrowserState = null;
+    let initial, lastRevision = -1, lastBrowserState = null, observations = report;
     const snapshot = async signal => {
       const observed = await page.evaluate(() => ({ack: JSON.parse(window.__littleLeafVault.bootJson),
         browser: {visibility: document.visibilityState, focused: document.hasFocus(), monotonic_ms: performance.now()}}));
       const ack = observed.ack, browserState = JSON.stringify([observed.browser.visibility, observed.browser.focused]);
       if (browserState !== lastBrowserState) {
         lastBrowserState = browserState;
-        if (report.browser_state_changes.length < 64) report.browser_state_changes.push({wall_seconds: elapsed(), ...observed.browser});
-        else report.omitted_browser_state_changes++;
+        if (observations.browser_state_changes.length < 64) observations.browser_state_changes.push({wall_seconds: elapsed(), ...observed.browser});
+        else observations.omitted_browser_state_changes++;
       }
       signal?.throwIfAborted();
       const state = summarize(ack);
       if (state) {
         validateProgress(state, layout, initial);
-        if (state.revision !== lastRevision) {lastRevision = state.revision; report.snapshots.push({wall_seconds: elapsed(), browser: observed.browser, ...state});}
+        if (state.revision !== lastRevision) {lastRevision = state.revision; observations.snapshots.push({wall_seconds: elapsed(), browser: observed.browser, ...state});}
       }
       assert(report.errors.length === 0, 'Exported game raised a script/browser error');
       return state;
@@ -319,7 +323,7 @@ async function main() {
         if (state && predicate(state)) return state;
         await page.waitForTimeout(250);
       }
-      throw Error(name + ' did not reach the required genuine saved state within its bounded wait; last=' + JSON.stringify(report.snapshots.at(-1)));
+      throw Error(name + ' did not reach the required genuine saved state within its bounded wait; last=' + JSON.stringify(observations.snapshots.at(-1)));
     };
     const scalePixels = png => page.evaluate(async base64 => {
       const raw = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
@@ -442,8 +446,47 @@ async function main() {
     report.first_payment_seconds = elapsed();
     await page.screenshot({path: path.join(output, 'natural-payment-after-tutorial.png'), timeout: Math.min(10000, budget.remaining())});
     check(report.errors.length === 0, 'No exported engine or browser errors');
-    report.duration_seconds = elapsed(); report.status = 'passed'; report.browser_verified = true;
+    report.duration_seconds = elapsed();
     await context.close();
+
+    // A new, empty origin profile, after the full pointer and payment gates.
+    // Capture the actual rings for review; Enter must activate each named
+    // control. The guide text alone cannot prove who received keyboard focus.
+    const keys = await freshContext();
+    const keyStart = Date.now();
+    observations = report.keyboard = {snapshots: [], browser_state_changes: [],
+      omitted_browser_state_changes: 0, keys: [], start_seconds: elapsed()};
+    initial = undefined; lastRevision = -1; lastBrowserState = null;
+    budget = flowBudget(keyStart, Date.now, keyStart + 4 * CUE_MS);
+    await navigateFreshGame(page, url + '/index.html');
+    const fresh = await page.evaluate(() => JSON.parse(window.__littleLeafVault.bootJson));
+    check(fresh.ok && fresh.source === 'fresh' && fresh.revision === 0 && fresh.payload === null, 'Keyboard route boots from another fresh profile');
+    await visible('keyboard-closed', ['Tap to open', 'Skip'], stage('open').guide);
+    initial = await waitState('keyboard-first-save', s => !s.open && s.tutorial.step === 0);
+    const canvasFocused = () => page.evaluate(() =>
+      document.hasFocus() && document.activeElement === document.getElementById('canvas'));
+    const press = async key => {
+      budget.remaining();
+      await page.keyboard.press(key);
+      observations.keys.push(key);
+      check(await canvasFocused(), key + ' left browser focus on the game canvas');
+    };
+    // If the browser starts outside the canvas, tab into it as a player would.
+    if (!await canvasFocused()) await press('Tab');
+    for (const [name, tabs] of [['open', 1], ['staff', 3], ['staff_done', 1]]) {
+      const current = stage(name);
+      for (let i = 0; i < tabs; i++) await press('Tab');
+      await visible('keyboard-focus-' + name, [current.text], current.guide);
+      const before = await snapshot();
+      check(before?.tutorial.step === current.step, 'Tab alone did not activate ' + name);
+      await press('Enter');
+      await waitState('keyboard-activated-' + name, s => s.open && s.tutorial.step === current.step + 1);
+    }
+    await visible('keyboard-after-done', [stage('decorate').text], stage('decorate').guide);
+    check(report.errors.length === 0, 'No exported keyboard or browser errors');
+    observations.duration_seconds = (Date.now() - keyStart) / 1000;
+    await keys.close();
+    report.status = 'passed'; report.browser_verified = true;
   } catch (error) {
     report.status = 'failed'; report.error = error.stack; process.exitCode = 1;
     if (page && report.startup && !report.startup.native_ready) report.startup.failure_state = await captureStartupState(page);

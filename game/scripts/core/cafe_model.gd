@@ -424,6 +424,89 @@ func dining_variant_for(id:int)->String:
 
 # Transient navigation facts contain no item Dictionary references. Content
 # signatures also cover direct fixture edits/replacements that omit _notify().
+# Per committed topology. A zero packed entry means unreachable. A positive
+# word stores distance+1 and first hop in two unsigned 16-bit fields.
+# Body positions, meal ownership and reservations never enter the graph.
+class RouteTable:
+	const SIDE=18
+	const COUNT=SIDE*SIDE
+	var neighbours:Array[PackedInt32Array]=[]
+	var words:=PackedInt32Array()
+	var open:=PackedByteArray()
+	var reads:=0
+
+	static func index(cell:Vector2i)->int:
+		if cell.x<0 or cell.y<0 or cell.x>=SIDE or cell.y>=SIDE:return -1
+		return cell.y*SIDE+cell.x
+
+	static func point(id:int)->Vector2i:
+		@warning_ignore("integer_division")
+		return Vector2i(id%SIDE,id/SIDE)
+
+	func build(model,blocked:Dictionary,staff:bool):
+		var directions=[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP] if staff else model.DIRECTIONS
+		neighbours.clear()
+		words.clear()
+		open.resize(COUNT)
+		for id in COUNT:
+			var cell=point(id)
+			open[id]=int((not staff or cell.x>=1) and model.is_floor_owned(cell) and not blocked.get(cell,false))
+		for id in COUNT:
+			var cell=point(id)
+			var edges=PackedInt32Array()
+			# Staff already on a newly obstructed tile may exit it, but
+			# cannot enter one. Preserve the original asymmetric start.
+			if staff or open[id]:
+				for delta in directions:
+					var to=index(cell+delta)
+					if to>=0 and open[to] and not model.edge_blocked(cell,cell+delta):edges.append(to)
+			neighbours.append(edges)
+		words.resize(COUNT*COUNT)
+		var queue=PackedInt32Array()
+		queue.resize(COUNT)
+		for source in COUNT:
+			if not staff and not open[source]:continue
+			var offset=source*COUNT
+			words[offset+source]=65536+source
+			queue[0]=source
+			var tail=1
+			var cursor=0
+			while cursor<tail:
+				var current=queue[cursor]
+				cursor+=1
+				var previous=words[offset+current]
+				var length=(previous & -65536)+65536
+				for target in neighbours[current]:
+					if words[offset+target]:continue
+					words[offset+target]=length+(target if current==source else (previous & 65535))
+					queue[tail]=target
+					tail+=1
+
+	func lookup(start:Vector2i,finish:Vector2i)->int:
+		reads+=1
+		var a=index(start)
+		var b=index(finish)
+		return words[a*COUNT+b] if a>=0 and b>=0 else 0
+
+	func distance(start:Vector2i,finish:Vector2i)->int:
+		return (lookup(start,finish)>>16)-1
+
+	func next_hop(start:Vector2i,finish:Vector2i)->Vector2i:
+		var word=lookup(start,finish)
+		return point(word & 65535) if word else Vector2i(-1,-1)
+
+	func route(start:Vector2i,finish:Vector2i,skip_start:bool=false)->Array[Vector2i]:
+		var result:Array[Vector2i]=[]
+		var word=lookup(start,finish)
+		if word==0:return result
+		if not skip_start:result.append(start)
+		var target=index(finish)
+		for step in (word>>16)-1:
+			var id=word & 65535
+			result.append(point(id))
+			word=words[id*COUNT+target]
+		return result
+
 var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
 # Only installed kinds affect a route. Read their live definitions, including
