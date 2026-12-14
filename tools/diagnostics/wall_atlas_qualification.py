@@ -19,8 +19,15 @@ def verify():
     return closure, verified_helpers()
 
 
-def verified_helpers():
+def verified_helpers(*, current_art=False):
     native = module("atlas_native_helpers", ROOT / "tools/diagnostics/storage_native_review.py")
+    if current_art:
+        # Only the current replay uses the reviewed Basic furniture pixels.
+        # module() creates a private helper instance; PR349/351 keep their original tuple.
+        native.EXPECTED_RGBA = (
+            "b8d2eb0604c2df67f2dd0f78b3e82a2d93276f51a25909437606cee952626c48",
+            *native.EXPECTED_RGBA[1:],
+        )
     for name, digest in native.HELPERS.items():
         require(sha(ROOT / "tests/diagnostics/canonical_atlas" / name) == digest, "Canonical helper changed")
     manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())

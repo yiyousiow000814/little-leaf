@@ -122,7 +122,7 @@ const STREET_ROUTE_FORMAT="little_leaf.street_endpoints.v1"
 const DIRECTIONS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 var catalog: Array[Dictionary] = [
-	{"kind":"table_set","name":"Basic oak","price":280,"variant":"oak_single","description":"Round oak table · simple wooden chair"},
+	{"kind":"table_set","name":"Basic oak","price":280,"variant":"oak_single","description":"Square oak table · matching wooden chair"},
 	{"kind":"table_set_cottage","name":"Cottage","price":420,"variant":"cottage_single","description":"Cream farmhouse table · sage cross-back chair"},
 	{"kind":"table_set_retro","name":"Retro","price":1200,"variant":"retro_single","description":"Mint pedestal table · coral diner chair"},
 	{"kind":"table_set_refined","name":"Refined","price":3600,"variant":"refined_single","description":"Ivory-inlaid walnut table · forest upholstered chair"},

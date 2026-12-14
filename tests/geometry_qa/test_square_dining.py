@@ -40,3 +40,28 @@ class SquareDining(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing dining"):
             dining_contract({"dining_planes":[self.row]}, ["dining:table_set_cottage"])
         self.assertLess(support_margin([28, -27], [14.7, 7.1]), 0)
+
+    def test_basic_is_not_a_round_exemption_or_a_cottage_seat(self):
+        from tools.geometry_qa.dining import _oak_contour
+        row = deepcopy(self.row)
+        del row["vase"]
+        row.update(kind="table_set", seat_center_shift=[-1.014, .507],
+                   seat_top_polygon=[[-3.159, -26.1315], [16.263, -16.4205], [1.131, -8.8545], [-18.291, -18.5655]])
+        top = row["observed_table"]
+        top.update(style="basic", variant="oak_single", planes=[_oak_contour()], pick=_oak_contour(),
+                   oak_feet=[[i*.365, j*.365] for i in (-1, 1) for j in (-1, 1)])
+        square_pair(row)
+        for field, message in [("pick", "GEO05"), ("oak_feet", "GEO17")]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, message):
+                changed = deepcopy(row)
+                changed["observed_table"][field][0][0] += 1
+                square_pair(changed)
+        with self.assertRaisesRegex(ValueError, "GEO06 seat"):
+            square_pair(dict(row, seat_top_polygon=self.row["seat_top_polygon"]))
+        with self.assertRaisesRegex(ValueError, "variant mismatch"):
+            dining_contract({"dining_planes":[dict(row, observed_table=dict(top, style="legacy_bench"))]},
+                            ["dining:table_set"])
+        for point in top["planes"][0] + top["pick"]:
+            point[0] *= .82
+        with self.assertRaisesRegex(ValueError, "GEO06"):
+            square_pair(row)

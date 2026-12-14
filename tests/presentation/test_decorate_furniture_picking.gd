@@ -146,6 +146,21 @@ func run():
  game._cancel_selection()
  await floor_case("11-reported-base",Vector2(445,142),int(table.id))
  game._cancel_selection()
+ # At this camera the new Basic corner covers the old round-top wall probe.
+ await floor_case("12-basic-square-edge",Vector2(445,124),int(table.id))
+ game._cancel_selection()
+ click(Vector2(445,122))
+ check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","wall just beyond square top")
+ # The same coordinate still belongs to the wall above a round Retro table.
+ fixture([["table_set_retro",4,4]])
+ var retro=game.model.item_at(4,4)
+ check(game.model.move(int(retro.id),3,0,1),"rotate round Retro against back wall")
+ game._rebuild_furniture();game._update_ui()
+ await process_frame
+ view.update_projection()
+ check(view.iso(3.5,.5,27).distance_to(Vector2(445,131))<1.0,"matched round tabletop camera")
+ await floor_case("13-retro-centre",Vector2(445,131),int(retro.id))
+ game._cancel_selection()
  point=Vector2(445,124)
  click(point)
  check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","wall just beyond round top")

@@ -120,8 +120,11 @@ def coverage_contract(assets):
         # live painter, attached props, held objects or the parent character.
         if (asset.category == "atlas-part" and asset.registered and asset.source == FURNITURE_ATLAS
                 and asset.properties.get("parent") == "atlas:furniture"
-                and asset.properties.get("producer_sha256") ==
-                "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f"):
+                and asset.properties.get("producer_sha256") in (
+                    "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f",
+                    # Separate the two static tops and preserve the protected round raster.
+                    "a25e9506b586065cb9db7e9f80f23c72e12e81cef0f344ccd97e21b2c2ba2921",
+                )):
             reason = "Fixed furniture bitmap crop copied by blit_rect without a body, bones or limb articulation."
             for rule in ("GEO21", "GEO22", "GEO23", "GEO24", "GEO25"):
                 exempt[asset.id, rule] = Exemption(reason, asset.source)

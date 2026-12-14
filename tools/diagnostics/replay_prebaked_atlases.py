@@ -11,7 +11,7 @@ def verify(head):
     require(git("rev-parse", "HEAD") == head, "Unexpected source head")
     require(not git("status", "--porcelain", "--untracked-files=all", "--", "game", "platform", "tests", "tools"),
             "Stage a clean checkout before qualifying atlas inputs")
-    native = verified_helpers()
+    native = verified_helpers(current_art=True)
     guard = module("atlas_guard", ROOT / "tools/qualification/verify_prebaked_atlases.py")
     prior = json.loads(guard.MANIFEST.read_text())
     for name in native.NAMES:

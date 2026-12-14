@@ -1,4 +1,5 @@
 extends SceneTree
+const Oak=preload("res://scripts/rendering/table_work_contact.gd")
 const Layout=preload("res://scripts/gameplay/dining_placement.gd")
 const Pose=preload("res://scripts/rendering/dining_pose.gd")
 var checks=0
@@ -10,6 +11,7 @@ func world(point:Vector2)->Vector2:
  var p=Vector2(point.x/34,(point.y+Layout.TABLE_HEIGHT)/17)
  return Vector2((p.x+p.y)*.5,(p.y-p.x)*.5)
 func _initialize():
+ var oak=Oak.geometry("basic",0).top
  var measurements=[]
  for forward in [Vector2.RIGHT,Vector2.DOWN,Vector2.UP,Vector2.LEFT]:
   var back=forward.x+forward.y<0;var mirror=-1.0 if forward.x-forward.y<0 else 1.0
@@ -18,6 +20,7 @@ func _initialize():
   check(world(layout.cup).dot(-forward)<world(layout.plate).dot(-forward),"Cup is closer than the food")
   for angle in range(360):
    var p=layout.plate+Vector2(cos(deg_to_rad(angle))*14.7,sin(deg_to_rad(angle))*7.1)
+   check(Geometry2D.is_point_in_polygon(p,oak),"Plate leaves Basic square tabletop")
    check(pow(p.x/Layout.ROUND_TOP.x,2)+pow((p.y+Layout.TABLE_HEIGHT)/Layout.ROUND_TOP.y,2)<1.02,"Plate leaves round tabletop")
    var w=world(p)
    check(absf(w.x)<.45 and absf(w.y)<.45,"Plate leaves cottage square")
@@ -25,6 +28,7 @@ func _initialize():
   for anchor in [layout.cup,layout.vase]:
    for angle in range(360):
     var p=anchor+Vector2(cos(deg_to_rad(angle))*4.2,sin(deg_to_rad(angle))*1.6)
+    if anchor==layout.cup:check(Geometry2D.is_point_in_polygon(p,oak),"Cup foot leaves Basic square tabletop")
     var w=world(p)
     check(absf(w.x)<.45 and absf(w.y)<.45,"Tableware foot leaves cottage")
     check(absf(w.x)+absf(w.y)<.72,"Tableware foot leaves refined corner")

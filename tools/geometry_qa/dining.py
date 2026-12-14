@@ -20,6 +20,30 @@ def support_margin(center, radii):
     return .5 - max(abs(u+v), abs(v-u))/2 - radius
 
 
+def _oak_contour():
+    # Easing clips the four tips but leaves the straight runs on the tile edges.
+    points = diamond(CURRENT["world_half_axes"], DINING["table"], 0)
+    edge_fraction = DINING["oak_corner_ease"] / math.dist(points[0], points[1])
+    contour = []
+    for i, corner in enumerate(points):
+        previous, following = points[i-1], points[(i+1) % 4]
+        for step in range(6):
+            t = step / 5
+            contour.append([v + edge_fraction*((a-v)*(1-t)**2 + (b-v)*t*t)
+                            for v, a, b in zip(corner, previous, following)])
+    return contour
+
+
+def _oak_seat(row, dx, dz, label):
+    x, y = CURRENT["world_half_axes"]
+    width, depth = DINING["oak_chair_top_tiles"]
+    u, v = (width, depth) if dz else (depth, width)
+    sx, sz = dx*DINING["oak_front_recess"]/2, dz*DINING["oak_front_recess"]/2
+    _match(row["seat_center_shift"], [(sx-sz)*x, (sx+sz)*y], f"GEO16 oak lip {label}")
+    return [[(a-b)*x, (a+b)*y-DINING["seat"]] for a, b in
+            [(sx-u/2, sz-v/2), (sx+u/2, sz-v/2), (sx+u/2, sz+v/2), (sx-u/2, sz+v/2)]]
+
+
 def square_pair(row):
     turn, top = row["turn"], row["observed_table"]
     label = f"{row['kind']}/{turn}"
@@ -27,18 +51,30 @@ def square_pair(row):
     local = CURRENT["furniture_half_axes"]
     height = DINING["table"]
     _match(DINING["square_tiles"], [1, 1], "approved square extent")
-    corners = diamond(axes, height, turn)
+    oak = top["style"] == "basic"
+    if oak != (row["kind"] == "table_set"):
+        raise ValueError(f"Wrong square product {label}")
+    corners = _oak_contour() if oak else diamond(axes, height, turn)
     _match(top["planes"], [corners], f"GEO06 drawn square {label}")
     _match(top["pick"], corners, f"GEO05 selection contour {label}")
     _match(row["service_plane_origin"], [0, -height], f"GEO02 surface {label}")
-    seat = diamond(DINING["chair_half_axes"], DINING["seat"], turn, DINING["chair_top_local"])
-    _match(row["seat_top_polygon"], seat, f"GEO06 seat {label}")
     dx, dz = [(0, 1), (-1, 0), (0, -1), (1, 0)][turn]
+    if oak:
+        side = DINING["oak_leg_center_tiles"]
+        _match(top["oak_feet"], [[i*side, j*side] for i in (-1, 1) for j in (-1, 1)], f"GEO17 oak feet {label}")
+        if "vase" in row:
+            raise ValueError("Basic is served on a bare top")
+        seat = _oak_seat(row, dx, dz, label)
+    else:
+        seat = diamond(DINING["chair_half_axes"], DINING["seat"], turn, DINING["chair_top_local"])
+    _match(row["seat_top_polygon"], seat, f"GEO06 seat {label}")
     _match(row["dining_front"], [dx, dz], f"GEO16 chair {label}")
     pull = DINING["dock_tiles"]
     _match(row["dock_target_tiles"], [-dx*pull, -dz*pull], f"GEO16 dock {label}")
     margins = {}
     for item, (forward, side) in DINING["front_offsets_local"].items():
+        if oak and item == "vase":
+            continue
         x, z = forward*dx-side*dz, forward*dz+side*dx
         _match(row[item], [(x-z)*local[0], (x+z)*local[1]-height], f"GEO05 {item} {label}")
         margins[item] = support_margin(row[item], DINING["support_radii_screen"][item])
@@ -73,11 +109,14 @@ def dining_contract(payload, products):
             raise ValueError(f"Unexpected dining product or turn {pair}")
         pending.remove(pair)
         top = row["observed_table"]
+        if (pair[0] == "table_set") != (top["style"] == "basic") or (
+                (pair[0] == "table_set_legacy_bench") != (top["style"] == "legacy_bench")):
+            raise ValueError(f"Dining variant mismatch {pair}")
         shape = DINING["style_shape"].get(top["style"])
         if shape == "square":
             rows.append(square_pair(row))
         elif shape == "round":
-            _match(top["rims"][-1:], [[0, -DINING["table"], *DINING["oak_radii_screen"]]], "round exemption")
+            _match(top["rims"][-1:], [[0, -DINING["table"], *DINING["round_radii_screen"]]], "round exemption")
         elif shape == "octagonal":
             if not any(len(face) == 8 for face in top["rounded"]):
                 raise ValueError("Missing clipped corners")

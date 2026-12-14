@@ -6,14 +6,35 @@ const Character=preload("res://scripts/rendering/directional_character_art.gd")
 const Contour=preload("res://scripts/rendering/character_arm_occlusion.gd")
 const Motion=preload("res://scripts/rendering/illustrated_motion.gd")
 const INK_MARGIN=.35 # Existing .7px contour, not a new body radius.
-static var _styles:Dictionary={} # At most four authored styles × four quarter-turns.
+static var _styles:Dictionary={} # At most five authored styles × four quarter-turns.
+
+# Basic oak uses ground tiles, not the 34-unit local basis of the other styles.
+# One shared surface and four floor pads drive drawing, picking and stance checks.
+const BASIC_EASE=2.6
+const OAK_LEG=.365
+const OAK_SHOULDER=.338
+const OAK_CAP=.047
+const OAK_HALF=.027
+const OAK_CORNERS=[Vector2(-1,-1),Vector2(-1,1),Vector2(1,-1),Vector2(1,1)]
+static func oak(q:Vector2,h:float=0.0)->Vector2:
+ return Motion.project(q)-Vector2(0,h)
+static func oak_square(at:Vector2,o:Vector2,half:float,h:float)->Array:
+ var points=[]
+ for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+  points.append(at+oak(o+corner*half,h))
+ return points
+static func basic_surface(at:Vector2)->Array:
+ return oak_square(at,Vector2.ZERO,.5,Dining.TABLE_HEIGHT)
 
 static func geometry(style:String,rotation:int)->Dictionary:
- if style not in ["basic","cottage","retro","refined"]:style="basic"
+ if style not in ["basic","legacy_bench","cottage","retro","refined"]:style="basic"
  rotation=posmod(rotation,4);var key=style+str(rotation)
  if _styles.has(key):return _styles[key]
  var top=PackedVector2Array();var supports=[]
- if style in ["cottage","refined"]:
+ if style=="basic":
+  top=Contour.rounded(basic_surface(Vector2.ZERO),BASIC_EASE)
+  for q in OAK_CORNERS:supports.append({"polygon":PackedVector2Array(oak_square(Vector2.ZERO,q*OAK_LEG,OAK_HALF,0.0))})
+ elif style in ["cottage","refined"]:
   var corners=Dining.SQUARE_TOP if style=="cottage" else Dining.REFINED_TOP
   var points=[]
   for point in corners:points.append(Dining.plane(point.rotated(rotation*PI*.5)))
@@ -28,7 +49,7 @@ static func geometry(style:String,rotation:int)->Dictionary:
    for i in 64:disk.append(Vector2(cos(i*TAU/64)*15,sin(i*TAU/64)*6.5-1))
    supports.append({"polygon":disk})
   else:
-   for point in Dining.BASIC_LEGS:supports.append({"point":point,"radius":1.5})
+   for point in Dining.LEGACY_BENCH_LEGS:supports.append({"point":point,"radius":1.5})
  _styles[key]={"top":top,"supports":supports,"cloth":Contour.rounded([Vector2(-4,0),Vector2(3,-3),Vector2(7,1),Vector2(0,4)],1.5)}
  return _styles[key]
 

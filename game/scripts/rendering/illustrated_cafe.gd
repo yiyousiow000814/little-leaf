@@ -1856,7 +1856,12 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 	if furniture_art.draw_item(self,kind,p,rot,id): return
 	match kind:
 		"table":
-			if not dining_art.table(self,p,rot,_dining_style(id,variant)):_table_body(p)
+			var style=_dining_style(id,variant)
+			if style=="legacy_bench":_original_bench_table(p)
+			elif not dining_art.table(self,p,rot,style):
+				# Basic oak is intentionally bare, including its product and placement previews.
+				_table_body(p)
+				return
 			var vase=p+_table_vase_point(id)
 			ellipse(vase,Vector2(3,1.5),"b37e4a")
 			poly([vase+Vector2(-3,-8),vase+Vector2(3,-8),vase+Vector2(2,0),vase+Vector2(-2,0)],"e6dcb8")
@@ -1926,10 +1931,151 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 			line(p+Vector2(-25,-53),p+Vector2(0,-40),"b3c09d",2)
 		_: pass
 
+const Oak=SharedWorkStance.TableContact
+const OAK_FRONT_RECESS=.052
+
+# Same satin oak on the top, underside, chair seat, stiles and rails.
+func _oak_post(p:Vector2,foot:Vector2,shoulder:Vector2,w:float,cap:float,h:float,z0:float=0.0):
+	var f=Oak.oak_square(p,foot,w,z0)
+	var s=Oak.oak_square(p,shoulder,cap,h)
+	_retained_fill(PackedVector2Array([f[3],f[2],s[2],s[3]]),col("c89e68"))
+	_retained_fill(PackedVector2Array([f[2],f[1],s[1],s[2]]),col("a98150"))
+	line(f[3].lerp(s[3],.02),f[3].lerp(s[3],.98),"d7af76",.54)
+	line(f[1].lerp(s[1],.02),f[1].lerp(s[1],.98),"a98150",.52)
+	line(f[2],s[2],"b68f5e",.45)
+
+func _oak_rails(p:Vector2,rx:float,rz:float,h:float,depth:float):
+	var a=p+Oak.oak(Vector2(-rx,rz),h)
+	var b=p+Oak.oak(Vector2(rx,rz),h)
+	var c=p+Oak.oak(Vector2(rx,-rz),h)
+	var up=Vector2.UP
+	for v in [a,c]:
+		var edge=[v+up*depth,b+up*depth,b,b.lerp(v,.14),b.lerp(v,.235)+up*.87,b.lerp(v,.765)+up*.87,b.lerp(v,.86),v]
+		rounded_poly(edge,.67,"b78c58" if v==a else "9f7949")
+
+func _oak_slab(high:Array,ease:float,thickness:float):
+	var outline=Oak.Contour.rounded(high,ease)
+	var inset=[]
+	var center=(high[0]+high[2])*.5
+	var face_scale=1.0-.92/center.distance_to(high[1])
+	for point in high:inset.append(center.lerp(point,face_scale))
+	var inside=Oak.Contour.rounded(inset,ease*.84)
+	for idx in [9,14]:
+		var stop=15 if idx==9 else 21
+		var side=[]
+		for j in range(idx,stop):side.append(outline[j])
+		for j in range(stop-1,idx-1,-1):side.append(outline[j]+Vector2(0,thickness))
+		_retained_fill(PackedVector2Array(side),col("ae8351" if idx==9 else "c4975e"))
+	var underside=PackedVector2Array()
+	for k in [9,20]:line(outline[k],outline[k]+Vector2(0,thickness),"ad8253",.53)
+	for i in range(9,21):underside.append(outline[i]+Vector2(0,thickness))
+	art_polyline(underside,col("ad8253"),.33)
+	poly(Array(outline),"c4975e")
+	# Four edges of exactly the same inset, indexed by their world normals:
+	# upper right (-Z), lower right (+X), lower left (+Z), upper left (-X).
+	var rim=["d7af76","cea672","e6c28b","efd099"]
+	for span in 4:
+		var idx=2+6*span
+		var bevel=[]
+		for i in range(idx,idx+7):bevel.append(outline[i%24])
+		for i in range(idx+6,idx-1,-1):bevel.append(inside[i%24])
+		_retained_fill(PackedVector2Array(bevel),col(rim[span]))
+	_retained_fill(inside,col("dfbc85"))
+
 func _table_body(p:Vector2):
+	if furniture_art.try_draw_static(self,"oak_table",p,0):return
+	var footprint=Oak.oak_square(p,Vector2.ZERO,.390,0.0)
+	rounded_poly(footprint,3.8,Color(.42,.36,.19,.063))
+	for d in Oak.OAK_CORNERS:rounded_poly(Oak.oak_square(p,d*Oak.OAK_LEG,.05,0.0),1.6,Color(.38,.30,.15,.18))
+	for i in 4:
+		var d=Oak.OAK_CORNERS[i]
+		_oak_post(p,d*Oak.OAK_LEG,d*Oak.OAK_SHOULDER,Oak.OAK_HALF,Oak.OAK_CAP,24.75)
+		if i==0:_oak_rails(p,.376,.376,17.5,7.25)
+	_oak_slab(Oak.basic_surface(p),Oak.BASIC_EASE,2.25)
+
+func _oak_seat(p:Vector2,r:int):
+	var across=r%2==0
+	var cross=Vector2.DOWN.rotated(r*PI*.5)
+	var bottom=Vector2(.209,.178) if across else Vector2(.178,.209)
+	var head=Vector2(.188,.161) if across else Vector2(.161,.188)
+	var half=Vector2(.249,.220) if across else Vector2(.220,.249)
+	for i in 4:
+		var d=Oak.OAK_CORNERS[i]
+		var shift=cross if d.dot(cross)<0.0 else Vector2.ZERO
+		_oak_post(p,d*bottom+shift*.03,d*head+shift*.029,.0185,.028,16.35)
+		if i==0:
+			# Recess the front stretcher behind the two tapered shoulders.
+			var rail=head-Vector2(.004,.004)-cross.abs()*.019
+			_oak_rails(p+Oak.oak(cross*.019),rail.x,rail.y,14.40,2.00)
+	var upper=[]
+	var back_axis=Vector2.DOWN.rotated(r*PI*.5)
+	for c in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+		var xy=c*half
+		# Ease the projecting front lip only; never shift the seat pin or the sitter.
+		if xy.dot(back_axis)<0.0:xy+=back_axis*OAK_FRONT_RECESS
+		upper.append(p+Oak.oak(xy,18))
+	_oak_slab(upper,2.55,1.65)
+	# Tight occlusion on the wood directly under a stile, never a floor shadow.
+	var axis=Vector2.RIGHT.rotated(r*PI*.5)
+	for k in [-1,1]:
+		var pin=axis*(k*.188)+back_axis*.161
+		var shade=PackedVector2Array()
+		for q in [Vector2(-.021,-.019),Vector2(.021,-.021),Vector2(.049,-.013),Vector2(.050,.012),Vector2(.018,.023),Vector2(-.021,.020)]:
+			shade.append(p+Oak.oak(pin+q,18.0))
+		_retained_fill(shade,Color(col("a98150"),.54))
+	# For rear chairs only the upper part of each stile is behind the seat.
+	if r in [1,2]:_oak_stiles(p,r,18.,23.5)
+
+func _oak_stiles(p:Vector2,r:int,low:float,high:float):
+	var u=Vector2.RIGHT.rotated(r*PI*.5)
+	var w=Vector2.DOWN.rotated(r*PI*.5)
+	var f0=(low-18.)/11.
+	var f1=(high-18.)/11.
+	for k in [-1,1]:
+		var pin=u*(k*.188)+w*.161
+		var mortise=u*(k*.189)+w*.202
+		_oak_post(p,pin.lerp(mortise,f0),pin.lerp(mortise,f1),.023,.023,high,low)
+
+func _oak_back(p:Vector2,r:int):
+	# Two raked stiles grow from the rear legs into one shallow bent-wood crest.
+	var u=Vector2.RIGHT.rotated(r*PI*.5)
+	var w=Vector2.DOWN.rotated(r*PI*.5)
+	_oak_stiles(p,r,21.65 if r in [1,2] else 18.,29.)
+	var a=[]
+	var b=[]
+	var c=[]
+	var base=[]
+	var facing=1 if r in [0,3] else -1
+	for i in 13:
+		var step=i/6.0-1.0
+		var curve=1-step*step
+		var center=u*(step*.243)+w*(.186+.044*curve)
+		var top=31.9+2.4*curve
+		var toe=25.45+1.07*curve
+		var near_pt=center+w*(facing*.025)
+		var far_pt=center-w*(facing*.025)
+		a.append(p+Oak.oak(near_pt,top))
+		b.append(p+Oak.oak(far_pt,top))
+		c.append(p+Oak.oak(near_pt,toe))
+		base.append(p+Oak.oak(far_pt,toe))
+	# Only the end that faces the viewer can be seen.
+	var end=12 if r in [0,1] else 0
+	var end_normal=u*(1.0 if end==12 else -1.0)
+	var face_normal=w*facing
+	rounded_poly([b[end],a[end],c[end],base[end]],.53,"cea672" if end_normal.y>end_normal.x else "a98150")
+	var crest=b.duplicate()
+	for i in range(12,-1,-1):crest.append(a[i])
+	rounded_poly(crest,.44,"e6c28b")
+	var field=a.duplicate()
+	for i in range(12,-1,-1):field.append(c[i])
+	rounded_poly(field,.77,"cea672" if face_normal.y>face_normal.x else "b78c58")
+	art_polyline(PackedVector2Array(a),col("efd099" if face_normal.y>face_normal.x else "d7af76"),.53)
+
+
+func _original_bench_table(p:Vector2):
 	if furniture_art.try_draw_static(self,"table_body",p,0):return
 	ellipse(p+Vector2(1,1),Vector2(25,10),Color(.45,.39,.23,.09))
-	for d in DiningPlacement.BASIC_LEGS:
+	for d in DiningPlacement.LEGACY_BENCH_LEGS:
 		line(p+d,p+d+Vector2(0,-DiningPlacement.table_height(30)),"947340",3)
 		line(p+d+Vector2(1,-1),p+d+Vector2(1,-DiningPlacement.table_height(29)),"b3915b",1)
 	ellipse(p+Vector2(0,-DiningPlacement.table_height(29)),DiningPlacement.ROUND_TOP,"b38c55")
@@ -2252,33 +2398,11 @@ func _chair_rotation(entry) -> int:
 			return 1
 	return int(entry.rot)%4
 
-func _chair_point(p: Vector2,x: float,z: float,h: float,r: int) -> Vector2:
-	var v=Vector2(x,z).rotated(r*PI/2)
-	return p+Vector2((v.x-v.y)*25,(v.x+v.y)*12.5-h)
-
 func _chair(p: Vector2,r: int,back_only: bool,style:String="basic"):
 	if dining_art.chair(self,p,r,back_only,style):return
 	if furniture_art.try_draw_static(self,"chair_back" if back_only else "chair_seat",p,r):return
-	if back_only:
-		for x in [-.30,.30]:
-			line(_chair_point(p,x,.28,17,r),_chair_point(p,x,.28,34,r),"ad8c55",2.6)
-		var a=_chair_point(p,-.34,.28,33,r);var b=_chair_point(p,.34,.28,33,r)
-		rounded_poly([a,b,b+Vector2(0,5),a+Vector2(0,5)],1.6,"d4b882")
-		line(a,b,"b89964",1)
-		return
-	ellipse(p+Vector2(0,1),Vector2(14,6),Color(.45,.39,.23,.06))
-	# Ground contacts belong to this chair-local transform, so a visual dining
-	# dock carries its feet and shadows together without changing the model cell.
-	for d in [Vector2(-.28,-.28),Vector2(.28,-.28),Vector2(-.28,.28),Vector2(.28,.28)]:
-		ellipse(_chair_point(p,d.x*1.1,d.y*1.1,0,r),Vector2(2.2,1.1),Color(.45,.39,.23,.14))
-	for d in [Vector2(-.28,-.28),Vector2(.28,-.28),Vector2(-.28,.28),Vector2(.28,.28)]:
-		line(_chair_point(p,d.x*1.1,d.y*1.1,0,r),_chair_point(p,d.x,d.y,17,r),"ad8c55",2.6)
-	var points=[]
-	for d in [Vector2(-.35,-.35),Vector2(.35,-.35),Vector2(.35,.35),Vector2(-.35,.35)]: points.append(_chair_point(p,d.x,d.y,18,r))
-	var lower=[]
-	for q in points: lower.append(q+Vector2(0,2.5))
-	rounded_poly(lower,2,"b79965")
-	rounded_poly(points,2.5,"d7bd89")
+	if back_only:_oak_back(p,r)
+	else:_oak_seat(p,r)
 
 func hit_item(screen: Vector2) -> int:
 	if objects_hidden():return -1

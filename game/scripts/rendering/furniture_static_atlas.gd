@@ -3,12 +3,13 @@ extends RefCounted
 ## One shared 4x atlas; no game/model references, files, saved state, or payloads.
 ## A native one-off bake is required. Headless/failed/warming paths stay legacy.
 
-const PARTS := ["counter","stove_base","stove_pan","stove_controls","beverage_base","beverage_machine","beverage_accessories","sink","bookshelf","bench_seat","bench_back","divider","rug","table_body","chair_seat","chair_back","plant","lamp"]
+const PARTS := ["counter","stove_base","stove_pan","stove_controls","beverage_base","beverage_machine","beverage_accessories","sink","bookshelf","bench_seat","bench_back","divider","rug","table_body","oak_table","chair_seat","chair_back","plant","lamp"]
 # Integer original-art coordinates retain the native 4x sampling phase. Each
 # crop includes a conservative transparent guard around the widest AA fringe.
 # Source/bounds checks must be rerun whenever the editable geometry changes.
 # Kitchen equipment translates down 9px as a whole. Full-cell cabinets need
-# wider guarded crops; the reference calibration below remains unchanged.
+# wider guarded crops. The Basic top spans one tile and its seat includes
+# the lower stile joints. The reference calibration below remains unchanged.
 const PART_BOUNDS := {
 	"counter":Rect2(-43,-47,86,69), "stove_base":Rect2(-43,-49,86,69),
 	"stove_pan":Rect2(-29,-46,58,40), "stove_controls":Rect2(-28,-30,56,40),
@@ -16,11 +17,11 @@ const PART_BOUNDS := {
 	"beverage_accessories":Rect2(-27,-51,54,47), "sink":Rect2(-43,-60,86,82),
 	"bookshelf":Rect2(-26,-80,52,96), "bench_seat":Rect2(-28,-35,56,50),
 	"bench_back":Rect2(-28,-51,56,51), "divider":Rect2(-23,-69,46,82),
-	"rug":Rect2(-30,-17,60,34), "table_body":Rect2(-33,-51,66,66),
-	"chair_seat":Rect2(-21,-32,42,43), "chair_back":Rect2(-19,-46,38,42),
+	"rug":Rect2(-30,-17,60,34), "table_body":Rect2(-33,-51,66,66), "oak_table":Rect2(-43,-48,86,66),
+	"chair_seat":Rect2(-21,-33,42,43), "chair_back":Rect2(-19,-46,38,42),
 	"plant":Rect2(-24,-75,48,85), "lamp":Rect2(-22,-87,44,98)
 }
-const SINGLE_VARIANT_PARTS := ["table_body","plant","lamp"]
+const SINGLE_VARIANT_PARTS := ["table_body","oak_table","plant","lamp"]
 const BAKE_SCALE := 4
 const PACK_WIDTH := 1280
 # Accepted pre-stove-repack bake calibration (aabda3ae). These are raster
@@ -39,7 +40,8 @@ const REFERENCE_BAKE_BOUNDS := {
 	"plant":Rect2(-24,-75,48,85), "lamp":Rect2(-22,-87,44,98)
 }
 const STOVE_PARTS := ["stove_base","stove_pan","stove_controls"]
-const CABINET_PARTS := ["counter","sink","beverage_base"]
+# Use current raster anchors for authored cabinet and Basic oak layers only.
+const CURRENT_PARTS := ["counter","sink","beverage_base","oak_table","chair_seat","chair_back"]
 var size := Vector2i(PACK_WIDTH,0)
 var state := "cold"
 var texture: Texture2D:
@@ -70,7 +72,11 @@ func _init():
 func _pack_layout(part_bounds: Dictionary) -> Dictionary:
 	var entries: Array = []
 	var packed_area := 0
-	for part in PARTS:
+	# Only the final layout contains the new oak table. Keep every source
+	# pass, including the bench's original round top, on its reviewed anchors.
+	var separate_oak := part_bounds.has("oak_table")
+	for part in part_bounds:
+		if separate_oak and part=="table_body":continue
 		for rotation in rotations_for(part):
 			var pixels := Vector2i(part_bounds[part].size*BAKE_SCALE)
 			entries.append({"key":key(part,rotation),"size":pixels})
@@ -99,6 +105,15 @@ func _pack_layout(part_bounds: Dictionary) -> Dictionary:
 		var shelf: Dictionary=shelves[best]
 		layout_regions[entry.key]=Rect2(Vector2(shelf.x,shelf.y),Vector2(entry.size))
 		shelf.x+=entry.size.x
+	if separate_oak:
+		# Move a protected rug blit next to its siblings. This opens one
+		# contiguous slot across the last two shelves without growing the atlas.
+		var rug: Rect2=layout_regions[key("rug",0)]
+		rug.position=layout_regions[key("rug",3)].position+Vector2(rug.size.x,0)
+		layout_regions[key("rug",0)]=rug
+		var extent: Vector2=part_bounds["table_body"].size*BAKE_SCALE
+		layout_regions[key("table_body",0)]=Rect2(Vector2(layout_size)-extent,extent)
+		packed_area+=int(extent.x*extent.y)
 	return {"size":layout_size,"regions":layout_regions,"packed_area":packed_area}
 
 static func bounds(part: String) -> Rect2: return PART_BOUNDS[part]
@@ -145,9 +160,9 @@ func _build(tree: SceneTree):
 		return
 	var protected_parts: Array = []
 	for part in PARTS:
-		if part not in STOVE_PARTS and part not in CABINET_PARTS:protected_parts.append(part)
+		if part not in STOVE_PARTS and part not in CURRENT_PARTS:protected_parts.append(part)
 	# Read back and repair each pass before moving pixels. Neither destination
-	# packing nor the changed cabinet geometry can rerasterize protected cells.
+	# packing nor the changed furniture geometry can rerasterize protected cells.
 	var reference_image: Image=await _readback(tree,painter_script,reference.size,reference.regions,REFERENCE_BAKE_BOUNDS,protected_parts)
 	if reference_image==null:return
 	# Keep the accepted stove's raster anchors from before the cabinet repack.
@@ -156,20 +171,20 @@ func _build(tree: SceneTree):
 	var stove_layout := _pack_layout(stove_bounds)
 	var stove_image: Image=await _readback(tree,painter_script,stove_layout.size,stove_layout.regions,stove_bounds,STOVE_PARTS)
 	if stove_image==null:return
-	var cabinet_image: Image=await _readback(tree,painter_script,size,regions,PART_BOUNDS,CABINET_PARTS)
-	if cabinet_image==null:return
+	var current_image: Image=await _readback(tree,painter_script,size,regions,PART_BOUNDS,CURRENT_PARTS)
+	if current_image==null:return
 	var image := Image.create(size.x,size.y,false,Image.FORMAT_RGBA8)
 	for part in PARTS:
 		for rotation in rotations_for(part):
 			var part_key: String=key(part,rotation)
 			var destination := Rect2i(regions[part_key])
-			var source := destination if part in CABINET_PARTS else Rect2i(stove_layout.regions[part_key] if part in STOVE_PARTS else reference.regions[part_key])
+			var source := destination if part in CURRENT_PARTS else Rect2i(stove_layout.regions[part_key] if part in STOVE_PARTS else reference.regions[part_key])
 			if source.size!=destination.size:
 				_fail("Protected furniture crop size changed: "+part_key)
 				return
 			# Copy straight RGBA8, including transparent RGB, without blending,
 			# resampling or another alpha-edge repair at the destination slot.
-			image.blit_rect(cabinet_image if part in CABINET_PARTS else (stove_image if part in STOVE_PARTS else reference_image),source,destination.position)
+			image.blit_rect(current_image if part in CURRENT_PARTS else (stove_image if part in STOVE_PARTS else reference_image),source,destination.position)
 	if use_mipmaps_for_qa:
 		stats["retained_rgba_bytes_estimate"]=int(size.x*size.y*4*4.0/3.0)
 		stats["conversion"]="GPU straight-alpha; native alpha-edge repair; QA mipmapped RGBA8"

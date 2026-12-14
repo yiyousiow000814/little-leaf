@@ -320,7 +320,8 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertIn("https://github.com/yiyousiow000814/little-leaf/actions/runs/39027499315", current)
         self.assertIn("92a7df57c6cbc61473e85518d2dfa8d19f734ac5190a0031852ede9e3d1e373b", current)
         self.assertIn("b23351e0973159c2033c8d8fbe169c6f31f596cef99a9d00b773bc61a9f1078b", current)
-        self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
+        historical = self.reverse_recent_atlas_qualifications(manifest)
+        self.assertEqual(tuple(historical["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
 
     def reverse_recent_atlas_qualifications(self, manifest):
         for row in ATLAS_ROLLBACKS:
@@ -341,10 +342,25 @@ class StorageNativeReviewTests(unittest.TestCase):
             for name, qualified, previous in row.sources:
                 self.assertEqual(sources[name], qualified, name)
                 sources[name] = previous
-            manifest = {**manifest, "provenance": prior, "source_sha256": sources}
+            atlases = copy.deepcopy(manifest["atlases"])
+            for name, field, qualified, previous in row.atlas_fields:
+                self.assertEqual(atlases[name][field], qualified, (row.marker, name, field))
+                atlases[name][field] = previous
+            manifest = {**manifest, "provenance": prior, "source_sha256": sources, "atlases": atlases}
             self.assertEqual(review.digest((json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()),
                              row.prior_manifest_sha256, row.marker)
         return manifest
+
+    def test_reject_unreviewed_asset_or_unrelated_pixel_change(self):
+        manifest = json.loads((ROOT / "game/data/prebaked_atlas_manifest.json").read_text())
+        fields = [(name, field) for row in ATLAS_ROLLBACKS for name, field, _, _ in row.atlas_fields]
+        self.assertIn(("furniture", "rgba_sha256"), fields)
+        for name, field in fields + [("heads", "rgba_sha256"), ("moving", "rgba_sha256")]:
+            with self.subTest(name=name, field=field):
+                altered = copy.deepcopy(manifest)
+                altered["atlases"][name][field] = 1 if field == "encoded_bytes" else "0" * 64
+                with self.assertRaises(AssertionError):
+                    self.reverse_recent_atlas_qualifications(altered)
 
     def test_recent_atlas_qualification_rows_have_distinct_identities_and_fixed_order(self):
         markers = tuple(row.marker for row in ATLAS_ROLLBACKS)
