@@ -186,6 +186,7 @@ func setup():
  game.tray.add_theme_stylebox_override("panel",StyleBoxEmpty.new());ui.categories.hide()
  category_scroll=ScrollContainer.new();category_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER;category_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root.add_child(category_scroll)
  category_scroll.follow_focus=true;category_row=HBoxContainer.new();category_row.add_theme_constant_override("separation",6);category_scroll.add_child(category_row);category_row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;category_row.alignment=BoxContainer.ALIGNMENT_CENTER;_scroll_skin(category_scroll)
+ category_scroll.gui_input.connect(_category_input)
  var kinds={"Tables":"table_set","Kitchen":"stove","Drinks":"beverage","Cleaning":"sink","Decor":"plant","Build":"counter"}
  for category in game.category_buttons:
   var button:Button=game.category_buttons[category];button.reparent(category_row);_style(button)
@@ -568,6 +569,14 @@ func _scroll_to(scroll:ScrollContainer,target:float):
  if scroll!=category_scroll:tween.finished.connect(_product_scroll_finished.bind(scroll))
 func _visible_categories()->Array:
  return game.category_buttons.keys().filter(func(key):return game.category_buttons[key].visible)
+func _category_input(event:InputEvent):
+ # A wheel or horizontal pan must not scroll away the only category
+ # label, nor change the category and discard a pending placement.
+ if category_page_items!=1:return
+ if event is InputEventPanGesture and not is_zero_approx(event.delta.x):
+  category_scroll.accept_event()
+ elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+  category_scroll.accept_event()
 func _scroll_categories(direction:int):
  # A single visible chip is the shelf's only category label.
  if category_page_items==1:
@@ -582,7 +591,12 @@ func _reveal_category():
  var index=_visible_categories().find(game.catalog_category)
  if index<0:return
  var button:Button=game.category_buttons[game.catalog_category]
- var start=floori(float(index)/category_page_items)*category_page_items*(button.size.x+6)
+ var chip_width=button.size.x
+ if category_page_items==1:
+  # A wider rail may still be tweening; its old HBox widths can outlive reflow.
+  _stop_product_scroll(category_scroll)
+  chip_width=button.custom_minimum_size.x
+ var start=floori(float(index)/category_page_items)*category_page_items*(chip_width+6)
  var bar=category_scroll.get_h_scroll_bar();category_scroll.scroll_horizontal=int(clampf(start,0,maxf(0,bar.max_value-bar.page)))
 func _restore_browse_offset():
  if ui==null:return
