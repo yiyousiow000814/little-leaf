@@ -90,6 +90,21 @@ func variant_lifecycle():
  loaded.finish_decoration_session()
  var sold=Model.new()
  check(loaded.save(path) and sold.load_save(path) and sold.coins==wallet and sold._next_item_id==first+10 and sold.storage.items.is_empty() and sold.item_at(3,6).is_empty(),"sold stock reloads without extension, resurrection or ID reuse")
+func zero_price_variant():
+ var path="user://storage-zero-variant.json"
+ var m=extended_catalog(-41)
+ var kind=m.catalog[-10].kind;var id=m._next_item_id;var wallet=m.coins
+ var cell=Vector2i(3,6);var plan=Plan.new()
+ m.begin_decoration_session()
+ var buy=plan.prepare(m,kind,-1,0,cell,[],Plan.Context.DECORATE)
+ check(buy.ok and plan.commit(m,buy) and m.coins==wallet and store(m,id),"store a new zero-price variant")
+ m.finish_decoration_session()
+ var reader=extended_catalog()
+ check(m.save(path) and reader.load_save(path) and reader.price_of(kind)==41,"restore under the ordinary variant price")
+ reader.begin_decoration_session()
+ check(place(reader,id,cell,2) and reader.get_item(id).get("paid_cost",-1)==0,"retain an explicit zero through placement")
+ var sale=plan.prepare_sell(reader,id,Plan.Context.DECORATE)
+ check(sale.ok and sale.refund==0 and plan.commit(reader,sale) and not plan.commit(reader,sale) and reader.coins==wallet,"repricing cannot invent a refund")
 func _initialize():run.call_deferred()
 func run():
  if not "saveguard" in OS.get_user_data_dir():printerr("Use isolated generated profile");quit(2);return
@@ -165,6 +180,7 @@ func run():
  FileAccess.open("user://storage-old-marker.json",FileAccess.WRITE).store_string(JSON.stringify(raw))
  check(not m.load_save("user://storage-old-marker.json"),"old version cannot disguise Storage")
  variant_lifecycle()
+ zero_price_variant()
  preload("res://tests/building/storage_footprint.gd").run(self)
  preload("res://tests/building/storage_catalog_recovery.gd").run(self)
  hold_marker_cases()

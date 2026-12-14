@@ -767,8 +767,9 @@ func place(kind: String, x: int, z: int, rot: int = 0, actor_positions: Array = 
 	if coins < price:
 		return _fail("Not enough coins · need %s" % Money.amount(price))
 	var item: Dictionary = {"id": _next_item_id, "kind": kind, "x": x, "z": z, "rot": posmod(rot, 4)}
-	# Preserve the included-bin legacy resale exception; do not invent paid history.
-	if price>0:item.paid_cost=price
+	# A zero quote is still a known purchase basis. Only the included bin
+	# keeps its historical resale exception; the register is adopted above.
+	if kind!="bin" or not included_bin_pending:item.paid_cost=price
 	items.append(item)
 	if kind=="bin":included_bin_pending=false
 	_next_item_id += 1
