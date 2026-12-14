@@ -113,6 +113,12 @@ the inward turn. Advancing only the seat offset by a quarter turn must
 change all 20 previews, 16 installations and exactly the unowned and
 occupied seat decisions. An arbitrary wrong footprint cannot satisfy this test.
 
+GEO18 also checks logical placement overlap for `table_set` only. With
+plant 701 at (4, 5), the table at (4, 4) must reject the south seat
+(4, 5) and allow the north seat (4, 3). The same quarter-turn fault
+must change only the occupied decision of this pair. This does not
+qualify seated bodies or visual clearance.
+
 GEO18 tests a [0.30-tile body radius](stove-work-reservation.md) against
 the plant's unit cell. The center is 0.29 or 0.31 tiles from its east side,
 or 0.22 tiles beyond each edge of its southeast corner. Inflating the

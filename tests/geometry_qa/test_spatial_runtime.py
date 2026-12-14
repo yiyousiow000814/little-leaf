@@ -54,7 +54,10 @@ def control_receipt():
         "dining": dining,
         "singles": {f"{kind}/{turn}": tile_reference(kind, turn)
                     for kind in SINGLE_TILES for turn in range(4)},
-        "clearance": {name: expected for name, (_, _, expected) in CLEARANCE_CONSTRAINTS.items()},
+        "clearance": {
+            **{name: expected for name, (_, _, expected) in CLEARANCE_CONSTRAINTS.items()},
+            "dining_occupied_seat": False, "dining_free_seat": True,
+        },
         "door": {
             "apertures": [["door", 0, 5, 0, 6, 0, 97, 1.0]],
             "entrances": [[0, 5, -1, 5]],
@@ -86,23 +89,38 @@ class SpatialRuntimeTests(unittest.TestCase):
         owned = [{"id": m.id, "evidence": "owned", "status": "PASS", "control_evidence": "assembly"}
                  for m in ASSEMBLY_MUTATIONS if m.rule == "GEO15"]
 
-        def passing(faults):
+        def statuses(faults):
             with TemporaryDirectory() as folder:
                 path = Path(folder) / "spatial.json"
                 path.write_text(json.dumps(receipt))
                 rows = [row for row in spatial_results(path, REVISION, faults=faults)
                         if row.asset_id in {asset.id for asset in assets}]
             report = build_report(REVISION, assets, rows, contract=coverage_contract(assets))
-            return {(row["asset_id"], row["rule"]) for row in report["matrix"] if row["status"] == "PASS"}
+            return {(r["asset_id"], r["rule"]): r["status"] for r in report["matrix"]}
+
+        def passing(faults):
+            return {key for key, status in statuses(faults).items() if status == "PASS"}
 
         footprints = {(f"dining:{kind}", "GEO16") for kind in DINING}
         collisions = {("furniture:plant", "GEO18"), ("opening:door", "GEO18")}
         footprints.add(("furniture:plant", "GEO16"))
+        seat = ("dining:table_set", "GEO18")
+        footprints.add(seat)  # Bound to the dining rotation, not the plant or wall fault.
         self.assertEqual(passing([]), set())
         self.assertEqual(passing(spatial + owned), footprints | collisions)
         oak = {"id": "reversed painter order", "status": "PASS"}
         self.assertEqual(passing(spatial + owned + [oak]), footprints | collisions)
         self.assertEqual(passing(spatial[1:3]), collisions)
+        self.assertEqual(statuses(spatial[1:])[seat], "UNKNOWN")
+        for name, expected in (("dining_occupied_seat", False), ("dining_free_seat", True)):
+            with self.subTest(name=name):
+                del receipt["clearance"][name]
+                self.assertEqual(statuses(spatial)[seat], "UNKNOWN")
+                receipt["clearance"][name] = int(expected)
+                self.assertEqual(statuses(spatial)[seat], "UNKNOWN")
+                receipt["clearance"][name] = not expected
+                self.assertEqual(statuses(spatial)[seat], "FAIL")
+                receipt["clearance"][name] = expected
         self.assertEqual(passing(spatial[:1] + spatial[3:] + owned[:1]), footprints - {("dining:table_set_legacy_bench", "GEO16")})
         unbound = [dict(fault, control_evidence="") for fault in owned]
         self.assertEqual(passing(spatial[:1] + spatial[3:] + unbound), footprints - {("dining:table_set_legacy_bench", "GEO16")})
@@ -113,6 +131,8 @@ class SpatialRuntimeTests(unittest.TestCase):
         receipt["source_revision"] = "b" * 40
         self.assertEqual(passing(spatial + owned), set())
         receipt = control_receipt()
+        assets[:] = [Asset("dining:table_set", "dining", "other.gd")]
+        self.assertEqual(statuses(spatial)[seat], "UNKNOWN")
         assets[:] = [Asset("floor:warm_oak", "floor", MODEL)]
         self.assertEqual(passing(spatial[:-1]), set())
         self.assertEqual(passing(spatial[-1:]), {("floor:warm_oak", "GEO20")})
@@ -163,6 +183,11 @@ class SpatialRuntimeTests(unittest.TestCase):
                     baseline[r.case] if r.case != mutation.case else r for r in rows)):
                 with self.assertRaisesRegex(ValueError, "across spatial cases"):
                     verify_spatial_fault(mutation, control, broken)
+        for name in ("dining_occupied_seat", "dining_free_seat"):
+            broken = deepcopy(rotated)
+            broken["clearance"][name] = False
+            with self.assertRaisesRegex(ValueError, "across spatial cases"):
+                verify_spatial_fault(rotation, control, tuple(compare(broken).values()))
         rotated["dining"]["table_set/0"]["preview"][1][1] = 42
         with self.assertRaisesRegex(ValueError, "expected a quarter turn"):
             verify_spatial_fault(rotation, control, tuple(compare(rotated).values()))
