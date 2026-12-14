@@ -17,6 +17,22 @@ func store(m,id:int)->bool:
 func place(m,id:int,cell:Vector2i,rot:int=0)->bool:
  var p=Plan.new();var q=p.prepare(m,Storage.kind_for(m,id),-1,rot,cell,[],Plan.Context.DECORATE,Plan.Source.STORAGE,id)
  return q.ok and p.commit(m,q)
+func restore_loose_chair(divided:bool=false):
+ var m=Model.new()
+ var chair=m.get_item(9)
+ check(chair.get("kind")=="chair","legacy layout has a second chair")
+ if chair.is_empty():return
+ chair.x=8;m.rebuild_dining_sets()
+ m.begin_decoration_session()
+ check(m.logical_members(9)==[9] and store(m,9),"store a loose chair")
+ if divided:check(m.place_wall("x",6,6),"separate the old table from the return cell")
+ check(place(m,9,Vector2i(6,6)),"return a loose chair beside its old table")
+ if divided:
+  check(m.logical_members(8)==[8] and m.logical_members(9)==[9] and m.logical_refund(9)==20,"a wall keeps the two pieces independent")
+  return
+ var restored=m.dining_sets.duplicate(true)
+ check(m.logical_members(9)==[8,9] and m.logical_refund(9)==70,"return immediately joins the historic set at its old basis")
+ check(m.place("plant",3,6) and m.dining_sets==restored,"an unrelated placement cannot complete a deferred pairing")
 func rejected_hold(raw:Dictionary,label:String):
  check(not Contract.accepts_header(raw),label+" rejected at header")
  FileAccess.open("user://storage-invalid-hold.json",FileAccess.WRITE).store_string(JSON.stringify(raw))
@@ -143,6 +159,8 @@ func run():
  check(m.placement_parts("table_set_legacy_bench",3,6,0)[1].kind=="bench","legacy owned preview keeps its real bench silhouette")
  check(not m.place("table_set_legacy_bench",3,6),"historic display key cannot create a newly purchased entitlement")
  m.cancel_decoration_session();m=fresh()
+ restore_loose_chair()
+ restore_loose_chair(true)
  var register=m.items.filter(func(item):return item.kind=="register")[0];m.begin_decoration_session();var wallet=m.coins
  check(store(m,int(register.id)) and m.register_unplaced,"register is owned and unplaced")
  check(not m.place("register",3,6) and m.coins==wallet,"Shop cannot duplicate stored register")
