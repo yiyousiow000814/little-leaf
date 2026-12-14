@@ -244,6 +244,10 @@ func run() -> void:
 		push_error("Could not capture the single-category rail")
 		quit(1)
 		return
+	if not await _purchase_review(output, revision):
+		push_error("Could not capture the Shop purchase preview")
+		quit(1)
+		return
 	quit()
 
 
@@ -691,4 +695,76 @@ func _rail_review(output: String, revision: String) -> bool:
 		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "display": DisplayServer.get_name(),
 		"adapter": RenderingServer.get_video_adapter_name(), "seed": 532, "frames": frames}, "  "))
 	receipt.close()
+	return true
+
+
+# Compare the existing card, preview and price in the full, stacked and short shelf.
+func _purchase_flow(game, view: Vector2i, folder: String, frames: Array) -> bool:
+	var ui = game.compact_ui
+	var shop = ui.shop_ui
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	for step in ["browse", "seat", "drinks"]:
+		var kind := "beverage" if step == "drinks" else "table_set"
+		if step == "drinks":
+			await _tap(game, ui.cancel_button.get_global_rect().get_center())
+			if shop.category_picker.is_visible_in_tree():
+				await _tap(game, shop.category_picker.get_global_rect().get_center())
+				await _tap(game, shop.category_panel_buttons.Drinks.get_global_rect().get_center())
+			else:
+				await _tap(game, game.category_buttons.Drinks.get_global_rect().get_center())
+		var card: Button = game.catalog_cards[kind]
+		if not card.is_visible_in_tree() or not game.catalog_scroll.get_global_rect().encloses(card.get_global_rect()):
+			return false
+		if step != "browse":
+			await _tap(game, card.get_global_rect().get_center())
+		var motion := InputEventMouseMotion.new()
+		motion.position = Vector2(view.x - 2, 100)
+		motion.global_position = motion.position
+		root.push_input(motion, true)
+		var frame := await _store_frame(game, folder.path_join("%d-%s.png" % [view.x, step]))
+		var title: Label = card.get_child(0).get_child(1)
+		var price: Label = game.catalog_prices[kind]
+		var window := DisplayServer.window_get_size(root.get_window_id())
+		if (frame.is_empty() or window != view or root.size != view or root.get_visible_rect().size != Vector2(view)
+				or not game.editing or ui.viewport_too_small or not title.is_visible_in_tree() or not price.is_visible_in_tree()
+				or game.selected_kind != ("" if step == "browse" else kind) or game.model.coins != 1200):
+			return false
+		var rect := card.get_global_rect()
+		frame.merge({"viewport": [view.x, view.y], "category": game.catalog_category, "coins": game.model.coins,
+			"preview": game.selected_kind, "title": title.text, "price": price.text, "help": card.accessibility_description,
+			"card": [_pair(rect.position), _pair(rect.size)], "price_at": _pair(price.global_position), "focus": card.has_focus()})
+		frames.append(frame)
+	return true
+
+
+func _purchase_review(output: String, revision: String) -> bool:
+	var folder := output.path_join("purchase-preview")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	var frames := []
+	for view in [Vector2i(1360, 880), Vector2i(566, 360), SHOP_SIZE]:
+		seed(530)
+		root.size = view
+		await process_frame
+		var game = preload("res://scripts/main.gd").new()
+		root.add_child(game)
+		game.set_process(false)
+		game.illustration.set_process(false)
+		game._update_ui()
+		game.illustration.update_projection()
+		for tick in 12:
+			await process_frame
+		var valid: bool = game.fresh_start and game.save_writes_suppressed and await _purchase_flow(game, view, folder, frames)
+		await _dispose_game(game)
+		if not valid:
+			push_error("Last purchase previews: %s" % JSON.stringify(frames.slice(-2)))
+			return false
+	var file := FileAccess.open(folder.path_join("purchase.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "engine": Engine.get_version_info().string,
+		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(), "seed": 530,
+		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "frames": frames}, "  "))
+	file.close()
 	return true
