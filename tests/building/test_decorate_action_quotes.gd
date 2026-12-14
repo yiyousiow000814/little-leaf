@@ -37,6 +37,20 @@ func wall_quotes():
  check(not plan.commit(model,quote) and model.coins==945,"reusing a replacement receipt cannot charge again")
  quote=plan.prepare_build(model,Plan.Action.WALL_REPLACE,{"key":"x:2:0","height":"half","material":"sage_panels"})
  check(quote.new_cost==35 and quote.refund==27 and quote.net==8,"paid wall quote carries its real refund and net payment")
+func wall_stroke_contract():
+ var m=Model.new();Start.apply(m)
+ var stroke=preload("res://scripts/gameplay/cafe_paint_plan.gd").new()
+ var actors=[Vector2(9.96,3.5),Vector2(10.0,4.5)]
+ m.wall_actor_positions.append(actors[0])
+ m.customers.append({"phase":"arriving","x":10.0,"z":4.5})
+ var targets=[{"axis":"z","x":10,"z":3},{"axis":"z","x":10,"z":4}]
+ check(not stroke.prepare(m,"full","sage_panels",targets,actors).ok,"outside Decorate the real crossing still blocks a wall stroke")
+ m.begin_decoration_session()
+ var before=frozen(m);var wallet=m.coins
+ var quote=stroke.prepare(m,"full","sage_panels",targets,actors)
+ check(quote.ok and quote.net==110 and stroke.commit(m,quote,actors),"draft wall stroke can cross both worker and guest at the single-click price")
+ check(m.coins==wallet-110 and not m.get_wall("z:10:3").is_empty() and not m.get_wall("z:10:4").is_empty() and frozen(m)==before,"draft stroke charges once without moving actors")
+ check(m.cancel_decoration_session() and m.coins==wallet and m.get_wall("z:10:3").is_empty() and m.get_wall("z:10:4").is_empty(),"Cancel restores both wall edges and the wallet")
 func furniture_warning_contract():
  var m=Model.new();Start.apply(m);m.coins=1000000
  check(m.place("bin",8,7) and m.place("bin",9,7),"preview fixture has two normally placed bins")
@@ -126,6 +140,7 @@ func run():
  check(frozen(m)==before,"building draft changes no actor or service field")
  check(m.cancel_decoration_session() and m.coins==wallet and m.items==original,"building Cancel restores exact wallet and furnishing baseline")
  wall_quotes()
+ wall_stroke_contract()
  furniture_warning_contract()
  print("DECORATE_ACTION_QUOTES_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"original_player_save_used":false,"scope":"isolated planner only; no Apply/reconciliation/UI acceptance"}))
  quit(0 if failures.is_empty() else 1)
