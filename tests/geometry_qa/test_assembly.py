@@ -324,6 +324,55 @@ class RuntimeAssemblyComparisonTests(unittest.TestCase):
                 alter(payload["hosted"][0])
                 self.assertIs(self.statuses(payload)[case], False)
 
+    def test_shortened_aperture_requires_each_cut_and_its_panels(self):
+        from tools.geometry_qa.native import mutation_suite, verify_opening_fault
+
+        _, _, compare, mutations = mutation_suite("assembly")
+        fault = next(m for m in mutations if m.rule == "GEO06")
+
+        def captures(door_end, window_end):
+            hosted = []
+            for axis in ("x", "z"):
+                def point(distance):
+                    return [2 + distance, 3] if axis == "x" else [2, 3 + distance]
+
+                for kind, start, end, sill, top in (("door", .5, door_end, 0, 97),
+                                                     ("window", .65, window_end, 43, 91)):
+                    row = deepcopy(self.payload["hosted"][0])
+                    row.update(axis=axis, case=kind)
+                    row["opening"].update(a=point(start), b=point(end), host_b=point(2), bottom=sill, top=top)
+                    sides = [(0, start, 0, 128), (start, end, top, 128), (end, 2, 0, 128)]
+                    if sill:
+                        sides.insert(1, (start, end, 0, sill))
+                    row["panels"] = [dict(zip(("from", "to", "bottom", "top"), p)) for p in sides]
+                    hosted.append(row)
+            return hosted
+
+        def checks(hosted):
+            rows = compare(dict(self.payload, hosted=hosted), expected_source_revision=self.REVISION)
+            return [r for r in rows if r.case.endswith(("/aperture", "/panels"))
+                    or r.case == "hosted/x/door/support"]
+
+        baseline = captures(1.5, 1.35)
+        control = checks(baseline)
+        self.assertTrue(all(r.status == "PASS" for r in control))
+        faulted = captures(1.48, 1.336)
+        self.assertEqual(verify_opening_fault(fault, control, checks(faulted)), 8)
+        for partial in (faulted[:2] + baseline[2:], baseline[:2] + faulted[2:]):
+            with self.assertRaises(ValueError):
+                verify_opening_fault(fault, control, checks(partial))
+        for case, change in (
+            ("missing end", lambda h: h[2]["opening"].pop("b")),
+            ("height instead of end", lambda h: h[2]["opening"].update(b=[2, 4.5], top=96)),
+            ("offset", lambda h: h[3]["opening"].update(b=[2, 4.33])),
+            ("sill", lambda h: h[3]["panels"][1].update(to=1.33)),
+            ("unrelated", lambda h: h[0].update(support_accepted=False)),
+        ):
+            bad = deepcopy(faulted)
+            change(bad)
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                verify_opening_fault(fault, control, checks(bad))
+
     def test_broken_dining_assembly_and_floating_pan_are_detected(self):
         payload = deepcopy(self.payload)
         payload["dining"][0]["parts"][1]["x"] = 7
