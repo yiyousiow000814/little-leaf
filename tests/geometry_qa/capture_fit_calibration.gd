@@ -181,6 +181,10 @@ func run() -> void:
 			push_error("Could not continue a stored machine order from the prior native process (held=%s)" % held)
 			quit(1)
 			return
+	if not await _ring_comparison(output, revision):
+		push_error("Could not capture the stock cleanup ring and replay controls")
+		quit(1)
+		return
 	var service_game := StoveGame.new()
 	var stove_ok := await _stove_service(service_game, output, revision)
 	await _dispose_game(service_game)
@@ -241,6 +245,124 @@ func _center_camera(art, focus: Vector2) -> void:
 	art.update_projection(false)
 	art.pan_offset += CENTER - art.iso(focus.x, focus.y)
 	art.update_projection()
+
+
+# Diagnostic only: submit the stock painter through the normal retained WorldShape
+# path. Bypass scene composition, not the geometry, painter order or alpha.
+class RingProbe extends "res://scripts/rendering/illustrated_cafe.gd":
+	func _ready() -> void:
+		set_process(false)
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+	func _draw() -> void:
+		pass
+
+	func sample(cleanup, unit: int, tick: int, size: Vector2i) -> bool:
+		tile = Vector2(39, 19.5) * unit
+		ui_scale = float(unit)
+		zoom = 1.0
+		origin = Vector2(size) * 0.5 - Vector2(-2 * tile.x, 11 * tile.y)
+		var center := iso(4.5, 6.5)
+		if center != Vector2(size) * 0.5:return false
+		canvas_stream.begin(self, true)
+		for row in 2:
+			art_transform(Vector2(0, row * size.y))
+			cleanup._ring(self, center, ui_scale * zoom, tick / 60.0)
+		_finish_native_objects()
+		canvas_stream.finish()
+		return _visible_shapes.size() == (72 if tick >= 17 and tick <= 58 else 0)
+
+
+func _ring_view(size: Vector2i) -> SubViewport:
+	var view := SubViewport.new()
+	view.size = Vector2i(size.x, 2 * size.y)
+	view.transparent_bg = true
+	view.disable_3d = true
+	view.msaa_2d = root.msaa_2d
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	# Top: transparent. Bottom: the same polygons against contrasting opaque values.
+	for index in 2:
+		var base := ColorRect.new()
+		base.size = Vector2(size.x * 0.5, size.y)
+		base.position = Vector2(index * base.size.x, size.y)
+		base.color = Color("664937") if index == 0 else Color("e3d1ac")
+		view.add_child(base)
+	return view
+
+
+func _ring_comparison(output: String, revision: String) -> bool:
+	var folder := output.path_join("cleanup-ring")
+	if DirAccess.make_dir_absolute(folder) != OK:return false
+	if root.size != Vector2i(1360, 880) or RenderingServer.get_current_rendering_method() != "gl_compatibility":return false
+	var cleanup = preload("res://scripts/gameplay/cafe_manual_cleanup.gd").new(self)
+	var frames := []
+	for unit in [1, 4]:
+		var size := Vector2i(60, 44) * int(unit)
+		var clear := Rect2i(Vector2i.ZERO, size)
+		var ground := Rect2i(Vector2i(0, size.y), size)
+		var original := _ring_view(size)
+		var emitter := RingProbe.new()
+		original.add_child(emitter)
+		var replay := _ring_view(size)
+		var ink := CanvasItemMaterial.new()
+		ink.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+		var sprites: Array[Sprite2D] = []
+		for row in 2:
+			var sprite := Sprite2D.new()
+			sprite.centered = false
+			sprite.position.y = row * size.y
+			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sprite.material = ink
+			replay.add_child(sprite)
+			sprites.append(sprite)
+		# Bracket the 42 source samples with a clear frame on each side.
+		for tick in range(16, 60):
+			if not emitter.sample(cleanup, unit, tick, size):return false
+			if await _completed_frame(emitter, 0) <= 0:return false
+			var direct := original.get_texture().get_image()
+			if direct == null or direct.get_size() != original.size or direct.get_format() != Image.FORMAT_RGBA8:return false
+			var ring := direct.get_region(clear)
+			var used := ring.get_used_rect()
+			if tick in [16, 59] and used.has_area():return false
+			# At tick 58, alpha can quantize to zero. Keep the actual bytes.
+			if tick >= 17 and tick < 58 and not used.has_area():return false
+			if used.has_area() and not clear.grow(-1).encloses(used):return false
+			var decoded := Image.new()
+			if decoded.load_png_from_buffer(ring.save_png_to_buffer()) != OK or decoded.get_data() != ring.get_data():return false
+			var texture := ImageTexture.create_from_image(decoded)
+			for sprite in sprites:sprite.texture = texture
+			if await _completed_frame(sprites[0], 0) <= 0:return false
+			var pasted := replay.get_texture().get_image()
+			if pasted == null or pasted.get_size() != direct.get_size() or pasted.get_format() != direct.get_format():return false
+			var file := "%dx-%02d.png" % [unit, tick]
+			var path := folder.path_join(file)
+			var pair := Image.create_empty(size.x * 2, size.y * 2, false, Image.FORMAT_RGBA8)
+			pair.blit_rect(direct, Rect2i(Vector2i.ZERO, original.size), Vector2i.ZERO)
+			pair.blit_rect(pasted, Rect2i(Vector2i.ZERO, replay.size), Vector2i(size.x, 0))
+			if pair.save_png(path) != OK:return false
+			frames.append({"file": file, "sha256": FileAccess.get_sha256(path), "tick": tick,
+				"unit": unit, "pivot": [size.x * 0.5, size.y * 0.5],
+				"clear_equal": ring.get_data() == pasted.get_region(clear).get_data(),
+				"ground_equal": direct.get_region(ground).get_data() == pasted.get_region(ground).get_data()})
+			if tick == 32:
+				sprites[0].position.x = 1.0
+				if await _completed_frame(sprites[0], 0) <= 0:return false
+				if replay.get_texture().get_image().get_region(clear).get_data() == ring.get_data():return false
+				sprites[0].position.x = 0.0
+		original.queue_free()
+		replay.queue_free()
+		await process_frame
+	var receipt := FileAccess.open(folder.path_join("observations.json"), FileAccess.WRITE)
+	if receipt == null:return false
+	receipt.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"painter_sha256": FileAccess.get_sha256("res://scripts/gameplay/cafe_manual_cleanup.gd"),
+		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(),
+		"renderer": RenderingServer.get_current_rendering_method(), "viewport": [root.size.x, root.size.y], "msaa_2d": root.msaa_2d,
+		"scope": "Left: stock. Right: premultiplied replay. Top: clear. Bottom: split background. Not gameplay.",
+		"hz": 60, "floor": [4.5, 6.5], "one_pixel_shift_detected": true, "frames": frames}, "  "))
+	receipt.close()
+	return true
 
 
 func _completed_frame(art, prior_frame: int) -> int:
