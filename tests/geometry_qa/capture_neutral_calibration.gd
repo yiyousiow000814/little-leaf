@@ -240,6 +240,10 @@ func run() -> void:
 		push_error("Could not verify the short-landscape Shop")
 		quit(1)
 		return
+	if not await _rail_review(output, revision):
+		push_error("Could not capture the single-category rail")
+		quit(1)
+		return
 	quit()
 
 
@@ -552,3 +556,139 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 	if not model.save(slot):
 		return false
 	return Fit.write_pickup_receipt(folder, revision, slot, frames, [])
+
+
+# The one-label category rail is a separate viewport from the 844 px chooser.
+# Record what the game displays; the interaction regression owns expectations.
+const RAIL_SIZE := Vector2i(960, 390)
+
+
+func _rail_wheel(rail: ScrollContainer, count: int, direction: MouseButton) -> void:
+	var point := rail.get_global_rect().get_center()
+	var move := InputEventMouseMotion.new()
+	move.position = point
+	move.global_position = point
+	root.push_input(move, true)
+	for step in count:
+		for down in [true, false]:
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = direction
+			wheel.position = point
+			wheel.global_position = point
+			wheel.pressed = down
+			root.push_input(wheel, true)
+
+
+func _rail_frame(game, folder: String, stage: String, frames: Array) -> bool:
+	var move := InputEventMouseMotion.new()
+	move.position = Vector2(RAIL_SIZE.x - 2, 100)
+	move.global_position = move.position
+	root.push_input(move, true)
+	await create_timer(1.1 if stage.begins_with("wheel") else 0.3).timeout
+	var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+	var window := DisplayServer.window_get_size(root.get_window_id())
+	var shop = game.compact_ui.shop_ui
+	var rail: Rect2 = shop.category_scroll.get_global_rect()
+	if (frame.is_empty() or window != RAIL_SIZE or root.size != RAIL_SIZE
+			or root.get_visible_rect().size != Vector2(RAIL_SIZE) or not game.editing
+			or shop.category_page_items != 1 or not shop.category_scroll.is_visible_in_tree()):
+		return false
+	var chips := {}
+	var prices := {}
+	for key in game.category_buttons:
+		var button: Button = game.category_buttons[key]
+		var clip := rail.intersection(button.get_global_rect())
+		if button.is_visible_in_tree() and clip.has_area():
+			chips[key] = {"position": _pair(clip.position), "size": _pair(clip.size), "pressed": button.button_pressed}
+	for key in game.catalog_cards:
+		var card: Button = game.catalog_cards[key]
+		if card.is_visible_in_tree() and game.catalog_scroll.get_global_rect().intersects(card.get_global_rect()):
+			prices[key] = game.catalog_prices[key].text
+	frame.merge({"window": [window.x, window.y], "viewport": _pair(root.get_visible_rect().size),
+		"category": game.catalog_category, "chips": chips, "offset": shop.category_scroll.scroll_horizontal,
+		"rail": [_pair(rail.position), _pair(rail.size)], "back_disabled": shop.category_back.disabled,
+		"prices": prices, "preview": game.selected_kind, "coins": game.model.coins})
+	frames.append(frame)
+	return true
+
+
+func _rail_flow(game, folder: String, frames: Array) -> bool:
+	var shop = game.compact_ui.shop_ui
+	var rail: ScrollContainer = shop.category_scroll
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	if not await _rail_frame(game, folder, "tables", frames):
+		return false
+	_rail_wheel(rail, 8, MOUSE_BUTTON_WHEEL_RIGHT)
+	if not await _rail_frame(game, folder, "wheel8", frames):
+		return false
+	# Same attempted Back hit on both arms, even if the button is disabled.
+	await _tap(game, shop.category_back.get_global_rect().get_center())
+	_rail_wheel(rail, 26, MOUSE_BUTTON_WHEEL_RIGHT)
+	if not await _rail_frame(game, folder, "wheel34", frames):
+		return false
+	for category in ["Kitchen", "Drinks", "Cleaning", "Decor"]:
+		await _tap(game, shop.category_more.get_global_rect().get_center())
+		if game.catalog_category != category:
+			return false
+	await _tap(game, game.catalog_cards.plant.get_global_rect().get_center())
+	if game.selected_kind != "plant" or not await _rail_frame(game, folder, "decor", frames):
+		return false
+	for stage in ["reflow", "paging"]:
+		root.size = Vector2i(720, 640)
+		game._update_ui()
+		for tick in 8:
+			await process_frame
+		if shop.category_page_items <= 1 or shop.category_back.disabled:
+			return false
+		if stage == "reflow":
+			_rail_wheel(rail, 5, MOUSE_BUTTON_WHEEL_LEFT)
+			await process_frame
+		else:
+			# Resize during the actual arrow tween, not after _tap's settling delay.
+			for down in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.position = shop.category_back.get_global_rect().get_center()
+				click.global_position = click.position
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.pressed = down
+				root.push_input(click, true)
+			if not shop._product_tween_running(rail):
+				return false
+		root.size = RAIL_SIZE
+		game._update_ui()
+		game.illustration.update_projection()
+		if not await _rail_frame(game, folder, stage, frames):
+			return false
+	return true
+
+
+func _rail_review(output: String, revision: String) -> bool:
+	var folder := output.path_join("single-category")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	seed(532)
+	root.size = RAIL_SIZE
+	await process_frame
+	var game = preload("res://scripts/main.gd").new()
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	game._update_ui()
+	game.illustration.update_projection()
+	for tick in 12:
+		await process_frame
+	var frames := []
+	var valid: bool = game.fresh_start and game.save_writes_suppressed and await _rail_flow(game, folder, frames)
+	await _dispose_game(game)
+	if not valid:
+		push_error("Single-category captures before failure: %s" % JSON.stringify(frames))
+		return false
+	var receipt := FileAccess.open(folder.path_join("rail.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "engine": Engine.get_version_info().string,
+		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "display": DisplayServer.get_name(),
+		"adapter": RenderingServer.get_video_adapter_name(), "seed": 532, "frames": frames}, "  "))
+	receipt.close()
+	return true
