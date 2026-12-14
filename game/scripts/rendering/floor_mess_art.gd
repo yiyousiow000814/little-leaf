@@ -2,6 +2,8 @@ extends RefCounted
 ## Draw litter above its saved ground footprint, which drives cleanup contact.
 const Geometry=preload("res://scripts/rendering/cafe_floor_geometry.gd")
 
+const WATER_INSETS = [.97, 1.0, .76, 1.0, .998, .945, .85, .99, .98, .735, .976, 1.0, .81, .998]
+
 static func _screen(art,point:Vector2)->Vector2:return art.iso(point.x,point.y)
 
 static func _project(art,points:Array)->Array:
@@ -15,16 +17,81 @@ static func draw(art,record:Dictionary):
 	if bool(record.get("floor_spill",false)) and not bool(record.get("spill_cleaned",false)):
 		var remaining=clampf(float(record.get("spill_remaining",1.0)),0,1)
 		if remaining>.001 and not shape.spill_outline.is_empty():
-			# Opacity recedes while the saved perimeter stays fixed, keeping the
-			# mop's near-edge contact coherent throughout the wiping gesture.
-			art.poly(_project(art,shape.spill_outline),Color(.36,.54,.54,.58*remaining))
-			var a:Vector2=shape.spill_outline[2].lerp(shape.center,.56)
-			var b:Vector2=shape.spill_outline[5].lerp(shape.center,.56)
-			art.line(_screen(art,a),_screen(art,b),Color(.85,.93,.87,.8*remaining),1.15*unit)
-			var c:Vector2=shape.spill_outline[10].lerp(shape.center,.38)
-			art.ellipse(_screen(art,c),Vector2(2.3,.8)*unit,Color(.83,.92,.86,.55*remaining))
+			_draw_spill(art, shape, remaining, unit)
 	if str(record.get("trash_owner","none"))!="floor":return
 	for piece in shape.pieces:_draw_dry_piece(art,piece,unit)
+
+static func _draw_spill(art, shape: Dictionary, remaining: float, unit: float) -> void:
+	var outline: Array = shape.spill_outline
+	var points := PackedVector2Array(_project(art, outline))
+	# A wash is made of individually faint layers. Nominate the same saved
+	# silhouette as before, not just the few glints above the hit threshold.
+	if art.has_method("nominate_spill"):
+		var a := _screen(art, outline[2].lerp(shape.center, .56))
+		var b := _screen(art, outline[5].lerp(shape.center, .56))
+		var c := _screen(art, outline[10].lerp(shape.center, .38))
+		art.nominate_spill(points, a, b, c, remaining, unit)
+		return
+
+	# Keep the contact perimeter fixed. The film only changes the way the
+	# existing saved progress transmits the tile and its grout.
+	var center := Vector2.ZERO
+	for point in points:
+		center += point
+	center /= float(points.size())
+	_fill(art, points, Color("44708110"), remaining)
+	var nodes := PackedVector2Array()
+	for i in points.size():
+		var phase := posmod(i + int(shape.seed), 14)
+		nodes.append(center.lerp(points[i], WATER_INSETS[phase]))
+		if phase in [0, 3, 7, 11]:
+			var middle := points[i].lerp(points[(i + 1) % 14], .5)
+			nodes.append(center.lerp(middle, .73 if phase in [0, 7] else .99))
+	var edge := _round_water(nodes)
+	_fill(art, edge, Color("396e821e"), remaining)
+
+	var front := 0
+	var top := 0
+	var left := 0
+	for i in edge.size():
+		if edge[i].y + .06 * edge[i].x > edge[front].y + .06 * edge[front].x:
+			front = i
+		if edge[i].y - .33 * edge[i].x < edge[top].y - .33 * edge[top].x:
+			top = i
+		if edge[i].x - .25 * edge[i].y < edge[left].x - .25 * edge[left].y:
+			left = i
+	# A darker near lip and three tapered reflections, without a sticker outline.
+	_fill(art, _band(edge, center, front, 12, 11, .995, .866), Color("4846331b"), remaining)
+	_fill(art, _band(edge, center, top, 12, 6, .965, .42), Color("f8f6df39"), remaining)
+	_fill(art, _band(edge, center, top, 5, 4, .898, .787), Color("fff9eab3"), remaining)
+	_fill(art, _band(edge, center, left, 4, 3, .92, .80), Color("fff9e29e"), remaining)
+
+
+static func _fill(art, points: PackedVector2Array, tint: Color, remaining: float) -> void:
+	tint.a *= remaining
+	art._retained_fill(points, tint)
+
+
+static func _round_water(nodes: PackedVector2Array) -> PackedVector2Array:
+	var edge := PackedVector2Array()
+	for i in nodes.size():
+		var p := nodes[i]
+		var a := (p + nodes[i - 1]) * .5
+		var b := (p + nodes[(i + 1) % nodes.size()]) * .5
+		for t in [0.0, .333333, .666667]:
+			edge.append(a.lerp(p, t).lerp(p.lerp(b, t), t))
+	return edge
+
+
+static func _band(edge: PackedVector2Array, center: Vector2, anchor: int,
+		before: int, after: int, outer: float, inner: float) -> PackedVector2Array:
+	var band := PackedVector2Array()
+	for i in range(-before, after + 1):
+		band.append(center.lerp(edge[posmod(anchor + i, edge.size())], outer))
+	for i in range(after - 1, -before, -1):
+		var width := sin((i + before) * PI / (before + after))
+		band.append(center.lerp(edge[posmod(anchor + i, edge.size())], lerpf(outer, inner, width * width)))
+	return band
 
 static func _soften(points:Array,cut:float=.18)->Array:
 	# Trim corners within the saved conservative hull; never move a saved piece.

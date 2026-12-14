@@ -59,6 +59,7 @@ class FeedbackPaint extends RefCounted:
   var result:Color=tint.lerp(Color(1.0,.98,.89,tint.a),light)
   result.a*=opacity
   return result
+ func _retained_fill(points,tint):art._retained_fill(points,color(tint))
  func poly(points,tint):art.poly(points,color(tint))
  func line(a:Vector2,b:Vector2,tint,width:float):art.line(a,b,color(tint),width)
  func ellipse(at:Vector2,radius:Vector2,tint):art.ellipse(at,radius,color(tint))
@@ -74,6 +75,11 @@ class HitPaint extends RefCounted:
  func _init(source,screen:Vector2):
   art=source;game=source.game;ui_scale=source.ui_scale;zoom=source.zoom;point=screen
  func iso(x:float,z:float,height=0.0)->Vector2:return art.iso(x,z,height)
+ func nominate_spill(points,a:Vector2,b:Vector2,c:Vector2,remaining:float,unit:float):
+  # Preserve pre-film input coverage and its progress-dependent cutoff.
+  poly(points,Color(.36,.54,.54,.58*remaining))
+  line(a,b,Color(.85,.93,.87,.8*remaining),1.15*unit)
+  ellipse(c,Vector2(2.3,.8)*unit,Color(.83,.92,.86,.55*remaining))
  func opaque(color)->bool:return (color is String or color.a>.2)
  func poly(points,color):
   if opaque(color) and Geometry2D.is_point_in_polygon(point,PackedVector2Array(points)):hit=true

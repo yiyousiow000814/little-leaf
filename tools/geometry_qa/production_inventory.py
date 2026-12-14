@@ -53,7 +53,8 @@ REVIEWED_BLOBS = {
     "game/scripts/rendering/waiter_tablet_art.gd": "aa123dbeb920c2742d6835ffce256a9e6dd18d14",
     "game/scripts/rendering/cafe_sink_wash_art.gd": "eff9d8726fdd4f6f3cdd1465f287e0c8099d361b",
     "game/scripts/rendering/cafe_floor_geometry.gd": "289ba9667563a440e5f0fb37d9efa1e2030d243c",
-    "game/scripts/rendering/floor_mess_art.gd": "0e415dcb020e28f58c82ff69f8745f86e8a139e6",
+    # Same four litter identities and 14-point spill perimeter; revised wet material only.
+    FLOOR_ART: "c02859266ece0c684890aa653a10fc3dce611f54",
     "game/scripts/rendering/environment_greenery.gd": "f3858d2357a331a273ed8044a5a0aa2d93fc62fb",
     "game/scripts/rendering/bus_stop_shelter_art.gd": "9b57c57a154b27db05d282629e594658cb82e04a",
     "game/scripts/rendering/staff_ground_ring.gd": "3116de6e2fc26c08be4841f9127afa2c966add59",

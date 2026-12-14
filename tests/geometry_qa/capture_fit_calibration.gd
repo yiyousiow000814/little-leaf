@@ -188,6 +188,13 @@ func run() -> void:
 		push_error("Could not capture the natural single-stove handoff")
 		quit(1)
 		return
+	var wet := GeneratedMain.new()
+	var wet_ok := await _legacy_spill(wet, output, revision)
+	await _dispose_game(wet)
+	if not wet_ok:
+		push_error("Legacy spill calibration failed")
+		quit(1)
+		return
 	quit()
 
 
@@ -851,5 +858,127 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
 		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
 		"seed": 540, "completion": game.completion, "payments": payments, "frames": frames}, "  ", true, true))
+	file.close()
+	return true
+
+
+# This fixture is already wet on load. The public drop policy stays dry.
+const LEGACY_WATER := "res://tests/fixtures/litter_legacy_spill.json"
+
+
+class OriginalSpill extends "res://scripts/gameplay/cafe_manual_cleanup.gd":
+	const Painter = preload("res://tests/fixtures/litter_art_v6/floor_mess_art.gd")
+
+	func draw_record(art, record: Dictionary):
+		Painter.draw(art, record)
+
+
+func _wet_frame(game: GeneratedMain, folder: String, key: String, frames: Array) -> bool:
+	var art = game.illustration
+	var frame := await _completed_frame(art, 0)
+	if frame <= 0 or game.paused or game.editing:return false
+	var image := root.get_texture().get_image()
+	var path := folder.path_join(key + ".png")
+	if image.get_size() != root.size or image.save_png(path) != OK:return false
+	frames.append({"file": path.get_file(), "draw": frame, "sha256": FileAccess.get_sha256(path),
+		"origin": _pair(art.origin), "tile": _pair(art.tile), "coins": game.model.coins,
+		"remaining": game.floor_tasks.messes.get(1, {}).get("spill_remaining", 0.0)})
+	return true
+
+
+func _legacy_spill(game: GeneratedMain, output: String, revision: String) -> bool:
+	var folder := output.path_join("legacy-spill")
+	if DirAccess.make_dir_absolute(folder) != OK:return false
+	seed(60)
+	root.add_child(game)
+	var art = game.illustration
+	game.set_process(false)
+	art.set_process(false)
+	game.tutorial.set_process(false)
+	game.cafe_intro.finish()
+	game.settings_controls.sfx_enabled = false
+	game.paused = false
+	var tasks = game.floor_tasks
+	if not tasks.messes.is_empty() or tasks.spawn(Vector2i(4, 6), "spill") != -1:return false
+	var codec = preload("res://scripts/persistence/cafe_runtime_codec.gd").new()
+	var saved: Dictionary = codec.decode(JSON.parse_string(FileAccess.get_file_as_string(LEGACY_WATER)).messes)
+	var shape: Dictionary = saved.messes[0].mess_shape
+	var center: Vector2 = shape.center
+	var line: Vector2 = shape.spill_outline[2].lerp(shape.spill_outline[5], .5).lerp(center, .56)
+	var cleanup = game.interaction.manual_cleanup
+	var original := OriginalSpill.new(game)
+	var frames := []
+	var actions := []
+	art.update_projection()
+	# No cleaner works during these fixed-input, unpaused release checks.
+	for scale in [2, 1]:
+		art.zoom = scale / art.ui_scale
+		art.update_projection()
+		game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(center.x, center.y))
+		tasks.restore({})
+		if not await _wet_frame(game, folder, "%dx-dry" % scale, frames):return false
+		if not art.tile.is_equal_approx(Vector2(39, 19.5) * scale):return false
+		tasks.restore(saved)
+		for amount in ([100] if scale == 2 else [100, 50, 30, 24]):
+			tasks.messes[1].spill_remaining = amount * .01
+			for style in ["original", "film"]:
+				game.interaction.manual_cleanup = original if style == "original" else cleanup
+				var key := "%dx-%s-%s" % [scale, amount, style]
+				if not await _wet_frame(game, folder, key, frames):return false
+	for tap in [[24, line, false], [30, center, false], [30, line, true], [50, center, true]]:
+		tasks.restore(saved)
+		tasks.messes[1].spill_remaining = tap[0] * .01
+		cleanup.cancel()
+		cleanup.tick(cleanup.EFFECT_SECONDS + .1)
+		var point: Vector2 = art.iso(tap[1].x, tap[1].y)
+		var wallet: int = game.model.coins
+		if not await _wet_frame(game, folder, "press-%d" % actions.size(), frames):return false
+		var release_result := []
+		for attempt in 2:
+			for side in ["down", "up"]:_pointer(actions, point, side)
+			if cleanup.released != (tap[2] and attempt == 0):return false
+			if await _completed_frame(art, 0) <= 0:return false
+			if tasks.messes.has(1) == tap[2] or game.model.coins != wallet + int(tap[2]):return false
+			release_result.append([tasks.completed, game.model.coins])
+		frames.back().tap = {"point": _pair(point), "first_and_repeat": release_result}
+
+	cleanup.cancel()
+	cleanup.tick(cleanup.EFFECT_SECONDS + .1)
+	tasks.restore(saved)
+	var worker: Dictionary = game.staff_states.filter(func(w):return w.role == "cleaner")[0]
+	var start: int = game.model.coins
+	var ticks := 0
+	for step in 720:
+		game.animation_time += 1.0 / 60.0
+		game._animate_staff(1.0 / 60.0)
+		art.update_motion(1.0 / 60.0)
+		if worker.art_action == "mopping":
+			ticks += 1
+			if ticks in [1, 45, 90]:
+				for style in ["original", "film"]:
+					game.interaction.manual_cleanup = original if style == "original" else cleanup
+					if not await _wet_frame(game, folder, "mop-%d-%s" % [ticks, style], frames):return false
+					frames.back().target = _pair(worker.art_target)
+					frames.back().contact = worker.art_contact
+		if not tasks.messes.has(1):break
+	if ticks != 90 or tasks.completed != 1 or game.model.coins != start or not worker.art_contact:return false
+
+	# A shelf in front must veto a nominated release on the same saved floor.
+	if not game.model.place("bookshelf", 5, 7):return false
+	game._rebuild_furniture()
+	game._update_ui()
+	tasks.restore(saved)
+	var before: int = game.model.coins
+	if not await _wet_frame(game, folder, "covered", frames):return false
+	for side in ["down", "up"]:_pointer(actions, art.iso(center.x, center.y), side)
+	if not cleanup.released:return false
+	if await _completed_frame(art, 0) <= 0:return false
+	if cleanup.released or not tasks.messes.has(1) or game.model.coins != before:return false
+	var file := FileAccess.open(folder.path_join("water.json"), FileAccess.WRITE)
+	if file == null:return false
+	file.store_string(JSON.stringify({"revision": revision, "fixture": FileAccess.get_sha256(FIXTURE),
+		"legacy": FileAccess.get_sha256(LEGACY_WATER), "engine": Engine.get_version_info().string,
+		"adapter": RenderingServer.get_video_adapter_name(), "mop_ticks_60hz": ticks, "frames": frames,
+		"events": actions, "covered_wallet": [before, game.model.coins]}, "  ", true, true))
 	file.close()
 	return true
