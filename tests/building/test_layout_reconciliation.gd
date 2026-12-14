@@ -286,6 +286,19 @@ func check_paused_station(game, name:String, carrying:bool):
  check(worker.art_target_id==-1 and not worker.art_contact and worker.art_action=="idle" and worker.art_payload==payload,name+" releases the removed station without changing the cup")
  game.paused=false
 
+func check_register_turn():
+ var m=load_fixture("payment");var prior=m.items.duplicate(true)
+ var register=m.checkout_register();var cell=Vector2i(register.x,register.z)
+ var guest=m.customers.filter(func(g):return g.phase=="paying")[0]
+ m.begin_decoration_session();var planner=Plan.new()
+ var turn=planner.prepare(m,"register",int(register.id),posmod(int(register.rot)+2,4),cell,[],Plan.Context.DECORATE)
+ check(turn.ok and planner.commit(m,turn),"turn the register during payment")
+ var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ check(plan.ok,"payment survives the register turn")
+ if not plan.ok:return
+ var moved=plan.customers.filter(func(g):return g.id==guest.id)[0]
+ var front=m.workface_cell(m.get_item(int(register.id)))
+ check(moved.phase=="paying" and moved.checkout_cell==front and moved.heading==Vector2(cell-front),"paying guest turns toward the register on the new front")
 func check_prepared_chair_exits():
  var m=load_fixture("table")
  var guests=m.customers.filter(func(guest):return int(guest.chair_id)>0 and int(guest.table_id)>0)
@@ -372,6 +385,7 @@ func run():
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
  for name in ["drink_ready","drink_held"]:
   if fixtures.has(name):check_paused_station(game,name,name=="drink_held")
+ if fixtures.has("payment"):check_register_turn()
  if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  await check_route_reset_after_layout()

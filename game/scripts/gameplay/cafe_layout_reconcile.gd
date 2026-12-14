@@ -99,6 +99,7 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   if not _floor(model,guest.checkout_cell):return false
   if str(guest.phase) in ["checkout_wait","paying"]:
    guest.x=float(guest.checkout_cell.x)+.5;guest.z=float(guest.checkout_cell.y)+.5
+   if old_dir!=direction:guest.heading=Vector2(Vector2i(register.x,register.z)-guest.checkout_cell).normalized()
    guest.mobility={};guest.route=[];guest.route_index=0
  elif bool(guest.seated) and not bool(guest.dismounting):
   if seat_changed or not guest.get("mobility",{}).is_empty():
