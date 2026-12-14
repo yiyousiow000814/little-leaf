@@ -33,7 +33,11 @@ STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.
 TOOLBAR_TEST = "tests/presentation/test_toolbar_help.gd"
-CURRENT_TOOLBAR_TEST_SHA = "1a59fc48d3450ab114fe01fa2c0d78a46aafe4f1b9d96b0357b19aa8d1ff66cd"
+# #604 headless: Help 2353, Storage/UI 1014/1642, Parking 291, Intro 1749.
+# Run 49264560831, attempt 1, test merge bae301318117f24299cb1aa9a903bae394b4f276.
+# Offline nine-shard summary SHA256 a42f89759afcbdba439529e47b8019a83c5942383d8fd40bb3fd47bd2c4681a9.
+# Prior toolbar test SHA256 1a59fc48d3450ab114fe01fa2c0d78a46aafe4f1b9d96b0357b19aa8d1ff66cd; historical capture unchanged.
+CURRENT_TOOLBAR_TEST_SHA = "b2b9c749aa438ef4cb7ad79a29e634ff43aeda0bcae7135a01d02243e9653736"
 CURRENT_STORAGE_TEST_SHA = "fa7035677598bc457e6329d3e088504c65a8ca60d7332d2198f556aba706dde1"
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).

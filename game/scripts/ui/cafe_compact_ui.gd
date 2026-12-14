@@ -779,6 +779,17 @@ func _remove_selected():
  else:game._sell();sync();return
  if ok:game._cancel_selection();game._update_ui();game.illustration.queue_redraw()
  sync()
+func _enter_play_toolbar(event:InputEventKey)->bool:
+ # Only seed an empty keyboard path. Subsequent Tab presses belong to Godot.
+ if event.echo or event.alt_pressed or event.ctrl_pressed or event.meta_pressed:return false
+ if game.editing or game.save_recovery_blocked or game.get_viewport().gui_get_focus_owner()!=null:return false
+ if game.get("tutorial")!=null and game.tutorial.active():return false
+ var controls=hud.layout_host.find_children("*","BaseButton",true,false)
+ if event.shift_pressed:controls.reverse()
+ for button in controls:
+  if not button.is_visible_in_tree() or button.disabled or button.get_focus_mode_with_override()!=Control.FOCUS_ALL:continue
+  button.grab_focus();return button.has_focus()
+ return false
 func handle_input(event:InputEvent)->bool:
  if consume_modal_dismissal(event):return true
  if music_panel!=null and music_panel.handle_input(event):return true
@@ -792,6 +803,7 @@ func handle_input(event:InputEvent)->bool:
  if event is InputEventKey and event.pressed and event.keycode==KEY_TAB:
   if any_open and _help_tab(event):return true
   if game.get("tutorial")!=null and game.tutorial.focus_on_tab(event,any_open):return true
+  if not any_open and _enter_play_toolbar(event):return true
  if not any_open:return false
  if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
   if music_panel!=null and music_panel.panel.visible:music_panel.dismiss()
