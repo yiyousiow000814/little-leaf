@@ -1,6 +1,6 @@
 extends SceneTree
 const AudioDrain = preload("res://tests/fixtures/audio_mixer_drain.gd")
-## Current UI permits physical work-side placement and keeps atomic cancellation.
+## Shop previews and rotation must reserve the work tile without an extra purchase.
 const NoBottom=preload("res://tests/fixtures/no_bottom_notifications.gd")
 const Guide=preload("res://scripts/rendering/cafe_workface_guidance.gd")
 class FixtureMain extends "res://scripts/main.gd":
@@ -30,22 +30,26 @@ func run():
   check(facts.size()==1 and facts[0].cell==front and facts[0].clear,"selection retains actual operational side r"+str(rot))
   game.selected_id=-1;game.selected_kind="plant";game.rotation_step=0;var before=state()
   game.interaction.refresh(game.illustration.iso(front.x+.5,front.y+.5))
-  check(game.interaction.preview_active and game.interaction.drag_valid and game.interaction.drag_footprint_valid,"empty working tile is a physically valid preview r"+str(rot))
+  check(game.interaction.preview_active and not game.interaction.drag_valid and not game.interaction.drag_footprint_valid,"cook tile refuses the purchase preview r"+str(rot))
   check(not game.interaction.drag_active and game.interaction.drag_item_id==-1,"shop preview does not need an active drag r"+str(rot))
   check(state()==before,"hover never commits r"+str(rot))
   key(KEY_ESCAPE);check(state()==before and not game.interaction.preview_active,"Escape revokes preview without saving r"+str(rot))
   game.selected_kind="plant";game.selected_id=-1;game.interaction.refresh(game.illustration.iso(front.x+.5,front.y+.5))
   var coins=m.coins;var saves=game.saves;var dirty_generation=game.platform_dirty_generation;game.interaction._commit_preview()
+  check(state()==before and game.platform_dirty_generation==dirty_generation,"blocked working-side purchase is atomic r"+str(rot))
+  game.interaction.refresh(game.illustration.iso(7.5,5.5));game.interaction._commit_preview()
   check(m.coins==coins-m.price_of("plant") and game.saves==saves and game.platform_dirty_generation>dirty_generation,"real UI purchase charges once and marks progress dirty r"+str(rot))
   var blocker=m.items[-1];game.interaction.cancel();game.interaction._select_item(stove);facts=Guide.describe(game)
-  check(facts.size()==1 and not facts[0].clear,"committed obstruction is still operationally diagnosable r"+str(rot))
+  check(facts.size()==1 and facts[0].clear,"nearby purchase leaves the work tile clear r"+str(rot))
   check(m.remove(int(blocker.id),false),"physical blocker can be removed r"+str(rot));game._rebuild_furniture()
   var next_front=m.workface_cell({"kind":"stove","x":5,"z":4,"rot":posmod(rot+1,4)})
   check(m.place("plant",next_front.x,next_front.y),"next work-side obstruction fixture r"+str(rot));blocker=m.items[-1]
   game._rebuild_furniture();game.interaction._select_item(stove);saves=game.saves;dirty_generation=game.platform_dirty_generation;key(KEY_R)
-  check(int(stove.rot)==posmod(rot+1,4) and game.saves==saves and game.platform_dirty_generation>dirty_generation,"R rotation marks dirty and depends on the stove body, not empty work space r"+str(rot))
-  before=state();key(KEY_ESCAPE);check(state()==before,"post-rotation cancel adds no second save r"+str(rot))
+  check(int(stove.rot)==rot and game.saves==saves and game.platform_dirty_generation==dirty_generation,"R cannot rotate the cook tile into furniture r"+str(rot))
   check(m.remove(int(blocker.id),false),"rotation work-side fixture removed r"+str(rot));game._rebuild_furniture()
+  game.interaction._select_item(stove);dirty_generation=game.platform_dirty_generation;key(KEY_R)
+  check(int(stove.rot)==posmod(rot+1,4) and game.saves==saves and game.platform_dirty_generation>dirty_generation,"R rotates into clear floor and marks dirty r"+str(rot))
+  before=state();key(KEY_ESCAPE);check(state()==before,"post-rotation cancel adds no second save r"+str(rot))
  for size in [Vector2i(390,844),Vector2i(1360,880)]:
   root.size=size;await process_frame;game.illustration.update_projection();var before=state()
   NoBottom.verify(game,check,"physical stove UI "+str(size));check(state()==before,"resize preserves transaction state "+str(size))

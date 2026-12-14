@@ -509,6 +509,8 @@ class RouteTable:
 
 var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
+# Same layout lifetime as navigation, but not a solid or a walking exclusion.
+var _cook_tiles:Dictionary={}
 # Only installed kinds affect a route. Read their live definitions, including
 # replacements and in-place edits, without hashing the entire shop.
 var _installed_kinds:Dictionary={}
@@ -530,7 +532,10 @@ func navigation_cells()->Dictionary:
 	if signature!=_navigation_signature:
 		_navigation_signature=signature
 		_navigation_cells.clear()
+		_cook_tiles.clear()
 		for item in items:
+			var reserved=stove_work_tile(item)
+			if reserved!=Vector2i(-1,-1):_cook_tiles[reserved]=true
 			var bounds=furniture_bounds(item)
 			if bounds.size==Vector2i.ONE:
 				if not _navigation_cells.has(bounds.position):_navigation_cells[bounds.position]=str(item.kind)!="rug"
@@ -584,6 +589,18 @@ func furniture_bounds(item:Dictionary)->Rect2i:
 
 func furniture_cells(item:Dictionary)->Array[Vector2i]:
 	return _bounds_cells(furniture_bounds(item))
+
+# The stove owns an extra finish and furniture clearance, not a solid.
+# Derive it from the same rotated workface as cooking; never persist a
+# second object or add the tile to walking, picking or old save repair.
+func stove_work_tile(item:Dictionary)->Vector2i:
+	return workface_cell(item) if service_kind(item.kind)=="stove" else Vector2i(-1,-1)
+
+func placement_cells(item:Dictionary)->Array[Vector2i]:
+	var result=furniture_cells(item)
+	var tile=stove_work_tile(item)
+	if tile!=Vector2i(-1,-1):result.append(tile)
+	return result
 
 func _bounds_cells(bounds:Rect2i)->Array[Vector2i]:
 	if bounds.size==Vector2i.ONE:return [bounds.position]
@@ -743,16 +760,22 @@ func can_place(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0, 
 	for cell in _bounds_cells(bounds):
 		if not is_floor_owned(cell):
 			return _fail("Buy this plot first" if not parcel_at(cell).is_empty() else "That tile is outside the cafe")
+	var work=stove_work_tile(candidate)
+	if work!=Vector2i(-1,-1) and (work.x<1 or not is_floor_owned(work)):return _fail("Leave a floor tile for the cook")
 	if _split_by_wall(bounds,built_walls):return _fail("A wall crosses this furnishing")
 	var proposed: Array[Dictionary] = []
 	for item in items:
 		if int(item.id)==ignore_id:continue
-		if bounds.intersects(furniture_bounds(item)):return _fail("That tile is occupied")
+		var other=furniture_bounds(item)
+		if bounds.intersects(other):return _fail("That tile is occupied")
+		var reserved=stove_work_tile(item)
+		if reserved!=Vector2i(-1,-1) and (bounds.has_point(reserved) or work==reserved):return _fail("Keep the cook's tile clear")
+		if work!=Vector2i(-1,-1) and other.has_point(work):return _fail("Keep the cook's tile clear")
 		proposed.append(item)
 	proposed.append(candidate)
 	var actor_error:=Checkout.placement_error(self,proposed[-1],proposed,actor_positions) if kind=="register" else _furniture_actor_error([proposed[-1]],proposed,actor_positions)
 	if actor_error!="":return _fail(actor_error)
-	# Entry, walking routes and station workfaces are operational facts.
+	# Entry, walking routes and other station workfaces are operational facts.
 	# They do not change the physical legality of an owned, clear footprint.
 	return true
 
@@ -1850,14 +1873,26 @@ func workface_cell(item: Dictionary) -> Vector2i:
 func bin_service_cells(item: Dictionary, layout=null, query:Dictionary={}) -> Array[Vector2i]:
 	# Open-top bins have no working front. Use the same four cardinal floor
 	# cells at every rotation; walls, solid furniture and ownership still apply.
-	var result: Array[Vector2i]=[]
-	if str(item.get("kind",""))!="bin":return result
-	var proposed: Array[Dictionary]=items if layout==null else layout
+	if str(item.get("kind",""))!="bin":return []
+	return _open_service_sides(item,items if layout==null else layout,query)
+
+func stove_pickup_cells(item:Dictionary,occupied:Variant=null) -> Array[Vector2i]:
+	# The cook owns the rotated workface even between jobs.
+	if service_kind(item.get("kind",""))!="stove":return []
+	if occupied==null:occupied=navigation_cells()
+	return _open_service_sides(item,items,{},occupied)
+
+func _open_service_sides(item:Dictionary,proposed:Array[Dictionary],query:Dictionary,occupied:Variant=null) -> Array[Vector2i]:
+	var result:Array[Vector2i]=[]
 	var base=Vector2i(int(item.x),int(item.z))
 	if not is_floor_owned(base):return result
 	for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
 		var cell:Vector2i=base+direction
-		if _table_side_open_for_query(cell,proposed,query) and not edge_blocked(base,cell):result.append(cell)
+		if occupied!=null:
+			# A pickup cannot borrow another stove's cook tile, even when vacant.
+			if _cook_tiles.has(cell) or cell.x<1 or not is_floor_owned(cell) or occupied.get(cell,false):continue
+		elif not _table_side_open_for_query(cell,proposed,query):continue
+		if not edge_blocked(base,cell):result.append(cell)
 	return result
 
 func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0) -> String:
