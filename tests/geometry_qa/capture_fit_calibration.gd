@@ -159,6 +159,39 @@ func run() -> void:
 	receipt.store_string(JSON.stringify(report, "  "))
 	receipt.close()
 	print("GEOMETRY_QA_FIT_CALIBRATION ", JSON.stringify({"cases": frames.size(), "revision": revision, "scale": same_scale}))
+	await _dispose_game(game)
+	for view in ["wash-release", "wash-normal", "wash-fresh"]:
+		if not await _wash_release(output, revision, view):
+			push_error("Could not capture native dish release: %s" % view)
+			quit(1)
+			return
+	for held in [false, true]:
+		var pickup := PickupGame.new()
+		var valid := await _pickup_move(pickup, output, revision, held)
+		await _dispose_game(pickup)
+		if not valid:
+			push_error("Could not capture paused beverage machine move (held=%s)" % held)
+			quit(1)
+			return
+	for held in [false, true]:
+		var stored := PickupGame.new()
+		var ok := await _reopen_pickup(stored, output, revision, held)
+		await _dispose_game(stored)
+		if not ok:
+			push_error("Could not continue a stored machine order from the prior native process (held=%s)" % held)
+			quit(1)
+			return
+	var service_game := StoveGame.new()
+	var stove_ok := await _stove_service(service_game, output, revision)
+	await _dispose_game(service_game)
+	if not stove_ok:
+		push_error("Could not capture the natural single-stove handoff")
+		quit(1)
+		return
+	quit()
+
+
+func _dispose_game(game: GeneratedMain) -> void:
 	for player in game.audio_players.values():
 		player.stop()
 		player.stream = null
@@ -169,7 +202,6 @@ func run() -> void:
 	game.queue_free()
 	await process_frame
 	await process_frame
-	quit()
 
 
 func _first_item(game: GeneratedMain, kind: String) -> Dictionary:
@@ -280,3 +312,544 @@ func _working_surface(art, item: Dictionary, projected: Vector2) -> Dictionary:
 
 func _pair(point: Vector2) -> Array[float]:
 	return [point.x, point.y]
+
+
+class WashObserver extends "res://scripts/rendering/directional_character_art.gd":
+	var paints: Array[Dictionary] = []
+
+	func draw(artist: Node2D, at: Vector2, species: int, facing_back: bool,
+			walking = false, phase = 0.0, staff = false, side_profile = false, settings: Dictionary = {}):
+		var pose: Dictionary = super.draw(artist, at, species, facing_back, walking, phase, staff, side_profile, settings)
+		if staff and settings.get("role") == "cleaner":
+			paints.append({"action": settings.action, "back": facing_back, "mirror": settings.mirror,
+				"native_target": artist.native_draw_target != null, "wash_pose": not pose.washing_pose.is_empty()})
+		return pose
+
+
+# Seed only the queue and approach. Normal service, contact and drawing own the transition.
+func _wash_fixture(game: GeneratedMain, turn: int, count: int, view: String) -> Dictionary:
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	game.cafe_intro.finish()
+	game.paused = false
+	game.wall_detail = false
+	var sink := _first_item(game, "sink")
+	if sink.is_empty():
+		return {}
+	if sink.rot != turn:
+		if not game.model.move(sink.id, sink.x, sink.z, turn, []):
+			return {}
+		sink = game.model.get_item(sink.id)
+		game._rebuild_furniture()
+	game.model.operating_open = true
+	game._update_people()
+	var cleaners: Array = game.staff_states.filter(func(worker): return worker.role == "cleaner")
+	if cleaners.size() != 1:
+		return {}
+	var cleaner: Dictionary = cleaners[0]
+	for worker in game.staff_states:
+		game._clear_service_job(worker)
+		worker.on_duty = is_same(worker, cleaner)
+		worker.duty_pending = false
+	var face: Vector2i = game.model.workface_cell(sink)
+	if sink.rot != turn or game._service_cell(sink, face) != face:
+		return {}
+	cleaner.pos = game.model.cell_center(face)
+	cleaner.destination = face
+	cleaner.path.clear()
+	cleaner.index = 0
+	cleaner.art_heading = _item_anchor(sink) - cleaner.pos
+	for id in range(1, count + 1):
+		var elapsed: float = game.dishwashing.WASH_SECONDS - 2.0 if id == 1 else 0.0
+		game.dishwashing.dishes[id] = {"id": id, "sink_id": sink.id, "elapsed": elapsed}
+	game.dishwashing.next_id = count + 1
+	if not game.dishwashing.assign(cleaner, game.staff_states.find(cleaner)) or cleaner.station_id != sink.id:
+		return {}
+	if view == "wash-release":
+		_center_camera(game.illustration, (_item_anchor(sink) + cleaner.pos) * 0.5)
+	else:
+		# The neutral 1x camera and the desktop fresh-start framing are distinct.
+		game.illustration.pan_offset = Vector2.ZERO
+		game.illustration.zoom = 1.0
+		game.illustration.update_projection()
+		if view == "wash-fresh":
+			game.illustration.focus_fresh_start()
+	return {"sink": sink, "cleaner": cleaner}
+
+
+func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, frames: Array) -> bool:
+	var view := folder.get_file()
+	var fixture := _wash_fixture(game, turn, count, view)
+	if fixture.is_empty():
+		return false
+	var sink: Dictionary = fixture.sink
+	var worker: Dictionary = fixture.cleaner
+	var observer := WashObserver.new()
+	game.illustration.directional_character = observer
+	const DT := 1.0 / 60.0
+	var closeup := view == "wash-release"
+	var first := 119 if closeup else 118
+	var prior_draw := 0
+	for tick in range(1, 122 if closeup else 123):
+		if not closeup and tick > first:
+			await process_frame
+		game.animation_time += DT
+		game._animate_staff(DT)
+		game.illustration.update_motion(DT)
+		if tick < first:
+			continue
+		observer.paints.clear()
+		var before := Engine.get_frames_drawn()
+		var completed: int
+		if closeup or tick == first:
+			completed = await _completed_frame(game.illustration, before)
+		else:
+			# One native draw per successive service step after the camera has settled.
+			before = prior_draw
+			game.illustration.queue_redraw()
+			await RenderingServer.frame_post_draw
+			completed = Engine.get_frames_drawn()
+		prior_draw = completed
+		var remaining: int = game.dishwashing.count_at(sink.id)
+		var name := "turn-%d-dishes-%d-step-%d.png" % [turn, count, tick]
+		if (completed <= before or observer.paints.is_empty() or game.save_requests != 0
+				or game.dishwashing.completed != int(tick >= 120) or remaining != count - int(tick >= 120)
+				or worker.art_contact != (remaining > 0) or worker.art_target_id != (sink.id if remaining else -1)
+				or (tick == 120 and (worker.job_kind != "" or worker.art_action != ("washing" if remaining else "idle")))
+				or (tick == 121 and remaining and worker.job_dish_id != 2)):
+			push_error("Missing wash transition at %s" % name)
+			return false
+		if not closeup and ((view == "wash-normal" and not is_equal_approx(game.illustration.zoom, 1.0))
+				or (tick > 120 and worker.art_action != ("washing" if remaining else "walking"))):
+			push_error("Wrong service view or follow-through at %s" % name)
+			return false
+		for paint in observer.paints:
+			if not paint.native_target or paint.action != worker.art_action or (tick <= 120 and paint.back != (turn == 0)):
+				push_error("Wrong cleaner paint at %s" % name)
+				return false
+		var path := folder.path_join(name)
+		var image := root.get_texture().get_image()
+		if not is_instance_valid(image) or image.is_empty() or image.get_size() != root.size or image.save_png(path) != OK:
+			return false
+		frames.append({"file": name, "sha256": FileAccess.get_sha256(path), "completed_draw_frame": completed,
+			"turn": turn, "initial_dishes": count, "step_60hz": tick, "remaining": remaining, "sink_id": sink.id,
+			"completed": game.dishwashing.completed, "job": worker.job_kind, "dish": worker.job_dish_id,
+			"action": worker.art_action, "contact": worker.art_contact, "target": worker.art_target_id,
+			"position": _pair(worker.pos), "paints": observer.paints.duplicate(true)})
+		if not closeup:
+			var art = game.illustration
+			frames.back().camera = {"zoom": art.zoom, "ui_scale": art.ui_scale, "tile": _pair(art.tile),
+				"cleaner_pixels": _pair(art.iso(worker.pos.x, worker.pos.y))}
+	return true
+
+
+func _wash_release(output: String, revision: String, view: String) -> bool:
+	var folder := output.path_join(view)
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	var frames := []
+	for setup in [[0, 1], [2, 1], [0, 2]]:
+		seed(574)
+		var game := GeneratedMain.new()
+		var valid := await _wash_case(game, setup[0], setup[1], folder, frames)
+		await _dispose_game(game)
+		if not valid:
+			return false
+	var tree := output.get_base_dir().path_join("source-tree.txt")
+	var receipt := FileAccess.open(folder.path_join("wash.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"source_tree": FileAccess.get_file_as_string(tree).strip_edges() if FileAccess.file_exists(tree) else "UNKNOWN",
+		"main_sha256": FileAccess.get_sha256("res://scripts/main.gd"), "engine": Engine.get_version_info().string,
+		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(),
+		"seed": 574, "viewport": [root.size.x, root.size.y], "frames": frames}, "  "))
+	receipt.close()
+	return true
+
+
+# Same synthetic v17 cafe twice: pause just before pickup or after the waiter takes the cup.
+# Only startup changes. Production viewport input, Apply, service, art and payment stay in charge.
+const PICKUP_SAVE := "res://tests/fixtures/drink-pickup-v17.json"
+const PICKUP_REGION := Rect2i(704, 272, 384, 256)
+const PICKUP_DT := 0.1
+
+
+class PickupGame extends GeneratedMain:
+	var source := PICKUP_SAVE
+
+	func _load_startup():
+		save_writes_suppressed = true
+		fresh_start = false
+		save_recovery_blocked = not model.load_save(source)
+
+
+func _pointer(events: Array, point: Vector2, action: String) -> void:
+	var event
+	if action in ["move", "drag"]:
+		event = InputEventMouseMotion.new()
+	else:
+		event = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = action == "down"
+	event.position = point
+	event.global_position = point
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if action in ["down", "drag"] else 0
+	events.append([action, _pair(point)])
+	root.push_input(event, true)
+
+
+func _click(events: Array, control: Button) -> void:
+	var point := control.get_global_rect().get_center()
+	for action in ["move", "down", "up"]:
+		_pointer(events, point, action)
+
+
+func _pickup_frame(path: String, full: bool, actor, prior: int) -> Dictionary:
+	var done: int
+	if prior < 0:
+		done = await _completed_frame(actor, 0)
+	else:
+		actor.queue_redraw()
+		await RenderingServer.frame_post_draw
+		done = Engine.get_frames_drawn()
+	var image := root.get_texture().get_image()
+	if done <= maxi(prior, 0) or not is_instance_valid(image) or image.is_empty() or image.get_size() != root.size:
+		return {}
+	if not full:
+		image = image.get_region(PICKUP_REGION)
+	if image.save_png(path) != OK:
+		return {}
+	return {"file": path.get_file(), "full": full, "draw": done, "sha256": FileAccess.get_sha256(path)}
+
+
+func _pickup_move(game: PickupGame, output: String, revision: String, held: bool) -> bool:
+	var folder := output.path_join("pickup-held" if held else "pickup-ready")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	seed(540)
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	var model = game.model
+	if (game.save_recovery_blocked or not game.save_writes_suppressed or model.loaded_save_version != 17
+			or game.paused or game.editing or game.cafe_intro.active or model.customers.size() != 1):
+		return false
+	var worker: Dictionary = game.staff_states[1]
+	var order: Dictionary = game.service_guests[1]
+	var payments := []
+	model.meal_completed.connect(func(id, amount): payments.append([id, amount]))
+	for step in (6 if held else 0):
+		game._process(PICKUP_DT)
+	var owner := "staff" if held else "station"
+	var payload := "drink" if held else "none"
+	if (worker.art_action != "collecting_drink" or worker.art_target != Vector2(9.5, 1.5)
+			or worker.art_contact != held or worker.art_payload != payload or order.drink_owner != owner):
+		return false
+	var elapsed: float = worker.job_elapsed
+	var actor = game.illustration
+	var events := []
+	var frames := []
+	var prior := -1
+	var custody := [owner]
+	var source := Vector2.ZERO
+	var target := Vector2.ZERO
+	# Record every 100 ms step in the transition, without moving or zooming the camera.
+	# After the clip continue the same order to one real table delivery and checkout.
+	for tick in 500:
+		if tick < 54:
+			await process_frame
+		match tick:
+			0: _click(events, game.pause_button)
+			8: _click(events, game.edit_button)
+			14:
+				source = actor.iso(9.5, 1.5)
+				target = actor.iso(6.5, 1.5)
+				_pointer(events, source, "move")
+				_pointer(events, source, "down")
+			15: _pointer(events, source.lerp(target, 0.5), "drag")
+			16: _pointer(events, target, "drag")
+			17: _pointer(events, target, "up")
+			23: _click(events, game.edit_button)
+			39: _click(events, game.pause_button)
+		game._process(PICKUP_DT)
+		var station: Dictionary = model.get_item(2)
+		if (game.paused != (tick < 39) or game.editing != (tick >= 8 and tick < 23)
+				or station.is_empty() or station.x != (9 if tick < 17 else 6) or station.z != 1):
+			return false
+		if tick < 39 and (worker.station_id != 2 or worker.job_elapsed != elapsed or worker.art_payload != payload
+				or order.drink_owner != owner or model.coins != 990 or model.served != 0):
+			return false
+		if tick == 39 and (worker.art_target_id != 2 or worker.art_target != Vector2(6.5, 1.5)):
+			return false
+		var delivery: bool = order.drink_owner == "table" and custody.back() != "table"
+		if order.drink_owner != custody.back():
+			custody.append(order.drink_owner)
+		if tick < 54 or delivery or model.served:
+			if tick >= 54:
+				await process_frame
+			actor._process(PICKUP_DT)
+			var full: bool = tick in [0, 19, 31, 40] or tick >= 54
+			var frame := await _pickup_frame(folder.path_join("%03d.png" % tick), full, actor, prior)
+			if frame.is_empty():
+				return false
+			prior = frame.draw
+			frame.merge({"tick": tick, "events": events.size(), "machine": [station.x, station.z],
+				"paused": game.paused, "editing": game.editing, "owner": order.drink_owner,
+				"action": worker.art_action, "target_id": worker.art_target_id, "target": _pair(worker.art_target),
+				"payload": worker.art_payload, "contact": worker.art_contact, "pos": _pair(worker.pos),
+				"zoom": actor.zoom, "pan": _pair(actor.pan_offset), "coins": model.coins, "served": model.served})
+			frames.append(frame)
+		if model.served:
+			break
+	var expected := ["staff", "table", "cleared"] if held else ["station", "staff", "table", "cleared"]
+	if custody != expected or payments != [[1, 200]] or model.total_earned != 200 or model.served != 1:
+		return false
+	var receipt := FileAccess.open(folder.path_join("pickup.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "main_sha256": FileAccess.get_sha256("res://scripts/main.gd"),
+		"fixture_sha256": FileAccess.get_sha256(FIXTURE), "input_sha256": FileAccess.get_sha256(PICKUP_SAVE),
+		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
+		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
+		"region": [PICKUP_REGION.position.x, PICKUP_REGION.position.y, PICKUP_REGION.size.x, PICKUP_REGION.size.y],
+		"step_seconds": PICKUP_DT, "player_save_used": false, "worker": 1, "machine": 2, "payments": payments,
+		"custody": custody, "inputs": events, "frames": frames}, "  "))
+	receipt.close()
+	return true
+
+
+# A disposable checkpoint shared only by the paired native calibration processes.
+static func pickup_slot(revision: String, held: bool) -> String:
+	var data := OS.get_environment("XDG_DATA_HOME")
+	if not data.is_absolute_path() or not "saveguard" in data or not OS.get_user_data_dir().begins_with(data + "/"):
+		return ""
+	return data.path_join("stored-%s-%s.json" % [revision, "held" if held else "ready"])
+
+
+static func write_pickup_receipt(folder: String, revision: String, slot: String, frames: Array, payments: Array) -> bool:
+	var receipt := FileAccess.open(folder.path_join("storage.json"), FileAccess.WRITE)
+	if not receipt:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "main_sha256": FileAccess.get_sha256("res://scripts/main.gd"),
+		"fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"neutral_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"input_sha256": FileAccess.get_sha256(PICKUP_SAVE), "checkpoint_sha256": FileAccess.get_sha256(slot),
+		"process": OS.get_process_id(), "display": DisplayServer.get_name(), "engine": Engine.get_version_info().string,
+		"adapter": RenderingServer.get_video_adapter_name(), "step_seconds": PICKUP_DT, "player_save_used": false,
+		"payments": payments, "frames": frames}, "  "))
+	receipt.close()
+	return true
+
+
+func _reopen_pickup(game: PickupGame, output: String, revision: String, held: bool) -> bool:
+	var folder := output.path_join("reopened-held" if held else "reopened-ready")
+	game.source = pickup_slot(revision, held)
+	var original := FileAccess.get_sha256(game.source)
+	seed(540)
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	var model = game.model
+	if (original.is_empty() or root.size != Vector2i(1360, 880) or game.save_recovery_blocked or not game.save_writes_suppressed
+			or model.loaded_save_version != 17 or game.paused or game.editing or game.cafe_intro.active
+			or model.stored_ids("beverage") != [2] or model.get_item(15).paid_cost != 160 or model.coins != 990
+			or model.served or model.customers.size() != 1 or DirAccess.make_dir_absolute(folder) != OK):
+		return false
+	var worker: Dictionary = game.staff_states[1]
+	var order: Dictionary = game.service_guests[1]
+	if (worker.station_id != 15 or worker.job_token != 1 or worker.art_target_id != 15
+			or order.drink_station_id != 15 or order.drink_target_id != (-1 if held else 15)
+			or order.drink_staff_index != (1 if held else -1) or not is_equal_approx(worker.job_elapsed, 0.6 if held else 0.0)):
+		return false
+	var payments := []
+	model.meal_completed.connect(func(id, amount): payments.append([id, amount]))
+	var custody := []
+	var frames := []
+	var prior := -1
+	var paid := -1
+	for tick in 500:
+		if tick > 0:
+			game._process(PICKUP_DT)
+		var change: bool = custody.is_empty() or custody.back() != order.drink_owner
+		if change:
+			if (order.drink_owner == "staff" and order.drink_staff_index != 1
+					or order.drink_owner == "table" and order.drink_target_id != 6):
+				return false
+			custody.append(order.drink_owner)
+		if model.served and paid < 0:
+			paid = tick
+		if not change and tick != paid and (paid < 0 or tick != paid + 3):
+			continue
+		await process_frame
+		game.illustration._process(PICKUP_DT)
+		var frame := await _pickup_frame(folder.path_join("%03d.png" % tick), true, game.illustration, prior)
+		if frame.is_empty():
+			return false
+		prior = frame.draw
+		frame.merge({"tick": tick, "owner": order.drink_owner, "carrier": order.drink_staff_index,
+			"recipient": order.drink_target_id, "action": worker.art_action, "target": worker.art_target_id,
+			"payload": worker.art_payload, "served": model.served, "coins": model.coins, "wages": model.total_wages_paid})
+		frames.append(frame)
+		# Dish pickup is independent of the register. Keep its real timing, even after payment.
+		if paid >= 0 and tick >= paid + 3 and order.drink_owner == "cleared":
+			break
+	var expected := ["staff", "table", "cleared"] if held else ["station", "staff", "table", "cleared"]
+	return (FileAccess.get_sha256(game.source) == original and custody == expected
+		and payments == [[1, 200]] and model.served == 1 and model.total_earned == 200
+		and model.coins + model.total_wages_paid == 1240 and model.stored_ids("beverage") == [2]
+		and write_pickup_receipt(folder, revision, game.source, frames, payments))
+
+# Follow one normal order. Both painters see the identical frozen simulation,
+# not two separately timed restaurants. The extra gallery has no player data.
+const StoveArt = preload("res://scripts/rendering/asset_stove.gd")
+
+
+class StoveGame extends GeneratedMain:
+	var completion: Array = []
+	# Retained station slots can reuse the original painter callback across
+	# captures. Keep that painter alive for this entire restaurant.
+	var original_furniture := Furniture.new()
+	var fixed_patches := {}
+
+	func _load_startup():
+		super._load_startup()
+		fresh_start = true
+
+	func _finish_stove_meal(worker: Dictionary, record: Dictionary, station: Dictionary):
+		if completion.is_empty():
+			completion = [int(record.guest.id), int(record.token), int(station.id), record.plate_owner, float(worker.job_elapsed)]
+		super._finish_stove_meal(worker, record, station)
+
+
+func _hash_region(data: PackedByteArray) -> PackedByteArray:
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(data)
+	return digest.finish()
+
+
+func _stove_pair(game: StoveGame, folder: String, key: String, frames: Array) -> bool:
+	var art = game.illustration
+	var painter = art.furniture_art
+	if painter != game._stove_art:return false
+	var local_frame := Rect2i(Vector2i(art.iso(8.5, 1.5)) - Vector2i(40, 68), Vector2i(80, 86))
+	var old_pixels: PackedByteArray
+	var control = game.original_furniture
+	control.cache_enabled = painter.cache_enabled
+	var record: Dictionary = game.service_guests[1]
+	var state := JSON.stringify(game._current_service_snapshot(), "", true, true).sha256_text()
+	for style in ["original", "stove-b"]:
+		art.furniture_art = control if style == "original" else painter
+		var completed := await _completed_frame(art, 0)
+		if completed <= 0 or not art.tile.is_equal_approx(Vector2(39, 19.5)):return false
+		var path := folder.path_join(key + "-" + style + ".png")
+		var image := root.get_texture().get_image()
+		if image.get_size() != root.size or image.save_png(path) != OK:return false
+		# Unobstructed material below the pan and on the two neighboring
+		# stations must stay visible. Both painters share the neighbors.
+		var patches := {
+			style: Rect2i(Vector2i(art.iso(8.5, 1.5)) + Vector2i(-13, -5), Vector2i(11, 7)),
+			"machine": Rect2i(Vector2i(art.iso(9.5, 1.5)) + Vector2i(3, -41), Vector2i(14, 15)),
+			"sink": Rect2i(Vector2i(art.iso(10.5, 1.5)) + Vector2i(2, -15), Vector2i(11, 15)),
+		}
+		for slot in patches:
+			var sample := image.get_region(patches[slot]).get_data()
+			if not game.fixed_patches.has(slot):game.fixed_patches[slot] = sample
+			elif sample != game.fixed_patches[slot]:return false
+		var pixels := image.get_region(local_frame).get_data()
+		if style == "original":old_pixels = pixels
+		elif pixels == old_pixels:return false
+		if state != JSON.stringify(game._current_service_snapshot(), "", true, true).sha256_text():return false
+		frames.append({"file": path.get_file(), "sha256": FileAccess.get_sha256(path), "draw": completed,
+			"order": [record.guest.id, record.token], "owner": record.plate_owner, "state": state,
+			"station": record.plate_target_id, "heat": art._stove_heat_state(1), "time": game.animation_time,
+			"paused": game.paused, "stove_region_sha256": _hash_region(pixels).hex_encode(),
+			"foot": _pair(art.iso(8.5, 1.5)), "tile": _pair(art.tile), "chef": game.staff_states[0].art_action})
+	return true
+
+
+func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
+	seed(540)
+	var folder := output.path_join("stove-service")
+	if DirAccess.make_dir_absolute(folder) != OK:return false
+	root.add_child(game)
+	var art = game.illustration
+	game.set_process(false)
+	art.set_process(false)
+	game.tutorial.set_process(false)
+	game.cafe_intro.finish()
+	game.settings_controls.sfx_enabled = false
+	game.paused = false
+	art.pan_offset = Vector2.ZERO
+	art.update_projection()
+	art.zoom = 1.0 / art.ui_scale
+	art.update_projection()
+	if not art.furniture_art is StoveArt or not game.model.set_operating_open(true):return false
+	var stove: Dictionary = game.model.get_item(1)
+	if [stove.kind, stove.x, stove.z, stove.rot] != ["stove", 8, 1, 0]:return false
+
+	var frames: Array = []
+	var payments: Array = []
+	game.model.meal_completed.connect(func(id, amount): payments.append([id, amount]))
+	# Advance the real service to the work interval. Never set a worker's clock.
+	for tick in 800:
+		game._process(.1)
+		if not art._stove_heat_state(1).is_empty():break
+	if art._stove_heat_state(1).is_empty():return false
+	var order: Dictionary = game.service_guests[1]
+	if order.plate_owner != "kitchen" or order.meal_station_id != 1:return false
+	for target in [1.0, 5.8, 44.5]:
+		for tick in 450:
+			var heat: Dictionary = art._stove_heat_state(1)
+			if heat.is_empty():return false
+			if heat.elapsed >= target - .000001:break
+			game._process(.1)
+		if absf(art._stove_heat_state(1).elapsed - target) > .000001:return false
+		if not await _stove_pair(game, folder, "cook-" + str(target), frames):return false
+	for tick in range(1, 38):
+		game._process(1.0 / 60.0)
+		art._update_cooking_motion(1.0 / 60.0)
+		if tick == 27:
+			# Pause at 44.950 s. Only the worker's motion envelope may decay.
+			var clock: float = game.animation_time
+			if absf(art._stove_heat_state(1).elapsed - 44.95) > .000001:return false
+			if not await _stove_pair(game, folder, "pause-running", frames):return false
+			game.pause_button.pressed.emit()
+			if not game.paused:return false
+			for beat in range(1, 21):
+				game._process(1.0 / 60.0)
+				art._update_cooking_motion(1.0 / 60.0)
+				if beat in [1, 20]:
+					if not await _stove_pair(game, folder, "pause-%02d" % beat, frames):return false
+			game.pause_button.pressed.emit()
+			if game.paused or game.animation_time != clock or art.cooking_motion_strength != 0.0:return false
+			if absf(art._stove_heat_state(1).elapsed - 44.95) > .000001:return false
+			if not await _stove_pair(game, folder, "pause-resume", frames):return false
+		if tick < 30:
+			if art._has_stove_output(1) or art._stove_heat_state(1).is_empty():return false
+		else:
+			if not art._has_stove_output(1) or not art._stove_heat_state(1).is_empty():return false
+			if art.furniture_art._rim_index(art, 1) != (tick - 30 if tick < 37 else -1):return false
+		if tick in [5, 6, 19, 29, 30, 36, 37]:
+			if not await _stove_pair(game, folder, "finish-%02d" % tick, frames):return false
+	if game.completion.slice(0, 4) != [1, 1, 1, "kitchen"] or absf(game.completion[4] - 45.0) > .000001:return false
+	for tick in 350:
+		game._process(.1)
+		if order.plate_owner == "staff":break
+	if order.plate_owner != "staff" or art._has_stove_output(1) or order.plate_staff_index < 0:return false
+	if not await _stove_pair(game, folder, "pickup", frames):return false
+	for tick in 1200:
+		game._process(.1)
+		if not payments.is_empty():break
+	if payments != [[1, 200]]:return false
+	var file := FileAccess.open(folder.path_join("service.json"), FileAccess.WRITE)
+	if file == null:return false
+	file.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"main_sha256": FileAccess.get_sha256("res://scripts/main.gd"), "asset_sha256": FileAccess.get_sha256(StoveArt.PACK),
+		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
+		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
+		"seed": 540, "completion": game.completion, "payments": payments, "frames": frames}, "  ", true, true))
+	file.close()
+	return true

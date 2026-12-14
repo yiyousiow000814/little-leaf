@@ -448,6 +448,8 @@ def main():
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     source_args = ["game", "platform", "tests/geometry_qa", "tests/fixtures/role_fixture.gd"]
+    if args.character_anchors:
+        source_args += ["tests/persistence/test_save_log.gd", "tests/fixtures/startup-retry-v15.json"]
     changes = subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=all", "--", *source_args],
         text=True,
@@ -486,6 +488,19 @@ def main():
         if args.character_anchors or args.turnout:
             (project / "geometry_qa_disposable.txt").write_text(revision + "\n", encoding="utf-8")
             command.remove("--headless")
+            if args.character_anchors:
+                # Share only the existing native display, not the anatomy profile or review-start flags.
+                guard = scratch / "log-profile"
+                frame = output / "native-primary.png"
+                log_env = dict(env, LL_LOG_GUARD=guard.as_posix(), LL_LOG_FRAME=frame.as_posix(),
+                               APPDATA=str(guard / "appdata"), XDG_DATA_HOME=str(guard / "data"))
+                witness = _capture(command, output / "native-primary.log", log_env, revision,
+                                   "tests/persistence/test_save_log.gd", "NATIVE_LOG_FRAME ",
+                                   ("--", "--visual-qa", "--skip-intro", "--skip-tutorial", "--capture-native-log"))
+                if (witness["frame_sha256"] != sha256(frame.read_bytes()).hexdigest()
+                        or witness["source_sha256"] != sha256((root / "tests/fixtures/startup-retry-v15.json").read_bytes()).hexdigest()
+                        or witness["main_sha256"] != sha256((root / "game/scripts/main.gd").read_bytes()).hexdigest()):
+                    raise RuntimeError("Native Save Log witness does not match the current input, source or frame")
             if args.turnout:
                 from .turnout import capture_pair
                 capture_pair(command, project, output.resolve(), env, revision, _capture)

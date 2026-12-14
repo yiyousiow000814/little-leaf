@@ -431,8 +431,11 @@ func sync():
  var world_visible=not has_open_popup()
  var narrow=width<650
  earnings.position=Vector2(width-132,164) if narrow else Vector2(maxf(32,game.top_text.get_global_rect().end.x-122),88)
- staff_access.visible=not narrow
- mobile_staff_access.visible=narrow and world_visible
+ # The HUD owns the live Staff button at all widths. A transient hide
+ # drops keyboard focus before the HUD shows the same button again.
+ if hud==null or not is_instance_valid(hud.layout_host):
+  staff_access.visible=not narrow
+  mobile_staff_access.visible=narrow and world_visible
  if is_instance_valid(blockage_button):
   blockage_button.position=Vector2(18,155) if narrow else Vector2(32,116)
   blockage_button.visible=not game.editing and world_visible and not WorkfaceGuidance.blocked_station(game).is_empty()
@@ -792,8 +795,10 @@ func handle_input(event:InputEvent)->bool:
  var any_open=false
  for popup in panels:
   if is_instance_valid(popup) and popup.visible:any_open=true;break
+ if event is InputEventKey and event.pressed and event.keycode==KEY_TAB:
+  if any_open and _help_tab(event):return true
+  if game.get("tutorial")!=null and game.tutorial.focus_on_tab(event,any_open):return true
  if not any_open:return false
- if event is InputEventKey and event.pressed and _help_tab(event):return true
  if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
   if music_panel!=null and music_panel.panel.visible:music_panel.dismiss()
   game.settings_controls.dismiss();pending_wall={};_hide_popups();sync();return true

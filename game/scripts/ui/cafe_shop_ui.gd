@@ -5,6 +5,9 @@ const Illustration=preload("res://scripts/rendering/illustrated_cafe.gd")
 const ThumbnailAtlas=preload("res://scripts/rendering/furniture_static_atlas.gd")
 const ViewportLayout=preload("res://scripts/ui/cafe_viewport_layout.gd")
 const GroundArt=preload("res://scripts/rendering/illustrated_ground.gd")
+# A 44px preview, two 6px gaps, text/price and the original card gutters.
+const COMPACT_CARD_WIDTH=202.0
+const COMPACT_CARD_HEIGHT=58.0
 const DECOR_THUMBNAILS=["plant","lamp","bookshelf","rug","divider"]
 var owner_ref:WeakRef
 var ui:
@@ -25,6 +28,7 @@ var category_back:Button
 var category_picker:Button
 var category_panel:PanelContainer
 var category_panel_buttons={}
+var held_category:Button
 var product_back:Button
 var product_next:Button
 var category_icons={}
@@ -182,6 +186,7 @@ func setup():
  game.tray.add_theme_stylebox_override("panel",StyleBoxEmpty.new());ui.categories.hide()
  category_scroll=ScrollContainer.new();category_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER;category_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root.add_child(category_scroll)
  category_scroll.follow_focus=true;category_row=HBoxContainer.new();category_row.add_theme_constant_override("separation",6);category_scroll.add_child(category_row);category_row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;category_row.alignment=BoxContainer.ALIGNMENT_CENTER;_scroll_skin(category_scroll)
+ category_scroll.gui_input.connect(_category_input)
  var kinds={"Tables":"table_set","Kitchen":"stove","Drinks":"beverage","Cleaning":"sink","Decor":"plant","Build":"counter"}
  for category in game.category_buttons:
   var button:Button=game.category_buttons[category];button.reparent(category_row);_style(button)
@@ -425,7 +430,23 @@ func _setup_category_picker():
  var grid=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",8);grid.add_theme_constant_override("v_separation",8);category_panel.add_child(grid)
  for category in game.category_buttons:
   var button=ui._small_button(category,_pick_category.bind(category),124);_style(button);button.custom_minimum_size=Vector2(124,44);button.add_theme_font_size_override("font_size",13);button.toggle_mode=true;grid.add_child(button);category_panel_buttons[category]=button
+  button.gui_input.connect(_watch_category_press.bind(button))
  category_panel.resized.connect(_position_category_panel)
+ category_panel.hidden.connect(_release_category_press)
+ category_panel.hidden.connect(_restore_category_focus,CONNECT_DEFERRED)
+# A canceled mouse release (also emulated by touch) reaches Window, not the
+# captured button. Watch just that press to unwind HUD motion without a click.
+func _watch_category_press(event:InputEvent,button:Button):
+ if not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed and not event.canceled):return
+ held_category=button
+ var window=game.get_window()
+ if not window.window_input.is_connected(_release_category_press):window.window_input.connect(_release_category_press)
+func _release_category_press(event:InputEvent=null):
+ if held_category==null:return
+ if event!=null and not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed):return
+ game.get_window().window_input.disconnect(_release_category_press)
+ if event==null or event.canceled:ui.hud._press_motion(held_category,false)
+ held_category=null
 func _draw_category_picker_arrow():
  # Draw the indicator directly: bundled Web fonts need not contain U+25BE.
  var font=category_picker.get_theme_font("font")
@@ -437,6 +458,18 @@ func _draw_category_picker_arrow():
 func _toggle_category_picker():
  if category_panel.visible:category_panel.hide();ui.sync();return
  ui._popup_at(category_panel,280);_position_category_panel();ui.sync()
+ # The popup hides the shelf and its focused button. Keep keyboard selection
+ # on the visible categories (Storage has no Build), not the HUD behind it.
+ var choices=category_panel_buttons.values().filter(func(b):return b.is_visible_in_tree() and not b.disabled)
+ for i in choices.size():
+  var button=choices[i]
+  button.focus_previous=button.get_path_to(choices[i-1])
+  button.focus_next=button.get_path_to(choices[(i+1)%choices.size()])
+ if not choices.is_empty():category_panel_buttons.get(game.catalog_category,choices[0]).grab_focus()
+func _restore_category_focus():
+ if not is_instance_valid(category_picker) or not root.is_visible_in_tree() or game.get_viewport().gui_get_focus_owner()!=null:return
+ var target:Button=category_picker if category_picker.visible else game.category_buttons.get(game.catalog_category)
+ if is_instance_valid(target) and target.is_visible_in_tree() and not target.disabled:target.grab_focus()
 func _pick_category(category:String):
  category_panel.hide();game._set_catalog_category(category)
 func _position_category_panel():
@@ -495,7 +528,20 @@ func _layout_product_card(card:Button,width:float,height:float,short_landscape:b
  var status:Label=body.get_child(3);status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  var has_status=status.text!="";status.visible=has_status;var status_height=maxf(16,status.get_combined_minimum_size().y) if has_status else 0.0
  var copy_height=title_height+2+price_height+(2+status_height if has_status else 0)
- if tiny:
+ var compact=short_landscape and is_equal_approx(height,COMPACT_CARD_HEIGHT)
+ var price_width=ceilf(price.get_combined_minimum_size().x)
+ if compact and has_status:
+  # An unavailable item keeps both its name and the full reason, not an ellipsis.
+  var row_y=body_height-price_height
+  _put(image,Rect2(0,0,art_width,row_y-2))
+  _put(title,Rect2(text_x,(row_y-2-title_height)*.5,text_width,title_height))
+  _put(price,Rect2(0,row_y,price_width,price_height))
+  _put(status,Rect2(price_width+6,row_y+(price_height-status_height)*.5,body_width-price_width-6,status_height))
+ elif compact and title.get_combined_minimum_size().x+6+price_width<=text_width:
+  _put(image,Rect2(0,0,art_width,body_height))
+  _put(title,Rect2(text_x,(body_height-title_height)*.5,text_width-price_width-6,title_height))
+  _put(price,Rect2(body_width-price_width,(body_height-price_height)*.5,price_width,price_height))
+ elif tiny and not compact:
   var row_height=maxf(42,price_height+(2+status_height if has_status else 0))
   var block_height=title_height+4+row_height
   var top=maxf(0,(body_height-block_height)*.5)
@@ -523,6 +569,14 @@ func _scroll_to(scroll:ScrollContainer,target:float):
  if scroll!=category_scroll:tween.finished.connect(_product_scroll_finished.bind(scroll))
 func _visible_categories()->Array:
  return game.category_buttons.keys().filter(func(key):return game.category_buttons[key].visible)
+func _category_input(event:InputEvent):
+ # A wheel or horizontal pan must not scroll away the only category
+ # label, nor change the category and discard a pending placement.
+ if category_page_items!=1:return
+ if event is InputEventPanGesture and not is_zero_approx(event.delta.x):
+  category_scroll.accept_event()
+ elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT,MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+  category_scroll.accept_event()
 func _scroll_categories(direction:int):
  # A single visible chip is the shelf's only category label.
  if category_page_items==1:
@@ -537,7 +591,12 @@ func _reveal_category():
  var index=_visible_categories().find(game.catalog_category)
  if index<0:return
  var button:Button=game.category_buttons[game.catalog_category]
- var start=floori(float(index)/category_page_items)*category_page_items*(button.size.x+6)
+ var chip_width=button.size.x
+ if category_page_items==1:
+  # A wider rail may still be tweening; its old HBox widths can outlive reflow.
+  _stop_product_scroll(category_scroll)
+  chip_width=button.custom_minimum_size.x
+ var start=floori(float(index)/category_page_items)*category_page_items*(chip_width+6)
  var bar=category_scroll.get_h_scroll_bar();category_scroll.scroll_horizontal=int(clampf(start,0,maxf(0,bar.max_value-bar.page)))
 func _restore_browse_offset():
  if ui==null:return
@@ -678,9 +737,12 @@ func _product_scroll_ended(scroll:ScrollContainer):
 func _dispose_product_scroll():
  var window=game.get_window()
  if window.focus_exited.is_connected(_cancel_product_contacts):window.focus_exited.disconnect(_cancel_product_contacts)
+ if window.window_input.is_connected(_release_category_press):window.window_input.disconnect(_release_category_press)
+ held_category=null
  for scroll in [game.catalog_scroll,ui.build_scroll]:_stop_product_scroll(scroll)
  product_contacts.clear()
 func _cancel_product_contacts():
+ _release_category_press()
  for scroll in [game.catalog_scroll,ui.build_scroll]:
   product_contacts.erase(scroll.get_instance_id());_stop_product_scroll(scroll);_queue_product_snap(scroll)
 func _queue_product_snap(scroll:ScrollContainer):
@@ -801,7 +863,20 @@ func _layout_catalog(card_w,card_h,short_landscape,owned,kinds):
   if shortfall>0:price_label.add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else Color("93482e"))
   card.accessibility_name=game.model.name_of(kind)
   card.accessibility_description=("Need "+ui.Money.amount(shortfall)+" more coins. Preview available; purchase is blocked.") if shortfall>0 else "Available to place"
-  card.tooltip_text=column.get_child(1).text+" · "+ui.Money.amount(price)+" coins"+(" · need "+ui.Money.amount(shortfall)+" more; preview only" if shortfall>0 else "")
+  var product=ui._product_name(kind)
+  card.tooltip_text=product+" · "+ui.Money.amount(price)+" coins"+(" · need "+ui.Money.amount(shortfall)+" more; preview only" if shortfall>0 else "")
+  var seat=game.model.is_dining_product(kind)
+  if seat or (kind=="beverage" and "brew" in game.ROLE_JOBS.waiter):
+   # Keep the original price, deficit and action controls in their slots.
+   var hint=""
+   if not owned and shortfall==0:
+    var effect="Seats one guest." if seat else "Adds a station where a waiter makes drinks."
+    card.tooltip_text+=" · "+effect
+    card.accessibility_description=effect+" "+ui.Money.amount(price)+" coins. "+card.accessibility_description
+    if card.button_pressed:
+     var compact=short_landscape and is_equal_approx(card_h,COMPACT_CARD_HEIGHT)
+     hint=("\n" if compact else (" · " if seat else " "))+("1 seat" if seat else "by a waiter")
+   column.get_child(1).text=product+hint
   card.disabled=game.save_recovery_blocked
   if owned:
    affordability_labels[kind].text=""
@@ -855,18 +930,24 @@ func sync(width:float):
  var owned=game.catalog_mode=="Storage"
  var compact_source=short_landscape or w<358.0
  var source_width=112.0 if short_landscape else (128.0 if compact_source else 170.0)
- # Only the minimum supported short Shop lane needs its measured compact picker.
- # Storage and the accepted desktop/portrait/844px arrangements stay unchanged.
- var tight_shop=not owned and short_landscape and available_width<600.0
+ # Keep the stacked fallback when even one horizontal card would be too narrow.
+ var tight_shop=not owned and short_landscape and available_width<844.0
+ var compact_prices=short_landscape and not owned and available_width>=640.0 and game.catalog_category!="Build"
  var category_count=game.category_buttons.values().filter(func(button):return button.visible).size()
- var picker_landscape=(short_landscape and available_width<700.0) or w-64-source_width-12<216
+ # Keep the arrow rail only if its margins and controls still leave two whole cards.
+ var product_gap=_active_products().get_child(0).get_theme_constant("separation")
+ var rail_space=w-64-source_width-12-52-64-112
+ var picker_landscape=(short_landscape and rail_space-_short_landscape_chip_width()<2*COMPACT_CARD_WIDTH+product_gap) or w-64-source_width-12<216
  var title_height=ceilf(ui.hud.font_bold.get_height(13))
  var price_height=maxf(24,ceilf(ui.hud.font_bold.get_height(18)))
  var status_height=maxf(16,ceilf(ui.hud.font_bold.get_height(13 if short_landscape else 11)))
  var copy_height=title_height+4+maxf(42,price_height+2+status_height)+8
  if not narrow and not short_landscape:copy_height=title_height*2+2+price_height+2+status_height+8
  stock_badge_height=maxf(20,ceilf(ui.hud.font_bold.get_height(14)))
- var geometry=_shelf_geometry(view,available_width,52.0+stock_badge_height if owned else copy_height)
+ var content_height=52.0+stock_badge_height if owned else copy_height
+ if compact_prices:content_height=COMPACT_CARD_HEIGHT
+ if owned and short_landscape and game.catalog_products.is_empty():content_height=44.0
+ var geometry=_shelf_geometry(view,available_width,content_height)
  h=geometry.height
  var header_y=float(geometry.header_y)
  root.custom_minimum_size=Vector2(w,h);root.size=Vector2(w,h);root.position=Vector2.ZERO
@@ -885,9 +966,15 @@ func sync(width:float):
  var repair_width=0.0
  var tail=repair_width+8 if repair_width>0 else 0.0
  var category_margin=26.0 if tight_shop else 32.0
- var category_start=category_margin+source_width+12.0
+ var picker_gap=6.0 if short_landscape and picker_landscape else 12.0
+ var category_start=category_margin+source_width+picker_gap
  var minimum_chip=100.0 if narrow else 112.0
  var categories_overflow=short_landscape or category_count*minimum_chip+maxi(0,category_count-1)*6>w-category_start-category_margin-tail
+ # Only transfer focus when reflow removes its category control. Products keep their focus.
+ if category_picker.visible!=picker_landscape and game.editing and not nested:
+  var focused=game.get_viewport().gui_get_focus_owner()
+  if focused!=null and (focused in [category_picker,category_back,category_more] or category_scroll.is_ancestor_of(focused)):
+   _restore_category_focus.call_deferred()
  category_more.visible=categories_overflow and not picker_landscape;category_back.visible=categories_overflow and not picker_landscape;category_scroll.visible=not picker_landscape
  category_picker.visible=picker_landscape;category_picker.text=game.catalog_category+"   "
  if not picker_landscape or not game.editing:category_panel.hide()
@@ -949,13 +1036,12 @@ func sync(width:float):
  if parking_card.visible:count+=1
  if game.catalog_category=="Build":count=_visible_build_keys().size()
  var card_w=88.0 if owned else (_short_landscape_card_width() if short_landscape else (168.0 if tiny else 200.0))
+ if compact_prices:card_w=maxf(COMPACT_CARD_WIDTH,card_w)
  var margin=category_margin
- var picker_gap=6.0 if tight_shop else 12.0
  var product_left=category_x+category_width+(picker_gap if picker_landscape else 64) if short_landscape else float(margin)
  if nested and short_landscape:product_left=heading_x+heading_width+12 if tiles_heading.visible or (hide_objects_button.visible and not stacked_inspection) else category_margin+back_width+12
  var product_right=w-margin-tail if short_landscape else w-margin
  var product_width=product_right-product_left
- var product_gap=_active_products().get_child(0).get_theme_constant("separation")
  var content_width=count*card_w+maxi(0,count-1)*product_gap
  var arrows=content_width>product_width
  var side=(50 if tight_shop else (56 if narrow or short_landscape else 48)) if arrows else 0
@@ -966,6 +1052,7 @@ func sync(width:float):
   # or the 44px arrow targets for a sliver of a neighbouring product.
   next_page_items=maxi(1,floori((shelf_width+product_gap)/(card_w+product_gap)))
   card_w=floori((shelf_width-product_gap*(next_page_items-1))/next_page_items)
+  if compact_prices:card_w=minf(card_w,224.0)
   if owned:card_w=minf(card_w,96.0) # Never stretch icon-only stock into text-card width.
   shelf_width=card_w*next_page_items+product_gap*(next_page_items-1)
  var next_key=str([game.catalog_mode,count,game.catalog_category,build_page,narrow,short_landscape,card_w,shelf_width])

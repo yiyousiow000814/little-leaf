@@ -60,13 +60,14 @@ class MailNativeReviewTests(unittest.TestCase):
         # Current compact UI is separately headless-tested by Toolbar Help and Support Mail.
         # ee10954 decor naming on Windows. See current_main_review_receipt.
         # Prior compact UI SHA256 e10792973b90a4c273f96798a7ebdd25045579592093c54a987bb10c74d5e009.
-        # #576 entrance hint: 23dddc7b, run 49049739080 attempt 1, engine
-        # shards 2/3/7/8. Toolbar Help/mobile 2348/4046, Mail claim/render/UI
-        # 17/75/149 and placement UI 117. This is headless evidence only.
-        # Previous compact UI SHA256 b0de30b0a19a47ead53003cc297d60a8af6e845dfdafc4f6a447483c3fc102e5.
+        # #583 tutorial keyboard entry: bb7e8071c5bf164e7d6a9b6f194fac4d58d30259, same-tree PR build.
+        # https://github.com/yiyousiow000814/little-leaf/actions/runs/49073978280 (attempt 1)
+        # Toolbar Help 2348, Support Mail 17/75/149, tutorial 355; headless, not new visuals.
+        # Merged native summary SHA256 2da0d567c65383e06dbcd01ba3f6c21ec4a4b935c503e231ce80f8448335e139.
+        # Prior compact UI SHA256 b0de30b0a19a47ead53003cc297d60a8af6e845dfdafc4f6a447483c3fc102e5.
         # The original Mail capture remains pinned below.
         current_layout = {
-            "game/scripts/ui/cafe_compact_ui.gd": "d0266564946f9b0bab71a6259f3df7beff5bca906db46246ae0301666aab95e4",
+            "game/scripts/ui/cafe_compact_ui.gd": "a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
         }

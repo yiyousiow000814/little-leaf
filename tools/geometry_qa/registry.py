@@ -205,7 +205,7 @@ def discover(root: Path, tracked_paths):
         parts = candidate.parts
         if parts[:2] == ("game", "assets") and len(parts) >= 4:
             if parts[2] not in {"audio", "branding", "cache", "fonts", "ui"} and candidate.suffix.lower() in {
-                ".svg", ".png", ".webp", ".jpg", ".jpeg", ".glb", ".gltf", ".tscn", ".tres", ".res",
+                ".svg", ".png", ".webp", ".jpg", ".jpeg", ".glb", ".gltf", ".tscn", ".tres", ".res", ".frames",
             }:
                 candidate_source("resource", path.removeprefix("game/assets/"), path, asset_sources.resource)
     return tuple(sorted(assets.values(), key=lambda asset: asset.id)), tuple(issues)
