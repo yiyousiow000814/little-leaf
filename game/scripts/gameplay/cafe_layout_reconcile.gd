@@ -114,11 +114,21 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   if model._layout_motion_geometry_error([guest],model.items,model.built_walls,model.owned_parcels,model.wall_attachments)!="":return false
  if str(guest.phase) in ["arriving","leaving","checkout_walk"]:
   var needs_route=seat_changed or checkout_changed or position_changed;var prior=Vector2(float(guest.x),float(guest.z))
+  # A sealed start still belongs to the existing egress checks, not a new hold.
+  var start=Vector2i(prior.floor());var obstructed=false
   for index in range(int(guest.route_index),guest.route.size()):
    if model.segment_blocked(prior,guest.route[index]):needs_route=true;break
    prior=guest.route[index]
-  if needs_route:
+   var cell:=Vector2i(prior.floor())
+   if not reachable.has(start) or reachable.has(cell) or not model.is_floor_owned(cell):continue
+   # An arrival deliberately finishes on its own chair, not on walkable floor.
+   if guest.phase=="arriving" and index==guest.route.size()-1 and cell==Vector2i(seat.x,seat.z):continue
+   if not model._walkable(cell):obstructed=true;break
+  if needs_route or obstructed:
    if not model.reroute_guest(guest):return false
+   # Keep the current subcell progress when the new first leg is already under way.
+   if obstructed and guest.route.size()>1 and guest.route[0]==model.cell_center(start):
+    if Geometry2D.get_closest_point_to_segment(position,guest.route[0],guest.route[1])==position:guest.route_index=1
    guest.elapsed=old.elapsed;guest.duration=old.duration
  return true
 static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,loads:Dictionary,reserved:Dictionary,reachable:Dictionary,only_survivors:bool)->Dictionary:
