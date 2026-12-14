@@ -719,6 +719,13 @@ class StoveGame extends GeneratedMain:
 		super._finish_stove_meal(worker, record, station)
 
 
+func _hash_region(data: PackedByteArray) -> PackedByteArray:
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(data)
+	return digest.finish()
+
+
 func _stove_pair(game: StoveGame, folder: String, key: String, frames: Array) -> bool:
 	var art = game.illustration
 	var painter = art.furniture_art
@@ -743,6 +750,7 @@ func _stove_pair(game: StoveGame, folder: String, key: String, frames: Array) ->
 		frames.append({"file": path.get_file(), "sha256": FileAccess.get_sha256(path), "draw": completed,
 			"order": [record.guest.id, record.token], "owner": record.plate_owner, "state": state,
 			"station": record.plate_target_id, "heat": art._stove_heat_state(1), "time": game.animation_time,
+			"paused": game.paused, "stove_region_sha256": _hash_region(pixels).hex_encode(),
 			"foot": _pair(art.iso(8.5, 1.5)), "tile": _pair(art.tile), "chef": game.staff_states[0].art_action})
 	return true
 
@@ -787,6 +795,23 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 		if not await _stove_pair(game, folder, "cook-" + str(target), frames):return false
 	for tick in range(1, 38):
 		game._process(1.0 / 60.0)
+		art._update_cooking_motion(1.0 / 60.0)
+		if tick == 27:
+			# Pause at 44.950 s. Only the worker's motion envelope may decay.
+			var clock: float = game.animation_time
+			if absf(art._stove_heat_state(1).elapsed - 44.95) > .000001:return false
+			if not await _stove_pair(game, folder, "pause-running", frames):return false
+			game.pause_button.pressed.emit()
+			if not game.paused:return false
+			for beat in range(1, 21):
+				game._process(1.0 / 60.0)
+				art._update_cooking_motion(1.0 / 60.0)
+				if beat in [1, 20]:
+					if not await _stove_pair(game, folder, "pause-%02d" % beat, frames):return false
+			game.pause_button.pressed.emit()
+			if game.paused or game.animation_time != clock or art.cooking_motion_strength != 0.0:return false
+			if absf(art._stove_heat_state(1).elapsed - 44.95) > .000001:return false
+			if not await _stove_pair(game, folder, "pause-resume", frames):return false
 		if tick < 30:
 			if art._has_stove_output(1) or art._stove_heat_state(1).is_empty():return false
 		else:

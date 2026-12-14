@@ -36,6 +36,23 @@ func check_stove_frames(art,chef):
    check(reader.ids.size()==(1+int(turn in [0,3])+(1 if sample[0]>=44.6 else (3 if sample[0]==0 else 4))),"no overlay duplication")
    var reach=Furniture.stove_handle_points(turn)[1]+art._stove_vessel_motion(chef.station_id).pot
    check(reader.points.size()==1 and reader.points[0].distance_to(reach)<.001,"one aligned grip")
+  # The pause fade must not restart a lid pop or rewind the terminal clip.
+  var strength=art.cooking_motion_strength
+  for probe in [[352.0/60.0,"vent-05"],[2678.0/60.0,"heat-02"],[44.95,"heat-21"]]:
+   chef.job_elapsed=probe[0]
+   for weight in [1.0,14.0/15.0,0.0,1.0/15.0]:
+    art.cooking_motion_strength=weight
+    reader.ids.clear();reader.points.clear()
+    reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
+    check(key+probe[1] in reader.ids,"paused frame must not rewind")
+    var target=Furniture.stove_handle_points(turn)[1]+art._stove_vessel_motion(chef.station_id).pot
+    check(reader.points.size()==1 and reader.points[0].distance_to(target)<.5,"paused hand stays within grip tolerance")
+  art.game.set_meta("hud_reduce_motion",true)
+  reader.ids.clear();reader.points.clear()
+  reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
+  check(key+"lid" in reader.ids and key+"ports" in reader.ids,"explicit reduced motion stays static")
+  art.game.remove_meta("hud_reduce_motion")
+  art.cooking_motion_strength=strength
  chef.job_elapsed=saved
 
 func _initialize():run.call_deferred()

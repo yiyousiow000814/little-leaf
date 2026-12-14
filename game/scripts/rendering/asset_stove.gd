@@ -98,10 +98,11 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		layers = base.idle.sample(0.0)
 	elif heat.is_empty():
 		layers = base.held_unlit.sample(0.0) if artist._stove_vessel_motion(id).get("visible", true) else base.idle.sample(0.0)
-	elif heat.strength <= 0.0:
+	elif artist._cooking_reduced_motion():
 		layers = base.steady.sample(0.0)
-	elif heat.remaining <= END_FRAMES / HZ + .000001 and heat.strength >= 1.0:
-		# Each terminal frame already includes the pan offset, steam and flame.
+	elif heat.remaining <= END_FRAMES / HZ + .000001:
+		# A pause fades the worker but does not rewind this composed lid/flame
+		# sequence. Its pan offset is already baked at the signed grip point.
 		var k := clampi(END_FRAMES - ceili(heat.remaining * HZ - .000001), 0, END_FRAMES - 1)
 		layers = base.last24.sample((k + .5) / END_FRAMES)
 	else:
