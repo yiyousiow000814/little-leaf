@@ -20,10 +20,12 @@ class ProductionInventoryTests(unittest.TestCase):
     def setUp(self):
         override = os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE")
         self.root = Path(override) if override else Path(__file__).resolve().parents[2]
+        self.historical = bool(override)
         if not (self.root / inventory.SHELTER).is_file():
             if override:
                 self.fail(f"Missing inventory source in {self.root}")
             self.skipTest("Use a full Git checkout or LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE.")
+        self.no_mat = inventory._extension_sources(self.root) == inventory.NO_MAT_BLOBS
 
     def test_reviewed_checkout_contains_the_active_procedural_families(self):
         rows, issues = inventory.discover(self.root)
@@ -33,9 +35,10 @@ class ProductionInventoryTests(unittest.TestCase):
             ("container", "stove_pan_lid"), ("building", "starter_cafe_shell"),
             ("building", "bus_stop_shelter"), ("apparel", "chef_toque"),
             ("vehicle", "road_car"), ("vehicle", "street_bus"), ("effect", "sink_water_stream"),
-            ("surface", "entrance_mat"), ("scenery", "planting_flowers"),
+            ("scenery", "planting_flowers"),
             ("debris", "crumbs"), ("scenery", "planting_fern"), ("surface", "parking_driveway_crossing"),
         } <= keys)
+        self.assertEqual(("surface", "entrance_mat") in keys, self.historical and not self.no_mat)
         self.assertTrue({("food", "stove_pan_food"), ("utensil", "cooking_spatula")}.isdisjoint(keys))
         self.assertTrue(all((self.root / path).is_file() and properties["producer"] for _, _, path, properties in rows))
         self.assertTrue(all("dimensions" not in properties for _, _, _, properties in rows))
@@ -88,8 +91,21 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_disconnected_garden_and_mat_lose_only_their_own_identities(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, (inventory.NEIGHBORHOOD, inventory.GREENERY,
-                                           inventory.VIEW, inventory.OPENINGS))
+            sources = (inventory.NEIGHBORHOOD, inventory.GREENERY, inventory.VIEW, inventory.OPENINGS)
+            if self.no_mat:
+                sources = set(inventory.REVIEWED_BLOBS) | set(inventory.SLOT_BLOBS)
+            _copy_sources(self.root, root, sources)
+            if self.no_mat:
+                # Restore the exact old bytes before exercising its missing-call fault.
+                source = root / inventory.VIEW
+                rugs = b"\t_draw_ground_rugs(render_items)"
+                old = (b"\t# Exterior mats are ground art. A player's own rug can cover them.\n"
+                       b"\tfor opening in openings:OpeningArt.entrance_mat(self,opening)\n")
+                source.write_bytes(source.read_bytes().replace(rugs, old + rugs))
+                self.assertEqual(inventory._extension_sources(root), inventory.SLOT_BLOBS)
+                before, alerts = inventory.discover(root)
+                self.assertEqual(alerts, ())
+                self.assertIn(("surface", "entrance_mat"), {row[:2] for row in before})
             for source, token in ((inventory.NEIGHBORHOOD, b"for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])"),
                                   (inventory.VIEW, b"OpeningArt.entrance_mat(self,opening)")):
                 path = root / source
@@ -105,22 +121,25 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertTrue(any("mat painter" in issue for issue in issues))
 
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
-        if os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE") and (
-            inventory._blob_id((self.root / inventory.VIEW).read_bytes()) != inventory.SLOT_BLOBS[inventory.VIEW]
+        if self.historical and inventory._blob_id((self.root / inventory.VIEW).read_bytes()) not in (
+            inventory.SLOT_BLOBS[inventory.VIEW], inventory.NO_MAT_BLOBS[inventory.VIEW],
         ):
             self.skipTest("Historical inventory without stable painter slots.")
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
         revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in inventory.SLOT_BLOBS}
-        self.assertEqual(revisions, {inventory.SLOT_REVISION})
+        self.assertEqual(revisions, {inventory.NO_MAT_REVISION if self.no_mat else inventory.SLOT_REVISION})
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, inventory.SLOT_BLOBS)
+            _copy_sources(self.root, root, set(inventory.REVIEWED_BLOBS) | set(inventory.SLOT_BLOBS))
             for path in inventory.SLOT_BLOBS:
                 source = root / path
                 original = source.read_bytes()
                 source.write_bytes(original + b"# unreviewed change\\n")
                 self.assertFalse(inventory._extension_sources(root), path)
+                if self.no_mat:
+                    _, alerts = inventory.discover(root)
+                    self.assertTrue(any("mat painter" in issue for issue in alerts), path)
                 source.write_bytes(original)
 
     def test_menu_review_is_bound_to_each_producer(self):

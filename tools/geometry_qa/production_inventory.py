@@ -88,13 +88,18 @@ EXTENSION_BLOBS = {
 SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
 SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
 
+# Only the live storefront mat was retired. Keep the complete slot family
+# pinned, including its historical variant and the separate replay painter.
+NO_MAT_BLOBS = SLOT_BLOBS | {VIEW: "bdfd13f517db5a3592b0310fd7dbf962b7ac07b6"}
+NO_MAT_REVISION = "git-blob:" + NO_MAT_BLOBS[VIEW]
+
 
 def _extension_sources(root):
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
+    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS, NO_MAT_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw
@@ -188,6 +193,8 @@ def _metadata(symbol, **facts):
 def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     """Return (asset rows, omissions to review) for procedural geometry."""
     extended = _extension_sources(root)
+    no_mat = extended == NO_MAT_BLOBS
+    revision = SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
     reviewed = REVIEWED_BLOBS | extended
     records = {}
     issues = []
@@ -199,7 +206,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
+            facts["reviewed_revision"] = NO_MAT_REVISION if no_mat else revision
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
@@ -243,11 +250,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             else:
                 issues.append(f"{path}::{symbol}: procedure for {category}:{identity} changed or is missing")
 
-    _add_variants(texts, issues, register)
+    _add_variants(texts, issues, register, no_mat)
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
-def _add_variants(texts, issues, register):
+def _add_variants(texts, issues, register, no_mat):
     if GREENERY in texts:
         producer = _procedure(texts[GREENERY], "_init")
         kinds = re.findall(r"(?m)^\t+pockets\.append\(([a-z_]+)\)$", producer)
@@ -281,7 +288,12 @@ def _add_variants(texts, issues, register):
 
     if OPENINGS in texts and VIEW in texts:
         mat = _procedure(texts[OPENINGS], "entrance_mat")
-        if ("OpeningArt.entrance_mat(self,opening)" in _procedure(texts[VIEW], "_draw")
+        draw = _procedure(texts[VIEW], "_draw")
+        if no_mat:
+            if ("OpeningArt.entrance_mat(" in draw or "OpeningArt.threshold(self,opening)" not in draw
+                    or "_draw_ground_rugs(render_items)" not in draw):
+                issues.append(f"{VIEW}: expected only automatic mat removal; review doorway and rug bindings")
+        elif ("OpeningArt.entrance_mat(self,opening)" in draw
                 and "is_storefront_door(opening)" in mat and "quad(view," in mat):
             register("surface", "entrance_mat", OPENINGS, "entrance_mat", instance_source=VIEW)
         else:
