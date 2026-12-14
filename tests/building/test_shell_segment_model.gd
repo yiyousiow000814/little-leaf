@@ -30,7 +30,7 @@ func same_json_value(a,b)->bool:
    if not same_json_value(a[index],b[index]):return false
   return true
  return a==b
-func snapshot(m)->String:return same([m.coins,m.revision,m.built_walls,m.wall_attachments,m._next_wall_id,m._next_attachment_id,m.items,m.owned_parcels,m._legacy_building_original])
+func snapshot(m)->String:return same([m.coins,m.revision,m.built_walls,m.wall_attachments,m._next_wall_id,m._next_attachment_id,m.items,m.owned_parcels,m._legacy_building_original.hex_encode()])
 func write(name:String,data:Dictionary)->String:
  var path="user://"+name+".json";var f=FileAccess.open(path,FileAccess.WRITE);f.store_string(JSON.stringify(data));f.close();return path
 func records(model)->Dictionary:
@@ -48,12 +48,18 @@ func checked_legacy(raw:Dictionary)->Dictionary:
  return Model.new()._validate_saved_walls(raw,raw.owned_parcels)
 func project(checked:Dictionary,attachments:Array)->Dictionary:
  return BuildingEdges.project_validated_legacy(checked.shell_products,checked.shell_segment_products,checked.walls,attachments)
-func check_original(model,path:String,original:String,label:String):
- check(FileAccess.get_file_as_string(path)==original and FileAccess.get_sha256(path)==original.sha256_text(),label+" import bytes unchanged")
+func original_digest(original:PackedByteArray)->String:
+ var hash_context=HashingContext.new()
+ hash_context.start(HashingContext.HASH_SHA256)
+ hash_context.update(original)
+ return hash_context.finish().hex_encode()
+func check_original(model,path:String,original:PackedByteArray,label:String):
+ check(FileAccess.get_file_as_bytes(path)==original and FileAccess.get_sha256(path)==original_digest(original),label+" import bytes unchanged")
  check(model._legacy_building_original==original,label+" exact source roots, aliases and receipts retained as provenance")
-func check_archive(path:String,original:String,label:String):
- var archive=path+".pre-grid-"+original.sha256_text()+".json"
- check(FileAccess.get_file_as_string(archive)==original and FileAccess.get_sha256(archive)==original.sha256_text(),label+" complete original recovery bytes retained")
+func check_archive(path:String,original:PackedByteArray,label:String):
+ var digest=original_digest(original)
+ var archive=path+".pre-grid-"+digest+".json"
+ check(FileAccess.get_file_as_bytes(archive)==original and FileAccess.get_sha256(archive)==digest,label+" complete original recovery bytes retained")
 func check_modern(path:String,label:String):
  var data=JSON.parse_string(FileAccess.get_file_as_string(path))
  check(data.version==15 and data.building_format==Codec.FORMAT and data.wall_format==Codec.WALL_FORMAT and data.wall_attachment_format==Codec.ATTACHMENT_FORMAT,label+" outer v15 retained and current wall format guarded")
@@ -136,7 +142,7 @@ func projection_edge_cases(base:Dictionary):
  var moved_raw=base.duplicate(true);moved_raw.shell_segment_products["shell:west#5"].removed=true
  moved_raw.built_walls=[{"id":1,"axis":"x","x":2,"z":9,"height":"full","material":"original","paid_cost":0,"refund_credit":0,"origin_shell":"shell:west#5"}]
  moved_raw.next_wall_id=2;moved_raw.wall_attachments[0].host_id="wall:1";moved_raw.wall_attachments[0].offset=.5
- var moved=Model.new();path=write("legacy-moved",moved_raw);var moved_original=FileAccess.get_file_as_string(path)
+ var moved=Model.new();path=write("legacy-moved",moved_raw);var moved_original=FileAccess.get_file_as_bytes(path)
  check(moved.load_save(path),"legacy moved starter wall/door fixture loads: "+moved.last_error)
  check_projection(moved_raw,moved,"legacy moved starter door wall")
  result=project(checked_legacy(moved_raw),moved_raw.wall_attachments)
@@ -168,8 +174,8 @@ func run():
  var fixtures=OS.get_environment("UNIFIED_LEGACY_FIXTURE_DIR")
  if fixtures=="":fixtures="res://tests/fixtures/unified_building"
  var fixture_path=fixtures.path_join("public_closed.json")
- var fixture_original=FileAccess.get_file_as_string(fixture_path);var fixture_hash=FileAccess.get_sha256(fixture_path)
- var base=JSON.parse_string(fixture_original)
+ var fixture_original=FileAccess.get_file_as_bytes(fixture_path);var fixture_hash=FileAccess.get_sha256(fixture_path)
+ var base=JSON.parse_string(fixture_original.get_string_from_utf8())
  check(base is Dictionary and base.version==15 and base.wall_format==2 and base.wall_attachment_format==1 and base.shell_segment_format==Segments.FORMAT and not base.has("building_format"),"fixture is genuine pre-grid v15/wall2, not relabeled grid-v2 bytes")
  if not base is Dictionary or base.has("building_format"):
   finish();return
@@ -190,7 +196,7 @@ func run():
     if extension:raw.built_walls=[{"id":41,"axis":"z","x":0,"z":8,"height":"full","material":"leaf_print"}];raw.next_wall_id=42
     raw.wall_attachments=[{"id":77,"kind":"door","host_id":"shell:west","offset":5.5,"width":1.5,"paid_cost":40}];raw.next_attachment_id=78
     var expected_roots=raw.shell_products.duplicate(true)
-    var path=write("legacy",raw);var original=FileAccess.get_file_as_string(path);var model=Model.new();var label=str([extension,material,paid])
+    var path=write("legacy",raw);var original=FileAccess.get_file_as_bytes(path);var model=Model.new();var label=str([extension,material,paid])
     var loaded=model.load_save(path);check(loaded,label+" legacy load: "+model.last_error)
     if not loaded:continue
     check_projection(raw,model,label)
@@ -201,8 +207,9 @@ func run():
      check(projection.edges["z:0:8"].id=="wall:41" and projection.migration_report.discarded_covered_free_ids==["shell:west#8"] and model.get_wall("shell:west#8").is_empty(),label+" paid visible extension retained without hidden inventory or coin compensation")
     check_original(model,path,original,label)
     check(model.coins==int(raw.coins),label+" import never compensates or charges coins")
-    check(same_json_value(JSON.parse_string(model._legacy_building_original).shell_products,expected_roots),label+" original inherited root snapshots retained outside active state")
-    check(same_json_value(JSON.parse_string(model._legacy_building_original).wall_attachments,raw.wall_attachments),label+" original paid wide opening ID/host/offset/width/value unchanged in provenance")
+    var provenance=JSON.parse_string(model._legacy_building_original.get_string_from_utf8())
+    check(provenance is Dictionary and same_json_value(provenance.get("shell_products"),expected_roots),label+" original inherited root snapshots retained outside active state")
+    check(provenance is Dictionary and same_json_value(provenance.get("wall_attachments"),raw.wall_attachments),label+" original paid wide opening ID/host/offset/width/value unchanged in provenance")
     check(model._next_wall_id==raw.next_wall_id and model._next_attachment_id==78,label+" ID counters unchanged")
     var ids=[]
     for index in (8 if extension else 9):ids.append("shell:west#"+str(index))
@@ -233,7 +240,7 @@ func run():
     var restored=Model.new();check(restored.load_save("user://mixed.json"),label+" mixed reload: "+restored.last_error)
     check(restored.coins==model.coins and restored.built_walls==model.built_walls,label+" mixed installed ledger/wallet roundtrip")
     check(restored.wall_attachments==model.wall_attachments and restored._next_wall_id==model._next_wall_id and restored._next_attachment_id==model._next_attachment_id,label+" opening and ID counter roundtrip")
-    check(restored._legacy_building_original=="",label+" current save has no dormant legacy authority")
+    check(restored._legacy_building_original.is_empty(),label+" current save has no dormant legacy authority")
  var low=Model.new();check(low.load_save(write("low-source",base)),"low-funds legacy fixture loads");low.coins=0;var before=snapshot(low)
  check(not low.replace_wall("shell:back#2","half","leaf_print") and snapshot(low)==before,"insufficient funds atomic")
  var malformed=base.duplicate(true);malformed.wall_format=1;before=snapshot(low)
@@ -265,7 +272,7 @@ func run():
  var reread=Model.new();check(reread.load_save("user://half-root-mixed.json") and reread.built_walls==mixed.built_walls and reread.wall_attachments==mixed.wall_attachments and reread.coins==mixed.coins,"mixed heights with supported window reload exactly")
  extension_transitions(legacy)
  no_dormant_receipts(base)
- check(FileAccess.get_file_as_string(fixture_path)==fixture_original and FileAccess.get_sha256(fixture_path)==fixture_hash,"original repository legacy fixture remains byte-for-byte untouched")
+ check(FileAccess.get_file_as_bytes(fixture_path)==fixture_original and FileAccess.get_sha256(fixture_path)==fixture_hash,"original repository legacy fixture remains byte-for-byte untouched")
  finish()
 
 func extension_transitions(legacy:Dictionary):
@@ -282,7 +289,7 @@ func extension_transitions(legacy:Dictionary):
     raw.owned_parcels=corridor_payload.owned_parcels.duplicate();raw.expanded=corridor_payload.expanded
     raw.built_walls=[{"id":41,"axis":"z","x":0,"z":8,"height":"full","material":"leaf_print"}];raw.next_wall_id=42
     raw.wall_attachments=[{"id":77,"kind":"door","host_id":"shell:back","offset":3.5,"width":1.5,"paid_cost":40}];raw.next_attachment_id=78
-    var transition=Model.new();var label=str([height,edited,action]);var path=write("extension-transition",raw);var original=FileAccess.get_file_as_string(path)
+    var transition=Model.new();var label=str([height,edited,action]);var path=write("extension-transition",raw);var original=FileAccess.get_file_as_bytes(path)
     var loaded=transition.load_save(path);check(loaded,label+" inherited extension load: "+transition.last_error)
     if not loaded:continue
     check_projection(raw,transition,label+" initial extension")
@@ -329,7 +336,7 @@ func no_dormant_receipts(base:Dictionary):
   if variant=="moved_origin":
    raw.shell_segment_products["shell:back#3"].removed=true
    raw.built_walls[0].origin_shell="shell:back#3";raw.built_walls[0].paid_cost=0;raw.built_walls[0].refund_credit=0
-  var path=write("no-dormant-"+variant,raw);var original=FileAccess.get_file_as_string(path);var model=Model.new()
+  var path=write("no-dormant-"+variant,raw);var original=FileAccess.get_file_as_bytes(path);var model=Model.new()
   var loaded=model.load_save(path);check(loaded,variant+" legacy covered-edge fixture loads: "+model.last_error)
   if not loaded:continue
   check_projection(raw,model,variant+" covered edge")
