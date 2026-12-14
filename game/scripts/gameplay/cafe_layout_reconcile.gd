@@ -55,6 +55,15 @@ static func _floor(model,cell:Vector2i)->bool:
  return cell.x>=1 and model.is_floor_owned(cell) and model._walkable(cell)
 static func _point_clear(model,point:Vector2)->bool:
  return model._furniture_body_error(model.items,[point])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[point])==""
+static func _on_final_seat_leg(model,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary)->bool:
+ if guest.phase!="arriving" or guest.route.is_empty() or int(guest.route_index)!=guest.route.size()-1:return false
+ var target:Vector2=model.cell_center(Vector2i(seat.x,seat.z))
+ if guest.route[-1]!=target or guest.service_cell not in model.chair_egress_cells(int(seat.id),int(guest.table_id),reachable):return false
+ var approach:Vector2=model.cell_center(guest.service_cell)
+ if not position.is_equal_approx(Geometry2D.get_closest_point_to_segment(position,approach,target)):return false
+ # Walking into the assigned chair is intentional; other furniture and openings still count.
+ var others=model.items.filter(func(item):return int(item.id)!=int(seat.id))
+ return model._furniture_body_error(others,[position])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[position])==""
 static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  if item.is_empty():return false
  var cell=Vector2i(int(item.x),int(item.z));var kind=str(item.kind)
@@ -107,9 +116,10 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   if exits.is_empty():return false
   if guest.service_cell not in exits:guest.service_cell=exits[0]
  elif not bool(guest.get("exterior_exit",false)) and model.is_floor_owned(Vector2i(position.floor())) and (not _floor(model,Vector2i(position.floor())) or not _point_clear(model,position)) and not bool(guest.dismounting):
-  position=_nearest_floor(model,position,reachable)
-  if not position.is_finite():return false
-  guest.x=position.x;guest.z=position.y;position_changed=true
+  if seat_changed or not _on_final_seat_leg(model,guest,seat,position,reachable):
+   position=_nearest_floor(model,position,reachable)
+   if not position.is_finite():return false
+   guest.x=position.x;guest.z=position.y;position_changed=true
  if not guest.get("mobility",{}).is_empty():
   if model._layout_motion_geometry_error([guest],model.items,model.built_walls,model.owned_parcels,model.wall_attachments)!="":return false
  if str(guest.phase) in ["arriving","leaving","checkout_walk"]:
