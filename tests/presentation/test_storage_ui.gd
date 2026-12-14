@@ -165,6 +165,20 @@ func single_category_rail(view:Vector2i):
   check(shop.category_page_items==1 and rail.get_global_rect().grow(.5).encloses(chip.get_global_rect()) and not shop.category_more.disabled,"#532 active label after reflow, paging="+str(paging))
  check(game.selected_kind=="plant" and game.catalog_cards.plant.is_visible_in_tree() and game.model.coins==wallet,"#532 wheel and reflow preserve placement")
  await click(game.compact_ui.cancel_button)
+func preview_use(kind:String,cue:String,effect:String):
+ var card:Button=game.catalog_cards[kind]
+ var title:Label=card.get_child(0).get_child(1)
+ var price:Label=game.catalog_prices[kind]
+ var tag=game.compact_ui.Money.amount(game.model.price_of(kind))
+ var name=game.compact_ui._product_name(kind)
+ var wallet=game.model.coins
+ var amount=price.get_global_rect()
+ check(title.text==name and price.text==tag and effect in card.accessibility_description and effect in card.tooltip_text,"#530 purpose available before choosing "+kind)
+ await click(card);await settled_page()
+ check(game.selected_kind==kind and card.has_focus() and name in title.text and cue in title.text,"#530 selected card explains "+kind)
+ check(price.text==tag and price.get_global_rect().is_equal_approx(amount) and not title.get_global_rect().intersects(amount),"#530 original price stays clear "+kind)
+ await click(game.compact_ui.cancel_button)
+ check(title.text==name and game.selected_kind=="" and game.model.coins==wallet,"#530 Cancel restores "+kind+" without charge")
 func compact_catalog(view:Vector2i):
  var shop=game.compact_ui.shop_ui
  var previous_size=root.size
@@ -176,6 +190,7 @@ func compact_catalog(view:Vector2i):
  var wallet=game.model.coins
  check(shop.category_picker.visible==picker and shop.category_page_items==1 and (picker or shop.category_back.disabled) and game.catalog_cards.table_set.visible,"#532 compact Shop starts on Tables "+str(view))
  if picker:await picker_keyboard()
+ await preview_use("table_set","1 seat","Seats one guest.")
  for expected in ["Kitchen","Drinks","Cleaning","Decor","Build","Decor"]:
   var reverse=game.catalog_category=="Build"
   if picker:
@@ -187,6 +202,7 @@ func compact_catalog(view:Vector2i):
    await click(shop.category_back if reverse else shop.category_more)
    var button=game.category_buttons[expected]
    check(game.catalog_category==expected and button.button_pressed and shop.category_scroll.get_global_rect().grow(.5).encloses(button.get_global_rect()),"#532 arrow selects and reveals "+expected)
+  if expected=="Drinks":await preview_use("beverage","by a waiter","Adds a station where a waiter makes drinks.")
   if expected=="Build":check(game.compact_ui.build_scroll.visible and (picker or shop.category_more.disabled),"#532 Build is the last Shop page")
   if expected=="Decor":
    check(game.catalog_cards.plant.is_visible_in_tree() and not game.catalog_cards.table_set.visible and not game.compact_ui.build_scroll.visible,"#532 Decor shows plant without a second click")

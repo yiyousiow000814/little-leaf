@@ -863,7 +863,20 @@ func _layout_catalog(card_w,card_h,short_landscape,owned,kinds):
   if shortfall>0:price_label.add_theme_color_override("font_color",ui.hud.CREAM if card.button_pressed else Color("93482e"))
   card.accessibility_name=game.model.name_of(kind)
   card.accessibility_description=("Need "+ui.Money.amount(shortfall)+" more coins. Preview available; purchase is blocked.") if shortfall>0 else "Available to place"
-  card.tooltip_text=column.get_child(1).text+" · "+ui.Money.amount(price)+" coins"+(" · need "+ui.Money.amount(shortfall)+" more; preview only" if shortfall>0 else "")
+  var product=ui._product_name(kind)
+  card.tooltip_text=product+" · "+ui.Money.amount(price)+" coins"+(" · need "+ui.Money.amount(shortfall)+" more; preview only" if shortfall>0 else "")
+  var seat=game.model.is_dining_product(kind)
+  if seat or (kind=="beverage" and "brew" in game.ROLE_JOBS.waiter):
+   # Keep the original price, deficit and action controls in their slots.
+   var hint=""
+   if not owned and shortfall==0:
+    var effect="Seats one guest." if seat else "Adds a station where a waiter makes drinks."
+    card.tooltip_text+=" · "+effect
+    card.accessibility_description=effect+" "+ui.Money.amount(price)+" coins. "+card.accessibility_description
+    if card.button_pressed:
+     var compact=short_landscape and is_equal_approx(card_h,COMPACT_CARD_HEIGHT)
+     hint=("\n" if compact else (" · " if seat else " "))+("1 seat" if seat else "by a waiter")
+   column.get_child(1).text=product+hint
   card.disabled=game.save_recovery_blocked
   if owned:
    affordability_labels[kind].text=""
