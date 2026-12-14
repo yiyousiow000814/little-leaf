@@ -181,6 +181,13 @@ func run() -> void:
 			push_error("Could not continue a stored machine order from the prior native process (held=%s)" % held)
 			quit(1)
 			return
+	var service_game := StoveGame.new()
+	var stove_ok := await _stove_service(service_game, output, revision)
+	await _dispose_game(service_game)
+	if not stove_ok:
+		push_error("Could not capture the natural single-stove handoff")
+		quit(1)
+		return
 	quit()
 
 
@@ -693,3 +700,156 @@ func _reopen_pickup(game: PickupGame, output: String, revision: String, held: bo
 		and payments == [[1, 200]] and model.served == 1 and model.total_earned == 200
 		and model.coins + model.total_wages_paid == 1240 and model.stored_ids("beverage") == [2]
 		and write_pickup_receipt(folder, revision, game.source, frames, payments))
+
+# Follow one normal order. Both painters see the identical frozen simulation,
+# not two separately timed restaurants. The extra gallery has no player data.
+const StoveArt = preload("res://scripts/rendering/asset_stove.gd")
+
+
+class StoveGame extends GeneratedMain:
+	var completion: Array = []
+	# Retained station slots can reuse the original painter callback across
+	# captures. Keep that painter alive for this entire restaurant.
+	var original_furniture := Furniture.new()
+	var fixed_patches := {}
+
+	func _load_startup():
+		super._load_startup()
+		fresh_start = true
+
+	func _finish_stove_meal(worker: Dictionary, record: Dictionary, station: Dictionary):
+		if completion.is_empty():
+			completion = [int(record.guest.id), int(record.token), int(station.id), record.plate_owner, float(worker.job_elapsed)]
+		super._finish_stove_meal(worker, record, station)
+
+
+func _hash_region(data: PackedByteArray) -> PackedByteArray:
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(data)
+	return digest.finish()
+
+
+func _stove_pair(game: StoveGame, folder: String, key: String, frames: Array) -> bool:
+	var art = game.illustration
+	var painter = art.furniture_art
+	if painter != game._stove_art:return false
+	var local_frame := Rect2i(Vector2i(art.iso(8.5, 1.5)) - Vector2i(40, 68), Vector2i(80, 86))
+	var old_pixels: PackedByteArray
+	var control = game.original_furniture
+	control.cache_enabled = painter.cache_enabled
+	var record: Dictionary = game.service_guests[1]
+	var state := JSON.stringify(game._current_service_snapshot(), "", true, true).sha256_text()
+	for style in ["original", "stove-b"]:
+		art.furniture_art = control if style == "original" else painter
+		var completed := await _completed_frame(art, 0)
+		if completed <= 0 or not art.tile.is_equal_approx(Vector2(39, 19.5)):return false
+		var path := folder.path_join(key + "-" + style + ".png")
+		var image := root.get_texture().get_image()
+		if image.get_size() != root.size or image.save_png(path) != OK:return false
+		# Unobstructed material below the pan and on the two neighboring
+		# stations must stay visible. Both painters share the neighbors.
+		var patches := {
+			style: Rect2i(Vector2i(art.iso(8.5, 1.5)) + Vector2i(-13, -5), Vector2i(11, 7)),
+			"machine": Rect2i(Vector2i(art.iso(9.5, 1.5)) + Vector2i(3, -41), Vector2i(14, 15)),
+			"sink": Rect2i(Vector2i(art.iso(10.5, 1.5)) + Vector2i(2, -15), Vector2i(11, 15)),
+		}
+		for slot in patches:
+			var sample := image.get_region(patches[slot]).get_data()
+			if not game.fixed_patches.has(slot):game.fixed_patches[slot] = sample
+			elif sample != game.fixed_patches[slot]:return false
+		var pixels := image.get_region(local_frame).get_data()
+		if style == "original":old_pixels = pixels
+		elif pixels == old_pixels:return false
+		if state != JSON.stringify(game._current_service_snapshot(), "", true, true).sha256_text():return false
+		frames.append({"file": path.get_file(), "sha256": FileAccess.get_sha256(path), "draw": completed,
+			"order": [record.guest.id, record.token], "owner": record.plate_owner, "state": state,
+			"station": record.plate_target_id, "heat": art._stove_heat_state(1), "time": game.animation_time,
+			"paused": game.paused, "stove_region_sha256": _hash_region(pixels).hex_encode(),
+			"foot": _pair(art.iso(8.5, 1.5)), "tile": _pair(art.tile), "chef": game.staff_states[0].art_action})
+	return true
+
+
+func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
+	seed(540)
+	var folder := output.path_join("stove-service")
+	if DirAccess.make_dir_absolute(folder) != OK:return false
+	root.add_child(game)
+	var art = game.illustration
+	game.set_process(false)
+	art.set_process(false)
+	game.tutorial.set_process(false)
+	game.cafe_intro.finish()
+	game.settings_controls.sfx_enabled = false
+	game.paused = false
+	art.pan_offset = Vector2.ZERO
+	art.update_projection()
+	art.zoom = 1.0 / art.ui_scale
+	art.update_projection()
+	if not art.furniture_art is StoveArt or not game.model.set_operating_open(true):return false
+	var stove: Dictionary = game.model.get_item(1)
+	if [stove.kind, stove.x, stove.z, stove.rot] != ["stove", 8, 1, 0]:return false
+
+	var frames: Array = []
+	var payments: Array = []
+	game.model.meal_completed.connect(func(id, amount): payments.append([id, amount]))
+	# Advance the real service to the work interval. Never set a worker's clock.
+	for tick in 800:
+		game._process(.1)
+		if not art._stove_heat_state(1).is_empty():break
+	if art._stove_heat_state(1).is_empty():return false
+	var order: Dictionary = game.service_guests[1]
+	if order.plate_owner != "kitchen" or order.meal_station_id != 1:return false
+	for target in [1.0, 5.8, 44.5]:
+		for tick in 450:
+			var heat: Dictionary = art._stove_heat_state(1)
+			if heat.is_empty():return false
+			if heat.elapsed >= target - .000001:break
+			game._process(.1)
+		if absf(art._stove_heat_state(1).elapsed - target) > .000001:return false
+		if not await _stove_pair(game, folder, "cook-" + str(target), frames):return false
+	for tick in range(1, 38):
+		game._process(1.0 / 60.0)
+		art._update_cooking_motion(1.0 / 60.0)
+		if tick == 27:
+			# Pause at 44.950 s. Only the worker's motion envelope may decay.
+			var clock: float = game.animation_time
+			if absf(art._stove_heat_state(1).elapsed - 44.95) > .000001:return false
+			if not await _stove_pair(game, folder, "pause-running", frames):return false
+			game.pause_button.pressed.emit()
+			if not game.paused:return false
+			for beat in range(1, 21):
+				game._process(1.0 / 60.0)
+				art._update_cooking_motion(1.0 / 60.0)
+				if beat in [1, 20]:
+					if not await _stove_pair(game, folder, "pause-%02d" % beat, frames):return false
+			game.pause_button.pressed.emit()
+			if game.paused or game.animation_time != clock or art.cooking_motion_strength != 0.0:return false
+			if absf(art._stove_heat_state(1).elapsed - 44.95) > .000001:return false
+			if not await _stove_pair(game, folder, "pause-resume", frames):return false
+		if tick < 30:
+			if art._has_stove_output(1) or art._stove_heat_state(1).is_empty():return false
+		else:
+			if not art._has_stove_output(1) or not art._stove_heat_state(1).is_empty():return false
+			if art.furniture_art._rim_index(art, 1) != (tick - 30 if tick < 37 else -1):return false
+		if tick in [5, 6, 19, 29, 30, 36, 37]:
+			if not await _stove_pair(game, folder, "finish-%02d" % tick, frames):return false
+	if game.completion.slice(0, 4) != [1, 1, 1, "kitchen"] or absf(game.completion[4] - 45.0) > .000001:return false
+	for tick in 350:
+		game._process(.1)
+		if order.plate_owner == "staff":break
+	if order.plate_owner != "staff" or art._has_stove_output(1) or order.plate_staff_index < 0:return false
+	if not await _stove_pair(game, folder, "pickup", frames):return false
+	for tick in 1200:
+		game._process(.1)
+		if not payments.is_empty():break
+	if payments != [[1, 200]]:return false
+	var file := FileAccess.open(folder.path_join("service.json"), FileAccess.WRITE)
+	if file == null:return false
+	file.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"main_sha256": FileAccess.get_sha256("res://scripts/main.gd"), "asset_sha256": FileAccess.get_sha256(StoveArt.PACK),
+		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
+		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
+		"seed": 540, "completion": game.completion, "payments": payments, "frames": frames}, "  ", true, true))
+	file.close()
+	return true

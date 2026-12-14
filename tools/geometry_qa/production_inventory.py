@@ -38,10 +38,11 @@ START = GAMEPLAY + "cafe_starter_preset.gd"
 GROUND = RENDERING + "illustrated_ground.gd"
 MOVING = RENDERING + "moving_art_atlas.gd"
 
-REVIEWED_PATH_FINGERPRINT = '7a85419743425bb97cb55693611715af1d9dd29623f95a6c11112b1cb71e1c1b'
+REVIEWED_PATH_FINGERPRINT = '4f8c3b0186d4ce7c3cb465033f26b973a6b390fc488b4c1e39b55d23c1ccaab7'
 REVIEWED_BLOBS = {
     RENDERING + "asset_frames.gd": "93ad9ba89033b26667ae81668fc9a949c840f865",
     RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
+    RENDERING + "asset_stove.gd": "70cff956aa4604636685bd7a2662945d571a1f86",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
     "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",

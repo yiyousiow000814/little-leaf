@@ -97,6 +97,17 @@
 # Merged native summary SHA-256:
 # b05f40dfb18227b88dbc20e65680bceeaf2369ba7167b04f33ef2c18496c2eb7.
 # Preflight rejected the previous Main pin. Not a browser or visual receipt.
-CURRENT_MAIN_SHA256 = "2786e96f9f92a8ae197a5275ad9e0b870bb0c0c591ba76f8a13ce4122775d437"
-ENGINE_TESTED_COMMIT = "1e79786fd485add0634e4d017809acde62c4fc83"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49121062383"
+# CURRENT_MAIN_SHA256 = "2786e96f9f92a8ae197a5275ad9e0b870bb0c0c591ba76f8a13ce4122775d437"
+# ENGINE_TESTED_COMMIT = "1e79786fd485add0634e4d017809acde62c4fc83"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49121062383"
+
+# PR #597: standard Stove B illustration, service release and pause continuity.
+# All nine hosted archive digests verified; attempt 1. The synthetic merge below
+# shares the exact tree of ef1085f1. Godot 4.6.3: 164 headless processes,
+# 50,091,932 checks. Mail claim/render/UI 17/75/149, Storage/UI 1014/1620,
+# fresh service 206, gentle cooking 10,414. Merged native summary SHA-256:
+# d713c53d9a4bfdf5e350ed7d11395b827122ffa68fc7aaebc21e711fa939e8d0.
+# The old pin failed independently. No historical, visual or browser claim.
+CURRENT_MAIN_SHA256 = "025782f7ac66af608dd9f41684cd41df73eb38323ab0ba0510cd1e9b49fcf6ce"
+ENGINE_TESTED_COMMIT = "6b092f471e99c8fabd29ee280f270328501dc759"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49182558917"

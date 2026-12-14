@@ -140,6 +140,7 @@ var startup_readiness
 var startup_preparation_report = {}
 var tutorial
 var illustration: Node2D
+var _stove_art
 var interaction
 var settings_controls
 var responsive_view=Vector2(-1,-1)
@@ -171,6 +172,7 @@ func _ready():
 	illustration.game=self
 	add_child(illustration)
 	preload("res://scripts/rendering/asset_terrain.gd").install(illustration)
+	_stove_art=preload("res://scripts/rendering/asset_stove.gd").install(illustration)
 	if fresh_start:illustration.focus_fresh_start()
 	interaction=Interaction.new(self)
 	camera_gestures=CameraGestures.new(self)
@@ -460,6 +462,7 @@ func _toggle_edit():
 	if not editing:
 		model.service_snapshot=_service_save_snapshot()
 		model.begin_decoration_session()
+		if _stove_art!=null:_stove_art.clear_releases()
 		editing=true
 	else:
 		var proposal=LayoutReconcile.plan(model,model._decoration_baseline.items,_current_service_snapshot())
@@ -663,6 +666,7 @@ func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->
 	return float(step.seconds)
 
 func _restore_service_runtime():
+	if _stove_art!=null:_stove_art.clear_releases()
 	# Homes belong to the runtime roster, even when revision and count match.
 	idle_home_revision=-1;idle_home_count=-1
 	ground_mess_generation+=1
@@ -2449,6 +2453,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		var record=service_guests[int(staff.job_guest_id)]
 		if step.action=="cooking" and not record.pass_reserved:
 			_finish_stove_meal(staff,record,target_item)
+			if _stove_art!=null and not illustration._cooking_reduced_motion():
+				_stove_art.on_ready(record,target_item,animation_time+delta)
 			continue
 		if staff.job_kind=="take_payment":
 			var guest=record.guest;var token=int(staff.job_token);var register_id=int(staff.station_id)
