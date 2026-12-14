@@ -873,6 +873,16 @@ class OriginalSpill extends "res://scripts/gameplay/cafe_manual_cleanup.gd":
 		Painter.draw(art, record)
 
 
+class ObservedOcclusion extends "res://scripts/rendering/cafe_character_pick_geometry.gd":
+	var witness := {}
+
+	func occludes(art, screen: Vector2) -> bool:
+		var blocked := super.occludes(art, screen)
+		witness = {"point": [screen.x, screen.y], "blocked": blocked, "uncertain": last_uncertain,
+			"presented": presented_frame, "canvas": art.canvas_stream.frame_id, "native": art.use_native_object_nodes}
+		return blocked
+
+
 func _wet_frame(game: GeneratedMain, folder: String, key: String, frames: Array) -> bool:
 	var art = game.illustration
 	var frame := await _completed_frame(art, 0)
@@ -919,13 +929,15 @@ func _legacy_spill(game: GeneratedMain, output: String, revision: String) -> boo
 		if not await _wet_frame(game, folder, "%dx-dry" % scale, frames):return false
 		if not art.tile.is_equal_approx(Vector2(39, 19.5) * scale):return false
 		tasks.restore(saved)
-		for amount in ([100] if scale == 2 else [100, 50, 30, 24]):
+		for amount in ([100, 30] if scale == 2 else [100, 50, 30, 24]):
 			tasks.messes[1].spill_remaining = amount * .01
 			for style in ["original", "film"]:
 				game.interaction.manual_cleanup = original if style == "original" else cleanup
 				var key := "%dx-%s-%s" % [scale, amount, style]
 				if not await _wet_frame(game, folder, key, frames):return false
-	for tap in [[24, line, false], [30, center, false], [30, line, true], [50, center, true]]:
+	# The saved rim at (+14, -7) in the 1x view is outside the late stroke.
+	var rim := center - Vector2(0, 14.0 / art.tile.x)
+	for tap in [[24, line, false], [30, center, false], [30, line, true], [50, center, true], [30, rim, false]]:
 		tasks.restore(saved)
 		tasks.messes[1].spill_remaining = tap[0] * .01
 		cleanup.cancel()
@@ -969,11 +981,17 @@ func _legacy_spill(game: GeneratedMain, output: String, revision: String) -> boo
 	game._update_ui()
 	tasks.restore(saved)
 	var before: int = game.model.coins
+	var cover := ObservedOcclusion.new()
+	art.character_pick_geometry = cover
 	if not await _wet_frame(game, folder, "covered", frames):return false
 	for side in ["down", "up"]:_pointer(actions, art.iso(center.x, center.y), side)
 	if not cleanup.released:return false
 	if await _completed_frame(art, 0) <= 0:return false
 	if cleanup.released or not tasks.messes.has(1) or game.model.coins != before:return false
+	var proof := cover.witness
+	if proof.is_empty() or not proof.native or not proof.blocked or proof.uncertain:return false
+	if proof.presented < 0 or proof.presented != proof.canvas:return false
+	frames.back().occlusion = proof
 	var file := FileAccess.open(folder.path_join("water.json"), FileAccess.WRITE)
 	if file == null:return false
 	file.store_string(JSON.stringify({"revision": revision, "fixture": FileAccess.get_sha256(FIXTURE),

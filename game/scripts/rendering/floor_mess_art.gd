@@ -26,9 +26,9 @@ static func _draw_spill(art, shape: Dictionary, remaining: float, unit: float) -
 	var points := PackedVector2Array(_project(art, outline))
 	# A wash is made of individually faint layers. Nominate the same saved
 	# silhouette as before, not just the few glints above the hit threshold.
+	var a := _screen(art, outline[2].lerp(shape.center, .56))
+	var b := _screen(art, outline[5].lerp(shape.center, .56))
 	if art.has_method("nominate_spill"):
-		var a := _screen(art, outline[2].lerp(shape.center, .56))
-		var b := _screen(art, outline[5].lerp(shape.center, .56))
 		var c := _screen(art, outline[10].lerp(shape.center, .38))
 		art.nominate_spill(points, a, b, c, remaining, unit)
 		return
@@ -62,9 +62,19 @@ static func _draw_spill(art, shape: Dictionary, remaining: float, unit: float) -
 			left = i
 	# A darker near lip and three tapered reflections, without a sticker outline.
 	_fill(art, _band(edge, center, front, 12, 11, .995, .866), Color("4846331b"), remaining)
-	_fill(art, _band(edge, center, top, 12, 6, .965, .42), Color("f8f6df39"), remaining)
-	_fill(art, _band(edge, center, top, 5, 4, .898, .787), Color("fff9eab3"), remaining)
-	_fill(art, _band(edge, center, left, 4, 3, .92, .80), Color("fff9e29e"), remaining)
+	# As the wash recedes, leave its last glint over the original narrow
+	# cleaning stroke instead of suggesting a tap on the far rim.
+	var rim := smoothstep(.35, .50, remaining)
+	if rim > 0:
+		_fill(art, _band(edge, center, top, 12, 6, .965, .42), Color("f8f6df39"), remaining * rim)
+		_fill(art, _band(edge, center, top, 5, 4, .898, .787), Color("fff9eab3"), remaining * rim)
+		_fill(art, _band(edge, center, left, 4, 3, .92, .80), Color("fff9e29e"), remaining * rim)
+	if rim < 1 and remaining > .25:
+		var n := (b - a).orthogonal().normalized() * minf(.8 * unit, 1.5)
+		var u := a.lerp(b, .28)
+		var v := b.lerp(a, .28)
+		var glint := PackedVector2Array([a, u + n, v + n, b, v - n, u - n])
+		_fill(art, glint, Color("fff9eab3"), remaining * (1.0 - rim) * smoothstep(.25, .265, remaining))
 
 
 static func _fill(art, points: PackedVector2Array, tint: Color, remaining: float) -> void:
