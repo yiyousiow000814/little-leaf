@@ -83,15 +83,21 @@ static func _path_valid(model,worker:Dictionary)->bool:
   if not _floor(model,cell) or model.segment_blocked(previous,model.cell_center(cell)):return false
   previous=model.cell_center(cell)
  return true
+static func _same_host(item:Dictionary,prior:Dictionary)->bool:
+ # Hold.project checked integral IDs, coordinates and turns. JSON reads them
+ # as floats; comparing whole dictionaries would reset an unchanged route.
+ for key in Hold.descriptor(prior):
+  if item[key]!=prior[key]:return false
+ return true
 static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(guest.table_id));var seat=model.get_item(int(guest.chair_id))
  if table.is_empty() or seat.is_empty():return false
- var seat_changed=Hold.descriptor(seat)!=Hold.descriptor(old_hosts[int(old.chair_id)])
+ var seat_changed=not _same_host(seat,old_hosts[int(old.chair_id)])
  var checkout_changed=false;var position_changed=false
  var position=Vector2(float(guest.x),float(guest.z))
  if guest.get("checkout_cell",NONE)!=NONE:
   var register=model.get_item(int(guest.checkout_register_id));var previous=old_hosts[int(old.checkout_register_id)]
-  checkout_changed=Hold.descriptor(register)!=Hold.descriptor(previous)
+  checkout_changed=not _same_host(register,previous)
   var old_front=model.workface_cell(previous);var old_dir=old_front-Vector2i(previous.x,previous.z)
   var side=Vector2i(-old_dir.y,old_dir.x);var offset:Vector2i=old.checkout_cell-old_front;var rank=offset.x*side.x+offset.y*side.y
   var front=model.workface_cell(register);var direction=front-Vector2i(register.x,register.z)
@@ -197,7 +203,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
    for field in Hold.STAFF_FIELDS:
     var old=group.filter(func(n):return n.kind=="staff" and n.id==node.id)[0].parts[0].value
     var id=int(old.get(field,-1))
-    if id>=0 and Hold.descriptor(model.get_item(int(worker[field])))!=Hold.descriptor(old_hosts[id]):changed=true
+    if id>=0 and not _same_host(model.get_item(int(worker[field])),old_hosts[id]):changed=true
    if changed or not _path_valid(model,worker):
     worker.path=[];worker.index=0;worker.destination=NONE;worker.table_face_id=-1;worker.table_face_cell=Vector2i(-1,-1)
  return {"ok":true,"nodes":proposed,"mapping":mapping,"loads":need_load}
@@ -206,7 +212,7 @@ static func _held_refs(entry:Dictionary,fields:Array,hosts:Dictionary,hold:Dicti
  for field in fields:
   var id=int(entry.get(field,-1))
   if id<0:continue
-  if actual.has(id) and (fields!=Hold.GUEST_FIELDS or Hold.descriptor(actual[id])==Hold.descriptor(hosts[id])):continue
+  if actual.has(id) and (fields!=Hold.GUEST_FIELDS or _same_host(actual[id],hosts[id])):continue
   refs[field]=id
   if not hold.hosts.any(func(host):return int(host.id)==id):hold.hosts.append(Hold.descriptor(hosts[id]))
  return refs
