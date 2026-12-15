@@ -168,7 +168,7 @@ func _ready():
 	_connect_model_events()
 	_rebuild_room()
 	_rebuild_furniture()
-	illustration=Illustration.new()
+	illustration=preload("res://scripts/rendering/guest_cue_presenter.gd").new()
 	illustration.game=self
 	add_child(illustration)
 	preload("res://scripts/rendering/asset_terrain.gd").install(illustration)
@@ -1457,9 +1457,10 @@ func _advance_meal_wait(delta:float):
 func _guest_bubble_symbol(guest:Dictionary)->String:
 	var record:Dictionary=service_guests.get(int(guest.id),{})
 	var waited=float(record.get("meal_wait_seconds",0.0))
-	if bool(guest.get("meal_abandoned",false)) and str(guest.phase) not in ["dirty","cleaning"]:return "angry"
-	if _guest_waiting_for_meal(record) and waited>=MEAL_IMPATIENCE_SECONDS:
-		return "angry"
+	if bool(guest.get("meal_abandoned",false)):
+		return "meal_abandoned" if Model.angry_departure(guest) and not _layout_guest_held(int(guest.id)) else ""
+	if bool(guest.get("seated",false)) and waited>=MEAL_IMPATIENCE_SECONDS and _guest_waiting_for_meal(record):
+		return "meal_delay_notice"
 	return "…" if str(guest.phase)=="ordering" else ""
 
 func _meal_prepared(record:Dictionary)->bool:

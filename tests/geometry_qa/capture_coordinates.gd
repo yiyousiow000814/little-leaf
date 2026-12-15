@@ -189,7 +189,9 @@ func _ground_picking() -> Dictionary:
 	var interaction = Interaction.new(context)
 	var pointers = [Vector2(251.75, 522.375), Vector2(261.5, 527.25), Vector2(300.5, 546.75),
 		Vector2(295.625, 427.3125), Vector2(305.375, 432.1875),
-		Vector2(305.375, 524.8125), Vector2(300.5, 527.25)]
+		Vector2(305.375, 524.8125), Vector2(300.5, 527.25),
+		# Keep all edge probes, plus solid table, paired seat and front rug.
+		Vector2(242, 490.5), Vector2(281, 519), Vector2(320, 439.5)]
 	var cells = []
 	var items = []
 	for pointer in pointers:
@@ -199,7 +201,7 @@ func _ground_picking() -> Dictionary:
 	for pointer in [Vector2.ZERO, Vector2(1359, 879), Vector2(1360, 879), Vector2(1359, 880), Vector2(-1, 0)]:
 		view_membership.append(interaction._point_in_view(pointer))
 	context.editing = false
-	var play_pick = interaction.pick_furniture(pointers[1])
+	var play_pick = interaction.pick_furniture(pointers[8]) # Actual paired seat in Decorate.
 	fixture.viewport.free()
 	return {"ground_cells": cells, "logical_items": items, "view_membership": view_membership, "play_pick": play_pick}
 

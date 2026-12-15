@@ -1,15 +1,20 @@
 # Single-diner meal waiting and departure
 
-This local 0.1.9 policy replaces the earlier 120-second, three-second reaction.
-The diner becomes angry at 70 simulation seconds after seating. The existing
-centered vector angry face remains visible until food is physically handed over
-at the table. The accepted bubble body, tail, size and position are unchanged.
+The service policy introduced in 0.1.9 retains the original deadlines. A seated
+diner shows one clock at 70 simulation seconds without a meal. Cooking,
+plating and pickup do not clear it; actual handoff at the table does.
 
 At 120 seconds, an unfinished meal is canceled and the diner leaves without
 payment. Food that has already finished cooking, reached the pass, or is being
-carried for this diner exempts the visit from departure. It does not clear anger:
-only the actual food-table handoff does that. An unserved departing diner retains
-the angry face while their actor is visible.
+carried for this diner exempts the visit from departure. The diner keeps the
+clock while seated and waiting, even past the deadline.
+
+Only an unpaid diner walking out after abandoning a meal shows the angry face.
+It uses the existing guest anchor; neither cue appears during
+chair exit, blocked departure or relocation. The face ends at the street drawing
+boundary. The walk is 1.2 times normal speed through the doorway and eases back
+to normal over the existing exterior connector. Gait follows distance traveled;
+there is no second animation multiplier. Ordinary departures are unchanged.
 
 ## Simulation ordering and readiness
 
@@ -27,7 +32,7 @@ Readiness comes from the matching guest/service token and the existing completed
 cooking job stage (plating or later), a plate at the guest's reserved pass, or the
 matching waiter's carried finished meal. Elapsed estimates and another guest's
 tray cannot grant the exception. The waiter's existing serving contact at 65%
-transfers plate ownership to the table and immediately stops waiting and anger,
+transfers plate ownership to the table and immediately clears the clock,
 before the delivery job itself finishes.
 
 ### Confirmed meal completion
@@ -82,11 +87,12 @@ wages, receipts, customer identities and unrelated jobs keep their contracts.
 ## Verification and scope
 
 Run `test_single_guest_patience` through the disposable integration runner. It
-covers the 69.99/70 and 119.99/120 boundaries; persistent anger; same-frame cooking
-and handoff priority; matching-token readiness; exact cancellation; unpaid exits;
-blocked/replanned movement; relocation; cup-only cleanup; partial save/load;
-legacy service migration; and pause/time scale. Related checkout, dishwashing,
-role, relocation, rendering and save regression suites remain necessary.
+covers the 69.99/70 and 119.99/120 boundaries; seated and walking cues;
+same-frame cooking and handoff priority; matching-token readiness; exact
+cancellation; unpaid exits; exit speed and street handoff; blocked/replanned
+movement; relocation; cup-only cleanup; partial save/load; legacy service
+migration; and pause/time scale. Related checkout, dishwashing, role, relocation,
+rendering and save regression suites remain necessary.
 
 Earlier 3f2e9cd full-pass evidence validates the old policy only. No group handling
 or economy changes are included in this policy change.
