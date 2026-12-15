@@ -86,6 +86,19 @@ func run() -> void:
 		quit(2)
 		return
 
+	var args := OS.get_cmdline_user_args()
+	var skip_detour := "--geometry-neutral-without-paid-detour" in args
+	if "--geometry-paid-detour-only" in args:
+		if skip_detour:
+			push_error("Conflicting neutral calibration capture scopes")
+			quit(2)
+			return
+		root.size = Vector2i(1360, 880)
+		await process_frame
+		var detour_ok := await _capture_paid_detour(output, revision)
+		quit(0 if detour_ok else 1)
+		return
+
 	seed(472)
 	root.size = Vector2i(1360, 880)
 	var game := GeneratedMain.new()
@@ -283,15 +296,20 @@ func run() -> void:
 		push_error("Could not verify a wall stroke across a working cleaner")
 		quit(1)
 		return
-	seed(611)
-	var payer := GeneratedMain.new()
-	captured = await _departure_review(payer, output, revision)
-	await _dispose_game(payer)
-	if not captured:
-		push_error("Could not verify a paid guest walking around a newly placed Plant")
+	if not skip_detour and not await _capture_paid_detour(output, revision):
 		quit(1)
 		return
 	quit()
+
+
+func _capture_paid_detour(output: String, revision: String) -> bool:
+	seed(611)
+	var payer := GeneratedMain.new()
+	var captured := await _departure_review(payer, output, revision)
+	await _dispose_game(payer)
+	if not captured:
+		push_error("Could not verify a paid guest walking around a newly placed Plant")
+	return captured
 
 
 func _dispose_game(game) -> void:

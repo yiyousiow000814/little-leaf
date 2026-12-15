@@ -214,7 +214,16 @@ jobs:
           timeout 240s "$godot" --headless --audio-driver Dummy --path "$project" --editor --import >"$out/import.log" 2>&1
           timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
             "$godot" --audio-driver Dummy --path "$project" --script res://tests/geometry_qa/capture_neutral_calibration.gd \
-            -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/neutral.log" 2>&1 || { tail -n 24 "$out/neutral.log"; exit 1; }
+            -- --visual-qa --fresh-review --skip-intro --skip-tutorial --geometry-neutral-without-paid-detour >"$out/neutral.log" 2>&1 || { status=$?; tail -n 24 "$out/neutral.log"; exit "$status"; }
+          export GEOMETRY_CALIBRATION_OUTPUT="$out/paid-detour-process"
+          mkdir -p "$GEOMETRY_CALIBRATION_OUTPUT"
+          timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
+            "$godot" --audio-driver Dummy --path "$project" --script res://tests/geometry_qa/capture_neutral_calibration.gd \
+            -- --visual-qa --fresh-review --skip-intro --skip-tutorial --geometry-paid-detour-only >"$out/paid-detour.log" 2>&1 || { status=$?; tail -n 24 "$out/paid-detour.log"; exit "$status"; }
+          test -f "$GEOMETRY_CALIBRATION_OUTPUT/paid-detour/capture.json"
+          test ! -e "$out/neutral/paid-detour"
+          mv "$GEOMETRY_CALIBRATION_OUTPUT/paid-detour" "$out/neutral/paid-detour"
+          rmdir "$GEOMETRY_CALIBRATION_OUTPUT"
           export GEOMETRY_CALIBRATION_OUTPUT="$out/fit"
           mkdir -p "$GEOMETRY_CALIBRATION_OUTPUT"
           timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
