@@ -477,6 +477,20 @@ func _toggle_edit():
 	_update_ui()
 	compact_ui.set_tray_open(editing)
 
+func _seed_active_payment(index:int):
+	var worker=staff_states[index]
+	var register=model.get_item(int(worker.station_id))
+	var guest=service_guests[int(worker.job_guest_id)].guest
+	_set_staff_art(worker,"taking_payment",register,worker.job_elapsed/Checkout.PAYMENT_SECONDS,_staff_payload(worker,index))
+	for cashier in [false,true]:
+		var key="staff_%s"%index if cashier else "guest_%s"%guest.id
+		var position:Vector2=worker.pos if cashier else Vector2(guest.x,guest.z)
+		var heading:Vector2=Vector2(register.x+.5,register.z+.5)-position
+		illustration.motion.remove(key)
+		illustration._update_character_facing(key,heading)
+		illustration.stance_offsets[key]=heading.normalized()*illustration.CheckoutArt.payment_inset(heading,int(register.rot),cashier)
+	illustration.queue_redraw()
+
 func _publish_layout_plan(proposal:Dictionary):
 	# Planning already validated the complete snapshot. Publish synchronously,
 	# retaining live identity objects and every surviving route/claim cache.
@@ -507,6 +521,7 @@ func _publish_layout_plan(proposal:Dictionary):
 			if not machine.is_empty() and staff.art_target!=Vector2(machine.x+.5,machine.z+.5):
 				_set_staff_art(staff,"idle",{},0.0,_staff_payload(staff,index))
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
+	if proposal.get("turned_payment",-1)>=0:_seed_active_payment(int(proposal.turned_payment))
 	floor_tasks.restore(proposal.service.floor_tasks);dishwashing.restore(proposal.service.dishwashing)
 	_reset_static_service_routes();idle_home_revision=-1
 	model._notify()
@@ -711,6 +726,10 @@ func _restore_service_runtime():
 		var arrived=destination!=Vector2i(-1,-1) and staff.pos.distance_to(Vector2(destination)+Vector2(.5,.5))<.03
 		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","covered_plate":"carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
 		_set_staff_art(staff,str(step.action) if arrived else travel_action,target,clampf(float(staff.job_elapsed)/seconds,0,1) if arrived else 0.0,payload)
+		if arrived and step.action=="taking_payment" and staff.job_elapsed>0:
+			var guest=service_guests[int(staff.job_guest_id)].guest
+			if guest.phase=="paying" and guest.checkout_token==staff.job_token and guest.checkout_register_id==target.id and guest.checkout_cell==model.workface_cell(target):
+				_seed_active_payment(index)
 
 func _place_fresh_staff_at_posts():
 	# Only a genuinely new cafe has no saved positions to resume. Use the same

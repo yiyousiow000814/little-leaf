@@ -322,6 +322,13 @@ func check_register_turn():
  var moved=plan.customers.filter(func(g):return g.id==guest.id)[0]
  var front=m.workface_cell(m.get_item(int(register.id)))
  check(moved.phase=="paying" and moved.checkout_cell==front and moved.heading==Vector2(cell-front),"paying guest turns toward the register on the new front")
+ var cashier=m.service_snapshot.staff.find_custom(func(s):return s.role=="cashier" and s.job_guest_id==guest.id)
+ check(cashier>=0,"active payment has a bound cashier")
+ if cashier<0:return
+ var before=m.service_snapshot.staff[cashier];var after=plan.service.staff[cashier]
+ check(after.pos.is_equal_approx(m.cell_center(2*cell-front)),"turn the cashier onto the opposite face, clear of the payer")
+ check(after.job_guest_id==guest.id and after.station_id==register.id and after.job_token==before.job_token and after.job_token==moved.checkout_token and after.job_elapsed==before.job_elapsed,"turn keeps the payment owner, token and work clock")
+
 func check_prepared_chair_exits():
  var m=load_fixture("table")
  var guests=m.customers.filter(func(guest):return int(guest.chair_id)>0 and int(guest.table_id)>0)
