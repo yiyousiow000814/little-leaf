@@ -17,6 +17,35 @@ func store(m,id:int)->bool:
 func place(m,id:int,cell:Vector2i,rot:int=0)->bool:
  var p=Plan.new();var q=p.prepare(m,Storage.kind_for(m,id),-1,rot,cell,[],Plan.Context.DECORATE,Plan.Source.STORAGE,id)
  return q.ok and p.commit(m,q)
+func restore_loose_chair(divided:bool=false,priced:bool=false):
+ var m=Model.new()
+ var chair=m.get_item(9)
+ check(chair.get("kind")=="chair","legacy layout has a second chair")
+ if chair.is_empty():return
+ chair.x=8;m.rebuild_dining_sets()
+ if priced:chair.paid_cost=0
+ m.begin_decoration_session()
+ check(m.logical_members(9)==[9] and store(m,9),"store a loose chair")
+ if divided:check(m.place_wall("x",6,6),"separate the old table from the return cell")
+ check(place(m,9,Vector2i(6,6)),"return a loose chair beside its old table")
+ var solo=divided or priced
+ var ids=[9] if solo else [8,9]
+ var amount=0 if priced else (20 if divided else 70)
+ check(m.logical_members(9)==ids and m.logical_refund(9)==amount,"only unpriced pieces across an open edge form a set when returned")
+ if solo:check(m.logical_members(8)==[8],"the neighboring table remains independent")
+ var restored=m.dining_sets.duplicate(true)
+ m.finish_decoration_session()
+ var path="user://returned-chair.json";var next=Model.new()
+ check(m.save(path) and next.load_save(path) and next.logical_members(9)==ids and next.dining_sets==restored,"return survives Apply and a cold load")
+ next.begin_decoration_session()
+ if solo:check(next.move(9,6,6,1) and next.logical_members(9)==[9] and next.logical_refund(9)==amount,"turning in place cannot transfer ownership to the table")
+ if priced:check(next.move(9,5,5,1) and next.logical_members(9)==[9] and next.logical_refund(9)==amount,"moving the priced chair to a different table edge keeps its own basis")
+ check(next.place("plant",3,6) and next.logical_members(9)==ids and next.dining_sets==restored,"an unrelated placement cannot change any dining set")
+ check(next.place("table_set",4,6) and next.logical_members(9)==ids,"a full set cannot regroup old pieces elsewhere")
+ var p=Plan.new();var receipt=p.prepare_sell(next,9,Plan.Context.DECORATE);var balance=next.coins
+ check(receipt.ok and receipt.refund==amount and p.commit(next,receipt) and not p.commit(next,receipt) and next.coins==balance+amount,"sell only the returned ownership once")
+ check(next.get_item(8).is_empty()!=solo and next.get_item(9).is_empty(),"a separately owned table remains placed")
+ check(next.cancel_decoration_session() and next.logical_members(9)==ids and next.coins==m.coins,"Cancel restores the same association and balance")
 func rejected_hold(raw:Dictionary,label:String):
  check(not Contract.accepts_header(raw),label+" rejected at header")
  FileAccess.open("user://storage-invalid-hold.json",FileAccess.WRITE).store_string(JSON.stringify(raw))
@@ -158,6 +187,9 @@ func run():
  check(m.placement_parts("table_set_legacy_bench",3,6,0)[1].kind=="bench","legacy owned preview keeps its real bench silhouette")
  check(not m.place("table_set_legacy_bench",3,6),"historic display key cannot create a newly purchased entitlement")
  m.cancel_decoration_session();m=fresh()
+ restore_loose_chair()
+ restore_loose_chair(true)
+ restore_loose_chair(false,true)
  var register=m.items.filter(func(item):return item.kind=="register")[0];m.begin_decoration_session();var wallet=m.coins
  check(store(m,int(register.id)) and m.register_unplaced,"register is owned and unplaced")
  check(not m.place("register",3,6) and m.coins==wallet,"Shop cannot duplicate stored register")
