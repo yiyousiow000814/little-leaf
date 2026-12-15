@@ -2,7 +2,7 @@
 
 本页是产品范围、优先级和验收要求的唯一维护入口。设计要求不是完成证明；源码、测试、实际画面／集成、合并、发布应分别记录。只在有对应证据时更新状态。
 
-**[暂时冻结 · 2026-12-16](#scope-freeze)**　当前 0.1.11，先看[新人物与魔法托盘](#freeze-proof)。[单人执行规则](#freeze-work) · [十个方向](#life-ten) · [逐版清单](#solo-checklist)。本轮只更新规划，后续例子不增加当前交付范围。
+**[暂时冻结 · 2026-12-16](#scope-freeze)**　当前 0.1.11，先看[新人物与魔法托盘](#freeze-proof)。[单人执行规则](#freeze-work) · [十个方向](#life-ten) · [逐版清单](#solo-checklist)。本轮只更新规划，后续例子不增加当前交付范围。　[开局多族群](#opening-cast)
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof)
 
@@ -32,7 +32,7 @@
 |---|---|---|
 | 已确认 | 餐桌保持素净。商品有 T1–T6，T6 为 Special / Limited。菜谱按实际工序判断 | 收桌后无摆件。价格档不授予菜谱或速度。T6 价格、发行和复刻方式待定 |
 | 已确认 | 新人物左手变出金属托盘，右手施法移杯，到桌前停稳后杯子瞬移上桌，托盘同步消失 | 适用于所有供应白水的机器。服务员无需贴桌。保持同一杯和同一订单 |
-| 已确认 | [人物持续新增](#resident-cycle)，老角色持续有新经历 | 不封顶名单，不要求每个补丁新增族群。0.1.11 的当前任务保持不变 |
+| 已确认 | [0.1.11 开店即有多族群](#opening-cast)，人物持续新增 | 首发覆盖动物、人类、精灵。后续增加居民、故事与更多族群，不封顶名单 |
 | 已排入候选 | [十个方向](#life-ten)、[内容图鉴](#content-atlas)、下面各版本的可选试验 | 可独立延期。具体数值、资产规格与故事需试玩确认 |
 | 已否决 | 用餐桌装饰槽、炉灶升级链、以商品价格档锁菜、赶路中提前抛杯 | 历史记录只供追溯。以后遇到冲突，以这里的决定及对应已批准条目为准 |
 
@@ -51,7 +51,7 @@
 
 **复看四镜。** 正面看完整服务，侧面逐帧看手腕、胸口、衣袖和盘底，斜向转身看远近手、桌沿与椅背，隔桌并发看杯位。覆盖四向设备、八向角色和左右来路，镜像不能交换人物自身左右手。分别在接满、召盘、移杯、行走、落杯前后插入暂停、取消和重载。未交付按订单恢复或释放，已交付不重播、不多杯、不多收费。托盘仅属于本次动画，不入库存。新人物穿模、节奏过快或提前交付均需重做对应片段。
 
-**证据快照 · 2026-12-16。** 记录的是 GitHub 合并状态。实际画面、集成测试、用户验收和发布各记各的结果。下方 311 个核对框保留原义，一条包含多个场景时，只完成一部分仍留空。
+**证据快照 · 2026-12-16。** 记录的是 GitHub 合并状态。实际画面、集成测试、用户验收和发布各记各的结果。下方原有 311 个核对框及新增的开局多族群核对项保留原义，一条包含多个场景时，只完成一部分仍留空。
 
 | 对应工作 | 可追溯记录 | 下次打开的场景 |
 |---|---|---|
@@ -135,9 +135,27 @@
 
 ## 人物持续更新 · 名单没有终点
 
-**已定方向。** 顾客、员工、街坊、旅行者和节庆访客会一直增加。[首批 15 个角色提案](#atlas-people)只是起点。0.1.11 用新人物验证现有服务动作，先解决交付太快和穿模。后续沿用本节的小版本节奏，增加居民本身不需要重开整份路线图。若要新增骨架、职业系统、货币或联网关系，再单独评估范围。
+**已定方向。** 顾客、员工、街坊、旅行者和节庆访客会一直增加。[首批 15 个角色提案](#atlas-people)只是起点。0.1.11 让不同族群从第一场营业就一起生活，用新人物验证现有服务动作，先解决交付太快和穿模。后续沿用本节的小版本节奏，增加居民本身不需要重开整份路线图。若要新增骨架、职业系统、货币或联网关系，再单独评估范围。
 
-**单人开发节奏提案。** 每个大版本都留一个独立的人物更新机会。一次只交付一位能被记住的新人，同时选一位老朋友补一个后续反应。一个人的首次登场、回访、共同故事可以分三次发。优先沿用已有体型、服装件和座位。新族群先做一位代表，在同一把椅子上通过动作验证后再扩。玩法修复版无需凑人数。角色档案增加不提高同屏人数上限，不挤掉已约好的访客。
+<a id="opening-cast"></a>
+
+### 0.1.11 · 第一次开门就能见到不同族群
+
+**范围修订。** 多族群是开局要求，纳入 0.1.11 人物 01.02 与服装、动作、服务的交叉验收。沿用六种动物，加入人类与林地精灵各一位首发代表。三类居民从开店起都能成为普通顾客与员工，无需等级、旅行、活动、抽取或付费。后续更新增加同族新面孔、更多族群与生活经历。早期六种动物的历史证据保留，只验证动物不足以通过本次验收。
+
+**第一幕提案。** 餐厅刚开门，熊厨师在炉前忙碌，人类服务员用左手托住刚变出的金属盘。第一位精灵客人把披肩收向身侧，坐下后抬眼看着水杯闪现在桌上。下次可以由精灵服务员招待人类客人。名字、岗位和顺序可以换，不能把人类或精灵永远锁在某个职业。安禾和莉榛是候选造型，先让玩家认识他们，后续在旧城钟铺、秋日街景再讲个人故事。
+
+| 开局居民 | 普通缩放下的辨识点 | 首次动作与穿模检查 |
+|---|---|---|
+| 动物 · 熊、兔、狐、猫、狗、小熊猫 | 耳形、脸部比例、毛色与尾形按物种区分 | 转向入座，尾部避开椅背、邻座和托盘 |
+| 人类 · 安禾 | 短卷发、圆耳、圆眼镜和背带，无动物耳尾 | 门铃响先抬眼再转头，帽檐、镜腿和袖口不穿头发或杯盘 |
+| 林地精灵 · 莉榛 | 侧向尖耳、低束发、叶脉披肩，去掉配饰也认得出 | 落座前收披肩，肩带避开头发，耳尖不穿帽子。暂缓耳部动画时用眼神和头部表达 |
+
+**生成与存档。** 先在现有员工和到店名额中安排混合阵容。建议新档开门时员工已有两族，首位实际入座的来客补齐第三族。若教程固定位或旧存档已有角色，保留原身份、顺序与接单关系，在最早可自由安排的来客名额补齐。不能靠独立图鉴、街道背景或调试开关满足要求。只调整人物选择，不凭空加人、改工资、提高到客率或绕过座位检查。满座时等正常席位，不挤走老客。重开同档不重新抽脸，不重复触发初见。
+
+**单人制作顺序。** 先用同一镜头、同一扇门、座椅和杯盘对比三个轮廓。再分别完成无尾人类和尖耳精灵的头部、发型与起步服装适配。最后放回同一间店，互换顾客和员工，正常速度走完进店、点餐、坐下、吃饭、结账、离店以及服务员的 Blink 送水。分步制作，三类共同验收。其余族群、完整衣橱与专属剧情另行推进。新体型暂未达标时，先改姿态和衣服，不能退回只有动物的开局。
+
+**单人开发节奏提案。** 多族群开局完成后，每个大版本都留一个独立的人物更新机会。一次只交付一位能被记住的新人，同时选一位老朋友补一个后续反应。一个人的首次登场、回访、共同故事可以分三次发。优先沿用已有体型、服装件和座位。新族群先做一位代表，在同一把椅子上通过动作验证后再扩。玩法修复版无需凑人数。角色档案增加不提高同屏人数上限，不挤掉已约好的访客。
 
 ### 登场顺序与回访
 
@@ -145,7 +163,8 @@
 
 | 小版本入口 | 新面孔与第一眼 | 第一次相遇 → 之后多知道一件事 | 当轮最小素材与回退 |
 |---|---|---|---|
-| 0.1.11 → 0.2.0 | 新人物先担当服务员。0.1.18 可试熊厨师松饼的靛蓝双袋围裙 | 端杯时左掌平托 → 0.3.5 读到首次当班记录 | 先验现有人物与托盘，姓名和履历不进 0.1.11 |
+| 0.1.11 开业 | 六种动物、人类安禾、林地精灵莉榛同时进入常规人物池 | 第一场营业混合来客与员工 → 之后互换岗位重看同一流程 | 两个新增代表的头部、头发、服装适配和动作，三族同场是起步要求 |
+| 0.1.18 → 0.2.0 | 熊厨师松饼的靛蓝双袋围裙 | 试穿后回到炉前 → 0.3.5 读到首次当班记录 | 1 件围裙，复用开业时的人物身份 |
 | 0.2.1–0.2.15 → 0.3.0 | 兔子米粒，细条纹背包，习惯坐近门处 | 0.2.2 在独立座椅上收好包 → 0.2.8 看一眼新烤的面包 | 1 个背包、1 次收包。没有烤箱就沿用普通点餐 |
 | 0.3.1–0.3.6 → 0.4.0 | 狐狸 Maple，燕麦开衫，喜欢靠窗 | 只记实际喝过的汤 → 回访时认出换过位置的老桌。与米粒比较选座 | 1 个尾尖动作、1 句回访话。旧桌已售就选新座 |
 | 0.4.1–0.4.6 → 0.5.0 | 猫墨墨，袖口留有铅笔印 | 先看窗上的倒影 → 0.5.5 带回一幅店景 | 1 个袖口、1 次追视。无雨时画室内，不冒充旧照 |
@@ -154,13 +173,13 @@
 | 0.7.1–0.7.6 → 0.8.0 | 狗麦克，浅黄短外套，进门先找朋友 | 在门口认出米粒 → 两人参加生日会时带同款小领结 | 1 次招手、1 个领结。朋友没来仍可独自用餐 |
 | 临街 01–04 | 晨班送报员阿页，灰兔，胸前帆布袋 | 每次先折好报纸再拿咖啡 → 认出杯套上的店标 | 1 张折报。不给外带客占用堂食座位 |
 | 空间 01–03 | 木匠榆叔，棕熊，袖袋夹木尺 | 看一眼庭院椅榫头 → 下雨天来找室内座位 | 1 根木尺。无庭院时先坐室内 |
-| 旅行 01–04 | 先试人类安禾或山地矮人铜栗，二选一 | 先在本店遇见 → 到当地才知道其职业和家乡 | 1 个新体型原型。过门、坐姿和握杯不合格时先保留来信 |
+| 旅行 01–04 | 安禾在旧城重逢，另试山地矮人铜栗 | 先在本店遇见 → 到当地才知道其职业和家乡 | 1 个新体型原型。过门、坐姿和握杯不合格时先保留来信 |
 | 分享 01–04 | 羽翼邮差云雀，翅尖藏在包带下 | 在本地送一张镇上明信片 → 记住店主选的邮戳 | 1 个折翼姿态。全程可离线，不虚构真人好友 |
 | 记忆 01–05 | 老朋友带来一位从未出现的家人 | 初次介绍使用新身份 → 后来可以独立回访 | 1 组同桌目光。没有关系记录就先普通相遇 |
 
 ### 0.8.0 以后怎样接着做
 
-每次从尚未登场的人物卡选一人，按「初见 → 某次真实事件 → 下次回访」循环。保留职业、年龄阶段、体态、个性与生活圈的差异，不能只换颜色和名字。候选顺序可以是林地精灵莉榛看秋叶，芽灵豆芽等番茄变红，蘑菇小民榛伞躲雨，水岸族涟涟听潮，石陶族陶陶认出自己做的碗，星灯族微明哼出第一首曲子。做完后继续从当下的店里找人。
+每次从尚未登场的人物卡选一人，按「初见 → 某次真实事件 → 下次回访」循环。保留职业、年龄阶段、体态、个性与生活圈的差异，不能只换颜色和名字。莉榛看秋叶属于老角色的新经历。新面孔可依次试芽灵豆芽等番茄变红，蘑菇小民榛伞躲雨，水岸族涟涟听潮，石陶族陶陶认出自己做的碗，星灯族微明哼出第一首曲子。做完后继续从当下的店里找人。
 
 | 新一轮的来源 | 例子 | 再回来时的变化 |
 |---|---|---|
@@ -455,7 +474,7 @@ Owner direction, 2026-12-13. Use this as a planning cross-check for the existing
 | 0.2.10 / 0.2.14 / 0.2.15 | Keep the existing achievement-display, street and night-lighting slots. Night starts with one memorable scene with readable warm interior light, window light and restrained shadows. | The same cafe is enjoyable to look at while people, food and interactions are still legible and performance remains acceptable. Don't couple ambience to a new penalty or economy. Rain is a follow-on atmosphere experiment once that visual baseline is proven, with no assigned release number. |
 | 0.3.0–0.3.2 | Keep the existing combined, regular-customer and branching-cafe milestones. Start relationships with one recognizable customer and a memory of something that really happened. Later, compare distinct food, decor and atmosphere preferences. | Two contrasting cafes can attract different customers and remain worth running; no single best menu or decor score. A regular should feel like someone with a history in this cafe, not another daily checklist. |
 
-**Keep open, without scheduling implementation.** Seasons and optional events can combine scenery, food, clothing and audio; they should feel like a world changing, not just a recolor or deadline. Future human, elf or other fantasy characters must still look and act as part of the same cute, warm world. For personality and memory, try lightweight event-driven behavior first. Generative AI is only a potential optional enhancement; base play must work without it, and runtime cost, performance and operating cost need independent validation before choosing it. No implementation, version or date is assigned here to rain, seasons, new species, or generative AI.
+**Keep open, without scheduling implementation.** Seasons and optional events can combine scenery, food, clothing and audio; they should feel like a world changing, not just a recolor or deadline. [Opening cast](#opening-cast) includes animal residents, humans and woodland elves in 0.1.11. Later additions follow the same visual and interaction rules. For personality and memory, try lightweight event-driven behavior first. Generative AI is only a potential optional enhancement; base play must work without it, and runtime cost, performance and operating cost need independent validation before choosing it. No implementation, version or date is assigned here to rain, seasons, additional groups beyond the opening cast, or generative AI.
 
 **Avoid paying for the same foundation twice.** Keep stable object/recipe/character identities, compatibility with existing saves, and a shared visual contract for direction, anchor, coverage, layer order and action phase. The selected owner should follow the actual visible foreground; cells remain placement rules. Keep presentation, ownership and task timing separate so a new lighting preset, a clothing variant, or a new recipe can be described as data instead of changing unrelated renderer code or historical saves. Introduce only the data the next playable slice needs; do not build a universal wardrobe, weather engine, or behavior system in advance. Preserve the existing renderer until exact visual, interaction and performance evidence supports retiring a replaced path.
 
@@ -1548,7 +1567,7 @@ Cookbook 永久收藏学会的菜，Menu 决定今天卖哪几道。即使将来
 | 五 · 有变化的日子 | 0.1.20 先留永久收藏，0.1.21 与 0.2.0 验证回访，0.2.10 用于陈列。完整季节、活动和摄影后续扩展 | 参加一次、错过一次、再回来一次，收藏仍有意义，没有永久损失 |
 | 六 · 分享与小镇 | 0.2.14 先让街道有生活感，远期开放参观、分享、互动与地区 | 一位独自经营、一位邀请好友，都能完整玩；访问权限、存档和资产互不干扰 |
 
-**长期更新。** 按玩家喜欢的故事和地区逐步增加新生活内容、地方菜、环境音乐、服装与物种。人类、精灵及其他种族延续可爱、温暖的世界观，保留方向一致、关节接触、换装与岗位辨识。先完成一个可信的小场景，再决定是否扩大到整套内容。
+**长期更新。** 按玩家喜欢的故事和地区逐步增加新生活内容、地方菜、环境音乐、服装与物种。从开业起就在店里的人类、精灵、动物与后续族群延续可爱、温暖的世界观，保留方向一致、关节接触、换装与岗位辨识。先完成一个可信的小场景，再决定是否扩大到整套内容。
 
 **贯穿验收的一次回访。** 用普通开局亲手打造第一间店，留下开业页。换菜单，接待 Maple，在雨夜把灯移到窗边，改装店面后保存退出。再次打开，检查老员工、熟客偏好、菜单、照片与资产。再用富有测试档走另一条经营路线，观察玩家自选的目标。尚未实现的环节单列待验，不能用演示图替代真实经营证据。新增环境与人物效果分别测普通两桌、52 人高峰、104 人压力场景，记录平台、平均帧时间、P95、内存与长时存档增长。保留现有性能目标和视觉质量要求，分别报告原生、Web、纯 CPU 与 ARM 的实测和空缺。
 
@@ -1880,7 +1899,7 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 
 [人物族群](#cast-families) · [动作与表情](#cast-motion) · [场景与原创音乐](#scene-score) · [食材与解锁](#recipe-path) · [餐盘变化](#dishware) · [第一块田](#first-garden)
 
-**读法。** 这组内容把[实物设计](#art-catalog)接回[单人开发顺序](#solo-roadmap)。首批沿用六种动物，后续按[持续更新计划](#resident-cycle)扩展。新族群、曲风、配方、器皿和菜园位置先作为可试玩提案，版本号指第一次值得试的地方。每次只挑一个角色、一个动作、一首短曲或一道菜。新族群不挤进当前版本，任何一种都不用先做完整村庄。
+**读法。** 这组内容把[实物设计](#art-catalog)接回[单人开发顺序](#solo-roadmap)。[开业阵容](#opening-cast)包括六种动物、人类与林地精灵，后续按[持续更新计划](#resident-cycle)扩展。其余族群、曲风、配方、器皿和菜园位置先作为可试玩提案，版本号指第一次值得试的地方。每次只挑一个角色、一个动作、一首短曲或一道菜。可以先在餐厅认识居民，再展开家乡故事。
 
 <a id="cast-families"></a>
 
@@ -1891,8 +1910,8 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 | 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
 |---|---|---|---|
 | 动物居民 · Maple | 橙红狐狸、浅色尾尖、燕麦开衫。熊、兔、狐、猫、狗、小熊猫保留各自的耳形与体型 | 看到热汤，鼻尖微抬，眼睛弯起，尾尖轻轻扫一下 | 0.1.11 先核查现有动作，0.3.1 再让它认出喜欢的菜 |
-| 人类 · 修钟师安禾 | 短卷发、圆眼镜、皮背带与旧怀表，沿用可爱头身比例 | 等人时摸一下怀表，门铃响了先抬眼再转头 | 远期先试无耳尾的同一套坐姿、握杯与帽子 |
-| 林地精灵 · 莉榛 | 横向尖耳、叶脉披肩、低束发，耳尖露出发丝 | 听见窗外动静，耳尖略抬，目光追着一片叶子 | 秋日窗景，先试头发、耳尖与椅背 |
+| 人类 · 修钟师安禾 | 短卷发、圆眼镜、皮背带与旧怀表，沿用可爱头身比例 | 等人时摸一下怀表，门铃响了先抬眼再转头 | 0.1.11 先试无耳尾的同一套坐姿、握杯与帽子 |
+| 林地精灵 · 莉榛 | 横向尖耳、叶脉披肩、低束发，耳尖露出发丝 | 听见窗外动静，耳尖略抬，目光追着一片叶子 | 0.1.11 先试头发、耳尖与椅背 |
 | 山地矮人 · 铜栗 | 宽肩、短靴、编织袖口，胡须款和无须款共用围裙 | 举杯前把袖口往上推，喝完双手扶杯 | 雪山壁炉。先确认坐高和桌沿，不靠整体缩小应付 |
 | 芽灵 · 豆芽 | 圆种子形脑袋、头顶两片嫩叶，短斗篷像种壳 | 早晨向亮处偏头，闻到香草时两片叶子慢慢展开 | 菜园窗边。叶片代替耳部表情，帽子留出芽口 |
 | 蘑菇小民 · 榛伞 | 栗色圆伞盖、奶油色面颊、苔绿小挎包 | 进门轻抖帽沿上的水珠，坐下时伞盖回弹一下 | 雨季，先检查过门、并坐、雨伞收起和背后遮挡 |
@@ -1901,7 +1920,7 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 | 石陶族 · 陶陶 | 圆润陶片拼成的身体、釉面眉、茶褐围巾，关节有细缝 | 开心时眉片弯起，脸颊釉色变暖，两脚轻点一下 | 陶器铺来客。用哑光大面和短反光，避免像金属机器 |
 | 星灯族 · 微明 | 软云状发梢、深蓝披风、星点纽扣，轮廓内一圈柔光 | 听到熟悉旋律，星点亮起一次，又安静下来 | 月光晚宴稀客。关闭发光也要能看懂脸和动作 |
 
-**扩族顺序建议。** 动物先做出性格差异；下一次挑人类验证无尾体型，再试林地精灵的耳朵与头发。其余每轮选一位访客，先完成进门、落座、吃饭、离开。确定衣服、餐具、门洞和座位都合适，再扩成可换装的员工。尾巴和耳朵只在相应物种具备时使用。暂缓的耳部动画可先用视线和姿态表达。
+**扩族顺序建议。** 开局同场核对动物、人类和林地精灵。其余每轮选一位访客，先完成进门、落座、吃饭、离开。确定衣服、餐具、门洞和座位都合适，再扩成可换装的员工。尾巴和耳朵只在相应物种具备时使用。暂缓的耳部动画可先用视线和姿态表达。
 
 <a id="cast-motion"></a>
 
@@ -2259,8 +2278,8 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 | 0.4.5 光影 | 猫墨墨 · 长尾 | 爱静，挑暖光位 | 尾巴贴椅侧 → 云遮阳时慢眨眼 |
 | 0.7.1 同行 | 狗麦克 · 垂耳 | 爱交谈，常等朋友 | 望门 → 看见同行者时转身短摆尾 |
 | 0.7.3 秋窗 | 小熊猫栗卷 · 环尾 | 收藏家，喜欢秋叶 | 理袖口 → 看到叶子沿窗滑下，视线跟到底 |
-| 旧城钟铺 | 人类安禾 · 1.03 | 守时，爱安静的咖啡角 | 看怀表 → 朋友迟到仍先笑着招手 |
-| 林间秋景 | 林地精灵莉榛 · 1.06 | 好奇，喜欢香草 | 拢发 → 听见叶响，目光先转，耳尖随后抬 |
+| 0.1.11 开业 → 旧城钟铺 | 人类安禾 · 1.03 | 守时，爱安静的咖啡角 | 看怀表 → 朋友迟到仍先笑着招手 |
+| 0.1.11 开业 → 林间秋景 | 林地精灵莉榛 · 1.06 | 好奇，喜欢香草 | 拢发 → 听见叶响，目光先转，耳尖随后抬 |
 | 雪山村庄 | 山地矮人铜栗 · 0.94，宽肩 | 热心，爱热巧克力 | 推袖口 → 杯子太烫时松手吹气 |
 | 菜园采收 | 芽灵豆芽 · 0.92 | 喜光，爱番茄 | 歪头向窗 → 看见红果，嫩叶张开 |
 | 雨季回访 | 蘑菇小民榛伞 · 0.96，宽帽 | 害羞，喜欢角落 | 摸挎包 → 进门抖掉水珠，落座收好包 |
@@ -2380,6 +2399,7 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 **0.1.11 分次核对**　从下面择一场景开工。分组便于查找，完整要求以[原来的 76 项](#outcomes-011)和[已批准决策](#approved-011-decisions)为准。
 
 - [ ] 01–03 人物。先看一个角色走、转身、坐下的衔接；再一件件试上衣、裤鞋与装备。最后按物种和工种补测，核对老顾客外观。
+- [ ] 01.02 [开局多族群](#opening-cast)。用新档实拍三族同场，再换人类和精灵分别任顾客与服务员。核对八向动作、帽发、托盘、入座、旧档身份和 52 人混合营业帧时间。
 - [ ] 04 设备。炉灶完成只出现一盘，厨师与取餐员工不争用同一工作面。另一次只试白水机取杯，再另一次只试洗碗槽清空。每件各看四向。
 - [ ] 05–07 装修。先点靠墙桌面，再试桌椅缝隙和后方墙面。分别验证拖动、旋转、收纳、撤销、开口与重开。
 - [ ] 08–09 到店。分别看有座、满座、入口被挡。验证斜走、入座最后一步、离店绕开新家具；不引入额外室外排队。
@@ -3373,6 +3393,8 @@ Missing work / next action: Frozen character owner source, lifecycle and directi
 Principal implementation PR: reconcile against PartV; no contract PR counted. Acceptance still requires applicable integrated behavior, exact-source tests, reviewed native/Web visuals, save compatibility and separate release approval.
 
 ### 01.02 — Support bear, rabbit, fox, cat, dog and red panda with species-correct silhouettes.
+
+**Updated 0.1.11 requirement.** Keep these six animal silhouettes and include humans and woodland elves from opening service. Apply the [mixed-cast checks](#opening-cast) to customers and staff. The historical audit below covers the earlier scope only.
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |
