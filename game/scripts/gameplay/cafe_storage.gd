@@ -109,6 +109,7 @@ static func place(model,id:int,x:int,z:int,rot:int,actors:Array=[])->bool:
  if ok:
   if group.is_empty():
    var placed=model.get_item(id);placed.x=x;placed.z=z;placed.rot=posmod(rot,4)
+   model.join_loose_dining(placed,true)
   else:
    var parts=Dining.parts(model,x,z,rot,id)
    for part in parts:

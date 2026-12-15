@@ -1,6 +1,7 @@
 extends SceneTree
 ## Actual GUI input and ordinary service ticks, entirely generated profiles.
 const Main=preload("res://scripts/main.gd")
+const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 const State=preload("res://scripts/gameplay/cafe_tutorial_state.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
 class LoadedMain extends "res://scripts/main.gd":
@@ -88,13 +89,26 @@ func check_drag_release():
  root.size=Vector2i(1360,880);await settle()
  var before=game.model.items.duplicate(true);var coins=game.model.coins
  var item=game.model.items.filter(func(value):return value.kind=="table")[0]
- var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
- check(game._floor_cell(point)==Vector2i(item.x,item.z),"furniture drag begins on its actual occupied grid cell")
+ var ground=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
+ check(game._floor_cell(ground)==Vector2i(item.x,item.z),"drag fixture maps to the actual occupied grid cell")
+ check(game.interaction.pick_furniture(ground)==-1,"exposed floor under the table is not a handle")
+ var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5,Dining.TABLE_HEIGHT)
+ check(game.interaction.pick_furniture(point)==item.id,"furniture drag begins on the visible table")
  await mouse_move(point,false);await mouse_button(point,true);await mouse_move(point+Vector2(24,0),true)
  check(game.interaction.drag_active,"actual furniture drag starts outside guide")
  await mouse_button(game.tutorial.copy.get_global_rect().get_center(),false)
  check(not game.interaction.drag_active and not game.interaction._left_down and game.model.items==before and game.model.coins==coins,"furniture released over guide cancels without move or charge")
  var key=InputEventKey.new();key.keycode=KEY_ESCAPE;key.pressed=true;root.push_input(key,true);await settle()
+func check_tip_targets(button:Button,anchors:Dictionary):
+ var original=root.size
+ for view in anchors:
+  root.size=view;await settle()
+  var rect=button.get_global_rect()
+  check(button.is_visible_in_tree() and rect.get_center().distance_to(anchors[view])<=1.0,"same primary location for "+button.text+" "+str(view))
+  var skip=game.tutorial.skip_button
+  if button==game.tutorial.finish_button:check(not skip.is_visible_in_tree(),"no active Skip on Done")
+  else:check(skip.is_visible_in_tree() and not rect.intersects(skip.get_global_rect()),"separate Skip on checkout")
+ root.size=original;await settle()
 func capture(name:String):
  var path=OS.get_environment("LL_TUTORIAL_CAPTURE")
  if path=="" or DisplayServer.get_name()=="headless":return
@@ -150,6 +164,8 @@ func web_geometry(name:String,action:Control=null):
  if action!=null:
   var center=action.get_global_rect().get_center()
   stage["point"]=[center.x,center.y]
+  if name in ["payment","complete"]:
+   check(stage.point==web_layout.stages.order.point,"Web "+name+" keeps the same primary center across open and closed saves")
   check(action.is_visible_in_tree() and Rect2(Vector2.ZERO,Vector2(root.size)).has_point(center),"Web "+name+" action is a visible real control")
  check(game.tutorial.panel.is_visible_in_tree(),"Web "+name+" guide is visible")
  web_layout.stages[name]=stage
@@ -206,9 +222,10 @@ func run():
  # Paused/closed service cannot block reading or mutate gameplay through Next.
  await click(game.pause_button);await click(game.business_button)
  check(game.paused and not game.model.operating_open and guide.next_button.visible,"service explanation remains available paused and closed")
- var before_next=gameplay_snapshot()
+ var before_next=gameplay_snapshot();var primary_points={}
  for view in [Vector2i(344,680),Vector2i(390,844),Vector2i(566,360),Vector2i(844,390),Vector2i(1360,880)]:
   root.size=view;await settle();geometry("service explanation "+str(view));await capture("service-%dx%d"%[view.x,view.y])
+  primary_points[view]=guide.next_button.get_global_rect().get_center()
  await click(guide.next_button,true)
  check(guide.step()==State.PAYMENT and guide.next_button.visible,"real Next advances explanation without receiving an order")
  reload_state("active",State.PAYMENT)
@@ -216,11 +233,13 @@ func run():
  check(guide.step()==State.PAYMENT and guide.next_button.visible,"old format-1 payment step resumes as an explanation")
  # Pause is intentionally a session control, not saved tutorial metadata.
  if not game.paused:await click(game.pause_button)
+ await check_tip_targets(guide.next_button,primary_points)
  root.size=Vector2i(390,844);await settle();geometry("checkout explanation");await capture("checkout-explanation-mobile")
  await click(guide.next_button,true)
  check(guide.step()==State.COMPLETE and guide.finish_button.visible and game.model.served==0,"Next makes Done available before any meal or payment")
  check(game.paused and not game.model.operating_open,"Next preserves pause and admissions state")
  check(gameplay_snapshot()==before_next,"Next and reload preserve all economy, service, staff and layout state")
+ await check_tip_targets(guide.finish_button,primary_points)
  geometry("explanation completion");await capture("tutorial-ready-mobile")
  await web_geometry("complete",guide.finish_button)
  var balance=game.model.coins
@@ -288,6 +307,8 @@ func run():
  f=FileAccess.open("user://synthetic-old-cafe.json",FileAccess.WRITE);f.store_string(JSON.stringify(saved));f.close()
  check(old.load_save("user://synthetic-old-cafe.json") and old.tutorial_state.is_empty(),"invalid optional tutorial fails open without corrupting valid café")
  check(State.read({"format":1,"status":"active","step":0.5,"baseline_served":0}).is_empty(),"fractional metadata rejected")
+ for format_tag in ["1",{},true]:
+  check(State.read({"format":format_tag,"status":"active","step":State.OPEN,"baseline_served":0}).is_empty(),"non-numeric tutorial format is ignored without a script error")
  # Repeated skip cannot turn an open cafe closed or pay a second reward.
  guide.skip();guide.skip();check(game.model.operating_open and game.model.coins==balance,"repeated dismissal is idempotent")
  var final_coins=game.model.coins

@@ -239,8 +239,31 @@ func held_values(game)->Array:
   worker.erase("blocked_reason");values.append(worker)
  for row in hold.dishes:values.append(game.dishwashing.dishes[int(row.id)].duplicate(true))
  return values
+func check_departure_obstacle(game):
+ var m=game.model
+ check(m.load_save("user://fixture-payment.json"),"reload the payment fixture before departure")
+ game._restore_service_runtime()
+ var guest=m.customers.filter(func(g):return g.phase=="paying")[0]
+ for tick in 32:
+  game._tick_live_service(.1);game._animate_staff(.1)
+  if guest.paid and guest.phase=="leaving" and guest.elapsed>=.75:break
+ check(guest.paid and guest.phase=="leaving" and guest.route_index+2<guest.route.size(),"paid customer has an indoor route")
+ if guest.route_index+2>=guest.route.size():return
+ var cell=Vector2i(guest.route[guest.route_index+2].floor());var prior=m.items.duplicate(true)
+ m.service_snapshot=game._service_save_snapshot();m.begin_decoration_session()
+ var planner=Plan.new();var quote=planner.prepare(m,"plant",-1,0,cell,[],Plan.Context.DECORATE)
+ check(quote.ok and planner.commit(m,quote),"place a Plant on a future departure step")
+ var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ check(plan.ok,"keep the exit open around the Plant")
+ if plan.ok:
+  var next=plan.customers.filter(func(g):return g.id==guest.id)[0]
+  check(next.paid and next.x==guest.x and next.z==guest.z and not plan.service.has("layout_hold"),"reroute in place without suspending settlement")
+  check(next.route_index<next.route.size() and not next.route.slice(next.route_index).any(func(p):return Vector2i(p.floor())==cell),"remaining route avoids the Plant")
+ m.cancel_decoration_session()
+
 func run_live_case(game,name:String,kind:String):
  game.editing=false
+ if name=="payment":check_departure_obstacle(game)
  check(game.model.load_save("user://fixture-"+name+".json"),name+" live fixture loads")
  game._restore_service_runtime()
  var before=game._service_save_snapshot();var guests=game.model.customers.duplicate(true)
@@ -285,6 +308,26 @@ func check_paused_station(game, name:String, carrying:bool):
  check(worker.station_id==replacement and worker.job_token==token and worker.job_elapsed==elapsed,name+" reassigns without advancing the job")
  check(worker.art_target_id==-1 and not worker.art_contact and worker.art_action=="idle" and worker.art_payload==payload,name+" releases the removed station without changing the cup")
  game.paused=false
+
+func check_register_turn():
+ var m=load_fixture("payment");var prior=m.items.duplicate(true)
+ var register=m.checkout_register();var cell=Vector2i(register.x,register.z)
+ var guest=m.customers.filter(func(g):return g.phase=="paying")[0]
+ m.begin_decoration_session();var planner=Plan.new()
+ var turn=planner.prepare(m,"register",int(register.id),posmod(int(register.rot)+2,4),cell,[],Plan.Context.DECORATE)
+ check(turn.ok and planner.commit(m,turn),"turn the register during payment")
+ var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ check(plan.ok,"payment survives the register turn")
+ if not plan.ok:return
+ var moved=plan.customers.filter(func(g):return g.id==guest.id)[0]
+ var front=m.workface_cell(m.get_item(int(register.id)))
+ check(moved.phase=="paying" and moved.checkout_cell==front and moved.heading==Vector2(cell-front),"paying guest turns toward the register on the new front")
+ var cashier=m.service_snapshot.staff.find_custom(func(s):return s.role=="cashier" and s.job_guest_id==guest.id)
+ check(cashier>=0,"active payment has a bound cashier")
+ if cashier<0:return
+ var before=m.service_snapshot.staff[cashier];var after=plan.service.staff[cashier]
+ check(after.pos.is_equal_approx(m.cell_center(2*cell-front)),"turn the cashier onto the opposite face, clear of the payer")
+ check(after.job_guest_id==guest.id and after.station_id==register.id and after.job_token==before.job_token and after.job_token==moved.checkout_token and after.job_elapsed==before.job_elapsed,"turn keeps the payment owner, token and work clock")
 
 func check_prepared_chair_exits():
  var m=load_fixture("table")
@@ -390,6 +433,7 @@ func run():
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
  for name in ["drink_ready","drink_held"]:
   if fixtures.has(name):check_paused_station(game,name,name=="drink_held")
+ if fixtures.has("payment"):check_register_turn()
  if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  await check_route_reset_after_layout()

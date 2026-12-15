@@ -208,6 +208,13 @@ func _initialize():
 	check(v1_raw.to_utf8_buffer().size()==11909 and FileAccess.get_sha256(v1_source)=="8d4754ea928bed63ac95ff5bb84a9991e55572b88d80df5c82a008014c55eacd","grid-v1 transaction input is the full pinned 11,909-byte fixture")
 	check(v1_data is Dictionary and v1_data.get("building_format")==Codec.PREVIOUS_FORMAT and v1_data.get("wall_format")==Codec.PREVIOUS_WALL_FORMAT,"grid-v1 fixture has real v1/3 markers, not relabeled v2 bytes")
 	migration_draft_transactions(v1_source,"grid-v1")
+	# An accepted UTF-8 signature belongs to the recovery copy, not the JSON text.
+	var signed_bytes=PackedByteArray([0xef,0xbb,0xbf])
+	signed_bytes.append_array(FileAccess.get_file_as_bytes(v1_source))
+	var signed_source="user://grid-v1-bom.json"
+	var signed_file=FileAccess.open(signed_source,FileAccess.WRITE)
+	signed_file.store_buffer(signed_bytes);signed_file.close()
+	migration_draft_transactions(signed_source,"grid-v1-bom")
 	var capture=OS.get_environment("PRESET_CAPTURE").get_base_dir()
 	if capture!="":
 		for name in ["modern","grass","rebuilt"]:
@@ -268,16 +275,16 @@ func register_custody_transactions():
 	check(not m.cancel_decoration_session() and same(transaction_state(m),deployed),"Apply ends custody transaction exactly once and keeps accepted redeployment")
 	check(m.save("user://register-redeployment-applied.json"),"applied redeployment saves: "+m.last_error)
 	loaded=Model.new();check(loaded.load_save("user://register-redeployment-applied.json") and same(transaction_state(loaded),deployed),"Apply reload keeps exactly one register, false flag and unchanged economic value")
-	check(m._legacy_building_original=="" and Array(DirAccess.get_files_at("user://")).filter(func(name):return name.begins_with("register-redeployment-applied.json.pre-grid-")).is_empty(),"fresh v2 transaction save invents no original archive")
+	check(m._legacy_building_original.is_empty() and Array(DirAccess.get_files_at("user://")).filter(func(name):return name.begins_with("register-redeployment-applied.json.pre-grid-")).is_empty(),"fresh v2 transaction save invents no original archive")
 
 func migration_draft_transactions(source:String,label:String):
 	# All destinations are disposable generated test files. Preserve full raw text,
 	# including its whitespace, rather than re-stringifying the imported fixture.
-	var raw=FileAccess.get_file_as_string(source);var digest=FileAccess.get_sha256(source)
+	var raw=FileAccess.get_file_as_bytes(source);var digest=FileAccess.get_sha256(source)
 	var prefix="user://"+label+"-transaction-"+str(OS.get_process_id())+"-"+str(Time.get_ticks_usec())
 	var path=prefix+".json";var alternate=prefix+"-alternate.json"
-	var file=FileAccess.open(path,FileAccess.WRITE);file.store_string(raw);file.close()
-	check(FileAccess.get_file_as_string(path)==raw and FileAccess.get_sha256(path)==digest,label+" disposable import copy preserves the complete original bytes")
+	var file=FileAccess.open(path,FileAccess.WRITE);file.store_buffer(raw);file.close()
+	check(FileAccess.get_file_as_bytes(path)==raw and FileAccess.get_sha256(path)==digest,label+" disposable import copy preserves the complete original bytes")
 	var m=Model.new();var loaded_ok=m.load_save(path)
 	check(loaded_ok,label+" actual original transaction payload loads: "+m.last_error)
 	if not loaded_ok:return
@@ -290,9 +297,9 @@ func migration_draft_transactions(source:String,label:String):
 	for destination in [path,path,alternate]:
 		check(m.save(destination),label+" draft baseline saves at "+destination+": "+m.last_error)
 		var archive=destination+".pre-grid-"+digest+".json"
-		check(FileAccess.get_file_as_string(archive)==raw and FileAccess.get_sha256(archive)==digest,label+" same and alternate destinations retain exact complete original archive")
+		check(FileAccess.get_file_as_bytes(archive)==raw and FileAccess.get_sha256(archive)==digest,label+" same and alternate destinations retain exact complete original archive")
 		var durable=Model.new();check(durable.load_save(destination),label+" draft destination actually reloads: "+durable.last_error)
-		check(same(transaction_state(durable),entry) and not durable.decoration_session_active and durable._legacy_building_original=="",label+" durable modern state contains only entry layout and wallet")
+		check(same(transaction_state(durable),entry) and not durable.decoration_session_active and durable._legacy_building_original.is_empty(),label+" durable modern state contains only entry layout and wallet")
 		var saved=JSON.parse_string(FileAccess.get_file_as_string(destination))
 		check(saved is Dictionary and saved.get("building_format")==Codec.FORMAT and saved.get("wall_format")==Codec.WALL_FORMAT and not saved.has("_legacy_building_original"),label+" modern save does not serialize private raw provenance")
 		check(m.decoration_session_active and same(transaction_state(m),draft) and same(m._decoration_baseline,baseline) and m.decoration_purchases==receipts and m.last_event==draft_event,label+" repeated baseline saves do not mutate live draft, receipt or baseline")
@@ -300,7 +307,7 @@ func migration_draft_transactions(source:String,label:String):
 	var archive_path=path+".pre-grid-"+digest+".json";var alternate_archive=alternate+".pre-grid-"+digest+".json"
 	var primary_bytes=FileAccess.get_file_as_string(path)
 	check(m.cancel_decoration_session() and same(transaction_state(m),entry) and m._legacy_building_original==raw,label+" Cancel after successful draft saves restores gameplay and provenance")
-	check(FileAccess.get_file_as_string(path)==primary_bytes and FileAccess.get_file_as_string(archive_path)==raw and FileAccess.get_file_as_string(alternate_archive)==raw,label+" Cancel keeps migrated disk bytes and both existing archives")
+	check(FileAccess.get_file_as_string(path)==primary_bytes and FileAccess.get_file_as_bytes(archive_path)==raw and FileAccess.get_file_as_bytes(alternate_archive)==raw,label+" Cancel keeps migrated disk bytes and both existing archives")
 	# Corruption after successful persistence must still block, not repair or
 	# consume provenance. The alternate primary and pre-existing temp are sentinels.
 	m.begin_decoration_session();check(m.place("plant",3,6),label+" second draft before archive corruption")
@@ -315,7 +322,7 @@ func migration_draft_transactions(source:String,label:String):
 	file=FileAccess.open(rejected,FileAccess.WRITE);file.store_string("not a save");file.close()
 	check(not m.load_save(rejected) and m.decoration_session_active and same(transaction_state(m),draft) and same(m._decoration_baseline,baseline) and m._legacy_building_original==raw,label+" rejected load cannot clear imported provenance or active transaction")
 	check(m.cancel_decoration_session() and same(transaction_state(m),entry) and m._legacy_building_original==raw,label+" Cancel after failed draft save restores the exact imported entry")
-	check(FileAccess.get_file_as_string(archive_path)==raw and FileAccess.get_sha256(archive_path)==digest and FileAccess.get_file_as_string(alternate_archive)=="damaged after successful draft save" and FileAccess.get_file_as_string(alternate)==alternate_bytes and FileAccess.get_file_as_string(alternate+".tmp")=="existing transaction temporary bytes",label+" failed-save Cancel retains recovery evidence without repairing or rolling back files")
+	check(FileAccess.get_file_as_bytes(archive_path)==raw and FileAccess.get_sha256(archive_path)==digest and FileAccess.get_file_as_string(alternate_archive)=="damaged after successful draft save" and FileAccess.get_file_as_string(alternate)==alternate_bytes and FileAccess.get_file_as_string(alternate+".tmp")=="existing transaction temporary bytes",label+" failed-save Cancel retains recovery evidence without repairing or rolling back files")
 	# Apply uses the existing finish-then-save boundary. Only this test-created
 	# empty directory is removed for retry; no player path or archive is deleted.
 	m.begin_decoration_session();check(m.place("plant",3,6),label+" Apply failure case purchases through normal command")
@@ -328,20 +335,20 @@ func migration_draft_transactions(source:String,label:String):
 	if not made_temp_directory:return
 	check(not m.save(applied) and m.last_error=="Could not write the reconstructed save",label+" Apply immediate save reports forced primary temp-open failure")
 	var applied_archive=applied+".pre-grid-"+digest+".json"
-	check(FileAccess.get_file_as_string(applied_archive)==raw and FileAccess.get_sha256(applied_archive)==digest and FileAccess.get_file_as_string(applied)=="previous applied primary bytes" and DirAccess.dir_exists_absolute(applied+".tmp"),label+" exact archive completes before temp-open failure while old primary stays protected")
+	check(FileAccess.get_file_as_bytes(applied_archive)==raw and FileAccess.get_sha256(applied_archive)==digest and FileAccess.get_file_as_string(applied)=="previous applied primary bytes" and DirAccess.dir_exists_absolute(applied+".tmp"),label+" exact archive completes before temp-open failure while old primary stays protected")
 	check(not m.decoration_session_active and m._decoration_baseline.is_empty() and same(transaction_state(m),draft) and m._legacy_building_original==raw and not m.cancel_decoration_session(),label+" Apply failure keeps accepted live state and retry provenance, not a reopened session")
 	var removed_temp_directory=DirAccess.remove_absolute(applied+".tmp")==OK
 	check(removed_temp_directory,label+" retry removes only its own empty temp directory")
 	if not removed_temp_directory:return
 	check(m.save(applied),label+" accepted state retries successfully after temp-open failure: "+m.last_error)
-	check(FileAccess.get_file_as_string(applied_archive)==raw and FileAccess.get_sha256(applied_archive)==digest and m._legacy_building_original==raw,label+" retry reuses exact archive without consuming provenance")
+	check(FileAccess.get_file_as_bytes(applied_archive)==raw and FileAccess.get_sha256(applied_archive)==digest and m._legacy_building_original==raw,label+" retry reuses exact archive without consuming provenance")
 	var durable=Model.new();check(durable.load_save(applied) and same(transaction_state(durable),draft),label+" retry destination reloads the applied purchase and exact accepted wallet")
 	check(not m.load_save(rejected) and same(transaction_state(m),draft) and m._legacy_building_original==raw,label+" rejected post-Apply load retains accepted state and provenance")
-	check(m.load_save(applied) and same(transaction_state(m),draft) and m._legacy_building_original=="",label+" successful current-format load clears provenance through the existing lifecycle")
+	check(m.load_save(applied) and same(transaction_state(m),draft) and m._legacy_building_original.is_empty(),label+" successful current-format load clears provenance through the existing lifecycle")
 	var current=prefix+"-current.json"
 	check(m.save(current),label+" reloaded current-format model saves without import provenance")
 	check(Array(DirAccess.get_files_at("user://")).filter(func(name):return name.begins_with(current.get_file()+".pre-grid-")).is_empty(),label+" current-format save invents no original archive")
 	check(m.load_save(source) and m._legacy_building_original==raw,label+" reset lifecycle starts with actual imported provenance again")
 	m.begin_decoration_session();m.reset_new()
-	check(m._legacy_building_original=="" and not m.decoration_session_active and m._decoration_baseline.is_empty(),label+" reset clears both original provenance and transaction baseline")
-	check(FileAccess.get_sha256(source)==digest and FileAccess.get_file_as_string(source)==raw,label+" original fixture remains untouched after every transaction boundary")
+	check(m._legacy_building_original.is_empty() and not m.decoration_session_active and m._decoration_baseline.is_empty(),label+" reset clears both original provenance and transaction baseline")
+	check(FileAccess.get_sha256(source)==digest and FileAccess.get_file_as_bytes(source)==raw,label+" original fixture remains untouched after every transaction boundary")

@@ -1,0 +1,40 @@
+{
+  "schema": "little-leaf.blender.stove-b.v1",
+  "runtime_pr": "https://github.com/yiyousiow000814/little-leaf/pull/597",
+  "runtime_revision": "4b146c13614d62b58aad20ea0763101645c97e0a",
+  "runtime_resource": {
+    "path": "game/assets/furniture/stove_b.frames",
+    "bytes": 4209244,
+    "sha256": "0c15899096c386e27ba6c6217be14984532f2789a430dc4a14a002233c187b0a",
+    "cells": 402,
+    "page": [
+      2060,
+      3008
+    ]
+  },
+  "runtime_provenance": "game/assets/furniture/PROVENANCE.json",
+  "original_input_sha256": {
+    "Little-Leaf-Simmer.blend": "234b3b605743d73a557b0403a6da10fbb2ddba8eeda1c5d339940c4980cf4bb8",
+    "Covered-Rim.blend": "859499fa1b81424007be193f5c75e42aadebda3a1ca8a3ecdf423675d8ebe3ec",
+    "Dish-T1-B.png": "8b2d19ccd1b3b96aae1c2b9f11e778fcf8181cc58d0f071725c9b0a32c494c0f"
+  },
+  "editable_input_sha256": {
+    "Covered-Rim.blend": "80529e57c125934741eda5a9097613107d8ad4c1cb2d3ffbbb6f75e7a177e2e3",
+    "Dish-T1-B.svg": "fa158015d920ea51d502c6851451656fb187fb7b60ba1a4138dff6549aabd96c",
+    "Little-Leaf-Simmer.blend": "5ed4c7c52eb49f566560b6d213cfa1407f934a70541ac2e39f2c13da702c2597",
+    "rim.json": "8c1e9446a34b0304866e6b067f3cda84a7d1467b181b707f3b0cbed6cd2ed0b9"
+  },
+  "layout_sha256": {
+    "atlas.json": "eb6306a381d6b282b758dd6606b9d66dbf545e3f5275b8f6b0119785608e120e",
+    "grips.json": "1f9d32aace74be46b6e8511dc45b32bbd5f8fed1cb65eb9ec1909cf03180191b",
+    "measurements.json": "7c2266cf769dd489f227ed76d6e4650228fce02d6b5937ab64683adcbd1428dd",
+    "static.json": "5531f153192e41260f347b2f15a8674078fa8d39e26d99bbff0bd948ec96e927"
+  },
+  "tool_versions": {
+    "blender": "4.3.2",
+    "godot": "4.6.3-stable official",
+    "python": "3.12.16",
+    "pillow": "13.0.0"
+  },
+  "provenance": "Original Little Leaf work. The dish is the project covered-plate vector at 110%. No third-party artwork, separate license or character assets. The reviewed Blender copies preserve the active geometry and animation curves but omit prior workspace references and the unselected A control."
+}
