@@ -258,13 +258,13 @@ func run():
  if game.service_guests.has(promoted_id):
   var record=game.service_guests[promoted_id];var guest=record.guest
   game._advance_meal_wait(70.0)
-  check(record.meal_wait_seconds==0.0 and not guest.meal_abandoned,"promotion entrance walk still consumes no seated patience")
+  check(record.meal_wait_seconds==0.0 and not guest.meal_abandoned and game._guest_bubble_symbol(guest)=="","promotion entrance walk has neither a timer nor a meal cue")
   for frame in range(1000):
    game.model._arrival_elapsed=0.0;game.model.tick(.05)
    if guest.seated:break
   check(guest.seated and guest.phase=="ordering","promoted visitor physically reaches assigned chair")
   game._advance_meal_wait(60.0);game._advance_meal_wait(10.0)
-  check(is_equal_approx(record.meal_wait_seconds,70.0) and game._guest_bubble_symbol(guest)=="angry" and not guest.meal_abandoned,"unchanged seated anger begins at 70 simulation seconds")
+  check(is_equal_approx(record.meal_wait_seconds,70.0) and guest.seated and game._guest_bubble_symbol(guest)=="meal_delay_notice" and not guest.meal_abandoned,"the seated waiting clock begins at 70 simulation seconds without an exit face")
   game._advance_meal_wait(50.0);game._resolve_meal_deadlines()
   check(guest.meal_abandoned and guest.phase=="leaving" and not guest.paid,"unchanged unfinished seated meal departs at 120 without outside wait subtraction")
  for player in game.audio_players.values():player.stop();player.stream=null

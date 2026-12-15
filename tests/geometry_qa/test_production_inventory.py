@@ -56,6 +56,8 @@ class ProductionInventoryTests(unittest.TestCase):
                     sources = set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy}
                     if inventory.DINING_HIT in paths:
                         sources.add(inventory.DINING_HIT)
+                    if inventory.CUE_PRESENTER in paths:
+                        sources.update(inventory.CUE_BLOBS)
                     _copy_sources(self.root, root, sources)
                     self.assertEqual(inventory.discover(root, paths)[1], ())
                     source = root / policy
@@ -63,6 +65,28 @@ class ProductionInventoryTests(unittest.TestCase):
                     self.assertTrue(any("paths changed" in issue for issue in inventory.discover(root, paths)[1]))
         elif issues:
             self.assertTrue(all("inventory review" in issue for issue in issues), issues)
+
+    def test_world_cues_require_their_reviewed_painter_and_textures(self):
+        if not (self.root / inventory.CUE_PRESENTER).is_file():
+            self.skipTest("Before the guest presentation change")
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _copy_sources(self.root, root, inventory.CUE_BLOBS)
+            rows, issues = inventory.discover(root)
+            self.assertFalse([item for item in issues if "guest_cue" in item])
+            cues = {key: info["texture"] for cat, key, path, info in rows
+                    if path == inventory.CUE_PRESENTER and cat == "effect"}
+            self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg"
+                                    for key in ("meal_delay_notice", "meal_abandoned")})
+            for path in inventory.CUE_BLOBS:
+                target = root / path
+                original = target.read_bytes()
+                target.write_bytes(original + b"\n")
+                self.assertTrue(any(path in issue and "producer changed" in issue
+                                    for issue in inventory.discover(root)[1]))
+                target.write_bytes(original)
+                paths = set(inventory.CUE_BLOBS) - {path}
+                self.assertIn(f"{path}: reviewed guest cue is not tracked", inventory.discover(root, paths)[1])
 
     def test_detects_additional_generated_variants_and_signals_review(self):
         with TemporaryDirectory() as folder:
