@@ -55,6 +55,10 @@ SPATIAL_CASES = {
     ) for kind, (_, seat) in DINING_KINDS.items()
 }
 SPATIAL_CASES.update({
+    ("dining:table_set", "GEO18"): (
+        DINING_SOURCE, "dining/table_set/0/preview",
+        ("clearance/dining_occupied_seat", "clearance/dining_free_seat"),
+    ),
     ("floor:warm_oak", "GEO20"): (
         MODEL, "routes/closed_partition",
         tuple(f"routes/{case}" for case in (
