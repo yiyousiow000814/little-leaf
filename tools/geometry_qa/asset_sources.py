@@ -36,7 +36,7 @@ _ROLES = {
     "station and furnishing": """asset_stove.draw_item basic_water.cabinet cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
         dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
         lamp_art.draw_lamp""",
-    "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw
+    "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
         staff_ground_ring._ground_transform floor_mess_art.draw cafe_floor_geometry._build""",
     "built environment": """bus_stop_shelter_art.draw cafe_car_geometry.draw illustrated_ground.draw_pavement
         illustrated_openings.world illustrated_walls.depth_entries world/exterior_environment.draw_ground""",

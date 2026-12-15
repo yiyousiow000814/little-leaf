@@ -248,6 +248,17 @@ func run() -> void:
 		push_error("Could not capture the Shop purchase preview")
 		quit(1)
 		return
+
+	root.size = Vector2i(1360, 880)
+	await process_frame
+	seed(472)
+	var diner := GeneratedMain.new()
+	var captured: bool = await _abandonment_review(diner, output, revision)
+	await _dispose_game(diner)
+	if not captured:
+		push_error("Could not capture the unpaid departure")
+		quit(1)
+		return
 	quit()
 
 
@@ -784,5 +795,77 @@ func _purchase_review(output: String, revision: String) -> bool:
 		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(), "seed": 530,
 		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
 		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+func _abandonment_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("abandonment")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	var diner := {}
+	var frames := []
+	var stages := ["waiting", "decision", "rising", "stride", "approach", "threshold", "street", "normal"]
+	var closed := false
+	var decision := -1
+	for tick in 3200:
+		var dt := 1.0 / 16 if decision < 0 else 1.0 / 30
+		game._process(dt)
+		if model.customers.is_empty():
+			continue
+		if diner.is_empty():
+			diner = model.customers[0]
+		if diner.seated and not closed:
+			# Stop new admissions and turn the existing stove towards the adjacent
+			# drinks station. The live kitchen and patience clock resolve the order.
+			if not model.set_operating_open(false) or not model.move(1, 8, 1, 3, game.interaction._staff_positions()):
+				return false
+			game._rebuild_furniture()
+			closed = true
+		var record: Dictionary = game.service_guests.get(int(diner.id), {})
+		var waited := float(record.get("meal_wait_seconds", 0))
+		if diner.meal_abandoned and decision < 0:
+			if waited < game.MEAL_DEPARTURE_SECONDS:
+				return false
+			decision = tick
+		if decision < 0 and waited < game.MEAL_DEPARTURE_SECONDS - 1.0:
+			continue
+		art._process(dt)
+		# Follow landmarks on the starter route, not exact arrival or turn frames.
+		var ready := [not diner.meal_abandoned, diner.meal_abandoned,
+			diner.dismounting and diner.dismount_progress >= 0.5,
+			not diner.dismounting and diner.z > 5.1, diner.x < 1.3, diner.x < 0.0,
+			diner.exterior_exit, diner.exterior_exit and diner.z > 5.9]
+		if not ready[frames.size()]:
+			continue
+		var stage: String = stages[frames.size()]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty() or diner.paid or not is_equal_approx(art.zoom, 1.0):
+			return false
+		var sample = art.motion.sample("guest_%s" % diner.id)
+		frame.merge({"stage": stage, "tick": tick, "meal_wait_s": waited, "state": diner.phase,
+			"position": [diner.x, diner.z], "anchor_px": _pair(art.iso(diner.x, diner.z)),
+			"seated": diner.seated, "dismounting": diner.dismounting, "abandoned": diner.meal_abandoned,
+			"exterior": diner.exterior_exit, "speed": sample.speed, "gait_phase": sample.phase})
+		frames.append(frame)
+		if frames.size() == stages.size():
+			break
+	if frames.size() != stages.size() or game.save_requests != 0 or model.served != 0:
+		return false
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 472, "guest": diner.id, "decision_tick": decision,
+		"wait_hz": 16, "walk_hz": 30, "frames": frames}, "  "))
 	file.close()
 	return true

@@ -109,6 +109,8 @@ const BASE_COOK_SECONDS := 45.0
 const ORDER_TAKING_SECONDS := 3.0
 const PHASE_SECONDS := {"ordering": ORDER_TAKING_SECONDS, "cooking": BASE_COOK_SECONDS, "drinking": 3.0, "eating": 25.0, "dirty": 1.5, "cleaning": 4.0}
 const WALK_SPEED := 1.5
+const ANGRY_EXIT_MULTIPLIER := 1.2
+const EXIT_LANE_OFFSET := 0.85
 const STAFF_WALK_SPEED := 1.8
 const MEAL_PICKUP_PHASE := .65
 const DRINK_PICKUP_PHASE := .65
@@ -1224,7 +1226,7 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 	# This also refuses stale north/right/front candidates without a shortcut.
 	if entry.direction!=Vector2i.LEFT or entry.outside.x!=-1 or not _public_exterior_cell(entry.outside):return []
 	if arriving:return [Vector2(ARRIVAL_LANE_X,outside.y),outside]
-	return [outside,Vector2(-.85,outside.y),Vector2(-.85,exit_z)]
+	return [outside,Vector2(-EXIT_LANE_OFFSET,outside.y),Vector2(-EXIT_LANE_OFFSET,exit_z)]
 
 
 func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1, customer_id: int = -1) -> Dictionary:
@@ -2007,6 +2009,25 @@ func _choose_walker() -> void:
 	# Keep the v13 field for save compatibility, but all guests walk together.
 	_walking_customer_id = -1
 
+static func angry_departure(customer: Dictionary) -> bool:
+	return (customer.get("phase", "") == "leaving" and customer.get("meal_abandoned", false)
+		and not customer.get("paid", false) and not customer.get("withdrawn", false)
+		and not customer.get("seated", false) and not customer.get("dismounting", false)
+		and not customer.get("departure_blocked", false) and not customer.get("waiting", false)
+		and not customer.get("exterior_exit", false))
+
+
+static func _exit_pace(customer: Dictionary, position: Vector2) -> float:
+	if not angry_departure(customer):
+		return 1.0
+	# Stay brisk through the doorway. Ease back to pavement speed over the
+	# existing short exterior connector, before ownership passes to the street.
+	var outward := Vector2(customer.get("entry_direction", Vector2i.LEFT))
+	var center := Vector2(customer.get("entry_cell", ENTRANCE)) + Vector2(0.5, 0.5)
+	var beyond := (position - center).dot(outward) - 0.5
+	return lerpf(ANGRY_EXIT_MULTIPLIER, 1.0, smoothstep(0.0, EXIT_LANE_OFFSET, beyond))
+
+
 func _advance_walk(customer: Dictionary, delta: float) -> void:
 	if bool(customer.get("departure_blocked", false)):
 		if str(customer.get("settlement_mode","legacy"))=="register" and customer.paid:Checkout.depart(self,customer)
@@ -2036,7 +2057,10 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 			customer.route_index = int(customer.route_index) + 1
 			continue
 		customer.heading = difference / distance
-		var step := minf(distance, budget)
+		# Budget uses nominal route distance. After rising or turning mid-tick,
+		# only the unspent time gets the new pace; feet follow displacement.
+		var pace := _exit_pace(customer, position) if customer.get("meal_abandoned", false) else 1.0
+		var step := minf(distance, budget * pace)
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):
 			customer.waiting = true
@@ -2046,7 +2070,7 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 			customer.dismount_progress=clampf(1.0-position.distance_to(cell_center(customer.egress_cell)),0.0,1.0)
 			if position.distance_to(cell_center(customer.egress_cell))<.00001:
 				customer.dismounting=false;customer.seated=false;customer.dismount_progress=1.0
-		budget -= step
+		budget -= step / pace
 		customer.elapsed = float(customer.elapsed) + step / WALK_SPEED
 		if step + 0.000001 >= distance:
 			position = destination
@@ -2080,12 +2104,13 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 func _clear_of_entry(customer: Dictionary, position: Vector2) -> bool:
 	var direction: Vector2i = customer.get("entry_direction", Vector2i.LEFT)
 	var entry: Vector2i = customer.get("entry_cell", ENTRANCE)
+	var clearance := EXIT_LANE_OFFSET - 0.001
 	if direction == Vector2i.LEFT:
-		return position.x <= float(entry.x) - 0.849
+		return position.x <= float(entry.x) - clearance
 	if direction == Vector2i.RIGHT:
-		return position.x >= float(entry.x + 1) + 0.849
+		return position.x >= float(entry.x + 1) + clearance
 	if direction == Vector2i.DOWN:
-		return position.y >= float(entry.y + 1) + 0.849
+		return position.y >= float(entry.y + 1) + clearance
 	return false
 
 
