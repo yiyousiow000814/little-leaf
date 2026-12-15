@@ -292,6 +292,8 @@ func run():
  f=FileAccess.open("user://synthetic-old-cafe.json",FileAccess.WRITE);f.store_string(JSON.stringify(saved));f.close()
  check(old.load_save("user://synthetic-old-cafe.json") and old.tutorial_state.is_empty(),"invalid optional tutorial fails open without corrupting valid café")
  check(State.read({"format":1,"status":"active","step":0.5,"baseline_served":0}).is_empty(),"fractional metadata rejected")
+ for format_tag in ["1",{},true]:
+  check(State.read({"format":format_tag,"status":"active","step":State.OPEN,"baseline_served":0}).is_empty(),"non-numeric tutorial format is ignored without a script error")
  # Repeated skip cannot turn an open cafe closed or pay a second reward.
  guide.skip();guide.skip();check(game.model.operating_open and game.model.coins==balance,"repeated dismissal is idempotent")
  var final_coins=game.model.coins
