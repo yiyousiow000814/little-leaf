@@ -378,6 +378,35 @@ async function main() {
       const failure = evidence.ocr_budget_exhausted ? 'OCR budget exhausted for ' : 'Required rendered text was not detected for ';
       throw Error(failure + name + ': ' + phrases.join(', ') + '; OCR attempts=' + evidence.ocr_attempts.length + '; last OCR=' + JSON.stringify(evidence.observed) + (evidence.last_attempt_error ? '; last operation=' + evidence.last_attempt_error : ''));
     };
+    // Capture the real two-line to one-line transition without replacing
+    // any desktop OCR, click, save or service gate. No second profile.
+    const compactTip = async name => {
+      const deadline = budget.deadline(CUE_MS);
+      const fit = async size => {
+        await page.setViewportSize(size);
+        await page.waitForFunction(async ({width, height}) => {
+          // Wait for the CSS viewport AND Godot backing pixels to agree
+          // through two 100 ms tutorial updates and a subsequent paint.
+          const start = performance.now();
+          let frames = 0;
+          do {
+            const canvas = document.getElementById('canvas');
+            const box = canvas.getBoundingClientRect();
+            if (innerWidth !== width || innerHeight !== height || box.width !== width || box.height !== height
+                || canvas.width !== width || canvas.height !== height) return false;
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            frames++;
+          } while (frames < 3 || performance.now() - start < 250);
+          return true;
+        }, size, {timeout: Math.min(10000, budget.remaining(deadline))});
+      };
+      try {
+        await fit({width: 390, height: 844});
+        await page.screenshot({path: path.join(output, 'compact-' + name + '.png'), timeout: Math.min(10000, budget.remaining(deadline))});
+      } finally {
+        await fit(VIEWPORT);
+      }
+    };
     const stage = name => layout.stages[name];
     const click = async name => {
       budget.remaining();
@@ -460,17 +489,20 @@ async function main() {
     await visible('service-next-button', ['Next'], completionButtonRegion(stage('order')), CUE_MS,
       {pixelScale: 2, exactLabel: true});
     await waitState('service-explanation-saved', s => s.tutorial.step === 5);
+    await compactTip('service');
     await click('order');
     await visible('checkout-explanation', [stage('payment').text], stage('payment').guide);
     await visible('checkout-next-button', ['Next'], completionButtonRegion(stage('payment')), CUE_MS,
       {pixelScale: 2, exactLabel: true});
     await waitState('checkout-explanation-saved', s => s.tutorial.step === 6);
+    await compactTip('checkout');
     await click('payment');
     await waitState('guide-ready', s => s.tutorial.step === 7);
     report.completion_deadline_seconds = (budget.startCompletion() - started) / 1000;
     await visible('guide-ready-to-play', [stage('complete').text], stage('complete').guide);
     await visible('completion-done-button', ['Done'], completionButtonRegion(stage('complete')), CUE_MS,
       {pixelScale: 2, exactLabel: true});
+    await compactTip('done');
     await click('complete');
     const finished = await waitState('tutorial-completed', s => s.tutorial.status === 'completed' && s.tutorial.step === 7);
     // Background service may run while the guide is read. Economic reconciliation

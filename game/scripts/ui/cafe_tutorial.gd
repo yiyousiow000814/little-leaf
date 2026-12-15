@@ -2,6 +2,8 @@ extends Node
 ## A non-modal guide to real controls and real service. This script never
 ## creates guests, completes jobs, pays coins, edits a layout or moves camera.
 const State=preload("res://scripts/gameplay/cafe_tutorial_state.gd")
+const SKIP_AND_OPEN="Skip & open"
+const SERVICE_TIP="Your team cooks and serves meals."
 var game
 var panel:PanelContainer
 var box:VBoxContainer
@@ -17,6 +19,7 @@ var target_rect=Rect2()
 var target_control:Control
 var help_entry:Button
 var restart_entry:Button
+var _wide_skip=0.0
 var _last_text=""
 var _tick=0.0
 func setup(owner):
@@ -34,7 +37,8 @@ func setup(owner):
  copy=game.label("",16,Color("4e6045"));copy.add_theme_font_override("font",game.compact_ui.hud.font_bold);copy.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;copy.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(copy)
  progress=game.label("",11,Color("65745b"));progress.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(progress)
  actions=HBoxContainer.new();actions.add_theme_constant_override("separation",0);actions.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(actions)
- skip_button=_quiet_button("Skip",skip);actions.add_child(skip_button)
+ skip_button=_quiet_button(SKIP_AND_OPEN,skip);actions.add_child(skip_button)
+ _wide_skip=skip_button.get_combined_minimum_size().x
  next_button=_quiet_button("Next",next);actions.add_child(next_button)
  finish_button=_quiet_button("Done",finish);actions.add_child(finish_button)
  pointer=Control.new();pointer.name="TutorialControlHighlight";pointer.mouse_filter=Control.MOUSE_FILTER_IGNORE;pointer.z_index=79;game.ui.add_child(pointer);pointer.draw.connect(_draw_pointer)
@@ -165,7 +169,7 @@ func sync():
   State.DONE:
    number=3;words="Back to café";target_control=game.edit_button
   State.ORDER:
-   number=4;words="Your team cooks and serves meals."
+   number=4;words=SERVICE_TIP
   State.PAYMENT:
    number=5;words="Guests pay at checkout."
   State.COMPLETE:
@@ -178,9 +182,10 @@ func sync():
  if text_key!=_last_text:
   panel.accessibility_name=title;panel.accessibility_description=words
   _last_text=text_key;progress.text="%d / 6"%number;heading.text=title;copy.text=words
-  skip_button.text="Skip" if game.model.operating_open else "Skip & open"
+  skip_button.text="Skip" if game.model.operating_open else SKIP_AND_OPEN
   skip_button.visible=step()!=State.COMPLETE;finish_button.visible=step()==State.COMPLETE
   next_button.visible=step() in [State.ORDER,State.PAYMENT]
+  actions.size_flags_vertical=Control.SIZE_SHRINK_BEGIN if next_button.visible or finish_button.visible else Control.SIZE_SHRINK_CENTER
  _layout();pointer.queue_redraw()
 func content_rect()->Rect2:
  var style=panel.get_theme_stylebox("panel")
@@ -192,13 +197,22 @@ func _layout():
  if game.editing:bottom=minf(bottom,game.compact_ui.shop_ui.browse_rect().position.y-10)
  var safe=Rect2(inset.x+12,top,view.x-inset.x-inset.z-24,maxf(0,bottom-top))
  var padding=panel.get_theme_stylebox("panel").get_minimum_size()
- var text_width=ceilf(copy.get_theme_font("font").get_string_size(copy.text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
+ var font=copy.get_theme_font("font")
+ var text_width=ceilf(font.get_string_size(copy.text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
  var action_width=maxf(44,actions.get_combined_minimum_size().x)
  var width=minf(safe.size.x,text_width+action_width+12+padding.x)
  var inner=maxf(80,width-action_width-12-padding.x)
  copy.custom_minimum_size.x=inner;copy.size.x=inner;box.custom_minimum_size.x=inner
  panel.size=Vector2(width,0)
  var origin=Vector2(safe.get_center().x-panel.size.x*.5,safe.position.y)
+ if next_button.visible or finish_button.visible:
+  # Align the short tips to the service card's right edge, even on resume.
+  # Preserve the open layout. On narrow screens allow room to the left
+  # for Skip & open even when hidden, without leaving a live button.
+  var cue=ceilf(font.get_string_size(SERVICE_TIP,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
+  var fixed=cue+next_button.get_combined_minimum_size().x+12+padding.x
+  var right=safe.get_center().x+(fixed+skip_button.custom_minimum_size.x)*.5
+  origin.x=minf(safe.end.x,maxf(right,safe.position.x+fixed+_wide_skip))-panel.size.x
  if target_rect.size!=Vector2.ZERO and Rect2(Vector2.ZERO,view).intersects(target_rect):
   origin=Vector2(target_rect.get_center().x-panel.size.x*.5,maxf(safe.position.y,target_rect.end.y+12))
   if origin.y+panel.size.y>safe.end.y:origin.y=target_rect.position.y-panel.size.y-12
