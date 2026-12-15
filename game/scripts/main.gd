@@ -1,6 +1,75 @@
 extends Node3D
 const MusicCatalog=preload("res://scripts/ui/cafe_music_catalog.gd")
 const SaveLog=preload("res://scripts/persistence/cafe_save_log.gd")
+const WaterHandoffPack=preload("res://scripts/rendering/asset_plain_water.gd")
+const WATER_TABLE_RELEASE=.925
+const EAST_WATER_SEAT=Vector2(17.0,-21.5)
+const WATER_GLASS_PRESENTATION="water_glass_presentation"
+var _water_hand_place:bool=WaterHandoffPack.has_complete_art()
+var _water_hint_enabled:bool=_water_hand_place
+
+func _east_water_face(staff: Dictionary)->bool:
+	if not bool(staff.get("art_water_place",false)):return false
+	var t:Dictionary=model.get_item(int(staff.get("art_target_id",-1)))
+	return t.get("kind")=="table" and Vector2i(int(t.x),int(t.z))+Vector2i.RIGHT==Vector2i(staff.destination)
+
+var _east_water_places:Dictionary={}
+
+func _water_table_hint(table_id:int,record:Dictionary)->Dictionary:
+	if not _water_hint_enabled or record.get("drink_owner")!="table" or record.get("dishes_collected",false):return {}
+	if record.get("drink_target_id")!=table_id:return {}
+	var guest:Dictionary=record.get("guest",{})
+	if guest.get("table_id")!=table_id:return {}
+	var hint=record.get(WATER_GLASS_PRESENTATION,{})
+	if not hint is Dictionary or hint.size()!=4 or not hint.get("east") is bool:return {}
+	var turn=hint.get("turn")
+	if not (turn is int or turn is float) or not is_finite(float(turn)) or float(turn)!=float(int(turn)) or int(turn) not in [0,1,2,3]:return {}
+	if bool(hint.east)!=(int(turn) in [0,3]):return {}
+	if not _water_hand_place:return {}
+	var t:Dictionary=model.get_item(table_id)
+	if t.get("kind")!="table" or t.x!=hint.get("x") or t.z!=hint.get("z"):return {}
+	if hint.east:
+		var chair=model.get_item(int(guest.get("chair_id",-1)))
+		if chair.get("kind")!="chair" or chair.x!=t.x or chair.z!=t.z+1 or model.dining_variant_for(table_id)!="oak_single":return {}
+	return hint
+
+func _east_water_table_visual(table_id:int,record:Dictionary)->Vector2:
+	var g:Dictionary=record.get("guest",{})
+	if g.is_empty() or record.get("drink_owner")!="table" or record.get("dishes_collected",false):return Vector2.INF
+	if _water_table_hint(table_id,record).get("east",false):return EAST_WATER_SEAT
+	var id:=int(g.get("id",-1))
+	var p:Dictionary=_east_water_places.get(id,{})
+	if p.is_empty() or p.get("table")!=table_id or p.get("token")!=record.get("token") or not is_same(p.get("order"),record):return Vector2.INF
+	var table:Dictionary=model.get_item(table_id)
+	if table.get("kind")!="table" or Vector2i(int(table.x),int(table.z))!=p.cell:return Vector2.INF
+	return EAST_WATER_SEAT
+
+func _east_water_remove_stale()->void:
+	for id in _east_water_places.keys():
+		var record:Dictionary=service_guests.get(id,{})
+		if _east_water_table_visual(int(_east_water_places[id].table),record)==Vector2.INF:_east_water_places.erase(id)
+
+func _water_table_handoff(staff:Dictionary,table:Dictionary,destination:Vector2i,index:int)->bool:
+	if not _water_hand_place or str(staff.job_kind) not in ["brew","deliver_drink"] or table.get("kind")!="table":return false
+	var step=int(staff.job_step)
+	if step<0 or step>=SERVICE_STEPS[staff.job_kind].size() or str(SERVICE_STEPS[staff.job_kind][step].action)!="serving":return false
+	var record:Dictionary=service_guests.get(int(staff.job_guest_id),{})
+	if record.is_empty() or int(record.token)!=int(staff.job_token) or int(record.guest.table_id)!=int(table.id):return false
+	if bool(record.guest.get("meal_abandoned",false)) or not record.guest.get("mobility",{}).is_empty():return false
+	if record.drink_owner=="staff":
+		if int(record.drink_staff_index)!=index:return false
+	elif record.drink_owner!="table" or int(record.drink_target_id)!=int(table.id):return false
+	var station:Dictionary=model.get_item(int(record.drink_station_id))
+	var chair:Dictionary=model.get_item(int(record.guest.chair_id))
+	if station.get("kind")!="beverage":return false
+	var turn:=int(station.get("rot",-1))
+	if chair.get("kind")!="chair" or model.dining_variant_for(int(table.id))!="oak_single":return false
+	var table_cell=Vector2i(int(table.x),int(table.z))
+	if Vector2i(int(chair.x),int(chair.z))!=table_cell+Vector2i.DOWN or model.edge_blocked(table_cell,destination):return false
+	if turn in [0,3]:
+		return not wall_detail and destination==table_cell+Vector2i.RIGHT and not model.edge_blocked(destination,destination+Vector2i.UP)
+	return turn in [1,2] and destination==table_cell+Vector2i.UP
+
 const AutosavePolicy=preload("res://scripts/persistence/cafe_autosave_policy.gd")
 const Money=preload("res://scripts/gameplay/cafe_money.gd")
 
@@ -1528,6 +1597,7 @@ func _abandon_unfinished_meal(record:Dictionary):
 		record.plate_owner="clean";record.plate_staff_index=-1;record.plate_target_id=-1
 	if record.drink_owner!="table":
 		record.drink_owner="cleared";record.drink_staff_index=-1;record.drink_target_id=-1
+		record.erase(WATER_GLASS_PRESENTATION)
 	else:
 		record.dishes_collected=false;record.table_wiped=false
 	if record.plate_owner=="clean" and record.drink_owner=="cleared":
@@ -1705,6 +1775,7 @@ func _service_target(staff: Dictionary, known_index:int=-1) -> Dictionary:
 	return model.get_item(int(guest.table_id) if kind=="table" else int(staff.station_id))
 
 func _clear_service_job(staff: Dictionary):
+	staff.erase("water_place_workface")
 	staff.erase("work_wait_seconds");staff.erase("work_endpoint")
 	if staff.job_kind=="cleanup" and (staff.role=="waiter" or int(staff.job_step)<3) and service_guests.has(int(staff.job_guest_id)):
 		var record=service_guests[int(staff.job_guest_id)]
@@ -2161,7 +2232,7 @@ func _finish_stove_meal(staff:Dictionary,record:Dictionary,stove:Dictionary):
 	_clear_service_job(staff)
 	_set_staff_art(staff,"idle",stove,0.0)
 
-func _service_contact(staff: Dictionary, index: int, action: String, target: Dictionary, phase: float):
+func _service_contact(staff: Dictionary, index: int, action: String, target: Dictionary, phase: float, serving_contact_phase:float=.65):
 	if staff.job_kind=="wash":dishwashing.contact(staff);return
 	if staff.job_kind=="floor":
 		if not _settle_swept_trash(floor_tasks.record(staff),action,phase):floor_tasks.contact(staff,index,action,target,phase)
@@ -2181,7 +2252,7 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 		record.pass_reserved=false
 	elif action=="collecting_drink" and phase>=Model.DRINK_PICKUP_PHASE:
 		record.drink_owner="staff";record.drink_staff_index=index;record.drink_target_id=-1
-	elif action=="serving" and phase>=.65:
+	elif action=="serving" and phase>=serving_contact_phase:
 		if staff.job_kind=="deliver_meal":
 			record.plate_owner="table";record.plate_staff_index=-1;record.plate_target_id=int(target.id)
 		else:
@@ -2190,6 +2261,7 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 		record.dishes_collected=true
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
 		record.drink_owner="cleared";record.drink_staff_index=-1;record.drink_target_id=-1
+		record.erase(WATER_GLASS_PRESENTATION)
 	elif action=="sweeping" and phase>=1.0 and record.trash_owner=="floor":
 		if not _settle_swept_trash(record,action,phase):
 			record.trash_owner="staff";record.trash_staff_index=index;record.trash_target_id=-1
@@ -2202,13 +2274,15 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 	elif action=="dropping_dishes" and phase>=.65:
 		dishwashing.deposit(record,staff,index,target)
 
-func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase: float, payload="none"):
+func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase: float, payload="none", water_place:bool=false):
+	if water_place:staff.art_water_place=true
+	elif staff.has("art_water_place"):staff.erase("art_water_place")
 	staff.art_action=action; staff.art_phase=clampf(phase,0.0,1.0); staff.art_payload=payload
 	staff.art_tool="broom" if action=="sweeping" else ("dustpan" if payload=="trash" or action=="disposing_trash" else ("cloth" if action=="wiping" else ("mop" if action=="mopping" else ("notepad" if action=="taking_order" else "none"))))
 	staff.art_service_kind={"cook":"meal","deliver_meal":"meal","brew":"drink","deliver_drink":"drink"}.get(str(staff.job_kind),str(staff.job_kind))
 	staff.art_role=str(staff.role)
 	staff.art_block_reason=str(staff.blocked_reason)
-	staff.art_contact=phase>=float({"serving":.65,"placing_plate":Model.MEAL_PICKUP_PHASE,"collecting":.65,"collecting_plate":Model.MEAL_PICKUP_PHASE,"collecting_drink":Model.DRINK_PICKUP_PHASE,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}.get(action,1.0))
+	staff.art_contact=phase>=float({"serving":WATER_TABLE_RELEASE if water_place else .65,"placing_plate":Model.MEAL_PICKUP_PHASE,"collecting":.65,"collecting_plate":Model.MEAL_PICKUP_PHASE,"collecting_drink":Model.DRINK_PICKUP_PHASE,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}.get(action,1.0))
 	staff.art_guest_id=int(staff.job_guest_id)
 	staff.art_guest_phase=str(service_guests[int(staff.job_guest_id)].guest.phase) if service_guests.has(int(staff.job_guest_id)) else ""
 	staff.art_target=Vector2(target.x+.5,target.z+.5) if not target.is_empty() else staff.pos
@@ -2380,8 +2454,16 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			staff.path=_staff_route(index,destination)
 			staff.index=0; staff.blocked_time=0.0
 		var payload=_staff_payload(staff,index)
+		var water_place:bool=interaction_available and staff.blocked_reason=="" and _water_table_handoff(staff,target_item,destination,index)
+		if _water_hand_place:
+			var old_face:Array=staff.get("water_place_workface",[])
+			var live_face:Array=[staff.job_token,staff.job_guest_id,staff.job_step,int(target_item.id),destination] if water_place else []
+			# A genuinely re-planned approach cannot spend accumulated clock at the old edge.
+			if payload=="drink" and not old_face.is_empty() and old_face!=live_face and old_face.slice(0,3)==[staff.job_token,staff.job_guest_id,staff.job_step]:staff.job_elapsed=0.0
+			if water_place:staff.water_place_workface=live_face
+			else:staff.erase("water_place_workface")
 		var travel_action={"plate":"carrying_to_pass" if staff.role=="chef" else "carrying_plate","covered_plate":"carrying_plate","drink":"carrying_drink","dishes":"carrying_dishes","trash":"carrying_trash"}.get(payload,"walking")
-		_set_staff_art(staff,travel_action if not at_destination or payload!="none" else "idle",target_item,0.0,payload)
+		_set_staff_art(staff,travel_action if not at_destination or payload!="none" else "idle",target_item,0.0,payload,water_place)
 		var moved=false
 		if staff.index<staff.path.size():
 			var cell=staff.path[staff.index]
@@ -2457,12 +2539,35 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.job_kind=="take_payment":
 			var paying_guest=service_guests[int(staff.job_guest_id)].guest
 			if not model.begin_checkout_payment(int(paying_guest.id),int(paying_guest.checkout_ticket),int(target_item.id),int(staff.job_token)):continue
+		if water_place and payload=="drink" and float(staff.job_elapsed)+delta>=action_seconds*WATER_TABLE_RELEASE:
+			# The normal route cursor accepts waypoints within .015 cell. No pixel
+			# or animation state may authorize this authoritative handoff.
+			var centre=Vector2(destination.x+.5,destination.y+.5)
+			if moved or int(staff.index)<staff.path.size() or staff.pos.distance_to(centre)>=.015:continue
 		staff.job_elapsed+=delta
 		var phase=clampf(float(staff.job_elapsed)/action_seconds,0.0,1.0)
 		if staff.job_elapsed+.000001>=action_seconds: phase=1.0
-		_service_contact(staff,index,str(step.action),target_item,phase)
+		_service_contact(staff,index,str(step.action),target_item,phase,WATER_TABLE_RELEASE if water_place else .65)
+		if water_place and payload=="drink" and phase>=WATER_TABLE_RELEASE and _staff_payload(staff,index)!="drink":
+			# Only an actual transfer starts this ephemeral empty-hand finish.
+			# The painting clock never owns the cup and cannot delay other work.
+			var table_id:=int(target_item.id)
+			var table_cell:=Vector2i(int(target_item.x),int(target_item.z))
+			var east:bool=destination==table_cell+Vector2i.RIGHT
+			staff.art_water_release=[table_id,table_cell,animation_time+delta,east]
+			var g_id:=int(staff.job_guest_id)
+			var served:Dictionary=service_guests.get(g_id,{})
+			if served.get("drink_owner")=="table" and served.get("drink_target_id")==table_id:
+				if east:
+					_east_water_remove_stale()
+					_east_water_places[g_id]={"table":table_id,"cell":table_cell,"token":served.token,"order":served}
+				if _water_hint_enabled:
+					var station:Dictionary=model.get_item(int(served.get("drink_station_id",-1)))
+					var turn:=int(station.get("rot",-1))
+					if station.get("kind")=="beverage" and turn in [0,1,2,3] and east==(turn in [0,3]):
+						served[WATER_GLASS_PRESENTATION]={"turn":turn,"east":east,"x":table_cell.x,"z":table_cell.y}
 		payload=_staff_payload(staff,index)
-		_set_staff_art(staff,str(step.action),target_item,phase,payload)
+		_set_staff_art(staff,str(step.action),target_item,phase,payload,water_place)
 		if staff.job_elapsed+0.000001<action_seconds: continue
 		if staff.job_kind=="wash":
 			dishwashing.complete(staff)
@@ -2496,6 +2601,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				front_claims.erase("peer_positions")
 				model.commit_checkout_payment(int(guest.id),int(guest.checkout_ticket),register_id,token)
 			continue
+		if water_place and (record.drink_owner!="table" or int(record.drink_target_id)!=int(target_item.id)):continue
 		if step.action=="wiping": record.table_wiped=true
 		if step.action=="mopping":record.spill_cleaned=true;record.spill_remaining=0.0
 		staff.erase("work_endpoint")

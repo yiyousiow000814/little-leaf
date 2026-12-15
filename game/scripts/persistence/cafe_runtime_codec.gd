@@ -406,6 +406,10 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 		for key in ["order_done","meal_ready","drink_ready","floor_cleaned","floor_dirty","meal_done","drink_done","dishes_collected","table_wiped","cleanup_done","pass_reserved","floor_spill","spill_cleaned"]:
 			if not record.get(key) is bool:return _fail("Invalid service flag: "+key)
 		if not PLATE_OWNERS.has(record.get("plate_owner")) or not DRINK_OWNERS.has(record.get("drink_owner")) or not TRASH_OWNERS.has(record.get("trash_owner")):return _fail("Invalid payload owner")
+		if record.has("water_glass_presentation"):
+			var visual=record.water_glass_presentation
+			if record.drink_owner!="table" or record.dishes_collected or not visual is Dictionary or visual.size()!=4 or not _integer(visual.get("x"),0,17) or not _integer(visual.get("z"),0,17) or not _integer(visual.get("turn"),0,3) or not visual.get("east") is bool or bool(visual.east)!=(int(visual.turn) in [0,3]):
+				record.erase("water_glass_presentation")
 		if record.get("floor_debris") not in ["none","banana","crumbs"] or not _number(record.get("spill_remaining"),0,1):return _fail("Invalid floor mess")
 		for key in ["floor_target","debris_target","spill_target"]:
 			if not _point(record.get(key)):return _fail("Invalid floor target")
