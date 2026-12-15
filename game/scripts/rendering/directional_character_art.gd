@@ -473,13 +473,19 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   elif not water_place.is_empty():
    if overlay:washing_arm(water_place,shadow,4.4,species,true)
    if payload=="drink":
-    a._action_prop(origin,water_place.cup-DRINK_HAND_TO_CUP,action,t,payload,tool,water_place.hand,water_place.hand,floor,settings.get("plain_water",false))
+    if settings.get("plain_water",false):
+     a._action_prop(origin,water_place.cup-DRINK_HAND_TO_CUP,action,t,payload,tool,water_place.hand,water_place.hand,floor,true)
+    else:
+     a._action_prop(origin,water_place.cup-DRINK_HAND_TO_CUP,action,t,payload,tool,water_place.hand,water_place.hand,floor)
    ellipse(water_place.hand,Vector2(1.6,1.6),fur)
   elif not retract_pose.is_empty():
    if retract_pose.near:washing_arm(retract_pose,fur,4.8,species,false)
   elif not east_place.is_empty():
    washing_arm(east_place,fur,4.4,species,false)
-   a._action_prop(origin,east_place.cup-DRINK_HAND_TO_CUP,action,t,payload,tool,east_place.hand,east_place.hand,floor,settings.get("plain_water",false))
+   if settings.get("plain_water",false):
+    a._action_prop(origin,east_place.cup-DRINK_HAND_TO_CUP,action,t,payload,tool,east_place.hand,east_place.hand,floor,true)
+   else:
+    a._action_prop(origin,east_place.cup-DRINK_HAND_TO_CUP,action,t,payload,tool,east_place.hand,east_place.hand,floor)
    ellipse(east_place.hand,Vector2(1.6,1.6),fur)
   elif not east_retract.is_empty():
    if east_retract.near:washing_arm(east_retract,fur,4.4,species,false)
@@ -529,7 +535,10 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    ellipse(near_tip,Vector2(2.1,2.1),fur)
   else:
    if overlay and drink_far:far_overlay_paw(far_shoulder,far_tip,shadow,4.4,species)
-   a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor,settings.get("plain_water",false))
+   if settings.get("plain_water",false):
+    a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor,true)
+   else:
+    a._action_prop(origin,carry,action,t,payload,tool,work_hand,near_tip,floor)
    if settings.has("held_item"):Appearance.draw(a,settings.held_item,origin+near_tip,back)
  if not overlay:
   head_attention=waiter_tablet.head_attention
