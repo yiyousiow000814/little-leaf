@@ -100,6 +100,21 @@ PICK_BLOBS = SLOT_BLOBS | {
 }
 
 
+# In-world guest cues are full-frame artwork, not baked parts of the actor.
+# Keep the original source cohort verifiable for older observations.
+CUE_REVISION = "c6af287b2cc0c7572ad168d130484be90aefef8b"
+CUE_PRESENTER = RENDERING + "guest_cue_presenter.gd"
+CUE_DIRECTORY = "game/assets/ui/guest_cues/"
+CUE_PATH_FINGERPRINT = "a79e08515496d58b4028915011bf648d0824079348cb784356fb010bd6f627a2"
+CUE_BLOBS = {
+    CUE_PRESENTER: "8d4f3d0ccbb2808a016138dc628e52d74cc29364",
+    CUE_DIRECTORY + "meal_delay_notice.svg": "083400c2737f36045903561f1273aeb2de6dc834",
+    CUE_DIRECTORY + "meal_delay_notice.svg.import": "d7abf1075442fde483f630eafbb1e4f4892d2b6b",
+    CUE_DIRECTORY + "meal_abandoned.svg": "3b280de4fddfa73c6caf3a10a74e610135cfb083",
+    CUE_DIRECTORY + "meal_abandoned.svg.import": "2bb29b2f2c819cb1cdbe5cadc26b931fa44c7b76",
+}
+
+
 def _extension_sources(root):
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
@@ -206,6 +221,9 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     """Return (asset rows, omissions to review) for procedural geometry."""
     extended = _extension_sources(root)
     reviewed = REVIEWED_BLOBS | extended
+    cues = any((root / path).is_file() for path in CUE_BLOBS)
+    if cues:
+        reviewed.update(CUE_BLOBS)
     records = {}
     issues = []
     texts = {}
@@ -251,8 +269,12 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if DINING_HIT not in tracked_paths:
                 issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
             tracked_paths.discard(DINING_HIT)
-    if tracked_paths is not None and _path_fingerprint(tracked_paths) != REVIEWED_PATH_FINGERPRINT:
-        issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
+        if cues:
+            for path in sorted(CUE_BLOBS.keys() - tracked_paths):
+                issues.append(f"{path}: reviewed guest cue is not tracked")
+        fingerprint = CUE_PATH_FINGERPRINT if cues else REVIEWED_PATH_FINGERPRINT
+        if _path_fingerprint(tracked_paths) != fingerprint:
+            issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
     for path, entries in PAINTER_ASSETS.items():
         if path not in texts:
@@ -270,6 +292,17 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
 
 
 def _add_variants(texts, issues, register):
+    if CUE_PRESENTER in texts:
+        source = texts[CUE_PRESENTER]
+        painter = _procedure(source, "bubble")
+        for cue in ("meal_delay_notice", "meal_abandoned"):
+            texture = CUE_DIRECTORY + cue + ".svg"
+            binding = f'"{cue}": preload("res://assets/ui/guest_cues/{cue}.svg")'
+            if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:
+                issues.append(f"{CUE_PRESENTER}: missing world bubble for {cue}")
+                continue
+            register("effect", cue, CUE_PRESENTER, "bubble", texture=texture, reviewed_revision=CUE_REVISION)
+
     if GREENERY in texts:
         producer = _procedure(texts[GREENERY], "_init")
         kinds = re.findall(r"(?m)^\t+pockets\.append\(([a-z_]+)\)$", producer)
