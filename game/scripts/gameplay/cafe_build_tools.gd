@@ -138,7 +138,7 @@ func _world(screen:Vector2)->Vector2:
 func _available(screen:Vector2)->bool:
 	return game.get_viewport().get_visible_rect().has_point(screen) and not game.interaction._over_ui(screen)
 
-func refresh(screen:Vector2):
+func refresh(screen:Vector2,selection_event=false):
 	if paint_stroke.active:
 		if not active() or game.save_recovery_blocked:on_focus_lost()
 		else:pointer=screen;game.tool_text.text=paint_stroke.message();return
@@ -151,7 +151,7 @@ func refresh(screen:Vector2):
 		_refresh_moving_wall(screen);return
 	floor_preview={};floor_quote={}
 	if mode in OPENING_MODES:
-		_refresh_opening(screen)
+		_refresh_opening(screen,selection_event)
 		if selected_key==successful_key and successful_key!="":preview_reason=""
 		return
 	replacing=false;replacement_quote={};preview_shell={}
@@ -218,7 +218,7 @@ func handle_input(event:InputEvent)->bool:
 				if changed:_changed()
 				refresh(event.position);return true
 			paint_stroke.reset()
-			refresh(event.position)
+			refresh(event.position,true)
 			if not _dragging and _available(event.position) and selected_key==_press_key and (not preview.is_empty() or not preview_shell.is_empty() or mode in OPENING_MODES or mode in ["floor","remove_floor"]):
 				var same_price=mode not in ["floor","remove_floor"] or _press_floor_quote==_floor_quote_signature()
 				if same_price and (replacing or preview_valid):_commit()
@@ -241,7 +241,7 @@ func handle_unhandled_input(event:InputEvent)->bool:
 		_press_device=event.device
 		if mode in ["floor","remove_floor"] and not _available(event.position):on_focus_lost();return true
 		successful_key="";_cache_key=""
-		refresh(event.position);_pressed=true;_dragging=false;_press_point=event.position;_last_point=event.position;_press_key=selected_key
+		refresh(event.position,true);_pressed=true;_dragging=false;_press_point=event.position;_last_point=event.position;_press_key=selected_key
 		_press_floor_quote=_floor_quote_signature() if mode in ["floor","remove_floor"] else ""
 		if paint_stroke.eligible():paint_stroke.begin(event.position)
 		return true
@@ -266,12 +266,13 @@ func _changed():
 func get_render_attachments()->Array:
 	return _render_attachments if active() and mode in OPENING_MODES and _render_preview_active else game.model.wall_attachments
 
-func _refresh_opening(screen:Vector2):
+func _refresh_opening(screen:Vector2,selection_event:bool):
 	preview={};opening_preview={};opening_hit_id=-1;selected_key="";preview_valid=false;preview_warning=""
 	var picked=-1
 	var attachment={}
 	if mode=="select_opening" or (mode=="move_opening" and opening_source_id<0):
-		picked=game.illustration.hit_wall_attachment(screen)
+		# Ordinary hover refreshes must not rescan projected furniture.
+		picked=int(game.interaction.visible_target(screen).get("opening",-1)) if selection_event else game.illustration.hit_wall_attachment(screen)
 		if picked>=0:attachment=game.model.get_wall_attachment(picked).duplicate(true)
 		selected_key="opening:%d"%picked if picked>=0 else ""
 		opening_hit_id=picked

@@ -447,7 +447,18 @@ func _shop_flow(game, folder: String) -> bool:
 		return false
 	if game.selected_kind != "" and not await _shop_input(game, "end-placement", ui.cancel_button):
 		return false
-	if (not await _shop_floor(game, "select") or game.selected_id != id or not await _shop_input(game, "store", ui.store_button)
+	# The old placement point is the faint shadow, not the pot. Keep it as a miss.
+	if (not await _shop_floor(game, "select-shadow") or game.selected_id != -1
+			or game.selected_kind != "" or game.model.coins != coins - 45
+			or not await _shop_frame(game, folder, "placed")):
+		return false
+	# Halfway up the authored pot (h=1..17), in the same camera as the miss.
+	var pot: Vector2 = game.illustration.iso(3.5, 6.5, 9)
+	if (not game.interaction._point_in_view(pot) or game.interaction._over_ui(pot)
+			or not await _shop_input(game, "select", pot) or game.selected_id != id
+			or game.model.get_item(id).get("paid_cost") != 45
+			or not await _shop_frame(game, folder, "selected")
+			or not await _shop_input(game, "store", ui.store_button)
 			or game.model.stored_ids("plant") != [id] or game.model.coins != coins - 45):
 		return false
 	if (not await _shop_input(game, "storage", shop.storage_mode) or game.catalog_mode != "Storage"
@@ -522,13 +533,16 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 	var elapsed: float = worker.job_elapsed
 	var payload := "drink" if held else "none"
 	var frames := []
-	for step in ["pause", "decorate", "machine", "store", "apply"]:
+	for step in ["pause", "decorate", "overlap", "machine", "store", "apply"]:
 		await process_frame
 		var control = {"pause": game.pause_button, "decorate": game.edit_button,
 			"store": game.compact_ui.store_button, "apply": game.edit_button}.get(step)
 		var point: Vector2
-		if step == "machine":
+		if step == "overlap":
+			# The sink's near corner covers the drink station's floor anchor.
 			point = game.illustration.iso(9.5, 1.5)
+		elif step == "machine":
+			point = game.illustration.iso(9.5, 1.5, 18.0)
 		else:
 			if not control.is_visible_in_tree() or control.disabled:
 				return false
@@ -542,9 +556,13 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 			return false
 		if step == "pause" and (worker.art_action != "collecting_drink" or worker.art_contact != held or worker.art_target_id != 2):
 			return false
+		if step == "overlap" and (game.selected_id != 3 or model.get_item(3).kind != "sink"
+				or model.get_item(2).kind != "beverage" or not model.stored_ids("beverage").is_empty()):
+			return false
 		if step == "machine" and game.selected_id != 2:
 			return false
-		if step in ["store", "apply"] and (not model.get_item(2).is_empty() or model.stored_ids("beverage") != [2]):
+		if step in ["store", "apply"] and (not model.get_item(2).is_empty()
+				or model.stored_ids("beverage") != [2] or model.get_item(3).kind != "sink"):
 			return false
 		var frame := await _store_frame(game, folder.path_join(step + ".png"))
 		if frame.is_empty():

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Actual GUI input and ordinary service ticks, entirely generated profiles.
 const Main=preload("res://scripts/main.gd")
+const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 const State=preload("res://scripts/gameplay/cafe_tutorial_state.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
 class LoadedMain extends "res://scripts/main.gd":
@@ -88,8 +89,11 @@ func check_drag_release():
  root.size=Vector2i(1360,880);await settle()
  var before=game.model.items.duplicate(true);var coins=game.model.coins
  var item=game.model.items.filter(func(value):return value.kind=="table")[0]
- var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
- check(game._floor_cell(point)==Vector2i(item.x,item.z),"furniture drag begins on its actual occupied grid cell")
+ var ground=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
+ check(game._floor_cell(ground)==Vector2i(item.x,item.z),"drag fixture maps to the actual occupied grid cell")
+ check(game.interaction.pick_furniture(ground)==-1,"exposed floor under the table is not a handle")
+ var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5,Dining.TABLE_HEIGHT)
+ check(game.interaction.pick_furniture(point)==item.id,"furniture drag begins on the visible table")
  await mouse_move(point,false);await mouse_button(point,true);await mouse_move(point+Vector2(24,0),true)
  check(game.interaction.drag_active,"actual furniture drag starts outside guide")
  await mouse_button(game.tutorial.copy.get_global_rect().get_center(),false)
