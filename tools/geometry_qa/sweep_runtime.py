@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from math import dist
 
+from .anatomy_capture import POSITION_PX
 from .calibration_spatial import FACINGS, _group, _point
 from .kernel import point_in_polygon, segments_intersect, signed_polygon_area
 from .spatial_runtime import SpatialComparison, _finite
@@ -23,6 +24,25 @@ def _overlap(a, b):
                for r, s in zip(b, b[1:] + b[:1]))
 
 
+def _stroke(frames):
+    """One sampled stroke of the submitted bristle fill, not handle or pixel motion."""
+    centers = [tuple(sum(axis) / 4 for axis in zip(*f["brush"])) for f in frames]
+    gaps = [dist(p, centers[-1]) for p in centers]
+    ticks = len(frames) + 1
+    start, late = int(.4 * ticks) - 1, int(.9 * ticks) - 1
+    # floor_pose: 9 px over the last .6 phase, max slope of u^2(2-u) is 4/3.
+    # Tick 51 is absent: allow one unseen step off test_floor_tool_depth.gd's
+    # wind-up and last-tenth clearances when measuring to the final visible fill.
+    limit = 9 * (4 / 3) / (.6 * ticks)
+    windup = min(gaps[:start + 1])
+    advance = min(a - b for a, b in zip(gaps[start:], gaps[start + 1:]))
+    step = max(dist(a, b) for a, b in zip(centers, centers[1:]))
+    passed = (windup > 8.9 - limit - POSITION_PX and gaps[late] > 1 - limit - POSITION_PX
+              and advance > POSITION_PX and step <= limit + POSITION_PX)
+    return passed, {"windup_min_px": windup, "late_px": gaps[late], "min_advance_px": advance,
+                    "max_step_px": step, "step_bound_px": limit}
+
+
 def compare_sweep(receipt, *, expected_source_revision):
     """Sample .85 s at 60 Hz. The 51st tick removes the litter before drawing."""
     data = _group(receipt)
@@ -30,7 +50,7 @@ def compare_sweep(receipt, *, expected_source_revision):
     known = (data.get("source_revision") == expected_source_revision
              and _finite(data.get("step")) and abs(data["step"] - 1/60) < 1e-9
              and isinstance(cases, list) and len(cases) == 4)
-    checks = []
+    checks, strokes = [], []
     for index, facing in enumerate(("north", "east", "south", "west")):
         case = _group(cases[index]) if known else {}
         frames, peel = case.get("frames"), case.get("peel")
@@ -63,4 +83,12 @@ def compare_sweep(receipt, *, expected_source_revision):
                 "tool:broom", "GEO27", f"sweeping/{facing}/{metric}",
                 "UNKNOWN" if result is None else "PASS" if result else "FAIL", actual, expected, 0,
                 expected_source_revision, CAPTURE_OBSERVER))
-    return tuple(checks)
+        stroke, travel = None, {}
+        if timing and all(len(f["brush"]) == 4 for f in frames):
+            stroke, travel = _stroke(frames)
+        strokes.append(SpatialComparison(
+            "tool:broom", "GEO28", f"sweeping/{facing}/stroke",
+            "UNKNOWN" if stroke is None else "PASS" if stroke else "FAIL", travel,
+            "single advancing stroke through the last visible sample, bounded steps", POSITION_PX,
+            expected_source_revision, CAPTURE_OBSERVER))
+    return tuple(checks + strokes)
