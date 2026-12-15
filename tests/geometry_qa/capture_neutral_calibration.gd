@@ -283,6 +283,14 @@ func run() -> void:
 		push_error("Could not verify a wall stroke across a working cleaner")
 		quit(1)
 		return
+	seed(611)
+	var payer := GeneratedMain.new()
+	captured = await _departure_review(payer, output, revision)
+	await _dispose_game(payer)
+	if not captured:
+		push_error("Could not verify a paid guest walking around a newly placed Plant")
+		quit(1)
+		return
 	quit()
 
 
@@ -1142,3 +1150,88 @@ func _wall_button(point: Vector2, pressed: bool) -> void:
 	button.pressed = pressed
 	button.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 	root.push_input(button, true)
+
+
+func _departure_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("paid-detour")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	var guest := {}
+	var earned: int = model.total_earned
+	# Let the starter cafe serve one guest and collect payment normally.
+	for tick in 3400:
+		game._process(0.1)
+		if model.customers.is_empty():
+			continue
+		guest = model.customers[0]
+		if model.operating_open and guest.seated and not model.set_operating_open(false):
+			return false
+		if guest.paid and guest.phase == "leaving" and guest.elapsed >= 0.75:
+			break
+	if (guest.is_empty() or not guest.paid or guest.phase != "leaving" or guest.route_index + 2 >= guest.route.size()
+			or model.served != 1 or model.total_earned != earned + model.MEAL_PAYMENT):
+		return false
+	var cell := Vector2i(guest.route[guest.route_index + 2].floor())
+	var start := Vector2(guest.x, guest.z)
+	var center: Vector2 = model.cell_center(cell)
+	var guest_id: int = guest.id
+	var plant_id: int = model._next_item_id
+	# The normal wage tick can occur while this guest walks past the Plant.
+	var balance: int = model.coins + model.total_wages_paid
+	var requests: int = game.save_requests
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	await _tap(game, game.category_buttons.Decor.get_global_rect().get_center())
+	await _tap(game, game.catalog_cards.plant.get_global_rect().get_center())
+	game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(center.x, center.y))
+	var point: Vector2 = art.iso(center.x, center.y)
+	if game.selected_kind != "plant" or game._floor_cell(point) != cell or game.interaction._over_ui(point):
+		return false
+	await _tap(game, point)
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	var plant: Dictionary = model.get_item(plant_id)
+	if (game.editing or plant.get("kind") != "plant" or Vector2i(plant.x, plant.z) != cell
+			or game.save_requests != requests + 1 or model.customers.size() != 1):
+		return false
+	guest = model.customers[0]
+	if Vector2(guest.x, guest.z) != start:
+		return false
+	var boundary := Rect2(cell, Vector2.ONE).grow(0.23)
+	var frames := []
+	for tick in 300:
+		if tick > 0:
+			game._process(1.0 / 30)
+		art._process(1.0 / 30)
+		var at := Vector2(guest.x, guest.z)
+		if (guest.id != guest_id or not guest.paid or guest.phase != "leaving" or model.served != 1
+				or model.coins + model.total_wages_paid != balance - plant.paid_cost
+				or model.total_earned != earned + model.MEAL_PAYMENT or not is_equal_approx(art.zoom, 1.0)
+				or boundary.has_point(at)):
+			return false
+		if not [tick == 0, absf(at.x - center.x) < 0.05, at.x < center.x - 1.0][frames.size()]:
+			continue
+		var stage: String = ["applied", "alongside", "clear"][frames.size()]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty():
+			return false
+		frame.merge({"stage": stage, "tick": tick, "guest": guest_id, "position": _pair(at),
+			"guest_px": _pair(art.iso(at.x, at.y)), "plant_px": _pair(art.iso(center.x, center.y)),
+			"coins": model.coins, "wages": model.total_wages_paid})
+		frames.append(frame)
+		if frames.size() == 3:
+			break
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null or frames.size() != 3:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 611, "walk_hz": 30, "plant": [cell.x, cell.y], "frames": frames}, "  "))
+	file.close()
+	return true
