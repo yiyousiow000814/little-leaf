@@ -131,6 +131,18 @@
 # Mail claim/render/UI 17/75/149, Storage/UI 1014/1642. Merged native SHA-256:
 # 70aa9de21af1c542d8a6fbd028c28a765a2599f146fb2210be2e210a0a451785.
 # Preflight rejected the prior pin. No historical, visual or browser claim.
-CURRENT_MAIN_SHA256 = "396b318f57a419efe824bec59f64f0a7148456519db187a35cde34723f3ea46c"
-ENGINE_TESTED_COMMIT = "07a45f14a99220f60ea2034afa75d929d070b311"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49478988700"
+# CURRENT_MAIN_SHA256 = "396b318f57a419efe824bec59f64f0a7148456519db187a35cde34723f3ea46c"
+# ENGINE_TESTED_COMMIT = "07a45f14a99220f60ea2034afa75d929d070b311"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49478988700"
+
+# PR #610: restore the active payment pair after turning the register.
+# Verified all nine hosted archives against their digests on attempt 1.
+# The synthetic merge below shares b9c975a9's tree. Godot 4.6.3: 164
+# processes, 50,092,649 checks. Layout reconciliation 1,379; early cleanup 59;
+# register edge 104; Mail claim/render/UI 17/75/149; Storage/UI 1076/1642.
+# Merged native SHA-256:
+# c9eb151ee43de207d4a61ca6da74c28a0f1c70181e133088e50a76772fd17a23.
+# Preflight rejected the prior pin. No historical, visual or browser claim.
+CURRENT_MAIN_SHA256 = "d33e6ee455ae00a8c0161171e16cdf356e1466a680834175767b19aa403907d1"
+ENGINE_TESTED_COMMIT = "555b68b8111f189b26c9f35e7b9d9c35a0c9f0e8"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49536781107"
