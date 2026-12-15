@@ -196,6 +196,14 @@ func run() -> void:
 		push_error("Could not keep the approaching diner on the original chair leg")
 		quit(1)
 		return
+	seed(611)
+	var checkout := GeneratedMain.new()
+	var captured: bool = await _register_turn_review(checkout, output, revision)
+	await _dispose_game(checkout)
+	if not captured:
+		push_error("Could not verify payment after a paused register turn")
+		quit(1)
+		return
 	quit()
 
 
@@ -951,5 +959,137 @@ func _seat_approach(game: GeneratedMain, output: String, revision: String) -> bo
 	file.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
 		"display": DisplayServer.get_name(), "zoom": art.zoom, "seed": 611, "player_save_used": false,
 		"events": events, "frames": frames}, "  ", true, true))
+	file.close()
+	return true
+
+
+# Preserve the neutral recorder's pointer and native-owner redraw semantics for this isolated run.
+func _tap(game, point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	root.push_input(motion, true)
+	for pressed in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.position = point
+		button.global_position = point
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = pressed
+		root.push_input(button, true)
+		await process_frame
+	game._update_ui()
+	game.illustration.update_projection()
+	await create_timer(0.3).timeout
+	for frame in 5:
+		await process_frame
+
+
+func _redraw(game) -> bool:
+	await process_frame
+	var request_process := Engine.get_process_frames()
+	var request_draw := Engine.get_frames_drawn()
+	for retry in range(4):
+		for owner in game.illustration.native_object_nodes.values():
+			owner.queue_redraw()
+		game.illustration.queue_redraw()
+		await RenderingServer.frame_post_draw
+		if Engine.get_frames_drawn() > request_draw and Engine.get_process_frames() > request_process:
+			return true
+		await process_frame
+	push_error("No later completed native calibration frame")
+	return false
+
+
+func _store_frame(game, path: String) -> Dictionary:
+	if not await _redraw(game):
+		return {}
+	var image := root.get_texture().get_image()
+	if not is_instance_valid(image) or image.get_size() != root.size or image.save_png(path) != OK:
+		return {}
+	return {"file": path.get_file(), "draw": Engine.get_frames_drawn(), "sha256": FileAccess.get_sha256(path)}
+
+
+func _register_turn_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("payment-turn")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	# Stop on one naturally bound, mid-payment pair; never restore or inject a pose.
+	for tick in 3400:
+		game._process(0.1)
+		if model.customers.is_empty():
+			continue
+		var current = model.customers[0]
+		if model.operating_open and current.seated and not model.set_operating_open(false):
+			return false
+		if current.phase in ["checkout_walk", "checkout_wait", "paying"]:
+			art._process(0.1)
+		if current.phase == "paying":
+			break
+	if model.customers.size() != 1 or model.customers[0].phase != "paying":
+		return false
+	var guest_id: int = model.customers[0].id
+	var token: int = model.customers[0].checkout_token
+	var index: int = game.staff_states.find_custom(func(s): return s.role == "cashier" and s.job_guest_id == guest_id)
+	if index < 0:
+		return false
+	for tick in 60:
+		if game.staff_states[index].job_elapsed >= 0.78:
+			break
+		game._process(1.0 / 60)
+		art._process(1.0 / 60)
+	var elapsed: float = game.staff_states[index].job_elapsed
+	var register = model.checkout_register()
+	var frames := []
+	await _tap(game, game.pause_button.get_global_rect().get_center())
+	game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(register.x + 0.5, register.z + 0.5))
+	var origin: Vector2 = art.iso(register.x + 0.5, register.z + 0.5)
+	for stage in ["before", "turned", "resumed"]:
+		if stage == "turned":
+			await _tap(game, game.edit_button.get_global_rect().get_center())
+			await _tap(game, art.iso(register.x + 0.5, register.z + 0.5, 18.0))
+			if not game.editing or game.selected_id != register.id:
+				return false
+			for turn in 2:
+				await _tap(game, game.compact_ui.rotate_button.get_global_rect().get_center())
+			await _tap(game, game.edit_button.get_global_rect().get_center())
+		elif stage == "resumed":
+			await _tap(game, game.pause_button.get_global_rect().get_center())
+			game._process(1.0 / 60)
+			art._process(1.0 / 60)
+		var item = model.checkout_register()
+		var payer = model.customers[0]
+		var clerk = game.staff_states[index]
+		var front: Vector2i = model.workface_cell(item)
+		var center := Vector2i(item.x, item.z)
+		var at := Vector2(payer.x, payer.z)
+		if (game.editing or game.paused != (stage != "resumed") or item.id != register.id
+				or item.rot != (1 if stage == "before" else 3) or not is_equal_approx(art.zoom, 1.0)
+				or not origin.is_equal_approx(art.iso(item.x + 0.5, item.z + 0.5))
+				or payer.id != guest_id or payer.paid or payer.phase != "paying" or payer.checkout_token != token
+				or clerk.job_token != token or clerk.station_id != item.id or clerk.job_guest_id != guest_id
+				or not is_equal_approx(clerk.job_elapsed, elapsed + (1.0 / 60 if stage == "resumed" else 0.0))
+				or not at.is_equal_approx(model.cell_center(front)) or payer.heading != Vector2(center - front)
+				or not clerk.pos.is_equal_approx(model.cell_center(2 * center - front))):
+			return false
+		var shot := await _store_frame(game, folder.path_join(stage + ".png"))
+		if shot.is_empty():
+			return false
+		shot.merge({"stage": stage, "guest": guest_id, "staff": index, "token": token,
+			"elapsed": clerk.job_elapsed, "turn": item.rot, "payer": _pair(at), "clerk": _pair(clerk.pos)})
+		frames.append(shot)
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 611, "register_px": _pair(origin), "frames": frames}, "  "))
 	file.close()
 	return true
