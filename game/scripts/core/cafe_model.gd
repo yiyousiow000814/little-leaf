@@ -173,7 +173,7 @@ func visual_customers()->Array:
 	var visible=customers.filter(func(guest):return not (guest.get("parking_visit",false) and guest.phase in ["dirty","cleaning"]))
 	return visible+outside_queue+Parking.visual_walkers(self)
 var dining_sets:Array[Dictionary]=[]
-var _legacy_building_original:String=""
+var _legacy_building_original:=PackedByteArray()
 var built_walls: Array[Dictionary] = []
 var wall_attachments:Array[Dictionary]=[]
 var _next_wall_id:int=1
@@ -258,7 +258,7 @@ func reset_new() -> void:
 	customers.clear()
 	outside_queue.clear()
 	parking_owned=false;parking_paid_cost=0;parking_visits.clear();_parking_session_purchase=false
-	_legacy_building_original=""
+	_legacy_building_original=PackedByteArray()
 	built_walls.clear()
 	var structure=StarterPreset.structure()
 	built_walls.assign(structure.walls)
@@ -2388,12 +2388,15 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	if not FileAccess.file_exists(path):
 		return _fail("No reconstructed save found")
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > 1048576:
+	var length := file.get_length() if file != null else -1
+	if length < 0 or length > 1048576:
 		return _fail("Save is unreadable or too large")
 	var json := JSON.new()
-	var original_payload=file.get_as_text()
-	var parse_result := json.parse(original_payload)
+	# Retain the bytes from this read. UTF-8 decoding may consume a BOM.
+	var original_payload := file.get_buffer(length)
 	file.close()
+	if original_payload.size()!=length:return _fail("Save is unreadable or too large")
+	var parse_result := json.parse(original_payload.get_string_from_utf8())
 	if parse_result != OK or not json.data is Dictionary:
 		return _fail("Invalid reconstructed save JSON")
 	var data: Dictionary = json.data
@@ -2574,7 +2577,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 		progress=Progression.fresh(int(runtime_state.next_customer_id),int(data.served))
 	finish_decoration_session()
 	restaurant=progress
-	_legacy_building_original=original_payload if int(data.get("wall_format",0))!=BuildingCodec.WALL_FORMAT else ""
+	_legacy_building_original=original_payload if int(data.get("wall_format",0))!=BuildingCodec.WALL_FORMAT else PackedByteArray()
 	storage=stock_check.storage;storage_used=int(data.version)==SaveContract.STORAGE_VERSION
 	items = validated
 	dining_sets.assign(saved_sets.groups)
