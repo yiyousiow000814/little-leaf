@@ -482,6 +482,7 @@ func _seed_active_payment(index:int):
 	var register=model.get_item(int(worker.station_id))
 	var guest=service_guests[int(worker.job_guest_id)].guest
 	_set_staff_art(worker,"taking_payment",register,worker.job_elapsed/Checkout.PAYMENT_SECONDS,_staff_payload(worker,index))
+	if not is_instance_valid(illustration):return
 	for cashier in [false,true]:
 		var key="staff_%s"%index if cashier else "guest_%s"%guest.id
 		var position:Vector2=worker.pos if cashier else Vector2(guest.x,guest.z)
