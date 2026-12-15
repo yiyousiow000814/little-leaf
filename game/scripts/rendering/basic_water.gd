@@ -2,7 +2,7 @@ extends RefCounted
 ## Basic Water changes the illustration only. Keep the original service and single cup owner.
 const Frames = preload("res://scripts/rendering/asset_frames.gd")
 const PACK := "res://assets/furniture/plain_water.frames"
-const CHECK := "0c40ce94e4a7c1090e2639d4aa97653e5ef1344dfd06aabb89c8c316c20fe2f1"
+const CHECK := "0bea30f011f8021e32472fbb2687aa882d4c9b1b7fd7e260701426859989c3e3"
 const ID := "beverage.basic"
 const LIQUID := "a4c3ce"
 const SURFACE := "d0e1e5"
