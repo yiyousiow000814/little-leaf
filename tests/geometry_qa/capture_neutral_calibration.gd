@@ -248,6 +248,25 @@ func run() -> void:
 		push_error("Could not capture the Shop purchase preview")
 		quit(1)
 		return
+
+	root.size = Vector2i(1360, 880)
+	await process_frame
+	seed(472)
+	var diner := GeneratedMain.new()
+	var captured: bool = await _abandonment_review(diner, output, revision)
+	await _dispose_game(diner)
+	if not captured:
+		push_error("Could not capture the unpaid departure")
+		quit(1)
+		return
+	seed(472)
+	var queue_cafe := GeneratedMain.new()
+	captured = await _passage_review(queue_cafe, output, revision)
+	await _dispose_game(queue_cafe)
+	if not captured:
+		push_error("Could not capture the obstructed arrival")
+		quit(1)
+		return
 	quit()
 
 
@@ -447,7 +466,18 @@ func _shop_flow(game, folder: String) -> bool:
 		return false
 	if game.selected_kind != "" and not await _shop_input(game, "end-placement", ui.cancel_button):
 		return false
-	if (not await _shop_floor(game, "select") or game.selected_id != id or not await _shop_input(game, "store", ui.store_button)
+	# The old placement point is the faint shadow, not the pot. Keep it as a miss.
+	if (not await _shop_floor(game, "select-shadow") or game.selected_id != -1
+			or game.selected_kind != "" or game.model.coins != coins - 45
+			or not await _shop_frame(game, folder, "placed")):
+		return false
+	# Halfway up the authored pot (h=1..17), in the same camera as the miss.
+	var pot: Vector2 = game.illustration.iso(3.5, 6.5, 9)
+	if (not game.interaction._point_in_view(pot) or game.interaction._over_ui(pot)
+			or not await _shop_input(game, "select", pot) or game.selected_id != id
+			or game.model.get_item(id).get("paid_cost") != 45
+			or not await _shop_frame(game, folder, "selected")
+			or not await _shop_input(game, "store", ui.store_button)
 			or game.model.stored_ids("plant") != [id] or game.model.coins != coins - 45):
 		return false
 	if (not await _shop_input(game, "storage", shop.storage_mode) or game.catalog_mode != "Storage"
@@ -522,13 +552,16 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 	var elapsed: float = worker.job_elapsed
 	var payload := "drink" if held else "none"
 	var frames := []
-	for step in ["pause", "decorate", "machine", "store", "apply"]:
+	for step in ["pause", "decorate", "overlap", "machine", "store", "apply"]:
 		await process_frame
 		var control = {"pause": game.pause_button, "decorate": game.edit_button,
 			"store": game.compact_ui.store_button, "apply": game.edit_button}.get(step)
 		var point: Vector2
-		if step == "machine":
+		if step == "overlap":
+			# The sink's near corner covers the drink station's floor anchor.
 			point = game.illustration.iso(9.5, 1.5)
+		elif step == "machine":
+			point = game.illustration.iso(9.5, 1.5, 18.0)
 		else:
 			if not control.is_visible_in_tree() or control.disabled:
 				return false
@@ -542,9 +575,13 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 			return false
 		if step == "pause" and (worker.art_action != "collecting_drink" or worker.art_contact != held or worker.art_target_id != 2):
 			return false
+		if step == "overlap" and (game.selected_id != 3 or model.get_item(3).kind != "sink"
+				or model.get_item(2).kind != "beverage" or not model.stored_ids("beverage").is_empty()):
+			return false
 		if step == "machine" and game.selected_id != 2:
 			return false
-		if step in ["store", "apply"] and (not model.get_item(2).is_empty() or model.stored_ids("beverage") != [2]):
+		if step in ["store", "apply"] and (not model.get_item(2).is_empty()
+				or model.stored_ids("beverage") != [2] or model.get_item(3).kind != "sink"):
 			return false
 		var frame := await _store_frame(game, folder.path_join(step + ".png"))
 		if frame.is_empty():
@@ -766,5 +803,150 @@ func _purchase_review(output: String, revision: String) -> bool:
 		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(), "seed": 530,
 		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
 		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+func _abandonment_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("abandonment")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	var diner := {}
+	var frames := []
+	var stages := ["waiting", "decision", "rising", "stride", "approach", "threshold", "street", "normal"]
+	var closed := false
+	var decision := -1
+	for tick in 3200:
+		var dt := 1.0 / 16 if decision < 0 else 1.0 / 30
+		game._process(dt)
+		if model.customers.is_empty():
+			continue
+		if diner.is_empty():
+			diner = model.customers[0]
+		if diner.seated and not closed:
+			# Stop new admissions and turn the existing stove towards the adjacent
+			# drinks station. The live kitchen and patience clock resolve the order.
+			if not model.set_operating_open(false) or not model.move(1, 8, 1, 3, game.interaction._staff_positions()):
+				return false
+			game._rebuild_furniture()
+			closed = true
+		var record: Dictionary = game.service_guests.get(int(diner.id), {})
+		var waited := float(record.get("meal_wait_seconds", 0))
+		if diner.meal_abandoned and decision < 0:
+			if waited < game.MEAL_DEPARTURE_SECONDS:
+				return false
+			decision = tick
+		if decision < 0 and waited < game.MEAL_DEPARTURE_SECONDS - 1.0:
+			continue
+		art._process(dt)
+		# Follow landmarks on the starter route, not exact arrival or turn frames.
+		var ready := [not diner.meal_abandoned, diner.meal_abandoned,
+			diner.dismounting and diner.dismount_progress >= 0.5,
+			not diner.dismounting and diner.z > 5.1, diner.x < 1.3, diner.x < 0.0,
+			diner.exterior_exit, diner.exterior_exit and diner.z > 5.9]
+		if not ready[frames.size()]:
+			continue
+		var stage: String = stages[frames.size()]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty() or diner.paid or not is_equal_approx(art.zoom, 1.0):
+			return false
+		var sample = art.motion.sample("guest_%s" % diner.id)
+		frame.merge({"stage": stage, "tick": tick, "meal_wait_s": waited, "state": diner.phase,
+			"position": [diner.x, diner.z], "anchor_px": _pair(art.iso(diner.x, diner.z)),
+			"seated": diner.seated, "dismounting": diner.dismounting, "abandoned": diner.meal_abandoned,
+			"exterior": diner.exterior_exit, "speed": sample.speed, "gait_phase": sample.phase})
+		frames.append(frame)
+		if frames.size() == stages.size():
+			break
+	if frames.size() != stages.size() or game.save_requests != 0 or model.served != 0:
+		return false
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 472, "guest": diner.id, "decision_tick": decision,
+		"wait_hz": 16, "walk_hz": 30, "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+func _passage_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("passage")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	# The fresh cafe has one public opening and one complete dining set.
+	# Let the live queue settle there, then store the obstruction.
+	var plant := int(model._next_item_id)
+	model.begin_decoration_session()
+	if not model.place("plant", 0, 5, 0, game.interaction._staff_positions()):
+		return false
+	model.finish_decoration_session()
+	game._rebuild_furniture()
+	var frames := []
+	var visitor: Dictionary
+	var stages := ["approach", "blocked", "cleared"]
+	var dt := 1.0 / 16
+	for tick in 1280:
+		game._process(dt)
+		if visitor.is_empty() and not model.outside_queue.is_empty():
+			visitor = model.outside_queue.front()
+		if visitor.is_empty() or visitor.x < -2.5:
+			continue
+		art._process(dt)
+		var owner = model.blocked_queue_head()
+		if frames.is_empty() and visitor.waiting:
+			return false
+		if frames.size() == 1 and owner == null:
+			continue
+		var index := frames.size()
+		if index == 1 and (not is_same(owner, visitor) or not model.customers.is_empty()):
+			return false
+		if index == 2 and (model.customers.size() != 1 or int(model.customers.front().id) != int(visitor.id)):
+			return false
+		if index != 1 and owner != null:
+			return false
+		var actor: Dictionary = model.customers.front() if index == 2 else visitor
+		var stage: String = stages[index]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty() or not is_equal_approx(art.zoom, 1.0):
+			return false
+		frame.merge({"stage": stage, "tick": tick, "visitor": actor.id, "state": actor.phase,
+			"blocked": -1 if owner == null else owner.id, "queue": model.outside_queue.size(),
+			"entrances": model.boundary_entries().size(), "position": [actor.x, actor.z],
+			"anchor_px": _pair(art.iso(actor.x, actor.z))})
+		frames.append(frame)
+		if frames.size() == stages.size():
+			break
+		if index == 1:
+			model.begin_decoration_session()
+			if not model.store_item(plant):
+				return false
+			model.finish_decoration_session()
+			game._rebuild_furniture()
+	if frames.size() != stages.size() or game.save_requests != 0 or model.served != 0:
+		return false
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 472, "simulation_hz": 16, "frames": frames}, "  "))
 	file.close()
 	return true

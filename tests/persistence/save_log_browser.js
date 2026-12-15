@@ -173,7 +173,8 @@ async function main() {
           ime[0].style.display === 'block' && ime[0].style.pointerEvents === 'none' ? 'godot-ime' : 'other';
       });
       report.keyboard_focus[name] = owner;
-      check(owner === (name === 'first-tab' ? 'godot-ime' : 'canvas'), name + ' keyboard owner: ' + owner);
+      const textFocus = name === 'first-tab' || name === 'landscape-first-tab';
+      check(owner === (textFocus ? 'godot-ime' : 'canvas'), name + ' keyboard owner: ' + owner);
       await page.screenshot({path: path.join(output, 'exported-save-log-' + name + '.png')});
     };
     await keyFrame('Tab', 'first-tab');
@@ -188,6 +189,25 @@ async function main() {
     check(await page.evaluate(() => LittleLeafSaveLog.text()) === copied, 'reverse Tab and Enter copied the unchanged snapshot');
     await page.keyboard.press('Tab');
     await keyFrame('Enter', 'back-to-help');
+    // Reopen via the same native-derived pointer coordinates before resizing.
+    // Capture the real short panel, not a scaled copy of the desktop canvas.
+    await page.keyboard.press('Escape');
+    await click('settings'); await click('help'); await click('log');
+    const landscape = {width: 844, height: 390};
+    await page.setViewportSize(landscape);
+    await page.waitForFunction(({width, height}) => {
+      const canvas = document.getElementById('canvas');
+      const box = canvas.getBoundingClientRect();
+      return devicePixelRatio === 1 && canvas.width === width && canvas.height === height &&
+        box.width === width && box.height === height;
+    }, landscape, {timeout: 10000});
+    await page.waitForTimeout(250);
+    await page.screenshot({path: path.join(output, 'exported-save-log-landscape-open.png')});
+    await keyFrame('Tab', 'landscape-first-tab');
+    await keyFrame('Tab', 'landscape-copy-focus');
+    await keyFrame('Tab', 'landscape-back-focus');
+    await keyFrame('Shift+Tab', 'landscape-return-to-copy');
+    check(await page.evaluate(() => navigator.clipboard.readText()) === copied, 'landscape focus changes leave the clipboard intact');
     check(!external.length && !errors.length, 'mixed input added no external requests or script errors');
     report.passed = true;
   } catch (error) {

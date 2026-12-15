@@ -36,6 +36,7 @@ func run():
    var after=m.coins;check(not m.remove(selected) and m.coins==after,"second sale cannot credit")
  if baseline:
   print("DECORATION_REFUND_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"observations":observations,"baseline":true}));quit(0 if failures.is_empty() else 1);return
+ for mode in ["open","divider","individual"]:loose_dining_edits(mode)
  var m=fresh();m.begin_decoration_session();var wallet=m.coins
  check(m.logical_refund(6)==70,"old starter retains140 basis and70 quote")
  var id=m._next_item_id;check(m.place("table_set",3,6),"new set")
@@ -136,6 +137,36 @@ func run():
  game.queue_free();await process_frame
  print("DECORATION_REFUND_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"observations":observations,"player_save_used":false,"interrupted_session":"baseline restored on successful reload"}))
  quit(0 if failures.is_empty() else 1)
+
+func loose_dining_edits(mode:String):
+ var m=Model.new()
+ var chair=m.get_item(9)
+ chair.x=8;m.rebuild_dining_sets()
+ if mode=="individual":chair.paid_cost=0
+ m.begin_decoration_session()
+ if mode=="divider":check(m.place_wall("x",6,6),"isolate the two loose pieces")
+ check(m.move(9,6,6,1),"move the loose chair beside the table")
+ var ids=[8,9] if mode=="open" else [9]
+ var amount=70 if mode=="open" else (20 if mode=="divider" else 0)
+ check(m.logical_members(9)==ids and m.logical_refund(9)==amount,mode+" movement respects the edge and individual basis")
+ m.finish_decoration_session()
+ var loaded=Model.new();var path="user://edited-chair-"+mode+".json"
+ check(m.save(path) and loaded.load_save(path) and loaded.logical_members(9)==ids,mode+" association survives reload")
+ for action in ["buy","set","move","turn","remove"]:
+  loaded.begin_decoration_session()
+  var label=mode+" after "+action
+  match action:
+   "buy":check(loaded.place("plant",3,6),label+" a plant")
+   "set":check(loaded.place("table_set",4,6),label+" a complete set")
+   "move":check(loaded.move(10,3,6,0),label+" a plant")
+   "turn":check(loaded.move(10,1,1,1),label+" a plant")
+   "remove":check(loaded.remove(10),label+" a plant")
+  check(loaded.logical_members(9)==ids and loaded.dining_set_for(6)==m.dining_set_for(6),label+" keeps the same owners")
+  var wallet=loaded.coins;var plan=Plan.new()
+  var sale=plan.prepare_sell(loaded,9,Plan.Context.DECORATE)
+  check(sale.ok and sale.refund==amount and plan.commit(loaded,sale) and not plan.commit(loaded,sale) and loaded.coins==wallet+amount,label+" pays the quote once")
+  check(loaded.get_item(9).is_empty() and loaded.get_item(8).is_empty()==(mode=="open"),label+" removes only the selected ownership")
+  check(loaded.cancel_decoration_session() and loaded.coins==m.coins and loaded.dining_sets==m.dining_sets,label+" Cancel restores the original groups and wallet")
 
 func click_toolbar(game:TestMain,button:Control):
  game._update_ui()

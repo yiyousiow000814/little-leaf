@@ -28,6 +28,10 @@ The generic arm is currently 10.5. Review using the cooking chain 5.5 + 6.5 acro
 
 The catalog owns placement. Save the original anchor cell and turn. Place art at the cell center unless a measured assembly offset applies. Multi-cell bounds rotate about that saved cell. Export each dining component and its own pivot. An alpha rectangle never defines collision.
 
+For a standard one-cell object without a recorded design exception, its authored outer envelope in top-down ground coordinates spans the cell's full width and depth. Round or rounded silhouettes need not fill the corners, and a cabinet need not touch the floor across its full envelope. Do not add a forced square shell or platform, or stretch a texture to fill the cell. The art envelope does not define alpha coverage, placement or collision. Keep the separate square dining corner rule and existing chair and negative-space exceptions. This standard does not require a retrofit of legacy art.
+
+Compare first with a uniform scale of the whole object. A non-square envelope cannot reach both axes by uniform scaling alone. Where needed, deliberately reproportion the overall form to suit its function rather than enlarging only the base. Verify both ground axes and the contact anchors at the original game scale with the current characters.
+
 | Family | Plan and support | Contact |
 |---|---|---|
 | Cabinet, sink, stove, drinks, checkout | Full tile deck with matching edges. Inset bodies may differ. | Worktop 20, sink rim 21, stove deck 22, checkout 26. Use the named basin, pan grip, tray or terminal patches only. A complete deck does not imply a completely usable surface. |

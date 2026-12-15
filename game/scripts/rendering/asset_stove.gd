@@ -78,18 +78,39 @@ func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary) -> void:
 		_paint(artist, cell, p + motion.pot if moving else p)
 
 
-func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
-	if kind != "stove":return super.draw_item(artist, kind, p, rotation, id)
+func _authored_base(artist: Node2D, rotation: int, id: int) -> Dictionary:
 	var game = artist.game
 	var station: Dictionary = artist._presentation_item(id)
 	if station.is_empty():
-		if not game.editing or game.interaction == null or game.interaction.drag_kind != "stove":
-			return super.draw_item(artist, kind, p, rotation, id)
+		if not game.editing or game.interaction == null or game.interaction.drag_kind != "stove":return {}
 	elif station.kind != "stove" or game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station)) != COOK_SECONDS:
-		return super.draw_item(artist, kind, p, rotation, id)
+		return {}
+	return library.assets["study.b3.terminal"].directions[posmod(rotation, 4)]
 
+
+func _unlit(artist: Node2D, base: Dictionary, id: int) -> Array:
+	return base.held_unlit.sample(0.0) if artist._stove_vessel_motion(id).get("visible", true) else base.idle.sample(0.0)
+
+
+# Optional read-only provider for both Decorate submissions and picks.
+# Only null delegates to the original artist, never a transparent sample.
+func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
+	if kind != "stove" or not artist.game.editing:return null
+	var base := _authored_base(artist, rotation, id)
+	return null if base.is_empty() else _unlit(artist, base, id)
+
+
+func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
+	if kind != "stove":return super.draw_item(artist, kind, p, rotation, id)
+	var game = artist.game
+	if game.editing:
+		var frozen = decorate_item_layers(artist, kind, rotation, id)
+		if frozen == null:return super.draw_item(artist, kind, p, rotation, id)
+		for layer in frozen:_paint(artist, layer.cell, p)
+		return true
+	var base := _authored_base(artist, rotation, id)
+	if base.is_empty():return super.draw_item(artist, kind, p, rotation, id)
 	var facing := posmod(rotation, 4)
-	var base: Dictionary = library.assets["study.b3.terminal"].directions[facing]
 	var heat: Dictionary = artist._stove_heat_state(id)
 	var output: bool = not game.editing and artist._has_stove_output(id)
 	var layers: Array
@@ -97,7 +118,7 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 	if output:
 		layers = base.idle.sample(0.0)
 	elif heat.is_empty():
-		layers = base.held_unlit.sample(0.0) if artist._stove_vessel_motion(id).get("visible", true) else base.idle.sample(0.0)
+		layers = _unlit(artist, base, id)
 	elif artist._cooking_reduced_motion():
 		layers = base.steady.sample(0.0)
 	elif heat.remaining <= END_FRAMES / HZ + .000001:

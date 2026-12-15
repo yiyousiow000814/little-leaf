@@ -5,7 +5,7 @@ class GeneratedMain extends "res://scripts/main.gd":
   save_writes_suppressed=true;fresh_start=true;paused=true;MinimalStart.apply(model)
  func _save():return true
 var game
-var facts={"synthetic":true,"player_save_used":false,"actual_seating_motion":true,"policy":"70 angry /120 unfinished departure","states":[]}
+var facts={"synthetic":true,"player_save_used":false,"actual_seating_motion":true,"policy":"70 waiting clock /120 unfinished departure","states":[]}
 func _initialize():run.call_deferred()
 func capture(label:String,record:Dictionary):
  game._update_people();game._update_ui();game.illustration.update_motion(.1);game.illustration.queue_redraw()
@@ -47,12 +47,12 @@ func run():
  var stove_id=int(game.model.items.filter(func(entry):return entry.kind=="stove")[0].id)
  record.plate_owner="station";record.plate_target_id=stove_id;record.meal_station_id=stove_id
  game._resolve_meal_deadlines();assert(not guest.meal_abandoned)
- await capture("120-ready-still-angry",record)
+ await capture("120-ready-still-waiting",record)
  for tick in 1200:
   game._tick_live_service(.05);game._animate_staff(.05);game.illustration.update_motion(.05)
   if record.plate_owner=="table":break
   if tick%200==0:await process_frame
- assert(record.plate_owner=="table" and game._guest_bubble_symbol(guest)=="","Real waiter contact must clear anger")
+ assert(record.plate_owner=="table" and game._guest_bubble_symbol(guest)=="","Real waiter contact must clear the waiting clock")
  await capture("food-handed-over",record)
  FileAccess.open(OS.get_environment("OUTPUT")+"/capture.json",FileAccess.WRITE).store_string(JSON.stringify(facts,"  "))
  print("SINGLE_GUEST_PATIENCE_NATIVE_CAPTURE ",JSON.stringify(facts))
