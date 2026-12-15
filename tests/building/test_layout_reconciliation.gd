@@ -391,14 +391,31 @@ func ordinary_layout_contract():
  cafe.settings_controls.sfx_player.stop();cafe.settings_controls.sfx_player.stream=null
  cafe.queue_free();await process_frame;await process_frame
 
+func check_seat_approach(game):
+ var m=Reconcile._copy(game.model);var guest=m.customers[0]
+ m.begin_decoration_session()
+ var edit=Plan.new();var quote=edit.prepare(m,"plant",-1,0,Vector2i(7,6),[],Plan.Context.DECORATE)
+ check(quote.ok and edit.commit(m,quote),"apply an unrelated Plant while the guest reaches their chair")
+ var plan=Reconcile.plan(m,m._decoration_baseline.items,game._current_service_snapshot())
+ check(plan.ok and plan.customers.size()==1 and not plan.service.has("layout_hold"),"keep the approaching guest active")
+ if not plan.ok or plan.customers.size()!=1:return
+ var after=plan.customers[0]
+ check(after.id==guest.id and after.chair_id==guest.chair_id and after.x==guest.x and after.z==guest.z,"do not snap off the guest's own final seat leg")
+ check(after.route==guest.route and after.route_index==guest.route_index and after.elapsed==guest.elapsed,"preserve the original approach and clock")
+
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
  var game=Fixture.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.model.first_guest_pending=false;game.model._spawn_walkers(1)
+ var checked_seat=false
  for tick in 6000:
   game.model._arrival_elapsed=0.0
   if game.model.customers.any(func(g):return g.phase=="ordering"):game.model.operating_open=false
   game._tick_live_service(.1);game._animate_staff(.1)
+  if not checked_seat and game.model.customers.size()==1:
+   var guest=game.model.customers[0]
+   if guest.phase=="arriving" and int(guest.route_index)==guest.route.size()-1 and Vector2(guest.x,guest.z).distance_to(guest.route[-1])<.5:
+    checked_seat=true;check_seat_approach(game)
   for worker in game.staff_states:
    if worker.art_action=="collecting_drink":checkpoint(game,"drink_held" if worker.art_contact else "drink_ready")
    if worker.job_kind=="cook" and int(worker.job_step)==1 and float(worker.job_elapsed)>.5:checkpoint(game,"cooking")
@@ -409,6 +426,7 @@ func run():
    if record.guest.phase=="eating":checkpoint(game,"table")
   if fixtures.size()==7:break
   if tick%250==0:await process_frame
+ check(checked_seat,"exercise Apply on the final chair approach")
  check(fixtures.size()==7,"natural service supplies seven actual work phases")
  for spec in [["cooking","stove"],["stove_output","stove"],["table","table"],["washing","sink"],["payment","register"]]:
   if fixtures.has(spec[0]):
