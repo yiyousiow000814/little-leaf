@@ -100,8 +100,27 @@ PICK_BLOBS = SLOT_BLOBS | {
 }
 
 
+# The installed dispenser reuses the stock cup and delegates picking to its
+# idle cells. The original drink painters remain available on pack failure.
+WATER_REVISION = "540fc798df8817f60c307534ec6853b02f813525"
+WATER = RENDERING + "basic_water.gd"
+WATER_PACK = "game/assets/furniture/plain_water.frames"
+FRAMES = RENDERING + "asset_frames.gd"
+WATER_BLOBS = PICK_BLOBS | {
+    VIEW: "dac535a329ccd4854f72533820a6e4efcb86d7e0",
+    FURNITURE: "e440c276b6fa7368fb507c30eeb22d7ef7408190",
+    STOVE: "a9ca71004a45ca3fc251154d6908b0e54f9b55ab",
+    FRAMES: REVIEWED_BLOBS[FRAMES],
+    WATER: "94f7b115034596a96e1533ca8712e2c20b5bd6ab",
+    WATER_PACK: "db527a679b69bd217117a87aeaa8d17d95a3c4b6",
+}
+
+
 def _extension_sources(root):
     try:
+        if (root / WATER).is_file() or (root / WATER_PACK).is_file():
+            actual = {path: _blob_id((root / path).read_bytes()) for path in WATER_BLOBS}
+            return actual if actual == WATER_BLOBS else {}
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
             for path in (DINING_HIT, STOVE):
@@ -216,14 +235,16 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = (PICK_REVISION if extended == PICK_BLOBS else
+            facts["reviewed_revision"] = (WATER_REVISION if extended == WATER_BLOBS else
+                                          PICK_REVISION if extended == PICK_BLOBS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
         try:
             raw = (root / path).read_bytes()
-            texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
+            if path != WATER_PACK:
+                texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
         except (OSError, UnicodeError):
             issues.append(f"{path}: reviewed procedural source is missing or unreadable")
             continue
@@ -247,14 +268,27 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
             tracked_paths.discard(MENU)
-        if extended == PICK_BLOBS:
+        if extended == WATER_BLOBS:
+            for path in (WATER, WATER_PACK, STOVE, FURNITURE, VIEW, FRAMES):
+                if path not in tracked_paths:
+                    issues.append(f"{path}: reviewed water dependency is not tracked")
+            tracked_paths.discard(WATER)
+        if extended in (PICK_BLOBS, WATER_BLOBS):
             if DINING_HIT not in tracked_paths:
                 issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
             tracked_paths.discard(DINING_HIT)
     if tracked_paths is not None and _path_fingerprint(tracked_paths) != REVIEWED_PATH_FINGERPRINT:
         issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
-    for path, entries in PAINTER_ASSETS.items():
+    artists = PAINTER_ASSETS
+    if extended == WATER_BLOBS:
+        artists = PAINTER_ASSETS | {
+            VIEW: PAINTER_ASSETS[VIEW] + (
+                ("drink", "plain_water", "_cup", ("PlainWater.LIQUID", "PlainWater.SURFACE")),
+            ),
+            WATER: (("effect", "plain_water_fill_stream", "jet", ("anchors.outlet", "STREAM")),),
+        }
+    for path, entries in artists.items():
         if path not in texts:
             continue
         for category, identity, symbol, tokens in entries:
