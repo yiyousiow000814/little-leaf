@@ -40,3 +40,14 @@ class SquareDining(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing dining"):
             dining_contract({"dining_planes":[self.row]}, ["dining:table_set_cottage"])
         self.assertLess(support_margin([28, -27], [14.7, 7.1]), 0)
+
+    def test_round_exemption_requires_product_identity(self):
+        for kind, variant, style in (
+            ("table_set_cottage", "cottage_single", "basic"),
+            ("table_set_retro", "retro_single", "basic"),
+            ("table_set", "legacy_bench", "basic"),
+        ):
+            top = dict(variant=variant, style=style, rims=[[0, -27, 25, 12]])
+            row = dict(kind=kind, turn=1, observed_table=top)
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "Dining identity"):
+                dining_contract({"dining_planes": [row]}, ["dining:" + kind])

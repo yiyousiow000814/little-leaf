@@ -1,6 +1,7 @@
 """Dining family gates against approved plan geometry and retained seat references."""
 import math
 
+from .assembly_runtime import DINING_KINDS
 from .master import CURRENT, _match
 
 DINING = CURRENT["dining"]
@@ -69,11 +70,15 @@ def dining_contract(payload, products):
     rows = []
     for row in payload["dining_planes"]:
         pair = row["kind"], row["turn"]
-        if type(row["turn"]) is not int or pair not in pending:
+        if type(row["turn"]) is not int or pair not in pending or row["kind"] not in DINING_KINDS:
             raise ValueError(f"Unexpected dining product or turn {pair}")
         pending.remove(pair)
         top = row["observed_table"]
-        shape = DINING["style_shape"].get(top["style"])
+        variant = DINING_KINDS[row["kind"]][0]
+        style = "basic" if variant in ("oak_single", "legacy_bench") else variant.removesuffix("_single")
+        if (top.get("variant"), top.get("style")) != (variant, style):
+            raise ValueError(f"Dining identity mismatch {pair}: expected {variant}/{style}")
+        shape = DINING["style_shape"].get(style)
         if shape == "square":
             rows.append(square_pair(row))
         elif shape == "round":
