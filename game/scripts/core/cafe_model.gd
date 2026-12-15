@@ -624,7 +624,30 @@ func item_at(x: int, z: int) -> Dictionary:
 
 
 func rebuild_dining_sets():
-	dining_sets=DiningSets.migrate(items,customers,dining_sets)
+	# During Decorate, registered sets are authoritative. A complete set
+	# purchase must not rediscover unrelated solo pieces in the room.
+	var layout=items
+	if decoration_session_active:
+		var members={}
+		for group in dining_sets:
+			members[int(group.table_id)]=true;members[int(group.seat_id)]=true
+		layout=items.filter(func(part):return members.has(int(part.id)))
+	dining_sets=DiningSets.migrate(layout,customers,dining_sets)
+
+# A moved piece retains its individual price, including zero.
+# Direct purchases still use the mixed old/new receipt rule.
+func join_loose_dining(part:Dictionary,preserve_basis:bool=false):
+	if part.kind not in ["table","chair","bench"] or (preserve_basis and part.has("paid_cost")):return
+	var candidates=[part]
+	var partners=["chair","bench"] if part.kind=="table" else ["table"]
+	var cell=Vector2i(part.x,part.z)
+	for step in DiningSets.DIRECTIONS:
+		var peer=item_at(part.x+step.x,part.z+step.y)
+		if peer.get("kind") not in partners or (preserve_basis and peer.has("paid_cost")):continue
+		if edge_blocked(cell,cell+step) or not dining_set_for(int(peer.id)).is_empty():continue
+		candidates.append(peer)
+	if candidates.size()>1:dining_sets.append_array(DiningSets.migrate(candidates,customers))
+
 func dining_set_for(id:int)->Dictionary:return DiningSets.group_for(dining_sets,id)
 func logical_item_id(id:int)->int:
 	var group=dining_set_for(id);return int(group.table_id) if not group.is_empty() else id
@@ -779,7 +802,7 @@ func place(kind: String, x: int, z: int, rot: int = 0, actor_positions: Array = 
 	_next_item_id += 1
 	coins -= price
 	record_decoration_purchase(int(item.id),price)
-	rebuild_dining_sets()
+	join_loose_dining(item)
 	last_event = "Placed %s · −%s coins" % [kind, Money.amount(price)]
 	_notify()
 	return true
@@ -822,10 +845,11 @@ func _move_static(id: int, x: int, z: int, rot: int = 0, actor_positions: Array 
 		return _fail("Wait until the table is cleaned before moving its furniture")
 	if not can_place(str(item.kind), x, z, id, rot, actor_positions):
 		return false
+	var changed_cell := int(item.x) != x or int(item.z) != z
 	item.x = x
 	item.z = z
 	item.rot = posmod(rot, 4)
-	rebuild_dining_sets()
+	if changed_cell:join_loose_dining(item,true)
 	last_event = "Moved %s" % item.kind
 	_notify()
 	return true
@@ -850,7 +874,6 @@ func remove(id: int, refund: bool = true) -> bool:
 	if item.kind=="register":register_unplaced=true
 	coins += returned
 	last_error = ""
-	rebuild_dining_sets()
 	last_event = "Removed %s · +%s coins" % [item.kind, Money.amount(returned)]
 	_notify()
 	return true
