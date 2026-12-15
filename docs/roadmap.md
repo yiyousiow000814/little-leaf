@@ -7,6 +7,7 @@
 - [当前状态与验收范围](#current-state) · [已批准的 0.1.11 决策](#approved-011-decisions) · [0.1.11 的 76 项结果要求](#outcomes-011)
 - [版本总规划（至 0.3.2）](#original-requirements) · [版本对照](#version-reconciliation) · [0.1.10a 明细](#10a-changes)
 - [主要 PR 和未决缺口](#principal-prs) · [集成记录](#integration-audit) · [开发与验证入口](development/README.md)
+- [十个长期系统与完整场景](#cafe-life) · [富有后的六条目标](#life-return) · [六阶段制作顺序](#life-sequence) · [版本验收对照](#long-term-version-gates)
 - [2026 年 10 月状态快照和原始证据](release/history/roadmap-status-2026-10.md)。旧草稿标签、日期和验收范围按原文保留，不用来判断今天的完成度。
 
 <a name="current-state"></a>
@@ -51,6 +52,31 @@
 - **0.1.18: Modular 2D clothing and equipment.** Target new variety alongside the original-style art work. Keep wearables aligned with character facing and motion, with readable role cues, correct front/back layering and consistent contacts. This supersedes the October 13 requirement that wardrobe outcomes 03.01 through 03.08 wait for 3D. [PR129](https://github.com/yiyousiow000814/little-leaf/pull/129) remains historical and closed.
 
 These are planning targets under the [existing version plan](#original-requirements), not implementation or release approval.
+
+<a id="long-term-version-gates"></a>
+
+### Long-term design and version gates
+
+Owner direction, 2026-12-13. Use this as a planning cross-check for the existing version sequence in [Part I](#original-requirements), not as a new feature list for the current release. Keep existing version numbers, dependencies, accepted scope and evidence gates. Do not treat an art study, a proposal, or this plan as runtime, merge or delivery approval.
+
+**What keeps Little Leaf worth returning to.** There is no endgame. The intended restaurant-level cap is Lv. 800; levels mainly guide players through available features and record achievements, not define a finish or the only way to play. The short introductory range already proposed for 0.1.13 is a first slice, not a different final cap or a promise to author 800 progression gates. Even with more coins than they can spend, players should have reasons to return: make a cafe they recognize as their own, try a different menu or style of service, and enjoy a cute character or a scene they want to remember. Do not manufacture poverty, repeated expenses or compulsory goals to extend play.
+
+| Existing version | Smallest worthwhile development step | Evidence before broadening |
+| --- | --- | --- |
+| 0.1.11 | Finish the basic service and safe decoration loop. Qualify approved 2D visual updates one at a time. Blender is an offline authoring option, not a runtime 3D conversion. | In real play an object looks right from four sides, a visible foreground object owns the tap while placement still uses the grid, and moving, storing and reopening preserve its identity. A character pilot must preserve motion, task timing, existing wearables and the ability to fall back. No pilot bypasses the existing integration, performance or release gates. |
+| 0.1.12 | Make the first investment a real choice between useful capacity, a verified improvement to service, and a corner the player wants to decorate. | The player can say what changed and why the purchase was worth it. No guaranteed revenue or unverified stove-speed promise; earlier upgrade examples do not reverse the approved stove-upgrade removal. |
+| 0.1.13 | Give learned recipes a home in the Cookbook and let the player choose a limited active Menu. Keep the exact number of slots open for playtesting. | Two different menus feel meaningfully different; a menu change affects new orders only. The player understands the first few guidance achievements without needing a level grind or a second set of progress locks. |
+| 0.1.14 | Let the player pursue an identified missing research ingredient and permanently learn a dish. | A normal solo shop has a dependable path to the first required sample. Running out of samples does not remove a learned meal or turn cooking into a restock chore. |
+| 0.1.15 | Test dish mastery on one signature dish before expanding it. Try a recognizable change such as plating or presentation alongside a reason it might suit this cafe. | A player who does not need more coins can explain why they wanted to develop this dish. The exact effect, cap, cost and reward are open; the older example levels, XP and research thresholds are hypotheses, not agreed mechanics. |
+| 0.1.16 | Make service failures readable and recoverable before deeper customer preferences. | The player can distinguish a blocked route, a long wait and an unserved guest, and can change the layout or service to improve a later visit. |
+| 0.1.17–0.1.19 | In order: make Shop and Storage safe to use; use the existing 0.1.18 plan for modular floors, visual options and a small 2D wardrobe slice; then make the first expansion serve a purpose. | The player can keep, move and combine what they own without changing its value or losing a save. The early art and outfit slice is useful on its own; it does not require every species, wardrobe slot or style to ship. |
+| 0.1.20–0.2.0 | Try a small permanent achievement or collection in 0.1.20; test first-hour and return play in 0.1.21; keep 0.2.0 as the combined core-loop checkpoint. | Try both a normal early budget and a wealthy synthetic save (for example, 10,000 and 10,000,000 coins). Leaving and returning should preserve progress, with no deadline or daily penalty. A wealthy player can name something they would still cook, build or look for without another cash reward. Neither 0.2.0 nor completing the collection is an ending. |
+| 0.2.10 / 0.2.14 / 0.2.15 | Keep the existing achievement-display, street and night-lighting slots. Night starts with one memorable scene with readable warm interior light, window light and restrained shadows. | The same cafe is enjoyable to look at while people, food and interactions are still legible and performance remains acceptable. Don't couple ambience to a new penalty or economy. Rain is a follow-on atmosphere experiment once that visual baseline is proven, with no assigned release number. |
+| 0.3.0–0.3.2 | Keep the existing combined, regular-customer and branching-cafe milestones. Start relationships with one recognizable customer and a memory of something that really happened. Later, compare distinct food, decor and atmosphere preferences. | Two contrasting cafes can attract different customers and remain worth running; no single best menu or decor score. A regular should feel like someone with a history in this cafe, not another daily checklist. |
+
+**Keep open, without scheduling implementation.** Seasons and optional events can combine scenery, food, clothing and audio; they should feel like a world changing, not just a recolor or deadline. Future human, elf or other fantasy characters must still look and act as part of the same cute, warm world. For personality and memory, try lightweight event-driven behavior first. Generative AI is only a potential optional enhancement; base play must work without it, and runtime cost, performance and operating cost need independent validation before choosing it. No implementation, version or date is assigned here to rain, seasons, new species, or generative AI.
+
+**Avoid paying for the same foundation twice.** Keep stable object/recipe/character identities, compatibility with existing saves, and a shared visual contract for direction, anchor, coverage, layer order and action phase. The selected owner should follow the actual visible foreground; cells remain placement rules. Keep presentation, ownership and task timing separate so a new lighting preset, a clothing variant, or a new recipe can be described as data instead of changing unrelated renderer code or historical saves. Introduce only the data the next playable slice needs; do not build a universal wardrobe, weather engine, or behavior system in advance. Preserve the existing renderer until exact visual, interaction and performance evidence supports retiring a replaced path.
 
 ### How to use current requirements and historical evidence
 
@@ -914,7 +940,214 @@ Shop只表达可购买商品，Storage只表达已拥有但当前没放在店里
 
 #### 更远的系统按需要决定
 
-在线访问、排行榜、多分店和活动日历只有在解决明确玩家需求时才立项。本路线不安排好友交易、好友库存或交易锁。它们会增加账号、隐私、服务器、平衡与维护成本，不是单人餐厅有趣的前提。先通过已有版本的试玩，再提出下一小步；不预先承诺付费服务、工期或已取消的视频制作。
+在线访问、排行榜、多分店和活动日历只有在解决明确玩家需求时才立项。截至 0.3.2 不安排好友交易、好友库存或交易锁。远期的[参观、赠礼与食材交换](#life-social)按单人可完成、玩家自愿和资产安全的条件分步验证。它们会增加账号、隐私、服务器、平衡与维护成本，不是单人餐厅有趣的前提。先通过已有版本的试玩，再提出下一小步；不预先承诺付费服务、工期或已取消的视频制作。
+
+<a id="cafe-life"></a>
+
+### 一家值得回来的餐厅 · 十个长期系统
+
+2026-12-15 确认十个系统的产品方向。这里保存玩家应该能经历的具体时刻，供设计、制作和试玩共同使用。下文的名字、数量、事件和奖励是需要保留的设计样例，可在试玩后注明调整原因。版本表决定先做哪一步；未排期的扩展不追加到当前 0.1.11，也没有承诺发布日期。本文承接 [#585](https://github.com/yiyousiow000814/little-leaf/pull/585) 的长期规划，原版本的试验边界仍有效。
+
+**想象一家开了好几年的小店。** 窗外在下雨，Maple 收起伞，挑了靠窗的位子。开店第一天就在这里工作的厨师，端详了一下新摆盘的蘑菇汤。服务员把汤送到桌上，Maple 认出了这道招牌菜。晚上打烊，你翻开 Daybook，第一页的照片里还只有一个炉灶、两张桌子。今天这一页夹着 Maple 第 100 次来店时写的明信片。
+
+这个场景把十个系统串在一起。制作时可以从一张桌子、一位熟客和一次确实发生的用餐开始。每一步都要单独有趣，玩家也可以只看一场雨。
+
+[常客](#life-guests) · [天气与声音](#life-weather) · [经营路线](#life-business) · [员工](#life-staff) · [菜谱](#life-cookbook) · [装修](#life-decor) · [节庆](#life-events) · [小镇](#life-town) · [社交](#life-social) · [回忆](#life-daybook)
+
+<a id="life-guests"></a>
+
+#### 01　常客与记忆 · Maple 还记得那张桌子
+
+每个常客有名字、性格、喜欢的菜、偏好的氛围和来店习惯。用外形、动作和选择让玩家认出来。0.3.1 先把一位做完整，再扩到原计划的两至三位。请求可以暂放、替换或拒绝，普通顾客照常营业。
+
+- **第一次。** 小狐狸 Maple 第一次来时店里只有两张桌子。它点了蘑菇汤，坐在窗边。记录实际吃到的菜和当时的店貌。它只是路过、没进店或没吃到汤，就不生成这段回忆。
+- **再来时。** Maple 偏爱雨天和窗边。有几个可用座位时，它倾向靠窗。玩家把老座位移走后，它会找另一个喜欢的角落。没合适的位置时照常选可用座位，不能抢座、阻塞入店或要求玩家还原装修。
+- **第一次尝到招牌菜。** 送餐到桌时，它先凑近闻一下，再露出惊喜的表情。以后换菜单也保留这次记忆。喜欢安静的 Maple 和偏爱热闹的另一位熟客可以对同一家店有不同感受。
+- **第 100 次光临。** Maple 送来一张手写明信片。“我第一次来的时候，窗边只有两张桌子。今天下雨，我又想起了你的蘑菇汤。”文字只能引用真实经历。若早期没有记录桌数，就换用能证实的片段。明信片可以放进 Daybook，也可以摆在店里。
+
+**试玩。** 经历初访、回访、撤掉老座位、换菜单和重开存档。玩家能认出 Maple，说出它喜欢什么，并亲眼看见它适应新布局。明确一次光临的计数时点，跨午夜、暂停、重读第 100 次记录都不能重复计数或发礼。先用轻量事件和规则；可选 AI 以后再评估，离线也能完整运行。
+
+<a id="life-weather"></a>
+
+#### 02　时间、天气与环境声音 · 值得放在桌面上的一间店
+
+从 0.2.15 的同店日夜预览开始。先让一盏灯、一扇窗和一张桌子在夜里变得令人留恋。雨天接在灯光、遮挡和性能验证之后。日夜循环、天气与季节可分别试验，玩家不必在现实深夜登录才能看到夜景。
+
+| 时刻 | 画面和人物 | 闭上眼睛还能听到什么 |
+|---|---|---|
+| 清晨 | 斜照的阳光落到桌脚，员工开门、整理围裙 | 鸟叫、门铃和第一只杯子落桌 |
+| 下午 | 微风吹动树影，街上有人经过，窗边光斑缓慢移动 | 树叶、脚步、远处车声与杯碟轻碰 |
+| 黄昏 | 金色光线退到窗沿，街灯一盏盏亮起 | 街声渐缓，店内谈话渐清楚 |
+| 夜晚 | 冷色街道、暖黄色灯池、窗光外溢，远处有星空 | 轻声交谈、厨房小火和偶尔经过的车 |
+| 雨天 | 顾客撑伞，玻璃上有雨滴，湿路映着招牌，屋檐向下滴水 | 窗上细雨、檐滴、开门时短暂变响的雨声 |
+| 秋季 | 暖色树冠，几片落叶从门前滑过 | 风吹干叶，落叶擦过路面 |
+| 冬季 | 飘雪、玻璃薄雾、壁炉火光，仍能看清窗边的客人 | 街声变轻，木柴偶尔噼啪作响 |
+
+**试玩。** 固定同一镜头，从黄昏看到夜雨，关掉音乐也能听出地点与天气。移动灯具、遮住窗户、开关门，光与声音应跟着变化。保留安静观看、独立音量和减少动态效果的选择。检查默认缩放下的盘子、表情、气泡和可点物件。雨滴、倒影和灯光不能挡住操作，也不附带强制电费、疲劳或天气罚款。
+
+<a id="life-business"></a>
+
+#### 03　经营路线 · 同样的预算也能开出不同的店
+
+从 0.1.12 的第一笔投资开始。排队原因是没有空位、出餐慢，还是送餐慢？让玩家先看得出原因，再决定加座、调整菜单和动线，或干脆把窗边布置得更喜欢。买设备只展示真实作用，不能承诺一定增收。0.3.2 用两种可盈利的店先验证分化。以下六种是玩家可以混搭或转型的经营例子。
+
+| 店型 | 玩家会怎么做 | 需要权衡什么 |
+|---|---|---|
+| 街边小餐馆 | 亲民定价、少量快菜、短送餐路线 | 翻桌快，午市高峰容易积压收银和清洁 |
+| 精品咖啡厅 | 咖啡配甜点，布置适合久坐的角落 | 饮品工位和服务员时间会与送餐竞争 |
+| 高级餐厅 | 慢工料理、精致摆盘、较高客单价 | 等候体验和厨房节奏比塞满座位更重要 |
+| 家庭餐厅 | 多人桌、共享菜、方便同行顾客一起坐 | 要为整组客人留空间，也要兼顾单人客 |
+| 深夜食堂 | 夜间常客、热汤和少量特色料理 | 小菜单与夜班氛围要有吸引力，现实时间不锁客 |
+| 花园餐厅 | 户外座位、自然装饰、庭院茶食 | 景观、通道与送餐距离共用有限空间 |
+
+**试玩。** 给两位玩家相同起点，一位增加餐位，一位做招牌慢食。观察真实订单、等候、放弃、净收入和回访原因。两条路线都能经营下去，换路线能保留已学食谱和已有家具。若所有人都只能买同一件东西，应回查瓶颈和价格。定价、多人服务、夜间客流和庭院各自依赖相应玩法验证，表格不提前开启这些规则。
+
+<a id="life-staff"></a>
+
+#### 04　员工个性与成长 · 开业第一天的厨师
+
+员工有名字、生日、入职日、性格、工作经验、擅长的岗位、喜欢的服装和熟悉的同事。沿用同一角色身份、服装与动作系统。可爱感来自工作间隙的小习惯，例如害羞的服务员上菜后轻轻点头，厨师等火时扶一下帽子，两位老搭档交班时互相挥手。
+
+**先做一位老员工。** 从第一次入职就记住名字、围裙和入职日。玩家几年后换了店面、换了衣服，它仍然是当年那个厨师。生日可以收到同事的卡片，入职周年可以回看第一道完成的菜。后来招到能力更强的员工，老厨师仍可凭熟悉的招牌菜、搭档关系和独特动作让玩家愿意留住它。
+
+**试玩。** 脱离脚下白圈也能识别岗位；换装、调岗、暂停、重开后仍认得同一个人。待机动作不打断端盘和洗碗，不能凭空加快服务。后续技能先验证一个可观察的专长，再决定数值。错过生日不会扣好感，员工关系不会变成每天必须处理的麻烦。
+
+<a id="life-cookbook"></a>
+
+#### 05　Cookbook、有限菜单与招牌菜 · 为什么还想再做一碗汤
+
+Cookbook 永久收藏学会的菜，Menu 决定今天卖哪几道。即使将来学会 500 道，玩家仍要挑选有限的搭配。500 是规模示例，槽位数由试玩决定。新菜单只影响新订单。已经点菜的顾客仍能吃到原来的菜，研究样本用完也不忘记食谱。
+
+**一次有意义的取舍。** 雨天想留住 Maple，就给蘑菇汤一个位置。想做午市快餐，可以换成更快出餐的小食。最后一份研究样本，是让招牌汤换上新摆盘，还是研发一份能和咖啡一起卖的甜点？玩家在选择前能看到用途，之后能在桌上看到结果。
+
+0.1.13 先选菜单，0.1.14 验证单人收集与永久学会，0.1.15 先用一道菜试三个有区别的熟练阶段。下表保留完整十级成长体验，后续扩展时把已获得的进度和表现映射过去。餐厅 Lv.800 与单道菜的熟练度分别记录。
+
+| 菜品等级 | 玩家得到什么 | 以蘑菇汤为例 |
+|---|---|---|
+| Lv.1 | 基础料理 | 第一碗热汤可以正式上菜单 |
+| Lv.2 | 更熟练的制作动作 | 厨师搅拌、收勺更利落，动作与真实工序同步 |
+| Lv.3 | 新摆盘 | 可以给汤面加一圈漂亮的奶油纹 |
+| Lv.4 | 更稳定的制作效率 | 比较同等负载下的出餐节奏，实际改善才显示效率收益 |
+| Lv.5 | 特殊装饰与配料 | 选择烤蘑菇片或一小枝香草 |
+| Lv.6 | 顾客专属反应 | 喜爱这道菜的 Maple 闻香后开心地眯起眼睛 |
+| Lv.7 | 新食谱分支 | 从原汤延伸研发森林浓汤，原配方依然可选 |
+| Lv.8 | 高级餐具选择 | 换上手绘陶碗，也可以继续用开店时的白碗 |
+| Lv.9 | 独特制作动画 | 厨师在出锅前完成一笔标志性的拉花 |
+| Lv.10 | 招牌菜与永久纪念奖励 | 获得可展示的纪念牌，Daybook 留下第一碗与今日成品 |
+
+**试玩。** 让不缺钱的玩家自己指定一道招牌菜，隔一次登录仍愿意做它。对比普通碗和陶碗在端盘、转身、就座、清洗时的效果。若某一级只能解释成“还要再点几次”，先补足可见价值。原有三级研究门槛继续按试玩校准，十级表不预定倍率或强制次数。
+
+<a id="life-decor"></a>
+
+#### 06　自由装修与摄影 · 留得住上一间店
+
+从格子、地板和安全收纳开始，逐层开放墙纸、天花吊饰、墙面挂件、桌面小摆件、室内植物、家具颜色和材质、自定义招牌、可调颜色与亮度的灯具。户外用餐区、庭院、阳台、二楼依次验证通行、服务距离、楼层遮挡与点选。小店也要有足够的创作空间。
+
+**想换季，又舍不得拆。** 沿用 0.2.13 的两种店面比较。先保存“春日花窗”，把同一间店改成“圣诞暖屋”，再切回去。将来可同时收藏日式小馆、森林餐厅等多套方案。自由拍照可隐藏界面、选择镜头、时间和天气，拍下窗边小桌或员工合照。拍照预览与真正发生的营业历史分开标记。
+
+**试玩。** 在 0.1.17–0.1.19 验证购买、移动、收纳和扩地，0.2.2–0.2.6 检查承托、墙面与开口。切换方案前列出缺少的家具、费用、被挡的入口和无法安放的物件。预览不扣款，取消原样返回，确认后不复制财产。重开再切回时，桌上花瓶、灯色、招牌和摆件位置仍正确。照片能独立保留，卖掉旧桌也不会改写旧照片。
+
+<a id="life-events"></a>
+
+#### 07　季节与节庆 · 错过一次，也赶得上下次
+
+先选一个小活动，做出从日常、准备、当晚到恢复日常的完整过程。把环境、音乐、来客、菜品、服饰、家具和能留下的回忆一起设计。用普通经营参与即可，玩家可以不参加。
+
+| 活动 | 当时的店与声音 | 来客、料理和留下的东西 |
+|---|---|---|
+| 萤火虫之夜 | 庭院亮起点点微光，音乐间留出虫鸣 | 提灯的小客人来吃薄荷冻，留下萤火灯笼 |
+| 森林丰收节 | 街边摆起木箱和谷穗，响起轻快木琴 | 围上格纹围裙，用小菜园的南瓜做浓汤，收藏丰收花环 |
+| 樱花季 | 花瓣掠过窗沿，木笛伴着微风 | 穿春装的客人来喝花茶，桌上多一只粉色花瓶 |
+| 雨季咖啡节 | 雨打遮篷，柔和钢琴声从屋里传出 | 穿雨衣的熟客点热咖啡，收藏伞架与雨滴杯 |
+| 月光晚宴 | 银色月光落在长桌上，弦乐轻响 | 佩戴月亮胸针的员工端出月形甜点，留下烛台 |
+| 冬日市集 | 远处传来铃声，门口摊位亮起暖灯 | 围巾客人带来热可可配方，收藏小木摊 |
+| 餐厅周年庆 | 奏起熟悉的开店旋律，墙上挂起旧照片 | 老员工与常客分享周年蛋糕，留下一张合照和纪念章 |
+
+**试玩。** 活动结束后正常菜单、店面和动线恢复，主动保留的装饰与纪念品仍在。没有连续登录、断签惩罚或永久错失。通过轮换、重演或常设回忆入口让后来者也能体验。跨季读档、离线回归、重演活动时，首获奖励与每届纪念记录要分清。
+
+<a id="life-town"></a>
+
+#### 08　店外的生活 · 送走客人之后，再看一眼街道
+
+0.2.14 先让窗外的一段街道活起来。公交车到站、停靠再离开。有人从花店提着小花经过，有人沿人行道去公园。店满时，没座位的客人顺着街道继续走；用餐后也能看到他们离开。保持入口清楚，不用模拟整座城市的每一分钟。
+
+| 地方 | 与餐厅发生的联系 |
+|---|---|
+| 花店、家具店、服装店 | 窗边的鲜花、换季家具、员工喜欢的围裙都有可以发现的来源 |
+| 食材市场、面包店 | 遇到一份想研究的食材，或为咖啡找一款配套面包 |
+| 邮局、公园 | Maple 寄来明信片，老员工下班后在公园散步 |
+| 火车站与不同地区的小镇 | 新地区带来不同的访客、地方食谱、建筑和生活习惯 |
+
+**试玩。** 从窗边跟随同一位路人，看得出从哪来、在哪里停、离店后去哪。先让地点承担一个可见用途，再考虑可进入的店铺和跨区旅行。镜头外简化为事件；回来时不能重复生成访客、订单或奖励。街道保持通畅，外景不遮住餐厅边角，不抢占厨房和人物的帧预算。
+
+<a id="life-social"></a>
+
+#### 09　分享与社交 · 让朋友看到我的窗边
+
+先让单人玩家拍出愿意保存的一张照片，再由玩家主动选择是否公开。第一步可以只分享照片或装修方案。下一步用只读店面快照，让朋友来参观、点赞、留下明信片，或参加餐厅摄影比赛。好友的角色也可以偶尔以访客身份来用餐。
+
+**例子。** 朋友看到我的雨夜照片，来店里参观，留下“我也想坐在那盏黄灯下面”的明信片。他保存了布局方案，回自己店里用已有家具试摆。没有那盏灯时可以先预览或换成自己的灯。参观不会改变主人的金币、存档和真实订单。
+
+**后续扩展。** 小礼物和食材交换纳入远期方向。先验证每种食材都有稳定的单人取得方式，再独立设计双方同意、取消、重复请求、断线恢复和防复制。当前版本不引入交易锁或好友库存。账号、隐私、访问撤回、屏蔽与举报、服务器和维护成本要在联网前评估。比赛以欣赏不同风格为主，不把点赞数换成经营优势。
+
+**试玩。** 零好友、离线或拒绝分享时，全部核心玩法和收集目标仍可完成。访客不能编辑原店或读取私人 Daybook。测试撤回分享、重复收礼、网络中断和旧版方案导入；失败后双方资产清楚可查。
+
+<a id="life-daybook"></a>
+
+#### 10　Daybook · 餐厅的一生
+
+把店里的 Daybook 做成玩家愿意主动翻开的书。翻页时纸张轻响，魔法笔迹写下刚发生的事。可以停下细看、直接翻到某年，或跳过动效。第一次先留一页开业记录和一页回访记录，能跨存档重开，再扩展成一本有照片、手写卡片和纪念物的店史。
+
+| 翻到哪一页 | 这一页留下什么 |
+|---|---|
+| 开业第一天 | 当时的原始店貌、第一位员工、第一位顾客和第一笔实际收入。一个炉灶、两张桌子是示例，按真实开局记录 |
+| 第一个雨天 | 雨打窗户的一刻，窗边坐着谁、当时端出了什么。没有人在场也可只留下雨景 |
+| 第一次满座 | 第一张满座照片，记下当时真正可用的座位数和当时的客人 |
+| 第一次扩建 | 新旧店面并排，能看见第一次多出来的地方后来做了什么 |
+| 我的第一道招牌菜 | 最初的白碗、后来的摆盘，以及第一次尝到它的常客 |
+| 第 100 次光临 | Maple 的手写明信片，翻回它第一次来店的那一页 |
+| 历代装修 | 春日花窗、圣诞暖屋、日式和森林主题的旧照，按玩家实际保存的方案浏览 |
+| 每年周年 | 老员工合照、这一年添加的菜、熟悉的面孔和玩家自己最想保留的一刻 |
+
+**几年后再打开。** 今天的店已经有庭院和阳台。翻回第一页，老厨师还戴着第一顶帽子，Maple 曾经坐过的位置现在是一盆花。玩家可以并排看两张照片，听一段当年的环境声，关上书继续经营。允许收藏最喜欢的页、手动拍照和补写心情，避免每卖一碗汤都弹出提示。
+
+**保存与试玩。** 只在真实事件确认后写入一次，区分点单、送达与结算。历史页保存当时的信息，改名、换装、搬桌不会重写过去。旧档缺少早年记录时从“今天的店”开始，不能伪造开业照。照片采用受控尺寸与容量，先测存档大小、加载、跨设备恢复及掉电重试；图片缺失仍保留文字与事件。玩家能在重开后找到同一段记忆，能解释自己为什么舍不得删掉这一页。默认私人，分享单张照片不连带公开整本书。
+
+<a id="life-return"></a>
+
+#### 富有之后仍然想回来 · 六条可以自由选择的目标
+
+| 目标 | 金币充足后仍可做的事 | 试玩时观察什么 |
+|---|---|---|
+| 财富 | 自由尝试不同经营方式，给新方案留出试错空间 | 玩家有钱后敢不敢把高效店改成自己喜欢的店 |
+| 创造 | 设计雨夜窗边、春季庭院、保存多套店面 | 玩家会不会为了某个角落主动回来调整一盏灯 |
+| 收藏 | 找到还缺的家具、服装、食谱和纪念品 | 玩家能否说明想找哪一件、打算摆在哪 |
+| 情感 | 等老朋友回来，给老厨师挑周年礼服 | 能否记住一位员工或顾客以及共同经历 |
+| 成就 | 餐厅最高 Lv.800，经营纪录、可选挑战和陈列 | 达到上限后能继续开店、创新和参加活动 |
+| 回忆 | 翻看每一年的变化，留下照片、卡片和店史 | 玩家能否找回一件只有这家店发生过的事 |
+
+**四个问题贯穿回访测试。** 成就感——“哪些是我从零做出来的？”归属感——“遮住店名，你还能认出自己的店吗？”期待感——“下次打开想遇见谁、想试什么？”怀念感——“翻回第一页，哪个变化最让你舍不得？”先让玩家自由玩，再问这些问题，保留他们主动提到的细节和反例。
+
+没有终局。Lv.800 主要用于引导与成就。财富让玩家更自由，不用无限涨价、强制维修、不断加税或签到断档来消耗积蓄。分别试普通预算和富有存档，取消额外金币奖励后再观察选择。如果玩家只剩下等钱或领钱，回到菜单、布置、人物反应和纪念价值找原因。
+
+<a id="life-sequence"></a>
+
+#### 从今天到长期更新 · 制作顺序与交叉试玩
+
+以下六阶段表示投入顺序。已有版本中的最小尝试照常进行，例如先保存第一段真实回忆，之后再完善整本 Daybook。优先保护三个长期体验——天气与灯光、记得玩家的常客、记录店史的 Daybook。三者可以用同一家店连续验收。
+
+| 阶段 | 与现有版本的衔接 | 做到什么再扩大 |
+|---|---|---|
+| 一 · 基础体验 | 0.1.11 的人物、动作、美术、性能、点选和服务流程 | 正常速度下从入店看到结账、清洁，玩家能看懂谁在做什么。新旧存档能重开 |
+| 二 · 经营选择 | 0.1.12–0.1.16 的第一笔投资、菜单、食材、菜品成长、布局与经济 | 新手十分钟内能解释下一笔投资，能选择研发或升级，也能找到并改善一次服务问题 |
+| 三 · 造自己的店 | 0.1.17–0.1.19 打好装修基础，0.2.1–0.2.15 逐步验证设备、承托、店面、街道与灯光；天气后续试 | 亲手布置一个窗边角落，保存、切换、重开，昼夜都能看清并操作。0.3.0 仍做组合试玩 |
+| 四 · 认识店里的人 | 0.3.1 熟客起步，衔接 0.3.2 经营分化。员工关系与完整 Daybook 单独排期 | 换座、换菜、换装后，角色仍记得真实经历，玩家能在书里找到相应一页 |
+| 五 · 有变化的日子 | 0.1.20 先留永久收藏，0.1.21 与 0.2.0 验证回访，0.2.10 用于陈列。完整季节、活动和摄影后续扩展 | 参加一次、错过一次、再回来一次，收藏仍有意义，没有永久损失 |
+| 六 · 分享与小镇 | 0.2.14 先让街道有生活感，远期开放参观、分享、互动与地区 | 一位独自经营、一位邀请好友，都能完整玩；访问权限、存档和资产互不干扰 |
+
+**长期更新。** 按玩家喜欢的故事和地区逐步增加新生活内容、地方菜、环境音乐、服装与物种。人类、精灵及其他种族延续可爱、温暖的世界观，保留方向一致、关节接触、换装与岗位辨识。先完成一个可信的小场景，再决定是否扩大到整套内容。
+
+**贯穿验收的一次回访。** 用普通开局亲手打造第一间店，留下开业页。换菜单，接待 Maple，在雨夜把灯移到窗边，改装店面后保存退出。再次打开，检查老员工、熟客偏好、菜单、照片与资产。再用富有测试档走另一条经营路线，观察玩家自选的目标。尚未实现的环节单列待验，不能用演示图替代真实经营证据。新增环境与人物效果分别测普通两桌、52 人高峰、104 人压力场景，记录平台、平均帧时间、P95、内存与长时存档增长。保留现有性能目标和视觉质量要求，分别报告原生、Web、纯 CPU 与 ARM 的实测和空缺。
 
 ### 二十一 设计依据
 
