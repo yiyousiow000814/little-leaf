@@ -139,6 +139,9 @@ var ground_art=GroundArt.new()
 # Test-only comparison switch; normal rendering always uses cached ground.
 var use_batched_ground=true
 var furniture_art=FurnitureArt.new()
+var installed_idle_layers := {}
+const BasicSink=preload("res://scripts/rendering/basic_sink.gd")
+var basic_sink
 var icon_rotation=0
 var game: Node
 var icon_kind = ""
@@ -319,6 +322,8 @@ func _ground_cell_visible(x: float,z: float,view: Rect2) -> bool:
 	return Rect2(center-tile,tile*2).intersects(view)
 
 func _ready():
+	basic_sink=BasicSink.create()
+	if basic_sink!=null:installed_idle_layers["sink"]=BasicSink.library.assets[BasicSink.ID].directions
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
 	use_cached_moving_art=not "--legacy-moving-art" in OS.get_cmdline_user_args()
@@ -1229,6 +1234,7 @@ func _draw_staff_ground_rings(show_service:bool):
 	art_transform(Vector2.ZERO)
 
 func _draw():
+	if basic_sink!=null:basic_sink.after_hand.clear()
 	var playtest_started=Time.get_ticks_usec()
 	ground_occlusion_start=-1;ground_occlusion_end=-1
 	canvas_stream.begin(self,use_command_retention and use_retained_geometry and is_instance_valid(game) and icon_kind=="" and material==null and not use_parent_material and clip_children==CanvasItem.CLIP_CHILDREN_DISABLED)
@@ -1419,6 +1425,9 @@ func _draw():
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
+			if basic_sink!=null and visual_action=="dropping_dishes" and target.get("kind","")=="sink":
+				if basic_sink.defer_side_drop(target,staff.destination-game.model.workface_cell(target)):
+					entities.append({"depth":target_depth+.04,"type":"sink_foreground","entry":target})
 	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
 	var depths:=PackedFloat64Array()
 	var keys:=PackedStringArray()
@@ -1444,7 +1453,7 @@ func _draw():
 			if is_preview:
 				tint=Color("eeb9a1") if not game.build_tools.preview_valid else (Color("efd095") if game.build_tools.preview_warning!="" else Color("c6e1ae"))
 			_draw_wall_slice(e,.68 if is_preview else 1.0,tint,wall_queries);continue
-		if e.type in ["item","chair_back","beverage_foreground"]:
+		if e.type in ["item","chair_back","beverage_foreground","sink_foreground"]:
 			var d=e.entry
 			var meal_offset:Vector2=e.get("meal_offset",Vector2.ZERO)
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
@@ -1462,7 +1471,9 @@ func _draw():
 			else:
 				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")),art_kind)
 			if d.kind=="table" and show_service: _meal(d.id)
-			if d.kind=="sink" and show_service: _sink_dishes(d.id)
+			if d.kind=="sink" and e.type=="item":
+				if show_service:_sink_dishes(d.id)
+				if basic_sink!=null and not basic_sink.after_hand.has(int(d.id)):basic_sink.draw(self,Vector2.ZERO,int(d.rot),1)
 			if d.kind=="counter" and show_service: _station_payloads(d.id,d.kind,int(d.rot))
 			art_transform(Vector2.ZERO)
 			opacity=1.0
@@ -1532,12 +1543,12 @@ func _draw():
 				elif kind=="sink" and action=="washing":
 					var wash=_sink_wash_state(int(target_item.id))
 					if not wash.is_empty():
-						var wash_geometry=SinkWashArt.geometry(int(target_item.rot),float(wash.seconds),int(wash.count))
+						var wash_geometry=SinkWashArt.geometry(int(target_item.rot),float(wash.seconds),int(wash.count),basic_sink!=null)
 						surface=wash_geometry.center
 						var axes:Transform2D=wash_geometry.basis
 						pose["washing_basis"]=Transform2D(Vector2(axes.x.x*face,axes.x.y),Vector2(axes.y.x*face,axes.y.y),Vector2.ZERO)
 						pose["washing_seconds"]=float(wash.seconds)
-						var ref=SinkWashArt.geometry(int(target_item.rot),1.0,int(wash.count));var ref_axes:Transform2D=ref.basis
+						var ref=SinkWashArt.geometry(int(target_item.rot),1.0,int(wash.count),basic_sink!=null);var ref_axes:Transform2D=ref.basis
 						pose["washing_grip_reference"]={"center":(ground+ref.center)*Vector2(face,1),"basis":Transform2D(ref_axes.x*Vector2(face,1),ref_axes.y*Vector2(face,1),Vector2.ZERO)}
 				elif kind=="sink" and action=="dropping_dishes":
 					var drop=_sink_drop_geometry(d,int(e.index))
@@ -1852,6 +1863,10 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 		if offset.y<0:item(seat_kind,seat_at,rot,0,variant)
 		item("table",table_at,rot,0,variant)
 		if offset.y>=0:item(seat_kind,seat_at,rot,0,variant)
+		return
+	if basic_sink!=null and kind=="sink":
+		basic_sink.draw(self,p,rot,0)
+		basic_sink.draw(self,p,rot,1)
 		return
 	if furniture_art.draw_item(self,kind,p,rot,id): return
 	match kind:
@@ -2449,6 +2464,8 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 		var final=FurnitureArt.KitchenGeometry.sink_plate_anchor(int(sink.rot))+Vector2(0,-slot*2.2)
 		result.center=(previous.from as Vector2).lerp(final,blend)
 		result.height=lerpf(float(previous.from_height),FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,blend)
+		if basic_sink!=null and front_drop:
+			BasicSink.settle(result,previous,final,FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,phase)
 	previous.center=result.center;previous.height=result.height;previous.phase=phase
 	sink_drop_lowering[index]=previous
 	return result
@@ -2471,7 +2488,7 @@ func _sink_dishes(sink_id: int):
 			if str(staff.get("art_action",""))=="dropping_dishes" and int(staff.get("art_target_id",-1))==sink_id:dropping.append({"staff":staff,"index":index})
 	if count<=0 and dropping.is_empty():return
 	var rotation=int(sink.get("rot",0));var geometry=FurnitureArt.KitchenGeometry
-	var aperture=geometry.sink_outline(geometry.SINK_BASIN_INNER,geometry.SINK_OPENING_HEIGHT,rotation)
+	var aperture=BasicSink.openings[posmod(rotation,4)] if basic_sink!=null else geometry.sink_outline(geometry.SINK_BASIN_INNER,geometry.SINK_OPENING_HEIGHT,rotation)
 	var at=geometry.sink_plate_anchor(rotation)
 	var wash=_sink_wash_state(sink_id)
 	var active_id=-1 if wash.is_empty() else int(wash.worker.job_dish_id)
@@ -2497,7 +2514,7 @@ func _sink_dishes(sink_id: int):
 			rounded_poly([hand+Vector2(0,-7),hand+Vector2(5*mirror,-7),hand+Vector2(4*mirror,-1),hand+Vector2(mirror,-1)],1,"eee2bf")
 		_plate_clip=PackedVector2Array()
 	if not wash.is_empty() and not in_flight.has(active_id):
-		var action_geometry=SinkWashArt.geometry(rotation,float(wash.seconds),count)
+		var action_geometry=SinkWashArt.geometry(rotation,float(wash.seconds),count,basic_sink!=null)
 		_plate_transform=action_geometry.transform
 		_plate_clip=aperture if float(action_geometry.height)<geometry.height(geometry.SINK_OPENING_HEIGHT) else PackedVector2Array()
 		_plate(Vector2.ZERO,-1.0,false)
@@ -2507,7 +2524,7 @@ func _sink_dishes(sink_id: int):
 		_plate_transform=Transform2D.IDENTITY;_plate_clip=PackedVector2Array()
 		SinkWashArt.draw_water(self,wash,action_geometry)
 		SinkWashArt.draw_foam(self,action_geometry)
-	furniture_art.draw_sink_front_tap(self,Vector2.ZERO,rotation)
+	if basic_sink==null:furniture_art.draw_sink_front_tap(self,Vector2.ZERO,rotation)
 
 func _drink_in_hand(_guest,_record) -> bool:
 	# Dining uses a tiny nod/gesture. The cup stays on its tabletop anchor.
@@ -2897,6 +2914,9 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	native_draw_target = null
 
 func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String,art_kind:String="")->void:
+	if basic_sink!=null and d.kind=="sink":
+		basic_sink.draw(self,Vector2.ZERO,int(d.rot),1 if part=="sink_foreground" else 0)
+		return
 	if part=="beverage_foreground":furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))
 	elif part=="chair_back":
 		if d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,rotation,true)

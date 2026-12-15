@@ -67,6 +67,13 @@ static func part_sequence(kind: String,rotation: int) -> Array:
 		"counter","sink","bookshelf","divider","rug": return [kind]
 		_: return []
 
+# Exactly the same immutable cells as the installed Decorate artwork.
+func decorate_item_layers(artist: Node2D, kind: String, rotation: int, _id: int):
+	if artist.game.editing and "installed_idle_layers" in artist:
+		var directions = artist.installed_idle_layers.get(kind)
+		if directions != null:return directions[posmod(rotation,4)].idle.sample(0.0)
+	return null
+
 func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
 	if kind=="register":
 		kitchen_height=false
