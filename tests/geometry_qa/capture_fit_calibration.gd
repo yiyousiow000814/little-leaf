@@ -188,6 +188,22 @@ func run() -> void:
 		push_error("Could not capture the natural single-stove handoff")
 		quit(1)
 		return
+	seed(611)
+	var arrival := GeneratedMain.new()
+	var arrival_ok := await _seat_approach(arrival, output, revision)
+	await _dispose_game(arrival)
+	if not arrival_ok:
+		push_error("Could not keep the approaching diner on the original chair leg")
+		quit(1)
+		return
+	seed(611)
+	var checkout := GeneratedMain.new()
+	var captured: bool = await _register_turn_review(checkout, output, revision)
+	await _dispose_game(checkout)
+	if not captured:
+		push_error("Could not verify payment after a paused register turn")
+		quit(1)
+		return
 	quit()
 
 
@@ -391,6 +407,18 @@ func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, fram
 	var closeup := view == "wash-release"
 	var first := 119 if closeup else 118
 	var prior_draw := 0
+	var sink_art: Dictionary = {}
+	if view == "wash-normal":
+		var art = game.illustration
+		var layers_registered: bool = "installed_idle_layers" in art and art.installed_idle_layers.has("sink")
+		var installed: bool = "basic_sink" in art and is_instance_valid(art.basic_sink)
+		const PACK := "res://assets/furniture/basic_sink.frames"
+		var pack_sha := FileAccess.get_sha256(PACK) if FileAccess.file_exists(PACK) else ""
+		if (installed != layers_registered
+				or (installed and pack_sha != "4f6e869387b8ca0e08ce39114aceda170b8ba0a5e286bf4fd6be78d935c6f419")):
+			push_error("Installed Sink instance and reviewed pack/registry disagree")
+			return false
+		sink_art = {"selected": installed, "registered": layers_registered, "pack_sha256": pack_sha}
 	for tick in range(1, 122 if closeup else 123):
 		if not closeup and tick > first:
 			await process_frame
@@ -441,6 +469,14 @@ func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, fram
 			var art = game.illustration
 			frames.back().camera = {"zoom": art.zoom, "ui_scale": art.ui_scale, "tile": _pair(art.tile),
 				"cleaner_pixels": _pair(art.iso(worker.pos.x, worker.pos.y))}
+		if view == "wash-normal":
+			var sink_tile := _item_anchor(sink)
+			frames.back().sink_art = sink_art.merged({
+				"fixture": "GeneratedMain starter, stock live service", "synthetic": true,
+				"tile_anchor": _pair(sink_tile), "screen_anchor": _pair(game.illustration.iso(sink_tile.x, sink_tile.y)),
+				"worker_station": worker.station_id, "save_requests": game.save_requests,
+				"motion_scope": "stock role renderer; does not enroll +10% character wash motion",
+			})
 	return true
 
 
@@ -852,5 +888,228 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
 		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
 		"seed": 540, "completion": game.completion, "payments": payments, "frames": frames}, "  ", true, true))
+	file.close()
+	return true
+
+
+func _seat_approach(game: GeneratedMain, output: String, revision: String) -> bool:
+	var folder := output.path_join("seat-approach")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var model = game.model
+	if game.save_recovery_blocked or not game.save_writes_suppressed or game.editing or game.paused:
+		return false
+	var guest := {}
+	for tick in 300:
+		game._process(.1)
+		if model.customers.size() != 1:
+			continue
+		var diner: Dictionary = model.customers[0]
+		if diner.phase == "arriving" and not diner.route.is_empty() and diner.route_index == diner.route.size() - 1:
+			art._process(.1)
+			if Vector2(diner.x, diner.z).distance_to(diner.route[-1]) < .25:
+				guest = diner.duplicate(true)
+				break
+	if guest.is_empty():
+		return false
+	var cell := Vector2i(7, 6)
+	var plant_id: int = model._next_item_id
+	var balance: int = model.coins
+	var saves := game.save_requests
+	var events := []
+	var frames := []
+	for stage in ["before", "applied", "seated"]:
+		if stage == "applied":
+			_click(events, game.edit_button)
+			if not game.editing:
+				return false
+			await game.compact_ui.tray_tween.finished
+			_click(events, game.category_buttons.Decor)
+			await process_frame
+			await process_frame
+			_click(events, game.catalog_cards.plant)
+			var point: Vector2 = art.iso(cell.x + .5, cell.y + .5)
+			if game.selected_kind != "plant" or game._floor_cell(point) != cell or game.interaction._over_ui(point):
+				return false
+			for action in ["move", "down", "up"]:
+				_pointer(events, point, action)
+			_click(events, game.edit_button)
+			if game.editing:
+				return false
+			await game.compact_ui.tray_tween.finished
+			var plant: Dictionary = model.get_item(plant_id)
+			if (plant.get("kind") != "plant" or Vector2i(plant.x, plant.z) != cell
+					or model.coins != balance - plant.paid_cost or game.save_requests != saves + 1):
+				return false
+		elif stage == "seated":
+			# Let the first seated pose settle without skipping the remaining approach.
+			for tick in 5:
+				game._process(.1)
+				art._process(.1)
+		if model.customers.size() != 1 or not is_equal_approx(art.zoom, 1.0):
+			return false
+		var current: Dictionary = model.customers[0]
+		var pos := Vector2(current.x, current.z)
+		var anchor: Vector2 = art._render_position("guest_%s" % current.id, pos)
+		var seated: float = art.seat_blends.get(int(current.id), 0.0)
+		if current.id != guest.id or current.table_id != guest.table_id or current.chair_id != guest.chair_id:
+			return false
+		if stage == "seated":
+			if not current.seated or current.phase != "ordering" or pos != guest.route[-1] or seated < .99:
+				return false
+		elif (current.phase != "arriving" or pos != Vector2(guest.x, guest.z) or current.route != guest.route
+				or current.route_index != guest.route_index or current.elapsed != guest.elapsed):
+			return false
+		var frame := await _pickup_frame(folder.path_join(stage + ".png"), true, art, -1)
+		if frame.is_empty() or (not frames.is_empty() and frame.draw <= frames[-1].draw):
+			return false
+		frame.merge({"stage": stage, "id": current.id, "chair": current.chair_id,
+			"position": _pair(pos), "seat": seated, "guest_px": _pair(art.iso(anchor.x, anchor.y)), "coins": model.coins})
+		frames.append(frame)
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null or frames[0].guest_px != frames[1].guest_px:
+		return false
+	file.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"display": DisplayServer.get_name(), "zoom": art.zoom, "seed": 611, "player_save_used": false,
+		"events": events, "frames": frames}, "  ", true, true))
+	file.close()
+	return true
+
+
+# Preserve the neutral recorder's pointer and native-owner redraw semantics for this isolated run.
+func _tap(game, point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	root.push_input(motion, true)
+	for pressed in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.position = point
+		button.global_position = point
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.pressed = pressed
+		root.push_input(button, true)
+		await process_frame
+	game._update_ui()
+	game.illustration.update_projection()
+	await create_timer(0.3).timeout
+	for frame in 5:
+		await process_frame
+
+
+func _redraw(game) -> bool:
+	await process_frame
+	var request_process := Engine.get_process_frames()
+	var request_draw := Engine.get_frames_drawn()
+	for retry in range(4):
+		for owner in game.illustration.native_object_nodes.values():
+			owner.queue_redraw()
+		game.illustration.queue_redraw()
+		await RenderingServer.frame_post_draw
+		if Engine.get_frames_drawn() > request_draw and Engine.get_process_frames() > request_process:
+			return true
+		await process_frame
+	push_error("No later completed native calibration frame")
+	return false
+
+
+func _store_frame(game, path: String) -> Dictionary:
+	if not await _redraw(game):
+		return {}
+	var image := root.get_texture().get_image()
+	if not is_instance_valid(image) or image.get_size() != root.size or image.save_png(path) != OK:
+		return {}
+	return {"file": path.get_file(), "draw": Engine.get_frames_drawn(), "sha256": FileAccess.get_sha256(path)}
+
+
+func _register_turn_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("payment-turn")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	# Stop on one naturally bound, mid-payment pair; never restore or inject a pose.
+	for tick in 3400:
+		game._process(0.1)
+		if model.customers.is_empty():
+			continue
+		var current = model.customers[0]
+		if model.operating_open and current.seated and not model.set_operating_open(false):
+			return false
+		if current.phase in ["checkout_walk", "checkout_wait", "paying"]:
+			art._process(0.1)
+		if current.phase == "paying":
+			break
+	if model.customers.size() != 1 or model.customers[0].phase != "paying":
+		return false
+	var guest_id: int = model.customers[0].id
+	var token: int = model.customers[0].checkout_token
+	var index: int = game.staff_states.find_custom(func(s): return s.role == "cashier" and s.job_guest_id == guest_id)
+	if index < 0:
+		return false
+	for tick in 60:
+		if game.staff_states[index].job_elapsed >= 0.78:
+			break
+		game._process(1.0 / 60)
+		art._process(1.0 / 60)
+	var elapsed: float = game.staff_states[index].job_elapsed
+	var register = model.checkout_register()
+	var frames := []
+	await _tap(game, game.pause_button.get_global_rect().get_center())
+	game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(register.x + 0.5, register.z + 0.5))
+	var origin: Vector2 = art.iso(register.x + 0.5, register.z + 0.5)
+	for stage in ["before", "turned", "resumed"]:
+		if stage == "turned":
+			await _tap(game, game.edit_button.get_global_rect().get_center())
+			await _tap(game, art.iso(register.x + 0.5, register.z + 0.5, 18.0))
+			if not game.editing or game.selected_id != register.id:
+				return false
+			for turn in 2:
+				await _tap(game, game.compact_ui.rotate_button.get_global_rect().get_center())
+			await _tap(game, game.edit_button.get_global_rect().get_center())
+		elif stage == "resumed":
+			await _tap(game, game.pause_button.get_global_rect().get_center())
+			game._process(1.0 / 60)
+			art._process(1.0 / 60)
+		var item = model.checkout_register()
+		var payer = model.customers[0]
+		var clerk = game.staff_states[index]
+		var front: Vector2i = model.workface_cell(item)
+		var center := Vector2i(item.x, item.z)
+		var at := Vector2(payer.x, payer.z)
+		if (game.editing or game.paused != (stage != "resumed") or item.id != register.id
+				or item.rot != (1 if stage == "before" else 3) or not is_equal_approx(art.zoom, 1.0)
+				or not origin.is_equal_approx(art.iso(item.x + 0.5, item.z + 0.5))
+				or payer.id != guest_id or payer.paid or payer.phase != "paying" or payer.checkout_token != token
+				or clerk.job_token != token or clerk.station_id != item.id or clerk.job_guest_id != guest_id
+				or not is_equal_approx(clerk.job_elapsed, elapsed + (1.0 / 60 if stage == "resumed" else 0.0))
+				or not at.is_equal_approx(model.cell_center(front)) or payer.heading != Vector2(center - front)
+				or not clerk.pos.is_equal_approx(model.cell_center(2 * center - front))):
+			return false
+		var shot := await _store_frame(game, folder.path_join(stage + ".png"))
+		if shot.is_empty():
+			return false
+		shot.merge({"stage": stage, "guest": guest_id, "staff": index, "token": token,
+			"elapsed": clerk.job_elapsed, "turn": item.rot, "payer": _pair(at), "clerk": _pair(clerk.pos)})
+		frames.append(shot)
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 611, "register_px": _pair(origin), "frames": frames}, "  "))
 	file.close()
 	return true

@@ -309,6 +309,26 @@ func check_paused_station(game, name:String, carrying:bool):
  check(worker.art_target_id==-1 and not worker.art_contact and worker.art_action=="idle" and worker.art_payload==payload,name+" releases the removed station without changing the cup")
  game.paused=false
 
+func check_register_turn():
+ var m=load_fixture("payment");var prior=m.items.duplicate(true)
+ var register=m.checkout_register();var cell=Vector2i(register.x,register.z)
+ var guest=m.customers.filter(func(g):return g.phase=="paying")[0]
+ m.begin_decoration_session();var planner=Plan.new()
+ var turn=planner.prepare(m,"register",int(register.id),posmod(int(register.rot)+2,4),cell,[],Plan.Context.DECORATE)
+ check(turn.ok and planner.commit(m,turn),"turn the register during payment")
+ var plan=Reconcile.plan(m,prior,m.service_snapshot)
+ check(plan.ok,"payment survives the register turn")
+ if not plan.ok:return
+ var moved=plan.customers.filter(func(g):return g.id==guest.id)[0]
+ var front=m.workface_cell(m.get_item(int(register.id)))
+ check(moved.phase=="paying" and moved.checkout_cell==front and moved.heading==Vector2(cell-front),"paying guest turns toward the register on the new front")
+ var cashier=m.service_snapshot.staff.find_custom(func(s):return s.role=="cashier" and s.job_guest_id==guest.id)
+ check(cashier>=0,"active payment has a bound cashier")
+ if cashier<0:return
+ var before=m.service_snapshot.staff[cashier];var after=plan.service.staff[cashier]
+ check(after.pos.is_equal_approx(m.cell_center(2*cell-front)),"turn the cashier onto the opposite face, clear of the payer")
+ check(after.job_guest_id==guest.id and after.station_id==register.id and after.job_token==before.job_token and after.job_token==moved.checkout_token and after.job_elapsed==before.job_elapsed,"turn keeps the payment owner, token and work clock")
+
 func check_prepared_chair_exits():
  var m=load_fixture("table")
  var guests=m.customers.filter(func(guest):return int(guest.chair_id)>0 and int(guest.table_id)>0)
@@ -371,14 +391,31 @@ func ordinary_layout_contract():
  cafe.settings_controls.sfx_player.stop();cafe.settings_controls.sfx_player.stream=null
  cafe.queue_free();await process_frame;await process_frame
 
+func check_seat_approach(game):
+ var m=Reconcile._copy(game.model);var guest=m.customers[0]
+ m.begin_decoration_session()
+ var edit=Plan.new();var quote=edit.prepare(m,"plant",-1,0,Vector2i(7,6),[],Plan.Context.DECORATE)
+ check(quote.ok and edit.commit(m,quote),"apply an unrelated Plant while the guest reaches their chair")
+ var plan=Reconcile.plan(m,m._decoration_baseline.items,game._current_service_snapshot())
+ check(plan.ok and plan.customers.size()==1 and not plan.service.has("layout_hold"),"keep the approaching guest active")
+ if not plan.ok or plan.customers.size()!=1:return
+ var after=plan.customers[0]
+ check(after.id==guest.id and after.chair_id==guest.chair_id and after.x==guest.x and after.z==guest.z,"do not snap off the guest's own final seat leg")
+ check(after.route==guest.route and after.route_index==guest.route_index and after.elapsed==guest.elapsed,"preserve the original approach and clock")
+
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
  var game=Fixture.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.model.first_guest_pending=false;game.model._spawn_walkers(1)
+ var checked_seat=false
  for tick in 6000:
   game.model._arrival_elapsed=0.0
   if game.model.customers.any(func(g):return g.phase=="ordering"):game.model.operating_open=false
   game._tick_live_service(.1);game._animate_staff(.1)
+  if not checked_seat and game.model.customers.size()==1:
+   var guest=game.model.customers[0]
+   if guest.phase=="arriving" and int(guest.route_index)==guest.route.size()-1 and Vector2(guest.x,guest.z).distance_to(guest.route[-1])<.5:
+    checked_seat=true;check_seat_approach(game)
   for worker in game.staff_states:
    if worker.art_action=="collecting_drink":checkpoint(game,"drink_held" if worker.art_contact else "drink_ready")
    if worker.job_kind=="cook" and int(worker.job_step)==1 and float(worker.job_elapsed)>.5:checkpoint(game,"cooking")
@@ -389,12 +426,14 @@ func run():
    if record.guest.phase=="eating":checkpoint(game,"table")
   if fixtures.size()==7:break
   if tick%250==0:await process_frame
+ check(checked_seat,"exercise Apply on the final chair approach")
  check(fixtures.size()==7,"natural service supplies seven actual work phases")
  for spec in [["cooking","stove"],["stove_output","stove"],["table","table"],["washing","sink"],["payment","register"]]:
   if fixtures.has(spec[0]):
    run_case(spec[0],spec[1]);run_store_case(spec[0],spec[1]);run_live_case(game,spec[0],spec[1])
  for name in ["drink_ready","drink_held"]:
   if fixtures.has(name):check_paused_station(game,name,name=="drink_held")
+ if fixtures.has("payment"):check_register_turn()
  if fixtures.has("table"):check_prepared_chair_exits()
  unusable_layout();crossed_worker();cancel_and_failure(game);pending_service_capacity(game);await ordinary_layout_contract()
  await check_route_reset_after_layout()

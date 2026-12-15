@@ -318,7 +318,8 @@ func pick_probe():
 func run():
  if not ("saveguard-" in OS.get_user_data_dir() and "--fresh-review" in OS.get_cmdline_user_args() and "--bind-only" in OS.get_cmdline_user_args() and DisplayServer.get_name()=="headless" and Engine.get_version_info().string.begins_with("4.6.3")):quit(70);return
  root.size=Vector2i(1360,880)
- on_sink="--ll-sink-probe" in OS.get_cmdline_user_args()
+ if "--ll-sink-probe" in OS.get_cmdline_user_args():quit(70);return
+ on_sink=true
  on_water="--ll-water-probe" in OS.get_cmdline_user_args()
  result.engine=Engine.get_version_info().string
  result.driver=DisplayServer.get_name()

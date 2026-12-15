@@ -4,6 +4,7 @@ const Frames = preload("res://scripts/rendering/asset_frames.gd")
 const Geometry = preload("res://scripts/rendering/kitchen_worktop_geometry.gd")
 const PACK := "res://assets/furniture/basic_sink.frames"
 const CHECK := "4f6e869387b8ca0e08ce39114aceda170b8ba0a5e286bf4fd6be78d935c6f419"
+const PACK_BYTES := 281980
 const ID := "sink.basic"
 
 static var library
@@ -11,11 +12,13 @@ static var openings: Array[PackedVector2Array] = []
 var after_hand := {}
 
 static func create():
-	if not "--ll-sink-probe" in OS.get_cmdline_user_args():return null
 	if library == null:
-		if not FileAccess.file_exists(PACK) or FileAccess.get_sha256(PACK) != CHECK:return null
+		var source := FileAccess.open(PACK,FileAccess.READ)
+		if source == null or source.get_length() != PACK_BYTES or FileAccess.get_sha256(PACK) != CHECK:return null
+		var decoded = bytes_to_var(source.get_buffer(PACK_BYTES))
+		if not decoded is Dictionary:return null
 		var data := Frames.new()
-		if not data.load_pack(bytes_to_var(FileAccess.get_file_as_bytes(PACK))):return null
+		if not data.load_pack(decoded):return null
 		if not data.assets.has(ID) or data.assets[ID].footprint != Vector2i.ONE:return null
 		var contours: Array[PackedVector2Array] = []
 		for rot in 4:
