@@ -1,6 +1,7 @@
 extends SceneTree
 ## Actual GUI input and ordinary service ticks, entirely generated profiles.
 const Main=preload("res://scripts/main.gd")
+const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 const State=preload("res://scripts/gameplay/cafe_tutorial_state.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
 class LoadedMain extends "res://scripts/main.gd":
@@ -88,8 +89,11 @@ func check_drag_release():
  root.size=Vector2i(1360,880);await settle()
  var before=game.model.items.duplicate(true);var coins=game.model.coins
  var item=game.model.items.filter(func(value):return value.kind=="table")[0]
- var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
- check(game._floor_cell(point)==Vector2i(item.x,item.z),"furniture drag begins on its actual occupied grid cell")
+ var ground=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
+ check(game._floor_cell(ground)==Vector2i(item.x,item.z),"drag fixture maps to the actual occupied grid cell")
+ check(game.interaction.pick_furniture(ground)==-1,"exposed floor under the table is not a handle")
+ var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5,Dining.TABLE_HEIGHT)
+ check(game.interaction.pick_furniture(point)==item.id,"furniture drag begins on the visible table")
  await mouse_move(point,false);await mouse_button(point,true);await mouse_move(point+Vector2(24,0),true)
  check(game.interaction.drag_active,"actual furniture drag starts outside guide")
  await mouse_button(game.tutorial.copy.get_global_rect().get_center(),false)
@@ -303,6 +307,8 @@ func run():
  f=FileAccess.open("user://synthetic-old-cafe.json",FileAccess.WRITE);f.store_string(JSON.stringify(saved));f.close()
  check(old.load_save("user://synthetic-old-cafe.json") and old.tutorial_state.is_empty(),"invalid optional tutorial fails open without corrupting valid café")
  check(State.read({"format":1,"status":"active","step":0.5,"baseline_served":0}).is_empty(),"fractional metadata rejected")
+ for format_tag in ["1",{},true]:
+  check(State.read({"format":format_tag,"status":"active","step":State.OPEN,"baseline_served":0}).is_empty(),"non-numeric tutorial format is ignored without a script error")
  # Repeated skip cannot turn an open cafe closed or pay a second reward.
  guide.skip();guide.skip();check(game.model.operating_open and game.model.coins==balance,"repeated dismissal is idempotent")
  var final_coins=game.model.coins

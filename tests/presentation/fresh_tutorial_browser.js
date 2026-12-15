@@ -429,9 +429,61 @@ async function main() {
     const beforeDecorate = await waitState('staff-closed', s => s.tutorial.step === 3);
     await click('decorate');
     await visible('return-to-cafe', [stage('return').text], stage('return').guide);
+    // The old "outside" point is on the chair back. Check that wood too,
+    // then pick exposed ground above it. The seat and back share one owner.
+    const pickSet = async (name, x, y, price) => {
+      await page.mouse.click(x, y);
+      await visible(name, ['Sell +' + price], [715, 624, 74, 27], CUE_MS, {pixelScale: 2, exactLabel: true});
+      await page.keyboard.press('Escape');
+    };
+    await pickSet('starter-seat-left', 564, 419, 70);
+    await pickSet('starter-chair-back', 564, 415, 70);
+    await page.mouse.click(572, 412);
+    await visible('starter-seat-outside', [stage('return').text], stage('return').guide);
+    await pickSet('starter-seat-right', 580, 427, 70);
     const duringDecorate = await snapshot();
     check(duringDecorate && canonical(duringDecorate.tutorial) === canonical(beforeDecorate.tutorial) && duringDecorate.items_sha256 === beforeDecorate.items_sha256,
       'Visible live tutorial step4 keeps the durable entry-step3 and layout baseline until Apply');
+    // #559: in this disposable edit only, the nearer set's visible top lies
+    // over the original chair cell. Read both owners, never press Sell.
+    // Grab the visible top, not the floor shadow between the round table legs.
+    await page.mouse.click(615, 392);
+    await page.keyboard.press('r');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(368, 799); // Basic table set in the first shop slot.
+    await page.mouse.click(572, 443);
+    await page.keyboard.press('Escape');
+    await pickSet('overlap-front-top', 572, 413, 280);
+    await pickSet('overlap-rear-top', 615, 392, 70);
+    // Move a pair against the wall and cover another panel with a tall
+    // purchase. The very same pixel must expose Wall only after Store.
+    const storeAndReveal = async (name, x, y, price, cropX, storeX) => {
+      await page.mouse.click(x, y);
+      await visible(name + '-in-front', ['Sell +' + price], [cropX, 624, 74, 27], CUE_MS,
+        {pixelScale: 2, exactLabel: true});
+      await page.mouse.click(storeX, 640);
+      await page.mouse.click(x, y);
+      await visible(name + '-behind', ['Wall'], [484, 624, 50, 28], CUE_MS,
+        {pixelScale: 2, exactLabel: true});
+      await page.keyboard.press('Escape');
+    };
+    await page.mouse.move(615, 392);
+    await page.mouse.down();
+    await page.mouse.move(744, 332, {steps: 8});
+    await page.mouse.up();
+    await page.keyboard.press('Escape');
+    await storeAndReveal('table-wall', 745, 327, 70, 715, 683);
+    await page.mouse.click(1008, 725); // Decor.
+    await page.mouse.click(942, 799); // Bookshelf.
+    await page.mouse.click(917, 443); // Placement still uses the floor cell.
+    await page.keyboard.press('Escape');
+    await storeAndReveal('shelf-wall', 917, 377, 110, 700, 664);
+    await page.mouse.click(814, 52); // Cancel the entire edit, not just selection.
+    await visible('overlap-cancel', [stage('decorate').text], stage('decorate').guide);
+    const restored = await waitState('overlap-cancel-saved', s => s.tutorial.step === 3 && s.items_sha256 === beforeDecorate.items_sha256);
+    validateProgress(restored, layout, initial);
+    await click('decorate');
+    await visible('return-after-cancel', [stage('return').text], stage('return').guide);
     await click('return');
     await visible('service-explanation', [stage('order').text], stage('order').guide);
     await visible('service-next-button', ['Next'], completionButtonRegion(stage('order')), CUE_MS,
