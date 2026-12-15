@@ -57,7 +57,9 @@ static func verify(suite):
   for turn in 4:
    suite.check(model.move(id,4,4,turn),spec.kind+" rotate "+str(turn))
    var point=game.illustration.iso(4.5,4.5)
-   suite.check(game.interaction.pick_furniture(point)==id and game.illustration.hit_item(point-Vector2(0,52)*game.illustration.ui_scale*game.illustration.zoom)==id,spec.kind+" floor and raised hit "+str(turn))
+   var body=game.illustration.iso(4.5,4.5,12)
+   suite.check(model.item_at(4,4).id==id and game.interaction.pick_furniture(body)==id,spec.kind+" placement and body "+str(turn))
+   suite.check(game.interaction.pick_furniture(point)==(-1 if spec.decor_art in ["plant","divider"] else id) and game.illustration.hit_item(point-Vector2(0,52)*game.illustration.ui_scale*game.illustration.zoom)==id,spec.kind+" floor and raised hit "+str(turn))
   suite.check(model.store_item(id),spec.kind+" owned stock")
  game._set_catalog_mode("Storage")
  game._update_ui()

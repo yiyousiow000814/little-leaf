@@ -68,6 +68,26 @@ class AssetSourceTests(unittest.TestCase):
         self.assertFalse(rows[sources.STOP + "common-back.tres"].registered)
         self.assertTrue(rows[sources.COIN].registered)
 
+    def test_stove_frames_require_the_exact_installed_resource(self):
+        main = "game/scripts/main.gd"
+        for name in (main, sources.STOVE_ART, sources.STOVE, "game/assets/furniture/PROVENANCE.json"):
+            target = self.root / name
+            target.parent.mkdir(exist_ok=True, parents=True)
+            target.write_bytes((ROOT / name).read_bytes())
+        self.paths.extend([main, sources.STOVE_ART, sources.STOVE, "game/assets/furniture/unknown.frames"])
+        rows = self.rows()
+        self.assertTrue(rows[sources.STOVE_ART].registered)
+        self.assertTrue(rows[sources.STOVE].registered)
+        self.assertEqual(rows[sources.STOVE].properties["parent"], "furniture:stove")
+        self.assertFalse(rows["game/assets/furniture/unknown.frames"].registered)
+        script = self.root / main
+        script.write_bytes(script.read_bytes().replace(b"asset_stove.gd", b"removed.gd"))
+        self.assertFalse(self.rows()[sources.STOVE].registered)
+        script.write_bytes((ROOT / main).read_bytes())
+        with (self.root / sources.STOVE).open("ab") as stream:
+            stream.write(b"changed")
+        self.assertFalse(self.rows()[sources.STOVE].registered)
+
     def test_detached_texture_and_truncated_layer(self):
         (self.root / sources.IMAGE).write_bytes((self.root / sources.STOP / "C-front.png").read_bytes())
         back = self.root / sources.STOP / "C-back.png"

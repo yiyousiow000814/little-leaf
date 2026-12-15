@@ -119,17 +119,21 @@ static func import_validated(products:Dictionary,segments:Dictionary,old_walls:A
 	if error!="":return {"ok":false,"error":error}
 	return {"ok":true,"walls":walls,"attachments":openings,"migration_report":projection.migration_report}
 
-static func preserve_original(original:String,destination:String)->String:
+static func preserve_original(original:PackedByteArray,destination:String)->String:
 	# The isolated candidate cannot replace an imported payload unless its exact
 	# original bytes have a verified content-addressed recovery copy. Existing
 	# recovery files are only read; a conflicting copy stops the entire save.
-	if original=="":return ""
-	var digest=original.sha256_text()
+	if original.is_empty():return ""
+	var context:=HashingContext.new()
+	if context.start(HashingContext.HASH_SHA256)!=OK or context.update(original)!=OK:
+		return "Could not verify original building backup; save left unchanged"
+	var digest:=context.finish().hex_encode()
+	if digest.length()!=64:return "Could not verify original building backup; save left unchanged"
 	var path=destination+".pre-grid-"+digest+".json"
 	if FileAccess.file_exists(path):
 		return "" if FileAccess.get_sha256(path)==digest else "Original building backup differs; save left unchanged"
 	var file=FileAccess.open(path,FileAccess.WRITE)
 	if file==null:return "Could not preserve original building save; save left unchanged"
-	file.store_string(original);file.flush();var error=file.get_error();file.close()
+	file.store_buffer(original);file.flush();var error=file.get_error();file.close()
 	if error!=OK or FileAccess.get_sha256(path)!=digest:return "Could not verify original building backup; save left unchanged"
 	return ""

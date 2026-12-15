@@ -140,6 +140,7 @@ var startup_readiness
 var startup_preparation_report = {}
 var tutorial
 var illustration: Node2D
+var _stove_art
 var interaction
 var settings_controls
 var responsive_view=Vector2(-1,-1)
@@ -167,10 +168,11 @@ func _ready():
 	_connect_model_events()
 	_rebuild_room()
 	_rebuild_furniture()
-	illustration=Illustration.new()
+	illustration=preload("res://scripts/rendering/guest_cue_presenter.gd").new()
 	illustration.game=self
 	add_child(illustration)
 	preload("res://scripts/rendering/asset_terrain.gd").install(illustration)
+	_stove_art=preload("res://scripts/rendering/asset_stove.gd").install(illustration)
 	if fresh_start:illustration.focus_fresh_start()
 	interaction=Interaction.new(self)
 	camera_gestures=CameraGestures.new(self)
@@ -259,7 +261,7 @@ func _load_startup():
 	startup_save_source=source
 	if source!="":
 		if model.load_save(source):
-			SaveLog.record("read_accepted",{"layer":"native","source":"native-primary" if source==SAVE_FILE else "native-import"})
+			SaveLog.native_read_accepted(source,SAVE_FILE)
 			return
 		# Never skip a corrupt primary/import source or treat it as absent.
 		# Recovery preserves both profile files and prevents all progress writes.
@@ -460,6 +462,7 @@ func _toggle_edit():
 	if not editing:
 		model.service_snapshot=_service_save_snapshot()
 		model.begin_decoration_session()
+		if _stove_art!=null:_stove_art.clear_releases()
 		editing=true
 	else:
 		var proposal=LayoutReconcile.plan(model,model._decoration_baseline.items,_current_service_snapshot())
@@ -663,6 +666,7 @@ func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->
 	return float(step.seconds)
 
 func _restore_service_runtime():
+	if _stove_art!=null:_stove_art.clear_releases()
 	# Homes belong to the runtime roster, even when revision and count match.
 	idle_home_revision=-1;idle_home_count=-1
 	ground_mess_generation+=1
@@ -1453,9 +1457,10 @@ func _advance_meal_wait(delta:float):
 func _guest_bubble_symbol(guest:Dictionary)->String:
 	var record:Dictionary=service_guests.get(int(guest.id),{})
 	var waited=float(record.get("meal_wait_seconds",0.0))
-	if bool(guest.get("meal_abandoned",false)) and str(guest.phase) not in ["dirty","cleaning"]:return "angry"
-	if _guest_waiting_for_meal(record) and waited>=MEAL_IMPATIENCE_SECONDS:
-		return "angry"
+	if bool(guest.get("meal_abandoned",false)):
+		return "meal_abandoned" if Model.angry_departure(guest) and not _layout_guest_held(int(guest.id)) else ""
+	if bool(guest.get("seated",false)) and waited>=MEAL_IMPATIENCE_SECONDS and _guest_waiting_for_meal(record):
+		return "meal_delay_notice"
 	return "…" if str(guest.phase)=="ordering" else ""
 
 func _meal_prepared(record:Dictionary)->bool:
@@ -2449,6 +2454,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		var record=service_guests[int(staff.job_guest_id)]
 		if step.action=="cooking" and not record.pass_reserved:
 			_finish_stove_meal(staff,record,target_item)
+			if _stove_art!=null and not illustration._cooking_reduced_motion():
+				_stove_art.on_ready(record,target_item,animation_time+delta)
 			continue
 		if staff.job_kind=="take_payment":
 			var guest=record.guest;var token=int(staff.job_token);var register_id=int(staff.station_id)
