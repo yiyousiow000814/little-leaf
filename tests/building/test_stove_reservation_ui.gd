@@ -16,8 +16,38 @@ func _initialize():run.call_deferred()
 func state():return JSON.stringify([game.model.items,game.model.customers,game.model.coins,game.model.revision,game.model._next_item_id,game.saves])
 func key(code):
  var event=InputEventKey.new();event.keycode=code;event.pressed=true;game.interaction.handle_input(event)
+func entrance_warning():
+ var m=game.model;var ui=game.compact_ui;var money=m.coins;var saves=game.saves
+ game._toggle_edit();game._set_catalog_category("Decor");game._choose("plant");await process_frame
+ var door=game.illustration.iso(.5,5.5);var side=game.illustration.iso(.5,3.5)
+ var before=state()
+ game.interaction.refresh(door);ui.update_pointer()
+ check(game.interaction.drag_valid and game.interaction.drag_footprint_valid and state()==before,"last entry still fits; preview spends nothing")
+ check(ui.hint.visible and ui.hint_text.text=="Blocks the last entrance","a valid Plant preview warns about guest access")
+ game.interaction.refresh(side);ui.update_pointer()
+ check(game.interaction.drag_valid and not ui.hint.visible,"nearby clear tile has no stale warning")
+ game._choose("rug");game.interaction.refresh(door);ui.update_pointer()
+ check(game.interaction.drag_valid and not ui.hint.visible,"walkable rug does not block the entrance")
+ game._choose("plant");game.interaction.refresh(door);game.interaction._commit_preview()
+ game.interaction.refresh(door);ui.update_pointer()
+ check(m.coins==money-m.price_of("plant") and game.saves==saves and m.boundary_entries().is_empty(),"warning does not veto or double-charge a Plant")
+ check(ui.hint.visible and ui.hint_text.text=="Entrance blocked" and ui.hint.mouse_filter==Control.MOUSE_FILTER_IGNORE and ui.hint_text.mouse_filter==Control.MOUSE_FILTER_IGNORE,"access stays visible after release and cannot trap a tap")
+ game._cancel_edit();ui.update_pointer()
+ check(not ui.hint.visible and m.coins==money and not m.boundary_entries().is_empty(),"cancel restores the entrance and balance without a stale warning")
+ game._toggle_edit();game._set_catalog_category("Decor");game._choose("plant")
+ check(m.move_wall_attachment(int(m.wall_attachments[0].id),"wall:16",.5),"move the real door to the neighboring wall")
+ game._update_ui();game.interaction.refresh(door);ui.update_pointer()
+ check(game.interaction.drag_valid and not ui.hint.visible,"old door cell is no longer special")
+ game.interaction.refresh(side);ui.update_pointer()
+ check(game.interaction.drag_valid and ui.hint.visible and ui.hint_text.text=="Blocks the last entrance","the warning follows the new door")
+ check(m.place_wall_attachment("door","wall:18",.5),"a second open entrance exists")
+ game._update_ui();game.interaction.refresh(side);ui.update_pointer()
+ check(game.interaction.drag_valid and not ui.hint.visible,"blocking one of two entries does not claim there is no way in")
+ game._cancel_edit();ui.update_pointer()
 func run():
- root.size=Vector2i(1360,880);game=FixtureMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.paused=true;game.editing=true
+ root.size=Vector2i(1360,880);game=FixtureMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.paused=true
+ await entrance_warning()
+ game.editing=true
  var m=game.model;m.items.clear();m.dining_sets.clear();m.customers.clear();m.coins=100000;m.checkout_staff_claims.clear();m.wall_actor_positions.clear();m._notify()
  for staff in game.staff_states:staff.pos=Vector2(1.5,7.5)
  check(m.place("stove",5,4),"isolated stove fixture places")
