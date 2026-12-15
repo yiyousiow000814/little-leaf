@@ -330,6 +330,41 @@ def verify_drink_fault(mutation, control, comparisons):
     return count
 
 
+def verify_opening_fault(mutation, controls, comparisons):
+    """The shared end cut must shorten both axes and their adjacent panels, not the sill or lintel."""
+    from .assembly_runtime import GROUND_TOLERANCE, _same
+
+    if mutation.case != "hosted/x/door/aperture":
+        raise ValueError(f"Unreviewed opening mutation: {mutation.id}")
+    # Only the positive half changes (.50 -> .48), for widths 1 and .70.
+    shortening = {"door": .020, "window": .014}
+    failures = {(rule, f"hosted/{axis}/{kind}/{part}") for axis in ("x", "z") for kind in shortening
+                for rule, part in (("GEO06", "aperture"), ("GEO14", "panels"))}
+    baseline = {(r.rule, r.case): r for r in controls}
+    count = _verify_exact_faults(mutation, baseline, comparisons, failures, "assembly cases")
+    for row in comparisons:
+        key = (row.rule, row.case)
+        if key not in failures:
+            continue
+        _, axis, kind, part = row.case.split("/")
+        shift = shortening[kind]
+        before, after = baseline[key].measured["value"], row.measured["value"]
+        if part == "aperture":
+            end = list(before["b"])
+            end[0 if axis == "x" else 1] -= shift
+            expected = {**before, "b": end}
+            valid = all(_same(after.get(k), v, GROUND_TOLERANCE) for k, v in expected.items())
+        else:
+            panels = [list(p) for p in before]
+            for panel in panels[1:-1]:  # over the aperture and, for a window, below it
+                panel[1] -= shift
+            panels[-1][0] -= shift
+            valid = _same(after, panels, GROUND_TOLERANCE)
+        if not valid:
+            raise ValueError(f"{mutation.id}: incorrect end cut at {row.case}")
+    return count
+
+
 def verify_dining_fault(mutation, control, comparisons):
     """Check every affected orientation and retain all unaffected assembly controls."""
     from .assembly_runtime import DINING_KINDS
@@ -372,6 +407,8 @@ def _check_mutations(command, project, output, env, revision, baseline, suite="c
         if suite in ("bend", "sweep"):
             count = verify_action_fault(suite, mutation, control, comparisons)
             print(f"{mutation.id} rejected {count} faults with unrelated probes intact")
+        if suite == "assembly" and mutation.rule == "GEO06":
+            verify_opening_fault(mutation, controls, comparisons)
         if suite == "assembly" and mutation.rule == "GEO15":
             count = verify_dining_fault(mutation, control, comparisons)
             print(f"{mutation.id} rejected {count} faults with unrelated probes intact")

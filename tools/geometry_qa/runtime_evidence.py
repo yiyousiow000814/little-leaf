@@ -85,7 +85,8 @@ def oak_results(root, revision, paths, mutation_paths=None):
 
 def fixture_mutations(root, revision, path, suite, baseline_path):
     from .native import (
-        mutation_suite, verify_action_fault, verify_dining_fault, verify_drink_fault, verify_spatial_fault,
+        mutation_suite, verify_action_fault, verify_dining_fault, verify_drink_fault, verify_opening_fault,
+        verify_spatial_fault,
     )
 
     _, _, comparator, mutations = mutation_suite(suite)
@@ -110,6 +111,8 @@ def fixture_mutations(root, revision, path, suite, baseline_path):
         cases = comparator(capture, expected_source_revision=revision)
         if suite in ("bend", "sweep"):
             verify_action_fault(suite, mutation, {(row.rule, row.case) for row in controls}, cases)
+        if suite == "assembly" and mutation.rule == "GEO06":
+            verify_opening_fault(mutation, controls, cases)
         if suite == "assembly" and mutation.rule == "GEO15":
             verify_dining_fault(mutation, {(row.rule, row.case) for row in controls}, cases)
         if suite == "drinks":
