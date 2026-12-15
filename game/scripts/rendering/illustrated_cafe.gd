@@ -1228,28 +1228,6 @@ func _draw_staff_ground_rings(show_service:bool):
 		if not retain_native_local_object(callback,["staff-ground-ring",index],_art_transform):callback.call()
 	art_transform(Vector2.ZERO)
 
-# The artist and Decorate resolve the same physical layers, even before the next draw.
-func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2):
-	var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
-	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
-	if entry.kind in ["chair","bench"]:
-		var r=_chair_rotation(entry)
-		entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
-
-func painter_order(entities:Array)->Array[int]:
-	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
-	var depths:=PackedFloat64Array()
-	var keys:=PackedStringArray()
-	var order:Array[int]=[]
-	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
-	for i in entities.size():
-		var entity:Dictionary=entities[i]
-		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
-	order.sort_custom(func(a:int,b:int):
-		var ad:float=depths[a];var bd:float=depths[b]
-		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
-	return order
-
 func _draw():
 	var playtest_started=Time.get_ticks_usec()
 	ground_occlusion_start=-1;ground_occlusion_end=-1
@@ -1395,7 +1373,11 @@ func _draw():
 		if entry.kind=="rug":continue
 		var meal_offset=_meal_chair_offset(entry)
 		if not _render_anchor_visible(iso(entry.x+.5+meal_offset.x,entry.z+.5+meal_offset.y)):continue
-		append_furniture_layers(entities,entry,meal_offset)
+		var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
+		entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
+		if entry.kind in ["chair","bench"]:
+			var r=_chair_rotation(entry)
+			entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
@@ -1437,7 +1419,17 @@ func _draw():
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
-	var order=painter_order(entities)
+	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
+	var depths:=PackedFloat64Array()
+	var keys:=PackedStringArray()
+	var order:Array[int]=[]
+	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
+	for i in entities.size():
+		var entity:Dictionary=entities[i]
+		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
+	order.sort_custom(func(a:int,b:int):
+		var ad:float=depths[a];var bd:float=depths[b]
+		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
 	for slot in order:
 		var e:Dictionary=entities[slot]
 		if e.type=="scenery_tree":
@@ -2258,7 +2250,7 @@ func _chair_rotation(entry) -> int:
 			if d.x<0: return 3
 			if d.y>0: return 2
 			return 1
-	return int(entry.get("rot",0))%4
+	return int(entry.rot)%4
 
 func _chair_point(p: Vector2,x: float,z: float,h: float,r: int) -> Vector2:
 	var v=Vector2(x,z).rotated(r*PI/2)

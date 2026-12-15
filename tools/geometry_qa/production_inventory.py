@@ -38,9 +38,11 @@ START = GAMEPLAY + "cafe_starter_preset.gd"
 GROUND = RENDERING + "illustrated_ground.gd"
 MOVING = RENDERING + "moving_art_atlas.gd"
 
-REVIEWED_PATH_FINGERPRINT = 'acbbf51936198ab5931f069fca8b56560544f83956555f8ff8f45f6c36756f42'
+REVIEWED_PATH_FINGERPRINT = '4f8c3b0186d4ce7c3cb465033f26b973a6b390fc488b4c1e39b55d23c1ccaab7'
 REVIEWED_BLOBS = {
+    RENDERING + "asset_frames.gd": "93ad9ba89033b26667ae81668fc9a949c840f865",
     RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
+    RENDERING + "asset_stove.gd": "70cff956aa4604636685bd7a2662945d571a1f86",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
     "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
@@ -86,27 +88,10 @@ EXTENSION_BLOBS = {
 SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
 SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
 
-# #577 moves the unchanged item and chair layer keys and ordering out of _draw.
-# Its companion consumes existing art on input, never paints a new world asset.
-# Review them together: an old painter plus the new consumer is not a cohort.
-DINING_REVISION = "0aef18c9f4679f3cc5aa90abab951128209a25c0"
-DINING_HIT = GAMEPLAY + "dining_hit.gd"
-DINING_BLOBS = SLOT_BLOBS | {
-    VIEW: "9a4a543d083d04409496fcea86cde3bcfb37a7d6",
-    DINING_HIT: "261f587fc8d256ccfe00c5ce949ffcad4fa296b1",
-}
-# Same painter, new input-only consumer for wall, furniture and transparent gaps.
-# Keep the earlier pair verifiable without admitting an arbitrary mix of sources.
-VISIBLE_REVISION = "744885473b5d3a7f52c9e9f3938abc03d922be95"
-VISIBLE_BLOBS = DINING_BLOBS | {DINING_HIT: "b7343ad51862d3b870ab91d31647b767cc275f41"}
-
 
 def _extension_sources(root):
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
-        if (root / DINING_HIT).is_file():
-            actual[DINING_HIT] = _blob_id((root / DINING_HIT).read_bytes())
-            return actual if actual in (DINING_BLOBS, VISIBLE_BLOBS) else {}
     except OSError:
         return {}
     return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
@@ -214,9 +199,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = (VISIBLE_REVISION if extended == VISIBLE_BLOBS else
-                                          DINING_REVISION if extended == DINING_BLOBS else
-                                          SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
+            facts["reviewed_revision"] = SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
@@ -246,10 +229,6 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
             tracked_paths.discard(MENU)
-        if extended in (DINING_BLOBS, VISIBLE_BLOBS):
-            if DINING_HIT not in tracked_paths:
-                issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
-            tracked_paths.discard(DINING_HIT)
     if tracked_paths is not None and _path_fingerprint(tracked_paths) != REVIEWED_PATH_FINGERPRINT:
         issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 

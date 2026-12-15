@@ -3,7 +3,6 @@ extends RefCounted
 ## still belong to the logical set. No dependence on a previous rendered frame.
 const Openings=preload("res://scripts/rendering/illustrated_openings.gd")
 const WallQueries=preload("res://scripts/rendering/illustrated_wall_queries.gd")
-const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 
 class Footprint:
 	var faces:Array[PackedVector2Array]=[]
@@ -77,12 +76,51 @@ class WallPoint:
 var shapes={}
 var _source:Source
 
-func _contains(view,layer:Dictionary,local:Vector2,images:Dictionary)->bool:
+# Compatibility with the inline painter: exact parity is checked against
+# its producer in Geometry QA. A resource artist supplies the parts itself.
+func append_furniture_layers(view,entities:Array,entry:Dictionary,meal_offset:Vector2):
+	if not entry.has("rot"):entry=entry.merged({"rot":0})
+	if view.has_method(&"append_furniture_layers"):
+		view.append_furniture_layers(entities,entry,meal_offset)
+		return
+	var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
+	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
+	if entry.kind in ["chair","bench"]:
+		var r=view._chair_rotation(entry)
+		entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
+
+func painter_order(entities:Array)->Array[int]:
+	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
+	var depths:=PackedFloat64Array()
+	var keys:=PackedStringArray()
+	var order:Array[int]=[]
+	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
+	for i in entities.size():
+		var entity:Dictionary=entities[i]
+		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
+	order.sort_custom(func(a:int,b:int):
+		var ad:float=depths[a];var bd:float=depths[b]
+		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
+	return order
+
+func _contains(view,layer:Dictionary,local:Vector2,images:Dictionary,resources:bool)->bool:
 	var entry:Dictionary=layer.entry
 	var id=int(entry.id)
+	if resources:
+		if view.frame_inventory.has(id):return view.frame_covers(id,local)
+		var cell=view.dining_cell(layer)
+		if cell!=null:return cell.covers(local)
 	var rear=layer.type=="chair_back"
 	var turn=int(entry.get("rot",0))
 	var art_kind=view.game.model.furniture_art_kind(entry.kind)
+	# Sample the active artist's exact body cells at the pointer. Never reuse
+	# a previous frame, nor try the fallback silhouette through a clear pixel.
+	if layer.type=="item" and view.furniture_art.has_method(&"decorate_item_layers"):
+		var active=view.furniture_art.decorate_item_layers(view,art_kind,turn,id)
+		if active!=null:
+			for part in active:
+				if part.cell.sample_alpha(local)*view.opacity>=.5:return true
+			return false
 	var variant=str(entry.get("dining_variant",""))
 	if variant=="" and entry.kind in ["table","chair","bench"]:variant=view.game.model.dining_variant_for(id)
 	var vase=view._table_vase_point(id) if entry.kind=="table" else Vector2.ZERO
@@ -136,29 +174,40 @@ func _append_walls(view,screen:Vector2,layers:Array):
 
 # Resolve the visible physical owner on the input event, including a real wall or
 # frame. An empty doorway is a handle only when nothing is visible through it.
-func pick(game,screen:Vector2)->Dictionary:
+func visible_target(game,screen:Vector2)->Dictionary:
 	var model=game.model
 	var view=game.illustration
-	var scale=(view.iso(0,0)-view.iso(0,0,Dining.TABLE_HEIGHT)).y/Dining.TABLE_HEIGHT
-	if scale<=0:return {}
+	var scale:Vector2=Vector2.ONE*view.ui_scale*view.zoom*(1.55 if game.wall_detail else 1.0)
+	if scale.x<=0:return {}
+	var resources:bool=view.has_method(&"frame_covers") and view.frame_library!=null
+	if resources:view._sync_frame_inventory()
 	var atlas=view.furniture_art.static_atlas
-	var basis=view.get_global_transform_with_canvas().scaled_local(Vector2.ONE*scale)
+	var basis=view.get_global_transform_with_canvas().scaled_local(scale)
 	var images=view.ground_hit_images() if view.furniture_art.cache_enabled and atlas.is_ready() and view.art_stroke_scale(basis)<=atlas.BAKE_SCALE else {}
 	var layers=[]
 	for entry in model.items:
-		var offset=screen-view.iso(entry.x+.5,entry.z+.5)
+		var pivot=view.iso(entry.x+.5,entry.z+.5)
+		var offset=screen-pivot
 		# Broad phase only. One cell either side and up to five half-rows above.
-		if absf(offset.x)>view.tile.x*1.25 or offset.y>view.tile.y*1.25 or offset.y< -5*view.tile.y:continue
+		if not (resources and view.frame_inventory.has(entry.id)):
+			if absf(offset.x)>view.tile.x*1.25 or offset.y>view.tile.y*1.25 or offset.y< -5*view.tile.y:continue
 		var parts=[]
-		view.append_furniture_layers(parts,entry,Vector2.ZERO)
+		append_furniture_layers(view,parts,entry,Vector2.ZERO)
+		var local:Vector2=offset/scale
+		var center=local.floor()+Vector2(.5,.5)
+		if pivot+center*scale==screen:local=center
 		for part in parts:
-			if _contains(view,part,offset/scale,images):layers.append(part)
+			if _contains(view,part,local,images,resources):layers.append(part)
 	if _source!=null:
 		_source.free()
 		_source=null
 	_append_walls(view,screen,layers)
 	if layers.is_empty():return {}
-	var front:Dictionary=layers[view.painter_order(layers)[-1]]
+	var front:Dictionary=layers[painter_order(layers)[-1]]
 	if front.type=="built_wall":return {"wall":front.entry}
 	if front.type=="opening_frame":return {"opening":int(front.entry.id)}
 	return {"item":model.logical_item_id(int(front.entry.id))}
+
+# The resource renderer's existing frame_pick entry point expects a logical ID.
+func pick(game,screen:Vector2)->int:
+	return int(visible_target(game,screen).get("item",-1))

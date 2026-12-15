@@ -8,6 +8,7 @@ const CELL_ANCHORS := [Vector2(3.5, 7.5), Vector2(5.5, 5.5), Vector2(7.5, 3.5)]
 const FACINGS := ["south", "east", "north", "west"]
 const DIRECTIONS := [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
 const CENTER := Vector2(680, 560)
+const Fit = preload("res://tests/geometry_qa/capture_fit_calibration.gd")
 const Openings := preload("res://scripts/gameplay/cafe_wall_openings.gd")
 
 
@@ -223,6 +224,34 @@ func run() -> void:
 	manifest.store_string(JSON.stringify(report, "  "))
 	manifest.close()
 	print("GEOMETRY_QA_NEUTRAL_CALIBRATION ", JSON.stringify(report))
+	await _dispose_game(game)
+	# The next native process reads these isolated v17 snapshots with a cold Model.
+	for held in [false, true]:
+		seed(540)
+		var pickup := Fit.PickupGame.new()
+		var valid := await _store_pickup(pickup, output, revision, held)
+		await _dispose_game(pickup)
+		if not valid:
+			push_error("Could not capture Store and Apply during pickup (held=%s)" % held)
+			quit(1)
+			return
+	# Run the separate short-landscape observation only after the neutral plates are complete.
+	if not await _shop_review(output, revision):
+		push_error("Could not verify the short-landscape Shop")
+		quit(1)
+		return
+	if not await _rail_review(output, revision):
+		push_error("Could not capture the single-category rail")
+		quit(1)
+		return
+	if not await _purchase_review(output, revision):
+		push_error("Could not capture the Shop purchase preview")
+		quit(1)
+		return
+	quit()
+
+
+func _dispose_game(game) -> void:
 	for player in game.audio_players.values():
 		player.stop()
 		player.stream = null
@@ -233,12 +262,6 @@ func run() -> void:
 	game.queue_free()
 	await process_frame
 	await process_frame
-	# Run the separate short-landscape observation only after the neutral plates are complete.
-	if not await _shop_review(output, revision):
-		push_error("Could not verify the short-landscape Shop")
-		quit(1)
-		return
-	quit()
 
 
 func _guest(template: Dictionary, index: int, cell: Vector2, heading: Vector2) -> Dictionary:
@@ -317,6 +340,15 @@ func _shop_input(game, name: String, target) -> bool:
 		point = target
 	else:
 		return false
+	await _tap(game, point)
+	_shop_steps.append({"input": name, "point": _pair(point), "category": game.catalog_category,
+		"mode": game.catalog_mode, "coins": game.model.coins, "selection": game.selected_id,
+		"preview": game.selected_kind, "owned": game.selected_stored_id,
+		"stored": game.model.stored_ids("plant").duplicate()})
+	return true
+
+
+func _tap(game, point: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = point
 	motion.global_position = point
@@ -334,11 +366,6 @@ func _shop_input(game, name: String, target) -> bool:
 	await create_timer(0.3).timeout
 	for frame in 5:
 		await process_frame
-	_shop_steps.append({"input": name, "point": _pair(point), "category": game.catalog_category,
-		"mode": game.catalog_mode, "coins": game.model.coins, "selection": game.selected_id,
-		"preview": game.selected_kind, "owned": game.selected_stored_id,
-		"stored": game.model.stored_ids("plant").duplicate()})
-	return true
 
 
 func _shop_key(game, code: Key, expected: Control, backwards := false) -> bool:
@@ -463,16 +490,7 @@ func _shop_review(output: String, revision: String) -> bool:
 	for frame in 12:
 		await process_frame
 	var valid := await _shop_flow(game, folder)
-	for player in game.audio_players.values():
-		player.stop()
-		player.stream = null
-	game.settings_controls.sfx_player.stop()
-	game.settings_controls.sfx_player.stream = null
-	for tween in get_processed_tweens():
-		tween.kill()
-	game.queue_free()
-	await process_frame
-	await process_frame
+	await _dispose_game(game)
 	if not valid:
 		push_error("Last Shop inputs: %s" % JSON.stringify(_shop_steps.slice(-3)))
 		return false
@@ -484,4 +502,280 @@ func _shop_review(output: String, revision: String) -> bool:
 		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "display": DisplayServer.get_name(),
 		"adapter": RenderingServer.get_video_adapter_name(), "seed": 552, "inputs": _shop_steps, "frames": _shop_frames}, "  "))
 	receipt.close()
+	return true
+
+
+func _store_frame(game, path: String) -> Dictionary:
+	if not await _redraw(game):
+		return {}
+	var image := root.get_texture().get_image()
+	if not is_instance_valid(image) or image.get_size() != root.size or image.save_png(path) != OK:
+		return {}
+	return {"file": path.get_file(), "draw": Engine.get_frames_drawn(), "sha256": FileAccess.get_sha256(path)}
+
+
+func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	var slot := Fit.pickup_slot(revision, held)
+	var folder := output.path_join("store-held" if held else "store-ready")
+	var model = game.model
+	if (slot.is_empty() or root.size != Vector2i(1360, 880) or FileAccess.file_exists(slot)
+			or DirAccess.make_dir_absolute(folder) != OK
+			or game.save_recovery_blocked or not game.save_writes_suppressed or model.loaded_save_version != 17
+			or game.paused or game.editing or game.cafe_intro.active or model.customers.size() != 1):
+		return false
+	for step in (6 if held else 0):
+		game._process(Fit.PICKUP_DT)
+	var worker: Dictionary = game.staff_states[1]
+	var order: Dictionary = game.service_guests[1]
+	var elapsed: float = worker.job_elapsed
+	var payload := "drink" if held else "none"
+	var frames := []
+	for step in ["pause", "decorate", "machine", "store", "apply"]:
+		await process_frame
+		var control = {"pause": game.pause_button, "decorate": game.edit_button,
+			"store": game.compact_ui.store_button, "apply": game.edit_button}.get(step)
+		var point: Vector2
+		if step == "machine":
+			point = game.illustration.iso(9.5, 1.5)
+		else:
+			if not control.is_visible_in_tree() or control.disabled:
+				return false
+			point = control.get_global_rect().get_center()
+		await _tap(game, point)
+		game._process(Fit.PICKUP_DT)
+		game.illustration._process(Fit.PICKUP_DT)
+		if (not game.paused or game.editing != (step not in ["pause", "apply"]) or model.coins != 990
+				or model.served != 0 or worker.job_elapsed != elapsed or worker.job_token != 1
+				or order.drink_owner != ("staff" if held else "station") or worker.art_payload != payload):
+			return false
+		if step == "pause" and (worker.art_action != "collecting_drink" or worker.art_contact != held or worker.art_target_id != 2):
+			return false
+		if step == "machine" and game.selected_id != 2:
+			return false
+		if step in ["store", "apply"] and (not model.get_item(2).is_empty() or model.stored_ids("beverage") != [2]):
+			return false
+		var frame := await _store_frame(game, folder.path_join(step + ".png"))
+		if frame.is_empty():
+			return false
+		frame.merge({"input": step, "point": _pair(point), "selected": game.selected_id, "editing": game.editing,
+			"paused": game.paused, "coins": model.coins, "owner": order.drink_owner, "action": worker.art_action,
+			"payload": worker.art_payload, "target": worker.art_target_id, "station": worker.station_id, "contact": worker.art_contact})
+		frames.append(frame)
+	if (worker.station_id != 15 or worker.art_action != "idle" or worker.art_target_id != -1 or worker.art_contact
+			or model.get_item(15).paid_cost != 160 or model.decoration_session_active or game.save_requests != 1):
+		return false
+	# Writes to the player profile remain suppressed. Use the production codec only on a new fixture path.
+	if not model.save(slot):
+		return false
+	return Fit.write_pickup_receipt(folder, revision, slot, frames, [])
+
+
+# The one-label category rail is a separate viewport from the 844 px chooser.
+# Record what the game displays; the interaction regression owns expectations.
+const RAIL_SIZE := Vector2i(960, 390)
+
+
+func _rail_wheel(rail: ScrollContainer, count: int, direction: MouseButton) -> void:
+	var point := rail.get_global_rect().get_center()
+	var move := InputEventMouseMotion.new()
+	move.position = point
+	move.global_position = point
+	root.push_input(move, true)
+	for step in count:
+		for down in [true, false]:
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = direction
+			wheel.position = point
+			wheel.global_position = point
+			wheel.pressed = down
+			root.push_input(wheel, true)
+
+
+func _rail_frame(game, folder: String, stage: String, frames: Array) -> bool:
+	var move := InputEventMouseMotion.new()
+	move.position = Vector2(RAIL_SIZE.x - 2, 100)
+	move.global_position = move.position
+	root.push_input(move, true)
+	await create_timer(1.1 if stage.begins_with("wheel") else 0.3).timeout
+	var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+	var window := DisplayServer.window_get_size(root.get_window_id())
+	var shop = game.compact_ui.shop_ui
+	var rail: Rect2 = shop.category_scroll.get_global_rect()
+	if (frame.is_empty() or window != RAIL_SIZE or root.size != RAIL_SIZE
+			or root.get_visible_rect().size != Vector2(RAIL_SIZE) or not game.editing
+			or shop.category_page_items != 1 or not shop.category_scroll.is_visible_in_tree()):
+		return false
+	var chips := {}
+	var prices := {}
+	for key in game.category_buttons:
+		var button: Button = game.category_buttons[key]
+		var clip := rail.intersection(button.get_global_rect())
+		if button.is_visible_in_tree() and clip.has_area():
+			chips[key] = {"position": _pair(clip.position), "size": _pair(clip.size), "pressed": button.button_pressed}
+	for key in game.catalog_cards:
+		var card: Button = game.catalog_cards[key]
+		if card.is_visible_in_tree() and game.catalog_scroll.get_global_rect().intersects(card.get_global_rect()):
+			prices[key] = game.catalog_prices[key].text
+	frame.merge({"window": [window.x, window.y], "viewport": _pair(root.get_visible_rect().size),
+		"category": game.catalog_category, "chips": chips, "offset": shop.category_scroll.scroll_horizontal,
+		"rail": [_pair(rail.position), _pair(rail.size)], "back_disabled": shop.category_back.disabled,
+		"prices": prices, "preview": game.selected_kind, "coins": game.model.coins})
+	frames.append(frame)
+	return true
+
+
+func _rail_flow(game, folder: String, frames: Array) -> bool:
+	var shop = game.compact_ui.shop_ui
+	var rail: ScrollContainer = shop.category_scroll
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	if not await _rail_frame(game, folder, "tables", frames):
+		return false
+	_rail_wheel(rail, 8, MOUSE_BUTTON_WHEEL_RIGHT)
+	if not await _rail_frame(game, folder, "wheel8", frames):
+		return false
+	# Same attempted Back hit on both arms, even if the button is disabled.
+	await _tap(game, shop.category_back.get_global_rect().get_center())
+	_rail_wheel(rail, 26, MOUSE_BUTTON_WHEEL_RIGHT)
+	if not await _rail_frame(game, folder, "wheel34", frames):
+		return false
+	for category in ["Kitchen", "Drinks", "Cleaning", "Decor"]:
+		await _tap(game, shop.category_more.get_global_rect().get_center())
+		if game.catalog_category != category:
+			return false
+	await _tap(game, game.catalog_cards.plant.get_global_rect().get_center())
+	if game.selected_kind != "plant" or not await _rail_frame(game, folder, "decor", frames):
+		return false
+	for stage in ["reflow", "paging"]:
+		root.size = Vector2i(720, 640)
+		game._update_ui()
+		for tick in 8:
+			await process_frame
+		if shop.category_page_items <= 1 or shop.category_back.disabled:
+			return false
+		if stage == "reflow":
+			_rail_wheel(rail, 5, MOUSE_BUTTON_WHEEL_LEFT)
+			await process_frame
+		else:
+			# Resize during the actual arrow tween, not after _tap's settling delay.
+			for down in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.position = shop.category_back.get_global_rect().get_center()
+				click.global_position = click.position
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.pressed = down
+				root.push_input(click, true)
+			if not shop._product_tween_running(rail):
+				return false
+		root.size = RAIL_SIZE
+		game._update_ui()
+		game.illustration.update_projection()
+		if not await _rail_frame(game, folder, stage, frames):
+			return false
+	return true
+
+
+func _rail_review(output: String, revision: String) -> bool:
+	var folder := output.path_join("single-category")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	seed(532)
+	root.size = RAIL_SIZE
+	await process_frame
+	var game = preload("res://scripts/main.gd").new()
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	game._update_ui()
+	game.illustration.update_projection()
+	for tick in 12:
+		await process_frame
+	var frames := []
+	var valid: bool = game.fresh_start and game.save_writes_suppressed and await _rail_flow(game, folder, frames)
+	await _dispose_game(game)
+	if not valid:
+		push_error("Single-category captures before failure: %s" % JSON.stringify(frames))
+		return false
+	var receipt := FileAccess.open(folder.path_join("rail.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "engine": Engine.get_version_info().string,
+		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "display": DisplayServer.get_name(),
+		"adapter": RenderingServer.get_video_adapter_name(), "seed": 532, "frames": frames}, "  "))
+	receipt.close()
+	return true
+
+
+# Compare the existing card, preview and price in the full, stacked and short shelf.
+func _purchase_flow(game, view: Vector2i, folder: String, frames: Array) -> bool:
+	var ui = game.compact_ui
+	var shop = ui.shop_ui
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	for step in ["browse", "seat", "drinks"]:
+		var kind := "beverage" if step == "drinks" else "table_set"
+		if step == "drinks":
+			await _tap(game, ui.cancel_button.get_global_rect().get_center())
+			if shop.category_picker.is_visible_in_tree():
+				await _tap(game, shop.category_picker.get_global_rect().get_center())
+				await _tap(game, shop.category_panel_buttons.Drinks.get_global_rect().get_center())
+			else:
+				await _tap(game, game.category_buttons.Drinks.get_global_rect().get_center())
+		var card: Button = game.catalog_cards[kind]
+		if not card.is_visible_in_tree() or not game.catalog_scroll.get_global_rect().encloses(card.get_global_rect()):
+			return false
+		if step != "browse":
+			await _tap(game, card.get_global_rect().get_center())
+		var motion := InputEventMouseMotion.new()
+		motion.position = Vector2(view.x - 2, 100)
+		motion.global_position = motion.position
+		root.push_input(motion, true)
+		var frame := await _store_frame(game, folder.path_join("%d-%s.png" % [view.x, step]))
+		var title: Label = card.get_child(0).get_child(1)
+		var price: Label = game.catalog_prices[kind]
+		var window := DisplayServer.window_get_size(root.get_window_id())
+		if (frame.is_empty() or window != view or root.size != view or root.get_visible_rect().size != Vector2(view)
+				or not game.editing or ui.viewport_too_small or not title.is_visible_in_tree() or not price.is_visible_in_tree()
+				or game.selected_kind != ("" if step == "browse" else kind) or game.model.coins != 1200):
+			return false
+		var rect := card.get_global_rect()
+		frame.merge({"viewport": [view.x, view.y], "category": game.catalog_category, "coins": game.model.coins,
+			"preview": game.selected_kind, "title": title.text, "price": price.text, "help": card.accessibility_description,
+			"card": [_pair(rect.position), _pair(rect.size)], "price_at": _pair(price.global_position), "focus": card.has_focus()})
+		frames.append(frame)
+	return true
+
+
+func _purchase_review(output: String, revision: String) -> bool:
+	var folder := output.path_join("purchase-preview")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	var frames := []
+	for view in [Vector2i(1360, 880), Vector2i(566, 360), SHOP_SIZE]:
+		seed(530)
+		root.size = view
+		await process_frame
+		var game = preload("res://scripts/main.gd").new()
+		root.add_child(game)
+		game.set_process(false)
+		game.illustration.set_process(false)
+		game._update_ui()
+		game.illustration.update_projection()
+		for tick in 12:
+			await process_frame
+		var valid: bool = game.fresh_start and game.save_writes_suppressed and await _purchase_flow(game, view, folder, frames)
+		await _dispose_game(game)
+		if not valid:
+			push_error("Last purchase previews: %s" % JSON.stringify(frames.slice(-2)))
+			return false
+	var file := FileAccess.open(folder.path_join("purchase.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "engine": Engine.get_version_info().string,
+		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(), "seed": 530,
+		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "frames": frames}, "  "))
+	file.close()
 	return true

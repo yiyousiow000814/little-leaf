@@ -45,6 +45,7 @@ func verify_step_capacity():
 func _initialize():run.call_deferred()
 func run():
  departing_compaction_bounds()
+ verify_route_table()
  verify_step_capacity()
  var m=Model.new();m.items.clear();m.customers.clear();m.built_walls.clear();m.wall_attachments.clear()
  var a=Vector2i(3,3);var b=Vector2i(4,3)
@@ -219,3 +220,39 @@ func departing_compaction_bounds():
  var scheduled:Array[Dictionary]=[same,another]
  m._remove_departed_guests(scheduled)
  check_guest_identity_order(m.customers,[same],"malformed duplicate IDs preserve the first-value erase and survivor identity")
+
+
+func verify_route_table():
+ var game=Main.new()
+ var m=game.model
+ var service=Model.RouteTable.new()
+ var staff=Model.RouteTable.new()
+ var blocked=m.navigation_cells()
+ service.build(m,blocked,false)
+ staff.build(m,blocked,true)
+ game.staff_states=[{"pos":Vector2.ZERO}]
+ for z in m.depth:
+  for x in m.width:
+   var start=Vector2i(x,z)
+   var tree=m.path_tree_from(start)
+   for y in m.depth:
+    for col in m.width:
+     var target=Vector2i(col,y)
+     var route=game._static_tree_route(tree,start,target)
+     check(route==service.route(start,target),"service tie order and reachability")
+     check(service.distance(start,target)==route.size()-1,"packed distance")
+     if route.size()>1:check(service.next_hop(start,target)==route[1],"first hop")
+   for target in [Vector2i(4,5),Vector2i(9,1),Vector2i.ZERO,start]:
+    for centered in [true,false]:
+     game.staff_states[0].pos=Vector2(start)+Vector2(.5 if centered else .53,.5)
+     check(staff.route(start,target,centered)==game._staff_route(0,target),"staff order and partial cell")
+ m.items.clear()
+ m.owned_parcels.assign(m.PARCEL_IDS)
+ var far=Vector2i(17,17)
+ service.build(m,{},false)
+ check(service.words.size()*4==419904 and service.distance(Vector2i.ZERO,far)==34,"expanded packed table")
+ check(service.lookup(Vector2i(-1,0),far)==0 and service.lookup(Vector2i(18,0),far)==0,"no index aliasing")
+ service.build(m,{far:true},false)
+ check(service.lookup(Vector2i.ZERO,far)==0 and service.neighbours.size()==324,"replacement drops old edges and routes")
+ for node in [game.people,game.ui]:node.free()
+ game.free()

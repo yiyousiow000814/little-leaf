@@ -42,20 +42,13 @@ class ProductionInventoryTests(unittest.TestCase):
         if (self.root / ".manifest.json").is_file():
             paths = json.loads((self.root / ".manifest.json").read_text(encoding="utf-8"))["paths"]
             self.assertEqual(inventory.discover(self.root, paths)[1], ())
-            if inventory.DINING_HIT in paths:
-                omitted = set(paths) - {inventory.DINING_HIT}
-                self.assertTrue(any("consumer is not tracked" in issue
-                                    for issue in inventory.discover(self.root, omitted)[1]))
             altered_paths = paths + ["game/scripts/rendering/new_world_asset.gd"]
             self.assertTrue(any("paths changed" in issue for issue in inventory.discover(self.root, altered_paths)[1]))
             policy = inventory.GAMEPLAY + "cafe_progression.gd"
             if policy in paths:
                 with TemporaryDirectory() as folder:
                     root = Path(folder)
-                    sources = set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy}
-                    if inventory.DINING_HIT in paths:
-                        sources.add(inventory.DINING_HIT)
-                    _copy_sources(self.root, root, sources)
+                    _copy_sources(self.root, root, set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy})
                     self.assertEqual(inventory.discover(root, paths)[1], ())
                     source = root / policy
                     source.write_bytes(source.read_bytes() + b"\n# changed policy\n")
@@ -112,39 +105,23 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertTrue(any("mat painter" in issue for issue in issues))
 
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
-        view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
-        if view == inventory.DINING_BLOBS[inventory.VIEW]:
-            consumer = inventory._blob_id((self.root / inventory.DINING_HIT).read_bytes())
-            if consumer == inventory.VISIBLE_BLOBS[inventory.DINING_HIT]:
-                cohort, revision = inventory.VISIBLE_BLOBS, inventory.VISIBLE_REVISION
-            else:
-                self.assertEqual(consumer, inventory.DINING_BLOBS[inventory.DINING_HIT])
-                cohort, revision = inventory.DINING_BLOBS, inventory.DINING_REVISION
-        elif view == inventory.SLOT_BLOBS[inventory.VIEW]:
-            cohort, revision = inventory.SLOT_BLOBS, inventory.SLOT_REVISION
-        elif os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE"):
+        if os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE") and (
+            inventory._blob_id((self.root / inventory.VIEW).read_bytes()) != inventory.SLOT_BLOBS[inventory.VIEW]
+        ):
             self.skipTest("Historical inventory without stable painter slots.")
-        else:
-            self.fail("Unreviewed slot painter")
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
-        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in cohort}
-        self.assertEqual(revisions, {revision})
+        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in inventory.SLOT_BLOBS}
+        self.assertEqual(revisions, {inventory.SLOT_REVISION})
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, cohort)
-            self.assertEqual(inventory._extension_sources(root), cohort)
-            for path in cohort:
+            _copy_sources(self.root, root, inventory.SLOT_BLOBS)
+            for path in inventory.SLOT_BLOBS:
                 source = root / path
                 original = source.read_bytes()
                 source.write_bytes(original + b"# unreviewed change\\n")
                 self.assertFalse(inventory._extension_sources(root), path)
                 source.write_bytes(original)
-            if inventory.DINING_HIT in cohort:
-                (root / inventory.DINING_HIT).unlink()
-            else:
-                (root / inventory.DINING_HIT).write_bytes(b"# unreviewed consumer\\n")
-            self.assertFalse(inventory._extension_sources(root), "mixed painter and consumer")
 
     def test_menu_review_is_bound_to_each_producer(self):
         from unittest.mock import patch

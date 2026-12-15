@@ -1,0 +1,16 @@
+{
+  "file": "stove_b.frames",
+  "sha256": "0c15899096c386e27ba6c6217be14984532f2789a430dc4a14a002233c187b0a",
+  "authoring": "Project-original Little Leaf art and a derivative of the project's own covered-plate drawing. No third-party art imported. No separate license granted by this pack.",
+  "source_sha256": {
+    "modeled_range_and_vessel": "234b3b605743d73a557b0403a6da10fbb2ddba8eeda1c5d339940c4980cf4bb8",
+    "modeled_rim_steam": "859499fa1b81424007be193f5c75e42aadebda3a1ca8a3ecdf423675d8ebe3ec",
+    "covered_plate_render": "8b2d19ccd1b3b96aae1c2b9f11e778fcf8181cc58d0f071725c9b0a32c494c0f"
+  },
+  "source": "Little Leaf Stove B. Blender 4.3.2 projected to RGBA; Godot 4.6.3 covered plate at 110% from illustrated_cafe.gd::_covered_plate. No character animation or simulation data.",
+  "format": "Godot AssetFrames, 4 pixels per art unit, one 2060 x 3008 RGBA page, 402 cells",
+  "assets": {
+    "study.b3.terminal": "Four orientations of the standard stove. Immutable body, grip-relative pan, ports, pressure release and 24-frame end of heat.",
+    "study.b3.output": "One covered plate at the existing pickup anchor; 7-frame residual steam only on a fresh handoff."
+  }
+}

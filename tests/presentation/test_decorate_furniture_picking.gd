@@ -69,9 +69,9 @@ func layered_selection():
  var m=game.model;var view=game.illustration
  # Resolve paint order, not numeric ID, even across a digit boundary.
  var row=[]
- view.append_furniture_layers(row,{"kind":"table","x":4,"z":5,"id":9},Vector2.ZERO)
- view.append_furniture_layers(row,{"kind":"table","x":5,"z":4,"id":11},Vector2.ZERO)
- check(row[view.painter_order(row)[-1]].entry.id==9,"lexical tie at equal depth")
+ game.interaction.dining_hit.append_furniture_layers(view,row,{"kind":"table","x":4,"z":5,"id":9},Vector2.ZERO)
+ game.interaction.dining_hit.append_furniture_layers(view,row,{"kind":"table","x":5,"z":4,"id":11},Vector2.ZERO)
+ check(row[game.interaction.dining_hit.painter_order(row)[-1]].entry.id==9,"lexical tie at equal depth")
  # No yield between changing a rotation/camera and the first pointer.
  var pan=view.pan_offset;var zoom=view.zoom
  for product in m.DiningSets.PRODUCTS:

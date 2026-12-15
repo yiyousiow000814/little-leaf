@@ -196,7 +196,7 @@ func rotate_selection():
 
 func visible_target(screen:Vector2)->Dictionary:
 	if not game.editing or game.illustration.objects_hidden():return {}
-	return dining_hit.pick(game,screen)
+	return dining_hit.visible_target(game,screen)
 
 func pick_furniture(screen:Vector2)->int:
 	return int(visible_target(screen).get("item",-1))
