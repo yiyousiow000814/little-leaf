@@ -77,7 +77,7 @@ class ProductionInventoryTests(unittest.TestCase):
             cues = {key: info["texture"] for cat, key, path, info in rows
                     if path == inventory.CUE_PRESENTER and cat == "effect"}
             self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg"
-                                    for key in ("meal_delay_notice", "meal_abandoned")})
+                                    for key in ("meal_delay_notice", "meal_abandoned", "passage_blocked")})
             for path in inventory.CUE_BLOBS:
                 target = root / path
                 original = target.read_bytes()
@@ -87,6 +87,13 @@ class ProductionInventoryTests(unittest.TestCase):
                 target.write_bytes(original)
                 paths = set(inventory.CUE_BLOBS) - {path}
                 self.assertIn(f"{path}: reviewed guest cue is not tracked", inventory.discover(root, paths)[1])
+            presenter = root / inventory.CUE_PRESENTER
+            original = presenter.read_bytes()
+            for binding in (b'game.model.blocked_queue_head()', b'_draw_world_bubble(anchor, "passage_blocked")'):
+                presenter.write_bytes(original.replace(binding, b"pass"))
+                rows, issues = inventory.discover(root)
+                self.assertIn(f"{inventory.CUE_PRESENTER}: missing blocked guest binding", issues)
+                self.assertFalse(any(key == "passage_blocked" for _, key, _, _ in rows))
 
     def test_detects_additional_generated_variants_and_signals_review(self):
         with TemporaryDirectory() as folder:

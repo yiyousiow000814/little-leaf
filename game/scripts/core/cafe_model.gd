@@ -192,6 +192,8 @@ var _wall_index_revision: int = -1
 var _collision_revision:int=-1
 var _wall_collision:WallCollision
 var _admission_signature:Array=[]
+# Read-only presentation result of the latest FIFO attempt. Never serialized.
+var _blocked_visitor_id := -1
 var coins: int = INITIAL_COINS
 # Ownership, not the bounding rectangle, controls every walkable/placeable tile.
 # `expanded` is retained for callers: true only when ALL finite parcels are owned.
@@ -1692,6 +1694,18 @@ func _spawn_walkers(limit:int) -> void:
 	if added==0:
 		for attempt in range(limit):OutsideQueue.add(self)
 
+func blocked_queue_head():
+	if _blocked_visitor_id < 0 or not operating_open:
+		return null
+	var oldest := Parking.oldest_pending(self)
+	if oldest >= 0 and oldest < _blocked_visitor_id:
+		return null
+	for visitor in outside_queue:
+		if visitor.phase == "outside_queue":
+			return visitor if visitor.waiting and int(visitor.id) == _blocked_visitor_id else null
+	return null
+
+
 func _admit_queued_visitor(visitor:Dictionary)->bool:
 	var oldest=Parking.oldest_pending(self)
 	if oldest>=0 and oldest<int(visitor.id):return false
@@ -1703,6 +1717,7 @@ func _admit_queued_visitor(visitor:Dictionary)->bool:
 	# A failed admission is stable until layout, seat ownership, arrival slots,
 	# or this FIFO request changes. Queue movement/wait timers still tick.
 	navigation_cells()
+	_blocked_visitor_id = -1
 	var admitted=_try_admit_queued_visitor(visitor)
 	if admitted:_admission_signature=[]
 	return admitted
@@ -1714,9 +1729,11 @@ func _try_admit_queued_visitor(visitor:Dictionary)->bool:
 		if bool(guest.get("withdrawn",false)):continue
 		used_tables[int(guest.table_id)]=true;used_chairs[int(guest.chair_id)]=true
 	var position=Vector2(float(visitor.x),float(visitor.z))
+	var free_pair := false
 	var arrival_index:Dictionary={}
 	for pair in _seating_pairs():
 		if used_tables.has(int(pair.table_id)) or used_chairs.has(int(pair.chair_id)):continue
+		free_pair = true
 		var access=_arrival_access(int(pair.chair_id),Vector2(ARRIVAL_LANE_X,position.y),int(pair.table_id),arrival_index)
 		if access.is_empty():continue
 		var route:Array[Vector2]=[Vector2(ARRIVAL_LANE_X,position.y)]
@@ -1733,6 +1750,10 @@ func _try_admit_queued_visitor(visitor:Dictionary)->bool:
 		if not review_policy.is_empty():Progression.admit(self,guest)
 		Parking.admitted(self,guest)
 		return true
+	# A genuinely free seat existed, but every candidate failed its actual
+	# route checks. Full rooms and pending parking walks do not qualify.
+	if free_pair and visitor.get("waiting", false) and visitor.get("phase") == "outside_queue":
+		_blocked_visitor_id = int(visitor.id)
 	return false
 
 
@@ -2654,6 +2675,7 @@ func _fail(message: String) -> bool:
 
 
 func _notify() -> void:
+	_blocked_visitor_id = -1
 	revision += 1
 	changed.emit()
 

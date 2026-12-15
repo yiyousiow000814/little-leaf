@@ -259,6 +259,14 @@ func run() -> void:
 		push_error("Could not capture the unpaid departure")
 		quit(1)
 		return
+	seed(472)
+	var queue_cafe := GeneratedMain.new()
+	captured = await _passage_review(queue_cafe, output, revision)
+	await _dispose_game(queue_cafe)
+	if not captured:
+		push_error("Could not capture the obstructed arrival")
+		quit(1)
+		return
 	quit()
 
 
@@ -867,5 +875,78 @@ func _abandonment_review(game, output: String, revision: String) -> bool:
 	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
 		"zoom": art.zoom, "seed": 472, "guest": diner.id, "decision_tick": decision,
 		"wait_hz": 16, "walk_hz": 30, "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+func _passage_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("passage")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	# The fresh cafe has one public opening and one complete dining set.
+	# Let the live queue settle there, then store the obstruction.
+	var plant := int(model._next_item_id)
+	model.begin_decoration_session()
+	if not model.place("plant", 0, 5, 0, game.interaction._staff_positions()):
+		return false
+	model.finish_decoration_session()
+	game._rebuild_furniture()
+	var frames := []
+	var visitor: Dictionary
+	var stages := ["approach", "blocked", "cleared"]
+	var dt := 1.0 / 16
+	for tick in 1280:
+		game._process(dt)
+		if visitor.is_empty() and not model.outside_queue.is_empty():
+			visitor = model.outside_queue.front()
+		if visitor.is_empty() or visitor.x < -2.5:
+			continue
+		art._process(dt)
+		var owner = model.blocked_queue_head()
+		if frames.is_empty() and visitor.waiting:
+			return false
+		if frames.size() == 1 and owner == null:
+			continue
+		var index := frames.size()
+		if index == 1 and (not is_same(owner, visitor) or not model.customers.is_empty()):
+			return false
+		if index == 2 and (model.customers.size() != 1 or int(model.customers.front().id) != int(visitor.id)):
+			return false
+		if index != 1 and owner != null:
+			return false
+		var actor: Dictionary = model.customers.front() if index == 2 else visitor
+		var stage: String = stages[index]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty() or not is_equal_approx(art.zoom, 1.0):
+			return false
+		frame.merge({"stage": stage, "tick": tick, "visitor": actor.id, "state": actor.phase,
+			"blocked": -1 if owner == null else owner.id, "queue": model.outside_queue.size(),
+			"entrances": model.boundary_entries().size(), "position": [actor.x, actor.z],
+			"anchor_px": _pair(art.iso(actor.x, actor.z))})
+		frames.append(frame)
+		if frames.size() == stages.size():
+			break
+		if index == 1:
+			model.begin_decoration_session()
+			if not model.store_item(plant):
+				return false
+			model.finish_decoration_session()
+			game._rebuild_furniture()
+	if frames.size() != stages.size() or game.save_requests != 0 or model.served != 0:
+		return false
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 472, "simulation_hz": 16, "frames": frames}, "  "))
 	file.close()
 	return true

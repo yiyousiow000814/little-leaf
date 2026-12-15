@@ -102,12 +102,14 @@ PICK_BLOBS = SLOT_BLOBS | {
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
-CUE_REVISION = "c6af287b2cc0c7572ad168d130484be90aefef8b"
+CUE_REVISION = "c188ef26a470432986f56fcf9978d073d1ad1f98"
 CUE_PRESENTER = RENDERING + "guest_cue_presenter.gd"
 CUE_DIRECTORY = "game/assets/ui/guest_cues/"
 CUE_PATH_FINGERPRINT = "a79e08515496d58b4028915011bf648d0824079348cb784356fb010bd6f627a2"
 CUE_BLOBS = {
-    CUE_PRESENTER: "8d4f3d0ccbb2808a016138dc628e52d74cc29364",
+    CUE_PRESENTER: "279fd6979f5b4f2cfae62021a23e466eb509558b",
+    CUE_DIRECTORY + "passage_blocked.svg": "3a682f853b78954391ef8a0db621b84f2d70ca20",
+    CUE_DIRECTORY + "passage_blocked.svg.import": "0b7656aa672fb4daaab3e6e8f9ab068ae7ae3dca",
     CUE_DIRECTORY + "meal_delay_notice.svg": "083400c2737f36045903561f1273aeb2de6dc834",
     CUE_DIRECTORY + "meal_delay_notice.svg.import": "d7abf1075442fde483f630eafbb1e4f4892d2b6b",
     CUE_DIRECTORY + "meal_abandoned.svg": "3b280de4fddfa73c6caf3a10a74e610135cfb083",
@@ -295,7 +297,12 @@ def _add_variants(texts, issues, register):
     if CUE_PRESENTER in texts:
         source = texts[CUE_PRESENTER]
         painter = _procedure(source, "bubble")
-        for cue in ("meal_delay_notice", "meal_abandoned"):
+        street = _procedure(source, "_draw_street_people")
+        for cue in ("meal_delay_notice", "meal_abandoned", "passage_blocked"):
+            if cue == "passage_blocked" and ("game.model.blocked_queue_head()" not in street
+                                             or '_draw_world_bubble(anchor, "passage_blocked")' not in street):
+                issues.append(f"{CUE_PRESENTER}: missing blocked guest binding")
+                continue
             texture = CUE_DIRECTORY + cue + ".svg"
             binding = f'"{cue}": preload("res://assets/ui/guest_cues/{cue}.svg")'
             if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:

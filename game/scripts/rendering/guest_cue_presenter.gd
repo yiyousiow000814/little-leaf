@@ -3,6 +3,7 @@ extends "res://scripts/rendering/illustrated_cafe.gd"
 ## World-only guest cues. Each SVG contains the entire bubble including its tail.
 ## Keep the owner's existing anchor, upright transform, depth and retained slot.
 const CUES := {
+	"passage_blocked": preload("res://assets/ui/guest_cues/passage_blocked.svg"),
 	"meal_delay_notice": preload("res://assets/ui/guest_cues/meal_delay_notice.svg"),
 	"meal_abandoned": preload("res://assets/ui/guest_cues/meal_abandoned.svg"),
 }
@@ -14,3 +15,37 @@ func bubble(p: Vector2, words: String) -> void:
 		return
 	art_draw_texture_rect_region(cue, Rect2(p - Vector2(24, 16), Vector2(32, 32)),
 		Rect2(Vector2.ZERO, cue.get_size()), col(Color.WHITE))
+
+
+func _draw_street_people(show_service: bool, scenery_trees: Array = []):
+	super._draw_street_people(show_service, scenery_trees)
+	if not show_service:
+		return
+	var visitor = game.model.blocked_queue_head()
+	if visitor == null:
+		return
+	# A single status in the street layer, before the shell is drawn.
+	var ground := Vector2(visitor.x, visitor.z)
+	if not StreetPedestrians.screen_bounds(ground, origin, tile).intersects(render_view_rect()):
+		return
+	var key := "guest_%s" % visitor.id
+	var pose: Dictionary = motion.sample(key)
+	var moving := float(pose.blend) > .02
+	var heading: Vector2 = pose.heading if moving else visitor.heading
+	var facing: Dictionary = character_facings.get(key, {})
+	pose.mirror = facing.get("mirror", -1.0 if heading.x - heading.y < -.01 else 1.0)
+	pose.view_back = facing.get("back", heading.x + heading.y < 0)
+	character_appearance.apply_actor(visitor, pose)
+	var anchor := _character_bubble_anchor(int(visitor.id), false, moving, pose)
+	# Public arrivals always queue west of the cafe, from either end of
+	# the street. Aim the upright tail at the outer ear, not the doorway.
+	# At the same screen x the west wall is equally far along both axes.
+	var world_scale: float = ui_scale * zoom * (1.55 if game.wall_detail else 1.0)
+	var foot := iso(ground.x, ground.y)
+	var west := float(WallGeometry.PLACEMENT.visual_back)
+	var rim := iso(west, ground.y + west - ground.x, WallGeometry.HEIGHT_PIXELS.full)
+	anchor.x -= 32.0
+	anchor.y = minf(anchor.y - 12.0, (rim.y - foot.y) / world_scale - 12.0)
+	art_transform(foot, 0, Vector2.ONE * world_scale)
+	_draw_world_bubble(anchor, "passage_blocked")
+	art_transform(Vector2.ZERO)

@@ -8,14 +8,26 @@ class TestMain extends "res://scripts/main.gd":
 class StreetDrawGame extends Node:
  var model
  var wall_detail=false
-class StreetDrawProbe extends "res://scripts/rendering/illustrated_cafe.gd":
+class StreetDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
  var drawn_ids=[]
  var bubbles=[]
+ var cues=[]
+ var origin_seen=Vector2.ZERO
+ var scale_seen=Vector2.ONE
+ var owner_anchor=Vector2.ZERO
+ func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef")->Vector2:
+  owner_anchor=super._character_bubble_anchor(id,staff,moving,pose,role)
+  return owner_anchor
  func _ready():set_process(false)
  func _draw():pass
- func art_transform(_offset:Vector2,_rotation:float=0.0,_scale:Vector2=Vector2.ONE):pass
+ func art_transform(offset:Vector2,_rotation:float=0.0,world_scale:Vector2=Vector2.ONE):
+  origin_seen=offset;scale_seen=world_scale
  func character(_p:Vector2,id:int,_staff=false,_moving=false,_seated=false,_action="idle",_progress=0.0,_reach=Vector2(18,-28),_look=Vector2(1,0),_payload="none",_tool="none",_pose={},_role="chef"):drawn_ids.append(id)
- func bubble(_p:Vector2,words:String):bubbles.append(words)
+ func bubble(p:Vector2,words:String):
+  bubbles.append(words)
+  if words=="passage_blocked":super.bubble(p,words)
+ func art_draw_texture_rect_region(tex:Texture2D,rect:Rect2,_region:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip:bool=true):
+  cues.append([tex.resource_path,origin_seen,scale_seen,rect])
 var checks=0
 var failures=[]
 var roundtrips=0
@@ -45,6 +57,82 @@ func full_room():
  return model
 func queue_step(model,seconds:float):
  for frame in range(ceili(seconds/.1)):Queue.advance(model,.1)
+func behind_front_wall(art,m,p:Vector2)->bool:
+ for wall in m.built_walls:
+  if wall.axis!="z" or wall.x!=0:continue
+  var ends=m.WallGeometry.endpoints(wall)
+  var a=ends[0]+m.WallGeometry.visual_back(wall)
+  var b=ends[1]+m.WallGeometry.visual_back(wall)
+  var h=m.WallGeometry.HEIGHT_PIXELS[wall.height]
+  if Geometry2D.is_point_in_polygon(p,PackedVector2Array([art.iso(a.x,a.y),art.iso(b.x,b.y),art.iso(b.x,b.y,h),art.iso(a.x,a.y,h)])):
+   return true
+ return false
+func check_blocked_entry():
+ var previous_size=root.size;root.size=Vector2i(1360,880)
+ var game=StreetDrawGame.new()
+ var art=StreetDrawProbe.new();art.game=game;art.origin=Vector2(750,200);art.tile=Vector2(30,15)
+ root.add_child(art)
+ for label in ["threshold","interior","no seats","closed","timeout"]:
+  var m=Model.new();preload("res://scripts/minimal_start.gd").apply(m);game.model=m
+  m.begin_decoration_session()
+  var id=m._next_item_id
+  if label=="no seats":
+   check(m.store_item(6),"store the only set")
+  elif label=="interior":
+   for cell in [Vector2i(2,4),Vector2i(4,4),Vector2i(3,5)]:
+    check(m.place("plant",cell.x,cell.y),"block a real chair approach")
+   check(not m.boundary_entries().is_empty(),"interior blockage leaves the entrance open")
+  else:
+   check(m.place("plant",0,5) and m.boundary_entries().is_empty(),"Decorate can occupy the sole entrance")
+  m.finish_decoration_session()
+  m.tick(16.0)
+  check(m.outside_queue.size()==Queue.CAPACITY and m.blocked_queue_head()==null,"no cue on the incoming street walk")
+  m.tick(50.0)
+  var first=m.outside_queue.front()
+  if label=="no seats":
+   check(first.waiting and m.blocked_queue_head()==null,"a missing seat is not a blocked route")
+   continue
+  check(first.waiting and is_same(first,m.blocked_queue_head()),"first actual settled failure owns the cue: "+label)
+  if label=="closed":
+   m.set_operating_open(false)
+   check(m.blocked_queue_head()==null and first.phase=="outside_return","closing clears the cue on turnaway")
+  elif label=="timeout":
+   m.tick(60.0);m.tick(22.0)
+   check(first.phase=="outside_return" and not is_same(first,m.blocked_queue_head()),"the old owner loses the cue on natural timeout")
+   var next=m.blocked_queue_head()
+   check(next!=null and next.origin_z*first.origin_z<0,"only the next settled guest from the other end now owns the failure")
+   if next!=null:
+    art.cues.clear();art._draw_street_people(true)
+    check(art.cues.size()==1 and art.cues[0][1]==art.iso(next.x,next.z),"the next tail follows the new guest, not the old location")
+  elif label=="threshold":
+   var before=encoded(m.outside_queue)
+   for detail in [false,true]:
+    game.wall_detail=detail
+    art.tile=Vector2(39,19.5)*(1.55 if detail else 1.0)
+    art.drawn_ids.clear();art.bubbles.clear();art.cues.clear();art._draw_street_people(true)
+    check(art.drawn_ids.count(int(first.id))==1 and art.bubbles==["passage_blocked"] and art.cues.size()==1,"one blocked guest, not a bubble per waiting guest")
+    if not art.cues.is_empty():
+     var cue=art.cues.front()
+     check(cue[0]=="res://assets/ui/guest_cues/passage_blocked.svg" and cue[1]==art.iso(first.x,first.z) and cue[2]==Vector2.ONE*(1.55 if detail else 1.0) and cue[3].size==Vector2(32,32),"the existing upright bubble sits on the guest, not the door")
+     var tip=cue[3].position+Vector2(14,45)*(32.0/48.0)
+     var crown=art.owner_anchor+Vector2(-32,7)
+     check(tip.x<crown.x and tip.x>crown.x-16 and tip.y<crown.y and tip.y>crown.y-18,"tail aims at the street-side ear")
+     # The farthest opaque corner of the upright 32px frame must clear
+     # the real foreground cap. The former right-ear position did not.
+     var corner=Vector2(26.25,23.5)
+     var old=cue[1]+(art.owner_anchor-Vector2(24,16)+corner)*cue[2]
+     var now=cue[1]+(cue[3].position+corner)*cue[2]
+     check(behind_front_wall(art,m,old) and not behind_front_wall(art,m,now),"opaque frame corner clears the foreground west wall")
+   art.bubbles.clear();art.cues.clear();art._draw_street_people(false)
+   check(art.bubbles.is_empty() and art.cues.is_empty() and same(before,encoded(m.outside_queue)),"hidden service has no cue or queue mutation")
+   m.begin_decoration_session()
+   check(m.store_item(id),"move the blocking Plant into Storage")
+   m.finish_decoration_session()
+   check(m.blocked_queue_head()==null,"layout change immediately invalidates the old reason")
+   m.tick(.1)
+   check(m.customers.size()==1 and m.customers[0].id==first.id and m.blocked_queue_head()==null,"unblocked head enters next tick without a residual symbol")
+ art.free();game.free();root.size=previous_size
+
 func check_queue_drawing(model):
  # Exercise the actual exterior draw path without drawing pixels or loading a
  # player profile. Removing a bubble must not hide its waiting customer.
@@ -60,7 +148,7 @@ func check_queue_drawing(model):
    art.drawn_ids.clear();art.bubbles.clear();art._draw_street_people(true)
    for visitor in model.outside_queue:
     check(art.drawn_ids.count(int(visitor.id))==1,"outside waiting visitor remains drawn exactly once")
-   check(art.bubbles.is_empty(),"outside queue never draws overhead waiting bubbles, including repeated/detail draws")
+   check(art.bubbles.is_empty(),"a full room never draws overhead waiting bubbles, including repeated/detail draws")
  var visible_ids=art.drawn_ids.duplicate()
  art.drawn_ids.clear();art.bubbles.clear();art._draw_street_people(false)
  check(not model.outside_queue.any(func(v):return art.drawn_ids.has(int(v.id))),"hidden service still suppresses exterior customer bodies")
@@ -165,6 +253,7 @@ func run_paid_confirm_queue_fixture():
  game.queue_free();await process_frame;await process_frame
 func run():
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
+ check_blocked_entry()
  var model=full_room();var wallet=model.coins;var earned=model.total_earned;var served=model.served
  var ids=model.outside_queue.map(func(v):return v.id)
  var before_count=model._next_customer_id
