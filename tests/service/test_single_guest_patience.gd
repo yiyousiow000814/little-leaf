@@ -80,6 +80,57 @@ func held_ready(r:Dictionary)->Dictionary:
  r.meal_pass_id=int(item("counter").id);r.plate_owner="staff";r.plate_staff_index=game.staff_states.find(waiter);r.plate_target_id=-1
  place_worker_at_target(waiter,game.model.get_item(int(guest.table_id)))
  return waiter
+func check_exit_stride(abandoned:bool):
+ var r=reset();var guest=r.guest
+ if abandoned:
+  r.meal_wait_seconds=120.0;game._resolve_meal_deadlines()
+ else:
+  guest.paid=true;game.model._begin_departure(guest)
+ check(not Model.angry_departure(guest) and guest.dismounting,"no brisk step while still in the chair")
+ # Cross from chair to walking within one model slice. Never apply the boost retroactively.
+ var crossing=guest.duplicate(true)
+ var landing:Vector2=guest.route[0]
+ var start=landing.move_toward(Vector2(guest.x,guest.z),.01)
+ crossing.x=start.x;crossing.z=start.y;crossing.dismount_progress=.99;crossing.waiting=false
+ game.model._advance_walk(crossing,.05)
+ var after=Vector2(crossing.x,crossing.z)
+ check(not crossing.dismounting and absf(after.distance_to(landing)-(.078 if abandoned else .065))<.00001,"only the remaining slice changes pace")
+ check(Model.angry_departure(crossing)==abandoned,"only unpaid meal abandonment can trigger a brisk exit")
+ if abandoned:
+  for field in ["paid","withdrawn","waiting","departure_blocked","seated","exterior_exit"]:
+   var other=crossing.duplicate();other[field]=true
+   check(not Model.angry_departure(other),"no brisk exit with "+field)
+ # Use exactly the same clear interior stretch for both walks, excluding the chair and turns.
+ var walk=crossing.duplicate(true)
+ var a=Vector2(4.5,5.5);var b=Vector2(1.5,5.5)
+ check(not game.model.segment_blocked(a,b),"three-cell reference segment is clear")
+ walk.x=a.x;walk.z=a.y;walk.route_index=0;walk.route.assign([b,Vector2(.5,5.5)])
+ var ticks=0
+ while walk.x>b.x+.00005 and ticks<132:
+  game.model._advance_walk(walk,1.0/60);ticks+=1
+ check(ticks==(100 if abandoned else 120) and Vector2(walk.x,walk.z).distance_to(b)<.00005,"three cells: 100 abandoned vs 120 ordinary ticks")
+ # Now walk the untouched route, including all turns and the actual pavement observer.
+ var person=int(guest.id);var finish:Vector2=guest.route[-1]
+ var street=preload("res://scripts/world/street_pedestrians.gd").new()
+ var taper=0;var previous=1.8;var monotone=true
+ var dt=1.0/60
+ for step in 1200:
+  var before=Vector2(guest.x,guest.z)
+  game.model.tick(dt)
+  street.observe_customers(game.model.customers,dt,Model.WALK_SPEED)
+  if guest.phase!="leaving":break
+  if before.x<0.0 and not guest.exterior_exit:
+   var speed=before.distance_to(Vector2(guest.x,guest.z))/dt
+   monotone=monotone and speed<=previous+.0001 and speed>=1.4999
+   if speed>1.5001 and speed<1.7999:taper+=1
+   previous=speed
+ check(monotone and (taper>10 if abandoned else taper==0) and previous<1.51,"ease to normal only after the threshold")
+ check(street.departures.size()==1 and street.departures.has(person),"street continues this departing guest exactly once")
+ if street.departures.has(person):
+  var pedestrian=street.departures[person]
+  check(pedestrian.position==finish,"no position jump at the handoff")
+  street.advance(dt)
+  check(absf(pedestrian.position.distance_to(finish)/dt-1.5)<.0001,"street keeps the normal pace")
 func run():
  root.size=Vector2i(1360,880)
  game=GeneratedMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.web_save=game.WebSave.new(game)
@@ -125,6 +176,7 @@ func run():
  # Same-frame actual cooking completion wins over120; unfinished cooking loses.
  r=reset();var chef=cooking(r,.01);r.meal_wait_seconds=119.99
  game.save_writes_suppressed=false;game.paused=false;game.save_timer=4.99;game._process(.01);game.paused=true;game.save_writes_suppressed=true
+ check(r.guest.seated and not Model.angry_departure(r.guest),"prepared meal at 120 keeps its guest seated, not exiting")
  check(not r.guest.meal_abandoned and chef.job_kind=="" and r.plate_owner=="station" and game._meal_prepared(r),"cooking completion in the deadline frame wins")
  check(game._guest_bubble_symbol(r.guest)=="angry","finished cooking does not clear anger before handoff")
  check(game.observed_saves.size()==1 and not game.observed_saves[-1].guest.meal_abandoned and game.observed_saves[-1].service.records[0].plate_owner=="station","five-second autosave observes completed cooking before deadline resolution")
@@ -213,6 +265,7 @@ func run():
  r=reset();r.meal_wait_seconds=120.0;game._resolve_meal_deadlines();guest=r.guest
  var route=guest.route.duplicate();var landing=guest.egress_cell
  guest.route=[];guest.route_index=0;guest.departure_blocked=true;guest.egress_cell=Vector2i(-100,-100);guest.duration=0.0
+ check(not Model.angry_departure(guest),"a blocked departure is not a brisk walk")
  roundtrip("blocked departure snapshot")
  r=record();guest=r.guest;var at=Vector2(guest.x,guest.z)
  game._tick_live_service(.01)
@@ -249,6 +302,7 @@ func run():
  var prepared=good.duplicate(true);prepared.records[0].meal_ready=true;check(not valid(prepared).ok,"abandoned snapshot cannot retain prepared-food authority")
  var claimed=good.duplicate(true);claimed.records[0].pass_reserved=true;check(not valid(claimed).ok,"abandoned snapshot cannot retain pass reservation")
  check(game._service_save_snapshot()==good,"failed validation cannot alter live deadline state")
+ check_exit_stride(false);check_exit_stride(true)
  print("SINGLE_GUEST_PATIENCE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"travel_seconds":travel_ticks*.05,"policy":"70 angry /120 unfinished departure"}))
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
