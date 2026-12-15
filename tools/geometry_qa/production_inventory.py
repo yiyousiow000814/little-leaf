@@ -102,12 +102,12 @@ PICK_BLOBS = SLOT_BLOBS | {
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
-CUE_REVISION = "c406f049108b3490fc9df74ea99da92e1d9df7fd"
+CUE_REVISION = "c188ef26a470432986f56fcf9978d073d1ad1f98"
 CUE_PRESENTER = RENDERING + "guest_cue_presenter.gd"
 CUE_DIRECTORY = "game/assets/ui/guest_cues/"
 CUE_PATH_FINGERPRINT = "a79e08515496d58b4028915011bf648d0824079348cb784356fb010bd6f627a2"
 CUE_BLOBS = {
-    CUE_PRESENTER: "42c99d9235982a5303fd95f3d748571d5557a402",
+    CUE_PRESENTER: "279fd6979f5b4f2cfae62021a23e466eb509558b",
     CUE_DIRECTORY + "passage_blocked.svg": "3a682f853b78954391ef8a0db621b84f2d70ca20",
     CUE_DIRECTORY + "passage_blocked.svg.import": "0b7656aa672fb4daaab3e6e8f9ab068ae7ae3dca",
     CUE_DIRECTORY + "meal_delay_notice.svg": "083400c2737f36045903561f1273aeb2de6dc834",
