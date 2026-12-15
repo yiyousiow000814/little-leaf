@@ -4,7 +4,7 @@
 
 ## Read this first
 
-- **[人物、动作与场景音乐](#living-cafe)** · [厨具 Class 与菜品](#recipe-path) · [餐具变化](#dishware) · [菜园位置](#first-garden)
+- **[人物、动作与场景音乐](#living-cafe)** · [商品定价 Class](#pricing-class) · [厨具与菜品](#recipe-path) · [餐具变化](#dishware) · [菜园位置](#first-garden)
 - **[实物与衣橱设计册](#art-catalog)** · [起步店](#art-starter) · [岗位制服](#art-uniform) · [顾客穿搭](#art-closet) · [食物与餐具](#art-food) · [逐版物件](#art-packs) · [节庆与旅行](#art-season)
 - **[逐版开发清单](#solo-checklist)** · [0.2.0](#solo-pack-1) · [0.3.0](#solo-pack-2) · [0.4.0](#solo-pack-3) · [0.5.0](#solo-pack-4) · [0.6.0](#solo-pack-5) · [0.7.0](#solo-pack-6) · [0.8.0](#solo-pack-7) · [远期五轮](#solo-pack-8)
 - **[单人开发顺序 · 每次选一个小版本](#solo-roadmap)**
@@ -96,13 +96,13 @@
 
 ## 当前状态与验收范围
 
-**已确认的设计边界。** 厨具只按 Class 对应可做的菜品，无等级链。餐桌不设任何装饰，收桌后保持空桌。下文旧版本的设备数值和美术试验仅作历史记录。
+**已确认的设计边界。** 商品按 Class 定价。厨具能制作哪些菜由实际烹饪功能决定，无炉灶升级链。餐桌不设任何装饰，收桌后保持空桌。下文旧版本的设备数值和美术试验仅作历史记录。
 
 - **渲染与性能** · [#584](https://github.com/yiyousiow000814/little-leaf/pull/584) 已合入默认关闭的地形分块。[#587](https://github.com/yiyousiow000814/little-leaf/pull/587) 已合入共享图集与透明度采样。[#590](https://github.com/yiyousiow000814/little-leaf/pull/590) 按方向和服装选择同步动画帧。[#557](https://github.com/yiyousiow000814/little-leaf/pull/557) 继续集成前景，默认渲染方式未变。
 
 - **Foundation / Geometry** · [#554](https://github.com/yiyousiow000814/little-leaf/pull/554) 与 [#555](https://github.com/yiyousiow000814/little-leaf/pull/555) 已合入主线，分别覆盖图集绘制和跨重启所有权验证。[#558](https://github.com/yiyousiow000814/little-leaf/pull/558) 提供[尺寸基准、原画校准与离线交付约定](art-audio/master-geometry.md)。[#560](https://github.com/yiyousiow000814/little-leaf/pull/560) 落实已确认的方桌 1 × 1 格桌面与配套座椅校准。[#564](https://github.com/yiyousiow000814/little-leaf/pull/564) 扩展离线资产清单、绘制顺序和原始透明度校验。[#565](https://github.com/yiyousiow000814/little-leaf/pull/565) 提供地形拼接、显示透明度和员工连续轨迹检测。[#566](https://github.com/yiyousiow000814/little-leaf/pull/566) 提供原画部件离线导出与回放。[#567](https://github.com/yiyousiow000814/little-leaf/pull/567) 导出共享墙面顶点、门窗与场景部件。[离线部件导出](art-audio/master-geometry.md)支持单独补齐缺失的上衣、围裙与后视尾部。其他新比例仍待确认，完整几何验收、运行时切换与发布均未完成。
 
-- **ECO01–ECO10** · [#537](https://github.com/yiyousiow000814/little-leaf/issues/537) tracks [draft PR #539](https://github.com/yiyousiow000814/little-leaf/pull/539) and [offline calibration](development/economy-qualification.md). [Draft PR #544](https://github.com/yiyousiow000814/little-leaf/pull/544) adds [offline product classification and pricing](development/product-pricing.md) for ECO01, ECO02 and ECO10. Live prices, progression and save policy remain unchanged pending qualification and owner review.
+- **ECO01–ECO10** · [#537](https://github.com/yiyousiow000814/little-leaf/issues/537) tracks [merged PR #539](https://github.com/yiyousiow000814/little-leaf/pull/539) and [offline calibration](development/economy-qualification.md). [Merged PR #544](https://github.com/yiyousiow000814/little-leaf/pull/544) adds [offline product classification and pricing](development/product-pricing.md) for ECO01, ECO02 and ECO10. Live prices, progression and save policy remain unchanged pending qualification and owner review.
 
 - **0.1.11：**先完成「进店 → 入座 → 做菜 → 上菜 → 清理」的循环。精确行为、已有存档兼容及视觉验收以[批准决策](#approved-011-decisions)和[对应条目](#outcomes-011)为准。
 - **验收口径：**桌面、网页与真机触屏各自验证。GitHub 合并、通过 CI 或生成预览包，都不能替代已发布或实机可玩证明。新状态只引用有明确提交、测试范围或发布记录的证据。
@@ -334,9 +334,27 @@ Little Leaf 从童年玩 Restaurant City 的怀念出发，保留经营自己的
 
 #### 一条条件链避免三重锁
 
-厨具按 Class 区分，每类有明确的可做菜品清单。餐厅等级只引导供应渠道和成长奖励。菜品熟练度独立记录，不能改变厨具类别。
+<a id="pricing-class"></a>
 
-所需研发食材全部掌握后自动学会菜品。有匹配的厨具 Class 才可制作，加入当班菜单才接新单。菜卡分别显示食材缺口、厨具类别与供应状态。无需另买菜谱。旧订单保留接单时的菜品和熟练度。
+#### 商品如何定价 · Class
+
+家具、厨具、装饰和地板等商品共用一套定价分档。先找同一商品系列、同一计价单位的 Basic 基准价 B，再用 Class 检查候选售价。不同系列各有基准价，同档商品不必同价。
+
+| 商品 Class | 相对 B 的候选售价范围 |
+|---|---|
+| T1 Basic | 1 倍 |
+| T2 Standard | 1.5–2 倍 |
+| T3 Advanced | 2.5–4 倍 |
+| T4 Premium | 5–8 倍 |
+| T5 Luxury | 10–20 倍 |
+
+沿用[商品定价评估](development/product-pricing.md)与[评估代码](../tools/qualification/product_pricing.py)。这些区间用于离线审核，具体价格还要核对材料、品质、可比商品和经营预算。未定档的旧款保留待审状态，不按售价倒推档位，不自动改写现价。定价档位本身不给任何玩法加成。
+
+#### 菜品如何开放
+
+商店按[商品定价 Class](#pricing-class)核对售价。菜谱单独列出需要的烹饪功能。餐厅等级只引导供应渠道和成长奖励。菜品熟练度独立记录，不能改变厨具类别。
+
+所需研发食材全部掌握后自动学会菜品。有能完成该工序的厨具 才可制作，加入当班菜单才接新单。菜卡分别显示食材缺口、厨具类别与供应状态。无需另买菜谱。旧订单保留接单时的菜品和熟练度。
 
 起步菜必须免费并永久可用。新手不需要先升等级、再等食材、再存设备费才能开始营业。旧档已买入的设备、土地和家具保留使用权；新增目录门槛不追溯没收已有物品。
 
@@ -485,7 +503,7 @@ Menu 使用独立的全页菜单界面，清楚展示大图、菜名、当前供
 
 首包控制在六种食材：番茄、胡萝卜、米、香草、蘑菇和牛奶。起步菜所需的基础食材预先掌握；新档教程给一份可选择的研发样本，玩家据目标选择下一种食材。第一次研究某食材消耗一份样本并永久掌握；后续样本留作招牌研究。没有额外的「买下这张菜谱」按钮。
 
-先预览一道候选菜「香草蘑菇汤」。现有炉灶所属 Class 可做这道汤。掌握蘑菇和香草后自动学会，缺厨具时保留学习记录。具体步骤见[菜品与厨具对应表](#recipe-path)。
+先预览一道候选菜「香草蘑菇汤」。提案沿用现有炉灶做这道汤。掌握蘑菇和香草后自动学会，缺厨具时保留学习记录。具体步骤见[菜品与厨具对应表](#recipe-path)。
 
 获得样本的主路是自选营业目标：例如成功结算若干单后，从三个明示样本中选一份，至少一份对应玩家固定的菜品目标。首轮门槛可试 4 至 6 单；必须根据整单实测缩放。目标不设现实时间截止，不要求连续登录，也不需要好友。
 
@@ -912,9 +930,9 @@ Shop只表达可购买商品，Storage只表达已拥有但当前没放在店里
 
 #### 0.2.8 有独特工序的专用厨房设备
 
-进入条件：0.2.1 的多格工作面稳定，0.2.0 的菜单差异、收入与食材节奏已被验证，玩家确实想要更多食物选择。候选交付是一组约三道新菜和一个现有流程可承接的专用设备或工序，优先选择能改变空间或服务节奏的内容。新类别按可做的菜区分。
+进入条件：0.2.1 的多格工作面稳定，0.2.0 的菜单差异、收入与食材节奏已被验证，玩家确实想要更多食物选择。候选交付是一组约三道新菜和一个现有流程可承接的专用设备或工序，优先选择能改变空间或服务节奏的内容。新厨具说明能做哪些菜。
 
-每个厨具 Class 以工序、轮廓和对应菜品区分。用锅盖和炉面表现炖煮，用炉门和烤盘表现烘焙。各自标清工作面、取餐面与待取状态。同类外观变化不改菜品权限。先按[对应表](#recipe-path)选一个候选类别和一道菜做完整试玩。
+用工序、轮廓和对应菜品说明厨具用途。用锅盖和炉面表现炖煮，用炉门和烤盘表现烘焙。各自标清工作面、取餐面与待取状态。同类外观变化不改菜品权限。先按[对应表](#recipe-path)选一个候选类别和一道菜做完整试玩。
 
 试玩重点是玩家是否为了新菜单主动改摆法或投资顺序。若只是收藏数字增加，则先调整菜的用途，不继续堆菜。设备买入、工资和食材来源沿用原经济，不加新通用货币；旧菜依然有用途。
 
@@ -1632,11 +1650,11 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 
 ### 翻开 Cookbook · 这道菜在哪做，还缺什么
 
-**已定的厨具规则。** 每个 Class 列出能做的菜，菜卡反向列出可用 Class。两处读取同一份对应关系。Class 之间没有高低、前置购买或速度继承。买第二台同类厨具不会多学一道菜。只有对应类别可以接这道菜的订单。
+**厨具用途与价格分开。** 菜卡显示实际需要的厨具或工序。单独改变商品的定价 Class 不会解锁菜品、加快烹饪或改变熟练度。
 
-**以下为分步试玩提案。** 食材负责学会，厨具负责做出，Menu 决定今天卖什么。拿走最后一台相符厨具时，保留 Cookbook 的学习记录与熟练度，提示暂停接新单。忙碌中的厨具先完成交接再收纳。重新放回即可恢复供应资格，无需重学。暂时排队和店里缺少这个 Class 要显示不同原因。
+**以下为分步试玩提案。** 食材负责学会，厨具负责做出，Menu 决定今天卖什么。拿走最后一台相符厨具时，保留 Cookbook 的学习记录与熟练度，提示暂停接新单。忙碌中的厨具先完成交接再收纳。重新放回即可恢复供应资格，无需重学。暂时排队和店里缺少相应厨具 要显示不同原因。
 
-| 首试版本 | Class 示例（名称待定） | 菜品与研发样本 | 玩家如何验证 |
+| 首试版本 | 厨具或工序示例（待定） | 菜品与研发样本 | 玩家如何验证 |
 |---|---|---|---|
 | 0.1.13 | 现有炉灶 | 青蔬浓汤、香草焖饭、番茄烩饭起步已会 | 先试三选二。把烩饭换成汤，跟完一份旧订单和一份新订单 |
 | 0.1.14 | 同一炉灶 | 香草蘑菇汤需要蘑菇、香草 | 香草已会时只缺蘑菇，拿到后研究一次即可供应 |
@@ -1662,7 +1680,7 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 | Lv.2 | 保留原碗，菌片展开，收勺干净 | 饭丘收边，露出一圈盘底 | 制作动作更利落，原料颜色仍看得清 |
 | Lv.3 | 细青釉边，汤面一笔奶油弧 | 盘沿一道青线，番茄瓣排成扇形 | 菜卡并排预览前后，解锁招牌小牌供柜顶陈列 |
 | 后续 · Lv.4–6 | 保留碗型，先验出餐稳定性，再试烤菇片或香草，Maple 闻香眯眼 | 同盘可选焦脆米粒或嫩叶，客人尝第一口后点头 | 每次只加一个能看见的变化 |
-| Lv.7–8 | 森林浓汤分支保留原汤，另选手绘叶纹碗 | 增加宽边白瓷盘，叶纹只占一角 | 老款可自由换回，分支仍按 Class 核对 |
+| Lv.7–8 | 森林浓汤分支保留原汤，另选手绘叶纹碗 | 增加宽边白瓷盘，叶纹只占一角 | 老款可自由换回，分支单独核对食材和工序 |
 | Lv.9–10 | 出锅前画出叶形奶纹，Daybook 收藏第一碗与今日对照 | 收汁画出弧线，纪念牌刻上菜形 | 纪念牌沿用原记录，避免重复发同一件奖励 |
 
 **验收。** 同机位看出锅、双手捧盘、落桌、吃掉一半、空盘、收走六个时刻。食物逐步减少，碗沿不穿手，尾巴不扫过邻桌。换款后仍能认菜，缩小镜头也能区分满盘和空盘。先做汤，米饭仅作下一轮对照。
@@ -2039,7 +2057,7 @@ Little Leaf 实现依据为 dd48fd9 源码中的 cafe_model、cafe_checkout、ca
 #### 0.2.8 · 专用设备
 
 - [ ] 选一个现有厨房能承接的新工序和一道菜。
-- [ ] 展示厨具 Class 与菜品对应关系，完成制作、取餐与交付。
+- [ ] 展示厨具功能与菜品对应关系，验证改价不改变可做的菜，完成制作、取餐与交付。
 - [ ] 再逐道测试同组候选菜，移走设备观察已接订单。
 - [ ] **试玩确认**　玩家看出新工序的价值，基础菜照常供应；首轮不铺开全部设备。
 
