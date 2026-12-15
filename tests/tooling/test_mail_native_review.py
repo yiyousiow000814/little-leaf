@@ -65,9 +65,12 @@ class MailNativeReviewTests(unittest.TestCase):
         # Toolbar Help 2348, Support Mail 17/75/149, tutorial 355; headless, not new visuals.
         # Merged native summary SHA256 2da0d567c65383e06dbcd01ba3f6c21ec4a4b935c503e231ce80f8448335e139.
         # Prior compact UI SHA256 b0de30b0a19a47ead53003cc297d60a8af6e845dfdafc4f6a447483c3fc102e5.
+        # #577 Decorate hit ownership: 744885473b5d3a7f52c9e9f3938abc03d922be95.
+        # Godot 4.6.3 headless: Toolbar Help 2348, Mail 17/75/149, tutorial 357.
+        # Prior compact UI SHA256 a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8.
         # The original Mail capture remains pinned below.
         current_layout = {
-            "game/scripts/ui/cafe_compact_ui.gd": "a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8",
+            "game/scripts/ui/cafe_compact_ui.gd": "806d9ea9cc509e6df4a3d4f3552b5e423cf138d15f6111142bbcb6db919d20e1",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
         }
