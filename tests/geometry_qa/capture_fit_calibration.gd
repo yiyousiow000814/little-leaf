@@ -188,6 +188,14 @@ func run() -> void:
 		push_error("Could not capture the natural single-stove handoff")
 		quit(1)
 		return
+	seed(611)
+	var arrival := GeneratedMain.new()
+	var arrival_ok := await _seat_approach(arrival, output, revision)
+	await _dispose_game(arrival)
+	if not arrival_ok:
+		push_error("Could not keep the approaching diner on the original chair leg")
+		quit(1)
+		return
 	quit()
 
 
@@ -852,5 +860,96 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 		"engine": Engine.get_version_info().string, "display": DisplayServer.get_name(),
 		"adapter": RenderingServer.get_video_adapter_name(), "viewport": [root.size.x, root.size.y],
 		"seed": 540, "completion": game.completion, "payments": payments, "frames": frames}, "  ", true, true))
+	file.close()
+	return true
+
+
+func _seat_approach(game: GeneratedMain, output: String, revision: String) -> bool:
+	var folder := output.path_join("seat-approach")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var model = game.model
+	if game.save_recovery_blocked or not game.save_writes_suppressed or game.editing or game.paused:
+		return false
+	var guest := {}
+	for tick in 300:
+		game._process(.1)
+		if model.customers.size() != 1:
+			continue
+		var diner: Dictionary = model.customers[0]
+		if diner.phase == "arriving" and not diner.route.is_empty() and diner.route_index == diner.route.size() - 1:
+			art._process(.1)
+			if Vector2(diner.x, diner.z).distance_to(diner.route[-1]) < .25:
+				guest = diner.duplicate(true)
+				break
+	if guest.is_empty():
+		return false
+	var cell := Vector2i(7, 6)
+	var plant_id: int = model._next_item_id
+	var balance: int = model.coins
+	var saves := game.save_requests
+	var events := []
+	var frames := []
+	for stage in ["before", "applied", "seated"]:
+		if stage == "applied":
+			_click(events, game.edit_button)
+			if not game.editing:
+				return false
+			await game.compact_ui.tray_tween.finished
+			_click(events, game.category_buttons.Decor)
+			await process_frame
+			await process_frame
+			_click(events, game.catalog_cards.plant)
+			var point: Vector2 = art.iso(cell.x + .5, cell.y + .5)
+			if game.selected_kind != "plant" or game._floor_cell(point) != cell or game.interaction._over_ui(point):
+				return false
+			for action in ["move", "down", "up"]:
+				_pointer(events, point, action)
+			_click(events, game.edit_button)
+			if game.editing:
+				return false
+			await game.compact_ui.tray_tween.finished
+			var plant: Dictionary = model.get_item(plant_id)
+			if (plant.get("kind") != "plant" or Vector2i(plant.x, plant.z) != cell
+					or model.coins != balance - plant.paid_cost or game.save_requests != saves + 1):
+				return false
+		elif stage == "seated":
+			# Let the first seated pose settle without skipping the remaining approach.
+			for tick in 5:
+				game._process(.1)
+				art._process(.1)
+		if model.customers.size() != 1 or not is_equal_approx(art.zoom, 1.0):
+			return false
+		var current: Dictionary = model.customers[0]
+		var pos := Vector2(current.x, current.z)
+		var anchor: Vector2 = art._render_position("guest_%s" % current.id, pos)
+		var seated: float = art.seat_blends.get(int(current.id), 0.0)
+		if current.id != guest.id or current.table_id != guest.table_id or current.chair_id != guest.chair_id:
+			return false
+		if stage == "seated":
+			if not current.seated or current.phase != "ordering" or pos != guest.route[-1] or seated < .99:
+				return false
+		elif (current.phase != "arriving" or pos != Vector2(guest.x, guest.z) or current.route != guest.route
+				or current.route_index != guest.route_index or current.elapsed != guest.elapsed):
+			return false
+		var frame := await _pickup_frame(folder.path_join(stage + ".png"), true, art, -1)
+		if frame.is_empty() or (not frames.is_empty() and frame.draw <= frames[-1].draw):
+			return false
+		frame.merge({"stage": stage, "id": current.id, "chair": current.chair_id,
+			"position": _pair(pos), "seat": seated, "guest_px": _pair(art.iso(anchor.x, anchor.y)), "coins": model.coins})
+		frames.append(frame)
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null or frames[0].guest_px != frames[1].guest_px:
+		return false
+	file.store_string(JSON.stringify({"source_revision": revision, "fixture_sha256": FileAccess.get_sha256(FIXTURE),
+		"display": DisplayServer.get_name(), "zoom": art.zoom, "seed": 611, "player_save_used": false,
+		"events": events, "frames": frames}, "  ", true, true))
 	file.close()
 	return true
