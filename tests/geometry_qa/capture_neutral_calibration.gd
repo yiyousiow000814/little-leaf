@@ -275,6 +275,14 @@ func run() -> void:
 		push_error("Could not capture the obstructed arrival")
 		quit(1)
 		return
+	seed(620)
+	var builder := GeneratedMain.new()
+	captured = await _wall_stroke_review(builder, output, revision)
+	await _dispose_game(builder)
+	if not captured:
+		push_error("Could not verify a wall stroke across a working cleaner")
+		quit(1)
+		return
 	quit()
 
 
@@ -1025,3 +1033,112 @@ func _passage_review(game, output: String, revision: String) -> bool:
 		"zoom": art.zoom, "seed": 472, "simulation_hz": 16, "frames": frames}, "  "))
 	file.close()
 	return true
+
+
+# A real floor job freezes across the first edge. Reconciliation belongs to Apply.
+func _wall_stroke_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var model = game.model
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("wall-stroke")
+	if (not game.save_writes_suppressed or game.save_recovery_blocked or game.editing
+			or DirAccess.make_dir_absolute(folder) != OK):
+		return false
+	game._place_fresh_staff_at_posts()
+	model.first_guest_pending = false
+	model.operating_open = false
+	var job: int = game.floor_tasks.spawn(Vector2i(4, 6), "crumbs")
+	var worker: Dictionary = game.staff_states.filter(func(c): return c.role == "cleaner")[0]
+	for tick in 30:
+		game._tick_live_service(0.1)
+		game._animate_staff(0.1)
+		if worker.pos.x < 10.0:
+			break
+	var crossing: Vector2 = worker.pos
+	if job <= 0 or crossing.distance_to(Vector2(10.0, 5.5)) > 0.1:
+		return false
+	game.paused = true
+	game._update_ui()
+	var ui = game.compact_ui
+	var build = game.build_tools
+	var shop = ui.shop_ui
+	var wallet: int = model.coins
+	var price: int = 2 * model.wall_price("full")
+	var frames := []
+	for decision in ["cancel", "apply"]:
+		await _tap(game, game.edit_button.get_global_rect().get_center())
+		shop.category_scroll.ensure_control_visible(game.category_buttons.Build)
+		await process_frame
+		await _tap(game, game.category_buttons.Build.get_global_rect().get_center())
+		await _tap(game, build.tool_buttons.full.get_global_rect().get_center())
+		var card: Button = shop.wall_cards["wall:full:sage_panels"]
+		ui.build_scroll.ensure_control_visible(card)
+		await process_frame
+		await _tap(game, card.get_global_rect().get_center())
+		if not game.editing or build.mode != "full" or build.material != "sage_panels":
+			return false
+		game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(10.0, 5.5))
+		var start: Vector2 = art.iso(10.0, 5.5)
+		var end: Vector2 = art.iso(10.0, 6.5)
+		if game.interaction._over_ui(start) or game.interaction._over_ui(end):
+			return false
+		for step in ["before", "drag", "release", decision]:
+			if step == "drag":
+				_wall_motion(start, false)
+				_wall_button(start, true)
+				await process_frame
+				_wall_motion(end, true)
+				var quote: Dictionary = build.paint_stroke.receipt
+				if not build.paint_stroke.active or not quote.get("ok", false) or quote.count != 2 or quote.net != price:
+					return false
+			elif step == "release":
+				_wall_button(end, false)
+			elif step == decision:
+				var target: Button = ui.hud.edit_cancel if decision == "cancel" else game.edit_button
+				await _tap(game, target.get_global_rect().get_center())
+			var bought: bool = step in ["release", "apply"]
+			var cleaners: Array = game.staff_states.filter(func(c): return c.role == "cleaner")
+			var expected := Vector2(9.5, 5.5) if step == "apply" else crossing
+			if (cleaners.size() != 1 or cleaners[0].job_kind != "floor" or cleaners[0].job_mess_id != job
+					or not expected.is_equal_approx(cleaners[0].pos) or game.editing != (step != decision)
+					or model.coins != wallet - (price if bought else 0) or game.save_requests != (1 if step == "apply" else 0)
+					or model.get_wall("z:10:5").is_empty() == bought or model.get_wall("z:10:6").is_empty() == bought):
+				return false
+			if decision == "apply" and step != "apply":
+				continue
+			var frame := await _store_frame(game, folder.path_join(step + ".png"))
+			if frame.is_empty() or not is_equal_approx(art.zoom, 1.0):
+				return false
+			frame.merge({"stage": step, "from": _pair(start), "to": _pair(end), "coins": model.coins,
+				"job": job, "position": _pair(cleaners[0].pos), "walls": 2 if bought else 0, "editing": game.editing})
+			frames.append(frame)
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 620, "price": price, "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+func _wall_motion(point: Vector2, held: bool) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	root.push_input(motion, true)
+
+
+func _wall_button(point: Vector2, pressed: bool) -> void:
+	var button := InputEventMouseButton.new()
+	button.position = point
+	button.global_position = point
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.pressed = pressed
+	button.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	root.push_input(button, true)
