@@ -1718,11 +1718,11 @@ func _admit_queued_visitor(visitor:Dictionary)->bool:
 	# or this FIFO request changes. Queue movement/wait timers still tick.
 	navigation_cells()
 	_blocked_visitor_id = -1
-	var admitted=_try_admit_queued_visitor(visitor, true)
+	var admitted=_try_admit_queued_visitor(visitor)
 	if admitted:_admission_signature=[]
 	return admitted
 
-func _try_admit_queued_visitor(visitor:Dictionary, from_queue:bool=false)->bool:
+func _try_admit_queued_visitor(visitor:Dictionary)->bool:
 	if not operating_open or customers.filter(func(g):return g.phase=="arriving").size()>=MAX_ARRIVING:return false
 	var used_tables={};var used_chairs={}
 	for guest in customers:
@@ -1752,7 +1752,7 @@ func _try_admit_queued_visitor(visitor:Dictionary, from_queue:bool=false)->bool:
 		return true
 	# A genuinely free seat existed, but every candidate failed its actual
 	# route checks. Full rooms and pending parking walks do not qualify.
-	if from_queue and free_pair:
+	if free_pair and visitor.get("waiting", false) and visitor.get("phase") == "outside_queue":
 		_blocked_visitor_id = int(visitor.id)
 	return false
 

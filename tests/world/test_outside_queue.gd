@@ -14,6 +14,10 @@ class StreetDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
  var cues=[]
  var origin_seen=Vector2.ZERO
  var scale_seen=Vector2.ONE
+ var owner_anchor=Vector2.ZERO
+ func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef")->Vector2:
+  owner_anchor=super._character_bubble_anchor(id,staff,moving,pose,role)
+  return owner_anchor
  func _ready():set_process(false)
  func _draw():pass
  func art_transform(offset:Vector2,_rotation:float=0.0,world_scale:Vector2=Vector2.ONE):
@@ -53,6 +57,16 @@ func full_room():
  return model
 func queue_step(model,seconds:float):
  for frame in range(ceili(seconds/.1)):Queue.advance(model,.1)
+func behind_front_wall(art,m,p:Vector2)->bool:
+ for wall in m.built_walls:
+  if wall.axis!="z" or wall.x!=0:continue
+  var ends=m.WallGeometry.endpoints(wall)
+  var a=ends[0]+m.WallGeometry.visual_back(wall)
+  var b=ends[1]+m.WallGeometry.visual_back(wall)
+  var h=m.WallGeometry.HEIGHT_PIXELS[wall.height]
+  if Geometry2D.is_point_in_polygon(p,PackedVector2Array([art.iso(a.x,a.y),art.iso(b.x,b.y),art.iso(b.x,b.y,h),art.iso(a.x,a.y,h)])):
+   return true
+ return false
 func check_blocked_entry():
  var previous_size=root.size;root.size=Vector2i(1360,880)
  var game=StreetDrawGame.new()
@@ -85,15 +99,30 @@ func check_blocked_entry():
   elif label=="timeout":
    m.tick(60.0);m.tick(22.0)
    check(first.phase=="outside_return" and not is_same(first,m.blocked_queue_head()),"the old owner loses the cue on natural timeout")
+   var next=m.blocked_queue_head()
+   check(next!=null and next.origin_z*first.origin_z<0,"only the next settled guest from the other end now owns the failure")
+   if next!=null:
+    art.cues.clear();art._draw_street_people(true)
+    check(art.cues.size()==1 and art.cues[0][1]==art.iso(next.x,next.z),"the next tail follows the new guest, not the old location")
   elif label=="threshold":
    var before=encoded(m.outside_queue)
    for detail in [false,true]:
     game.wall_detail=detail
+    art.tile=Vector2(39,19.5)*(1.55 if detail else 1.0)
     art.drawn_ids.clear();art.bubbles.clear();art.cues.clear();art._draw_street_people(true)
     check(art.drawn_ids.count(int(first.id))==1 and art.bubbles==["passage_blocked"] and art.cues.size()==1,"one blocked guest, not a bubble per waiting guest")
     if not art.cues.is_empty():
      var cue=art.cues.front()
      check(cue[0]=="res://assets/ui/guest_cues/passage_blocked.svg" and cue[1]==art.iso(first.x,first.z) and cue[2]==Vector2.ONE*(1.55 if detail else 1.0) and cue[3].size==Vector2(32,32),"the existing upright bubble sits on the guest, not the door")
+     var tip=cue[3].position+Vector2(14,45)*(32.0/48.0)
+     var crown=art.owner_anchor+Vector2(-32,7)
+     check(tip.x<crown.x and tip.x>crown.x-16 and tip.y<crown.y and tip.y>crown.y-18,"tail aims at the street-side ear")
+     # The farthest opaque corner of the upright 32px frame must clear
+     # the real foreground cap. The former right-ear position did not.
+     var corner=Vector2(26.25,23.5)
+     var old=cue[1]+(art.owner_anchor-Vector2(24,16)+corner)*cue[2]
+     var now=cue[1]+(cue[3].position+corner)*cue[2]
+     check(behind_front_wall(art,m,old) and not behind_front_wall(art,m,now),"opaque frame corner clears the foreground west wall")
    art.bubbles.clear();art.cues.clear();art._draw_street_people(false)
    check(art.bubbles.is_empty() and art.cues.is_empty() and same(before,encoded(m.outside_queue)),"hidden service has no cue or queue mutation")
    m.begin_decoration_session()

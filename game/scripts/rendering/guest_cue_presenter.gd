@@ -37,6 +37,15 @@ func _draw_street_people(show_service: bool, scenery_trees: Array = []):
 	pose.view_back = facing.get("back", heading.x + heading.y < 0)
 	character_appearance.apply_actor(visitor, pose)
 	var anchor := _character_bubble_anchor(int(visitor.id), false, moving, pose)
-	art_transform(iso(ground.x, ground.y), 0, Vector2.ONE * ui_scale * zoom * (1.55 if game.wall_detail else 1.0))
+	# Public arrivals always queue west of the cafe, from either end of
+	# the street. Aim the upright tail at the outer ear, not the doorway.
+	# At the same screen x the west wall is equally far along both axes.
+	var world_scale: float = ui_scale * zoom * (1.55 if game.wall_detail else 1.0)
+	var foot := iso(ground.x, ground.y)
+	var west := float(WallGeometry.PLACEMENT.visual_back)
+	var rim := iso(west, ground.y + west - ground.x, WallGeometry.HEIGHT_PIXELS.full)
+	anchor.x -= 32.0
+	anchor.y = minf(anchor.y - 12.0, (rim.y - foot.y) / world_scale - 12.0)
+	art_transform(foot, 0, Vector2.ONE * world_scale)
 	_draw_world_bubble(anchor, "passage_blocked")
 	art_transform(Vector2.ZERO)
