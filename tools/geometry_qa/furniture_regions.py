@@ -83,6 +83,22 @@ def check_cells(cells, expected, size):
     return peers
 
 
+def check_source_order(cells, expected, page_width):
+    """Verify the current furniture shelf policy independently of the observed turn map."""
+    remaining = {}
+    bottom = 0
+    for key in sorted(expected, key=lambda k: (-expected[k][1], -expected[k][0], k)):
+        w, h = expected[key]
+        # Earlier shelves are tall enough. Least spare width wins, then earliest shelf.
+        fits = ((space, top) for top, space in remaining.items() if space >= w)
+        free, y = min(fits, default=(page_width, bottom))
+        if cells[key][0][:2] != [page_width - free, y]:
+            raise ValueError(f"Unexpected packed source for {key}")
+        if y == bottom:
+            bottom += h
+        remaining[y] = free - w
+
+
 def draw_cases(key, asset):
     """Exercise every requested orientation even when only one image is baked."""
     if len(cases(asset)) == 1:
@@ -148,6 +164,7 @@ def results(root, path, revision, assets, faults):
     expected = {k: [4*v for v in a.properties["visual_bounds"]["rect"][2:]] for k, a in owners.items()}
     cells = receipts["control"]["cells"]
     peers = check_cells(cells, expected, size)
+    check_source_order(cells, expected, size[0])
     a, b = "counter/0", "counter/1"
     alias = receipts["alias"]["cells"]
     trim = receipts["trim"]["cells"]
