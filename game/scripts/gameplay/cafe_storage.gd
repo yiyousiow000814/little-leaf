@@ -96,18 +96,6 @@ static func store(model,id:int)->bool:
  if item.kind=="register":model.register_unplaced=true
  model.storage_used=true
  model.last_error="";model.last_event="Stored %s · no charge"%model.name_of(kind_for(model,id));model._notify();return true
-# A returned legacy component can form one set, just like a direct move.
-# Never re-pair the room or convert a recorded individual purchase.
-static func _join_legacy_dining(model,part:Dictionary):
- if part.has("paid_cost") or part.kind not in ["table","chair","bench"]:return
- var candidates=[part]
- var partners=["chair","bench"] if part.kind=="table" else ["table"]
- for step in Dining.DIRECTIONS:
-  var peer=model.item_at(part.x+step.x,part.z+step.y)
-  if peer.get("kind") not in partners or peer.has("paid_cost"):continue
-  if model.edge_blocked(Vector2i(part.x,part.z),Vector2i(peer.x,peer.z)):continue
-  if model.dining_set_for(int(peer.id)).is_empty():candidates.append(peer)
- if candidates.size()>1:model.dining_sets.append_array(Dining.migrate(candidates,model.customers))
 static func place(model,id:int,x:int,z:int,rot:int,actors:Array=[])->bool:
  if not model.decoration_session_active:return model._fail("Open Decorate first")
  var item=item_for(model,id)
@@ -121,7 +109,7 @@ static func place(model,id:int,x:int,z:int,rot:int,actors:Array=[])->bool:
  if ok:
   if group.is_empty():
    var placed=model.get_item(id);placed.x=x;placed.z=z;placed.rot=posmod(rot,4)
-   _join_legacy_dining(model,placed)
+   model.join_loose_dining(placed,true)
   else:
    var parts=Dining.parts(model,x,z,rot,id)
    for part in parts:

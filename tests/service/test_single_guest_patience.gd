@@ -80,6 +80,58 @@ func held_ready(r:Dictionary)->Dictionary:
  r.meal_pass_id=int(item("counter").id);r.plate_owner="staff";r.plate_staff_index=game.staff_states.find(waiter);r.plate_target_id=-1
  place_worker_at_target(waiter,game.model.get_item(int(guest.table_id)))
  return waiter
+func check_exit_stride(abandoned:bool):
+ var r=reset();var guest=r.guest
+ if abandoned:
+  r.meal_wait_seconds=120.0;game._resolve_meal_deadlines()
+ else:
+  guest.paid=true;game.model._begin_departure(guest)
+ check(not Model.angry_departure(guest) and guest.dismounting,"no brisk step while still in the chair")
+ # Cross from chair to walking within one model slice. Never apply the boost retroactively.
+ var crossing=guest.duplicate(true)
+ var landing:Vector2=guest.route[0]
+ var start=landing.move_toward(Vector2(guest.x,guest.z),.01)
+ crossing.x=start.x;crossing.z=start.y;crossing.dismount_progress=.99;crossing.waiting=false
+ game.model._advance_walk(crossing,.05)
+ var after=Vector2(crossing.x,crossing.z)
+ check(not crossing.dismounting and absf(after.distance_to(landing)-(.078 if abandoned else .065))<.00001,"only the remaining slice changes pace")
+ check(Model.angry_departure(crossing)==abandoned,"only unpaid meal abandonment can trigger a brisk exit")
+ check(game._guest_bubble_symbol(crossing)==("meal_abandoned" if abandoned else ""),"only abandoned walkers show the angry face")
+ if abandoned:
+  for field in ["paid","withdrawn","waiting","departure_blocked","seated","exterior_exit"]:
+   var other=crossing.duplicate();other[field]=true
+   check(not Model.angry_departure(other) and game._guest_bubble_symbol(other)=="","no brisk exit or exit face with "+field)
+ # Use exactly the same clear interior stretch for both walks, excluding the chair and turns.
+ var walk=crossing.duplicate(true)
+ var a=Vector2(4.5,5.5);var b=Vector2(1.5,5.5)
+ check(not game.model.segment_blocked(a,b),"three-cell reference segment is clear")
+ walk.x=a.x;walk.z=a.y;walk.route_index=0;walk.route.assign([b,Vector2(.5,5.5)])
+ var ticks=0
+ while walk.x>b.x+.00005 and ticks<132:
+  game.model._advance_walk(walk,1.0/60);ticks+=1
+ check(ticks==(100 if abandoned else 120) and Vector2(walk.x,walk.z).distance_to(b)<.00005,"three cells: 100 abandoned vs 120 ordinary ticks")
+ # Now walk the untouched route, including all turns and the actual pavement observer.
+ var person=int(guest.id);var finish:Vector2=guest.route[-1]
+ var street=preload("res://scripts/world/street_pedestrians.gd").new()
+ var taper=0;var previous=1.8;var monotone=true
+ var dt=1.0/60
+ for step in 1200:
+  var before=Vector2(guest.x,guest.z)
+  game.model.tick(dt)
+  street.observe_customers(game.model.customers,dt,Model.WALK_SPEED)
+  if guest.phase!="leaving":break
+  if before.x<0.0 and not guest.exterior_exit:
+   var speed=before.distance_to(Vector2(guest.x,guest.z))/dt
+   monotone=monotone and speed<=previous+.0001 and speed>=1.4999
+   if speed>1.5001 and speed<1.7999:taper+=1
+   previous=speed
+ check(monotone and (taper>10 if abandoned else taper==0) and previous<1.51,"ease to normal only after the threshold")
+ check(street.departures.size()==1 and street.departures.has(person),"street continues this departing guest exactly once")
+ if street.departures.has(person):
+  var pedestrian=street.departures[person]
+  check(pedestrian.position==finish,"no position jump at the handoff")
+  street.advance(dt)
+  check(absf(pedestrian.position.distance_to(finish)/dt-1.5)<.0001,"street keeps the normal pace")
 func run():
  root.size=Vector2i(1360,880)
  game=GeneratedMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.web_save=game.WebSave.new(game)
@@ -96,10 +148,10 @@ func run():
  game._tick_live_service(60.0);game._tick_live_service(9.99)
  check(is_equal_approx(r.meal_wait_seconds,69.99) and game._guest_bubble_symbol(guest)=="…","69.99 seconds retains normal ordering")
  game._tick_live_service(.01)
- check(is_equal_approx(r.meal_wait_seconds,70.0) and game._guest_bubble_symbol(guest)=="angry","70 seconds starts anger exactly")
+ check(is_equal_approx(r.meal_wait_seconds,70.0) and game._guest_bubble_symbol(guest)=="meal_delay_notice","70 seconds starts the seated waiting clock exactly")
  check(guest.elapsed<=guest.duration and guest.elapsed<70.0,"wait clock is independent of clamped phase elapsed")
  game._advance_meal_wait(49.99);game._resolve_meal_deadlines()
- check(is_equal_approx(r.meal_wait_seconds,119.99) and not guest.meal_abandoned and game._guest_bubble_symbol(guest)=="angry","anger persists through 119.99 seconds without premature departure")
+ check(is_equal_approx(r.meal_wait_seconds,119.99) and not guest.meal_abandoned and game._guest_bubble_symbol(guest)=="meal_delay_notice","waiting clock persists through 119.99 seconds without premature departure")
  roundtrip("waiting at119.99")
  r=record();guest=r.guest
  var waiter=worker("waiter");game._assign_service_job(waiter,game.staff_states.find(waiter));game._animate_staff(.01)
@@ -113,7 +165,7 @@ func run():
  check(guest.checkout_ticket==0 and guest.checkout_token==-1 and guest.checkout_register_id==-1 and guest.checkout_cell==Vector2i(-100,-100),"abandoned visit has no checkout authority")
  check(game.model.coins==coins and game.model.total_earned==0 and game.model.served==0 and payments==0 and game.web_save.inbox_snapshot==receipt,"deadline causes no payment or receipt mutation")
  check(json_state([game.floor_tasks.snapshot(),game.dishwashing.snapshot(),game._service_save_snapshot().staff.filter(func(s):return s.role!="waiter")])==unrelated,"cancellation preserves independent floor/dish work and every unrelated worker")
- check(game._guest_bubble_symbol(guest)=="angry","anger remains visible during physical departure")
+ check(guest.dismounting and game._guest_bubble_symbol(guest)=="","no walking face while leaving the chair")
  var after_token=r.token;game._resolve_meal_deadlines();check(r.token==after_token,"departure resolution is idempotent")
  roundtrip("chair dismount")
  r=record();guest=r.guest
@@ -125,8 +177,9 @@ func run():
  # Same-frame actual cooking completion wins over120; unfinished cooking loses.
  r=reset();var chef=cooking(r,.01);r.meal_wait_seconds=119.99
  game.save_writes_suppressed=false;game.paused=false;game.save_timer=4.99;game._process(.01);game.paused=true;game.save_writes_suppressed=true
+ check(r.guest.seated and not Model.angry_departure(r.guest),"prepared meal at 120 keeps its guest seated, not exiting")
  check(not r.guest.meal_abandoned and chef.job_kind=="" and r.plate_owner=="station" and game._meal_prepared(r),"cooking completion in the deadline frame wins")
- check(game._guest_bubble_symbol(r.guest)=="angry","finished cooking does not clear anger before handoff")
+ check(game._guest_bubble_symbol(r.guest)=="meal_delay_notice","finished cooking does not clear the seated clock before handoff")
  check(game.observed_saves.size()==1 and not game.observed_saves[-1].guest.meal_abandoned and game.observed_saves[-1].service.records[0].plate_owner=="station","five-second autosave observes completed cooking before deadline resolution")
  var durable=Model.new()
  check(durable.load_save("user://policy-interval.json"),"five-second cooking save is durably reloadable: "+durable.last_error)
@@ -134,7 +187,7 @@ func run():
  check(not game.platform_autosave_dirty and not game.progress_unsaved,"durable five-second cooking save clears its dirty generation")
  roundtrip("finished cooking at deadline")
  r=record();game._advance_meal_wait(60.0);game._resolve_meal_deadlines()
- check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="angry","prepared food keeps diner angrily waiting beyond180")
+ check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="meal_delay_notice","a seated diner still sees the waiting clock beyond 180 seconds")
  r=reset();chef=cooking(r,.02);r.meal_wait_seconds=119.99
  var chef_token=chef.job_token;var stale_chef=chef.duplicate(true)
  r.pass_reserved=true;r.meal_pass_id=int(item("counter").id)
@@ -158,15 +211,15 @@ func run():
  r=reset();r.guest.phase="cooking";r.guest.duration=game.model.PHASE_SECONDS.cooking;r.order_done=true;r.meal_ready=true;r.meal_wait_seconds=180.0
  r.plate_owner="counter";r.plate_target_id=int(item("counter").id);r.meal_pass_id=r.plate_target_id
  game._resolve_meal_deadlines()
- check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="angry","real pass plate grants ready-food exception but keeps anger")
+ check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="meal_delay_notice","real pass plate grants ready-food exception but keeps the clock")
  roundtrip("food waiting on pass")
  r=reset();waiter=held_ready(r);r.meal_wait_seconds=119.99;waiter.job_elapsed=.8*.65-.01
  game._tick_live_service(.01);game._animate_staff(.01)
- check(r.plate_owner=="table" and not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="","same-frame table handoff wins and clears anger immediately")
+ check(r.plate_owner=="table" and not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="","same-frame table handoff wins and clears the clock immediately")
  var stopped=r.meal_wait_seconds;game._advance_meal_wait(4.0);check(r.meal_wait_seconds==stopped,"clock freezes at real handoff before job completion")
  roundtrip("physical food handoff")
  r=reset();waiter=held_ready(r);r.meal_wait_seconds=160.0;game._resolve_meal_deadlines()
- check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="angry","matching carried plate grants exception until delivered")
+ check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="meal_delay_notice","matching carried plate keeps the waiting clock until delivered")
  roundtrip("carried finished meal")
  # Readiness must not be borrowed from a foreign tray or wrong job token.
  r=reset();r.meal_ready=true;r.plate_owner="staff";r.plate_staff_index=game.staff_states.find(worker("waiter"))
@@ -202,7 +255,7 @@ func run():
  check(game.model.move(int(table.id),5,5,0),"fixture moves occupied dining set")
  check(not r.guest.mobility.is_empty() and not r.guest.seated,"diner has a real in-flight relocation")
  r.meal_wait_seconds=120.0;game._resolve_meal_deadlines()
- check(r.guest.meal_abandoned and not r.guest.mobility.is_empty() and Vector2(r.guest.x,r.guest.z)==old_pos and game._guest_bubble_symbol(r.guest)=="angry","deadline retains relocation position and visible anger")
+ check(r.guest.meal_abandoned and not r.guest.mobility.is_empty() and Vector2(r.guest.x,r.guest.z)==old_pos and game._guest_bubble_symbol(r.guest)=="","the deadline preserves relocation without showing a walking face")
  roundtrip("abandoned guest finishing relocation")
  for step in 800:
   game._tick_live_service(.05)
@@ -213,6 +266,7 @@ func run():
  r=reset();r.meal_wait_seconds=120.0;game._resolve_meal_deadlines();guest=r.guest
  var route=guest.route.duplicate();var landing=guest.egress_cell
  guest.route=[];guest.route_index=0;guest.departure_blocked=true;guest.egress_cell=Vector2i(-100,-100);guest.duration=0.0
+ check(not Model.angry_departure(guest) and game._guest_bubble_symbol(guest)=="","a blocked departure has neither a brisk walk nor the exit face")
  roundtrip("blocked departure snapshot")
  r=record();guest=r.guest;var at=Vector2(guest.x,guest.z)
  game._tick_live_service(.01)
@@ -249,7 +303,8 @@ func run():
  var prepared=good.duplicate(true);prepared.records[0].meal_ready=true;check(not valid(prepared).ok,"abandoned snapshot cannot retain prepared-food authority")
  var claimed=good.duplicate(true);claimed.records[0].pass_reserved=true;check(not valid(claimed).ok,"abandoned snapshot cannot retain pass reservation")
  check(game._service_save_snapshot()==good,"failed validation cannot alter live deadline state")
- print("SINGLE_GUEST_PATIENCE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"travel_seconds":travel_ticks*.05,"policy":"70 angry /120 unfinished departure"}))
+ check_exit_stride(false);check_exit_stride(true)
+ print("SINGLE_GUEST_PATIENCE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"travel_seconds":travel_ticks*.05,"policy":"70 waiting clock /120 unfinished departure"}))
  for player in game.audio_players.values():player.stop();player.stream=null
  game.settings_controls.sfx_player.stop();game.settings_controls.sfx_player.stream=null
  for tween in get_processed_tweens():tween.kill()

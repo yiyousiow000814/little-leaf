@@ -14,7 +14,9 @@ const COMPLETE=7
 static func begin(served:int)->Dictionary:
  return {"format":FORMAT,"status":"active","step":OPEN,"baseline_served":served}
 static func read(value)->Dictionary:
- if not value is Dictionary or value.get("format")!=FORMAT:return {}
+ if not value is Dictionary:return {}
+ var format_tag=value.get("format")
+ if not (format_tag is int or format_tag is float) or format_tag!=FORMAT:return {}
  if value.get("status") not in ["active","skipped","completed"]:return {}
  for key in ["step","baseline_served"]:
   var number=value.get(key)

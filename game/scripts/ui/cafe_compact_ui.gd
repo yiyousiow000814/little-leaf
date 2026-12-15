@@ -806,18 +806,17 @@ func handle_unhandled_input(event:InputEvent)->bool:
  if not game.editing or game.selected_kind!="" or game.build_tools.mode not in ["","select_opening"]:return false
  if not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT:return false
  if game.interaction==null or game.interaction._over_ui(event.position):return false
- # Shop categories only filter products. Existing world objects remain
- # selectable, while active placement and the clicked furniture cell keep priority.
- if game.interaction.pick_furniture(event.position)>=0:
+ # Resolve one visible layer. A rear opening must not win through a solid panel.
+ game.illustration.update_projection()
+ var target=game.interaction.visible_target(event.position)
+ if target.has("item"):
   clear_selection()
   if game.build_tools.mode=="select_opening":game.build_tools.cancel()
   return false
- var opening=game.illustration.hit_wall_attachment(event.position)
- if opening>=0:
+ if target.has("opening"):
   game.build_tools.choose("select_opening");return false
- var wall=game.illustration.hit_wall(event.position)
- if not wall.is_empty():
-  game._cancel_selection();selected_wall=game.model.WallGeometry.key_of(wall);sync();return true
+ if target.has("wall"):
+  game._cancel_selection();selected_wall=game.model.WallGeometry.key_of(target.wall);sync();return true
  var host=game.illustration.hit_wall_host(event.position)
  if not host.is_empty() and host.shell:
   game._cancel_selection();selected_shell=str(host.segment_key);sync();return true
