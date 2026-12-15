@@ -9,7 +9,7 @@ class SquareDining(unittest.TestCase):
         self.row = dict(
             kind="table_set_cottage", turn=0, dining_front=[0, 1], dock_target_tiles=[0, -.37],
             service_plane_origin=[0, -27], plate=[-4.76, -24.62], cup=[3.06, -36.69],
-            vase=[12.24, -31.76], seat_top_polygon=[[0, -26.75], [17.5, -18], [0, -9.25], [-17.5, -18]],
+            seat_top_polygon=[[0, -26.75], [17.5, -18], [0, -9.25], [-17.5, -18]],
             observed_table=dict(style="cottage", variant="cottage_single",
                                 planes=[[[0, -46.5], [39, -27], [0, -7.5], [-39, -27]]],
                                 rounded=[[], [], [[0, -39.05], [30.6, -23.75], [0, -8.45], [-30.6, -23.75]]],

@@ -20,7 +20,7 @@ static func plane(point:Vector2)->Vector2:
 static func layout(toward_guest:Vector2)->Dictionary:
  var front=toward_guest.normalized() if toward_guest.length_squared()>.01 else Vector2.DOWN
  var side=Vector2(-front.y,front.x)
- return {"plate":plane(front*PLATE_OFFSET),"cup":plane(-front*.33+side*CUP_SIDE),"vase":plane(-front*.32-side*.04),"front":front,"side":side}
+ return {"plate":plane(front*PLATE_OFFSET),"cup":plane(-front*.33+side*CUP_SIDE),"front":front,"side":side}
 static func target_dock(toward_table:Vector2,eating:bool)->Vector2:
  return toward_table.normalized()*CHAIR_PULL if eating else Vector2.ZERO
 

@@ -34,10 +34,8 @@ class Footprint:
 # One unparented collector on a cold click; never _draw, a GPU read or a bake.
 class Source extends "res://scripts/rendering/illustrated_cafe.gd":
 	var footprint:Footprint
-	var vase:Vector2
 	var turn:int
 	func _chair_rotation(_entry)->int:return turn
-	func _table_vase_point(_id:int)->Vector2:return vase
 	# The source emits these primitives directly for undecorated details.
 	# Resolve them as data here; never delegate to CanvasItem.
 	func _face_line(a:Vector2,b:Vector2,c,width:float):art_line(a,b,col(c),width)
@@ -123,16 +121,14 @@ func _contains(view,layer:Dictionary,local:Vector2,images:Dictionary,resources:b
 			return false
 	var variant=str(entry.get("dining_variant",""))
 	if variant=="" and entry.kind in ["table","chair","bench"]:variant=view.game.model.dining_variant_for(id)
-	var vase=view._table_vase_point(id) if entry.kind=="table" else Vector2.ZERO
 	if entry.kind in ["chair","bench"]:turn=int(layer.rot) if rear else view._chair_rotation(entry)
 	var cached=not images.is_empty()
-	var key=[art_kind,variant,turn,rear,vase,cached,view.furniture_art.expanded_parts_enabled]
+	var key=[art_kind,variant,turn,rear,cached,view.furniture_art.expanded_parts_enabled]
 	if not shapes.has(key):
 		if _source==null:_source=Source.new()
 		_source.furniture_art.cache_enabled=cached
 		_source.furniture_art.expanded_parts_enabled=view.furniture_art.expanded_parts_enabled
 		_source.footprint=Footprint.new()
-		_source.vase=vase
 		_source.turn=turn
 		# Legacy parts may omit rot. Supply the same default locally; never
 		# add a field to the live model just to sample its silhouette.

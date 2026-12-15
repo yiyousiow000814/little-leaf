@@ -289,7 +289,7 @@ func _dining_planes() -> Array:
 				artist._chair(Vector2.ZERO, turn, false, Dining.style_for_variant(variant))
 			rows.append({
 				"kind": kind, "turn": turn,
-				"observed_table": observed, "vase": _pair(service.vase),
+				"observed_table": observed,
 				"dining_front": _pair(service.front),
 				"dock_target_tiles": _pair(DiningPlacement.target_dock(-heading, true)),
 				"plate": _pair(service.plate), "cup": _pair(service.cup),

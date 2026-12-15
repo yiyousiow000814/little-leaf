@@ -121,7 +121,7 @@ class Plate extends "res://scripts/rendering/illustrated_cafe.gd":
 		if enabled("dish"):_plate(layout.plate,Meal.remaining(progress))
 		if enabled("cup"):_cup(layout.cup)
 		rows.append({"kind":"table","anchor":xy(table),"turn":turn,
-			"plate":xy(table+layout.plate*S),"cup":xy(table+layout.cup*S),"vase":xy(table+layout.vase*S)})
+			"plate":xy(table+layout.plate*S),"cup":xy(table+layout.cup*S)})
 
 func _initialize():
 	run.call_deferred()

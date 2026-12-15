@@ -1455,7 +1455,7 @@ func _draw():
 			if static_body:
 				var variant=_drawing_furniture_variant(d)
 				var body = _paint_furniture_body.bind(e.type, d, int(e.get("rot", 0)),variant,art_kind)
-				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant), _table_vase_point(int(d.id)) if d.kind=="table" else Vector2.ZERO]
+				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant)]
 				if art_kind!=d.kind:appearance.append(art_kind)
 				if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
 				if not retain_native_local_object(body, appearance, _art_transform):body.call()
@@ -1857,11 +1857,6 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 	match kind:
 		"table":
 			if not dining_art.table(self,p,rot,_dining_style(id,variant)):_table_body(p)
-			var vase=p+_table_vase_point(id)
-			ellipse(vase,Vector2(3,1.5),"b37e4a")
-			poly([vase+Vector2(-3,-8),vase+Vector2(3,-8),vase+Vector2(2,0),vase+Vector2(-2,0)],"e6dcb8")
-			line(vase+Vector2(0,-7),vase+Vector2(0,-16),"6f9455",1.5)
-			ellipse(vase+Vector2(2,-13),Vector2(3,1.7),"85a161")
 		"chair":
 			if rot in [1,2]: _chair(p,rot,true,_dining_style(id,variant))
 			_chair(p,rot,false,_dining_style(id,variant))
@@ -2130,8 +2125,6 @@ func _table_guest_direction(table_id:int) -> Vector2:
 func _table_surface_point(table_id:int,drink=false) -> Vector2:
 	var layout=DiningPlacement.layout(_table_guest_direction(table_id))
 	return layout.cup if drink else layout.plate
-func _table_vase_point(table_id:int) -> Vector2:
-	return DiningPlacement.layout(_table_guest_direction(table_id)).vase
 
 func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef") -> Vector2:
 	var species=pose.appearance.shape if pose.has("appearance") else posmod(id,3)

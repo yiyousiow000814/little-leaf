@@ -1662,7 +1662,7 @@ Missing work / next action: Review thin seat edges and remove chair ground proje
 
 Principal implementation PR: reconcile against PartV; no contract PR counted. Acceptance still requires applicable integrated behavior, exact-source tests, reviewed native/Web visuals, save compatibility and separate release approval.
 
-### 04.05 — Refine tabletop flowers while preserving table and actor clearance.
+### 04.05 — Keep dining tables free of built-in ornaments while preserving table and actor clearance.
 
 | Code | Tests | Visual acceptance | Merged | Released |
 | --- | --- | --- | --- | --- |
@@ -1670,7 +1670,7 @@ Principal implementation PR: reconcile against PartV; no contract PR counted. Ac
 
 Contract source (documentation only): [Contract review source](https://github.com/yiyousiow000814/little-leaf/pull/118)
 
-Code status: Flower arrangement candidate #100
+Code status: The former flower arrangement candidate #100 is historical only. The current requirement is an empty table until gameplay places a plate or cup.
 
 Exact code evidence: [illustrated_cafe.gd](https://github.com/yiyousiow000814/little-leaf/blob/aea07424f55a996003e9230b098615392af65114/scripts/illustrated_cafe.gd)
 
@@ -1678,7 +1678,7 @@ Tests present: [capture_art_polish.gd](https://github.com/yiyousiow000814/little
 
 Visual acceptance: Exact-head head/flower visual workflow failed
 
-Missing work / next action: Repair capture failure, inspect production flowers and table anchors
+Missing work / next action: Verify each dining variant and preview has no automatic decoration or invisible decoration hit target; check service, clearing and actor contact.
 
 Principal implementation PR: reconcile against PartV; no contract PR counted. Acceptance still requires applicable integrated behavior, exact-source tests, reviewed native/Web visuals, save compatibility and separate release approval.
 

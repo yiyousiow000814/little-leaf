@@ -20,8 +20,14 @@ class LookupModel extends RefCounted:
  var customers=[];var items=[];var dining_sets
 class LookupGame extends Node:
  var model=LookupModel.new()
+class TableService extends Node:
+ var model
+ var service_guests={}
 class DiningProbe extends "res://scripts/rendering/illustrated_cafe.gd":
  var last={}
+ var dishes=[]
+ func _plate(at:Vector2,_remaining=1.0,dirty=false):dishes.append(["plate",at,dirty])
+ func _cup(at:Vector2,_filled=true,_shadow=true):dishes.append(["cup",at])
  func _chair(_p:Vector2,r:int,back_only:bool,style:String="basic"):last={"part":"chair","rotation":r,"back":back_only,"style":style}
  func item(kind:String,_p:Vector2,rot:int,_id:int,variant:String=""):last={"part":kind,"rotation":rot,"variant":variant}
 var game
@@ -99,6 +105,20 @@ func _appearance_lookups():
  a._begin_drawing_lookups();check(a._drawing_furniture_variant(chair)=="cottage_single","Next frame picks up authoritative group change")
  a._finish_drawing_lookups();a.game.free();a.free()
  print("DINING_APPEARANCE_COUNTS ",JSON.stringify(samples))
+func _service_draw(guest,table_id:int,layout:Dictionary):
+ # Exercise the production _meal dispatch, not just the layout helper.
+ var probe=DiningProbe.new();probe.game=TableService.new();probe.game.model=game.model
+ var owners={"plate_owner":"kitchen","drink_owner":"staff"}
+ probe.game.service_guests[int(guest.id)]=owners
+ probe._meal(table_id)
+ check(probe.dishes.is_empty(),"No tableware before delivery")
+ owners.plate_owner="table";probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false]],"Only the delivered plate appears")
+ owners.drink_owner="table";probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false],["cup",layout.cup]],"One plate and one cup at their service anchors")
+ owners.plate_owner="cleared";owners.dishes_collected=true;probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes.is_empty(),"Collection clears both pieces")
+ probe.game.free();probe.free()
 func _initialize():run.call_deferred()
 func run():
  _appearance_lookups()
@@ -135,7 +155,8 @@ func run():
    if p.phase>=.20 and p.phase<Pose.PICKUP:check(p.plate_reach_error<.001 and p.tip.distance_to(p.plate_contact)<.001,"Live tuck misses first pickup")
    prior_chair=offset
   check(a._meal_chair_offset(chair).is_equal_approx(forward*Layout.CHAIR_PULL),"Chair never reaches meal tuck")
-  var anchors=[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))]
+  _service_draw(guest,int(table.id),Layout.layout(-forward))
+  var anchors=[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true)]
   # Pause midway through an offset, then resume out without changing model data.
   a.meal_chair_offsets[int(chair.id)]=forward*.11;a.stance_offsets[key]=forward*.23;game.paused=true
   before=snapshot();a.update_motion(10.0)
@@ -152,7 +173,7 @@ func run():
   check(a._meal_chair_offset(chair)==Vector2.ZERO,"Chair fails to return to its decorated position")
   for phase in ["checkout_walk","paying","leaving","dirty","cleaning"]:
    guest.phase=phase;guest.seated=false;before=snapshot();a.update_motion(1.0/60.0)
-   check(anchors==[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))],"Tableware jumps during "+phase)
+   check(anchors==[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true)],"Tableware jumps during "+phase)
    check(snapshot()==before,"Post-meal render changes save state")
   game.editing=true;a.meal_chair_offsets[int(chair.id)]=forward*Layout.CHAIR_PULL
   check(a._meal_chair_offset(chair)==Vector2.ZERO,"Decorate inherits a moved logical chair")

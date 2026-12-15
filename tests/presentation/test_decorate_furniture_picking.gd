@@ -9,6 +9,13 @@ class Fixture extends "res://scripts/main.gd":
   variants=preload("res://tests/building/storage_variants.gd").install(model)
  func _save():saves+=1;return true
  func _interaction_over_ui(_screen:Vector2)->bool:return false
+class TableIcon extends "res://scripts/rendering/illustrated_cafe.gd":
+ var faces=[]
+ func _retained_fill(points:PackedVector2Array,tint:Color):
+  if tint.a>=.5:faces.append(points)
+ func art_line(_a:Vector2,_b:Vector2,_tint:Color,_width:float):pass
+ func art_polyline(_points:PackedVector2Array,_tint:Color,_width:float):pass
+ func covers(point:Vector2):return faces.any(func(face):return Geometry2D.is_point_in_polygon(point,face))
 class CursorEvidence extends Control:
  var pointer=Vector2.ZERO
  var corners=PackedVector2Array()
@@ -65,7 +72,19 @@ func floor_case(label:String,point:Vector2,expected:int,capture_frame=true):
  check(game.selected_id==expected,label+" compact/full-input path agrees with interaction")
  check(state()==before,label+" clicking preserves layout, wallet, revision and saves")
  if capture_frame:await capture(label,point,expected)
+func empty_table_icons():
+ # The catalog and Storage draw a table at (+14,-7) in the turn-zero pair.
+ # Inspect actual icon fills, not a copied point list or the selection bounds.
+ var source=TableIcon.new()
+ for product in ["table"]+game.model.DiningSets.PRODUCTS.keys():
+  var at=Vector2.ZERO if product=="table" else Vector2(14,-7)
+  source.faces.clear()
+  source.item(product,Vector2.ZERO,0,0)
+  check(not source.covers(at+Vector2(14.24,-44.76)),product+" icon leaves air above the rim clear")
+  check(source.covers(at+Vector2(12.24,-31.76)),product+" icon keeps the tabletop")
+ source.free()
 func layered_selection():
+ empty_table_icons()
  var m=game.model;var view=game.illustration
  # Resolve paint order, not numeric ID, even across a digit boundary.
  var row=[]
@@ -87,6 +106,14 @@ func layered_selection():
    game._rebuild_furniture();game._update_ui()
    view.zoom=zoom+.1*turn;view.pan_offset=pan+Vector2(10,-4)*turn;view.update_projection()
    var seat=m.get_item(m.dining_set_for(id).seat_id)
+   # Only the two near-side seats expose the former leaf against empty air.
+   if turn in [0,3]:
+    var leaf=Vector2(14.24,-44.76) if turn==0 else Vector2(-7.52,-46.12)
+    var unit=(view.iso(0,0)-view.iso(0,0,27)).y/27.0
+    await floor_case(product+" former leaf "+str(turn),view.iso(4.5,4.5)+leaf*unit,-1,false)
+    game._cancel_selection()
+    await floor_case(product+" exposed tabletop "+str(turn),view.iso(4.5,4.5)+(leaf+Vector2(-2,13))*unit,id,false)
+    game._cancel_selection()
    await floor_case(product+" top "+str(turn),view.iso(4.5,4.5,27),id,false)
    game._cancel_selection()
    await floor_case(product+" paired seat "+str(turn),view.iso(seat.x+.5,seat.z+.5,18),id,false)

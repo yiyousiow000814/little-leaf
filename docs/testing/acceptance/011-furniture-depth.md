@@ -12,7 +12,7 @@ This is an acceptance/design contract only. It does not implement the requiremen
 - [ ] 04.02: Counters are lower, floor-mounted and have no legs.
 - [ ] 04.03: Stove/pot scale and chef hand/body contact work together through cooking and pickup.
 - [ ] 04.04: Chairs have refined details, thin seat edges and no ground projection/shadow.
-- [ ] 04.05: Refine tabletop flowers while preserving table and actor clearance.
+- [ ] 04.05: Keep dining tables free of built-in ornaments in play, previews and picking. Preserve plate, cup and actor clearance.
 - [ ] 04.06: Refine checkout display and button details while preserving cashier contact.
 - [ ] 04.07: Refine the sink rim and occlusion during washing so hands/plates remain believable.
 
