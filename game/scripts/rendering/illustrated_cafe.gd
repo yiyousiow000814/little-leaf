@@ -139,6 +139,9 @@ var ground_art=GroundArt.new()
 # Test-only comparison switch; normal rendering always uses cached ground.
 var use_batched_ground=true
 var furniture_art=FurnitureArt.new()
+var installed_idle_layers := {}
+var plain_water
+const PlainWater = preload("res://scripts/rendering/basic_water.gd")
 var icon_rotation=0
 var game: Node
 var icon_kind = ""
@@ -319,6 +322,8 @@ func _ground_cell_visible(x: float,z: float,view: Rect2) -> bool:
 	return Rect2(center-tile,tile*2).intersects(view)
 
 func _ready():
+	plain_water=PlainWater.create()
+	if plain_water!=null:installed_idle_layers["beverage"]=PlainWater.library.assets[PlainWater.ID].directions
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
 	use_cached_moving_art=not "--legacy-moving-art" in OS.get_cmdline_user_args()
@@ -1229,6 +1234,7 @@ func _draw_staff_ground_rings(show_service:bool):
 	art_transform(Vector2.ZERO)
 
 func _draw():
+	if plain_water!=null:plain_water.begin()
 	var playtest_started=Time.get_ticks_usec()
 	ground_occlusion_start=-1;ground_occlusion_end=-1
 	canvas_stream.begin(self,use_command_retention and use_retained_geometry and is_instance_valid(game) and icon_kind=="" and material==null and not use_parent_material and clip_children==CanvasItem.CLIP_CHILDREN_DISABLED)
@@ -1410,6 +1416,8 @@ func _draw():
 		var interacting=visual_action in ["cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
 		var split=interacting and body_depth<target_depth
+		if not split and plain_water!=null and visual_action=="collecting_drink" and target.get("kind","")=="beverage":
+			plain_water.record_grip(self,target,staff,motion_key,i,anchor)
 		entities.append({"depth":body_depth,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"hide_reach":split})
 		if split:
 			# Torso remains behind the cabinet. Its reaching forearm and held
@@ -1418,7 +1426,8 @@ func _draw():
 			if game.model.service_kind(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
-				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
+				if plain_water==null or target.kind!="beverage" or plain_water.defer_once(int(target.id)):
+					entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
 	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
 	var depths:=PackedFloat64Array()
 	var keys:=PackedStringArray()
@@ -1547,6 +1556,7 @@ func _draw():
 				elif kind=="beverage":
 					surface=_drink_surface_point(int(target_item.get("rot",0)))
 					if action=="collecting_drink":pose["drink_pickup"]=CafeModel.DRINK_PICKUP_PHASE
+					if action=="collecting_drink" and plain_water!=null and plain_water.has_drawn(int(e.index)):pose["cup_in_bay"]=true
 				elif kind=="stove":
 					surface=FurnitureArt.stove_food_surface(int(target_item.get("rot",0)))
 					if action=="collecting_plate":
@@ -1853,6 +1863,9 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 		item("table",table_at,rot,0,variant)
 		if offset.y>=0:item(seat_kind,seat_at,rot,0,variant)
 		return
+	if plain_water!=null and kind=="beverage" and (id<=0 or (is_instance_valid(game) and _presentation_item(id).get("kind","")=="beverage")):
+		plain_water.cabinet(self,p,rot,id)
+		return
 	if furniture_art.draw_item(self,kind,p,rot,id): return
 	match kind:
 		"table":
@@ -2032,7 +2045,9 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	if capture_render_contacts and not contact.is_empty():render_contacts.append(contact)
 
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
+	if plain_water!=null:plain_water.cup_submitted=bool(options.get("cup_in_bay",false))
 	var geometry=directional_character.draw(self,p,species,away,moving,phase,staff,false,options)
+	if plain_water!=null:plain_water.cup_submitted=false
 	var payment_pose=geometry.get("payment_pose",{})
 	var cooking_pose=geometry.get("cooking_pose",{})
 	var dining_pose=geometry.get("dining_pose",{})
@@ -2298,15 +2313,15 @@ func hit_item(screen: Vector2) -> int:
 const CUP_RIM_HEIGHT := 9.0
 
 func _cup(bottom:Vector2,filled=true,surface_shadow=true):
-	# One small clear tumbler, amber juice, planted base and quiet highlight.
+	# Clear Water is appearance-only; custody, fill and cup geometry stay authoritative.
 	if surface_shadow:ellipse(bottom+Vector2(.5,.5),Vector2(4.2,1.6),Color(.34,.39,.25,.14))
 	rounded_poly([bottom+Vector2(-3.7,-9),bottom+Vector2(3.7,-9),bottom+Vector2(2.8,0),bottom+Vector2(-2.8,0)],1,"e1e9d1")
 	var level=clampf(float(filled),0,1)
 	if level>.01:
 		var surface=-.8-5.8*level;var wide=2.3+.7*level
-		rounded_poly([bottom+Vector2(-wide,surface),bottom+Vector2(wide,surface),bottom+Vector2(2.3,-.8),bottom+Vector2(-2.3,-.8)],.7,"e7bd68")
+		rounded_poly([bottom+Vector2(-wide,surface),bottom+Vector2(wide,surface),bottom+Vector2(2.3,-.8),bottom+Vector2(-2.3,-.8)],.7,PlainWater.LIQUID if plain_water!=null else "e7bd68")
 		# The shallow first pour cannot extend below the planted base.
-		ellipse(bottom+Vector2(0,surface),Vector2(wide,minf(1.1,-surface-.1)),"f3ce80")
+		ellipse(bottom+Vector2(0,surface),Vector2(wide,minf(1.1,-surface-.1)),PlainWater.SURFACE if plain_water!=null else "f3ce80")
 	art_polyline(PackedVector2Array([bottom+Vector2(-3.7,-8.5),bottom+Vector2(-2.8,0),bottom+Vector2(2.8,0),bottom+Vector2(3.7,-8.5)]),col("a8b7a1"),.7)
 	outlined_ellipse(bottom+Vector2(0,-CUP_RIM_HEIGHT),Vector2(3.7,1.4),"d4ddc6","f4efd7",.8)
 	line(bottom+Vector2(-2.3,-7.4),bottom+Vector2(-1.8,-2.3),Color(1,1,.92,.6),.8)
@@ -2318,7 +2333,7 @@ func _action_prop(p: Vector2,hand_offset: Vector2,action: String,t: float,payloa
 	elif payload=="drink":
 		# Grip the lower glass wall, with the complete rim below the chin.
 		# Keep the original head depth; never repaint the cup across the face.
-		_cup(hand+DirectionalCharacter.DRINK_HAND_TO_CUP,true,false)
+		if plain_water==null or not plain_water.cup_submitted:_cup(hand+DirectionalCharacter.DRINK_HAND_TO_CUP,true,false)
 	elif payload=="dishes":
 		_plate(hand+Vector2(4,0),0.0,true)
 		rounded_poly([hand+Vector2(0,-7),hand+Vector2(5,-7),hand+Vector2(4,-1),hand+Vector2(1,-1)],1,"eee2bf")
@@ -2528,7 +2543,8 @@ func _station_payloads(item_id: int,kind: String,rotation: int=0):
 				_cup(bottom,fill)
 				if fill>0.0 and fill<1.0 and posmod(rotation,4) in [0,3]:
 					var rim=bottom-Vector2(0,CUP_RIM_HEIGHT)
-					line(rim-Vector2(0,.5),rim+Vector2(0,1.3),"e7bd68",.75)
+					if plain_water!=null:plain_water.jet(self,bottom,fill,rotation)
+					else:line(rim-Vector2(0,.5),rim+Vector2(0,1.3),"e7bd68",.75)
 
 func _has_stove_output(item_id:int)->bool:
 	var outputs:Variant=_drawing_stove_outputs
@@ -2897,6 +2913,9 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	native_draw_target = null
 
 func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String,art_kind:String="")->void:
+	if part=="beverage_foreground" and plain_water!=null and d.kind=="beverage":
+		plain_water.foreground(self,int(d.rot),int(d.id))
+		return
 	if part=="beverage_foreground":furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))
 	elif part=="chair_back":
 		if d.kind=="bench":furniture_art.draw_bench_part(self,Vector2.ZERO,rotation,true)

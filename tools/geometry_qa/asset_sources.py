@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 from struct import unpack_from
 
-from .production_inventory import COIN, SHELTER
+from .production_inventory import COIN, SHELTER, VIEW, WATER, WATER_BLOBS, WATER_PACK, _blob_id
 from .visibility import _png_chunks
 
 
@@ -33,7 +33,7 @@ _ROLES = {
     "pose and contact": """character_arm_occlusion.torso_points cleaning_tool_pose.table_pose
         cooking_tool_pose.stroke dining_pose.grip directional_character_art.leg_pose illustrated_motion.project
         shared_work_stance.solve table_work_contact.contact waiter_tablet_art.update""",
-    "station and furnishing": """asset_stove.draw_item cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
+    "station and furnishing": """asset_stove.draw_item basic_water.cabinet cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
         dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
         lamp_art.draw_lamp""",
     "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
@@ -109,6 +109,19 @@ def _coin(root):
 
 
 def resource(root, path):
+    if path == WATER_PACK:
+        data = (root / path).read_bytes()
+        digest = sha256(data).hexdigest()
+        binding = (root / WATER).read_text(encoding="utf-8")
+        view = (root / VIEW).read_text(encoding="utf-8")
+        if (_blob_id(data) != WATER_BLOBS[path] or f'const CHECK := "{digest}"' not in binding
+                or 'const PACK := "res://assets/furniture/plain_water.frames"' not in binding
+                or 'data.load_pack(bytes_to_var(FileAccess.get_file_as_bytes(PACK)))' not in binding
+                or 'const PlainWater = preload("res://scripts/rendering/basic_water.gd")' not in view
+                or "plain_water=PlainWater.create()" not in view or "plain_water.cabinet(" not in view):
+            raise ValueError("unbound plain water frames or changed artwork")
+        return {"parent": "furniture:beverage", "binding": WATER,
+                "sha256": digest, "coordinate_space": "furniture local"}
     if path == STOVE:
         digest = sha256((root / path).read_bytes()).hexdigest()
         metadata = json.loads((root / path).with_name("PROVENANCE.json").read_text(encoding="utf-8"))

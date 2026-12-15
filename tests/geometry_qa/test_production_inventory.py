@@ -58,6 +58,8 @@ class ProductionInventoryTests(unittest.TestCase):
                         sources.add(inventory.DINING_HIT)
                     if inventory.CUE_PRESENTER in paths:
                         sources.update(inventory.CUE_BLOBS)
+                    if inventory.WATER in paths:
+                        sources.update(inventory.WATER_BLOBS)
                     _copy_sources(self.root, root, sources)
                     self.assertEqual(inventory.discover(root, paths)[1], ())
                     source = root / policy
@@ -145,7 +147,11 @@ class ProductionInventoryTests(unittest.TestCase):
 
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
-        if (self.root / inventory.DINING_HIT).is_file():
+        if (self.root / inventory.WATER).is_file():
+            self.assertEqual(view, inventory.WATER_BLOBS[inventory.VIEW])
+            cohort, revision = inventory.WATER_BLOBS, inventory.WATER_REVISION
+            self._assert_inline_layer_parity()
+        elif (self.root / inventory.DINING_HIT).is_file():
             self.assertEqual(view, inventory.PICK_BLOBS[inventory.VIEW])
             cohort, revision = inventory.PICK_BLOBS, inventory.PICK_REVISION
             self._assert_inline_layer_parity()
@@ -174,6 +180,31 @@ class ProductionInventoryTests(unittest.TestCase):
             else:
                 (root / inventory.DINING_HIT).write_bytes(b"# unreviewed consumer\\n")
             self.assertFalse(inventory._extension_sources(root), "mixed painter and consumer")
+
+    def test_plain_water_requires_the_complete_asset_and_registration(self):
+        if not (self.root / inventory.WATER).is_file():
+            self.assertFalse((self.root / inventory.WATER_PACK).exists())
+            return
+        from tools.geometry_qa import asset_sources
+        rows, issues = inventory.discover(self.root)
+        self.assertEqual(issues, ())
+        keys = {row[:2] for row in rows}
+        self.assertTrue({("drink", "plain_water"), ("effect", "plain_water_fill_stream")} <= keys)
+        self.assertEqual(asset_sources.generator(self.root, inventory.WATER)["producer"], "cabinet")
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            _copy_sources(self.root, root, inventory.WATER_BLOBS)
+            resource = asset_sources.resource(root, inventory.WATER_PACK)
+            self.assertEqual(resource["parent"], "furniture:beverage")
+            for name, token in ((inventory.WATER_PACK, None), (inventory.WATER, b"data.load_pack"),
+                                (inventory.VIEW, b"plain_water=PlainWater.create()")):
+                path = root / name
+                original = path.read_bytes()
+                path.write_bytes(original[:-1] if token is None else original.replace(token, b"removed"))
+                self.assertFalse(inventory._extension_sources(root), name)
+                with self.assertRaisesRegex(ValueError, "unbound plain water"):
+                    asset_sources.resource(root, inventory.WATER_PACK)
+                path.write_bytes(original)
 
     def _assert_inline_layer_parity(self):
         # The approved inline painter is an atlas input. Compare its actual
