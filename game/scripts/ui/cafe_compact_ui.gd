@@ -84,9 +84,6 @@ var hire_button:Button
 var plot_button:Button
 var hint:PanelContainer
 var hint_text:Label
-var _entrance_owner=0
-var _entrance_revision=-1
-var _entrance_blocked=false
 var selected_wall=""
 var selected_shell=""
 var top_row
@@ -425,9 +422,6 @@ func sync():
   game.business_button.tooltip_text="Café controls · open, close and pause"
  business_menu_action.text="Close café" if game.model.operating_open else "Reopen café"
  business_menu_action.disabled=game.save_recovery_blocked
- if _entrance_owner!=game.model.get_instance_id() or _entrance_revision!=game.model.revision:
-  _entrance_owner=game.model.get_instance_id();_entrance_revision=game.model.revision
-  _entrance_blocked=game.model.boundary_entries().is_empty()
  var world_visible=not has_open_popup()
  var narrow=width<650
  earnings.position=Vector2(width-132,164) if narrow else Vector2(maxf(32,game.top_text.get_global_rect().end.x-122),88)
@@ -856,26 +850,10 @@ func short_reason(text:String)->String:
 func _build_pointer_reason()->String:
  var b=game.build_tools
  return b.preview_reason if game.editing and b.active() and b.mode!="select_opening" and not b.preview_valid else ""
-func _show_entrance_warning()->bool:
- if game.save_recovery_blocked or viewport_too_small:return false
- var drag=game.interaction
- var preview=game.editing and drag!=null and drag.preview_active and drag.drag_valid
- if preview:
-  if not drag.placement_receipt.get("entrance_blocked",false):return false
- elif not _entrance_blocked or not (game.editing or game.model.operating_open):return false
- if has_open_popup():return false
- # Keep the advisory after a tap, not just while hovering the tile.
- hint_text.text="Entrance blocked" if _entrance_blocked else "Blocks the last entrance"
- hint.size=Vector2.ZERO
- var bar=hud.layout_host.get_global_rect()
- hint.position=Vector2(roundf(bar.get_center().x-hint.size.x*.5),ceilf(bar.end.y)+6)
- hint.show()
- return true
 func update_pointer():
  if not is_instance_valid(hint):return
  var reason=_build_pointer_reason()
  if shop_ui!=null:shop_ui.sync_action_details()
- if reason=="" and _show_entrance_warning():return
  var pointer=game.get_viewport().get_mouse_position()
  if reason=="" or (game.interaction!=null and game.interaction._over_ui(pointer)):hint.hide();return
  hint_text.text=short_reason(reason);hint.size=Vector2.ZERO

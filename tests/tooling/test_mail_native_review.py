@@ -65,14 +65,9 @@ class MailNativeReviewTests(unittest.TestCase):
         # Toolbar Help 2348, Support Mail 17/75/149, tutorial 355; headless, not new visuals.
         # Merged native summary SHA256 2da0d567c65383e06dbcd01ba3f6c21ec4a4b935c503e231ce80f8448335e139.
         # Prior compact UI SHA256 b0de30b0a19a47ead53003cc297d60a8af6e845dfdafc4f6a447483c3fc102e5.
-        # #576 last-entrance advisory: native shards on merge 5e17727da447f8372e074369733feaf85a304749.
-        # https://github.com/yiyousiow000814/little-leaf/actions/runs/49293399893 (attempt 1)
-        # Mail 17/75/149, Toolbar Help 2348, Mobile Toolbar 4046, placement 117,
-        # tutorial 355. Headless checks only, not a new browser or Mail capture.
-        # Prior compact UI SHA256 a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8.
         # The original Mail capture remains pinned below.
         current_layout = {
-            "game/scripts/ui/cafe_compact_ui.gd": "450290ce12428d43c9526889de9995ca302b41e7da90843308a103aaa5c0a3e7",
+            "game/scripts/ui/cafe_compact_ui.gd": "a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
         }
