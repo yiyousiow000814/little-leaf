@@ -39,6 +39,10 @@ func setup():
  copy_note=game.label("",12);copy_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;copy_note.hide();body.add_child(copy_note)
  back_button=game.button("Back to Help",_back);back_button.custom_minimum_size.y=44;body.add_child(back_button)
  compact.hud.theme_panel(panel,true,26);compact.hud.theme_panel_contents(panel);compact._wrap_themed_popup(panel,420)
+ # The TextEdit scrollbar paints over the right edge. Inset only this ring.
+ var focus:StyleBoxFlat=copy_button.get_theme_stylebox("focus").duplicate()
+ focus.expand_margin_right=-log_text.get_v_scroll_bar().get_combined_minimum_size().x
+ log_text.add_theme_stylebox_override("focus",focus)
  log_text.entry_tab.connect(_tab.bind(null))
  for control in [log_text,copy_button,back_button]:control.gui_input.connect(_tab.bind(control))
  var refresh=Timer.new();refresh.wait_time=0.5;refresh.timeout.connect(_refresh);panel.add_child(refresh);refresh.start()

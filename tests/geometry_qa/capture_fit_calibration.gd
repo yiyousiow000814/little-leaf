@@ -564,7 +564,8 @@ func _pickup_move(game: PickupGame, output: String, revision: String, held: bool
 			0: _click(events, game.pause_button)
 			8: _click(events, game.edit_button)
 			14:
-				source = actor.iso(9.5, 1.5)
+				# Grab the exposed cabinet, not the adjacent sink over its floor anchor.
+				source = actor.iso(9.5, 1.5, 18.0)
 				target = actor.iso(6.5, 1.5)
 				_pointer(events, source, "move")
 				_pointer(events, source, "down")
