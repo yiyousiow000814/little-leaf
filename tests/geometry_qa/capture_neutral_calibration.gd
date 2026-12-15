@@ -252,6 +252,14 @@ func run() -> void:
 	root.size = Vector2i(1360, 880)
 	await process_frame
 	seed(472)
+	var preview := GeneratedMain.new()
+	var aligned: bool = await _panned_wall(preview, output, revision)
+	await _dispose_game(preview)
+	if not aligned:
+		push_error("Could not verify the panned wall preview")
+		quit(1)
+		return
+	seed(472)
 	var diner := GeneratedMain.new()
 	var captured: bool = await _abandonment_review(diner, output, revision)
 	await _dispose_game(diner)
@@ -804,6 +812,73 @@ func _purchase_review(output: String, revision: String) -> bool:
 		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
 		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "frames": frames}, "  "))
 	file.close()
+	return true
+
+
+# Keep the camera fixed between the live held preview and the installed pair.
+func _panned_wall(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	game.paused = true
+	art.zoom = 1.0
+	var folder := output.path_join("panned-wall")
+	if not game.save_writes_suppressed or game.save_recovery_blocked or DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	var shop = game.compact_ui.shop_ui
+	var build = game.build_tools
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	shop.category_scroll.ensure_control_visible(game.category_buttons.Build)
+	await process_frame
+	await _tap(game, game.category_buttons.Build.get_global_rect().get_center())
+	await _tap(game, build.tool_buttons.full.get_global_rect().get_center())
+	var card: Button = shop.wall_cards["wall:half:sage_panels"]
+	game.compact_ui.build_scroll.ensure_control_visible(card)
+	await process_frame
+	await _tap(game, card.get_global_rect().get_center())
+	game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(8.0, 5.5))
+	var pan: Vector2 = art.pan_offset
+	var start: Vector2 = art.iso(8.0, 5.5)
+	var end: Vector2 = art.iso(8.0, 6.5)
+	if (not game.editing or build.mode != "half" or build.material != "sage_panels" or pan.length() < 60
+			or game.interaction._over_ui(start) or game.interaction._over_ui(end)):
+		return false
+	var wallet: int = game.model.coins
+	var price: int = 2 * game.model.wall_price("half")
+	var frames := []
+	for pressed in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.position = start if pressed else end
+		button.global_position = button.position
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		button.pressed = pressed
+		root.push_input(button, true)
+		if pressed:
+			await process_frame
+			var motion := InputEventMouseMotion.new()
+			motion.position = end
+			motion.global_position = end
+			motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(motion, true)
+			var quote: Dictionary = build.paint_stroke.receipt
+			if not quote.get("ok", false) or quote.count != 2 or quote.net != price:
+				return false
+		var frame := await _store_frame(game, folder.path_join("held.png" if pressed else "released.png"))
+		if (frame.is_empty() or not is_equal_approx(art.zoom, 1.0) or not pan.is_equal_approx(art.pan_offset)
+				or build.paint_stroke.active != pressed or game.model.coins != wallet - (0 if pressed else price)
+				or game.model.get_wall("z:8:5").is_empty() != pressed or game.model.get_wall("z:8:6").is_empty() != pressed):
+			return false
+		frame["coins"] = game.model.coins
+		frames.append(frame)
+	var receipt := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "pan": _pair(pan), "from": _pair(start), "to": _pair(end), "frames": frames}, "  "))
+	receipt.close()
 	return true
 
 
