@@ -84,5 +84,5 @@ func draw_walls(view):
    var wall=Walls.make(str(target.axis),int(target.x),int(target.z),mode,material);wall.id=-1;host=Openings.wall_host(wall)
   else:host=host.duplicate(true);host.height=mode
   var shape=OpeningArt.segment_selection_geometry(view,host)
-  view.draw_colored_polygon(shape.front,Color(.32,.52,.30,.18) if receipt.ok else Color(.66,.38,.29,.20))
-  view.draw_multiline(shape.edges,Color("527c58") if receipt.ok else Color("b67561"),2.0,true)
+  preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_colored_polygon(view,shape.front,Color(.32,.52,.30,.18) if receipt.ok else Color(.66,.38,.29,.20))
+  preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_multiline(view,shape.edges,Color("527c58") if receipt.ok else Color("b67561"),2.0,true)
