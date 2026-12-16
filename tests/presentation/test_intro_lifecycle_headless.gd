@@ -275,7 +275,7 @@ func run():
 		check(game.illustration.visible,"world restored under sky "+exit_mode)
 		intro = fresh_intro()
 		for tick in 7:intro._process(.5)
-		check(not game.illustration.visible,"room stays covered until near pass")
+		check(game.illustration.visible,"room is ready before the horizon clears")
 		for tick in 3:intro._process(.5)
 		check(view.canvas_transform==original and intro.render_offset(view.size).y>0 and game.illustration.visible, "live crop without zooming world canvas")
 		if exit_mode=="skip":intro.finish()

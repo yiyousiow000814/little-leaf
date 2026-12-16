@@ -3,9 +3,6 @@ extends CanvasLayer
 const LeafPass = preload("res://scripts/rendering/opening_storefront.gd")
 var leaf_pass: LeafPass
 const DURATION = 6.5
-# Review-only switch. Neither saves nor regular launches enable it.
-const FOCUS_TRIAL = false
-var blade_sprite: Sprite2D
 const DESCENT_START = 1.0 # Preserve the original simulation boundary.
 const CAMERA_START = 0.6
 const LOAD_END = 1.2
@@ -91,9 +88,6 @@ func start(owner_game):
 	add_child(cover)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.draw.connect(_draw_sky)
-	if leaf_pass != null:
-		blade_sprite = leaf_pass.make_sprite(FOCUS_TRIAL or "--leaf-focus-trial" in OS.get_cmdline_user_args())
-		cover.add_child(blade_sprite)
 	cover.add_child(content_group)
 	content_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_group.add_child(title_group)
@@ -221,11 +215,8 @@ func _occlude_world(covered: bool):
 func _exit_tree():
 	_occlude_world(false)
 func _present():
-	_occlude_world(leaf_pass != null and not reduced_motion and elapsed > 0.0 and elapsed < 4.05)
+	_occlude_world(leaf_pass != null and not reduced_motion and elapsed > 0.0 and elapsed < 3.18)
 	layout_content(get_viewport().get_visible_rect().size)
-	if blade_sprite != null:
-		leaf_pass.place_sprite(blade_sprite,cover.size,elapsed)
-	# Let the leaf clear the frame before showing the toolbar.
 	var hud_start = 5.82 if leaf_pass != null else 4.8
 	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,DURATION,elapsed))
 	cover.queue_redraw()
@@ -236,35 +227,45 @@ func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
 	var drift = sin(cloud_time * .42 * speed) * 26.0
 	return spot * view + Vector2(drift,-descent * view.y * speed)
 
-# Keep the sky opaque until the blade covers the entire view.
+# A rising bank of mist joins the horizon to the scrolling map. Only the
+# narrow boundary is translucent, with live terrain already below it.
 func _draw_cloud_bank(view: Vector2):
 	var sky = Color(.80,.89,.91)
 	if elapsed < 1.25 or reduced_motion:
 		cover.draw_rect(Rect2(Vector2.ZERO,view),Color(sky,sky_alpha))
 		return
-	var travel = smoothstep(1.25,4.35,elapsed)
+	var fall = leaf_pass.travel(elapsed)
+	var edge = view.y*(1.20-1.62*fall)
+	if edge < -.36*view.y:return
 	var light = smoothstep(1.25,2.75,elapsed)
-	var horizon = sky.lerp(Color("fbf2db"),light)
-	cover.draw_polygon(PackedVector2Array([Vector2.ZERO,Vector2(view.x,0),view,Vector2(0,view.y)]),PackedColorArray([sky,sky,horizon,horizon]))
-	var sun = view * Vector2(.71,.72-.49*travel)
+	var horizon = sky.lerp(Color("f8f3dc"),light)
+	var top = edge-view.y*1.37
+	var x = view.x
+	cover.draw_polygon(PackedVector2Array([Vector2(0,top),Vector2(x,top),Vector2(x,edge),Vector2(0,edge)]),PackedColorArray([sky,sky,horizon,horizon]))
+	var bottom = edge+view.y*.29
+	var clear = Color(.91,.95,.84,0)
+	cover.draw_polygon(PackedVector2Array([Vector2(0,edge),Vector2(x,edge),Vector2(x,bottom),Vector2(0,bottom)]),PackedColorArray([horizon,horizon,clear,clear]))
+	var sun = view * Vector2(.71,.72-.32*light-1.1*fall)
 	var radius = minf(view.y,view.x)*.35
 	var glow = Vector2.ONE*radius
 	cover.draw_texture_rect(mist,Rect2(sun-glow,glow*2),false,Color(1,.97,.82,light*.58))
 	cover.draw_circle(sun,radius*.135,Color(1,1,.91,light*.9),true,-1,true)
-	for i in 9:
-		var x = i*.143-.08-.1*travel
-		var y = 1.04-.31*travel+.05*cos(12*x)
-		var extent = view*Vector2(.18,.19+.04*sin(i*3.5))
-		cover.draw_texture_rect(mist,Rect2(view*Vector2(x,y)-extent,extent*2),false,Color(.99,1,1,.72*light))
+	for i in 10:
+		var pos = Vector2(view.x*(i*.132-.07-.055*light),edge+view.y*(.047*cos(i*4.2)-.075))
+		var extent = view*Vector2(.19,.215+.036*sin(i*3.5))
+		cover.draw_texture_rect(mist,Rect2(pos-extent,extent*2),false,Color(.99,1,1,.74*light))
 
 func _draw_sky():
 	var screen = cover.size
-	if reduced_motion or elapsed < LeafPass.CUT:
-		_draw_cloud_bank(screen)
-		_draw_distant_clouds(screen)
-	if leaf_pass != null and not reduced_motion and elapsed>=1.25 and elapsed<LeafPass.NEAR:
+	_draw_cloud_bank(screen)
+	_draw_distant_clouds(screen)
+	if leaf_pass == null or reduced_motion:return
+	leaf_pass.draw_canopy(cover,screen,elapsed)
+	if elapsed>=LeafPass.RELEASE:
 		var stem = title_group.position+content_group.position+title_group.size*Vector2(.94,.805)
-		leaf_pass.draw_leaf(cover,screen,elapsed,stem)
+		var lawn = game.illustration.iso(7.5,game.model.depth+1.35)
+		var target = lawn.clamp(screen*.11,screen*.89)
+		leaf_pass.draw_leaf(cover,screen,elapsed,stem,target)
 
 func _draw_distant_clouds(view:Vector2):
 	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
@@ -277,9 +278,7 @@ func _draw_distant_clouds(view:Vector2):
 func render_offset(view: Vector2) -> Vector2:
 	if leaf_pass != null:
 		if not active or reduced_motion:return Vector2.ZERO
-		# Camera descends, so the room travels up. Never alter the player's zoom.
-		var t = clampf((elapsed-3.96)/1.86,0.0,1.0)
-		return Vector2(0,view.y*.186*(1.0-t)*(1.0-t)*(1.0+.45*t))
+		return leaf_pass.offset(view,elapsed)
 	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active and not reduced_motion else Vector2.ZERO
 
 func handle_input(event) -> bool:
@@ -337,6 +336,8 @@ func finish():
 	if preparing:
 		finish_after_preparation = true
 		return
+	if leaf_pass != null and not reduced_motion and elapsed >= DURATION and DisplayServer.get_name() != "headless":
+		leaf_pass.leave_on_grass(game.illustration,cover.size,game.model.depth)
 	active = false
 	_occlude_world(false)
 	_sync_web_loading(0.0)

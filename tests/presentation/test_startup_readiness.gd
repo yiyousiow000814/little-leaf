@@ -67,24 +67,16 @@ func run():
 	if intro.leaf_pass!=null:
 		var blade = intro.leaf_pass
 		for size in [Vector2(1360,880),Vector2(390,844),Vector2(844,390),Vector2(320,568)]:
-			var mask = blade.CLOSE.get_image()
-			check(Rect2(Vector2.ZERO,size).has_point(blade.pass_pose(size,2.93).origin),"leaf near pass starts inside sky "+str(size))
-			var inv = blade.pass_pose(size,blade.CUT).affine_inverse()
-			for y in 9:
-				for x in 17:
-					var uv = inv*(size*Vector2(x/16.0,y/8.0))+Vector2(.5,.5)
-					var pixel = Vector2i(uv*Vector2(mask.get_size()))
-					check(Rect2i(Vector2i.ZERO,mask.get_size()).has_point(pixel) and mask.get_pixelv(pixel).a==1.0,"opaque leaf hides perspective switch "+str(size)+" "+str(pixel))
-		check(blade.focus_amount(blade.NEAR)==0.0 and blade.focus_amount(blade.CUT)==1.0 and blade.focus_amount(blade.END)==0.0,"focus falls off only during the near pass")
-		var clear = blade.make_sprite(false)
-		var soft = blade.make_sprite(true)
-		check(clear.material==null and soft.material!=null,"focus is an isolated trial")
-		for moment in [2.7,2.88,3.48,3.98,4.22,4.48,4.94,5.14]:
-			blade.place_sprite(clear,Vector2(1360,880),moment)
-			blade.place_sprite(soft,Vector2(1360,880),moment)
-			check(clear.transform==soft.transform and clear.visible==soft.visible,"focus preserves trajectory "+str(moment))
-		clear.free()
-		soft.free()
+			var target = size*Vector2(.41,.78)
+			var stem = size*Vector2(.72,.61)
+			var last = size.y*1.2
+			for frame in range(75,391):
+				var sec = frame/60.0
+				var point = blade.flight(size,sec,stem,target)
+				var delta = blade.offset(size,sec)
+				check(delta.x==0 and delta.y<=last+.001 and delta.y>=0 and Rect2(Vector2.ZERO,size).has_point(point),"small leaf stays in view during vertical descent "+str(frame))
+				last = delta.y
+			check(blade.flight(size,blade.LAND,stem,target).is_equal_approx(target) and last==0,"leaf reaches the lawn after the camera settles")
 	var music_panel = game.compact_ui.music_panel
 	var controls = game.settings_controls
 	var selected = controls.music_track

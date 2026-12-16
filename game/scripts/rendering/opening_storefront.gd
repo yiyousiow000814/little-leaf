@@ -1,91 +1,92 @@
 extends RefCounted
-## A leaf crosses the lens between the title sky and the live room.
+## The camera follows one small leaf from the title sky to the lawn.
 const LEAF = preload("res://assets/effects/opening_leaf.png")
-const CLOSE = preload("res://assets/effects/leaf_close.png")
-const CUT = 4.22
-const END = 5.14
-
-
-# Wind carries the blade into a single bank. Keep the same position,
-# angle and projected velocity through the atlas-to-near handoff.
+const BOUGH = preload("res://assets/effects/tea_bough.svg")
 const RELEASE = 1.25
-const NEAR = 2.88
-const TURN = 3.07
+const LAND = 5.94
+const CLEAR = 5.36
 
-func pass_pose(view: Vector2,time: float,stem = null) -> Transform2D:
-	var dt = time-CUT
-	var fly = clampf((time-RELEASE)/(TURN-RELEASE),0,1)
-	var start = Vector2(.72,.61) if stem == null else stem/view
-	var turn = Vector2(.225,.423)
-	var center: Vector2
-	if time<TURN:
-		center = start.bezier_interpolate(Vector2(.64,.80),Vector2(.225,.595),turn,fly)
-	else:
-		var u = (time-TURN)/(CUT-TURN)
-		# Extrapolate past the lens in the same direction.
-		center = turn.bezier_interpolate(Vector2(.225,.423-.172*(CUT-TURN)/(TURN-RELEASE)),Vector2(.273,.195),Vector2(.5,.5),minf(1,u))
-		if dt>0: center += Vector2(.681,.915)*dt/(CUT-TURN)+Vector2(.41,.92)*dt*dt
-	var bank = smoothstep(RELEASE,TURN,time)
-	var angle = -.38+.39*sin(2*PI*fly-.42)*(1-bank)+.49*sin(PI*bank)
-	angle += .19*sin(PI*(CUT-time)/(CUT-TURN))*smoothstep(2.42,3.29,time)
-	var initial = minf(view.x*.084,view.y*.092)
-	var diameter = maxf(view.x*2.87,view.y*4.48)
-	var depth = pow(smoothstep(RELEASE,CUT,time),2.05)
-	var span = initial*pow(diameter/initial,depth)/(1+2.9*maxf(dt,0)*maxf(dt,0))
-	# Gentle foreshortening as the blade rolls. At the cut it is broadside.
-	var roll = .49*sin(PI*dt/.93)*smoothstep(NEAR,3.48,time)
-	var axes = Vector2(span,span*cos(roll))
-	var pivot = center*view+Vector2(0,.095*axes.y).rotated(angle)
-	return Transform2D(angle,axes,0,pivot)
+func travel(time: float) -> float:
+	return smoothstep(2.82,5.82,time)
 
-func focus_amount(time: float) -> float:
-	return smoothstep(3.48,CUT,time)*(1.0-smoothstep(CUT,5.03,time))
+func offset(view: Vector2,time: float) -> Vector2:
+	return Vector2(0,view.y*1.16*(1.0-travel(time)))
 
-func make_sprite(trial: bool) -> Sprite2D:
-	var blade = Sprite2D.new()
-	blade.texture = CLOSE
-	blade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	blade.hide()
-	if trial:
-		var shader = Shader.new()
-		shader.code = """
-shader_type canvas_item;
-render_mode unshaded;
-uniform float radius;
-void fragment() {
-	// Sample only the leaf mip chain. No readback or full-screen filter.
-	float lod = log2(max(1.0,radius*1.65));
-	vec2 d = TEXTURE_PIXEL_SIZE * radius;
-	vec2 a = d*vec2(0.78,0.32);
-	vec2 b = d*vec2(-0.32,0.78);
-	vec4 soft = textureLod(TEXTURE,UV,lod)*0.32;
-	soft += (textureLod(TEXTURE,UV+a,lod)+textureLod(TEXTURE,UV-a,lod)
-		+textureLod(TEXTURE,UV+b,lod)+textureLod(TEXTURE,UV-b,lod))*0.17;
-	COLOR = mix(texture(TEXTURE,UV),soft,smoothstep(0.0,1.0,radius));
-}
-"""
-		var mat = ShaderMaterial.new()
-		mat.shader = shader
-		blade.material = mat
-	return blade
-
-func place_sprite(blade: Sprite2D,view:Vector2,time:float):
-	blade.visible = time>=NEAR and time<END
-	if not blade.visible:return
-	var flight = pass_pose(view,time)
-	var width = float(CLOSE.get_width())
-	blade.transform = flight*Transform2D(0,Vector2.ONE/width,0,Vector2.ZERO)
-	if blade.material != null:
-		var pixels = minf(view.x,view.y)*.008*focus_amount(time)
-		blade.material.set_shader_parameter("radius",pixels*width/maxf(flight.x.length(),1.0))
-
-func draw_leaf(canvas,view:Vector2,time:float,stem:Vector2):
-	var flight = pass_pose(view,time,stem)
-	canvas.draw_set_transform_matrix(flight)
-	var dest = Rect2(-.5,-.5,1,1)
-	var t = clampf((time-RELEASE)/(NEAR-RELEASE),0,1)
-	var pose = roundi(14+12*sin(TAU*t-.5)*(1-smoothstep(.38,.96,t)))
-	var tile = Vector2(pose%6,floori(pose/6.0))*128
-	var alpha = smoothstep(0,.14,t)
-	canvas.draw_texture_rect_region(LEAF,dest,Rect2(tile,Vector2(128,128)),Color(1,1,1,alpha))
+func draw_canopy(canvas,view:Vector2,time:float):
+	if time<2.35 or time>CLEAR:return
+	var far = smoothstep(2.26,5.36,time)
+	var near = smoothstep(2.88,5.06,time)
+	for layer in 2:
+		var u = near if layer else far
+		for side in [-1,1]:
+			var left = side<0
+			var w = minf(view.x*(.48 if layer else .37),view.y*(.87 if layer else .72))
+			var y = 1.20-u*2.26+(.11 if left else -.07)*(1 if layer else -1)
+			var height = w*.889
+			var root = Vector2(0 if left else view.x,view.y*y+height*.72)
+			var tilt = (.09 if left else -.16)+.034*sin(3*time+side+layer)
+			var color = Color.WHITE if layer else Color(.86,1,.94,.69)
+			canvas.draw_set_transform(root,tilt,Vector2(1 if left else -1,1))
+			canvas.draw_texture_rect(BOUGH,Rect2(-w*.12,-height*.72,w,height),false,color)
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func flight(view:Vector2,time:float,stem:Vector2,target:Vector2) -> Vector2:
+	var t = clampf((time-RELEASE)/(LAND-RELEASE),0,1)
+	var sway = sin(TAU*1.39*t+.21)
+	var center = stem.lerp(target,smoothstep(.06,1,t))
+	center.x -= view.x*(.245+.155*sway)*sin(PI*t)*(1.0-smoothstep(.59,1,t))
+	center.y += view.y*(.078*sin(t*TAU*2.15)-.136)*sin(PI*t)
+	var bounce = clampf((time-LAND)/.26,0,1)
+	center += Vector2(view.y*.015*smoothstep(0,1,bounce),-view.y*.012*sin(PI*bounce))
+	return center
+
+func draw_leaf(canvas,view:Vector2,time:float,stem:Vector2,target:Vector2):
+	if time<RELEASE:return
+	var t = clampf((time-RELEASE)/(LAND-RELEASE),0,1)
+	var settle = smoothstep(.78,1,t)
+	var at = flight(view,time,stem,target)
+	var angle = lerpf(-.25+.55*sin(TAU*t*2.65-.65)+.17*cos(TAU*4*t),-.17,settle)
+	var span = minf(view.x*.094,view.y*.091)*(.75+.25*sin(t*PI))*(1.0-.61*settle)
+	var pose = roundi(lerpf(16+13*sin(TAU*t*2.42-.24),30,settle))
+	var tile = Vector2(pose%6,floori(pose/6.0))*128
+	var alpha = smoothstep(0,.07,t)
+	if settle>.0:
+		canvas.draw_set_transform(target+Vector2(0,span*.076),0,Vector2(1,.28))
+		canvas.draw_circle(Vector2.ZERO,span*.39,Color(.22,.32,.14,settle*.23),true,-1,true)
+	canvas.draw_set_transform(at,angle)
+	canvas.draw_texture_rect_region(LEAF,Rect2(-Vector2.ONE*span*.5,Vector2.ONE*span),Rect2(tile,Vector2(128,128)),Color(1,1,1,alpha))
+	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+# Let the tiny prop outlive the title layer. Follow the same patch of
+# ground when the player pans and never create a gameplay or save item.
+class FallenLeaf extends Node2D:
+	var artist
+	var world_point: Vector2
+	var span: float
+	var initial_tile: float
+	var age := 0.0
+	func _process(delta):
+		age += delta
+		if age>=4.0 or not is_instance_valid(artist) or artist.game.editing:
+			queue_free()
+			return
+		position = artist.iso(world_point.x,world_point.y)
+		scale = Vector2.ONE*(artist.tile.x/initial_tile)
+		modulate.a = 1.0-smoothstep(2.5,4.0,age)
+	func _draw():
+		draw_set_transform(Vector2(-span*.211,span*.076),0,Vector2(1,.28))
+		draw_circle(Vector2.ZERO,span*.39,Color(.22,.32,.14,.23),true,-1,true)
+		draw_set_transform(Vector2.ZERO,-.17)
+		draw_texture_rect_region(LEAF,Rect2(-Vector2.ONE*span*.5,Vector2.ONE*span),Rect2(0,640,128,128))
+
+func leave_on_grass(artist,view:Vector2,depth:float):
+	var lawn = artist.iso(7.5,depth+1.35)
+	if not Rect2(view*.11,view*.78).has_point(lawn) or artist.tile.x<=0:return
+	var prop = FallenLeaf.new()
+	prop.artist = artist
+	prop.initial_tile = artist.tile.x
+	prop.span = minf(view.x*.094,view.y*.091)*.75*.39
+	var slide = view.y*.015/(2*artist.tile.x)
+	prop.world_point = Vector2(7.5+slide,depth+1.35-slide)
+	prop.position = lawn+Vector2(view.y*.015,0)
+	artist.add_child(prop)
