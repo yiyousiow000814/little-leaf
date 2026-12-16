@@ -522,6 +522,7 @@ class LayoutRoutes:
 	var standing:Dictionary={}
 	var standing_rank:Dictionary={}
 	var faces:Dictionary={}
+	var stove_pickup_faces:Dictionary={}
 	var entries:Array
 	var bytes:=0
 	var topology:Array=[]
@@ -564,6 +565,7 @@ class LayoutRoutes:
 			reachable=m._wall_reachable_from_cells(solids,m.owned_parcels,edges)
 		entries=m.boundary_entries()
 		faces.clear()
+		stove_pickup_faces.clear()
 		idle=null
 		standing.clear()
 		standing_rank.clear()
@@ -582,6 +584,7 @@ class LayoutRoutes:
 					for side in [front,center*2-front]:
 						if side.x>=1 and m.is_floor_owned(side) and not blocked.has(side) and not m.edge_blocked(center,side):options.append(side)
 			faces[id]=options
+			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,occupied)
 		build_us+=Time.get_ticks_usec()-began
 
 var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",false)
@@ -607,6 +610,8 @@ func notify_payment(id:int,payment:int):
 
 var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
+# Same layout lifetime as navigation, but not a solid or a walking exclusion.
+var _cook_tiles:Dictionary={}
 # Only installed kinds affect a route. Read their live definitions, including
 # replacements and in-place edits, without hashing the entire shop.
 var _installed_kinds:Dictionary={}
@@ -630,7 +635,10 @@ func navigation_cells()->Dictionary:
 	if signature!=_navigation_signature:
 		_navigation_signature=signature
 		_navigation_cells.clear()
+		_cook_tiles.clear()
 		for item in items:
+			var reserved=stove_work_tile(item)
+			if reserved!=Vector2i(-1,-1):_cook_tiles[reserved]=true
 			var bounds=furniture_bounds(item)
 			if bounds.size==Vector2i.ONE:
 				if not _navigation_cells.has(bounds.position):_navigation_cells[bounds.position]=str(item.kind)!="rug"
@@ -684,6 +692,18 @@ func furniture_bounds(item:Dictionary)->Rect2i:
 
 func furniture_cells(item:Dictionary)->Array[Vector2i]:
 	return _bounds_cells(furniture_bounds(item))
+
+# The stove owns an extra finish and furniture clearance, not a solid.
+# Derive it from the same rotated workface as cooking; never persist a
+# second object or add the tile to walking, picking or old save repair.
+func stove_work_tile(item:Dictionary)->Vector2i:
+	return workface_cell(item) if service_kind(item.kind)=="stove" else Vector2i(-1,-1)
+
+func placement_cells(item:Dictionary)->Array[Vector2i]:
+	var result=furniture_cells(item)
+	var tile=stove_work_tile(item)
+	if tile!=Vector2i(-1,-1):result.append(tile)
+	return result
 
 func _bounds_cells(bounds:Rect2i)->Array[Vector2i]:
 	if bounds.size==Vector2i.ONE:return [bounds.position]
@@ -866,16 +886,22 @@ func can_place(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0, 
 	for cell in _bounds_cells(bounds):
 		if not is_floor_owned(cell):
 			return _fail("Buy this plot first" if not parcel_at(cell).is_empty() else "That tile is outside the cafe")
+	var work=stove_work_tile(candidate)
+	if work!=Vector2i(-1,-1) and (work.x<1 or not is_floor_owned(work)):return _fail("Leave a floor tile for the cook")
 	if _split_by_wall(bounds,built_walls):return _fail("A wall crosses this furnishing")
 	var proposed: Array[Dictionary] = []
 	for item in items:
 		if int(item.id)==ignore_id:continue
-		if bounds.intersects(furniture_bounds(item)):return _fail("That tile is occupied")
+		var other=furniture_bounds(item)
+		if bounds.intersects(other):return _fail("That tile is occupied")
+		var reserved=stove_work_tile(item)
+		if reserved!=Vector2i(-1,-1) and (bounds.has_point(reserved) or work==reserved):return _fail("Keep the cook's tile clear")
+		if work!=Vector2i(-1,-1) and other.has_point(work):return _fail("Keep the cook's tile clear")
 		proposed.append(item)
 	proposed.append(candidate)
 	var actor_error:=Checkout.placement_error(self,proposed[-1],proposed,actor_positions) if kind=="register" else _furniture_actor_error([proposed[-1]],proposed,actor_positions)
 	if actor_error!="":return _fail(actor_error)
-	# Entry, walking routes and station workfaces are operational facts.
+	# Entry, walking routes and other station workfaces are operational facts.
 	# They do not change the physical legality of an owned, clear footprint.
 	return true
 
@@ -2018,6 +2044,24 @@ func bin_service_cells(item: Dictionary, layout=null, query:Dictionary={}) -> Ar
 	for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
 		var cell:Vector2i=base+direction
 		if _table_side_open_for_query(cell,proposed,query) and not edge_blocked(base,cell):result.append(cell)
+	return result
+
+func stove_pickup_cells(item:Dictionary,occupied:Variant=null)->Array[Vector2i]:
+	if service_kind(item.get("kind",""))!="stove":return []
+	if active_routes!=null and active_routes.stove_pickup_faces.has(item.id):
+		return active_routes.stove_pickup_faces[item.id].duplicate()
+	if occupied==null:occupied=navigation_cells()
+	return _stove_pickup_candidates(item,occupied)
+
+func _stove_pickup_candidates(item:Dictionary,occupied:Dictionary)->Array[Vector2i]:
+	# Exclude every rotated cook tile without making any of them solid.
+	var result:Array[Vector2i]=[]
+	var center=Vector2i(int(item.x),int(item.z))
+	if not is_floor_owned(center):return result
+	for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
+		var cell:Vector2i=center+direction
+		if _cook_tiles.has(cell) or cell.x<1 or not is_floor_owned(cell) or occupied.get(cell,false):continue
+		if not edge_blocked(center,cell):result.append(cell)
 	return result
 
 func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0) -> String:

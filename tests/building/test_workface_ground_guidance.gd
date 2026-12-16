@@ -29,7 +29,7 @@ func run():
  check(guide.describe(game).size()==1 and guide.describe(game)[0].cell==front and guide.describe(game)[0].clear,"selected clear stove shows its true working tile")
  check(guide.describe(game)[0].station_cell==Vector2i(stove.x,stove.z),"clear selected stove retains its actual station anchor")
  var before=state();var preview=m.placement_access_issues("plant",front.x,front.y)
- check(m.can_place("plant",front.x,front.y),"empty stove-front workface remains physically placeable")
+ check(not m.can_place("plant",front.x,front.y),"empty stove-front workface is reserved for an appliance finish")
  check(preview.size()==1 and int(preview[0].item_id)==int(stove.id) and preview[0].cell==front,"preview validator still identifies actual obstructed station and cell")
  check(state()==before,"workface preview never mutates layout, money or save")
  var blocker={"id":m._next_item_id,"kind":"plant","x":front.x,"z":front.y,"rot":0};m._next_item_id+=1;m.items.append(blocker);m._notify()
