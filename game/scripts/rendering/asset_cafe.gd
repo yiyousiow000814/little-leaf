@@ -517,8 +517,8 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 		if (compiled and shape[0] == "furniture" and shape[2].kind == "table" and shape[4] == "basic"
 				and opacity == 1.0 and furniture_art.expanded_parts_enabled and furniture_art._can_cache(self)
 				and _stroke_raster_scale > 0.0 and _stroke_raster_scale <= 1.0 and use_retained_ellipse_geometry):
-			# Below the one-pixel stroke threshold the table atlas, vase,
-			# flowers and outlines are all in local coordinates.
+			# Below the one-pixel stroke threshold the table atlas
+			# and outlines are all in local coordinates.
 			var owner = native_object_nodes[canvas_stream.cursor]
 			var key = [shape, furniture_art.static_atlas.texture]
 			if owner.appearance == key:
@@ -589,7 +589,7 @@ func _present_static_furniture(part: String, d: Dictionary, rotation: int, art_k
 
 func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
 	# Inspect the actual painted snapshot before allocating a callback or key.
-	# Seat direction and vase position can change without a layout edit.
+	# Seat direction can change without a layout edit.
 	var rear := part == "chair_back"
 	var id := int(d.id)
 	var key := Vector3i(id, 2, int(rear))
@@ -610,8 +610,8 @@ func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
 		retained_world += 1
 	else:
 		if (not use_retained_ellipse_geometry or _stroke_raster_scale <= 0.0 or _stroke_raster_scale > 1.0
-				or layer.size() != 6 or layer[0] != "furniture" or layer[1] != part
-				or layer[2] != d or layer[3] != rotation or layer[4] != "basic" or layer[5] != _table_vase_point(id)):
+				or layer.size() != 5 or layer[0] != "furniture" or layer[1] != part
+				or layer[2] != d or layer[3] != rotation or layer[4] != "basic"):
 			return false
 		fast_slots += 1
 	var order: int = canvas_stream.cursor
@@ -2579,13 +2579,14 @@ func _try_frame_item(entity:Dictionary)->bool:
 
 func dining_cell(entity: Dictionary):
 	var entry: Dictionary = entity.entry
+	# Existing packed tables can contain decor; use the live empty tabletop.
+	if entry.kind == "table":return null
 	var rear: bool = entity.type == "chair_back"
 	var turn: int = entry.get("rot",0)
 	if entry.kind == "chair":turn = entity.rot if rear else _chair_rotation(entry)
 	var variant := _drawing_furniture_variant(entry)
 	var style := _dining_style(entry.id,variant)
-	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
-	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
+	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,Vector2.ZERO])
 	if cell != null or entry.kind != "chair" or style != "basic":return cell
 	return frame_library.cells.get(furniture_art.static_atlas.key("chair_back" if rear else "chair_seat",turn))
 
@@ -3217,7 +3218,7 @@ var _visible_meals={}
 
 func _refresh_dining():
 	# Observe occupants, never scan empty seats. A changing docking offset
-	# dirties only the seat. A changed table pairing can also move the vase.
+	# dirties only the seat; a changed table pairing may move tableware.
 	var meal_tables={}
 	for guest in game.model.customers:
 		var seated:bool=guest.get("seated",false) or seat_blends.get(int(guest.id),0.0)>.01
