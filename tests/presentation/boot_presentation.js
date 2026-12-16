@@ -46,7 +46,8 @@ function harness(html, options = {}) {
     check(html.includes('background: #cce3e8;') && !html.includes('background-color: black'), file + ': branded initial background');
     check(!/#status\s*\{[^}]*visibility:\s*hidden/.test(html) && html.includes('alt="Little Leaf"'), file + ': branded loader visible before scripts');
     check(html.includes('src="$GODOT_SPLASH"') && html.includes('role="alert"') && html.includes('<noscript>'), file + ': exported art, error and no-JS fallback');
-    check(!html.includes('animation:') && !html.includes('transition:') && html.includes('(prefers-reduced-motion: reduce)'), file + ': no decorative motion, reduced-motion fallback');
+    check(html.includes('boot.openingSky={sky,blue,clouds}') && html.includes("e.style.animation='leafWind 4s ease-out both'"), file + ': loader exposes the original sky for handoff');
+    check(!html.includes('transition:') && /@media \(prefers-reduced-motion: reduce\)\s*\{\s*#status canvas\s*\{\s*animation:\s*none !important/.test(html), file + ': reduced motion keeps the clouds stationary');
     if (file.includes('crazygames')) check(html.indexOf('id="status"') < html.indexOf('sdk.crazygames.com'), 'CrazyGames SDK does not block branded markup');
     for (const frameFirst of [true, false]) {
       const h = harness(html); h.start(); await flush();
