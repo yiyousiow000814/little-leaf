@@ -109,6 +109,8 @@ func _new_item(parent: RID, index: int) -> RID:
 
 
 func hide():
+	if terrain_quad.is_valid():RenderingServer.canvas_item_set_visible(terrain_quad,false)
+	cached_floor = false
 	fallback.hide()
 	if canvas.is_valid():
 		RenderingServer.canvas_item_set_visible(canvas, false)
@@ -118,6 +120,8 @@ func hide():
 
 
 func release():
+	if tile_item.is_valid():RenderingServer.free_rid(tile_item);tile_item = RID()
+	if terrain_quad.is_valid():RenderingServer.free_rid(terrain_quad);terrain_quad = RID()
 	fallback.release()
 	for item in geometry_items:
 		RenderingServer.free_rid(item)
@@ -246,9 +250,8 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 	var scale = artist.tile.x / 39.0
 	if previous_scale != scale:
 		material.set_shader_parameter("geometry_scale", scale)
-	RenderingServer.canvas_item_set_transform(
-		canvas, Transform2D(0, artist.origin + presentation_offset)
-	)
+	if not terrain_quad.is_valid():
+		RenderingServer.canvas_item_set_transform(canvas, Transform2D(0, artist.origin + presentation_offset))
 	# Grass uses its original world-space tapered mesh, including its original
 	# scale-dependent feather. Keep it outside the screen-width shader.
 	if previous_scale != scale or previous_grass != visible_grass:
@@ -263,5 +266,92 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 		previous_grass = visible_grass
 	RenderingServer.canvas_item_set_visible(canvas, true)
 	RenderingServer.canvas_item_set_visible(screen_canvas, true)
+	if is_instance_valid(terrain):
+		_opening(artist,size,presentation_offset,scale)
+		if terrain_quad.is_valid():RenderingServer.canvas_item_set_visible(terrain_quad,true)
+		else:RenderingServer.canvas_item_set_transform(canvas, Transform2D(0, artist.origin + presentation_offset))
 	used = true
 	return true
+
+# Render only invariant layers. Street actors and the shelter remain between
+# ground and floor. Furniture, wall occlusion, moving customers and HUD stay live.
+var terrain: SubViewport
+var tiles: SubViewport
+var terrain_quad := RID()
+var tile_item := RID()
+var bake_key := []
+var bake_count := 0
+var top_padding := 0
+var baked_frame := -1
+var cached_floor := false
+
+func prepare_opening(owner):
+	if "--live-ground-review" in OS.get_cmdline_user_args():return
+	var size := Vector2i(owner.get_viewport().get_visible_rect().size)
+	top_padding = ceili(size.y * 1.16) + 2
+	if size.x <= 0 or size.y <= 0 or size.x > 4096 or size.y+top_padding > 4096 or size.x*(2*size.y+top_padding)>8000000:return
+	terrain = _layer(owner, Vector2i(size.x,size.y+top_padding),false)
+	tiles = _layer(owner,size,true)
+	tile_item = _new_item(tiles.world_2d.canvas,0)
+
+func _layer(owner, pixels: Vector2i, transparent: bool) -> SubViewport:
+	var layer := SubViewport.new()
+	layer.disable_3d = true
+	layer.transparent_bg = transparent
+	layer.world_2d = World2D.new()
+	layer.size = pixels
+	layer.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	owner.add_child(layer)
+	return layer
+
+func end_opening(artist):
+	if terrain_quad.is_valid():
+		RenderingServer.canvas_item_set_parent(canvas,artist.get_canvas_item())
+		RenderingServer.canvas_item_set_parent(screen_canvas,artist.get_canvas_item())
+		RenderingServer.free_rid(terrain_quad)
+		terrain_quad = RID()
+		signature.clear()
+	if tile_item.is_valid():
+		RenderingServer.free_rid(tile_item)
+		tile_item = RID()
+	for layer in [terrain,tiles]:
+		if is_instance_valid(layer):layer.queue_free()
+	terrain = null
+	tiles = null
+	cached_floor = false
+	bake_key.clear()
+
+func _opening(artist,size:Vector2,offset:Vector2,scale:float):
+	cached_floor = false
+	if not is_instance_valid(terrain):return
+	var intro = artist.game.cafe_intro
+	var shift:Vector2 = intro.render_offset(size)
+	var base:Vector2 = artist.origin + (offset-shift)
+	var ground = artist.ground_art
+	var key = [rebuilds,base.round(),scale,ground.floor_rebuilds]
+	if tiles.size!=Vector2i(size) or (not bake_key.is_empty() and key!=bake_key) or (not intro.preparing and not intro.web_active):
+		end_opening(artist)
+		return
+	if bake_key.is_empty():
+		bake_key = key
+		bake_count += 1
+		var padding := Vector2(0,top_padding)
+		terrain_quad = _new_item(artist.get_canvas_item(),-2)
+		RenderingServer.canvas_item_set_draw_behind_parent(terrain_quad,true)
+		RenderingServer.canvas_item_set_parent(screen_canvas,terrain.world_2d.canvas)
+		RenderingServer.canvas_item_set_parent(canvas,terrain.world_2d.canvas)
+		RenderingServer.canvas_item_clear(screen_canvas)
+		RenderingServer.canvas_item_add_rect(screen_canvas,Rect2(Vector2.ZERO,terrain.size),Color("c6d5ad"))
+		RenderingServer.canvas_item_set_transform(canvas,Transform2D(0,base+padding))
+		RenderingServer.canvas_item_add_texture_rect(terrain_quad,Rect2(-padding,terrain.size),terrain.get_texture().get_rid())
+		terrain.render_target_update_mode = SubViewport.UPDATE_ONCE
+		RenderingServer.canvas_item_set_transform(tile_item,Transform2D(0,Vector2.ONE*scale,0,base))
+		RenderingServer.canvas_item_add_mesh(tile_item,ground.floor_mesh.get_rid())
+		ground._prepare_ordered_floor(scale)
+		var lines = ground._ordered_floor
+		if not lines.indices.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(tile_item,lines.indices,lines.vertices,lines.colors)
+		tiles.render_target_update_mode = SubViewport.UPDATE_ONCE
+		baked_frame = Engine.get_frames_drawn()
+	RenderingServer.canvas_item_set_transform(terrain_quad,Transform2D(0,shift))
+	cached_floor = Engine.get_frames_drawn()>baked_frame

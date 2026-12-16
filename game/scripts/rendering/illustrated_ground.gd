@@ -222,6 +222,14 @@ func draw_pavement(artist):
 	artist.art_transform(Vector2.ZERO)
 
 func draw_floor(artist):
+	if _web_compatibility and artist.get("background_cache") != null and artist.background_cache.cached_floor:
+		var layer = artist.background_cache.tiles
+		var shift: Vector2 = artist.game.cafe_intro.render_offset(Vector2(layer.size))
+		artist.art_transform(shift-artist._presentation_offset)
+		var region := Rect2(Vector2.ZERO,Vector2(layer.size))
+		artist.art_draw_texture_rect_region(layer.get_texture(),region,region)
+		artist.art_transform(Vector2.ZERO)
+		return
 	var scale := _begin(artist)
 	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_mesh(artist,floor_mesh,null)
 	var stable_scale = scale == _last_floor_scale
