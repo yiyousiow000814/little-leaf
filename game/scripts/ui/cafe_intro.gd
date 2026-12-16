@@ -260,7 +260,6 @@ func _draw_sky():
 	_draw_cloud_bank(screen)
 	_draw_distant_clouds(screen)
 	if leaf_pass == null or reduced_motion:return
-	leaf_pass.draw_canopy(cover,screen,elapsed)
 	if elapsed>=LeafPass.RELEASE:
 		var stem = title_group.position+content_group.position+title_group.size*Vector2(.94,.805)
 		var lawn = game.illustration.iso(7.5,game.model.depth+1.35)

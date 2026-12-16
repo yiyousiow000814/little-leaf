@@ -1,34 +1,14 @@
 extends RefCounted
 ## The camera follows one small leaf from the title sky to the lawn.
 const LEAF = preload("res://assets/effects/opening_leaf.png")
-const BOUGH = preload("res://assets/effects/tea_bough.svg")
 const RELEASE = 1.25
 const LAND = 5.94
-const CLEAR = 5.36
 
 func travel(time: float) -> float:
 	return smoothstep(2.82,5.82,time)
 
 func offset(view: Vector2,time: float) -> Vector2:
 	return Vector2(0,view.y*1.16*(1.0-travel(time)))
-
-func draw_canopy(canvas,view:Vector2,time:float):
-	if time<2.35 or time>CLEAR:return
-	var far = smoothstep(2.26,5.36,time)
-	var near = smoothstep(2.88,5.06,time)
-	for layer in 2:
-		var u = near if layer else far
-		for side in [-1,1]:
-			var left = side<0
-			var w = minf(view.x*(.48 if layer else .37),view.y*(.87 if layer else .72))
-			var y = 1.20-u*2.26+(.11 if left else -.07)*(1 if layer else -1)
-			var height = w*.889
-			var root = Vector2(0 if left else view.x,view.y*y+height*.72)
-			var tilt = (.09 if left else -.16)+.034*sin(3*time+side+layer)
-			var color = Color.WHITE if layer else Color(.86,1,.94,.69)
-			canvas.draw_set_transform(root,tilt,Vector2(1 if left else -1,1))
-			canvas.draw_texture_rect(BOUGH,Rect2(-w*.12,-height*.72,w,height),false,color)
-	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func flight(view:Vector2,time:float,stem:Vector2,target:Vector2) -> Vector2:
 	var t = clampf((time-RELEASE)/(LAND-RELEASE),0,1)
