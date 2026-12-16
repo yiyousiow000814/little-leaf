@@ -5,7 +5,7 @@ var storefront: Storefront
 const DURATION = 6.5
 const ENTRY_ZOOM = 2.35
 const LAND = 8.50
-var saved_canvas: Transform2D
+var lens: ColorRect
 var framing_room := false
 const DESCENT_START = 1.0 # Preserve the original simulation boundary.
 const CAMERA_START = 0.6
@@ -82,6 +82,26 @@ func start(owner_game):
 	_prepare_clouds()
 	for control in game.ui.get_children():
 		if control is CanvasItem:hud_colors[control] = control.modulate
+	if storefront != null:
+		lens = ColorRect.new()
+		lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lens.hide()
+		var shader = Shader.new()
+		shader.code = """
+shader_type canvas_item;
+render_mode unshaded, blend_disabled;
+uniform sampler2D room : hint_screen_texture, repeat_disable, filter_linear;
+uniform vec2 focus;
+uniform float inverse_zoom;
+void fragment() {
+	vec2 uv = focus + (SCREEN_UV - vec2(0.5)) * inverse_zoom;
+	COLOR = vec4(textureLod(room, uv, 0.0).rgb, 1.0);
+}
+"""
+		var mat = ShaderMaterial.new()
+		mat.shader = shader
+		lens.material = mat
+		add_child(lens)
 	cover = Control.new()
 	content_group = Control.new()
 	title_group = Control.new()
@@ -203,12 +223,11 @@ func layout_content(view: Vector2):
 	hint.add_theme_font_size_override("font_size", 12 if view.x < 700 else 14)
 
 func _restore_room():
-	if framing_room:
-		get_viewport().canvas_transform = saved_canvas
-		framing_room = false
+	if is_instance_valid(lens):lens.hide()
+	framing_room = false
 
 # Behind a fully opaque street, keep service and animation clocks running,
-# but skip submitting the hidden restaurant. Resume ahead of the first gap.
+# but skip submitting the hidden restaurant. Resume before the light clears.
 var hid_world := false
 
 func _occlude_world(covered: bool):
@@ -227,26 +246,25 @@ func _exit_tree():
 	_restore_room()
 
 func _frame_room():
-	if storefront == null or reduced_motion or elapsed < 5.38 or elapsed >= LAND:
+	if lens == null or reduced_motion or elapsed < 6.18 or elapsed >= 7.82:
 		_restore_room()
 		return
 	var viewport = get_viewport()
-	if not framing_room:
-		saved_canvas = viewport.canvas_transform
-		framing_room = true
 	var size = viewport.get_visible_rect().size
-	var reveal = 1.0-smoothstep(6.69,LAND,elapsed)
-	var magnification = pow(ENTRY_ZOOM,reveal)
-	# Only the live world moves. The doorway and HUD are independent CanvasLayers.
-	var center = size*.5
-	var focal = saved_canvas * game.illustration.iso(6.3,2.75,16.0)
-	var margin = size*(.5-.5/ENTRY_ZOOM)
-	focal = focal.clamp(center-margin,center+margin)
-	var offset = center-center.lerp(focal,reveal)*magnification
-	viewport.canvas_transform = Transform2D(0,Vector2.ONE*magnification,0,offset)*saved_canvas
+	if size.x <= 0 or size.y <= 0:return
+	var reveal = 1.0-smoothstep(6.69,7.82,elapsed)
+	var zoom = pow(ENTRY_ZOOM,reveal)
+	var focal = viewport.canvas_transform * game.illustration.iso(6.3,2.75,16.0) / size
+	var edge = Vector2.ONE*(.5/zoom)
+	var focus = Vector2(.5,.5).lerp(focal,reveal).clamp(edge,Vector2.ONE-edge)
+	lens.size = size
+	lens.material.set_shader_parameter("focus",focus)
+	lens.material.set_shader_parameter("inverse_zoom",1.0/zoom)
+	lens.show()
+	framing_room = true
 
 func _present():
-	_occlude_world(storefront != null and not reduced_motion and elapsed >= 1.25 and elapsed < 5.12)
+	_occlude_world(storefront != null and not reduced_motion and elapsed >= 1.25 and elapsed < 6.05)
 	_frame_room()
 	layout_content(get_viewport().get_visible_rect().size)
 	# Keep the toolbar out of the narrow opening between the door panels.
@@ -316,7 +334,9 @@ func _draw_leaf(view:Vector2):
 
 func _draw_sky():
 	if storefront != null and not reduced_motion and elapsed>=1.25:
-		if elapsed>=Storefront.END:return
+		if elapsed>=Storefront.END:
+			if elapsed<7.12:storefront.light(cover,Rect2(Vector2.ZERO,cover.size),elapsed)
+			return
 		var screen = cover.size
 		storefront.draw(cover,screen,elapsed,mist,game.compact_ui.hud.font_bold)
 		if elapsed<4.8:

@@ -35,6 +35,14 @@ static func band(canvas,view:Vector2,y:float,end:float,top:Color,bottom:Color):
 	if y>=view.y or end<=0 or end<=y:return
 	canvas.draw_polygon(PackedVector2Array([Vector2(0,y),Vector2(view.x,y),Vector2(view.x,end),Vector2(0,end)]),PackedColorArray([top,top,bottom,bottom]))
 
+# The front elevation must leave the screen before the overhead room appears.
+func light(canvas,rect: Rect2,time: float):
+	var near = smoothstep(5.55,END,time)
+	var alpha = 1.0-smoothstep(END,7.12,time)
+	var top = Color(1.0,.90,.66,alpha).lerp(Color(1.0,.965,.83,alpha),near)
+	var bottom = Color(.89,.60,.34,alpha).lerp(Color(.99,.86,.66,alpha),near)
+	canvas.draw_polygon(PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)]),PackedColorArray([top,top,bottom,bottom]))
+
 func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
 	var frame = framing(view,time)
 	var unit = frame.x.x
@@ -91,7 +99,10 @@ func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
 			var width = HALF_DOOR.x-gap
 			canvas.draw_texture_rect_region(HOUSE,Rect2(630,495,width,282),Rect2(630+gap,495,width,282))
 			canvas.draw_texture_rect_region(HOUSE,Rect2(720+gap,495,width,282),Rect2(720,495,width,282))
-		canvas.draw_rect(hole,Color(1.0,.81,.54,.34*(1.0-smoothstep(5.56,6.32,time))))
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		var gap_rect = frame*hole
+		light(canvas,Rect2(gap_rect.position.x,0,gap_rect.size.x,view.y).intersection(gap_rect),time)
+		canvas.draw_set_transform_matrix(frame)
 	if (frame*Vector2(0,584)).y < 0:
 		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
