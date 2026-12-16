@@ -297,7 +297,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 	if not _integer(state.next_customer_id,1,1000000001) or not _integer(state.walking_customer_id,-1,1000000000) or not _number(state.arrival_elapsed,0,4.00001):return _fail("Invalid customer sequence or arrival clock")
 	var item_map={}
 	for item in items:item_map[int(item.id)]=item
-	var guests={};var tables={};var seats={}
+	var guests={};var tables={};var seats={};var debt_tables={};var debt_seats={}
 	for guest in state.customers:
 		if not guest is Dictionary:return _fail("Invalid saved customer entry")
 		if not SaveContract.has_layout_motion(source_version) and guest.has("mobility"):return _fail("Legacy guest contains layout motion state")
@@ -321,8 +321,14 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 			if guest.paid or withdrawn or (guest.phase not in ["leaving","dirty","cleaning"] and not moving_to_seat):return _fail("Invalid abandoned meal state")
 		if withdrawn and (guest.phase!="leaving" or guest.paid or guest.seated):return _fail("Invalid unserved departure")
 		if not withdrawn:
-			if tables.has(int(guest.table_id)) or seats.has(int(guest.chair_id)):return _fail("Two guests reserve the same dining pair")
-			tables[int(guest.table_id)]=true;seats[int(guest.chair_id)]=true
+			var table_id=int(guest.table_id);var seat_id=int(guest.chair_id)
+			var debt=str(guest.phase) in ["dirty","cleaning"] and not guest.seated
+			if debt:
+				if debt_tables.has(table_id) or debt_seats.has(seat_id):return _fail("Two cleanup records reserve the same dining pair")
+				debt_tables[table_id]=seat_id;debt_seats[seat_id]=table_id
+			else:
+				if tables.has(table_id) or seats.has(seat_id):return _fail("Two guests reserve the same dining pair")
+				tables[table_id]=guest;seats[seat_id]=table_id
 			if bool(guest.paid)!=(str(guest.phase) in ["leaving","dirty","cleaning"] and not abandoned):return _fail("Payment disagrees with meal phase")
 		if not _point(guest.heading) or not _cell(guest.entry_outside):return _fail("Invalid guest direction")
 		for key in ["service_cell","entry_cell","entry_direction","table_service_direction"]:
@@ -373,6 +379,19 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 		for item in items:
 			if item.kind=="register":return _fail("Legacy snapshot contains a register")
 	var expected_waiters=int(staffing.get("waiter",2 if source_version<9 else 1));var expected_cleaners=int(staffing.get("cleaner",1));var expected_total=cooks+expected_waiters+expected_cleaners+expected_cashiers
+	var dirty_wait_claimants: Dictionary = {}
+	for table_id in debt_tables:
+		var seat_id=debt_tables[table_id]
+		if not tables.has(table_id) and not seats.has(seat_id):continue
+		if not tables.has(table_id) or seats.get(seat_id,-1)!=table_id:return _fail("Cleanup and active guest disagree on dining pair")
+		var claimant:Dictionary=tables[table_id]
+		if claimant.phase not in ["arriving","ordering"] or claimant.paid or (claimant.phase=="ordering" and float(claimant.elapsed)>0.000001):
+			return _fail("Service started before table cleanup")
+		dirty_wait_claimants[int(claimant.id)] = true
+	for guest in state.customers:
+		if not guest.has("dirty_table_wait_elapsed"):continue
+		if not _number(guest.dirty_table_wait_elapsed,0.,3600.) or guest.phase!="ordering" or (not guest.seated and _mobility_kind(guest)!="to_assigned_seat") or bool(guest.get("withdrawn",false)) or debt_tables.get(int(guest.table_id),-1)!=int(guest.chair_id):
+			return _fail("Invalid seated dirty-table wait")
 	var service=state.service
 	if not service is Dictionary:return _fail("Invalid service snapshot")
 	# Empty service is a supported standalone-model save. The running game
@@ -405,6 +424,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 			if record.get("meal_station_id")!=-1 or record.get("meal_pass_id")!=-1 or record.get("drink_station_id")!=-1:return _fail("Abandoned meal retains a service station")
 		for key in ["order_done","meal_ready","drink_ready","floor_cleaned","floor_dirty","meal_done","drink_done","dishes_collected","table_wiped","cleanup_done","pass_reserved","floor_spill","spill_cleaned"]:
 			if not record.get(key) is bool:return _fail("Invalid service flag: "+key)
+		if dirty_wait_claimants.has(int(record.guest_id)) and record.order_done:return _fail("Recorded order before table cleanup")
 		if not PLATE_OWNERS.has(record.get("plate_owner")) or not DRINK_OWNERS.has(record.get("drink_owner")) or not TRASH_OWNERS.has(record.get("trash_owner")):return _fail("Invalid payload owner")
 		if record.get("floor_debris") not in ["none","banana","crumbs"] or not _number(record.get("spill_remaining"),0,1):return _fail("Invalid floor mess")
 		for key in ["floor_target","debris_target","spill_target"]:
@@ -484,6 +504,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 			if floor_job_claims.has(int(staff.job_mess_id)):return _fail("Two workers own the same floor job")
 			floor_job_claims[int(staff.job_mess_id)]=true
 		elif staff.job_kind not in ["","wash"] and (not records.has(int(staff.job_guest_id)) or int(staff.job_token)!=int(records[int(staff.job_guest_id)].token)):return _fail("Job token does not match guest")
+		if staff.job_kind=="order" and dirty_wait_claimants.has(int(staff.job_guest_id)):return _fail("Assigned order before table cleanup")
 		if guests.has(int(staff.job_guest_id)) and bool(guests[int(staff.job_guest_id)].meal_abandoned) and staff.job_kind not in ["","cleanup"]:return _fail("Abandoned meal retains an active service job")
 		if int(service.version)>=SaveContract.EARLY_TABLE_CLEANUP_SERVICE_VERSION and staff.job_kind=="cleanup" and int(staff.job_step)<3:
 			if table_cleanup_claims.has(int(staff.job_guest_id)):return _fail("Duplicate table cleanup job")

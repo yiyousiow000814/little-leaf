@@ -123,28 +123,35 @@ func run():
  roundtrip(m,"car-departing")
  step(m,40);check(m.parking_visits.is_empty() and m.served==1,"exit releases bay exactly once")
  m.begin_decoration_session();check(m.sell_parking(),"empty parking can sell after trip")
- # Pending car cannot be overtaken by a later prospective guest.
- m=owned();check(Parking.reserve(m) and m.OutsideQueue.add(m),"mixed arrival requests")
- var later=m.outside_queue[0];later.x=m.OutsideQueue.target(later.slot).x;later.z=m.OutsideQueue.target(later.slot).y;later.route_index=2
- m.OutsideQueue.advance(m,.1);check(m.customers.is_empty(),"later queue guest cannot overtake inbound car")
- parking_step(m,40);check(not m.customers.is_empty() and int(m.customers[0].id)==1,"oldest car request admitted first")
- # Queue timeout and close return car guests, never send them to street endpoints.
+ # One existing diner holds one table. A driver and a walker reach the remaining seat in the same update.
+ m=owned();m._spawn_walkers(1)
+ check(Parking.reserve(m) and m.OutsideQueue.approach(m),"mixed parking and foot arrivals")
+ var contender=m.outside_queue[0]
+ var driver=m.parking_visits[0]
+ while driver.phase=="car_arriving":Parking.advance(m,.1)
+ contender.x=contender.route[0].x;contender.z=contender.route[0].y-contender.heading.y*.025
+ driver.walk_index=driver.walk_route.size()-1
+ driver.walk_position=Parking.HANDOFF+Vector2(.025,0)
+ m._arrival_elapsed=0.0;m._tick_step(.1)
+ check(driver.phase=="dining" and contender.phase==m.OutsideQueue.PASSING,"simultaneous handoffs consume the single available seat once")
+ check(m.customers.size()==2 and int(m.customers[0].table_id)!=int(m.customers[1].table_id) and int(m.customers[0].chair_id)!=int(m.customers[1].chair_id),"simultaneous parking and pedestrian requests preserve distinct seat ownership")
+ check(m.customers[1].id==driver.id and not m.customers.any(func(g):return g.id==contender.id),"driver keeps the one parking identity and pedestrian keeps walking")
+ roundtrip(m,"simultaneous-arrivals")
+
+ # A driver at capacity goes straight back to the same car instead of acquiring a queue reservation.
  m=owned();m._spawn_walkers(2)
  check(Parking.reserve(m),"reserve when tables occupied")
- parking_step(m,55);check(m.parking_visits[0].phase=="queued","full dining room reuses existing queue")
- roundtrip(m,"queued")
- var q=m.outside_queue.filter(func(v):return int(v.id)==int(m.parking_visits[0].id))[0]
- q.wait_seconds=m.OutsideQueue.WAIT_SECONDS-.05
- var at=Vector2(q.x,q.z);m.OutsideQueue.advance(m,.1)
- check(m.parking_visits[0].phase=="walking_return" and m.parking_visits[0].walk_position==at and not m.outside_queue.has(q),"queue timeout transfers exact position to own car return")
- roundtrip(m,"timeout")
- parking_step(m,60);check(m.parking_visits.is_empty() and m.served==0,"timed-out trip exits without reward")
- for phase in ["car_arriving","walking_in","queued","dining"]:
-  m=owned()
-  if phase=="queued":m._spawn_walkers(2)
-  Parking.reserve(m)
+ for frame in 550:
+  parking_step(m,.1)
+  if m.parking_visits[0].phase=="walking_return":break
+ check(m.parking_visits[0].phase=="walking_return" and m.outside_queue.is_empty(),"full room does not create a parking waiter")
+ check(m.parking_visits[0].walk_origin==Parking.HANDOFF and m.parking_visits[0].walk_position==Parking.HANDOFF,"full room preserves position at the start of return")
+ roundtrip(m,"full-return")
+ parking_step(m,85);check(m.parking_visits.is_empty() and m.served==0,"declined driver boards and drives off without reward")
+ for phase in ["car_arriving","walking_in","dining"]:
+  m=owned();Parking.reserve(m)
   if phase=="walking_in":parking_step(m,17)
-  if phase in ["queued","dining"]:parking_step(m,50 if phase=="queued" else 35)
+  if phase=="dining":parking_step(m,35)
   m.set_operating_open(false)
   roundtrip(m,"closed-"+phase)
   m.set_operating_open(true)
@@ -152,6 +159,7 @@ func run():
    step(m,.1)
    if m.parking_visits.is_empty():break
   check(m.parking_visits.is_empty(),"close/reopen drains original "+phase+" trip")
+
  # Unfinished seated dinner retains normal abort semantics and unpaid exit.
  m=owned();Parking.reserve(m);parking_step(m,35)
  for frame in range(1000):
@@ -170,13 +178,35 @@ func run():
  m=owned()
  for index in range(4):
   check(Parking.reserve(m),"reserve distinct bay "+str(index))
-  for frame in range(400):Parking.advance(m,.1)
- check(m.parking_visits.size()==4,"all four bays can be occupied")
+  if index==3:break
+  for frame in range(500):
+   if m.parking_visits[-1].phase!="car_arriving":break
+   Parking.advance(m,.1)
+ check(m.parking_visits.size()==4,"all four bays can be reserved across simultaneous trips")
  var sequence=m._next_customer_id;m._spawn_customer()
- check(m.parking_visits.size()==4 and m._next_customer_id==sequence+2,"full lot falls back to two ordinary requests")
+ check(m.parking_visits.size()==4 and m._next_customer_id==sequence+1 and m.outside_queue.size()==1,"full lot falls back to a normal moving foot visit")
  roundtrip(m,"all-four-bays")
+ # A legacy parked waiter is migrated using its exact owner and current pavement position.
+ m=owned();m._spawn_walkers(2);Parking.reserve(m);parking_step(m,17)
+ check(m.save("user://parking-legacy-driver-source.json"),"legacy source driver save")
+ var queued_source=JSON.parse_string(FileAccess.get_file_as_string("user://parking-legacy-driver-source.json"))
+ var legacy_parking=Codec.new().decode(queued_source.parking)
+ var parked=legacy_parking.visits[0]
+ parked.phase="queued";parked.walk_index=parked.walk_route.size();parked.walk_position=Parking.HANDOFF
+ var position=m.OutsideQueue.target(int(parked.slot))
+ var visitor={"id":parked.id,"slot":parked.slot,"phase":"outside_queue","x":position.x,"z":position.y,"heading":Vector2.RIGHT,"origin_z":-82.0,"wait_seconds":20.0,"route":[Vector2(Parking.HANDOFF.x,position.y),position],"route_index":2,"seated":false,"waiting":true,"table_id":-1,"chair_id":-1}
+ queued_source.parking=encoded(legacy_parking)
+ queued_source.outside_queue=encoded({"format":m.OutsideQueue.FORMAT,"visitors":[visitor]})
+ var path="user://parking-legacy-waiter.json"
+ var file=FileAccess.open(path,FileAccess.WRITE);file.store_string(JSON.stringify(queued_source));file.close()
+ var digest=FileAccess.get_sha256(path)
+ check(m.load_save(path),"legacy queued driver save loads: "+m.last_error)
+ var restored=m.parking_visits[0]
+ check(restored.id==parked.id and restored.bay==parked.bay and restored.phase=="walking_return" and restored.slot==-1,"migration keeps the same driver and bay and releases the retired queue slot")
+ check(restored.walk_origin==position and restored.walk_position==position and m.outside_queue.is_empty(),"legacy driver keeps exact position with one visual owner")
+ check(FileAccess.get_sha256(path)==digest,"legacy driver migration keeps the input save bytes")
+ roundtrip(m,"migrated-driver-return")
  # Parking cannot inherit a foot guest's not-yet-reached street endpoint.
- var queued_source=JSON.parse_string(FileAccess.get_file_as_string("user://parking-queued.json"))
  for fault in ["before-handoff","wrong-origin"]:
   raw=queued_source.duplicate(true);var v=raw.outside_queue.visitors[0]
   if fault=="before-handoff":v.x=-2.76;v.z=-82;v.route_index=0;v.heading={"$vector2":[0,1]};v.waiting=false;v.wait_seconds=0

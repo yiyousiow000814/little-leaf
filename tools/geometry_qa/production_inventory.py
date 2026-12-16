@@ -231,13 +231,42 @@ def _metadata(symbol, **facts):
     return {"producer": symbol, "reviewed_revision": REVIEWED_REVISION, **facts}
 
 
+CUE_DIRTY_KEYS = ("dirty_table", "dirty_table_wait")
+CUE_DIRTY_PRESENTER = "50c9cdd735cbe6afc15eeecd4949af3ddfdcad7c"
+# Separate sibling review. This is an exact producer blob, not a claim that
+# the earlier commit that reviewed the three original cues contains these.
+CUE_DIRTY_REVISION = "blob:" + CUE_DIRTY_PRESENTER
+CUE_DIRTY_BLOBS = CUE_BLOBS | {
+    CUE_PRESENTER: CUE_DIRTY_PRESENTER,
+    CUE_DIRECTORY + "dirty_table.svg": "8dc9fa084306efb2fe6995310d9a211de8f16651",
+    CUE_DIRECTORY + "dirty_table.svg.import": "b6a1d65f78461a677e2653e1b8d2bd34f9bbf2c5",
+    CUE_DIRECTORY + "dirty_table_wait.svg": "aa26d2b3dcbd611e052a39c688cb67700a786a10",
+    CUE_DIRECTORY + "dirty_table_wait.svg.import": "d701b3532bec882687e590b2a96c6580c17c1cd6",
+}
+
+
+def cue_sources(root: Path):
+    """Select the historical or sibling cohort, never ignore partial new inputs."""
+    if any((root / path).is_file() for path in CUE_DIRTY_BLOBS.keys() - CUE_BLOBS.keys()):
+        return CUE_DIRTY_BLOBS
+    try:
+        raw = (root / CUE_PRESENTER).read_bytes()
+    except OSError:
+        return CUE_BLOBS
+    if any(f'"{key}"'.encode() in raw for key in CUE_DIRTY_KEYS):
+        return CUE_DIRTY_BLOBS
+    return CUE_BLOBS
+
+
 def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     """Return (asset rows, omissions to review) for procedural geometry."""
     extended = _extension_sources(root)
     reviewed = REVIEWED_BLOBS | extended
-    cues = any((root / path).is_file() for path in CUE_BLOBS)
+    cue_blobs = cue_sources(root)
+    cues = any((root / path).is_file() for path in cue_blobs)
+    dirty_verified = cues and cue_blobs is CUE_DIRTY_BLOBS
     if cues:
-        reviewed.update(CUE_BLOBS)
+        reviewed.update(cue_blobs)
     records = {}
     issues = []
     texts = {}
@@ -261,8 +290,12 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
         except (OSError, UnicodeError):
             issues.append(f"{path}: reviewed procedural source is missing or unreadable")
+            if path in cue_blobs:
+                dirty_verified = False
             continue
         if _blob_id(raw) != expected:
+            if path in cue_blobs:
+                dirty_verified = False
             issues.append(f"{path}: producer changed since inventory review, new or removed assets may be unaccounted for")
 
     if tracked_paths is not None:
@@ -287,7 +320,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
                 issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
             tracked_paths.discard(DINING_HIT)
         if cues:
-            for path in sorted(CUE_BLOBS.keys() - tracked_paths):
+            for path in sorted(cue_blobs.keys() - tracked_paths):
+                dirty_verified = False
                 issues.append(f"{path}: reviewed guest cue is not tracked")
         fingerprint = CUE_PATH_FINGERPRINT if cues else REVIEWED_PATH_FINGERPRINT
         if _path_fingerprint(tracked_paths) != fingerprint:
@@ -304,16 +338,19 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             else:
                 issues.append(f"{path}::{symbol}: procedure for {category}:{identity} changed or is missing")
 
-    _add_variants(texts, issues, register)
+    _add_variants(texts, issues, register, dirty_verified=dirty_verified)
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
-def _add_variants(texts, issues, register):
+def _add_variants(texts, issues, register, *, dirty_verified=False):
     if CUE_PRESENTER in texts:
         source = texts[CUE_PRESENTER]
         painter = _procedure(source, "bubble")
         street = _procedure(source, "_draw_street_people")
-        for cue in ("meal_delay_notice", "meal_abandoned", "passage_blocked"):
+        cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
+        if dirty_verified:
+            cue_keys += CUE_DIRTY_KEYS
+        for cue in cue_keys:
             if cue == "passage_blocked" and ("game.model.blocked_queue_head()" not in street
                                              or '_draw_world_bubble(anchor, "passage_blocked")' not in street):
                 issues.append(f"{CUE_PRESENTER}: missing blocked guest binding")
@@ -323,7 +360,8 @@ def _add_variants(texts, issues, register):
             if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:
                 issues.append(f"{CUE_PRESENTER}: missing world bubble for {cue}")
                 continue
-            register("effect", cue, CUE_PRESENTER, "bubble", texture=texture, reviewed_revision=CUE_REVISION)
+            revision = CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION
+            register("effect", cue, CUE_PRESENTER, "bubble", texture=texture, reviewed_revision=revision)
 
     if GREENERY in texts:
         producer = _procedure(texts[GREENERY], "_init")

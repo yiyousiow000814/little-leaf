@@ -33,13 +33,6 @@ static func reserved_slots(model)->Dictionary:
 		if visit.phase in ["car_arriving","walking_in"]:slots[int(visit.slot)]=true
 	return slots
 static func pending_count(model)->int:return reserved_slots(model).size()
-static func oldest_pending(model)->int:
-	var id=-1
-	for visit in model.parking_visits:
-		if visit.phase in PENDING and not visit.cancelled and (id<0 or int(visit.id)<id):id=int(visit.id)
-	for visitor in model.outside_queue:
-		if visitor.phase=="outside_queue" and (id<0 or int(visitor.id)<id):id=int(visitor.id)
-	return id
 static func reserve(model)->bool:
 	if not model.parking_owned or model.parking_visits.size()>=CAPACITY or model.outside_queue.size()+pending_count(model)>=model.OutsideQueue.CAPACITY:return false
 	# One throat/aisle maneuver at a time; never stack waiting cars at origin.
@@ -93,12 +86,8 @@ static func close(model):
 		if visit.phase in ["car_arriving","walking_in"]:visit.cancelled=true
 	for visitor in model.outside_queue.duplicate():return_queued(model,visitor)
 static func _handoff(model,visit:Dictionary):
-	if visit.cancelled or not model.operating_open:
-		start_return(model,int(visit.id),HANDOFF);return
-	var visitor={"id":visit.id,"slot":visit.slot,"phase":"outside_queue","x":HANDOFF.x,"z":HANDOFF.y,"heading":Vector2.DOWN,"origin_z":-82.0,"wait_seconds":0.0,"route":[Vector2(HANDOFF.x,model.OutsideQueue.target(int(visit.slot)).y),model.OutsideQueue.target(int(visit.slot))],"route_index":0,"seated":false,"waiting":false,"table_id":-1,"chair_id":-1}
-	if oldest_pending(model)==int(visit.id) and model._try_admit_queued_visitor(visitor):return
-	visit.phase="queued";model.outside_queue.append(visitor)
-	model.outside_queue.sort_custom(func(a,b):return int(a.id)<int(b.id))
+	if not visit.cancelled and model.admit_from_sidewalk(int(visit.id),HANDOFF,float(CAR_START.y),visit.walk_heading):return
+	start_return(model,int(visit.id),HANDOFF)
 static func _driving(visit:Dictionary)->bool:
 	if visit.phase not in ["car_arriving","car_departing"]:return false
 	var origin=CAR_START if visit.phase=="car_arriving" else bay_point(int(visit.bay))
