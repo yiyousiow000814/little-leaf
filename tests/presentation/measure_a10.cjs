@@ -4,7 +4,7 @@ const fs=require('node:fs');
  const mesa=process.env.MESA_TEST==='1';
  const browser=await chromium.launch({channel:'chrome',headless:!mesa,args:mesa?['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const results={chrome:browser.version()};
- for(const mode of (mesa?['mesa']:['normal','repeat','capture','diagnose'])){
+ for(const mode of (mesa?['mesa']:['normal','repeat','capture','diagnose','control'])){
  const p=await browser.newPage({viewport:{width:1360,height:880}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -59,7 +59,7 @@ const fs=require('node:fs');
      return result;
    };
  });
- if(mode==='diagnose')await p.addInitScript(()=>{
+ if(mode==='diagnose'||mode==='control')await p.addInitScript(()=>{
    const proto=WebGL2RenderingContext.prototype;
    const samples=window.drawSamples=[];
    let calls=0,vertices=0,cpu=0;
@@ -77,7 +77,12 @@ const fs=require('node:fs');
    proto.blitFramebuffer=function(...args){
      if(window.measures)samples.push([performance.timeOrigin+performance.now()-measures.epoch,calls,vertices,cpu]);
      calls=vertices=cpu=0;
-     return blit.apply(this,args);
+     const out=blit.apply(this,args);
+     if(!window.reference && this.canvas===document.getElementById('canvas') &&
+        document.querySelector('[aria-hidden=true][style*="visibility: visible"]') && window.LittleLeafMotion){
+       window.reference=this.canvas.toDataURL();
+     }
+     return out;
    };
  });
  const frames=[];
@@ -89,12 +94,20 @@ const fs=require('node:fs');
  });
  if(mode==='capture')await c.send('Page.startScreencast',{format:'jpeg',quality:95,maxWidth:1360,maxHeight:880});
  if(mode==="capture")await p.route("http://127.0.0.1:8971/",async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace("engine.startGame({","engine.startGame({args:[\"--\",\"--fresh-review\",\"--skip-tutorial\"],")});});
+ if(mode==='control')await p.route('http://127.0.0.1:8971/',async route=>{
+   const response=await route.fetch();
+   await route.fulfill({response,body:(await response.text()).replace('engine.startGame({','engine.startGame({args:["--","--full-background-review"],')});
+ });
  await p.goto('http://127.0.0.1:8971/',{waitUntil:'domcontentloaded'});
  await p.mouse.click(100,100);
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});
  if(mode==='capture')await p.mouse.click(100,100);
  await p.waitForTimeout(9550);
  results[mode]=await p.evaluate(()=>({...window.measures,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
+ if(mode==='diagnose'||mode==='control'){
+   const ref=await p.evaluate(()=>window.reference);
+   if(ref)fs.writeFileSync('review/'+mode+'-initial.png',Buffer.from(ref.split(',')[1],'base64'));
+ }
  results[mode].errors=errors.slice(0,12);
  console.log(mode,results[mode].raf.length,results[mode].gl.length,errors.slice(0,3));
  fs.writeFileSync(mesa?'review/mesa.json':'review/timing.json',JSON.stringify(results));

@@ -17,6 +17,20 @@ var command_count = 0
 var used = false
 var previous_scale = -1.0
 var previous_grass: Mesh
+# The opening camera only moves vertically. Reject whole primitives outside
+# a conservative horizontal band, including screen-space AA and blade bend.
+# Promote once to the full field before a wider view can see the boundary.
+const BAND = 1280.0
+var bounded := OS.has_feature("web") and not "--full-background-review" in OS.get_cmdline_user_args()
+var visible_grass: Mesh
+
+func _in_band(points: PackedVector2Array) -> PackedVector2Array:
+	var result = PackedVector2Array()
+	for i in range(0, points.size(), 2):
+		if absf(points[i].x) <= BAND + 32.0:
+			result.append(points[i])
+			result.append(points[i + 1])
+	return result
 
 
 class Painter:
@@ -27,6 +41,7 @@ class Painter:
 	var ui_scale = 1.0
 	var opacity = 1.0
 	var valid = true
+	var limit := INF
 	var full = Outline.new()
 	var center = Outline.new()
 
@@ -36,8 +51,8 @@ class Painter:
 	func get_viewport_rect():
 		return Rect2(-100000, -100000, 200000, 200000)
 
-	func render_bounds_visible(_bounds):
-		return true
+	func render_bounds_visible(bounds):
+		return bounds.end.x >= -limit and bounds.position.x <= limit
 
 	func col(value):
 		var color = Color(value) if value is String else value
@@ -51,6 +66,7 @@ class Painter:
 		valid = valid and valid_full and valid_center
 
 	func line(a: Vector2, b: Vector2, value, width = 1.0):
+		if minf(a.x, b.x) > limit or maxf(a.x, b.x) < -limit:return
 		var solid = Strokes.new()
 		var zero = Strokes.new()
 		solid.add_line(a, b, col(value), width)
@@ -117,6 +133,7 @@ func release():
 	used = false
 	previous_scale = -1.0
 	previous_grass = null
+	visible_grass = null
 	material = null
 
 
@@ -149,7 +166,12 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 	fallback.hide()
 	var size = artist.get_viewport_rect().size
 	artist.prepare_grass(size)
+	var pitch: float = artist.tile.x / 39.0
+	var dx: float = artist.origin.x + presentation_offset.x
+	if bounded and (pitch <= 0 or maxf(absf(dx), absf(size.x - dx)) + 32.0 > BAND * pitch):
+		bounded = false
 	var key = [
+		bounded,
 		artist._parking_owned(),
 		artist.ui_scale,
 		artist.opacity,
@@ -174,10 +196,12 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 			geometry_items.append(item)
 	if signature != key:
 		var ground = Painter.new()
+		ground.limit = BAND if bounded else INF
 		ground.ui_scale = artist.ui_scale
 		ground.opacity = artist.opacity
 		Neighborhood.draw_ground(ground, artist._parking_owned())
 		var paving = Painter.new()
+		paving.limit = ground.limit
 		paving.ui_scale = artist.ui_scale
 		for index in range(2):
 			paving.multiline(
@@ -210,6 +234,12 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 		RenderingServer.canvas_item_add_rect(
 			screen_canvas, Rect2(Vector2.ZERO, size), Color("c6d5ad")
 		)
+		if bounded:
+			visible_grass = preload("res://scripts/rendering/exterior_grass_art.gd").make_mesh(
+				_in_band(artist._grass_left), _in_band(artist._grass_right), artist.opacity
+			)
+		else:
+			visible_grass = artist.grass_mesh
 		signature = key.duplicate()
 		rebuilds += 1
 		command_count = 6
@@ -221,16 +251,16 @@ func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) ->
 	)
 	# Grass uses its original world-space tapered mesh, including its original
 	# scale-dependent feather. Keep it outside the screen-width shader.
-	if previous_scale != scale or previous_grass != artist.grass_mesh:
+	if previous_scale != scale or previous_grass != visible_grass:
 		RenderingServer.canvas_item_clear(canvas)
 		RenderingServer.canvas_item_add_mesh(
 			canvas,
-			artist.grass_mesh.get_rid(),
+			visible_grass.get_rid(),
 			Transform2D(0, Vector2.ONE * scale, 0, Vector2.ZERO),
 			Color.WHITE
 		)
 		previous_scale = scale
-		previous_grass = artist.grass_mesh
+		previous_grass = visible_grass
 	RenderingServer.canvas_item_set_visible(canvas, true)
 	RenderingServer.canvas_item_set_visible(screen_canvas, true)
 	used = true
