@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "af9e8fb4a2dcfc38fe8c66d7d15a30af395170528bfda0e052104efc2e0bfa2f"
+CURRENT_ATLAS_MANIFEST_SHA = "e8960ec00f226bcfcadec0c3a08f18554893c4bb7feb9dfcd1b978d872189724"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -25,19 +25,22 @@ class AtlasRollback(NamedTuple):
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
-        "; Empty tabletop qualification source ",
-        "318b8788c9c9bd8c4e881c125272b4713d48ea93 / tree cde0cd5fef29c2e16be6c98964fcf7b38c835821, https://github.com/yiyousiow000814/little-leaf/actions/runs/49834832749. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 1598bebfe736f2b762ff13b96dd9f3ddc72d1ef6dc643ed2400a5e5bcf3f66f7; atlas archive 17016248762 SHA256 e752b00d88369ac1b6c74fc013c3ad4be839636196bd3782aec700dca358b0e8.",
+        "; Web entry qualification source ",
+        "54ee81abda427fd78ef549fc2175a0abfc96eb5e / tree 3356d15fd096a26b4062019f8e749a5f95e6bba1, https://github.com/yiyousiow000814/little-leaf/actions/runs/49837159522. Original RGBA matched for all nine images on Godot 4.6.3 X11. Receipt SHA256 2dde3c41abf9dd7ccc6ce24904eadac78cae861c56de7317905c1e8d661e5de1.",
         (
-            (
-                "scripts/gameplay/dining_placement.gd",
-                "9b45fd63b32b71ad296aef53c0ce6b5ae5ba00633bf1ae576eeacf89f7c7bd27",
-                "6bd367b5098d2dff59c19d38c30d0df21e6162db24b7e52f4bebdd4f2d9bd73d",
-            ),
-            (
-                "scripts/rendering/illustrated_cafe.gd",
-                "3633d860da521e94e3599cd2519f8c5b518fc39956414c680830fae3b3924794",
-                "f53793a1d3a390e42186c44ef8707e9084f114dc7821a90946de2a52f5aaea06",
-            ),
+            ("scripts/rendering/cafe_background_cache.gd", "b0992c6bfee5fe633d131fcb5017e586d4f9e2e35e728ef01b2e44f1d955b8cf", "11cb8b2ff175dc354533c1ce043c53520ea062797aca7a837c168520549d14fd"),
+            ("scripts/rendering/cafe_shape_2d.gd", "80a957948804f7ee0a21146a3102c8b48312399d533e7b10ecc831b52d1240c0", "b5cf98619dcbed4bc541b373299dd70eb7833386c3349012f6b9ff3737fdfb89"),
+            ("scripts/rendering/illustrated_ground.gd", "a320b0b6f30370e4e07e2947547468cdec9e88fa09113b59afccee32580633e4", "32a906a874b1d34614a78a5225461601199516a284866942aa7dccf76f3739aa"),
+        ),
+        "34bb766735fb10e67ddc31a5ef14fff4651be722bf3243b4bb2fbabcd22e0025",
+        source_count=86,
+    ),
+    AtlasRollback(
+        "; Shared planes #557 qualification source ",
+        "9376e2aa0a48575d92280f5e6a5ce5d786f6dc80 / tree 989bbad82aaa6d0438ad4ef6b185d97d5a671d04, https://github.com/yiyousiow000814/little-leaf/actions/runs/49837083108. Original RGBA matched for all nine images on Godot 4.6.3 X11. Receipt SHA256 791a6bd9df73c158b560c6ffa1521058d1141ab85d63f14d8cbe8e8dae8a4a53.",
+        (
+            ("scripts/gameplay/cafe_dishwashing.gd", "2ef30d79deb8b38f841ff949c46c375d5ce5c713651af031c053988c8f0b8298", "b11e60709bf0ab3935029b55046e03416560e2ff736dbd138056027c1ac5f23a"),
+            ("scripts/rendering/illustrated_cafe.gd", "76730bd37adef8cddbcb849f5fc955ee2a118420b09c3787873032751ff6640f", "f53793a1d3a390e42186c44ef8707e9084f114dc7821a90946de2a52f5aaea06"),
         ),
         "f71892e5d94dc6f214b4e7f4e3d8767d5f9907bf3147b7812bb4e3696a359140",
         source_count=86,

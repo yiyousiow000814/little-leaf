@@ -379,7 +379,19 @@ func _process(delta):
 		motion_delta=game.cafe_intro.motion_delta(delta)
 		if game.save_recovery_blocked or (game.compact_ui!=null and game.compact_ui.viewport_too_small):motion_delta=0.0
 	update_motion(motion_delta)
+	if frame_library!=null and _live_supported():
+		# Camera controllers and input can still run later in this tick.
+		# Submit once after processing, before CanvasItem draws are flushed.
+		_present_live.call_deferred()
+		return
 	if not use_idle_retention or render_idle.needs_redraw(self):queue_redraw()
+
+func _live_supported()->bool:
+	return false
+
+func _present_live()->void:
+	pass
+
 func _update_street_pedestrians(delta:float):
 	if not is_instance_valid(game):return
 	var active=not game.editing and not game.paused and not game.save_recovery_blocked
@@ -480,7 +492,12 @@ func _prune_departed_guest_motion():
 		character_facings.erase(key)
 		carry_hand_offsets.erase(key)
 
+# The staff facing pass already samples the complete foot pose. Transfer it
+# once to the retained body row. Overlays must receive their own mutable pose.
+var _staff_samples:Dictionary={}
+
 func update_motion(delta: float):
+	_staff_samples.clear()
 	if not is_instance_valid(game):return
 	for index in sink_drop_lowering.keys():
 		if int(index)>=game.staff_states.size() or str(game.staff_states[int(index)].get("art_action",""))!="dropping_dishes":sink_drop_lowering.erase(index)
@@ -536,7 +553,9 @@ func update_motion(delta: float):
 			if bounded!=target:next_offset=bounded-staff.pos
 		stance_offsets[key]=next_offset
 		motion.update(key,staff.pos+next_offset,delta)
-		var direction=_staff_visual_heading(staff,motion.sample(key))
+		var sample=motion.sample(key)
+		var direction=_staff_visual_heading(staff,sample)
+		if frame_library!=null:_staff_samples[key]=[staff,sample,direction]
 		_update_character_facing(key,direction)
 		var facing=character_facings[key]
 		var mirror=float(facing.mirror)
@@ -602,7 +621,7 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 		if claim.is_empty() or bool(claim.exclusive):continue
 		var key="staff_%s"%index
 		var entry={"key":key,"worker":index,"actor_id":staff.node.get_instance_id(),"center":center,"contact":staff.art_target,"target_id":int(target.id),"kind":str(target.kind),"action":str(staff.art_action),"natural":natural[key],"claim":claim}
-		_shared_contact_geometry(entry,target)
+		if entry.action=="wiping" and target.kind=="table":entry.geometry_target=target
 		if not groups.has(cell):groups[cell]=[]
 		groups[cell].append(entry);live[key]=cell
 	# Completion removes task ownership immediately, not the body that is still
@@ -625,7 +644,7 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 			if str(staff.art_action)==str(old.action) and staff.art_target==old.contact and staff.pos.distance_to(old.center)<.03:
 				entry.contact=old.contact;entry.target_id=old.target_id;entry.kind=old.kind
 				var target=_presentation_item(int(old.target_id))
-				if not target.is_empty():_shared_contact_geometry(entry,target)
+				if not target.is_empty() and entry.action=="wiping" and target.kind=="table":entry.geometry_target=target
 			if not groups.has(cell):groups[cell]=[]
 			groups[cell].append(entry);live[old.key]=cell
 	var wall_query := {}
@@ -637,11 +656,16 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 		# retained display state or its signature.
 		var descriptors=[]
 		for entry in entries:
-			var descriptor=entry.duplicate();descriptor.erase("clearance_items");descriptors.append(descriptor)
-			entry.clearance_items=SharedWorkStance.local_clearance(entry,game.model,stance_offsets.get(entry.key,Vector2.ZERO))
+			if entry.has("geometry_target"):
+				var target=entry.geometry_target
+				entry.erase("geometry_target")
+				_shared_contact_geometry(entry,target,false)
+			descriptors.append(entry.duplicate())
 		var signature=[game.model.get_instance_id(),game.model.revision,descriptors]
 		var cached=shared_stance_cache.get(cell,{})
-		if cached.get("signature",[])!=signature:
+		var changed=cached.get("signature",[])!=signature
+		if changed:
+			_prepare_stance_clearance(entries)
 			cached={"signature":signature.duplicate(true),"entries":descriptors.duplicate(true),"placement":SharedWorkStance.solve(entries,game.model,stance_offsets,cached.get("placement",{}).get("domains",{}),cached.get("placement",{}).get("offsets",{}),wall_query)}
 			shared_stance_stats.candidate_checks+=int(cached.placement.metrics.candidate_checks)
 		var settled=bool(cached.placement.clear) and entries.all(func(entry):return (stance_offsets.get(entry.key,Vector2.ZERO) as Vector2).is_equal_approx(cached.placement.offsets[entry.key]))
@@ -656,6 +680,7 @@ func _shared_staff_stances(natural:Dictionary,delta:float)->Dictionary:
 				if motion.settled(entry.key):
 					if not cached.has("resting_contacts"):cached.resting_contacts={}
 					cached.resting_contacts[entry.key]=true
+		if not settled and not changed:_prepare_stance_clearance(entries)
 		var next={"offsets":cached.placement.offsets,"clear":true} if settled else SharedWorkStance.step(entries,game.model,cached.placement,stance_offsets,delta,motion,wall_query)
 		shared_stance_stats.candidate_steps+=int(next.get("candidate_steps",0));shared_stance_stats.motion_previews+=int(next.get("motion_previews",0))
 		if not settled and bool(next.clear):
@@ -702,12 +727,19 @@ func _shared_departure_lookahead(staff:Dictionary,previous:Vector2)->Vector2:
 		point=target;remaining-=length
 	return point
 
-func _shared_contact_geometry(entry:Dictionary,target:Dictionary):
+func _shared_contact_geometry(entry:Dictionary,target:Dictionary,include_items:bool=true):
 	if str(entry.action)!="wiping" or str(target.kind)!="table":return
 	# Only this actual target's authored contact envelope replaces its tile
 	# proxy. All unrelated furniture, owned-floor and wall checks stay intact.
 	entry.table_geometry=SharedWorkStance.TableContact.geometry(_dining_style(int(target.id)),int(target.get("rot",0)))
-	entry.clearance_items=game.model.items.filter(func(item):return int(item.id)!=int(target.id))
+
+	if include_items:entry.clearance_items=game.model.items.filter(func(item):return int(item.id)!=int(target.id))
+
+func _prepare_stance_clearance(entries:Array):
+	for entry in entries:
+		if entry.has("table_geometry"):
+			entry.clearance_items=game.model.items.filter(func(item):return int(item.id)!=int(entry.target_id))
+		entry.clearance_items=SharedWorkStance.local_clearance(entry,game.model,stance_offsets.get(entry.key,Vector2.ZERO))
 
 func _update_character_facing(key:String,heading:Vector2):
 	if heading.length_squared()<.00001:return
@@ -1228,6 +1260,37 @@ func _draw_staff_ground_rings(show_service:bool):
 		if not retain_native_local_object(callback,["staff-ground-ring",index],_art_transform):callback.call()
 	art_transform(Vector2.ZERO)
 
+# The artist and Decorate resolve the same physical layers, even before the next draw.
+func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2):
+	var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
+	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
+	if entry.kind in ["chair","bench"]:
+		var r=_chair_rotation(entry)
+		entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
+
+func painter_order(entities:Array)->Array[int]:
+	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
+	var depths:=PackedFloat64Array()
+	var keys:=PackedStringArray()
+	var order:Array[int]=[]
+	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
+	for i in entities.size():
+		var entity:Dictionary=entities[i]
+		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
+	order.sort_custom(func(a:int,b:int):
+		var ad:float=depths[a];var bd:float=depths[b]
+		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
+	return order
+
+# Optional resources belong to the active candidate only.
+var frame_library
+
+func _frame_item(_entity:Dictionary)->bool:
+	return false
+
+func _frame_actor(_entity:Dictionary,_pose:Dictionary,_action:String,_moving:bool,_seated:bool,_payload:String,_progress:float,_reach:Vector2)->bool:
+	return false
+
 func _draw():
 	var playtest_started=Time.get_ticks_usec()
 	ground_occlusion_start=-1;ground_occlusion_end=-1
@@ -1305,10 +1368,12 @@ func _draw():
 	_parcel_ground(hovered_parcel)
 	var interaction=game.interaction if "interaction" in game else null
 	var preview=show_objects and interaction!=null and interaction.preview_active
-	var render_items=[]
-	var moving_members=game.model.logical_members(int(interaction.drag_item_id)) if preview and interaction.drag_active and int(interaction.drag_item_id)>=0 else []
-	for actual in game.model.items if show_objects else []:
-		if int(actual.id) not in moving_members:render_items.append(actual)
+	# A preview alone needs a private list for filtering and insertion.
+	var render_items: Array = game.model.items if show_objects and not preview else []
+	if preview:
+		var moving_members=game.model.logical_members(int(interaction.drag_item_id)) if interaction.drag_active and int(interaction.drag_item_id)>=0 else []
+		for actual in game.model.items:
+			if int(actual.id) not in moving_members:render_items.append(actual)
 	if preview and (int(interaction.drag_item_id)<0 or interaction.drag_active):
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
 			var entry=part.duplicate();entry["preview"]=true
@@ -1375,11 +1440,55 @@ func _draw():
 		if entry.kind=="rug":continue
 		var meal_offset=_meal_chair_offset(entry)
 		if not _render_anchor_visible(iso(entry.x+.5+meal_offset.x,entry.z+.5+meal_offset.y)):continue
-		var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
-		entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
-		if entry.kind in ["chair","bench"]:
-			var r=_chair_rotation(entry)
-			entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
+		append_furniture_layers(entities,entry,meal_offset)
+	_append_people(entities,show_service)
+	_paint_rows(entities,show_service,wall_queries)
+	if ground_occlusion_start>=0 and canvas_stream.active and use_native_object_nodes:ground_occlusion_end=canvas_stream.cursor
+	if game.editing and game.build_tools!=null:
+		game.build_tools.draw_wall_selection(self)
+		for opening in openings:
+			if int(opening.id)==game.build_tools.opening_source_id:OpeningArt.selection_outline(self,opening)
+	if show_objects and game.build_tools!=null:game.build_tools.paint_stroke.draw_walls(self)
+	# Plot boards are editing affordances. Keep their ground anchors centered
+	# inside the actual purchase boundary and readable over retained foliage.
+	if game.editing and game.model.has_method("expansion_parcels"):
+		for parcel in game.model.expansion_parcels():
+				if not parcel.owned and parcel.visible:_parcel_sign(parcel)
+	# Do not expose the presentation offset to resize anchoring or input projection.
+	origin = gameplay_origin+camera_translation
+	# Simulation, picking and visibility queries outside _draw use projected
+	# screen coordinates. Restore the matching view after local-space painting.
+	_warmup_view = gameplay_view
+	_presentation_offset = intro_offset if use_retained_presentation else Vector2.ZERO
+	art_transform(Vector2.ZERO)
+	_finish_native_objects()
+	canvas_stream.finish()
+	character_pick_geometry.drawing(self)
+	_finish_drawing_lookups()
+	playtest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0
+
+# Body and reach are independent painter passes. The resident artist
+# supplies stable rows while the reference artist borrows none.
+var _people_pool:Variant=null
+
+func _add_person(entities:Array,key:String,entry:Dictionary,depth:float,anchor:Vector2,index:int,split:bool,overlay:bool):
+	var identity=key+"/hand" if overlay else key
+	var row:Dictionary={} if _people_pool==null else _people_pool.get(identity,{})
+	if row.is_empty():
+		row={"type":"guest" if index<0 else "staff","motion_key":key,"entry":entry,"depth":depth,"anchor":anchor}
+		if overlay:row.reach_overlay=true
+		else:row.hide_reach=split
+		if index>=0:row.index=index
+		if _people_pool!=null:_people_pool[identity]=row
+	else:
+		if not is_same(row.entry,entry):row.entry=entry
+		if row.depth!=depth:row.depth=depth
+		if row.anchor!=anchor:row.anchor=anchor
+		if not overlay and row.hide_reach!=split:row.hide_reach=split
+	if _people_pool!=null:row.seen=canvas_stream.frame_id
+	entities.append(row)
+
+func _append_people(entities:Array,show_service:bool):
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
@@ -1395,8 +1504,8 @@ func _draw():
 			var surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
 			# Keep the torso behind the table, but its spoon above the real dish.
 			var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
-			entities.append({"depth":body_depth,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"hide_reach":split})
-			if split:entities.append({"depth":surface_depth+.02,"type":"guest","entry":guest,"motion_key":motion_key,"anchor":anchor,"reach_overlay":true})
+			_add_person(entities,motion_key,guest,body_depth,anchor,-1,split,false)
+			if split:_add_person(entities,motion_key,guest,surface_depth+.02,anchor,-1,split,true)
 	for i in range(game.staff_states.size()):
 		if not show_service:break
 		var staff=game.staff_states[i]
@@ -1412,28 +1521,21 @@ func _draw():
 		var interacting=visual_action in ["cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
 		var split=interacting and body_depth<target_depth
-		entities.append({"depth":body_depth,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"hide_reach":split})
+		_add_person(entities,motion_key,staff,body_depth,anchor,i,split,false)
 		if split:
 			# Torso remains behind the cabinet. Its reaching forearm and held
 			# order are above the actual worktop, not painted underneath it.
-			entities.append({"depth":target_depth+.02,"type":"staff","entry":staff,"motion_key":motion_key,"anchor":anchor,"index":i,"reach_overlay":true})
+			_add_person(entities,motion_key,staff,target_depth+.02,anchor,i,split,true)
 			if game.model.service_kind(target.get("kind",""))=="beverage" and posmod(int(target.get("rot",0)),4) in [1,2]:
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
-	# Preserve the exact depth comparator and painter tie key, but calculate keys only once.
-	var depths:=PackedFloat64Array()
-	var keys:=PackedStringArray()
-	var order:Array[int]=[]
-	depths.resize(entities.size());keys.resize(entities.size());order.resize(entities.size())
-	for i in entities.size():
-		var entity:Dictionary=entities[i]
-		depths[i]=float(entity.depth);keys[i]=str(entity.type)+str(entity.entry.get("id",0));order[i]=i
-	order.sort_custom(func(a:int,b:int):
-		var ad:float=depths[a];var bd:float=depths[b]
-		return ad<bd if not is_equal_approx(ad,bd) else keys[a]<keys[b])
+
+func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=null):
+	var order=painter_order(entities) if slots==null else slots
 	for slot in order:
 		var e:Dictionary=entities[slot]
+		if slots!=null:canvas_stream.cursor=e.order
 		if e.type=="scenery_tree":
 			_draw_depth_tree(e)
 			continue
@@ -1452,15 +1554,14 @@ func _draw():
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
 			opacity=.63 if bool(d.get("preview",false)) else 1.0
 			art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
+			if frame_library != null and _frame_item(e):
+				art_transform(Vector2.ZERO)
+				opacity=1.0
+				continue
 			var art_kind=game.model.furniture_art_kind(d.kind)
 			var static_body = (art_kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
 			if static_body:
-				var variant=_drawing_furniture_variant(d)
-				var body = _paint_furniture_body.bind(e.type, d, int(e.get("rot", 0)),variant,art_kind)
-				var appearance = ["furniture", e.type, d, int(e.get("rot", 0)), _dining_style(int(d.id),variant)]
-				if art_kind!=d.kind:appearance.append(art_kind)
-				if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
-				if not retain_native_local_object(body, appearance, _art_transform):body.call()
+				_present_static_furniture(e.type, d, int(e.get("rot", 0)), art_kind)
 			else:
 				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")),art_kind)
 			if d.kind=="table" and show_service: _meal(d.id)
@@ -1472,7 +1573,10 @@ func _draw():
 			var d=e.entry
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
-			var pose=motion.sample(key)
+			var cached=_staff_samples.get(key) if frame_library!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
+			if cached!=null and not is_same(cached[0],d):cached=null
+			var pose=cached[1] if cached!=null else motion.sample(key)
+			if cached!=null:_staff_samples.erase(key)
 			character_appearance.apply_actor(d,pose)
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
@@ -1485,7 +1589,7 @@ func _draw():
 				if seated and not bool(d.get("dismounting",false)):
 					var table=_presentation_item(int(d.table_id))
 					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
-			else:direction=_staff_visual_heading(d,pose)
+			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
 			var facing=character_facings.get(key,{"back":direction.x+direction.y<0,"mirror":-1.0 if direction.x-direction.y<-.01 else 1.0})
 			var face=float(facing.mirror)
@@ -1569,7 +1673,8 @@ func _draw():
 				reach=Vector2(contact.x*face,contact.y)-anchor
 			_native_indoor_guest_call=e.type=="guest"
 			_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
-			character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
+			if frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach):
+				character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
 			_native_indoor_guest_call=false
 			_native_indoor_sweep_call=false
 			if e.type=="staff" and not bool(d.get("on_duty",true)):
@@ -1589,29 +1694,7 @@ func _draw():
 			if e.type=="guest" and ground_occlusion_start>=0:
 				canvas_stream.cursor = maxi(canvas_stream.cursor, symbol_end)
 			art_transform(Vector2.ZERO)
-	if ground_occlusion_start>=0 and canvas_stream.active and use_native_object_nodes:ground_occlusion_end=canvas_stream.cursor
-	if game.editing and game.build_tools!=null:
-		game.build_tools.draw_wall_selection(self)
-		for opening in openings:
-			if int(opening.id)==game.build_tools.opening_source_id:OpeningArt.selection_outline(self,opening)
-	if show_objects and game.build_tools!=null:game.build_tools.paint_stroke.draw_walls(self)
-	# Plot boards are editing affordances. Keep their ground anchors centered
-	# inside the actual purchase boundary and readable over retained foliage.
-	if game.editing and game.model.has_method("expansion_parcels"):
-		for parcel in game.model.expansion_parcels():
-				if not parcel.owned and parcel.visible:_parcel_sign(parcel)
-	# Do not expose the presentation offset to resize anchoring or input projection.
-	origin = gameplay_origin+camera_translation
-	# Simulation, picking and visibility queries outside _draw use projected
-	# screen coordinates. Restore the matching view after local-space painting.
-	_warmup_view = gameplay_view
-	_presentation_offset = intro_offset if use_retained_presentation else Vector2.ZERO
-	art_transform(Vector2.ZERO)
-	_finish_native_objects()
-	canvas_stream.finish()
-	character_pick_geometry.drawing(self)
-	_finish_drawing_lookups()
-	playtest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0
+
 func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
 	# Direct edits may mutate an existing Array/Dictionary; own exact snapshots.
 	if _wall_manifest_queries != null and walls == _wall_manifest_walls and attachments == _wall_manifest_attachments:
@@ -2502,6 +2585,9 @@ func _sink_dishes(sink_id: int):
 		_plate_transform=Transform2D.IDENTITY;_plate_clip=PackedVector2Array()
 		SinkWashArt.draw_water(self,wash,action_geometry)
 		SinkWashArt.draw_foam(self,action_geometry)
+	_sink_front_tap(rotation)
+
+func _sink_front_tap(rotation:int):
 	furniture_art.draw_sink_front_tap(self,Vector2.ZERO,rotation)
 
 func _drink_in_hand(_guest,_record) -> bool:
@@ -2890,6 +2976,14 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	native_command_transform = saved_native_command_transform
 	opacity = saved_opacity
 	native_draw_target = null
+
+func _present_static_furniture(part: String, d: Dictionary, rotation: int, art_kind: String) -> void:
+	var variant=_drawing_furniture_variant(d)
+	var body = _paint_furniture_body.bind(part, d, rotation,variant,art_kind)
+	var appearance = ["furniture", part, d, rotation, _dining_style(int(d.id),variant)]
+	if art_kind!=d.kind:appearance.append(art_kind)
+	if d.kind=="register":appearance.append(CheckoutArt.register_visual_state(self,int(d.id)))
+	if not retain_native_local_object(body, appearance, _art_transform):body.call()
 
 func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String,art_kind:String="")->void:
 	if part=="beverage_foreground":furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))

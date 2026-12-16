@@ -94,8 +94,11 @@ func assign(staff:Dictionary,index:int)->bool:
   var sink=game.model.get_item(int(dish.sink_id))
   if sink.is_empty():continue
   var assigned=false
-  for other in game.staff_states:
-   if other.job_kind=="wash" and int(other.station_id)==int(sink.id):assigned=true;break
+  if game.get("_offers")!=null and game.get("_sweep")!=null:
+   assigned=game._sweep.washers.has(int(sink.id))
+  else:
+   for other in game.staff_states:
+    if other.job_kind=="wash" and int(other.station_id)==int(sink.id):assigned=true;break
   if assigned:continue
   var face=game._service_cell(sink,from)
   if face==Vector2i(-1,-1):continue
@@ -111,7 +114,7 @@ func assign(staff:Dictionary,index:int)->bool:
 func workface_available(staff:Dictionary,sink_id:int)->bool:
  # One washer and one front dropper have separate contacts. Peers doing the
  # same job still arbitrate by in-progress work, then roster order.
- var own_index=game.staff_states.find(staff)
+ var own_index=(game._staff_index(staff) if game.has_method("_staff_index") else game.staff_states.find(staff))
  var winner=-1;var best=-1
  for i in game.staff_states.size():
   var other=game.staff_states[i]
@@ -134,25 +137,32 @@ func front_available(staff:Dictionary,sink:Dictionary,claimed:Array=[],front_cla
  var intent=game._work_intent(staff,sink,face)
  if not game._work_cell_available(face,staff,intent,claimed,front_claims):return false
  var partners=0
- for i in game.staff_states.size():
+ # Realized claims and current bodies differ. Check the cell's outstanding
+ # contacts first, then subtract only physically present complementary peers.
+ var sweep=game.get("_sweep")
+ var indexed=sweep!=null and sweep.moving and front_claims.has("peer_cells")
+ var bodies=int(sweep.bodies.get(face,0))-int(Vector2i(staff.pos.floor())==face) if indexed else 0
+ var candidates=game._staff_work_peers(face,front_claims) if indexed else range(game.staff_states.size())
+ for i in candidates:
   var other=game.staff_states[i]
   if is_same(other,staff):continue
-  var claim=front_claims.get(i,game._staff_work_claim(other,face))
+  var claim=front_claims[i] if front_claims.has(i) else game._staff_work_claim(other,face,front_claims,i) if indexed else game._staff_work_claim(other,face)
   if game.WorkClaims.complementary(intent,claim) and claim.get("cell",Vector2i(-1,-1))==face:
    partners+=1
+   if indexed and Vector2i(other.pos.floor())==face:bodies-=1
    if partners>1:return false
    continue
   # Authored sink contact clearance is not transit collision. A depositor
   # waits for unrelated bodies to leave; the washer preserves its old rule.
   if lane!=1 and Vector2i(other.pos.floor())==face:return false
- return true
+ return lane==1 or bodies==0
 func drop_destination(staff:Dictionary,sink:Dictionary,from:Vector2i,claimed=[],reserving=false,front_claims:Dictionary={})->Vector2i:
  # Drop through a clear basin edge; washing keeps its authored front pose.
  # Destination claims and current bodies are checked separately from routes.
  var center=Vector2i(int(sink.x),int(sink.z));var front=game.model.workface_cell(sink)
  var direction=front-center;var side=Vector2i(-direction.y,direction.x)
  var cells=[front,center+side,center-side]
- var own_index=game.staff_states.find(staff);var best=Vector2i(-1,-1);var shortest=1000000
+ var own_index=(game._staff_index(staff) if game.has_method("_staff_index") else game.staff_states.find(staff));var best=Vector2i(-1,-1);var shortest=1000000
  var pinned:Vector2i=staff.destination if staff.job_kind=="cleanup" and int(staff.job_step)==1 and int(staff.station_id)==int(sink.id) else Vector2i(-1,-1)
  for cell in cells:
   if not game._staff_walkable(cell) or game.model.edge_blocked(center,cell):continue
@@ -165,9 +175,13 @@ func drop_destination(staff:Dictionary,sink:Dictionary,from:Vector2i,claimed=[],
    else:
     if not game._work_cell_available(cell,staff,game._work_intent(staff,sink,cell),claimed,front_claims):continue
     var occupied=false
-    for other in game.staff_states:
-     if is_same(other,staff):continue
-     if Vector2i(floori(other.pos.x),floori(other.pos.y))==cell:occupied=true;break
+    var sweep=game.get("_sweep")
+    if sweep!=null and sweep.moving:
+     occupied=sweep.bodies.get(cell,0)>int(Vector2i(staff.pos.floor())==cell)
+    else:
+     for other in game.staff_states:
+      if is_same(other,staff):continue
+      if Vector2i(floori(other.pos.x),floori(other.pos.y))==cell:occupied=true;break
     if occupied:continue
   var route=game._static_service_path(from,cell)
   if route.is_empty() and from!=cell:continue
