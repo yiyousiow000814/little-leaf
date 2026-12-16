@@ -226,7 +226,7 @@ func run():
 		check(is_equal_approx(intro.elapsed, time), "timeline advances " + str(time))
 		check(is_equal_approx(intro.descent, smoothstep(.6, 6.5, time)), "overlapping eased descent " + str(time))
 		if time==4.5:
-			check(intro.active and intro.lens.visible and is_equal_approx(intro.lens.material.get_shader_parameter("inverse_zoom"),1.0/Intro.ENTRY_ZOOM),"room fills opening before pullback")
+			check(intro.active and intro.render_offset(view.size).y>0 and view.canvas_transform==Transform2D.IDENTITY,"leaf reveals the room at its gameplay scale")
 		if time < 6.5:
 			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.5, 3.25, time)), "title clears the passing leaf " + str(time))
 			check(is_equal_approx(intro.sky_alpha, 1.0 - smoothstep(1.4, 4.8, time)), "original sky fade " + str(time))
@@ -274,10 +274,10 @@ func run():
 		for tick in 7:intro._process(.5)
 		check(not game.illustration.visible,"room stays covered until near pass")
 		for tick in 3:intro._process(.5)
-		check(view.canvas_transform==original and intro.lens.visible and game.illustration.visible, "live crop without zooming world canvas")
+		check(view.canvas_transform==original and intro.render_offset(view.size).y>0 and game.illustration.visible, "live crop without zooming world canvas")
 		if exit_mode=="skip":intro.finish()
 		else:intro._process(2.0)
-		check(view.canvas_transform==original and not intro.lens.visible, "restore original transform on "+exit_mode)
+		check(view.canvas_transform==original and intro.render_offset(view.size)==Vector2.ZERO, "restore original transform on "+exit_mode)
 	view.canvas_transform = Transform2D.IDENTITY
 	game.set_meta("hud_reduce_motion",true)
 	intro = fresh_intro()

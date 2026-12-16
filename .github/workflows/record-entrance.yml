@@ -8,7 +8,7 @@ jobs:
   record:
     strategy:
       matrix:
-        framing: [235]
+        framing: [drift,push]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -28,8 +28,8 @@ jobs:
           export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
           mkdir -p "$HOME" "$RUNNER_TEMP/frames" review
           PYTHONPATH=tools python3 -c 'from build.project_layout import stage_project; from pathlib import Path; import os; stage_project(Path.cwd(),Path(os.environ["HOME"])/"project")'
-          if [ "${{ matrix.framing }}" = 180 ]; then
-            sed -i 's/const ENTRY_ZOOM = 2.35/const ENTRY_ZOOM = 1.80/' "$HOME/project/scripts/ui/cafe_intro.gd"
+          if [ "${{ matrix.framing }}" = push ]; then
+            sed -i 's/const PUSH_IN = false/const PUSH_IN = true/' "$HOME/project/scripts/ui/cafe_intro.gd"
           fi
           engine="$RUNNER_TEMP/ll/godot"
           "$engine" --headless --audio-driver Dummy --path "$HOME/project" --editor --import >"$HOME/import.log"

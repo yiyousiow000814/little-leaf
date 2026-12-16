@@ -3,8 +3,8 @@ extends CanvasLayer
 const LeafPass = preload("res://scripts/rendering/opening_storefront.gd")
 var leaf_pass: LeafPass
 const DURATION = 6.5
-const ENTRY_ZOOM = 2.35
-var lens: ColorRect
+const PUSH_IN = false
+var saved_canvas: Transform2D
 var framing_room := false
 const DESCENT_START = 1.0 # Preserve the original simulation boundary.
 const CAMERA_START = 0.6
@@ -80,26 +80,6 @@ func start(owner_game):
 	_prepare_clouds()
 	for control in game.ui.get_children():
 		if control is CanvasItem:hud_colors[control] = control.modulate
-	if leaf_pass != null and leaf_pass.matches(game.model):
-		lens = ColorRect.new()
-		lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lens.hide()
-		var shader = Shader.new()
-		shader.code = """
-shader_type canvas_item;
-render_mode unshaded, blend_disabled;
-uniform sampler2D room : hint_screen_texture, repeat_disable, filter_linear;
-uniform vec2 focus;
-uniform float inverse_zoom;
-void fragment() {
-	vec2 uv = focus + (SCREEN_UV - vec2(0.5)) * inverse_zoom;
-	COLOR = vec4(textureLod(room, uv, 0.0).rgb, 1.0);
-}
-"""
-		var mat = ShaderMaterial.new()
-		mat.shader = shader
-		lens.material = mat
-		add_child(lens)
 	cover = Control.new()
 	content_group = Control.new()
 	title_group = Control.new()
@@ -221,7 +201,7 @@ func layout_content(view: Vector2):
 	hint.add_theme_font_size_override("font_size", 12 if view.x < 700 else 14)
 
 func _restore_room():
-	if is_instance_valid(lens):lens.hide()
+	if framing_room:get_viewport().canvas_transform = saved_canvas
 	framing_room = false
 
 # Behind the opaque title sky, keep service and animation clocks running,
@@ -244,22 +224,16 @@ func _exit_tree():
 	_restore_room()
 
 func _frame_room():
-	if lens == null or reduced_motion or elapsed < 4.18 or elapsed >= 5.82:
+	if not PUSH_IN or leaf_pass == null or reduced_motion or elapsed<4.05 or elapsed>=5.82:
 		_restore_room()
 		return
 	var viewport = get_viewport()
-	var size = viewport.get_visible_rect().size
-	if size.x <= 0 or size.y <= 0:return
-	var reveal = 1.0-smoothstep(4.68,5.82,elapsed)
-	var zoom = pow(ENTRY_ZOOM,reveal)
-	var focal = viewport.canvas_transform * game.illustration.iso(6.3,2.75,16.0) / size
-	var edge = Vector2.ONE*(.5/zoom)
-	var focus = Vector2(.5,.5).lerp(focal,reveal).clamp(edge,Vector2.ONE-edge)
-	lens.size = size
-	lens.material.set_shader_parameter("focus",focus)
-	lens.material.set_shader_parameter("inverse_zoom",1.0/zoom)
-	lens.show()
-	framing_room = true
+	if not framing_room:
+		saved_canvas = viewport.canvas_transform
+		framing_room = true
+	var center = viewport.get_visible_rect().size*.5
+	var scale = lerpf(.89,1.0,smoothstep(4.25,5.82,elapsed))
+	viewport.canvas_transform = Transform2D(0,Vector2.ONE*scale,0,center*(1.0-scale))*saved_canvas
 
 func _present():
 	_occlude_world(leaf_pass != null and not reduced_motion and elapsed > 0.0 and elapsed < 4.05)
@@ -315,7 +289,9 @@ func _draw_distant_clouds(view:Vector2):
 			else:cover.draw_circle(at,cloud.z,tint)
 
 func render_offset(view: Vector2) -> Vector2:
-	if leaf_pass != null and elapsed>=3.38:return Vector2.ZERO
+	if leaf_pass != null:
+		if not active or reduced_motion or PUSH_IN:return Vector2.ZERO
+		return Vector2(-.019,.067)*view*(1.0-smoothstep(4.10,5.82,elapsed))
 	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active and not reduced_motion else Vector2.ZERO
 
 func handle_input(event) -> bool:
