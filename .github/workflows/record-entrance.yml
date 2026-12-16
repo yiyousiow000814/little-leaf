@@ -5,42 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  record:
-    strategy:
-      matrix:
-        framing: [235]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/ll"
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb xauth libgl1-mesa-dri ffmpeg
-      - name: Capture fresh-profile production scene
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: |
-          set -eu
-          export HOME="$RUNNER_TEMP/saveguard-opening"
-          export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
-          mkdir -p "$HOME" "$RUNNER_TEMP/frames" review
-          PYTHONPATH=tools python3 -c 'from build.project_layout import stage_project; from pathlib import Path; import os; stage_project(Path.cwd(),Path(os.environ["HOME"])/"project")'
-          if [ "${{ matrix.framing }}" = 180 ]; then
-            sed -i 's/const ENTRY_ZOOM = 2.35/const ENTRY_ZOOM = 1.80/' "$HOME/project/scripts/ui/cafe_intro.gd"
-          fi
-          engine="$RUNNER_TEMP/ll/godot"
-          "$engine" --headless --audio-driver Dummy --path "$HOME/project" --editor --import >"$HOME/import.log"
-          xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --audio-driver Dummy --path "$HOME/project" --resolution 1360x880 --fixed-fps 30 --write-movie "$RUNNER_TEMP/frames/opening.png" --quit-after 319 -- --visual-qa --fresh-review --skip-tutorial
-          ffmpeg -loglevel error -framerate 30 -pattern_type glob -i "$RUNNER_TEMP/frames/*.png" -vcodec libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart review/Little-Leaf-Opening.mp4
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: opening-native-${{ matrix.framing }}
-          path: review/
-          retention-days: 3
-          if-no-files-found: error
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -61,15 +25,11 @@ jobs:
           PYTHONPATH=tools python3 -c 'from build.project_layout import stage_project; from pathlib import Path; import os; stage_project(Path.cwd(),Path(os.environ["HOME"])/"project")'
           project="$HOME/project"
           sed -i '/elapsed += step/a\	if OS.has_feature("web"):JavaScriptBridge.get_interface("window").introMark(elapsed)' "$project/scripts/ui/cafe_intro.gd"
+          sed -i 's/var magnification = pow(ENTRY_ZOOM,reveal)/var magnification = pow(ENTRY_ZOOM,reveal)\n\tif JavaScriptBridge.get_interface("window").noZoom:return/;s/elapsed < 5.12)/(elapsed < 5.12 or JavaScriptBridge.get_interface("window").blankRoom))/' "$project/scripts/ui/cafe_intro.gd"
           mkdir -p "$project/export_templates"
           cp "$RUNNER_TEMP/ll/web_nothreads_release.zip" "$project/export_templates/"
           "$RUNNER_TEMP/ll/godot" --headless --path "$project" --editor --import > "$HOME/import.log"
           "$RUNNER_TEMP/ll/godot" --headless --path "$project" --export-release Web "$RUNNER_TEMP/web/index.html" > "$HOME/export.log"
-          mkdir "$RUNNER_TEMP/web/old"
-          cp "$project/scripts/rendering/opening_storefront.gd" "$HOME/fixed.gd"
-          sed -i 's/_occlude_world(storefront != null and not reduced_motion and elapsed >= 1.25 and elapsed < 5.12)/_occlude_world(false)/' "$project/scripts/ui/cafe_intro.gd"
-          "$RUNNER_TEMP/ll/godot" --headless --path "$project" --editor --import > "$HOME/import-old.log"
-          "$RUNNER_TEMP/ll/godot" --headless --path "$project" --export-release Web "$RUNNER_TEMP/web/old/index.html" > "$HOME/export-old.log"
           python3 -m http.server --bind 127.0.0.1 --directory "$RUNNER_TEMP/web" 8971 &
           server=$!
           trap 'kill "$server"' EXIT
@@ -79,12 +39,12 @@ jobs:
           (async()=>{
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
             const results={};
-            for(const mode of ['old','fixed','fixed2','old2','capture']){
+            for(const mode of ['live','noZoom','blank','live2']){
             const p=await browser.newPage({viewport:{width:1000,height:650}});
             p.on('pageerror',e=>console.log('page error',e.message));
             p.on('console',e=>{if(e.type()==='error'||e.text().includes('NATIVE_READY')) console.log(e.text().slice(0,200))});
             const c=await p.context().newCDPSession(p);
-            await p.addInitScript(()=>{window.marks=[];window.introMark=t=>window.marks.push([t,performance.now()]);});
+            await p.addInitScript(mode=>{window.noZoom=mode==='noZoom';window.blankRoom=mode==='blank';window.marks=[];window.introMark=t=>window.marks.push([t,performance.now()]);},mode);
             const frames=[];
             c.on('Page.screencastFrame',f=>{
               c.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>{});
@@ -106,23 +66,19 @@ jobs:
               return out;
             });
             console.log('overlap',samples);
-            await p.waitForTimeout(10600);
+            await p.waitForTimeout(15100);
             console.log('loading removed', await p.evaluate(()=>!document.getElementById('status-loading')));
             results[mode]=await p.evaluate(()=>window.marks);
             fs.writeFileSync('review/timing.json',JSON.stringify(results));
-            if(mode!=='capture'){await p.close();continue;}
-            await c.send('Page.stopScreencast');
-            await browser.close();
-            const clip=frames.filter(f=>f.t>=started-2.4);
-            console.log('frames',frames.length,clip.length);
-            fs.writeFileSync('frames.txt',clip.map((f,i)=>'file '+f.path+'\nduration '+Math.max(.001,(clip[i+1]?.t||f.t+.12)-f.t)).join('\n'));
+            await p.close();
             }
+            await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           NODE
-          ffmpeg -loglevel error -f concat -safe 0 -i frames.txt -vf fps=30 -vcodec libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart review/Opening-Web.mp4
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: opening-web
+          name: zoom-perf
           path: review/
           retention-days: 3
           if-no-files-found: error
