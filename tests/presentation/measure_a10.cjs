@@ -14,6 +14,7 @@ const fs=require('node:fs');
    let raf=[],gl=[],start;
    const events=window.openingEvents=[], frames=window.renderBudget=[];
    let gpu=0,elements=0,canvas=0;
+   window.blendFrames=[];window.onBlendFrame=(i,t)=>window.blendFrames.push([i,t-start]);
    window.onReviewFrame=(i,t,now)=>{
      events.push([i,t,now-start]);
      if(window.trackOpening && i>=493 && !window.before)window.before=document.getElementById('opening-world').toDataURL();
@@ -131,7 +132,7 @@ const fs=require('node:fs');
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});
  if(mode==='capture')await p.mouse.click(100,100);
  await p.waitForTimeout(9550);
- results[mode]=await p.evaluate(()=>({...window.measures,events:window.openingEvents,budget:window.renderBudget,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
+ results[mode]=await p.evaluate(()=>({...window.measures,blend:window.blendFrames,events:window.openingEvents,budget:window.renderBudget,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
  if(mode==='diagnose'||mode==='control'){
    const before=await p.evaluate(()=>window.before);
    if(before)fs.writeFileSync('review/'+mode+'-before.png',Buffer.from(before.split(',')[1],'base64'));

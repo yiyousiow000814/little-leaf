@@ -70,6 +70,32 @@ const fs=require('node:fs'),zlib=require('node:zlib');
  console.log('BAKE',count,blob.length,zlib.gunzipSync(blob).length);
  fs.writeFileSync(process.env.RUNNER_TEMP+'/web/opening.bin',blob);
  const dir=process.env.RUNNER_TEMP+'/web/';
+ // Reuse the exact CSS compositor at native scale without the foreground
+ // leaf or logo. Save lossless frames just through the perspective descent.
+ await page.close();
+ const shot=await browser.newPage({viewport:{width:1360,height:880}});
+ await shot.route('**/compose.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
+ await shot.goto('http://127.0.0.1:8971/compose.html');
+ await shot.setContent('<body style="margin:0"><canvas id="canvas" width="1360" height="880"></canvas></body>');
+ await shot.evaluate(async()=>{
+   const r=await fetch('http://127.0.0.1:8971/opening.bin');
+   window.leafReviewRuns=new Uint32Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ });
+ const script=fs.readFileSync('platform/web/leaf/entry.js','utf8');
+ await shot.addScriptTag({content:script.replace('  window.LittleLeafMotion={',`
+   size();root.style.visibility='visible';welcome.remove();title.remove();leaf.remove();badge.remove();
+   if(!createScene())throw Error('missing bake surface');
+   window.compose=i=>{scenery(i/60);renderer(Math.max(165,i)/60);};
+   window.LittleLeafMotion={`)});
+ const stills=[];
+ for(let i=126;i<=290;i++){
+   await shot.evaluate(i=>window.compose(i),i);
+   const png=await shot.screenshot({type:'png'});
+   const size=Buffer.alloc(4);size.writeUInt32LE(png.length);
+   stills.push(size,png);
+ }
+ fs.writeFileSync(dir+'blend.bin',Buffer.concat(stills));
+ console.log('BAKE perspective',fs.statSync(dir+'blend.bin').size);
  // Explicit opt-in installation, with no production startup or save writes.
  const source=fs.readFileSync(dir+'index.html','utf8');
  fs.writeFileSync(dir+'trial.html',source.replace('engine.startGame({','engine.startGame({args:["--","--fresh-review","--skip-tutorial","--review-pack"],')
@@ -77,6 +103,14 @@ const fs=require('node:fs'),zlib=require('node:zlib');
      if(!response.ok)return;
      const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
      if(data.byteLength<=384*1024*1024)window.leafReviewRuns=new Uint32Array(data);
+     if(!window.leafReviewRuns||innerWidth!==1360||innerHeight!==880)return;
+     const bytes=await (await fetch('blend.bin')).arrayBuffer(),view=new DataView(bytes),images=[];
+     let p=0;
+     for(let i=126;i<=290;i++){
+       const n=view.getUint32(p,true);p+=4;
+       images[i]=new Blob([new Uint8Array(bytes,p,n)],{type:'image/png'});p+=n;
+     }
+     window.leafBlend=images;
    }).catch(()=>{}).then(()=>window.__littleLeafVault.boot()).then(`));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

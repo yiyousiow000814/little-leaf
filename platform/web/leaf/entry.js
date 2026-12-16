@@ -1,4 +1,4 @@
-// A10. Camera space only: no map samples, player data or recorded restaurant.
+// A10. Live camera by default. Only the disposable review page supplies a baked cafe.
 (() => {
   'use strict';
   const game = document.getElementById('canvas');
@@ -109,7 +109,7 @@
     const surface=new Uint32Array(w0*h0),bytes=new Uint8Array(surface.buffer);
     const frameImage=pixels?new ImageData(new Uint8ClampedArray(surface.buffer),w0,h0):null;
     renderer=t=>{
-      const target=Math.min(502,Math.floor(60*t));
+      const target=Math.min(502,Math.round(60*t));
       if(target<165 || clockIndex>=target)return;
       let low=surface.length,high=0;
       while(cursor<runs.length && runs[cursor]<=target){
@@ -123,6 +123,11 @@
           else {surface.set(runs.subarray(cursor,cursor+length),pos);cursor+=length;}
         }
       }
+      if(blended){
+        if(window.onReviewFrame)window.onReviewFrame(clockIndex,t,performance.now());
+        return;
+      }
+      if(composite){low=0;high=surface.length;composite.canvas.remove();composite=null;}
       if(high>low){
         const row=Math.floor(low/w0),lines=Math.ceil(high/w0)-row;
         if(pixels)pixels.putImageData(frameImage,0,0,0,row,w0,lines);
@@ -212,10 +217,49 @@
     }
     pen.clearRect(-110,-68,220,136);
   }
-  function tick(){
+  // Only the projection interval needs the more expensive multi-layer blend.
+  // Decode ahead in a bounded window and retain the live compositor as fallback.
+  let composite=null, blended=false, decoded=new Map(), next=126;
+  function queueBlend(index){
+    const source=window.leafBlend;
+    if(!source)return;
+    for(const [key,bitmap] of decoded)if(key<index){bitmap.close();decoded.delete(key);}
+    while(next<=Math.min(290,index+26)){
+      const key=next++;
+      createImageBitmap(source[key]).then(bitmap=>{
+        if(playing && renderer)decoded.set(key,bitmap);else bitmap.close();
+      }).catch(()=>{});
+    }
+  }
+  function presentBlend(index){
+    if(!renderer||!window.leafBlend)return false;
+    if(index>=60)queueBlend(index);
+    const bitmap=decoded.get(index);
+    if(bitmap){
+      if(!composite){
+        const e=node(document.body,'canvas','position:fixed;left:0;top:0;z-index:7');
+        e.width=w0;e.height=h0;
+        composite=e.getContext('2d',{alpha:false,willReadFrequently:true});
+      }
+      composite.drawImage(bitmap,0,0);
+      if(window.onBlendFrame)window.onBlendFrame(index,performance.now());
+      composite.canvas.hidden=false;
+      sky.style.visibility=layer.style.visibility='hidden';
+      return true;
+    }
+    if(composite){
+      composite.canvas.hidden=true;
+      sky.style.visibility='visible';
+      if(index>=165)layer.style.visibility='visible';
+    }
+    return false;
+  }
+  function tick(stamp){
     if(!playing)return;
-    const t=(performance.now()-start)/1000;
-    if(sky.style.display!=='none'||(layer||game).style.transform)scenery(t);
+    const t=renderer?Math.max(0,((stamp??performance.now())-start)/1000):(performance.now()-start)/1000;
+    const index=Math.round(60*t);
+    blended=presentBlend(index);
+    if(!blended&&(sky.style.display!=='none'||(layer||game).style.transform))scenery(t);
     if(renderer)renderer(t);
     if(title.style.display!=='none'){
       const a=smooth(1.46,2.56,t);
@@ -257,6 +301,9 @@
     cancelAnimationFrame(raf);playing=false;root.remove();
     game.style.transform='';(layer||game).style.transformOrigin='';
     atlas.removeAttribute('src');frames=null;
+    if(composite)composite.canvas.remove();
+    for(const bitmap of decoded.values())bitmap.close();
+    decoded.clear();delete window.leafBlend;
     if(layer)layer.remove();
     renderer=null;layer=null;delete window.leafReviewRuns;
     delete window.LittleLeafMotion;
