@@ -70,6 +70,9 @@ class MailNativeReviewTests(unittest.TestCase):
         # Prior compact UI SHA256 a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8.
         # The original Mail capture remains pinned below.
         current_layout = {
+            # #640 opening, run 49726425494. Keep the historical Mail capture intact.
+            "platform/web/little_leaf_crazygames_shell.html": "eb466a22aa1864b6e16184c7fa1b228208ec56f4a5cf53f736223cd71f5a7b9f",
+            "platform/web/little_leaf_shell.html": "10633b8865b269a4a2ba780711bbf9ec52998738182bc643aa96068db7426e1a",
             "game/scripts/ui/cafe_compact_ui.gd": "806d9ea9cc509e6df4a3d4f3552b5e423cf138d15f6111142bbcb6db919d20e1",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",

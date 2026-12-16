@@ -43,15 +43,17 @@ func ripple_state(ripple):
 	return {"visible":wave.visible,"position":wave.position,"age":wave.material.get_shader_parameter("age"),"ages":ripple._ages.duplicate(),"cursor":ripple._cursor,"energy":ripple._music_energy,"reduced":ripple.reduced,"process":ripple.is_processing(),"input":ripple.is_processing_input()}
 func check_brand_handoff(gate, intro):
 	var original_size = root.size
-	var logo = gate.cover.get_node("Brand")
+	var logo = intro.title
 	for viewport_size in [Vector2i(1360,880),Vector2i(390,844),Vector2i(844,390),Vector2i(320,568),Vector2i(568,320),original_size]:
 		root.size = viewport_size
 		gate._update_status()
 		var view = root.get_visible_rect().size
 		var loading_rect = logo.get_global_rect()
-		var welcome_rect = intro.title.get_global_rect()
+		var width = minf(minf(view.x * 783.0/853.0,620.0),view.y*.60*Intro.TITLE_ASPECT)
+		var expected_size = Vector2(width,width/Intro.TITLE_ASPECT)
+		var welcome_rect = Rect2(view*Vector2(.5,.428)-expected_size*.5,expected_size)
 		check(loading_rect.is_equal_approx(welcome_rect),"loading matches the next welcome frame at "+str(view)+" "+str(loading_rect)+" vs "+str(welcome_rect))
-		check(logo.texture == intro.title.texture and logo.texture_filter == intro.title.texture_filter,"same artwork and sampling at "+str(view))
+		check(logo == intro.title and logo.texture == Intro.TITLE_TEXTURE and logo.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,"same artwork and sampling at "+str(view))
 		check(gate.label.get_global_rect().position.y >= loading_rect.end.y and gate.label.get_global_rect().end.y <= view.y,"readiness label stays below the logo and on screen at "+str(view))
 		check(intro.hud_alpha == 1.0 and intro.elapsed == 0.0,"resizing during warm-up preserves HUD preparation and title hold")
 func run():
@@ -76,7 +78,7 @@ func run():
 	var second = FakeAtlas.new();var third = FakeAtlas.new()
 	gate.atlases = [first,second,third];gate._update_status()
 	check(intro.preparing and intro.active and intro.hud_alpha == 1.0,"opaque preparation owns active intro and warms real HUD")
-	check(gate.cover.color.a == 1.0 and gate.layer > intro.layer,"warm HUD stays behind fully opaque cover")
+	check(gate.cover.color.a == 1.0 and gate.layer < intro.layer and gate.layer > game.ui.layer,"warm HUD stays behind fully opaque cover")
 	check(music_panel.preparing_render and music_panel.panel.visible and music_panel.poll_timer.is_stopped() and is_zero_approx(music_panel.record_mark.reveal),"Default music materials draw under the cover without starting playback polling")
 	check(rims_match(music_panel,false),"Default covered pose uses the actual ordinary control palette")
 	check(ripple.active_count()==1 and ripple._waves[0].is_visible_in_tree() and ripple._waves[0].get_global_rect().intersects(ripple.get_global_rect()) and not ripple.is_processing() and not ripple.is_processing_input() and touches[0]==0,"Covered static ripple is drawable without touch signals, wave processing or audio sampling")
@@ -104,13 +106,20 @@ func run():
 	controls.preferences_dirty = old_dirty
 	check(not gate.finishing,"draws alone cannot release incomplete preparation")
 	check_brand_handoff(gate, intro)
-	var last_loading_rect = gate.cover.get_node("Brand").get_global_rect()
+	var last_loading_rect = intro.title.get_global_rect()
+	var loading_logo = intro.title
+	var phase = intro.cloud_time
+	intro._process(.04)
+	check(intro.cloud_time > phase and intro.elapsed == 0.0,"sky drifts during preparation while service and camera wait")
+	var last_cloud = intro.cloud_center(Vector2(.16,.18),root.get_visible_rect().size)
+	check(intro.welcome.modulate.a == 0 and intro.loading_caption.visible,"loading shows the real progress caption before the greeting")
 	for early_frame in range(8):gate._after_draw()
 	second.state = "ready";third.state = "ready";gate._update_status();gate._after_draw()
 	check(not gate.finishing and gate.terminal_draws == 1 and intro.preparing,"earlier warming draws cannot replace four final-resource draws")
 	gate._after_draw();gate._after_draw()
 	check(not gate.finishing and intro.preparing,"resource admission and upload stay behind the opaque cover")
 	gate._after_draw();await process_frame
+	check(intro.title == loading_logo and last_cloud.is_equal_approx(intro.cloud_center(Vector2(.16,.18),root.get_visible_rect().size)),"same logo and cloud phase survive the handoff")
 	check(last_loading_rect.is_equal_approx(intro.title.get_global_rect()),"first visible welcome keeps the final loading rectangle")
 	check(game.startup_preparation_report.terminal_draws == 4,"release records four draws after final atlas became terminal")
 	check(game.startup_preparation_report.music_preparation_draws==3,"Readiness records Default, intermediate corner and full Premium draws")
@@ -123,8 +132,16 @@ func run():
 	check(is_equal_approx(intro.elapsed,.1),"ordinary timeline resumes after preparation")
 	check(game.animation_time == elapsed and game.audio_players == music,"preparation leaves model animation and audio identity unchanged")
 	check(not intro.entry_requested,"loading input cannot pre-request a later entrance")
+	intro._process(.7)
+	check(intro.descent > 0 and intro.loading_caption.modulate.a > 0 and intro.welcome.modulate.a > 0,"camera, loading and greeting overlap at 0.8 seconds")
+	check(intro.title.get_global_rect().is_equal_approx(last_loading_rect) and intro.motion_delta(.1) == 0,"early camera motion leaves logo and service clock untouched")
 	key.pressed = true
-	check(intro.handle_input(key) and intro.active and intro.entry_requested and intro.elapsed == 1.0,"first independent gesture after preparation starts normal descent")
+	var camera_before_press = intro.descent
+	check(intro.handle_input(key) and intro.active and intro.entry_requested and intro.descent == camera_before_press,"first independent gesture does not jump the camera during overlap")
+	intro._process(.15)
+	check(is_equal_approx(intro.elapsed,1.0),"gesture shortens the remaining title hold")
+	intro._process(.25)
+	check(intro.loading_caption.modulate.a == 0 and intro.welcome.modulate.a == 1,"loading retires fully after overlap")
 	key.pressed = false;check(intro.handle_input(key),"post-preparation entrance release is consumed")
 	for saved_id in ["service","service-1nd"]:
 		controls.music_track = saved_id

@@ -4,6 +4,8 @@ from math import sin, pi, radians
 import bpy
 from mathutils import Matrix
 
+if not bpy.app.background:
+    raise RuntimeError("Run the bake in a dedicated background Blender process.")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"

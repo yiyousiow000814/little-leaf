@@ -29,6 +29,8 @@ spec.loader.exec_module(review)
 # Superseded Shop SHA256 be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27.
 # Virtual window evidence is reviewed alongside Main in current_main_review_receipt.
 CURRENT_SHOP_SHA = "7dabb12aa9140b63fb6d9fa94c2e16f4aadfc81fe97ad1201a89c653f6d72a5d"
+# #640 opening lifecycle coverage, separate from the original Storage capture.
+CURRENT_INTRO_TEST_SHA = "9cfe529329fa3afd662bd31bc8e1117ce7125724262212928f8182460a44af00"
 STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.
@@ -239,7 +241,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = current_main_receipt.CURRENT_MAIN_SHA256
             if name == "tests/presentation/test_intro_lifecycle_headless.gd":
                 self.assertEqual(captured_sha, "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693")
-                expected = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
+                expected = CURRENT_INTRO_TEST_SHA
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
                 expected = CURRENT_ATLAS_MANIFEST_SHA
@@ -257,7 +259,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected["game/scripts/ui/cafe_hud.gd"] = CURRENT_HUD_SHA
         expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
-        expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
+        expected[intro] = CURRENT_INTRO_TEST_SHA
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
         expected["game/data/prebaked_atlas_manifest.json"] = CURRENT_ATLAS_MANIFEST_SHA
@@ -283,7 +285,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, re.escape(intro)):
                 self.check_current_postimages()
 
-            expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
+            expected[intro] = CURRENT_INTRO_TEST_SHA
             expected[sfx] = review.REVIEWED_POSTIMAGES[sfx]
             with self.assertRaisesRegex(AssertionError, re.escape(sfx)):
                 self.check_current_postimages()
@@ -294,7 +296,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             "game/scripts/main.gd": current_main_receipt.CURRENT_MAIN_SHA256,
             "tests/audio/test_feedback_sfx.gd": CURRENT_FEEDBACK_SFX_SHA,
             "tests/presentation/test_intro_lifecycle_headless.gd":
-                "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad",
+                CURRENT_INTRO_TEST_SHA,
         }
 
         def captured_digest(path):

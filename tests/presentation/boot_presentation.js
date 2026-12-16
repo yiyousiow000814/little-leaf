@@ -9,7 +9,7 @@ function check(condition, message) { assert(condition, message); checks++; }
 function deferred() { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return {promise, resolve, reject}; }
 const flush = async () => { for (let n = 0; n < 10; n++) await Promise.resolve(); };
 function element(id) {
-  return {id, dataset: {}, attrs: {}, listeners: {}, hidden: false, complete: false, naturalWidth: 783,
+  return {id, style: {}, dataset: {}, attrs: {}, listeners: {}, hidden: false, complete: false, naturalWidth: 783,
     setAttribute(k, v) { this.attrs[k] = v; },
     removeAttribute(k) { delete this[k]; delete this.attrs[k]; },
     addEventListener(k, fn) { this.listeners[k] = fn; },
@@ -20,16 +20,19 @@ function harness(html, options = {}) {
   const scripts = Array.from(html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g), m => m[1]);
   const presentation = scripts.find(s => s.includes('/* Little Leaf boot presentation only.'));
   const startup = scripts.find(s => s.includes('const GODOT_CONFIG = $GODOT_CONFIG;'));
-  const ids = ['status', 'status-label', 'status-progress', 'status-splash', 'status-brand-fallback', 'canvas', 'status-error', 'status-retry'];
+  const ids = ['status', 'status-loading', 'status-label', 'status-progress', 'status-splash', 'status-brand-fallback', 'canvas', 'status-error', 'status-retry'];
   const dom = Object.fromEntries(ids.map(id => [id, element(id)]));
   const events = [], timers = new Map(), game = deferred(); let nextTimer = 0;
-  const document = {visibilityState: 'visible', listeners: {}, getElementById: id => dom[id],
+  const clouds = [element('left'),element('right'),element('low')];
+  const loading = dom['status-loading'];
+  const document = {body:{appendChild(child){child.detached=true;}}, querySelectorAll: () => clouds, visibilityState: 'visible', listeners: {}, getElementById: id => dom[id],
     addEventListener(k, f) { this.listeners[k] = f; }, removeEventListener(k) { delete this.listeners[k]; }};
   const engine = {startGame(config) { events.push('engine'); engine.options = config; if (options.throwStart) throw Error('Engine failure'); return game.promise; },
     installServiceWorker: () => Promise.reject(Error('Service worker failed'))};
   function Engine(config) { if (options.throwConstructor) throw Error('Constructor failure'); events.push('construct'); check(config.persistentPaths.length === 0, 'IDBFS remains disabled'); return engine; }
   Engine.getMissingFeatures = () => { if (options.throwFeatures) throw Error('Feature detection failure'); return options.missing || []; };
-  const context = {document, console: {error() {}}, Error, Number, Promise, navigator: {},
+  const context = {document, matchMedia:()=>({matches:!!options.reduce}),
+    requestAnimationFrame(fn){dom.tick=fn;}, console: {error() {}}, Error, Number, Promise, navigator: {},
     location: {reload() { events.push('reload'); }},
     setTimeout(f, ms) { const id = ++nextTimer; timers.set(id, {f, ms}); return id; }, clearTimeout(id) {timers.delete(id);},
     __littleLeafVault: {boot() { events.push('vault'); return Promise.resolve(options.vault || {ok: true}); }},
@@ -46,8 +49,21 @@ function harness(html, options = {}) {
     check(html.includes('background: #cce3e8;') && !html.includes('background-color: black'), file + ': branded initial background');
     check(!/#status\s*\{[^}]*visibility:\s*hidden/.test(html) && html.includes('alt="Little Leaf"'), file + ': branded loader visible before scripts');
     check(html.includes('src="$GODOT_SPLASH"') && html.includes('role="alert"') && html.includes('<noscript>'), file + ': exported art, error and no-JS fallback');
-    check(!html.includes('animation:') && !html.includes('transition:') && html.includes('(prefers-reduced-motion: reduce)'), file + ': no decorative motion, reduced-motion fallback');
+    check(html.includes('(prefers-reduced-motion: reduce)'), file + ': reduced-motion fallback');
     if (file.includes('crazygames')) check(html.indexOf('id="status"') < html.indexOf('sdk.crazygames.com'), 'CrazyGames SDK does not block branded markup');
+    for (const reduce of [false,true]) {
+      const h=harness(html,{reduce}); h.start(); await flush();
+      if (!reduce) h.dom.tick(15000);
+      check(h.boot.beginIntro()===(reduce ? 0 : 15),'cloud phase passes to the canvas even on slow starts');
+      h.game.resolve(); await flush();
+      const loading=h.dom['status-loading'];
+      check(!loading.detached,'wait for the rendered welcome before fading');
+      h.boot.firstFrameReady();
+      h.boot.fadeLoading(.4);
+      check(loading.detached && loading.style.cssText.includes('pointer-events:none') && loading.style.opacity===.4,'loading overlaps camera without swallowing the first gesture');
+      h.boot.fadeLoading(0); h.boot.fadeLoading(0);
+      check(loading.removals===1,'retire the progress element after the fade');
+    }
     for (const frameFirst of [true, false]) {
       const h = harness(html); h.start(); await flush();
       check(h.events.join(',') === 'construct,vault,preferences,engine', file + ': unchanged vault/preference/engine order');
