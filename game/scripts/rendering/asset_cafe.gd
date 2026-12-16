@@ -2659,9 +2659,12 @@ void fragment() {
 	vec4 base=texture(TEXTURE,uv);
 	vec4 line=texture(joints,uv);
 	vec2 dist=min(q,1.0-q)/units;
-	vec2 coverage=clamp(vec2(0.825)-dist,0.0,1.0);
+	// Match the original 0.65 px stroke core and Godot's AA feather.
+	float scale=1.0/(39.0*max(length(vec2(dx.x-dx.y,dy.x-dy.y)),0.000001));
+	float feather=1.25*min(0.65,scale);
+	vec2 coverage=clamp(1.0+(vec2(0.325)-dist)/feather,0.0,1.0);
 	base.rgb=mix(base.rgb,line.rgb,1.0-(1.0-coverage.x)*(1.0-coverage.y));
-	float grain=clamp(0.8-abs(q.y-0.4)/units.y,0.0,1.0);
+	float grain=clamp(1.0+(0.3-abs(q.y-0.4)/units.y)/(1.25*min(0.6,scale)),0.0,1.0);
 	grain*=step(0.3,q.x)*step(q.x,0.56)*line.a;
 	base.rgb=mix(base.rgb,vec3(0.69,0.56,0.35),0.13*grain);
 	COLOR=base*tint;
