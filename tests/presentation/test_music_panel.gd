@@ -291,6 +291,10 @@ func check_motion_lifecycle(music,ui,controls,premium_id:String):
  step_artwork(music,2.0)
  check(not mark._premium and is_zero_approx(mark.reveal) and not mark._support.visible and not mark._base.visible and not mark._sprigs.visible and mark._bud_blades.all(func(bud):return not bud.visible) and mark._petals.all(func(petal):return not petal.visible) and mark._leaves.all(func(leaf):return not leaf.visible),"Default edition keeps the simple record without a cabinet or floral layers")
  check(is_zero_approx(music.board_material.reveal),"Default keeps its original board")
+ mark.set_reveal(0.5)
+ mark.set_reveal(0.000001)
+ mark.set_reveal(0.0)
+ check(mark.reveal==0.0 and not mark._support.visible and not mark._base.visible and not mark._sprigs.visible,"Final record tween step hides all premium supports even after a near-zero frame")
  check_board_motion(music)
  var focus_before={}
  for button in [music.automatic_button,music.close_button,music.play_button,music.previous_button,music.next_button,music.mute_button]+music.track_buttons.values():focus_before[button]=button.get_theme_stylebox("focus")
