@@ -28,6 +28,7 @@ var title: TextureRect
 var welcome: Label
 var title_group: Control
 const TITLE_TEXTURE = preload("res://assets/branding/little_leaf_approved_v3.png")
+const LEAF = preload("res://assets/effects/opening_leaf.png")
 const TITLE_ASPECT = 783.0 / 518.0
 var hint: Label
 var use_retained_clouds=true
@@ -203,99 +204,64 @@ func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
 	var drift = sin(cloud_time * .42 * speed) * 26.0
 	return spot * view + Vector2(drift,-descent * view.y * speed)
 
-# A shallow skyline slides past the camera. An opaque upper sky and a
-# feathered lower edge keep the distant roofs off the playable street.
-func _slope(u:float) -> float:
-	return -.055*cos(6.6*u-1.1) + .024*sin(11*u)
-
-func _draw_horizon(view: Vector2):
+# A curved opening in the cloud bank reveals only the live game below.
+func _draw_cloud_bank(view: Vector2):
 	if elapsed < 1.25 or reduced_motion:
 		cover.draw_rect(Rect2(Vector2.ZERO,view),Color(.80,.89,.91,sky_alpha))
 		return
-	var t = smoothstep(1.25,5.35,elapsed)
-	var alpha = smoothstep(1.25,2.38,elapsed) * (1.0-smoothstep(3.55,4.55,elapsed))
-	var unit = minf(view.x / 1000.0,view.y / 620.0)
-	var horizon = view.y * (.94-1.65*t)
-	var street = horizon + view.y*(.285-.37*t)
-	var edge = street + view.y*.10
+	var travel = smoothstep(1.25,5.1,elapsed)
+	var light = smoothstep(1.25,2.7,elapsed) * (1.0-smoothstep(3.4,4.85,elapsed))
+	var edge = view.y * (1.09-1.64*travel)
 	var sky = Color(.80,.89,.91)
-	if edge>0:cover.draw_rect(Rect2(0,0,view.x,edge),sky)
-	var foot = edge+view.y*.30
-	if foot<=0:return
-	cover.draw_polygon(PackedVector2Array([Vector2(0,edge),Vector2(view.x,edge),Vector2(view.x,foot),Vector2(0,foot)]),PackedColorArray([sky,sky,Color(sky,0),Color(sky,0)]))
-	var sun = Vector2(view.x*.77,horizon-50*unit)
-	var glow = Vector2.ONE * 180 * unit
-	cover.draw_texture_rect(mist,Rect2(sun-glow,glow*2),false,Color(1,.94,.69,alpha*.52))
-	cover.draw_circle(sun,33*unit,Color(1,.96,.76,alpha*.91))
-	for layer in 3:
-		var points = PackedVector2Array()
-		var colors = PackedColorArray()
-		var tint = [Color("91b8b6"),Color("78a69c"),Color("789971")][layer]
-		for i in 49:
-			var u = i / 48.0
-			var wave = sin(u*12+layer*3)*.048 + cos(u*21+layer*2)*.026
-			var y = lerpf(horizon,street,layer*.50) + view.y*wave
-			if layer==2:y = street + view.y*_slope(u) - 14*unit
-			points.append(Vector2(view.x*u,y))
-			colors.append(Color(tint,alpha*.89))
-		for x in [view.x,0]:
-			points.append(Vector2(x,street+view.y*.29))
-			colors.append(Color(tint,0))
-		cover.draw_polygon(points,colors)
-	for k in 19:
-		var x = (k+.5)*view.x/19.0
-		var base = street + view.y*_slope(x/view.x) + sin(k*1.37)*9*unit
-		var h = (23+posmod(17*k,27))*unit
-		var center = Vector2(x,base)
-		var foliage = Color("759885") if k%3 else Color("91a678")
-		cover.draw_circle(center-Vector2(0,h*.6),h*.65,Color(foliage,alpha*.80))
-		cover.draw_circle(center+Vector2(h*.42,-h*.42),h*.45,Color(foliage,alpha*.80))
-	for k in 7:
-		var x = [.045,.215,.32,.42,.67,.755,.95][k]*view.x
-		var y = street + view.y*_slope(x/view.x) + (k%3)*6*unit
-		cover.draw_set_transform(Vector2(x,y),0,Vector2.ONE*unit)
-		var roof = Color("b37a59") if k%2 else Color("667f78")
-		var tower = k == 1
-		var w = 17 if tower else 25+k%3*5
-		var h = 94 if tower else 30+k%3*8
-		cover.draw_rect(Rect2(-w,-h,2*w,h),Color("f0d8ac",alpha))
-		cover.draw_rect(Rect2(w*.48,-h,w*.52,h),Color("d8b08a",alpha))
-		if not tower:
-			cover.draw_rect(Rect2(-w+6,-h-25,7,26),Color("a77863",alpha))
-		var peak = -h-(43 if tower else 19)
-		cover.draw_colored_polygon(PackedVector2Array([Vector2(-w-6,-h),Vector2(-w*.65,peak) if not tower else Vector2(0,peak),Vector2(w*.6,peak) if not tower else Vector2(w+1,-h-8),Vector2(w+6,-h)]),Color(roof,alpha))
-		cover.draw_line(Vector2(-w-5,-h),Vector2(w+5,-h),Color("685846",alpha),2)
-		if tower:
-			cover.draw_line(Vector2(0,peak),Vector2(0,peak-11),Color("725d44",alpha),2)
-			cover.draw_circle(Vector2(0,peak-12),3,Color("e5ae59",alpha))
-			cover.draw_circle(Vector2(0,-73),12,Color("82725c",alpha))
-			cover.draw_circle(Vector2(0,-73),10,Color("fff2cd",alpha))
-			cover.draw_polyline(PackedVector2Array([Vector2(-4,-76),Vector2(0,-73),Vector2(3,-80)]),Color("665949",alpha),2)
-		else:
-			for i in [-1,0,1]:
-				cover.draw_rect(Rect2(i*18-4,-h+8,8,12),Color("8c866d",alpha))
-				cover.draw_rect(Rect2(i*18-3,-h+9,6,9),Color("fbe8b5",alpha))
-			if k in [2,5]:
-				for n in 8:
-					cover.draw_rect(Rect2(-w+n*w*.25,-h+20,w*.25,6),Color("cf8664" if n%2 else "fff2d9",alpha))
-		cover.draw_set_transform(Vector2.ZERO)
-	# A low belt of treetops masks the bases of the houses.
-	for i in 38:
-		var u = i/37.0
-		var at = Vector2(view.x*u,street+view.y*_slope(u)+(9+sin(i*2.4)*7)*unit)
-		var radius = (14+posmod(i*7,19))*unit
-		cover.draw_circle(at,radius,Color("789b78" if i%3 else "99b37c",alpha*.88))
-	# Soft foreground mist across the change from elevation to isometric view.
-	for i in 14:
-		var u = i/13.0
-		var center = Vector2(view.x*u,street+view.y*(.13+.032*sin(u*15+t*5)))
-		var extent = Vector2(view.x*.14,view.y*(.13+.04*cos(i*3.6+t)))
-		cover.draw_texture_rect(mist,Rect2(center-extent,extent*2),false,Color(.96,.98,.91,alpha*.82))
+	var cream = sky.lerp(Color("fff2cd"),.73*light)
+	var top = edge - view.y*.50
+	if top>0:cover.draw_rect(Rect2(0,0,view.x,top),sky)
+	# Keep a translucent edge over the street. No second scenery layer.
+	for i in 2:
+		var y = top if i==0 else edge
+		var bottom = edge if i==0 else edge+view.y*.34
+		var a = sky if i==0 else cream
+		var b = cream if i==0 else Color(cream,0)
+		cover.draw_polygon(PackedVector2Array([Vector2(0,y),Vector2(view.x,y),Vector2(view.x,bottom),Vector2(0,bottom)]),PackedColorArray([a,a,b,b]))
+	var sun = Vector2(view.x*.69,edge-view.y*.17)
+	var radius = minf(view.y,view.x)*.42
+	var glow = Vector2.ONE*radius
+	cover.draw_texture_rect(mist,Rect2(sun-glow,glow*2),false,Color(1,.95,.69,light*.78))
+	cover.draw_circle(sun,radius*.122,Color(1,1,.88,light*.91))
+	for layer in 2:
+		for i in 11:
+			var u = i*.10
+			var wave = sin(u*12+layer*4)+.6*cos(u*19)
+			var arc = absf(u-.5)*.36
+			var drift = (.5-u)*travel*.32
+			var x = view.x * (u + (drift if layer==0 else -drift))
+			var y = edge+view.y*(arc+.042*wave+.03+layer*(.29-.40*travel))
+			var extent = Vector2(view.x*.19,view.y*(.17+.027*wave))
+			var tint = Color(.95,.98,1,.64*light) if layer==0 else Color(1,1,.93,.75*light)
+			cover.draw_texture_rect(mist,Rect2(Vector2(x,y)-extent,extent*2),false,tint)
+
+func _draw_leaf(view:Vector2):
+	if reduced_motion or elapsed<1.25 or elapsed>=5.0:return
+	var t = (elapsed-1.25)/3.75
+	var start = title_group.position.x+title_group.size.x*.90
+	var x = lerpf(start,view.x*.30,smoothstep(.17,.63,t))
+	x += view.x*(.095*sin(TAU*t)+.26*smoothstep(.58,1.0,t))
+	var y = view.y*(.52+.27*sin(PI*t)-.68*t*t+.06*sin(2*TAU*t))
+	var size = minf(view.x*.20,view.y*.154)*(.38 + .81*smoothstep(.08,.81,t))
+	var alpha = smoothstep(0,.12,t)*(1.0-smoothstep(.80,1.0,t))
+	var angle = .48+1.05*sin(TAU*t+.7)+.26*cos(2*TAU*t)
+	cover.draw_set_transform(Vector2(x,y),angle)
+	# Sample by elapsed time. A single opaque pose avoids crossfade flicker.
+	var pose = roundi(17.5+17.49*sin(t*TAU*1.64-.55))
+	var tile = Vector2(pose%6,floori(pose/6.0))*128
+	var dest = Rect2(-Vector2.ONE*size*.5,Vector2.ONE*size)
+	cover.draw_texture_rect_region(LEAF,dest,Rect2(tile,Vector2(128,128)),Color(1,1,1,alpha))
+	cover.draw_set_transform(Vector2.ZERO,0)
 
 func _draw_sky():
-	if sky_alpha <= 0.0:return
+	if sky_alpha <= 0.0 and (reduced_motion or elapsed>=5.0):return
 	var view = cover.size
-	_draw_horizon(view)
+	_draw_cloud_bank(view)
 	# Soft procedural clouds; no external asset or video dependency.
 	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
 		var center = cloud_center(spot,view)
@@ -303,6 +269,7 @@ func _draw_sky():
 			var at=center+Vector2(cloud.x,cloud.y);var tint=Color(1,1,.98,sky_alpha*.42)
 			if use_retained_clouds:cover.draw_mesh(cloud_meshes[float(cloud.z)],null,Transform2D(0,at),tint)
 			else:cover.draw_circle(at,cloud.z,tint)
+	_draw_leaf(view)
 
 func render_offset(view: Vector2) -> Vector2:
 	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active and not reduced_motion else Vector2.ZERO
