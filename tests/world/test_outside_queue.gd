@@ -394,6 +394,62 @@ func old_writer_projection():
  check(reader.outside_queue.size()==rows.visitors.size() and reader.coins==source.coins and reader.customers.size()==source.runtime.customers.size(),"older writer preserves outside bodies, wallet and dining guests")
  check(reader.outside_queue.all(func(v):return v.phase=="outside_return" and not v.waiting),"older writer's visitors keep leaving without regaining eligibility")
 
+func clean_first_route(sidewalk:bool, block_clean:bool):
+ var model=Model.new()
+ model.tick(4.0)
+ check(model.customers.size()==2,"priority fixture starts with two actual reservations")
+ if model.customers.size()!=2:return
+ var debt:Dictionary=model.customers[0]
+ var clean:Dictionary=model.customers.pop_back()
+ var pairs:Array=model._seating_pairs()
+ var label:="sidewalk" if sidewalk else "initial"
+ label+=" blocked clean" if block_clean else " both reachable"
+ check(pairs.size()==2 and pairs[0].table_id==debt.table_id and pairs[1].table_id==clean.table_id,label+" dirty pair was first in the original order")
+ for _frame in range(800):
+  if debt.seated:break
+  model._advance_walk(debt,.125)
+ check(debt.seated,label+" previous visit reached its real chair")
+ if not debt.seated:return
+ debt.phase="cleaning";debt.seated=false;debt.paid=true;debt.elapsed=0.;debt.duration=9999.
+ var clean_id:=int(clean.chair_id)
+ var clean_table:=int(clean.table_id)
+ var dirty_id:=int(debt.chair_id)
+ var dirty_table:=int(debt.table_id)
+ check(not model.guest_access_for(clean_id,true,model._arrival_start_position(),12.5,clean_table).is_empty(),label+" initially reachable clean control")
+ if block_clean:
+  # Real solid cells remove side and rear approaches to only the clean chair.
+  # Do not stub access or bypass the admission route.
+  var landings:Array=model.chair_egress_cells(clean_id,clean_table)
+  check(not landings.is_empty(),label+" real clean chair approaches found")
+  for cell in landings:
+   model.items.append({"id":model._next_item_id,"kind":"plant","x":cell.x,"z":cell.y,"rot":0})
+   model._next_item_id+=1
+  model.revision+=1
+ check(model.guest_access_for(clean_id,true,model._arrival_start_position(),12.5,clean_table).is_empty()==block_clean,label+" clean reachability differs only by blockers")
+ check(not model.guest_access_for(dirty_id,true,model._arrival_start_position(),12.5,dirty_table).is_empty(),label+" dirty seat remains actually reachable")
+ var before=encoded(debt)
+ var next_id:=int(model._next_customer_id)
+ if sidewalk:
+  check(Queue.approach(model),label+" new visitor starts on the ordinary street")
+  queue_step(model,65.0)
+ else:
+  model._spawn_walkers(1)
+ var guests:Array=model.customers.filter(func(g):return int(g.id)==next_id)
+ check(model.customers.size()==2 and guests.size()==1,label+" exactly one real new reservation")
+ if guests.size()!=1:return
+ var guest:Dictionary=guests[0]
+ var expected_chair:=dirty_id if block_clean else clean_id
+ var expected_table:=dirty_table if block_clean else clean_table
+ check(int(guest.table_id)==expected_table and int(guest.chair_id)==expected_chair,label+" best reachable pair chosen, not the first valid row")
+ check(guest.phase=="arriving" and not guest.seated and sidewalk_path_clear(model,guest),label+" chosen reservation carries an actual unobstructed route")
+ for _frame in range(800):
+  if guest.seated:break
+  model._advance_walk(guest,.125)
+ check(guest.seated and guest.phase=="ordering",label+" accepted route really reaches the chair")
+ check(model.dirty_table_cue(guest)==("dirty_table" if block_clean else ""),label+" only the dirty fallback gets a dirty cue")
+ check(same(before,encoded(debt)) and model.customers.any(func(row):return is_same(row,debt)),label+" prior cleanup keeps its exact record and identity")
+ check(model.served==0 and model.total_earned==0,label+" no reward or penalty for selecting a chair")
+
 func dirty_seat_roundtrip():
  var model=Model.new()
  model.tick(4.0)
@@ -432,6 +488,8 @@ func run():
  passing_cause_and_renderer()
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
  dirty_seat_roundtrip()
+ for sidewalk in [false,true]:
+  for blocked in [false,true]:clean_first_route(sidewalk,blocked)
  var model=full_sidewalk_run()
  scheduled_walks()
  capacity_and_door_changes()

@@ -1702,7 +1702,7 @@ func _spawn_walkers(limit:int) -> void:
 			arriving += 1
 	var added := 0
 	var arrival_index:Dictionary={}
-	for pair in _seating_pairs():
+	for pair in _admission_seating_pairs():
 		if added >= limit or arriving >= MAX_ARRIVING:
 			break
 		if used_tables.has(int(pair.table_id)) or used_chairs.has(int(pair.chair_id)):
@@ -1751,7 +1751,7 @@ func admit_from_sidewalk(id:int,position:Vector2,origin_z:float,heading:Vector2)
 		used_tables[int(guest.table_id)]=true;used_chairs[int(guest.chair_id)]=true
 	var free_pair:=false
 	var arrival_index:Dictionary={}
-	for pair in _seating_pairs():
+	for pair in _admission_seating_pairs():
 		if used_tables.has(int(pair.table_id)) or used_chairs.has(int(pair.chair_id)):continue
 		free_pair=true
 		var access=_arrival_access(int(pair.chair_id),Vector2(ARRIVAL_LANE_X,position.y),int(pair.table_id),arrival_index)
@@ -2200,6 +2200,26 @@ func _begin_departure(customer: Dictionary) -> void:
 	customer.entry_cell = access.entry_cell
 	customer.entry_direction = access.entry_direction
 	customer.entry_outside = access.entry_outside
+
+
+# Rank only admission. Keep the underlying pair order for layout and storage,
+# and let the existing route and claim checks fall through to a dirty pair.
+func _admission_seating_pairs() -> Array[Dictionary]:
+	var pairs := _seating_pairs()
+	var debt_chairs := {}
+	for visit in customers:
+		if is_table_cleanup_debt(visit):
+			debt_chairs[Vector2i(int(visit.table_id), int(visit.chair_id))] = true
+	if debt_chairs.is_empty():return pairs
+	var clean: Array[Dictionary] = []
+	var dirty: Array[Dictionary] = []
+	for pair in pairs:
+		if debt_chairs.has(Vector2i(int(pair.table_id), int(pair.chair_id))):
+			dirty.append(pair)
+		else:
+			clean.append(pair)
+	clean.append_array(dirty)
+	return clean
 
 
 func _seating_pairs() -> Array[Dictionary]:
