@@ -4,6 +4,8 @@ from pathlib import Path
 import re
 import unittest
 
+from build.build_web import PRODUCTION_FILES, resource_name, source_path
+
 
 GAME = Path(__file__).resolve().parents[2] / "game"
 
@@ -15,6 +17,11 @@ class LiveRendererResources(unittest.TestCase):
         self.assertGreater(len(filters), 0)
         self.assertEqual(len(filters), len(re.findall(r'^\[preset\.\d+\]$', presets, re.MULTILINE)))
         inputs = {"cafe_planes.bin", "steam.bin", "traffic.bin", "terrain.bin"}
+        for name in inputs:
+            with self.subTest(resource=name):
+                label = resource_name("game/" + name)
+                self.assertIn(label, PRODUCTION_FILES)
+                self.assertEqual(source_path(GAME.parent, label), GAME / name)
         for index, entries in enumerate(filters):
             with self.subTest(preset=index):
                 self.assertFalse(inputs.difference(entries.split(",")))
