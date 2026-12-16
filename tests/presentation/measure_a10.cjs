@@ -84,6 +84,11 @@ const fs=require('node:fs');
         document.querySelector('[aria-hidden=true][style*="visibility: visible"]') && window.LittleLeafMotion){
        window.reference=this.canvas.toDataURL();
      }
+     // Read back only in the two diagnostic runs. The uninstrumented
+     // benchmark and capture never copy the game framebuffer here.
+     if(!window.landed && window.paths?.at(-1)?.[0]>=5.85 && this.canvas===document.getElementById('canvas')){
+       window.landed=this.canvas.toDataURL();
+     }
      return out;
    };
  });
@@ -107,6 +112,8 @@ const fs=require('node:fs');
  await p.waitForTimeout(9550);
  results[mode]=await p.evaluate(()=>({...window.measures,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
  if(mode==='diagnose'||mode==='control'){
+   const landed=await p.evaluate(()=>window.landed);
+   if(landed)fs.writeFileSync('review/'+mode+'-landed.png',Buffer.from(landed.split(',')[1],'base64'));
    const ref=await p.evaluate(()=>window.reference);
    if(ref)fs.writeFileSync('review/'+mode+'-initial.png',Buffer.from(ref.split(',')[1],'base64'));
  }

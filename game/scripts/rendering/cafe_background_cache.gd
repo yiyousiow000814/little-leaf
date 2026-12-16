@@ -282,6 +282,8 @@ var tile_item := RID()
 var bake_key := []
 var bake_count := 0
 var top_padding := 0
+var band_size := Vector2i.ZERO
+var tile_rect := Rect2()
 var baked_frame := -1
 var cached_floor := false
 
@@ -291,7 +293,8 @@ func prepare_opening(owner):
 	top_padding = ceili(size.y * 1.16) + 2
 	if size.x <= 0 or size.y <= 0 or size.x > 4096 or size.y+top_padding > 4096 or size.x*(2*size.y+top_padding)>8000000:return
 	terrain = _layer(owner, Vector2i(size.x,size.y+top_padding),false)
-	tiles = _layer(owner,size,true)
+	band_size = size
+	tiles = _layer(owner,Vector2i(2,2),true)
 	tile_item = _new_item(tiles.world_2d.canvas,0)
 
 func _layer(owner, pixels: Vector2i, transparent: bool) -> SubViewport:
@@ -334,7 +337,7 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 	if not bake_key.is_empty() and base.distance_to(bake_key[1])<.001:
 		base = bake_key[1]
 	var key = [rebuilds,base,scale,ground.floor_rebuilds]
-	if tiles.size!=Vector2i(size) or (not intro.preparing and not intro.web_active):
+	if band_size!=Vector2i(size) or (not intro.preparing and not intro.web_active):
 		end_opening(artist)
 		return
 	if key!=bake_key:
@@ -355,7 +358,19 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 		RenderingServer.canvas_item_set_transform(canvas,Transform2D(0,base+padding))
 		RenderingServer.canvas_item_add_texture_rect(terrain_quad,Rect2(-padding,terrain.size),terrain.get_texture().get_rid())
 		terrain.render_target_update_mode = SubViewport.UPDATE_ONCE
-		RenderingServer.canvas_item_set_transform(tile_item,Transform2D(0,Vector2.ONE*scale,0,base))
+		# Only allocate the occupied bounds, including ground above the final
+		# viewport which is visible earlier in the descent. Snap the texture
+		# offset to whole pixels, not the world anchor or camera motion.
+		var bounds: AABB = ground.floor_mesh.get_aabb()
+		var low := (base + Vector2(bounds.position.x,bounds.position.y)*scale).floor()-Vector2(4,4)
+		var high := (base + Vector2(bounds.end.x,bounds.end.y)*scale).ceil()+Vector2(4,4)
+		tile_rect = Rect2(low,high-low).intersection(Rect2(-padding,Vector2(terrain.size)))
+		if not tile_rect.has_area() or ground.floor_cells.is_empty():
+			tile_rect = Rect2()
+			RenderingServer.canvas_item_set_transform(terrain_quad,Transform2D(0,shift))
+			return
+		tiles.size = Vector2i(tile_rect.size)
+		RenderingServer.canvas_item_set_transform(tile_item,Transform2D(0,Vector2.ONE*scale,0,base-tile_rect.position))
 		RenderingServer.canvas_item_add_mesh(tile_item,ground.floor_mesh.get_rid())
 		ground._prepare_ordered_floor(scale)
 		var lines = ground._ordered_floor
@@ -364,4 +379,4 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 		tiles.render_target_update_mode = SubViewport.UPDATE_ONCE
 		baked_frame = Engine.get_frames_drawn()
 	RenderingServer.canvas_item_set_transform(terrain_quad,Transform2D(0,shift))
-	cached_floor = Engine.get_frames_drawn()>baked_frame
+	cached_floor = tile_rect.has_area() and Engine.get_frames_drawn()>baked_frame
