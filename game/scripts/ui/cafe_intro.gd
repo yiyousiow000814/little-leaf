@@ -3,9 +3,9 @@ extends CanvasLayer
 const LeafPass = preload("res://scripts/rendering/opening_storefront.gd")
 var leaf_pass: LeafPass
 const DURATION = 6.5
-const PUSH_IN = false
-var saved_canvas: Transform2D
-var framing_room := false
+# Review-only switch. Neither saves nor regular launches enable it.
+const FOCUS_TRIAL = false
+var blade_sprite: Sprite2D
 const DESCENT_START = 1.0 # Preserve the original simulation boundary.
 const CAMERA_START = 0.6
 const LOAD_END = 1.2
@@ -91,6 +91,9 @@ func start(owner_game):
 	add_child(cover)
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.draw.connect(_draw_sky)
+	if leaf_pass != null:
+		blade_sprite = leaf_pass.make_sprite(FOCUS_TRIAL or "--leaf-focus-trial" in OS.get_cmdline_user_args())
+		cover.add_child(blade_sprite)
 	cover.add_child(content_group)
 	content_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_group.add_child(title_group)
@@ -200,10 +203,6 @@ func layout_content(view: Vector2):
 	hint.size = Vector2(maxf(0, view.x - 32), 40)
 	hint.add_theme_font_size_override("font_size", 12 if view.x < 700 else 14)
 
-func _restore_room():
-	if framing_room:get_viewport().canvas_transform = saved_canvas
-	framing_room = false
-
 # Behind the opaque title sky, keep service and animation clocks running,
 # but skip submitting the hidden restaurant. Resume before the leaf passes.
 var hid_world := false
@@ -221,24 +220,11 @@ func _occlude_world(covered: bool):
 
 func _exit_tree():
 	_occlude_world(false)
-	_restore_room()
-
-func _frame_room():
-	if not PUSH_IN or leaf_pass == null or reduced_motion or elapsed<4.05 or elapsed>=5.82:
-		_restore_room()
-		return
-	var viewport = get_viewport()
-	if not framing_room:
-		saved_canvas = viewport.canvas_transform
-		framing_room = true
-	var center = viewport.get_visible_rect().size*.5
-	var scale = lerpf(.89,1.0,smoothstep(4.25,5.82,elapsed))
-	viewport.canvas_transform = Transform2D(0,Vector2.ONE*scale,0,center*(1.0-scale))*saved_canvas
-
 func _present():
 	_occlude_world(leaf_pass != null and not reduced_motion and elapsed > 0.0 and elapsed < 4.05)
-	_frame_room()
 	layout_content(get_viewport().get_visible_rect().size)
+	if blade_sprite != null:
+		leaf_pass.place_sprite(blade_sprite,cover.size,elapsed)
 	# Let the leaf clear the frame before showing the toolbar.
 	var hud_start = 5.82 if leaf_pass != null else 4.8
 	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,DURATION,elapsed))
@@ -276,7 +262,7 @@ func _draw_sky():
 	if reduced_motion or elapsed < LeafPass.CUT:
 		_draw_cloud_bank(screen)
 		_draw_distant_clouds(screen)
-	if leaf_pass != null and not reduced_motion and elapsed>=1.25 and elapsed<LeafPass.END:
+	if leaf_pass != null and not reduced_motion and elapsed>=1.25 and elapsed<LeafPass.NEAR:
 		var stem = title_group.position+content_group.position+title_group.size*Vector2(.94,.805)
 		leaf_pass.draw_leaf(cover,screen,elapsed,stem)
 
@@ -290,8 +276,10 @@ func _draw_distant_clouds(view:Vector2):
 
 func render_offset(view: Vector2) -> Vector2:
 	if leaf_pass != null:
-		if not active or reduced_motion or PUSH_IN:return Vector2.ZERO
-		return Vector2(-.019,.067)*view*(1.0-smoothstep(4.10,5.82,elapsed))
+		if not active or reduced_motion:return Vector2.ZERO
+		# Camera descends, so the room travels up. Never alter the player's zoom.
+		var t = clampf((elapsed-3.96)/1.86,0.0,1.0)
+		return Vector2(0,view.y*.186*(1.0-t)*(1.0-t)*(1.0+.45*t))
 	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active and not reduced_motion else Vector2.ZERO
 
 func handle_input(event) -> bool:
@@ -351,7 +339,6 @@ func finish():
 		return
 	active = false
 	_occlude_world(false)
-	_restore_room()
 	_sync_web_loading(0.0)
 	descent = 1.0
 	cover.hide()

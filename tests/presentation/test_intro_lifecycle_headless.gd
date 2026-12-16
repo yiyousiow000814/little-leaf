@@ -225,6 +225,9 @@ func run():
 		var time = (i + 1) * .5
 		check(is_equal_approx(intro.elapsed, time), "timeline advances " + str(time))
 		check(is_equal_approx(intro.descent, smoothstep(.6, 6.5, time)), "overlapping eased descent " + str(time))
+		var offset = intro.render_offset(view.size)
+		check(offset.x==0.0 and offset.y>=0 and view.canvas_transform==Transform2D.IDENTITY,"strict vertical descent without zoom "+str(time))
+		if time>=6.0:check(offset==Vector2.ZERO,"landed before toolbar "+str(time))
 		if time==4.5:
 			check(intro.active and intro.render_offset(view.size).y>0 and view.canvas_transform==Transform2D.IDENTITY,"leaf reveals the room at its gameplay scale")
 		if time < 6.5:

@@ -75,15 +75,16 @@ func run():
 					var uv = inv*(size*Vector2(x/16.0,y/8.0))+Vector2(.5,.5)
 					var pixel = Vector2i(uv*Vector2(mask.get_size()))
 					check(Rect2i(Vector2i.ZERO,mask.get_size()).has_point(pixel) and mask.get_pixelv(pixel).a==1.0,"opaque leaf hides perspective switch "+str(size)+" "+str(pixel))
-		var probe = Intro.LeafPass.new()
-		check(not probe.matches({"width":12,"depth":9,"owned_parcels":["front_0"]}),"expanded footprint cannot use starter zoom")
-		var installed = game.model.wall_attachments
-		game.model.wall_attachments = installed.duplicate(true)
-		game.model.wall_attachments[0].offset += 1.0
-		check(not probe.matches(game.model),"moving the door bypasses the fixed zoom")
-		game.model.wall_attachments.clear()
-		check(not probe.matches(game.model),"a missing entrance cannot trigger starter zoom")
-		game.model.wall_attachments = installed
+		check(blade.focus_amount(blade.NEAR)==0.0 and blade.focus_amount(blade.CUT)==1.0 and blade.focus_amount(blade.END)==0.0,"focus falls off only during the near pass")
+		var clear = blade.make_sprite(false)
+		var soft = blade.make_sprite(true)
+		check(clear.material==null and soft.material!=null,"focus is an isolated trial")
+		for moment in [2.7,2.88,3.48,3.98,4.22,4.48,4.94,5.14]:
+			blade.place_sprite(clear,Vector2(1360,880),moment)
+			blade.place_sprite(soft,Vector2(1360,880),moment)
+			check(clear.transform==soft.transform and clear.visible==soft.visible,"focus preserves trajectory "+str(moment))
+		clear.free()
+		soft.free()
 	var music_panel = game.compact_ui.music_panel
 	var controls = game.settings_controls
 	var selected = controls.music_track
