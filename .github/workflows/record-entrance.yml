@@ -6,6 +6,9 @@ permissions:
   contents: read
 jobs:
   record:
+    strategy:
+      matrix:
+        framing: [180,235]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -25,13 +28,16 @@ jobs:
           export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
           mkdir -p "$HOME" "$RUNNER_TEMP/frames" review
           PYTHONPATH=tools python3 -c 'from build.project_layout import stage_project; from pathlib import Path; import os; stage_project(Path.cwd(),Path(os.environ["HOME"])/"project")'
+          if [ "${{ matrix.framing }}" = 180 ]; then
+            sed -i 's/const ENTRY_ZOOM = 2.35/const ENTRY_ZOOM = 1.80/' "$HOME/project/scripts/ui/cafe_intro.gd"
+          fi
           engine="$RUNNER_TEMP/ll/godot"
           "$engine" --headless --audio-driver Dummy --path "$HOME/project" --editor --import >"$HOME/import.log"
-          xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --audio-driver Dummy --path "$HOME/project" --resolution 1360x880 --fixed-fps 30 --write-movie "$RUNNER_TEMP/frames/opening.png" --quit-after 262 -- --visual-qa --fresh-review --skip-tutorial
+          xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --audio-driver Dummy --path "$HOME/project" --resolution 1360x880 --fixed-fps 30 --write-movie "$RUNNER_TEMP/frames/opening.png" --quit-after 319 -- --visual-qa --fresh-review --skip-tutorial
           ffmpeg -loglevel error -framerate 30 -pattern_type glob -i "$RUNNER_TEMP/frames/*.png" -vcodec libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart review/Little-Leaf-Opening.mp4
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: opening-native
+          name: opening-native-${{ matrix.framing }}
           path: review/
           retention-days: 3
           if-no-files-found: error
@@ -91,7 +97,7 @@ jobs:
               return out;
             });
             console.log('overlap',samples);
-            await p.waitForTimeout(9000);
+            await p.waitForTimeout(10600);
             console.log('loading removed', await p.evaluate(()=>!document.getElementById('status-loading')));
             await c.send('Page.stopScreencast');
             await browser.close();

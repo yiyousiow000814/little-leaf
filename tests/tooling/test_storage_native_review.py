@@ -30,7 +30,7 @@ spec.loader.exec_module(review)
 # Virtual window evidence is reviewed alongside Main in current_main_review_receipt.
 CURRENT_SHOP_SHA = "7dabb12aa9140b63fb6d9fa94c2e16f4aadfc81fe97ad1201a89c653f6d72a5d"
 # #640 opening lifecycle coverage, separate from the original Storage capture.
-CURRENT_INTRO_TEST_SHA = "9cfe529329fa3afd662bd31bc8e1117ce7125724262212928f8182460a44af00"
+CURRENT_INTRO_TEST_SHA = "ffb02251723f1bcce0a0e226e15f78f47260f33d54fdebfa745193357eed52fe"
 STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.

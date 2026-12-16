@@ -3,6 +3,10 @@ extends CanvasLayer
 const Storefront = preload("res://scripts/rendering/opening_storefront.gd")
 var storefront: Storefront
 const DURATION = 6.5
+const ENTRY_ZOOM = 2.35
+const LAND = 8.50
+var saved_canvas: Transform2D
+var framing_room := false
 const DESCENT_START = 1.0 # Preserve the original simulation boundary.
 const CAMERA_START = 0.6
 const LOAD_END = 1.2
@@ -153,7 +157,7 @@ func _process(delta):
 	elapsed += step
 	_update_camera()
 	_present()
-	if elapsed >= (2.25 if reduced_motion else DURATION):finish()
+	if elapsed >= (2.25 if reduced_motion else (LAND if storefront != null else DURATION)):finish()
 
 func _update_camera():
 	descent = smoothstep(CAMERA_START, DURATION, elapsed)
@@ -198,11 +202,39 @@ func layout_content(view: Vector2):
 	hint.size = Vector2(maxf(0, view.x - 32), 40)
 	hint.add_theme_font_size_override("font_size", 12 if view.x < 700 else 14)
 
+func _restore_room():
+	if framing_room:
+		get_viewport().canvas_transform = saved_canvas
+		framing_room = false
+
+func _exit_tree():
+	_restore_room()
+
+func _frame_room():
+	if storefront == null or reduced_motion or elapsed < 5.38 or elapsed >= LAND:
+		_restore_room()
+		return
+	var viewport = get_viewport()
+	if not framing_room:
+		saved_canvas = viewport.canvas_transform
+		framing_room = true
+	var size = viewport.get_visible_rect().size
+	var reveal = 1.0-smoothstep(6.69,LAND,elapsed)
+	var magnification = pow(ENTRY_ZOOM,reveal)
+	# Only the live world moves. The doorway and HUD are independent CanvasLayers.
+	var center = size*.5
+	var focal = saved_canvas * game.illustration.iso(6.3,2.75,16.0)
+	var margin = size*(.5-.5/ENTRY_ZOOM)
+	focal = focal.clamp(center-margin,center+margin)
+	var offset = center-center.lerp(focal,reveal)*magnification
+	viewport.canvas_transform = Transform2D(0,Vector2.ONE*magnification,0,offset)*saved_canvas
+
 func _present():
+	_frame_room()
 	layout_content(get_viewport().get_visible_rect().size)
 	# Keep the toolbar out of the narrow opening between the door panels.
-	var hud_start = 6.18 if storefront != null else 4.8
-	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,DURATION,elapsed))
+	var hud_start = 7.82 if storefront != null else 4.8
+	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,LAND if storefront != null else DURATION,elapsed))
 	cover.queue_redraw()
 
 func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
@@ -291,6 +323,7 @@ func _draw_distant_clouds(view:Vector2):
 			else:cover.draw_circle(at,cloud.z,tint)
 
 func render_offset(view: Vector2) -> Vector2:
+	if storefront != null and elapsed>=5.38:return Vector2.ZERO
 	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active and not reduced_motion else Vector2.ZERO
 
 func handle_input(event) -> bool:
@@ -349,6 +382,7 @@ func finish():
 		finish_after_preparation = true
 		return
 	active = false
+	_restore_room()
 	_sync_web_loading(0.0)
 	descent = 1.0
 	cover.hide()

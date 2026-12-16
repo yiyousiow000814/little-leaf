@@ -70,7 +70,7 @@ func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
 			var width = HALF_DOOR.x-gap
 			canvas.draw_texture_rect_region(HOUSE,Rect2(630,495,width,282),Rect2(630+gap,495,width,282))
 			canvas.draw_texture_rect_region(HOUSE,Rect2(720+gap,495,width,282),Rect2(720,495,width,282))
-		canvas.draw_rect(hole,Color(.13,.12,.075,1.0-smoothstep(5.67,6.23,time)))
+		canvas.draw_rect(hole,Color(.91,.69,.39,.78*(1.0-smoothstep(5.62,6.31,time))))
 	if (frame*Vector2(0,584)).y < 0:
 		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
