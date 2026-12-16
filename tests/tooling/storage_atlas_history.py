@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "e8960ec00f226bcfcadec0c3a08f18554893c4bb7feb9dfcd1b978d872189724"
+CURRENT_ATLAS_MANIFEST_SHA = "7e791bb194f0dd2d5c0567eb6e7bdc0683b43d76dbc4c86ae5ae4ef72c621ecc"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,13 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Chef work-tile and side pickup qualification source ",
+        "c5e9d6fc8300af6b696a253045d2ecc5178cbf77 / tree 8a8f9a0038b6d5d3277f3da782a8058d28296463, https://github.com/yiyousiow000814/little-leaf/actions/runs/49846015505/job/153592108586 attempt 1. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 ec77d977efaf689684c59060af5ee25b2522e3d10c8941966da74c06d3916c9e; summary SHA256 7689d881e9d248344308572f4c05ebf2df5b7278e3a15d4dc6cb93b8c4c67e71; atlas archive 17022436568 SHA256 f1343832914c7d625dc4ee7a37fae3897cc58b2cf54e0270729001b4c8908cb1.",
+        (("scripts/gameplay/cafe_dining_sets.gd", "d5cf2436e17bf2664a34606c7077675c9d2da6b45015db69c0e3215c1b51f967", "d50a1ce379094b6c4168afbaffcfc909c257554f4c84579eb7235e7c0d67d606"),),
+        "e8960ec00f226bcfcadec0c3a08f18554893c4bb7feb9dfcd1b978d872189724",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Web entry qualification source ",
         "54ee81abda427fd78ef549fc2175a0abfc96eb5e / tree 3356d15fd096a26b4062019f8e749a5f95e6bba1, https://github.com/yiyousiow000814/little-leaf/actions/runs/49837159522. Original RGBA matched for all nine images on Godot 4.6.3 X11. Receipt SHA256 2dde3c41abf9dd7ccc6ce24904eadac78cae861c56de7317905c1e8d661e5de1.",

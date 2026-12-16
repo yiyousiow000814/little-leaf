@@ -166,10 +166,17 @@
 # ENGINE_TESTED_COMMIT = "9376e2aa0a48575d92280f5e6a5ce5d786f6dc80"
 # ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49837083108"
 
-# #647. Local Linux Godot 4.6.3 headless against the exact candidate
-# passed Mail claim/render/UI 17/75/149 and Storage/UI 1076/1642.
-# The hosted run identifies the separate native geometry checks on this
-# revision, including character anchors. Frozen captures are unchanged.
-CURRENT_MAIN_SHA256 = "f4fce358cf873e01906b035d3b66087169d374f2fda8f8385e0529745c6ecfef"
-ENGINE_TESTED_COMMIT = "c208cc36baeeaf1b5dd716343cf8cffe2cdb4056"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49844738751"
+# PR #645 reserves only chef furniture clearance and uses the other reachable
+# stove sides for waiter pickup; the optional route table remains off by default.
+# Verified all nine hosted native archive digests, attempt 1. The tested
+# synthetic merge and c5e9d6fc share complete tree
+# 8a8f9a0038b6d5d3277f3da782a8058d28296463. Official Godot 4.6.3 headless:
+# 164 processes, 50,092,652 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1,078/1,642, fresh service 206, chef pickup 136 and reservation
+# 78 (UI 113). Canonical merge tool replay on those exact shard summaries:
+# SHA-256 fd7a85e482a27a02cf7e13ab85ae26947304a8042689af8de219f1e690993b53.
+# Web export/browser jobs were skipped behind separate atlas preflight.
+# This does not replace frozen captures, canonical atlas or browser evidence.
+CURRENT_MAIN_SHA256 = "f738da7fe264fc7ba653cbc656a04355aef040c753caf33693255f40e4e04500"
+ENGINE_TESTED_COMMIT = "910af59f1415c885330156e1f6fcb134455bcf67"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49843139499"

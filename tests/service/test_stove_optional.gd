@@ -49,9 +49,11 @@ func run():
  var m=Model.new();m.items.clear();m.dining_sets.clear();m.customers.clear();m.coins=100000
  check(m.place("plant",5,4),"decorative blocker places")
  var before=[m.items.duplicate(true),m.coins,m.revision,m._next_item_id]
- check(m.can_place("stove",5,3,-1,0),"physically clear blocked stove preview is allowed")
+ check(not m.can_place("stove",5,3,-1,0),"plant already occupies the required work tile")
  check(before==[m.items,m.coins,m.revision,m._next_item_id],"rejected preview is pure")
- check(m.place("stove",5,3,0),"physically valid blocked stove commits")
+ check(not m.place("stove",5,3,0) and before==[m.items,m.coins,m.revision,m._next_item_id],"blocked stove refuses the transaction")
+ # A pre-reservation save may contain the old overlap. Preserve that repair path.
+ m.items.append({"id":m._next_item_id,"kind":"stove","x":5,"z":3,"rot":0});m._next_item_id+=1;m._notify()
  var stove=m.items[-1]
  check(m.layout_access_issues().size()==1 and m.layout_access_issues()[0].item_id==stove.id,"blocked stove remains locatable")
  check(not m._sale_station_usable_in(stove,m.items,m._sale_reachable_in(m.items)),"blocked stove is unavailable to work")
@@ -65,7 +67,7 @@ func run():
  check(wall_model.place("stove",5,3,0),"wall obstruction fixture places stove")
  check(wall_model.place_wall("x",5,4),"body-free wall may block operational access")
  check(wall_model.layout_access_issues().size()==1,"wall obstruction is still described in decorate")
- check(wall_model.place("stove",11,8,0),"owned stove footprint may face unusable working space")
+ check(not wall_model.place("stove",11,8,0) and wall_model.place("stove",11,8,2),"the cook tile must also be on owned floor")
  for kind in ["beverage","sink","counter","register"]:
   var test=Model.new();test.items.clear();test.dining_sets.clear();test.customers.clear();test.coins=100000
   test.place("plant",5,4)
@@ -76,7 +78,8 @@ func run():
   if item.kind=="stove":live_stove=item;break
  var face=game.model.workface_cell(live_stove)
  for staff in game.staff_states:staff.pos=Vector2(1.5,7.5)
- check(game.model.place("plant",face.x,face.y),"clear stove-side footprint commits without an access veto")
+ check(not game.model.place("plant",face.x,face.y),"existing stove protects an empty work tile")
+ game.model.items.append({"id":game.model._next_item_id,"kind":"plant","x":face.x,"z":face.y,"rot":0});game.model._next_item_id+=1;game.model._notify()
  game._rebuild_furniture();game.editing=true;game.selected_id=int(live_stove.id)
 
  check(game.model.layout_access_issues().size()==1 and int(game.model.layout_access_issues()[0].item_id)==int(live_stove.id),"structural validation identifies blocked stove")

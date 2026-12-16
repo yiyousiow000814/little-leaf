@@ -33,8 +33,13 @@ func snapshot(g):
 func cleanup(g):
  g.people.free();g.ui.free();g.free()
 func run():
- direct_output_retry()
- pickup_approach_yield()
+ for indexed in [false, true]:
+  pickup_sides(indexed)
+  neighboring_cook_tile(indexed)
+  direct_output_retry(indexed)
+  pickup_approach(false,indexed)
+  pickup_approach(true,indexed)
+ check(evidence.sides_stock==evidence.sides_indexed and evidence.neighbor_stock==evidence.neighbor_indexed,"optional route index and default mode agree on all face ownership outcomes")
  var g=fixture();var a=g.staff_states[0];var b=g.staff_states[1]
  # Two independently usable stoves share a work cell. Later chef is mid-cook.
  g.model.get_item(102).x=6;g.model.get_item(102).z=4;g.model.get_item(102).rot=1;g.model.revision+=1
@@ -57,20 +62,29 @@ func run():
  print("CHEF_PASS_ALLOCATION_RESULT checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)
 
-func direct_output_retry():
- var g=fixture()
+func pickup_tick(g,delta:float):
+ # Exercise the optional route snapshot only inside this test, never default it.
+ g.model.begin_routing()
+ if g.model.routing_enabled and g.model.active_routes==null:check(false,"explicit optional route fixture prepared")
+ g._animate_staff(delta)
+ g.model.end_routing()
+
+func direct_output_retry(indexed:bool):
+ var g=fixture();g.model.routing_enabled=indexed
  var a=g.staff_states[0];var b=g.staff_states[1]
  var first=g.service_guests[201];var second=g.service_guests[202]
- for tick in range(12):g._animate_staff(.1)
+ for tick in range(12):pickup_tick(g,.1)
  check(first.plate_owner=="station" and first.plate_target_id==101 and first.meal_ready,"first chef deposits at the originating stove")
  check(second.plate_owner=="station" and second.plate_target_id==102 and second.meal_ready,"second chef deposits at its own stove")
  check(first.meal_pass_id==-1 and second.meal_pass_id==-1 and not first.pass_reserved and not second.pass_reserved,"an existing counter receives no new reservation")
  check(g._service_station("stove",Vector2i(3,4),-1).is_empty(),"occupied stove slots prevent new cooking")
  a.on_duty=false;b.on_duty=false
- g.model.items.append({"id":104,"kind":"plant","x":5,"z":4,"rot":0})
+ # The front stays open for the cook. Close all three waiter faces.
+ for cell in [Vector2i(4,3),Vector2i(6,3),Vector2i(5,2)]:
+  g.model.items.append({"id":104+g.model.items.size()-3,"kind":"plant","x":cell.x,"z":cell.y,"rot":0})
  g._add_staff("waiter",Vector2(3.5,4.5));g._add_staff("waiter",Vector2(8.5,4.5))
  var token=first.token
- for tick in range(80):g._animate_staff(.1)
+ for tick in range(80):pickup_tick(g,.1)
  check(first.plate_owner=="station" and first.token==token and first.plate_target_id==101,"blocked pickup path keeps the original meal and token on its stove")
  check(second.plate_owner=="staff" and second.plate_staff_index>=2,"another waiter collects from the clear stove during blockage")
  check(int(g._service_station("stove",Vector2i(3,4),-1).get("id",-1))==102,"the clear stove resumes availability when its pickup step ends")
@@ -78,34 +92,40 @@ func direct_output_retry():
  var contact_count=0
  for tick in range(80):
   var previous=first.plate_owner
-  g._animate_staff(.1)
+  pickup_tick(g,.1)
   if previous=="station" and first.plate_owner=="staff":contact_count+=1
  check(first.plate_owner=="staff" and first.plate_target_id==-1 and first.plate_staff_index>=2 and first.plate_staff_index!=second.plate_staff_index and first.token==token,"retry gives the same order to the other waiter")
  check(contact_count==1,"two waiters can transfer a plate only once")
  evidence.after_pickup=snapshot(g)
  cleanup(g)
 
-func pickup_approach_yield():
- var g=fixture()
+func pickup_approach(next_order:bool,indexed:bool):
+ var g=fixture();g.model.routing_enabled=indexed
+ if not next_order:
+  g.model.customers.pop_back();g.service_guests.erase(202)
  var stove=g.model.get_item(101)
- stove.x=8;stove.z=4;stove.rot=3
+ stove.x=8;stove.z=4;stove.rot=3;g.model.revision+=1
  var chef=g.staff_states[0]
  chef.pos=Vector2(9.5,4.5)
  chef.job_elapsed=.71
  var other=g.staff_states[1];other.on_duty=false
  g._clear_service_job(other)
  other.pos=Vector2(2.5,6.5)
- g._animate_staff(.1)
+ pickup_tick(g,.1)
  g._add_staff("waiter",Vector2(8.5,3.5))
  var waiter=g.staff_states[2]
  var minimum=INF
  var approach_finished=false
  for tick in range(180):
-  g._animate_staff(float(1.0/30.0))
+  pickup_tick(g,float(1.0/30.0))
   minimum=minf(minimum,chef.pos.distance_to(waiter.pos))
   if waiter.art_action=="collecting_plate" and waiter.art_contact:approach_finished=true;break
  check(approach_finished and g.service_guests[201].plate_owner=="staff","opposed approach completes the real stove handoff")
- check(minimum>.75,"chef yields clear of the approach through pickup")
+ check(minimum>.75,"side pickup does not conflict with the cook's approach")
+ if next_order:
+  check(chef.job_kind=="cook" and chef.job_guest_id==202 and chef.station_id==102 and chef.destination==Vector2i(7,4),"a second order can send a cook to another stove during pickup")
+ else:
+  check(chef.job_kind=="" and chef.pos==Vector2(9.5,4.5) and chef.destination==Vector2i(9,4),"a finished meal never forces an idle cook to step away")
  cleanup(g)
 
 class SmallModel extends "res://scripts/core/cafe_model.gd":
@@ -252,4 +272,79 @@ func live_peer_rank_branch():
  var previous:float=b.job_elapsed
  g._animate_staff(.1,true)
  check(a.job_elapsed==0.0 and b.job_elapsed>previous and b.destination==face,"normal movement/contact sweep advances only the active reachable winner")
+ cleanup(g)
+
+func pickup_sides(indexed:bool):
+ var results=[]
+ for turn in 4:
+  var center=Vector2i(5,3)
+  var direction=[Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT][turn]
+  var front=center+direction
+  var cross=Vector2i(-direction.y,direction.x)
+  var sides=[center+cross,center-cross,center-direction]
+  for available in 4:
+   var g=fixture();g.model.routing_enabled=indexed
+   var stove=g.model.get_item(101)
+   stove.rot=turn
+   g.model.items.assign([stove])
+   for i in 3:
+    if i!=available:g.model.items.append({"id":501+i,"kind":"plant","x":sides[i].x,"z":sides[i].y,"rot":0})
+   g.model.revision+=1
+   var record=g.service_guests[201]
+   var token=record.token
+   var a=g.staff_states[0];var b=g.staff_states[1]
+   g._finish_stove_meal(a,record,stove)
+   g._clear_service_job(b);a.on_duty=false;b.on_duty=false
+   a.pos=Vector2(2.5,2.5);b.pos=Vector2(3.5,2.5)
+   g._add_staff("waiter",g.model.cell_center(front))
+   var w=g.staff_states[-1];var transfers=0;var collected=Vector2i(-1,-1)
+   var rejected=true;var reason=""
+   for tick in 130:
+    var previous=record.plate_owner
+    pickup_tick(g,.05)
+    if w.blocked_reason.begins_with("Stove pickup side blocked"):reason=w.blocked_reason
+    if w.job_kind=="deliver_meal" and int(w.job_step)==0:
+     rejected=rejected and not g._work_contact_valid(w,stove,front)
+    if previous=="station" and record.plate_owner=="staff":
+     transfers+=1
+     collected=Vector2i(w.pos.floor())
+   var case_id=" r"+str(turn)+" available="+str(available)
+   results.append([turn,available,front,collected,transfers,record.plate_owner,reason,rejected])
+   check(record.token==token and rejected,"unoccupied chef station never takes a waiter claim"+case_id)
+   if available==3:
+    check(transfers==0 and record.plate_owner=="station" and record.plate_target_id==101 and reason!="","no exposed side keeps the dish and explains wait"+case_id)
+   else:
+    check(transfers==1 and collected==sides[available] and record.plate_owner=="staff" and record.plate_staff_index==2,"the sole reachable side takes one plate"+case_id)
+   cleanup(g)
+ evidence["sides_indexed" if indexed else "sides_stock"]=results
+
+func neighboring_cook_tile(indexed:bool):
+ var g=fixture();g.model.routing_enabled=indexed
+ var stove=g.model.get_item(101)
+ var neighbor=g.model.get_item(102)
+ neighbor.rot=1
+ var other_face=g.model.workface_cell(neighbor)
+ g.model.items.append({"id":301,"kind":"plant","x":4,"z":3,"rot":0})
+ g.model.items.append({"id":302,"kind":"plant","x":5,"z":2,"rot":0})
+ g.model.revision+=1
+ var record=g.service_guests[201]
+ var token=record.token
+ g._finish_stove_meal(g.staff_states[0],record,stove)
+ g._clear_service_job(g.staff_states[1])
+ for chef in g.staff_states:chef.on_duty=false
+ g._add_staff("waiter",g.model.cell_center(other_face))
+ var waiter=g.staff_states[-1]
+ var transfers=0;var picked=Vector2i(-1,-1);var blocked=false
+ for tick in 160:
+  if tick==40:
+   check(g._staff_walkable(other_face,g.model.navigation_cells()) and not g._staff_route(2,other_face).is_empty(),"the neighboring cook tile remains walkable")
+   check(blocked and transfers==0 and record.plate_owner=="station" and record.plate_target_id==101 and record.token==token,"an unstaffed neighboring cook tile is not a pickup fallback")
+   g.model.items.erase(g.model.get_item(301));g.model.revision+=1
+  var previous=record.plate_owner
+  pickup_tick(g,.05)
+  if waiter.blocked_reason!="":blocked=true
+  if previous=="station" and record.plate_owner=="staff":
+   transfers+=1;picked=Vector2i(waiter.pos.floor())
+ check(transfers==1 and picked==Vector2i(4,3) and record.plate_staff_index==2 and record.token==token,"opening one legal side transfers the same plate just once")
+ evidence["neighbor_indexed" if indexed else "neighbor_stock"]=[other_face,blocked,picked,transfers]
  cleanup(g)
