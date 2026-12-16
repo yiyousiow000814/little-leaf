@@ -3,9 +3,9 @@ const fs=require('node:fs');
 (async()=>{
  const mesa=!!process.env.MESA_TEST;
  const cpu=process.env.MESA_TEST==='cpu';
- const browser=await chromium.launch({channel:'chrome',headless:!mesa,args:mesa?[...(cpu?['--disable-gpu-compositing']:[]),'--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const browser=await chromium.launch({channel:'chrome',headless:!mesa,args:mesa?[...(cpu?['--disable-gpu-compositing']:[]),'--use-gl=angle','--use-angle=gl','--window-position=0,0','--window-size=1378,1030','--ignore-gpu-blocklist','--enable-webgl']: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const results={chrome:browser.version()};
- for(const mode of (mesa?(cpu?['cpu','cpuPixels']:['mesa','pixels','capture']):['normal','repeat','softwarePixels','diagnose','control'])){
+ for(const mode of (mesa?(cpu?['cpu','cpuRepeat']:['mesa','steady','capture']):['normal','repeat','diagnose','control'])){
  const p=await browser.newPage({viewport:{width:1360,height:880}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -37,9 +37,12 @@ const fs=require('node:fs');
     if(start && !this.__count){gl.push(now()-start);this.__count=true}
     return present.apply(this,a);
    };
+   let sky;
    const frame=t=>{
+     sky??=document.getElementById('status')?.openingSky?.sky;
+
      if(!start && !document.getElementById('status') && document.querySelector('#canvas[aria-busy=false]')){
-       gpu=elements=canvas=0;start=now();window.measures={pack:window.leafReviewRuns?.byteLength,overlay:!!window.LittleLeafMotion,raf,gl,epoch:performance.timeOrigin+start}
+       gpu=elements=canvas=0;start=now();window.measures={sameSky:!!sky&&sky.isConnected,pack:window.leafReviewRuns?.byteLength,overlay:!!window.LittleLeafMotion,raf,gl,epoch:performance.timeOrigin+start}
      }
      if(start){
        frames.push([now()-start,gpu,elements,canvas]);gpu=elements=canvas=0;
@@ -84,6 +87,8 @@ const fs=require('node:fs');
    window.trackOpening={sample:(...row)=>(window.paths??=[]).push(row)};
    const proto=WebGL2RenderingContext.prototype;
    const samples=window.drawSamples=[];
+   let groups=[];
+   window.callGroups=[];
    let calls=0,vertices=0,cpu=0;
    for(const k of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
      const fn=proto[k];
@@ -91,6 +96,7 @@ const fs=require('node:fs');
        const begin=performance.now();
        const output=fn.apply(this,args);
        cpu+=performance.now()-begin;
+       groups.push([k,a[k.includes('Arrays')?2:1],k.includes('Instanced')?a.at(-1):1]);
        calls++;vertices+=args[k.includes('Arrays')?2:1]*(k.includes('Instanced')?args.at(-1):1);
        return output;
      }
@@ -98,6 +104,8 @@ const fs=require('node:fs');
    const blit=proto.blitFramebuffer;
    proto.blitFramebuffer=function(...args){
      if(window.measures)samples.push([performance.timeOrigin+performance.now()-measures.epoch,calls,vertices,cpu]);
+     if(window.measures && !window.LittleLeafMotion && window.callGroups.length<6)window.callGroups.push(groups);
+     groups=[];
      calls=vertices=cpu=0;
      const out=blit.apply(this,args);
      if(!window.reference && this.canvas===document.getElementById('canvas') &&
@@ -115,14 +123,7 @@ const fs=require('node:fs');
      return out;
    };
  });
- const frames=[];
- const c=await p.context().newCDPSession(p);
- c.on('Page.screencastFrame',f=>{
-  c.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>{});
-  const path=process.env.HOME+'/'+frames.length+'.jpg';
-  fs.writeFileSync(path,Buffer.from(f.data,'base64'));frames.push({path,t:f.metadata.timestamp});
- });
- if(mode==='capture')await c.send('Page.startScreencast',{format:'jpeg',quality:95,maxWidth:1360,maxHeight:880});
+ const stopCapture=mode==='capture'?await require('./desktop_capture.cjs').start(p):null;
  if(mode==='control')await p.route('http://127.0.0.1:8971/',async route=>{
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text()).replace('engine.startGame({','engine.startGame({args:["--","--fresh-review","--skip-tutorial","--live-ground-review"],')});
@@ -131,8 +132,8 @@ const fs=require('node:fs');
  await p.mouse.click(100,100);
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});
  if(mode==='capture')await p.mouse.click(100,100);
- await p.waitForTimeout(9550);
- results[mode]=await p.evaluate(()=>({...window.measures,blend:window.blendFrames,events:window.openingEvents,budget:window.renderBudget,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
+ await p.waitForTimeout(mode==="steady"?19000:9550);
+ results[mode]=await p.evaluate(()=>({...window.measures,blend:window.blendFrames,callGroups:window.callGroups,events:window.openingEvents,budget:window.renderBudget,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
  if(mode==='diagnose'||mode==='control'){
    const before=await p.evaluate(()=>window.before);
    if(before)fs.writeFileSync('review/'+mode+'-before.png',Buffer.from(before.split(',')[1],'base64'));
@@ -148,17 +149,8 @@ const fs=require('node:fs');
  fs.writeFileSync(cpu?'review/cpu.json':mesa?'review/mesa.json':'review/timing.json',JSON.stringify(results));
  await p.screenshot({path:'review/'+mode+'.png'});
  if(mode==='capture'){
-  await c.send('Page.stopScreencast');
-  const origin=results[mode].epoch/1000;
-  const clip=frames.filter(f=>f.t>=origin-.4&&f.t<origin+9.2);
-  const recording=await p.evaluate(()=>window.audioEpoch?window.finishRecording():null);
-  if(recording){
-    fs.writeFileSync('take.webm',Buffer.from(recording[1],'base64'));
-    fs.writeFileSync('offset.txt',String(recording[0]-clip[0].t));
-  }
-  fs.writeFileSync('review/video-times.json',JSON.stringify(clip.map(f=>f.t-origin)));
-  console.log('frames',frames.length,clip.length);
-  fs.writeFileSync('frames.txt',clip.map((f,i)=>'file '+f.path+'\noption framerate 1000\nduration '+Math.max(.001,(clip[i+1]?.t||f.t+.12)-f.t)).join('\n'));
+  const audio=await p.evaluate(()=>window.audioEpoch?window.finishRecording():null);
+  await stopCapture(results[mode].epoch,audio);
  }
  await p.close();
  }

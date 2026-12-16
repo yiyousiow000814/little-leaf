@@ -131,6 +131,8 @@ func _release_web():
 	_resume_draw()
 	if motion!=null and game.illustration.background_cache.has_method("end_opening"):game.illustration.background_cache.end_opening(game.illustration)
 	if motion!=null:
+		if use_pack and elapsed>=WEB_DURATION and last_view==get_viewport().get_visible_rect().size:
+			game.illustration.background_cache.prepare_opening(self,true)
 		motion.stop()
 		motion = null
 	if web_active:

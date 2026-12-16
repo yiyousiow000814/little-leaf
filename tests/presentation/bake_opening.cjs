@@ -76,14 +76,16 @@ const fs=require('node:fs'),zlib=require('node:zlib');
  const shot=await browser.newPage({viewport:{width:1360,height:880}});
  await shot.route('**/compose.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html>'}));
  await shot.goto('http://127.0.0.1:8971/compose.html');
- await shot.setContent('<body style="margin:0"><canvas id="canvas" width="1360" height="880"></canvas></body>');
+ await shot.setContent('<body style="margin:0"><div id="status"></div><canvas id="canvas" width="1360" height="880"></canvas></body>');
  await shot.evaluate(async()=>{
    const r=await fetch('http://127.0.0.1:8971/opening.bin');
    window.leafReviewRuns=new Uint32Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  });
+ const shell=fs.readFileSync(dir+'index.html','utf8');
+ await shot.addScriptTag({content:shell.split('<script id="leaf-sky">')[1].split('</script>')[0]});
  const script=fs.readFileSync('platform/web/leaf/entry.js','utf8');
  await shot.addScriptTag({content:script.replace('  window.LittleLeafMotion={',`
-   size();root.style.visibility='visible';welcome.remove();title.remove();leaf.remove();badge.remove();
+   takeSky();windOffset=0;size();root.style.visibility='visible';welcome.remove();title.remove();leaf.remove();badge.remove();
    if(!createScene())throw Error('missing bake surface');
    window.compose=i=>{scenery(i/60);renderer(Math.max(165,i)/60);};
    window.LittleLeafMotion={`)});
