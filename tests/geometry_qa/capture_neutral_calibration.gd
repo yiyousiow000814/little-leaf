@@ -924,9 +924,20 @@ func _abandonment_review(game, output: String, revision: String) -> bool:
 		if diner.is_empty():
 			diner = model.customers[0]
 		if diner.seated and not closed:
-			# Stop new admissions and turn the existing stove towards the adjacent
-			# drinks station. The live kitchen and patience clock resolve the order.
-			if not model.set_operating_open(false) or not model.move(1, 8, 1, 3, game.interaction._staff_positions()):
+			# Stop new admissions and legally partition the stove from its working
+			# edge before cooking starts. The cook tile remains owned and walkable.
+			# Turning its reserved tile into the drinks machine is no longer legal.
+			var stove: Dictionary = model.get_item(1)
+			if stove.is_empty() or not model.workface_accessible(stove):
+				return false
+			var center := Vector2i(int(stove.x), int(stove.z))
+			var face: Vector2i = model.workface_cell(stove)
+			var wall_axis := "x" if center.y != face.y else "z"
+			if not model.set_operating_open(false) or not model.place_wall(
+					wall_axis, maxi(center.x,face.x), maxi(center.y,face.y),
+					"half", "sage_panels", game.interaction._staff_positions()):
+				return false
+			if not model.edge_blocked(center,face) or model.workface_accessible(stove):
 				return false
 			game._rebuild_furniture()
 			closed = true
