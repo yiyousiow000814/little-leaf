@@ -78,7 +78,8 @@ class ProductionInventoryTests(unittest.TestCase):
             cues = {key: info["texture"] for cat, key, path, info in rows
                     if path == inventory.CUE_PRESENTER and cat == "effect"}
             cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
-            smooth = cohort is inventory.CUE_SMOOTH_BLOBS
+            prefiltered = cohort is inventory.CUE_PREFILTERED_COHORT
+            smooth = cohort is inventory.CUE_SMOOTH_BLOBS or prefiltered
             sibling = smooth or cohort is inventory.CUE_DIRTY_BLOBS
             if sibling:
                 cue_keys += inventory.CUE_DIRTY_KEYS
@@ -88,10 +89,29 @@ class ProductionInventoryTests(unittest.TestCase):
                 self.assertEqual({path: cohort[path] for path in common},
                                  {path: inventory.CUE_BLOBS[path] for path in common})
             self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg" for key in cue_keys})
+            if prefiltered:
+                runtime = {key: info["runtime_texture"] for cat, key, path, info in rows
+                           if path == inventory.CUE_PRESENTER and cat == "effect"}
+                self.assertEqual(runtime, {
+                    key: inventory.CUE_DIRECTORY + "prefiltered/" + key + ".res" for key in cue_keys
+                })
+                for removal in [{p} for p in inventory.CUE_PREFILTERED_BLOBS] + [set(inventory.CUE_PREFILTERED_BLOBS)]:
+                    removed = {p: (root / p).read_bytes() for p in removal}
+                    for p in removed:
+                        (root / p).unlink()
+                    self.assertIs(inventory.cue_sources(root), inventory.CUE_PREFILTERED_COHORT)
+                    absent_rows, absent_issues = inventory.discover(root)
+                    for p, raw in removed.items():
+                        self.assertIn(f"{p}: reviewed procedural source is missing or unreadable", absent_issues)
+                        (root / p).write_bytes(raw)
+                    self.assertFalse(any(path == inventory.CUE_PRESENTER for _, _, path, _ in absent_rows))
+            else:
+                self.assertFalse(any("runtime_texture" in info for _, _, _, info in rows))
             revisions = {key: info["reviewed_revision"] for cat, key, path, info in rows
                          if path == inventory.CUE_PRESENTER and cat == "effect"}
             self.assertEqual(revisions, {
-                key: (inventory.CUE_SMOOTH_REVISION if smooth else
+                key: (inventory.CUE_PREFILTERED_REVISION if prefiltered else
+                      inventory.CUE_SMOOTH_REVISION if smooth else
                       inventory.CUE_DIRTY_REVISION if key in inventory.CUE_DIRTY_KEYS else inventory.CUE_REVISION)
                 for key in cue_keys
             })

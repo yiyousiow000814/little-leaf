@@ -3,11 +3,11 @@ extends "res://scripts/rendering/illustrated_cafe.gd"
 ## World-only guest cue motifs on the same vector bubble as ordering.
 ## Keep the owner's existing anchor, upright transform, depth and retained slot.
 const CUES := {
-	"passage_blocked": preload("res://assets/ui/guest_cues/passage_blocked.svg"),
-	"meal_delay_notice": preload("res://assets/ui/guest_cues/meal_delay_notice.svg"),
-	"meal_abandoned": preload("res://assets/ui/guest_cues/meal_abandoned.svg"),
-	"dirty_table": preload("res://assets/ui/guest_cues/dirty_table.svg"),
-	"dirty_table_wait": preload("res://assets/ui/guest_cues/dirty_table_wait.svg"),
+	"passage_blocked": preload("res://assets/ui/guest_cues/prefiltered/passage_blocked.res"),
+	"meal_delay_notice": preload("res://assets/ui/guest_cues/prefiltered/meal_delay_notice.res"),
+	"meal_abandoned": preload("res://assets/ui/guest_cues/prefiltered/meal_abandoned.res"),
+	"dirty_table": preload("res://assets/ui/guest_cues/prefiltered/dirty_table.res"),
+	"dirty_table_wait": preload("res://assets/ui/guest_cues/prefiltered/dirty_table_wait.res"),
 }
 
 # Only cue motifs need mip prefiltering. World and shell retain their filter.
@@ -69,3 +69,4 @@ func _draw_street_people(show_service: bool, scenery_trees: Array = []):
 	art_transform(foot, 0, Vector2.ONE * world_scale)
 	_draw_world_bubble(anchor, "passage_blocked")
 	art_transform(Vector2.ZERO)
+
