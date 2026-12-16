@@ -29,6 +29,11 @@ var use_retained_station_parts=true
 # Matched control: keep the established station/decor cache but bypass new items.
 var expanded_parts_enabled := true
 
+func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
+	if kind=="beverage" and "plain_water" in artist and artist.plain_water != null and artist.game.editing and artist.plain_water.owns(artist,rotation,id):
+		return artist.plain_water.idle(posmod(rotation,4))
+	return null
+
 func prepare_cache(artist: Node2D):
 	if cache_enabled: static_atlas.request(artist)
 

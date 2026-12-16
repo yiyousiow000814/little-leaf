@@ -2351,6 +2351,11 @@ func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> b
 
 # Picking may precede the first presentation tick after a commit. Only that
 # tick has already collected the dirty IDs for this revision.
+# Signed interactive stations keep the same inherited body, split
+# foreground, hand contact and hit cells in both presentation backends.
+func _owns_signed_station(entry:Dictionary)->bool:
+	return entry.get("kind")=="beverage" and plain_water!=null and plain_water.owns(self,int(entry.get("rot",0)),int(entry.get("id",-1)))
+
 func _sync_frame_inventory(incremental:bool=false):
 	var model = game.model
 	if frame_model == model and frame_revision == model.revision:return
@@ -2365,7 +2370,7 @@ func _sync_frame_inventory(incremental:bool=false):
 		dining_inventory.clear()
 		waiting_poses.clear()
 	for entry in (changed_items.values() if incremental and layout_model==model and layout_revision!=model.revision else model.items):
-		if entry==null:continue
+		if entry==null or _owns_signed_station(entry):continue
 		var kind: String = entry.kind
 		var asset = frame_library.assets.get(kind)
 		if asset == null or model._catalog_slot(kind) < 0 or asset.footprint != model.furniture_size(kind):continue
@@ -2534,6 +2539,7 @@ func _frame_item(entity:Dictionary)->bool:
 func _try_frame_item(entity:Dictionary)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var entry: Dictionary = entity.entry
+	if _owns_signed_station(entry):return false
 	if entry.kind == "register" and not entry.get("preview",false):
 		var state = CheckoutArt.register_visual_state(self,entry.id)
 		var phase = "recent" if state.recent else ("paying" if state.light == "e2c973" else "idle")
@@ -2613,6 +2619,7 @@ func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,se
 func _try_frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var actor: Dictionary = entity.entry
+	if entity.type=="staff" and action in ["preparing_drink","collecting_drink"] and _owns_signed_station(_presentation_item(int(actor.get("art_target_id",-1)))):return false
 	if pose.get("dismounting",false) or (pose.seat_mix > 0 and pose.seat_mix < 1):return false
 	var layers: Array = frame_library.actor_layers(actor,entity.type=="staff",pose.view_back,pose.mirror<0,
 		action,moving,seated,payload,progress,pose.get("phase",0.0),game.animation_time)
@@ -3042,6 +3049,7 @@ func _drop_world():
 func _install_station(row:Dictionary):
 	var entry:Dictionary=row.entry
 	station_rows.append(row)
+	if _owns_signed_station(entry):return
 	if not kitchen_ready or entry.kind not in kitchen_order or frame_inventory.has(entry.id):return
 	kitchen_id=entry.id
 	kitchen_turn=posmod(entry.rot,4)
@@ -3347,6 +3355,7 @@ func _present_live()->void:
 	ground_occlusion_start=60000
 	canvas_stream.cursor=70000
 	_draw_street_people(true,street_rows)
+	if plain_water!=null:plain_water.begin_frame(self)
 	_present_people()
 	_paint_rows(station_rows,true,world_queries,range(station_rows.size()))
 	for id in _visible_meals:
