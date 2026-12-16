@@ -146,8 +146,13 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            self.assertEqual(view, inventory.PICK_BLOBS[inventory.VIEW])
-            cohort, revision = inventory.PICK_BLOBS, inventory.PICK_REVISION
+            if view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.CORNERTREE_BLOBS, inventory.PICK_REVISION
+            elif view == inventory.RUG_PREVIEW_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.RUG_PREVIEW_BLOBS, inventory.PICK_REVISION
+            else:
+                self.assertEqual(view, inventory.PICK_BLOBS[inventory.VIEW])
+                cohort, revision = inventory.PICK_BLOBS, inventory.PICK_REVISION
             self._assert_inline_layer_parity()
         elif view == inventory.SLOT_BLOBS[inventory.VIEW]:
             cohort, revision = inventory.SLOT_BLOBS, inventory.SLOT_REVISION
@@ -157,8 +162,20 @@ class ProductionInventoryTests(unittest.TestCase):
             self.fail("Unreviewed slot painter")
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
-        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in cohort}
-        self.assertEqual(revisions, {revision})
+        cohort_rows = [(path, facts) for _, _, path, facts in rows if path in cohort]
+        self.assertTrue(any(path == inventory.VIEW for path, _ in cohort_rows))
+        expected_revisions = {revision}
+        view_revision = revision
+        if cohort == inventory.CORNERTREE_BLOBS:
+            view_revision = inventory.CORNERTREE_REVISION
+        elif cohort == inventory.RUG_PREVIEW_BLOBS:
+            view_revision = inventory.RUG_PREVIEW_REVISION
+        expected_revisions.add(view_revision)
+        self.assertEqual({facts["reviewed_revision"] for _, facts in cohort_rows}, expected_revisions)
+        for _, _, path, facts in rows:
+            if path in cohort:
+                self.assertEqual(facts["reviewed_revision"],
+                                 view_revision if path == inventory.VIEW else revision)
         with TemporaryDirectory() as folder:
             root = Path(folder)
             _copy_sources(self.root, root, cohort)
@@ -169,6 +186,34 @@ class ProductionInventoryTests(unittest.TestCase):
                 source.write_bytes(original + b"# unreviewed change\\n")
                 self.assertFalse(inventory._extension_sources(root), path)
                 source.write_bytes(original)
+            if cohort in (inventory.CORNERTREE_BLOBS, inventory.RUG_PREVIEW_BLOBS):
+                view_file = root / inventory.VIEW
+                current = view_file.read_bytes()
+                rug_source = current
+                if cohort == inventory.CORNERTREE_BLOBS:
+                    before = b'"depth":26.0,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.5,11.5)'
+                    after = b'"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95)'
+                    self.assertEqual(current.count(after), 1)
+                    rug_source = current.replace(after, before, 1)
+                    view_file.write_bytes(rug_source)
+                    self.assertEqual(inventory._extension_sources(root), inventory.RUG_PREVIEW_BLOBS)
+                    view_file.write_bytes(current.replace(b'Vector2(14.95,11.95)', b'Vector2(14.96,11.95)', 1))
+                    self.assertFalse(inventory._extension_sources(root), "unreviewed anchor")
+                    view_file.write_bytes(current.replace(b'"depth":26.90', b'"depth":26.0', 1))
+                    self.assertFalse(inventory._extension_sources(root), "stale depth with new anchor")
+                placement_fill = (
+                    b'var placement_fill:=Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6")\n'
+                    b'\t\t\t\tif str(part.kind)=="rug":placement_fill.a=.24\n'
+                    b'\t\t\t\tpoly(corners,placement_fill)'
+                )
+                stock_fill = b'poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))'
+                self.assertEqual(rug_source.count(placement_fill), 1)
+                if cohort == inventory.CORNERTREE_BLOBS:
+                    view_file.write_bytes(current.replace(placement_fill, stock_fill, 1))
+                    self.assertFalse(inventory._extension_sources(root), "new tree with old opaque rug")
+                view_file.write_bytes(rug_source.replace(placement_fill, stock_fill, 1))
+                self.assertEqual(inventory._extension_sources(root), inventory.PICK_BLOBS)
+                view_file.write_bytes(current)
             if inventory.DINING_HIT in cohort:
                 (root / inventory.DINING_HIT).unlink()
             else:
