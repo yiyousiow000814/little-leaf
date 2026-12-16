@@ -223,7 +223,9 @@
     const source=window.leafBlend;
     if(!source)return;
     for(const [key,bitmap] of decoded)if(key<index){bitmap.close();decoded.delete(key);}
-    if(next<=Math.min(290,index+32)){
+    next=Math.max(next,index);
+    const end=Math.min(290,index+32,next+1);
+    while(next<=end){
       const key=next++;
       createImageBitmap(source[key]).then(bitmap=>{
         if(playing && renderer)decoded.set(key,bitmap);else bitmap.close();
@@ -255,7 +257,9 @@
   }
   function tick(stamp){
     if(!playing)return;
-    const t=Math.max(0,((stamp??performance.now())-start)/1000);
+    // Do not charge renderer warm-up to the visible flight.
+    if(stamp!=null && !boot.isConnected && start===null)start=stamp;
+    const t=start===null?0:Math.max(0,((stamp??performance.now())-start)/1000);
     const index=Math.round(60*t);
     blended=presentBlend(index);
     if(!blended&&(sky.style.display!=='none'||(layer||game).style.transform))scenery(t);
@@ -294,7 +298,7 @@
     takeSky();size();pin(x,y,s);
     loading=document.getElementById('status-loading')?.cloneNode(true);
     if(loading){loading.removeAttribute('id');loading.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:9%;width:min(70vw,320px);text-align:center';root.appendChild(loading);}
-    playing=true;start=performance.now();root.style.visibility='visible';tick();return true;
+    playing=true;start=null;root.style.visibility='visible';tick();return true;
   }
   function stop(){
     cancelAnimationFrame(raf);playing=false;root.remove();
@@ -307,6 +311,6 @@
     renderer=null;layer=null;delete window.leafReviewRuns;
     delete window.LittleLeafMotion;
   }
-  window.LittleLeafMotion={prepare,begin,stop,createScene,align(){start=document.timeline.currentTime??performance.now();},resize(x,y,s){size();pin(x,y,s);},time:()=> (performance.now()-start)/1000};
+  window.LittleLeafMotion={prepare,begin,stop,createScene,align(){start=null;},resize(x,y,s){size();pin(x,y,s);},time:()=>start===null?0:Math.max(0,(performance.now()-start)/1000)};
 })();
 
