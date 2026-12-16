@@ -3103,22 +3103,24 @@ func _refresh_dining():
 	# dirties only the seat. A changed table pairing can also move the vase.
 	var meal_tables={}
 	for guest in game.model.customers:
-		var seated:bool=guest.get("seated",false) or seat_blends.get(int(guest.id),0.0)>.01
-		var old=guest_dining.get(guest.id)
+		# Validated JSON identities decode as floats. Retained lookup keys are integers.
+		var guest_id := int(guest.id)
+		var seated:bool=guest.get("seated",false) or seat_blends.get(guest_id,0.0)>.01
+		var old=guest_dining.get(guest_id)
 		if old==null or old[0]!=guest.chair_id or old[1]!=guest.table_id or old[2]!=seated or old[3]!=(guest.phase=="eating"):
-			var state=[guest.chair_id,guest.table_id,seated,guest.phase=="eating"]
+			var state=[int(guest.chair_id),int(guest.table_id),seated,guest.phase=="eating"]
 			if old!=null:
 				dirty_items[old[0]]=true
 				dirty_items[old[1]]=true
 			dirty_items[state[0]]=true
 			dirty_items[state[1]]=true
-			guest_dining[guest.id]=state
-		var record:Dictionary=game.service_guests.get(guest.id,{})
+			guest_dining[guest_id]=state
+		var record:Dictionary=game.service_guests.get(guest_id,{})
 		if not record.has("plate_owner") or record.plate_owner=="table" or record.get("drink_owner")=="table":
-			meal_tables[guest.table_id]=true
+			meal_tables[int(guest.table_id)]=true
 	if guest_dining.size()!=game.model.customers.size():
 		var remaining={}
-		for guest in game.model.customers:remaining[guest.id]=true
+		for guest in game.model.customers:remaining[int(guest.id)]=true
 		for id in guest_dining.keys():
 			if remaining.has(id):continue
 			dirty_items[guest_dining[id][0]]=true

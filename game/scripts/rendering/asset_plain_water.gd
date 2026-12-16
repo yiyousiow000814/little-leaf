@@ -186,12 +186,12 @@ func collect_t2(artist, id: int, worker: Dictionary, index: int) -> Dictionary:
 
 func begin_frame(artist) -> void:
 	_split.clear()
-	# The simulation retires work-station IDs after delivery. Keep only an
-	# in-memory presentation lease for that same live order, never a save field.
+	# The simulation retires work-station IDs after delivery. Keep only a
+	# presentation lease for the same order, without reviving a workstation.
 	for guest_id in _served.keys():
 		var record: Dictionary = artist.game.service_guests.get(guest_id,{})
 		if (record.get("drink_owner") not in ["staff","table"] or record.get("dishes_collected",false)
-			or not is_same(record,_served[guest_id].order) or record.get("token") != _served[guest_id].token):
+			or not _leased(guest_id,record)):
 			_served.erase(guest_id)
 	# Moving a cabinet during a paused edit must not replay its previous shutter.
 	for id in _tail.keys():
@@ -325,12 +325,57 @@ func payload(artist, id: int, turn: int) -> bool:
 	_paint(artist,_library.timeline[tick - START],Vector2.ZERO)
 	return true
 
+# Only the presentation lease survives retirement. No workstation, service or
+# recipe is reconstructed from the current layout or the order of the guests.
+static func _glass_key(guest_id: int, record: Dictionary) -> String:
+	if (record.get("drink_owner") != "table" or record.get("drink_station_id") != -1
+		or record.get("drink_staff_index") != -1 or record.get("drink_ready") != true
+		or record.get("drink_done") != true or record.get("dishes_collected") != false
+		or record.get("recipes",{}).has("drink")):return ""
+	var guest: Dictionary = record.get("guest",{})
+	var table_id := int(record.get("drink_target_id",-1))
+	if (guest_id < 1 or guest.get("id") != guest_id or table_id < 1
+		or guest.get("table_id") != table_id or int(record.get("token",-1)) < 1):return ""
+	return "%d:%d:%d" % [guest_id,int(record.token),table_id]
+
+func _leased(guest_id: int, record: Dictionary) -> bool:
+	return (_served.has(guest_id) and is_same(_served[guest_id].order,record)
+		and _served[guest_id].token == record.get("token"))
+
+func save_glasses(visits: Dictionary, snapshot: Dictionary) -> void:
+	var keys := []
+	for guest_id in _served:
+		var record: Dictionary = visits.get(guest_id,{})
+		if not _leased(guest_id,record):continue
+		var key := _glass_key(guest_id,record)
+		if not key.is_empty():keys.append(key)
+	if not keys.is_empty():
+		keys.sort()
+		snapshot["plain_water_glasses"] = keys
+
+func restore_glasses(visits: Dictionary, snapshot: Dictionary) -> void:
+	_served.clear()
+	# The codec has validated at most 60 visits. Match canonical keys exactly,
+	# not loosely parsed integers. Ignore malformed or partial sets as a unit.
+	var keys = snapshot.get("plain_water_glasses",[])
+	if not keys is Array or keys.is_empty() or keys.size() > visits.size():return
+	var remaining := {}
+	for key in keys:
+		if not key is String or key.is_empty() or remaining.has(key):return
+		remaining[key] = true
+	var restored := {}
+	for guest_id in visits:
+		var record: Dictionary = visits[guest_id]
+		if remaining.erase(_glass_key(guest_id,record)):
+			restored[guest_id] = {"order":record,"token":record.token}
+	if remaining.is_empty():_served = restored
+
 func serves(artist, record: Dictionary) -> bool:
 	var station_id := int(record.get("drink_station_id",-1))
 	var guest_id := int(record.get("guest",{}).get("id",-1))
 	if station_id < 0:
-		return (record.get("drink_owner")=="table" and _served.has(guest_id)
-			and is_same(_served[guest_id].order,record) and _served[guest_id].token==record.get("token"))
+		return (record.get("drink_owner")=="table" and not record.get("dishes_collected",false)
+			and _leased(guest_id,record))
 	var item: Dictionary = artist._presentation_item(station_id)
 	if item.get("kind")!="beverage" or not can_paint(int(item.get("rot",-1))):return false
 	if guest_id >= 0 and record.get("drink_owner") in ["staff","table"] and not _served.has(guest_id):

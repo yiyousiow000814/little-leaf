@@ -671,7 +671,10 @@ func _update_ui():
 func _service_save_snapshot()->Dictionary:
 	if editing and model.decoration_session_active:return model._decoration_baseline.service_snapshot.duplicate(true)
 	_sync_staff_duty();_sync_service_guests()
-	return _current_service_snapshot()
+	var snapshot := _current_service_snapshot()
+	if is_instance_valid(illustration) and illustration.get("plain_water") != null:
+		illustration.plain_water.save_glasses(service_guests,snapshot)
+	return snapshot
 
 func _current_service_snapshot()->Dictionary:
 	var records=[]
@@ -724,6 +727,8 @@ func _restore_service_runtime():
 		for key in saved:staff[key]=saved[key].duplicate(true) if saved[key] is Array or saved[key] is Dictionary else saved[key]
 		staff.node.position=Vector3(staff.pos.x,0,staff.pos.y)
 	_update_people();_sync_service_guests()
+	if is_instance_valid(illustration) and illustration.get("plain_water") != null:
+		illustration.plain_water.restore_glasses(service_guests,snapshot)
 	dishwashing.migrate_legacy()
 	for index in range(staff_states.size()):
 		var staff=staff_states[index]
