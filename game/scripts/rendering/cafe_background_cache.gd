@@ -295,6 +295,7 @@ func prepare_opening(owner):
 	terrain = _layer(owner, Vector2i(size.x,size.y+top_padding),false)
 	band_size = size
 	tiles = _layer(owner,Vector2i(2,2),true)
+	tiles.get_texture().set_meta(&"opening_floor",true)
 	tile_item = _new_item(tiles.world_2d.canvas,0)
 
 func _layer(owner, pixels: Vector2i, transparent: bool) -> SubViewport:
