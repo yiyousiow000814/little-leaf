@@ -104,7 +104,13 @@ RUG_PREVIEW_REVISION = "6baa4da19dc4fa11e741f57c32d94f0222a651c0"
 RUG_PREVIEW_BLOBS = PICK_BLOBS | {VIEW: "0a53118a00522209f140b1d3ff58a35b75af9d82"}
 CORNERTREE_REVISION = "0ad2a0dc9088d5de9b46c7bce06fadad5feb903b"
 CORNERTREE_BLOBS = RUG_PREVIEW_BLOBS | {VIEW: "b10ab75cbe790995cd49b716c987ec7cfe07a5f9"}
-PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS)
+# The tabletop ornament and its picker silhouette were removed together.
+EMPTY_TABLE_REVISION = "1b6c9ff3e08f2b95bcceb6b65c383244fa57b2c2"
+EMPTY_TABLE_BLOBS = CORNERTREE_BLOBS | {
+    VIEW: "efa648dddd3b5f777af97060da7df83b534ca08a",
+    DINING_HIT: "69e10583e46ac0803091e4802358ef8081831fa4",
+}
+PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, EMPTY_TABLE_BLOBS)
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
@@ -242,7 +248,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = (CORNERTREE_REVISION if extended == CORNERTREE_BLOBS and path == VIEW else
+            facts["reviewed_revision"] = (EMPTY_TABLE_REVISION if extended == EMPTY_TABLE_BLOBS and path in (VIEW, DINING_HIT) else
+                                          CORNERTREE_REVISION if extended == CORNERTREE_BLOBS and path == VIEW else
                                           RUG_PREVIEW_REVISION if extended == RUG_PREVIEW_BLOBS and path == VIEW else
                                           PICK_REVISION if extended in PICK_COHORTS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)

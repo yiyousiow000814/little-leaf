@@ -146,7 +146,9 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            if view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
+            if view == inventory.EMPTY_TABLE_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.EMPTY_TABLE_BLOBS, inventory.PICK_REVISION
+            elif view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.CORNERTREE_BLOBS, inventory.PICK_REVISION
             elif view == inventory.RUG_PREVIEW_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.RUG_PREVIEW_BLOBS, inventory.PICK_REVISION
@@ -164,18 +166,19 @@ class ProductionInventoryTests(unittest.TestCase):
         self.assertEqual(issues, ())
         cohort_rows = [(path, facts) for _, _, path, facts in rows if path in cohort]
         self.assertTrue(any(path == inventory.VIEW for path, _ in cohort_rows))
-        expected_revisions = {revision}
         view_revision = revision
         if cohort == inventory.CORNERTREE_BLOBS:
             view_revision = inventory.CORNERTREE_REVISION
         elif cohort == inventory.RUG_PREVIEW_BLOBS:
             view_revision = inventory.RUG_PREVIEW_REVISION
-        expected_revisions.add(view_revision)
-        self.assertEqual({facts["reviewed_revision"] for _, facts in cohort_rows}, expected_revisions)
-        for _, _, path, facts in rows:
-            if path in cohort:
-                self.assertEqual(facts["reviewed_revision"],
-                                 view_revision if path == inventory.VIEW else revision)
+        per_path = {path: view_revision if path == inventory.VIEW else revision for path in cohort}
+        if cohort == inventory.EMPTY_TABLE_BLOBS:
+            per_path[inventory.VIEW] = inventory.EMPTY_TABLE_REVISION
+            per_path[inventory.DINING_HIT] = inventory.EMPTY_TABLE_REVISION
+        self.assertEqual({facts["reviewed_revision"] for path, facts in cohort_rows},
+                         {per_path[path] for path, _ in cohort_rows})
+        for path, facts in cohort_rows:
+            self.assertEqual(facts["reviewed_revision"], per_path[path])
         with TemporaryDirectory() as folder:
             root = Path(folder)
             _copy_sources(self.root, root, cohort)
