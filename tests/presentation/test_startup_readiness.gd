@@ -41,7 +41,21 @@ func rims_match(music_panel,premium):
 func ripple_state(ripple):
 	var wave = ripple._waves[0]
 	return {"visible":wave.visible,"position":wave.position,"age":wave.material.get_shader_parameter("age"),"ages":ripple._ages.duplicate(),"cursor":ripple._cursor,"energy":ripple._music_energy,"reduced":ripple.reduced,"process":ripple.is_processing(),"input":ripple.is_processing_input()}
+func check_brand_handoff(gate, intro):
+	var original_size = root.size
+	var logo = gate.cover.get_node("Brand")
+	for viewport_size in [Vector2i(1360,880),Vector2i(390,844),Vector2i(844,390),Vector2i(320,568),Vector2i(568,320),original_size]:
+		root.size = viewport_size
+		gate._update_status()
+		var view = root.get_visible_rect().size
+		var loading_rect = logo.get_global_rect()
+		var welcome_rect = intro.title.get_global_rect()
+		check(loading_rect.is_equal_approx(welcome_rect),"loading matches the next welcome frame at "+str(view)+" "+str(loading_rect)+" vs "+str(welcome_rect))
+		check(logo.texture == intro.title.texture and logo.texture_filter == intro.title.texture_filter,"same artwork and sampling at "+str(view))
+		check(gate.label.get_global_rect().position.y >= loading_rect.end.y and gate.label.get_global_rect().end.y <= view.y,"readiness label stays below the logo and on screen at "+str(view))
+		check(intro.hud_alpha == 1.0 and intro.elapsed == 0.0,"resizing during warm-up preserves HUD preparation and title hold")
 func run():
+	root.size = Vector2i(1360,880)
 	Intro.shown_this_session = false
 	game = TestMain.new();game.process_mode = Node.PROCESS_MODE_DISABLED;root.add_child(game)
 	var music = game.audio_players.duplicate()
@@ -89,12 +103,15 @@ func run():
 	check(controls.music_track==selected and controls.preferences_dirty and (FileAccess.get_file_as_bytes(controls.config_path) if FileAccess.file_exists(controls.config_path) else PackedByteArray())==settings_before,"Render preparation preserves the selected recording and does not flush pending preferences")
 	controls.preferences_dirty = old_dirty
 	check(not gate.finishing,"draws alone cannot release incomplete preparation")
+	check_brand_handoff(gate, intro)
+	var last_loading_rect = gate.cover.get_node("Brand").get_global_rect()
 	for early_frame in range(8):gate._after_draw()
 	second.state = "ready";third.state = "ready";gate._update_status();gate._after_draw()
 	check(not gate.finishing and gate.terminal_draws == 1 and intro.preparing,"earlier warming draws cannot replace four final-resource draws")
 	gate._after_draw();gate._after_draw()
 	check(not gate.finishing and intro.preparing,"resource admission and upload stay behind the opaque cover")
 	gate._after_draw();await process_frame
+	check(last_loading_rect.is_equal_approx(intro.title.get_global_rect()),"first visible welcome keeps the final loading rectangle")
 	check(game.startup_preparation_report.terminal_draws == 4,"release records four draws after final atlas became terminal")
 	check(game.startup_preparation_report.music_preparation_draws==3,"Readiness records Default, intermediate corner and full Premium draws")
 	check(not intro.preparing and intro.active and intro.elapsed == 0.0 and intro.hud_alpha == 0.0,"ready warm-up restores original welcome start and hidden HUD")

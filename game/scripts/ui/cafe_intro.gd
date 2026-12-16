@@ -102,8 +102,7 @@ func motion_delta(delta: float) -> float:
 	if not is_finite(delta) or delta <= 0.0 or delta > 1.0:return 0.0
 	return clampf(elapsed + delta - DESCENT_START, 0.0, delta) if active else delta
 
-func _present():
-	var view = get_viewport().get_visible_rect().size
+func layout_content(view: Vector2):
 	cover.size = view
 	content_group.size = view
 	content_group.modulate.a = 1.0 - smoothstep(1.5, 3.9, elapsed)
@@ -120,6 +119,9 @@ func _present():
 	hint.position = Vector2(16, view.y - 58)
 	hint.size = Vector2(maxf(0, view.x - 32), 40)
 	hint.add_theme_font_size_override("font_size", 12 if view.x < 700 else 14)
+
+func _present():
+	layout_content(get_viewport().get_visible_rect().size)
 	_fade_hud(smoothstep(4.8, DURATION, elapsed))
 	cover.queue_redraw()
 
