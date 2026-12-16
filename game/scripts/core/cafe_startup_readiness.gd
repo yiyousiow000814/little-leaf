@@ -111,6 +111,7 @@ func _finish():
 	else:
 		intro._fade_hud(0.0)
 		intro.discard_preparation_delta = true
+		intro.start_web()
 	if game.save_recovery_blocked:game.compact_ui.show_help()
 	game._resume_frame = Engine.get_process_frames()+1
 	# Reveal only after an actual welcome frame, never the loading/HUD warm-up.
