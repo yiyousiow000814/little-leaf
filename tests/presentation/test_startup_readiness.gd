@@ -63,20 +63,20 @@ func run():
 	var music = game.audio_players.duplicate()
 	var elapsed = game.animation_time
 	var intro = game.cafe_intro
-	check(intro.leaf_pass!=null,"starter entrance uses leaf pass")
+	check(intro.leaf_pass!=null,"starter entrance selects an opening")
 	if intro.leaf_pass!=null:
 		var blade = intro.leaf_pass
 		for size in [Vector2(1360,880),Vector2(390,844),Vector2(844,390),Vector2(320,568)]:
-			var target = size*Vector2(.41,.78)
-			var stem = size*Vector2(.72,.61)
-			var last = size.y*1.2
-			for frame in range(75,391):
-				var sec = frame/60.0
-				var point = blade.flight(size,sec,stem,target)
-				var delta = blade.offset(size,sec)
-				check(delta.x==0 and delta.y<=last+.001 and delta.y>=0 and Rect2(Vector2.ZERO,size).has_point(point),"small leaf stays in view during vertical descent "+str(frame))
-				last = delta.y
-			check(blade.flight(size,blade.LAND,stem,target).is_equal_approx(target) and last==0,"leaf reaches the lawn after the camera settles")
+			for take in ["birds","dawn","rain","menu"]:
+				blade.take=take
+				var last = size.y*1.2
+				for frame in range(75,391):
+					var sec = frame/60.0
+					var delta = blade.offset(size,sec)
+					check(delta.x==0 and delta.y<=last+.001 and delta.y>=0,"fixed scale and no lateral jumps "+str(frame))
+					last = delta.y
+				check(last==0 and not blade.hidden(5.82),"ready at handoff")
+			blade.take="birds"
 	var music_panel = game.compact_ui.music_panel
 	var controls = game.settings_controls
 	var selected = controls.music_track

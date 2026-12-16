@@ -174,6 +174,8 @@ func layout_content(view: Vector2):
 	content_group.modulate.a = 1.0 - smoothstep(1.5, 3.25, elapsed)
 	if reduced_motion:content_group.modulate.a = 1.0 - smoothstep(1.2,2.0,elapsed)
 	var lift = 0.0 if reduced_motion else smoothstep(1.8,4.3,elapsed) * view.y * .36
+	if leaf_pass != null and leaf_pass.take=="menu":
+		lift = view.y*(.20+.085*smoothstep(1.5,2.55,elapsed))
 	content_group.position = Vector2(0,-lift)
 	if from_loading:
 		welcome.modulate.a = smoothstep(.12,.94,elapsed)
@@ -185,6 +187,7 @@ func layout_content(view: Vector2):
 		loading_caption.add_theme_font_size_override("font_size",14 if view.y < 480 else 16)
 	# Match the accepted portrait composition; cap by height for short landscapes.
 	var width = minf(minf(view.x * 783.0 / 853.0, 620.0), view.y * .60 * TITLE_ASPECT)
+	if leaf_pass != null and leaf_pass.take=="menu":width *= .63
 	var art_size = Vector2(width, width / TITLE_ASPECT)
 	title_group.position = Vector2((view.x - width) * .5, view.y * .428 - art_size.y * .5)
 	title_group.size = art_size
@@ -215,7 +218,7 @@ func _occlude_world(covered: bool):
 func _exit_tree():
 	_occlude_world(false)
 func _present():
-	_occlude_world(leaf_pass != null and not reduced_motion and elapsed > 0.0 and elapsed < 3.18)
+	_occlude_world(leaf_pass != null and not reduced_motion and leaf_pass.hidden(elapsed))
 	layout_content(get_viewport().get_visible_rect().size)
 	var hud_start = 5.82 if leaf_pass != null else 4.8
 	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,DURATION,elapsed))
@@ -257,14 +260,19 @@ func _draw_cloud_bank(view: Vector2):
 
 func _draw_sky():
 	var screen = cover.size
-	_draw_cloud_bank(screen)
-	_draw_distant_clouds(screen)
-	if leaf_pass == null or reduced_motion:return
-	if elapsed>=LeafPass.RELEASE:
-		var stem = title_group.position+content_group.position+title_group.size*Vector2(.94,.805)
-		var lawn = game.illustration.iso(7.5,game.model.depth+1.35)
-		var target = lawn.clamp(screen*.11,screen*.89)
-		leaf_pass.draw_leaf(cover,screen,elapsed,stem,target)
+	if screen.x<=0 or screen.y<=0:return
+	if leaf_pass == null or reduced_motion:
+		_draw_cloud_bank(screen)
+		_draw_distant_clouds(screen)
+		return
+	match leaf_pass.take:
+		"birds":
+			_draw_cloud_bank(screen)
+			_draw_distant_clouds(screen)
+			leaf_pass.birds(cover,screen,elapsed)
+		"dawn":leaf_pass.dawn(cover,screen,elapsed,mist)
+		"rain":leaf_pass.rain(cover,screen,elapsed,mist)
+		"menu":leaf_pass.menu(cover,screen,elapsed,game.compact_ui.hud.font_bold)
 
 func _draw_distant_clouds(view:Vector2):
 	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
@@ -335,8 +343,6 @@ func finish():
 	if preparing:
 		finish_after_preparation = true
 		return
-	if leaf_pass != null and not reduced_motion and elapsed >= DURATION and DisplayServer.get_name() != "headless":
-		leaf_pass.leave_on_grass(game.illustration,cover.size,game.model.depth)
 	active = false
 	_occlude_world(false)
 	_sync_web_loading(0.0)
