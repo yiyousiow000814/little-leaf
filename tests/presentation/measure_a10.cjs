@@ -154,5 +154,47 @@ const fs=require('node:fs');
  }
  await p.close();
  }
+ // Separate fixed-clock visual reference. No timing samples from this pass.
+ if(cpu){
+   const p=await browser.newPage({viewport:{width:1360,height:880}});
+   await p.addInitScript(()=>{
+     const schedule=requestAnimationFrame.bind(window);
+     let origin,step=0,render;
+     window.requestAnimationFrame=function(fn){
+       if(fn.name==='tick' && window.LittleLeafMotion){
+         render=fn;
+         return 0;
+       }
+       return schedule(fn);
+     };
+     window.advanceOpening=i=>{
+       step=i;
+       render(origin+1000*i/60);
+     };
+     let motion;
+     Object.defineProperty(window,'LittleLeafMotion',{configurable:true,get:()=>motion,set(value){
+       motion=value;
+       const align=value.align;
+       value.align=()=>{
+         align();origin=document.timeline.currentTime;
+         value.time=()=>step/60;
+         window.canStep=!!render;
+       };
+     }});
+   });
+   await p.goto('http://127.0.0.1:8971/trial.html',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>window.canStep,null,{timeout:30000});
+   const {spawn}=require('node:child_process');
+   const encoder=spawn('ffmpeg',['-v','error','-f','image2pipe','-framerate','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-crf','14','-movflags','+faststart','review/Opening-FixedClock.mp4'],{stdio:['pipe','ignore','inherit']});
+   const done=new Promise(resolve=>encoder.on('exit',resolve));
+   for(let i=0;i<=501;i++){
+     await p.evaluate(i=>advanceOpening(i),i);
+     const png=await p.screenshot({type:'png',timeout:10000});
+     if(!encoder.stdin.write(png))await new Promise(resolve=>encoder.stdin.once('drain',resolve));
+   }
+   encoder.stdin.end();
+   if(await done)throw Error('reference encode failed');
+   await p.close();
+ }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
