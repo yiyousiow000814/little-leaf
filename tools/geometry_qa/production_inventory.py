@@ -100,6 +100,9 @@ PICK_BLOBS = SLOT_BLOBS | {
 }
 
 
+RUG_PREVIEW_REVISION = "6baa4da19dc4fa11e741f57c32d94f0222a651c0"
+RUG_PREVIEW_BLOBS = PICK_BLOBS | {VIEW: "0a53118a00522209f140b1d3ff58a35b75af9d82"}
+
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
 CUE_REVISION = "c188ef26a470432986f56fcf9978d073d1ad1f98"
@@ -123,7 +126,7 @@ def _extension_sources(root):
         if (root / DINING_HIT).is_file():
             for path in (DINING_HIT, STOVE):
                 actual[path] = _blob_id((root / path).read_bytes())
-            return actual if actual == PICK_BLOBS else {}
+            return actual if actual in (PICK_BLOBS, RUG_PREVIEW_BLOBS) else {}
         if (root / STOVE).is_file() and _blob_id((root / STOVE).read_bytes()) != REVIEWED_BLOBS[STOVE]:
             return {}
     except OSError:
@@ -236,7 +239,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = (PICK_REVISION if extended == PICK_BLOBS else
+            facts["reviewed_revision"] = (RUG_PREVIEW_REVISION if extended == RUG_PREVIEW_BLOBS and path == VIEW else
+                                          PICK_REVISION if extended in (PICK_BLOBS, RUG_PREVIEW_BLOBS) else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
@@ -267,7 +271,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
             tracked_paths.discard(MENU)
-        if extended == PICK_BLOBS:
+        if extended in (PICK_BLOBS, RUG_PREVIEW_BLOBS):
             if DINING_HIT not in tracked_paths:
                 issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
             tracked_paths.discard(DINING_HIT)

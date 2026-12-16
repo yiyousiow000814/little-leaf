@@ -146,8 +146,11 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            self.assertEqual(view, inventory.PICK_BLOBS[inventory.VIEW])
-            cohort, revision = inventory.PICK_BLOBS, inventory.PICK_REVISION
+            if view == inventory.RUG_PREVIEW_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.RUG_PREVIEW_BLOBS, inventory.PICK_REVISION
+            else:
+                self.assertEqual(view, inventory.PICK_BLOBS[inventory.VIEW])
+                cohort, revision = inventory.PICK_BLOBS, inventory.PICK_REVISION
             self._assert_inline_layer_parity()
         elif view == inventory.SLOT_BLOBS[inventory.VIEW]:
             cohort, revision = inventory.SLOT_BLOBS, inventory.SLOT_REVISION
@@ -157,8 +160,17 @@ class ProductionInventoryTests(unittest.TestCase):
             self.fail("Unreviewed slot painter")
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
-        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in cohort}
-        self.assertEqual(revisions, {revision})
+        cohort_rows = [(path, facts) for _, _, path, facts in rows if path in cohort]
+        self.assertTrue(any(path == inventory.VIEW for path, _ in cohort_rows))
+        expected_revisions = {revision}
+        if cohort == inventory.RUG_PREVIEW_BLOBS:
+            expected_revisions.add(inventory.RUG_PREVIEW_REVISION)
+        self.assertEqual({facts["reviewed_revision"] for _, facts in cohort_rows}, expected_revisions)
+        for _, _, path, facts in rows:
+            if path in cohort:
+                self.assertEqual(facts["reviewed_revision"],
+                                 inventory.RUG_PREVIEW_REVISION if cohort == inventory.RUG_PREVIEW_BLOBS
+                                 and path == inventory.VIEW else revision)
         with TemporaryDirectory() as folder:
             root = Path(folder)
             _copy_sources(self.root, root, cohort)
@@ -169,6 +181,19 @@ class ProductionInventoryTests(unittest.TestCase):
                 source.write_bytes(original + b"# unreviewed change\\n")
                 self.assertFalse(inventory._extension_sources(root), path)
                 source.write_bytes(original)
+            if cohort == inventory.RUG_PREVIEW_BLOBS:
+                view_file = root / inventory.VIEW
+                current = view_file.read_bytes()
+                placement_fill = (
+                    b'var placement_fill:=Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6")\n'
+                    b'\t\t\t\tif str(part.kind)=="rug":placement_fill.a=.24\n'
+                    b'\t\t\t\tpoly(corners,placement_fill)'
+                )
+                stock_fill = b'poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))'
+                self.assertEqual(current.count(placement_fill), 1)
+                view_file.write_bytes(current.replace(placement_fill, stock_fill, 1))
+                self.assertEqual(inventory._extension_sources(root), inventory.PICK_BLOBS)
+                view_file.write_bytes(current)
             if inventory.DINING_HIT in cohort:
                 (root / inventory.DINING_HIT).unlink()
             else:
