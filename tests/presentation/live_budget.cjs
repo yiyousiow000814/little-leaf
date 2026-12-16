@@ -2,7 +2,7 @@ const {chromium}=require(process.env.RUNNER_TEMP+'/browser/node_modules/playwrig
 const fs=require('node:fs');
 (async()=>{
  const b=await chromium.launch({channel:'chrome',headless:false,args:['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']});
- for(const [name,extra] of Object.entries({base:['--live-plants'],plants:[],both:['--strip-ellipses'],repeat:['--live-plants']})){
+ for(const [name,extra] of Object.entries({base:['--live-plants'],strips:['--live-plants','--strip-ellipses'],plants:[],both:['--strip-ellipses'],repeat:['--live-plants']})){
   const p=await b.newPage({viewport:{width:1360,height:880}});
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});

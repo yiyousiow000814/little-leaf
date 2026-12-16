@@ -91,7 +91,7 @@ func _draw() -> void:
 		rigid_hits += 1
 		resources.clear()
 		resources.append(rigid_meshes[appearance])
-		draw_mesh(rigid_meshes[appearance], null)
+		draw_mesh(CafeShape.presentation_mesh(rigid_meshes[appearance]), null)
 		for child in shapes:
 			child.hide()
 		painted_revision = paint_revision
@@ -195,7 +195,7 @@ func _draw_merged_geometry() -> bool:
 	rigid_meshes[appearance] = mesh
 	rigid_builds += 1
 	resources.append(mesh)
-	draw_mesh(mesh, null)
+	draw_mesh(CafeShape.presentation_mesh(mesh), null)
 	return true
 
 

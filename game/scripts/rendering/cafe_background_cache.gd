@@ -344,7 +344,8 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 	var ground = artist.ground_art
 	if not bake_key.is_empty() and base.distance_to(bake_key[1])<.001:
 		base = bake_key[1]
-	var retain_plants = artist.canvas_stream.active and artist.use_native_object_nodes and "--live-plants" not in OS.get_cmdline_user_args()
+	var plant_mode := not "--live-plants" in OS.get_cmdline_user_args()
+	var retain_plants = plant_mode and shift == Vector2.ZERO and artist.canvas_stream.active and artist.use_native_object_nodes
 	var key = [rebuilds,base,scale,ground.floor_rebuilds,retain_plants,artist.zoom]
 	var invalidated = settled_review and not bake_key.is_empty() and key!=bake_key
 	if band_size!=Vector2i(size) or invalidated or (not settled_review and not intro.preparing and not intro.web_active):
@@ -358,6 +359,9 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 			RenderingServer.canvas_item_clear(tile_item)
 		bake_key = key
 		bake_count += 1
+		if retain_plants and top_padding>0:
+			top_padding = 0
+			terrain.size = band_size
 		var padding := Vector2(0,top_padding)
 		terrain_quad = _new_item(artist.get_canvas_item(),-2)
 		RenderingServer.canvas_item_set_draw_behind_parent(terrain_quad,true)

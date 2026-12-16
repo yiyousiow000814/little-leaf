@@ -98,7 +98,7 @@ func configure(method: StringName, arguments: Array, placement: Transform2D) -> 
 
 func _draw() -> void:
 	if draw_method in [&"scaled_contours", &"retained_aa_mesh"]:
-		draw_mesh(draw_arguments[0], null)
+		draw_mesh(presentation_mesh(draw_arguments[0]), null)
 	elif draw_method == &"scalable_polyline":
 		draw_polyline(draw_arguments[0], draw_arguments[1], draw_arguments[2], true)
 	elif draw_method == &"scalable_line":
@@ -110,3 +110,38 @@ func _draw() -> void:
 	elif draw_method != &"":
 		callv(draw_method, draw_arguments)
 	painted_revision = paint_revision
+
+# Only change the final draw command. Merging, CPU picking and other readers
+# still use the original triangle list. Never retain mutable vertex streams.
+static var strips_enabled := OS.has_feature("web") and "--strip-ellipses" in OS.get_cmdline_user_args()
+
+static func presentation_mesh(mesh: Mesh) -> Mesh:
+	if not strips_enabled or not mesh is ArrayMesh or mesh.has_meta("retained_dynamic"):
+		return mesh
+	if mesh.has_meta(&"presentation_strip"):
+		var cached = mesh.get_meta(&"presentation_strip")
+		return cached if cached is Mesh else mesh
+	if mesh.get_surface_count()!=1 or mesh.surface_get_primitive_type(0)!=Mesh.PRIMITIVE_TRIANGLES or mesh.surface_get_array_index_len(0)<600:
+		return mesh
+	var arrays = mesh.surface_get_arrays(0)
+	var ids: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var strip := PackedInt32Array()
+	for i in range(0,ids.size(),3):
+		var odd := strip.size()%2
+		var first := ids[i+odd]
+		var second := ids[i+1-odd]
+		if i==0 or strip[-2]!=first or strip[-1]!=second:
+			if i>0:
+				strip.append(strip[-1])
+				strip.append(first)
+			strip.append(first)
+			strip.append(second)
+		strip.append(ids[i+2])
+	if strip.size()>=ids.size():
+		mesh.set_meta(&"presentation_strip",false)
+		return mesh
+	arrays[Mesh.ARRAY_INDEX] = strip
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	mesh.set_meta(&"presentation_strip",result)
+	return result
