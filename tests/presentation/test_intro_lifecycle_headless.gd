@@ -226,9 +226,9 @@ func run():
 		check(is_equal_approx(intro.elapsed, time), "timeline advances " + str(time))
 		check(is_equal_approx(intro.descent, smoothstep(.6, 6.5, time)), "overlapping eased descent " + str(time))
 		if time < 6.5:
-			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.5, 3.25, time)), "title clears the approaching skyline " + str(time))
+			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.5, 3.25, time)), "title clears the approaching storefront " + str(time))
 			check(is_equal_approx(intro.sky_alpha, 1.0 - smoothstep(1.4, 4.8, time)), "original sky fade " + str(time))
-			check(is_equal_approx(intro.hud_alpha, smoothstep(4.8, 6.5, time)), "original HUD fade " + str(time))
+			check(is_equal_approx(intro.hud_alpha, smoothstep(6.18 if intro.storefront!=null else 4.8, 6.5, time)), "HUD stays outside the parting door " + str(time))
 	check_restored(intro, "natural 6.5 second completion")
 	check(is_equal_approx(game.service_seconds,5.5) and is_equal_approx(game.staff_seconds,5.5), "descent advances customer/service and staff exactly once per live frame")
 	check(is_equal_approx(game.animation_time-animation_time,5.5), "character animation stays live for the 5.5 second descent")

@@ -1,5 +1,7 @@
 extends CanvasLayer
 ## Startup presentation only. Never writes camera, save, pause or audio state.
+const Storefront = preload("res://scripts/rendering/opening_storefront.gd")
+var storefront: Storefront
 const DURATION = 6.5
 const DESCENT_START = 1.0 # Preserve the original simulation boundary.
 const CAMERA_START = 0.6
@@ -70,6 +72,9 @@ func start(owner_game):
 	shown_this_session = true
 	active = true
 	reduced_motion = game.compact_ui.hud._reduced_motion_requested()
+	if not reduced_motion:
+		var exterior = Storefront.new()
+		if exterior.matches(game.model):storefront = exterior
 	_prepare_clouds()
 	for control in game.ui.get_children():
 		if control is CanvasItem:hud_colors[control] = control.modulate
@@ -195,7 +200,9 @@ func layout_content(view: Vector2):
 
 func _present():
 	layout_content(get_viewport().get_visible_rect().size)
-	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(4.8, DURATION, elapsed))
+	# Keep the toolbar out of the narrow opening between the door panels.
+	var hud_start = 6.18 if storefront != null else 4.8
+	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,DURATION,elapsed))
 	cover.queue_redraw()
 
 func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
@@ -259,17 +266,29 @@ func _draw_leaf(view:Vector2):
 	cover.draw_set_transform(Vector2.ZERO,0)
 
 func _draw_sky():
+	if storefront != null and not reduced_motion and elapsed>=1.25:
+		if elapsed>=Storefront.END:return
+		var screen = cover.size
+		storefront.draw(cover,screen,elapsed,mist,game.compact_ui.hud.font_bold)
+		if elapsed<4.8:
+			_draw_cloud_bank(screen)
+			_draw_distant_clouds(screen)
+		var stem = title_group.position+content_group.position+title_group.size*Vector2(.94,.805)
+		storefront.draw_leaf(cover,screen,elapsed,stem)
+		return
 	if sky_alpha <= 0.0 and (reduced_motion or elapsed>=5.0):return
 	var view = cover.size
 	_draw_cloud_bank(view)
-	# Soft procedural clouds; no external asset or video dependency.
+	_draw_distant_clouds(view)
+	_draw_leaf(view)
+
+func _draw_distant_clouds(view:Vector2):
 	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
 		var center = cloud_center(spot,view)
 		for cloud in [Vector3(-26,4,23), Vector3(0,0,32), Vector3(30,6,25)]:
 			var at=center+Vector2(cloud.x,cloud.y);var tint=Color(1,1,.98,sky_alpha*.42)
 			if use_retained_clouds:cover.draw_mesh(cloud_meshes[float(cloud.z)],null,Transform2D(0,at),tint)
 			else:cover.draw_circle(at,cloud.z,tint)
-	_draw_leaf(view)
 
 func render_offset(view: Vector2) -> Vector2:
 	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active and not reduced_motion else Vector2.ZERO

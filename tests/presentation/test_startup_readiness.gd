@@ -63,6 +63,23 @@ func run():
 	var music = game.audio_players.duplicate()
 	var elapsed = game.animation_time
 	var intro = game.cafe_intro
+	check(intro.storefront!=null,"starter entrance selects street-facing shop")
+	if intro.storefront!=null:
+		var exterior = intro.storefront
+		for size in [Vector2(1360,880),Vector2(390,844),Vector2(844,390),Vector2(320,568)]:
+			var target = size*.5
+			var frame = exterior.framing(size,4.54)
+			check(Rect2(Vector2.ZERO,size).has_point(frame*exterior.EMBLEM),"leaf lands on visible main sign "+str(size))
+			check((exterior.framing(size,exterior.END)*exterior.PORTAL).is_equal_approx(target),"doorway centered on live view "+str(size))
+		var probe = Intro.Storefront.new()
+		check(not probe.matches({"width":12,"depth":9,"owned_parcels":["front_0"]}),"expanded footprint cannot use starter facade")
+		var installed = game.model.wall_attachments
+		game.model.wall_attachments = installed.duplicate(true)
+		game.model.wall_attachments[0].offset += 1.0
+		check(not probe.matches(game.model),"moving the door bypasses the fixed exterior")
+		game.model.wall_attachments.clear()
+		check(not probe.matches(game.model),"a missing entrance cannot create a floating sign")
+		game.model.wall_attachments = installed
 	var music_panel = game.compact_ui.music_panel
 	var controls = game.settings_controls
 	var selected = controls.music_track
