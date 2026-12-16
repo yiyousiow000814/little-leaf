@@ -40,7 +40,11 @@ MOVING = RENDERING + "moving_art_atlas.gd"
 
 REVIEWED_PATH_FINGERPRINT = '4f8c3b0186d4ce7c3cb465033f26b973a6b390fc488b4c1e39b55d23c1ccaab7'
 REVIEWED_BLOBS = {
-    RENDERING + "asset_frames.gd": "93ad9ba89033b26667ae81668fc9a949c840f865",
+    RENDERING + "asset_cafe.gd": "fdafd1c1ec4e1d3aa2b1b9b0b693566c5a3d6e82",
+    RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
+    RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
+
+    RENDERING + "asset_frames.gd": "a4a3511c44d73291db54c7efb6bc0b25d534458a",
     RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
     RENDERING + "asset_stove.gd": "70cff956aa4604636685bd7a2662945d571a1f86",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
@@ -61,7 +65,7 @@ REVIEWED_BLOBS = {
     "game/scripts/world/exterior_environment.gd": "65fedd3a971d7843a3ba49f90e4e367a75b6805c",
     "game/scripts/world/ambient_road_traffic.gd": "9d874dee17cd5c76f9cac9c32667c9902da4c3a0",
     "game/scripts/gameplay/cafe_starter_preset.gd": "3691f602effdc804a43161a85a117e2acfd84e6e",
-    "game/scripts/rendering/illustrated_ground.gd": "8ef57c3737ef458a68ef7e47759f11825a419cb6",
+    "game/scripts/rendering/illustrated_ground.gd": "20347e19b01d4b9db9949aadfe91410afbc80991",
     "game/scripts/rendering/moving_art_atlas.gd": "571531556691cc8cf49072f207d2538cd8e998d2",
 }
 
@@ -104,14 +108,16 @@ RUG_PREVIEW_REVISION = "6baa4da19dc4fa11e741f57c32d94f0222a651c0"
 RUG_PREVIEW_BLOBS = PICK_BLOBS | {VIEW: "0a53118a00522209f140b1d3ff58a35b75af9d82"}
 CORNERTREE_REVISION = "0ad2a0dc9088d5de9b46c7bce06fadad5feb903b"
 CORNERTREE_BLOBS = RUG_PREVIEW_BLOBS | {VIEW: "b10ab75cbe790995cd49b716c987ec7cfe07a5f9"}
-PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS)
+PLANE_REVISION = "0448af7c3eaf4fa59142226cb39bd9043fb28b0d"
+PLANE_BLOBS = CORNERTREE_BLOBS | {VIEW: "a96998a5854c00773e2c616ba7b710be5802192a"}
+PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
 CUE_REVISION = "c188ef26a470432986f56fcf9978d073d1ad1f98"
 CUE_PRESENTER = RENDERING + "guest_cue_presenter.gd"
 CUE_DIRECTORY = "game/assets/ui/guest_cues/"
-CUE_PATH_FINGERPRINT = "a79e08515496d58b4028915011bf648d0824079348cb784356fb010bd6f627a2"
+CUE_PATH_FINGERPRINT = "dcbc2de8c8759987995991c67ef9b8e97df45acc2086e279e8a4ee2db87685b4"
 CUE_BLOBS = {
     CUE_PRESENTER: "279fd6979f5b4f2cfae62021a23e466eb509558b",
     CUE_DIRECTORY + "passage_blocked.svg": "3a682f853b78954391ef8a0db621b84f2d70ca20",
@@ -313,7 +319,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = (CORNERTREE_REVISION if extended == CORNERTREE_BLOBS and path == VIEW else
+            facts["reviewed_revision"] = (PLANE_REVISION if extended == PLANE_BLOBS and path == VIEW else
+                                          CORNERTREE_REVISION if extended == CORNERTREE_BLOBS and path == VIEW else
                                           RUG_PREVIEW_REVISION if extended == RUG_PREVIEW_BLOBS and path == VIEW else
                                           PICK_REVISION if extended in PICK_COHORTS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)

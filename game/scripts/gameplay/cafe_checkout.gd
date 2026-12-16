@@ -67,6 +67,15 @@ static func _path_tree(m,start:Vector2i,targets:Dictionary,blocked:Dictionary,la
  var previous={start:start};var cells:Array[Vector2i]=[start];var cursor=0
  var lengths={}
  if origin!=null:lengths[start]=origin.distance_to(m.cell_center(start))
+ if m.active_routes!=null and (layout.is_empty() or is_same(layout,m.items)) and blocked.is_empty():
+  for target in remaining:
+   var current=start
+   for next in m.active_routes.guest.route(start,target,true):
+    previous[next]=current
+    if origin!=null:lengths[next]=lengths[current]+1.0
+    current=next
+  return {"previous":previous,"lengths":lengths}
+ if m.active_routes!=null:m.active_routes.fallback_searches+=1
  while cursor<cells.size():
   var cell=cells[cursor];cursor+=1
   remaining.erase(cell)
@@ -307,7 +316,7 @@ static func commit(m,id:int,ticket:int,register_id:int,token:int)->bool:
  if not m.review_policy.is_empty():m.Progression.settle(m,guest)
  depart(m,guest)
  m.last_event="Payment received · +%s coins"%m.Money.amount(m.MEAL_PAYMENT)
- m.meal_completed.emit(id,m.MEAL_PAYMENT)
+ m.notify_payment(id,m.MEAL_PAYMENT)
  return true
 static func layout_error(m,layout:Array,walls:Array,ownership:Array,guests:Array,openings=null, shared_reach:Callable=Callable())->String:
  var by_id={}

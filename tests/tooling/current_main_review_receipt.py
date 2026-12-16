@@ -154,6 +154,14 @@
 # 164 processes and 50,092,502 checks; Mail claim/render/UI 17/75/149,
 # Storage/UI 1,076/1,642, and outside queue 302. Preflight independently
 # rejected the previous Main pin. No frozen, visual or browser claim.
-CURRENT_MAIN_SHA256 = "84d44c5bb35f2a286b6489da2c2ae8f3f22cb4855d612538f0e8e35acc619093"
-ENGINE_TESTED_COMMIT = "3819d6775aee211321c1f06200029234e4fcdfd3"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49807078509"
+# CURRENT_MAIN_SHA256 = "84d44c5bb35f2a286b6489da2c2ae8f3f22cb4855d612538f0e8e35acc619093"
+# ENGINE_TESTED_COMMIT = "3819d6775aee211321c1f06200029234e4fcdfd3"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49807078509"
+
+# #557 integrated with #643. The source below differs from 0448af7 only
+# by the independent X11 workflow. Its run verifies native atlas equality.
+# Separate local Godot 4.6.3 headless checks on this Main passed support
+# mail 17/75/149 and storage 1076/1642. No replacement of frozen captures.
+CURRENT_MAIN_SHA256 = "a11bc40aa335599323906bb509ff0b1a2f7728da39ffb752bd698f8e71e78f78"
+ENGINE_TESTED_COMMIT = "9376e2aa0a48575d92280f5e6a5ce5d786f6dc80"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49837083108"

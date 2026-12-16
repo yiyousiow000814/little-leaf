@@ -31,37 +31,20 @@ body {
 	position: fixed;
 	inset: 0;
 	z-index: 10;
-	background: #cce3e8;
+	background: radial-gradient(circle at 78% 35.55%, #fffbe0 5.8vh, #ffecaab0 6vh, transparent 29.3vh), linear-gradient(#92cadf,#b4dce6 48.6%,#f0ecce);
 	overflow: auto;
 	touch-action: pan-y;
 }
 
-.status-cloud {
-	position: absolute;
-	width: 64px;
-	height: 64px;
-	border-radius: 50%;
-	background: rgba(255, 255, 250, .42);
-	transform: translate(-50%, -50%);
-}
-.status-cloud::before, .status-cloud::after {
-	content: '';
-	position: absolute;
-	border-radius: 50%;
-	background: inherit;
-}
-.status-cloud::before { width: 46px; height: 46px; left: -17px; top: 13px; }
-.status-cloud::after { width: 50px; height: 50px; left: 37px; top: 13px; }
-.status-cloud:nth-child(1) { left: 16%; top: 18%; }
-.status-cloud:nth-child(2) { left: 78%; top: 23%; }
-.status-cloud:nth-child(3) { left: 60%; top: 68%; }
+@keyframes leafWind { from {transform: translateX(-18px)} to {transform: translateX(0)} }
+@media (prefers-reduced-motion: reduce) { #status canvas { animation:none !important } }
 
 /* Match cafe_intro.gd's opening composition, including short landscapes. */
 #status-brand {
 	position: absolute;
 	left: 50%;
-	top: 42.8%;
-	width: min(91.7937vw, 620px, 90.695vh);
+	top: 41.6%;
+	width: min(91.8vw, 78.64vh, 783px);
 	aspect-ratio: 783 / 518;
 	transform: translate(-50%, -50%);
 	text-align: center;
@@ -69,13 +52,11 @@ body {
 #status-welcome {
 	position: absolute;
 	left: 50%;
-	top: -18px;
+	top: -25px;
 	transform: translateX(-50%);
 	width: 100vw;
 	margin: 0;
-	font-size: 24px;
-	font-weight: 700;
-	line-height: 34px;
+	font:700 clamp(14px,2.6vh,24px) system-ui; color:#735f43;
 }
 #status-splash { display: block; width: 100%; height: 100%; object-fit: contain; }
 #status-brand-fallback {
@@ -178,7 +159,41 @@ body {
 		</canvas>
 
 		<div id="status" data-mode="progress" aria-label="Loading Little Leaf">
-			<div aria-hidden="true"><i class="status-cloud"></i><i class="status-cloud"></i><i class="status-cloud"></i></div>
+			<script id="leaf-sky">
+(() => {
+  const boot=document.getElementById('status');
+  const node = (parent,tag,css) => {
+    const e=document.createElement(tag);
+    e.style.cssText='position:absolute;pointer-events:none;'+css;
+    parent.append(e);return e;
+  };
+  const sky=node(boot,'div','inset:0;overflow:hidden;will-change:transform');
+  const blue=node(sky,'div','width:100%;height:182%;top:-150%;background:linear-gradient(#82c1dd 0%,#b4dce6 40%,#fff1cb 81%,#fbeecd 96%);will-change:transform');
+  const sun=node(blue,'div','width:60vh;height:60vh;left:78%;top:32.78%;transform:translate(-50%,-50%);background:radial-gradient(#fffbe0 13.7%,#ffecaab0 14%,transparent 69%)');
+  const clouds=[[-45,150,274,1],[1190,305,194,1],[752,608,175,1],[-266,854,574,1.36],[1050,990,580,1.46]].map(([x,y,w,d])=>{
+    const e=node(sky,'canvas','top:0;left:0;will-change:transform');
+    e.width=520;e.height=224;
+    const g=e.getContext('2d');g.fillStyle='#fffdf0';g.filter='blur(9px)';
+    g.beginPath();
+    for(const [u,v,r] of [[91,146,45],[148,123,63],[217,96,87],[307,122,69],[380,147,44],[427,164,24]]){
+      g.moveTo(u+r,v);g.arc(u,v,r,0,2*Math.PI);
+    }
+    g.moveTo(476,174);g.ellipse(255,174,220,30,0,0,2*Math.PI);g.fill();
+    e.style.opacity='.76';return {e,x,y,w,d};
+  });
+
+  sky.setAttribute('aria-hidden','true');
+  const origin=440-1110*Math.tan(-31*Math.PI/180);
+  blue.style.transform='translate3d(0,'+(origin/880*100/1.82)+'%,0)';
+  for(const {e,x,y,w,d} of clouds){
+    e.style.width=(w/1360*100)+'vw';
+    e.style.left=(x/1360*100)+'vw';
+    e.style.top=((y+(origin-1107)*d)/880*100)+'vh';
+    e.style.animation='leafWind 4s ease-out both';
+  }
+  boot.openingSky={sky,blue,clouds};
+})();
+</script>
 			<div id="status-brand">
 				<p id="status-welcome">Welcome to</p>
 				<img id="status-splash" src="$GODOT_SPLASH" width="783" height="518" alt="Little Leaf" fetchpriority="high">

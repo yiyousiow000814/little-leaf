@@ -512,6 +512,102 @@ class RouteTable:
 			word=words[id*COUNT+target]
 		return result
 
+class LayoutRoutes:
+	var staff:RouteTable
+	var service:RouteTable
+	var guest:RouteTable
+	var solids:Dictionary
+	var reachable:Dictionary
+	var idle:Variant=null
+	var standing:Dictionary={}
+	var standing_rank:Dictionary={}
+	var faces:Dictionary={}
+	var stove_pickup_faces:Dictionary={}
+	var entries:Array
+	var bytes:=0
+	var topology:Array=[]
+	var layout:Array=[]
+	var builds:=0
+	var build_us:=0
+	var fallback_searches:=0
+	var checks:=0
+	var topology_revision:=0
+
+	func prepare(m):
+		checks+=1
+		var state=[m.items,m.owned_parcels,m.built_walls,m.wall_attachments,m.width,m.depth]
+		if state==layout and not m._navigation_signature.is_empty():return
+		var began=Time.get_ticks_usec()
+		layout=state.duplicate(true)
+		# Rebuild exact occupancy from committed furniture just once. A
+		# rug-first legacy overlap differs from guest solid occupancy.
+		m._navigation_signature=[]
+		var occupied=m.navigation_cells()
+		var blocked={}
+		for cell in occupied:
+			if occupied[cell]:blocked[cell]=true
+		solids=m.solid_cells(m.items)
+		var edges=WallReachability.blocked_grid_edges(m.built_walls,m.wall_attachments)
+		var next=[blocked,solids,m.owned_parcels.duplicate(),edges]
+		if topology!=next:
+			topology=next
+			topology_revision+=1
+			builds+=1
+			staff=RouteTable.new()
+			staff.build(m,blocked,true)
+			service=RouteTable.new()
+			service.build(m,blocked,false)
+			guest=service
+			if solids!=blocked:
+				guest=RouteTable.new()
+				guest.build(m,solids,false)
+			bytes=4*(staff.words.size()+service.words.size()+(guest.words.size() if guest!=service else 0))
+			reachable=m._wall_reachable_from_cells(solids,m.owned_parcels,edges)
+		entries=m.boundary_entries()
+		faces.clear()
+		stove_pickup_faces.clear()
+		idle=null
+		standing.clear()
+		standing_rank.clear()
+		for item in m.items:
+			var id=int(item.id)
+			var center=Vector2i(item.x,item.z)
+			var front=m.workface_cell(item)
+			var options=[]
+			match m.service_kind(item.kind):
+				"table":
+					for delta in [Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]:
+						var side=center+delta
+						if side.x>=1 and m.is_floor_owned(side) and not solids.has(side) and not m.edge_blocked(center,side):options.append(side)
+				"bin":options=m.bin_service_cells(item)
+				"stove","beverage","counter","register","sink":
+					for side in [front,center*2-front]:
+						if side.x>=1 and m.is_floor_owned(side) and not blocked.has(side) and not m.edge_blocked(center,side):options.append(side)
+			faces[id]=options
+			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,occupied)
+		build_us+=Time.get_ticks_usec()-began
+
+var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",false)
+var installed_routes:LayoutRoutes
+var active_routes:LayoutRoutes
+
+func begin_routing():
+	if not routing_enabled or active_routes!=null:return
+	if installed_routes==null:installed_routes=LayoutRoutes.new()
+	installed_routes.prepare(self)
+	active_routes=installed_routes
+
+func end_routing():
+	active_routes=null
+
+func notify_payment(id:int,payment:int):
+	# A synchronous listener may replace furniture, trigger a save, or
+	# query a proposed layout. Never expose a stale movement snapshot.
+	var resume=active_routes!=null
+	end_routing()
+	meal_completed.emit(id,payment)
+	if resume:begin_routing()
+
 var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
 # Same layout lifetime as navigation, but not a solid or a walking exclusion.
@@ -521,6 +617,7 @@ var _cook_tiles:Dictionary={}
 var _installed_kinds:Dictionary={}
 var _installed_items_hash:int=-1
 func navigation_signature()->Array:
+	if active_routes!=null:return _navigation_signature
 	var layout_hash=hash(items)
 	if layout_hash!=_installed_items_hash:
 		_installed_items_hash=layout_hash
@@ -533,6 +630,7 @@ func navigation_signature()->Array:
 	return signature
 
 func navigation_cells()->Dictionary:
+	if active_routes!=null:return _navigation_cells
 	var signature=navigation_signature()
 	if signature!=_navigation_signature:
 		_navigation_signature=signature
@@ -1240,6 +1338,7 @@ func boundary_has_wall(cell:Vector2i,outward:Vector2i)->bool:
 	return edge_blocked(cell,cell+outward)
 
 func boundary_entries() -> Array[Dictionary]:
+	if active_routes!=null:return active_routes.entries
 	## Only the west roadside corridor is public. Because interior coordinates
 	## are nonnegative, x=0 and LEFT are the only possible threshold. Visiting
 	## these in increasing z preserves the original route tie order.
@@ -1291,16 +1390,16 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 	var entrances:=boundary_entries()
 	if entrances.is_empty():return {}
 	var forward:=_chair_table_direction(chair_id,table_id)
-	var approaches:=chair_egress_cells(chair_id,table_id)
+	var approaches:=chair_egress_cells(chair_id,table_id,active_routes.reachable if active_routes!=null else null)
 	if approaches.is_empty():return {}
-	var solids=solid_cells(items)
+	var solids=active_routes.solids if active_routes!=null else solid_cells(items)
 	var targets={}
 	for entry in entrances:
 		if not solids.has(entry.cell) and is_floor_owned(entry.cell):targets[entry.cell]=true
 	if targets.is_empty():return {}
 	var distance_maps={}
 	for approach in approaches:
-		distance_maps[approach]=_departure_distances(approach,solids,targets)
+		if active_routes==null:distance_maps[approach]=_departure_distances(approach,solids,targets)
 	var best_entry:Dictionary={}
 	var best_approach:=Vector2i.ZERO
 	var best_rank:=4
@@ -1310,11 +1409,11 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 			var direction:=approach-chair_cell
 			var rank:=0 if direction.x*forward.x+direction.y*forward.y==0 else 1
 			if _egress_occupied(customer_id,approach):rank+=2
-			var distances:Dictionary=distance_maps[approach]
-			if not distances.has(entry.cell):continue
+			var steps:int=active_routes.guest.distance(entry.cell,approach) if active_routes!=null else distance_maps[approach].get(entry.cell,-1)
+			if steps<0:continue
 			# Bounded, cardinal half-tile centers add exactly one per
 			# indoor step. Keep the exterior additions in the old order.
-			var length:=cell_center(chair_cell).distance_to(cell_center(approach))+float(distances[entry.cell])
+			var length:=cell_center(chair_cell).distance_to(cell_center(approach))+float(steps)
 			var prior:=cell_center(entry.cell)
 			for next in _exterior_approach(entry,false,exit_z):
 				length+=prior.distance_to(next)
@@ -1322,10 +1421,14 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 			if rank<best_rank or (rank==best_rank and length+.000001<best_length):
 				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach
 	if best_entry.is_empty():return {}
-	var winning_distances:Dictionary=distance_maps[best_approach]
+	var winning_distances:Dictionary=distance_maps.get(best_approach,{})
 	var cell:Vector2i=best_entry.cell
 	var route:Array[Vector2]=[cell_center(cell)]
 	while cell!=best_approach:
+		if active_routes!=null:
+			cell=active_routes.guest.next_hop(cell,best_approach)
+			route.append(cell_center(cell))
+			continue
 		# Recover the original forward BFS tie order, not reverse BFS's
 		# arbitrary parent order. Then reverse the winning path as before.
 		var moved:=false
@@ -1365,9 +1468,8 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 	if index.is_empty():
 		# This index belongs to one synchronous admission scan. A new scan
 		# always observes direct furniture edits, door changes and ownership.
-		var solids=solid_cells(items)
-		index["solids"]=solids
-		index["reachable"]=_wall_reachable(built_walls,items,owned_parcels)
+		index["solids"]=active_routes.solids if active_routes!=null else solid_cells(items)
+		index["reachable"]=active_routes.reachable if active_routes!=null else _wall_reachable(built_walls,items,owned_parcels)
 		index["entries"]=boundary_entries()
 		index["start"]=start
 		index["trees"]={}
@@ -1382,7 +1484,7 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 	var forward:=_chair_table_direction(chair_id,table_id)
 	var approaches:=_chair_egress_cells_in(chair_cell,forward,built_walls,index.reachable)
 	if approaches.is_empty():return {}
-	if index.entries.size()>=ArrivalBands.MIN_ENTRANCES:
+	if active_routes==null and index.entries.size()>=ArrivalBands.MIN_ENTRANCES:
 		if not index.has("band_search"):index.band_search=ArrivalBands.prepare(self,start,index.entries,index.solids)
 		if not index.band_search.is_empty():return ArrivalBands.access(self,index.band_search,index.solids,chair_cell,forward,approaches)
 	var best_rank:=4
@@ -1397,7 +1499,12 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 			trees[entrance]={"previous":{entrance:entrance},"lengths":{entrance:_route_length(start,prefix)},"cells":[entrance],"cursor":0}
 		if index.solids.has(entrance) or not is_floor_owned(entrance):continue
 		var tree:Dictionary=trees[entrance]
-		_extend_arrival_tree(tree,index.solids,approaches)
+		if active_routes==null:_extend_arrival_tree(tree,index.solids,approaches)
+		else:
+			for goal in approaches:
+				if tree.lengths.has(goal):continue
+				var steps=active_routes.guest.distance(entrance,goal)
+				if steps>=0:tree.lengths[goal]=tree.lengths[entrance]+steps
 		var lengths:Dictionary=tree.lengths
 		for approach in approaches:
 			if not lengths.has(approach):continue
@@ -1408,7 +1515,7 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach
 	if best_entry.is_empty():return {}
 	var route:=_exterior_approach(best_entry,true)
-	for cell in Checkout._tree_route(trees[best_entry.cell].previous,best_entry.cell,best_approach):
+	for cell in (active_routes.guest.route(best_entry.cell,best_approach) if active_routes!=null else Checkout._tree_route(trees[best_entry.cell].previous,best_entry.cell,best_approach)):
 		route.append(cell_center(cell))
 	route.append(cell_center(chair_cell))
 	return {"entry_cell":best_entry.cell,"entry_direction":best_entry.direction,
@@ -1621,7 +1728,7 @@ func _tick_step(delta: float) -> void:
 			customer["paid"] = true
 			if not review_policy.is_empty():Progression.settle(self,customer)
 			last_event = "Meal enjoyed · +%s coins" % Money.amount(MEAL_PAYMENT)
-			meal_completed.emit(int(customer.id), MEAL_PAYMENT)
+			notify_payment(int(customer.id), MEAL_PAYMENT)
 			# A listener may directly replace items without bumping revision.
 			capacity=Vector3i(-1,-1,-1);stove_speed=-1.0
 			_begin_departure(customer)
@@ -1833,6 +1940,11 @@ func table_service_cells(table:Dictionary,layout:Array[Dictionary]=items,query:D
 	var result=[]
 	var center=Vector2i(int(table.x),int(table.z))
 	var guest_side=_table_guest_side_for_query(table,center,layout,query)
+	if active_routes!=null and is_same(layout,items) and active_routes.faces.has(table.id):
+		# Only the usable sides are static. The occupied side is live.
+		for side in active_routes.faces[table.id]:
+			if side!=center+guest_side:result.append(side)
+		return result
 	for direction in [Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]:
 		if direction==guest_side:continue
 		var cell=center+direction
@@ -1923,26 +2035,33 @@ func workface_cell(item: Dictionary) -> Vector2i:
 func bin_service_cells(item: Dictionary, layout=null, query:Dictionary={}) -> Array[Vector2i]:
 	# Open-top bins have no working front. Use the same four cardinal floor
 	# cells at every rotation; walls, solid furniture and ownership still apply.
-	if str(item.get("kind",""))!="bin":return []
-	return _open_service_sides(item,items if layout==null else layout,query)
-
-func stove_pickup_cells(item:Dictionary,occupied:Variant=null) -> Array[Vector2i]:
-	# The cook owns the rotated workface even between jobs.
-	if service_kind(item.get("kind",""))!="stove":return []
-	if occupied==null:occupied=navigation_cells()
-	return _open_service_sides(item,items,{},occupied)
-
-func _open_service_sides(item:Dictionary,proposed:Array[Dictionary],query:Dictionary,occupied:Variant=null) -> Array[Vector2i]:
-	var result:Array[Vector2i]=[]
+	var result: Array[Vector2i]=[]
+	if str(item.get("kind",""))!="bin":return result
+	if active_routes!=null and layout==null and active_routes.faces.has(item.id):return active_routes.faces[item.id].duplicate()
+	var proposed: Array[Dictionary]=items if layout==null else layout
 	var base=Vector2i(int(item.x),int(item.z))
 	if not is_floor_owned(base):return result
 	for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
 		var cell:Vector2i=base+direction
-		if occupied!=null:
-			# A pickup cannot borrow another stove's cook tile, even when vacant.
-			if _cook_tiles.has(cell) or cell.x<1 or not is_floor_owned(cell) or occupied.get(cell,false):continue
-		elif not _table_side_open_for_query(cell,proposed,query):continue
-		if not edge_blocked(base,cell):result.append(cell)
+		if _table_side_open_for_query(cell,proposed,query) and not edge_blocked(base,cell):result.append(cell)
+	return result
+
+func stove_pickup_cells(item:Dictionary,occupied:Variant=null)->Array[Vector2i]:
+	if service_kind(item.get("kind",""))!="stove":return []
+	if active_routes!=null and active_routes.stove_pickup_faces.has(item.id):
+		return active_routes.stove_pickup_faces[item.id].duplicate()
+	if occupied==null:occupied=navigation_cells()
+	return _stove_pickup_candidates(item,occupied)
+
+func _stove_pickup_candidates(item:Dictionary,occupied:Dictionary)->Array[Vector2i]:
+	# Exclude every rotated cook tile without making any of them solid.
+	var result:Array[Vector2i]=[]
+	var center=Vector2i(int(item.x),int(item.z))
+	if not is_floor_owned(center):return result
+	for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
+		var cell:Vector2i=center+direction
+		if _cook_tiles.has(cell) or cell.x<1 or not is_floor_owned(cell) or occupied.get(cell,false):continue
+		if not edge_blocked(center,cell):result.append(cell)
 	return result
 
 func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0) -> String:
@@ -2027,6 +2146,7 @@ func path_tree_from(start:Vector2i)->Dictionary:
 
 
 func path_between(start: Vector2i, finish: Vector2i) -> Array[Vector2i]:
+	if active_routes!=null:return active_routes.service.route(start,finish)
 	## Cardinal BFS over actual walkable grid cells. Both endpoints must be open.
 	## The route includes start/end. Exterior coordinates are deliberately rejected.
 	var empty: Array[Vector2i] = []
@@ -2759,8 +2879,11 @@ func _fail(message: String) -> bool:
 
 func _notify() -> void:
 	_blocked_visitor_id = -1
+	var resume=active_routes!=null
+	end_routing()
 	revision += 1
 	changed.emit()
+	if resume:begin_routing()
 
 
 # Player-built walls: explicit purchases, independent of land ownership.

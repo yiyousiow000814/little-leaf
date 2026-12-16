@@ -1,7 +1,17 @@
 extends RefCounted
 ## Compiled extension of the plane bundle. The owner holds one texture and
 ## one pick mask per page. No file reads, texture uploads or image reads in draw.
-const MAX_PIXELS := 48 * 1024 * 1024
+# Aggregate page area, including the live shift's oriented litter and
+# expressions. The per-texture hardware ceiling remains 4096.
+const MAX_PIXELS := 64 * 1024 * 1024
+const LITTER_VIEWS := 256
+const LITTER_DENSITY := 6.0
+const LITTER_KINDS := ["banana","paper","bag","crumbs"]
+
+static func litter_view(kind:String, angle:float) -> String:
+	var index := posmod(roundi(angle*LITTER_VIEWS/TAU),LITTER_VIEWS)
+	return "litter/"+kind+"/"+str(index)
+
 const MAX_LAYERS := 16
 const MAX_STEPS := 32768
 # Narrow only the magnified filter footprint. Keep the linear transition
