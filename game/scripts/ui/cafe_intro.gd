@@ -1,10 +1,9 @@
 extends CanvasLayer
 ## Startup presentation only. Never writes camera, save, pause or audio state.
-const Storefront = preload("res://scripts/rendering/opening_storefront.gd")
-var storefront: Storefront
+const LeafPass = preload("res://scripts/rendering/opening_storefront.gd")
+var leaf_pass: LeafPass
 const DURATION = 6.5
 const ENTRY_ZOOM = 2.35
-const LAND = 8.50
 var lens: ColorRect
 var framing_room := false
 const DESCENT_START = 1.0 # Preserve the original simulation boundary.
@@ -77,12 +76,11 @@ func start(owner_game):
 	active = true
 	reduced_motion = game.compact_ui.hud._reduced_motion_requested()
 	if not reduced_motion:
-		var exterior = Storefront.new()
-		if exterior.matches(game.model):storefront = exterior
+		leaf_pass = LeafPass.new()
 	_prepare_clouds()
 	for control in game.ui.get_children():
 		if control is CanvasItem:hud_colors[control] = control.modulate
-	if storefront != null:
+	if leaf_pass != null and leaf_pass.matches(game.model):
 		lens = ColorRect.new()
 		lens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lens.hide()
@@ -177,7 +175,7 @@ func _process(delta):
 	elapsed += step
 	_update_camera()
 	_present()
-	if elapsed >= (2.25 if reduced_motion else (LAND if storefront != null else DURATION)):finish()
+	if elapsed >= (2.25 if reduced_motion else DURATION):finish()
 
 func _update_camera():
 	descent = smoothstep(CAMERA_START, DURATION, elapsed)
@@ -226,7 +224,7 @@ func _restore_room():
 	if is_instance_valid(lens):lens.hide()
 	framing_room = false
 
-# Behind a fully opaque street, keep service and animation clocks running,
+# Behind the opaque title sky, keep service and animation clocks running,
 # but skip submitting the hidden restaurant. Resume before the leaf passes.
 var hid_world := false
 
@@ -246,13 +244,13 @@ func _exit_tree():
 	_restore_room()
 
 func _frame_room():
-	if lens == null or reduced_motion or elapsed < 6.18 or elapsed >= 7.82:
+	if lens == null or reduced_motion or elapsed < 4.18 or elapsed >= 5.82:
 		_restore_room()
 		return
 	var viewport = get_viewport()
 	var size = viewport.get_visible_rect().size
 	if size.x <= 0 or size.y <= 0:return
-	var reveal = 1.0-smoothstep(6.64,7.82,elapsed)
+	var reveal = 1.0-smoothstep(4.68,5.82,elapsed)
 	var zoom = pow(ENTRY_ZOOM,reveal)
 	var focal = viewport.canvas_transform * game.illustration.iso(6.3,2.75,16.0) / size
 	var edge = Vector2.ONE*(.5/zoom)
@@ -264,12 +262,12 @@ func _frame_room():
 	framing_room = true
 
 func _present():
-	_occlude_world(storefront != null and not reduced_motion and elapsed > 0.0 and elapsed < 6.05)
+	_occlude_world(leaf_pass != null and not reduced_motion and elapsed > 0.0 and elapsed < 4.05)
 	_frame_room()
 	layout_content(get_viewport().get_visible_rect().size)
-	# Keep the toolbar out of the narrow opening between the door panels.
-	var hud_start = 7.82 if storefront != null else 4.8
-	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,LAND if storefront != null else DURATION,elapsed))
+	# Let the leaf clear the frame before showing the toolbar.
+	var hud_start = 5.82 if leaf_pass != null else 4.8
+	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,DURATION,elapsed))
 	cover.queue_redraw()
 
 func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
@@ -278,76 +276,35 @@ func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
 	var drift = sin(cloud_time * .42 * speed) * 26.0
 	return spot * view + Vector2(drift,-descent * view.y * speed)
 
-# A curved opening in the cloud bank reveals only the live game below.
+# Keep the sky opaque until the blade covers the entire view.
 func _draw_cloud_bank(view: Vector2):
-	if elapsed < 1.25 or reduced_motion:
-		cover.draw_rect(Rect2(Vector2.ZERO,view),Color(.80,.89,.91,sky_alpha))
-		return
-	var travel = smoothstep(1.25,5.1,elapsed)
-	var light = smoothstep(1.25,2.7,elapsed) * (1.0-smoothstep(3.4,4.85,elapsed))
-	var edge = view.y * (1.09-1.64*travel)
 	var sky = Color(.80,.89,.91)
-	var cream = sky.lerp(Color("fff2cd"),.73*light)
-	var top = edge - view.y*.50
-	if top>0:cover.draw_rect(Rect2(0,0,view.x,top),sky)
-	# Keep a translucent edge over the street. No second scenery layer.
-	for i in 2:
-		var y = top if i==0 else edge
-		var bottom = edge if i==0 else edge+view.y*.34
-		var a = sky if i==0 else cream
-		var b = cream if i==0 else Color(cream,0)
-		cover.draw_polygon(PackedVector2Array([Vector2(0,y),Vector2(view.x,y),Vector2(view.x,bottom),Vector2(0,bottom)]),PackedColorArray([a,a,b,b]))
-	var sun = Vector2(view.x*.69,edge-view.y*.17)
-	var radius = minf(view.y,view.x)*.42
+	if elapsed < 1.25 or reduced_motion:
+		cover.draw_rect(Rect2(Vector2.ZERO,view),Color(sky,sky_alpha))
+		return
+	var travel = smoothstep(1.25,4.35,elapsed)
+	var light = smoothstep(1.25,2.75,elapsed)
+	var horizon = sky.lerp(Color("fbf2db"),light)
+	cover.draw_polygon(PackedVector2Array([Vector2.ZERO,Vector2(view.x,0),view,Vector2(0,view.y)]),PackedColorArray([sky,sky,horizon,horizon]))
+	var sun = view * Vector2(.71,.72-.49*travel)
+	var radius = minf(view.y,view.x)*.35
 	var glow = Vector2.ONE*radius
-	cover.draw_texture_rect(mist,Rect2(sun-glow,glow*2),false,Color(1,.95,.69,light*.78))
-	cover.draw_circle(sun,radius*.122,Color(1,1,.88,light*.91))
-	for layer in 2:
-		for i in 11:
-			var u = i*.10
-			var wave = sin(u*12+layer*4)+.6*cos(u*19)
-			var arc = absf(u-.5)*.36
-			var drift = (.5-u)*travel*.32
-			var x = view.x * (u + (drift if layer==0 else -drift))
-			var y = edge+view.y*(arc+.042*wave+.03+layer*(.29-.40*travel))
-			var extent = Vector2(view.x*.19,view.y*(.17+.027*wave))
-			var tint = Color(.95,.98,1,.64*light) if layer==0 else Color(1,1,.93,.75*light)
-			cover.draw_texture_rect(mist,Rect2(Vector2(x,y)-extent,extent*2),false,tint)
-
-func _draw_leaf(view:Vector2):
-	if reduced_motion or elapsed<1.25 or elapsed>=5.0:return
-	var t = (elapsed-1.25)/3.75
-	var start = title_group.position.x+title_group.size.x*.90
-	var x = lerpf(start,view.x*.30,smoothstep(.17,.63,t))
-	x += view.x*(.095*sin(TAU*t)+.26*smoothstep(.58,1.0,t))
-	var y = view.y*(.52+.27*sin(PI*t)-.68*t*t+.06*sin(2*TAU*t))
-	var size = minf(view.x*.20,view.y*.154)*(.38 + .81*smoothstep(.08,.81,t))
-	var alpha = smoothstep(0,.12,t)*(1.0-smoothstep(.80,1.0,t))
-	var angle = .48+1.05*sin(TAU*t+.7)+.26*cos(2*TAU*t)
-	cover.draw_set_transform(Vector2(x,y),angle)
-	# Sample by elapsed time. A single opaque pose avoids crossfade flicker.
-	var pose = roundi(17.5+17.49*sin(t*TAU*1.64-.55))
-	var tile = Vector2(pose%6,floori(pose/6.0))*128
-	var dest = Rect2(-Vector2.ONE*size*.5,Vector2.ONE*size)
-	cover.draw_texture_rect_region(LEAF,dest,Rect2(tile,Vector2(128,128)),Color(1,1,1,alpha))
-	cover.draw_set_transform(Vector2.ZERO,0)
+	cover.draw_texture_rect(mist,Rect2(sun-glow,glow*2),false,Color(1,.97,.82,light*.58))
+	cover.draw_circle(sun,radius*.135,Color(1,1,.91,light*.9),true,-1,true)
+	for i in 9:
+		var x = i*.143-.08-.1*travel
+		var y = 1.04-.31*travel+.05*cos(12*x)
+		var extent = view*Vector2(.18,.19+.04*sin(i*3.5))
+		cover.draw_texture_rect(mist,Rect2(view*Vector2(x,y)-extent,extent*2),false,Color(.99,1,1,.72*light))
 
 func _draw_sky():
-	if storefront != null and not reduced_motion and elapsed>=1.25:
-		if elapsed>=Storefront.END:return
-		var screen = cover.size
-		if elapsed<Storefront.CUT:storefront.draw(cover,screen,elapsed,mist,game.compact_ui.hud.font_bold)
-		if elapsed<4.8:
-			_draw_cloud_bank(screen)
-			_draw_distant_clouds(screen)
+	var screen = cover.size
+	if reduced_motion or elapsed < LeafPass.CUT:
+		_draw_cloud_bank(screen)
+		_draw_distant_clouds(screen)
+	if leaf_pass != null and not reduced_motion and elapsed>=1.25 and elapsed<LeafPass.END:
 		var stem = title_group.position+content_group.position+title_group.size*Vector2(.94,.805)
-		storefront.draw_leaf(cover,screen,elapsed,stem)
-		return
-	if sky_alpha <= 0.0 and (reduced_motion or elapsed>=5.0):return
-	var view = cover.size
-	_draw_cloud_bank(view)
-	_draw_distant_clouds(view)
-	_draw_leaf(view)
+		leaf_pass.draw_leaf(cover,screen,elapsed,stem)
 
 func _draw_distant_clouds(view:Vector2):
 	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
@@ -358,7 +315,7 @@ func _draw_distant_clouds(view:Vector2):
 			else:cover.draw_circle(at,cloud.z,tint)
 
 func render_offset(view: Vector2) -> Vector2:
-	if storefront != null and elapsed>=5.38:return Vector2.ZERO
+	if leaf_pass != null and elapsed>=3.38:return Vector2.ZERO
 	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active and not reduced_motion else Vector2.ZERO
 
 func handle_input(event) -> bool:

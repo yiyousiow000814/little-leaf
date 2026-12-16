@@ -63,27 +63,26 @@ func run():
 	var music = game.audio_players.duplicate()
 	var elapsed = game.animation_time
 	var intro = game.cafe_intro
-	check(intro.storefront!=null,"starter entrance selects street-facing shop")
-	if intro.storefront!=null:
-		var exterior = intro.storefront
+	check(intro.leaf_pass!=null,"starter entrance uses leaf pass")
+	if intro.leaf_pass!=null:
+		var blade = intro.leaf_pass
 		for size in [Vector2(1360,880),Vector2(390,844),Vector2(844,390),Vector2(320,568)]:
-			var mask = exterior.CLOSE.get_image()
-			var frame = exterior.framing(size,4.54)
-			check(Rect2(Vector2.ZERO,size).has_point(frame*exterior.EMBLEM),"leaf lands on visible main sign "+str(size))
-			var inv = exterior.pass_pose(size,exterior.CUT).affine_inverse()
+			var mask = blade.CLOSE.get_image()
+			check(Rect2(Vector2.ZERO,size).has_point(blade.pass_pose(size,2.93).origin),"leaf near pass starts inside sky "+str(size))
+			var inv = blade.pass_pose(size,blade.CUT).affine_inverse()
 			for y in 9:
 				for x in 17:
 					var uv = inv*(size*Vector2(x/16.0,y/8.0))+Vector2(.5,.5)
 					var pixel = Vector2i(uv*Vector2(mask.get_size()))
 					check(Rect2i(Vector2i.ZERO,mask.get_size()).has_point(pixel) and mask.get_pixelv(pixel).a==1.0,"opaque leaf hides perspective switch "+str(size)+" "+str(pixel))
-		var probe = Intro.Storefront.new()
-		check(not probe.matches({"width":12,"depth":9,"owned_parcels":["front_0"]}),"expanded footprint cannot use starter facade")
+		var probe = Intro.LeafPass.new()
+		check(not probe.matches({"width":12,"depth":9,"owned_parcels":["front_0"]}),"expanded footprint cannot use starter zoom")
 		var installed = game.model.wall_attachments
 		game.model.wall_attachments = installed.duplicate(true)
 		game.model.wall_attachments[0].offset += 1.0
-		check(not probe.matches(game.model),"moving the door bypasses the fixed exterior")
+		check(not probe.matches(game.model),"moving the door bypasses the fixed zoom")
 		game.model.wall_attachments.clear()
-		check(not probe.matches(game.model),"a missing entrance cannot create a floating sign")
+		check(not probe.matches(game.model),"a missing entrance cannot trigger starter zoom")
 		game.model.wall_attachments = installed
 	var music_panel = game.compact_ui.music_panel
 	var controls = game.settings_controls

@@ -33,7 +33,7 @@ jobs:
           fi
           engine="$RUNNER_TEMP/ll/godot"
           "$engine" --headless --audio-driver Dummy --path "$HOME/project" --editor --import >"$HOME/import.log"
-          xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --audio-driver Dummy --path "$HOME/project" --resolution 1360x880 --fixed-fps 30 --write-movie "$RUNNER_TEMP/frames/opening.png" --quit-after 319 -- --visual-qa --fresh-review --skip-tutorial
+          xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --audio-driver Dummy --path "$HOME/project" --resolution 1360x880 --fixed-fps 30 --write-movie "$RUNNER_TEMP/frames/opening.png" --quit-after 259 -- --visual-qa --fresh-review --skip-tutorial
           ffmpeg -loglevel error -framerate 30 -pattern_type glob -i "$RUNNER_TEMP/frames/*.png" -vcodec libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart review/Little-Leaf-Opening.mp4
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -61,10 +61,6 @@ jobs:
           PYTHONPATH=tools python3 -c 'from build.project_layout import stage_project; from pathlib import Path; import os; stage_project(Path.cwd(),Path(os.environ["HOME"])/"project")'
           project="$HOME/project"
           sed -i '/elapsed += step/a\	if OS.has_feature("web"):JavaScriptBridge.get_interface("window").introMark(elapsed)' "$project/scripts/ui/cafe_intro.gd"
-          sed -i 's/if game.illustration.visible:/if (not hid_world or not JavaScriptBridge.get_interface("window").legacy) and game.illustration.visible:/;s/elapsed > 0.0 and elapsed < 6.05/elapsed >= (1.25 if JavaScriptBridge.get_interface("window").legacy else 0.001) and elapsed < 6.05/' "$project/scripts/ui/cafe_intro.gd"
-          sed -i 's/and not (is_instance_valid(game.cafe_intro) and game.cafe_intro.hid_world)/and (JavaScriptBridge.get_interface("window").legacy or not (is_instance_valid(game.cafe_intro) and game.cafe_intro.hid_world))/' "$project/scripts/ui/cafe_compact_ui.gd"
-
-          sed -i '/^	if not cached_background:/i\	if JavaScriptBridge.get_interface("window").noTerrain and cached_background:background_cache.hide()' "$project/scripts/rendering/illustrated_cafe.gd"
           mkdir -p "$project/export_templates"
           cp "$RUNNER_TEMP/ll/web_nothreads_release.zip" "$project/export_templates/"
           "$RUNNER_TEMP/ll/godot" --headless --path "$project" --editor --import > "$HOME/import.log"
@@ -78,20 +74,12 @@ jobs:
           (async()=>{
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
             const results={};
-            for(const mode of ['live','old','noTerrain','live2','capture']){
+            for(const mode of ['live','capture']){
             const p=await browser.newPage({viewport:{width:1000,height:650}});
             p.on('pageerror',e=>console.log('page error',e.message));
             p.on('console',e=>{if(e.type()==='error'||e.text().includes('NATIVE_READY')) console.log(e.text().slice(0,200))});
             const c=await p.context().newCDPSession(p);
-            await p.addInitScript(mode=>{
-              window.legacy=mode==='old';window.noTerrain=mode==='noTerrain';window.marks=[];
-              let draws=0,ni=0,peak=0;
-              const gl=WebGL2RenderingContext.prototype;
-              for(let name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
-                let f=gl[name];gl[name]=function(...args){let n=args[name.includes('Arrays')?2:1]*(name.includes('Instanced')?args.at(-1):1);draws++;ni+=n;peak=Math.max(peak,n);return f.apply(this,args)};
-              }
-              window.introMark=t=>{window.marks.push([t,performance.now(),draws,ni,peak]);draws=ni=peak=0};
-            },mode);
+            await p.addInitScript(()=>{window.marks=[];window.introMark=t=>window.marks.push([t,performance.now()]);});
             const frames=[];
             c.on('Page.screencastFrame',f=>{
               c.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>{});
@@ -100,7 +88,7 @@ jobs:
               frames.push({path,t:f.metadata.timestamp});
             });
             if(mode==='capture') await c.send('Page.startScreencast',{format:'jpeg',quality:88,maxWidth:1000,maxHeight:650});
-            await p.goto('http://127.0.0.1:8971/',{waitUntil:'domcontentloaded'});
+            await p.goto('http://127.0.0.1:8971/'+(mode.startsWith('old')?'old/':''),{waitUntil:'domcontentloaded'});
             await p.waitForSelector('#status',{state:'detached',timeout:90000});
             const started=Date.now()/1000;
             console.log('first frame',await p.evaluate(()=>[!!document.getElementById('status-loading'),document.querySelector('canvas').width]));
@@ -113,7 +101,7 @@ jobs:
               return out;
             });
             console.log('overlap',samples);
-            await p.waitForTimeout(mode==="capture"?10600:10900);
+            await p.waitForTimeout(8750);
             console.log('loading removed', await p.evaluate(()=>!document.getElementById('status-loading')));
             results[mode]=await p.evaluate(()=>window.marks);
             fs.writeFileSync('review/timing.json',JSON.stringify(results));
