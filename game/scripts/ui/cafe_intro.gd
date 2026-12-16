@@ -24,10 +24,9 @@ func _load_motion():
 	var base = "res://web/leaf/"
 	if not FileAccess.file_exists(base+"entry.js"):return
 	JavaScriptBridge.eval(FileAccess.get_file_as_string(base+"entry.js"),true)
-	trace_path = JavaScriptBridge.get_interface("trackOpening")
+	if JavaScriptBridge.eval("!!window.trackOpening"):trace_path = JavaScriptBridge.get_interface("trackOpening")
 	motion = JavaScriptBridge.get_interface("LittleLeafMotion")
 	if motion != null:
-		game.illustration.background_cache.prepare_opening(self)
 		motion.prepare(Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(base+"leaf.bin")),FileAccess.get_file_as_string(base+"atlas.json"))
 
 func _sign(view:Vector2) -> Vector3:
@@ -44,6 +43,7 @@ func start_web():
 	if not web_active:
 		_release_web()
 		return
+	if game.illustration.background_cache.has_method("prepare_opening"):game.illustration.background_cache.prepare_opening(self)
 	cover.hide()
 	sign_pivot = game.business_button.pivot_offset
 	sign_rotation = game.business_button.rotation
@@ -73,7 +73,7 @@ func _web_frame():
 	if trace_path!=null:
 		var art = game.illustration
 		var cache = art.background_cache
-		trace_path.sample(t,cache.bake_count,cache.cached_floor,art.road_traffic.cars[3].position.y,art.street_pedestrians.walkers[0].position.y)
+		trace_path.sample(t,cache.bake_count,cache.cached_floor,art.road_traffic.cars[3].position.y,art.street_pedestrians.walkers[16].position.y,cache.terrain_quad.is_valid(),cache.rebuilds,art.ground_art.floor_rebuilds)
 	descent = smoothstep(2.82,5.82,t)
 	# The sky is opaque until the ground comes into view. Keep simulation
 	# and sound active but do not submit a fully hidden WebGL framebuffer.
@@ -105,7 +105,7 @@ func _resume_draw():
 
 func _release_web():
 	_resume_draw()
-	if motion!=null:game.illustration.background_cache.end_opening(game.illustration)
+	if motion!=null and game.illustration.background_cache.has_method("end_opening"):game.illustration.background_cache.end_opening(game.illustration)
 	if motion!=null:
 		motion.stop()
 		motion = null

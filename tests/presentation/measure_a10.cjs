@@ -1,10 +1,11 @@
 const {chromium}=require(process.env.RUNNER_TEMP+'/browser/node_modules/playwright');
 const fs=require('node:fs');
 (async()=>{
- const mesa=process.env.MESA_TEST==='1';
- const browser=await chromium.launch({channel:'chrome',headless:!mesa,args:mesa?['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const mesa=!!process.env.MESA_TEST;
+ const cpu=process.env.MESA_TEST==='cpu';
+ const browser=await chromium.launch({channel:'chrome',headless:!mesa,args:mesa?[...(cpu?['--disable-gpu-compositing']:[]),'--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const results={chrome:browser.version()};
- for(const mode of (mesa?['mesa']:['normal','repeat','capture','diagnose','control'])){
+ for(const mode of (mesa?(cpu?['cpu']:['mesa','capture']):['normal','repeat','diagnose','control'])){
  const p=await browser.newPage({viewport:{width:1360,height:880}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -94,7 +95,7 @@ const fs=require('node:fs');
   fs.writeFileSync(path,Buffer.from(f.data,'base64'));frames.push({path,t:f.metadata.timestamp});
  });
  if(mode==='capture')await c.send('Page.startScreencast',{format:'jpeg',quality:95,maxWidth:1360,maxHeight:880});
- if(['capture','diagnose','normal','repeat','mesa'].includes(mode))await p.route("http://127.0.0.1:8971/",async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace("engine.startGame({","engine.startGame({args:[\"--\",\"--fresh-review\",\"--skip-tutorial\"],")});});
+ if(['capture','diagnose','normal','repeat','mesa','cpu'].includes(mode))await p.route("http://127.0.0.1:8971/",async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace("engine.startGame({","engine.startGame({args:[\"--\",\"--fresh-review\",\"--skip-tutorial\"],")});});
  if(mode==='control')await p.route('http://127.0.0.1:8971/',async route=>{
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text()).replace('engine.startGame({','engine.startGame({args:["--","--fresh-review","--skip-tutorial","--live-ground-review"],')});
@@ -111,7 +112,7 @@ const fs=require('node:fs');
  }
  results[mode].errors=errors.slice(0,12);
  console.log(mode,results[mode].raf.length,results[mode].gl.length,errors.slice(0,3));
- fs.writeFileSync(mesa?'review/mesa.json':'review/timing.json',JSON.stringify(results));
+ fs.writeFileSync(cpu?'review/cpu.json':mesa?'review/mesa.json':'review/timing.json',JSON.stringify(results));
  await p.screenshot({path:'review/'+mode+'.png'});
  if(mode==='capture'){
   await c.send('Page.stopScreencast');
@@ -122,6 +123,7 @@ const fs=require('node:fs');
     fs.writeFileSync('take.webm',Buffer.from(recording[1],'base64'));
     fs.writeFileSync('offset.txt',String(recording[0]-clip[0].t));
   }
+  fs.writeFileSync('review/video-times.json',JSON.stringify(clip.map(f=>f.t-origin)));
   console.log('frames',frames.length,clip.length);
   fs.writeFileSync('frames.txt',clip.map((f,i)=>'file '+f.path+'\noption framerate 1000\nduration '+Math.max(.001,(clip[i+1]?.t||f.t+.12)-f.t)).join('\n'));
  }

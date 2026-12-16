@@ -310,7 +310,10 @@ func end_opening(artist):
 		RenderingServer.canvas_item_set_parent(screen_canvas,artist.get_canvas_item())
 		RenderingServer.free_rid(terrain_quad)
 		terrain_quad = RID()
-		signature.clear()
+		# The full meshes are still resident. Restore just the flat backdrop
+		# so the hand-off cannot trigger a geometry rebuild on its first frame.
+		RenderingServer.canvas_item_clear(screen_canvas)
+		RenderingServer.canvas_item_add_rect(screen_canvas,Rect2(Vector2.ZERO,artist.get_viewport_rect().size),Color("c6d5ad"))
 	if tile_item.is_valid():
 		RenderingServer.free_rid(tile_item)
 		tile_item = RID()
@@ -328,11 +331,18 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 	var shift:Vector2 = intro.render_offset(size)
 	var base:Vector2 = artist.origin + (offset-shift)
 	var ground = artist.ground_art
-	var key = [rebuilds,base.round(),scale,ground.floor_rebuilds]
-	if tiles.size!=Vector2i(size) or (not bake_key.is_empty() and key!=bake_key) or (not intro.preparing and not intro.web_active):
+	if not bake_key.is_empty() and base.distance_to(bake_key[1])<.001:
+		base = bake_key[1]
+	var key = [rebuilds,base,scale,ground.floor_rebuilds]
+	if tiles.size!=Vector2i(size) or (not intro.preparing and not intro.web_active):
 		end_opening(artist)
 		return
-	if bake_key.is_empty():
+	if key!=bake_key:
+		# During startup, final viewport insets can change after the first draw.
+		# Refill both layers before presenting a changed projection.
+		if terrain_quad.is_valid():
+			RenderingServer.free_rid(terrain_quad)
+			RenderingServer.canvas_item_clear(tile_item)
 		bake_key = key
 		bake_count += 1
 		var padding := Vector2(0,top_padding)

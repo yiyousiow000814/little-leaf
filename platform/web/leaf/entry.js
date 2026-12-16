@@ -30,13 +30,15 @@
   const hills=['#c6d9c7','#aecac0','#98bcb1','#a6c2a1'].map((color,i)=>{
     const e=node(sky,'canvas','top:0;left:50%;transform-origin:50% 50%;will-change:transform');
     e.width=1760;e.height=1200;
+    let ridge=600;
     const g=e.getContext('2d'),dist=[137,92,62,39][i];
     g.fillStyle=color;g.beginPath();g.moveTo(0,1200);
     for(let x=-880;x<=880;x+=2){
       const u=x*dist/1110;
-      g.lineTo(x+880,600-1110*(.057*Math.sin(u*.047+2*i)+.026*Math.sin(.121*u+i*4)+.009*Math.sin(.29*u)+.054*Math.abs(x)/680));
+      const crest=600-1110*(.057*Math.sin(u*.047+2*i)+.026*Math.sin(.121*u+i*4)+.009*Math.sin(.29*u)+.054*Math.abs(x)/680);
+      ridge=Math.min(ridge,crest);g.lineTo(x+880,crest);
     }
-    g.lineTo(1760,1200);g.fill();return {e,dist};
+    g.lineTo(1760,1200);g.fill();return {e,dist,ridge};
   });
   const haze=node(sky,'div','top:-26%;height:84%;width:100%;background:linear-gradient(transparent,#fff3cf80 42%,#c6d5ad 91%);will-change:transform');
   const title=node(root,'canvas','left:50%;top:41.6%;transform:translate(-50%,-50%);will-change:opacity,transform');
@@ -98,8 +100,10 @@
     for(const {e,x,y:v,w:span,d} of clouds){
       e.style.transform='translate3d('+(((x-680)*(1+.29*dive)+680+t*13)*w/1360)+'px,'+((v+(horizon-1107)*d)*h/880)+'px,0)';
     }
-    hills.forEach(({e,dist},i)=>{
+    hills.forEach(({e,dist,ridge},i)=>{
       const offset=(11.6-5.3*dive)*(.05+.15*i)*lens/(dist-7*dive);
+      if(y+offset*h/880+(ridge-601)*h/880*lens/1110>h+2){e.style.display='none';return;}
+      e.style.display='';
       e.style.transform='translate3d(-50%,'+(y+offset*h/880-600)+'px,0) scale('+(w/1360*lens/1110*dist/(dist-7*dive))+','+(h/880*lens/1110)+')';
     });
     const cut=100*horizon/880;
@@ -143,7 +147,7 @@
       title.style.transform='translate(-50%,-50%) translateY('+(-.186*h*a)+'px)';
       welcome.style.transform='translateY('+(-.186*h*a)+'px)';
       if(loading)loading.style.opacity=1-smooth(.08,1.18,t);
-      if(t>=2.56)title.style.display=welcome.style.display='none';
+      if(t>=2.56){title.style.display=welcome.style.display='none';if(loading)loading.remove();}
     }
     flight(t);
     if(t>=6.90)spark(t-6.90);

@@ -36,12 +36,13 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           node tests/presentation/measure_a10.cjs
+          LIBGL_ALWAYS_SOFTWARE=1 MESA_TEST=1 xvfb-run -a node tests/presentation/measure_a10.cjs || echo "No Mesa GL context"
           if test -s frames.txt; then
             extra=()
             if test -s take.webm; then extra=(-itsoffset "$(cat offset.txt)" -i take.webm -c:a aac -b:a 192k); fi
             ffmpeg -loglevel error -f concat -safe 0 -i frames.txt "${extra[@]}" -vf fps=60 -vcodec libx264 -pix_fmt yuv420p -crf 14 -movflags +faststart review/Opening-Web.mp4
           fi
-          LIBGL_ALWAYS_SOFTWARE=1 MESA_TEST=1 xvfb-run -a node tests/presentation/measure_a10.cjs || echo "No Mesa GL context"
+          LIBGL_ALWAYS_SOFTWARE=1 MESA_TEST=cpu xvfb-run -a node tests/presentation/measure_a10.cjs || echo "Mesa compositing test unavailable"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:

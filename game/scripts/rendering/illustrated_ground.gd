@@ -222,7 +222,7 @@ func draw_pavement(artist):
 	artist.art_transform(Vector2.ZERO)
 
 func draw_floor(artist):
-	if _web_compatibility and artist.get("background_cache") != null and artist.background_cache.cached_floor:
+	if _web_compatibility and artist.get("background_cache") != null and artist.background_cache.get("cached_floor") == true:
 		var layer = artist.background_cache.tiles
 		var shift: Vector2 = artist.game.cafe_intro.render_offset(Vector2(layer.size))
 		artist.art_transform(shift-artist._presentation_offset)
