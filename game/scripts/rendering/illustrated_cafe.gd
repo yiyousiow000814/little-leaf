@@ -1360,7 +1360,7 @@ func _draw():
 	# All installed edges share the same local depth-sorted renderer.
 	var entities=[]
 	# Corner foliage shares the ground-depth order of props and people.
-	entities.append({"depth":26.0,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.5,11.5),"scale":.78,"variant":"oak"})
+	entities.append({"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95),"scale":.78,"variant":"oak"})
 	entities.append_array(scenery_trees)
 	if use_wall_manifest:
 		entities.append_array(_wall_manifest_entries)

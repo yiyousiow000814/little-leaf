@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "05af0169a2e56ab4b4fdcc438e9b159a4f488719315306bc35e568799aa9310f"
+CURRENT_ATLAS_MANIFEST_SHA = "1deda58958d4a19f8e046196b502b4b6fd0e2563d85f141910f6764d78f8e5f2"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,19 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Starter floor corner oak qualification source ",
+        "f34f5b75a3873ca3149cc1d616ff8eeaacb27957 / tree 5081618a85ccb6ade73263aaa8af8345a4a60209, https://github.com/yiyousiow000814/little-leaf/actions/runs/49784928927. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 4711117c828bd22847f5d7e223ff5b335a736c345cb786c580062eec6f369249; atlas archive 16991504221 SHA256 2c407b8ea3378ab5ba1b101b84c6d89fc2fa20bda596d72d1545a424594537d1.",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "f53793a1d3a390e42186c44ef8707e9084f114dc7821a90946de2a52f5aaea06",
+                "961ca8170b48238ec971aec7074b53fe916402149926131b6bcb73d949ce72c2",
+            ),
+        ),
+        "05af0169a2e56ab4b4fdcc438e9b159a4f488719315306bc35e568799aa9310f",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Rug Decorate preview source ",
         "4e039593e4595ea3e206bd75d1084c3732c06b3c / tree 6c16bcc7faa40a5c9a11a9661b162988f34179fb, https://github.com/yiyousiow000814/little-leaf/actions/runs/49765351990. Godot 4.6.3 Linux X11 GL Compatibility. Canonical replay independently decoded nine images; the three retained, regenerated and runtime PNG sets match byte-for-byte. Atlas parity receipt SHA256 921855370cd99bcd3730e4a0365e8edb19e1745da464cbe48d688c65ec569ab9; atlas archive SHA256 8f1ad904fd052b162673ff0a381cadaaac2df6c8d23bdb341d65d4fe967c2ccf.",
