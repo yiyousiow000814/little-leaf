@@ -364,6 +364,14 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 		RenderingServer.canvas_item_set_transform(canvas,Transform2D(0,base+padding))
 		RenderingServer.canvas_item_add_texture_rect(terrain_quad,Rect2(-padding,terrain.size),terrain.get_texture().get_rid())
 		terrain.render_target_update_mode = SubViewport.UPDATE_ONCE
+		# PaletteFloor owns its live draw and intentionally has no ArrayMesh.
+		# Keep the moving terrain layer, but do not advertise a cached floor.
+		if ground.floor_mesh == null:
+			tile_rect = Rect2()
+			baked_frame = -1
+			tiles.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			RenderingServer.canvas_item_set_transform(terrain_quad,Transform2D(0,shift))
+			return
 		# Only allocate the occupied bounds, including ground above the final
 		# viewport which is visible earlier in the descent. Snap the texture
 		# offset to whole pixels, not the world anchor or camera motion.
