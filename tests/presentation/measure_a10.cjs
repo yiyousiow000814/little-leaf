@@ -18,7 +18,7 @@ const fs=require('node:fs');
    };
    const frame=t=>{
      if(!start && !document.getElementById('status') && document.querySelector('#canvas[aria-busy=false]')){
-       start=now();window.measures={raf,gl,epoch:performance.timeOrigin+start}
+       start=now();window.measures={overlay:!!window.LittleLeafMotion,raf,gl,epoch:performance.timeOrigin+start}
      }
      if(start){
        raf.push(now()-start);
@@ -36,6 +36,7 @@ const fs=require('node:fs');
   fs.writeFileSync(path,Buffer.from(f.data,'base64'));frames.push({path,t:f.metadata.timestamp});
  });
  if(mode==='capture')await c.send('Page.startScreencast',{format:'jpeg',quality:95,maxWidth:1360,maxHeight:880});
+ if(mode==="capture")await p.route("http://127.0.0.1:8971/",async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace("engine.startGame({","engine.startGame({args:[\"--\",\"--fresh-review\",\"--skip-tutorial\"],")});});
  await p.goto('http://127.0.0.1:8971/',{waitUntil:'domcontentloaded'});
  await p.mouse.click(100,100);
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});

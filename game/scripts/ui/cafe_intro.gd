@@ -6,6 +6,106 @@ static var shown_this_session = false
 var game
 var active = false
 var preparing = false
+var motion
+var web_active := false
+var draw_suspended := false
+var last_view := Vector2.ZERO
+var tap: AudioStreamPlayer
+var tapped := false
+const WEB_DURATION = 8.36
+const TRACK = "cloverlight-phrasefix-r3"
+
+func _load_motion():
+	if not OS.has_feature("web") or game.compact_ui.hud._reduced_motion_requested():return
+	var base = "res://web/leaf/"
+	if not FileAccess.file_exists(base+"entry.js"):return
+	JavaScriptBridge.eval(FileAccess.get_file_as_string(base+"entry.js"),true)
+	motion = JavaScriptBridge.get_interface("LittleLeafMotion")
+	if motion != null:
+		motion.prepare(Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(base+"leaf.bin")),FileAccess.get_file_as_string(base+"atlas.json"))
+
+func _sign(view:Vector2) -> Vector3:
+	var rect:Rect2 = game.business_button.get_global_rect()
+	var scale = minf(rect.size.x/120.0,rect.size.y/84.0)
+	var center = rect.get_center() + Vector2(-1,8)*scale
+	return Vector3(center.x/view.x,center.y/view.y,scale/view.x)
+
+func start_web():
+	if motion == null:return
+	last_view = get_viewport().get_visible_rect().size
+	var a = _sign(last_view)
+	web_active = motion.begin(a.x,a.y,a.z) == true
+	if not web_active:
+		_release_web()
+		return
+	cover.hide()
+	tap = AudioStreamPlayer.new()
+	tap.bus = "SFX"
+	tap.stream = game.settings_controls.effects.get("place")
+	tap.volume_db = -12.0
+	tap.pitch_scale = 1.04
+	add_child(tap)
+	if game.settings_controls.music_track=="automatic" and game.music_enabled and not game.music_transport_paused and game.music_available.get(TRACK,false):
+		game._switch_music(TRACK)
+		if game.audio_players.has(TRACK):
+			if is_instance_valid(game.music_tween):game.music_tween.kill()
+			game._finish_music_crossfade(TRACK)
+			game.audio_players[TRACK].play(0.02)
+			game.audio_players[TRACK].volume_db = -22.6
+
+func _web_frame():
+	var view = get_viewport().get_visible_rect().size
+	if view != last_view:
+		last_view = view
+		var a = _sign(view)
+		motion.resize(a.x,a.y,a.z)
+	var t = float(motion.time())
+	elapsed = t
+	descent = smoothstep(2.82,5.82,t)
+	# The sky is opaque until the ground comes into view. Keep simulation
+	# and sound active but do not submit a fully hidden WebGL framebuffer.
+	if t<2.78 and not draw_suspended and RenderingServer.render_loop_enabled:
+		RenderingServer.render_loop_enabled = false
+		draw_suspended = true
+	if t>=2.78:_resume_draw()
+	var alpha = smoothstep(6.00,6.66,t)
+	if alpha!=hud_alpha:_fade_hud(alpha)
+	var beat = maxf(0,t-6.9)
+	var swing = exp(-5.1*beat)*sin(15*beat)*(1.0-smoothstep(.81,1.13,beat))
+	if game.compact_ui.hud.sign_art.visible:
+		var button = game.business_button
+		button.pivot_offset = button.size*.5
+		button.rotation = .082*swing
+		game.compact_ui.business_state.self_modulate.a = smoothstep(.08,.38,t-6.9)
+	if not tapped and t>=6.875:
+		tapped = true
+		if t<7.15 and game.settings_controls.sfx_enabled and not game.browser_suspended:tap.play(.12)
+	if game.music_state==TRACK and game.audio_players.has(TRACK) and not game.music_transport_paused and game.settings_controls.music_track=="automatic":
+		var gain = .42+.14*smoothstep(.12,1.2,t)-.13*smoothstep(6.62,6.9,t)+.37*smoothstep(6.97,7.39,t)
+		game.audio_players[TRACK].volume_db = -17.0+linear_to_db(gain/.8)
+	if t>=WEB_DURATION:finish()
+
+func _resume_draw():
+	if draw_suspended:
+		RenderingServer.render_loop_enabled = true
+		draw_suspended = false
+
+func _release_web():
+	_resume_draw()
+	if motion!=null:
+		motion.stop()
+		motion = null
+	if web_active:
+		game.business_button.rotation = 0
+		game.compact_ui.business_state.self_modulate.a = 1
+		if game.music_state==TRACK and game.audio_players.has(TRACK):game.audio_players[TRACK].volume_db = -17.0
+		web_active = false
+	if is_instance_valid(tap):tap.queue_free()
+
+func _exit_tree():
+	_resume_draw()
+	if motion!=null:motion.stop()
+
 var finish_after_preparation = false
 var discard_preparation_delta = false
 var elapsed = 0.0
@@ -48,6 +148,7 @@ func start(owner_game):
 		return
 	shown_this_session = true
 	active = true
+	_load_motion()
 	_prepare_clouds()
 	for control in game.ui.get_children():
 		if control is CanvasItem:hud_colors[control] = control.modulate
@@ -89,6 +190,9 @@ func _process(delta):
 	# A suspended tab or frame stall lands immediately instead of trapping input.
 	if delta > 1.0 or game.editing or game.settings.visible:
 		finish();return
+	if web_active:
+		_web_frame()
+		return
 	elapsed += maxf(delta, 0.0)
 	descent = smoothstep(DESCENT_START, DURATION, elapsed)
 	sky_alpha = 1.0 - smoothstep(1.4, 4.8, elapsed)
@@ -135,7 +239,7 @@ func _draw_sky():
 			else:cover.draw_circle(at,cloud.z,tint)
 
 func render_offset(view: Vector2) -> Vector2:
-	return Vector2(0, view.y * 1.35 * (1.0 - descent)) if active else Vector2.ZERO
+	return Vector2(0, view.y * (1.16 if web_active else 1.35) * (1.0 - descent)) if active else Vector2.ZERO
 
 func handle_input(event) -> bool:
 	var token = ""
@@ -181,6 +285,7 @@ func handle_input(event) -> bool:
 				# Only shorten the non-playing title hold. Never catch simulation
 				# up or jump over a descent already in progress. The trusted event
 				# can unlock browser audio normally; it does not prove audibility.
+				if web_active:return true
 				elapsed = maxf(elapsed, DESCENT_START)
 				descent = smoothstep(DESCENT_START, DURATION, elapsed)
 				sky_alpha = 1.0 - smoothstep(1.4, 4.8, elapsed)
@@ -193,6 +298,7 @@ func finish():
 	if preparing:
 		finish_after_preparation = true
 		return
+	_release_web()
 	active = false
 	descent = 1.0
 	cover.hide()
