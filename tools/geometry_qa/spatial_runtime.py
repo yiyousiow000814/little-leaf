@@ -37,9 +37,15 @@ def tile_reference(kind, turn):
     # Independent row-major 3 x 3 occupancy. Body probes measure center,
     # four edges, then two corner distances against the 0.30-cell disk.
     body = [True] * 7 if kind == "rug" else [False, False, True, True, False, True, False]
+    free = [i != 4 for i in range(9)]
+    if kind == "stove":
+        # The cook's position is reserved for placement, not another body.
+        # Probe samples the 3 x 3 square row-major; the literal south, west,
+        # north, east offsets come from the reviewed fixture orientation.
+        free[(7, 3, 1, 5)[turn]] = False
     return {"preview": [[kind, 4, 4, turn]], "installed": [[kind, 4, 4, turn]],
-            "edge": True, "outside": False, "placed": True,
-            "lookup": [""] * 4 + [kind] + [""] * 4, "free": [i != 4 for i in range(9)],
+            "edge": not (kind == "stove" and turn == 0), "outside": False, "placed": True,
+            "lookup": [""] * 4 + [kind] + [""] * 4, "free": free,
             "staff": body, "guest": body.copy()}
 
 

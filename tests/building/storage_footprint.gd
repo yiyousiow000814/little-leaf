@@ -85,15 +85,18 @@ static func run(suite):
  suite.check(changed.load_save(changed_path),"EXT02 restored definition reopens prior save")
 
  # The anchor alone is adjacent to the workface. Only the second tile
- # covers it. This remains a warning, never a new physical placement ban.
+ # covers it. Stove clearance is reserved; the neighboring drinks station is not.
  var kitchen=fixture(suite)
  var stove=kitchen.item_at(8,1)
  var blocker=kitchen._next_item_id
  suite.check(kitchen.workface_accessible(stove) and "front blocked" in kitchen.placement_warning(KIND,7,2),"EXT02 predicted stove workface blockage")
- suite.check(kitchen.place(KIND,7,2) and not kitchen.workface_accessible(stove),"EXT02 physical fit kept separate from workface")
+ suite.check(not kitchen.place(KIND,7,2) and kitchen._next_item_id==blocker and kitchen.workface_accessible(stove),"EXT02 secondary tile refuses cook clearance")
+ suite.check(kitchen.move(stove.id,8,1,2),"EXT02 turn the stove to free the neighboring floor")
+ var drinks=kitchen.item_at(9,1)
+ suite.check(kitchen.place(KIND,8,2) and not kitchen.workface_accessible(drinks),"EXT02 ordinary drinks workface still diagnoses physical fits")
  var issues=kitchen.layout_access_issues()
- suite.check(issues.any(func(issue):return issue.item_id==stove.id and issue.blocking_item_id==blocker),"EXT02 access diagnostics identify owner across the footprint")
- suite.check(kitchen.remove(blocker) and kitchen.workface_accessible(stove) and kitchen.item_at(8,2).is_empty(),"EXT02 removal restores workface")
+ suite.check(issues.any(func(issue):return issue.item_id==drinks.id and issue.blocking_item_id==blocker),"EXT02 access diagnostics identify owner across the footprint")
+ suite.check(kitchen.remove(blocker) and kitchen.workface_accessible(drinks) and kitchen.item_at(9,2).is_empty(),"EXT02 removal restores workface")
 
  # Only installed shapes enter routing. Live reads must survive replacement,
  # reordering, removal, and price changes without keeping stale slot data.
