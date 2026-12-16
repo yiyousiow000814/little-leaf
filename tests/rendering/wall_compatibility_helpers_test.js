@@ -61,6 +61,10 @@ try {
     fs.writeFileSync(path.join(current, 'game/assets/audio/license.txt'), 'synthetic license');
     fs.writeFileSync(path.join(current, 'platform/web/vault.js'), 'synthetic source');
     const relocated = {...manifest, production_sha256: {...manifest.production_sha256, 'assets/audio/license.txt': hash('synthetic license')}};
+    for (const name of ['cafe_planes.bin', 'steam.bin', 'terrain.bin', 'traffic.bin']) {
+      fs.writeFileSync(path.join(current, 'game', name), name);
+      relocated.production_sha256[name] = hash(name);
+    }
     const bytes = JSON.stringify(relocated);
     fs.writeFileSync(path.join(temporary, 'release-manifest.json'), bytes);
     verifyPreflightBinding(temporary, current, relocated, relocated.production_sha256, hash(bytes));
