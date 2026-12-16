@@ -22,6 +22,9 @@ class StreetDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
  func _character_bubble_anchor(id:int,staff:bool,moving:bool,pose:Dictionary,role="chef")->Vector2:
   owner_anchor=super._character_bubble_anchor(id,staff,moving,pose,role)
   return owner_anchor
+ func ellipse(_p:Vector2,_radii:Vector2,_color):pass
+ func poly(_points:Array,_color):pass
+ func art_draw_string(_font:Font,_pos:Vector2,_text:String,_alignment:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT,_width:float=-1,_font_size:int=16,_tint:Color=Color.WHITE,_justification_flags:int=3,_direction:TextServer.Direction=TextServer.DIRECTION_AUTO,_orientation:TextServer.Orientation=TextServer.ORIENTATION_HORIZONTAL,_oversampling:float=0.0):pass
  func _ready():set_process(false)
  func _draw():pass
  func art_transform(offset:Vector2,_rotation:float=0.0,world_scale:Vector2=Vector2.ONE):
@@ -36,7 +39,7 @@ class StreetDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
   cues.append([original.resource_path,origin_seen,scale_seen,rect,sampler,_region,tex.get_size()])
 class BubbleDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
  var silhouette=[]
- var ink=[]
+ var cue_probe_motifs=[]
  var rendered_dots=0
  var text_labels=[]
  func art_draw_set_transform_matrix(_value:Transform2D):pass
@@ -47,7 +50,7 @@ class BubbleDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
  func art_draw_texture_rect_region(tex:Texture2D,rect:Rect2,_region:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip_uv:bool=true):
   var original:Texture2D=tex.diffuse_texture if tex is CanvasTexture else tex
   var sampler:int=tex.texture_filter if tex is CanvasTexture else -1
-  ink.append([original.resource_path,rect,sampler,_region,tex.get_size(),tex])
+  cue_probe_motifs.append([original.resource_path,rect,sampler,_region,tex.get_size(),tex])
  func art_draw_circle(_pos:Vector2,_radius:float,_tint:Color,_filled:bool=true,_width:float=-1.0,_antialiased:bool=false):
   rendered_dots+=1
  func art_draw_string(_font:Font,_pos:Vector2,text:String,_alignment:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT,_width:float=-1,_font_size:int=16,_tint:Color=Color.WHITE,_justification_flags:int=3,_direction:TextServer.Direction=TextServer.DIRECTION_AUTO,_orientation:TextServer.Orientation=TextServer.ORIENTATION_HORIZONTAL,_oversampling:float=0.0):
@@ -248,6 +251,8 @@ func passing_cause_and_renderer():
    if art.cues.size()==1:
     var cue=art.cues[0]
     check(cue[0]=="res://assets/ui/guest_cues/passage_blocked.svg" and cue[1]==art.iso(first.x,first.z) and cue[2]==Vector2.ONE*(1.55 if detail else 1.0) and cue[3].size==Vector2(32,32) and cue[4]==CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and cue[5]==Rect2(Vector2.ZERO,Vector2(384,384)) and cue[6]==Vector2(384,384),"physical guest anchor and one locally mip-filtered native cue remain at the original size")
+    var center:Vector2=cue[3].get_center()
+    check(is_equal_approx(center.x,art.owner_anchor.x) and center.x>0.0 and center.y<art.owner_anchor.y,"obstruction cue stays above and to the right of its moving visitor, without a doorway anchor")
  art.free();game.free();root.size=previous_size
  for item in m.items.duplicate():
   if int(item.id) in entrance_hosts:m.items.erase(item)
@@ -565,17 +570,17 @@ func unified_guest_cue_frame():
  var p:=Vector2(51.5,80.25)
  art.bubble(p,"…")
  var expected=art.silhouette.duplicate(true)
- check(expected==[["ellipse",p,Vector2(13,10),"fff6d9"],["tail",[p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)],"fff6d9"]] and art.rendered_dots==3 and art.ink.is_empty(),"stock ordering draws one exact cream frame, one tail and three dots")
+ check(expected==[["ellipse",p,Vector2(13,10),"fff6d9"],["tail",[p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)],"fff6d9"]] and art.rendered_dots==3 and art.cue_probe_motifs.is_empty(),"stock ordering draws one exact cream frame, one tail and three dots")
  for cue in ["passage_blocked","meal_delay_notice","meal_abandoned","dirty_table","dirty_table_wait"]:
-  art.silhouette.clear();art.ink.clear();art.rendered_dots=0;art.text_labels.clear()
+  art.silhouette.clear();art.cue_probe_motifs.clear();art.rendered_dots=0;art.text_labels.clear()
   art.bubble(p,cue)
   check(art.silhouette==expected,"one stock geometry frame and tail for "+cue)
   var expected_ink=["res://assets/ui/guest_cues/"+cue+".svg",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
-  check(art.ink.size()==1 and art.ink[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
-  if art.ink.size()==1:
-   var indexed:Texture2D=art.ink[0][5]
-   art.ink.clear();art.text_labels.clear();art.bubble(p,cue)
-   check(art.ink.size()==1 and is_same(art.ink[0][5],indexed),"repeat draw uses the same cached cue texture for "+cue)
+  check(art.cue_probe_motifs.size()==1 and art.cue_probe_motifs[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
+  if art.cue_probe_motifs.size()==1:
+   var indexed:Texture2D=art.cue_probe_motifs[0][5]
+   art.cue_probe_motifs.clear();art.text_labels.clear();art.bubble(p,cue)
+   check(art.cue_probe_motifs.size()==1 and is_same(art.cue_probe_motifs[0][5],indexed),"repeat draw uses the same cached cue texture for "+cue)
   check(art.rendered_dots==0 and art.text_labels.size()<=1 and (art.text_labels.is_empty() or art.text_labels[0]==""),"no duplicate glyph, text or overlaid frame for "+cue)
  art.free()
 

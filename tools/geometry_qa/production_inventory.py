@@ -240,7 +240,7 @@ CUE_DIRTY_BLOBS = CUE_BLOBS | {
 
 
 CUE_SMOOTH_ART = {
-    CUE_PRESENTER: "d84aebfd2e01c0f413c90ae9aad16613b8804e75",
+    CUE_PRESENTER: "67e263894ee57f6edf1b7441df010d90fa6886ef",
     CUE_DIRECTORY + "passage_blocked.svg": "5fc5ea01a670509b51240aaf5d57a2caa1812a93",
     CUE_DIRECTORY + "meal_delay_notice.svg": "d29552f292cc615e38fb762b03e087b45f53ed83",
     CUE_DIRECTORY + "meal_abandoned.svg": "35df0eb2c1256a7edaa1cc7d9880b4e2912b72c9",
