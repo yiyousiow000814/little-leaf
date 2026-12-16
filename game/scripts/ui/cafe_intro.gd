@@ -234,19 +234,20 @@ func _draw_cloud_bank(view: Vector2):
 			var wave = sin(u*12+layer*4)+.6*cos(u*19)
 			var arc = absf(u-.5)*.36
 			var drift = (.5-u)*travel*.32
-			var x = u + (drift if layer==0 else -drift)
+			var x = view.x * (u + (drift if layer==0 else -drift))
 			var y = edge+view.y*(arc+.042*wave+.03+layer*(.29-.40*travel))
 			var extent = Vector2(view.x*.19,view.y*(.17+.027*wave))
-			var tint = Color(.95,.98,1,.83*light) if layer==0 else Color(1,1,.93,.94*light)
+			var tint = Color(.95,.98,1,.64*light) if layer==0 else Color(1,1,.93,.75*light)
 			cover.draw_texture_rect(mist,Rect2(Vector2(x,y)-extent,extent*2),false,tint)
 
 func _draw_leaf(view:Vector2):
 	if reduced_motion or elapsed<1.25 or elapsed>=5.0:return
 	var t = (elapsed-1.25)/3.75
 	var start = title_group.position.x+title_group.size.x*.90
-	var x = start + view.x*(.11*sin(TAU*t)-.50*smoothstep(.17,.63,t)+.22*smoothstep(.58,1.0,t))
+	var x = lerpf(start,view.x*.30,smoothstep(.17,.63,t))
+	x += view.x*(.095*sin(TAU*t)+.26*smoothstep(.58,1.0,t))
 	var y = view.y*(.52+.27*sin(PI*t)-.68*t*t+.06*sin(2*TAU*t))
-	var size = minf(view.x*.18,view.y*.137)*(.34 + .85*smoothstep(.12,.89,t))
+	var size = minf(view.x*.20,view.y*.154)*(.38 + .81*smoothstep(.08,.81,t))
 	var alpha = smoothstep(0,.12,t)*(1.0-smoothstep(.80,1.0,t))
 	var angle = .48+1.05*sin(TAU*t+.7)+.26*cos(2*TAU*t)
 	cover.draw_set_transform(Vector2(x,y),angle)
