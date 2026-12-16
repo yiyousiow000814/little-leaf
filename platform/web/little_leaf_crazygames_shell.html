@@ -212,7 +212,8 @@ body {
 	// The sky clock is independent of download speed and of gameplay time.
 	const clouds = document.querySelectorAll('.status-cloud');
 	const reduced = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	let cloudTime = 0, intro = false;
+	let cloudTime = 0, intro = false, loadingAlpha = 1;
+	const loading = document.getElementById('status-loading');
 	function drift(ms) {
 		if (finished || intro || overlay.dataset.mode === 'notice') return;
 		cloudTime = ms / 1000;
@@ -243,14 +244,11 @@ body {
 		canvas.setAttribute('aria-busy', 'false');
 		// Leave only the real progress line on top of the live welcome.
 		// No duplicate brand, delayed input, or artificial minimum loading time.
-		const loading = document.getElementById('status-loading');
-		if (intro && loading && loading.animate) {
+		if (intro && loadingAlpha > 0) {
 			loading.style.cssText = 'position:fixed;z-index:10;pointer-events:none';
+			loading.style.opacity = loadingAlpha;
 			loading.setAttribute('aria-hidden','true');
 			document.body.appendChild(loading);
-			const fade = loading.animate([{opacity:1},{opacity:0}],
-				{duration:1100, delay:100, easing:'ease-in-out', fill:'forwards'});
-			fade.onfinish = fade.oncancel = () => loading.remove();
 		}
 		overlay.remove();
 	}
@@ -273,6 +271,15 @@ body {
 	if (splash.complete && !splash.naturalWidth) showBrandFallback();
 	document.getElementById('status-retry').addEventListener('click', () => root.location.reload());
 	root.LittleLeafBoot = Object.freeze({
+		// Drive the DOM tail from the same Godot frame as the greeting,
+		// even on slow devices. Skip and recovery release it immediately.
+		fadeLoading(alpha) {
+			if (!intro || loadingAlpha <= 0 || !Number.isFinite(alpha)) return;
+			loadingAlpha = Math.max(0, Math.min(loadingAlpha, alpha));
+			if (!finished) return;
+			loading.style.opacity = loadingAlpha;
+			if (loadingAlpha === 0) loading.remove();
+		},
 		beginIntro() {
 			intro = true;
 			return cloudTime;

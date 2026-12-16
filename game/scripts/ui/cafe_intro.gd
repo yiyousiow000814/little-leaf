@@ -6,6 +6,7 @@ const CAMERA_START = 0.6
 const LOAD_END = 1.2
 var loading_caption: Label
 var from_loading = false
+var web_boot
 var cloud_time = 0.0
 var reduced_motion = false
 static var shown_this_session = false
@@ -101,9 +102,14 @@ func begin_handoff():
 	if OS.has_feature("web"):
 		# Sample the browser's last painted cloud phase once, before revealing
 		# the canvas. The HTML progress element fades independently of input.
-		var phase = JavaScriptBridge.eval("window.LittleLeafBoot?.beginIntro?.()")
-		if phase is float or phase is int:cloud_time = phase
+		web_boot = JavaScriptBridge.get_interface("LittleLeafBoot")
+		if web_boot != null:cloud_time = web_boot.beginIntro()
 	_present()
+
+func _sync_web_loading(alpha:float):
+	if web_boot == null:return
+	web_boot.fadeLoading(alpha)
+	if alpha <= 0.0:web_boot = null
 
 func _process(delta):
 	if not active:return
@@ -120,7 +126,12 @@ func _process(delta):
 	if delta > 1.0 or game.editing or game.settings.visible:
 		finish();return
 	if not reduced_motion:cloud_time += maxf(delta,0.0)
-	elapsed += maxf(delta, 0.0)
+	# A first tap shortens the remaining hold without jumping the camera
+	# or counting any of the truncated hold as service time.
+	var step = maxf(delta,0.0)
+	if entry_requested and elapsed + step < DESCENT_START:
+		step = minf(step*1.5,DESCENT_START-elapsed)
+	elapsed += step
 	_update_camera()
 	_present()
 	if elapsed >= (2.25 if reduced_motion else DURATION):finish()
@@ -150,6 +161,7 @@ func layout_content(view: Vector2):
 		welcome.modulate.a = smoothstep(.12,.94,elapsed)
 		hint.modulate.a = smoothstep(1.15,1.55,elapsed)
 		loading_caption.modulate.a = 1.0 - smoothstep(.1,LOAD_END,elapsed)
+		_sync_web_loading(loading_caption.modulate.a)
 		loading_caption.position = Vector2(8,view.y*.83-20)
 		loading_caption.size = Vector2(view.x-16,40)
 		loading_caption.add_theme_font_size_override("font_size",14 if view.y < 480 else 16)
@@ -325,7 +337,7 @@ func handle_input(event) -> bool:
 				# Only shorten the non-playing title hold. Never catch simulation
 				# up or jump over a descent already in progress. The trusted event
 				# can unlock browser audio normally; it does not prove audibility.
-				elapsed = maxf(elapsed, DESCENT_START)
+				if not from_loading:elapsed = maxf(elapsed, DESCENT_START)
 				_update_camera()
 				hint.text = "Tap again or press Esc to skip"
 				_present()
@@ -337,6 +349,7 @@ func finish():
 		finish_after_preparation = true
 		return
 	active = false
+	_sync_web_loading(0.0)
 	descent = 1.0
 	cover.hide()
 	_fade_hud(1.0)
