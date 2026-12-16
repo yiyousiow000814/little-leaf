@@ -253,6 +253,7 @@ func _draw_sky_light(view: Vector2):
 		cover.draw_circle(sun,radius*.135,Color(1,1,.91,light*.9*upper),true,-1,true)
 
 func _draw_sky():
+	if leaf_pass != null and leaf_pass.take=="birds":return
 	var screen = cover.size
 	if screen.x<=0 or screen.y<=0:return
 	if leaf_pass == null or reduced_motion:
