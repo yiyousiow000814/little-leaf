@@ -312,7 +312,7 @@ func _sync_viewport_guard():
  viewport_too_small=not ViewportLayout.supports(view,hud.layout_host.get_global_rect().end.y,insets,shop_ui.browse_rect().position.y)
  viewport_guard.visible=viewport_too_small
  if shop_ui!=null:shop_ui.root.visible=not has_open_popup() and not viewport_too_small
- if is_instance_valid(game.illustration):game.illustration.visible=not viewport_too_small
+ if is_instance_valid(game.illustration):game.illustration.visible=not viewport_too_small and not (is_instance_valid(game.cafe_intro) and game.cafe_intro.hid_world)
  if viewport_too_small:
   var width=minf(360,maxf(100,view.x-insets.x-insets.z-32));var inner=width-36
   for label in [viewport_title,viewport_copy]:label.custom_minimum_size.x=inner;label.size.x=inner

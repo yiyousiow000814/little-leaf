@@ -232,13 +232,13 @@ var hid_world := false
 
 func _occlude_world(covered: bool):
 	if covered:
-		if not hid_world and game.illustration.visible:
+		if game.illustration.visible:
 			hid_world = true
 			game.illustration.hide()
 	elif hid_world:
 		hid_world = false
 		if is_instance_valid(game) and is_instance_valid(game.illustration):
-			game.illustration.show()
+			game.illustration.visible = not game.compact_ui.viewport_too_small
 			game.illustration.queue_redraw()
 
 func _exit_tree():
@@ -264,7 +264,7 @@ func _frame_room():
 	framing_room = true
 
 func _present():
-	_occlude_world(storefront != null and not reduced_motion and elapsed >= 1.25 and elapsed < 6.05)
+	_occlude_world(storefront != null and not reduced_motion and elapsed > 0.0 and elapsed < 6.05)
 	_frame_room()
 	layout_content(get_viewport().get_visible_rect().size)
 	# Keep the toolbar out of the narrow opening between the door panels.

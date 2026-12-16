@@ -67,10 +67,15 @@ func run():
 	if intro.storefront!=null:
 		var exterior = intro.storefront
 		for size in [Vector2(1360,880),Vector2(390,844),Vector2(844,390),Vector2(320,568)]:
-			var target = size*.5
+			var mask = exterior.CLOSE.get_image()
 			var frame = exterior.framing(size,4.54)
 			check(Rect2(Vector2.ZERO,size).has_point(frame*exterior.EMBLEM),"leaf lands on visible main sign "+str(size))
-			check((exterior.framing(size,exterior.END)*exterior.PORTAL).is_equal_approx(target),"doorway centered on live view "+str(size))
+			var inv = exterior.pass_pose(size,exterior.CUT).affine_inverse()
+			for y in 9:
+				for x in 17:
+					var uv = inv*(size*Vector2(x/16.0,y/8.0))+Vector2(.5,.5)
+					var pixel = Vector2i(uv*Vector2(mask.get_size()))
+					check(Rect2i(Vector2i.ZERO,mask.get_size()).has_point(pixel) and mask.get_pixelv(pixel).a==1.0,"opaque leaf hides perspective switch "+str(size)+" "+str(pixel))
 		var probe = Intro.Storefront.new()
 		check(not probe.matches({"width":12,"depth":9,"owned_parcels":["front_0"]}),"expanded footprint cannot use starter facade")
 		var installed = game.model.wall_attachments
