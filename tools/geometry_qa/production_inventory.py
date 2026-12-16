@@ -112,6 +112,65 @@ PLANE_REVISION = "0448af7c3eaf4fa59142226cb39bd9043fb28b0d"
 PLANE_BLOBS = CORNERTREE_BLOBS | {VIEW: "a96998a5854c00773e2c616ba7b710be5802192a"}
 PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 
+# Separate exact cabinet-only draft (no R9, stale table hand-place or Sink).
+# Changing a producer or one bank invalidates the complete sibling set.
+WATER_CABINET_REVISION = "def42c5c8c1a07640e7c2645cf5738ad3815d764"
+WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
+WATER_CABINET_PRESET = "game/export_presets.cfg"
+WATER_CABINET_BLOBS = PLANE_BLOBS | {
+    VIEW: "02850f8a714688c00a3e0619e2e6579d9fb09809",
+    STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
+    ACTOR: "9bd0e734add480f1712f0440d6fa1c7523732c78",
+    FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
+    RENDERING + "asset_cafe.gd": "3bb6735dfe86699413d4b120d87b2094d522953a",
+    WATER_CABINET_PROVIDER: "0644d9359ea904eb87966f018b122456b5939e64",
+    WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
+    WATER_CABINET_PRESET: "465785e6bc191fc90c21be81ca6a181d37db23c6",
+}
+WATER_CABINET_PACKS = {
+    "game/assets/furniture/plain_water_t0.frames": (
+        0, 501248, "fc13085b00631d4ccf097bfb82ebe83115a3f40c6dc7610bed12ac73e04bebf7", "PACK_T0", "T0_DIGEST"),
+    "game/assets/furniture/plain_water_t1.frames": (
+        1, 550100, "27226148019872d4bb9adcb9c95f69b0a7a77457cb5c6960676634a60c949b8b", "PACK", "DIGEST"),
+    "game/assets/furniture/plain_water_t2.frames": (
+        2, 74044, "79eb6b300d9b30f3f45b2a168d6fd7fdaa8c620b642f4eace4492fda284747a9", "T2_PACK", "T2_DIGEST"),
+    "game/assets/furniture/plain_water_t3.frames": (
+        3, 465740, "42234ca08f028435c704c64c74f3af993580ab0bab5e2d87d5b971a6fbefe987", "PACK_T3", "T3_DIGEST"),
+}
+
+
+def _water_cabinet_selected(root):
+    return any((root / path).is_file() for path in (WATER_CABINET_PROVIDER, *WATER_CABINET_PACKS))
+
+
+def _water_cabinet_pack(root, path, binding, preset):
+    facing, size, expected, path_const, digest_const = WATER_CABINET_PACKS[path]
+    data = (root / path).read_bytes()
+    uri = path.removeprefix("game/")
+    clauses = (f'const {path_const} := "res://{uri}"', f'const {digest_const} := "{expected}"')
+    if len(data) != size or sha256(data).hexdigest() != expected or not all(q in binding for q in clauses):
+        raise ValueError("unbound cabinet bank or changed artwork")
+    include = re.findall(r'(?m)^include_filter="([^"]*)"$', preset)
+    if len(include) != 6 or any(paths.split(",").count(uri) != 1 for paths in include):
+        raise ValueError("cabinet bank missing or duplicated in an export preset")
+    return {"parent": "furniture:beverage", "binding": WATER_CABINET_PROVIDER,
+            "facing": facing, "sha256": expected, "coordinate_space": "furniture local"}
+
+
+def water_cabinet_resources(root):
+    """All four records or an explicit error: no mixed/partial pack."""
+    for path, expected in WATER_CABINET_BLOBS.items():
+        if _blob_id((root / path).read_bytes()) != expected:
+            raise ValueError(f"{path}: cabinet producer cohort does not match the review")
+    binding = (root / WATER_CABINET_PROVIDER).read_text(encoding="utf-8")
+    preset = (root / WATER_CABINET_PRESET).read_text(encoding="utf-8")
+    view = (root / VIEW).read_text(encoding="utf-8")
+    if ('preload("res://scripts/rendering/asset_plain_water.gd").install()' not in view
+            or 'for pair in [[PACK,DIGEST],[PACK_T0,T0_DIGEST],[T2_PACK,T2_DIGEST],[PACK_T3,T3_DIGEST]]' not in binding
+            or 'FileAccess.get_sha256(pair[0])!=pair[1]' not in binding):
+        raise ValueError("four banks do not share the verified cabinet provider")
+    return {path: _water_cabinet_pack(root, path, binding, preset) for path in WATER_CABINET_PACKS}
+
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
 CUE_REVISION = "c188ef26a470432986f56fcf9978d073d1ad1f98"
@@ -130,6 +189,14 @@ CUE_BLOBS = {
 
 
 def _extension_sources(root):
+    if _water_cabinet_selected(root):
+        # Once any sibling is observed, diagnose the exact Water cohort.
+        # Do not permit fallback into a legacy source cohort for mixed files.
+        try:
+            water_cabinet_resources(root)
+        except (OSError, ValueError):
+            return {}
+        return WATER_CABINET_BLOBS
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
@@ -303,6 +370,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     extended = _extension_sources(root)
     reviewed = REVIEWED_BLOBS | extended
     cue_blobs = cue_sources(root)
+    water = extended is WATER_CABINET_BLOBS
     cues = any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     prefiltered = cue_blobs is CUE_PREFILTERED_COHORT
@@ -313,6 +381,12 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     issues = []
     texts = {}
 
+    if not water and _water_cabinet_selected(root):
+        try:
+            water_cabinet_resources(root)
+        except (OSError, ValueError) as error:
+            issues.append(f"{WATER_CABINET_PROVIDER}: cabinet-only source review refused: {error}")
+
     def register(category, identity, path, symbol, **facts):
         key = (category, identity)
         if key in records:
@@ -322,6 +396,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             facts["reviewed_revision"] = (PLANE_REVISION if extended == PLANE_BLOBS and path == VIEW else
                                           CORNERTREE_REVISION if extended == CORNERTREE_BLOBS and path == VIEW else
                                           RUG_PREVIEW_REVISION if extended == RUG_PREVIEW_BLOBS and path == VIEW else
+                                          WATER_CABINET_REVISION if water else
                                           PICK_REVISION if extended in PICK_COHORTS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
         records[key] = (category, identity, path, _metadata(symbol, **facts))
@@ -358,10 +433,15 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
             tracked_paths.discard(MENU)
-        if extended in PICK_COHORTS:
+        if water or extended in PICK_COHORTS:
             if DINING_HIT not in tracked_paths:
                 issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
             tracked_paths.discard(DINING_HIT)
+        if water:
+            bound = {WATER_CABINET_PROVIDER, WATER_CABINET_PROVIDER + ".uid", *WATER_CABINET_PACKS}
+            for path in sorted(bound - tracked_paths):
+                issues.append(f"{path}: reviewed cabinet dependency is not tracked")
+            tracked_paths.discard(WATER_CABINET_PROVIDER)
         if cues:
             for path in sorted(cue_blobs.keys() - tracked_paths):
                 cue_verified = False

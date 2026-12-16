@@ -56,6 +56,9 @@ class ProductionInventoryTests(unittest.TestCase):
                     sources = set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy}
                     if inventory.DINING_HIT in paths:
                         sources.add(inventory.DINING_HIT)
+                    if inventory.WATER_CABINET_PROVIDER in paths:
+                        sources.update(inventory.WATER_CABINET_BLOBS)
+                        sources.update(inventory.WATER_CABINET_PACKS)
                     if inventory.CUE_PRESENTER in paths:
                         sources.update(inventory.cue_sources(self.root))
                     _copy_sources(self.root, root, sources)
@@ -186,7 +189,9 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            if view == inventory.PLANE_BLOBS[inventory.VIEW]:
+            if view == inventory.WATER_CABINET_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.WATER_CABINET_BLOBS, inventory.WATER_CABINET_REVISION
+            elif view == inventory.PLANE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.PLANE_BLOBS, inventory.PICK_REVISION
             elif view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.CORNERTREE_BLOBS, inventory.PICK_REVISION
@@ -225,7 +230,10 @@ class ProductionInventoryTests(unittest.TestCase):
                                  view_revision if path == inventory.VIEW else revision)
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, cohort)
+            sources = set(cohort)
+            if cohort is inventory.WATER_CABINET_BLOBS:
+                sources.update(inventory.WATER_CABINET_PACKS)
+            _copy_sources(self.root, root, sources)
             self.assertEqual(inventory._extension_sources(root), cohort)
             for path in cohort:
                 source = root / path
@@ -266,6 +274,60 @@ class ProductionInventoryTests(unittest.TestCase):
             else:
                 (root / inventory.DINING_HIT).write_bytes(b"# unreviewed consumer\\n")
             self.assertFalse(inventory._extension_sources(root), "mixed painter and consumer")
+
+    def test_signed_cabinet_requires_all_four_exact_facing_banks(self):
+        from tools.geometry_qa import asset_sources
+        if not (self.root / inventory.WATER_CABINET_PROVIDER).is_file():
+            self.skipTest("Before four-facing cabinet source")
+        facts = inventory.water_cabinet_resources(self.root)
+        self.assertEqual({v["facing"] for v in facts.values()}, set(range(4)))
+        replacements = {}
+        checkout = self.root
+
+        class BytesView:
+            def __init__(self, raw):
+                self.raw = raw
+
+            def is_file(self):
+                return self.raw is not None
+
+            def read_bytes(self):
+                if self.raw is None:
+                    raise FileNotFoundError("bank removed in this control")
+                return self.raw
+
+            def read_text(self, encoding="utf-8"):
+                return self.read_bytes().decode(encoding)
+
+        class SourceView:
+            def __truediv__(self, path):
+                return BytesView(replacements[path]) if path in replacements else checkout / path
+
+        candidate = SourceView()
+        assets = list(inventory.WATER_CABINET_PACKS)
+        for asset in assets:
+            original = (checkout / asset).read_bytes()
+            self.assertEqual(facts[asset], asset_sources.resource(candidate, asset))
+            for invalid in (None, bytes([original[0] ^ 1]) + original[1:]):
+                with self.subTest(asset=asset, removed=invalid is None):
+                    replacements[asset] = invalid
+                    self.assertFalse(inventory._extension_sources(candidate))
+                    for sibling in assets:
+                        with self.assertRaises((OSError, ValueError)):
+                            asset_sources.resource(candidate, sibling)
+            replacements.clear()
+        preset = inventory.WATER_CABINET_PRESET
+        preimage = (checkout / preset).read_bytes()
+        relative_asset = assets[0].removeprefix("game/").encode() + b","
+        replacements[preset] = preimage.replace(relative_asset, b"", 1)
+        with self.assertRaisesRegex(ValueError, "producer cohort"):
+            asset_sources.resource(candidate, assets[0])
+        replacements.clear()
+        provider = inventory.WATER_CABINET_PROVIDER
+        replacements[provider] = (checkout / provider).read_bytes() + b"# mixed provider"
+        self.assertFalse(inventory._extension_sources(candidate))
+        with self.assertRaisesRegex(ValueError, "producer cohort"):
+            asset_sources.resource(candidate, assets[0])
 
     def _assert_inline_layer_parity(self):
         # The approved inline painter is an atlas input. Compare its actual
