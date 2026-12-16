@@ -141,6 +141,9 @@ var startup_preparation_report = {}
 var tutorial
 var illustration: Node2D
 var _stove_art
+var _daybook
+var daybook_register_admitted := false
+var shared_actor_pool
 var interaction
 var settings_controls
 var responsive_view=Vector2(-1,-1)
@@ -184,6 +187,7 @@ func _ready():
 	_restore_service_runtime()
 	_ensure_checkout_deployment()
 	_update_ui()
+	if not _install_daybook_actor_pool():_bind_daybook()
 	print("NATIVE_READY children=",get_child_count()," ui=",ui.get_child_count())
 	if "--capture-diagnostics" in OS.get_cmdline_user_args():
 		get_tree().create_timer(3).timeout.connect(_capture)
@@ -222,6 +226,64 @@ func _connect_model_events():
 	if not model.changed.is_connected(_mark_platform_dirty):model.changed.connect(_mark_platform_dirty)
 	if not model.meal_completed.is_connected(_on_meal_completed):model.meal_completed.connect(_on_meal_completed)
 
+## A qualified imported target can opt in; stock never loads the actor host.
+func _install_daybook_actor_pool()->bool:
+	if not is_instance_valid(illustration) or illustration.get_script()!=preload("res://scripts/rendering/guest_cue_presenter.gd"):return false
+	if not preload("res://scripts/characters/daybook_imported_native_binding.gd").allow():return false
+	if OS.has_feature("web") or DisplayServer.get_name()=="headless" or save_recovery_blocked or shared_actor_pool!=null or _daybook!=null:return false
+	var code=load("res://scripts/characters/shared_actor_pool.gd")
+	if code==null or not code.can_instantiate():return false
+	var candidate=code.new()
+	shared_actor_pool=candidate
+	add_child(candidate)
+	if candidate.mount(self) and bind_daybook(candidate,Callable(illustration,"queue_redraw")):return true
+	remove_child(candidate)
+	candidate.queue_free()
+	shared_actor_pool=null
+	return false
+
+## Supplied by the owner of the shared actor sheet after the cafe scene is ready.
+## No supported host means the normal character painter remains in charge.
+func bind_daybook(sheet,dirty:Callable)->bool:
+	if not is_instance_valid(illustration) or illustration.get_script()!=preload("res://scripts/rendering/guest_cue_presenter.gd"):return false
+	if _daybook!=null or save_recovery_blocked or not is_instance_valid(illustration):return false
+	if not illustration.CheckoutArt.prepare_register():return false
+	var gate=preload("res://scripts/rendering/daybook_lease.gd").new(illustration.furniture_art)
+	var player_code=load("res://scripts/characters/daybook_player.gd")
+	if player_code==null or not player_code.can_instantiate():return false
+	var player=player_code.new()
+	if not player.prepare(self,gate,sheet,dirty):
+		player.free()
+		return false
+	add_child(player)
+	var actor=staff_states.find_custom(func(s):return s.role=="cashier")
+	if not player.bind_site(Checkout.register(model),actor):
+		remove_child(player)
+		player.queue_free()
+		return false
+	_daybook=gate
+	illustration.daybook_player=player
+	sheet.viewport.tree_exiting.connect(_withdraw_daybook_register.bind(player),CONNECT_ONE_SHOT)
+	_admit_daybook_register(true)
+	return true
+
+func _admit_daybook_register(enabled:bool):
+	if daybook_register_admitted==enabled:return
+	daybook_register_admitted=enabled
+	illustration.admit_daybook_register(enabled)
+	for card in catalog_cards.values():
+		if is_instance_valid(card):card.get_child(0).get_child(0).get_child(0).admit_daybook_register(enabled)
+
+func _withdraw_daybook_register(owner):
+	if not is_instance_valid(illustration) or not is_same(illustration.daybook_player,owner):return
+	_admit_daybook_register(false)
+
+func _bind_daybook():
+	if _daybook==null or not is_instance_valid(illustration.daybook_player):return
+	var actor=staff_states.find_custom(func(s):return s.role=="cashier")
+	var ready:bool=not save_recovery_blocked and illustration.daybook_player.bind_site(Checkout.register(model),actor)
+	_admit_daybook_register(ready)
+
 func _on_meal_completed(_customer_id,payment):
 	settings_controls.play_sfx("coin")
 	compact_ui.show_earnings(payment)
@@ -237,6 +299,7 @@ func _resume_loaded_cafe():
 	dishwashing=Dishwashing.new(self)
 	_rebuild_room();_rebuild_furniture();_restore_service_runtime()
 	_ensure_checkout_deployment()
+	_bind_daybook()
 	compact_ui.help_panel.hide()
 	_update_ui();illustration.queue_redraw()
 	if web_save!=null and web_save.ready:compact_ui.support_mail.refresh()
@@ -384,7 +447,8 @@ func _make_catalog_card(products,kind:String,binding:Dictionary)->Button:
 	catalog_cards[kind]=card
 	var v=VBoxContainer.new(); v.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_top=1; v.offset_left=4; v.offset_right=-4; card.add_child(v)
 	var icon_holder=Control.new(); icon_holder.custom_minimum_size=Vector2(91,57); icon_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.add_child(icon_holder)
-	var icon=Illustration.new(); icon.icon_kind=model.furniture_art_kind(kind); icon_holder.add_child(icon)
+	var icon=Illustration.new(); icon.admit_daybook_register(daybook_register_admitted)
+	icon.icon_kind=model.furniture_art_kind(kind); icon_holder.add_child(icon)
 	var title=label(model.name_of(kind),11); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(title)
 	var price=label("",11,Color("7b856c")); price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(price);catalog_prices[kind]=price
 
@@ -467,6 +531,7 @@ func _toggle_edit():
 		model.service_snapshot=_service_save_snapshot()
 		model.begin_decoration_session()
 		if _stove_art!=null:_stove_art.clear_releases()
+		if _daybook!=null:illustration.daybook_player.release_site()
 		editing=true
 	else:
 		var proposal=LayoutReconcile.plan(model,model._decoration_baseline.items,_current_service_snapshot())
@@ -475,6 +540,7 @@ func _toggle_edit():
 		_publish_layout_plan(proposal)
 		model.finish_decoration_session()
 		editing=false
+		_bind_daybook()
 	_apply_music_selection()
 	_cancel_selection()
 	if not editing:_save()
@@ -556,6 +622,7 @@ func _cancel_edit():
 	if not model.cancel_decoration_session():return
 	editing=false
 	_rebuild_room();_rebuild_furniture();_restore_service_runtime()
+	_bind_daybook()
 	static_service_revision=-1;idle_home_revision=-1
 	_update_ui();compact_ui.set_tray_open(false)
 	illustration.queue_redraw()
@@ -686,7 +753,9 @@ func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->
 	return float(step.seconds)
 
 func _restore_service_runtime():
+	if is_instance_valid(shared_actor_pool):shared_actor_pool.restore_scene()
 	if _stove_art!=null:_stove_art.clear_releases()
+	if _daybook!=null:illustration.daybook_player.release_site()
 	# Homes belong to the runtime roster, even when revision and count match.
 	idle_home_revision=-1;idle_home_count=-1
 	ground_mess_generation+=1
@@ -931,6 +1000,7 @@ func _process(delta):
 		visual_timer=0; _update_ui()
 	if not editing:_update_people()
 	animation_time+=world_delta if not editing and not paused and not save_recovery_blocked else 0.0
+	if _daybook!=null and not _daybook.note.is_empty():_daybook.advance(self)
 	_music_tick(delta)
 
 func _update_people():
@@ -2827,6 +2897,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			# Clear the completed runtime job before the model emits its atomic
 			# settlement signal, so signal-triggered saves see one valid snapshot.
 			if model.checkout_ready(guest,register_id):
+				var artist=_daybook
+				var cue=artist.capture(self,index,guest,target_item) if artist!=null else {}
 				_clear_service_job(staff)
 				# Settlement emits synchronously; listeners can edit the layout.
 				front_claims.workface_layout=null
@@ -2840,7 +2912,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 				active_station_peers=null
 				_sweep=null
 				front_claims.erase("peer_positions")
-				model.commit_checkout_payment(int(guest.id),int(guest.checkout_ticket),register_id,token)
+				if model.commit_checkout_payment(int(guest.id),int(guest.checkout_ticket),register_id,token) and artist!=null and artist==_daybook:
+					artist.accepted(self,cue,animation_time+(0.0 if paused else delta))
 			continue
 		if step.action=="wiping": record.table_wiped=true
 		if step.action=="mopping":record.spill_cleaned=true;record.spill_remaining=0.0

@@ -17,6 +17,8 @@ var use_retained_geometry=true
 var use_command_retention=true
 var use_native_object_nodes=true
 var native_draw_target:Node2D
+var daybook_player
+var _daybook_street_entries:Variant = null
 var native_command_transform=Transform2D.IDENTITY
 var native_object_nodes={}
 var native_world_shapes={}
@@ -139,9 +141,22 @@ var ground_art=GroundArt.new()
 # Test-only comparison switch; normal rendering always uses cached ground.
 var use_batched_ground=true
 var furniture_art=FurnitureArt.new()
+var installed_idle_layers := {}
+var daybook_register_admitted := false
 var icon_rotation=0
 var game: Node
-var icon_kind = ""
+var icon_kind = "":
+	set(value):
+		icon_kind=value
+		if value=="register" and is_node_ready():CheckoutArt.install_register(self)
+func admit_daybook_register(enabled:bool):
+	if daybook_register_admitted==enabled:return
+	daybook_register_admitted=enabled
+	if not enabled:installed_idle_layers.erase("register")
+	elif is_node_ready() and (icon_kind=="register" or (icon_kind=="" and is_instance_valid(game))):
+		CheckoutArt.install_register(self)
+	queue_redraw()
+
 var zoom = 1.0
 var portrait_focus=Vector2.INF
 var tile = Vector2(39,19.5)
@@ -319,6 +334,7 @@ func _ground_cell_visible(x: float,z: float,view: Rect2) -> bool:
 	return Rect2(center-tile,tile*2).intersects(view)
 
 func _ready():
+	if icon_kind=="register" or (icon_kind=="" and is_instance_valid(game)):CheckoutArt.install_register(self)
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
 	use_cached_moving_art=not "--legacy-moving-art" in OS.get_cmdline_user_args()
@@ -379,6 +395,7 @@ func _process(delta):
 		motion_delta=game.cafe_intro.motion_delta(delta)
 		if game.save_recovery_blocked or (game.compact_ui!=null and game.compact_ui.viewport_too_small):motion_delta=0.0
 	update_motion(motion_delta)
+	if daybook_player!=null:daybook_player.sync()
 	if frame_library!=null and _live_supported():
 		# Camera controllers and input can still run later in this tick.
 		# Submit once after processing, before CanvasItem draws are flushed.
@@ -417,7 +434,7 @@ func _parking_visits()->Array:
 	var visits=game.model.get("parking_visits")
 	return visits if visits is Array else []
 
-func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
+func _street_people_entries(show_service:bool)->Array:
 	# Street traffic and exterior customers share the original scale and wall
 	# occlusion. Sort their ground depth together before drawing the shell.
 	var entries=street_pedestrians.entries(origin,tile,render_view_rect()) if show_service else []
@@ -428,6 +445,11 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		var position=Vector2(float(guest.x),float(guest.z))
 		if not StreetPedestrians.screen_bounds(position,origin,tile).intersects(render_view_rect()):continue
 		entries.append({"position":position,"guest":guest})
+	return entries
+
+func _draw_street_people(show_service:bool,scenery_trees:Array=[]):
+	# Preserve the public virtual method used by the cue presenter.
+	var entries:Array=_daybook_street_entries if _daybook_street_entries!=null else _street_people_entries(show_service)
 	entries.sort_custom(func(a,b):return a.position.x+a.position.y<b.position.x+b.position.y)
 	# At a depth tie, trees precede street actors without changing actor/car ties.
 	if scenery_trees.size()>1:
@@ -450,6 +472,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		art_transform(iso(entry.position.x,entry.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		pose["mirror"]=face;pose["view_back"]=bool(facing.back)
 		character_appearance.apply_actor(actor,pose)
+		if is_guest and daybook_player!=null:pose["_daybook_motion_key"]=key
 		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
 		art_transform(Vector2.ZERO)
 	while next_tree<scenery_trees.size():
@@ -525,7 +548,8 @@ func update_motion(delta: float):
 			var register=_presentation_item(int(guest.get("checkout_register_id",-1)))
 			if not register.is_empty():
 				var toward=Vector2(register.x+.5,register.z+.5)-position
-				docking=toward.normalized()*CheckoutArt.payment_inset(toward,int(register.rot),false)
+				docking=toward.normalized()*CheckoutArt.payment_inset(toward,int(register.rot),false,self)
+				if daybook_player!=null:docking=daybook_player.stance("guest",guest.id,position,docking)
 		stance_offsets[key]=(stance_offsets.get(key,docking if bool(guest.get("seated",false)) else Vector2.ZERO) as Vector2).move_toward(docking,delta*1.5)
 		motion.update(key,position+stance_offsets[key],delta)
 		var target=_seat_blend_target(guest)
@@ -539,7 +563,11 @@ func update_motion(delta: float):
 	for i in game.staff_states.size():
 		var key="staff_%s"%i
 		natural[key]=_staff_docking(game.staff_states[i],key)
+		if daybook_player!=null and game.staff_states[i].art_action=="taking_payment":
+			natural[key]=daybook_player.stance("clerk",i,game.staff_states[i].pos,natural[key])
+	if daybook_player!=null and game._daybook!=null and not game._daybook.note.is_empty():game._daybook.offer(game,natural)
 	var shared=_shared_staff_stances(natural,delta)
+	if daybook_player!=null and game._daybook!=null and not game._daybook.note.is_empty():game._daybook.resolve(game,shared,natural)
 	for i in range(game.staff_states.size()):
 		var staff=game.staff_states[i]
 		var key="staff_%s"%i
@@ -589,7 +617,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
-		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
+		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true,self)
 		# Wiping needs actual tabletop contact with the same short arms. Only
 		# this job steps close to the edge; serving keeps its small aisle lean.
 		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=DirectionalCharacter.CleaningPose.table_inset(target-staff.pos)
@@ -1292,6 +1320,7 @@ func _frame_actor(_entity:Dictionary,_pose:Dictionary,_action:String,_moving:boo
 	return false
 
 func _draw():
+	if daybook_player!=null:daybook_player.reset_visible_paint()
 	var playtest_started=Time.get_ticks_usec()
 	ground_occlusion_start=-1;ground_occlusion_end=-1
 	canvas_stream.begin(self,use_command_retention and use_retained_geometry and is_instance_valid(game) and icon_kind=="" and material==null and not use_parent_material and clip_children==CanvasItem.CLIP_CHILDREN_DISABLED)
@@ -1421,7 +1450,9 @@ func _draw():
 		var depth_entry={"depth":ground.x+ground.y,"type":"scenery_tree","entry":{"id":str(ground)},"tree_id":tree.id,"position":ground,"scale":tree.scale,"variant":tree.variant}
 		if tree.occlusion=="street":street_trees.append(depth_entry)
 		else:scenery_trees.append(depth_entry)
-	_draw_street_people(show_service,street_trees)
+	var role_family_admitted:bool=daybook_player!=null
+	var visible_street_people:Array=_street_people_entries(show_service) if role_family_admitted else []
+	if not role_family_admitted:_draw_street_people(show_service,street_trees)
 	# All installed edges share the same local depth-sorted renderer.
 	var entities=[]
 	# Corner foliage shares the ground-depth order of props and people.
@@ -1442,6 +1473,13 @@ func _draw():
 		if not _render_anchor_visible(iso(entry.x+.5+meal_offset.x,entry.z+.5+meal_offset.y)):continue
 		append_furniture_layers(entities,entry,meal_offset)
 	_append_people(entities,show_service)
+	if role_family_admitted:
+		daybook_player.begin_visible_paint(self,entities,visible_street_people)
+		# Same virtual path and painter order: the intervening loops only gathered candidates.
+		_daybook_street_entries=visible_street_people
+		_draw_street_people(show_service,street_trees)
+		_daybook_street_entries=null
+	if daybook_player!=null:daybook_player.queue(self,entities)
 	_paint_rows(entities,show_service,wall_queries)
 	if ground_occlusion_start>=0 and canvas_stream.active and use_native_object_nodes:ground_occlusion_end=canvas_stream.cursor
 	if game.editing and game.build_tools!=null:
@@ -1463,6 +1501,7 @@ func _draw():
 	art_transform(Vector2.ZERO)
 	_finish_native_objects()
 	canvas_stream.finish()
+	if daybook_player!=null:daybook_player.finish_visible_paint(self)
 	character_pick_geometry.drawing(self)
 	_finish_drawing_lookups()
 	playtest_draw_ms=(Time.get_ticks_usec()-playtest_started)/1000.0
@@ -1536,6 +1575,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 	for slot in order:
 		var e:Dictionary=entities[slot]
 		if slots!=null:canvas_stream.cursor=e.order
+		if e.type=="bookkeeping":daybook_player.draw_cell(self,e);continue
 		if e.type=="scenery_tree":
 			_draw_depth_tree(e)
 			continue
@@ -1578,6 +1618,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			var pose=cached[1] if cached!=null else motion.sample(key)
 			if cached!=null:_staff_samples.erase(key)
 			character_appearance.apply_actor(d,pose)
+			if daybook_player!=null:pose["_daybook_motion_key"]=key
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
 			pose["seat_mix"]=seat_mix
@@ -1648,7 +1689,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				elif kind=="sink" and action=="dropping_dishes":
 					var drop=_sink_drop_geometry(d,int(e.index))
 					pose["sink_drop_center"]=(ground+drop.center)*Vector2(face,1)
-				elif kind=="register":surface=CheckoutArt.contact_surface(int(target_item.get("rot",0)),e.type=="staff")
+				elif kind=="register":surface=CheckoutArt.contact_surface(int(target_item.get("rot",0)),e.type=="staff",self)
 				elif kind=="bin":surface=Vector2(0,-25)
 				elif kind=="beverage":
 					surface=_drink_surface_point(int(target_item.get("rot",0)))
@@ -2105,8 +2146,13 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		options.cooking_elapsed=0.0
 		options.cooking_remaining=-1.0
 		options.blend=0.0
+	if daybook_player!=null:daybook_player.mark(staff,id,species,options)
 	var callback = _paint_native_character.bind(p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options)
-	if retain_native_local_object(callback, ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options], _art_transform):
+	# The admitted Daybook body submits in this painter callback, not
+	# a deferred child body callback. Its usual texture region remains in
+	# the existing sorted native world shape path, at the same paint depth.
+	var direct_daybook:bool=daybook_player!=null and options.has("daybook_slot")
+	if not direct_daybook and retain_native_local_object(callback, ["character", p, id, staff, moving, species, away, phase, action, visual_progress, reach, payload, options], _art_transform):
 		var owner=native_object_nodes[canvas_stream.cursor-1]
 		owner.contact_progress=progress if retain_contact_clock else NAN
 		if retain_contact_clock:
@@ -2117,7 +2163,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	if capture_render_contacts and not contact.is_empty():render_contacts.append(contact)
 
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
-	var geometry=directional_character.draw(self,p,species,away,moving,phase,staff,false,options)
+	var geometry=daybook_player.paint(self,options,staff,reach) if daybook_register_admitted and daybook_player!=null and options.has("daybook_slot") and daybook_player.host_is_live() else directional_character.draw(self,p,species,away,moving,phase,staff,false,options)
 	var payment_pose=geometry.get("payment_pose",{})
 	var cooking_pose=geometry.get("cooking_pose",{})
 	var dining_pose=geometry.get("dining_pose",{})

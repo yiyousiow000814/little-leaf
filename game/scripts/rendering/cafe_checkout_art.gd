@@ -26,16 +26,56 @@ static func guest_progress(game,guest:Dictionary)->float:
  for staff in game.staff_states:
   if staff.job_kind=="take_payment" and int(staff.job_guest_id)==int(guest.id) and int(staff.job_token)==int(guest.checkout_token):return clampf(float(staff.job_elapsed)/game.Checkout.PAYMENT_SECONDS,0,1)
  return 0.0
-static func contact_surface(rotation:int,cashier:bool)->Vector2:
+# The immutable source is shared. Each live artist registers its own four directions.
+const RegisterFrames=preload("res://scripts/rendering/asset_frames.gd")
+const REGISTER_FILE="res://assets/furniture/daybook.frames"
+const REGISTER_SHA="963b32b05bb483c93eb71ccb4303c11b1ab99f64ede43ae5eb972122d01ec34d"
+static var _cabinet
+
+static func prepare_register()->bool:
+ if _cabinet!=null:return true
+ if not FileAccess.file_exists(REGISTER_FILE) or FileAccess.get_sha256(REGISTER_FILE)!=REGISTER_SHA:return false
+ var frames=RegisterFrames.new()
+ var bundle=bytes_to_var(FileAccess.get_file_as_bytes(REGISTER_FILE))
+ if not bundle is Dictionary or not frames.load_pack(bundle):return false
+ var source=frames.assets.get("register")
+ if source==null or source.footprint!=Vector2i.ONE or source.directions.size()!=4:return false
+ for facing in source.directions:
+  if not facing.has("idle"):return false
+  var body=facing.idle.sample(0.0)
+  if body.size()!=1 or body[0].slot!="body":return false
+  var marks=body[0].cell.anchors
+  if not marks.has("guest") or not marks.has("clerk"):return false
+ _cabinet=source.directions
+ return true
+
+## Authenticated source for staging. Does not admit a cabinet into any artist.
+static func prepared_daybook_cell(rotation:int):
+ if rotation<0 or rotation>=4 or not prepare_register():return null
+ return _cabinet[rotation].idle.frames[0][0].cell
+
+static func install_register(artist:Node2D):
+ if not artist.daybook_register_admitted or artist.installed_idle_layers.has("register"):return
+ if prepare_register():artist.installed_idle_layers["register"]=_cabinet
+
+static func daybook_cell(artist,rotation:int):
+ if not is_instance_valid(artist) or not "installed_idle_layers" in artist:return null
+ var cells=artist.installed_idle_layers.get("register")
+ if cells==null:return null
+ return cells[posmod(rotation,4)].idle.frames[0][0].cell
+
+static func contact_surface(rotation:int,cashier:bool,artist=null)->Vector2:
+ var cell=daybook_cell(artist,rotation)
+ if cell!=null:return cell.anchors.clerk if cashier else cell.anchors.guest
  var q=Vector2(0,-.48 if cashier else .51).rotated(posmod(rotation,4)*PI/2)
  return Vector2((q.x-q.y)*34,(q.x+q.y)*17-height(30.0 if cashier else 31.2))
-static func payment_inset(heading:Vector2,rotation:int,cashier:bool)->float:
+static func payment_inset(heading:Vector2,rotation:int,cashier:bool,artist=null)->float:
  # Solve short-arm contact by approaching the near counter edge, never by
  # stretching a limb. The pad remains inside the full-cell top. Choose
  # the outward quadratic root, and verify the actual shoe polygon in QA.
  var d=heading.normalized();var mirror=-1.0 if d.x-d.y<0 else 1.0;var back=d.x+d.y<0
  var axis=Vector2((d.x-d.y)*39*mirror,(d.x+d.y)*19.5)
- var surface=contact_surface(rotation,cashier);surface.x*=mirror
+ var surface=contact_surface(rotation,cashier,artist);surface.x*=mirror
  var near=Vector2(7,-24) if back else Vector2(-7,-24)
  var far=Vector2(-6,-26.5) if back else Vector2(6,-26.5)
  var best=.43
@@ -58,10 +98,17 @@ static func payment_pose(near:Vector2,far:Vector2,reach:Vector2,progress:float,c
  return {"use_near":use_near,"hand":hand,"contact":progress>=.32 and progress<=.78,"target":reach,"length":10.5}
 static func hand_prop(artist,hand:Vector2,progress:float,cashier:bool):
  if cashier or progress<.12 or progress>.88:return
+ # A refused live pose cannot mix old paper with the signed cabinet family.
+ if daybook_cell(artist,0)!=null:return
  var corners=[hand+Vector2(-2.5,-1.5),hand+Vector2(2.5,-1.5),hand+Vector2(2.5,1.5),hand+Vector2(-2.5,1.5)]
  artist.rounded_poly(corners,.6,"e5c889")
  artist.line(hand+Vector2(-1.8,-.4),hand+Vector2(1.8,-.4),"889e82",.65)
 static func draw_register(f,artist:Node2D,p:Vector2,rotation:int,id:int):
+ var cell=daybook_cell(artist,rotation)
+ if cell!=null and artist.has_method("art_draw_texture_rect_region"):
+  var rect=Rect2(p+cell.bounds.position,cell.bounds.size)
+  artist.art_draw_texture_rect_region(cell.texture,rect,cell.region,Color(1,1,1,artist.opacity))
+  return true
  f.a=artist;f.origin=p;f.turn=posmod(rotation,4);f.checkout_height=true
  # Checkout uses a plain customer-facing panel, not the generic storage
  # cabinet's doors/handles. Keep its palette and terminal orientation;
@@ -107,6 +154,7 @@ static func draw_register(f,artist:Node2D,p:Vector2,rotation:int,id:int):
  return true
 
 static func register_visual_state(artist:Node2D,id:int)->Dictionary:
+ if daybook_cell(artist,0)!=null:return {"daybook":true}
  var recent=false;var paying=false
  if "game" in artist and is_instance_valid(artist.game):
   var game=artist.game
