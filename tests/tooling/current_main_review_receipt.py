@@ -143,6 +143,17 @@
 # Merged native SHA-256:
 # c9eb151ee43de207d4a61ca6da74c28a0f1c70181e133088e50a76772fd17a23.
 # Preflight rejected the prior pin. No historical, visual or browser claim.
-CURRENT_MAIN_SHA256 = "d33e6ee455ae00a8c0161171e16cdf356e1466a680834175767b19aa403907d1"
-ENGINE_TESTED_COMMIT = "555b68b8111f189b26c9f35e7b9d9c35a0c9f0e8"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49536781107"
+# CURRENT_MAIN_SHA256 = "d33e6ee455ae00a8c0161171e16cdf356e1466a680834175767b19aa403907d1"
+# ENGINE_TESTED_COMMIT = "555b68b8111f189b26c9f35e7b9d9c35a0c9f0e8"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49536781107"
+
+# PR #638: a guest seated at a dirty table waits for the existing cleanup.
+# All nine hosted native shard archives verified against their published
+# digests, attempt 1. The tested synthetic merge and b135d8ab share tree
+# a049f89f34b7d869f438464bc25933c80e855b2d. Godot 4.6.3 headless:
+# 164 processes and 50,092,502 checks; Mail claim/render/UI 17/75/149,
+# Storage/UI 1,076/1,642, and outside queue 302. Preflight independently
+# rejected the previous Main pin. No frozen, visual or browser claim.
+CURRENT_MAIN_SHA256 = "84d44c5bb35f2a286b6489da2c2ae8f3f22cb4855d612538f0e8e35acc619093"
+ENGINE_TESTED_COMMIT = "3819d6775aee211321c1f06200029234e4fcdfd3"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49807078509"

@@ -984,7 +984,7 @@ func _passage_review(game, output: String, revision: String) -> bool:
 			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
 		return false
 	# The fresh cafe has one public opening and one complete dining set.
-	# Let the live queue settle there, then store the obstruction.
+	# Capture an actual walking obstruction, then a different reachable arrival.
 	var plant := int(model._next_item_id)
 	model.begin_decoration_session()
 	if not model.place("plant", 0, 5, 0, game.interaction._staff_positions()):
@@ -995,32 +995,48 @@ func _passage_review(game, output: String, revision: String) -> bool:
 	var visitor: Dictionary
 	var stages := ["approach", "blocked", "cleared"]
 	var dt := 1.0 / 16
-	for tick in 1280:
+	var blocked_position := Vector2.INF
+	var rejected_id := -1
+	for tick in 1850:
 		game._process(dt)
-		if visitor.is_empty() and not model.outside_queue.is_empty():
-			visitor = model.outside_queue.front()
-		if visitor.is_empty() or visitor.x < -2.5:
-			continue
-		art._process(dt)
 		var owner = model.blocked_queue_head()
-		if frames.is_empty() and visitor.waiting:
-			return false
-		if frames.size() == 1 and owner == null:
-			continue
 		var index := frames.size()
-		if index == 1 and (not is_same(owner, visitor) or not model.customers.is_empty()):
-			return false
-		if index == 2 and (model.customers.size() != 1 or int(model.customers.front().id) != int(visitor.id)):
-			return false
-		if index != 1 and owner != null:
-			return false
-		var actor: Dictionary = model.customers.front() if index == 2 else visitor
+		var actor: Dictionary = {}
+		if index == 0:
+			if owner != null:
+				return false
+			for approaching in model.outside_queue:
+				if approaching.phase == model.OutsideQueue.APPROACH and absf(float(approaching.z)-model.OutsideQueue.STOREFRONT_Z) <= 1.5:
+					visitor = approaching;break
+			if visitor.is_empty():
+				continue
+			actor = visitor
+		elif index == 1:
+			if owner == null:
+				continue
+			if not is_same(owner, visitor) or not model.customers.is_empty() or visitor.waiting or visitor.phase != model.OutsideQueue.PASSING:
+				return false
+			actor = visitor
+			rejected_id = int(visitor.id)
+			blocked_position = Vector2(visitor.x,visitor.z)
+		else:
+			if model.customers.is_empty():
+				continue
+			if owner != null or model.customers.size()!=1 or model.customers.any(func(guest):return int(guest.id)==rejected_id):
+				return false
+			if Vector2(visitor.x,visitor.z).distance_to(blocked_position)<=0.0 or visitor.waiting:
+				return false
+			actor = model.customers.front()
+			if int(actor.id)==rejected_id or actor.phase!="arriving":
+				return false
+		art._process(dt)
 		var stage: String = stages[index]
 		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
 		if frame.is_empty() or not is_equal_approx(art.zoom, 1.0):
 			return false
 		frame.merge({"stage": stage, "tick": tick, "visitor": actor.id, "state": actor.phase,
 			"blocked": -1 if owner == null else owner.id, "queue": model.outside_queue.size(),
+			"rejected_visitor": rejected_id, "waiting": actor.waiting,
 			"entrances": model.boundary_entries().size(), "position": [actor.x, actor.z],
 			"anchor_px": _pair(art.iso(actor.x, actor.z))})
 		frames.append(frame)

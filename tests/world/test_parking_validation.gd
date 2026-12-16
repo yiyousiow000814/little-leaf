@@ -11,9 +11,9 @@ func _initialize():
   m.tick(.1)
   for v in m.parking_visits:
    if not samples.has(v.phase):samples[v.phase]={"raw":C.new().encode({"format":P.FORMAT,"owned":m.parking_owned,"paid_cost":m.parking_paid_cost,"visits":m.parking_visits}),"customers":m.customers.duplicate(true),"queue":m.outside_queue.duplicate(true),"next_id":m._next_customer_id,"open":m.operating_open,"id":v.id}
-  if samples.size()==6:break
+  if samples.size()==5:break
  checks+=1
- if samples.size()!=6:failures.append("Did not capture all six real parking phases")
+ if samples.size()!=5 or samples.has("queued"):failures.append("Did not capture all five moving and dining parking phases")
  for phase in samples:
   var sample=samples[phase]
   for key in ["id","bay","slot","phase","cancelled","car_position","car_heading","car_route","car_index","walk_origin","walk_position","walk_heading","walk_route","walk_index"]:

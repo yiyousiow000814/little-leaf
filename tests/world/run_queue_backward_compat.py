@@ -1,5 +1,5 @@
 import sys
-"""Verify a candidate queue save with the exact v0.1.9 reader, headlessly.
+"""Verify a candidate sidewalk save with the last queue-aware Main reader.
 
 Uses fresh archived baseline/current source copies and disposable profiles only.
 Set GODOT_BIN to Godot 4.6.3; run with --output a new evidence directory.
@@ -17,7 +17,8 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from build.project_layout import stage_project
-BASE = "11c1f8d904b0c4c9a2565cbd557d1552b4ba9401"
+
+BASE = "2ad203431e02f7fa754e378a088d42f1183cc416"
 
 
 def main():
@@ -28,16 +29,17 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     archive = output / "baseline.tar"
     git = ["git", "-c", f"safe.directory={ROOT.as_posix()}", "-C", str(ROOT)]
-    subprocess.run([*git, "archive", BASE, "-o", str(archive)], check=True)
-    baseline = output / "baseline-project"
-    baseline.mkdir()
+    subprocess.run([*git, "archive", "-o", str(archive), BASE, "game"], check=True)
     with tarfile.open(archive) as source:
-        source.extractall(baseline, filter="data")
+        source.extractall(output / "baseline-project", filter="data")
+    baseline = output / "baseline-project" / "game"
+    archive.unlink()
     candidate = output / "candidate-project"
     stage_project(ROOT, candidate, tests=True, ignore=shutil.ignore_patterns(
         ".git", ".godot", "qa-project", "__pycache__", "evidence", "*.log"))
-    shutil.copy2(ROOT / "tests/fixtures/queue_backward_fixture.gd", baseline / "tests/queue_backward_fixture.gd")
-    shutil.copy2(candidate / "tests/fixtures/queue_backward_fixture.gd", candidate / "tests/queue_backward_fixture.gd")
+    (baseline / "tests").mkdir()
+    for project in (baseline, candidate):
+        shutil.copy2(ROOT / "tests/fixtures/queue_backward_fixture.gd", project / "tests/queue_backward_fixture.gd")
     report = {"baseline_commit": BASE, "candidate_commit": subprocess.check_output(
         [*git, "rev-parse", "HEAD"], text=True).strip(), "headless_only": True,
         "player_save_used": False, "runs": []}
@@ -83,16 +85,27 @@ def main():
     run("candidate-read-baseline", candidate, "candidate-read-baseline", downgraded, restored)
     a, b, c = [json.loads(path.read_text(encoding="utf-8")) for path in [original, downgraded, restored]]
     fields = ["coins", "total_earned", "served", "total_cleaned", "dining_sets", "items", "next_item_id",
-              "runtime", "operating_open", "owned_parcels", "duty_counts", "wages_due", "payroll_elapsed"]
-    assert len(a["outside_queue"]["visitors"]) == 6
-    assert "outside_queue" not in b
-    assert c["outside_queue"]["visitors"] == []
+              "runtime", "operating_open", "owned_parcels", "duty_counts", "wages_due", "payroll_elapsed", "parking"]
+    a_queue, b_queue, c_queue = [payload["outside_queue"] for payload in (a, b, c)]
+    original_rows, old_rows = a_queue["visitors"], b_queue["visitors"]
+    assert len(original_rows) == len(old_rows) == 2
+    assert a_queue["sidewalk"] == {
+        str(int(original_rows[0]["id"])): ["outside_passing", 1],
+        str(int(original_rows[1]["id"])): ["outside_approach", 0],
+    }
+    assert "sidewalk" not in b_queue
+    assert b_queue == c_queue
+    for original_row, old_row in zip(original_rows, old_rows):
+        assert old_row["id"] == original_row["id"]
+        assert old_row["origin_z"] == original_row["origin_z"]
+        assert old_row["phase"] == "outside_return"
+        assert (old_row["z"] - original_row["z"]) * old_row["origin_z"] > 0
     for field in fields:
         assert a[field] == b[field] == c[field], f"Changed preserved field: {field}"
     report.update(status="passed", checked_fields=fields, original_sha256=digest,
-                  original_bytes_preserved=True, outside_visitors_before=6,
-                  outside_visitors_after_baseline_resave=0,
-                  limitation="v0.1.9 accepts schema 15, ignores optional outside_queue, and loses the six outside visitors when resaving; the shared next customer ID remains advanced.")
+                  original_bytes_preserved=True, outside_visitors_before=2,
+                  outside_visitors_after_baseline_resave=2,
+                  limitation="The older reader walks both visitors to their street exits. Its writer drops the optional sidewalk metadata, so the approach does not regain admission eligibility after a downgrade.")
     (output / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 
