@@ -207,7 +207,23 @@ func _restore_room():
 		get_viewport().canvas_transform = saved_canvas
 		framing_room = false
 
+# Behind a fully opaque street, keep service and animation clocks running,
+# but skip submitting the hidden restaurant. Resume ahead of the first gap.
+var hid_world := false
+
+func _occlude_world(covered: bool):
+	if covered:
+		if not hid_world and game.illustration.visible:
+			hid_world = true
+			game.illustration.hide()
+	elif hid_world:
+		hid_world = false
+		if is_instance_valid(game) and is_instance_valid(game.illustration):
+			game.illustration.show()
+			game.illustration.queue_redraw()
+
 func _exit_tree():
+	_occlude_world(false)
 	_restore_room()
 
 func _frame_room():
@@ -230,6 +246,7 @@ func _frame_room():
 	viewport.canvas_transform = Transform2D(0,Vector2.ONE*magnification,0,offset)*saved_canvas
 
 func _present():
+	_occlude_world(storefront != null and not reduced_motion and elapsed >= 1.25 and elapsed < 5.12)
 	_frame_room()
 	layout_content(get_viewport().get_visible_rect().size)
 	# Keep the toolbar out of the narrow opening between the door panels.
@@ -382,6 +399,7 @@ func finish():
 		finish_after_preparation = true
 		return
 	active = false
+	_occlude_world(false)
 	_restore_room()
 	_sync_web_loading(0.0)
 	descent = 1.0
