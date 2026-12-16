@@ -239,8 +239,48 @@ CUE_DIRTY_BLOBS = CUE_BLOBS | {
 }
 
 
+CUE_SMOOTH_ART = {
+    CUE_PRESENTER: "67e263894ee57f6edf1b7441df010d90fa6886ef",
+    CUE_DIRECTORY + "passage_blocked.svg": "5fc5ea01a670509b51240aaf5d57a2caa1812a93",
+    CUE_DIRECTORY + "meal_delay_notice.svg": "d29552f292cc615e38fb762b03e087b45f53ed83",
+    CUE_DIRECTORY + "meal_abandoned.svg": "35df0eb2c1256a7edaa1cc7d9880b4e2912b72c9",
+    CUE_DIRECTORY + "dirty_table.svg": "b728ab576bf45e8921b2e1a688e604b6fb951363",
+    CUE_DIRECTORY + "dirty_table_wait.svg": "cab703bc63fab3c3713cac3aec8efb4278f7bbdf",
+ }
+CUE_SMOOTH_BLOBS = CUE_DIRTY_BLOBS | CUE_SMOOTH_ART
+CUE_SMOOTH_REVISION = "blob:" + CUE_SMOOTH_ART[CUE_PRESENTER]
+
+
+CUE_PREFILTERED_BLOBS = {
+    CUE_DIRECTORY + "prefiltered/passage_blocked.res": "d0b23e1296eb82efbb389aa3bb2dd35b1aab2b0a",
+    CUE_DIRECTORY + "prefiltered/meal_delay_notice.res": "ba6fd0a1fb1524eac3818d224b9dccbc08c4b3d0",
+    CUE_DIRECTORY + "prefiltered/meal_abandoned.res": "12b998b269414e6539bb261305baafc8d39ead85",
+    CUE_DIRECTORY + "prefiltered/dirty_table.res": "d466d31ccbd611238a9a0d93e5e5d7f098c46489",
+    CUE_DIRECTORY + "prefiltered/dirty_table_wait.res": "d0cb54f7cfe9a76a5d6430eff8be155a3deeebf0",
+}
+CUE_PREFILTERED_PRESENTER = "05cbe7f200bcf8d21c6bbeb484a14dc109e9a522"
+CUE_PREFILTERED_COHORT = CUE_SMOOTH_BLOBS | CUE_PREFILTERED_BLOBS | {CUE_PRESENTER: CUE_PREFILTERED_PRESENTER}
+CUE_PREFILTERED_REVISION = "blob:" + CUE_PREFILTERED_PRESENTER
+
+
 def cue_sources(root: Path):
-    """Select the historical or sibling cohort, never ignore partial new inputs."""
+    """Select an exact historical or current cue cohort, rejecting mixtures."""
+    # One positively identified smooth file is enough to demand every sibling.
+    # Unknown edits still fail against an exact legacy/dirty cohort.
+    if any((root / path).is_file() for path in CUE_PREFILTERED_BLOBS):
+        return CUE_PREFILTERED_COHORT
+    try:
+        presenter = (root / CUE_PRESENTER).read_bytes()
+    except OSError:
+        presenter = b""
+    if _blob_id(presenter) == CUE_PREFILTERED_PRESENTER:
+        return CUE_PREFILTERED_COHORT
+    for path, expected in CUE_SMOOTH_ART.items():
+        try:
+            if _blob_id((root / path).read_bytes()) == expected:
+                return CUE_SMOOTH_BLOBS
+        except OSError:
+            continue
     if any((root / path).is_file() for path in CUE_DIRTY_BLOBS.keys() - CUE_BLOBS.keys()):
         return CUE_DIRTY_BLOBS
     try:
@@ -258,7 +298,9 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     reviewed = REVIEWED_BLOBS | extended
     cue_blobs = cue_sources(root)
     cues = any((root / path).is_file() for path in cue_blobs)
-    dirty_verified = cues and cue_blobs is CUE_DIRTY_BLOBS
+    cue_verified = cues
+    prefiltered = cue_blobs is CUE_PREFILTERED_COHORT
+    dirty_present = prefiltered or cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
     if cues:
         reviewed.update(cue_blobs)
     records = {}
@@ -280,15 +322,16 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     for path, expected in reviewed.items():
         try:
             raw = (root / path).read_bytes()
-            texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
+            if path not in CUE_PREFILTERED_BLOBS:
+                texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
         except (OSError, UnicodeError):
             issues.append(f"{path}: reviewed procedural source is missing or unreadable")
             if path in cue_blobs:
-                dirty_verified = False
+                cue_verified = False
             continue
         if _blob_id(raw) != expected:
             if path in cue_blobs:
-                dirty_verified = False
+                cue_verified = False
             issues.append(f"{path}: producer changed since inventory review, new or removed assets may be unaccounted for")
 
     if tracked_paths is not None:
@@ -314,7 +357,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             tracked_paths.discard(DINING_HIT)
         if cues:
             for path in sorted(cue_blobs.keys() - tracked_paths):
-                dirty_verified = False
+                cue_verified = False
                 issues.append(f"{path}: reviewed guest cue is not tracked")
         fingerprint = CUE_PATH_FINGERPRINT if cues else REVIEWED_PATH_FINGERPRINT
         if _path_fingerprint(tracked_paths) != fingerprint:
@@ -331,11 +374,14 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             else:
                 issues.append(f"{path}::{symbol}: procedure for {category}:{identity} changed or is missing")
 
-    _add_variants(texts, issues, register, dirty_verified=dirty_verified)
+    _add_variants(texts, issues, register, dirty_verified=cue_verified and dirty_present,
+                  cue_verified=cue_verified, smooth_cues=cue_blobs is CUE_SMOOTH_BLOBS,
+                  prefiltered_cues=prefiltered)
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
-def _add_variants(texts, issues, register, *, dirty_verified=False):
+def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified=False,
+                  smooth_cues=False, prefiltered_cues=False):
     if CUE_PRESENTER in texts:
         source = texts[CUE_PRESENTER]
         painter = _procedure(source, "bubble")
@@ -349,12 +395,18 @@ def _add_variants(texts, issues, register, *, dirty_verified=False):
                 issues.append(f"{CUE_PRESENTER}: missing blocked guest binding")
                 continue
             texture = CUE_DIRECTORY + cue + ".svg"
-            binding = f'"{cue}": preload("res://assets/ui/guest_cues/{cue}.svg")'
+            asset_path = f"prefiltered/{cue}.res" if prefiltered_cues else f"{cue}.svg"
+            binding = f'"{cue}": preload("res://assets/ui/guest_cues/{asset_path}")'
             if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:
                 issues.append(f"{CUE_PRESENTER}: missing world bubble for {cue}")
                 continue
-            revision = CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION
-            register("effect", cue, CUE_PRESENTER, "bubble", texture=texture, reviewed_revision=revision)
+            if not cue_verified:
+                continue
+            revision = (CUE_PREFILTERED_REVISION if prefiltered_cues else
+                        CUE_SMOOTH_REVISION if smooth_cues else
+                        CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION)
+            sampled = {"runtime_texture": CUE_DIRECTORY + asset_path} if prefiltered_cues else {}
+            register("effect", cue, CUE_PRESENTER, "bubble", texture=texture, reviewed_revision=revision, **sampled)
 
     if GREENERY in texts:
         producer = _procedure(texts[GREENERY], "_init")
