@@ -1,6 +1,5 @@
 extends RefCounted
-## Opt-in replacement for the static background only. The owner installs this
-## on one artist, never globally. The original cache owns all fallback frames.
+## Static terrain belongs to one café. Uncovered views retain procedural geometry.
 const Original = preload("res://scripts/rendering/cafe_background_cache.gd")
 
 const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
@@ -15,6 +14,14 @@ var extent: Rect2
 var axes: Vector2
 var parking: bool
 var shown := false
+# Expose the same cache state for tiled and procedurally expanded views.
+var used: bool:
+	get:return shown or (original != null and original.used)
+var rebuilds: int:
+	get:return attachments + (original.rebuilds if original != null else 0)
+var attachments := 0
+var source_path: String
+var source_hash: String
 var presented := 0
 var rejected := 0
 var size := Vector2.ZERO
@@ -40,6 +47,8 @@ static func select(artist, enabled: bool, path: String, digest: String, tile: Ve
 	var candidate = new()
 	if not candidate._prepare(artist, data, tile):
 		return existing
+	candidate.source_path = path
+	candidate.source_hash = digest
 	candidate.original = existing
 	existing.hide()
 	return candidate
@@ -101,6 +110,7 @@ func _prepare(artist, data, tile: Vector2) -> bool:
 	artist.add_child(chunks)
 	artist.move_child(chunks,0)
 	canvas = chunks.get_canvas_item()
+	attachments += 1
 	for row in tiles:
 		var region: Rect2 = row[1][1]
 		var sprite := RegionSprite.new()
@@ -122,6 +132,13 @@ func _item(artist, index: int) -> RID:
 
 
 func update(artist, landed_origin = null, presentation_offset = Vector2.ZERO) -> bool:
+	# _exit_tree releases both the canvas and decoded pages. The same
+	# artist can re-enter without a second _ready call.
+	if not canvas.is_valid() and artist.get_instance_id() == owner_id and artist._parking_owned() == parking:
+		if FileAccess.get_sha256(source_path) == source_hash:
+			var file := FileAccess.open(source_path, FileAccess.READ)
+			if file and not _prepare(artist, file.get_var(false), axes):
+				pages.clear()
 	var scale: float = artist.tile.x / axes.x
 	var transform := Transform2D(0, Vector2.ONE * scale, 0, artist.origin + presentation_offset)
 	var view: Rect2 = artist.get_viewport_rect()
@@ -172,6 +189,8 @@ func release():
 		RenderingServer.free_rid(screen_canvas)
 		canvas = RID()
 		screen_canvas = RID()
+	chunks = null
+	size = Vector2.ZERO
 	pages.clear()
 	if original:
 		original.release()

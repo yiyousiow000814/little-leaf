@@ -9,6 +9,12 @@ import shutil
 _RESERVED_GAME_ROOTS = ('.github', 'docs', 'platform', 'tests', 'tools', 'web')
 
 
+PRODUCTION_FILES = frozenset({
+    "project.godot", "main.tscn", "export_presets.cfg",
+    "cafe_planes.bin", "steam.bin", "terrain.bin", "traffic.bin",
+})
+
+
 def game_root(repository):
     repository = Path(repository)
     return repository / 'game' if (repository / 'game/project.godot').is_file() else repository
@@ -29,8 +35,7 @@ def source_path(repository, resource):
     if game_root(repository) != repository:
         if path.parts[0] in {'web', 'firebase'}:
             return repository / 'platform' / resource
-        if path.parts[0] in {'scripts', 'assets', 'data', 'shaders'} or resource in {
-                'project.godot', 'main.tscn', 'export_presets.cfg'}:
+        if path.parts[0] in {'scripts', 'assets', 'data', 'shaders'} or resource in PRODUCTION_FILES:
             return repository / 'game' / resource
     return repository / resource
 

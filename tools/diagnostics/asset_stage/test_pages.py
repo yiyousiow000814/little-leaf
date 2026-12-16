@@ -1,4 +1,4 @@
-"""Exercise exporter shelf packing, region sampling and page retirement outside the game."""
+"""Exercise exporter shelf packing, region sampling and shared alpha masks outside the game."""
 import argparse
 import os
 from pathlib import Path
@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 CHECK = """extends SceneTree
-const Cafe = preload("res://scripts/rendering/asset_cafe.gd")
+const Frames = preload("res://scripts/rendering/asset_frames.gd")
 const Packer = preload("res://sprite_pages.gd")
 
 func _initialize():
@@ -23,30 +23,35 @@ func run():
             "scale":18.0, "png":im.save_png_to_buffer()}
     assert(Packer.pack_layers(bundle))
     assert(bundle.sprite_pages.size()==4)
-    var cafe = Cafe.new()
-    cafe.sprite_bytes = bundle.sprites
-    cafe.sprite_pages = bundle.sprite_pages
-    var first = cafe._sprite("0")
-    var second = weakref(cafe._sprite("1")[0].atlas)
-    assert(cafe._sprite("0")[0] == first[0])
-    for i in range(2,108):
-        var row = cafe._sprite(str(i))
-        assert(row[1].position == -Vector2(3,4)/18.0)
-        assert(row[2] == first[2] and row[0].filter_clip)
-        var crop = row[0].get_image()
-        assert(crop.get_size()==bundle.sprites[str(i)].size)
+    var pages = []
+    for png in bundle.sprite_pages:
+        pages.append({"png":png, "cells":{}})
+    for key in bundle.sprites:
+        var item = bundle.sprites[key]
+        pages[item.page].cells["rig/"+key] = {"region":item.region,"pivot":item.pivot,"pixels_per_unit":item.scale}
+    var frames = Frames.new()
+    assert(frames.load_pack({"format":1,"pages":pages,"assets":[]},true))
+    var textures = {}
+    for i in 108:
+        var item = bundle.sprites[str(i)]
+        var cell = frames.cells["rig/"+str(i)]
+        if not textures.has(item.page):
+            textures[item.page] = [cell.texture,cell.texture.get_image()]
+        assert(cell.texture == textures[item.page][0])
+        assert(cell.bounds.position == -Vector2(3,4)/18.0)
+        var image = textures[item.page][1]
+        var crop = image.get_region(Rect2i(cell.region))
+        assert(crop.get_size()==item.size)
         assert(crop.get_pixel(2,2).r8==i and crop.get_pixel(1,1).a8==0)
-        var start = Vector2i(row[0].region.position)
-        assert(row[0].atlas.get_image().get_pixelv(start-Vector2i(2,2))==Color(0,0,0,0))
-    assert(cafe.warm_pages.size()==2)
-    assert(second.get_ref()==null)
-    assert(cafe._sprite("0")[0].atlas == first[0].atlas)
-    var picker = Cafe.SpritePicker.new()
-    assert(picker._texture_alpha(first[0],Vector2(3,3),{})>0.69)
-    assert(picker._texture_alpha(first[0],Vector2.ZERO,{})==0.0)
-    assert(cafe._sprite("1")[0].get_image().get_pixel(2,2).r8==1)
-    assert(cafe._sprite("unknown").is_empty())
-    cafe.free()
+        var start = Vector2i(cell.region.position)
+        assert(image.get_pixelv(start-Vector2i(2,2))==Color(0,0,0,0))
+        assert(cell.sample_alpha(cell.bounds.position+Vector2(3,3)/18.0)>0.69)
+        assert(cell.sample_alpha(cell.bounds.position)==0.0)
+    assert(textures.size()==4 and frames.cells.size()==108)
+    var page = weakref(frames.cells["rig/0"].texture)
+    textures.clear()
+    frames = null
+    assert(page.get_ref()==null)
     print("PAGE CHECK PASS")
     quit()
 """

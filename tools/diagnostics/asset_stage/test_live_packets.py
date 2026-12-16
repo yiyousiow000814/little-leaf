@@ -19,7 +19,7 @@ from run_integration_candidate import EXCLUDE, stage_project
 PROBE = """
  var art = game.illustration
  var enabled = OS.get_environment("EXPECT_PACKETS") == "1"
- check(art.get_script().resource_path.ends_with("/asset_cafe.gd")==enabled,"renderer")
+ check(art.get_script().resource_path.ends_with("/asset_cafe.gd") and art.packets_enabled==enabled,"renderer")
  if enabled:check(art.bundled and art.packets_enabled and art.compiled and art.ribbons,"configuration")
  var limits = art.camera_zoom_limits()
  var geometry = preload("res://scripts/rendering/cafe_floor_geometry.gd")
@@ -135,8 +135,8 @@ def run(output, assets, engine):
         enabled = mode == "packets"
         if enabled:
             (project / "override.cfg").write_text(
-                f'[little_leaf]\nrender/planes_sha256="{WALL_PACK}"\nrender/live_cast=true\n'
-                'render/persistent=true\nrender/compiled=true\nrender/packets=true\nrender/bundled=true\n')
+                '[little_leaf]\nrender/live_cast=true\n'
+                'render/compiled=true\nrender/packets=true\nrender/bundled=true\n')
         for script, label in [(test, "MANUAL_GROUND_CLEANUP_RESULT"), ("probe.gd", "GROUND_FRAMES")]:
             args = ["--resolution", "1360x880", "--audio-driver", "Dummy", "--fixed-fps", "60",
                     "--disable-vsync", "--script", "res://" + script, "--", "--visual-qa",

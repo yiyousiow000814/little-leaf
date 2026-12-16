@@ -177,6 +177,15 @@
 # SHA-256 fd7a85e482a27a02cf7e13ab85ae26947304a8042689af8de219f1e690993b53.
 # Web export/browser jobs were skipped behind separate atlas preflight.
 # This does not replace frozen captures, canonical atlas or browser evidence.
-CURRENT_MAIN_SHA256 = "f738da7fe264fc7ba653cbc656a04355aef040c753caf33693255f40e4e04500"
-ENGINE_TESTED_COMMIT = "910af59f1415c885330156e1f6fcb134455bcf67"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49843139499"
+# CURRENT_MAIN_SHA256 = "f738da7fe264fc7ba653cbc656a04355aef040c753caf33693255f40e4e04500"
+# ENGINE_TESTED_COMMIT = "910af59f1415c885330156e1f6fcb134455bcf67"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49843139499"
+
+# #647 on #645. Godot 4.6.3 Linux headless verified these exact Main bytes.
+# Mail claim/render/UI 17/75/149, storage/UI 1078/1642, atlas 34,
+# stove reservation/UI/pause 78/113/22 and pickup allocation 136.
+# Local summary SHA256 45f82c07dab364d87407aceb87ff92a927ca746868e2888e42496a0a64a0f926.
+# Hosted run independently verified native character anchors and visibility.
+CURRENT_MAIN_SHA256 = "8c74e05cd05c31e97221c4b0af3162162b3c7d1d4837badf12d0e18799737b56"
+ENGINE_TESTED_COMMIT = "c28cff21227f6ac71c466d49e32e5c73833efa26"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49855258382"

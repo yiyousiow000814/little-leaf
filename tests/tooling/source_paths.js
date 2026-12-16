@@ -1,11 +1,15 @@
 /* Repository filesystem paths; resource/retained artifact labels stay unchanged. */
 const fs = require('node:fs');
 const path = require('node:path');
+const productionFiles = Object.freeze([
+  'project.godot', 'main.tscn', 'export_presets.cfg',
+  'cafe_planes.bin', 'steam.bin', 'terrain.bin', 'traffic.bin',
+]);
 function sourcePath(root, name) {
   if (path.isAbsolute(name) || name.includes('\\') || name.split('/').includes('..')) throw new Error('Unsafe source path');
   if (fs.existsSync(path.join(root, 'game/project.godot'))) {
     if (/^(web|firebase)\//.test(name)) return path.join(root, 'platform', name);
-    if (/^(scripts|assets|data|shaders)\//.test(name) || ['project.godot', 'main.tscn', 'export_presets.cfg'].includes(name)) return path.join(root, 'game', name);
+    if (/^(scripts|assets|data|shaders)\//.test(name) || productionFiles.includes(name)) return path.join(root, 'game', name);
   }
   return path.join(root, name);
 }
@@ -19,4 +23,4 @@ function sourceVersion(root, commit) {
     ['-X', 'utf8', path.join(__dirname, '../../tools/release/release_metadata.py'), '--root', root, '--source-commit', commit],
     {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}).trim();
 }
-module.exports = {sourcePath, resourceName, sourceVersion};
+module.exports = {sourcePath, resourceName, sourceVersion, productionFiles};

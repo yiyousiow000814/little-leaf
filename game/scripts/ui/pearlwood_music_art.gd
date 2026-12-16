@@ -71,7 +71,8 @@ const BUD_ANGLES: Array[float] = [-15.0,-28.0,36.0]
 var reveal: float = 0.0:
 	set(value):
 		var next_reveal := clampf(value, 0.0, 1.0)
-		if is_equal_approx(reveal, next_reveal):
+		# Visibility depends on exact zero, including the final tween step.
+		if reveal == next_reveal:
 			return
 		reveal = next_reveal
 		if is_instance_valid(_canvas):
