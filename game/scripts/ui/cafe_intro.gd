@@ -178,52 +178,64 @@ func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
 	var drift = sin(cloud_time * .42 * speed) * 26.0
 	return spot * view + Vector2(drift,-descent * view.y * speed)
 
-# A short, non-interactive skyline between the cloud deck and the live street.
-# All contours leave with the sky. Nothing here creates a customer or a tile.
+# A shallow skyline slides past the camera. An opaque upper sky and a
+# feathered lower edge keep the distant roofs off the playable street.
+func _slope(u:float) -> float:
+	return -.055*cos(6.6*u-1.1) + .024*sin(11*u)
+
 func _draw_horizon(view: Vector2):
-	if reduced_motion or elapsed < 1.3 or elapsed >= 4.65:return
-	var t = smoothstep(1.3,4.9,elapsed)
-	var alpha = smoothstep(1.3,2.55,elapsed) * (1.0-smoothstep(3.0,4.65,elapsed))
+	if elapsed < 1.25 or reduced_motion:
+		cover.draw_rect(Rect2(Vector2.ZERO,view),Color(.80,.89,.91,sky_alpha))
+		return
+	var t = smoothstep(1.25,5.35,elapsed)
+	var alpha = smoothstep(1.25,2.38,elapsed) * (1.0-smoothstep(3.55,4.55,elapsed))
 	var unit = minf(view.x / 1000.0,view.y / 620.0)
-	var horizon = view.y * (.99 - .83*t)
-	var sun = Vector2(view.x*.73,horizon-76*unit)
-	for radius in [115,84,58,39]:
-		cover.draw_circle(sun,radius*unit,Color(1,.96,.76,alpha*(.68 if radius==39 else .12)))
-	# Two ridgelines slide at different rates. Keep the lower edge translucent
-	# so the moving street below is visible through the atmospheric haze.
-	for layer in 2:
+	var horizon = view.y * (.94-1.65*t)
+	var street = horizon + view.y*(.285-.37*t)
+	var edge = street + view.y*.10
+	var sky = Color(.80,.89,.91)
+	if edge>0:cover.draw_rect(Rect2(0,0,view.x,edge),sky)
+	var foot = edge+view.y*.30
+	if foot<=0:return
+	cover.draw_polygon(PackedVector2Array([Vector2(0,edge),Vector2(view.x,edge),Vector2(view.x,foot),Vector2(0,foot)]),PackedColorArray([sky,sky,Color(sky,0),Color(sky,0)]))
+	var sun = Vector2(view.x*.77,horizon-50*unit)
+	for radius in [135,98,68,36]:
+		cover.draw_circle(sun,radius*unit,Color(1,.96,.76,alpha*(.76 if radius==36 else .13)))
+	for layer in 3:
 		var points = PackedVector2Array()
 		var colors = PackedColorArray()
-		var tint = Color("89b5ae") if layer == 0 else Color("749b8a")
-		var y = horizon + layer*view.y*(.24-.33*t)
+		var tint = [Color("91b8b6"),Color("78a69c"),Color("789971")][layer]
 		for i in 49:
 			var u = i / 48.0
 			var wave = sin(u*12+layer*3)*.048 + cos(u*21+layer*2)*.026
-			points.append(Vector2(view.x*u,y+view.y*wave))
-			colors.append(Color(tint,alpha*.68))
+			var y = lerpf(horizon,street,layer*.50) + view.y*wave
+			if layer==2:y = street + view.y*_slope(u) - 14*unit
+			points.append(Vector2(view.x*u,y))
+			colors.append(Color(tint,alpha*.89))
 		for x in [view.x,0]:
-			points.append(Vector2(x,y+view.y*.31))
+			points.append(Vector2(x,street+view.y*.29))
 			colors.append(Color(tint,0))
 		cover.draw_polygon(points,colors)
-	var street = horizon + view.y*(.34-.46*t)
 	for k in 19:
 		var x = (k+.5)*view.x/19.0
-		var base = street + sin(k*1.37)*9*unit
+		var base = street + view.y*_slope(x/view.x) + sin(k*1.37)*9*unit
 		var h = (23+posmod(17*k,27))*unit
 		var center = Vector2(x,base)
 		var foliage = Color("759885") if k%3 else Color("91a678")
 		cover.draw_circle(center-Vector2(0,h*.6),h*.65,Color(foliage,alpha*.80))
 		cover.draw_circle(center+Vector2(h*.42,-h*.42),h*.45,Color(foliage,alpha*.80))
 	for k in 7:
-		var x = (.08+.14*k)*view.x
-		var y = street + (k%3)*10*unit
+		var x = [.045,.215,.32,.42,.67,.755,.95][k]*view.x
+		var y = street + view.y*_slope(x/view.x) + (k%3)*6*unit
 		cover.draw_set_transform(Vector2(x,y),0,Vector2.ONE*unit)
 		var roof = Color("b37a59") if k%2 else Color("667f78")
 		var tower = k == 1
-		var w = 17 if tower else 35
-		var h = 92 if tower else 32+k%3*6
+		var w = 17 if tower else 25+k%3*5
+		var h = 94 if tower else 30+k%3*8
 		cover.draw_rect(Rect2(-w,-h,2*w,h),Color("f0d8ac",alpha))
 		cover.draw_rect(Rect2(w*.48,-h,w*.52,h),Color("d8b08a",alpha))
+		if not tower:
+			cover.draw_rect(Rect2(-w+6,-h-25,7,26),Color("a77863",alpha))
 		var peak = -h-(43 if tower else 19)
 		cover.draw_colored_polygon(PackedVector2Array([Vector2(-w-6,-h),Vector2(-w*.65,peak) if not tower else Vector2(0,peak),Vector2(w*.6,peak) if not tower else Vector2(w+1,-h-8),Vector2(w+6,-h)]),Color(roof,alpha))
 		cover.draw_line(Vector2(-w-5,-h),Vector2(w+5,-h),Color("685846",alpha),2)
@@ -237,16 +249,26 @@ func _draw_horizon(view: Vector2):
 			for i in [-1,0,1]:
 				cover.draw_rect(Rect2(i*18-4,-h+8,8,12),Color("8c866d",alpha))
 				cover.draw_rect(Rect2(i*18-3,-h+9,6,9),Color("fbe8b5",alpha))
+			if k in [2,5]:
+				for n in 8:
+					cover.draw_rect(Rect2(-w+n*w*.25,-h+20,w*.25,6),Color("cf8664" if n%2 else "fff2d9",alpha))
 		cover.draw_set_transform(Vector2.ZERO)
 	# A low belt of treetops masks the bases of the houses.
-	for i in 30:
-		var at = Vector2(view.x*i/29.0,street+17*unit)
-		cover.draw_circle(at,(22+posmod(i*7,14))*unit,Color("799c79",alpha*.85))
+	for i in 38:
+		var u = i/37.0
+		var at = Vector2(view.x*u,street+view.y*_slope(u)+(9+sin(i*2.4)*7)*unit)
+		var radius = (14+posmod(i*7,19))*unit
+		cover.draw_circle(at,radius,Color("789b78" if i%3 else "99b37c",alpha*.88))
+	# Soft foreground mist across the change from elevation to isometric view.
+	for i in 17:
+		var u = i/16.0
+		var center = Vector2(view.x*u,street+view.y*(.14+.035*sin(u*15+t*5)))
+		for r in [1.0,.79,.55]:
+			cover.draw_circle(center,(69+posmod(i*11,23))*unit*r,Color(.93,.97,.91,alpha*.28))
 
 func _draw_sky():
 	if sky_alpha <= 0.0:return
 	var view = cover.size
-	cover.draw_rect(Rect2(Vector2.ZERO, view), Color(.80, .89, .91, sky_alpha))
 	_draw_horizon(view)
 	# Soft procedural clouds; no external asset or video dependency.
 	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
