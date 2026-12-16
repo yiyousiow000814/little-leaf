@@ -19,7 +19,7 @@ var music_preparation = false
 
 func start(owner):
 	game = owner
-	layer = 110
+	layer = game.cafe_intro.layer - 1
 	game.add_child(self)
 	atlases = [game.illustration.furniture_art.static_atlas,game.illustration.head_atlas,game.illustration.moving_atlas]
 	started_ms = Time.get_ticks_msec()
@@ -28,13 +28,10 @@ func start(owner):
 	game.cafe_intro._fade_hud(1.0)
 	cover = ColorRect.new();cover.color = Color(.80,.89,.91,1)
 	cover.mouse_filter = Control.MOUSE_FILTER_STOP;add_child(cover)
-	var logo = TextureRect.new();logo.texture = game.cafe_intro.TITLE_TEXTURE
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.texture_filter = game.cafe_intro.title.texture_filter
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE;logo.name = "Brand";cover.add_child(logo)
-	label = Label.new();label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font",game.compact_ui.hud.font_bold)
-	label.add_theme_color_override("font_color",Color("735f43"));cover.add_child(label)
+	# The intro draws the same sky and title above the opaque HUD guard
+	# throughout startup. Only the progress caption changes ownership.
+	label = game.cafe_intro.loading_caption
+	game.cafe_intro.begin_loading()
 	music_panel = game.compact_ui.music_panel
 	music_preparation = music_panel.prepare_render(false)
 	_connect_draw()
@@ -72,16 +69,7 @@ func _update_status():
 		if atlas.state not in ["cold","warming"]:terminal_count += 1
 	var view = get_viewport().get_visible_rect().size
 	cover.size = view
-	var logo = cover.get_node("Brand")
-	# The intro clock is paused behind us. Resize its actual first frame too,
-	# without fading out the HUD materials being prepared under the cover.
-	var intro = game.cafe_intro
-	if intro.cover.size != view:intro.layout_content(view)
-	var title_rect = intro.title.get_global_rect()
-	logo.size = title_rect.size
-	logo.position = title_rect.position
-	label.position = Vector2(8,logo.position.y+logo.size.y+12)
-	label.size = Vector2(maxf(view.x-16,0),40)
+	if game.cafe_intro.cover.size != view:game.cafe_intro.layout_content(view)
 	label.text = "Preparing café art · %d/%d ready" % [ready_count,atlases.size()]
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("if(window.LittleLeafBoot&&LittleLeafBoot.artWarmup)LittleLeafBoot.artWarmup(%d,%d);" % [ready_count,atlases.size()])
@@ -115,7 +103,7 @@ func _finish():
 	intro.preparing = false
 	if intro.finish_after_preparation:intro.finish()
 	else:
-		intro._fade_hud(0.0)
+		intro.begin_handoff()
 		intro.discard_preparation_delta = true
 	if game.save_recovery_blocked:game.compact_ui.show_help()
 	game._resume_frame = Engine.get_process_frames()+1

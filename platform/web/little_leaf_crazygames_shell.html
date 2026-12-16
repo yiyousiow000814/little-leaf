@@ -67,6 +67,7 @@ body {
 	text-align: center;
 }
 #status-welcome {
+	visibility: hidden;
 	position: absolute;
 	left: 50%;
 	top: -18px;
@@ -208,6 +209,21 @@ body {
 	const canvas = document.getElementById('canvas');
 	let engineReady = false, frameReady = false, finished = false;
 	let frameWatchdog = null;
+	// The sky clock is independent of download speed and of gameplay time.
+	const clouds = document.querySelectorAll('.status-cloud');
+	const reduced = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	let cloudTime = 0, intro = false, loadingAlpha = 1;
+	const loading = document.getElementById('status-loading');
+	function drift(ms) {
+		if (finished || intro || overlay.dataset.mode === 'notice') return;
+		cloudTime = ms / 1000;
+		clouds.forEach((cloud, i) => {
+			const speed = .65 + [.18, .23, .68][i];
+			cloud.style.marginLeft = (26 * Math.sin(cloudTime * .42 * speed)) + 'px';
+		});
+		root.requestAnimationFrame(drift);
+	}
+	if (!reduced) root.requestAnimationFrame(drift);
 	function stopWatching() {
 		root.clearTimeout(frameWatchdog);
 		document.removeEventListener('visibilitychange', watchForFrame);
@@ -226,6 +242,14 @@ body {
 		finished = true;
 		stopWatching();
 		canvas.setAttribute('aria-busy', 'false');
+		// Leave only the real progress line on top of the live welcome.
+		// No duplicate brand, delayed input, or artificial minimum loading time.
+		if (intro && loadingAlpha > 0) {
+			loading.style.cssText = 'position:fixed;z-index:10;pointer-events:none';
+			loading.style.opacity = loadingAlpha;
+			loading.setAttribute('aria-hidden','true');
+			document.body.appendChild(loading);
+		}
 		overlay.remove();
 	}
 	function fail(error) {
@@ -247,6 +271,19 @@ body {
 	if (splash.complete && !splash.naturalWidth) showBrandFallback();
 	document.getElementById('status-retry').addEventListener('click', () => root.location.reload());
 	root.LittleLeafBoot = Object.freeze({
+		// Drive the DOM tail from the same Godot frame as the greeting,
+		// even on slow devices. Skip and recovery release it immediately.
+		fadeLoading(alpha) {
+			if (!intro || loadingAlpha <= 0 || !Number.isFinite(alpha)) return;
+			loadingAlpha = Math.max(0, Math.min(loadingAlpha, alpha));
+			if (!finished) return;
+			loading.style.opacity = loadingAlpha;
+			if (loadingAlpha === 0) loading.remove();
+		},
+		beginIntro() {
+			intro = true;
+			return cloudTime;
+		},
 		fail,
 		onProgress(current, total) {
 			if (finished) return;

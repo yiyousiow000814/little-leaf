@@ -224,9 +224,9 @@ func run():
 			check(game.illustration.street_pedestrians.walkers[0].position==street_start, "opening title hold freezes ambient motion")
 		var time = (i + 1) * .5
 		check(is_equal_approx(intro.elapsed, time), "timeline advances " + str(time))
-		check(is_equal_approx(intro.descent, smoothstep(1.0, 6.5, time)), "original eased descent " + str(time))
+		check(is_equal_approx(intro.descent, smoothstep(.6, 6.5, time)), "overlapping eased descent " + str(time))
 		if time < 6.5:
-			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.5, 3.9, time)), "original effective title fade " + str(time))
+			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.5, 3.25, time)), "title clears the approaching skyline " + str(time))
 			check(is_equal_approx(intro.sky_alpha, 1.0 - smoothstep(1.4, 4.8, time)), "original sky fade " + str(time))
 			check(is_equal_approx(intro.hud_alpha, smoothstep(4.8, 6.5, time)), "original HUD fade " + str(time))
 	check_restored(intro, "natural 6.5 second completion")
@@ -254,9 +254,16 @@ func run():
 		var title_alpha = visible_alpha(intro.title)
 		check(is_equal_approx(visible_alpha(intro.welcome), title_alpha), "greeting shares title fade at frame " + str(frame))
 		check(is_equal_approx(visible_alpha(intro.hint), title_alpha), "skip hint shares title fade at frame " + str(frame))
-		if intro.elapsed >= 3.9:
+		if intro.elapsed >= 3.25:
 			check(is_zero_approx(title_alpha) and is_zero_approx(visible_alpha(intro.hint)), "no lingering text after title fade at frame " + str(frame))
 	check_restored(intro, "60 fps natural completion")
+	game.set_meta("hud_reduce_motion",true)
+	intro = fresh_intro()
+	intro._process(.8)
+	check(intro.render_offset(view.size)==Vector2.ZERO and intro.cloud_time==0.0,"reduced motion omits travel and cloud drift")
+	intro._process(.8);intro._process(.8)
+	check_restored(intro,"short reduced-motion transition")
+	game.remove_meta("hud_reduce_motion")
 
 	for kind in ["mouse", "touch", "key", "joypad"]:
 		intro = fresh_intro()
@@ -271,7 +278,7 @@ func run():
 			event = InputEventJoypadButton.new(); event.button_index = JOY_BUTTON_A
 		event.pressed = true
 		check(intro.handle_input(event), kind + " entrance press owned")
-		check(intro.active and intro.entry_requested and intro.elapsed == 1.0 and intro.descent == 0.0, kind + " first gesture begins normal descent without finishing")
+		check(intro.active and intro.entry_requested and intro.elapsed == 1.0 and is_equal_approx(intro.descent,smoothstep(.6,6.5,1.0)), kind + " first gesture begins normal descent without finishing")
 		check(intro.hint.text == "Tap again or press Esc to skip", kind + " subsequent skip instruction")
 		check(intro.handle_input(event) and intro.active, kind + " held/repeat press cannot skip")
 		event.pressed = false

@@ -85,7 +85,7 @@
 
 ### 先解决最容易看出换页的地方
 
-[实现跟踪 #640](https://github.com/yiyousiow000814/little-leaf/pull/640) · Godot 预热层沿用欢迎标题的尺寸、位置和纹理过滤，转屏时同步布局。横竖屏无窗口回归已通过。原生与 Web 实拍、云层连续运动及加载提示与起镜重叠仍待验收，整项保留未勾。合并状态见 PR。
+[实现跟踪 #640](https://github.com/yiyousiow000814/little-leaf/pull/640) · Godot 从预热到进场共用同一个标题与天空。Web 传递云朵相位，按游戏帧淡出实际进度条。当前候选保留 6.5 秒自动段，0.6 秒镜头起步、1.0 秒营业时钟接续、1.2 秒加载提示退完。提前操作不跳镜头。试拍见[原生与 Web 录制记录](https://github.com/yiyousiow000814/little-leaf/actions/runs/49726425494)。低动态、跳过、恢复与横竖屏有逻辑回归。整段体验待用户确认，合并与发布另记。
 
 [核对基线 fd11b12](https://github.com/yiyousiow000814/little-leaf/tree/fd11b125ead15a0b00942d71c5fa0ffba8643e89)中，[预热层](../game/scripts/core/cafe_startup_readiness.gd)与[开场层](../game/scripts/ui/cafe_intro.gd)复用同张图，却各自创建标题。前者宽度上限 480、中心向上偏 28，后者宽度上限 620、中心位于视口高度的 42.8%。预热期间开场计时暂停。现行自动段为 6.5 秒，第 1 秒开始下降。[Web 首帧通知](../game/scripts/main.gd)保留真实画面就绪检查。以上是修改前的代码依据，旧版 10a.05 的时长记录只作兼容对照。
 
