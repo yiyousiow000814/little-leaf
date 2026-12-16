@@ -55,7 +55,10 @@ func start_web():
 		use_pack = motion.createScene()==true
 	if use_pack:
 		RenderingServer.frame_post_draw.connect(_start_pack,CONNECT_ONE_SHOT)
-	if not use_pack and game.illustration.background_cache.has_method("prepare_opening"):game.illustration.background_cache.prepare_opening(self)
+	# Warm the settled camera under the opaque sky before live drawing resumes.
+	if game.illustration.background_cache.has_method("prepare_opening"):
+		game.illustration.background_cache.prepare_opening(self, use_pack)
+		game.illustration.queue_redraw()
 	cover.hide()
 	sign_pivot = game.business_button.pivot_offset
 	sign_rotation = game.business_button.rotation
@@ -129,10 +132,15 @@ func _resume_draw():
 
 func _release_web():
 	_resume_draw()
-	if motion!=null and game.illustration.background_cache.has_method("end_opening"):game.illustration.background_cache.end_opening(game.illustration)
 	if motion!=null:
-		if use_pack and elapsed>=WEB_DURATION and last_view==get_viewport().get_visible_rect().size:
-			game.illustration.background_cache.prepare_opening(self,true)
+		var cache = game.illustration.background_cache
+		var landed = elapsed >= WEB_DURATION and last_view == get_viewport().get_visible_rect().size
+		if cache.has_method("end_opening"):
+			if not landed:
+				cache.end_opening(game.illustration)
+			elif not use_pack:
+				# Keep the projection until a camera or floor change.
+				cache.settled_review = true
 		motion.stop()
 		motion = null
 	if web_active:
