@@ -1,0 +1,37 @@
+name: Record Little Leaf startup for review
+on:
+  push:
+    branches: [review/intro-motion-640]
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/ll"
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth libgl1-mesa-dri ffmpeg
+      - name: Capture fresh-profile production scene
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -eu
+          export HOME="$RUNNER_TEMP/saveguard-opening"
+          export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
+          mkdir -p "$HOME" "$RUNNER_TEMP/frames" review
+          PYTHONPATH=tools python3 -c 'from build.project_layout import stage_project; from pathlib import Path; import os; stage_project(Path.cwd(),Path(os.environ["HOME"])/"project")'
+          engine="$RUNNER_TEMP/ll/godot"
+          "$engine" --headless --audio-driver Dummy --path "$HOME/project" --editor --import >"$HOME/import.log"
+          xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --audio-driver Dummy --path "$HOME/project" --resolution 1360x880 --fixed-fps 30 --write-movie "$RUNNER_TEMP/frames/opening.png" --quit-after 335 -- --visual-qa --fresh-review --skip-tutorial
+          ffmpeg -loglevel error -framerate 30 -pattern_type glob -i "$RUNNER_TEMP/frames/*.png" -vcodec libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart review/Little-Leaf-Opening.mp4
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: opening-native
+          path: review/
+          retention-days: 3
+          if-no-files-found: error
