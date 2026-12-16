@@ -31,6 +31,7 @@ jobs:
           "$RUNNER_TEMP/ll/godot" --headless --path "$project" --editor --import > "$HOME/import.log"
           "$RUNNER_TEMP/ll/godot" --headless --path "$project" --export-release Web "$RUNNER_TEMP/web/index.html" > "$HOME/export.log"
           PYTHONPATH=tools python3 -c 'from build.optimize_web_present import optimize_presentation;from build.bound_web_gl_handles import bound_web_gl_handles;from pathlib import Path;import os;p=Path(os.environ["RUNNER_TEMP"])/"web/index.js"; optimize_presentation(p);bound_web_gl_handles(p)'
+          cp docs/art-audio/third-party/GODOT-AA-LICENSE.txt "$RUNNER_TEMP/web/"
           python3 -m http.server --bind 127.0.0.1 --directory "$RUNNER_TEMP/web" 8971 &
           server=$!
           trap 'kill "$server"' EXIT
@@ -40,10 +41,17 @@ jobs:
             if test -s take.webm; then extra=(-itsoffset "$(cat offset.txt)" -i take.webm -c:a aac -b:a 192k); fi
             ffmpeg -loglevel error -f concat -safe 0 -i frames.txt "${extra[@]}" -vf fps=60 -vcodec libx264 -pix_fmt yuv420p -crf 14 -movflags +faststart review/Opening-Web.mp4
           fi
+          LIBGL_ALWAYS_SOFTWARE=1 MESA_TEST=1 xvfb-run -a node tests/presentation/measure_a10.cjs || echo "No Mesa GL context"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
           name: opening-web
           path: review/
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: private-web-trial
+          path: ${{ runner.temp }}/web/
           retention-days: 3
           if-no-files-found: error

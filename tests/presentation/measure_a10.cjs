@@ -1,9 +1,10 @@
 const {chromium}=require(process.env.RUNNER_TEMP+'/browser/node_modules/playwright');
 const fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const mesa=process.env.MESA_TEST==='1';
+ const browser=await chromium.launch({channel:'chrome',headless:!mesa,args:mesa?['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const results={chrome:browser.version()};
- for(const mode of ['normal','repeat','capture']){
+ for(const mode of (mesa?['mesa']:['normal','repeat','capture','diagnose'])){
  const p=await browser.newPage({viewport:{width:1360,height:880}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -58,6 +59,27 @@ const fs=require('node:fs');
      return result;
    };
  });
+ if(mode==='diagnose')await p.addInitScript(()=>{
+   const proto=WebGL2RenderingContext.prototype;
+   const samples=window.drawSamples=[];
+   let calls=0,vertices=0,cpu=0;
+   for(const k of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+     const fn=proto[k];
+     proto[k]=function(...args){
+       const begin=performance.now();
+       const output=fn.apply(this,args);
+       cpu+=performance.now()-begin;
+       calls++;vertices+=args[k.includes('Arrays')?2:1]*(k.includes('Instanced')?args.at(-1):1);
+       return output;
+     }
+   }
+   const blit=proto.blitFramebuffer;
+   proto.blitFramebuffer=function(...args){
+     if(window.measures)samples.push([performance.timeOrigin+performance.now()-measures.epoch,calls,vertices,cpu]);
+     calls=vertices=cpu=0;
+     return blit.apply(this,args);
+   };
+ });
  const frames=[];
  const c=await p.context().newCDPSession(p);
  c.on('Page.screencastFrame',f=>{
@@ -72,10 +94,10 @@ const fs=require('node:fs');
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});
  if(mode==='capture')await p.mouse.click(100,100);
  await p.waitForTimeout(9550);
- results[mode]=await p.evaluate(()=>({...window.measures,meta:window.LittleLeafMotion?.report?.(),size:[canvas.width,canvas.height]}));
+ results[mode]=await p.evaluate(()=>({...window.measures,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
  results[mode].errors=errors.slice(0,12);
  console.log(mode,results[mode].raf.length,results[mode].gl.length,errors.slice(0,3));
- fs.writeFileSync('review/timing.json',JSON.stringify(results));
+ fs.writeFileSync(mesa?'review/mesa.json':'review/timing.json',JSON.stringify(results));
  await p.screenshot({path:'review/'+mode+'.png'});
  if(mode==='capture'){
   await c.send('Page.stopScreencast');

@@ -12,6 +12,9 @@ var draw_suspended := false
 var last_view := Vector2.ZERO
 var tap: AudioStreamPlayer
 var tapped := false
+var sign_pivot := Vector2.ZERO
+var sign_rotation := 0.0
+var label_alpha := 1.0
 const WEB_DURATION = 8.36
 const TRACK = "cloverlight-phrasefix-r3"
 
@@ -39,6 +42,9 @@ func start_web():
 		_release_web()
 		return
 	cover.hide()
+	sign_pivot = game.business_button.pivot_offset
+	sign_rotation = game.business_button.rotation
+	label_alpha = game.compact_ui.business_state.self_modulate.a
 	tap = AudioStreamPlayer.new()
 	tap.bus = "SFX"
 	tap.stream = game.settings_controls.effects.get("place")
@@ -79,7 +85,7 @@ func _web_frame():
 		game.compact_ui.business_state.self_modulate.a = smoothstep(.08,.38,t-6.9)
 	if not tapped and t>=6.875:
 		tapped = true
-		if t<7.15 and game.settings_controls.sfx_enabled and not game.browser_suspended:tap.play(.12)
+		if t<7.32 and game.settings_controls.sfx_enabled and not game.browser_suspended:tap.play(.12)
 	if game.music_state==TRACK and game.audio_players.has(TRACK) and not game.music_transport_paused and game.settings_controls.music_track=="automatic":
 		var gain = .42+.14*smoothstep(.12,1.2,t)-.13*smoothstep(6.62,6.9,t)+.37*smoothstep(6.97,7.39,t)
 		game.audio_players[TRACK].volume_db = -17.0+linear_to_db(gain/.8)
@@ -96,8 +102,9 @@ func _release_web():
 		motion.stop()
 		motion = null
 	if web_active:
-		game.business_button.rotation = 0
-		game.compact_ui.business_state.self_modulate.a = 1
+		game.business_button.rotation = sign_rotation
+		game.business_button.pivot_offset = sign_pivot
+		game.compact_ui.business_state.self_modulate.a = label_alpha
 		if game.music_state==TRACK and game.audio_players.has(TRACK):game.audio_players[TRACK].volume_db = -17.0
 		web_active = false
 	if is_instance_valid(tap):tap.queue_free()
