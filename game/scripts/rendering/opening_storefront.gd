@@ -38,8 +38,7 @@ static func band(canvas,view:Vector2,y:float,end:float,top:Color,bottom:Color):
 func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
 	var frame = framing(view,time)
 	var unit = frame.x.x
-	var opacity = 1.0
-	var haze = 1.0-smoothstep(5.49,5.72,time)
+	var haze = 1.0-smoothstep(5.83,5.98,time)
 	var ground = (frame*Vector2(0,725)).y
 	var sky = Color(.8,.89,.91,haze)
 	band(canvas,view,0,ground,sky,Color(.99,.94,.77,haze))
@@ -71,19 +70,22 @@ func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
 			var width = HALF_DOOR.x-gap
 			canvas.draw_texture_rect_region(HOUSE,Rect2(630,495,width,282),Rect2(630+gap,495,width,282))
 			canvas.draw_texture_rect_region(HOUSE,Rect2(720+gap,495,width,282),Rect2(720,495,width,282))
-		canvas.draw_rect(hole,Color(.13,.12,.075,1.0-smoothstep(5.73,6.31,time)))
+		canvas.draw_rect(hole,Color(.13,.12,.075,1.0-smoothstep(5.67,6.23,time)))
+	if (frame*Vector2(0,584)).y < 0:
+		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
 	# Keep the type separate from the roof and leave the left bay for the leaf.
-	var ink = 1.0
 	var label = "Little Leaf"
-	canvas.draw_string(font,Vector2(541,426),label,HORIZONTAL_ALIGNMENT_CENTER,501,99,Color(.08,.16,.12,ink))
-	canvas.draw_string(font,Vector2(541,420),label,HORIZONTAL_ALIGNMENT_CENTER,501,99,Color(1,.925,.714,ink))
+	canvas.draw_string(font,Vector2(541,426),label,HORIZONTAL_ALIGNMENT_CENTER,501,99,Color(.08,.16,.12))
+	canvas.draw_string(font,Vector2(541,420),label,HORIZONTAL_ALIGNMENT_CENTER,501,99,Color(1,.925,.714))
 	for x in [588,852]:
 		var glow = .37+.045*sin(5*time+x)
-		canvas.draw_texture_rect(mist,Rect2(x-65,449,130,130),false,Color(1,.75,.28,glow*opacity))
+		canvas.draw_texture_rect(mist,Rect2(x-65,449,130,130),false,Color(1,.75,.28,glow))
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func draw_leaf(canvas,view:Vector2,time:float,stem:Vector2):
 	var frame = framing(view,time)
+	if (frame*EMBLEM).y < -70*frame.x.x:return
 	var t = clampf((time-1.25)/3.29,0,1)
 	var bank = smoothstep(0,.64,t)
 	var settle = smoothstep(.61,1,t)

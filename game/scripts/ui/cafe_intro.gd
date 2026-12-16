@@ -200,7 +200,9 @@ func layout_content(view: Vector2):
 
 func _present():
 	layout_content(get_viewport().get_visible_rect().size)
-	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(4.8, DURATION, elapsed))
+	# Keep the toolbar out of the narrow opening between the door panels.
+	var hud_start = 6.18 if storefront != null else 4.8
+	_fade_hud(smoothstep(1.75,2.25,elapsed) if reduced_motion else smoothstep(hud_start,DURATION,elapsed))
 	cover.queue_redraw()
 
 func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
