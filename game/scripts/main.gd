@@ -146,6 +146,18 @@ var settings_controls
 var responsive_view=Vector2(-1,-1)
 
 func _ready():
+	var renderer = preload("res://scripts/rendering/asset_cafe.gd").create("7808948f6d94e98008e84e2b223dc2a54de2f754ade9670b3ac038bcd4b51164")
+	if renderer == null:
+		const MESSAGE = "Little Leaf renderer resources are missing or damaged. Please reload the game."
+		push_error(MESSAGE)
+		process_mode = Node.PROCESS_MODE_DISABLED
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("window.LittleLeafBoot?.fail(" + JSON.stringify(MESSAGE) + ")")
+		else:
+			if DisplayServer.get_name() != "headless":
+				OS.alert(MESSAGE, "Little Leaf")
+			get_tree().quit(1)
+		return
 	_sync_window_scale()
 	get_window().size_changed.connect(_sync_window_scale)
 	get_tree().auto_accept_quit=false
@@ -168,11 +180,7 @@ func _ready():
 	_connect_model_events()
 	_rebuild_room()
 	_rebuild_furniture()
-	var bundle = ProjectSettings.get_setting("little_leaf/render/planes_sha256", "")
-	if bundle is String and not bundle.is_empty():
-		illustration = preload("res://scripts/rendering/asset_cafe.gd").create(bundle)
-	if illustration == null:
-		illustration=preload("res://scripts/rendering/guest_cue_presenter.gd").new()
+	illustration = renderer
 	illustration.game=self
 	add_child(illustration)
 	preload("res://scripts/rendering/asset_terrain.gd").install(illustration)
