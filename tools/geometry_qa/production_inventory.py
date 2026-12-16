@@ -61,7 +61,7 @@ REVIEWED_BLOBS = {
     "game/scripts/world/exterior_environment.gd": "65fedd3a971d7843a3ba49f90e4e367a75b6805c",
     "game/scripts/world/ambient_road_traffic.gd": "9d874dee17cd5c76f9cac9c32667c9902da4c3a0",
     "game/scripts/gameplay/cafe_starter_preset.gd": "3691f602effdc804a43161a85a117e2acfd84e6e",
-    "game/scripts/rendering/illustrated_ground.gd": "8ef57c3737ef458a68ef7e47759f11825a419cb6",
+    "game/scripts/rendering/illustrated_ground.gd": "20347e19b01d4b9db9949aadfe91410afbc80991",
     "game/scripts/rendering/moving_art_atlas.gd": "571531556691cc8cf49072f207d2538cd8e998d2",
 }
 

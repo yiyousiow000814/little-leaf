@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "f71892e5d94dc6f214b4e7f4e3d8767d5f9907bf3147b7812bb4e3696a359140"
+CURRENT_ATLAS_MANIFEST_SHA = "9d23f1aa581da5b5be7cf91aaef1d7d361d4506aa7c4891d51ba8caacdd44e2b"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,17 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Web entry qualification source ",
+        "013789d01857d9d7fb14dd45827bb8ad10708b89 / tree fc31bc431ddfb3356e643c4e0fd43fda3cb5f09b, https://github.com/yiyousiow000814/little-leaf/actions/runs/49832502534. Original RGBA matched for all nine images on Godot 4.6.3 X11. Receipt SHA256 2c25579b41604ec3b506e58c95129d08c9a0778798d8fac490601b6574245d20.",
+        (
+            ("scripts/rendering/cafe_background_cache.gd", "b0992c6bfee5fe633d131fcb5017e586d4f9e2e35e728ef01b2e44f1d955b8cf", "11cb8b2ff175dc354533c1ce043c53520ea062797aca7a837c168520549d14fd"),
+            ("scripts/rendering/cafe_shape_2d.gd", "80a957948804f7ee0a21146a3102c8b48312399d533e7b10ecc831b52d1240c0", "b5cf98619dcbed4bc541b373299dd70eb7833386c3349012f6b9ff3737fdfb89"),
+            ("scripts/rendering/illustrated_ground.gd", "a320b0b6f30370e4e07e2947547468cdec9e88fa09113b59afccee32580633e4", "32a906a874b1d34614a78a5225461601199516a284866942aa7dccf76f3739aa"),
+        ),
+        "f71892e5d94dc6f214b4e7f4e3d8767d5f9907bf3147b7812bb4e3696a359140",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Dirty-seat service admission qualification source ",
         "d24145a837f6a0fa455c9c2da812c10b5c3cf901 / tree 0555ba8e59ab79c3b3223f9cd3b8b679a27c6c01, https://github.com/yiyousiow000814/little-leaf/actions/runs/49804625214. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 90c7edeb2443cee54da3a0404a69e2af29f0df81903476041fca947f03e1b7a9; atlas archive 17004156939 SHA256 115b1e46d873efd6469749536cecba00650267f62d7d73c1b6a7588c9ca5403e.",
