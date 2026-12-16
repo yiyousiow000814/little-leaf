@@ -1,10 +1,12 @@
-# Live cafe renderer selection
+# Live café renderer
 
-Draft #557, reference Main cbfe87b (includes #584, #587, #590 and #595). No replacement enabled in the
-project. A disposable build may set `little_leaf/render/planes_sha256` to the
-digest of a compiled `res://cafe_planes.bin` before the main scene starts.
-Omit the setting to revert. Keep `res://steam.bin` alongside the bundle.
-Missing or mismatched files leave the original artist in charge.
+The game starts with the shared atlas renderer. Every export includes
+`cafe_planes.bin`, `steam.bin`, `traffic.bin` and `terrain.bin`. The wall pack
+binds the steam hash. The project binds the traffic and terrain hashes.
+The runtime reads equipment, clothing, registers and staff rings from
+shared cells. It no longer decodes individual PNGs from the wall bundle.
+The authored stove pack supplies the standard range, including the final
+cooking frames and the plate handoff.
 
 The live cafe subclass uses the production model, animation, input and painter
 slots. At a layout change it matches walls and openings together. Preview,
@@ -28,12 +30,9 @@ page ceiling. Use the digest from the matching export for each run.
 
 ## Production texture path
 
-The terrain installer from [#584](https://github.com/yiyousiow000814/little-leaf/pull/584)
-is inactive on Main. Set `little_leaf/render/terrain_sha256` only for the matching
-`res://terrain.bin`. The live foreground uses the wall and steam inputs below
-plus `little_leaf/render/atlas_layers=true` and the SHA-256 of `res://traffic.bin`
-in `little_leaf/render/traffic_sha256`. Clear the selection settings and restart
-to roll back. No pack or enabled setting ships here.
+When a view extends beyond the terrain atlas, the same renderer
+builds the uncovered background procedurally. Leaving the scene releases
+the canvas. Re-entry reloads the verified pages and creates a fresh canvas.
 
 The W importer keeps crops, local pivots and source density. It discards
 recorded slots, movement and simulation. One resource owner decodes each page
@@ -125,7 +124,9 @@ witness gate in [INTEGRITY.md](INTEGRITY.md). The earlier bundled comparisons
 below remain historical controls.
 
 
-## Reproduce on a disposable profile
+## Historical measurements on the #557 revision
+
+Use the corresponding historical checkout for experiments below.
 
 Use the original wall export from #567 and #566 steam arrays. Run the compiler
 with the same Godot as the project, against an imported disposable copy.
@@ -161,12 +162,11 @@ add this second project setting before loading the normal main scene.
 
 ```ini
 [little_leaf]
-render/planes_sha256="7808948f6d94e98008e84e2b223dc2a54de2f754ade9670b3ac038bcd4b51164"
 render/live_cast=true
 ```
 
 Remove `render/live_cast` to revert just the cast and atlas retention changes.
-Remove both settings to return to Main. Never use a player profile for QA.
+Never use a player profile for QA.
 The original model drives the live scene. No scripted poses, second viewport
 or prototype scene run alongside it. The shared head, moving and furniture
 atlases come from the game. This configuration does not load the 75-crop
@@ -288,14 +288,6 @@ default. See the [measured cost ledger](costs.md) for the acceptance limits.
   source piece builds and contour replays. These include setup. Use timed
   and replay receipts from the same source and assets. Positive counters
   alone establish neither pixel equivalence nor useful frame savings.
-
-The optional exporter can set `LITTLE_LEAF_PACK_PAGES=1` when running
-`compile_planes.gd` with sprite folders in a staged project containing
-`sprite_pages.gd`. The existing packer preserves separate layer keys,
-pivots and scales with transparent black padding. Pages load on demand.
-The artist holds two warm pages plus any textures still owned by live
-commands. Compressed bytes remain in the bundle. This mode is for resource
-testing only. It is excluded from all three configurations below.
 
 Reproduce from a full checkout with Godot 4.6.3 stable on PATH (or set
 `GODOT_BIN`), Python 3.11+, NumPy and Pillow. From this directory run the

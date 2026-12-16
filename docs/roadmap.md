@@ -6,6 +6,8 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
+**0.1.11 渲染验证**　[#647](https://github.com/yiyousiow000814/little-leaf/pull/647) 将 #557 图集渲染器设为唯一启动入口。Web 1360×880 跳过教程后采样 12 秒，平均每帧提交 3,883 个元素。已核对地板线宽和炉灶交接，边缘仍有像素差异。此数据不代表已发布或已达 60 FPS。
+
 ## Read this first
 
 - **[站前街概念图](#street-study)** · [伏笔跟着每份存档走](#story-progress)

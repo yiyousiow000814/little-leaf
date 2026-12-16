@@ -78,6 +78,13 @@ def check_planes(row):
     require(assets.get("steam.bin") == RIBBONS, "wrong steam")
     pack = assets.get("cafe_planes.bin")
     require(pack in (WALL_PACK, CLOTHING_PACK), "unreviewed wall pack")
+    if "atlas_cells" in row or "atlas_pixels" in row:
+        require(pack == WALL_PACK and "sprites" not in row and "decoded_bytes" not in row,
+                "mixed renderer receipts")
+        require(type(row.get("atlas_cells")) is int and row["atlas_cells"] > 0 and
+                type(row.get("atlas_pixels")) is int and 0 < row["atlas_pixels"] <= 64 * 1024 * 1024 and
+                re.fullmatch("[0-9a-f]{64}", assets.get("traffic.bin", "")), "missing live atlas")
+        return
     if pack == WALL_PACK:
         require(row["sprites"] == [0, 0, 0, {}], "unexpected sprite substitution")
         return
@@ -202,7 +209,7 @@ def qualify(measured, replay, reference, expected_digest):
         require(check["scenario"] == "watch_"+source["scenario"], "different experiment")
         require(check["assets"] == source["assets"] and check["source"] == source["source"], "different build")
         require(signature(row) == signature(timed), "different endpoints")
-        for key in ("renderer","backend","sheets","bundled","packets","compiled","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","persistent","cast","planes","sprites","decoded_bytes","live_frames"):
+        for key in ("renderer","backend","sheets","bundled","packets","compiled","world","actors","info","ground","ground_changes","painter","terrain","detail","dining","vertical","persistent","cast","planes","sprites","decoded_bytes","atlas_cells","atlas_pixels","live_frames"):
             if key == "painter":
                 require({k:v for k,v in row.get(key, {}).items() if k != "usec"} ==
                         {k:v for k,v in timed.get(key, {}).items() if k != "usec"}, "different painter")

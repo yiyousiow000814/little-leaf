@@ -746,26 +746,20 @@ func run():
   if "planes" in flags:
    require(job in ["M","Z"],"Expected the live artist")
    if "sheets" in flags:
-    ProjectSettings.set_setting("little_leaf/render/atlas_layers",true)
     ProjectSettings.set_setting("little_leaf/render/traffic_sha256",guard.details["traffic.bin"])
    ProjectSettings.set_setting("little_leaf/render/bundled","bundled" in flags)
    ProjectSettings.set_setting("little_leaf/render/packets","packets" in flags)
    ProjectSettings.set_setting("little_leaf/render/compiled","compiled" in flags)
-   ProjectSettings.set_setting("little_leaf/render/persistent","persistent" in flags)
    ProjectSettings.set_setting("little_leaf/render/live_cast","cast" in flags)
-   ProjectSettings.set_setting("little_leaf/render/planes_sha256",FileAccess.get_file_as_string("res://planes.sha").strip_edges())
   game=SyntheticMain.new()
   get_tree().root.add_child(game)
   art=game.illustration
   if "planes" in flags:
-   ProjectSettings.set_setting("little_leaf/render/atlas_layers",null)
    ProjectSettings.set_setting("little_leaf/render/traffic_sha256",null)
    ProjectSettings.set_setting("little_leaf/render/bundled",null)
    ProjectSettings.set_setting("little_leaf/render/packets",null)
    ProjectSettings.set_setting("little_leaf/render/compiled",null)
-   ProjectSettings.set_setting("little_leaf/render/persistent",null)
    ProjectSettings.set_setting("little_leaf/render/live_cast",null)
-   ProjectSettings.set_setting("little_leaf/render/planes_sha256",null)
    if not require(art.get_script()==preload("res://scripts/rendering/asset_cafe.gd") and art.ribbons,"Missing live components"):
     push_error("Candidate or atlas load failed")
     get_tree().quit(3)
@@ -1000,11 +994,11 @@ func run():
   report["live_frames"]=witnessed
   require(witnessed==N,"Stale or hidden native slot")
  if "planes" in flags:
-  report["decoded_bytes"]=art.decoded_bytes
-  report["sprites"]=[art.sprite_bytes.size(),art.sprites.size(),art.sprite_builds,art.sprite_draws]
+  report["atlas_cells"]=art.frame_library.cells.size()
+  report["atlas_pixels"]=art.frame_library.pixels
   if "cast" in flags:report["cast"]=[art.presented,art.original,art.reused,art.cast.size(),art.fallbacks,art.cap_hits,art.retained_world,cast_frames]
   if "bundled" in flags:report["bundled"]=[art.bundled,art.shoe_count,art.index_hits,art.index_builds,art.dry_hits,art.dry_builds,art.shadow_hits,art.shadow_builds,art.shell_hits,art.source_builds,art.source_replays]
-  if "packets" in flags:report["packets"]=[art.packets_enabled,art.ellipse_geometry.reductions,art.litter_batches,art.dot_batches,art.sprite_pages.size(),art.warm_pages.size(),art.ellipse_geometry.reduced_panels,art.litter_strips.size()]
+  if "packets" in flags:report["packets"]=[art.packets_enabled,art.ellipse_geometry.reductions,art.litter_batches,art.dot_batches,art.ellipse_geometry.reduced_panels,art.litter_strips.size()]
   if "compiled" in flags:report["compiled"]=[art.compiled,art.compiled_shoes,art.pose_hits,art.fast_slots,art.background_cache.grass_total,art.span_hits,art.background_cache.grass_visible]
   if "persistent" in flags:report["persistent"]=[art.persistent,art.residents.size(),art.relocations,art.batches,art.pairs,art.background_cache.total,art.background_cache.submitted,art.station_hits,art.skipped_vehicles]
   report["planes"]=[art.plane_count,art.fallback_count,art.switches,art.ribbons,plane_frames]
