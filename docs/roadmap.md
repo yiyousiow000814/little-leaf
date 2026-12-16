@@ -81,6 +81,8 @@
 <a id="seamless-entry"></a>
 ## 回到 Little Leaf · 从 Loading 一镜落到自己的餐厅
 
+[Web 进场 #644](https://github.com/yiyousiow000814/little-leaf/pull/644) · 已确认天空与落叶的视觉效果。普通 Web 继续实时绘制餐厅。[固定视口预览](https://github.com/yiyousiow000814/little-leaf/actions/runs/49827419913)使用预录场景，实时游戏帧率仍需单独验证。
+
 **0.1.11 必须完成整段无缝进场。** 从游戏能控制的第一帧开始，玩家看见同一片天空、同一个 Little Leaf 标题。加载提示还在淡出，欢迎文字已经出现，云继续飘，镜头已经开始下降。最后落在这份存档的餐厅，交还操作。即使去掉音乐和闪光，正常速度看也找不到换页点。以下五幕只用于分镜，实际连续播放。[逐版分配](#entry-steps) · [环境构图](#world-art) · [验收清单](#solo-pack-1)
 
 ### 先解决最容易看出换页的地方

@@ -1,6 +1,7 @@
 extends Node2D
 ## A procedural shape keeps Godot's original rasterization and cached _draw.
 ## Moving its parent or changing its transform does not rebuild its geometry.
+static var floor_blend: CanvasItemMaterial
 static var aa_materials = {}
 static var aa_shader: Shader
 static var contour_shader: Shader
@@ -69,6 +70,15 @@ func configure(method: StringName, arguments: Array, placement: Transform2D) -> 
 			)
 			RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, rect)
 		arguments = [arguments[0]]
+	elif method == &"draw_texture_rect_region" and arguments[0] is ViewportTexture and arguments[0].has_meta(&"opening_floor"):
+		# A transparent SubViewport has already weighted its AA pixels by
+		# coverage. Applying source alpha a second time darkens the edges.
+		if floor_blend == null:
+			floor_blend = CanvasItemMaterial.new()
+			floor_blend.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+		if material != floor_blend:
+			RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), false)
+			material = floor_blend
 	elif material != null:
 		material = null
 		RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), false)

@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "34bb766735fb10e67ddc31a5ef14fff4651be722bf3243b4bb2fbabcd22e0025"
+CURRENT_ATLAS_MANIFEST_SHA = "e8960ec00f226bcfcadec0c3a08f18554893c4bb7feb9dfcd1b978d872189724"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,17 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Web entry qualification source ",
+        "54ee81abda427fd78ef549fc2175a0abfc96eb5e / tree 3356d15fd096a26b4062019f8e749a5f95e6bba1, https://github.com/yiyousiow000814/little-leaf/actions/runs/49837159522. Original RGBA matched for all nine images on Godot 4.6.3 X11. Receipt SHA256 2dde3c41abf9dd7ccc6ce24904eadac78cae861c56de7317905c1e8d661e5de1.",
+        (
+            ("scripts/rendering/cafe_background_cache.gd", "b0992c6bfee5fe633d131fcb5017e586d4f9e2e35e728ef01b2e44f1d955b8cf", "11cb8b2ff175dc354533c1ce043c53520ea062797aca7a837c168520549d14fd"),
+            ("scripts/rendering/cafe_shape_2d.gd", "80a957948804f7ee0a21146a3102c8b48312399d533e7b10ecc831b52d1240c0", "b5cf98619dcbed4bc541b373299dd70eb7833386c3349012f6b9ff3737fdfb89"),
+            ("scripts/rendering/illustrated_ground.gd", "a320b0b6f30370e4e07e2947547468cdec9e88fa09113b59afccee32580633e4", "32a906a874b1d34614a78a5225461601199516a284866942aa7dccf76f3739aa"),
+        ),
+        "34bb766735fb10e67ddc31a5ef14fff4651be722bf3243b4bb2fbabcd22e0025",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Shared planes #557 qualification source ",
         "9376e2aa0a48575d92280f5e6a5ce5d786f6dc80 / tree 989bbad82aaa6d0438ad4ef6b185d97d5a671d04, https://github.com/yiyousiow000814/little-leaf/actions/runs/49837083108. Original RGBA matched for all nine images on Godot 4.6.3 X11. Receipt SHA256 791a6bd9df73c158b560c6ffa1521058d1141ab85d63f14d8cbe8e8dae8a4a53.",
