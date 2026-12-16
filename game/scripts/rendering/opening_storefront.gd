@@ -11,11 +11,12 @@ var door: Vector2
 
 func matches(model) -> bool:
 	if model.width != Layout.WIDTH or model.depth != Layout.DEPTH or not model.owned_parcels.is_empty():return false
-	if model.wall_attachments.size()!=1:return false
-	var entry = model.wall_attachments[0]
-	if entry.kind!="door" or entry.host_id!="shell:west" or not is_equal_approx(entry.offset,Layout.DOOR_CENTER) or not is_equal_approx(entry.width,Layout.DOOR_WIDTH):return false
-	door = Vector2(0,entry.offset)
-	return true
+	var openings = model.wall_openings()
+	if openings.size()!=1:return false
+	var entry = openings[0]
+	if entry.kind!="door" or not is_equal_approx(entry.width,Layout.DOOR_WIDTH):return false
+	door = (entry.a+entry.b)*.5
+	return door.is_equal_approx(Vector2(0,Layout.DOOR_CENTER)) and is_zero_approx(entry.a.x)
 
 func framing(view:Vector2,time:float,landing:Vector2) -> Transform2D:
 	var approach = smoothstep(2.12,4.02,time)
