@@ -267,14 +267,12 @@ func _draw_sky():
 	if storefront != null and not reduced_motion and elapsed>=1.25:
 		if elapsed>=Storefront.END:return
 		var screen = cover.size
-		var door = storefront.door
-		var landing = game.illustration.iso(door.x,door.y)+render_offset(screen)
-		storefront.draw(cover,screen,elapsed,landing,mist,game.compact_ui.hud.font_bold)
+		storefront.draw(cover,screen,elapsed,mist,game.compact_ui.hud.font_bold)
 		if elapsed<4.8:
 			_draw_cloud_bank(screen)
 			_draw_distant_clouds(screen)
 		var stem = title_group.position+content_group.position+title_group.size*Vector2(.94,.805)
-		storefront.draw_leaf(cover,screen,elapsed,landing,stem)
+		storefront.draw_leaf(cover,screen,elapsed,stem)
 		return
 	if sky_alpha <= 0.0 and (reduced_motion or elapsed>=5.0):return
 	var view = cover.size

@@ -5,9 +5,10 @@ const LEAF = preload("res://assets/effects/opening_leaf.png")
 const Layout = preload("res://scripts/gameplay/cafe_footprint.gd")
 # Projected anchors in the Blender bake's 1440 x 960 coordinate system.
 const EMBLEM = Vector2(471, 389)
-const THRESHOLD = Vector2(720, 797)
-const END = 6.32
-var door: Vector2
+const PORTAL = Vector2(720, 636)
+const HALF_DOOR = Vector2(90, 141)
+const END = 6.42
+
 
 func matches(model) -> bool:
 	if model.width != Layout.WIDTH or model.depth != Layout.DEPTH or not model.owned_parcels.is_empty():return false
@@ -15,26 +16,30 @@ func matches(model) -> bool:
 	if openings.size()!=1:return false
 	var entry = openings[0]
 	if entry.kind!="door" or not is_equal_approx(entry.width,Layout.DOOR_WIDTH):return false
-	door = (entry.a+entry.b)*.5
+	var door: Vector2 = (entry.a+entry.b)*.5
 	return door.is_equal_approx(Vector2(0,Layout.DOOR_CENTER)) and is_zero_approx(entry.a.x)
 
-func framing(view:Vector2,time:float,landing:Vector2) -> Transform2D:
+func framing(view:Vector2,time:float) -> Transform2D:
 	var approach = smoothstep(2.12,4.02,time)
-	var enter = smoothstep(5.02,END,time)
-	var unit = minf(view.x/1420.0,view.y/974.0)*(.87+.13*approach+.52*enter)
+	var push = smoothstep(4.96,END,time)
+	var fit = minf(view.x/1420.0,view.y/974.0)*(.87+.13*approach)
+	var fill = maxf(view.x/(2*HALF_DOOR.x),view.y/(2*HALF_DOOR.y))*1.015
+	# Move forward through the open door; no full-screen scene dissolve.
+	var unit = fit*pow(fill/fit,push*push)
 	var focus = Vector2(view.x*.5,view.y*(1.54-1.04*approach))
-	var top_left = (focus-Vector2(720,448)*unit).lerp(landing-THRESHOLD*unit,enter)
+	var pivot = Vector2(720,448).lerp(PORTAL,smoothstep(4.96,5.97,time))
+	var top_left = focus-pivot*unit
 	return Transform2D(0,Vector2.ONE*unit,0,top_left)
 
 static func band(canvas,view:Vector2,y:float,end:float,top:Color,bottom:Color):
 	if y>=view.y or end<=0 or end<=y:return
 	canvas.draw_polygon(PackedVector2Array([Vector2(0,y),Vector2(view.x,y),Vector2(view.x,end),Vector2(0,end)]),PackedColorArray([top,top,bottom,bottom]))
 
-func draw(canvas,view:Vector2,time:float,landing:Vector2,mist:Texture2D,font:Font):
-	var frame = framing(view,time,landing)
+func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
+	var frame = framing(view,time)
 	var unit = frame.x.x
-	var opacity = 1.0-smoothstep(5.40,END,time)
-	var haze = 1.0-smoothstep(5.12,6.13,time)
+	var opacity = 1.0
+	var haze = 1.0-smoothstep(5.49,5.72,time)
 	var ground = (frame*Vector2(0,725)).y
 	var sky = Color(.8,.89,.91,haze)
 	band(canvas,view,0,ground,sky,Color(.99,.94,.77,haze))
@@ -53,9 +58,22 @@ func draw(canvas,view:Vector2,time:float,landing:Vector2,mist:Texture2D,font:Fon
 	for i in range(-15,16):
 		canvas.draw_line(Vector2(720+137*i,725),Vector2(720+153*i,898),Color(.52,.49,.32,haze*.33),2,true)
 	canvas.draw_texture_rect(mist,Rect2(-70,693,1580,202),false,Color(.25,.20,.12,haze*.53))
-	canvas.draw_texture(HOUSE,Vector2.ZERO,Color(1,1,1,opacity))
+	var opening = smoothstep(5.52,6.20,time)
+	if opening<=0:
+		canvas.draw_texture(HOUSE,Vector2.ZERO)
+	else:
+		# Keep jambs and lintel in place while the door panels part.
+		var gap = HALF_DOOR.x*opening
+		var hole = Rect2(PORTAL-Vector2(gap,HALF_DOOR.y),Vector2(2*gap,HALF_DOOR.y*2))
+		for rect in [Rect2(0,0,1440,495),Rect2(0,777,1440,183),Rect2(0,495,630,282),Rect2(810,495,630,282)]:
+			canvas.draw_texture_rect_region(HOUSE,rect,rect)
+		if gap<HALF_DOOR.x:
+			var width = HALF_DOOR.x-gap
+			canvas.draw_texture_rect_region(HOUSE,Rect2(630,495,width,282),Rect2(630+gap,495,width,282))
+			canvas.draw_texture_rect_region(HOUSE,Rect2(720+gap,495,width,282),Rect2(720,495,width,282))
+		canvas.draw_rect(hole,Color(.13,.12,.075,1.0-smoothstep(5.73,6.31,time)))
 	# Keep the type separate from the roof and leave the left bay for the leaf.
-	var ink = 1.0-smoothstep(5.35,6.05,time)
+	var ink = 1.0
 	var label = "Little Leaf"
 	canvas.draw_string(font,Vector2(541,426),label,HORIZONTAL_ALIGNMENT_CENTER,501,99,Color(.08,.16,.12,ink))
 	canvas.draw_string(font,Vector2(541,420),label,HORIZONTAL_ALIGNMENT_CENTER,501,99,Color(1,.925,.714,ink))
@@ -64,22 +82,22 @@ func draw(canvas,view:Vector2,time:float,landing:Vector2,mist:Texture2D,font:Fon
 		canvas.draw_texture_rect(mist,Rect2(x-65,449,130,130),false,Color(1,.75,.28,glow*opacity))
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func draw_leaf(canvas,view:Vector2,time:float,landing:Vector2,stem:Vector2):
-	var frame = framing(view,time,landing)
+func draw_leaf(canvas,view:Vector2,time:float,stem:Vector2):
+	var frame = framing(view,time)
 	var t = clampf((time-1.25)/3.29,0,1)
 	var bank = smoothstep(0,.64,t)
 	var settle = smoothstep(.61,1,t)
 	var bounce = sin(PI*smoothstep(4.54,4.89,time))
-	var wind = Vector2(view.x*.29,view.y*(.23+.135*sin(TAU*t+.25)))
+	var wind = Vector2(view.x*.29,view.y*(.29+.074*sin(TAU*t+.25)))
 	var center = stem.lerp(wind,bank)
 	center.x += view.x*.085*sin(TAU*t*1.5)*sin(PI*t)
-	center.y += view.y*.13*sin(t*TAU)*sin(PI*t)
+	center.y += view.y*.087*sin(t*TAU)*sin(PI*t)
 	center = center.lerp(frame*EMBLEM,settle)
 	center.y -= frame.x.x*8*bounce
 	var size = lerpf(minf(view.x*.18,view.y*.14)*(.46+.6*bank),frame.x.x*122,settle)*(1+.065*bounce)
 	var angle = lerpf(-.45+sin(TAU*t*1.55),-.29,settle)+bounce*.09
 	var pose = roundi(lerpf(17.5+17.49*sin(t*TAU*1.64-.55),14,settle))
-	var alpha = smoothstep(0,.11,t)*(1.0-smoothstep(5.35,6.05,time))
+	var alpha = smoothstep(0,.11,t)
 	canvas.draw_set_transform(center,angle)
 	var tile = Vector2(pose%6,floori(pose/6.0))*128
 	canvas.draw_texture_rect_region(LEAF,Rect2(-Vector2.ONE*size*.5,Vector2.ONE*size),Rect2(tile,Vector2(128,128)),Color(1,1,1,alpha))
