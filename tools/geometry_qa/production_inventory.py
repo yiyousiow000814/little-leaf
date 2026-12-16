@@ -239,8 +239,28 @@ CUE_DIRTY_BLOBS = CUE_BLOBS | {
 }
 
 
+CUE_SMOOTH_ART = {
+    CUE_PRESENTER: "d84aebfd2e01c0f413c90ae9aad16613b8804e75",
+    CUE_DIRECTORY + "passage_blocked.svg": "5fc5ea01a670509b51240aaf5d57a2caa1812a93",
+    CUE_DIRECTORY + "meal_delay_notice.svg": "d29552f292cc615e38fb762b03e087b45f53ed83",
+    CUE_DIRECTORY + "meal_abandoned.svg": "35df0eb2c1256a7edaa1cc7d9880b4e2912b72c9",
+    CUE_DIRECTORY + "dirty_table.svg": "b728ab576bf45e8921b2e1a688e604b6fb951363",
+    CUE_DIRECTORY + "dirty_table_wait.svg": "cab703bc63fab3c3713cac3aec8efb4278f7bbdf",
+ }
+CUE_SMOOTH_BLOBS = CUE_DIRTY_BLOBS | CUE_SMOOTH_ART
+CUE_SMOOTH_REVISION = "blob:" + CUE_SMOOTH_ART[CUE_PRESENTER]
+
+
 def cue_sources(root: Path):
-    """Select the historical or sibling cohort, never ignore partial new inputs."""
+    """Select an exact historical or current cue cohort, rejecting mixtures."""
+    # One positively identified smooth file is enough to demand every sibling.
+    # Unknown edits still fail against an exact legacy/dirty cohort.
+    for path, expected in CUE_SMOOTH_ART.items():
+        try:
+            if _blob_id((root / path).read_bytes()) == expected:
+                return CUE_SMOOTH_BLOBS
+        except OSError:
+            continue
     if any((root / path).is_file() for path in CUE_DIRTY_BLOBS.keys() - CUE_BLOBS.keys()):
         return CUE_DIRTY_BLOBS
     try:
@@ -258,7 +278,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     reviewed = REVIEWED_BLOBS | extended
     cue_blobs = cue_sources(root)
     cues = any((root / path).is_file() for path in cue_blobs)
-    dirty_verified = cues and cue_blobs is CUE_DIRTY_BLOBS
+    cue_verified = cues
+    dirty_present = cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
     if cues:
         reviewed.update(cue_blobs)
     records = {}
@@ -284,11 +305,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         except (OSError, UnicodeError):
             issues.append(f"{path}: reviewed procedural source is missing or unreadable")
             if path in cue_blobs:
-                dirty_verified = False
+                cue_verified = False
             continue
         if _blob_id(raw) != expected:
             if path in cue_blobs:
-                dirty_verified = False
+                cue_verified = False
             issues.append(f"{path}: producer changed since inventory review, new or removed assets may be unaccounted for")
 
     if tracked_paths is not None:
@@ -314,7 +335,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             tracked_paths.discard(DINING_HIT)
         if cues:
             for path in sorted(cue_blobs.keys() - tracked_paths):
-                dirty_verified = False
+                cue_verified = False
                 issues.append(f"{path}: reviewed guest cue is not tracked")
         fingerprint = CUE_PATH_FINGERPRINT if cues else REVIEWED_PATH_FINGERPRINT
         if _path_fingerprint(tracked_paths) != fingerprint:
@@ -331,11 +352,13 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             else:
                 issues.append(f"{path}::{symbol}: procedure for {category}:{identity} changed or is missing")
 
-    _add_variants(texts, issues, register, dirty_verified=dirty_verified)
+    _add_variants(texts, issues, register, dirty_verified=cue_verified and dirty_present,
+                  cue_verified=cue_verified, smooth_cues=cue_blobs is CUE_SMOOTH_BLOBS)
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
-def _add_variants(texts, issues, register, *, dirty_verified=False):
+def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified=False,
+                  smooth_cues=False):
     if CUE_PRESENTER in texts:
         source = texts[CUE_PRESENTER]
         painter = _procedure(source, "bubble")
@@ -353,7 +376,10 @@ def _add_variants(texts, issues, register, *, dirty_verified=False):
             if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:
                 issues.append(f"{CUE_PRESENTER}: missing world bubble for {cue}")
                 continue
-            revision = CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION
+            if not cue_verified:
+                continue
+            revision = (CUE_SMOOTH_REVISION if smooth_cues else
+                        CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION)
             register("effect", cue, CUE_PRESENTER, "bubble", texture=texture, reviewed_revision=revision)
 
     if GREENERY in texts:

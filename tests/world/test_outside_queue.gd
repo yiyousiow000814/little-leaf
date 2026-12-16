@@ -31,7 +31,27 @@ class StreetDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
   bubbles.append(words)
   if words=="passage_blocked":super.bubble(p,words)
  func art_draw_texture_rect_region(tex:Texture2D,rect:Rect2,_region:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip:bool=true):
-  cues.append([tex.resource_path,origin_seen,scale_seen,rect])
+  var original:Texture2D=tex.diffuse_texture if tex is CanvasTexture else tex
+  var sampler:int=tex.texture_filter if tex is CanvasTexture else -1
+  cues.append([original.resource_path,origin_seen,scale_seen,rect,sampler,_region,tex.get_size()])
+class BubbleDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
+ var silhouette=[]
+ var ink=[]
+ var rendered_dots=0
+ var text_labels=[]
+ func art_draw_set_transform_matrix(_value:Transform2D):pass
+ func ellipse(p:Vector2,size:Vector2,c):
+  silhouette.append(["ellipse",p,size,c])
+ func poly(points:Array,c):
+  silhouette.append(["tail",points,c])
+ func art_draw_texture_rect_region(tex:Texture2D,rect:Rect2,_region:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip_uv:bool=true):
+  var original:Texture2D=tex.diffuse_texture if tex is CanvasTexture else tex
+  var sampler:int=tex.texture_filter if tex is CanvasTexture else -1
+  ink.append([original.resource_path,rect,sampler,_region,tex.get_size(),tex])
+ func art_draw_circle(_pos:Vector2,_radius:float,_tint:Color,_filled:bool=true,_width:float=-1.0,_antialiased:bool=false):
+  rendered_dots+=1
+ func art_draw_string(_font:Font,_pos:Vector2,text:String,_alignment:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT,_width:float=-1,_font_size:int=16,_tint:Color=Color.WHITE,_justification_flags:int=3,_direction:TextServer.Direction=TextServer.DIRECTION_AUTO,_orientation:TextServer.Orientation=TextServer.ORIENTATION_HORIZONTAL,_oversampling:float=0.0):
+  text_labels.append(text)
 var checks=0
 var failures=[]
 var roundtrips=0
@@ -227,7 +247,7 @@ func passing_cause_and_renderer():
    check(art.drawn_ids.count(int(first.id))==1 and art.bubbles==["passage_blocked"] and art.cues.size()==1,"one original cue attached to the moving guest, including repeated and detailed draws")
    if art.cues.size()==1:
     var cue=art.cues[0]
-    check(cue[0]=="res://assets/ui/guest_cues/passage_blocked.svg" and cue[1]==art.iso(first.x,first.z) and cue[2]==Vector2.ONE*(1.55 if detail else 1.0) and cue[3].size==Vector2(32,32),"unchanged artwork, orientation and physical guest anchor")
+    check(cue[0]=="res://assets/ui/guest_cues/passage_blocked.svg" and cue[1]==art.iso(first.x,first.z) and cue[2]==Vector2.ONE*(1.55 if detail else 1.0) and cue[3].size==Vector2(32,32) and cue[4]==CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and cue[5]==Rect2(Vector2.ZERO,Vector2(384,384)) and cue[6]==Vector2(384,384),"physical guest anchor and one locally mip-filtered native cue remain at the original size")
  art.free();game.free();root.size=previous_size
  for item in m.items.duplicate():
   if int(item.id) in entrance_hosts:m.items.erase(item)
@@ -540,8 +560,28 @@ func dirty_order_service_roundtrip(model,guest_id:int,debt_id:int):
   check(denied and expected in loaded.last_error,"dirty "+variant+" cold-load refusal reaches its exact ownership guard: "+loaded.last_error)
   check(not before.is_empty() and same(loaded.save_data(),before) and FileAccess.get_sha256(bad_path)==bytes,"dirty "+variant+" refusal changes neither loaded state nor source bytes")
 
+func unified_guest_cue_frame():
+ var art=BubbleDrawProbe.new()
+ var p:=Vector2(51.5,80.25)
+ art.bubble(p,"…")
+ var expected=art.silhouette.duplicate(true)
+ check(expected==[["ellipse",p,Vector2(13,10),"fff6d9"],["tail",[p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)],"fff6d9"]] and art.rendered_dots==3 and art.ink.is_empty(),"stock ordering draws one exact cream frame, one tail and three dots")
+ for cue in ["passage_blocked","meal_delay_notice","meal_abandoned","dirty_table","dirty_table_wait"]:
+  art.silhouette.clear();art.ink.clear();art.rendered_dots=0;art.text_labels.clear()
+  art.bubble(p,cue)
+  check(art.silhouette==expected,"one stock geometry frame and tail for "+cue)
+  var expected_ink=["res://assets/ui/guest_cues/"+cue+".svg",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
+  check(art.ink.size()==1 and art.ink[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
+  if art.ink.size()==1:
+   var indexed:Texture2D=art.ink[0][5]
+   art.ink.clear();art.text_labels.clear();art.bubble(p,cue)
+   check(art.ink.size()==1 and is_same(art.ink[0][5],indexed),"repeat draw uses the same cached cue texture for "+cue)
+  check(art.rendered_dots==0 and art.text_labels.size()<=1 and (art.text_labels.is_empty() or art.text_labels[0]==""),"no duplicate glyph, text or overlaid frame for "+cue)
+ art.free()
+
 func run():
  passing_cause_and_renderer()
+ unified_guest_cue_frame()
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
  dirty_seat_roundtrip()
  for sidewalk in [false,true]:

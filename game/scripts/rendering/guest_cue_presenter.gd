@@ -1,6 +1,6 @@
 extends "res://scripts/rendering/illustrated_cafe.gd"
 
-## World-only guest cues. Each SVG contains the entire bubble including its tail.
+## World-only guest cue motifs on the same vector bubble as ordering.
 ## Keep the owner's existing anchor, upright transform, depth and retained slot.
 const CUES := {
 	"passage_blocked": preload("res://assets/ui/guest_cues/passage_blocked.svg"),
@@ -10,13 +10,30 @@ const CUES := {
 	"dirty_table_wait": preload("res://assets/ui/guest_cues/dirty_table_wait.svg"),
 }
 
+# Only cue motifs need mip prefiltering. World and shell retain their filter.
+var _cue_textures: Dictionary = {}
+
+func _sampled_cue(words: String, source: Texture2D) -> CanvasTexture:
+	var sampled: CanvasTexture = _cue_textures.get(words)
+	if sampled == null:
+		sampled = CanvasTexture.new()
+		sampled.diffuse_texture = source
+		sampled.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_cue_textures[words] = sampled
+	return sampled
+
+
 func bubble(p: Vector2, words: String) -> void:
 	var cue: Texture2D = CUES.get(words)
 	if cue == null:
 		super.bubble(p, words)
 		return
-	art_draw_texture_rect_region(cue, Rect2(p - Vector2(24, 16), Vector2(32, 32)),
-		Rect2(Vector2.ZERO, cue.get_size()), col(Color.WHITE))
+	# The base painter owns the native cream body and tail; the SVG is ink only.
+	super.bubble(p, "")
+	var source_size := cue.get_size()
+	cue = _sampled_cue(words, cue)
+	art_draw_texture_rect_region(cue, Rect2(p - Vector2(16, 16), Vector2(32, 32)),
+		Rect2(Vector2.ZERO, source_size), col(Color.WHITE))
 
 
 func _draw_street_people(show_service: bool, scenery_trees: Array = []):

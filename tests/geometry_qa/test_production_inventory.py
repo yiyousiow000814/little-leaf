@@ -78,23 +78,35 @@ class ProductionInventoryTests(unittest.TestCase):
             cues = {key: info["texture"] for cat, key, path, info in rows
                     if path == inventory.CUE_PRESENTER and cat == "effect"}
             cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
-            sibling = cohort is inventory.CUE_DIRTY_BLOBS
+            smooth = cohort is inventory.CUE_SMOOTH_BLOBS
+            sibling = smooth or cohort is inventory.CUE_DIRTY_BLOBS
             if sibling:
                 cue_keys += inventory.CUE_DIRTY_KEYS
-                self.assertEqual({path: pin for path, pin in cohort.items() if path in inventory.CUE_BLOBS and path != inventory.CUE_PRESENTER},
-                                 {path: pin for path, pin in inventory.CUE_BLOBS.items() if path != inventory.CUE_PRESENTER})
+                common = inventory.CUE_BLOBS.keys() - {inventory.CUE_PRESENTER}
+                if smooth:
+                    common -= inventory.CUE_SMOOTH_ART.keys()
+                self.assertEqual({path: cohort[path] for path in common},
+                                 {path: inventory.CUE_BLOBS[path] for path in common})
             self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg" for key in cue_keys})
+            revisions = {key: info["reviewed_revision"] for cat, key, path, info in rows
+                         if path == inventory.CUE_PRESENTER and cat == "effect"}
+            self.assertEqual(revisions, {
+                key: (inventory.CUE_SMOOTH_REVISION if smooth else
+                      inventory.CUE_DIRTY_REVISION if key in inventory.CUE_DIRTY_KEYS else inventory.CUE_REVISION)
+                for key in cue_keys
+            })
             for path in cohort:
                 target = root / path
                 original = target.read_bytes()
                 target.write_bytes(original + b"\n")
                 self.assertTrue(any(path in issue and "producer changed" in issue
                                     for issue in inventory.discover(root)[1]))
-                if sibling:
-                    self.assertFalse(any(key in inventory.CUE_DIRTY_KEYS for _, key, _, _ in inventory.discover(root)[0]))
+                self.assertFalse(any(path == inventory.CUE_PRESENTER for _, _, path, _ in inventory.discover(root)[0]))
                 target.write_bytes(original)
                 paths = set(cohort) - {path}
-                self.assertIn(f"{path}: reviewed guest cue is not tracked", inventory.discover(root, paths)[1])
+                untracked_rows, untracked_issues = inventory.discover(root, paths)
+                self.assertIn(f"{path}: reviewed guest cue is not tracked", untracked_issues)
+                self.assertFalse(any(source == inventory.CUE_PRESENTER for _, _, source, _ in untracked_rows))
             presenter = root / inventory.CUE_PRESENTER
             original = presenter.read_bytes()
             for binding in (b'game.model.blocked_queue_head()', b'_draw_world_bubble(anchor, "passage_blocked")'):
