@@ -20,11 +20,12 @@ func run():
  var id=int(game.model.items[-1].id);game.model._arrival_elapsed=-1000000
  var initial_coins=game.model.coins;var initial_wages=game.model.total_wages_paid
  var moved=false;var done=false;var repro_position=Vector2.ZERO
- var requested_visits={};var admitted_visits={}
+ var reserved_visits={};var admitted_visits={}
  for tick in 18000:
-  if requested_visits.size()<4:game.model._spawn_customer()
-  for visitor in game.model.visual_customers():requested_visits[int(visitor.id)]=true
+  # A sidewalk visitor may pass without dining. Count the actual seat claims.
+  if reserved_visits.size()<4:game.model._spawn_walkers(1)
   for guest in game.model.customers:
+   reserved_visits[int(guest.id)]=true
    if bool(guest.admitted):admitted_visits[int(guest.id)]=true
   if admitted_visits.size()>=4:game.model.set_operating_open(false)
   game._tick_live_service(1.0/30.0);game._animate_staff(1.0/30.0);game.animation_time+=1.0/30.0

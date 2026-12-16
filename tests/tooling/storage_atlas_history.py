@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "1deda58958d4a19f8e046196b502b4b6fd0e2563d85f141910f6764d78f8e5f2"
+CURRENT_ATLAS_MANIFEST_SHA = "f71892e5d94dc6f214b4e7f4e3d8767d5f9907bf3147b7812bb4e3696a359140"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,24 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Dirty-seat service admission qualification source ",
+        "d24145a837f6a0fa455c9c2da812c10b5c3cf901 / tree 0555ba8e59ab79c3b3223f9cd3b8b679a27c6c01, https://github.com/yiyousiow000814/little-leaf/actions/runs/49804625214. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 90c7edeb2443cee54da3a0404a69e2af29f0df81903476041fca947f03e1b7a9; atlas archive 17004156939 SHA256 115b1e46d873efd6469749536cecba00650267f62d7d73c1b6a7588c9ca5403e.",
+        (
+            (
+                "scripts/persistence/cafe_runtime_codec.gd",
+                "dded1373e10619485c9a0ca43a945d349351c01f4bbd1491605b560bd6dea9b6",
+                "458310e00545e2fca676db56ae4638e656865279e57bf82f03f3828626e8ad8d",
+            ),
+            (
+                "scripts/world/cafe_parking.gd",
+                "fced2527c60ebc4d2ba03b37d331e35fde218ba121fe9bd7934639fb3dbd8bd9",
+                "8e6b7612be24a45dc4c5b70e1c7339f0135d6504655840f5e7ba6941b8e1cbe8",
+            ),
+        ),
+        "1deda58958d4a19f8e046196b502b4b6fd0e2563d85f141910f6764d78f8e5f2",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Starter floor corner oak qualification source ",
         "f34f5b75a3873ca3149cc1d616ff8eeaacb27957 / tree 5081618a85ccb6ade73263aaa8af8345a4a60209, https://github.com/yiyousiow000814/little-leaf/actions/runs/49784928927. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 4711117c828bd22847f5d7e223ff5b335a736c345cb786c580062eec6f369249; atlas archive 16991504221 SHA256 2c407b8ea3378ab5ba1b101b84c6d89fc2fa20bda596d72d1545a424594537d1.",

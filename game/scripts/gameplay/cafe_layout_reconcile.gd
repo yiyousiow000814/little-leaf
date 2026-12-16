@@ -179,6 +179,11 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
  for node in group:
   if node.kind!="guest":continue
   var guest=node.parts[0].value;var choice={}
+  var old_table=int(guest.table_id);var old_seat=int(guest.chair_id)
+  if mapping.has(old_table) or mapping.has(old_seat):
+   if not mapping.has(old_table) or not mapping.has(old_seat):return {"ok":false}
+   if not model.dining_sets.any(func(pair):return int(pair.table_id)==int(mapping[old_table]) and int(pair.seat_id)==int(mapping[old_seat])):return {"ok":false}
+   continue
   var candidates=model.dining_sets.duplicate()
   candidates.sort_custom(func(a,b):return int(a.table_id)==int(guest.table_id) and int(b.table_id)!=int(guest.table_id))
   for pair in candidates:
@@ -292,13 +297,48 @@ static func _release_untouched_blocked_sweeps(model,service:Dictionary,prior_hol
    "job_kind":"","job_step":0,"job_elapsed":0.0,"station_id":-1,
    "table_face_id":-1,"table_face_cell":Vector2i(-1,-1),
    "path":[],"index":0,"destination":NONE},true)
+# A move preview builds a real route to the draft chair before Confirm. Validate
+# old state against old hosts independently; never weaken the endpoint validator.
+static func _split_dirty_seat_moves(model,original:Dictionary,prior_items:Array,codec)->Dictionary:
+ var drafts={}
+ if not model.decoration_session_active or original.has("layout_hold_format"):return {"ok":true,"drafts":drafts}
+ var baseline=Hold._map(model._decoration_baseline.customers,"id")
+ var old_hosts=Hold._map(prior_items,"id");var new_hosts=Hold._map(model.items,"id")
+ for index in original.customers.size():
+  var guest=original.customers[index]
+  if codec._mobility_kind(guest)!="to_assigned_seat" or str(guest.phase)!="ordering":continue
+  var old:Dictionary=baseline.get(int(guest.id),{})
+  if old.is_empty() or not bool(old.get("seated",false)) or not old.get("mobility",{}).is_empty():continue
+  var seat_id=int(guest.chair_id);var table_id=int(guest.table_id)
+  if seat_id!=int(old.chair_id) or table_id!=int(old.table_id) or not old_hosts.has(seat_id) or not new_hosts.has(seat_id):continue
+  if Hold.descriptor(old_hosts[seat_id])==Hold.descriptor(new_hosts[seat_id]):continue
+  var has_debt=baseline.values().any(func(row):return int(row.table_id)==table_id and int(row.chair_id)==seat_id and model.is_table_cleanup_debt(row))
+  if not has_debt:continue
+  # This transaction preserves world position, identity, flags and timers. Only
+  # the generated relocation fields may differ from the verified baseline.
+  var normalized:Dictionary=guest.duplicate(true)
+  for key in ["mobility","route","route_index","seated","waiting","service_cell"]:
+   normalized[key]=old[key]
+  if normalized!=old:return {"ok":false,"error":"Dirty-seat move changed non-motion state"}
+  var error=codec._mobility_guest_error(guest,new_hosts)
+  if error.is_empty():error=model._layout_motion_geometry_error([guest],model.items,model.built_walls,model.owned_parcels,model.wall_attachments)
+  if not error.is_empty():return {"ok":false,"error":error}
+  drafts[int(guest.id)]=guest
+  original.customers[index]=old.duplicate(true)
+ return {"ok":true,"drafts":drafts}
+
 static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
  var codec=Codec.new(model.workstation_roles());var original=_state(model,snapshot)
+ var planned_moves=_split_dirty_seat_moves(model,original,prior_items,codec)
+ if not planned_moves.ok:return {"ok":false,"error":"Before Apply: "+str(planned_moves.error)}
  var checked=codec.validate(codec.encode(original),prior_items,model.cooks,model.PHASES,Contract.LAYOUT_HOLD_VERSION if snapshot.has("layout_hold") else Contract.VERSION,model.staff_roster(),model.duty_counts)
  if not checked.ok:return {"ok":false,"error":"Before Apply: "+checked.error}
  var projected=Hold.project(checked.state,prior_items,codec) if snapshot.has("layout_hold") else {"ok":true,"state":checked.state,"items":prior_items}
  if not projected.ok:return projected
  var shadow=_copy(model);var state=projected.state
+ for index in state.customers.size():
+  var id=int(state.customers[index].id)
+  if planned_moves.drafts.has(id):state.customers[index]=planned_moves.drafts[id]
  shadow.customers.assign(state.customers);shadow.service_snapshot=state.service
  var reachable=shadow._wall_reachable(shadow.built_walls,shadow.items,shadow.owned_parcels)
  if model.decoration_session_active:
@@ -323,6 +363,12 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
   _accept(group,proposal,used,loads,hosts)
   turned=proposal.payment.get("index",turned)
  for group in pending:
+  # These routes were validated against the exact requested new chair. An
+  # older held host or a substituted pair cannot own the new destination.
+  if group.any(func(node):return node.kind=="guest" and planned_moves.drafts.has(node.id)):
+   return {"ok":false,"error":"Keep the moved chair and its service stations reachable"}
+  # Non-draft transactions still use their existing relocation/hold rules.
+
   var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,false)
   if proposal.ok:
    _accept(group,proposal,used,loads,hosts)
