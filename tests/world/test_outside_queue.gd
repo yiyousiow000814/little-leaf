@@ -250,7 +250,7 @@ func passing_cause_and_renderer():
    check(art.drawn_ids.count(int(first.id))==1 and art.bubbles==["passage_blocked"] and art.cues.size()==1,"one original cue attached to the moving guest, including repeated and detailed draws")
    if art.cues.size()==1:
     var cue=art.cues[0]
-    check(cue[0]=="res://assets/ui/guest_cues/passage_blocked.svg" and cue[1]==art.iso(first.x,first.z) and cue[2]==Vector2.ONE*(1.55 if detail else 1.0) and cue[3].size==Vector2(32,32) and cue[4]==CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and cue[5]==Rect2(Vector2.ZERO,Vector2(384,384)) and cue[6]==Vector2(384,384),"physical guest anchor and one locally mip-filtered native cue remain at the original size")
+    check(cue[0]=="res://assets/ui/guest_cues/prefiltered/passage_blocked.res" and cue[1]==art.iso(first.x,first.z) and cue[2]==Vector2.ONE*(1.55 if detail else 1.0) and cue[3].size==Vector2(32,32) and cue[4]==CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and cue[5]==Rect2(Vector2.ZERO,Vector2(384,384)) and cue[6]==Vector2(384,384),"physical guest anchor and one locally mip-filtered native cue remain at the original size")
     var center:Vector2=cue[3].get_center()
     check(is_equal_approx(center.x,art.owner_anchor.x) and center.x>0.0 and center.y<art.owner_anchor.y,"obstruction cue stays above and to the right of its moving visitor, without a doorway anchor")
  art.free();game.free();root.size=previous_size
@@ -575,7 +575,7 @@ func unified_guest_cue_frame():
   art.silhouette.clear();art.cue_probe_motifs.clear();art.rendered_dots=0;art.text_labels.clear()
   art.bubble(p,cue)
   check(art.silhouette==expected,"one stock geometry frame and tail for "+cue)
-  var expected_ink=["res://assets/ui/guest_cues/"+cue+".svg",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
+  var expected_ink=["res://assets/ui/guest_cues/prefiltered/"+cue+".res",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
   check(art.cue_probe_motifs.size()==1 and art.cue_probe_motifs[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
   if art.cue_probe_motifs.size()==1:
    var indexed:Texture2D=art.cue_probe_motifs[0][5]
