@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "ebb4614d091de57686bb3a045be1d701a11f968e13d5de5db332da8acf816210"
+CURRENT_ATLAS_MANIFEST_SHA = "05af0169a2e56ab4b4fdcc438e9b159a4f488719315306bc35e568799aa9310f"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,19 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Rug Decorate preview source ",
+        "4e039593e4595ea3e206bd75d1084c3732c06b3c / tree 6c16bcc7faa40a5c9a11a9661b162988f34179fb, https://github.com/yiyousiow000814/little-leaf/actions/runs/49765351990. Godot 4.6.3 Linux X11 GL Compatibility. Canonical replay independently decoded nine images; the three retained, regenerated and runtime PNG sets match byte-for-byte. Atlas parity receipt SHA256 921855370cd99bcd3730e4a0365e8edb19e1745da464cbe48d688c65ec569ab9; atlas archive SHA256 8f1ad904fd052b162673ff0a381cadaaac2df6c8d23bdb341d65d4fe967c2ccf.",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "961ca8170b48238ec971aec7074b53fe916402149926131b6bcb73d949ce72c2",
+                "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5",
+            ),
+        ),
+        "ebb4614d091de57686bb3a045be1d701a11f968e13d5de5db332da8acf816210",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Full-tile square dining source tree ",
         "cc69baed6bf96de95a9c636501566da9113c5ca1, Godot 4.6.3 Linux X11 GL Compatibility, Mesa 25.2.8 llvmpipe. Canonical regenerated, imported and runtime atlas textures and both native PNG checks matched all three reference RGBA digests. Parity receipt SHA256 0705dca17cb979d4eac173e3b2eeca75ca8e86db78b6748cfdf4b4dad4b9aebe. The atlas images, imports and cells are byte-identical to main.",
