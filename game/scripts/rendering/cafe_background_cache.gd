@@ -120,6 +120,7 @@ func hide():
 
 
 func release():
+	_clear_plants()
 	if tile_item.is_valid():RenderingServer.free_rid(tile_item);tile_item = RID()
 	if terrain_quad.is_valid():RenderingServer.free_rid(terrain_quad);terrain_quad = RID()
 	fallback.release()
@@ -314,6 +315,7 @@ func _layer(owner, pixels: Vector2i, transparent: bool) -> SubViewport:
 	return layer
 
 func end_opening(artist):
+	_clear_plants()
 	if terrain_quad.is_valid():
 		RenderingServer.canvas_item_set_parent(canvas,artist.get_canvas_item())
 		RenderingServer.canvas_item_set_parent(screen_canvas,artist.get_canvas_item())
@@ -342,7 +344,8 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 	var ground = artist.ground_art
 	if not bake_key.is_empty() and base.distance_to(bake_key[1])<.001:
 		base = bake_key[1]
-	var key = [rebuilds,base,scale,ground.floor_rebuilds]
+	var retain_plants = artist.canvas_stream.active and artist.use_native_object_nodes and "--live-plants" not in OS.get_cmdline_user_args()
+	var key = [rebuilds,base,scale,ground.floor_rebuilds,retain_plants,artist.zoom]
 	var invalidated = settled_review and not bake_key.is_empty() and key!=bake_key
 	if band_size!=Vector2i(size) or invalidated or (not settled_review and not intro.preparing and not intro.web_active):
 		end_opening(artist)
@@ -364,6 +367,13 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 		RenderingServer.canvas_item_add_rect(screen_canvas,Rect2(Vector2.ZERO,terrain.size),Color("c6d5ad"))
 		RenderingServer.canvas_item_set_transform(canvas,Transform2D(0,base+padding))
 		RenderingServer.canvas_item_add_texture_rect(terrain_quad,Rect2(-padding,terrain.size),terrain.get_texture().get_rid())
+		_clear_plants()
+		if retain_plants:
+			plant_translation = base + padding - artist.origin
+			collecting_plants = true
+			Neighborhood.draw_planting(artist)
+			collecting_plants = false
+			plants_ready = true
 		terrain.render_target_update_mode = SubViewport.UPDATE_ONCE
 		# Only allocate the occupied bounds, including ground above the final
 		# viewport which is visible earlier in the descent. Snap the texture
@@ -387,3 +397,24 @@ func _opening(artist,size:Vector2,offset:Vector2,scale:float):
 		baked_frame = Engine.get_frames_drawn()
 	RenderingServer.canvas_item_set_transform(terrain_quad,Transform2D(0,shift))
 	cached_floor = tile_rect.has_area() and Engine.get_frames_drawn()>baked_frame
+
+# Keep the original meshes and screen-space contour shader. These plants
+# precede every elevated prop, person and vehicle in the world painter.
+var collecting_plants := false
+var plants_ready := false
+var plant_translation := Vector2.ZERO
+var plant_shapes := []
+
+func add_plant(mesh:ArrayMesh,ground:Vector2,scale:float):
+	var shape = preload("res://scripts/rendering/cafe_shape_2d.gd").new()
+	terrain.add_child(shape)
+	shape.configure(&"scaled_contours",[mesh,scale],Transform2D(0,ground+plant_translation))
+	plant_shapes.append(shape)
+
+func _clear_plants():
+	for shape in plant_shapes:
+		if is_instance_valid(shape):
+			shape.hide()
+			shape.queue_free()
+	plant_shapes.clear()
+	plants_ready = false

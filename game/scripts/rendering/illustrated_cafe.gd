@@ -1100,6 +1100,7 @@ func screen_to_cell(p: Vector2) -> Vector2i:
 	return Vector2i(screen_to_world(p).floor())
 
 func render_bounds_visible(bounds:Rect2)->bool:
+	if background_cache.collecting_plants:return true
 	# Standalone/atlas artists and transformed inspection sheets retain artwork.
 	var view=_warmup_view if _warmup_view.has_area() else get_viewport_rect()
 	var projected = bounds if _warmup_view.has_area() else Rect2(bounds.position+_presentation_offset,bounds.size)
@@ -2915,5 +2916,11 @@ func _paint_character_body_part(part: String, species: int, cloth: String, staff
 	if part == "torso":painter.draw_torso(species, cloth)
 	else:painter.draw_apparel(species, staff)
 
+func uses_retained_planting() -> bool:
+	return background_cache.used and background_cache.plants_ready
+
 func draw_scaled_contours(mesh:ArrayMesh,ground:Vector2,scale:float):
+	if background_cache.collecting_plants:
+		background_cache.add_plant(mesh,ground,scale)
+		return
 	_submit_native_world_shape(&"scaled_contours",[mesh,scale],canvas_stream.transform*Transform2D(0,ground))

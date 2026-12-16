@@ -265,12 +265,16 @@ static func draw_crossing(a,parking_owned:bool=false):
 	# A clear continuous pedestrian strip passes over the flush driveway.
 	for z in [-5.49,-5.13,-4.77,-4.41,-4.05]:quad(a,-2.55,z,-1.0,z+.12,"d3d9c1")
 
-static func draw_props(a,under_roof:Callable=Callable(),front_people:Callable=Callable()):
+static func draw_planting(a):
 	# All low ground plants precede elevated structures. Never paint a ground
 	# pocket over the roof just because its projected anchor overlaps the canopy.
 	for i in range(POCKETS.size()):draw_pocket(a,POCKETS[i],i%3)
 	for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])
 	for i in range(BUFFER_PLANTING.size()):draw_pocket(a,BUFFER_PLANTING[i],i)
+
+static func draw_props(a,under_roof:Callable=Callable(),front_people:Callable=Callable()):
+	if not a.has_method("uses_retained_planting") or not a.uses_retained_planting():
+		draw_planting(a)
 	draw_shelter(a,under_roof)
 	if front_people.is_valid():front_people.call()
 	draw_bus(a,BUS_POSITION)

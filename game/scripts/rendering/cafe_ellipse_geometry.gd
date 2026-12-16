@@ -39,9 +39,7 @@ func get_mesh(
 	arrays[Mesh.ARRAY_COLOR] = combined.colors
 	arrays[Mesh.ARRAY_INDEX] = combined.indices
 	var mesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(
-		Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES
-	)
+	_submit(mesh, arrays, triangles, points.size())
 	if meshes.size() >= LIMIT:
 		meshes.erase(meshes.keys()[0])
 	meshes[key] = mesh
@@ -82,11 +80,37 @@ func get_scalable_mesh(points: PackedVector2Array, size: Vector2, tint: Color) -
 	arrays[Mesh.ARRAY_TEX_UV] = offsets
 	arrays[Mesh.ARRAY_INDEX] = core.indices
 	var mesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(
-		Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES
-	)
+	_submit(mesh, arrays, triangles, points.size())
 	if scalable_meshes.size() >= LIMIT:
 		scalable_meshes.erase(scalable_meshes.keys()[0])
 	scalable_meshes[key] = mesh
 	builds += 1
 	return mesh
+
+# The fill uses Godot's original ear order. Each outline is already a strip
+# expanded to triangles by OrderedPocket. Join with zero-area triangles only.
+var use_strips := OS.has_feature("web") and "--strip-ellipses" in OS.get_cmdline_user_args()
+
+func _submit(mesh:ArrayMesh, arrays:Array, fill:PackedInt32Array, count:int):
+	var mode := Mesh.PRIMITIVE_TRIANGLES
+	if use_strips and count == 32:
+		var out := PackedInt32Array()
+		for i in range(0,fill.size(),3):
+			var odd := out.size() % 2
+			var first := fill[i+odd]
+			if i > 0:
+				out.append(out[-1])
+				out.append(first)
+			out.append(first)
+			out.append(fill[i+1-odd])
+			out.append(fill[i+2])
+		var length := (count+1)*2
+		for j in range(3):
+			var start := count+j*length
+			out.append(out[-1])
+			out.append(start)
+			if out.size()%2:out.append(start)
+			for i in range(length):out.append(start+i)
+		arrays[Mesh.ARRAY_INDEX] = out
+		mode = Mesh.PRIMITIVE_TRIANGLE_STRIP
+	mesh.add_surface_from_arrays(mode, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
