@@ -166,6 +166,21 @@ func check_decorate_skip_rollback():
  check(guide.active() and guide.step()==State.DECORATE,"Help deliberately resumes at the pre-edit guide step")
  root.size=original_size;await settle()
 
+func check_completed_replay_cancel():
+ root.size=Vector2i(1360,880);await settle()
+ var guide=game.tutorial
+ var completed=game.model.tutorial_state.duplicate(true)
+ check(completed.status=="completed" and guide.step()==State.COMPLETE,"complete a real tutorial before testing a replay")
+ await click(game.edit_button)
+ game.compact_ui.show_help();await settle();await click(guide.help_entry)
+ check(game.editing and guide.active() and guide.step()==State.STAFF,"Help Replay starts a fresh guide inside Decorate")
+ await click(guide.skip_button)
+ check(game.editing and not guide.active(),"Skip dismisses that draft replay")
+ await click(game.compact_ui.hud.edit_cancel)
+ check(not game.editing and not guide.active() and game.model.tutorial_state==completed and guide.help_entry.text=="Replay tutorial","Cancel preserves earlier completion and the Help Replay action")
+ game.compact_ui.show_help();await settle();await click(guide.help_entry)
+ check(guide.active() and guide.step()==State.STAFF,"Replay after rollback starts the guide instead of its final card")
+
 func check_skip_from_older_cafe():
  var guide=game.tutorial
  var initial_served=game.model.served
@@ -373,6 +388,7 @@ func run():
  check(not game.model.customers.is_empty() and str(game.model.customers[0].phase)=="ordering","Skip reaches a naturally arriving seated guest without tutorial intervention")
  times.skip_first_seated_guest=skip_seconds
  await keyboard_guide()
+ await check_completed_replay_cancel()
  var result={"checks":checks,"failures":failures,"phases":phases,"times":times,"initial_coins":initial_coins,"final_coins":final_coins,"captures":captures,"layouts":layouts,"web_layout":web_layout,"player_save_used":false}
  var output=OS.get_environment("LL_UI_RESULT")
  if output!="":

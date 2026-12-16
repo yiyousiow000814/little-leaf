@@ -819,7 +819,8 @@ func cancel_decoration_session()->bool:
 	# but do not reopen a guide the player just dismissed.
 	var tutorial_skipped = tutorial_state.get("status") == "skipped"
 	_copy_decoration_state(_decoration_baseline)
-	if tutorial_skipped:
+	# A completed guide is already dismissed; keep the Help Replay action.
+	if tutorial_skipped and tutorial_state.get("status")!="completed":
 		if tutorial_state.is_empty():
 			tutorial_state=preload("res://scripts/gameplay/cafe_tutorial_state.gd").begin(served)
 		tutorial_state.status="skipped"
