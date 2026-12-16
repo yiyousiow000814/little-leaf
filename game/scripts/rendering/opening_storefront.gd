@@ -201,7 +201,7 @@ func menu(c,v,t,font):
 	var bend = sin(q*PI)
 	var lip = minf(.44*v.y,v.y*1.5*q)
 	var shadow = PackedVector2Array()
-	var front = PackedVector2Array([Vector2(-2,-2),Vector2(v.x+2,-2)])
+	var front = PackedVector2Array([Vector2(-2,-v.y),Vector2(v.x+2,-v.y)])
 	var back = PackedVector2Array()
 	for j in 49:
 		var f = 1.0-j/48.0
@@ -209,8 +209,8 @@ func menu(c,v,t,font):
 		shadow.append(pos+Vector2(0,12*bend))
 		front.append(pos)
 		back.append(pos)
-	if y>0:
-		c.draw_colored_polygon(PackedVector2Array([Vector2(-2,-2),Vector2(v.x+2,-2)])+shadow,Color(.13,.12,.07,.24))
+	if back[-1].y+12*bend>0:
+		c.draw_colored_polygon(PackedVector2Array([Vector2(-2,-v.y),Vector2(v.x+2,-v.y)])+shadow,Color(.13,.12,.07,.24))
 		c.draw_colored_polygon(front,Color("fff3d8"))
 	var top = -1.71*q*v.y
 	for side in [.037,.963]:
