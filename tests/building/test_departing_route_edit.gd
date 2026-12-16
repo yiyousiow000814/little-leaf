@@ -112,8 +112,8 @@ func ownership_routes():
  check(sealed.boundary_entries().is_empty() and sealed.guest_access_for(7).is_empty(),"purchased elsewhere plus sole back opening has no corridor access")
  check(state(sealed)==snapshot,"inaccessible synthetic route queries are read-only")
  sealed._spawn_customer()
- check(sealed.customers.is_empty() and sealed.outside_queue.size()==2,"no legal corridor access queues real requests instead of admitting guests")
- check(sealed.outside_queue.all(func(visitor):return visitor.x<0 and visitor.table_id==-1 and visitor.chair_id==-1),"queued visitors stay on corridor and claim no dining place")
+ check(sealed.customers.is_empty() and sealed.outside_queue.size()==1,"no legal corridor access starts a sidewalk passer instead of admitting guests")
+ check(sealed.outside_queue.all(func(visitor):return visitor.x<0 and visitor.table_id==-1 and visitor.chair_id==-1),"a sidewalk visitor stays in the corridor and claims no dining place")
 func public_reroutes():
  for expanded in [false,true]:
   var m=Model.new();Minimal.apply(m);m.coins=10000000
@@ -388,11 +388,11 @@ func authored_dense_arrival():
  if pairs.size()<2:return
  var blocked=m.get_item(int(pairs[0].chair_id))
  m.rejected_center=m.cell_center(Vector2i(int(blocked.x),int(blocked.z)))
- var visitor={"id":42,"x":-1.6,"z":7.5,"origin_z":82.0}
- m.outside_queue.append(visitor)
- var chosen=pairs[1];var from=Vector2(-2.76,float(visitor.z))
+ var sidewalk=Vector2(-2.25,7.5)
+ var chosen=pairs[1];var from=Vector2(-2.76,sidewalk.y)
  var expected=legacy_arrival(m,int(chosen.chair_id),int(chosen.table_id),from)
- var route:Array[Vector2]=[from];route.append_array(expected.route)
- check(m._try_admit_queued_visitor(visitor) and m.saw_rejection,"actual queued admission skips the earlier rejected path")
+ var route:Array[Vector2]=[];route.append_array(expected.route)
+ route[0]=Vector2(sidewalk.x,route[0].y)
+ check(m.admit_from_sidewalk(42,sidewalk,82.0,Vector2.UP) and m.saw_rejection,"actual sideways admission skips the earlier rejected path")
  if m.customers.is_empty():return
- check(m.customers[0].id==42 and m.customers[0].chair_id==chosen.chair_id and m.customers[0].route==route,"the correct second seat keeps its exact route and queue identity")
+ check(m.customers[0].id==42 and m.customers[0].chair_id==chosen.chair_id and m.customers[0].route==route,"the correct second seat keeps its entrance and the sidewalk identity")

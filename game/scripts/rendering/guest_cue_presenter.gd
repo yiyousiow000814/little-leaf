@@ -6,6 +6,8 @@ const CUES := {
 	"passage_blocked": preload("res://assets/ui/guest_cues/passage_blocked.svg"),
 	"meal_delay_notice": preload("res://assets/ui/guest_cues/meal_delay_notice.svg"),
 	"meal_abandoned": preload("res://assets/ui/guest_cues/meal_abandoned.svg"),
+	"dirty_table": preload("res://assets/ui/guest_cues/dirty_table.svg"),
+	"dirty_table_wait": preload("res://assets/ui/guest_cues/dirty_table_wait.svg"),
 }
 
 func bubble(p: Vector2, words: String) -> void:

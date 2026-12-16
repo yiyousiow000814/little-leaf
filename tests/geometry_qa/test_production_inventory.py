@@ -71,21 +71,29 @@ class ProductionInventoryTests(unittest.TestCase):
             self.skipTest("Before the guest presentation change")
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, inventory.CUE_BLOBS)
+            cohort = inventory.cue_sources(self.root)
+            _copy_sources(self.root, root, cohort)
             rows, issues = inventory.discover(root)
             self.assertFalse([item for item in issues if "guest_cue" in item])
             cues = {key: info["texture"] for cat, key, path, info in rows
                     if path == inventory.CUE_PRESENTER and cat == "effect"}
-            self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg"
-                                    for key in ("meal_delay_notice", "meal_abandoned", "passage_blocked")})
-            for path in inventory.CUE_BLOBS:
+            cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
+            sibling = cohort is inventory.CUE_DIRTY_BLOBS
+            if sibling:
+                cue_keys += inventory.CUE_DIRTY_KEYS
+                self.assertEqual({path: pin for path, pin in cohort.items() if path in inventory.CUE_BLOBS and path != inventory.CUE_PRESENTER},
+                                 {path: pin for path, pin in inventory.CUE_BLOBS.items() if path != inventory.CUE_PRESENTER})
+            self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg" for key in cue_keys})
+            for path in cohort:
                 target = root / path
                 original = target.read_bytes()
                 target.write_bytes(original + b"\n")
                 self.assertTrue(any(path in issue and "producer changed" in issue
                                     for issue in inventory.discover(root)[1]))
+                if sibling:
+                    self.assertFalse(any(key in inventory.CUE_DIRTY_KEYS for _, key, _, _ in inventory.discover(root)[0]))
                 target.write_bytes(original)
-                paths = set(inventory.CUE_BLOBS) - {path}
+                paths = set(cohort) - {path}
                 self.assertIn(f"{path}: reviewed guest cue is not tracked", inventory.discover(root, paths)[1])
             presenter = root / inventory.CUE_PRESENTER
             original = presenter.read_bytes()

@@ -1466,7 +1466,7 @@ func _guest_waiting_for_meal(record:Dictionary)->bool:
 	var guest:Dictionary=record.get("guest",{})
 	# Ordering begins only when the arrival route reaches the actual seat.
 	# Keep counting if that seat is relocated; its meal phase is preserved.
-	return not _layout_guest_held(int(guest.get("id",-1))) and not bool(guest.get("meal_abandoned",false)) and str(guest.get("phase","")) in ["ordering","cooking"] and not bool(record.get("meal_done",false)) and str(record.get("plate_owner",""))!="table"
+	return not _layout_guest_held(int(guest.get("id",-1))) and not model.waiting_for_table_cleanup(guest) and not bool(guest.get("meal_abandoned",false)) and str(guest.get("phase","")) in ["ordering","cooking"] and not bool(record.get("meal_done",false)) and str(record.get("plate_owner",""))!="table"
 
 func _advance_meal_wait(delta:float):
 	if not is_finite(delta) or delta<=0.0:return
@@ -1476,12 +1476,14 @@ func _advance_meal_wait(delta:float):
 
 func _guest_bubble_symbol(guest:Dictionary)->String:
 	var record:Dictionary=service_guests.get(int(guest.id),{})
+	var dirty_cue=model.dirty_table_cue(guest)
+	if not dirty_cue.is_empty():return dirty_cue
 	var waited=float(record.get("meal_wait_seconds",0.0))
 	if bool(guest.get("meal_abandoned",false)):
 		return "meal_abandoned" if Model.angry_departure(guest) and not _layout_guest_held(int(guest.id)) else ""
 	if bool(guest.get("seated",false)) and waited>=MEAL_IMPATIENCE_SECONDS and _guest_waiting_for_meal(record):
 		return "meal_delay_notice"
-	return "…" if str(guest.phase)=="ordering" else ""
+	return "…" if str(guest.phase)=="ordering" and not model.waiting_for_table_cleanup(guest) else ""
 
 func _meal_prepared(record:Dictionary)->bool:
 	var owner=str(record.plate_owner)
@@ -1828,7 +1830,7 @@ func _assign_service_job(staff: Dictionary, index: int):
 			var record=service_guests[int(guest.id)]
 			var phase=str(guest.phase)
 			if kind=="take_payment" and not model.checkout_ready(guest,int(guest.get("checkout_register_id",-1))):continue
-			if kind=="order" and (phase!="ordering" or record.order_done): continue
+			if kind=="order" and (phase!="ordering" or record.order_done or model.waiting_for_table_cleanup(guest)): continue
 			if kind=="cook" and (phase!="cooking" or record.meal_ready): continue
 			if kind=="brew" and (phase!="drinking" or record.drink_ready): continue
 			if kind=="deliver_meal" and (phase!="cooking" or not record.meal_ready or record.meal_done or record.plate_owner not in ["station","counter"]): continue
