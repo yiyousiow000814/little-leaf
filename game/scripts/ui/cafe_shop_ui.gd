@@ -1159,6 +1159,7 @@ func _bind_product(strip,kind):
  var body=slot.card.get_child(0)
  body.get_child(1).text=ui._product_name(kind)
  var art=body.get_child(0).get_child(0)
+ art.admit_daybook_register(game.daybook_register_admitted)
  art.icon_kind=game.model.furniture_art_kind(kind)
  art.queue_redraw()
  slot.card.show()

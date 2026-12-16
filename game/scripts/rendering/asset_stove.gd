@@ -95,7 +95,8 @@ func _unlit(artist: Node2D, base: Dictionary, id: int) -> Array:
 # Optional read-only provider for both Decorate submissions and picks.
 # Only null delegates to the original artist, never a transparent sample.
 func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
-	if kind != "stove" or not artist.game.editing:return null
+	if kind != "stove":return super.decorate_item_layers(artist, kind, rotation, id)
+	if not artist.game.editing:return null
 	var base := _authored_base(artist, rotation, id)
 	return null if base.is_empty() else _unlit(artist, base, id)
 
