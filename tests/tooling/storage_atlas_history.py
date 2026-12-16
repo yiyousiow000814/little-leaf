@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "f71892e5d94dc6f214b4e7f4e3d8767d5f9907bf3147b7812bb4e3696a359140"
+CURRENT_ATLAS_MANIFEST_SHA = "34bb766735fb10e67ddc31a5ef14fff4651be722bf3243b4bb2fbabcd22e0025"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,16 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Shared planes #557 qualification source ",
+        "9376e2aa0a48575d92280f5e6a5ce5d786f6dc80 / tree 989bbad82aaa6d0438ad4ef6b185d97d5a671d04, https://github.com/yiyousiow000814/little-leaf/actions/runs/49837083108. Original RGBA matched for all nine images on Godot 4.6.3 X11. Receipt SHA256 791a6bd9df73c158b560c6ffa1521058d1141ab85d63f14d8cbe8e8dae8a4a53.",
+        (
+            ("scripts/gameplay/cafe_dishwashing.gd", "2ef30d79deb8b38f841ff949c46c375d5ce5c713651af031c053988c8f0b8298", "b11e60709bf0ab3935029b55046e03416560e2ff736dbd138056027c1ac5f23a"),
+            ("scripts/rendering/illustrated_cafe.gd", "76730bd37adef8cddbcb849f5fc955ee2a118420b09c3787873032751ff6640f", "f53793a1d3a390e42186c44ef8707e9084f114dc7821a90946de2a52f5aaea06"),
+        ),
+        "f71892e5d94dc6f214b4e7f4e3d8767d5f9907bf3147b7812bb4e3696a359140",
+        source_count=86,
+    ),
     AtlasRollback(
         "; Dirty-seat service admission qualification source ",
         "d24145a837f6a0fa455c9c2da812c10b5c3cf901 / tree 0555ba8e59ab79c3b3223f9cd3b8b679a27c6c01, https://github.com/yiyousiow000814/little-leaf/actions/runs/49804625214. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 90c7edeb2443cee54da3a0404a69e2af29f0df81903476041fca947f03e1b7a9; atlas archive 17004156939 SHA256 115b1e46d873efd6469749536cecba00650267f62d7d73c1b6a7588c9ca5403e.",

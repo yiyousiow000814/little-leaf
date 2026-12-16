@@ -567,7 +567,7 @@
 
 **已确认的设计边界。** 商品按 Class 定价。厨具能制作哪些菜由实际烹饪功能决定，无炉灶升级链。餐桌不设任何装饰，收桌后保持空桌。下文旧版本的设备数值和美术试验仅作历史记录。
 
-- **渲染与性能** · [#584](https://github.com/yiyousiow000814/little-leaf/pull/584) 已合入默认关闭的地形分块。[#587](https://github.com/yiyousiow000814/little-leaf/pull/587) 已合入共享图集与透明度采样。[#590](https://github.com/yiyousiow000814/little-leaf/pull/590) 按方向和服装选择同步动画帧。[#557](https://github.com/yiyousiow000814/little-leaf/pull/557) 继续集成前景，默认渲染方式未变。
+- **渲染与性能** · [#584](https://github.com/yiyousiow000814/little-leaf/pull/584) 已合入默认关闭的地形分块。[#587](https://github.com/yiyousiow000814/little-leaf/pull/587) 已合入共享图集与透明度采样。[#590](https://github.com/yiyousiow000814/little-leaf/pull/590) 按方向和服装选择同步动画帧。[#557](https://github.com/yiyousiow000814/little-leaf/pull/557) 接入可选前景渲染与路线索引，保留现有气泡及点选。默认渲染方式未变，启用仍需对应图集和校验值。
 
 - **Foundation / Geometry** · [#554](https://github.com/yiyousiow000814/little-leaf/pull/554) 与 [#555](https://github.com/yiyousiow000814/little-leaf/pull/555) 已合入主线，分别覆盖图集绘制和跨重启所有权验证。[#558](https://github.com/yiyousiow000814/little-leaf/pull/558) 提供[尺寸基准、原画校准与离线交付约定](art-audio/master-geometry.md)。[#560](https://github.com/yiyousiow000814/little-leaf/pull/560) 落实已确认的方桌 1 × 1 格桌面与配套座椅校准。[#564](https://github.com/yiyousiow000814/little-leaf/pull/564) 扩展离线资产清单、绘制顺序和原始透明度校验。[#565](https://github.com/yiyousiow000814/little-leaf/pull/565) 提供地形拼接、显示透明度和员工连续轨迹检测。[#566](https://github.com/yiyousiow000814/little-leaf/pull/566) 提供原画部件离线导出与回放。[#567](https://github.com/yiyousiow000814/little-leaf/pull/567) 导出共享墙面顶点、门窗与场景部件。[离线部件导出](art-audio/master-geometry.md)支持单独补齐缺失的上衣、围裙与后视尾部。其他新比例仍待确认，完整几何验收、运行时切换与发布均未完成。
 

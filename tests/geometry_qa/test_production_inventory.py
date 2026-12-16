@@ -186,7 +186,9 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            if view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
+            if view == inventory.PLANE_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.PLANE_BLOBS, inventory.PICK_REVISION
+            elif view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.CORNERTREE_BLOBS, inventory.PICK_REVISION
             elif view == inventory.RUG_PREVIEW_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.RUG_PREVIEW_BLOBS, inventory.PICK_REVISION
@@ -206,7 +208,12 @@ class ProductionInventoryTests(unittest.TestCase):
         self.assertTrue(any(path == inventory.VIEW for path, _ in cohort_rows))
         expected_revisions = {revision}
         view_revision = revision
-        if cohort == inventory.CORNERTREE_BLOBS:
+        if cohort == inventory.PLANE_BLOBS:
+            view_revision = inventory.PLANE_REVISION
+            source = (self.root / inventory.VIEW).read_text()
+            self.assertIn('"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95)', source)
+            self.assertIn('if str(part.kind)=="rug":placement_fill.a=.24', source)
+        elif cohort == inventory.CORNERTREE_BLOBS:
             view_revision = inventory.CORNERTREE_REVISION
         elif cohort == inventory.RUG_PREVIEW_BLOBS:
             view_revision = inventory.RUG_PREVIEW_REVISION
@@ -272,9 +279,18 @@ class ProductionInventoryTests(unittest.TestCase):
         start = "var item_depth="
         material = dedent(layers[layers.index("\t" + start):]).strip()
         expected = material.replace("view._chair_rotation(", "_chair_rotation(")
-        self.assertIn(indent(expected, "\t\t") + "\n", draw)
+        shared = "func append_furniture_layers(" in view
+        if shared:
+            self.assertIn("append_furniture_layers(entities,entry,meal_offset)", draw)
+            self.assertIn("view.append_furniture_layers(entities,entry,meal_offset)", layers)
+            self.assertIn(indent(expected, "\t") + "\n", inventory._procedure(view, "append_furniture_layers"))
+            self.assertIn("_paint_rows(entities,", draw)
+            draw = inventory._procedure(view, "_paint_rows")
+            self.assertIn("painter_order(entities) if slots==null else slots", draw)
+        else:
+            self.assertIn(indent(expected, "\t\t") + "\n", draw)
         sort = order[order.index("\tvar depths:"):order.index("\treturn order")]
-        self.assertIn(sort, draw)
+        self.assertIn(sort, inventory._procedure(view, "painter_order") if shared else draw)
         scale = next(line.split("=", 1)[1] for line in visible.splitlines() if "var scale:" in line)
         self.assertIn(f"art_transform(p,0,{scale.replace('view.', '')})", draw)
 
