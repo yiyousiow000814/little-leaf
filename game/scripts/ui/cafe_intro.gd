@@ -230,44 +230,38 @@ func cloud_center(spot:Vector2,view:Vector2) -> Vector2:
 	var drift = sin(cloud_time * .42 * speed) * 26.0
 	return spot * view + Vector2(drift,-descent * view.y * speed)
 
-# A rising bank of mist joins the horizon to the scrolling map. Only the
-# narrow boundary is translucent, with live terrain already below it.
-func _draw_cloud_bank(view: Vector2):
+# The sky clears across the full viewport. No moving horizon or cloud strip.
+func _draw_sky_light(view: Vector2):
 	var sky = Color(.80,.89,.91)
-	if elapsed < 1.25 or reduced_motion:
+	if elapsed < 1.25 or reduced_motion or leaf_pass == null:
 		cover.draw_rect(Rect2(Vector2.ZERO,view),Color(sky,sky_alpha))
 		return
-	var fall = leaf_pass.travel(elapsed)
-	var edge = view.y*(1.20-1.62*fall)
-	if edge < -.36*view.y:return
+	if elapsed >= 5.32:return
 	var light = smoothstep(1.25,2.75,elapsed)
-	var horizon = sky.lerp(Color("f8f3dc"),light)
-	var top = edge-view.y*1.37
-	var x = view.x
-	cover.draw_polygon(PackedVector2Array([Vector2(0,top),Vector2(x,top),Vector2(x,edge),Vector2(0,edge)]),PackedColorArray([sky,sky,horizon,horizon]))
-	var bottom = edge+view.y*.29
-	var clear = Color(.91,.95,.84,0)
-	cover.draw_polygon(PackedVector2Array([Vector2(0,edge),Vector2(x,edge),Vector2(x,bottom),Vector2(0,bottom)]),PackedColorArray([horizon,horizon,clear,clear]))
+	var fall = leaf_pass.travel(elapsed)
+	# Start after the live map has resumed drawing. The street comes into
+	# focus slightly before the upper sky without a travelling boundary.
+	var upper = 1.0-smoothstep(3.59,5.32,elapsed)
+	var lower = 1.0-smoothstep(3.28,4.78,elapsed)
+	var air = sky.lerp(Color("e1ece1"),fall)
+	var base = sky.lerp(Color("e8efda"),light)
+	leaf_pass.band(cover,view,Color(air,upper),Color(base,lower))
 	var sun = view * Vector2(.71,.72-.32*light-1.1*fall)
 	var radius = minf(view.y,view.x)*.35
-	var glow = Vector2.ONE*radius
-	cover.draw_texture_rect(mist,Rect2(sun-glow,glow*2),false,Color(1,.97,.82,light*.58))
-	cover.draw_circle(sun,radius*.135,Color(1,1,.91,light*.9),true,-1,true)
-	for i in 10:
-		var pos = Vector2(view.x*(i*.132-.07-.055*light),edge+view.y*(.047*cos(i*4.2)-.075))
-		var extent = view*Vector2(.19,.215+.036*sin(i*3.5))
-		cover.draw_texture_rect(mist,Rect2(pos-extent,extent*2),false,Color(.99,1,1,.74*light))
+	if sun.y > -radius:
+		leaf_pass.glow(cover,mist,sun,radius,Color(1,.97,.82,light*.58*upper))
+		cover.draw_circle(sun,radius*.135,Color(1,1,.91,light*.9*upper),true,-1,true)
 
 func _draw_sky():
 	var screen = cover.size
 	if screen.x<=0 or screen.y<=0:return
 	if leaf_pass == null or reduced_motion:
-		_draw_cloud_bank(screen)
+		_draw_sky_light(screen)
 		_draw_distant_clouds(screen)
 		return
 	match leaf_pass.take:
 		"birds":
-			_draw_cloud_bank(screen)
+			_draw_sky_light(screen)
 			_draw_distant_clouds(screen)
 			leaf_pass.birds(cover,screen,elapsed)
 		"dawn":leaf_pass.dawn(cover,screen,elapsed,mist)
