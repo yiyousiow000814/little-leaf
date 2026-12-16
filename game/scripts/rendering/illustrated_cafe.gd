@@ -1341,7 +1341,9 @@ func _draw():
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
 			for c in game.model.furniture_cells(part):
 				var corners=[iso(c.x+.03,c.y+.03),iso(c.x+.97,c.y+.03),iso(c.x+.97,c.y+.97),iso(c.x+.03,c.y+.97)]
-				poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))
+				var placement_fill:=Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6")
+				if str(part.kind)=="rug":placement_fill.a=.24
+				poly(corners,placement_fill)
 				for i in range(4):line(corners[i],corners[(i+1)%4],outline,1.7)
 	# Placement colors belong only to the dragged furnishing's own footprint.
 	# Exterior rear foliage sits behind the cafe shell and its furnishings.
@@ -1358,7 +1360,7 @@ func _draw():
 	# All installed edges share the same local depth-sorted renderer.
 	var entities=[]
 	# Corner foliage shares the ground-depth order of props and people.
-	entities.append({"depth":26.0,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.5,11.5),"scale":.78,"variant":"oak"})
+	entities.append({"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95),"scale":.78,"variant":"oak"})
 	entities.append_array(scenery_trees)
 	if use_wall_manifest:
 		entities.append_array(_wall_manifest_entries)

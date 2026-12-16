@@ -5,6 +5,10 @@ const Codec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
 class TestMain extends "res://scripts/main.gd":
  func _load_startup():
   save_writes_suppressed=true;fresh_start=true;model.reset_new();model.ensure_basic_bin();model.ensure_basic_register()
+class LoadedDirtyMain extends "res://scripts/main.gd":
+ var fixture
+ func _load_startup():
+  model=fixture;fresh_start=false;save_writes_suppressed=true
 class StreetDrawGame extends Node:
  var model
  var wall_detail=false
@@ -479,10 +483,62 @@ func dirty_seat_roundtrip():
  var next=copy.customers.filter(func(row):return int(row.id)==int(guest.id))[0]
  var old=copy.customers.filter(func(row):return int(row.id)==int(debt.id))[0]
  check(is_equal_approx(float(next.dirty_table_wait_elapsed),age) and next.elapsed==0. and copy.dirty_table_cue(next)=="dirty_table_wait","cold save retains exact visit ownership and dirty wait")
+ dirty_order_service_roundtrip(copy,int(next.id),int(old.id))
  old.duration=old.elapsed+.05;copy._tick_step(.1)
  check(not copy.customers.has(old) and next.seated and copy.dirty_table_cue(next)=="" and not next.has("dirty_table_wait_elapsed"),"cleanup retires its own old visit and clears the dirty cue")
  copy._tick_step(.1)
  check(next.elapsed>0. and not next.paid and copy.coins==coins and copy.total_earned==earned and copy.served==sales,"only normal ordering resumes, with no penalty or reward for waiting")
+
+func dirty_order_service_roundtrip(model,guest_id:int,debt_id:int):
+ var preserved:Dictionary=model.service_snapshot
+ var game=LoadedDirtyMain.new();game.fixture=model;root.add_child(game)
+ game.set_process(false);game.illustration.set_process(false)
+ game.cafe_intro.finish();game.paused=true
+ model.service_snapshot=game._current_service_snapshot()
+ var snapshot:Dictionary=model.service_snapshot
+ var token:=-1
+ for rec in snapshot.records:
+  if int(rec.guest_id)==guest_id and rec.order_done==false:token=int(rec.token)
+ var path="user://outside-dirty-order-good.json"
+ var saved:bool=model.save(path)
+ check(saved and token>0,"real Main saves the complete dirty-seat service ledger: "+model.last_error)
+ model.service_snapshot=preserved
+ game.queue_free()
+ if not saved or token<1:return
+ var loaded=Model.new()
+ var good:bool=loaded.load_save(path)
+ check(good,"cold load accepts a valid dirty-seat full ledger: "+loaded.last_error)
+ if not good:return
+ var successor=loaded.customers.filter(func(g):return int(g.id)==guest_id)
+ var debts=loaded.customers.filter(func(g):return int(g.id)==debt_id)
+ check(successor.size()==1 and debts.size()==1 and loaded.waiting_for_table_cleanup(successor[0]) and loaded.dirty_table_cue(successor[0])=="dirty_table_wait","cold load preserves distinct previous cleanup and unserved dirty successor")
+ var base:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(path))
+ for variant in ["record","job"]:
+  var raw=base.duplicate(true)
+  var changed:=0
+  if variant=="record":
+   for rec in raw.runtime.service.records:
+    if int(rec.guest_id)==guest_id and int(rec.token)==token:
+     rec.order_done=true;changed+=1
+  else:
+   for staff in raw.runtime.service.staff:
+    if staff.role=="waiter" and staff.on_duty and staff.job_kind=="":
+     staff.job_kind="order";staff.job_guest_id=guest_id;staff.job_token=token
+     staff.job_step=0;staff.job_elapsed=0.;staff.station_id=-1
+     changed+=1;break
+  check(changed==1,"dirty "+variant+" adversarial input changes exactly one owned row")
+  if changed!=1:continue
+  var bad_path="user://outside-dirty-order-"+variant+".json"
+  var handle=FileAccess.open(bad_path,FileAccess.WRITE)
+  check(handle!=null,"write isolated cold dirty "+variant+" fixture")
+  if handle==null:continue
+  handle.store_string(JSON.stringify(raw,"\t",true,true));handle.close()
+  var bytes=FileAccess.get_sha256(bad_path)
+  var before=loaded.save_data()
+  var denied=not loaded.load_save(bad_path)
+  var expected="Recorded order before table cleanup" if variant=="record" else "Assigned order before table cleanup"
+  check(denied and expected in loaded.last_error,"dirty "+variant+" cold-load refusal reaches its exact ownership guard: "+loaded.last_error)
+  check(not before.is_empty() and same(loaded.save_data(),before) and FileAccess.get_sha256(bad_path)==bytes,"dirty "+variant+" refusal changes neither loaded state nor source bytes")
 
 func run():
  passing_cause_and_renderer()
