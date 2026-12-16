@@ -118,7 +118,12 @@ EMPTY_TABLE_BLOBS = CORNERTREE_BLOBS | {
 }
 EMPTY_PLANE_VIEW = "b3d48ccd1ec0df6600594d0c9653e717b75d0631"
 EMPTY_PLANE_REVISION = "blob:" + EMPTY_PLANE_VIEW
-EMPTY_PLANE_BLOBS = PLANE_BLOBS | {VIEW: EMPTY_PLANE_VIEW, DINING_HIT: EMPTY_TABLE_BLOBS[DINING_HIT]}
+PACKED_CAFE = RENDERING + "asset_cafe.gd"
+EMPTY_PLANE_BLOBS = PLANE_BLOBS | {
+    VIEW: EMPTY_PLANE_VIEW,
+    DINING_HIT: EMPTY_TABLE_BLOBS[DINING_HIT],
+    PACKED_CAFE: "c8c86cd30a8caae904f02546fefd81672c00e6aa",
+}
 PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS, EMPTY_TABLE_BLOBS, EMPTY_PLANE_BLOBS)
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
@@ -144,6 +149,10 @@ def _extension_sources(root):
         if (root / DINING_HIT).is_file():
             for path in (DINING_HIT, STOVE):
                 actual[path] = _blob_id((root / path).read_bytes())
+            # The accepted plane renderer needs the companion table fallback;
+            # neither exact half of the empty-table cut may appear alone.
+            if actual[VIEW] == EMPTY_PLANE_VIEW:
+                actual[PACKED_CAFE] = _blob_id((root / PACKED_CAFE).read_bytes())
             return actual if actual in PICK_COHORTS else {}
         if (root / STOVE).is_file() and _blob_id((root / STOVE).read_bytes()) != REVIEWED_BLOBS[STOVE]:
             return {}

@@ -239,6 +239,12 @@ class ProductionInventoryTests(unittest.TestCase):
                 source.write_bytes(original + b"# unreviewed change\\n")
                 self.assertFalse(inventory._extension_sources(root), path)
                 source.write_bytes(original)
+            if cohort == inventory.EMPTY_PLANE_BLOBS:
+                packed = root / inventory.PACKED_CAFE
+                original = packed.read_bytes()
+                packed.unlink()
+                self.assertFalse(inventory._extension_sources(root), "empty plane without packed fallback")
+                packed.write_bytes(original)
             if cohort in (inventory.CORNERTREE_BLOBS, inventory.RUG_PREVIEW_BLOBS):
                 view_file = root / inventory.VIEW
                 current = view_file.read_bytes()
