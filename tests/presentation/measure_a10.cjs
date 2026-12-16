@@ -12,6 +12,21 @@ const fs=require('node:fs');
  p.on('console',e=>{if(e.type()==='error'||/SCRIPT ERROR|ERROR:/.test(e.text()))errors.push(e.text().slice(0,200))});
  await p.addInitScript(()=>{
    let raf=[],gl=[],start;
+   const events=window.openingEvents=[], frames=window.renderBudget=[];
+   let gpu=0,elements=0,canvas=0;
+   window.onReviewFrame=(i,t,now)=>{events.push([i,t,now-start]);};
+   const proto=WebGL2RenderingContext.prototype;
+   for(const k of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+     const fn=proto[k];proto[k]=function(...a){
+       gpu++;elements+=a[k.includes('Arrays')?2:1]*(k.includes('Instanced')?a.at(-1):1);
+       return fn.apply(this,a);
+     };
+   }
+   for(const k of ['clearRect','drawImage','fill','stroke','fillRect','putImageData']){
+     const fn=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){
+       canvas++;return fn.apply(this,a);
+     };
+   }
    const now=()=>performance.now();
    const present=WebGL2RenderingContext.prototype.blitFramebuffer;
    WebGL2RenderingContext.prototype.blitFramebuffer=function(...a){
@@ -20,9 +35,10 @@ const fs=require('node:fs');
    };
    const frame=t=>{
      if(!start && !document.getElementById('status') && document.querySelector('#canvas[aria-busy=false]')){
-       start=now();window.measures={overlay:!!window.LittleLeafMotion,raf,gl,epoch:performance.timeOrigin+start}
+       start=now();window.measures={pack:window.leafReviewRuns?.byteLength,overlay:!!window.LittleLeafMotion,raf,gl,epoch:performance.timeOrigin+start}
      }
      if(start){
+       frames.push([now()-start,gpu,elements,canvas]);gpu=elements=canvas=0;
        raf.push(now()-start);
        const ctx=document.querySelector('#canvas')?.getContext('webgl2');
        if(ctx)ctx.__count=false;
@@ -100,17 +116,16 @@ const fs=require('node:fs');
   fs.writeFileSync(path,Buffer.from(f.data,'base64'));frames.push({path,t:f.metadata.timestamp});
  });
  if(mode==='capture')await c.send('Page.startScreencast',{format:'jpeg',quality:95,maxWidth:1360,maxHeight:880});
- if(['capture','diagnose','normal','repeat','mesa','cpu'].includes(mode))await p.route("http://127.0.0.1:8971/",async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace("engine.startGame({","engine.startGame({args:[\"--\",\"--fresh-review\",\"--skip-tutorial\"],")});});
  if(mode==='control')await p.route('http://127.0.0.1:8971/',async route=>{
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text()).replace('engine.startGame({','engine.startGame({args:["--","--fresh-review","--skip-tutorial","--live-ground-review"],')});
  });
- await p.goto('http://127.0.0.1:8971/',{waitUntil:'domcontentloaded'});
+ await p.goto('http://127.0.0.1:8971/'+(mode==='control'?'':'trial.html'),{waitUntil:'domcontentloaded'});
  await p.mouse.click(100,100);
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});
  if(mode==='capture')await p.mouse.click(100,100);
  await p.waitForTimeout(9550);
- results[mode]=await p.evaluate(()=>({...window.measures,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
+ results[mode]=await p.evaluate(()=>({...window.measures,events:window.openingEvents,budget:window.renderBudget,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
  if(mode==='diagnose'||mode==='control'){
    const landed=await p.evaluate(()=>window.landed);
    if(landed)fs.writeFileSync('review/'+mode+'-landed.png',Buffer.from(landed.split(',')[1],'base64'));
@@ -118,7 +133,7 @@ const fs=require('node:fs');
    if(ref)fs.writeFileSync('review/'+mode+'-initial.png',Buffer.from(ref.split(',')[1],'base64'));
  }
  results[mode].errors=errors.slice(0,12);
- console.log(mode,results[mode].raf.length,results[mode].gl.length,errors.slice(0,3));
+ console.log(mode,results[mode].events.length,results[mode].pack,results[mode].raf.length,results[mode].gl.length,errors.slice(0,3));
  fs.writeFileSync(cpu?'review/cpu.json':mesa?'review/mesa.json':'review/timing.json',JSON.stringify(results));
  await p.screenshot({path:'review/'+mode+'.png'});
  if(mode==='capture'){

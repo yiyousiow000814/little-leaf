@@ -8,6 +8,9 @@ var active = false
 var preparing = false
 var motion
 var trace_path
+var bake_clock
+var bake_frame := 0
+var use_pack := false
 var web_active := false
 var draw_suspended := false
 var last_view := Vector2.ZERO
@@ -24,6 +27,8 @@ func _load_motion():
 	var base = "res://web/leaf/"
 	if not FileAccess.file_exists(base+"entry.js"):return
 	JavaScriptBridge.eval(FileAccess.get_file_as_string(base+"entry.js"),true)
+	if game.save_writes_suppressed and "--bake-opening" in OS.get_cmdline_user_args() and JavaScriptBridge.eval("!!window.bakeClock"):
+		bake_clock = JavaScriptBridge.get_interface("bakeClock")
 	if JavaScriptBridge.eval("!!window.trackOpening"):trace_path = JavaScriptBridge.get_interface("trackOpening")
 	motion = JavaScriptBridge.get_interface("LittleLeafMotion")
 	if motion != null:
@@ -43,7 +48,9 @@ func start_web():
 	if not web_active:
 		_release_web()
 		return
-	if game.illustration.background_cache.has_method("prepare_opening"):game.illustration.background_cache.prepare_opening(self)
+	if game.fresh_start and game.save_writes_suppressed and game.model.operating_open and "--review-pack" in OS.get_cmdline_user_args() and last_view==Vector2(1360,880):
+		use_pack = motion.createScene()==true
+	if not use_pack and game.illustration.background_cache.has_method("prepare_opening"):game.illustration.background_cache.prepare_opening(self)
 	cover.hide()
 	sign_pivot = game.business_button.pivot_offset
 	sign_rotation = game.business_button.rotation
@@ -65,10 +72,15 @@ func start_web():
 func _web_frame():
 	var view = get_viewport().get_visible_rect().size
 	if view != last_view:
+		if use_pack:finish();return
 		last_view = view
 		var a = _sign(view)
 		motion.resize(a.x,a.y,a.z)
 	var t = float(motion.time())
+	if bake_clock!=null:
+		bake_frame += 1
+		t = bake_frame/60.0
+		bake_clock.step(bake_frame)
 	elapsed = t
 	if trace_path!=null:
 		var art = game.illustration
@@ -77,10 +89,10 @@ func _web_frame():
 	descent = smoothstep(2.82,5.82,t)
 	# The sky is opaque until the ground comes into view. Keep simulation
 	# and sound active but do not submit a fully hidden WebGL framebuffer.
-	if t<2.78 and not draw_suspended and RenderingServer.render_loop_enabled:
+	if (use_pack or t<2.70) and not draw_suspended and RenderingServer.render_loop_enabled:
 		RenderingServer.render_loop_enabled = false
 		draw_suspended = true
-	if t>=2.78:_resume_draw()
+	if t>=2.70 and not use_pack:_resume_draw()
 	var alpha = smoothstep(6.00,6.66,t)
 	if alpha!=hud_alpha:_fade_hud(alpha)
 	var beat = maxf(0,t-6.9)
@@ -96,7 +108,7 @@ func _web_frame():
 	if game.music_state==TRACK and game.audio_players.has(TRACK) and not game.music_transport_paused and game.settings_controls.music_track=="automatic":
 		var gain = .42+.14*smoothstep(.12,1.2,t)-.13*smoothstep(6.62,6.9,t)+.37*smoothstep(6.97,7.39,t)
 		game.audio_players[TRACK].volume_db = -17.0+linear_to_db(gain/.8)
-	if t>=WEB_DURATION:finish()
+	if (bake_clock==null and t>=WEB_DURATION) or bake_frame>502:finish()
 
 func _resume_draw():
 	if draw_suspended:
@@ -219,6 +231,7 @@ func motion_delta(delta: float) -> float:
 	# portion advances the world; there is no catch-up after a stall or tab hide.
 	if preparing or discard_preparation_delta:return 0.0
 	if not is_finite(delta) or delta <= 0.0 or delta > 1.0:return 0.0
+	if bake_clock!=null and active:return 1.0/60.0 if bake_frame>=60 else 0.0
 	return clampf(elapsed + delta - DESCENT_START, 0.0, delta) if active else delta
 
 func _present():

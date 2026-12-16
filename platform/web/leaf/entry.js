@@ -61,6 +61,7 @@
   function prepare(encoded,index){
     if(!boot || !logo || !game)return;
     frames=JSON.parse(index);
+    if(window.leafReviewRuns)bakeSparkles();
     atlas.src='data:image/webp;base64,'+encoded;
     Promise.all([logo.decode(),atlas.decode()]).then(()=>{
       if(!root.isConnected)return;
@@ -72,6 +73,60 @@
       ready=true;
     }).catch(()=>stop());
   }
+  // The optional review pack belongs to the matching disposable start only.
+  // GPU uploads use unchanged native RGBA values. No movie decoder, rescaling
+  // or interpolation of silhouettes. The live canvas stays underneath.
+  let layer=null, renderer=null, clockIndex=-1, cursor=0;
+  const w0=1360,h0=880;
+  function createScene(){
+    const runs=window.leafReviewRuns;
+    if(!runs || innerWidth!==w0 || innerHeight!==h0 || runs[0]!==165)return false;
+    layer=node(document.body,'canvas','position:fixed;left:0;top:0;z-index:7;visibility:hidden');
+    layer.width=w0;layer.height=h0;
+    const gl=layer.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
+    if(!gl){layer.remove();layer=null;return false;}
+    const program=gl.createProgram();
+    function shader(type,text){
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,'#version 300 es\n'+text);gl.compileShader(shader);
+      gl.attachShader(program,shader);
+    }
+    shader(gl.VERTEX_SHADER,'void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}');
+    shader(gl.FRAGMENT_SHADER,'precision highp float;uniform highp sampler2D scene;out vec4 color;void main(){color=texelFetch(scene,ivec2(gl_FragCoord.xy),0);}');
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){layer.remove();layer=null;return false;}
+    gl.useProgram(program);gl.disable(gl.DITHER);
+    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w0,h0);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    const surface=new Uint32Array(w0*h0),bytes=new Uint8Array(surface.buffer);
+    renderer=t=>{
+      const target=Math.min(502,Math.floor(60*t));
+      if(target<165 || clockIndex>=target)return;
+      let low=surface.length,high=0;
+      while(cursor<runs.length && runs[cursor]<=target){
+        clockIndex=runs[cursor];const offset=runs[cursor+1]*w0;
+        const end=cursor+runs[cursor+2];cursor+=4;
+        if(offset){surface.copyWithin(offset,0,surface.length-offset);low=0;high=surface.length;}
+        while(cursor<end){
+          const pos=runs[cursor++],length=runs[cursor++];
+          low=Math.min(low,pos);high=Math.max(high,pos+length);
+          if(length<32){for(let i=0;i<length;i++)surface[pos+i]=runs[cursor++];}
+          else {surface.set(runs.subarray(cursor,cursor+length),pos);cursor+=length;}
+        }
+      }
+      if(high>low){
+        const row=Math.floor(low/w0),lines=Math.ceil(high/w0)-row;
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,row,w0,lines,gl.RGBA,gl.UNSIGNED_BYTE,bytes,row*w0*4);
+      }
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      layer.style.visibility='visible';
+      if(window.onReviewFrame)window.onReviewFrame(clockIndex,t,performance.now());
+    };
+    return true;
+  }
+
   function flight(t){
     const i=Math.max(0,Math.min(frames.length-1,Math.round(t*60)-43));
     if(t>7.07){leaf.style.display="none";return;}
@@ -91,8 +146,8 @@
     if(t>=2.15){
     const b=1+.4752*(1-smooth(3.25,4.82,t));
     // Project the real surface around the bottom centre, returning to identity.
-    game.style.transformOrigin='50% 100%';
-    game.style.transform=b===1?'':'matrix3d('+b+',0,0,0,0,'+b+',0,'+((1-b)/h)+',0,0,1,0,0,0,0,1)';
+    (layer||game).style.transformOrigin='50% 100%';
+    (layer||game).style.transform=b===1?'':'matrix3d('+b+',0,0,0,0,'+b+',0,'+((1-b)/h)+',0,0,1,0,0,0,0,1)';
     }
     if(horizon<-500){sky.style.display='none';return;}
     const translate='translate3d(0,'+y+'px,0)';
@@ -137,10 +192,23 @@
       });
     }
   }
+  const sparklePages=[];
+  function bakeSparkles(){
+    for(let i=0;i<84;i++){
+      if(i%28===0){
+        const page=document.createElement('canvas');
+        page.width=440*7;page.height=272*4;sparklePages.push(page);
+      }
+      spark(i/60);
+      sparklePages.at(-1).getContext('2d').drawImage(badge,(i%7)*440,Math.floor((i%28)/7)*272);
+    }
+    pen.clearRect(-110,-68,220,136);
+  }
   function tick(){
     if(!playing)return;
     const t=(performance.now()-start)/1000;
-    if(sky.style.display!=='none'||game.style.transform)scenery(t);
+    if(sky.style.display!=='none'||(layer||game).style.transform)scenery(t);
+    if(renderer)renderer(t);
     if(title.style.display!=='none'){
       const a=smooth(1.46,2.56,t);
       title.style.opacity=1-a;welcome.style.opacity=1-a;
@@ -150,7 +218,12 @@
       if(t>=2.56){title.style.display=welcome.style.display='none';if(loading)loading.remove();}
     }
     flight(t);
-    if(t>=6.90)spark(t-6.90);
+    if(t>=6.90){
+      const j=Math.min(83,Math.round((t-6.90)*60));
+      pen.clearRect(-110,-68,220,136);
+      if(sparklePages.length)pen.drawImage(sparklePages[Math.floor(j/28)],(j%7)*440,Math.floor((j%28)/7)*272,440,272,-110,-68,220,136);
+      else spark(t-6.90);
+    }
     if(t>=6 && t<7.05){
       pen.clearRect(-16,-14,32,28);
       pen.globalAlpha=smooth(6,6.66,t)*(1-smooth(6.9,7.05,t));
@@ -174,10 +247,12 @@
   }
   function stop(){
     cancelAnimationFrame(raf);playing=false;root.remove();
-    game.style.transform='';game.style.transformOrigin='';
+    game.style.transform='';(layer||game).style.transformOrigin='';
     atlas.removeAttribute('src');frames=null;
+    if(layer)layer.remove();
+    renderer=null;layer=null;delete window.leafReviewRuns;
     delete window.LittleLeafMotion;
   }
-  window.LittleLeafMotion={prepare,begin,stop,resize(x,y,s){size();pin(x,y,s);},time:()=> (performance.now()-start)/1000};
+  window.LittleLeafMotion={prepare,begin,stop,createScene,resize(x,y,s){size();pin(x,y,s);},time:()=> (performance.now()-start)/1000};
 })();
 
