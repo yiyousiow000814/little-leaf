@@ -227,7 +227,7 @@ func _restore_room():
 	framing_room = false
 
 # Behind a fully opaque street, keep service and animation clocks running,
-# but skip submitting the hidden restaurant. Resume before the light clears.
+# but skip submitting the hidden restaurant. Resume before the leaf passes.
 var hid_world := false
 
 func _occlude_world(covered: bool):
@@ -252,7 +252,7 @@ func _frame_room():
 	var viewport = get_viewport()
 	var size = viewport.get_visible_rect().size
 	if size.x <= 0 or size.y <= 0:return
-	var reveal = 1.0-smoothstep(6.69,7.82,elapsed)
+	var reveal = 1.0-smoothstep(6.64,7.82,elapsed)
 	var zoom = pow(ENTRY_ZOOM,reveal)
 	var focal = viewport.canvas_transform * game.illustration.iso(6.3,2.75,16.0) / size
 	var edge = Vector2.ONE*(.5/zoom)
@@ -334,11 +334,9 @@ func _draw_leaf(view:Vector2):
 
 func _draw_sky():
 	if storefront != null and not reduced_motion and elapsed>=1.25:
-		if elapsed>=Storefront.END:
-			if elapsed<7.12:storefront.light(cover,Rect2(Vector2.ZERO,cover.size),elapsed)
-			return
+		if elapsed>=Storefront.END:return
 		var screen = cover.size
-		storefront.draw(cover,screen,elapsed,mist,game.compact_ui.hud.font_bold)
+		if elapsed<Storefront.CUT:storefront.draw(cover,screen,elapsed,mist,game.compact_ui.hud.font_bold)
 		if elapsed<4.8:
 			_draw_cloud_bank(screen)
 			_draw_distant_clouds(screen)

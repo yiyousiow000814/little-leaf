@@ -215,7 +215,7 @@ func run():
 	var street_start=game.illustration.street_pedestrians.walkers[0].position
 	var save_timer = game.save_timer
 	var animation_time = game.animation_time
-	for i in range(13):
+	for i in range(17):
 		game._process(.5)
 		game.illustration._process(.5)
 		intro._process(.5)
@@ -225,13 +225,15 @@ func run():
 		var time = (i + 1) * .5
 		check(is_equal_approx(intro.elapsed, time), "timeline advances " + str(time))
 		check(is_equal_approx(intro.descent, smoothstep(.6, 6.5, time)), "overlapping eased descent " + str(time))
-		if time < 6.5:
+		if time==6.5:
+			check(intro.active and intro.lens.visible and is_equal_approx(intro.lens.material.get_shader_parameter("inverse_zoom"),1.0/Intro.ENTRY_ZOOM),"room fills opening before pullback")
+		if time < 8.5:
 			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.5, 3.25, time)), "title clears the approaching storefront " + str(time))
 			check(is_equal_approx(intro.sky_alpha, 1.0 - smoothstep(1.4, 4.8, time)), "original sky fade " + str(time))
-			check(is_equal_approx(intro.hud_alpha, smoothstep(6.18 if intro.storefront!=null else 4.8, 6.5, time)), "HUD stays outside the parting door " + str(time))
-	check_restored(intro, "natural 6.5 second completion")
-	check(is_equal_approx(game.service_seconds,5.5) and is_equal_approx(game.staff_seconds,5.5), "descent advances customer/service and staff exactly once per live frame")
-	check(is_equal_approx(game.animation_time-animation_time,5.5), "character animation stays live for the 5.5 second descent")
+			check(is_equal_approx(intro.hud_alpha, smoothstep(7.82, 8.5, time)), "HUD stays outside the parting door " + str(time))
+	check_restored(intro, "natural 8.5 second completion")
+	check(is_equal_approx(game.service_seconds,7.5) and is_equal_approx(game.staff_seconds,7.5), "descent advances customer/service and staff exactly once per live frame")
+	check(is_equal_approx(game.animation_time-animation_time,7.5), "character animation stays live for the 7.5 second descent")
 	check(game.illustration.street_pedestrians.walkers[0].position!=street_start, "street pedestrians walk during camera descent")
 	check(game.save_timer==save_timer and game.autosave_calls==0, "intro defers periodic autosaves until entry")
 	check(game.illustration.zoom == zoom and game.illustration.pan_offset.is_equal_approx(pan), "natural completion preserves camera")
@@ -249,7 +251,7 @@ func run():
 	# so a sibling hint with a delayed fade or a doubled child fade fails here.
 	intro = fresh_intro()
 	check(visible_alpha(intro.title) == 1.0 and visible_alpha(intro.hint) == 1.0, "intro artwork and hint start fully visible")
-	for frame in range(391):
+	for frame in range(511):
 		intro._process(1.0 / 60.0)
 		var title_alpha = visible_alpha(intro.title)
 		check(is_equal_approx(visible_alpha(intro.welcome), title_alpha), "greeting shares title fade at frame " + str(frame))
@@ -257,6 +259,25 @@ func run():
 		if intro.elapsed >= 3.25:
 			check(is_zero_approx(title_alpha) and is_zero_approx(visible_alpha(intro.hint)), "no lingering text after title fade at frame " + str(frame))
 	check_restored(intro, "60 fps natural completion")
+	check(view.canvas_transform==Transform2D.IDENTITY, "normal completion restores canvas")
+	var original = Transform2D(0.0, Vector2(1.05,1.05),0.0,Vector2(8,10))
+	view.canvas_transform = original
+	for exit_mode in ["skip","stall"]:
+		intro = fresh_intro()
+		for tick in 5:intro._process(.5)
+		check(not game.illustration.visible, "opaque exterior culls the covered room")
+		if exit_mode=="skip":intro.finish()
+		else:intro._process(2.0)
+		check(game.illustration.visible,"world restored during exterior "+exit_mode)
+		intro = fresh_intro()
+		for tick in 11:intro._process(.5)
+		check(not game.illustration.visible,"no overhead view inside doorway")
+		for tick in 3:intro._process(.5)
+		check(view.canvas_transform==original and intro.lens.visible and game.illustration.visible, "live crop without zooming world canvas")
+		if exit_mode=="skip":intro.finish()
+		else:intro._process(2.0)
+		check(view.canvas_transform==original and not intro.lens.visible, "restore original transform on "+exit_mode)
+	view.canvas_transform = Transform2D.IDENTITY
 	game.set_meta("hud_reduce_motion",true)
 	intro = fresh_intro()
 	intro._process(.8)
@@ -422,7 +443,7 @@ func run():
 	game.paused=true
 	preferences=audio_preferences();audio=game.audio_players.duplicate()
 	intro = fresh_intro()
-	for i in range(13): intro._process(.5)
+	for i in range(17): intro._process(.5)
 	check_restored(intro, "paused muted completion")
 	check(game.paused and not game.music_enabled and game.audio_players == audio, "paused/muted preference retained")
 	check(audio_preferences()==preferences, "intro preserves explicit mute, both volumes, selection and transport pause")
