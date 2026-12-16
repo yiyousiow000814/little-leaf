@@ -186,6 +186,18 @@
 # stove reservation/UI/pause 78/113/22 and pickup allocation 136.
 # Local summary SHA256 45f82c07dab364d87407aceb87ff92a927ca746868e2888e42496a0a64a0f926.
 # Hosted run independently verified native character anchors and visibility.
-CURRENT_MAIN_SHA256 = "8c74e05cd05c31e97221c4b0af3162162b3c7d1d4837badf12d0e18799737b56"
-ENGINE_TESTED_COMMIT = "c28cff21227f6ac71c466d49e32e5c73833efa26"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49855258382"
+# CURRENT_MAIN_SHA256 = "8c74e05cd05c31e97221c4b0af3162162b3c7d1d4837badf12d0e18799737b56"
+# ENGINE_TESTED_COMMIT = "c28cff21227f6ac71c466d49e32e5c73833efa26"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49855258382"
+
+# #646 restores the signed glass after a completed water delivery.
+# Reviewed all nine hosted Godot 4.6.3 headless archive digests, attempt 1.
+# The tested PR merge and 9c75bd3d share the exact tree
+# 18dfd924daaa47690359c880386e694518ba0d7c: 164 processes, 50,092,657 checks.
+# Mail claim/render/UI 17/75/149, Storage/UI 1078/1642, fresh service 210.
+# Merged headless summary SHA256
+# 69f44409e38057fa5c788daf90dc28b915018f4b0d1220febe56820a72f30dcf.
+# This does not replace frozen captures, atlas replay or Web evidence.
+CURRENT_MAIN_SHA256 = "d28b164a181b99da2321b1c662525a05bed3ddd0639c9949d323aba587ae5a2f"
+ENGINE_TESTED_COMMIT = "7a6fee3b75c27526f3bca1257c48421591d861f9"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49883659254"
