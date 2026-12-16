@@ -28,9 +28,7 @@ var title: TextureRect
 var welcome: Label
 var title_group: Control
 const TITLE_TEXTURE = preload("res://assets/branding/little_leaf_approved_v3.png")
-const Sign = preload("res://scripts/rendering/cafe_entrance_sign.gd")
-const STAMP_TIME = 6.22
-var sign_node
+const LEAF = preload("res://assets/effects/opening_leaf.png")
 const TITLE_ASPECT = 783.0 / 518.0
 var hint: Label
 var use_retained_clouds=true
@@ -67,13 +65,6 @@ func start(owner_game):
 	game = owner_game
 	layer = 100
 	game.add_child(self)
-	sign_node = game.illustration.get_node_or_null("EntranceSign")
-	if sign_node == null:
-		sign_node = Sign.new()
-		sign_node.name = "EntranceSign"
-		sign_node.z_index = 1
-		game.illustration.add_child(sign_node)
-		game.illustration.draw.connect(sign_node.project)
 	if shown_this_session or "--skip-intro" in OS.get_cmdline_user_args() or game.save_recovery_blocked or game.startup_notice != "":
 		return
 	shown_this_session = true
@@ -250,45 +241,25 @@ func _draw_cloud_bank(view: Vector2):
 			cover.draw_texture_rect(mist,Rect2(Vector2(x,y)-extent,extent*2),false,tint)
 
 func _draw_leaf(view:Vector2):
-	if reduced_motion or elapsed<=0.0 or elapsed>=STAMP_TIME:return
-	# Grow from the curl on the final f. Keep the stem pinned while it rocks.
-	var bud = title_group.position + content_group.position + title_group.size*Vector2(.945,.795)
-	var sprout = smoothstep(.04,.58,elapsed)
-	var breeze = smoothstep(.50,1.30,elapsed)
-	var base_size = title_group.size.x*.117*sprout
-	var tilt = -.80-.28*sin(breeze*PI)+.34*breeze
-	var rest = bud+Vector2(.41,-.04).rotated(tilt)*base_size
-	var t = clampf((elapsed-1.25)/4.62,0,1)
-	var lift = smoothstep(0,.24,t)
-	var arc = smoothstep(.08,.57,t)
-	var x = lerpf(rest.x,view.x*.30,arc)+view.x*(.069*sin(TAU*t)*lift+.25*smoothstep(.47,.82,t))
-	var y = lerpf(rest.y,view.y*.61,lift)+view.y*(.091*sin(2*TAU*t)*lift-.275*smoothstep(.44,.83,t))
-	var center = Vector2(x,y)
-	var size = lerpf(base_size,minf(view.x*.21,view.y*.164),smoothstep(.05,.61,t))
-	var angle = lerpf(tilt,.35+1.04*sin(TAU*t+.7)+.24*cos(2*TAU*t),lift)
-	var pose = lerpf(float(Sign.POSE),17.5+17.49*sin(t*TAU*1.64-.55),lift)
-	var alpha = 1.0
-	if elapsed>4.15:
-		var target: Vector2 = sign_node.locate(game.illustration)
-		if target.is_finite():
-			var settle = smoothstep(4.15,5.87,elapsed)
-			var bounce = sin(PI*smoothstep(5.87,STAMP_TIME,elapsed))
-			center = center.lerp(target+render_offset(view),settle)
-			center.y -= bounce*game.illustration.tile.x*.063
-			size = lerpf(size,Sign.ICON*game.illustration.tile.x/39.0,settle)*(1.0+.10*bounce)
-			angle = lerpf(angle,Sign.ANGLE,settle)+.12*bounce
-			pose = lerpf(pose,float(Sign.POSE),settle)
-		else:
-			alpha = 1.0-smoothstep(4.2,5.4,elapsed)
-	cover.draw_set_transform(center,angle)
+	if reduced_motion or elapsed<1.25 or elapsed>=5.0:return
+	var t = (elapsed-1.25)/3.75
+	var start = title_group.position.x+title_group.size.x*.90
+	var x = lerpf(start,view.x*.30,smoothstep(.17,.63,t))
+	x += view.x*(.095*sin(TAU*t)+.26*smoothstep(.58,1.0,t))
+	var y = view.y*(.52+.27*sin(PI*t)-.68*t*t+.06*sin(2*TAU*t))
+	var size = minf(view.x*.20,view.y*.154)*(.38 + .81*smoothstep(.08,.81,t))
+	var alpha = smoothstep(0,.12,t)*(1.0-smoothstep(.80,1.0,t))
+	var angle = .48+1.05*sin(TAU*t+.7)+.26*cos(2*TAU*t)
+	cover.draw_set_transform(Vector2(x,y),angle)
+	# Sample by elapsed time. A single opaque pose avoids crossfade flicker.
+	var pose = roundi(17.5+17.49*sin(t*TAU*1.64-.55))
+	var tile = Vector2(pose%6,floori(pose/6.0))*128
 	var dest = Rect2(-Vector2.ONE*size*.5,Vector2.ONE*size)
-	cover.draw_texture_rect_region(Sign.LEAF,dest,Sign.tile(roundi(pose)),Color(1,1,1,alpha))
+	cover.draw_texture_rect_region(LEAF,dest,Rect2(tile,Vector2(128,128)),Color(1,1,1,alpha))
 	cover.draw_set_transform(Vector2.ZERO,0)
 
 func _draw_sky():
-	if sky_alpha <= 0.0:
-		if elapsed < STAMP_TIME:_draw_leaf(cover.size)
-		return
+	if sky_alpha <= 0.0 and (reduced_motion or elapsed>=5.0):return
 	var view = cover.size
 	_draw_cloud_bank(view)
 	# Soft procedural clouds; no external asset or video dependency.

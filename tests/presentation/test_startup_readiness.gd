@@ -56,41 +56,6 @@ func check_brand_handoff(gate, intro):
 		check(logo == intro.title and logo.texture == Intro.TITLE_TEXTURE and logo.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,"same artwork and sampling at "+str(view))
 		check(gate.label.get_global_rect().position.y >= loading_rect.end.y and gate.label.get_global_rect().end.y <= view.y,"readiness label stays below the logo and on screen at "+str(view))
 		check(intro.hud_alpha == 1.0 and intro.elapsed == 0.0,"resizing during warm-up preserves HUD preparation and title hold")
-func check_entrance(intro):
-	var badge = intro.sign_node
-	var view = game.illustration
-	view.update_projection()
-	var anchor: Vector2 = badge.locate(view)
-	check(anchor.is_finite() and badge.entrance.id==1, "opening selects the real starter entrance")
-	var doors = game.model.wall_attachments
-	var moved = doors.duplicate(true)
-	moved[0].offset += 1.0
-	game.model.wall_attachments = moved
-	badge.revision = -1
-	check(badge.locate(view).is_equal_approx(anchor+Vector2(-view.tile.x,view.tile.y)), "moved entrance moves the landing point")
-	moved.clear()
-	badge.revision = -1
-	badge.project()
-	check(not badge.visible and not badge.locate(view).is_finite(), "missing entrance leaves no floating crest")
-	game.model.wall_attachments = doors
-	badge.revision = -1
-	var start = intro.elapsed
-	for time in [4.5,5.87,6.21,6.22,6.45]:
-		intro.elapsed = time
-		intro._update_camera()
-		badge.project()
-		check(badge.position.is_equal_approx(anchor + intro.render_offset(root.get_visible_rect().size)), "door tracks camera at "+str(time))
-		check(badge.stamped == (time>=6.22), "single leaf ownership at "+str(time))
-	intro.elapsed = start
-	intro._update_camera()
-	intro.reduced_motion = true
-	intro._update_camera()
-	badge.project()
-	check(badge.stamped and badge.position.is_equal_approx(anchor), "reduced motion shows the completed crest")
-	intro.reduced_motion = false
-	intro._update_camera()
-	badge.project()
-
 func run():
 	root.size = Vector2i(1360,880)
 	Intro.shown_this_session = false
@@ -178,7 +143,6 @@ func run():
 	intro._process(.25)
 	check(intro.loading_caption.modulate.a == 0 and intro.welcome.modulate.a == 1,"loading retires fully after overlap")
 	key.pressed = false;check(intro.handle_input(key),"post-preparation entrance release is consumed")
-	check_entrance(intro)
 	for saved_id in ["service","service-1nd"]:
 		controls.music_track = saved_id
 		var dirty_before = controls.preferences_dirty
@@ -204,8 +168,6 @@ func run():
 	check(intro.active and intro.finish_after_preparation,"interruption remains covered until preparation is terminal")
 	gate._after_draw();gate._after_draw();gate._after_draw();gate._after_draw();await process_frame
 	check(not intro.active and not intro.preparing and intro.hud_alpha == 1.0,"interrupted preparation releases to restored restaurant HUD")
-	intro.sign_node.project()
-	check(intro.sign_node.stamped and intro.sign_node.visible, "skipping from preparation leaves the permanent emblem")
 
 	for reason in ["owner","account"]:
 		for boundary in ["poll","deferred_finish"]:
