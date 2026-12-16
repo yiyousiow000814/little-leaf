@@ -28,6 +28,36 @@ const fs=require('node:fs');
      requestAnimationFrame(frame);
    };requestAnimationFrame(frame);
  });
+ if(mode==='capture')await p.addInitScript(()=>{
+   const connect=AudioNode.prototype.connect;
+   AudioNode.prototype.connect=function(dest,...rest){
+     const result=connect.call(this,dest,...rest);
+     if(dest instanceof AudioDestinationNode){
+       const ctx=this.context;
+       if(!window.recordBus){
+         const bus=window.recordBus=ctx.createMediaStreamDestination();
+         const rec=new MediaRecorder(bus.stream);
+         const chunks=[];
+         rec.ondataavailable=e=>chunks.push(e.data);
+         window.finishRecording=()=>new Promise(resolve=>{
+           rec.onstop=()=>{
+             const reader=new FileReader();
+             reader.onload=()=>resolve([window.audioEpoch,reader.result.split(',')[1]]);
+             reader.readAsDataURL(new Blob(chunks));
+           };
+           rec.stop();
+         });
+         const go=()=>{
+           if(!window.measures || ctx.state!=='running')return requestAnimationFrame(go);
+           window.audioEpoch=(performance.timeOrigin+performance.now())/1000;
+           rec.start();
+         };requestAnimationFrame(go);
+       }
+       connect.call(this,window.recordBus);
+     }
+     return result;
+   };
+ });
  const frames=[];
  const c=await p.context().newCDPSession(p);
  c.on('Page.screencastFrame',f=>{
@@ -40,6 +70,7 @@ const fs=require('node:fs');
  await p.goto('http://127.0.0.1:8971/',{waitUntil:'domcontentloaded'});
  await p.mouse.click(100,100);
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});
+ if(mode==='capture')await p.mouse.click(100,100);
  await p.waitForTimeout(9550);
  results[mode]=await p.evaluate(()=>({...window.measures,meta:window.LittleLeafMotion?.report?.(),size:[canvas.width,canvas.height]}));
  results[mode].errors=errors.slice(0,12);
@@ -50,8 +81,13 @@ const fs=require('node:fs');
   await c.send('Page.stopScreencast');
   const origin=results[mode].epoch/1000;
   const clip=frames.filter(f=>f.t>=origin-.4&&f.t<origin+9.2);
+  const recording=await p.evaluate(()=>window.audioEpoch?window.finishRecording():null);
+  if(recording){
+    fs.writeFileSync('take.webm',Buffer.from(recording[1],'base64'));
+    fs.writeFileSync('offset.txt',String(recording[0]-clip[0].t));
+  }
   console.log('frames',frames.length,clip.length);
-  fs.writeFileSync('frames.txt',clip.map((f,i)=>'file '+f.path+'\nduration '+Math.max(.001,(clip[i+1]?.t||f.t+.12)-f.t)).join('\n'));
+  fs.writeFileSync('frames.txt',clip.map((f,i)=>'file '+f.path+'\noption framerate 1000\nduration '+Math.max(.001,(clip[i+1]?.t||f.t+.12)-f.t)).join('\n'));
  }
  await p.close();
  }

@@ -31,7 +31,7 @@ body {
 	position: fixed;
 	inset: 0;
 	z-index: 10;
-	background: #cce3e8;
+	background: radial-gradient(circle at 78% 35.55%, #fffbe0 5.8vh, #ffecaab0 6vh, transparent 29.3vh), linear-gradient(#92cadf,#b4dce6 48.6%,#f0ecce);
 	overflow: auto;
 	touch-action: pan-y;
 }
@@ -60,8 +60,8 @@ body {
 #status-brand {
 	position: absolute;
 	left: 50%;
-	top: 42.8%;
-	width: min(91.7937vw, 620px, 90.695vh);
+	top: 41.6%;
+	width: min(91.8vw, 78.64vh, 783px);
 	aspect-ratio: 783 / 518;
 	transform: translate(-50%, -50%);
 	text-align: center;
@@ -69,13 +69,11 @@ body {
 #status-welcome {
 	position: absolute;
 	left: 50%;
-	top: -18px;
+	top: -25px;
 	transform: translateX(-50%);
 	width: 100vw;
 	margin: 0;
-	font-size: 24px;
-	font-weight: 700;
-	line-height: 34px;
+	font:700 clamp(14px,2.6vh,24px) system-ui; color:#735f43;
 }
 #status-splash { display: block; width: 100%; height: 100%; object-fit: contain; }
 #status-brand-fallback {
