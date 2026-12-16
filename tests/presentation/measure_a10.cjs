@@ -5,7 +5,7 @@ const fs=require('node:fs');
  const cpu=process.env.MESA_TEST==='cpu';
  const browser=await chromium.launch({channel:'chrome',headless:!mesa,args:mesa?[...(cpu?['--disable-gpu-compositing']:[]),'--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-webgl']: ['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  const results={chrome:browser.version()};
- for(const mode of (mesa?(cpu?['cpu']:['mesa','capture']):['normal','repeat','diagnose','control'])){
+ for(const mode of (mesa?(cpu?['cpu','cpuPixels']:['mesa','pixels','capture']):['normal','repeat','softwarePixels','diagnose','control'])){
  const p=await browser.newPage({viewport:{width:1360,height:880}});
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -14,7 +14,10 @@ const fs=require('node:fs');
    let raf=[],gl=[],start;
    const events=window.openingEvents=[], frames=window.renderBudget=[];
    let gpu=0,elements=0,canvas=0;
-   window.onReviewFrame=(i,t,now)=>{events.push([i,t,now-start]);};
+   window.onReviewFrame=(i,t,now)=>{
+     events.push([i,t,now-start]);
+     if(window.trackOpening && i>=493 && !window.before)window.before=document.getElementById('opening-world').toDataURL();
+   };
    const proto=WebGL2RenderingContext.prototype;
    for(const k of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
      const fn=proto[k];proto[k]=function(...a){
@@ -35,7 +38,7 @@ const fs=require('node:fs');
    };
    const frame=t=>{
      if(!start && !document.getElementById('status') && document.querySelector('#canvas[aria-busy=false]')){
-       start=now();window.measures={pack:window.leafReviewRuns?.byteLength,overlay:!!window.LittleLeafMotion,raf,gl,epoch:performance.timeOrigin+start}
+       gpu=elements=canvas=0;start=now();window.measures={pack:window.leafReviewRuns?.byteLength,overlay:!!window.LittleLeafMotion,raf,gl,epoch:performance.timeOrigin+start}
      }
      if(start){
        frames.push([now()-start,gpu,elements,canvas]);gpu=elements=canvas=0;
@@ -102,6 +105,9 @@ const fs=require('node:fs');
      }
      // Read back only in the two diagnostic runs. The uninstrumented
      // benchmark and capture never copy the game framebuffer here.
+     if(!window.after && window.openingEvents?.length && !window.LittleLeafMotion){
+       window.after=this.canvas.toDataURL();
+     }
      if(!window.landed && window.paths?.at(-1)?.[0]>=5.85 && this.canvas===document.getElementById('canvas')){
        window.landed=this.canvas.toDataURL();
      }
@@ -120,13 +126,17 @@ const fs=require('node:fs');
    const response=await route.fetch();
    await route.fulfill({response,body:(await response.text()).replace('engine.startGame({','engine.startGame({args:["--","--fresh-review","--skip-tutorial","--live-ground-review"],')});
  });
- await p.goto('http://127.0.0.1:8971/'+(mode==='control'?'':'trial.html'),{waitUntil:'domcontentloaded'});
+ await p.goto('http://127.0.0.1:8971/'+(mode==='control'?'':'trial.html'+(/pixels/i.test(mode)?'?pixels':'')),{waitUntil:'domcontentloaded'});
  await p.mouse.click(100,100);
  await p.waitForFunction(()=>window.measures,null,{timeout:90000});
  if(mode==='capture')await p.mouse.click(100,100);
  await p.waitForTimeout(9550);
  results[mode]=await p.evaluate(()=>({...window.measures,events:window.openingEvents,budget:window.renderBudget,paths:window.paths,draws:window.drawSamples,renderer:(gl=>gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL))(canvas.getContext('webgl2')),size:[canvas.width,canvas.height]}));
  if(mode==='diagnose'||mode==='control'){
+   const before=await p.evaluate(()=>window.before);
+   if(before)fs.writeFileSync('review/'+mode+'-before.png',Buffer.from(before.split(',')[1],'base64'));
+   const after=await p.evaluate(()=>window.after);
+   if(after)fs.writeFileSync('review/'+mode+'-handoff.png',Buffer.from(after.split(',')[1],'base64'));
    const landed=await p.evaluate(()=>window.landed);
    if(landed)fs.writeFileSync('review/'+mode+'-landed.png',Buffer.from(landed.split(',')[1],'base64'));
    const ref=await p.evaluate(()=>window.reference);

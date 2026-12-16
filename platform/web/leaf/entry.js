@@ -82,9 +82,14 @@
     const runs=window.leafReviewRuns;
     if(!runs || innerWidth!==w0 || innerHeight!==h0 || runs[0]!==165)return false;
     layer=node(document.body,'canvas','position:fixed;left:0;top:0;z-index:7;visibility:hidden');
+    layer.setAttribute('aria-hidden','true');layer.id='opening-world';
     layer.width=w0;layer.height=h0;
-    const gl=layer.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
-    if(!gl){layer.remove();layer=null;return false;}
+    // Compare the software copy path with the same compressed source.
+    const usePixels=location.search.includes('pixels');
+    const pixels=usePixels?layer.getContext('2d',{alpha:false,willReadFrequently:true}):null;
+    const gl=usePixels?null:layer.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
+    if(!pixels&&!gl){layer.remove();layer=null;return false;}
+    if(gl){
     const program=gl.createProgram();
     function shader(type,text){
       const shader=gl.createShader(type);
@@ -92,7 +97,7 @@
       gl.attachShader(program,shader);
     }
     shader(gl.VERTEX_SHADER,'void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}');
-    shader(gl.FRAGMENT_SHADER,'precision highp float;uniform highp sampler2D scene;out vec4 color;void main(){color=texelFetch(scene,ivec2(gl_FragCoord.xy),0);}');
+    shader(gl.FRAGMENT_SHADER,'precision highp float;uniform highp sampler2D scene;out vec4 color;void main(){color=texelFetch(scene,ivec2(int(gl_FragCoord.x),879-int(gl_FragCoord.y)),0);}');
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)){layer.remove();layer=null;return false;}
     gl.useProgram(program);gl.disable(gl.DITHER);
@@ -100,7 +105,9 @@
     gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w0,h0);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    }
     const surface=new Uint32Array(w0*h0),bytes=new Uint8Array(surface.buffer);
+    const frameImage=pixels?new ImageData(new Uint8ClampedArray(surface.buffer),w0,h0):null;
     renderer=t=>{
       const target=Math.min(502,Math.floor(60*t));
       if(target<165 || clockIndex>=target)return;
@@ -108,7 +115,7 @@
       while(cursor<runs.length && runs[cursor]<=target){
         clockIndex=runs[cursor];const offset=runs[cursor+1]*w0;
         const end=cursor+runs[cursor+2];cursor+=4;
-        if(offset){surface.copyWithin(offset,0,surface.length-offset);low=0;high=surface.length;}
+        if(offset){surface.copyWithin(0,offset);low=0;high=surface.length;}
         while(cursor<end){
           const pos=runs[cursor++],length=runs[cursor++];
           low=Math.min(low,pos);high=Math.max(high,pos+length);
@@ -118,9 +125,10 @@
       }
       if(high>low){
         const row=Math.floor(low/w0),lines=Math.ceil(high/w0)-row;
-        gl.texSubImage2D(gl.TEXTURE_2D,0,0,row,w0,lines,gl.RGBA,gl.UNSIGNED_BYTE,bytes,row*w0*4);
+        if(pixels)pixels.putImageData(frameImage,0,0,0,row,w0,lines);
+        else gl.texSubImage2D(gl.TEXTURE_2D,0,0,row,w0,lines,gl.RGBA,gl.UNSIGNED_BYTE,bytes,row*w0*4);
       }
-      gl.drawArrays(gl.TRIANGLES,0,3);
+      if(gl)gl.drawArrays(gl.TRIANGLES,0,3);
       layer.style.visibility='visible';
       if(window.onReviewFrame)window.onReviewFrame(clockIndex,t,performance.now());
     };
@@ -253,6 +261,6 @@
     renderer=null;layer=null;delete window.leafReviewRuns;
     delete window.LittleLeafMotion;
   }
-  window.LittleLeafMotion={prepare,begin,stop,createScene,resize(x,y,s){size();pin(x,y,s);},time:()=> (performance.now()-start)/1000};
+  window.LittleLeafMotion={prepare,begin,stop,createScene,align(){start=performance.now();},resize(x,y,s){size();pin(x,y,s);},time:()=> (performance.now()-start)/1000};
 })();
 

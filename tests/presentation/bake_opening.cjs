@@ -11,10 +11,10 @@ const fs=require('node:fs'),zlib=require('node:zlib');
    // row motion independent from local animation. All comparisons are exact.
    const w=1360,h=880,n=w*h;
    let previous=new Uint32Array(n),lastShift=0;
-   const rgba=new Uint8Array(n*4),current=new Uint32Array(rgba.buffer);
+   const rgba=new Uint8Array(n*4),bottomUp=new Uint32Array(rgba.buffer),current=new Uint32Array(n);
    const packets=window.packets=[];
    let frame=-1;
-   window.bakeClock={step(i){frame=i}};
+   window.bakeClock={step(i){frame=i;if(i===1||i===165)console.log('BAKE step',i)}};
    const blit=WebGL2RenderingContext.prototype.blitFramebuffer;
    WebGL2RenderingContext.prototype.blitFramebuffer=function(...args){
      const out=blit.apply(this,args);
@@ -23,6 +23,7 @@ const fs=require('node:fs'),zlib=require('node:zlib');
      const source=this.getParameter(this.READ_FRAMEBUFFER_BINDING);this.bindFramebuffer(this.READ_FRAMEBUFFER,null);
      this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,rgba);
      this.bindFramebuffer(this.READ_FRAMEBUFFER,source);
+     for(let row=0;row<h;row++)current.set(bottomUp.subarray((h-1-row)*w,(h-row)*w),row*w);
      const x=Math.max(0,Math.min(1,(frame/60-2.82)/3));
      const shift=Math.round(h*1.16*(1-x*x*(3-2*x)));
      const rows=packets.length?lastShift-shift:0;
@@ -30,11 +31,11 @@ const fs=require('node:fs'),zlib=require('node:zlib');
      const buf=new Uint32Array(n*2+6);
      let j=4;
      for(let i=0;i<n;){
-       if(i>=skip && current[i]===previous[i-skip]){i++;continue}
+       if(i<n-skip && current[i]===previous[i+skip]){i++;continue}
        const start=i;
        let end=i+1;
        while(++i<n && i-end<3){
-         if(i<skip || current[i]!==previous[i-skip])end=i+1;
+         if(i>=n-skip || current[i]!==previous[i+skip])end=i+1;
        }
        i=end;
        buf[j++]=start;buf[j++]=end-start;
@@ -51,6 +52,7 @@ const fs=require('node:fs'),zlib=require('node:zlib');
    await r.fulfill({response,body:(await response.text()).replace('engine.startGame({','engine.startGame({args:["--","--fresh-review","--skip-tutorial","--bake-opening"],')});
  });
  await page.goto('http://127.0.0.1:8971/');
+ await page.mouse.click(100,100);
  await page.waitForFunction(()=>window.packets.at(-1)?.[0]===502,null,{timeout:180000});
  const count=await page.evaluate(()=>packets.length);
  if(count!==338)throw Error('incomplete coverage '+count);
@@ -74,7 +76,7 @@ const fs=require('node:fs'),zlib=require('node:zlib');
    .replace('window.__littleLeafVault.boot().then(',`fetch('opening.bin').then(async response=>{
      if(!response.ok)return;
      const data=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-     if(data.byteLength<=256*1024*1024)window.leafReviewRuns=new Uint32Array(data);
+     if(data.byteLength<=384*1024*1024)window.leafReviewRuns=new Uint32Array(data);
    }).catch(()=>{}).then(()=>window.__littleLeafVault.boot()).then(`));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

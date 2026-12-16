@@ -27,7 +27,10 @@ func _load_motion():
 	var base = "res://web/leaf/"
 	if not FileAccess.file_exists(base+"entry.js"):return
 	JavaScriptBridge.eval(FileAccess.get_file_as_string(base+"entry.js"),true)
-	if game.save_writes_suppressed and "--bake-opening" in OS.get_cmdline_user_args() and JavaScriptBridge.eval("!!window.bakeClock"):
+	var args = OS.get_cmdline_user_args()
+	if game.fresh_start and "--fresh-review" in args and ("--review-pack" in args or "--bake-opening" in args):
+		game.save_writes_suppressed = true
+	if game.fresh_start and game.save_writes_suppressed and "--bake-opening" in args and JavaScriptBridge.eval("!!window.bakeClock"):
 		bake_clock = JavaScriptBridge.get_interface("bakeClock")
 	if JavaScriptBridge.eval("!!window.trackOpening"):trace_path = JavaScriptBridge.get_interface("trackOpening")
 	motion = JavaScriptBridge.get_interface("LittleLeafMotion")
@@ -50,6 +53,8 @@ func start_web():
 		return
 	if game.fresh_start and game.save_writes_suppressed and game.model.operating_open and "--review-pack" in OS.get_cmdline_user_args() and last_view==Vector2(1360,880):
 		use_pack = motion.createScene()==true
+	if use_pack:
+		RenderingServer.frame_post_draw.connect(_start_pack,CONNECT_ONE_SHOT)
 	if not use_pack and game.illustration.background_cache.has_method("prepare_opening"):game.illustration.background_cache.prepare_opening(self)
 	cover.hide()
 	sign_pivot = game.business_button.pivot_offset
@@ -68,6 +73,13 @@ func start_web():
 			game._finish_music_crossfade(TRACK)
 			game.audio_players[TRACK].play(0.02)
 			game.audio_players[TRACK].volume_db = -22.6
+
+func _start_pack():
+	if not web_active or motion==null:return
+	if RenderingServer.render_loop_enabled:
+		RenderingServer.render_loop_enabled = false
+		draw_suspended = true
+	motion.align()
 
 func _web_frame():
 	var view = get_viewport().get_visible_rect().size
