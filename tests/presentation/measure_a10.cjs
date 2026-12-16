@@ -8,7 +8,7 @@ const fs=require('node:fs');
  for(const mode of (mesa?(cpu?['cpu','cpuRepeat']:['mesa','steady','capture']):['normal','repeat','diagnose','control'])){
  const p=await browser.newPage({viewport:{width:1360,height:880}});
  const errors=[];
- p.on('pageerror',e=>errors.push(e.message));
+ p.on('pageerror',e=>{console.error(mode,e.message);errors.push(e.message)});
  p.on('console',e=>{if(e.type()==='error'||/SCRIPT ERROR|ERROR:/.test(e.text()))errors.push(e.text().slice(0,200))});
  await p.addInitScript(()=>{
    let raf=[],gl=[],start;
@@ -96,7 +96,7 @@ const fs=require('node:fs');
        const begin=performance.now();
        const output=fn.apply(this,args);
        cpu+=performance.now()-begin;
-       groups.push([k,a[k.includes('Arrays')?2:1],k.includes('Instanced')?a.at(-1):1]);
+       groups.push([k,args[k.includes('Arrays')?2:1],k.includes('Instanced')?args.at(-1):1]);
        calls++;vertices+=args[k.includes('Arrays')?2:1]*(k.includes('Instanced')?args.at(-1):1);
        return output;
      }
