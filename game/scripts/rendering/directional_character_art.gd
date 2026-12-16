@@ -287,6 +287,16 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
    cooking_pose=CookingPose.pose(near_shoulder,settings.get("reach",Vector2(18,-36))-origin,float(settings.get("cooking_elapsed",0.0)),float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
    cooking_pose["use_near"]=true
    near_tip=cooking_pose.hand
+ elif relaxed and settings.has("release_grip"):
+  # Release the same hand, solving the elbow through its return to rest.
+  var grip=CookingPose.grip_pose(near_shoulder,far_shoulder,settings.release_grip-origin,0.0)
+  # Lower first, then fold in. Swinging out can pass through the ready dish.
+  var drop=float(settings.release_mix)
+  var tip=grip.shoulder+(grip.hand-grip.shoulder)*Vector2(1.0-drop*drop,1.0-drop)+Vector2.DOWN*10.5*drop
+  cooking_pose=CookingPose.grip_pose(grip.shoulder,grip.shoulder,tip,0.0)
+  cooking_pose.use_near=grip.use_near
+  if grip.use_near:near_tip=cooking_pose.hand
+  else:far_tip=cooking_pose.hand
  var washing_pose={}
  var drop_pose={}
  if action=="dropping_dishes" and settings.has("sink_drop_center"):
@@ -428,7 +438,7 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   if settings.has("headwear"):Appearance.draw(a,settings.headwear,head_at,back)
   if not dining_pose.is_empty() and not back and (not hide or not dining_pose.over_table):DiningPose.draw(a,origin,dining_pose,fur,shadow)
   head_attention=0.0
- return {"near_shoulder":origin+near_shoulder,"near_hand":origin+near_tip,"far_shoulder":origin+far_shoulder,"far_hand":origin+far_tip,"washing_pose":washing_pose,"drop_pose":drop_pose,"dining_pose":dining_pose,"cooking_pose":cooking_pose,"pickup_pose":pickup_pose,"cleaning_pose":cleaning_pose,"wiping_pose":wiping_pose,"payment_pose":payment_pose,"carry":origin+carry,"far_hip":origin+far_hip,"far_foot":origin+far_foot,"near_hip":origin+near_hip,"near_foot":origin+near_foot,"body":legs.body,"near_slot":legs.near_slot,"far_slot":legs.far_slot,"near_shoe":origin+near_foot+legs.near_axis*1.5,"far_shoe":origin+far_foot+legs.far_axis*1.5}
+ return {"near_shoulder":origin+near_shoulder,"near_hand":origin+near_tip,"far_shoulder":origin+far_shoulder,"far_hand":origin+far_tip,"washing_pose":washing_pose,"drop_pose":drop_pose,"dining_pose":dining_pose,"cooking_pose":{} if settings.has("release_grip") else cooking_pose,"pickup_pose":pickup_pose,"cleaning_pose":cleaning_pose,"wiping_pose":wiping_pose,"payment_pose":payment_pose,"carry":origin+carry,"far_hip":origin+far_hip,"far_foot":origin+far_foot,"near_hip":origin+near_hip,"near_foot":origin+near_foot,"body":legs.body,"near_slot":legs.near_slot,"far_slot":legs.far_slot,"near_shoe":origin+near_foot+legs.near_axis*1.5,"far_shoe":origin+far_foot+legs.far_axis*1.5}
 func washing_arm(part:Dictionary,color,width:float,species:int,masked:bool):
  if masked:
   far_overlay_paw(part.shoulder,part.elbow,color,width,species)

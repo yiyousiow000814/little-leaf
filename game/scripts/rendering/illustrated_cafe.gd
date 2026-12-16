@@ -552,6 +552,8 @@ func update_motion(delta: float):
 
 func _staff_docking(staff:Dictionary,key:String)->Vector2:
 	var docking=Vector2.ZERO
+	if staff.has("art_stove_rest") and int(staff.art_target_id)==staff.art_stove_rest.id:
+		return (staff.art_target-staff.pos).normalized()*FurnitureArt.CookingFood.WORK_INSET
 	if str(staff.get("art_action","")) in ["sweeping","mopping"]:
 		if not floor_approach_cache.has(key):floor_approach_cache[key]={}
 		docking=FloorCleaningApproach.cached_offset(staff.pos,staff.get("art_target",staff.pos),game.model,stance_offsets.get(key,Vector2.ZERO),floor_approach_cache[key])
@@ -567,7 +569,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		# Keep the whole owned stove job planted through prep and cooking.
 		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
 		if station_kind=="stove" and staff.art_action=="collecting_plate":
-			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
+			return (target-staff.pos).round()*.41
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
@@ -1198,6 +1200,29 @@ var playtest_draw_ms=0.0
 func objects_hidden()->bool:
 	return is_instance_valid(game) and "compact_ui" in game and game.compact_ui!=null and "shop_ui" in game.compact_ui and game.compact_ui.shop_ui!=null and game.compact_ui.shop_ui.objects_hidden()
 
+func _draw_cook_tile(cell:Vector2i,toward:Vector2i):
+	if cell.x<1 or not game.model.is_floor_owned(cell):return
+	var center=iso(cell.x+.5,cell.y+.5)
+	if not _render_anchor_visible(center):return
+	# A flush stone inset. Project both axes on the actual floor: the crown
+	# faces the hot plate, not the screen, including when rotated or dragged.
+	var up=iso(cell.x+.5+toward.x,cell.y+.5+toward.y)-center
+	var right=iso(cell.x+.5-toward.y,cell.y+.5+toward.x)-center
+	var slab=Transform2D(right,up,center)
+	var corners=slab*PackedVector2Array([Vector2(-.5,.5),Vector2(.5,.5),Vector2(.5,-.5),Vector2(-.5,-.5)])
+	_retained_fill(corners,col("b7b4ac"))
+	corners.append(corners[0])
+	art_polyline(corners,col("a29d92"),.65*ui_scale*zoom)
+	var inlay=Transform2D(right*1.25,up*1.20,center-up*.08)
+	var hat=inlay*PackedVector2Array([Vector2(-.15,-.11),Vector2(-.156,.005),Vector2(-.245,.03),Vector2(-.275,.09),
+		Vector2(-.26,.15),Vector2(-.215,.19),Vector2(-.15,.20),Vector2(-.116,.135),Vector2(-.095,.226),
+		Vector2(-.05,.265),Vector2(0,.275),Vector2(.05,.265),Vector2(.095,.226),Vector2(.116,.135),
+		Vector2(.15,.20),Vector2(.215,.19),Vector2(.26,.15),Vector2(.275,.09),Vector2(.245,.03),
+		Vector2(.156,.005),Vector2(.15,-.11)])
+	var band=inlay*PackedVector2Array([Vector2(-.17,-.162),Vector2(.17,-.162),Vector2(.16,-.248),Vector2(-.16,-.248)])
+	_retained_fill(hat,col("f8efda"))
+	_retained_fill(band,col("f8efda"))
+
 func _draw_ground_rugs(render_items:Array):
 	var rugs=render_items.filter(func(entry):return entry.kind=="rug")
 	# Preserve the old rug-prefix tie order without changing entity sorting.
@@ -1308,13 +1333,18 @@ func _draw():
 	var render_items=[]
 	var moving_members=game.model.logical_members(int(interaction.drag_item_id)) if preview and interaction.drag_active and int(interaction.drag_item_id)>=0 else []
 	for actual in game.model.items if show_objects else []:
-		if int(actual.id) not in moving_members:render_items.append(actual)
+		if int(actual.id) in moving_members:continue
+		render_items.append(actual)
 	if preview and (int(interaction.drag_item_id)<0 or interaction.drag_active):
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
 			var entry=part.duplicate();entry["preview"]=true
 			if int(entry.x)>=0 and int(entry.x)<game.model.MAX_WIDTH and int(entry.z)>=0 and int(entry.z)<game.model.MAX_DEPTH:render_items.append(entry)
 	# Exterior mats are ground art. A player's own rug can cover them.
 	for opening in openings:OpeningArt.entrance_mat(self,opening)
+	# This layer belongs to the appliance. Never paint or own the underlying floor.
+	for entry in render_items:
+		var work_tile=game.model.stove_work_tile(entry)
+		if work_tile!=Vector2i(-1,-1):_draw_cook_tile(work_tile,Vector2i(entry.x,entry.z)-work_tile)
 	_draw_ground_rugs(render_items)
 	_draw_staff_ground_rings(show_service)
 	if game.build_tools!=null:game.build_tools.draw_floor_preview(self)
@@ -1323,7 +1353,7 @@ func _draw():
 		if not selected.is_empty():
 			for member in game.model.logical_members(game.selected_id):
 				var part=_presentation_item(member)
-				for cell in game.model.furniture_cells(part):
+				for cell in game.model.placement_cells(part):
 					var x=float(cell.x);var z=float(cell.y)
 					var corners=[iso(x+.04,z+.04),iso(x+.96,z+.04),iso(x+.96,z+.96),iso(x+.04,z+.96)]
 					poly(corners,Color(.96,.92,.68,.38))
@@ -1339,7 +1369,7 @@ func _draw():
 	if preview and (int(interaction.drag_item_id)<0 or interaction.drag_active):
 		var outline=Color(.34,.50,.28,.80) if interaction.drag_footprint_valid else Color(.62,.37,.29,.80)
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
-			for c in game.model.furniture_cells(part):
+			for c in game.model.placement_cells(part):
 				var corners=[iso(c.x+.03,c.y+.03),iso(c.x+.97,c.y+.03),iso(c.x+.97,c.y+.97),iso(c.x+.03,c.y+.97)]
 				poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))
 				for i in range(4):line(corners[i],corners[(i+1)%4],outline,1.7)
@@ -1551,11 +1581,16 @@ func _draw():
 					surface=FurnitureArt.stove_food_surface(int(target_item.get("rot",0)))
 					if action=="collecting_plate":
 						var rotation=int(target_item.rot)
-						pose["pickup_grip"]=(ground+FurnitureArt.KitchenGeometry.surface(Vector2(0,.27),34,rotation))*Vector2(face,1)
+						pose["pickup_grip"]=(ground+FurnitureArt.KitchenGeometry.surface((d.pos-target).round()*.27,34))*Vector2(face,1)
 						pose["pickup_plate"]=(ground+_stove_plate_point(rotation))*Vector2(face,1)
 					if action=="cooking":
 						surface=FurnitureArt.stove_handle_points(int(target_item.get("rot",0)))[1]+_stove_vessel_motion(int(target_item.get("id",-1))).pot
 						pose["cooking_grip"]=true
+					elif d.has("art_stove_rest") and not _cooking_reduced_motion():
+						var age=game.animation_time-d.art_stove_rest.since
+						if age>=0.0 and age<.20:
+							pose["release_grip"]=(ground+FurnitureArt.stove_handle_points(int(target_item.rot))[1])*Vector2(face,1)
+							pose["release_mix"]=smoothstep(0.0,.20,age)
 				var anchor=Vector2(2,-2) if drink_job else Vector2(4,0 if payload=="dishes" or action in ["collecting","washing"] else -2)
 				if action=="cooking":anchor=Vector2.ZERO
 				elif pose.has("drink_pickup"):anchor=DirectionalCharacter.DRINK_HAND_TO_CUP
