@@ -407,6 +407,18 @@ func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, fram
 	var closeup := view == "wash-release"
 	var first := 119 if closeup else 118
 	var prior_draw := 0
+	var sink_art: Dictionary = {}
+	if view == "wash-normal":
+		var art = game.illustration
+		var layers_registered: bool = "installed_idle_layers" in art and art.installed_idle_layers.has("sink")
+		var installed: bool = "basic_sink" in art and is_instance_valid(art.basic_sink)
+		const PACK := "res://assets/furniture/basic_sink.frames"
+		var pack_sha := FileAccess.get_sha256(PACK) if FileAccess.file_exists(PACK) else ""
+		if (installed != layers_registered
+				or (installed and pack_sha != "4f6e869387b8ca0e08ce39114aceda170b8ba0a5e286bf4fd6be78d935c6f419")):
+			push_error("Installed Sink instance and reviewed pack/registry disagree")
+			return false
+		sink_art = {"selected": installed, "registered": layers_registered, "pack_sha256": pack_sha}
 	for tick in range(1, 122 if closeup else 123):
 		if not closeup and tick > first:
 			await process_frame
@@ -457,6 +469,14 @@ func _wash_case(game: GeneratedMain, turn: int, count: int, folder: String, fram
 			var art = game.illustration
 			frames.back().camera = {"zoom": art.zoom, "ui_scale": art.ui_scale, "tile": _pair(art.tile),
 				"cleaner_pixels": _pair(art.iso(worker.pos.x, worker.pos.y))}
+		if view == "wash-normal":
+			var sink_tile := _item_anchor(sink)
+			frames.back().sink_art = sink_art.merged({
+				"fixture": "GeneratedMain starter, stock live service", "synthetic": true,
+				"tile_anchor": _pair(sink_tile), "screen_anchor": _pair(game.illustration.iso(sink_tile.x, sink_tile.y)),
+				"worker_station": worker.station_id, "save_requests": game.save_requests,
+				"motion_scope": "stock role renderer; does not enroll +10% character wash motion",
+			})
 	return true
 
 
