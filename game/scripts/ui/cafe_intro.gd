@@ -32,8 +32,21 @@ const TITLE_ASPECT = 783.0 / 518.0
 var hint: Label
 var use_retained_clouds=true
 var cloud_meshes={}
+var mist: GradientTexture2D
 
 func _prepare_clouds():
+	if not reduced_motion:
+		# A single feathered texture joins the foreground cloud bank without
+		# hard circle intersections. Only its placement changes per frame.
+		mist = GradientTexture2D.new()
+		mist.width = 128
+		mist.height = 128
+		mist.fill = GradientTexture2D.FILL_RADIAL
+		mist.fill_from = Vector2(.5,.5)
+		mist.fill_to = Vector2(1,.5)
+		mist.gradient = Gradient.new()
+		mist.gradient.offsets = PackedFloat32Array([0,.37,.76,1])
+		mist.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,.93),Color(1,1,1,.19),Color(1,1,1,0)])
 	for radius in [23.0,32.0,25.0]:
 		if cloud_meshes.has(radius):continue
 		# Godot 4.6.3's filled circle: 64 segments and a center triangle fan.
@@ -153,7 +166,7 @@ func motion_delta(delta: float) -> float:
 func layout_content(view: Vector2):
 	cover.size = view
 	content_group.size = view
-	content_group.modulate.a = 1.0 - smoothstep(1.5, 3.9, elapsed)
+	content_group.modulate.a = 1.0 - smoothstep(1.5, 3.25, elapsed)
 	if reduced_motion:content_group.modulate.a = 1.0 - smoothstep(1.2,2.0,elapsed)
 	var lift = 0.0 if reduced_motion else smoothstep(1.8,4.3,elapsed) * view.y * .36
 	content_group.position = Vector2(0,-lift)
@@ -211,8 +224,9 @@ func _draw_horizon(view: Vector2):
 	if foot<=0:return
 	cover.draw_polygon(PackedVector2Array([Vector2(0,edge),Vector2(view.x,edge),Vector2(view.x,foot),Vector2(0,foot)]),PackedColorArray([sky,sky,Color(sky,0),Color(sky,0)]))
 	var sun = Vector2(view.x*.77,horizon-50*unit)
-	for radius in [135,98,68,36]:
-		cover.draw_circle(sun,radius*unit,Color(1,.96,.76,alpha*(.76 if radius==36 else .13)))
+	var glow = Vector2.ONE * 180 * unit
+	cover.draw_texture_rect(mist,Rect2(sun-glow,glow*2),false,Color(1,.94,.69,alpha*.52))
+	cover.draw_circle(sun,33*unit,Color(1,.96,.76,alpha*.91))
 	for layer in 3:
 		var points = PackedVector2Array()
 		var colors = PackedColorArray()
@@ -272,11 +286,11 @@ func _draw_horizon(view: Vector2):
 		var radius = (14+posmod(i*7,19))*unit
 		cover.draw_circle(at,radius,Color("789b78" if i%3 else "99b37c",alpha*.88))
 	# Soft foreground mist across the change from elevation to isometric view.
-	for i in 17:
-		var u = i/16.0
-		var center = Vector2(view.x*u,street+view.y*(.14+.035*sin(u*15+t*5)))
-		for r in [1.0,.79,.55]:
-			cover.draw_circle(center,(69+posmod(i*11,23))*unit*r,Color(.93,.97,.91,alpha*.28))
+	for i in 14:
+		var u = i/13.0
+		var center = Vector2(view.x*u,street+view.y*(.13+.032*sin(u*15+t*5)))
+		var extent = Vector2(view.x*.14,view.y*(.13+.04*cos(i*3.6+t)))
+		cover.draw_texture_rect(mist,Rect2(center-extent,extent*2),false,Color(.96,.98,.91,alpha*.82))
 
 func _draw_sky():
 	if sky_alpha <= 0.0:return

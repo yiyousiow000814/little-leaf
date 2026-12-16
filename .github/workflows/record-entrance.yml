@@ -66,7 +66,7 @@ jobs:
           const fs=require('fs');
           (async()=>{
             const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-            const p=await browser.newPage({viewport:{width:1200,height:780}});
+            const p=await browser.newPage({viewport:{width:1000,height:650}});
             p.on('pageerror',e=>console.log('page error',e.message));
             p.on('console',e=>{if(e.type()==='error'||e.text().includes('NATIVE_READY')) console.log(e.text().slice(0,200))});
             const c=await p.context().newCDPSession(p);
@@ -77,12 +77,21 @@ jobs:
               fs.writeFileSync(path,Buffer.from(f.data,'base64'));
               frames.push({path,t:f.metadata.timestamp});
             });
-            await c.send('Page.startScreencast',{format:'jpeg',quality:88,maxWidth:1200,maxHeight:780});
+            await c.send('Page.startScreencast',{format:'jpeg',quality:88,maxWidth:1000,maxHeight:650});
             await p.goto('http://127.0.0.1:8971/',{waitUntil:'domcontentloaded'});
             await p.waitForSelector('#status',{state:'detached',timeout:90000});
             const started=Date.now()/1000;
             console.log('first frame',await p.evaluate(()=>[!!document.getElementById('status-loading'),document.querySelector('canvas').width]));
-            await p.waitForTimeout(11000);
+            const samples = await p.evaluate(async()=>{
+              const out=[];
+              while (document.querySelector('#status-loading') && out.length<120) {
+                out.push(document.querySelector('#status-loading').style.opacity);
+                await new Promise(resolve=>requestAnimationFrame(resolve));
+              }
+              return out;
+            });
+            console.log('overlap',samples);
+            await p.waitForTimeout(9000);
             console.log('loading removed', await p.evaluate(()=>!document.getElementById('status-loading')));
             await c.send('Page.stopScreencast');
             await browser.close();
