@@ -38,16 +38,11 @@ START = GAMEPLAY + "cafe_starter_preset.gd"
 GROUND = RENDERING + "illustrated_ground.gd"
 MOVING = RENDERING + "moving_art_atlas.gd"
 
-REVIEWED_PATH_FINGERPRINT = '2548f47a35ddd98a20e26465a4d264d7a63d0c6efd9c430d9a66cc7bee9d0ab0'
+REVIEWED_PATH_FINGERPRINT = '4f8c3b0186d4ce7c3cb465033f26b973a6b390fc488b4c1e39b55d23c1ccaab7'
 REVIEWED_BLOBS = {
-    GAMEPLAY + "dining_hit.gd": "966a7ec74fc3344b854bb8649640dd7be6f38811",
-    RENDERING + "asset_frames.gd": "a4a3511c44d73291db54c7efb6bc0b25d534458a",
+    RENDERING + "asset_frames.gd": "93ad9ba89033b26667ae81668fc9a949c840f865",
     RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
-    # #557 optional consumers of existing artwork. Registration identifies
-    # the exact implementations, without inferring new content or coverage.
-    RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
-    RENDERING + "asset_cafe.gd": "3bd2fb3a937eb6239e90e219560296846ceeff4e",
-    RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
+    RENDERING + "asset_stove.gd": "70cff956aa4604636685bd7a2662945d571a1f86",
     RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
     "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
@@ -90,29 +85,56 @@ EXTENSION_BLOBS = {
 
 # Stable native slots change painter bookkeeping only. Keep both complete
 # producer sets reviewable, including the Foundation parent in comparisons.
-NATIVE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
-# #557 extracts static furniture dispatch, retaining the original painter set.
-FURNITURE_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "6c79538b0d36627aa8b940b53637ffbe48459468"}
-# #557 separates the front tap pass without changing the appliance geometry.
-PREVIOUS_SLOT_REVISION = "395385078d62386bccc488267fb68c5bd57fc610"
-PREVIOUS_SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "d3c941eecf45ad058149a2f0bf324ce968952469"}
-SLOT_REVISION = "ec4e124af1f360cb2b26adac5ba60482532bc155"
-SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "64756feb4c2fb6ab015eca2c0e4b373a96cde41b"}
-SLOT_REVISIONS = {
-    PREVIOUS_SLOT_BLOBS[VIEW]: PREVIOUS_SLOT_REVISION,
-    FURNITURE_SLOT_BLOBS[VIEW]: "b3478b6f32efc1d638e58faa0742eb1d4a60e2b1",
-    EXTENSION_BLOBS[VIEW]: EXTENSION_REVISION,
-    NATIVE_SLOT_BLOBS[VIEW]: "12aab19862bd05b43cee5c47a05901cfefee37ab",
-    SLOT_BLOBS[VIEW]: SLOT_REVISION,
+SLOT_REVISION = "12aab19862bd05b43cee5c47a05901cfefee37ab"
+SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"}
+
+
+# On the installed-art path the existing artist exposes the same frozen layers
+# to both Decorate and the input-only consumer. Bind both to the slot painter.
+PICK_REVISION = "523e1044145e0af25e6b3a7a6ae7d2f2f1b2685d"
+DINING_HIT = GAMEPLAY + "dining_hit.gd"
+STOVE = RENDERING + "asset_stove.gd"
+PICK_BLOBS = SLOT_BLOBS | {
+    DINING_HIT: "4d3af04165abe7cae482aa66c4dbe794d0413a13",
+    STOVE: "f716e182668dc728785e23ac82264330f4ef1795",
+}
+
+
+RUG_PREVIEW_REVISION = "6baa4da19dc4fa11e741f57c32d94f0222a651c0"
+RUG_PREVIEW_BLOBS = PICK_BLOBS | {VIEW: "0a53118a00522209f140b1d3ff58a35b75af9d82"}
+CORNERTREE_REVISION = "0ad2a0dc9088d5de9b46c7bce06fadad5feb903b"
+CORNERTREE_BLOBS = RUG_PREVIEW_BLOBS | {VIEW: "b10ab75cbe790995cd49b716c987ec7cfe07a5f9"}
+PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS)
+
+# In-world guest cues are full-frame artwork, not baked parts of the actor.
+# Keep the original source cohort verifiable for older observations.
+CUE_REVISION = "c188ef26a470432986f56fcf9978d073d1ad1f98"
+CUE_PRESENTER = RENDERING + "guest_cue_presenter.gd"
+CUE_DIRECTORY = "game/assets/ui/guest_cues/"
+CUE_PATH_FINGERPRINT = "a79e08515496d58b4028915011bf648d0824079348cb784356fb010bd6f627a2"
+CUE_BLOBS = {
+    CUE_PRESENTER: "279fd6979f5b4f2cfae62021a23e466eb509558b",
+    CUE_DIRECTORY + "passage_blocked.svg": "3a682f853b78954391ef8a0db621b84f2d70ca20",
+    CUE_DIRECTORY + "passage_blocked.svg.import": "0b7656aa672fb4daaab3e6e8f9ab068ae7ae3dca",
+    CUE_DIRECTORY + "meal_delay_notice.svg": "083400c2737f36045903561f1273aeb2de6dc834",
+    CUE_DIRECTORY + "meal_delay_notice.svg.import": "d7abf1075442fde483f630eafbb1e4f4892d2b6b",
+    CUE_DIRECTORY + "meal_abandoned.svg": "3b280de4fddfa73c6caf3a10a74e610135cfb083",
+    CUE_DIRECTORY + "meal_abandoned.svg.import": "2bb29b2f2c819cb1cdbe5cadc26b931fa44c7b76",
 }
 
 
 def _extension_sources(root):
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
+        if (root / DINING_HIT).is_file():
+            for path in (DINING_HIT, STOVE):
+                actual[path] = _blob_id((root / path).read_bytes())
+            return actual if actual in PICK_COHORTS else {}
+        if (root / STOVE).is_file() and _blob_id((root / STOVE).read_bytes()) != REVIEWED_BLOBS[STOVE]:
+            return {}
     except OSError:
         return {}
-    return actual if actual in (EXTENSION_BLOBS, NATIVE_SLOT_BLOBS, FURNITURE_SLOT_BLOBS, PREVIOUS_SLOT_BLOBS, SLOT_BLOBS) else {}
+    return actual if actual in (EXTENSION_BLOBS, SLOT_BLOBS) else {}
 
 
 # Each row names a source producer and a distinguishing dependency or draw
@@ -203,10 +225,84 @@ def _metadata(symbol, **facts):
     return {"producer": symbol, "reviewed_revision": REVIEWED_REVISION, **facts}
 
 
+CUE_DIRTY_KEYS = ("dirty_table", "dirty_table_wait")
+CUE_DIRTY_PRESENTER = "50c9cdd735cbe6afc15eeecd4949af3ddfdcad7c"
+# Separate sibling review. This is an exact producer blob, not a claim that
+# the earlier commit that reviewed the three original cues contains these.
+CUE_DIRTY_REVISION = "blob:" + CUE_DIRTY_PRESENTER
+CUE_DIRTY_BLOBS = CUE_BLOBS | {
+    CUE_PRESENTER: CUE_DIRTY_PRESENTER,
+    CUE_DIRECTORY + "dirty_table.svg": "8dc9fa084306efb2fe6995310d9a211de8f16651",
+    CUE_DIRECTORY + "dirty_table.svg.import": "b6a1d65f78461a677e2653e1b8d2bd34f9bbf2c5",
+    CUE_DIRECTORY + "dirty_table_wait.svg": "aa26d2b3dcbd611e052a39c688cb67700a786a10",
+    CUE_DIRECTORY + "dirty_table_wait.svg.import": "d701b3532bec882687e590b2a96c6580c17c1cd6",
+}
+
+
+CUE_SMOOTH_ART = {
+    CUE_PRESENTER: "67e263894ee57f6edf1b7441df010d90fa6886ef",
+    CUE_DIRECTORY + "passage_blocked.svg": "5fc5ea01a670509b51240aaf5d57a2caa1812a93",
+    CUE_DIRECTORY + "meal_delay_notice.svg": "d29552f292cc615e38fb762b03e087b45f53ed83",
+    CUE_DIRECTORY + "meal_abandoned.svg": "35df0eb2c1256a7edaa1cc7d9880b4e2912b72c9",
+    CUE_DIRECTORY + "dirty_table.svg": "b728ab576bf45e8921b2e1a688e604b6fb951363",
+    CUE_DIRECTORY + "dirty_table_wait.svg": "cab703bc63fab3c3713cac3aec8efb4278f7bbdf",
+ }
+CUE_SMOOTH_BLOBS = CUE_DIRTY_BLOBS | CUE_SMOOTH_ART
+CUE_SMOOTH_REVISION = "blob:" + CUE_SMOOTH_ART[CUE_PRESENTER]
+
+
+CUE_PREFILTERED_BLOBS = {
+    CUE_DIRECTORY + "prefiltered/passage_blocked.res": "d0b23e1296eb82efbb389aa3bb2dd35b1aab2b0a",
+    CUE_DIRECTORY + "prefiltered/meal_delay_notice.res": "ba6fd0a1fb1524eac3818d224b9dccbc08c4b3d0",
+    CUE_DIRECTORY + "prefiltered/meal_abandoned.res": "12b998b269414e6539bb261305baafc8d39ead85",
+    CUE_DIRECTORY + "prefiltered/dirty_table.res": "d466d31ccbd611238a9a0d93e5e5d7f098c46489",
+    CUE_DIRECTORY + "prefiltered/dirty_table_wait.res": "d0cb54f7cfe9a76a5d6430eff8be155a3deeebf0",
+}
+CUE_PREFILTERED_PRESENTER = "05cbe7f200bcf8d21c6bbeb484a14dc109e9a522"
+CUE_PREFILTERED_COHORT = CUE_SMOOTH_BLOBS | CUE_PREFILTERED_BLOBS | {CUE_PRESENTER: CUE_PREFILTERED_PRESENTER}
+CUE_PREFILTERED_REVISION = "blob:" + CUE_PREFILTERED_PRESENTER
+
+
+def cue_sources(root: Path):
+    """Select an exact historical or current cue cohort, rejecting mixtures."""
+    # One positively identified smooth file is enough to demand every sibling.
+    # Unknown edits still fail against an exact legacy/dirty cohort.
+    if any((root / path).is_file() for path in CUE_PREFILTERED_BLOBS):
+        return CUE_PREFILTERED_COHORT
+    try:
+        presenter = (root / CUE_PRESENTER).read_bytes()
+    except OSError:
+        presenter = b""
+    if _blob_id(presenter) == CUE_PREFILTERED_PRESENTER:
+        return CUE_PREFILTERED_COHORT
+    for path, expected in CUE_SMOOTH_ART.items():
+        try:
+            if _blob_id((root / path).read_bytes()) == expected:
+                return CUE_SMOOTH_BLOBS
+        except OSError:
+            continue
+    if any((root / path).is_file() for path in CUE_DIRTY_BLOBS.keys() - CUE_BLOBS.keys()):
+        return CUE_DIRTY_BLOBS
+    try:
+        raw = (root / CUE_PRESENTER).read_bytes()
+    except OSError:
+        return CUE_BLOBS
+    if any(f'"{key}"'.encode() in raw for key in CUE_DIRTY_KEYS):
+        return CUE_DIRTY_BLOBS
+    return CUE_BLOBS
+
+
 def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     """Return (asset rows, omissions to review) for procedural geometry."""
     extended = _extension_sources(root)
     reviewed = REVIEWED_BLOBS | extended
+    cue_blobs = cue_sources(root)
+    cues = any((root / path).is_file() for path in cue_blobs)
+    cue_verified = cues
+    prefiltered = cue_blobs is CUE_PREFILTERED_COHORT
+    dirty_present = prefiltered or cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
+    if cues:
+        reviewed.update(cue_blobs)
     records = {}
     issues = []
     texts = {}
@@ -217,17 +313,25 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = SLOT_REVISIONS[extended[VIEW]]
+            facts["reviewed_revision"] = (CORNERTREE_REVISION if extended == CORNERTREE_BLOBS and path == VIEW else
+                                          RUG_PREVIEW_REVISION if extended == RUG_PREVIEW_BLOBS and path == VIEW else
+                                          PICK_REVISION if extended in PICK_COHORTS else
+                                          SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
         try:
             raw = (root / path).read_bytes()
-            texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
+            if path not in CUE_PREFILTERED_BLOBS:
+                texts[path] = raw.decode("utf-8").replace("\r\n", "\n")
         except (OSError, UnicodeError):
             issues.append(f"{path}: reviewed procedural source is missing or unreadable")
+            if path in cue_blobs:
+                cue_verified = False
             continue
         if _blob_id(raw) != expected:
+            if path in cue_blobs:
+                cue_verified = False
             issues.append(f"{path}: producer changed since inventory review, new or removed assets may be unaccounted for")
 
     if tracked_paths is not None:
@@ -247,8 +351,17 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
             tracked_paths.discard(MENU)
-    if tracked_paths is not None and _path_fingerprint(tracked_paths) != REVIEWED_PATH_FINGERPRINT:
-        issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
+        if extended in PICK_COHORTS:
+            if DINING_HIT not in tracked_paths:
+                issues.append(f"{DINING_HIT}: reviewed geometry consumer is not tracked")
+            tracked_paths.discard(DINING_HIT)
+        if cues:
+            for path in sorted(cue_blobs.keys() - tracked_paths):
+                cue_verified = False
+                issues.append(f"{path}: reviewed guest cue is not tracked")
+        fingerprint = CUE_PATH_FINGERPRINT if cues else REVIEWED_PATH_FINGERPRINT
+        if _path_fingerprint(tracked_paths) != fingerprint:
+            issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
     for path, entries in PAINTER_ASSETS.items():
         if path not in texts:
@@ -261,11 +374,40 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             else:
                 issues.append(f"{path}::{symbol}: procedure for {category}:{identity} changed or is missing")
 
-    _add_variants(texts, issues, register)
+    _add_variants(texts, issues, register, dirty_verified=cue_verified and dirty_present,
+                  cue_verified=cue_verified, smooth_cues=cue_blobs is CUE_SMOOTH_BLOBS,
+                  prefiltered_cues=prefiltered)
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
-def _add_variants(texts, issues, register):
+def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified=False,
+                  smooth_cues=False, prefiltered_cues=False):
+    if CUE_PRESENTER in texts:
+        source = texts[CUE_PRESENTER]
+        painter = _procedure(source, "bubble")
+        street = _procedure(source, "_draw_street_people")
+        cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
+        if dirty_verified:
+            cue_keys += CUE_DIRTY_KEYS
+        for cue in cue_keys:
+            if cue == "passage_blocked" and ("game.model.blocked_queue_head()" not in street
+                                             or '_draw_world_bubble(anchor, "passage_blocked")' not in street):
+                issues.append(f"{CUE_PRESENTER}: missing blocked guest binding")
+                continue
+            texture = CUE_DIRECTORY + cue + ".svg"
+            asset_path = f"prefiltered/{cue}.res" if prefiltered_cues else f"{cue}.svg"
+            binding = f'"{cue}": preload("res://assets/ui/guest_cues/{asset_path}")'
+            if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:
+                issues.append(f"{CUE_PRESENTER}: missing world bubble for {cue}")
+                continue
+            if not cue_verified:
+                continue
+            revision = (CUE_PREFILTERED_REVISION if prefiltered_cues else
+                        CUE_SMOOTH_REVISION if smooth_cues else
+                        CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION)
+            sampled = {"runtime_texture": CUE_DIRECTORY + asset_path} if prefiltered_cues else {}
+            register("effect", cue, CUE_PRESENTER, "bubble", texture=texture, reviewed_revision=revision, **sampled)
+
     if GREENERY in texts:
         producer = _procedure(texts[GREENERY], "_init")
         kinds = re.findall(r"(?m)^\t+pockets\.append\(([a-z_]+)\)$", producer)

@@ -1,4 +1,4 @@
-extends "res://scripts/rendering/illustrated_cafe.gd"
+extends "res://scripts/rendering/guest_cue_presenter.gd"
 ## Installed only on the live cafe. The inherited artist owns all state,
 ## animation, floor, mat, threshold, opening frames, picking and painter order.
 const BUNDLE = "res://cafe_planes.bin"

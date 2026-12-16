@@ -109,6 +109,8 @@ const BASE_COOK_SECONDS := 45.0
 const ORDER_TAKING_SECONDS := 3.0
 const PHASE_SECONDS := {"ordering": ORDER_TAKING_SECONDS, "cooking": BASE_COOK_SECONDS, "drinking": 3.0, "eating": 25.0, "dirty": 1.5, "cleaning": 4.0}
 const WALK_SPEED := 1.5
+const ANGRY_EXIT_MULTIPLIER := 1.2
+const EXIT_LANE_OFFSET := 0.85
 const STAFF_WALK_SPEED := 1.8
 const MEAL_PICKUP_PHASE := .65
 const DRINK_PICKUP_PHASE := .65
@@ -173,7 +175,7 @@ func visual_customers()->Array:
 	var visible=customers.filter(func(guest):return not (guest.get("parking_visit",false) and guest.phase in ["dirty","cleaning"]))
 	return visible+outside_queue+Parking.visual_walkers(self)
 var dining_sets:Array[Dictionary]=[]
-var _legacy_building_original:String=""
+var _legacy_building_original:=PackedByteArray()
 var built_walls: Array[Dictionary] = []
 var wall_attachments:Array[Dictionary]=[]
 var _next_wall_id:int=1
@@ -190,6 +192,9 @@ var _wall_index_revision: int = -1
 var _collision_revision:int=-1
 var _wall_collision:WallCollision
 var _admission_signature:Array=[]
+# Read-only presentation result of the latest FIFO attempt. Never serialized.
+var _blocked_visitor_id := -1
+var _blocked_passage_layout:Array=[]
 var coins: int = INITIAL_COINS
 # Ownership, not the bounding rectangle, controls every walkable/placeable tile.
 # `expanded` is retained for callers: true only when ALL finite parcels are owned.
@@ -258,7 +263,7 @@ func reset_new() -> void:
 	customers.clear()
 	outside_queue.clear()
 	parking_owned=false;parking_paid_cost=0;parking_visits.clear();_parking_session_purchase=false
-	_legacy_building_original=""
+	_legacy_building_original=PackedByteArray()
 	built_walls.clear()
 	var structure=StarterPreset.structure()
 	built_walls.assign(structure.walls)
@@ -715,7 +720,30 @@ func item_at(x: int, z: int) -> Dictionary:
 
 
 func rebuild_dining_sets():
-	dining_sets=DiningSets.migrate(items,customers,dining_sets)
+	# During Decorate, registered sets are authoritative. A complete set
+	# purchase must not rediscover unrelated solo pieces in the room.
+	var layout=items
+	if decoration_session_active:
+		var members={}
+		for group in dining_sets:
+			members[int(group.table_id)]=true;members[int(group.seat_id)]=true
+		layout=items.filter(func(part):return members.has(int(part.id)))
+	dining_sets=DiningSets.migrate(layout,customers,dining_sets)
+
+# A moved piece retains its individual price, including zero.
+# Direct purchases still use the mixed old/new receipt rule.
+func join_loose_dining(part:Dictionary,preserve_basis:bool=false):
+	if part.kind not in ["table","chair","bench"] or (preserve_basis and part.has("paid_cost")):return
+	var candidates=[part]
+	var partners=["chair","bench"] if part.kind=="table" else ["table"]
+	var cell=Vector2i(part.x,part.z)
+	for step in DiningSets.DIRECTIONS:
+		var peer=item_at(part.x+step.x,part.z+step.y)
+		if peer.get("kind") not in partners or (preserve_basis and peer.has("paid_cost")):continue
+		if edge_blocked(cell,cell+step) or not dining_set_for(int(peer.id)).is_empty():continue
+		candidates.append(peer)
+	if candidates.size()>1:dining_sets.append_array(DiningSets.migrate(candidates,customers))
+
 func dining_set_for(id:int)->Dictionary:return DiningSets.group_for(dining_sets,id)
 func logical_item_id(id:int)->int:
 	var group=dining_set_for(id);return int(group.table_id) if not group.is_empty() else id
@@ -763,7 +791,7 @@ func _copy_decoration_state(source:Dictionary):
 		var value=source[key]
 		set(key,value.duplicate(true) if value is Array or value is Dictionary else value)
 	_wall_index_revision=-1;_collision_revision=-1
-	_navigation_signature.clear();_admission_signature.clear()
+	_navigation_signature.clear()
 	_motion_preview_cache.clear();_mobility_validated.clear();_visible_land_bounds_dirty=true
 func cancel_decoration_session()->bool:
 	if not decoration_session_active:return false
@@ -862,14 +890,15 @@ func place(kind: String, x: int, z: int, rot: int = 0, actor_positions: Array = 
 	if coins < price:
 		return _fail("Not enough coins · need %s" % Money.amount(price))
 	var item: Dictionary = {"id": _next_item_id, "kind": kind, "x": x, "z": z, "rot": posmod(rot, 4)}
-	# Preserve the included-bin legacy resale exception; do not invent paid history.
-	if price>0:item.paid_cost=price
+	# A zero quote is still a known purchase basis. Only the included bin
+	# keeps its historical resale exception; the register is adopted above.
+	if kind!="bin" or not included_bin_pending:item.paid_cost=price
 	items.append(item)
 	if kind=="bin":included_bin_pending=false
 	_next_item_id += 1
 	coins -= price
 	record_decoration_purchase(int(item.id),price)
-	rebuild_dining_sets()
+	join_loose_dining(item)
 	last_event = "Placed %s · −%s coins" % [kind, Money.amount(price)]
 	_notify()
 	return true
@@ -912,10 +941,11 @@ func _move_static(id: int, x: int, z: int, rot: int = 0, actor_positions: Array 
 		return _fail("Wait until the table is cleaned before moving its furniture")
 	if not can_place(str(item.kind), x, z, id, rot, actor_positions):
 		return false
+	var changed_cell := int(item.x) != x or int(item.z) != z
 	item.x = x
 	item.z = z
 	item.rot = posmod(rot, 4)
-	rebuild_dining_sets()
+	if changed_cell:join_loose_dining(item,true)
 	last_event = "Moved %s" % item.kind
 	_notify()
 	return true
@@ -940,7 +970,6 @@ func remove(id: int, refund: bool = true) -> bool:
 	if item.kind=="register":register_unplaced=true
 	coins += returned
 	last_error = ""
-	rebuild_dining_sets()
 	last_event = "Removed %s · +%s coins" % [item.kind, Money.amount(returned)]
 	_notify()
 	return true
@@ -1320,7 +1349,7 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 	# This also refuses stale north/right/front candidates without a shortcut.
 	if entry.direction!=Vector2i.LEFT or entry.outside.x!=-1 or not _public_exterior_cell(entry.outside):return []
 	if arriving:return [Vector2(ARRIVAL_LANE_X,outside.y),outside]
-	return [outside,Vector2(-.85,outside.y),Vector2(-.85,exit_z)]
+	return [outside,Vector2(-EXIT_LANE_OFFSET,outside.y),Vector2(-EXIT_LANE_OFFSET,exit_z)]
 
 
 func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1, customer_id: int = -1) -> Dictionary:
@@ -1641,6 +1670,10 @@ func _tick_step(delta: float) -> void:
 			if bool(customer.get("exit_completed",false)):departing.append(customer)
 			continue
 		if phase in ["checkout_wait","paying"]:continue
+		if phase=="ordering" and waiting_for_table_cleanup(customer):
+			customer["dirty_table_wait_elapsed"]=minf(3600.,float(customer.get("dirty_table_wait_elapsed",0.0))+delta)
+			continue
+		customer.erase("dirty_table_wait_elapsed")
 		var speed: float = 1.0
 		if capacity.x<0 and phase in ["cleaning","drinking"]:capacity=_tick_service_capacity()
 		if phase == "cooking":
@@ -1682,6 +1715,9 @@ func _tick_step(delta: float) -> void:
 			customer.elapsed = 0.0
 			customer.duration = PHASE_SECONDS[customer.phase]
 	_remove_departed_guests(departing)
+	if not departing.is_empty():
+		for customer in customers:
+			if customer.has("dirty_table_wait_elapsed") and not waiting_for_table_cleanup(customer):customer.erase("dirty_table_wait_elapsed")
 	Parking.advance(self,delta)
 	OutsideQueue.advance(self,delta)
 	if operating_open:_arrival_elapsed += delta
@@ -1730,30 +1766,47 @@ func _spawn_customer() -> void:
 		for attempt in range(2):
 			if _next_customer_id%2==0 and Parking.reserve(self):continue
 			_spawn_walkers(1)
-	# The first actual request consumes this once, even if a changed layout
-	# sends it to the ordinary outside queue instead of a table.
+	# A real arrival consumes the first-guest shortcut even if it passes by.
 	if _next_customer_id>1:
 		first_guest_pending=false;first_guest_start=Vector2.INF
+
+static func is_table_cleanup_debt(guest:Dictionary)->bool:
+	return not bool(guest.get("withdrawn",false)) and not bool(guest.get("seated",false)) and str(guest.phase) in ["dirty","cleaning"]
+
+# Presentation threshold in seated simulation seconds; independent of food patience.
+const DIRTY_TABLE_DISSATISFIED_SECONDS := 12.0
+
+func dirty_table_cue(guest:Dictionary)->String:
+	if not waiting_for_table_cleanup(guest):return ""
+	return "dirty_table_wait" if float(guest.get("dirty_table_wait_elapsed",0.0))>=DIRTY_TABLE_DISSATISFIED_SECONDS else "dirty_table"
+
+func waiting_for_table_cleanup(guest:Dictionary)->bool:
+	if guest.is_empty() or str(guest.phase)!="ordering" or not bool(guest.get("seated",false)):return false
+	for prior in customers:
+		if int(prior.table_id)==int(guest.table_id) and int(prior.chair_id)==int(guest.chair_id) and is_table_cleanup_debt(prior):return true
+	return false
 
 func _spawn_walkers(limit:int) -> void:
 	if not operating_open:return
 	if count_service_kind("stove") == 0 or count_service_kind("beverage") == 0 or count_kind("sink") == 0:
 		return
-	if not outside_queue.is_empty() or Parking.pending_count(self)>0:
-		for attempt in range(limit):OutsideQueue.add(self)
+	# A nearby walker or an inbound driver may reach the storefront first.
+	# Keep the seat available until someone can take it in person.
+	if Parking.pending_count(self)>0 or OutsideQueue.approaching_before_new_walk(self):
+		OutsideQueue.schedule_approach(self)
 		return
 	var used_tables: Dictionary = {}
 	var used_chairs: Dictionary = {}
 	var arriving := 0
 	for customer in customers:
-		if bool(customer.get("withdrawn",false)):continue
+		if bool(customer.get("withdrawn",false)) or is_table_cleanup_debt(customer):continue
 		used_tables[int(customer.table_id)] = true
 		used_chairs[int(customer.chair_id)] = true
 		if customer.phase == "arriving":
 			arriving += 1
 	var added := 0
 	var arrival_index:Dictionary={}
-	for pair in _seating_pairs():
+	for pair in _admission_seating_pairs():
 		if added >= limit or arriving >= MAX_ARRIVING:
 			break
 		if used_tables.has(int(pair.table_id)) or used_chairs.has(int(pair.chair_id)):
@@ -1791,52 +1844,49 @@ func _spawn_walkers(limit:int) -> void:
 		_next_customer_id += 1
 		added += 1
 		arriving += 1
-	if added==0:
-		for attempt in range(limit):OutsideQueue.add(self)
+	if added==0:OutsideQueue.schedule_approach(self)
 
-func _admit_queued_visitor(visitor:Dictionary)->bool:
-	var oldest=Parking.oldest_pending(self)
-	if oldest>=0 and oldest<int(visitor.id):return false
-	var eligibility=[]
-	for guest in customers:eligibility.append([int(guest.id),int(guest.table_id),int(guest.chair_id),bool(guest.get("withdrawn",false)),guest.phase=="arriving"])
-	var signature=[navigation_signature(),hash(dining_sets),operating_open,eligibility,int(visitor.id),float(visitor.x),float(visitor.z)]
-	if signature==_admission_signature:return false
-	_admission_signature=signature
-	# A failed admission is stable until layout, seat ownership, arrival slots,
-	# or this FIFO request changes. Queue movement/wait timers still tick.
-	navigation_cells()
-	var admitted=_try_admit_queued_visitor(visitor)
-	if admitted:_admission_signature=[]
-	return admitted
-
-func _try_admit_queued_visitor(visitor:Dictionary)->bool:
+func admit_from_sidewalk(id:int,position:Vector2,origin_z:float,heading:Vector2)->bool:
+	_blocked_visitor_id = -1
 	if not operating_open or customers.filter(func(g):return g.phase=="arriving").size()>=MAX_ARRIVING:return false
 	var used_tables={};var used_chairs={}
 	for guest in customers:
-		if bool(guest.get("withdrawn",false)):continue
+		if bool(guest.get("withdrawn",false)) or is_table_cleanup_debt(guest):continue
 		used_tables[int(guest.table_id)]=true;used_chairs[int(guest.chair_id)]=true
-	var position=Vector2(float(visitor.x),float(visitor.z))
+	var free_pair:=false
 	var arrival_index:Dictionary={}
-	for pair in _seating_pairs():
+	for pair in _admission_seating_pairs():
 		if used_tables.has(int(pair.table_id)) or used_chairs.has(int(pair.chair_id)):continue
+		free_pair=true
 		var access=_arrival_access(int(pair.chair_id),Vector2(ARRIVAL_LANE_X,position.y),int(pair.table_id),arrival_index)
 		if access.is_empty():continue
-		var route:Array[Vector2]=[Vector2(ARRIVAL_LANE_X,position.y)]
+		var route:Array[Vector2]=[]
 		route.append_array(access.route)
+		# Follow the current sidewalk lane until turning toward the entrance.
+		route[0]=Vector2(position.x,route[0].y)
 		var previous=position;var safe=true
 		for point in route:
 			if segment_blocked(previous,point):safe=false;break
 			previous=point
 		if not safe:continue
-		var guest={"id":visitor.id,"table_id":pair.table_id,"chair_id":pair.chair_id,"mobility":{},"phase":"arriving","elapsed":0.0,"duration":_route_length(position,route)/WALK_SPEED,"x":position.x,"z":position.y,"paid":false,"seated":false,"admitted":false,"withdrawn":false,"exit_completed":false,"meal_abandoned":false,"street_route_format":STREET_ROUTE_FORMAT,"street_origin_z":visitor.origin_z,"route":route,"route_index":0,"heading":Vector2.LEFT,"service_cell":access.approach,"waiting":false,"exterior_exit":false,"entry_cell":access.entry_cell,"entry_direction":access.entry_direction,"entry_outside":access.entry_outside,"departure_blocked":false,"dismounting":false,"egress_cell":Vector2i(-100,-100),"dismount_progress":0.0}
+		var guest={"id":id,"table_id":pair.table_id,"chair_id":pair.chair_id,"mobility":{},"phase":"arriving","elapsed":0.0,"duration":_route_length(position,route)/WALK_SPEED,"x":position.x,"z":position.y,"paid":false,"seated":false,"admitted":false,"withdrawn":false,"exit_completed":false,"meal_abandoned":false,"street_route_format":STREET_ROUTE_FORMAT,"street_origin_z":origin_z,"route":route,"route_index":0,"heading":heading,"service_cell":access.approach,"waiting":false,"exterior_exit":false,"entry_cell":access.entry_cell,"entry_direction":access.entry_direction,"entry_outside":access.entry_outside,"departure_blocked":false,"dismounting":false,"egress_cell":Vector2i(-100,-100),"dismount_progress":0.0}
 		Checkout.init_guest(self,guest)
 		guest["table_service_direction"]=_table_service_direction_in(get_item(int(pair.table_id)),items)
-		customers.append(guest);outside_queue.erase(visitor)
+		customers.append(guest)
 		if not review_policy.is_empty():Progression.admit(self,guest)
 		Parking.admitted(self,guest)
 		return true
+	if free_pair and outside_queue.any(func(visitor):return int(visitor.id)==id and visitor.phase==OutsideQueue.APPROACH):
+		_blocked_visitor_id=id
+		_blocked_passage_layout=navigation_signature()
 	return false
 
+func blocked_queue_head():
+	if not operating_open or _blocked_visitor_id<0 or _blocked_passage_layout!=navigation_signature():return null
+	for visitor in outside_queue:
+		if int(visitor.id)==_blocked_visitor_id and visitor.phase==OutsideQueue.PASSING and int(visitor.route_index)==1:
+			if absf(float(visitor.z)-OutsideQueue.STOREFRONT_Z)<=EXIT_LANE_OFFSET:return visitor
+	return null
 
 func table_service_direction(table_id: int) -> Vector2i:
 	## Match the actual diner's side while keeping tableware stable when a live
@@ -2118,6 +2168,25 @@ func _choose_walker() -> void:
 	# Keep the v13 field for save compatibility, but all guests walk together.
 	_walking_customer_id = -1
 
+static func angry_departure(customer: Dictionary) -> bool:
+	return (customer.get("phase", "") == "leaving" and customer.get("meal_abandoned", false)
+		and not customer.get("paid", false) and not customer.get("withdrawn", false)
+		and not customer.get("seated", false) and not customer.get("dismounting", false)
+		and not customer.get("departure_blocked", false) and not customer.get("waiting", false)
+		and not customer.get("exterior_exit", false))
+
+
+static func _exit_pace(customer: Dictionary, position: Vector2) -> float:
+	if not angry_departure(customer):
+		return 1.0
+	# Stay brisk through the doorway. Ease back to pavement speed over the
+	# existing short exterior connector, before ownership passes to the street.
+	var outward := Vector2(customer.get("entry_direction", Vector2i.LEFT))
+	var center := Vector2(customer.get("entry_cell", ENTRANCE)) + Vector2(0.5, 0.5)
+	var beyond := (position - center).dot(outward) - 0.5
+	return lerpf(ANGRY_EXIT_MULTIPLIER, 1.0, smoothstep(0.0, EXIT_LANE_OFFSET, beyond))
+
+
 func _advance_walk(customer: Dictionary, delta: float) -> void:
 	if bool(customer.get("departure_blocked", false)):
 		if str(customer.get("settlement_mode","legacy"))=="register" and customer.paid:Checkout.depart(self,customer)
@@ -2147,7 +2216,10 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 			customer.route_index = int(customer.route_index) + 1
 			continue
 		customer.heading = difference / distance
-		var step := minf(distance, budget)
+		# Budget uses nominal route distance. After rising or turning mid-tick,
+		# only the unspent time gets the new pace; feet follow displacement.
+		var pace := _exit_pace(customer, position) if customer.get("meal_abandoned", false) else 1.0
+		var step := minf(distance, budget * pace)
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):
 			customer.waiting = true
@@ -2157,7 +2229,7 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 			customer.dismount_progress=clampf(1.0-position.distance_to(cell_center(customer.egress_cell)),0.0,1.0)
 			if position.distance_to(cell_center(customer.egress_cell))<.00001:
 				customer.dismounting=false;customer.seated=false;customer.dismount_progress=1.0
-		budget -= step
+		budget -= step / pace
 		customer.elapsed = float(customer.elapsed) + step / WALK_SPEED
 		if step + 0.000001 >= distance:
 			position = destination
@@ -2191,12 +2263,13 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 func _clear_of_entry(customer: Dictionary, position: Vector2) -> bool:
 	var direction: Vector2i = customer.get("entry_direction", Vector2i.LEFT)
 	var entry: Vector2i = customer.get("entry_cell", ENTRANCE)
+	var clearance := EXIT_LANE_OFFSET - 0.001
 	if direction == Vector2i.LEFT:
-		return position.x <= float(entry.x) - 0.849
+		return position.x <= float(entry.x) - clearance
 	if direction == Vector2i.RIGHT:
-		return position.x >= float(entry.x + 1) + 0.849
+		return position.x >= float(entry.x + 1) + clearance
 	if direction == Vector2i.DOWN:
-		return position.y >= float(entry.y + 1) + 0.849
+		return position.y >= float(entry.y + 1) + clearance
 	return false
 
 
@@ -2238,6 +2311,26 @@ func _begin_departure(customer: Dictionary) -> void:
 	customer.entry_cell = access.entry_cell
 	customer.entry_direction = access.entry_direction
 	customer.entry_outside = access.entry_outside
+
+
+# Rank only admission. Keep the underlying pair order for layout and storage,
+# and let the existing route and claim checks fall through to a dirty pair.
+func _admission_seating_pairs() -> Array[Dictionary]:
+	var pairs := _seating_pairs()
+	var debt_chairs := {}
+	for visit in customers:
+		if is_table_cleanup_debt(visit):
+			debt_chairs[Vector2i(int(visit.table_id), int(visit.chair_id))] = true
+	if debt_chairs.is_empty():return pairs
+	var clean: Array[Dictionary] = []
+	var dirty: Array[Dictionary] = []
+	for pair in pairs:
+		if debt_chairs.has(Vector2i(int(pair.table_id), int(pair.chair_id))):
+			dirty.append(pair)
+		else:
+			clean.append(pair)
+	clean.append_array(dirty)
+	return clean
 
 
 func _seating_pairs() -> Array[Dictionary]:
@@ -2422,9 +2515,9 @@ func save_data()->Dictionary:
 	if not group_check.ok:return _save_data_error(str(group_check.error))
 	var reserved_error:=_reserved_chair_egress_error(built_walls,items,active_guests,draft_reach.call())
 	if reserved_error!="":return _save_data_error("Could not save inconsistent active service: "+reserved_error)
-	var outside=codec.encode({"format":OutsideQueue.FORMAT,"visitors":outside_queue})
-	var queue_check=OutsideQueue.validate(outside,customers,_next_customer_id)
+	var queue_check=OutsideQueue.validate(codec.encode({"format":OutsideQueue.FORMAT,"visitors":outside_queue}),customers,_next_customer_id)
 	if not queue_check.ok:return _save_data_error(str(queue_check.error))
+	var outside=codec.encode(OutsideQueue.save_data(queue_check.visitors))
 	var parking=codec.encode({"format":Parking.FORMAT,"owned":parking_owned,"paid_cost":parking_paid_cost,"visits":parking_visits})
 	var parking_check=Parking.validate(parking,customers,outside_queue,_next_customer_id,operating_open)
 	if not parking_check.ok:return _save_data_error(str(parking_check.error))
@@ -2499,12 +2592,15 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	if not FileAccess.file_exists(path):
 		return _fail("No reconstructed save found")
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > 1048576:
+	var length := file.get_length() if file != null else -1
+	if length < 0 or length > 1048576:
 		return _fail("Save is unreadable or too large")
 	var json := JSON.new()
-	var original_payload=file.get_as_text()
-	var parse_result := json.parse(original_payload)
+	# Retain the bytes from this read. UTF-8 decoding may consume a BOM.
+	var original_payload := file.get_buffer(length)
 	file.close()
+	if original_payload.size()!=length:return _fail("Save is unreadable or too large")
+	var parse_result := json.parse(original_payload.get_string_from_utf8())
 	if parse_result != OK or not json.data is Dictionary:
 		return _fail("Invalid reconstructed save JSON")
 	var data: Dictionary = json.data
@@ -2638,7 +2734,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	var saved_first_guest=data.get("first_guest_pending",false)
 	if not saved_first_guest is bool:return _fail("Invalid first-visit eligibility")
 	if saved_first_guest and (int(runtime_state.next_customer_id)!=1 or not runtime_state.customers.is_empty() or not queue_check.visitors.is_empty() or int(data.served)!=0 or int(data.total_earned)!=0):return _fail("First-visit eligibility disagrees with progress")
-	if not saved_open and queue_check.visitors.any(func(v):return v.phase=="outside_queue"):return _fail("Closed cafe has an active outside request")
+	if not saved_open and queue_check.visitors.any(func(v):return v.phase in [OutsideQueue.APPROACH,"outside_queue"]):return _fail("Closed cafe has an active outside request")
 	var parking_check=Parking.validate(data.get("parking",Parking.empty_state()),runtime_state.customers,queue_check.visitors,int(runtime_state.next_customer_id),saved_open)
 	if not parking_check.ok:return _fail(str(parking_check.error))
 	if saved_checkout_pending:
@@ -2685,7 +2781,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 		progress=Progression.fresh(int(runtime_state.next_customer_id),int(data.served))
 	finish_decoration_session()
 	restaurant=progress
-	_legacy_building_original=original_payload if int(data.get("wall_format",0))!=BuildingCodec.WALL_FORMAT else ""
+	_legacy_building_original=original_payload if int(data.get("wall_format",0))!=BuildingCodec.WALL_FORMAT else PackedByteArray()
 	storage=stock_check.storage;storage_used=int(data.version)==SaveContract.STORAGE_VERSION
 	items = validated
 	dining_sets.assign(saved_sets.groups)
@@ -2709,6 +2805,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	customers.assign(runtime_state.customers)
 	outside_queue.assign(queue_check.visitors)
 	parking_owned=parking_check.state.owned;parking_paid_cost=int(parking_check.state.paid_cost);parking_visits.assign(parking_check.state.visits)
+	OutsideQueue.resume_legacy_departures(self)
 	service_snapshot=runtime_state.service
 	operating_open=saved_open;included_bin_pending=saved_bin_pending
 	tutorial_state=preload("res://scripts/gameplay/cafe_tutorial_state.gd").read(data.get("tutorial"))
@@ -2737,6 +2834,7 @@ func _fail(message: String) -> bool:
 
 
 func _notify() -> void:
+	_blocked_visitor_id = -1
 	var resume=active_routes!=null
 	end_routing()
 	revision += 1

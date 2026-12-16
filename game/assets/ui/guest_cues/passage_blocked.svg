@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 48 48">
+  <g transform="translate(0 4.1)">
+<g>
+
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M10.4 27.5C13.1 25.1 32.3 24.8 37.4 27.1C40.8 29.3 32.7 30.3 22.3 30.4C15.9 30.3 8.8 29.5 10.4 27.5Z" fill="#e4c99a"/>
+<path d="M18 12.5L21 26.8H17.3L15 16.4ZM31.4 12.7L35.1 26.8H31.2L28.8 17.1Z" fill="#9a542d" stroke="#72411e" stroke-width="1.45"/>
+<path d="M15.9 11Q16.1 9.4 17.8 9.4Q19.8 9.4 19.7 11.2L16.2 28H11.9ZM29.9 11Q30.2 9.4 32 9.4Q33.9 9.4 33.8 11.3L30.2 28H25.8Z" fill="#dd742a" stroke="#754121" stroke-width="1.7"/>
+<path d="M16.1 21.1L14.8 26.2M30.2 21.1L28.9 26.2" stroke="#ffbe58" stroke-width="1.15"/>
+<path d="M14.3 22.65H29.8L29.3 24.6H13.85Z" fill="#ad531f" stroke="#955024" stroke-width=".8"/>
+<rect x="10.9" y="11.8" width="26.2" height="8.75" rx="2.3" fill="#b94f17" stroke="#773916" stroke-width="1.85"/>
+<rect x="11.65" y="12.45" width="24.7" height="6.25" rx="1.7" fill="#ef7a27"/>
+<path d="M14.2 18.7L18.4 12.45H22.7L18.5 18.7ZM23.7 18.7L27.9 12.45H32.2L28 18.7Z" fill="#fff6d7"/>
+<path d="M12.8 13.8L13.5 13.25H34.7" fill="none" stroke="#ffe393" stroke-width="1.05"/>
+</g>
+</g>
+  </g>
+</svg>

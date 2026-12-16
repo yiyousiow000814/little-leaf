@@ -240,6 +240,57 @@ func run() -> void:
 		push_error("Could not verify the short-landscape Shop")
 		quit(1)
 		return
+	if not await _rail_review(output, revision):
+		push_error("Could not capture the single-category rail")
+		quit(1)
+		return
+	if not await _purchase_review(output, revision):
+		push_error("Could not capture the Shop purchase preview")
+		quit(1)
+		return
+
+	root.size = Vector2i(1360, 880)
+	await process_frame
+	seed(472)
+	var preview := GeneratedMain.new()
+	var aligned: bool = await _panned_wall(preview, output, revision)
+	await _dispose_game(preview)
+	if not aligned:
+		push_error("Could not verify the panned wall preview")
+		quit(1)
+		return
+	seed(472)
+	var diner := GeneratedMain.new()
+	var captured: bool = await _abandonment_review(diner, output, revision)
+	await _dispose_game(diner)
+	if not captured:
+		push_error("Could not capture the unpaid departure")
+		quit(1)
+		return
+	seed(472)
+	var queue_cafe := GeneratedMain.new()
+	captured = await _passage_review(queue_cafe, output, revision)
+	await _dispose_game(queue_cafe)
+	if not captured:
+		push_error("Could not capture the obstructed arrival")
+		quit(1)
+		return
+	seed(620)
+	var builder := GeneratedMain.new()
+	captured = await _wall_stroke_review(builder, output, revision)
+	await _dispose_game(builder)
+	if not captured:
+		push_error("Could not verify a wall stroke across a working cleaner")
+		quit(1)
+		return
+	seed(611)
+	var payer := GeneratedMain.new()
+	captured = await _departure_review(payer, output, revision)
+	await _dispose_game(payer)
+	if not captured:
+		push_error("Could not verify a paid guest walking around a newly placed Plant")
+		quit(1)
+		return
 	quit()
 
 
@@ -439,7 +490,18 @@ func _shop_flow(game, folder: String) -> bool:
 		return false
 	if game.selected_kind != "" and not await _shop_input(game, "end-placement", ui.cancel_button):
 		return false
-	if (not await _shop_floor(game, "select") or game.selected_id != id or not await _shop_input(game, "store", ui.store_button)
+	# The old placement point is the faint shadow, not the pot. Keep it as a miss.
+	if (not await _shop_floor(game, "select-shadow") or game.selected_id != -1
+			or game.selected_kind != "" or game.model.coins != coins - 45
+			or not await _shop_frame(game, folder, "placed")):
+		return false
+	# Halfway up the authored pot (h=1..17), in the same camera as the miss.
+	var pot: Vector2 = game.illustration.iso(3.5, 6.5, 9)
+	if (not game.interaction._point_in_view(pot) or game.interaction._over_ui(pot)
+			or not await _shop_input(game, "select", pot) or game.selected_id != id
+			or game.model.get_item(id).get("paid_cost") != 45
+			or not await _shop_frame(game, folder, "selected")
+			or not await _shop_input(game, "store", ui.store_button)
 			or game.model.stored_ids("plant") != [id] or game.model.coins != coins - 45):
 		return false
 	if (not await _shop_input(game, "storage", shop.storage_mode) or game.catalog_mode != "Storage"
@@ -514,13 +576,16 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 	var elapsed: float = worker.job_elapsed
 	var payload := "drink" if held else "none"
 	var frames := []
-	for step in ["pause", "decorate", "machine", "store", "apply"]:
+	for step in ["pause", "decorate", "overlap", "machine", "store", "apply"]:
 		await process_frame
 		var control = {"pause": game.pause_button, "decorate": game.edit_button,
 			"store": game.compact_ui.store_button, "apply": game.edit_button}.get(step)
 		var point: Vector2
-		if step == "machine":
+		if step == "overlap":
+			# The sink's near corner covers the drink station's floor anchor.
 			point = game.illustration.iso(9.5, 1.5)
+		elif step == "machine":
+			point = game.illustration.iso(9.5, 1.5, 18.0)
 		else:
 			if not control.is_visible_in_tree() or control.disabled:
 				return false
@@ -534,9 +599,13 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 			return false
 		if step == "pause" and (worker.art_action != "collecting_drink" or worker.art_contact != held or worker.art_target_id != 2):
 			return false
+		if step == "overlap" and (game.selected_id != 3 or model.get_item(3).kind != "sink"
+				or model.get_item(2).kind != "beverage" or not model.stored_ids("beverage").is_empty()):
+			return false
 		if step == "machine" and game.selected_id != 2:
 			return false
-		if step in ["store", "apply"] and (not model.get_item(2).is_empty() or model.stored_ids("beverage") != [2]):
+		if step in ["store", "apply"] and (not model.get_item(2).is_empty()
+				or model.stored_ids("beverage") != [2] or model.get_item(3).kind != "sink"):
 			return false
 		var frame := await _store_frame(game, folder.path_join(step + ".png"))
 		if frame.is_empty():
@@ -552,3 +621,633 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 	if not model.save(slot):
 		return false
 	return Fit.write_pickup_receipt(folder, revision, slot, frames, [])
+
+
+# The one-label category rail is a separate viewport from the 844 px chooser.
+# Record what the game displays; the interaction regression owns expectations.
+const RAIL_SIZE := Vector2i(960, 390)
+
+
+func _rail_wheel(rail: ScrollContainer, count: int, direction: MouseButton) -> void:
+	var point := rail.get_global_rect().get_center()
+	var move := InputEventMouseMotion.new()
+	move.position = point
+	move.global_position = point
+	root.push_input(move, true)
+	for step in count:
+		for down in [true, false]:
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = direction
+			wheel.position = point
+			wheel.global_position = point
+			wheel.pressed = down
+			root.push_input(wheel, true)
+
+
+func _rail_frame(game, folder: String, stage: String, frames: Array) -> bool:
+	var move := InputEventMouseMotion.new()
+	move.position = Vector2(RAIL_SIZE.x - 2, 100)
+	move.global_position = move.position
+	root.push_input(move, true)
+	await create_timer(1.1 if stage.begins_with("wheel") else 0.3).timeout
+	var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+	var window := DisplayServer.window_get_size(root.get_window_id())
+	var shop = game.compact_ui.shop_ui
+	var rail: Rect2 = shop.category_scroll.get_global_rect()
+	if (frame.is_empty() or window != RAIL_SIZE or root.size != RAIL_SIZE
+			or root.get_visible_rect().size != Vector2(RAIL_SIZE) or not game.editing
+			or shop.category_page_items != 1 or not shop.category_scroll.is_visible_in_tree()):
+		return false
+	var chips := {}
+	var prices := {}
+	for key in game.category_buttons:
+		var button: Button = game.category_buttons[key]
+		var clip := rail.intersection(button.get_global_rect())
+		if button.is_visible_in_tree() and clip.has_area():
+			chips[key] = {"position": _pair(clip.position), "size": _pair(clip.size), "pressed": button.button_pressed}
+	for key in game.catalog_cards:
+		var card: Button = game.catalog_cards[key]
+		if card.is_visible_in_tree() and game.catalog_scroll.get_global_rect().intersects(card.get_global_rect()):
+			prices[key] = game.catalog_prices[key].text
+	frame.merge({"window": [window.x, window.y], "viewport": _pair(root.get_visible_rect().size),
+		"category": game.catalog_category, "chips": chips, "offset": shop.category_scroll.scroll_horizontal,
+		"rail": [_pair(rail.position), _pair(rail.size)], "back_disabled": shop.category_back.disabled,
+		"prices": prices, "preview": game.selected_kind, "coins": game.model.coins})
+	frames.append(frame)
+	return true
+
+
+func _rail_flow(game, folder: String, frames: Array) -> bool:
+	var shop = game.compact_ui.shop_ui
+	var rail: ScrollContainer = shop.category_scroll
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	if not await _rail_frame(game, folder, "tables", frames):
+		return false
+	_rail_wheel(rail, 8, MOUSE_BUTTON_WHEEL_RIGHT)
+	if not await _rail_frame(game, folder, "wheel8", frames):
+		return false
+	# Same attempted Back hit on both arms, even if the button is disabled.
+	await _tap(game, shop.category_back.get_global_rect().get_center())
+	_rail_wheel(rail, 26, MOUSE_BUTTON_WHEEL_RIGHT)
+	if not await _rail_frame(game, folder, "wheel34", frames):
+		return false
+	for category in ["Kitchen", "Drinks", "Cleaning", "Decor"]:
+		await _tap(game, shop.category_more.get_global_rect().get_center())
+		if game.catalog_category != category:
+			return false
+	await _tap(game, game.catalog_cards.plant.get_global_rect().get_center())
+	if game.selected_kind != "plant" or not await _rail_frame(game, folder, "decor", frames):
+		return false
+	for stage in ["reflow", "paging"]:
+		root.size = Vector2i(720, 640)
+		game._update_ui()
+		for tick in 8:
+			await process_frame
+		if shop.category_page_items <= 1 or shop.category_back.disabled:
+			return false
+		if stage == "reflow":
+			_rail_wheel(rail, 5, MOUSE_BUTTON_WHEEL_LEFT)
+			await process_frame
+		else:
+			# Resize during the actual arrow tween, not after _tap's settling delay.
+			for down in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.position = shop.category_back.get_global_rect().get_center()
+				click.global_position = click.position
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.pressed = down
+				root.push_input(click, true)
+			if not shop._product_tween_running(rail):
+				return false
+		root.size = RAIL_SIZE
+		game._update_ui()
+		game.illustration.update_projection()
+		if not await _rail_frame(game, folder, stage, frames):
+			return false
+	return true
+
+
+func _rail_review(output: String, revision: String) -> bool:
+	var folder := output.path_join("single-category")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	seed(532)
+	root.size = RAIL_SIZE
+	await process_frame
+	var game = preload("res://scripts/main.gd").new()
+	root.add_child(game)
+	game.set_process(false)
+	game.illustration.set_process(false)
+	game._update_ui()
+	game.illustration.update_projection()
+	for tick in 12:
+		await process_frame
+	var frames := []
+	var valid: bool = game.fresh_start and game.save_writes_suppressed and await _rail_flow(game, folder, frames)
+	await _dispose_game(game)
+	if not valid:
+		push_error("Single-category captures before failure: %s" % JSON.stringify(frames))
+		return false
+	var receipt := FileAccess.open(folder.path_join("rail.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "engine": Engine.get_version_info().string,
+		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "display": DisplayServer.get_name(),
+		"adapter": RenderingServer.get_video_adapter_name(), "seed": 532, "frames": frames}, "  "))
+	receipt.close()
+	return true
+
+
+# Compare the existing card, preview and price in the full, stacked and short shelf.
+func _purchase_flow(game, view: Vector2i, folder: String, frames: Array) -> bool:
+	var ui = game.compact_ui
+	var shop = ui.shop_ui
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	for step in ["browse", "seat", "drinks"]:
+		var kind := "beverage" if step == "drinks" else "table_set"
+		if step == "drinks":
+			await _tap(game, ui.cancel_button.get_global_rect().get_center())
+			if shop.category_picker.is_visible_in_tree():
+				await _tap(game, shop.category_picker.get_global_rect().get_center())
+				await _tap(game, shop.category_panel_buttons.Drinks.get_global_rect().get_center())
+			else:
+				await _tap(game, game.category_buttons.Drinks.get_global_rect().get_center())
+		var card: Button = game.catalog_cards[kind]
+		if not card.is_visible_in_tree() or not game.catalog_scroll.get_global_rect().encloses(card.get_global_rect()):
+			return false
+		if step != "browse":
+			await _tap(game, card.get_global_rect().get_center())
+		var motion := InputEventMouseMotion.new()
+		motion.position = Vector2(view.x - 2, 100)
+		motion.global_position = motion.position
+		root.push_input(motion, true)
+		var frame := await _store_frame(game, folder.path_join("%d-%s.png" % [view.x, step]))
+		var title: Label = card.get_child(0).get_child(1)
+		var price: Label = game.catalog_prices[kind]
+		var window := DisplayServer.window_get_size(root.get_window_id())
+		if (frame.is_empty() or window != view or root.size != view or root.get_visible_rect().size != Vector2(view)
+				or not game.editing or ui.viewport_too_small or not title.is_visible_in_tree() or not price.is_visible_in_tree()
+				or game.selected_kind != ("" if step == "browse" else kind) or game.model.coins != 1200):
+			return false
+		var rect := card.get_global_rect()
+		frame.merge({"viewport": [view.x, view.y], "category": game.catalog_category, "coins": game.model.coins,
+			"preview": game.selected_kind, "title": title.text, "price": price.text, "help": card.accessibility_description,
+			"card": [_pair(rect.position), _pair(rect.size)], "price_at": _pair(price.global_position), "focus": card.has_focus()})
+		frames.append(frame)
+	return true
+
+
+func _purchase_review(output: String, revision: String) -> bool:
+	var folder := output.path_join("purchase-preview")
+	if DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	var frames := []
+	for view in [Vector2i(1360, 880), Vector2i(566, 360), SHOP_SIZE]:
+		seed(530)
+		root.size = view
+		await process_frame
+		var game = preload("res://scripts/main.gd").new()
+		root.add_child(game)
+		game.set_process(false)
+		game.illustration.set_process(false)
+		game._update_ui()
+		game.illustration.update_projection()
+		for tick in 12:
+			await process_frame
+		var valid: bool = game.fresh_start and game.save_writes_suppressed and await _purchase_flow(game, view, folder, frames)
+		await _dispose_game(game)
+		if not valid:
+			push_error("Last purchase previews: %s" % JSON.stringify(frames.slice(-2)))
+			return false
+	var file := FileAccess.open(folder.path_join("purchase.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "engine": Engine.get_version_info().string,
+		"display": DisplayServer.get_name(), "adapter": RenderingServer.get_video_adapter_name(), "seed": 530,
+		"fixture_sha256": FileAccess.get_sha256("res://tests/geometry_qa/capture_neutral_calibration.gd"),
+		"shop_sha256": FileAccess.get_sha256("res://scripts/ui/cafe_shop_ui.gd"), "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+# Keep the camera fixed between the live held preview and the installed pair.
+func _panned_wall(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	game.paused = true
+	art.zoom = 1.0
+	var folder := output.path_join("panned-wall")
+	if not game.save_writes_suppressed or game.save_recovery_blocked or DirAccess.make_dir_absolute(folder) != OK:
+		return false
+	var shop = game.compact_ui.shop_ui
+	var build = game.build_tools
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	shop.category_scroll.ensure_control_visible(game.category_buttons.Build)
+	await process_frame
+	await _tap(game, game.category_buttons.Build.get_global_rect().get_center())
+	await _tap(game, build.tool_buttons.full.get_global_rect().get_center())
+	var card: Button = shop.wall_cards["wall:half:sage_panels"]
+	game.compact_ui.build_scroll.ensure_control_visible(card)
+	await process_frame
+	await _tap(game, card.get_global_rect().get_center())
+	game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(8.0, 5.5))
+	var pan: Vector2 = art.pan_offset
+	var start: Vector2 = art.iso(8.0, 5.5)
+	var end: Vector2 = art.iso(8.0, 6.5)
+	if (not game.editing or build.mode != "half" or build.material != "sage_panels" or pan.length() < 60
+			or game.interaction._over_ui(start) or game.interaction._over_ui(end)):
+		return false
+	var wallet: int = game.model.coins
+	var price: int = 2 * game.model.wall_price("half")
+	var frames := []
+	for pressed in [true, false]:
+		var button := InputEventMouseButton.new()
+		button.position = start if pressed else end
+		button.global_position = button.position
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		button.pressed = pressed
+		root.push_input(button, true)
+		if pressed:
+			await process_frame
+			var motion := InputEventMouseMotion.new()
+			motion.position = end
+			motion.global_position = end
+			motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+			root.push_input(motion, true)
+			var quote: Dictionary = build.paint_stroke.receipt
+			if not quote.get("ok", false) or quote.count != 2 or quote.net != price:
+				return false
+		var frame := await _store_frame(game, folder.path_join("held.png" if pressed else "released.png"))
+		if (frame.is_empty() or not is_equal_approx(art.zoom, 1.0) or not pan.is_equal_approx(art.pan_offset)
+				or build.paint_stroke.active != pressed or game.model.coins != wallet - (0 if pressed else price)
+				or game.model.get_wall("z:8:5").is_empty() != pressed or game.model.get_wall("z:8:6").is_empty() != pressed):
+			return false
+		frame["coins"] = game.model.coins
+		frames.append(frame)
+	var receipt := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if receipt == null:
+		return false
+	receipt.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "pan": _pair(pan), "from": _pair(start), "to": _pair(end), "frames": frames}, "  "))
+	receipt.close()
+	return true
+
+
+func _abandonment_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("abandonment")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	var diner := {}
+	var frames := []
+	var stages := ["waiting", "decision", "rising", "stride", "approach", "threshold", "street", "normal"]
+	var closed := false
+	var decision := -1
+	for tick in 3200:
+		var dt := 1.0 / 16 if decision < 0 else 1.0 / 30
+		game._process(dt)
+		if model.customers.is_empty():
+			continue
+		if diner.is_empty():
+			diner = model.customers[0]
+		if diner.seated and not closed:
+			# Stop new admissions and turn the existing stove towards the adjacent
+			# drinks station. The live kitchen and patience clock resolve the order.
+			if not model.set_operating_open(false) or not model.move(1, 8, 1, 3, game.interaction._staff_positions()):
+				return false
+			game._rebuild_furniture()
+			closed = true
+		var record: Dictionary = game.service_guests.get(int(diner.id), {})
+		var waited := float(record.get("meal_wait_seconds", 0))
+		if diner.meal_abandoned and decision < 0:
+			if waited < game.MEAL_DEPARTURE_SECONDS:
+				return false
+			decision = tick
+		if decision < 0 and waited < game.MEAL_DEPARTURE_SECONDS - 1.0:
+			continue
+		art._process(dt)
+		# Follow landmarks on the starter route, not exact arrival or turn frames.
+		var ready := [not diner.meal_abandoned, diner.meal_abandoned,
+			diner.dismounting and diner.dismount_progress >= 0.5,
+			not diner.dismounting and diner.z > 5.1, diner.x < 1.3, diner.x < 0.0,
+			diner.exterior_exit, diner.exterior_exit and diner.z > 5.9]
+		if not ready[frames.size()]:
+			continue
+		var stage: String = stages[frames.size()]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty() or diner.paid or not is_equal_approx(art.zoom, 1.0):
+			return false
+		var sample = art.motion.sample("guest_%s" % diner.id)
+		frame.merge({"stage": stage, "tick": tick, "meal_wait_s": waited, "state": diner.phase,
+			"position": [diner.x, diner.z], "anchor_px": _pair(art.iso(diner.x, diner.z)),
+			"seated": diner.seated, "dismounting": diner.dismounting, "abandoned": diner.meal_abandoned,
+			"exterior": diner.exterior_exit, "speed": sample.speed, "gait_phase": sample.phase})
+		frames.append(frame)
+		if frames.size() == stages.size():
+			break
+	if frames.size() != stages.size() or game.save_requests != 0 or model.served != 0:
+		return false
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 472, "guest": diner.id, "decision_tick": decision,
+		"wait_hz": 16, "walk_hz": 30, "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+func _passage_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("passage")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	# The fresh cafe has one public opening and one complete dining set.
+	# Capture an actual walking obstruction, then a different reachable arrival.
+	var plant := int(model._next_item_id)
+	model.begin_decoration_session()
+	if not model.place("plant", 0, 5, 0, game.interaction._staff_positions()):
+		return false
+	model.finish_decoration_session()
+	game._rebuild_furniture()
+	var frames := []
+	var visitor: Dictionary
+	var stages := ["approach", "blocked", "cleared"]
+	var dt := 1.0 / 16
+	var blocked_position := Vector2.INF
+	var rejected_id := -1
+	for tick in 1850:
+		game._process(dt)
+		var owner = model.blocked_queue_head()
+		var index := frames.size()
+		var actor: Dictionary = {}
+		if index == 0:
+			if owner != null:
+				return false
+			for approaching in model.outside_queue:
+				if approaching.phase == model.OutsideQueue.APPROACH and absf(float(approaching.z)-model.OutsideQueue.STOREFRONT_Z) <= 1.5:
+					visitor = approaching;break
+			if visitor.is_empty():
+				continue
+			actor = visitor
+		elif index == 1:
+			if owner == null:
+				continue
+			if not is_same(owner, visitor) or not model.customers.is_empty() or visitor.waiting or visitor.phase != model.OutsideQueue.PASSING:
+				return false
+			actor = visitor
+			rejected_id = int(visitor.id)
+			blocked_position = Vector2(visitor.x,visitor.z)
+		else:
+			if model.customers.is_empty():
+				continue
+			if owner != null or model.customers.size()!=1 or model.customers.any(func(guest):return int(guest.id)==rejected_id):
+				return false
+			if Vector2(visitor.x,visitor.z).distance_to(blocked_position)<=0.0 or visitor.waiting:
+				return false
+			actor = model.customers.front()
+			if int(actor.id)==rejected_id or actor.phase!="arriving":
+				return false
+		art._process(dt)
+		var stage: String = stages[index]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty() or not is_equal_approx(art.zoom, 1.0):
+			return false
+		frame.merge({"stage": stage, "tick": tick, "visitor": actor.id, "state": actor.phase,
+			"blocked": -1 if owner == null else owner.id, "queue": model.outside_queue.size(),
+			"rejected_visitor": rejected_id, "waiting": actor.waiting,
+			"entrances": model.boundary_entries().size(), "position": [actor.x, actor.z],
+			"anchor_px": _pair(art.iso(actor.x, actor.z))})
+		frames.append(frame)
+		if frames.size() == stages.size():
+			break
+		if index == 1:
+			model.begin_decoration_session()
+			if not model.store_item(plant):
+				return false
+			model.finish_decoration_session()
+			game._rebuild_furniture()
+	if frames.size() != stages.size() or game.save_requests != 0 or model.served != 0:
+		return false
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 472, "simulation_hz": 16, "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+# A real floor job freezes across the first edge. Reconciliation belongs to Apply.
+func _wall_stroke_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var model = game.model
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("wall-stroke")
+	if (not game.save_writes_suppressed or game.save_recovery_blocked or game.editing
+			or DirAccess.make_dir_absolute(folder) != OK):
+		return false
+	game._place_fresh_staff_at_posts()
+	model.first_guest_pending = false
+	model.operating_open = false
+	var job: int = game.floor_tasks.spawn(Vector2i(4, 6), "crumbs")
+	var worker: Dictionary = game.staff_states.filter(func(c): return c.role == "cleaner")[0]
+	for tick in 30:
+		game._tick_live_service(0.1)
+		game._animate_staff(0.1)
+		if worker.pos.x < 10.0:
+			break
+	var crossing: Vector2 = worker.pos
+	if job <= 0 or crossing.distance_to(Vector2(10.0, 5.5)) > 0.1:
+		return false
+	game.paused = true
+	game._update_ui()
+	var ui = game.compact_ui
+	var build = game.build_tools
+	var shop = ui.shop_ui
+	var wallet: int = model.coins
+	var price: int = 2 * model.wall_price("full")
+	var frames := []
+	for decision in ["cancel", "apply"]:
+		await _tap(game, game.edit_button.get_global_rect().get_center())
+		shop.category_scroll.ensure_control_visible(game.category_buttons.Build)
+		await process_frame
+		await _tap(game, game.category_buttons.Build.get_global_rect().get_center())
+		await _tap(game, build.tool_buttons.full.get_global_rect().get_center())
+		var card: Button = shop.wall_cards["wall:full:sage_panels"]
+		ui.build_scroll.ensure_control_visible(card)
+		await process_frame
+		await _tap(game, card.get_global_rect().get_center())
+		if not game.editing or build.mode != "full" or build.material != "sage_panels":
+			return false
+		game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(10.0, 5.5))
+		var start: Vector2 = art.iso(10.0, 5.5)
+		var end: Vector2 = art.iso(10.0, 6.5)
+		if game.interaction._over_ui(start) or game.interaction._over_ui(end):
+			return false
+		for step in ["before", "drag", "release", decision]:
+			if step == "drag":
+				_wall_motion(start, false)
+				_wall_button(start, true)
+				await process_frame
+				_wall_motion(end, true)
+				var quote: Dictionary = build.paint_stroke.receipt
+				if not build.paint_stroke.active or not quote.get("ok", false) or quote.count != 2 or quote.net != price:
+					return false
+			elif step == "release":
+				_wall_button(end, false)
+			elif step == decision:
+				var target: Button = ui.hud.edit_cancel if decision == "cancel" else game.edit_button
+				await _tap(game, target.get_global_rect().get_center())
+			var bought: bool = step in ["release", "apply"]
+			var cleaners: Array = game.staff_states.filter(func(c): return c.role == "cleaner")
+			var expected := Vector2(9.5, 5.5) if step == "apply" else crossing
+			if (cleaners.size() != 1 or cleaners[0].job_kind != "floor" or cleaners[0].job_mess_id != job
+					or not expected.is_equal_approx(cleaners[0].pos) or game.editing != (step != decision)
+					or model.coins != wallet - (price if bought else 0) or game.save_requests != (1 if step == "apply" else 0)
+					or model.get_wall("z:10:5").is_empty() == bought or model.get_wall("z:10:6").is_empty() == bought):
+				return false
+			if decision == "apply" and step != "apply":
+				continue
+			var frame := await _store_frame(game, folder.path_join(step + ".png"))
+			if frame.is_empty() or not is_equal_approx(art.zoom, 1.0):
+				return false
+			frame.merge({"stage": step, "from": _pair(start), "to": _pair(end), "coins": model.coins,
+				"job": job, "position": _pair(cleaners[0].pos), "walls": 2 if bought else 0, "editing": game.editing})
+			frames.append(frame)
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 620, "price": price, "frames": frames}, "  "))
+	file.close()
+	return true
+
+
+func _wall_motion(point: Vector2, held: bool) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	root.push_input(motion, true)
+
+
+func _wall_button(point: Vector2, pressed: bool) -> void:
+	var button := InputEventMouseButton.new()
+	button.position = point
+	button.global_position = point
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.pressed = pressed
+	button.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	root.push_input(button, true)
+
+
+func _departure_review(game, output: String, revision: String) -> bool:
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.cafe_intro.finish()
+	art.zoom = 1.0
+	art.update_projection()
+	var folder := output.path_join("paid-detour")
+	var model = game.model
+	if (DirAccess.make_dir_absolute(folder) != OK or not game.save_writes_suppressed
+			or game.save_recovery_blocked or game.paused or game.editing or not model.operating_open):
+		return false
+	var guest := {}
+	var earned: int = model.total_earned
+	# Let the starter cafe serve one guest and collect payment normally.
+	for tick in 3400:
+		game._process(0.1)
+		if model.customers.is_empty():
+			continue
+		guest = model.customers[0]
+		if model.operating_open and guest.seated and not model.set_operating_open(false):
+			return false
+		if guest.paid and guest.phase == "leaving" and guest.elapsed >= 0.75:
+			break
+	if (guest.is_empty() or not guest.paid or guest.phase != "leaving" or guest.route_index + 2 >= guest.route.size()
+			or model.served != 1 or model.total_earned != earned + model.MEAL_PAYMENT):
+		return false
+	var cell := Vector2i(guest.route[guest.route_index + 2].floor())
+	var start := Vector2(guest.x, guest.z)
+	var center: Vector2 = model.cell_center(cell)
+	var guest_id: int = guest.id
+	var plant_id: int = model._next_item_id
+	# The normal wage tick can occur while this guest walks past the Plant.
+	var balance: int = model.coins + model.total_wages_paid
+	var requests: int = game.save_requests
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	await _tap(game, game.category_buttons.Decor.get_global_rect().get_center())
+	await _tap(game, game.catalog_cards.plant.get_global_rect().get_center())
+	game.interaction._pan_by(art.camera_safe_rect().get_center() - art.iso(center.x, center.y))
+	var point: Vector2 = art.iso(center.x, center.y)
+	if game.selected_kind != "plant" or game._floor_cell(point) != cell or game.interaction._over_ui(point):
+		return false
+	await _tap(game, point)
+	await _tap(game, game.edit_button.get_global_rect().get_center())
+	var plant: Dictionary = model.get_item(plant_id)
+	if (game.editing or plant.get("kind") != "plant" or Vector2i(plant.x, plant.z) != cell
+			or game.save_requests != requests + 1 or model.customers.size() != 1):
+		return false
+	guest = model.customers[0]
+	if Vector2(guest.x, guest.z) != start:
+		return false
+	var boundary := Rect2(cell, Vector2.ONE).grow(0.23)
+	var frames := []
+	for tick in 300:
+		if tick > 0:
+			game._process(1.0 / 30)
+		art._process(1.0 / 30)
+		var at := Vector2(guest.x, guest.z)
+		if (guest.id != guest_id or not guest.paid or guest.phase != "leaving" or model.served != 1
+				or model.coins + model.total_wages_paid != balance - plant.paid_cost
+				or model.total_earned != earned + model.MEAL_PAYMENT or not is_equal_approx(art.zoom, 1.0)
+				or boundary.has_point(at)):
+			return false
+		if not [tick == 0, absf(at.x - center.x) < 0.05, at.x < center.x - 1.0][frames.size()]:
+			continue
+		var stage: String = ["applied", "alongside", "clear"][frames.size()]
+		var frame := await _store_frame(game, folder.path_join(stage + ".png"))
+		if frame.is_empty():
+			return false
+		frame.merge({"stage": stage, "tick": tick, "guest": guest_id, "position": _pair(at),
+			"guest_px": _pair(art.iso(at.x, at.y)), "plant_px": _pair(art.iso(center.x, center.y)),
+			"coins": model.coins, "wages": model.total_wages_paid})
+		frames.append(frame)
+		if frames.size() == 3:
+			break
+	var file := FileAccess.open(folder.path_join("capture.json"), FileAccess.WRITE)
+	if file == null or frames.size() != 3:
+		return false
+	file.store_string(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"zoom": art.zoom, "seed": 611, "walk_hz": 30, "plant": [cell.x, cell.y], "frames": frames}, "  "))
+	file.close()
+	return true

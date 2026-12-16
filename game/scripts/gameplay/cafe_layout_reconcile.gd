@@ -55,6 +55,15 @@ static func _floor(model,cell:Vector2i)->bool:
  return cell.x>=1 and model.is_floor_owned(cell) and model._walkable(cell)
 static func _point_clear(model,point:Vector2)->bool:
  return model._furniture_body_error(model.items,[point])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[point])==""
+static func _on_final_seat_leg(model,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary)->bool:
+ if guest.phase!="arriving" or guest.route.is_empty() or int(guest.route_index)!=guest.route.size()-1:return false
+ var target:Vector2=model.cell_center(Vector2i(seat.x,seat.z))
+ if guest.route[-1]!=target or guest.service_cell not in model.chair_egress_cells(int(seat.id),int(guest.table_id),reachable):return false
+ var approach:Vector2=model.cell_center(guest.service_cell)
+ if not position.is_equal_approx(Geometry2D.get_closest_point_to_segment(position,approach,target)):return false
+ # Walking into the assigned chair is intentional; other furniture and openings still count.
+ var others=model.items.filter(func(item):return int(item.id)!=int(seat.id))
+ return model._furniture_body_error(others,[position])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[position])==""
 static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  if item.is_empty():return false
  var cell=Vector2i(int(item.x),int(item.z));var kind=str(item.kind)
@@ -99,6 +108,7 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   if not _floor(model,guest.checkout_cell):return false
   if str(guest.phase) in ["checkout_wait","paying"]:
    guest.x=float(guest.checkout_cell.x)+.5;guest.z=float(guest.checkout_cell.y)+.5
+   if old_dir!=direction:guest.heading=Vector2(Vector2i(register.x,register.z)-guest.checkout_cell).normalized()
    guest.mobility={};guest.route=[];guest.route_index=0
  elif bool(guest.seated) and not bool(guest.dismounting):
   if seat_changed or not guest.get("mobility",{}).is_empty():
@@ -107,20 +117,56 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   if exits.is_empty():return false
   if guest.service_cell not in exits:guest.service_cell=exits[0]
  elif not bool(guest.get("exterior_exit",false)) and model.is_floor_owned(Vector2i(position.floor())) and (not _floor(model,Vector2i(position.floor())) or not _point_clear(model,position)) and not bool(guest.dismounting):
-  position=_nearest_floor(model,position,reachable)
-  if not position.is_finite():return false
-  guest.x=position.x;guest.z=position.y;position_changed=true
+  if seat_changed or not _on_final_seat_leg(model,guest,seat,position,reachable):
+   position=_nearest_floor(model,position,reachable)
+   if not position.is_finite():return false
+   guest.x=position.x;guest.z=position.y;position_changed=true
  if not guest.get("mobility",{}).is_empty():
   if model._layout_motion_geometry_error([guest],model.items,model.built_walls,model.owned_parcels,model.wall_attachments)!="":return false
  if str(guest.phase) in ["arriving","leaving","checkout_walk"]:
   var needs_route=seat_changed or checkout_changed or position_changed;var prior=Vector2(float(guest.x),float(guest.z))
+  # A sealed start still belongs to the existing egress checks, not a new hold.
+  var start=Vector2i(prior.floor());var obstructed=false
   for index in range(int(guest.route_index),guest.route.size()):
    if model.segment_blocked(prior,guest.route[index]):needs_route=true;break
    prior=guest.route[index]
-  if needs_route:
+   var cell:=Vector2i(prior.floor())
+   if not reachable.has(start) or reachable.has(cell) or not model.is_floor_owned(cell):continue
+   # An arrival deliberately finishes on its own chair, not on walkable floor.
+   if guest.phase=="arriving" and index==guest.route.size()-1 and cell==Vector2i(seat.x,seat.z):continue
+   if not model._walkable(cell):obstructed=true;break
+  if needs_route or obstructed:
    if not model.reroute_guest(guest):return false
+   # Keep the current subcell progress when the new first leg is already under way.
+   if obstructed and guest.route.size()>1 and guest.route[0]==model.cell_center(start):
+    if Geometry2D.get_closest_point_to_segment(position,guest.route[0],guest.route[1])==position:guest.route_index=1
    guest.elapsed=old.elapsed;guest.duration=old.duration
  return true
+static func _turn_payment(model,old_hosts:Dictionary,proposed:Array)->Dictionary:
+ for node in proposed:
+  if node.kind!="staff":continue
+  var worker=node.parts[0].value
+  if worker.role!="cashier" or worker.job_kind!="take_payment" or worker.job_elapsed<=0:continue
+  var item=model.get_item(int(worker.station_id))
+  var prior=old_hosts.get(int(worker.station_id),{})
+  if prior.is_empty() or item.is_empty() or item.rot==prior.rot or item.x!=prior.x or item.z!=prior.z:continue
+  var guest={}
+  for peer in proposed:
+   if peer.kind=="guest" and peer.id==worker.job_guest_id:guest=peer.parts[0].value
+  if guest.is_empty() or guest.phase!="paying" or guest.paid or guest.checkout_token!=worker.job_token or guest.checkout_register_id!=worker.station_id:continue
+  # A settled payment pair turns with this one register, never across the room.
+  var front:Vector2i=model.workface_cell(item);var rear:Vector2i=model.Checkout.rear(model,item)
+  var previous:Vector2=model.cell_center(model.Checkout.rear(model,prior))
+  if worker.pos.distance_to(previous)>=.03 or guest.checkout_cell!=front or front==rear:return {"ok":false}
+  if not _point_clear(model,model.cell_center(rear)) or not _point_clear(model,model.cell_center(front)):return {"ok":false}
+  for other in model.customers:
+   if int(other.id)!=int(guest.id) and (Vector2i(floori(other.x),floori(other.z)) in [front,rear] or other.get("checkout_cell",NONE) in [front,rear]):return {"ok":false}
+  for index in model.service_snapshot.staff.size():
+   if index!=node.id and Vector2i(model.service_snapshot.staff[index].pos.floor()) in [front,rear]:return {"ok":false}
+  worker.pos=model.cell_center(rear)
+  return {"ok":true,"index":node.id}
+ return {"ok":true}
+
 static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,loads:Dictionary,reserved:Dictionary,reachable:Dictionary,only_survivors:bool)->Dictionary:
  var mapping={};var required={};var need_load={}
  for node in group:
@@ -133,6 +179,11 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
  for node in group:
   if node.kind!="guest":continue
   var guest=node.parts[0].value;var choice={}
+  var old_table=int(guest.table_id);var old_seat=int(guest.chair_id)
+  if mapping.has(old_table) or mapping.has(old_seat):
+   if not mapping.has(old_table) or not mapping.has(old_seat):return {"ok":false}
+   if not model.dining_sets.any(func(pair):return int(pair.table_id)==int(mapping[old_table]) and int(pair.seat_id)==int(mapping[old_seat])):return {"ok":false}
+   continue
   var candidates=model.dining_sets.duplicate()
   candidates.sort_custom(func(a,b):return int(a.table_id)==int(guest.table_id) and int(b.table_id)!=int(guest.table_id))
   for pair in candidates:
@@ -200,7 +251,9 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
     if id>=0 and Hold.descriptor(model.get_item(int(worker[field])))!=Hold.descriptor(old_hosts[id]):changed=true
    if changed or not _path_valid(model,worker):
     worker.path=[];worker.index=0;worker.destination=NONE;worker.table_face_id=-1;worker.table_face_cell=Vector2i(-1,-1)
- return {"ok":true,"nodes":proposed,"mapping":mapping,"loads":need_load}
+ var payment=_turn_payment(model,old_hosts,proposed)
+ if not payment.ok:return {"ok":false}
+ return {"ok":true,"nodes":proposed,"mapping":mapping,"loads":need_load,"payment":payment}
 static func _held_refs(entry:Dictionary,fields:Array,hosts:Dictionary,hold:Dictionary,actual:Dictionary)->Dictionary:
  var refs={}
  for field in fields:
@@ -244,18 +297,54 @@ static func _release_untouched_blocked_sweeps(model,service:Dictionary,prior_hol
    "job_kind":"","job_step":0,"job_elapsed":0.0,"station_id":-1,
    "table_face_id":-1,"table_face_cell":Vector2i(-1,-1),
    "path":[],"index":0,"destination":NONE},true)
+# A move preview builds a real route to the draft chair before Confirm. Validate
+# old state against old hosts independently; never weaken the endpoint validator.
+static func _split_dirty_seat_moves(model,original:Dictionary,prior_items:Array,codec)->Dictionary:
+ var drafts={}
+ if not model.decoration_session_active or original.has("layout_hold_format"):return {"ok":true,"drafts":drafts}
+ var baseline=Hold._map(model._decoration_baseline.customers,"id")
+ var old_hosts=Hold._map(prior_items,"id");var new_hosts=Hold._map(model.items,"id")
+ for index in original.customers.size():
+  var guest=original.customers[index]
+  if codec._mobility_kind(guest)!="to_assigned_seat" or str(guest.phase)!="ordering":continue
+  var old:Dictionary=baseline.get(int(guest.id),{})
+  if old.is_empty() or not bool(old.get("seated",false)) or not old.get("mobility",{}).is_empty():continue
+  var seat_id=int(guest.chair_id);var table_id=int(guest.table_id)
+  if seat_id!=int(old.chair_id) or table_id!=int(old.table_id) or not old_hosts.has(seat_id) or not new_hosts.has(seat_id):continue
+  if Hold.descriptor(old_hosts[seat_id])==Hold.descriptor(new_hosts[seat_id]):continue
+  var has_debt=baseline.values().any(func(row):return int(row.table_id)==table_id and int(row.chair_id)==seat_id and model.is_table_cleanup_debt(row))
+  if not has_debt:continue
+  # This transaction preserves world position, identity, flags and timers. Only
+  # the generated relocation fields may differ from the verified baseline.
+  var normalized:Dictionary=guest.duplicate(true)
+  for key in ["mobility","route","route_index","seated","waiting","service_cell"]:
+   normalized[key]=old[key]
+  if normalized!=old:return {"ok":false,"error":"Dirty-seat move changed non-motion state"}
+  var error=codec._mobility_guest_error(guest,new_hosts)
+  if error.is_empty():error=model._layout_motion_geometry_error([guest],model.items,model.built_walls,model.owned_parcels,model.wall_attachments)
+  if not error.is_empty():return {"ok":false,"error":error}
+  drafts[int(guest.id)]=guest
+  original.customers[index]=old.duplicate(true)
+ return {"ok":true,"drafts":drafts}
+
 static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
  var codec=Codec.new(model.workstation_roles());var original=_state(model,snapshot)
+ var planned_moves=_split_dirty_seat_moves(model,original,prior_items,codec)
+ if not planned_moves.ok:return {"ok":false,"error":"Before Apply: "+str(planned_moves.error)}
  var checked=codec.validate(codec.encode(original),prior_items,model.cooks,model.PHASES,Contract.LAYOUT_HOLD_VERSION if snapshot.has("layout_hold") else Contract.VERSION,model.staff_roster(),model.duty_counts)
  if not checked.ok:return {"ok":false,"error":"Before Apply: "+checked.error}
  var projected=Hold.project(checked.state,prior_items,codec) if snapshot.has("layout_hold") else {"ok":true,"state":checked.state,"items":prior_items}
  if not projected.ok:return projected
  var shadow=_copy(model);var state=projected.state
+ for index in state.customers.size():
+  var id=int(state.customers[index].id)
+  if planned_moves.drafts.has(id):state.customers[index]=planned_moves.drafts[id]
  shadow.customers.assign(state.customers);shadow.service_snapshot=state.service
  var reachable=shadow._wall_reachable(shadow.built_walls,shadow.items,shadow.owned_parcels)
  if model.decoration_session_active:
   _release_untouched_blocked_sweeps(shadow,state.service,Hold.registry(snapshot),reachable)
  var nodes=_nodes(state);var groups=_groups(nodes);var hosts=Hold._map(projected.items,"id")
+ var turned=-1
  var used={};var loads={};var pending=[];var hold=Hold.empty();var reserved={}
  # Surviving bindings retain priority even when another host in their
  # component is missing. Replacements cannot steal a held owner's equipment.
@@ -272,20 +361,29 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
   var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,true)
   if not proposal.ok:pending.append(group);continue
   _accept(group,proposal,used,loads,hosts)
+  turned=proposal.payment.get("index",turned)
  for group in pending:
+  # These routes were validated against the exact requested new chair. An
+  # older held host or a substituted pair cannot own the new destination.
+  if group.any(func(node):return node.kind=="guest" and planned_moves.drafts.has(node.id)):
+   return {"ok":false,"error":"Keep the moved chair and its service stations reachable"}
+  # Non-draft transactions still use their existing relocation/hold rules.
+
   var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,false)
-  if proposal.ok:_accept(group,proposal,used,loads,hosts)
+  if proposal.ok:
+   _accept(group,proposal,used,loads,hosts)
+   turned=proposal.payment.get("index",turned)
   else:_hold_group(group,hosts,hold,Hold._map(shadow.items,"id"))
  # A compatible ordinary edit keeps its existing client contract. Only use
  # the new envelope when actual holds or a layout requiring its explicit
  # geometry allowance prevent the complete original save preflight.
  if hold.guests.is_empty() and hold.staff.is_empty() and hold.dishes.is_empty() and hold.floor.is_empty():
   var ordinary=shadow.save_data()
-  if not ordinary.is_empty():return {"ok":true,"customers":shadow.customers,"service":shadow.service_snapshot,"data":ordinary}
+  if not ordinary.is_empty():return {"ok":true,"customers":shadow.customers,"service":shadow.service_snapshot,"data":ordinary,"turned_payment":turned}
  state=Hold.detach(state,hold);shadow.customers.assign(state.customers);shadow.service_snapshot=state.service
  var data=shadow.save_data()
  if data.is_empty():return {"ok":false,"error":"Apply reconciliation: "+shadow.last_error}
- return {"ok":true,"customers":shadow.customers,"service":shadow.service_snapshot,"data":data}
+ return {"ok":true,"customers":shadow.customers,"service":shadow.service_snapshot,"data":data,"turned_payment":turned}
 static func _accept(group:Array,proposal:Dictionary,used:Dictionary,loads:Dictionary,hosts:Dictionary):
  for index in group.size():
   for part in group[index].parts.size():group[index].parts[part].value.merge(proposal.nodes[index].parts[part].value,true)

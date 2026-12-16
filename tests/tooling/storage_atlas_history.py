@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "a033d17eeda0b2b51053735b92e9a529712b760a64cf8fcb55edc7f1f7b0e7cf"
+CURRENT_ATLAS_MANIFEST_SHA = "f71892e5d94dc6f214b4e7f4e3d8767d5f9907bf3147b7812bb4e3696a359140"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,63 +24,49 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
-    # Canonical replay tree 7801a06cf5adcb9c84e3b8caac245deefcf83d87
     AtlasRollback(
-        "; #557 indexed sink occupancy ",
-        "e2be8eb1679621903046004f1846c35a495195b2 official Godot 4.6.3 X11 llvmpipe replay_prebaked_atlases.py receipt 7b7dee80289f65105137b54783132bf90a4c7cb5923063b68ebdedc06180f259 all three fixed RGBA and nine independent PNG decodes equal, review pending",
-        (("scripts/gameplay/cafe_dishwashing.gd",
-          "2ef30d79deb8b38f841ff949c46c375d5ce5c713651af031c053988c8f0b8298",
-          "b11e60709bf0ab3935029b55046e03416560e2ff736dbd138056027c1ac5f23a"),),
-        "908e85f441c632240dcabef1de5f75d7387e10bc7f7c35f615cefad8a26f7bb1",
-        86,
-    ),
-    # Canonical replay tree 37dd70b9bb2b8259d841dadd39e8fe5a09e97c57
-    AtlasRollback(
-        "; #557 shared stance and pose reuse ",
-        "ec4e124af1f360cb2b26adac5ba60482532bc155 official Godot 4.6.3 X11 llvmpipe replay_prebaked_atlases.py receipt 3f182581ec65c537931a91620a10ca61d77c0e8c777e1b36e599998be48edf18 all three fixed RGBA and nine independent PNG decodes equal, review pending",
-        (("scripts/rendering/illustrated_cafe.gd",
-          "adc828286b812d7bcc270071fe845dc2d63671637ab4908e489383a2d1d05614",
-          "536eff4278c4f4098cdd213763ff339477b5db2f8531d138319e60a4b87718e4"),),
-        "c73f40727c7e7574fa1249022f47bd8c97bd9b6f1e4dfd342c13dd092294402d",
-        86,
-    ),
-    # Canonical replay tree fdd15d60489f29a16664f1f9cf348bfed091399a
-    AtlasRollback(
-        "; #557 retained presentation ",
-        "9050b69e42835d12f189ee7cfc9c45196ccfed2f official Godot 4.6.3 X11 llvmpipe replay_prebaked_atlases.py receipt c5a0d0739c83bcc604c01711c2dfbbfb8781fe2938e16fe81442ad4d08fffc48 all three fixed RGBA and nine independent PNG decodes equal, review pending",
-        (("scripts/rendering/illustrated_cafe.gd",
-          "536eff4278c4f4098cdd213763ff339477b5db2f8531d138319e60a4b87718e4",
-          "6037915e07fb4d308b0152bfc792613f1e1dfe7b1d9615a0164f30058f72dfb6"),),
-        "a90e378d60a43663ee75f8046116d8dae193e0cfcd784d7d9be7d35be30a4e9a",
-        86,
-    ),
-    # Canonical replay tree 58cd8b3eb7a6645f613a6223486f098f40af1674
-    AtlasRollback(
-        "; #557 sink tap dispatch ",
-        "307d0079ffff57c9167d959de5d5032c3f4ac2b9 official Godot 4.6.3 X11 llvmpipe replay_prebaked_atlases.py receipt de73831b5626e3c439aa9403efe80d15ed1cea5d36dbcc4e542b8b8d0415e8f6 all three fixed RGBA and nine independent PNG decodes equal, review pending",
-        (("scripts/rendering/illustrated_cafe.gd",
-          "6037915e07fb4d308b0152bfc792613f1e1dfe7b1d9615a0164f30058f72dfb6",
-          "eb473a5971dfb23bb575ea56cc831f9f117b553a90ec15a22653e2e8d44c7b3a"),),
-        "59a4ff5c1604b45f6df36e802407759f0146c5b93ddc14ab4cc25675120b4ceb",
-        86,
+        "; Dirty-seat service admission qualification source ",
+        "d24145a837f6a0fa455c9c2da812c10b5c3cf901 / tree 0555ba8e59ab79c3b3223f9cd3b8b679a27c6c01, https://github.com/yiyousiow000814/little-leaf/actions/runs/49804625214. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 90c7edeb2443cee54da3a0404a69e2af29f0df81903476041fca947f03e1b7a9; atlas archive 17004156939 SHA256 115b1e46d873efd6469749536cecba00650267f62d7d73c1b6a7588c9ca5403e.",
+        (
+            (
+                "scripts/persistence/cafe_runtime_codec.gd",
+                "dded1373e10619485c9a0ca43a945d349351c01f4bbd1491605b560bd6dea9b6",
+                "458310e00545e2fca676db56ae4638e656865279e57bf82f03f3828626e8ad8d",
+            ),
+            (
+                "scripts/world/cafe_parking.gd",
+                "fced2527c60ebc4d2ba03b37d331e35fde218ba121fe9bd7934639fb3dbd8bd9",
+                "8e6b7612be24a45dc4c5b70e1c7339f0135d6504655840f5e7ba6941b8e1cbe8",
+            ),
+        ),
+        "1deda58958d4a19f8e046196b502b4b6fd0e2563d85f141910f6764d78f8e5f2",
+        source_count=86,
     ),
     AtlasRollback(
-        " Draft #557 directional frame dispatch, tree ",
-        "8efcf2ea9c19fb50aed595fa308a33ccec175031. Official Godot 4.6.3 X11 llvmpipe canonical RGBA exact. Receipt SHA256 c5640f34b20456d957bb6da68181735dac935140cd4a34791648cb7d029f3365.",
-        (("scripts/rendering/illustrated_cafe.gd",
-          "eb473a5971dfb23bb575ea56cc831f9f117b553a90ec15a22653e2e8d44c7b3a",
-          "bd6bc560d818022ffb3dc721510d1a383a4bc0a42f43dbce17f8bb8b1bc3219b"),),
-        "9d2bda57f5350c8ee1d1eda2c9515670bef6f6700bec6f2f1d8f7abc8071ab4c",
-        86,
+        "; Starter floor corner oak qualification source ",
+        "f34f5b75a3873ca3149cc1d616ff8eeaacb27957 / tree 5081618a85ccb6ade73263aaa8af8345a4a60209, https://github.com/yiyousiow000814/little-leaf/actions/runs/49784928927. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 4711117c828bd22847f5d7e223ff5b335a736c345cb786c580062eec6f369249; atlas archive 16991504221 SHA256 2c407b8ea3378ab5ba1b101b84c6d89fc2fa20bda596d72d1545a424594537d1.",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "f53793a1d3a390e42186c44ef8707e9084f114dc7821a90946de2a52f5aaea06",
+                "961ca8170b48238ec971aec7074b53fe916402149926131b6bcb73d949ce72c2",
+            ),
+        ),
+        "05af0169a2e56ab4b4fdcc438e9b159a4f488719315306bc35e568799aa9310f",
+        source_count=86,
     ),
     AtlasRollback(
-        " Draft #557 combined with #560, tree ",
-        "66f9d860e088ec7d88015de8e5bc009d95f52f4c. Official Godot 4.6.3 X11 llvmpipe canonical RGBA exact. Receipt SHA256 ce0acb13c7d4701c58cb83d1184c5ee06bf8cae0f0d483ae0b1b74d600d70944.",
-        (("scripts/rendering/illustrated_cafe.gd",
-          "bd6bc560d818022ffb3dc721510d1a383a4bc0a42f43dbce17f8bb8b1bc3219b",
-          "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5"),),
+        "; Rug Decorate preview source ",
+        "4e039593e4595ea3e206bd75d1084c3732c06b3c / tree 6c16bcc7faa40a5c9a11a9661b162988f34179fb, https://github.com/yiyousiow000814/little-leaf/actions/runs/49765351990. Godot 4.6.3 Linux X11 GL Compatibility. Canonical replay independently decoded nine images; the three retained, regenerated and runtime PNG sets match byte-for-byte. Atlas parity receipt SHA256 921855370cd99bcd3730e4a0365e8edb19e1745da464cbe48d688c65ec569ab9; atlas archive SHA256 8f1ad904fd052b162673ff0a381cadaaac2df6c8d23bdb341d65d4fe967c2ccf.",
+        (
+            (
+                "scripts/rendering/illustrated_cafe.gd",
+                "961ca8170b48238ec971aec7074b53fe916402149926131b6bcb73d949ce72c2",
+                "3d3d6201516c241689829f2d62e2f81987d795adb5a6471c40d2b69a30783ae5",
+            ),
+        ),
         "ebb4614d091de57686bb3a045be1d701a11f968e13d5de5db332da8acf816210",
-        86,
+        source_count=86,
     ),
     AtlasRollback(
         "; Full-tile square dining source tree ",

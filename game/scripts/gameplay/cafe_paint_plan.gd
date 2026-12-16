@@ -2,6 +2,7 @@ extends RefCounted
 ## One reversible Tiles/Walls stroke. Preview and validation use an isolated
 ## model; only a fresh, complete receipt can publish one wallet/layout change.
 ## The input owner must also guard its game-level save_recovery_blocked flag.
+const EditPlan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
 const Motion=preload("res://scripts/gameplay/cafe_furniture_motion.gd")
 const Walls=preload("res://scripts/gameplay/cafe_walls.gd")
 const Segments=preload("res://scripts/gameplay/cafe_shell_segments.gd")
@@ -69,11 +70,12 @@ func commit(model,receipt:Dictionary,actors:Array=[])->bool:
 func invalidate():
  _state=[];_request=[];_receipt={};_receipt_copy={};_mode="";_material="";_targets=[]
 
-static func _shadow(model):
- var copy=Motion.copy_model(model)
- for field in COPY_FIELDS:
-  var value=model.get(field)
-  copy.set(field,value.duplicate(true) if value is Array or value is Dictionary else value)
+static func _shadow(model,wall_draft:bool=false):
+ var copy=EditPlan.geometry_model(model) if wall_draft else Motion.copy_model(model)
+ if not wall_draft:
+  for field in COPY_FIELDS:
+   var value=model.get(field)
+   copy.set(field,value.duplicate(true) if value is Array or value is Dictionary else value)
  # Price every unique target even when the complete stroke is unaffordable.
  # This wallet exists only in the shadow; final funds are checked as a total.
  copy.coins=1<<50
@@ -86,7 +88,10 @@ static func _plan(model,mode:String,material:String,targets:Array,actors:Array)-
  if (mode=="floor" and material not in model.FLOOR_STYLES) or (mode not in ["floor","remove_floor"] and material not in Walls.MATERIALS):
   receipt.error="Choose a listed finish";return {"receipt":receipt}
  if targets.is_empty():receipt.error="Drag across an owned tile or wall edge";return {"receipt":receipt}
- var shadow=_shadow(model)
+ # Decorate reconciles live actors at Apply, just like a single wall click.
+ # Keep actor positions in the receipt stamp, not in draft geometry.
+ var wall_draft=model.decoration_session_active and mode in ["half","full"]
+ var shadow=_shadow(model,wall_draft)
  var seen={}
  for raw in targets:
   var target=_floor_target(raw,material) if mode in ["floor","remove_floor"] else _wall_target(shadow,raw,mode,material)
@@ -97,7 +102,7 @@ static func _plan(model,mode:String,material:String,targets:Array,actors:Array)-
   if str(target.error)=="":
    if mode=="remove_floor":_remove_floor(shadow,target)
    elif mode=="floor":_apply_floor(shadow,target)
-   else:_apply_wall(shadow,target,actors)
+   else:_apply_wall(shadow,target,[] if wall_draft else actors)
   target.valid=str(target.error)==""
   if not target.valid and receipt.error=="":receipt.error=target.error
   if target.action!="noop":

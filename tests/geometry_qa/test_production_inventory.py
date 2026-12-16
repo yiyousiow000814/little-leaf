@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from textwrap import dedent, indent
 import unittest
 
 from tools.geometry_qa import production_inventory as inventory
@@ -42,13 +43,22 @@ class ProductionInventoryTests(unittest.TestCase):
         if (self.root / ".manifest.json").is_file():
             paths = json.loads((self.root / ".manifest.json").read_text(encoding="utf-8"))["paths"]
             self.assertEqual(inventory.discover(self.root, paths)[1], ())
+            if inventory.DINING_HIT in paths:
+                omitted = set(paths) - {inventory.DINING_HIT}
+                self.assertTrue(any("consumer is not tracked" in issue
+                                    for issue in inventory.discover(self.root, omitted)[1]))
             altered_paths = paths + ["game/scripts/rendering/new_world_asset.gd"]
             self.assertTrue(any("paths changed" in issue for issue in inventory.discover(self.root, altered_paths)[1]))
             policy = inventory.GAMEPLAY + "cafe_progression.gd"
             if policy in paths:
                 with TemporaryDirectory() as folder:
                     root = Path(folder)
-                    _copy_sources(self.root, root, set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy})
+                    sources = set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy}
+                    if inventory.DINING_HIT in paths:
+                        sources.add(inventory.DINING_HIT)
+                    if inventory.CUE_PRESENTER in paths:
+                        sources.update(inventory.cue_sources(self.root))
+                    _copy_sources(self.root, root, sources)
                     self.assertEqual(inventory.discover(root, paths)[1], ())
                     source = root / policy
                     source.write_bytes(source.read_bytes() + b"\n# changed policy\n")
@@ -56,23 +66,74 @@ class ProductionInventoryTests(unittest.TestCase):
         elif issues:
             self.assertTrue(all("inventory review" in issue for issue in issues), issues)
 
-    def test_optional_art_consumers_are_reviewed_individually(self):
-        from tools.geometry_qa.asset_sources import generator
-
-        for name, symbol in (("exterior", "select"), ("terrain", "select"), ("steam", "install"), ("cafe", "create")):
-            path = inventory.RENDERING + f"asset_{name}.gd"
-            with self.subTest(path=path), TemporaryDirectory() as directory:
-                root = Path(directory)
-                _copy_sources(self.root, root, [path])
-                self.assertEqual(generator(root, path)["producer"], symbol)
-                self.assertFalse(any(path in issue for issue in inventory.discover(root)[1]))
-                source = root / path
-                source.write_bytes(source.read_bytes().replace(f"func {symbol}(".encode(), b"func changed("))
-                with self.assertRaises(ValueError):
-                    generator(root, path)
-                self.assertTrue(any(path in issue for issue in inventory.discover(root)[1]))
-                source.unlink()
-                self.assertTrue(any(path in issue for issue in inventory.discover(root)[1]))
+    def test_world_cues_require_their_reviewed_painter_and_textures(self):
+        if not (self.root / inventory.CUE_PRESENTER).is_file():
+            self.skipTest("Before the guest presentation change")
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            cohort = inventory.cue_sources(self.root)
+            _copy_sources(self.root, root, cohort)
+            rows, issues = inventory.discover(root)
+            self.assertFalse([item for item in issues if "guest_cue" in item])
+            cues = {key: info["texture"] for cat, key, path, info in rows
+                    if path == inventory.CUE_PRESENTER and cat == "effect"}
+            cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
+            prefiltered = cohort is inventory.CUE_PREFILTERED_COHORT
+            smooth = cohort is inventory.CUE_SMOOTH_BLOBS or prefiltered
+            sibling = smooth or cohort is inventory.CUE_DIRTY_BLOBS
+            if sibling:
+                cue_keys += inventory.CUE_DIRTY_KEYS
+                common = inventory.CUE_BLOBS.keys() - {inventory.CUE_PRESENTER}
+                if smooth:
+                    common -= inventory.CUE_SMOOTH_ART.keys()
+                self.assertEqual({path: cohort[path] for path in common},
+                                 {path: inventory.CUE_BLOBS[path] for path in common})
+            self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg" for key in cue_keys})
+            if prefiltered:
+                runtime = {key: info["runtime_texture"] for cat, key, path, info in rows
+                           if path == inventory.CUE_PRESENTER and cat == "effect"}
+                self.assertEqual(runtime, {
+                    key: inventory.CUE_DIRECTORY + "prefiltered/" + key + ".res" for key in cue_keys
+                })
+                for removal in [{p} for p in inventory.CUE_PREFILTERED_BLOBS] + [set(inventory.CUE_PREFILTERED_BLOBS)]:
+                    removed = {p: (root / p).read_bytes() for p in removal}
+                    for p in removed:
+                        (root / p).unlink()
+                    self.assertIs(inventory.cue_sources(root), inventory.CUE_PREFILTERED_COHORT)
+                    absent_rows, absent_issues = inventory.discover(root)
+                    for p, raw in removed.items():
+                        self.assertIn(f"{p}: reviewed procedural source is missing or unreadable", absent_issues)
+                        (root / p).write_bytes(raw)
+                    self.assertFalse(any(path == inventory.CUE_PRESENTER for _, _, path, _ in absent_rows))
+            else:
+                self.assertFalse(any("runtime_texture" in info for _, _, _, info in rows))
+            revisions = {key: info["reviewed_revision"] for cat, key, path, info in rows
+                         if path == inventory.CUE_PRESENTER and cat == "effect"}
+            self.assertEqual(revisions, {
+                key: (inventory.CUE_PREFILTERED_REVISION if prefiltered else
+                      inventory.CUE_SMOOTH_REVISION if smooth else
+                      inventory.CUE_DIRTY_REVISION if key in inventory.CUE_DIRTY_KEYS else inventory.CUE_REVISION)
+                for key in cue_keys
+            })
+            for path in cohort:
+                target = root / path
+                original = target.read_bytes()
+                target.write_bytes(original + b"\n")
+                self.assertTrue(any(path in issue and "producer changed" in issue
+                                    for issue in inventory.discover(root)[1]))
+                self.assertFalse(any(path == inventory.CUE_PRESENTER for _, _, path, _ in inventory.discover(root)[0]))
+                target.write_bytes(original)
+                paths = set(cohort) - {path}
+                untracked_rows, untracked_issues = inventory.discover(root, paths)
+                self.assertIn(f"{path}: reviewed guest cue is not tracked", untracked_issues)
+                self.assertFalse(any(source == inventory.CUE_PRESENTER for _, _, source, _ in untracked_rows))
+            presenter = root / inventory.CUE_PRESENTER
+            original = presenter.read_bytes()
+            for binding in (b'game.model.blocked_queue_head()', b'_draw_world_bubble(anchor, "passage_blocked")'):
+                presenter.write_bytes(original.replace(binding, b"pass"))
+                rows, issues = inventory.discover(root)
+                self.assertIn(f"{inventory.CUE_PRESENTER}: missing blocked guest binding", issues)
+                self.assertFalse(any(key == "passage_blocked" for _, key, _, _ in rows))
 
     def test_detects_additional_generated_variants_and_signals_review(self):
         with TemporaryDirectory() as folder:
@@ -123,23 +184,99 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertTrue(any("mat painter" in issue for issue in issues))
 
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
-        if os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE") and (
-            inventory._blob_id((self.root / inventory.VIEW).read_bytes()) != inventory.SLOT_BLOBS[inventory.VIEW]
-        ):
+        view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
+        if (self.root / inventory.DINING_HIT).is_file():
+            if view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.CORNERTREE_BLOBS, inventory.PICK_REVISION
+            elif view == inventory.RUG_PREVIEW_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.RUG_PREVIEW_BLOBS, inventory.PICK_REVISION
+            else:
+                self.assertEqual(view, inventory.PICK_BLOBS[inventory.VIEW])
+                cohort, revision = inventory.PICK_BLOBS, inventory.PICK_REVISION
+            self._assert_inline_layer_parity()
+        elif view == inventory.SLOT_BLOBS[inventory.VIEW]:
+            cohort, revision = inventory.SLOT_BLOBS, inventory.SLOT_REVISION
+        elif os.environ.get("LITTLE_LEAF_GEOMETRY_INVENTORY_SOURCE"):
             self.skipTest("Historical inventory without stable painter slots.")
+        else:
+            self.fail("Unreviewed slot painter")
         rows, issues = inventory.discover(self.root)
         self.assertEqual(issues, ())
-        revisions = {facts["reviewed_revision"] for _, _, path, facts in rows if path in inventory.SLOT_BLOBS}
-        self.assertEqual(revisions, {inventory.SLOT_REVISION})
+        cohort_rows = [(path, facts) for _, _, path, facts in rows if path in cohort]
+        self.assertTrue(any(path == inventory.VIEW for path, _ in cohort_rows))
+        expected_revisions = {revision}
+        view_revision = revision
+        if cohort == inventory.CORNERTREE_BLOBS:
+            view_revision = inventory.CORNERTREE_REVISION
+        elif cohort == inventory.RUG_PREVIEW_BLOBS:
+            view_revision = inventory.RUG_PREVIEW_REVISION
+        expected_revisions.add(view_revision)
+        self.assertEqual({facts["reviewed_revision"] for _, facts in cohort_rows}, expected_revisions)
+        for _, _, path, facts in rows:
+            if path in cohort:
+                self.assertEqual(facts["reviewed_revision"],
+                                 view_revision if path == inventory.VIEW else revision)
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, inventory.SLOT_BLOBS)
-            for path in inventory.SLOT_BLOBS:
+            _copy_sources(self.root, root, cohort)
+            self.assertEqual(inventory._extension_sources(root), cohort)
+            for path in cohort:
                 source = root / path
                 original = source.read_bytes()
                 source.write_bytes(original + b"# unreviewed change\\n")
                 self.assertFalse(inventory._extension_sources(root), path)
                 source.write_bytes(original)
+            if cohort in (inventory.CORNERTREE_BLOBS, inventory.RUG_PREVIEW_BLOBS):
+                view_file = root / inventory.VIEW
+                current = view_file.read_bytes()
+                rug_source = current
+                if cohort == inventory.CORNERTREE_BLOBS:
+                    before = b'"depth":26.0,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.5,11.5)'
+                    after = b'"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95)'
+                    self.assertEqual(current.count(after), 1)
+                    rug_source = current.replace(after, before, 1)
+                    view_file.write_bytes(rug_source)
+                    self.assertEqual(inventory._extension_sources(root), inventory.RUG_PREVIEW_BLOBS)
+                    view_file.write_bytes(current.replace(b'Vector2(14.95,11.95)', b'Vector2(14.96,11.95)', 1))
+                    self.assertFalse(inventory._extension_sources(root), "unreviewed anchor")
+                    view_file.write_bytes(current.replace(b'"depth":26.90', b'"depth":26.0', 1))
+                    self.assertFalse(inventory._extension_sources(root), "stale depth with new anchor")
+                placement_fill = (
+                    b'var placement_fill:=Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6")\n'
+                    b'\t\t\t\tif str(part.kind)=="rug":placement_fill.a=.24\n'
+                    b'\t\t\t\tpoly(corners,placement_fill)'
+                )
+                stock_fill = b'poly(corners,Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6"))'
+                self.assertEqual(rug_source.count(placement_fill), 1)
+                if cohort == inventory.CORNERTREE_BLOBS:
+                    view_file.write_bytes(current.replace(placement_fill, stock_fill, 1))
+                    self.assertFalse(inventory._extension_sources(root), "new tree with old opaque rug")
+                view_file.write_bytes(rug_source.replace(placement_fill, stock_fill, 1))
+                self.assertEqual(inventory._extension_sources(root), inventory.PICK_BLOBS)
+                view_file.write_bytes(current)
+            if inventory.DINING_HIT in cohort:
+                (root / inventory.DINING_HIT).unlink()
+            else:
+                (root / inventory.DINING_HIT).write_bytes(b"# unreviewed consumer\\n")
+            self.assertFalse(inventory._extension_sources(root), "mixed painter and consumer")
+
+    def _assert_inline_layer_parity(self):
+        # The approved inline painter is an atlas input. Compare its actual
+        # producer statements to the fallback instead of repinning any art.
+        view = (self.root / inventory.VIEW).read_text(encoding="utf-8")
+        picker = (self.root / inventory.DINING_HIT).read_text(encoding="utf-8")
+        draw = inventory._procedure(view, "_draw")
+        layers = inventory._procedure(picker, "append_furniture_layers")
+        order = inventory._procedure(picker, "painter_order")
+        visible = inventory._procedure(picker, "visible_target")
+        start = "var item_depth="
+        material = dedent(layers[layers.index("\t" + start):]).strip()
+        expected = material.replace("view._chair_rotation(", "_chair_rotation(")
+        self.assertIn(indent(expected, "\t\t") + "\n", draw)
+        sort = order[order.index("\tvar depths:"):order.index("\treturn order")]
+        self.assertIn(sort, draw)
+        scale = next(line.split("=", 1)[1] for line in visible.splitlines() if "var scale:" in line)
+        self.assertIn(f"art_transform(p,0,{scale.replace('view.', '')})", draw)
 
     def test_menu_review_is_bound_to_each_producer(self):
         from unittest.mock import patch

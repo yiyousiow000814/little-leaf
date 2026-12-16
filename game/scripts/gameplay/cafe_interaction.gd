@@ -1,6 +1,5 @@
 extends RefCounted
-const TableContact=preload("res://scripts/rendering/table_work_contact.gd")
-const Dining=preload("res://scripts/gameplay/dining_placement.gd")
+const DiningHit=preload("res://scripts/gameplay/dining_hit.gd")
 const EditPlan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
 var edit_plan=EditPlan.new()
 var placement_receipt:Dictionary={}
@@ -12,6 +11,7 @@ const Money=preload("res://scripts/gameplay/cafe_money.gd")
 
 const DRAG_THRESHOLD = 7.0
 const NO_CELL = Vector2i(-100, -100)
+var dining_hit=DiningHit.new()
 
 var game
 var manual_cleanup
@@ -194,34 +194,12 @@ func rotate_selection():
 	else:
 		game.rotation_step = next
 
+func visible_target(screen:Vector2)->Dictionary:
+	if not game.editing or game.illustration.objects_hidden():return {}
+	return dining_hit.visible_target(game,screen)
+
 func pick_furniture(screen:Vector2)->int:
-	if not game.editing or game.illustration.objects_hidden():return -1
-	if game.illustration.get("frame_library") != null:
-		return game.illustration.frame_pick(screen)
-	# Decorate selects the clicked ground cell, not a tall sprite's rectangle.
-	# Physical dining parts resolve to one product; ground rugs stay below solids.
-	var cell:Vector2i=game._floor_cell(screen)
-	var rug_id=-1
-	var table={}
-	var view=game.illustration
-	# Invert the same elevation used by the painter. All current top contours
-	# lie within their own tile at this height, including wall detail zoom.
-	var lift=view.iso(0,0)-view.iso(0,0,Dining.TABLE_HEIGHT)
-	var elevated=game._floor_cell(screen+lift)
-	for item in game.model.items:
-		if game.model.furniture_bounds(item).has_point(cell):
-			if str(item.kind)!="rug":return game.model.logical_item_id(int(item.id))
-			rug_id=maxi(rug_id,int(item.id))
-		# A raised tabletop may project onto empty floor or a wall. Reuse
-		# the rendered style's contact contour. Solid ground hits still win.
-		elif item.kind=="table" and item.x==elevated.x and item.z==elevated.y:
-			table=item
-	if not table.is_empty() and lift.y>0:
-		var local=(screen-view.iso(table.x+.5,table.z+.5))*(Dining.TABLE_HEIGHT/lift.y)
-		var style=game.model.DiningSets.style_for_variant(game.model.dining_variant_for(int(table.id)))
-		var shape=TableContact.geometry(style,int(table.get("rot",0)))
-		if Geometry2D.is_point_in_polygon(local,shape.top):return game.model.logical_item_id(int(table.id))
-	return rug_id
+	return int(visible_target(screen).get("item",-1))
 
 func _begin_left(screen: Vector2, device: int = 0):
 	if _left_down: return
