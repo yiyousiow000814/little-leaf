@@ -94,6 +94,7 @@ func run():
  for frame in 800:admission.OutsideQueue.advance(admission,.1)
  check(admission.attempts==1 and admission.outside_queue.is_empty(),"a rejected visitor does not repeat the search after layout changes")
  verify_station_assignment_scope()
+ verify_station_assignment_scope(true)
  print("PERFORMANCE_SIMULATION_CACHE_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"status":"passed" if failures.is_empty() else "failed"}));quit(0 if failures.is_empty() else 1)
 
 
@@ -107,7 +108,7 @@ class StationAuditMain extends "res://scripts/main.gd":
   face_checks+=1
   return Vector2i(6,4) if bool(item.get("work_ok",false)) else Vector2i(-1,-1)
 
-func verify_station_assignment_scope():
+func verify_station_assignment_scope(indexed=false):
  for role in ["chef","waiter"]:
   var game=StationAuditMain.new();var model=game.model
   var kind="stove" if role=="chef" else "beverage"
@@ -128,10 +129,32 @@ func verify_station_assignment_scope():
   var record=game.service_guests[11]
   if role=="chef":record.plate_owner="station";record.plate_target_id=100
   else:record.drink_owner="station";record.drink_target_id=100
+  if indexed:
+   game._sweep=Main.StaffSweep.new()
+   game._sweep.add_custody(record)
+   game._offers=game._service_offers()
+   var mutations=game.offer_mutations
+   game._service_offers()
+   check(mutations==16 and game.offer_mutations==mutations,role+" unchanged offers keep their order without writes")
+   var restored=model.customers[0].duplicate()
+   model.customers[0]=restored
+   game.service_guests[restored.id].guest=restored
+   game._service_offers()
+   check(is_same(game._offers[job][0],restored) and game.offer_mutations==mutations+1,role+" reload replaces a same-id queue member")
   game._assign_service_job(first,0)
   check(first.job_kind==job and first.job_guest_id==10 and first.station_id==101,role+" sees direct workface change and skips live payload custody")
+  if indexed:
+   game._index_assignment(0)
+   game._index_equipment(0)
+   check(game._sweep.busy(101,1) and not game._sweep.busy(101,0),role+" only the owner can keep its station")
   game._assign_service_job(second,1)
   check(second.job_kind==job and second.job_guest_id==11 and second.station_id==102,role+" next assignment sees the preceding worker's new station claim")
+  if indexed:
+   game._sweep.release_custody(record)
+   check(not game._sweep.busy(100,1) and game._sweep.busy(101,1),role+" releasing custody preserves independent work")
+   game._sweep.publish(0,["equipment",101])
+   game._sweep.publish(0,["equipment",102])
+   check(game._sweep.resources[["equipment",101]].is_empty() and game._sweep.resources[["equipment",102]].has(0),role+" moving a contact retires its old membership")
   for node in [game.people,game.ui]:node.free()
   game.free()
 

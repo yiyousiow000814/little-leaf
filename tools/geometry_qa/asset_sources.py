@@ -18,11 +18,12 @@ from .visibility import _png_chunks
 # Each entry point is checked in its own script. A moved or missing
 # implementation must be reconciled before registration.
 _ROLES = {
+    "retained drawing assets": "atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
-    "interaction": """cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
+    "interaction": """dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
         cafe_tile_paint_preview.draw cafe_workface_guidance.blocked_station illustrated_wall_queries.walls_at""",
-    "retained drawing": """asset_terrain.select atlas_sprite.bind_region asset_frames.load_pack cafe_background_cache._new_item cafe_background_native.release
+    "retained drawing": """cafe_background_cache._new_item cafe_background_native.release
         cafe_canvas_draw.draw_polygon cafe_native_draw_node.submit_shape cafe_render_idle.needs_redraw
         cafe_shape_2d._draw cafe_shell_draw_cache.draw retained_canvas_geometry.begin_frame
         retained_canvas_stream.command illustrated_cafe.art_draw_polygon""",

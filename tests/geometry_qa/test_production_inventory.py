@@ -78,23 +78,55 @@ class ProductionInventoryTests(unittest.TestCase):
             cues = {key: info["texture"] for cat, key, path, info in rows
                     if path == inventory.CUE_PRESENTER and cat == "effect"}
             cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
-            sibling = cohort is inventory.CUE_DIRTY_BLOBS
+            prefiltered = cohort is inventory.CUE_PREFILTERED_COHORT
+            smooth = cohort is inventory.CUE_SMOOTH_BLOBS or prefiltered
+            sibling = smooth or cohort is inventory.CUE_DIRTY_BLOBS
             if sibling:
                 cue_keys += inventory.CUE_DIRTY_KEYS
-                self.assertEqual({path: pin for path, pin in cohort.items() if path in inventory.CUE_BLOBS and path != inventory.CUE_PRESENTER},
-                                 {path: pin for path, pin in inventory.CUE_BLOBS.items() if path != inventory.CUE_PRESENTER})
+                common = inventory.CUE_BLOBS.keys() - {inventory.CUE_PRESENTER}
+                if smooth:
+                    common -= inventory.CUE_SMOOTH_ART.keys()
+                self.assertEqual({path: cohort[path] for path in common},
+                                 {path: inventory.CUE_BLOBS[path] for path in common})
             self.assertEqual(cues, {key: inventory.CUE_DIRECTORY + key + ".svg" for key in cue_keys})
+            if prefiltered:
+                runtime = {key: info["runtime_texture"] for cat, key, path, info in rows
+                           if path == inventory.CUE_PRESENTER and cat == "effect"}
+                self.assertEqual(runtime, {
+                    key: inventory.CUE_DIRECTORY + "prefiltered/" + key + ".res" for key in cue_keys
+                })
+                for removal in [{p} for p in inventory.CUE_PREFILTERED_BLOBS] + [set(inventory.CUE_PREFILTERED_BLOBS)]:
+                    removed = {p: (root / p).read_bytes() for p in removal}
+                    for p in removed:
+                        (root / p).unlink()
+                    self.assertIs(inventory.cue_sources(root), inventory.CUE_PREFILTERED_COHORT)
+                    absent_rows, absent_issues = inventory.discover(root)
+                    for p, raw in removed.items():
+                        self.assertIn(f"{p}: reviewed procedural source is missing or unreadable", absent_issues)
+                        (root / p).write_bytes(raw)
+                    self.assertFalse(any(path == inventory.CUE_PRESENTER for _, _, path, _ in absent_rows))
+            else:
+                self.assertFalse(any("runtime_texture" in info for _, _, _, info in rows))
+            revisions = {key: info["reviewed_revision"] for cat, key, path, info in rows
+                         if path == inventory.CUE_PRESENTER and cat == "effect"}
+            self.assertEqual(revisions, {
+                key: (inventory.CUE_PREFILTERED_REVISION if prefiltered else
+                      inventory.CUE_SMOOTH_REVISION if smooth else
+                      inventory.CUE_DIRTY_REVISION if key in inventory.CUE_DIRTY_KEYS else inventory.CUE_REVISION)
+                for key in cue_keys
+            })
             for path in cohort:
                 target = root / path
                 original = target.read_bytes()
                 target.write_bytes(original + b"\n")
                 self.assertTrue(any(path in issue and "producer changed" in issue
                                     for issue in inventory.discover(root)[1]))
-                if sibling:
-                    self.assertFalse(any(key in inventory.CUE_DIRTY_KEYS for _, key, _, _ in inventory.discover(root)[0]))
+                self.assertFalse(any(path == inventory.CUE_PRESENTER for _, _, path, _ in inventory.discover(root)[0]))
                 target.write_bytes(original)
                 paths = set(cohort) - {path}
-                self.assertIn(f"{path}: reviewed guest cue is not tracked", inventory.discover(root, paths)[1])
+                untracked_rows, untracked_issues = inventory.discover(root, paths)
+                self.assertIn(f"{path}: reviewed guest cue is not tracked", untracked_issues)
+                self.assertFalse(any(source == inventory.CUE_PRESENTER for _, _, source, _ in untracked_rows))
             presenter = root / inventory.CUE_PRESENTER
             original = presenter.read_bytes()
             for binding in (b'game.model.blocked_queue_head()', b'_draw_world_bubble(anchor, "passage_blocked")'):
@@ -154,7 +186,9 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            if view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
+            if view == inventory.PLANE_BLOBS[inventory.VIEW]:
+                cohort, revision = inventory.PLANE_BLOBS, inventory.PICK_REVISION
+            elif view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.CORNERTREE_BLOBS, inventory.PICK_REVISION
             elif view == inventory.RUG_PREVIEW_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.RUG_PREVIEW_BLOBS, inventory.PICK_REVISION
@@ -174,7 +208,12 @@ class ProductionInventoryTests(unittest.TestCase):
         self.assertTrue(any(path == inventory.VIEW for path, _ in cohort_rows))
         expected_revisions = {revision}
         view_revision = revision
-        if cohort == inventory.CORNERTREE_BLOBS:
+        if cohort == inventory.PLANE_BLOBS:
+            view_revision = inventory.PLANE_REVISION
+            source = (self.root / inventory.VIEW).read_text()
+            self.assertIn('"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95)', source)
+            self.assertIn('if str(part.kind)=="rug":placement_fill.a=.24', source)
+        elif cohort == inventory.CORNERTREE_BLOBS:
             view_revision = inventory.CORNERTREE_REVISION
         elif cohort == inventory.RUG_PREVIEW_BLOBS:
             view_revision = inventory.RUG_PREVIEW_REVISION
@@ -240,9 +279,18 @@ class ProductionInventoryTests(unittest.TestCase):
         start = "var item_depth="
         material = dedent(layers[layers.index("\t" + start):]).strip()
         expected = material.replace("view._chair_rotation(", "_chair_rotation(")
-        self.assertIn(indent(expected, "\t\t") + "\n", draw)
+        shared = "func append_furniture_layers(" in view
+        if shared:
+            self.assertIn("append_furniture_layers(entities,entry,meal_offset)", draw)
+            self.assertIn("view.append_furniture_layers(entities,entry,meal_offset)", layers)
+            self.assertIn(indent(expected, "\t") + "\n", inventory._procedure(view, "append_furniture_layers"))
+            self.assertIn("_paint_rows(entities,", draw)
+            draw = inventory._procedure(view, "_paint_rows")
+            self.assertIn("painter_order(entities) if slots==null else slots", draw)
+        else:
+            self.assertIn(indent(expected, "\t\t") + "\n", draw)
         sort = order[order.index("\tvar depths:"):order.index("\treturn order")]
-        self.assertIn(sort, draw)
+        self.assertIn(sort, inventory._procedure(view, "painter_order") if shared else draw)
         scale = next(line.split("=", 1)[1] for line in visible.splitlines() if "var scale:" in line)
         self.assertIn(f"art_transform(p,0,{scale.replace('view.', '')})", draw)
 
