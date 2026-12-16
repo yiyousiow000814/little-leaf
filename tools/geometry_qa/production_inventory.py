@@ -40,14 +40,14 @@ MOVING = RENDERING + "moving_art_atlas.gd"
 
 REVIEWED_PATH_FINGERPRINT = '4f8c3b0186d4ce7c3cb465033f26b973a6b390fc488b4c1e39b55d23c1ccaab7'
 REVIEWED_BLOBS = {
-    RENDERING + "asset_cafe.gd": "fdafd1c1ec4e1d3aa2b1b9b0b693566c5a3d6e82",
+    RENDERING + "asset_cafe.gd": "a9dfcee2407cd8562cd0c9c3f166eb49985deb61",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
 
     RENDERING + "asset_frames.gd": "a4a3511c44d73291db54c7efb6bc0b25d534458a",
     RENDERING + "atlas_sprite.gd": "eaf437341e7dfae1b961f11ea943866d9c49c856",
     RENDERING + "asset_stove.gd": "70cff956aa4604636685bd7a2662945d571a1f86",
-    RENDERING + "asset_terrain.gd": "07cd83852d5316d1a4cda0b61bc788cd62bed48e",
+    RENDERING + "asset_terrain.gd": "36167e8ebb296d96f8235f65b7bf9499e3ee7d38",
     OPENINGS: "7cb24103abb21a0d2d0ec7118f28fd98691d6dbd",
     "game/scripts/rendering/illustrated_cafe.gd": "5723626e0569cc7ba60353d3952c8776a2e5c6c9",
     "game/scripts/rendering/illustrated_furniture.gd": "e87bf6043523b5efb95cb0cef55a7e2367b57701",

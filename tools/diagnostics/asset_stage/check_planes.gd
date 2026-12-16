@@ -14,9 +14,9 @@ class EquipmentProbe extends RefCounted:
 		calls.append([key, at, placement])
 		return true
 
-func _equipment_order(view) -> bool:
+func _equipment_order() -> bool:
 	var writer = EquipmentProbe.new()
-	var tool = view.directional_character.waiter_tablet
+	var tool = Candidate.Tablet.new()
 	var at = Vector2(1.25, -1.75)
 	var original = preload("res://scripts/rendering/waiter_tablet_art.gd").new()
 	for back in [true, false]:
@@ -44,27 +44,9 @@ func _initialize():
 	_run.call_deferred()
 
 func _check_alpha(view) -> bool:
-	var node = preload("res://scripts/rendering/cafe_shape_2d.gd").new()
-	root.add_child(node)
-	var image = Image.create_empty(8, 8, false, Image.FORMAT_RGBA8)
-	image.fill_rect(Rect2i(2, 2, 4, 4), Color.WHITE)
-	var texture = ImageTexture.create_from_image(image)
-	var basis = Transform2D(0.35, Vector2(17.5, 23.5)).scaled_local(Vector2(-2, 2))
-	node.configure(&"draw_texture_rect", [texture, Rect2(0, 0, 8, 8), false], basis)
-	node.material = view.premult
-	var picker = view.character_pick_geometry
-	var images = {texture:image}
-	var center = node.get_global_transform_with_canvas() * Vector2(4,4)
-	var edge = node.get_global_transform_with_canvas() * Vector2(0.5,0.5)
-	var ok = picker._node_hit(node, center, 1.0, images) == picker.UNKNOWN
-	node.painted_revision = node.paint_revision
-	ok = ok and picker._node_hit(node, center, 1.0, images) == picker.HIT
-	ok = ok and picker._node_hit(node, edge, 1.0, images) == picker.CLEAR
-	ok = ok and picker._node_hit(node, center, 0.1, images) == picker.CLEAR
-	node.material = CanvasItemMaterial.new()
-	ok = ok and picker._node_hit(node, center, 1.0, images) == picker.UNKNOWN
-	node.free()
-	return ok
+	var cell = view.frame_library.cells.get("rig/disc")
+	if cell == null:return false
+	return cell.covers(Vector2.ZERO) and not cell.covers(cell.bounds.position) and not cell.covers(cell.bounds.end)
 
 func _run():
 	var digest = FileAccess.get_sha256(Candidate.BUNDLE)
@@ -107,15 +89,8 @@ func _run():
 	host.model.wall_attachments[0].offset = 0.5
 	view._select_layout()
 	passed = passed and view.selected
-	if not view.sprite_bytes.is_empty():
-		passed = passed and _check_alpha(view) and _equipment_order(view)
-	for sweep in 2:
-		for key in view.sprite_bytes:
-			if view._sprite(key).is_empty():
-				passed = false
-	passed = passed and view.sprite_builds == view.sprite_bytes.size() and view.decoded_bytes <= 120000000
-	print("Decodes ",view.sprite_builds," bytes ",view.decoded_bytes)
-	print("Checked ",view.layouts.size()," layouts, ",view.sprite_bytes.size()," sprites. Valid ",passed)
+	passed = passed and _check_alpha(view) and _equipment_order()
+	print("Checked ",view.layouts.size()," layouts, ",view.frame_library.cells.size()," atlas cells. Valid ",passed)
 	view.free()
 	host.free()
 	quit(0 if passed else 2)

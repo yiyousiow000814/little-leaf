@@ -16,15 +16,6 @@ var projected := PackedVector2Array()
 var projection := Transform2D()
 var height_scale := 0.0
 var ribbons := false
-var sprite_bytes := {}
-var sprites := {}
-var sprite_pages := []
-var page_refs := {}
-var warm_pages := {}
-var sprite_builds := 0
-var decoded_bytes := 0
-var sprite_draws := {}
-var premult := CanvasItemMaterial.new()
 var cap_material := ShaderMaterial.new()
 var pairs := 0
 # Preserve primitive-line half precision when the native accents join a
@@ -90,7 +81,6 @@ func _join_shoe(packet: Array):
 # this exception to our own full-texture commands, retaining the original
 # presented-frame checks, bilinear alpha threshold and parent modulation.
 class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry.gd":
-	var surface: CanvasItemMaterial
 	var caps: ShaderMaterial
 	var shoes: ShaderMaterial
 
@@ -169,19 +159,7 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 				if result != CLEAR:
 					return result
 			return CLEAR
-		if node.get_script() != Shape or node.material != surface or node.draw_method != &"draw_texture_rect":
-			return super._node_hit(node, screen, opacity, images)
-		if not node.is_visible_in_tree():
-			return CLEAR
-		var args: Array = node.draw_arguments
-		var placement := node.get_global_transform_with_canvas()
-		if node.paint_revision != node.painted_revision or not placement.is_finite() or is_zero_approx(placement.determinant()):
-			return UNKNOWN
-		if surface.blend_mode != CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA or args.size() != 3 or args[2]:
-			return UNKNOWN
-		var source := Rect2(Vector2.ZERO, args[0].get_size())
-		var point := placement.affine_inverse() * screen
-		return _texture_hit([args[0], args[1], source, Color.WHITE, false], point, opacity * node.modulate.a * node.self_modulate.a, images)
+		return super._node_hit(node, screen, opacity, images)
 
 
 # Inherit update(), the solver, and fingertip repaint. These hooks are
@@ -213,20 +191,18 @@ static func create(digest: String):
 		return null
 	var candidate = new()
 	candidate.live_cast = ProjectSettings.get_setting("little_leaf/render/live_cast", false)
-	var textures := bool(ProjectSettings.get_setting("little_leaf/render/atlas_layers",false))
-	candidate.persistent = textures or (candidate.live_cast and ProjectSettings.get_setting("little_leaf/render/persistent", false))
-	if candidate.persistent:
-		candidate.compiled = ProjectSettings.get_setting("little_leaf/render/compiled", false)
-		candidate.background_cache = GroundRanges.new()
-		candidate.background_cache.compiled = candidate.compiled
-		candidate.native_edges = RenderingServer.get_video_adapter_name().to_lower().begins_with("llvmpipe")
-		candidate.packets_enabled = candidate.compiled and ProjectSettings.get_setting("little_leaf/render/packets",false)
-		candidate.bundled = candidate.packets_enabled and ProjectSettings.get_setting("little_leaf/render/bundled",false)
-		if candidate.packets_enabled:
-			candidate.ellipse_geometry = CompactEllipses.new()
-			candidate.background_cache.discard_source = true
+	candidate.persistent = true
+	candidate.compiled = ProjectSettings.get_setting("little_leaf/render/compiled", false)
+	candidate.background_cache = GroundRanges.new()
+	candidate.background_cache.compiled = candidate.compiled
+	candidate.native_edges = RenderingServer.get_video_adapter_name().to_lower().begins_with("llvmpipe")
+	candidate.packets_enabled = candidate.compiled and ProjectSettings.get_setting("little_leaf/render/packets", false)
+	candidate.bundled = candidate.packets_enabled and ProjectSettings.get_setting("little_leaf/render/bundled", false)
+	if candidate.packets_enabled:
+		candidate.ellipse_geometry = CompactEllipses.new()
+		candidate.background_cache.discard_source = true
 	if data.has("frames"):
-		if not candidate.persistent or not data.frames is Dictionary:
+		if not data.frames is Dictionary:
 			candidate.free()
 			return null
 		candidate.frame_library = Frames.new()
@@ -234,48 +210,33 @@ static func create(digest: String):
 			candidate.free()
 			return null
 	if data.has("frame_parts"):
-		if not candidate.persistent or not data.frame_parts is Array:
+		if not data.frame_parts is Array:
 			candidate.free()
 			return null
 		candidate.frame_parts = data.frame_parts
-	if textures and candidate.frame_parts.is_empty() and candidate.frame_library == null:
+	if candidate.frame_parts.is_empty() and candidate.frame_library == null:
 		candidate.frame_parts = ["bookshelf","divider","lamp","plant","chair_seat","chair_back"]
 	var traffic_hash = ProjectSettings.get_setting("little_leaf/render/traffic_sha256","")
-	if textures and traffic_hash != "":
-		var path := "res://traffic.bin"
-		if not traffic_hash is String or traffic_hash.length()!=64 or not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=traffic_hash:
-			candidate.free()
-			return null
-		if candidate.frame_library == null:candidate.frame_library = Frames.new()
-		var source := FileAccess.open(path,FileAccess.READ)
-		var traffic = source.get_var(false) if source else null
-		if not traffic is Dictionary or not candidate.frame_library.load_pack(traffic,true):
-			candidate.free()
-			return null
-	candidate.layouts = data.layouts
-	candidate.sprite_bytes = data.get("sprites", {})
-	var pixels := 0
-	for source in candidate.sprite_bytes.values():
-		pixels += source.size.x * source.size.y
-	candidate.sprite_pages = data.get("sprite_pages", [])
-	if candidate.sprite_pages.is_empty() and pixels > 30000000:
+	var path := "res://traffic.bin"
+	if not traffic_hash is String or traffic_hash.length()!=64 or not FileAccess.file_exists(path) or FileAccess.get_sha256(path)!=traffic_hash:
 		candidate.free()
 		return null
-	candidate.premult.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
-	if candidate.persistent or not candidate.sprite_bytes.is_empty():
-		var picker := SpritePicker.new()
-		picker.surface = candidate.premult
-		if candidate.persistent:
-			candidate.cap_material.shader = preload("res://shaders/retained_aa_geometry.gdshader")
-			candidate.cap_material.set_shader_parameter("stroke_width", .7)
-			picker.caps = candidate.cap_material
-			if candidate.bundled and not candidate.native_edges:
-				candidate.shoe_surface.shader = Shader.new()
-				candidate.shoe_surface.shader.code = SHOE_SHADER
-				picker.shoes = candidate.shoe_surface
-		candidate.character_pick_geometry = picker
-		if candidate.sprite_bytes.has("tablet-front"):
-			candidate.directional_character.waiter_tablet = Tablet.new()
+	if candidate.frame_library == null:candidate.frame_library = Frames.new()
+	var source := FileAccess.open(path,FileAccess.READ)
+	var traffic = source.get_var(false) if source else null
+	if not traffic is Dictionary or not candidate.frame_library.load_pack(traffic,true):
+		candidate.free()
+		return null
+	candidate.layouts = data.layouts
+	var picker := SpritePicker.new()
+	candidate.cap_material.shader = preload("res://shaders/retained_aa_geometry.gdshader")
+	candidate.cap_material.set_shader_parameter("stroke_width", .7)
+	picker.caps = candidate.cap_material
+	if candidate.bundled and not candidate.native_edges:
+		candidate.shoe_surface.shader = Shader.new()
+		candidate.shoe_surface.shader.code = SHOE_SHADER
+		picker.shoes = candidate.shoe_surface
+	candidate.character_pick_geometry = picker
 	for key in data.pages:
 		var image := Image.new()
 		if image.load_png_from_buffer(data.pages[key]) != OK:
@@ -392,63 +353,6 @@ static func _matches(saved: Array, live: Array) -> bool:
 				return false
 	return true
 
-# A visible command pins its own region and page. Only two additional
-# recently accessed pages stay warm, regardless of the catalog size.
-func _region(source: Dictionary) -> Texture2D:
-	var index: int = source.page
-	if index < 0 or index >= sprite_pages.size():
-		return null
-	var page = page_refs[index].get_ref() if page_refs.has(index) else null
-	if page == null:
-		var image := Image.new()
-		if image.load_png_from_buffer(sprite_pages[index]) != OK:
-			return null
-		decoded_bytes += image.get_data_size()
-		page = ImageTexture.create_from_image(image)
-		page_refs[index] = weakref(page)
-	var region: Rect2 = source.region
-	if region.size != Vector2(source.size) or not Rect2(Vector2.ZERO, page.get_size()).encloses(region.grow(2)):
-		return null
-	warm_pages.erase(index)
-	warm_pages[index] = page
-	if warm_pages.size() > 2:
-		warm_pages.erase(warm_pages.keys()[0])
-	var tile := AtlasTexture.new()
-	tile.atlas = page
-	tile.region = region
-	tile.filter_clip = true
-	return tile
-
-
-func _sprite(key: String) -> Array:
-	if not sprite_bytes.has(key):
-		return []
-	var source = sprite_bytes[key]
-	var rect := Rect2(-Vector2(source.pivot) / source.scale, Vector2(source.size) / source.scale)
-	var texture: Texture2D
-	if source.has("page"):
-		if sprites.has(key):
-			texture = sprites[key].get_ref()
-			if texture != null:
-				return [texture, rect, premult]
-		texture = _region(source)
-		if texture == null:
-			return []
-		sprites[key] = weakref(texture)
-	else:
-		if sprites.has(key):
-			return sprites[key]
-		var image := Image.new()
-		if image.load_png_from_buffer(source.png) != OK or image.get_size() != source.size:
-			return []
-		decoded_bytes += image.get_data_size()
-		texture = ImageTexture.create_from_image(image)
-		source.erase("png")
-		sprites[key] = [texture, rect, premult]
-	var sprite = [texture, rect, premult]
-	sprite_builds += 1
-	return sprite
-
 func _equipment(key: String, at: Vector2, frame := Transform2D.IDENTITY) -> bool:
 	if native_draw_target == null or opacity != 1.0:
 		return false
@@ -459,20 +363,7 @@ func _equipment(key: String, at: Vector2, frame := Transform2D.IDENTITY) -> bool
 			_actor_texture(cell,cell.bounds,cell.region,Color.WHITE,xf)
 			frame_pose_layers += 1
 			return true
-	var sprite := _sprite(key)
-	if sprite.is_empty():
-		return false
-	_sprite_command(key, sprite, Transform2D(0, at) * frame)
-	return true
-
-func _sprite_command(key: String, sprite: Array, local := Transform2D.IDENTITY) -> void:
-	# A retained slot can later be used for unrelated objects. Configure
-	# first to reset its previous material and custom bounds. Only this
-	# one child receives premultiplied sampling, never its siblings.
-	native_draw_target.submit_shape(&"draw_texture_rect", [sprite[0], sprite[1], false], native_command_transform * local)
-	var child = native_draw_target.shapes[native_draw_target.shape_cursor - 1]
-	child.material = sprite[2]
-	sprite_draws[key] = int(sprite_draws.get(key, 0)) + 1
+	return false
 
 func retain_native_local_object(callback: Callable, shape: Array, placement: Transform2D) -> bool:
 	if persistent and use_native_object_nodes and canvas_stream.active and not shape.is_empty():
@@ -540,7 +431,7 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 			_next_objects.append(owner)
 			canvas_stream.cursor += 1
 			return true
-		if shape[0] == "staff-ground-ring" and not sprite_bytes.has("ring"):
+		if shape[0] == "staff-ground-ring":
 			var owner = native_object_nodes[canvas_stream.cursor]
 			owner.generation = canvas_stream.frame_id
 			owner.configure(self, _ring_batch, [shape, opacity], placement)
@@ -570,10 +461,6 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 			_next_objects.append(node)
 			canvas_stream.cursor += 1
 			return true
-	if not shape.is_empty() and shape[0] == "staff-ground-ring" and sprite_bytes.has("ring"):
-		var ring := _sprite("ring")
-		if not ring.is_empty():
-			return super.retain_native_local_object(_sprite_command.bind("ring", ring), ["asset-ring", shape[1]], placement)
 	return super.retain_native_local_object(callback, shape, placement)
 
 func _chair_layer(rear: bool, turn: int):
@@ -625,14 +512,6 @@ func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
 	return true
 
 func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: String, art_kind: String = "") -> void:
-	if native_draw_target != null and part == "item" and d.kind == "register" and opacity == 1.0 and not sprite_bytes.is_empty():
-		var state = CheckoutArt.register_visual_state(self, int(d.id))
-		var phase = "recent" if state.recent else ("paying" if state.light == "e2c973" else "idle")
-		var key = "register-%s-%s" % [int(d.rot), phase]
-		var sprite = _sprite(key)
-		if not sprite.is_empty():
-			_sprite_command(key, sprite)
-			return
 	var previous := station_id
 	if persistent:
 		station_id = int(d.get("id", -1))
@@ -646,21 +525,6 @@ func retain_native_body_group(callback: Callable, shape: Array, placement: Trans
 	if live_cast and native_draw_target != null and shape.size() == 8 and shape[0] == "head" and shape[7]:
 		native_draw_target.submit_group(self, callback, [shape, opacity, head_atlas.texture], placement)
 		return true
-	# Keep production pose and clipping. Profile paints have their own
-	# silhouette and cannot use the three-quarter source. The native key
-	# must never hit an original scalable-mesh cache entry.
-	if native_draw_target != null and opacity == 1.0 and not sprite_bytes.is_empty() and shape.size() == 6 and not shape[5]:
-		var facing = "back" if shape[4] else "front"
-		var key = ""
-		if shape[0] == "torso":
-			key = "shirt-%s-%s-%s" % [shape[1], facing, shape[2]]
-		elif shape[0] == "apparel" and shape[3]:
-			key = "apron-%s-%s" % [shape[1], facing]
-		if not key.is_empty():
-			var sprite = _sprite(key)
-			if not sprite.is_empty():
-				native_draw_target.submit_group(self, _sprite_command.bind(key, sprite), [["asset-body", key], opacity], placement)
-				return true
 	return super.retain_native_body_group(callback, shape, placement)
 
 # Live cast shares the native painter slots and the same pick tree. A rig
@@ -1034,7 +898,7 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 		var rig: Rig = cast.get(key)
 		if rig == null:
 			rig = Rig.new()
-			if sprite_bytes.has("tablet-front"):
+			if frame_library != null and frame_library.cells.has("rig/tablet-front"):
 				rig.waiter_tablet = Tablet.new()
 			cast[key] = rig
 		var tip := rig.present(self, p, species, away, moving, phase, staff, options)
@@ -2531,9 +2395,16 @@ func _frame_item(entity:Dictionary)->bool:
 	_fallback_frame("item/" + str(entity.entry.kind) + "/" + str(entity.type))
 	return false
 
+# Authored stove frames own the complete station, including heat and handoff.
+# The generic station must not submit a second fixed base beneath them.
+func _authored_stove(entry: Dictionary) -> bool:
+	return entry.kind == "stove" and furniture_art.get_script() == preload("res://scripts/rendering/asset_stove.gd")
+
 func _try_frame_item(entity:Dictionary)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var entry: Dictionary = entity.entry
+	if _authored_stove(entry):
+		return furniture_art.draw_item(self, "stove", Vector2.ZERO, int(entry.rot), int(entry.id))
 	if entry.kind == "register" and not entry.get("preview",false):
 		var state = CheckoutArt.register_visual_state(self,entry.id)
 		var phase = "recent" if state.recent else ("paying" if state.light == "e2c973" else "idle")
@@ -3042,6 +2913,7 @@ func _drop_world():
 func _install_station(row:Dictionary):
 	var entry:Dictionary=row.entry
 	station_rows.append(row)
+	if _authored_stove(entry):return
 	if not kitchen_ready or entry.kind not in kitchen_order or frame_inventory.has(entry.id):return
 	kitchen_id=entry.id
 	kitchen_turn=posmod(entry.rot,4)

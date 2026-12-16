@@ -21,7 +21,7 @@ class LiveRendererResources(unittest.TestCase):
 
     def test_atlas_inputs_match_the_release_settings(self):
         settings = (GAME / "project.godot").read_text().splitlines()
-        self.assertIn("render/atlas_layers=true", settings)
+        self.assertFalse(any(line.startswith("render/atlas_layers=") for line in settings))
         for layer in ("traffic", "terrain"):
             digest = hashlib.sha256((GAME / (layer + ".bin")).read_bytes()).hexdigest()
             self.assertIn(f'render/{layer}_sha256="{digest}"', settings)
