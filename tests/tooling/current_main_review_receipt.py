@@ -162,6 +162,14 @@
 # by the independent X11 workflow. Its run verifies native atlas equality.
 # Separate local Godot 4.6.3 headless checks on this Main passed support
 # mail 17/75/149 and storage 1076/1642. No replacement of frozen captures.
-CURRENT_MAIN_SHA256 = "a11bc40aa335599323906bb509ff0b1a2f7728da39ffb752bd698f8e71e78f78"
-ENGINE_TESTED_COMMIT = "9376e2aa0a48575d92280f5e6a5ce5d786f6dc80"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49837083108"
+# CURRENT_MAIN_SHA256 = "a11bc40aa335599323906bb509ff0b1a2f7728da39ffb752bd698f8e71e78f78"
+# ENGINE_TESTED_COMMIT = "9376e2aa0a48575d92280f5e6a5ce5d786f6dc80"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49837083108"
+
+# #647. Local Linux Godot 4.6.3 headless against the exact candidate
+# passed Mail claim/render/UI 17/75/149 and Storage/UI 1076/1642.
+# The hosted run identifies the separate native geometry checks on this
+# revision, including character anchors. Frozen captures are unchanged.
+CURRENT_MAIN_SHA256 = "f4fce358cf873e01906b035d3b66087169d374f2fda8f8385e0529745c6ecfef"
+ENGINE_TESTED_COMMIT = "c208cc36baeeaf1b5dd716343cf8cffe2cdb4056"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49844738751"
