@@ -38,26 +38,47 @@ static func band(canvas,view:Vector2,y:float,end:float,top:Color,bottom:Color):
 func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
 	var frame = framing(view,time)
 	var unit = frame.x.x
-	var haze = 1.0-smoothstep(5.83,5.98,time)
+	var opening = smoothstep(5.52,6.20,time)
+	# Only paint scenery outside the opaque centre of the baked façade.
+	# The gap must look straight into the live room, even on wide displays.
+	var left = (frame*Vector2(630,495)).x
+	var right = (frame*Vector2(810,495)).x
+	var lintel = (frame*Vector2(630,495)).y
+	var sill = (frame*Vector2(630,777)).y
 	var ground = (frame*Vector2(0,725)).y
-	var sky = Color(.8,.89,.91,haze)
-	band(canvas,view,0,ground,sky,Color(.99,.94,.77,haze))
-	# Greenery beyond the pavement. Keep the skyline free of other buildings.
-	if ground < view.y+260*unit:
+	var sky = Color(.8,.89,.91)
+	var horizon = Color(.99,.94,.77)
+	var split = sky.lerp(horizon,clampf(lintel/maxf(ground,.01),0,1))
+	band(canvas,view,0,lintel,sky,split)
+	var curb = ground+173*unit
+	var near = Color(.77,.75,.58)
+	var far = Color(.91,.87,.71)
+	var step = near.lerp(far,52.0/173.0)
+	for edge in [Vector2(0,left),Vector2(right,view.x)]:
+		if edge.y<=edge.x:continue
+		canvas.draw_set_transform(Vector2(edge.x,0))
+		var strip = Vector2(edge.y-edge.x,view.y)
+		band(canvas,strip,lintel,ground,split,horizon)
+		band(canvas,strip,ground,sill,near,step)
+	canvas.draw_set_transform(Vector2.ZERO)
+	# Skip trees behind the opaque middle bays. Their maximum radius is
+	# 217 units. Keep their silhouettes clear of the entire doorway.
+	if ground < view.y+260*unit and ground+235*unit>0:
 		for i in 17:
 			var w = (164+53*cos(i*2.9))*unit
 			var center = Vector2(view.x*i/16.0,ground+18*unit)
-			canvas.draw_circle(center,w,Color(.64,.76,.51,haze),true,-1,true)
-			canvas.draw_circle(center+Vector2(17,44)*unit,w*.78,Color(.52,.68,.44,haze),true,-1,true)
-	var curb = ground+173*unit
-	band(canvas,view,ground,curb,Color(.77,.75,.58,haze),Color(.91,.87,.71,haze))
-	band(canvas,view,curb,curb+17*unit,Color(.71,.68,.54,haze),Color(.62,.60,.48,haze))
-	band(canvas,view,curb+17*unit,view.y,Color(.52,.58,.52,haze),Color(.59,.64,.57,haze))
+			if center.x+w>left and center.x-w<right:continue
+			canvas.draw_circle(center,w,Color(.64,.76,.51),true,-1,true)
+			canvas.draw_circle(center+Vector2(17,44)*unit,w*.78,Color(.52,.68,.44),true,-1,true)
+	band(canvas,view,sill,curb,step,far)
+	band(canvas,view,curb,curb+17*unit,Color(.71,.68,.54),Color(.62,.60,.48))
+	band(canvas,view,curb+17*unit,view.y,Color(.52,.58,.52),Color(.59,.64,.57))
 	canvas.draw_set_transform_matrix(frame)
-	for i in range(-15,16):
-		canvas.draw_line(Vector2(720+137*i,725),Vector2(720+153*i,898),Color(.52,.49,.32,haze*.33),2,true)
-	canvas.draw_texture_rect(mist,Rect2(-70,693,1580,202),false,Color(.25,.20,.12,haze*.53))
-	var opening = smoothstep(5.52,6.20,time)
+	if sill<view.y and curb>0:
+		for i in range(-15,16):
+			if i==0:continue
+			canvas.draw_line(Vector2(720+137*i,725),Vector2(720+153*i,898),Color(.52,.49,.32,.33),2,true)
+		canvas.draw_texture_rect_region(mist,Rect2(-70,777,1580,118),Rect2(0,mist.get_height()*84.0/202.0,mist.get_width(),mist.get_height()*118.0/202.0),Color(.25,.20,.12,.53))
 	if opening<=0:
 		canvas.draw_texture(HOUSE,Vector2.ZERO)
 	else:
@@ -70,7 +91,7 @@ func draw(canvas,view:Vector2,time:float,mist:Texture2D,font:Font):
 			var width = HALF_DOOR.x-gap
 			canvas.draw_texture_rect_region(HOUSE,Rect2(630,495,width,282),Rect2(630+gap,495,width,282))
 			canvas.draw_texture_rect_region(HOUSE,Rect2(720+gap,495,width,282),Rect2(720,495,width,282))
-		canvas.draw_rect(hole,Color(.91,.69,.39,.78*(1.0-smoothstep(5.62,6.31,time))))
+		canvas.draw_rect(hole,Color(1.0,.81,.54,.34*(1.0-smoothstep(5.56,6.32,time))))
 	if (frame*Vector2(0,584)).y < 0:
 		canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
