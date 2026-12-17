@@ -1669,6 +1669,10 @@ func _advance_meal_wait(delta:float):
 	for record in service_guests.values():
 		if _guest_waiting_for_meal(record):
 			record.meal_wait_seconds=minf(1000000000.0,float(record.get("meal_wait_seconds",0.0))+minf(delta,60.0))
+			# Normalize accumulated roundoff so saved and displayed clocks agree
+			# with the exact deadline used to decide whether the guest leaves.
+			if absf(record.meal_wait_seconds-MEAL_DEPARTURE_SECONDS)<1e-9:
+				record.meal_wait_seconds=MEAL_DEPARTURE_SECONDS
 
 func _guest_bubble_symbol(guest:Dictionary,table_guests:Variant=null)->String:
 	var record:Dictionary=service_guests.get(int(guest.id),{})
@@ -1698,7 +1702,7 @@ func _meal_prepared(record:Dictionary)->bool:
 
 func _resolve_meal_deadlines():
 	for record in service_guests.values():
-		if _guest_waiting_for_meal(record) and float(record.get("meal_wait_seconds",0.0))+1e-9>=MEAL_DEPARTURE_SECONDS and not _meal_prepared(record):
+		if _guest_waiting_for_meal(record) and float(record.get("meal_wait_seconds",0.0))>=MEAL_DEPARTURE_SECONDS and not _meal_prepared(record):
 			_abandon_unfinished_meal(record)
 
 func _abandon_unfinished_meal(record:Dictionary):
