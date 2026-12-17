@@ -112,8 +112,8 @@ async function runWaterReload({browser, origin, vault, layout, output, manifest,
       const before = await first.page.screenshot({path: path.join(output, 'water-' + label + '-before.png')});
       assert(before.length > 32000, 'unpainted game capture');
       const baseline = await authority(observer); assert.deepEqual(baseline, initial);
-      await observer.bringToFront();
-      await first.page.waitForFunction(() => document.visibilityState === 'hidden', null, {polling: 100, timeout: 10000});
+      // Match the existing production lifecycle test without relying on window focus.
+      await first.page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
       await first.page.waitForFunction(revision => LittleLeafSaveLog.snapshot().some(e =>
         e.layer === 'controller' && e.event === 'save_accepted' && e.revision === revision), seeded.revision + 1, {polling: 100, timeout: 30000});
       const events = await first.page.evaluate(() => LittleLeafSaveLog.snapshot());
