@@ -1602,28 +1602,40 @@ func _prepare_cleanup_step(staff:Dictionary,index:int):
 		if model.service_kind(item.kind)==step.kind:staff.blocked_target_id=int(item.id);break
 	staff.blocked_reason=("Add the included trash bin in Decorate" if model.included_bin_pending else "Buy a trash bin in Decorate") if step.kind=="bin" and staff.blocked_target_id<0 else ("Bin sides blocked · clear any adjacent side in Decorate" if step.kind=="bin" else "%s front blocked · make space in Decorate"%str(step.kind).capitalize())
 
-func _guest_waiting_for_meal(record:Dictionary)->bool:
+# Batch-local only. Seat ownership can change without a layout revision.
+func _dirty_seats()->Dictionary:
+	var debts={}
+	for prior in model.customers:
+		if Model.is_table_cleanup_debt(prior):
+			debts[[int(prior.table_id),int(prior.chair_id)]]=true
+	return debts
+
+func _waiting_on_seat(guest:Dictionary, debts:Variant)->bool:
+	if debts==null:return model.waiting_for_table_cleanup(guest)
+	return not debts.is_empty() and not guest.is_empty() and str(guest.phase)=="ordering" and bool(guest.get("seated",false)) and debts.has([int(guest.table_id),int(guest.chair_id)])
+
+func _guest_waiting_for_meal(record:Dictionary, debts:Variant=null)->bool:
 	var guest:Dictionary=record.get("guest",{})
 	# Ordering begins only when the arrival route reaches the actual seat.
 	# Keep counting if that seat is relocated; its meal phase is preserved.
-	return not _layout_guest_held(int(guest.get("id",-1))) and not model.waiting_for_table_cleanup(guest) and not bool(guest.get("meal_abandoned",false)) and str(guest.get("phase","")) in ["ordering","cooking"] and not bool(record.get("meal_done",false)) and str(record.get("plate_owner",""))!="table"
+	return not _layout_guest_held(int(guest.get("id",-1))) and not _waiting_on_seat(guest,debts) and not bool(guest.get("meal_abandoned",false)) and str(guest.get("phase","")) in ["ordering","cooking"] and not bool(record.get("meal_done",false)) and str(record.get("plate_owner",""))!="table"
 
 func _advance_meal_wait(delta:float):
 	if not is_finite(delta) or delta<=0.0:return
+	var debts=_dirty_seats()
 	for record in service_guests.values():
-		if _guest_waiting_for_meal(record):
+		if _guest_waiting_for_meal(record,debts):
 			record.meal_wait_seconds=minf(1000000000.0,float(record.get("meal_wait_seconds",0.0))+minf(delta,60.0))
 
-func _guest_bubble_symbol(guest:Dictionary)->String:
+func _guest_bubble_symbol(guest:Dictionary, debts:Variant=null)->String:
 	var record:Dictionary=service_guests.get(int(guest.id),{})
-	var dirty_cue=model.dirty_table_cue(guest)
-	if not dirty_cue.is_empty():return dirty_cue
+	if _waiting_on_seat(guest,debts):return model.dirty_table_cue(guest)
 	var waited=float(record.get("meal_wait_seconds",0.0))
 	if bool(guest.get("meal_abandoned",false)):
 		return "meal_abandoned" if Model.angry_departure(guest) and not _layout_guest_held(int(guest.id)) else ""
 	if bool(guest.get("seated",false)) and waited>=MEAL_IMPATIENCE_SECONDS and _guest_waiting_for_meal(record):
 		return "meal_delay_notice"
-	return "…" if str(guest.phase)=="ordering" and not model.waiting_for_table_cleanup(guest) else ""
+	return "…" if str(guest.phase)=="ordering" else ""
 
 func _meal_prepared(record:Dictionary)->bool:
 	var owner=str(record.plate_owner)
@@ -1642,7 +1654,7 @@ func _meal_prepared(record:Dictionary)->bool:
 
 func _resolve_meal_deadlines():
 	for record in service_guests.values():
-		if _guest_waiting_for_meal(record) and float(record.get("meal_wait_seconds",0.0))>=MEAL_DEPARTURE_SECONDS and not _meal_prepared(record):
+		if float(record.get("meal_wait_seconds",0.0))>=MEAL_DEPARTURE_SECONDS and _guest_waiting_for_meal(record) and not _meal_prepared(record):
 			_abandon_unfinished_meal(record)
 
 func _abandon_unfinished_meal(record:Dictionary):

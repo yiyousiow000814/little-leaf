@@ -189,15 +189,27 @@ func work_cells(entry:Dictionary,action:String="")->Array:
 	work_cell_cache[cache_key]=result
 	return result
 
+# Test a separating axis first, using the exact current vertices. Never
+# rely on shape identity, a revision, or a bound assumed from saved data.
+static func _clear_of_mess(point:Vector2,outline:Array)->bool:
+	if outline.size()<3:return false
+	var delta:Vector2=outline[0]-point
+	var axis:=0 if absf(delta.x)>=absf(delta.y) else 1
+	var side:=signf(delta[axis])
+	var edge:=point[axis]*side+BODY_CLEARANCE+0.0001
+	for vertex:Vector2 in outline:
+		if vertex[axis]*side<=edge:return outside(point,outline)
+	return true
+
 func space_available(cell:Vector2i)->bool:
 	if game.model.checkout_claims().has(cell):return false
 	var point=Vector2(cell)+Vector2(.5,.5)
 	if game.floor_tasks!=null:
 		for other_mess in game.floor_tasks.messes.values():
-			if other_mess.has("mess_shape") and not outside(point,other_mess.mess_shape.outline):return false
+			if other_mess.has("mess_shape") and not _clear_of_mess(point,other_mess.mess_shape.outline):return false
 	if "service_guests" in game:
 		for other_mess in game.service_guests.values():
-			if bool(other_mess.get("floor_dirty",false)) and not bool(other_mess.get("floor_cleaned",false)) and other_mess.has("mess_shape") and not outside(point,other_mess.mess_shape.outline):return false
+			if bool(other_mess.get("floor_dirty",false)) and not bool(other_mess.get("floor_cleaned",false)) and other_mess.has("mess_shape") and not _clear_of_mess(point,other_mess.mess_shape.outline):return false
 	return true
 
 func available(cell:Vector2i,staff:Dictionary,claimed:Array,intent:Dictionary={},frame_claims:Dictionary={})->bool:

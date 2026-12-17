@@ -1552,6 +1552,7 @@ func _append_people(entities:Array,show_service:bool):
 					entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
 
 func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=null):
+	var dirty_seats:Variant=null
 	var order=painter_order(entities) if slots==null else slots
 	for slot in order:
 		var e:Dictionary=entities[slot]
@@ -1718,7 +1719,9 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
 			var bubble_symbol="…" if e.type=="guest" and str(d.phase)=="ordering" else ("!" if e.type=="staff" and action=="blocked" else "")
 			# Archived service fixtures keep their original ordering-only display.
-			if e.type=="guest" and game.has_method("_guest_bubble_symbol"):bubble_symbol=game._guest_bubble_symbol(d)
+			if e.type=="guest" and game.has_method("_guest_bubble_symbol"):
+				if dirty_seats==null and game.has_method("_dirty_seats"):dirty_seats=game._dirty_seats()
+				bubble_symbol=game._guest_bubble_symbol(d,dirty_seats) if dirty_seats!=null else game._guest_bubble_symbol(d)
 			var symbol_end: int = canvas_stream.cursor + GUEST_SYMBOL_ORDERS
 			if not bool(e.get("reach_overlay",false)) and bubble_symbol!="":
 				var bubble_id=int(e.get("index",d.get("id",1)))
