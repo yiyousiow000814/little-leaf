@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "7e791bb194f0dd2d5c0567eb6e7bdc0683b43d76dbc4c86ae5ae4ef72c621ecc"
+CURRENT_ATLAS_MANIFEST_SHA = "10769b29d984b68f09cd78046f06b2a2cb175e020229ef3fdc16d507853d11bb"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,26 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; White Water cabinet and restored starter oak qualification source ",
+        "6149d16fa9dc42a7a7707bb979dd115374404660 / tree 017305df3aedecdffdccd4c3bc528e4b062b1f71, https://github.com/yiyousiow000814/little-leaf/actions/runs/49957490526/job/153984240484 attempt 1. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 a1aa38c564a534c25cc7c86149d1ceb42c5e3a402d3174e12d1a67f854924678; summary SHA256 bd4fb1da8e01883c16d9c1877261939cc8076a63864d1ed407b29261979cd176; atlas archive 17071778477 SHA256 67fb05c1d5fd26758c2f28dbc52e3afb4b1043adb4264eee91e1939ec1935dd3.",
+        (
+            ("scripts/rendering/directional_character_art.gd", "9de37830601160d0661e5ee7b6c1382073c46194cb7a2f2ca997e3ef3f6a4e53", "acc37c9ca66381dae56ec740e366b3f610c884b3517e8180297b4619462680ea"),
+            ("scripts/rendering/illustrated_cafe.gd", "7747a61db8f304e49f74526962a6bfe5e7dc7c1290df8f3fe302a03c0e1b74ea", "76730bd37adef8cddbcb849f5fc955ee2a118420b09c3787873032751ff6640f"),
+            ("scripts/rendering/illustrated_furniture.gd", "9e94b40a4f28cc94e295fe73c861e81ba3611cb300c8806ef2b240f90637697a", "f36b9bfcc031b9c878a1f87bb891ef3a08f9b0dd784bff2105d4ecdfccde6bf8"),
+        ),
+        "7e791bb194f0dd2d5c0567eb6e7bdc0683b43d76dbc4c86ae5ae4ef72c621ecc",
+        source_count=93,
+        additions=(
+            ("assets/furniture/plain_water_t0.frames", "fc13085b00631d4ccf097bfb82ebe83115a3f40c6dc7610bed12ac73e04bebf7"),
+            ("assets/furniture/plain_water_t1.frames", "27226148019872d4bb9adcb9c95f69b0a7a77457cb5c6960676634a60c949b8b"),
+            ("assets/furniture/plain_water_t2.frames", "79eb6b300d9b30f3f45b2a168d6fd7fdaa8c620b642f4eace4492fda284747a9"),
+            ("assets/furniture/plain_water_t3.frames", "42234ca08f028435c704c64c74f3af993580ab0bab5e2d87d5b971a6fbefe987"),
+            ("scripts/rendering/asset_frames.gd", "e17c67df71c2e3868cf014058273c2d468018a235e01df911fecf8079f2d46d7"),
+            ("scripts/rendering/asset_plain_water.gd", "09fc485c637d40b6955a5163a89e7bf7b09a283fae7681e8873aea77098182bd"),
+            ("scripts/rendering/atlas_sprite.gd", "cf01d8ac78ea657c2ec7910472b7899d78dc275f4436af17645817da51a47775"),
+        ),
+    ),
     AtlasRollback(
         "; Chef work-tile and side pickup qualification source ",
         "c5e9d6fc8300af6b696a253045d2ecc5178cbf77 / tree 8a8f9a0038b6d5d3277f3da782a8058d28296463, https://github.com/yiyousiow000814/little-leaf/actions/runs/49846015505/job/153592108586 attempt 1. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 ec77d977efaf689684c59060af5ee25b2522e3d10c8941966da74c06d3916c9e; summary SHA256 7689d881e9d248344308572f4c05ebf2df5b7278e3a15d4dc6cb93b8c4c67e71; atlas archive 17022436568 SHA256 f1343832914c7d625dc4ee7a37fae3897cc58b2cf54e0270729001b4c8908cb1.",
