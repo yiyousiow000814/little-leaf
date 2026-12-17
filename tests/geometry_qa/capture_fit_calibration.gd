@@ -811,18 +811,19 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 	var payments: Array = []
 	game.model.meal_completed.connect(func(id, amount): payments.append([id, amount]))
 	# Advance the real service to the work interval. Never set a worker's clock.
-	for tick in 800:
-		game._process(.1)
+	# Sample every service tick so a six-tick batch cannot skip the exact heat target.
+	for tick in 4800:
+		game._process(1.0 / 60.0)
 		if not art._stove_heat_state(1).is_empty():break
 	if art._stove_heat_state(1).is_empty():return false
 	var order: Dictionary = game.service_guests[1]
 	if order.plate_owner != "kitchen" or order.meal_station_id != 1:return false
 	for target in [1.0, 5.8, 44.5]:
-		for tick in 450:
+		for tick in 2700:
 			var heat: Dictionary = art._stove_heat_state(1)
 			if heat.is_empty():return false
 			if heat.elapsed >= target - .000001:break
-			game._process(.1)
+			game._process(1.0 / 60.0)
 		if absf(art._stove_heat_state(1).elapsed - target) > .000001:return false
 		if not await _stove_pair(game, folder, "cook-" + str(target), frames):return false
 	for tick in range(1, 38):

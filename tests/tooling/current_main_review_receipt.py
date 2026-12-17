@@ -198,6 +198,18 @@
 # Merged headless summary SHA256
 # 69f44409e38057fa5c788daf90dc28b915018f4b0d1220febe56820a72f30dcf.
 # This does not replace frozen captures, atlas replay or Web evidence.
-CURRENT_MAIN_SHA256 = "d28b164a181b99da2321b1c662525a05bed3ddd0639c9949d323aba587ae5a2f"
-ENGINE_TESTED_COMMIT = "7a6fee3b75c27526f3bca1257c48421591d861f9"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49883659254"
+# CURRENT_MAIN_SHA256 = "d28b164a181b99da2321b1c662525a05bed3ddd0639c9949d323aba587ae5a2f"
+# ENGINE_TESTED_COMMIT = "7a6fee3b75c27526f3bca1257c48421591d861f9"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49883659254"
+
+# #669 service scheduling, presentation cadence and deadline normalization.
+# Reviewed all nine engine archives from attempt 1. Synthetic merge and
+# c7ea6c8 share tree 58f7f5de55d2f43da3854ed6a7dbb1127f992335.
+# 164 processes, 50,092,670 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1078/1642, fresh service 223, single guest patience 222.
+# Locally combined engine summary SHA256
+# efbd05acfba24222ea011d0cd0dd2de243878398f93090e6905d413d07697a1c.
+# Engine evidence only. Preflight on this run rejected the previous Main pin.
+CURRENT_MAIN_SHA256 = "e769696f1b981892e0293ce87d7ab35ceb58877accc1c170be7f2afa099ee3f6"
+ENGINE_TESTED_COMMIT = "092e2a9cbc096cbd5d8d73732f8c63583677cf1f"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50181070990"

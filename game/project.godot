@@ -45,5 +45,7 @@ environment/defaults/default_clear_color=Color(0.76, 0.81, 0.68, 1)
 
 [little_leaf]
 
+navigation/precomputed=true
+
 render/traffic_sha256="f4e4752cf01611790add411129848acfe3eab025c25b01b66441cf41b6a9dcaf"
 render/terrain_sha256="6b29268bf3bf074e781a686acf8acc2ead88b637587f0256c9ce156dfb4769ea"

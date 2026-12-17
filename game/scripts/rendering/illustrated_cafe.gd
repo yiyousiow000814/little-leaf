@@ -823,6 +823,8 @@ func _guest_seated_offset(guest:Dictionary,position:Vector2)->Vector2:
 	return (Vector2(table.x+.5,table.z+.5)-anchor).normalized()*.12*weight+_meal_chair_offset(chair)
 
 func _render_position(key:String,position:Vector2) -> Vector2:
+	if is_instance_valid(game) and game.has_method("service_position") and game.service_blend<1.0:
+		position=game.service_position(key,position)
 	if stance_offsets.has(key):return position+stance_offsets[key]
 	if is_instance_valid(game) and key.begins_with("guest_"):
 		for guest in _drawing_guests("key",key):
@@ -1718,7 +1720,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
 			var bubble_symbol="…" if e.type=="guest" and str(d.phase)=="ordering" else ("!" if e.type=="staff" and action=="blocked" else "")
 			# Archived service fixtures keep their original ordering-only display.
-			if e.type=="guest" and game.has_method("_guest_bubble_symbol"):bubble_symbol=game._guest_bubble_symbol(d)
+			if e.type=="guest" and game.has_method("_guest_bubble_symbol"):bubble_symbol=game._guest_bubble_symbol(d,_drawing_guests("table",int(d.table_id)))
 			var symbol_end: int = canvas_stream.cursor + GUEST_SYMBOL_ORDERS
 			if not bool(e.get("reach_overlay",false)) and bubble_symbol!="":
 				var bubble_id=int(e.get("index",d.get("id",1)))

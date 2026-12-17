@@ -39,6 +39,11 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 	if delta <= 0.0 or not is_finite(delta): return
 	var actor: Dictionary = _actors[key]
 	var old_pos: Vector2 = actor.position
+	# The resting pose has no clock or changing foot contacts. A
+	# displacement invalidates it before any part of the next stride.
+	if actor.has("rest_pose"):
+		if world_pos==old_pos:return
+		actor.erase("rest_pose")
 	var travel := world_pos - old_pos
 	var distance := travel.length()
 	if distance > TELEPORT_DISTANCE:
@@ -80,7 +85,9 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 		if actor.has_heading: _settle_feet(actor, delta)
 		actor.was_moving = false
 		if actor.has_heading: _raise_return_feet(actor)
-		if actor.blend < 0.0001: actor.blend = 0.0
+		if actor.blend < 0.0001:
+			actor.blend = 0.0
+			if settled(key):actor.rest_pose=_pose(actor)
 
 func limit_travel(key:Variant,target:Vector2,max_distance:float)->Vector2:
 	# Work stances and route movement share one rendered speed budget. Keep
@@ -91,7 +98,10 @@ func limit_travel(key:Variant,target:Vector2,max_distance:float)->Vector2:
 	return previous.move_toward(target,max_distance)
 
 func sample(key: Variant) -> Dictionary:
-	return _pose(_actors[key] if _actors.has(key) else _new_actor(Vector2.ZERO))
+	var actor:Dictionary=_actors[key] if _actors.has(key) else _new_actor(Vector2.ZERO)
+	# The painter adds contact and appearance fields to its copy.
+	if actor.has("rest_pose"):return actor.rest_pose.duplicate()
+	return _pose(actor)
 
 func settled(key:Variant)->bool:
 	if not _actors.has(key):return false

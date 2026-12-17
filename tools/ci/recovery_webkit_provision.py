@@ -48,6 +48,11 @@ GCC_PACKAGES = frozenset("""
 """.split())
 GCC_PLAN = "de9af174156822eccc3f6c8665d272cee8d25d3c1eb2bb0adc2a18a3f032f47b"
 
+# Job 154759951790: identical 28 GCC package upgrades on amd64, now
+# advertised by both noble-updates and noble-security. Preserve the exact
+# order and transient dependency markers of this second signed transaction.
+GCC_DUAL_POCKET_PLAN = "ba2ab574643dc6f0e791311c2099e520b093de63cbe3490d44c5ec22e92f5272"
+
 
 def captured_gcc_installs(lines):
     rows = []
@@ -56,7 +61,7 @@ def captured_gcc_installs(lines):
         if (len(fields) >= 2 and fields[0] in ("Inst", "Conf")
                 and fields[1].split(":", 1)[0] in GCC_PACKAGES):
             rows.append(row)
-    if hashlib.sha256("\n".join(rows).encode()).hexdigest() != GCC_PLAN:
+    if hashlib.sha256("\n".join(rows).encode()).hexdigest() not in (GCC_PLAN, GCC_DUAL_POCKET_PLAN):
         return set()
     return {row for row in rows if row.startswith("Inst ")}
 

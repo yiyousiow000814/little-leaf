@@ -697,6 +697,7 @@ func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->
 	return float(step.seconds)
 
 func _restore_service_runtime():
+	_reset_service_clock()
 	if _stove_art!=null:_stove_art.clear_releases()
 	# Homes belong to the runtime roster, even when revision and count match.
 	idle_home_revision=-1;idle_home_count=-1
@@ -900,6 +901,59 @@ func set_browser_suspended(value:bool):
 			_switch_music(music_state)
 			music_age=resumed_age
 
+# Service transactions advance at 60 Hz regardless of presentation rate.
+# Input, music and player-facing timers remain on the display clock.
+const SERVICE_STEP := 1.0/60.0
+var _service_remainder := 0.0
+var _smooth_service := false
+var _previous_positions := {}
+var service_blend := 1.0
+
+func _reset_service_clock():
+	_service_remainder=0.0
+	_smooth_service=false
+	service_blend=1.0
+	_previous_positions.clear()
+
+func _step_service(world_delta:float):
+	if model.first_guest_pending and model.operating_open and model._arrival_elapsed+world_delta+.000001>=model.ARRIVAL_INTERVAL:model.first_guest_start=preload("res://scripts/gameplay/cafe_first_guest.gd").offscreen_start(self)
+	model.begin_routing()
+	_tick_live_service(world_delta)
+	_animate_staff(world_delta,true)
+	model.end_routing()
+
+func _advance_service(elapsed:float):
+	# Explicit zero-time refreshes must still synchronize both guest views.
+	if elapsed<=0.0:
+		_step_service(0.0)
+		return
+	_service_remainder+=elapsed
+	# Hysteresis prevents camera-relative jitter around the 60 Hz boundary.
+	if elapsed<SERVICE_STEP*.9:_smooth_service=true
+	elif elapsed>SERVICE_STEP*1.1:_smooth_service=false
+	var interpolate=_smooth_service
+	while _service_remainder+1e-9>=SERVICE_STEP:
+		if interpolate:
+			_previous_positions.clear()
+			for i in staff_states.size():_previous_positions["staff_%s"%i]=staff_states[i].pos
+			for guest in model.customers:_previous_positions["guest_%s"%guest.id]=Vector2(guest.x,guest.z)
+		_step_service(SERVICE_STEP)
+		_service_remainder=maxf(0.0,_service_remainder-SERVICE_STEP)
+		if _service_remainder+1e-9>=SERVICE_STEP:
+			_update_people()
+			_sync_staff_duty()
+		if paused or editing or save_recovery_blocked:
+			_service_remainder=0.0
+			break
+	service_blend=_service_remainder/SERVICE_STEP if interpolate else 1.0
+	_mark_platform_dirty()
+
+func service_position(key:String,current:Vector2)->Vector2:
+	if service_blend>=1.0:return current
+	var previous:Vector2=_previous_positions.get(key,current)
+	# Never interpolate a relocation or a newly seated guest across furniture.
+	return previous.lerp(current,service_blend) if previous.distance_squared_to(current)<.01 else current
+
 func _process(delta):
 	delta=effective_frame_delta(delta)
 	if OS.has_feature("web") and OS.has_feature("crazygames"):
@@ -920,7 +974,7 @@ func _process(delta):
 		return
 	if intro_active and world_delta<=0.0:
 		_music_tick(delta);return
-	if not editing:_sync_staff_duty()
+	if not editing and (paused or save_recovery_blocked or world_delta<=0.0 or _service_remainder+world_delta+1e-9>=SERVICE_STEP):_sync_staff_duty()
 	# The descent reveals live service, but still owns all player interaction.
 	if not intro_active:
 		if interaction!=null: interaction.refresh(get_viewport().get_mouse_position())
@@ -928,15 +982,15 @@ func _process(delta):
 		if compact_ui!=null:compact_ui.update_pointer()
 	if compact_ui!=null:compact_ui.tick_earnings(world_delta)
 	if not editing and not paused and not save_recovery_blocked:
-		if model.first_guest_pending and model.operating_open and model._arrival_elapsed+world_delta+.000001>=model.ARRIVAL_INTERVAL:model.first_guest_start=preload("res://scripts/gameplay/cafe_first_guest.gd").offscreen_start(self)
-		model.begin_routing()
-		_tick_live_service(world_delta)
-		# The preceding live tick ended with guest synchronization. Resolve
-		# cooking/contact before deadlines and before any autosave.
-		_animate_staff(world_delta,true)
-		model.end_routing()
-		# Arrival/payroll/customer/staff timers advance saved state during play.
-		if world_delta>0.0:_mark_platform_dirty()
+		_advance_service(world_delta)
+		# An interval save must see contact and deadline results through the
+		# current frame, even when less than one service tick is outstanding.
+		if not intro_active and not save_writes_suppressed and save_timer+delta>=AutosavePolicy.INTERVAL_SECONDS and _service_remainder>1e-9:
+			_sync_staff_duty()
+			_step_service(_service_remainder)
+			_reset_service_clock()
+	else:
+		_reset_service_clock()
 	visual_timer+=world_delta
 	# First periodic save remains after entry, never during the title/descent.
 	if not intro_active:_tick_autosave(delta)
@@ -1081,6 +1135,8 @@ class StaffSweep:
 
 	var standing_cursor={}
 	var offer_cursor={}
+	var demand={}
+	var payment_head=[]
 	var work_rows={}
 	var claimed:Array
 
@@ -1613,17 +1669,21 @@ func _advance_meal_wait(delta:float):
 	for record in service_guests.values():
 		if _guest_waiting_for_meal(record):
 			record.meal_wait_seconds=minf(1000000000.0,float(record.get("meal_wait_seconds",0.0))+minf(delta,60.0))
+			# Normalize accumulated roundoff so saved and displayed clocks agree
+			# with the exact deadline used to decide whether the guest leaves.
+			if absf(record.meal_wait_seconds-MEAL_DEPARTURE_SECONDS)<1e-9:
+				record.meal_wait_seconds=MEAL_DEPARTURE_SECONDS
 
-func _guest_bubble_symbol(guest:Dictionary)->String:
+func _guest_bubble_symbol(guest:Dictionary,table_guests:Variant=null)->String:
 	var record:Dictionary=service_guests.get(int(guest.id),{})
-	var dirty_cue=model.dirty_table_cue(guest)
+	var dirty_cue=model.dirty_table_cue(guest,table_guests)
 	if not dirty_cue.is_empty():return dirty_cue
 	var waited=float(record.get("meal_wait_seconds",0.0))
 	if bool(guest.get("meal_abandoned",false)):
 		return "meal_abandoned" if Model.angry_departure(guest) and not _layout_guest_held(int(guest.id)) else ""
 	if bool(guest.get("seated",false)) and waited>=MEAL_IMPATIENCE_SECONDS and _guest_waiting_for_meal(record):
 		return "meal_delay_notice"
-	return "…" if str(guest.phase)=="ordering" and not model.waiting_for_table_cleanup(guest) else ""
+	return "…" if str(guest.phase)=="ordering" else ""
 
 func _meal_prepared(record:Dictionary)->bool:
 	var owner=str(record.plate_owner)
@@ -2043,6 +2103,18 @@ func _service_offers()->Dictionary:
 			_queues[kind].resize(length)
 	return _queues
 
+# A queue transition wakes the relevant roles. Build demand once at the
+# start of the sweep, after stale jobs are dropped. Revalidate custody and
+# availability as each worker commits, never across a notification or load.
+func _collect_demand():
+	_sweep.payment_head=model.checkout_queue().slice(0,1)
+	_sweep.demand={
+		"cashier":not _sweep.payment_head.is_empty(),
+		"chef":not _offers.cook.is_empty(),
+		"cleaner":not (_offers.cleanup.is_empty() and floor_tasks.messes.is_empty() and dishwashing.dishes.is_empty()),
+		"waiter":not (_offers.order.is_empty() and _offers.brew.is_empty() and _offers.deliver_meal.is_empty() and _offers.deliver_drink.is_empty() and _offers.cleanup.is_empty())
+	}
+
 func _assign_service_job(staff: Dictionary, index: int):
 	if _layout_staff_held(staff):return
 	if not bool(staff.get("on_duty",true)) or bool(staff.get("duty_pending",false)):return
@@ -2063,7 +2135,7 @@ func _assign_service_job(staff: Dictionary, index: int):
 		if kind=="take_payment":
 			# Only the authoritative FIFO head can pass checkout_ready.
 			# Do not skip a held or unready head to pay a later guest.
-			candidates=model.checkout_queue().slice(0,1)
+			candidates=_sweep.payment_head if _offers!=null else model.checkout_queue().slice(0,1)
 		var serial=_offers!=null and kind not in ["cleanup","take_payment"]
 		var cursor:int=_sweep.offer_cursor.get(kind,0) if serial else 0
 		for ordinal in range(cursor,candidates.size()):
@@ -2118,7 +2190,14 @@ func _assign_service_job(staff: Dictionary, index: int):
 						order_layout=model.order_assignment_layout()
 						order_retried=true
 					_mark_blocked_job(staff,guest,kind,order_layout)
-					if station_checked:station_blocked_known=true
+					if station_checked:
+						station_blocked_known=true
+						# Serial queues contain only unowned jobs in diner order.
+						# Cook/brew use the same station for every candidate in
+						# this sweep. Keep the final diagnostic without rescanning.
+						if serial:
+							staff.blocked_guest_id=int(candidates.back().id)
+							break
 				else:
 					# Preserve the final eligible diner's diagnostic identity.
 					staff.blocked_guest_id=int(guest.id)
@@ -2612,7 +2691,15 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if _offers==null and model.active_routes!=null:
 			for peer in staff_states.size():_index_assignment(peer)
 			_offers=_service_offers()
-		_assign_service_job(staff_states[index],index)
+			_collect_demand()
+		var worker=staff_states[index]
+		if _offers!=null and not _sweep.demand[worker.role]:
+			if not model.layout_held("staff",index) and worker.get("on_duty",true) and not worker.get("duty_pending",false):
+				worker.blocked_reason=""
+				worker.blocked_target_id=-1
+				worker.blocked_guest_id=-1
+			continue
+		_assign_service_job(worker,index)
 		if _offers!=null:
 			_index_assignment(index)
 			_publish_assignment(index)

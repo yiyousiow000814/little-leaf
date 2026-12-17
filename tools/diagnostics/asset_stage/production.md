@@ -476,8 +476,8 @@ presentation tick resolves against the current revision. Shell changes,
 renderer transitions and replacement materials can reinstall the world.
 See costs.md for known limits. The existing original path remains available.
 
-Routing is independently opt-in via little_leaf/navigation/precomputed
-before constructing the model. Omit it to roll back. No route table is saved.
+The project enables indexed routing via little_leaf/navigation/precomputed
+before constructing the model. Set it to false to roll back. No route table is saved.
 The live service and worker sweep share one snapshot. The controller never
 opens that scope in decoration mode. Notifications suspend the snapshot
 around synchronous listeners. A deep equality guard on committed inputs
@@ -485,4 +485,4 @@ handles direct mutations at scope entry. Only changed walkability, walls
 or ownership rebuild the graph. Workfaces refresh separately. Assignment
 and contact arbitration stay live, including shared stations and checkout.
 Legacy searches remain available outside the scope, for dynamic exclusions
-and for the default profile.
+and when the project setting is disabled.

@@ -1802,13 +1802,13 @@ static func is_table_cleanup_debt(guest:Dictionary)->bool:
 # Presentation threshold in seated simulation seconds; independent of food patience.
 const DIRTY_TABLE_DISSATISFIED_SECONDS := 12.0
 
-func dirty_table_cue(guest:Dictionary)->String:
-	if not waiting_for_table_cleanup(guest):return ""
+func dirty_table_cue(guest:Dictionary,rows:Variant=null)->String:
+	if not waiting_for_table_cleanup(guest,rows):return ""
 	return "dirty_table_wait" if float(guest.get("dirty_table_wait_elapsed",0.0))>=DIRTY_TABLE_DISSATISFIED_SECONDS else "dirty_table"
 
-func waiting_for_table_cleanup(guest:Dictionary)->bool:
+func waiting_for_table_cleanup(guest:Dictionary,rows:Variant=null)->bool:
 	if guest.is_empty() or str(guest.phase)!="ordering" or not bool(guest.get("seated",false)):return false
-	for prior in customers:
+	for prior in (customers if rows==null else rows):
 		if int(prior.table_id)==int(guest.table_id) and int(prior.chair_id)==int(guest.chair_id) and is_table_cleanup_debt(prior):return true
 	return false
 
