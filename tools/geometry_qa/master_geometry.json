@@ -88,7 +88,7 @@
       "dock_tiles": 0.37,
       "walk_in_bias_tiles": 0.12,
       "square_tiles": [1,1],
-      "style_shape": {"basic":"eased_square","retro":"square","refined":"chamfered_square","cottage":"square"},
+      "style_shape": {"basic":"round","retro":"round","refined":"octagonal","cottage":"square"},
       "cottage_apron_side_local": 0.9,
       "cottage_legs_abs_local": 0.32,
       "cottage_rail": 36,

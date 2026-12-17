@@ -147,11 +147,6 @@ func _bare_tables(table:Dictionary,front:Vector2):
   check(view.dining_cell(layer)==(bare if basic else null),"Only Basic tables bind the bare oak cell: "+variant)
   for retained in [false,true]:
    check(picker._contains(view,layer,Vector2(0,-27),{},retained),"Visible tabletop lost its pick: "+variant)
-   # Both points are at the actual service plane. The inner point is
-   # outside the removed 25px radius but inside every full-tile tabletop.
-   for sign_x in [-1.0,1.0]:
-    check(picker._contains(view,layer,Vector2(sign_x*28,-27),{},retained),"Square side wrongly misses %s/%d/%s"%(variant,turn,retained))
-    check(not picker._contains(view,layer,Vector2(sign_x*42,-27),{},retained),"Clear pixel beyond square edge %s/%d/%s"%(variant,turn,retained))
    # For turns 1 and 2 the old stem lies on the wood; that wood must still pick.
    if basic or turn in [0,3]:
     check(picker._contains(view,layer,stem,{},retained)==(turn in [1,2]),"Former stem pick disagrees with the bare top: %s/%d"%[variant,turn])
@@ -257,9 +252,9 @@ func _basic_zoom_detail(source_guest:Dictionary):
   var basic:Dictionary=rows[0]
   var clear_stem=Layout.layout(Vector2.DOWN).vase+Vector2(0,-14)
   check(picker._contains(probe,basic,Vector2(0,-27),{},true) and not picker._contains(probe,basic,clear_stem,{},true),"Opaque tabletop still selects; displaced decoration does not select %s"%scale)
-  for x in [-33.0,33.0]:
+  for x in [-24.5,24.5]:
    check(picker._contains(probe,basic,Vector2(x,-27),{},true),"Stable opaque rim just inside the AA edge at %s/%s"%[scale,x])
-  for x in [-42.0,42.0]:
+  for x in [-26.5,26.5]:
    check(not picker._contains(probe,basic,Vector2(x,-27),{},true),"No selection in the clear pixels beyond the AA rim at %s/%s"%[scale,x])
   check(not picker._contains(probe,basic,Vector2.ZERO,{},true),"A soft table shadow is never selectable at %s"%scale)
   var center=probe.iso(table.x+.5,table.z+.5)

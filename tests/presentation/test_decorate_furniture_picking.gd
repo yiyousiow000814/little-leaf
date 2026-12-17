@@ -142,46 +142,6 @@ func exposed_layers():
   check(m.remove_wall_attachment(aperture.id),"remove paired window")
  for cell in [4,5]:check(m.remove_wall("x:%d:%d"%[cell,cell]),"remove paired wall")
 
-func adjacent_squares_and_wall():
- var m=game.model;var view=game.illustration
- # The second set is always anchored beside the real back wall. The first
- # sits to its left or above, perpendicular to the chair direction so the
- # four rotations never need an illegal overlapping seat.
- var anchor=Vector2i(4,1)
- for product in ["table_set","table_set_cottage","table_set_retro","table_set_refined"]:
-  for turn in 4:
-   fixture([])
-   var side=Vector2i.RIGHT if turn%2==0 else Vector2i.DOWN
-   var neighbor=anchor-side
-   var label="%s/%d"%[product,turn]
-   check(m.place(product,neighbor.x,neighbor.y,turn),"First adjacent set "+label)
-   check(m.place(product,anchor.x,anchor.y,turn),"Second adjacent set "+label)
-   if m.item_at(neighbor.x,neighbor.y).is_empty() or m.item_at(anchor.x,anchor.y).is_empty():continue
-   game._rebuild_furniture();game._update_ui()
-   var first=int(m.item_at(neighbor.x,neighbor.y).id)
-   var second=int(m.item_at(anchor.x,anchor.y).id)
-   check(first!=second and m.dining_set_for(second).rot==turn,"Stable second table/turn "+label)
-   var center=Vector2(anchor)+Vector2(.5,.5)
-   # Actual iso projection, rather than replaying fixed coordinates from
-   # a different viewport. .47 is beyond the old half-width, but visibly
-   # inside each approved edge including Refined's inset corners.
-   var seam=center-Vector2(side)*.47
-   await floor_case("Second visible wood at shared edge "+label,view.iso(seam.x,seam.y,27),second,false)
-   game._cancel_selection()
-   var first_side=center-Vector2(side)*.53
-   await floor_case("First visible wood at shared edge "+label,view.iso(first_side.x,first_side.y,27),first,false)
-   game._cancel_selection()
-   # Use a mid-edge crown point outside the old 25×12 ellipse, not a
-   # chamfered tip, plus a separately exposed opaque wall above it.
-   var crown=center-Vector2(.20,.46)
-   await floor_case("Second new corner-facing wood "+label,view.iso(crown.x,crown.y,27),second,false)
-   game._cancel_selection()
-   var before=state()
-   click(view.iso(anchor.x+.5,0.0,62))
-   check(game.selected_id<0 and game.compact_ui._selected_wall_key()=="x:4:0","Exposed back wall beats neither table "+label)
-   check(state()==before,"Wall selection does not mutate dining or economy "+label)
-   game._cancel_selection()
-
 func run():
  root.size=Vector2i(1360,880);game=Fixture.new();root.add_child(game);game.set_process(false);game.paused=true
  await process_frame
@@ -218,7 +178,6 @@ func run():
   # When a second top covers the rear chair's ground anchor it wins.
   check(game.interaction.pick_furniture(foot)==(second if turn in [1,2] else first),"chair foot occlusion "+str(turn))
   check(game.interaction.pick_furniture(game.illustration.iso(member.x+.5,member.z+.5,18))==first,"visible paired seat resolves its table")
- await adjacent_squares_and_wall()
  await layered_selection()
  await exposed_layers()
  # Exercise the real input path without adding a synthetic art asset.
@@ -245,11 +204,11 @@ func run():
  # Keep those samples and a second point in each exposed rear cell.
  await floor_case("01-neighbor-table",point,int(game.model.item_at(5,5).id))
  game._cancel_selection()
- # Preserve inset supports. The same projection now hits the enlarged top
- # above the floor: this is actual new wood, not a grid-cell fallback.
+ # A front post sits on the central ray of the square set. The original
+ # round set has only floor between its legs here. Neither branch is a cell hit.
  var center_post:bool=preload("res://scripts/rendering/table_work_contact.gd").geometry("basic",0).supports.any(func(s):
   return s.has("polygon") and Geometry2D.is_point_in_polygon(Vector2(0,14),s.polygon))
- await floor_case("01-neighbor-exposed",exposed,int(rear.id))
+ await floor_case("01-neighbor-exposed",exposed,int(rear.id) if center_post else -1)
  game._cancel_selection()
  await floor_case("01-neighbor-rear-top",game.illustration.iso(4.5,4.5,27),int(rear.id))
  fixture([["plant",4,4],["table_set",5,5]])
@@ -288,14 +247,13 @@ func run():
  game._cancel_selection()
  point=Vector2(445,124)
  click(point)
- # Historical round-vs-square landmark; the new square must own it.
+ # This original sample is wall on the round top, wood on the square one.
  var local=(point-view.iso(3.5,.5))/((view.iso(0,0)-view.iso(0,0,27)).y/27.0)
  var surface_outline=preload("res://scripts/rendering/table_work_contact.gd").geometry("basic",1).top
- check(Geometry2D.is_point_in_polygon(local,surface_outline),"historical visible square corner is inside the current world tabletop")
- check(game.selected_id==int(table.id) and game.compact_ui._selected_wall_key()=="","covered wall belongs to the tabletop")
- game._cancel_selection()
- click(Vector2(445,122))
- check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","historical wall seam beyond the square is still a wall")
+ if Geometry2D.is_point_in_polygon(local,surface_outline):
+  check(game.selected_id==int(table.id) and game.compact_ui._selected_wall_key()=="","covered wall belongs to the tabletop")
+ else:
+  check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","wall just beyond tabletop")
  game._cancel_selection()
  click(Vector2(464,131))
  check(game.selected_id<0 and game.compact_ui._selected_wall_key()!="","exposed wall beside either top")

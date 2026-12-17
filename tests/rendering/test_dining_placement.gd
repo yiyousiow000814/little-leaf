@@ -1,7 +1,6 @@
 extends SceneTree
 const Layout=preload("res://scripts/gameplay/dining_placement.gd")
 const Pose=preload("res://scripts/rendering/dining_pose.gd")
-const Contact=preload("res://scripts/rendering/table_work_contact.gd")
 var checks=0
 var failures=[]
 func check(ok,label):
@@ -17,11 +16,9 @@ func _initialize():
   var layout=Layout.layout(-forward)
   check(world(layout.plate).dot(-forward)>.13,"Plate is not on diner-facing half")
   check(world(layout.cup).dot(-forward)<world(layout.plate).dot(-forward),"Cup is closer than the food")
-  var turn=[Vector2.DOWN,Vector2.LEFT,Vector2.UP,Vector2.RIGHT].find(-forward)
   for angle in range(360):
    var p=layout.plate+Vector2(cos(deg_to_rad(angle))*14.7,sin(deg_to_rad(angle))*7.1)
-   for style in ["basic","cottage","retro","refined"]:
-    check(Geometry2D.is_point_in_polygon(p,Contact.geometry(style,turn).top),"Plate leaves authored square: "+style)
+   check(pow(p.x/Layout.ROUND_TOP.x,2)+pow((p.y+Layout.TABLE_HEIGHT)/Layout.ROUND_TOP.y,2)<1.02,"Plate leaves round tabletop")
    var w=world(p)
    check(absf(w.x)<.45 and absf(w.y)<.45,"Plate leaves cottage square")
    check(absf(w.x)+absf(w.y)<.72,"Plate leaves refined clipped corner")
@@ -31,9 +28,7 @@ func _initialize():
     var w=world(p)
     check(absf(w.x)<.45 and absf(w.y)<.45,"Tableware foot leaves cottage")
     check(absf(w.x)+absf(w.y)<.72,"Tableware foot leaves refined corner")
-    if anchor==layout.cup:
-     for style in ["basic","cottage","retro","refined"]:
-      check(Geometry2D.is_point_in_polygon(p,Contact.geometry(style,turn).top),"Cup leaves authored square: "+style)
+    check(pow(p.x/Layout.ROUND_TOP.x,2)+pow((p.y+Layout.TABLE_HEIGHT)/Layout.ROUND_TOP.y,2)<1.0,"Tableware foot leaves round tabletop")
   var scale=1.0-.12-Layout.CHAIR_PULL
   var ground=Vector2((forward.x-forward.y)*39,(forward.x+forward.y)*19.5)*scale
   var body=Vector2(2,-5.5)

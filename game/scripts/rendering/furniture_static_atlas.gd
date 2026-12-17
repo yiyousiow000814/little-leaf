@@ -16,15 +16,13 @@ const PART_BOUNDS := {
 	"beverage_accessories":Rect2(-27,-51,54,47), "sink":Rect2(-43,-60,86,82),
 	"bookshelf":Rect2(-26,-80,52,96), "bench_seat":Rect2(-28,-35,56,50),
 	"bench_back":Rect2(-28,-51,56,51), "divider":Rect2(-23,-69,46,82),
-	"rug":Rect2(-30,-17,60,34), "table_body":Rect2(-43,-51,86,66),
+	"rug":Rect2(-30,-17,60,34), "table_body":Rect2(-33,-51,66,66),
 	"chair_seat":Rect2(-21,-32,42,43), "chair_back":Rect2(-19,-46,38,42),
 	"plant":Rect2(-24,-75,48,85), "lamp":Rect2(-22,-87,44,98)
 }
 const SINGLE_VARIANT_PARTS := ["table_body","plant","lamp"]
 const BAKE_SCALE := 4
 const PACK_WIDTH := 1280
-# Reject the previous same-width round-table PNG at startup, before sampling any cell.
-const SQUARE_LAYOUT_GUARD_ROWS := 4
 # Accepted pre-stove-repack bake calibration (aabda3ae). These are raster
 # coordinates, not a second painter or a copy of the reference PNG. Packing
 # may move cells; native AA must still see the original protected anchors.
@@ -65,7 +63,7 @@ var _started_us := 0
 
 func _init():
 	var layout := _pack_layout(PART_BOUNDS)
-	size=layout.size+Vector2i(0,SQUARE_LAYOUT_GUARD_ROWS)
+	size=layout.size
 	regions=layout.regions
 	stats.merge({"parts":regions.size(),"bake_scale":BAKE_SCALE,"width":size.x,"height":size.y,"retained_rgba_bytes_estimate":size.x*size.y*4,"packing_utilization":float(layout.packed_area)/(size.x*size.y)},true)
 
@@ -145,12 +143,11 @@ func _build(tree: SceneTree):
 	if reference.size!=REFERENCE_BAKE_SIZE:
 		_fail("Reference furniture bake calibration changed")
 		return
-	var current_parts := CABINET_PARTS+["table_body"]
 	var protected_parts: Array = []
 	for part in PARTS:
-		if part not in STOVE_PARTS and part not in current_parts:protected_parts.append(part)
-	# Read back and repair each pass before moving pixels. Protected reference
-	# cells keep their original raster positions, even if the final shelf changes.
+		if part not in STOVE_PARTS and part not in CABINET_PARTS:protected_parts.append(part)
+	# Read back and repair each pass before moving pixels. Neither destination
+	# packing nor the changed cabinet geometry can rerasterize protected cells.
 	var reference_image: Image=await _readback(tree,painter_script,reference.size,reference.regions,REFERENCE_BAKE_BOUNDS,protected_parts)
 	if reference_image==null:return
 	# Keep the accepted stove's raster anchors from before the cabinet repack.
@@ -159,20 +156,20 @@ func _build(tree: SceneTree):
 	var stove_layout := _pack_layout(stove_bounds)
 	var stove_image: Image=await _readback(tree,painter_script,stove_layout.size,stove_layout.regions,stove_bounds,STOVE_PARTS)
 	if stove_image==null:return
-	var current_image: Image=await _readback(tree,painter_script,size,regions,PART_BOUNDS,current_parts)
-	if current_image==null:return
+	var cabinet_image: Image=await _readback(tree,painter_script,size,regions,PART_BOUNDS,CABINET_PARTS)
+	if cabinet_image==null:return
 	var image := Image.create(size.x,size.y,false,Image.FORMAT_RGBA8)
 	for part in PARTS:
 		for rotation in rotations_for(part):
 			var part_key: String=key(part,rotation)
 			var destination := Rect2i(regions[part_key])
-			var source := destination if part in current_parts else Rect2i(stove_layout.regions[part_key] if part in STOVE_PARTS else reference.regions[part_key])
+			var source := destination if part in CABINET_PARTS else Rect2i(stove_layout.regions[part_key] if part in STOVE_PARTS else reference.regions[part_key])
 			if source.size!=destination.size:
 				_fail("Protected furniture crop size changed: "+part_key)
 				return
 			# Copy straight RGBA8, including transparent RGB, without blending,
 			# resampling or another alpha-edge repair at the destination slot.
-			image.blit_rect(current_image if part in current_parts else (stove_image if part in STOVE_PARTS else reference_image),source,destination.position)
+			image.blit_rect(cabinet_image if part in CABINET_PARTS else (stove_image if part in STOVE_PARTS else reference_image),source,destination.position)
 	if use_mipmaps_for_qa:
 		stats["retained_rgba_bytes_estimate"]=int(size.x*size.y*4*4.0/3.0)
 		stats["conversion"]="GPU straight-alpha; native alpha-edge repair; QA mipmapped RGBA8"

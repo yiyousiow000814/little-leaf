@@ -244,3 +244,51 @@ jobs:
           path: ${{ runner.temp }}/calibration/
           if-no-files-found: warn
           retention-days: 14
+
+  native-square-procedural-preview:
+    name: PR 633 square PROCEDURAL PREVIEW ONLY (not bake or merge)
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'synchronize' &&
+      github.event.pull_request.number == 633 &&
+      github.event.pull_request.draft == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'art/011-empty-dining-0257e518' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.before == '4b8c1d7e550e8ddaf63112496f78cc12d047029f' &&
+      github.event.after == github.event.pull_request.head.sha &&
+      github.run_attempt == 1
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: Verify exact Draft update and keep all ordinary tests on the round tree
+        run: /usr/bin/python3 -B tools/diagnostics/square_procedural_preview.py --source-check-only
+      - name: Install previously qualified signed X11 dependencies and pinned Godot
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/square-engine"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil x11-utils xdotool
+          for tool in Xvfb xvfb-run xauth xwininfo xdotool; do command -v "$tool" >/dev/null; done
+          /usr/bin/python3 -B -c 'from PIL import Image; assert Image.new("RGB", (1, 1)).size == (1, 1)'
+      - name: Compare procedural geometry at native 1x with actual mouse input
+        run: |
+          set -euo pipefail
+          env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY \
+            xvfb-run -a -s '-screen 0 2048x1200x24 -nolisten tcp' \
+            /usr/bin/python3 -B tools/diagnostics/square_procedural_preview.py \
+            --godot "$RUNNER_TEMP/square-engine/godot" --output "$RUNNER_TEMP/square-proof"
+      - name: Preserve only verified public-game preview pixels and measurements
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: square-procedural-preview-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/square-proof/
+          if-no-files-found: error
+          retention-days: 7
