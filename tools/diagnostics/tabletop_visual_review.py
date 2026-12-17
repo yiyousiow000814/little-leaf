@@ -76,7 +76,9 @@ def verify(folder: Path, source: str, tree: str, video: Path | None, strip: Path
     doc = json.loads((folder / "witness.json").read_bytes())
     assert doc["source_claim"] == source and doc["tree_claim"] == tree
     assert doc["mode"] in ("strip", "close", "service") and doc["lane"] in ("baseline", "candidate")
-    assert doc["engine"].startswith("4.6.3.stable.official.7d41c59c4"), doc["engine"]
+    # Engine.get_version_info().string is different from the --version banner.
+    # The executable SHA check in native_evidence separately binds the build.
+    assert doc["engine"] == "4.6.3-stable (official)", doc["engine"]
     assert doc["display"] == "X11" and doc["save_writes_suppressed"] and not doc["failures"], doc["failures"]
     by_file = {row["file"]: row for row in doc["captures"]}
     assert len(by_file) == len(doc["captures"]), "duplicate capture"
@@ -169,6 +171,7 @@ def verify(folder: Path, source: str, tree: str, video: Path | None, strip: Path
 STOCK = ("afe06530434da8593965f92be1a191b6f703d687", "dd1acd1d274f3bdb40f346e10a3209d8718d68e1")
 REVIEWED = ("a729781b74d1e6c634007714272ae5113ae898f5", "41303c835414bd26300e9cc1cb6a8cf8f1e8870d")
 ENGINE_SHA = "f64d4ed19fc9df9440321653fcc80df8c6e365ba7b6de0a29e2cfa9fa71bfeb3"
+INITIAL_WITNESS = ("ef382b3a142d319891b15f14eae83ce55b01bcd1", "8f39eea75aff3314299f271b3d8f9c73c7a28e93")
 CAPTURE = "tests/diagnostics/capture_bare_tabletop.gd"
 WORKFLOW = ".github/workflows/geometry-qa.yml"
 WITNESS_PATHS = {CAPTURE, "tools/diagnostics/tabletop_visual_review.py"}
@@ -214,7 +217,15 @@ def bind(root: Path):
     assert parents == [STOCK[0], event_head], (parents, STOCK[0], event_head)
     head_header = git(root, "cat-file", "-p", event_head).split(b"\n\n", 1)[0]
     head_parents = [line.removeprefix(b"parent ").decode() for line in head_header.splitlines() if line.startswith(b"parent ")]
-    assert head_parents == [REVIEWED[0]], "expected one test-only commit directly on the exact receipt head"
+    assert head_parents == [INITIAL_WITNESS[0]], "expected the one verifier correction directly on the initial witness"
+    first = git(root, "cat-file", "-p", INITIAL_WITNESS[0]).split(b"\n\n", 1)[0]
+    first_parents = [line.removeprefix(b"parent ").decode() for line in first.splitlines() if line.startswith(b"parent ")]
+    assert first_parents == [REVIEWED[0]], "initial witness must descend directly from the exact receipt head"
+    assert git(root, "rev-parse", INITIAL_WITNESS[0] + "^{tree}").decode().strip() == INITIAL_WITNESS[1]
+    initial_leaves = leaves(root, INITIAL_WITNESS[0])
+    correction_leaves = leaves(root, event_head)
+    assert set(initial_leaves) == set(correction_leaves)
+    assert {key for key in correction_leaves if initial_leaves[key] != correction_leaves[key]} == {WORKFLOW, "tools/diagnostics/tabletop_visual_review.py"}, "correction must not modify any game or capture input"
     info = {}
     for lane, expected in (("baseline", STOCK), ("candidate", REVIEWED)):
         actual = tuple(git(root, "rev-parse", expected[0], expected[0] + "^{tree}").decode().splitlines())
@@ -223,6 +234,7 @@ def bind(root: Path):
     assert not git(root, "status", "--porcelain", "--untracked-files=normal"), "dirty witness checkout"
     merged = leaves(root)
     require_witness_only(info["candidate"], merged)
+    assert correction_leaves == merged, "unexpected discrepancy between corrected PR head and actual synthetic tree"
     original_workflow = git(root, "show", f"{REVIEWED[0]}:{WORKFLOW}")
     witness_workflow = git(root, "show", f"HEAD:{WORKFLOW}")
     suffix = witness_workflow.removeprefix(original_workflow)
@@ -230,7 +242,8 @@ def bind(root: Path):
     assert not any(line.startswith(b"  ") and not line.startswith(b"    ") for line in suffix.splitlines()[2:]), "existing Geometry jobs must remain untouched"
     report = {
         "synthetic_pr": synthetic, "synthetic_tree": git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
-        "actual_parents": parents, "test_only_head_parents": head_parents, "baseline": STOCK, "candidate": REVIEWED,
+        "actual_parents": parents, "test_only_head_parents": head_parents, "initial_witness": INITIAL_WITNESS,
+        "initial_witness_parents": first_parents, "baseline": STOCK, "candidate": REVIEWED,
         "exact_test_only_paths": {path: merged[path][1] for path in sorted(WITNESS_PATHS | {WORKFLOW})},
         "authority": "X11 only; not a canonical atlas replay, browser run, or low-end GPU benchmark",
     }
