@@ -98,6 +98,11 @@ func run_store_case(name:String,kind:String):
  if resumed.ok:
   check(not resumed.service.has("layout_hold") and resumed.data.version==17,name+" original work resumes while Storage contract stays explicit")
   check_clock_identity(before,{"customers":resumed.customers,"service":resumed.service},name+" free restored")
+  for index in before.service.staff.size():
+   var owner=before.service.staff[index]
+   if owner.station_id!=target.id:continue
+   var active=resumed.service.staff[index]
+   check(active.destination==owner.destination and active.index==owner.index and active.path==owner.path,name+" exact host restore keeps the valid route")
   publish_for_test(loaded,resumed)
   check(loaded.coins==wallet and loaded._next_item_id==next_id and loaded.storage.items.is_empty(),name+" full store/reload/unpack conserves inventory and coins")
   check(loaded.save("user://stored-resumed-"+name+".json"),name+" resumed stock persists")
