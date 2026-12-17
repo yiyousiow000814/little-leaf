@@ -2983,7 +2983,7 @@ func _install_world():
 		var row={"depth":ground.x+ground.y,"type":"scenery_tree","entry":{"id":str(ground)},"tree_id":tree.id,"position":ground,"scale":tree.scale,"variant":tree.variant}
 		if tree.occlusion=="street":street_rows.append(row)
 		else:world_rows.append(row)
-	world_rows.append({"depth":26.0,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.5,11.5),"scale":.78,"variant":"oak"})
+	world_rows.append({"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95),"scale":.78,"variant":"oak"})
 	world_rows.append_array(_wall_manifest_entries)
 	for entry in game.model.items:
 		if entry.kind=="rug":continue

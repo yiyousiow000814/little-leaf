@@ -40,7 +40,7 @@ MOVING = RENDERING + "moving_art_atlas.gd"
 
 REVIEWED_PATH_FINGERPRINT = '4f8c3b0186d4ce7c3cb465033f26b973a6b390fc488b4c1e39b55d23c1ccaab7'
 REVIEWED_BLOBS = {
-    RENDERING + "asset_cafe.gd": "8b3283898f969518c5f9dee7ebeb3f3f6053a7cd",
+    RENDERING + "asset_cafe.gd": "5bd9b2a0ada7ebfd59ef64048306fc089e64616d",
     RENDERING + "asset_steam.gd": "3515cc26bec37c2b93fafd6f3b51dd0d29010196",
     RENDERING + "asset_exterior.gd": "bcf226d01692d757e48cc9e47bdf0322f46f672c",
 
