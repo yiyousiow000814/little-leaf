@@ -256,7 +256,7 @@ jobs:
       github.event.pull_request.base.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'art/011-empty-dining-0257e518' &&
       github.event.pull_request.base.ref == 'main' &&
-      github.event.before == '4b8c1d7e550e8ddaf63112496f78cc12d047029f' &&
+      github.event.before == '5fd3b7908fed788d3f35b7052f477bde3e356eb3' &&
       github.event.after == github.event.pull_request.head.sha &&
       github.run_attempt == 1
     permissions:
@@ -267,7 +267,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 5
+          fetch-depth: 6
       - name: Verify exact Draft update and keep all ordinary tests on the round tree
         run: /usr/bin/python3 -B tools/diagnostics/square_procedural_preview.py --source-check-only
       - name: Install previously qualified signed X11 dependencies and pinned Godot

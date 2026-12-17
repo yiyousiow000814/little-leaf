@@ -16,13 +16,15 @@ from pathlib import Path
 REPO = "yiyousiow000814/little-leaf"
 MAIN = "afe06530434da8593965f92be1a191b6f703d687"
 PRECEDING = "4b8c1d7e550e8ddaf63112496f78cc12d047029f"
+EVENT_BEFORE = "5fd3b7908fed788d3f35b7052f477bde3e356eb3"
+REVIEWED_SQUARE = "c408ef8ff0a92673cff73b7f29f6977e16a0deff"
 REF = "art/011-empty-dining-0257e518"
 BASE = "90281947ea45cf269b5d3c25c56a4f1b27b36852"
 BASE_TREE = "04ebf43c08c2e8693bdcff6f887c2e80c2060998"
 SQUARE_TREE = "022352193e8f27e4c40f7d4669010f80154e3a63"
 WORKFLOW = ".github/workflows/geometry-qa.yml"
 WORKFLOW_BARE_SHA = "831a9a94435c0465fcf8db18e7612c455b4d545649be0103e86fc514b2912623"
-WORKFLOW_JOB_SHA = "b9c89c9bff6db62ffaf45a0c193db22474bdf4e698b686e32f044781e8a63005"
+WORKFLOW_JOB_SHA = "e460a8f2805f73a437e43925c01aea7a6d347d69ad0da9f035a483ebcfa2bff5"
 DRIVER = "tools/diagnostics/square_procedural_preview.py"
 CAPTURE = "tests/diagnostics/capture_square_procedural_preview.gd"
 CAPTURE_SHA = "f6dfe8c983fad7c6320bfd6d6b46c2fcbf173286ffa0aa447440717a41802f03"
@@ -67,6 +69,32 @@ def oid(kind, payload):
 
 
 
+def tree_hash(leaves):
+    """Recompute the Git tree object ID from a recursive ls-tree leaf map."""
+    root = {}
+    for path, (mode, blob) in leaves.items():
+        *parents, name = path.split("/")
+        node = root
+        for part in parents:
+            node = node.setdefault(part, {})
+            assert isinstance(node, dict)
+        assert name not in node
+        node[name] = (mode, blob)
+
+    def emit(node):
+        def key(pair):
+            name, value = pair
+            return name.encode("utf-8") + (b"/" if isinstance(value, dict) else b"")
+        body = bytearray()
+        for name, value in sorted(node.items(), key=key):
+            mode, hex_oid = ("40000", emit(value)) if isinstance(value, dict) else value
+            body.extend(mode.encode("ascii") + b" " + name.encode("utf-8") + b"\0")
+            body.extend(bytes.fromhex(hex_oid))
+        return oid("tree", bytes(body))
+
+    return emit(root)
+
+
 def bind(repo):
     assert os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_EVENT_NAME"] == "pull_request"
     assert os.environ["GITHUB_RUN_ATTEMPT"] == "1" and os.environ["GITHUB_REF"] == "refs/pull/633/merge"
@@ -76,7 +104,7 @@ def bind(repo):
     expected_synthetic = os.environ["GITHUB_SHA"]
     assert all(re.fullmatch("[0-9a-f]{40}", p) for p in (head, expected_synthetic))
     assert event["action"] == "synchronize" and event["number"] == pr["number"] == 633
-    assert event["before"] == PRECEDING and event["after"] == head
+    assert event["before"] == EVENT_BEFORE and event["after"] == head
     assert pr["draft"] is True and pr["state"] == "open" and pr.get("auto_merge") is None
     assert pr["head"]["ref"] == REF and pr["base"]["ref"] == "main"
     assert pr["head"]["repo"]["full_name"] == pr["base"]["repo"]["full_name"] == event["repository"]["full_name"] == REPO
@@ -89,9 +117,9 @@ def bind(repo):
     # Direct parent contracts identify the true synthetic checkout, not stale PR metadata.
     assert helper.git(repo, "rev-parse", "HEAD").decode().strip() == expected_synthetic
     assert helper.raw_parents(repo, "HEAD") == [MAIN, head]
-    parent = helper.raw_parents(repo, head)
-    assert len(parent) == 1
-    square_commit = parent[0]
+    assert helper.raw_parents(repo, head) == [EVENT_BEFORE]
+    assert helper.raw_parents(repo, EVENT_BEFORE) == [REVIEWED_SQUARE]
+    square_commit = REVIEWED_SQUARE
     assert helper.raw_parents(repo, square_commit) == [PRECEDING]
     assert helper.raw_parents(repo, PRECEDING) == [BASE]
     assert not helper.git(repo, "status", "--porcelain", "--untracked-files=all")
@@ -123,7 +151,7 @@ def bind(repo):
     assert sha(capture) == CAPTURE_SHA and oid("blob", capture) == event_tree[CAPTURE][1]
     local_driver = (repo / DRIVER).read_bytes()
     assert oid("blob", local_driver) == event_tree[DRIVER][1]
-    report = dict(draft=True, previous_draft=PRECEDING, event_head=head, actual_synthetic=expected_synthetic,
+    report = dict(draft=True, previous_draft=EVENT_BEFORE, event_head=head, actual_synthetic=expected_synthetic,
                   main=MAIN, round_source=BASE, round_tree=BASE_TREE, square_source=square_commit,
                   square_tree=SQUARE_TREE, runtime_project_inputs=NATIVE_INPUTS, normal_pr_source="round_control_only",
                   canonical_qualification=False, source_assets_changed=False)
