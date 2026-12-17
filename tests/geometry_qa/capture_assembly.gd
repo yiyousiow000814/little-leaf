@@ -63,6 +63,14 @@ class DiningPlaneProbe extends "res://scripts/rendering/illustrated_cafe.gd":
 			coords.append([vertex.x, vertex.y])
 		dining_corners.append(coords)
 
+	# The Basic rim uses the same retained fill/outline commands as Play.
+	# This observer gets its independent top contour via poly(), not via GPU draws.
+	func _retained_fill(_p: PackedVector2Array, _tint: Color):
+		pass
+
+	func art_polyline(_p: PackedVector2Array, _tint: Color, _width: float):
+		pass
+
 	func outlined_ellipse(center: Vector2, radii: Vector2, _color, _edge, _width=1.0):
 		dining_tops.append([center.x, center.y, radii.x, radii.y])
 

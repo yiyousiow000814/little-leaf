@@ -22,7 +22,10 @@ static func geometry(style:String,rotation:int)->Dictionary:
    var q=point if style=="cottage" else point*1.16
    supports.append({"point":Dining.plane(q.rotated(rotation*PI*.5))+Vector2(0,Dining.TABLE_HEIGHT-1),"radius":1.9 if style=="cottage" else 2.0})
  else:
-  for i in 64:top.append(Vector2(cos(i*TAU/64),sin(i*TAU/64))*Dining.ROUND_TOP+Vector2(0,-Dining.TABLE_HEIGHT))
+  if style=="basic":
+   top=Contour.rounded(Dining.basic_surface(),Dining.BASIC_SQUARE_EASE)
+  else:
+   for q in Dining.SQUARE_TOP:top.append(Dining.plane(q.rotated(rotation*PI*.5)))
   if style=="retro":
    var disk=PackedVector2Array()
    for i in 64:disk.append(Vector2(cos(i*TAU/64)*15,sin(i*TAU/64)*6.5-1))

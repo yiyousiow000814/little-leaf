@@ -64,10 +64,11 @@ func _retro_table():
  a.outlined_ellipse(p+Vector2(0,-Placement.table_height(2.7)),Vector2(14.5,6.1),"c9d4c8","768d84",.8)
  edge(p+Vector2(0,-Placement.table_height(3)),p+Vector2(0,-Placement.table_height(29)),"829c92",6.0)
  edge(p+Vector2(-1,-Placement.table_height(4)),p+Vector2(-1,-Placement.table_height(29)),"e0e4d1",2.0)
- a.ellipse(p+Vector2(0,-Placement.table_height(29)),Placement.ROUND_TOP,"718f84")
- a.outlined_ellipse(p+Vector2(0,-Placement.table_height(33)),Placement.ROUND_TOP,"8ebdab","5f897b",1.1)
- a.ellipse(p+Vector2(0,-Placement.table_height(33.7)),Vector2(22.3,9.7),"add0b6")
- # Gentle curved laminate motif, without baked light/glow or a shadow layer.
+ slab(Placement.SQUARE_TOP,33,3,"8ebdab","718f84","5f897b",true)
+ var inset=[]
+ for q in Placement.SQUARE_TOP:inset.append(point(q.x*.86,q.y*.86,33.3))
+ face(inset,"add0b6",1.2)
+ # The existing laminate accents stay on the mint surface.
  edge(point(-.27,.04,34),point(.09,.30,34),"8db9a1",.85)
  edge(point(-.30,-.04,34),point(-.05,.20,34),"c0dac1",.8)
 func _refined_table():

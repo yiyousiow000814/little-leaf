@@ -283,13 +283,16 @@ class ProductionInventoryTests(unittest.TestCase):
         old = inventory.WATER_CABINET_ORIGINAL_BLOBS
         bare = inventory.WATER_CABINET_BLOBS
         sharp = inventory.WATER_CABINET_SHARP_TABLE_BLOBS
+        square = inventory.WATER_CABINET_SQUARE_TABLE_BLOBS
         accepted = {
             (old[view], old[renderer]): old,
             (bare[view], bare[renderer]): bare,
             (sharp[view], sharp[renderer]): sharp,
+            (square[view], square[renderer]): square,
         }
-        self.assertEqual(len(accepted), 3)
-        for view_blob in {old[view], bare[view], "0" * 40}:
+        self.assertEqual(len(accepted), 4)
+        self.assertEqual({key for key in square if square[key] != sharp[key]}, {view})
+        for view_blob in {old[view], bare[view], square[view], "0" * 40}:
             for renderer_blob in {old[renderer], bare[renderer], sharp[renderer], "0" * 40}:
                 with self.subTest(view=view_blob, renderer=renderer_blob):
                     observed = bare | {view: view_blob, renderer: renderer_blob}
@@ -299,7 +302,7 @@ class ProductionInventoryTests(unittest.TestCase):
                             inventory._select_water_cabinet_cohort(observed)
                     else:
                         self.assertIs(inventory._select_water_cabinet_cohort(observed), candidate)
-        for current in (old, bare, sharp):
+        for current in (old, bare, sharp, square):
             for path in current.keys() - {view, renderer}:
                 with self.subTest(unpaired=path):
                     with self.assertRaisesRegex(ValueError, "producer cohort"):

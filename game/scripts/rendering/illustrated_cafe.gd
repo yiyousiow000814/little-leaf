@@ -2045,15 +2045,43 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 			line(p+Vector2(-25,-53),p+Vector2(0,-40),"b3c09d",2)
 		_: pass
 
+func _square_oak_slab(high:Array,ease:float,thickness:float):
+	var outline=SharedWorkStance.TableContact.Contour.rounded(high,ease)
+	var inset=[]
+	var center=(high[0]+high[2])*.5
+	var face_scale=1.0-.92/center.distance_to(high[1])
+	for point in high:inset.append(center.lerp(point,face_scale))
+	var inside=SharedWorkStance.TableContact.Contour.rounded(inset,ease*.84)
+	for idx in [9,14]:
+		var stop=15 if idx==9 else 21
+		var side=[]
+		for j in range(idx,stop):side.append(outline[j])
+		for j in range(stop-1,idx-1,-1):side.append(outline[j]+Vector2(0,thickness))
+		_retained_fill(PackedVector2Array(side),col("ae8351" if idx==9 else "c4975e"))
+	var underside=PackedVector2Array()
+	for k in [9,20]:line(outline[k],outline[k]+Vector2(0,thickness),"ad8253",.53)
+	for i in range(9,21):underside.append(outline[i]+Vector2(0,thickness))
+	art_polyline(underside,col("ad8253"),.33)
+	poly(Array(outline),"c4975e")
+	# Four edges of exactly the same inset, indexed by their world normals:
+	# upper right (-Z), lower right (+X), lower left (+Z), upper left (-X).
+	var rim=["d7af76","cea672","e6c28b","efd099"]
+	for span in 4:
+		var idx=2+6*span
+		var bevel=[]
+		for i in range(idx,idx+7):bevel.append(outline[i%24])
+		for i in range(idx+6,idx-1,-1):bevel.append(inside[i%24])
+		_retained_fill(PackedVector2Array(bevel),col(rim[span]))
+	_retained_fill(inside,col("dfbc85"))
+
+
 func _table_body(p:Vector2):
 	if furniture_art.try_draw_static(self,"table_body",p,0):return
 	ellipse(p+Vector2(1,1),Vector2(25,10),Color(.45,.39,.23,.09))
 	for d in DiningPlacement.BASIC_LEGS:
 		line(p+d,p+d+Vector2(0,-DiningPlacement.table_height(30)),"947340",3)
 		line(p+d+Vector2(1,-1),p+d+Vector2(1,-DiningPlacement.table_height(29)),"b3915b",1)
-	ellipse(p+Vector2(0,-DiningPlacement.table_height(29)),DiningPlacement.ROUND_TOP,"b38c55")
-	outlined_ellipse(p+Vector2(0,-DiningPlacement.table_height(33)),DiningPlacement.ROUND_TOP,"d1ad74","bb9966",1.0)
-	ellipse(p+Vector2(0,-DiningPlacement.table_height(34)),Vector2(22,9.5),"dbb984")
+	_square_oak_slab(DiningPlacement.basic_surface(p),DiningPlacement.BASIC_SQUARE_EASE,2.25)
 
 func _lamp(p:Vector2):
 	if furniture_art.try_draw_static(self,"lamp",p,0):return
