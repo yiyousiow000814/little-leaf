@@ -1,0 +1,69 @@
+name: Focused #651 Web evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions: {}
+jobs:
+  focused:
+    if: ${{ github.repository == 'yiyousiow000814/little-leaf' && github.event.pull_request.number == 651 && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    env:
+      FOCUSED_INPUT: ${{ runner.temp }}/focused-651-input
+      FOCUSED_OUTPUT: ${{ runner.temp }}/focused-651-evidence
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify the exact production tree excluding only this proof wrapper
+        timeout-minutes: 1
+        run: |
+          node tests/presentation/focused_tutorial_651_browser.js --verify-checkout
+          node tests/presentation/focused_tutorial_651_browser.js --self-test
+      - name: Restore only the approved frozen ordinary run artifacts
+        timeout-minutes: 3
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: 17075963711,17077180815,17075849383,17076112974
+          path: ${{ env.FOCUSED_INPUT }}
+          merge-multiple: false
+          github-token: ${{ github.token }}
+          repository: yiyousiow000814/little-leaf
+          run-id: 49967185131
+          digest-mismatch: error
+      - name: Restore pinned ordinary Chromium and OCR tools
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/focused-651-provision"
+          npm install --prefix "$RUNNER_TEMP/focused-651-driver" --ignore-scripts --no-audit --no-fund playwright@1.63.0
+          python3 tools/ci/play_provision.py candidate "$RUNNER_TEMP/focused-651-provision/package-transaction.json" "$FOCUSED_INPUT/little-leaf-pinned-chromium-5a0b6eae79673e9a98249d58188e0d72cb8b1e06-1"
+          python3 tools/ci/install_tools.py chrome --output "$RUNNER_TEMP/focused-651-chrome"
+      - name: Verify the pinned headed Chrome sandbox
+        timeout-minutes: 1
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/focused-651-driver/node_modules/playwright
+        run: |
+          set -euo pipefail
+          sudo dpkg -i "$CHROME_DEB"
+          python3 -c 'from tools.ci.install_tools import verify_chrome_version; verify_chrome_version()'
+          bash tools/ci/verify_locked_chromium.sh "$RUNNER_TEMP/focused-651-provision"
+      - name: Verify explicit Skip through Cancel and the same-context reopen
+        timeout-minutes: 3
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/focused-651-driver/node_modules/playwright
+        run: xvfb-run -a node tests/presentation/focused_tutorial_651_browser.js "$FOCUSED_INPUT" "$FOCUSED_OUTPUT"
+      - name: Retain only screenshots and the reduced focused receipt
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: focused-tutorial-651-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.FOCUSED_OUTPUT }}/*.png
+            ${{ env.FOCUSED_OUTPUT }}/receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
