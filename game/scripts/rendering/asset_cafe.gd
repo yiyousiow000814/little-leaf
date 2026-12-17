@@ -2179,6 +2179,9 @@ func _ready():
 		if not part is String or not frame_library.from_static(furniture_art.static_atlas,part):
 			frame_library = null
 			return
+	# The static atlas already owns the undecorated Basic table body and pick mask.
+	if not frame_library.cells.has("table_body/0"):
+		frame_library.from_static(furniture_art.static_atlas,"table_body")
 	ground_art = PaletteFloor.new()
 	_prepare_kitchen()
 	if frame_library.cells.has("rig/shadow"):
@@ -2461,8 +2464,10 @@ func dining_cell(entity: Dictionary):
 	if entry.kind == "chair":turn = entity.rot if rear else _chair_rotation(entry)
 	var variant := _drawing_furniture_variant(entry)
 	var style := _dining_style(entry.id,variant)
-	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
-	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
+	if entry.kind == "table":
+		# Never fall through to the old decorated traffic table.
+		return frame_library.cells.get("table_body/0") if style == "basic" else null
+	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,Vector2.ZERO])
 	if cell != null or entry.kind != "chair" or style != "basic":return cell
 	return frame_library.cells.get(furniture_art.static_atlas.key("chair_back" if rear else "chair_seat",turn))
 

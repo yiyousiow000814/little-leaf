@@ -20,8 +20,20 @@ class LookupModel extends RefCounted:
  var customers=[];var items=[];var dining_sets
 class LookupGame extends Node:
  var model=LookupModel.new()
+const Sets=preload("res://scripts/gameplay/cafe_dining_sets.gd")
+const TablePick=preload("res://scripts/gameplay/dining_hit.gd")
+const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
+const Loader=preload("res://scripts/rendering/cafe_prebaked_atlas.gd")
+class WaterProbe extends "res://scripts/rendering/asset_plain_water.gd":
+ func glass(artist,at:Vector2,shadow:bool)->void:artist.dishes.append(["water",at,shadow])
+class TableService extends Node:
+ var model
+ var service_guests={}
 class DiningProbe extends "res://scripts/rendering/illustrated_cafe.gd":
  var last={}
+ var dishes=[]
+ func _plate(at:Vector2,_remaining=1.0,dirty=false):dishes.append(["plate",at,dirty])
+ func _cup(at:Vector2,_filled=true,_shadow=true):dishes.append(["cup",at])
  func _chair(_p:Vector2,r:int,back_only:bool,style:String="basic"):last={"part":"chair","rotation":r,"back":back_only,"style":style}
  func item(kind:String,_p:Vector2,rot:int,_id:int,variant:String=""):last={"part":kind,"rotation":rot,"variant":variant}
 var game
@@ -99,10 +111,58 @@ func _appearance_lookups():
  a._begin_drawing_lookups();check(a._drawing_furniture_variant(chair)=="cottage_single","Next frame picks up authoritative group change")
  a._finish_drawing_lookups();a.game.free();a.free()
  print("DINING_APPEARANCE_COUNTS ",JSON.stringify(samples))
+func _bare_tables(table:Dictionary,front:Vector2):
+ var view=game.illustration
+ var atlas=view.furniture_art.static_atlas
+ var turn=Sets.DIRECTIONS.find(Vector2i(front))
+ var picker=TablePick.new()
+ if view.frame_library==null:
+  check(false,"The loaded furniture atlas must provide table frames")
+  return
+ view._sync_frame_inventory()
+ var bare=view.frame_library.cells.get(atlas.key("table_body",turn))
+ check(bare!=null and bare.texture==atlas.texture and bare.alpha==atlas.hit_alpha_for(atlas.texture) and bare.region==atlas.regions["table_body/0"] and bare.bounds==atlas.bounds("table_body"),"Basic table paint and picks share the stock bare cell")
+ var stem=Layout.layout(front).vase+Vector2(0,-14)
+ for variant in Sets.VARIANTS:
+  var entry=table.merged({"rot":turn,"dining_variant":variant},true)
+  var layer={"type":"item","entry":entry}
+  var basic=Sets.style_for_variant(variant)=="basic"
+  check(view.dining_cell(layer)==(bare if basic else null),"Only Basic tables bind the bare oak cell: "+variant)
+  for retained in [false,true]:
+   check(picker._contains(view,layer,Vector2(0,-27),{},retained),"Visible tabletop lost its pick: "+variant)
+   # For turns 1 and 2 the old stem lies on the wood; that wood must still pick.
+   if basic or turn in [0,3]:
+    check(picker._contains(view,layer,stem,{},retained)==(turn in [1,2]),"Former stem pick disagrees with the bare top: %s/%d"%[variant,turn])
+ if picker._source!=null:picker._source.free()
+func _service_draw(guest,table_id:int,layout:Dictionary):
+ var probe=DiningProbe.new();probe.game=TableService.new();probe.game.model=game.model
+ var before=snapshot()
+ var occupied=game.model.navigation_cells().duplicate()
+ var access=game.model.layout_access_issues().duplicate(true)
+ var owners={"plate_owner":"kitchen","drink_owner":"staff"}
+ probe.game.service_guests[int(guest.id)]=owners
+ probe._meal(table_id)
+ check(probe.dishes.is_empty(),"Empty tables do not draw undelivered tableware")
+ owners.plate_owner="table";probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false]],"Only the delivered plate appears")
+ owners.drink_owner="table";probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false],["cup",layout.cup]],"Only one plate and one cup occupy the served table")
+ owners.merge({"guest":guest,"token":1,"drink_station_id":-1,"drink_staff_index":-1,"drink_target_id":table_id,"drink_ready":true,"drink_done":true,"dishes_collected":false})
+ probe.plain_water=WaterProbe.new()
+ probe.plain_water.restore_glasses(probe.game.service_guests,{"plain_water_glasses":["%d:1:%d"%[int(guest.id),table_id]]})
+ probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false],["water",layout.cup,true]],"Restored plain water replaces the generic cup exactly once")
+ owners.plate_owner="cleared";owners.dishes_collected=true;probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes.is_empty(),"Collection clears both pieces")
+ check(game.model.navigation_cells()==occupied and game.model.layout_access_issues()==access,"Presentation must preserve occupancy and route issues")
+ check(snapshot()==before,"Presentation must not mutate game authority")
+ probe.game.free();probe.free()
 func _initialize():run.call_deferred()
 func run():
  _appearance_lookups()
  _allowed_dining_layout()
+ var atlas=Furniture.static_atlas
+ check(Loader.try_load(atlas,"furniture",atlas.size),"Load production table alpha before headless startup")
  game=TestMain.new();root.add_child(game);game.set_process(false);await process_frame;game.illustration.set_process(false)
  game.model.operating_open=true;game.model._spawn_customer();game.model.operating_open=false
  check(not game.model.customers.is_empty(),"Synthetic guest exists")
@@ -135,6 +195,8 @@ func run():
    if p.phase>=.20 and p.phase<Pose.PICKUP:check(p.plate_reach_error<.001 and p.tip.distance_to(p.plate_contact)<.001,"Live tuck misses first pickup")
    prior_chair=offset
   check(a._meal_chair_offset(chair).is_equal_approx(forward*Layout.CHAIR_PULL),"Chair never reaches meal tuck")
+  _bare_tables(table,-forward)
+  _service_draw(guest,int(table.id),Layout.layout(-forward))
   var anchors=[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))]
   # Pause midway through an offset, then resume out without changing model data.
   a.meal_chair_offsets[int(chair.id)]=forward*.11;a.stance_offsets[key]=forward*.23;game.paused=true

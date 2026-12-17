@@ -1981,11 +1981,6 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 	match kind:
 		"table":
 			if not dining_art.table(self,p,rot,_dining_style(id,variant)):_table_body(p)
-			var vase=p+_table_vase_point(id)
-			ellipse(vase,Vector2(3,1.5),"b37e4a")
-			poly([vase+Vector2(-3,-8),vase+Vector2(3,-8),vase+Vector2(2,0),vase+Vector2(-2,0)],"e6dcb8")
-			line(vase+Vector2(0,-7),vase+Vector2(0,-16),"6f9455",1.5)
-			ellipse(vase+Vector2(2,-13),Vector2(3,1.7),"85a161")
 		"chair":
 			if rot in [1,2]: _chair(p,rot,true,_dining_style(id,variant))
 			_chair(p,rot,false,_dining_style(id,variant))
