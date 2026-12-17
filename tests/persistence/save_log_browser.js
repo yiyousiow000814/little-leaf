@@ -209,6 +209,9 @@ async function main() {
     await keyFrame('Shift+Tab', 'landscape-return-to-copy');
     check(await page.evaluate(() => navigator.clipboard.readText()) === copied, 'landscape focus changes leave the clipboard intact');
     check(!external.length && !errors.length, 'mixed input added no external requests or script errors');
+    // Exercise the two Water save variants in the same published export, in separate profiles.
+    const {runWaterReload} = require('./plain_water_reload_browser');
+    report.water_reload = await runWaterReload({browser, origin, vault, layout, output, manifest, sourceCommit});
     report.passed = true;
   } catch (error) {
     report.passed = false; report.error = error.stack; process.exitCode = 1;
