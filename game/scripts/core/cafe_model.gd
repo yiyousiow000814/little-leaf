@@ -815,7 +815,15 @@ func _copy_decoration_state(source:Dictionary):
 	_motion_preview_cache.clear();_mobility_validated.clear();_visible_land_bounds_dirty=true
 func cancel_decoration_session()->bool:
 	if not decoration_session_active:return false
+	# Explicit Skip is not an edit to the café. Roll back guide progress,
+	# but do not reopen a guide the player just dismissed.
+	var tutorial_skipped = tutorial_state.get("status") == "skipped"
 	_copy_decoration_state(_decoration_baseline)
+	# A completed guide is already dismissed; keep the Help Replay action.
+	if tutorial_skipped and tutorial_state.get("status")!="completed":
+		if tutorial_state.is_empty():
+			tutorial_state=preload("res://scripts/gameplay/cafe_tutorial_state.gd").begin(served)
+		tutorial_state.status="skipped"
 	finish_decoration_session()
 	return true
 func record_decoration_credit(amount:int):
