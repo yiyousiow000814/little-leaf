@@ -59,6 +59,8 @@ class ProductionInventoryTests(unittest.TestCase):
                     if inventory.WATER_CABINET_PROVIDER in paths:
                         sources.update(inventory.WATER_CABINET_BLOBS)
                         sources.update(inventory.WATER_CABINET_PACKS)
+                        if inventory._extension_sources(self.root) is inventory.WATER_DAYBOOK_BLOBS:
+                            sources.update(inventory.DAYBOOK_BANKS)
                     if inventory.CUE_PRESENTER in paths:
                         sources.update(inventory.cue_sources(self.root))
                     _copy_sources(self.root, root, sources)
@@ -190,7 +192,10 @@ class ProductionInventoryTests(unittest.TestCase):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
             if view == inventory.WATER_CABINET_BLOBS[inventory.VIEW]:
-                cohort, revision = inventory.WATER_CABINET_BLOBS, inventory.WATER_CABINET_REVISION
+                preset = inventory._blob_id((self.root / inventory.WATER_CABINET_PRESET).read_bytes())
+                cohort = (inventory.WATER_DAYBOOK_BLOBS if preset == inventory.WATER_DAYBOOK_BLOBS[
+                    inventory.WATER_CABINET_PRESET] else inventory.WATER_CABINET_BLOBS)
+                revision = inventory.WATER_CABINET_REVISION
             elif view == inventory.PLANE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.PLANE_BLOBS, inventory.PICK_REVISION
             elif view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
@@ -231,8 +236,10 @@ class ProductionInventoryTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             sources = set(cohort)
-            if cohort is inventory.WATER_CABINET_BLOBS:
+            if cohort is inventory.WATER_CABINET_BLOBS or cohort is inventory.WATER_DAYBOOK_BLOBS:
                 sources.update(inventory.WATER_CABINET_PACKS)
+            if cohort is inventory.WATER_DAYBOOK_BLOBS:
+                sources.update(inventory.DAYBOOK_BANKS)
             _copy_sources(self.root, root, sources)
             self.assertEqual(inventory._extension_sources(root), cohort)
             for path in cohort:
@@ -323,6 +330,40 @@ class ProductionInventoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "producer cohort"):
             asset_sources.resource(candidate, assets[0])
         replacements.clear()
+        if inventory._extension_sources(checkout) is inventory.WATER_DAYBOOK_BLOBS:
+            banks = inventory.DAYBOOK_BANKS
+            self.assertEqual(len(banks), 6)
+            for bank in banks:
+                record = asset_sources.resource(candidate, bank)
+                self.assertEqual(record["usage"], "packaged only")
+                self.assertEqual(record["sha256"], banks[bank][1])
+                raw = (checkout / bank).read_bytes()
+                for invalid in (None, bytes([raw[0] ^ 1]) + raw[1:]):
+                    with self.subTest(bank=bank, removed=invalid is None):
+                        replacements[bank] = invalid
+                        self.assertFalse(inventory._extension_sources(candidate))
+                        for key in (assets[0], next(path for path in banks if path != bank)):
+                            with self.assertRaises((OSError, ValueError)):
+                                asset_sources.resource(candidate, key)
+                        replacements.clear()
+
+            # Reconstruct the *exact* former export by undoing only both additions.
+            suffix = b"," + b",".join(path.removeprefix("game/").encode() for path in banks)
+            self.assertEqual(preimage.count(suffix), 2)
+            replacements[preset] = preimage.replace(suffix, b"", 1)
+            self.assertFalse(inventory._extension_sources(candidate))
+            prior = preimage.replace(suffix, b"")
+            self.assertEqual(inventory._blob_id(prior), inventory.WATER_CABINET_BLOBS[preset])
+            replacements[preset] = prior
+            self.assertFalse(inventory._extension_sources(candidate), "banks with the old preset")
+            replacements.update(dict.fromkeys(banks))
+            self.assertIs(inventory._extension_sources(candidate), inventory.WATER_CABINET_BLOBS)
+            self.assertEqual(inventory.water_cabinet_resources(candidate), facts)
+            with self.assertRaises(ValueError):
+                asset_sources.resource(candidate, next(iter(banks)))
+            replacements[preset] = preimage
+            self.assertFalse(inventory._extension_sources(candidate), "new preset without its banks")
+            replacements.clear()
         provider = inventory.WATER_CABINET_PROVIDER
         replacements[provider] = (checkout / provider).read_bytes() + b"# mixed provider"
         self.assertFalse(inventory._extension_sources(candidate))

@@ -138,9 +138,30 @@ WATER_CABINET_PACKS = {
         3, 465740, "42234ca08f028435c704c64c74f3af993580ab0bab5e2d87d5b971a6fbefe987", "PACK_T3", "T3_DIGEST"),
 }
 
+# The exact Daybook v07 export-only cohort from 7e0f43aac2f3f36556c848963bb474eb2df8835b.
+# It adds no runtime painter. Require all six banks together or none on the
+# historical Water-only preset; never accept a wildcard or a partial set.
+WATER_DAYBOOK_BLOBS = WATER_CABINET_BLOBS | {
+    WATER_CABINET_PRESET: "05655af2096fc13891b7afc2e9ddf1fa4c9ff155",
+}
+DAYBOOK_BANKS = {
+    "game/assets/furniture/daybook.frames": (
+        364884, "963b32b05bb483c93eb71ccb4303c11b1ab99f64ede43ae5eb972122d01ec34d"),
+    "game/assets/effects/daybook/daybook-entry-t0.frames": (
+        1813628, "c4ead5ff85d14fc9dfb482fd7aae578af8ee090f523305e0736fbb24f120079d"),
+    "game/assets/effects/daybook/daybook-entry-t1.frames": (
+        1901048, "6d51b36d07e0f02c91408df7c0385b5d6efc84bda37d18418c278bdfc12fdddf"),
+    "game/assets/effects/daybook/daybook-entry-t2.frames": (
+        1963436, "63054599ba9d429dff7f38834e5dfd14037ed0fad77c152df23dbbaf8bdd61a5"),
+    "game/assets/effects/daybook/daybook-entry-t3.frames": (
+        1812236, "5b72d1084a1c2ee65a795a6684e1f2425a66a496f27fcb61c7e8c70d160200f4"),
+    "game/assets/effects/daybook/daybook-exchange.frames": (
+        656184, "74f3d7baa70c821bbac5c2986b8609d049cebee745e5c5476901f6ae19aaef75"),
+}
+
 
 def _water_cabinet_selected(root):
-    return any((root / path).is_file() for path in (WATER_CABINET_PROVIDER, *WATER_CABINET_PACKS))
+    return any((root / path).is_file() for path in (WATER_CABINET_PROVIDER, *WATER_CABINET_PACKS, *DAYBOOK_BANKS))
 
 
 def _water_cabinet_pack(root, path, binding, preset):
@@ -157,9 +178,23 @@ def _water_cabinet_pack(root, path, binding, preset):
             "facing": facing, "sha256": expected, "coordinate_space": "furniture local"}
 
 
-def water_cabinet_resources(root):
-    """All four records or an explicit error: no mixed/partial pack."""
-    for path, expected in WATER_CABINET_BLOBS.items():
+def _cabinet_cohort(root):
+    preset_id = _blob_id((root / WATER_CABINET_PRESET).read_bytes())
+    if preset_id == WATER_DAYBOOK_BLOBS[WATER_CABINET_PRESET]:
+        for path, (size, digest) in DAYBOOK_BANKS.items():
+            raw = (root / path).read_bytes()
+            if len(raw) != size or sha256(raw).hexdigest() != digest:
+                raise ValueError(f"{path}: changed Daybook export bank")
+        return WATER_DAYBOOK_BLOBS
+    if preset_id != WATER_CABINET_BLOBS[WATER_CABINET_PRESET] or any(
+            (root / path).is_file() for path in DAYBOOK_BANKS):
+        raise ValueError(f"{WATER_CABINET_PRESET}: cabinet producer cohort does not match the review")
+    return WATER_CABINET_BLOBS
+
+
+def _cabinet_review(root):
+    cohort = _cabinet_cohort(root)
+    for path, expected in cohort.items():
         if _blob_id((root / path).read_bytes()) != expected:
             raise ValueError(f"{path}: cabinet producer cohort does not match the review")
     binding = (root / WATER_CABINET_PROVIDER).read_text(encoding="utf-8")
@@ -169,7 +204,21 @@ def water_cabinet_resources(root):
             or 'for pair in [[PACK,DIGEST],[PACK_T0,T0_DIGEST],[T2_PACK,T2_DIGEST],[PACK_T3,T3_DIGEST]]' not in binding
             or 'FileAccess.get_sha256(pair[0])!=pair[1]' not in binding):
         raise ValueError("four banks do not share the verified cabinet provider")
-    return {path: _water_cabinet_pack(root, path, binding, preset) for path in WATER_CABINET_PACKS}
+    return cohort, {path: _water_cabinet_pack(root, path, binding, preset) for path in WATER_CABINET_PACKS}
+
+
+def water_cabinet_resources(root):
+    """All four active records or an explicit error: no mixed/partial pack."""
+    return _cabinet_review(root)[1]
+
+
+def daybook_resource(root, path):
+    """Inert export evidence only: no active cabinet, actor or animation claim."""
+    if path not in DAYBOOK_BANKS or _cabinet_review(root)[0] is not WATER_DAYBOOK_BLOBS:
+        raise ValueError("unreviewed Daybook export bank")
+    return {"binding": WATER_CABINET_PRESET, "sha256": DAYBOOK_BANKS[path][1],
+            "usage": "packaged only", "reviewed_revision": "7e0f43aac2f3f36556c848963bb474eb2df8835b"}
+
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
@@ -193,10 +242,9 @@ def _extension_sources(root):
         # Once any sibling is observed, diagnose the exact Water cohort.
         # Do not permit fallback into a legacy source cohort for mixed files.
         try:
-            water_cabinet_resources(root)
+            return _cabinet_review(root)[0]
         except (OSError, ValueError):
             return {}
-        return WATER_CABINET_BLOBS
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
@@ -370,7 +418,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     extended = _extension_sources(root)
     reviewed = REVIEWED_BLOBS | extended
     cue_blobs = cue_sources(root)
-    water = extended is WATER_CABINET_BLOBS
+    water = extended is WATER_CABINET_BLOBS or extended is WATER_DAYBOOK_BLOBS
     cues = any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     prefiltered = cue_blobs is CUE_PREFILTERED_COHORT
@@ -439,6 +487,9 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             tracked_paths.discard(DINING_HIT)
         if water:
             bound = {WATER_CABINET_PROVIDER, WATER_CABINET_PROVIDER + ".uid", *WATER_CABINET_PACKS}
+            if extended is WATER_DAYBOOK_BLOBS:
+                bound.update(DAYBOOK_BANKS)
+                bound.add(WATER_CABINET_PRESET)
             for path in sorted(bound - tracked_paths):
                 issues.append(f"{path}: reviewed cabinet dependency is not tracked")
             tracked_paths.discard(WATER_CABINET_PROVIDER)
