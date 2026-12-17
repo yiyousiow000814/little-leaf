@@ -923,10 +923,12 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 	var start := Time.get_ticks_usec() if deferred else 0
 	if deferred and directional_character is AtlasPose:
 		_atlas_owner = native_draw_target
-		_atlas_prefix = []
+		_atlas_used = 0
+		_atlas_prefix = _atlas_owner.get_meta(&"atlas_prefix")[1] if _atlas_owner.has_meta(&"atlas_prefix") else []
 	var result := super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
 	if _atlas_owner != null:
 		_atlas_owner.draw_set_transform_matrix(Transform2D.IDENTITY)
+		_atlas_prefix.resize(_atlas_used)
 		_atlas_owner.set_meta(&"atlas_prefix",[_atlas_owner.draw_count,_atlas_prefix])
 		_atlas_owner = null
 		_atlas_prefix = []
@@ -2536,15 +2538,30 @@ func _rig_cell(id: String):
 # intervenes, all remaining layers must follow it in the usual slots.
 var _atlas_owner: Node2D
 var _atlas_prefix := []
+var _atlas_used := 0
+# Shared immutable atlas names, independent of the live texture resource.
+var _head_keys := {}
+var _body_keys := {}
 
 func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D):
-	var args := [cell.texture,rect,uv,tint,false,true]
 	if _atlas_owner != null and native_draw_target == _atlas_owner and native_draw_target.shape_cursor == 0:
 		_atlas_owner.draw_set_transform_matrix(xf)
 		_atlas_owner.draw_texture_rect_region(cell.texture,rect,uv,tint,false,true)
-		_atlas_prefix.append([xf,args])
+		# Picking needs only the most recent commands of this actor.
+		# Reuse its slots while leaving the CanvasItem painter order intact.
+		if _atlas_used==_atlas_prefix.size():
+			_atlas_prefix.append([xf,[cell.texture,rect,uv,tint,false,true]])
+		else:
+			var command:Array=_atlas_prefix[_atlas_used]
+			command[0]=xf
+			var args:Array=command[1]
+			args[0]=cell.texture
+			args[1]=rect
+			args[2]=uv
+			args[3]=tint
+		_atlas_used+=1
 	else:
-		native_draw_target.submit_shape(&"draw_texture_rect_region",args,xf)
+		native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,rect,uv,tint,false,true],xf)
 
 func _rig_stamp(id: String, point: Vector2, angle := 0.0) -> bool:
 	var cell = _rig_cell(id)
@@ -2556,10 +2573,12 @@ func _rig_stamp(id: String, point: Vector2, angle := 0.0) -> bool:
 func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked:bool,view:int=-1):
 	if directional_character is AtlasPose:
 		if view in [0,3]:
-			var head := ["head",species,away,blink,chef_hat,DirectionalCharacter.FUR[species]]
-			# The original back view exits before the eye and brow pass.
-			if blocked and not away:head.append(true)
-			if _rig_stamp(str(head),p):return
+			var variant_key:int=species*16+int(away)*8+int(blink)*4+int(chef_hat)*2+int(blocked and not away)
+			if not _head_keys.has(variant_key):
+				var head := ["head",species,away,blink,chef_hat,DirectionalCharacter.FUR[species]]
+				if blocked and not away:head.append(true)
+				_head_keys[variant_key]=str(head)
+			if _rig_stamp(_head_keys[variant_key],p):return
 		else:_count_legacy("head/view/"+str(view)+"/blocked/"+str(blocked))
 	super._draw_head(p,species,away,blink,chef_hat,blocked,view)
 
@@ -2573,8 +2592,11 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 	func retain_body_part(part:String,species:int,cloth:String,staff:bool)->bool:
 		# Front customers have no apron or tail pass.
 		if part == "apparel" and not staff and not back:return true
-		var key := str(["body",species,back,cloth]) if part=="torso" else str(["wear",species,back,staff])
-		if not profile and a._rig_stamp(key,origin):return true
+		var variant_key := ["body",species,back,cloth] if part=="torso" else ["wear",species,back,staff]
+		if not a._body_keys.has(variant_key):
+			if a._body_keys.size()>=256:a._body_keys.clear()
+			a._body_keys[variant_key]=str(variant_key)
+		if not profile and a._rig_stamp(a._body_keys[variant_key],origin):return true
 		return super.retain_body_part(part,species,cloth,staff)
 
 	func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):

@@ -481,6 +481,39 @@ func menu_service(hz:int,interrupt:bool)->Array:
  check(game.model.served==1 and game.model.total_earned==game.model.MEAL_PAYMENT,"recipe pair pays the approved amount exactly once")
  await release_game(game)
  return trace
+func check_service_cadence():
+ var game=GuestSyncMain.new()
+ root.add_child(game)
+ game.set_process(false)
+ game.illustration.set_process(false)
+ game.cafe_intro.finish()
+ game.paused=false
+ for hz in [30,60,120,144]:
+  game._reset_service_clock()
+  game.staff_sync_deltas.clear()
+  for frame in hz:game._process(1.0/hz)
+  check(game.staff_sync_deltas.size()==60,"one second at %d Hz runs 60 service ticks"%hz)
+  check(game.staff_sync_deltas.all(func(count):return count==0),"staff consumes synchronized guests at %d Hz"%hz)
+ game.staff_sync_deltas.clear()
+ game._process(1.0/120)
+ game.paused=true
+ game._process(1.0)
+ game.paused=false
+ game._process(1.0/120)
+ check(game.staff_sync_deltas.is_empty(),"pause clears fractional time without catch-up")
+ game._process(1.0/120)
+ check(game.staff_sync_deltas.size()==1,"two half frames resume one service step")
+ var motion=game.illustration.motion
+ var key="test_stationary"
+ motion.update(key,Vector2.ONE,1.0/60)
+ motion.update(key,Vector2.ONE,1.0/60)
+ var sample=motion.sample(key)
+ sample["reach_overlay"]=true
+ check(not motion.sample(key).has("reach_overlay"),"painter additions never escape a sample")
+ motion.update(key,Vector2(1.02,1),1.0/60)
+ check(motion.sample(key).speed>0.0,"resting pose invalidated by movement")
+ await release_game(game)
+
 func run():
  root.size=Vector2i(1360,880)
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"isolated generated profile")
@@ -517,6 +550,7 @@ func run():
  check(control==interrupted,"60 Hz presentation and controller reopens retain every service tick")
  await completion_clock()
  await check_live_guest_sync_handoff()
+ await check_service_cadence()
  await pickup_reload(false)
  await pickup_reload(true)
  await pickup_reload(false,true)
