@@ -2435,7 +2435,7 @@ func _try_frame_item(entity:Dictionary)->bool:
 		if cell == null:return false
 		if entity.has("binding"):_present_layer(entity.binding,cell,_art_transform)
 		else:_present_layer(["dining",entry.id,entity.type],cell,_art_transform)
-		if entry.kind == "table" and not game.editing and not live_world:_meal(entry.id)
+		if entry.kind == "table" and not game.editing and not live_world and not _installing_table:_meal(entry.id)
 		return true
 	var row = frame_inventory.get(entry.id)
 	if entry.get("preview",false):return false
@@ -2873,6 +2873,7 @@ void fragment(){
 const WORLD_BASE := 1048576
 const BAND := 1048576
 var live_world := false
+var _installing_table := false
 var layout_model
 var layout_revision := -1
 var fixed_nodes := {}
@@ -3023,7 +3024,11 @@ func _install_row(row:Dictionary):
 	var binds=frame_binds
 	if row.type=="item" and row.entry.kind in ["register","sink","stove","beverage","counter"]:
 		_install_station(row)
-	else:_paint_rows([row],true,world_queries,[0])
+	else:
+		# Live tableware belongs to the transient meal pass, not fixed furniture.
+		_installing_table=row.type=="item" and row.entry.get("kind")=="table"
+		_paint_rows([row],not _installing_table,world_queries,[0])
+		_installing_table=false
 	fixed_binds+=frame_binds-binds
 	_pin_nodes(0,0,owners)
 

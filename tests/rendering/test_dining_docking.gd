@@ -24,11 +24,21 @@ const Sets=preload("res://scripts/gameplay/cafe_dining_sets.gd")
 const TablePick=preload("res://scripts/gameplay/dining_hit.gd")
 const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
 const Loader=preload("res://scripts/rendering/cafe_prebaked_atlas.gd")
+const WaterArt=preload("res://scripts/rendering/asset_plain_water.gd")
 class WaterProbe extends "res://scripts/rendering/asset_plain_water.gd":
  func glass(artist,at:Vector2,shadow:bool)->void:artist.dishes.append(["water",at,shadow])
 class TableService extends Node:
  var model
  var service_guests={}
+ var editing=false
+ var wall_detail=false
+class LiveTableProbe extends "res://scripts/rendering/asset_cafe.gd":
+ var meal_draws=0
+ func _ready():pass
+ func _draw() -> void:pass
+ func _meal(table_id:int):
+  meal_draws+=1
+  super._meal(table_id)
 class DiningProbe extends "res://scripts/rendering/illustrated_cafe.gd":
  var last={}
  var dishes=[]
@@ -134,6 +144,54 @@ func _bare_tables(table:Dictionary,front:Vector2):
    if basic or turn in [0,3]:
     check(picker._contains(view,layer,stem,{},retained)==(turn in [1,2]),"Former stem pick disagrees with the bare top: %s/%d"%[variant,turn])
  if picker._source!=null:picker._source.free()
+func _live_meals_are_not_static(guest:Dictionary,table:Dictionary):
+ var table_id=int(table.id)
+ for variant in ["oak_single","cottage_single","retro_single","refined_single"]:
+  var owner=TableService.new();owner.model=game.model
+  var record={"guest":guest,"token":1,"plate_owner":"table","drink_owner":"table","drink_station_id":-1,
+   "drink_staff_index":-1,"drink_target_id":table_id,"drink_ready":true,"drink_done":true,"dishes_collected":false}
+  owner.service_guests[int(guest.id)]=record
+  var probe=LiveTableProbe.new();probe.game=owner
+  root.add_child(probe);probe.set_process(false)
+  probe.frame_library=game.illustration.frame_library
+  probe.persistent=true;probe.use_native_object_nodes=true
+  # A full reinstall can briefly clear the live flag. Basic still has a packed cell.
+  probe.live_world=variant!="oak_single"
+  if variant=="retro_single":
+   probe.plain_water=WaterArt.install()
+   check(probe.plain_water!=null,"Read the current signed glass for the live table test")
+   if probe.plain_water!=null:
+    probe.plain_water.restore_glasses(owner.service_guests,{"plain_water_glasses":["%d:1:%d"%[int(guest.id),table_id]]})
+    check(probe.plain_water.serves(probe,record),"The live table owns the restored signed glass lease")
+  var row={"type":"item","entry":table.merged({"dining_variant":variant},true),"order":128}
+  probe.canvas_stream.begin(probe,true)
+  probe._install_row(row)
+  check(probe.meal_draws==0 and probe.native_world_shapes.is_empty(),"Static table install must not submit the current meal: "+variant)
+  var bodies=probe.static_owners.get(table_id,[])
+  check(probe.fixed_nodes.size()==1 and bodies.size()==1,"The table body is the only fixed owner: "+variant)
+  # Submit the same transient slot as _present_live, then let its real sweep
+  # retire those shapes on the next frame after collection.
+  probe.live_world=true
+  probe.canvas_stream.cursor=row.order+1
+  probe.art_transform(probe.iso(table.x+.5,table.z+.5),0,Vector2.ONE*probe.ui_scale*probe.zoom)
+  probe._meal(table_id)
+  var dishes=probe._next_shapes.duplicate()
+  check(probe.meal_draws==1 and not dishes.is_empty(),"The live pass submits the meal and cup once: "+variant)
+  check(dishes.all(func(shape):return not probe.fixed_nodes.has(shape) and shape.visible),"Live dish and water shapes are transient: "+variant)
+  probe._finish_native_objects();probe.canvas_stream.finish()
+  probe.canvas_stream.begin(probe,true)
+  record.plate_owner="cleared";record.drink_owner="cleared";record.dishes_collected=true
+  probe._meal(table_id)
+  probe._finish_native_objects();probe.canvas_stream.finish()
+  check(dishes.all(func(shape):return not shape.visible),"Collected props leave the live canvas, not the table body: "+variant)
+  check(not bodies.is_empty() and bodies[0].visible,"Collection cannot hide the fixed table body: "+variant)
+  probe.live_world=false
+  probe.canvas_stream.begin(probe,true)
+  record.plate_owner="table";record.drink_owner="table";record.dishes_collected=false
+  probe._paint_rows([row],true,null,[0])
+  check(probe.meal_draws==3 and not probe._next_shapes.is_empty(),"Ordinary inline play still draws one meal: "+variant)
+  probe._finish_native_objects();probe.canvas_stream.finish()
+  probe.free();owner.free()
 func _service_draw(guest,table_id:int,layout:Dictionary):
  var probe=DiningProbe.new();probe.game=TableService.new();probe.game.model=game.model
  var before=snapshot()
@@ -196,6 +254,7 @@ func run():
    prior_chair=offset
   check(a._meal_chair_offset(chair).is_equal_approx(forward*Layout.CHAIR_PULL),"Chair never reaches meal tuck")
   _bare_tables(table,-forward)
+  if forward==Vector2.RIGHT:_live_meals_are_not_static(guest,table)
   _service_draw(guest,int(table.id),Layout.layout(-forward))
   var anchors=[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))]
   # Pause midway through an offset, then resume out without changing model data.
