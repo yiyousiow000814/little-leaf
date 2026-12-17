@@ -2422,6 +2422,7 @@ func _try_frame_item(entity:Dictionary)->bool:
 			_present_layer(["register",entry.id],cell,_art_transform)
 			return true
 	if entry.kind in ["table","chair"] and not entry.get("preview",false):
+		if entry.kind=="table" and _stroke_raster_scale>float(furniture_art.static_atlas.BAKE_SCALE):return false
 		var cell
 		if entity.has("binding"):
 			var variant := _drawing_furniture_variant(entry)
@@ -2457,6 +2458,13 @@ func _try_frame_item(entity:Dictionary)->bool:
 		_present_layer(["item",entry.id,layer.slot],layer.cell,_art_transform)
 	return true
 
+func _table_inspection_scale()->bool:
+	# Match the picker/painter's effective window-space scale, not a raw camera setting.
+	var detail:=1.55 if is_instance_valid(game) and game.wall_detail else 1.0
+	var outer:=get_global_transform_with_canvas() if is_inside_tree() else transform
+	var basis:=outer.scaled_local(Vector2.ONE*ui_scale*zoom*detail)
+	return art_stroke_scale(basis)>float(furniture_art.static_atlas.BAKE_SCALE)
+
 func dining_cell(entity: Dictionary):
 	var entry: Dictionary = entity.entry
 	var rear: bool = entity.type == "chair_back"
@@ -2466,7 +2474,7 @@ func dining_cell(entity: Dictionary):
 	var style := _dining_style(entry.id,variant)
 	if entry.kind == "table":
 		# Never fall through to the old decorated traffic table.
-		return frame_library.cells.get("table_body/0") if style == "basic" else null
+		return frame_library.cells.get("table_body/0") if style=="basic" and not _table_inspection_scale() else null
 	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,Vector2.ZERO])
 	if cell != null or entry.kind != "chair" or style != "basic":return cell
 	return frame_library.cells.get(furniture_art.static_atlas.key("chair_back" if rear else "chair_seat",turn))
@@ -2874,6 +2882,7 @@ const WORLD_BASE := 1048576
 const BAND := 1048576
 var live_world := false
 var _installing_table := false
+var _basic_table_vectors := false
 var layout_model
 var layout_revision := -1
 var fixed_nodes := {}
@@ -3096,6 +3105,26 @@ func _apply_changes():
 				return
 	changed_items.clear()
 
+func _sync_basic_table_detail():
+	# Live mode already guarantees an identity outer transform and no wall-detail multiplier.
+	var vector_detail:bool=ui_scale*zoom>float(furniture_art.static_atlas.BAKE_SCALE)
+	if vector_detail==_basic_table_vectors:return
+	_basic_table_vectors=vector_detail
+	if not live_world:return
+	# No table iteration during steady zoom. Only replace Basic body owners on a tier crossing.
+	for id in furniture_rows:
+		var row:Dictionary=furniture_rows[id][0]
+		if row.type!="item" or row.entry.kind!="table" or _dining_style(int(id),_drawing_furniture_variant(row.entry))!="basic":continue
+		var owners:Array=static_owners.get(id,[])
+		if owners.size()==1 and bool(owners[0].get_meta(&"frame_sprite",false))!=vector_detail:continue
+		for node in owners:
+			node.hide()
+			fixed_nodes.erase(node)
+		static_owners.erase(id)
+		# Keep its existing depth slot. The stock vector body is one retained node;
+		# the separate transient meal pass still owns row.order + 1.
+		_install_row(row)
+
 func _move_world():
 	var camera:=_world_camera()
 	var changed:=fixed_camera!=camera
@@ -3223,6 +3252,7 @@ func _present_live()->void:
 	_sync_frame_inventory(live_world)
 	_begin_drawing_lookups()
 	if live_world and layout_revision!=game.model.revision:_apply_changes()
+	_sync_basic_table_detail()
 	if not live_world:
 		live_world=true
 		_install_world()
