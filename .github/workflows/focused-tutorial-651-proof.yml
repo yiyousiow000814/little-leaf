@@ -5,15 +5,12 @@ on:
 permissions: {}
 jobs:
   focused:
-    if: ${{ github.repository == 'yiyousiow000814/little-leaf' && github.event.pull_request.number == 651 && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.repository == 'yiyousiow000814/little-leaf' && github.event.pull_request.number == 651 && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
       contents: read
       actions: read
-    env:
-      FOCUSED_INPUT: ${{ runner.temp }}/focused-651-input
-      FOCUSED_OUTPUT: ${{ runner.temp }}/focused-651-evidence
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -29,7 +26,7 @@ jobs:
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           artifact-ids: 17075963711,17077180815,17075849383,17076112974
-          path: ${{ env.FOCUSED_INPUT }}
+          path: ${{ runner.temp }}/focused-651-input
           merge-multiple: false
           github-token: ${{ github.token }}
           repository: yiyousiow000814/little-leaf
@@ -37,6 +34,8 @@ jobs:
           digest-mismatch: error
       - name: Restore pinned ordinary Chromium and OCR tools
         timeout-minutes: 3
+        env:
+          FOCUSED_INPUT: ${{ runner.temp }}/focused-651-input
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/focused-651-provision"
@@ -56,6 +55,8 @@ jobs:
         timeout-minutes: 3
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/focused-651-driver/node_modules/playwright
+          FOCUSED_INPUT: ${{ runner.temp }}/focused-651-input
+          FOCUSED_OUTPUT: ${{ runner.temp }}/focused-651-evidence
         run: xvfb-run -a node tests/presentation/focused_tutorial_651_browser.js "$FOCUSED_INPUT" "$FOCUSED_OUTPUT"
       - name: Retain only screenshots and the reduced focused receipt
         if: always()
@@ -63,7 +64,7 @@ jobs:
         with:
           name: focused-tutorial-651-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            ${{ env.FOCUSED_OUTPUT }}/*.png
-            ${{ env.FOCUSED_OUTPUT }}/receipt.json
+            ${{ runner.temp }}/focused-651-evidence/*.png
+            ${{ runner.temp }}/focused-651-evidence/receipt.json
           if-no-files-found: ignore
           retention-days: 7
