@@ -254,7 +254,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 4
+          fetch-depth: 5
       - name: Bind the actual review checkout before doing any native work
         env:
           REVIEW_PR_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -263,7 +263,7 @@ jobs:
         run: |
           python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/tabletop-engine"
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil ffmpeg x11-utils
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil ffmpeg x11-utils xdotool
       - name: Read native 1x and close frames and record a real-clock cafe visit
         env:
           REVIEW_PR_HEAD: ${{ github.event.pull_request.head.sha }}

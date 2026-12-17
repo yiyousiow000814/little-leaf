@@ -113,9 +113,24 @@ def verify(folder: Path, source: str, tree: str, video: Path | None, strip: Path
         wood, hole = (doc["notes"][k] for k in ("wood_pick", "old_stem_pick"))
         assert wood["selected_table_id"] > 0 and wood["wall"] == ""
         assert wood["pointer"] != hole["pointer"]
+        physical = json.loads((folder / "native-clicks.json").read_bytes())
+        assert [r["label"] for r in physical] == ["wood", "former_stem"]
+        for item, proof in zip((wood, hole), physical):
+            native = item["native"]
+            assert native["actual_pointer"] == proof["window_point"]
+            assert proof["global_pointer_before"] == proof["global_pointer_after"] == proof["expected_global_pointer"]
+            assert proof["expected_global_pointer"] == [sum(pair) for pair in zip(proof["window_offset"], proof["window_point"])]
+            assert 10_000_000 <= proof["up_ns"] - proof["down_ns"] <= 550_000_000
+            assert [event["pressed"] for event in native["device_events"]] == [True, False]
+            assert native["device_events"][0]["mask"] & 1 and not native["device_events"][1]["mask"] & 1
+            for event in native["device_events"]:
+                assert max(abs(a - b) for a, b in zip(event["actual_pointer"], proof["window_point"])) <= 1
+        assert wood["native"]["direct_hit"]["item"] == wood["selected_table_id"] and not wood["native"]["under_ui"]
         if doc["lane"] == "candidate":
-            assert hole["selected_table_id"] < 0 and hole["wall"].startswith("x:")
-        result["picks"] = {"wood": wood, "old_stem": hole}
+            wall = hole["native"]["direct_hit"]["wall"]
+            assert hole["selected_table_id"] < 0 and hole["wall"] == "x:3:0"
+            assert (wall["axis"], wall["x"], wall["z"]) == ("x", 3, 0)
+        result["picks"] = {"wood": wood, "old_stem": hole, "physical_trace": physical}
         result["edge_fidelity"] = "Inspect original native x6 pixels side by side; capture validation is not style approval."
     elif doc["mode"] == "service":
         items = {row["stage"]: row for row in doc["markers"]}
@@ -172,6 +187,7 @@ STOCK = ("afe06530434da8593965f92be1a191b6f703d687", "dd1acd1d274f3bdb40f346e10a
 REVIEWED = ("a729781b74d1e6c634007714272ae5113ae898f5", "41303c835414bd26300e9cc1cb6a8cf8f1e8870d")
 ENGINE_SHA = "f64d4ed19fc9df9440321653fcc80df8c6e365ba7b6de0a29e2cfa9fa71bfeb3"
 INITIAL_WITNESS = ("ef382b3a142d319891b15f14eae83ce55b01bcd1", "8f39eea75aff3314299f271b3d8f9c73c7a28e93")
+LABEL_CORRECTION = ("7c96db20f4f6220acb30bdeac4dacc12c7b0e6ae", "01a79b0b341a3b993dacd894639081dda44536f9")
 CAPTURE = "tests/diagnostics/capture_bare_tabletop.gd"
 WORKFLOW = ".github/workflows/geometry-qa.yml"
 WITNESS_PATHS = {CAPTURE, "tools/diagnostics/tabletop_visual_review.py"}
@@ -217,15 +233,21 @@ def bind(root: Path):
     assert parents == [STOCK[0], event_head], (parents, STOCK[0], event_head)
     head_header = git(root, "cat-file", "-p", event_head).split(b"\n\n", 1)[0]
     head_parents = [line.removeprefix(b"parent ").decode() for line in head_header.splitlines() if line.startswith(b"parent ")]
-    assert head_parents == [INITIAL_WITNESS[0]], "expected the one verifier correction directly on the initial witness"
+    assert head_parents == [LABEL_CORRECTION[0]], "physical pointer correction must be directly on the verified label correction"
+    label = git(root, "cat-file", "-p", LABEL_CORRECTION[0]).split(b"\n\n", 1)[0]
+    label_parents = [line.removeprefix(b"parent ").decode() for line in label.splitlines() if line.startswith(b"parent ")]
+    assert label_parents == [INITIAL_WITNESS[0]]
+    assert git(root, "rev-parse", LABEL_CORRECTION[0] + "^{tree}").decode().strip() == LABEL_CORRECTION[1]
     first = git(root, "cat-file", "-p", INITIAL_WITNESS[0]).split(b"\n\n", 1)[0]
     first_parents = [line.removeprefix(b"parent ").decode() for line in first.splitlines() if line.startswith(b"parent ")]
     assert first_parents == [REVIEWED[0]], "initial witness must descend directly from the exact receipt head"
     assert git(root, "rev-parse", INITIAL_WITNESS[0] + "^{tree}").decode().strip() == INITIAL_WITNESS[1]
     initial_leaves = leaves(root, INITIAL_WITNESS[0])
+    label_leaves = leaves(root, LABEL_CORRECTION[0])
     correction_leaves = leaves(root, event_head)
-    assert set(initial_leaves) == set(correction_leaves)
-    assert {key for key in correction_leaves if initial_leaves[key] != correction_leaves[key]} == {WORKFLOW, "tools/diagnostics/tabletop_visual_review.py"}, "correction must not modify any game or capture input"
+    assert set(initial_leaves) == set(label_leaves) == set(correction_leaves)
+    assert {key for key in label_leaves if initial_leaves[key] != label_leaves[key]} == {WORKFLOW, "tools/diagnostics/tabletop_visual_review.py"}, "first correction was metadata only"
+    assert {key for key in correction_leaves if label_leaves[key] != correction_leaves[key]} == WITNESS_PATHS | {WORKFLOW}, "pointer witness changes test-only paths"
     info = {}
     for lane, expected in (("baseline", STOCK), ("candidate", REVIEWED)):
         actual = tuple(git(root, "rev-parse", expected[0], expected[0] + "^{tree}").decode().splitlines())
@@ -243,7 +265,8 @@ def bind(root: Path):
     report = {
         "synthetic_pr": synthetic, "synthetic_tree": git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
         "actual_parents": parents, "test_only_head_parents": head_parents, "initial_witness": INITIAL_WITNESS,
-        "initial_witness_parents": first_parents, "baseline": STOCK, "candidate": REVIEWED,
+        "initial_witness_parents": first_parents, "label_correction": LABEL_CORRECTION, "label_correction_parents": label_parents,
+        "baseline": STOCK, "candidate": REVIEWED,
         "exact_test_only_paths": {path: merged[path][1] for path in sorted(WITNESS_PATHS | {WORKFLOW})},
         "authority": "X11 only; not a canonical atlas replay, browser run, or low-end GPU benchmark",
     }
@@ -330,17 +353,84 @@ def wait_for(predicate, child: subprocess.Popen, timeout: float, label: str):
     raise RuntimeError(f"{label}: timed out or exited, child return code {child.poll()}")
 
 
-def capture_window() -> tuple[int, int]:
+def capture_window(width: int = 1360, height: int = 880) -> tuple[str, int, int]:
     text = subprocess.check_output(["xwininfo", "-name", WINDOW_TITLE], text=True, timeout=4)
+    found = re.search(r"^xwininfo: Window id: (0x[0-9a-f]+)\s", text, re.M)
+    assert found, "identified native window must belong to this isolated display"
+    window = found.group(1)
     numbers = {}
     for key in ("Absolute upper-left X", "Absolute upper-left Y", "Width", "Height"):
         found = re.search(rf"^\s*{key}:\s*(-?\d+)\s*$", text, re.M)
         assert found, key
         numbers[key] = int(found.group(1))
     x, y = numbers["Absolute upper-left X"], numbers["Absolute upper-left Y"]
-    assert (numbers["Width"], numbers["Height"]) == (1360, 880)
-    assert 0 <= x <= 2048 - 1360 and 0 <= y <= 1200 - 880
-    return x, y
+    assert (numbers["Width"], numbers["Height"]) == (width, height)
+    assert 0 <= x <= 2048 - width and 0 <= y <= 1200 - height
+    return window, x, y
+
+
+def physical_pointer() -> list[int]:
+    text = subprocess.check_output(["xdotool", "getmouselocation", "--shell"], text=True, timeout=4)
+    point = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+    return [int(point["X"]), int(point["Y"])]
+
+
+def preserve_close(captures: Path, out: Path) -> None:
+    # Intermediate original game pixels remain useful if a later actual click
+    # fails proof. Job outcome and verified.json still reject the full witness.
+    for file in sorted(captures.iterdir()):
+        if file.name in {"witness.json", "native-clicks.json"} or re.fullmatch(r"basic-oak-close-[a-z-]+\.png", file.name):
+            shutil.copyfile(file, out / file.name)
+
+
+def close_real_clicks(cmd, env, captures: Path, evidence: Path) -> None:
+    controls = []
+    with (evidence / "godot.log").open("xb") as log:
+        game = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            for ordinal, label in ((1, "wood"), (2, "former_stem")):
+                request = captures / f"native-click-{ordinal}.json"
+                wait_for(request.is_file, game, 30, f"real X11 click request {label}")
+                item = json.loads(request.read_bytes())
+                assert item["label"] == label and item["click"] == ordinal
+                assert (item["width"], item["height"]) == (1920, 1080)
+                px, py = item["point"]
+                assert int(px) == px and int(py) == py and 0 <= px < 1920 and 0 <= py < 1080
+                window, x, y = capture_window(1920, 1080)
+                pid = subprocess.check_output(["xdotool", "getwindowpid", window], text=True, timeout=4)
+                assert int(pid.strip()) == game.pid, "refuse clicks outside the game process"
+                point = [x + int(px), y + int(py)]
+                subprocess.run(["xdotool", "windowfocus", "--sync", window], timeout=4, check=True)
+                subprocess.run(["xdotool", "mousemove", "--sync", *(str(v) for v in point)], timeout=4, check=True)
+                time.sleep(.095)  # Let the actual no-button move complete before pressing.
+                before = physical_pointer()
+                assert before == point
+                down_time = time.monotonic_ns()
+                try:
+                    subprocess.run(["xdotool", "mousedown", "1"], timeout=4, check=True)
+                    wait_for((captures / f"native-click-{ordinal}.down").is_file, game, 3, "Godot input-down acknowledgement")
+                    time.sleep(.055)
+                finally:
+                    subprocess.run(["xdotool", "mouseup", "1"], timeout=4, check=True)
+                up_time = time.monotonic_ns()
+                after = physical_pointer()
+                assert after == point, "mouse moved during actual X11 button cycle"
+                controls.append({"label": label, "window_point": [int(px), int(py)], "expected_global_pointer": point,
+                                 "global_pointer_before": before, "global_pointer_after": after,
+                                 "down_ns": down_time, "up_ns": up_time, "window_offset": [x, y], "godot_pid": game.pid})
+                (captures / f"native-click-{ordinal}.ack").write_text("Actual XTest button pair completed.\n")
+            rc = game.wait(timeout=22)
+            assert rc == 0, (rc, (evidence / "godot.log").read_text(errors="replace")[-4000:])
+        finally:
+            (captures / "native-clicks.json").write_text(json.dumps(controls, indent=2) + "\n")
+            if game.poll() is None:
+                game.terminate()
+                try:
+                    game.wait(timeout=7)
+                except subprocess.TimeoutExpired:
+                    game.kill()
+                    game.wait(timeout=7)
+            preserve_close(captures, evidence)
 
 
 def record_service(cmd, env, captures: Path, evidence: Path) -> Path:
@@ -351,7 +441,7 @@ def record_service(cmd, env, captures: Path, evidence: Path) -> Path:
         game = subprocess.Popen(cmd, env=env, stdout=g_log, stderr=subprocess.STDOUT)
         try:
             wait_for((captures / "recorder-wait").is_file, game, 40, "native window")
-            x, y = capture_window()
+            _, x, y = capture_window()
             display = os.environ["DISPLAY"]
             assert re.fullmatch(r":\d+(?:\.\d+)?", display), "isolated Xvfb display required"
             recorder = subprocess.Popen(
@@ -447,6 +537,8 @@ def native_evidence(root: Path, godot: Path, evidence: Path, inputs, binding) ->
             if mode == "service":
                 env["LL_633_RECORD_GATE"] = str(captures / "recorder-ready")
                 video = record_service(cmd, env, captures, row_evidence)
+            elif mode == "close":
+                close_real_clicks(cmd, env, captures, row_evidence)
             else:
                 run_logged(cmd, row_evidence / "godot.log", env, 64)
             strip_file = row_evidence / "native-four-facing-strip.png" if mode == "strip" else None

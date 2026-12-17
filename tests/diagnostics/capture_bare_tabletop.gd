@@ -7,6 +7,21 @@ const Fresh=preload("res://scripts/minimal_start.gd")
 const Water=preload("res://scripts/rendering/asset_plain_water.gd")
 class Fixture extends "res://scripts/main.gd":
  var save_attempts=0
+ var real_button_events:Array=[]
+ var real_down_receipt:String=""
+ func _input(event):
+  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+   var position:Vector2=event.position
+   var actual:Vector2=get_viewport().get_mouse_position()
+   real_button_events.append({"pressed":event.pressed,"time_usec":Time.get_ticks_usec(),"position":[position.x,position.y],
+    "actual_pointer":[actual.x,actual.y],"mask":event.button_mask,"device":event.device})
+   # X11 samples live button state when translating a queued event. Acknowledge
+   # the down before the test driver can release, even if scene draws are slow.
+   if event.pressed and real_down_receipt!="":
+    var ack_file=FileAccess.open(real_down_receipt,FileAccess.WRITE)
+    if ack_file!=null:
+     ack_file.store_string("Godot received the physical button-down event.\n");ack_file.close()
+  super._input(event)
  func _load_startup():
   save_writes_suppressed=true
   fresh_start=false
@@ -29,6 +44,7 @@ var lane=OS.get_environment("LL_633_LANE")
 var out=OS.get_environment("LL_633_OUTPUT")
 var serial=0
 var screenshot_bytes=0
+var click_serial=0
 var first_frame_usec=0
 func _initialize():run.call_deferred()
 func check(good:bool,why:String):
@@ -112,14 +128,44 @@ func strip():
   snap("basic-oak-t%d"%turn,fixed_crop(Vector2(-94,-91),Vector2i(188,156)))
   if turn==0:snap("basic-oak-normal-full",frame_rect())
  receipt["strip_scale"]="physical 1 screen pixel per art unit, not screenshot enlargement"
-func click(point:Vector2):
- root.warp_mouse(point)
- await process_frame
- for down in [true,false]:
-  var e=InputEventMouseButton.new()
-  e.position=point;e.global_position=point;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=down
-  root.push_input(e,true);await process_frame
- await settle(2)
+func click(point:Vector2,label:String)->Dictionary:
+ # XTest sends a genuine pointer move and physical button pair to this
+ # disposable X11 window. Do not mix an OS warp with synthetic mouse buttons.
+ click_serial+=1
+ var p=point.round()
+ var observed=game.interaction.visible_target(p)
+ var under_ui:bool=game.interaction._over_ui(p)
+ var start:int=game.real_button_events.size()
+ var stem=out.path_join("native-click-%d"%click_serial)
+ var request=stem+".json"
+ var ack=stem+".ack"
+ game.real_down_receipt=stem+".down"
+ var next=FileAccess.open(stem+".tmp",FileAccess.WRITE)
+ check(next!=null and not FileAccess.file_exists(request) and not FileAccess.file_exists(ack),"new scoped X11 click mailbox")
+ if next==null:return {}
+ next.store_string(JSON.stringify({"label":label,"point":xy(p),"click":click_serial,
+  "width":root.size.x,"height":root.size.y,"direct_hit":observed,"under_ui":under_ui}))
+ next.close()
+ check(DirAccess.rename_absolute(stem+".tmp",request)==OK,"publish the complete X11 button request")
+ var until=Time.get_ticks_msec()+12000
+ while not FileAccess.file_exists(ack) and Time.get_ticks_msec()<until:
+  await process_frame
+ check(FileAccess.file_exists(ack),"physical X11 click did not complete")
+ game.real_down_receipt=""
+ await settle(3)
+ var events:Array=game.real_button_events.slice(start)
+ check(events.size()==2,"one physical primary press and release at "+label)
+ if events.size()==2:
+  var a:Dictionary=events[0]
+  var b:Dictionary=events[1]
+  check(a.pressed and not b.pressed and a.device==b.device,"matched physical press/release order "+label)
+  check((int(a.mask)&MOUSE_BUTTON_MASK_LEFT)!=0 and (int(b.mask)&MOUSE_BUTTON_MASK_LEFT)==0,"physical primary-button mask must match press/release "+label)
+  check(b.time_usec-a.time_usec>=10000 and b.time_usec-a.time_usec<=550000,"physical event duration remains a real click "+label)
+  for event in events:
+   var event_pointer:Vector2=Vector2(event.position[0],event.position[1])
+   var actual:Vector2=Vector2(event.actual_pointer[0],event.actual_pointer[1])
+   check(event_pointer.distance_to(p)<=1.0 and actual.distance_to(p)<=1.0,"event and actual pointer must match the intended window pixel "+label)
+ return {"device_events":events,"actual_pointer":xy(p),"direct_hit":observed,"under_ui":game.interaction._over_ui(p)}
 func close_pair():
  await turn_at(Vector2i(3,0),0)
  await aim(Vector2(970,630),6.0)
@@ -134,21 +180,24 @@ func close_pair():
  var old_stem:Vector2=D.layout(Vector2(Sets.DIRECTIONS[0])).vase+Vector2(0,-14)
  var hole=pixel(old_stem)
  var state_before=JSON.stringify([game.model.items,game.model.dining_sets,game.model.coins,game.model.revision], "",true,true)
- await click(top)
- check(game.selected_id==table_id and game.compact_ui._selected_wall_key()=="","visible top owns click")
- receipt["wood_pick"]={"pointer":xy(top),"selected_table_id":int(game.selected_id),"wall":game.compact_ui._selected_wall_key()}
+ var wood_native:Dictionary=await click(top,"wood")
+ check(wood_native.get("direct_hit",{}).get("item",-1)==table_id and not wood_native.get("under_ui",true),"the independent world hit owns actual visible wood")
+ check(game.selected_id==table_id and game.compact_ui._selected_wall_key()=="","visible top owns the stable physical click")
+ receipt["wood_pick"]={"pointer":xy(top),"selected_table_id":int(game.selected_id),"wall":game.compact_ui._selected_wall_key(),"native":wood_native}
  snap("basic-oak-close-wood-pick",frame_rect())
  game._cancel_selection()
- await click(hole)
+ var hole_native:Dictionary=await click(hole,"former_stem")
  var wall:String=game.compact_ui._selected_wall_key()
  if lane=="candidate":
-  check(game.selected_id<0 and wall.begins_with("x:"),"transparent old stem location selects back wall, not ghost table or empty space")
+  var behind:Dictionary=hole_native.get("direct_hit",{}).get("wall",{})
+  check(behind.get("axis")=="x" and int(behind.get("x",-1))==3 and int(behind.get("z",-1))==0,"independent hole hit is the actual wall behind")
+  check(game.selected_id<0 and wall=="x:3:0","physical click on former stem selects only the real wall")
  else:
   # Baseline capture is also useful if an occluder made the old stem unpickable
   # on the actual baseline. Report, don't manufacture an old click.
   receipt["baseline_stem_picked_table"]=game.selected_id==table_id
  check(state_before==JSON.stringify([game.model.items,game.model.dining_sets,game.model.coins,game.model.revision], "",true,true),"picks preserve layout, money and authority")
- receipt["old_stem_pick"]={"pointer":xy(hole),"local":xy(old_stem),"selected_table_id":int(game.selected_id),"wall":wall,"render_frame":Engine.get_process_frames()}
+ receipt["old_stem_pick"]={"pointer":xy(hole),"local":xy(old_stem),"selected_table_id":int(game.selected_id),"wall":wall,"render_frame":Engine.get_process_frames(),"native":hole_native}
  snap("basic-oak-close-through-pick",frame_rect())
  receipt["close_scale"]="native x6 across stock 4x texture limit; paired screenshots and actual pointer outcome"
 func ceramic_rim(shape,disc)->bool:
