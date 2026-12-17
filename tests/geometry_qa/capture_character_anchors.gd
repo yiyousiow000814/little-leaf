@@ -130,6 +130,18 @@ func run() -> void:
 		return
 
 	root.size = Vector2i(1360, 880)
+	var args := OS.get_cmdline_user_args()
+	if "--cottage-side" in args or "--cottage-rear" in args:
+		var directory := OS.get_environment("GEOMETRY_MOTION_OUTPUT")
+		var rear := "--cottage-rear" in args
+		if directory.is_empty() or directory.get_file() == "reflected" or "--fresh-review" not in args \
+				or ("--cottage-side" in args) == rear or not await _dismounts(directory, revision, rear):
+			printerr("Missing or unmatched native Cottage dismount witness")
+			quit(1)
+			return
+		print("GEOMETRY_QA_COTTAGE ", JSON.stringify({"source_revision": revision, "rear": rear}))
+		quit(0)
+		return
 	var game := GeneratedMain.new()
 	root.add_child(game)
 	game.set_process(false)
@@ -282,4 +294,220 @@ func _capture(game, observer: AnchorObserver) -> Dictionary:
 	observer.errors.append("no completed painter frame for request %s after process %s, draw %s" % [
 		observer.request, process_at_request, draws_at_request,
 	])
+	return {}
+
+
+# Read the production return only; never pose a shoe or synthesize its pixels.
+class DismountObserver extends AnchorObserver:
+	var body := {}
+
+	func draw(artist: Node2D, at: Vector2, species: int, facing_back: bool,
+			walking = false, phase = 0.0, staff = false, side_profile = false,
+			settings: Dictionary = {}):
+		var actual: Dictionary = super.draw(artist, at, species, facing_back, walking,
+			phase, staff, side_profile, settings)
+		var node = artist.get("native_draw_target")
+		if staff or not node or settings.get("reach_overlay", false):
+			return actual
+		var shape: Array = node.appearance[0]
+		if shape.size() == 13 and shape[0] == "character" and shape[2] == 2:
+			body = {"owner": node.get_instance_id(), "revision": node.paint_revision,
+				"process": Engine.get_process_frames(), "back": facing_back, "species": species,
+				"mirror": settings.mirror, "seat_mix": settings.seat_mix,
+				"dismounting": settings.get("dismounting", false),
+				"anchors": _extract(actual, ["near_foot", "near_shoe", "far_foot", "far_shoe"], "leg")}
+		return actual
+
+
+func _cottage_wait(game, turn: int, rear: bool) -> Dictionary:
+	seed(540)
+	root.add_child(game)
+	game.set_process(false)
+	var art = game.illustration
+	art.set_process(false)
+	game.settings_controls.sfx_enabled = false
+	game.cafe_intro.finish()
+	game.ui.hide()
+	for _step_id in 4:
+		await process_frame
+	var model = game.model
+	if not game.save_writes_suppressed or game.save_recovery_blocked or game.cafe_intro.active:
+		return {}
+	game.paused = false
+	seed(540)
+	var table := Vector2i(6, 5 + turn) # T1 leaves the register front (5,4) open.
+	if not model.place("table_set_cottage", table.x, table.y, turn, []):
+		return {}
+	model.rebuild_dining_sets()
+	var chair := table + (Vector2i.DOWN if turn == 0 else Vector2i.LEFT)
+	if rear:
+		var side := Vector2i.RIGHT if turn == 0 else Vector2i.DOWN
+		for cell in [chair + side, chair - side]:
+			if not model.place("plant", cell.x, cell.y, 0, []):
+				printerr("Cottage side ", cell, ": ", model.last_error)
+				return {}
+		var exits = model.chair_egress_cells(16, 15)
+		if exits != [chair * 2 - table]:
+			printerr("Cottage exit ", exits)
+			return {}
+	game._rebuild_room()
+	game._rebuild_furniture()
+	model.set_operating_open(true)
+	game._update_people()
+	game._sync_staff_duty()
+	model.first_guest_pending = false
+	model._spawn_walkers(2)
+	var diner: Dictionary = {}
+	for visitor in model.customers:
+		if visitor.table_id == 15 and visitor.chair_id == 16:
+			diner = visitor
+	if diner.is_empty() or model.dining_variant_for(15) != "cottage_single":
+		return {}
+	var at := Vector2(chair) + Vector2(.5, .5)
+	game._sync_service_guests()
+	var served := false
+	# Pre-roll live service from arrival. Disable extra arrivals only. Record the
+	# normal controller and painter without forcing a route, phase or leg pose.
+	for step in 2500:
+		var fine: bool = ((diner.phase == "arriving" and Vector2(diner.x, diner.z).distance_to(at) < 1.1)
+			or (diner.phase == "ordering" and diner.elapsed < .38)
+			or (diner.phase == "drinking" and diner.duration - diner.elapsed < .55)
+			or (diner.phase == "eating" and (diner.elapsed < 4 or diner.duration - diner.elapsed < .58)))
+		var dt := 1.0 / 60.0 if fine else .1
+		if rear:
+			dt = 1.0 / 30.0 if diner.phase == "eating" and diner.duration - diner.elapsed < 1.0 else .1
+		game._sync_staff_duty()
+		_step(game, dt)
+		game.animation_time += dt
+		art._update_street_pedestrians(dt)
+		model._arrival_elapsed = 0.0
+		if diner.phase == "eating" and game.service_guests[diner.id].plate_owner == "table":
+			served = true
+		if diner.phase == "checkout_wait":
+			if not served or not diner.seated or diner.dismounting or not is_equal_approx(art.seat_blends[diner.id], 1.0):
+				return {}
+			return {"guest": diner, "k": step, "token": game.service_guests[diner.id].token}
+	return {}
+
+
+func _dismounts(directory: String, revision: String, rear: bool) -> bool:
+	var cases := [[0, "rear0", 2156], [1, "rear1", 2174]] if rear else [[0, "side", 2450]]
+	for spec in cases:
+		var start := Time.get_ticks_msec()
+		var game = load("res://scripts/main.gd").new()
+		var state := await _cottage_wait(game, spec[0], rear)
+		var ok := false
+		if state.get("token", -1) == 2 and state.guest.id == 2 and state.k == spec[2]:
+			ok = await _exit_frames(game, state, spec[0], rear,
+				directory.path_join("dismount-" + spec[1]), revision)
+		print("Cottage ", spec[1], " elapsed ms ", Time.get_ticks_msec() - start)
+		game.queue_free()
+		await process_frame
+		await process_frame
+		if not ok:
+			printerr("Cottage ", spec[1], ": guest, route, capture or draw failed at step ", state.get("k", -1))
+			return false
+	return true
+
+
+func _exit_frames(game, state: Dictionary, turn: int, rear: bool, out: String, revision: String) -> bool:
+	var art = game.illustration
+	if not art.use_native_object_nodes or not art.is_visible_in_tree():
+		return false
+	var capture := DismountObserver.new()
+	art.directional_character = capture
+	art.zoom = 1.0 / art.ui_scale
+	art.update_projection(false)
+	var diner: Dictionary = state.guest
+	var exit := Vector2i(5, 6) if not rear else (Vector2i(6, 7) if turn == 0 else Vector2i(4, 6))
+	var rate := 30 if rear else 60
+	var dt := 1.0 / rate
+	var release := 7 if rear else 14
+	var steps := 3 * release
+	var box := Rect2i(Vector2i(art.iso(6.5, 5.5 + turn)) - Vector2i(160, 140), Vector2i(320, 260))
+	if DirAccess.make_dir_recursive_absolute(out) != OK or not Rect2i(Vector2i.ZERO, root.size).encloses(box):
+		return false
+	var frames := []
+	var initial_plants := 0
+	for i in range(steps + 1):
+		if i:
+			game._process(dt)
+			art._process(dt)
+			game.model._arrival_elapsed = 0.0
+			if diner.egress_cell != exit or diner.phase != "checkout_walk":
+				return false
+		if not game.save_writes_suppressed or game.service_guests[diner.id].token != state.token:
+			return false
+		var layer := await _dismount_draw(art, capture)
+		if layer.is_empty() or not capture.errors.is_empty() or not is_equal_approx(layer.seat_mix, art.seat_blends[diner.id]):
+			return false
+		if (i < release) != (layer.seat_mix > .01) or not is_equal_approx(art.ui_scale * art.zoom, 1.0):
+			return false
+		var image := root.get_texture().get_image()
+		if not is_instance_valid(image) or image.get_size() != Vector2i(1360, 880) or root.size != image.get_size():
+			return false
+		var name := "%02d.png" % i
+		if i in [0, release - 1, release, steps] and image.save_png(out.path_join("full-" + name)) != OK:
+			return false
+		if image.get_region(box).save_png(out.path_join(name)) != OK:
+			return false
+		var motion: Dictionary = art.motion.sample("guest_%s" % diner.id)
+		var plants: int = motion.left_plant + motion.right_plant
+		if i == 0:
+			initial_plants = plants
+		if i == steps and (plants < initial_plants + 2 or diner.seated):
+			return false
+		frames.append({"file": name, "step": state.k + i, "draw": Engine.get_frames_drawn(),
+			"phase": diner.phase, "cell": [diner.x, diner.z], "progress": diner.dismount_progress,
+			"planted": [motion.left_plant, motion.right_plant],
+			"left_target": [motion.left_foot.x, motion.left_foot.y], "right_target": [motion.right_foot.x, motion.right_foot.y],
+			"body": layer})
+	var log := FileAccess.open(out.path_join("sequence.json"), FileAccess.WRITE)
+	if not log:
+		return false
+	log.store_line(JSON.stringify({"revision": revision, "display": DisplayServer.get_name(),
+		"observer_sha256": FileAccess.get_sha256(get_script().resource_path),
+		"engine": Engine.get_version_info().get("string"), "adapter": RenderingServer.get_video_adapter_name(),
+		"controller_sha256": FileAccess.get_sha256("res://scripts/main.gd"),
+		"cafe_sha256": FileAccess.get_sha256("res://scripts/rendering/illustrated_cafe.gd"),
+		"actor_sha256": FileAccess.get_sha256("res://scripts/rendering/directional_character_art.gd"),
+		"motion_sha256": FileAccess.get_sha256("res://scripts/rendering/illustrated_motion.gd"),
+		"background": art.background_cache.get_script().resource_path,
+		"native_node": "res://scripts/rendering/cafe_native_draw_node.gd", "ui_hidden": not game.ui.visible,
+		"per_second": {"guest": game.model.WALK_SPEED, "staff": game.model.STAFF_WALK_SPEED},
+		"timer_hz": rate, "rear_control": rear, "turn": turn, "guest": diner.id, "token": state.token,
+		"chair": diner.chair_id, "table": diner.table_id, "exit": [exit.x, exit.y],
+		"fresh_generated": true, "spawned": 2, "pre_roll": "live service, other arrivals disabled",
+		"fixed_view": [1360, 880], "zoom": art.zoom, "ui_scale": art.ui_scale, "crop": [box.position.x, box.position.y, box.size.x, box.size.y],
+		"units": "Anchors: local projected design units, not visible pixels. Crops: 1:1 viewport pixels.",
+		"frames": frames}, "", true, true))
+	log.close()
+	return true
+
+
+func _dismount_draw(art, capture: DismountObserver) -> Dictionary:
+	await process_frame
+	var start := Engine.get_frames_drawn()
+	var previous: int = art.canvas_stream.frame_id
+	for retry in 4:
+		art.queue_redraw()
+		await RenderingServer.frame_post_draw
+		if Engine.get_frames_drawn() > start and not capture.body.is_empty() and art.canvas_stream.frame_id > previous:
+			var node = instance_from_id(capture.body.owner)
+			if node and node in art._visible_objects and node.is_visible_in_tree() and (
+				node.generation == art.canvas_stream.frame_id and node.paint_revision == node.painted_revision
+				and node.paint_revision == capture.body.revision and node.shape_cursor > 0
+			):
+				var xf: Transform2D = node.get_global_transform_with_canvas()
+				if not xf.get_scale().abs().is_equal_approx(Vector2.ONE):
+					return {}
+				if node.get_script().resource_path != "res://scripts/rendering/cafe_native_draw_node.gd":
+					return {}
+				var layer := capture.body.duplicate()
+				layer.erase("owner")
+				layer["pivot"] = [xf.origin.x, xf.origin.y]
+				layer["generation"] = node.generation
+				layer["order"] = node.draw_order
+				return layer
+		await process_frame
 	return {}
