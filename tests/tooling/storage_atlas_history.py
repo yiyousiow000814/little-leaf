@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "10769b29d984b68f09cd78046f06b2a2cb175e020229ef3fdc16d507853d11bb"
+CURRENT_ATLAS_MANIFEST_SHA = "310ff576bdd6b1448ef179ea3a187d784caa918c180ddfaa54afac6cd2cba9fe"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,17 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    # Native replay tree b352298842220554ef2e99e1fcdc708aa1e2d3f5.
+    AtlasRollback(
+        "; Service scheduling and pose cache ",
+        "52322f7c9e98d7e68609feb8812de75141e43b80 Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, requested, saved and direct source RGBA match. Receipt SHA256 2b6a693c0b5c66ab34e49dc9f0fb2f3064e8e6b60765b122574afb3d8c73c914.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "fbba4ae8982c743601170141a8fc5626b1419f47d2fa9601408331f1ff2cf0be", "7747a61db8f304e49f74526962a6bfe5e7dc7c1290df8f3fe302a03c0e1b74ea"),
+            ("scripts/rendering/illustrated_motion.gd", "891a90032bed6cfb9f76a09e023808a3f69d8cc47a453365ce0cd22ebdc7a7fa", "c009ca963de0f9fe95debd1cb40c51f556ff4c7dfd268011a8b7e17a4598a683"),
+        ),
+        "10769b29d984b68f09cd78046f06b2a2cb175e020229ef3fdc16d507853d11bb",
+        source_count=93,
+    ),
     AtlasRollback(
         "; White Water cabinet and restored starter oak qualification source ",
         "6149d16fa9dc42a7a7707bb979dd115374404660 / tree 017305df3aedecdffdccd4c3bc528e4b062b1f71, https://github.com/yiyousiow000814/little-leaf/actions/runs/49957490526/job/153984240484 attempt 1. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 a1aa38c564a534c25cc7c86149d1ceb42c5e3a402d3174e12d1a67f854924678; summary SHA256 bd4fb1da8e01883c16d9c1877261939cc8076a63864d1ed407b29261979cd176; atlas archive 17071778477 SHA256 67fb05c1d5fd26758c2f28dbc52e3afb4b1043adb4264eee91e1939ec1935dd3.",
