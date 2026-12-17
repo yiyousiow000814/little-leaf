@@ -8,6 +8,8 @@
 
 **0.1.11 渲染验证**　[#647](https://github.com/yiyousiow000814/little-leaf/pull/647) 将 #557 图集渲染器设为唯一启动入口。Web 1360×880 跳过教程后采样 12 秒，平均每帧提交 3,883 个元素。已核对地板线宽和炉灶交接，边缘仍有像素差异。此数据不代表已发布或已达 60 FPS。
 
+**0.1.11 员工模拟与人物绘制**　[#669](https://github.com/yiyousiow000814/little-leaf/pull/669) 复用派工索引和静止姿势，营业模拟固定为每秒 60 步。Windows UHD 770、1360×880、52 人固定压力场景，默认限帧实测 56.2 → 59.8 FPS。仍有慢帧，持续营业、Web 和移动端性能待验证。
+
 ## Read this first
 
 - **[站前街概念图](#street-study)** · [伏笔跟着每份存档走](#story-progress)

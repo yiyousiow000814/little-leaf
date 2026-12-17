@@ -983,6 +983,12 @@ func _process(delta):
 	if compact_ui!=null:compact_ui.tick_earnings(world_delta)
 	if not editing and not paused and not save_recovery_blocked:
 		_advance_service(world_delta)
+		# An interval save must see contact and deadline results through the
+		# current frame, even when less than one service tick is outstanding.
+		if not intro_active and not save_writes_suppressed and save_timer+delta>=AutosavePolicy.INTERVAL_SECONDS and _service_remainder>1e-9:
+			_sync_staff_duty()
+			_step_service(_service_remainder)
+			_reset_service_clock()
 	else:
 		_reset_service_clock()
 	visual_timer+=world_delta
@@ -1692,7 +1698,7 @@ func _meal_prepared(record:Dictionary)->bool:
 
 func _resolve_meal_deadlines():
 	for record in service_guests.values():
-		if _guest_waiting_for_meal(record) and float(record.get("meal_wait_seconds",0.0))>=MEAL_DEPARTURE_SECONDS and not _meal_prepared(record):
+		if _guest_waiting_for_meal(record) and float(record.get("meal_wait_seconds",0.0))+1e-9>=MEAL_DEPARTURE_SECONDS and not _meal_prepared(record):
 			_abandon_unfinished_meal(record)
 
 func _abandon_unfinished_meal(record:Dictionary):
