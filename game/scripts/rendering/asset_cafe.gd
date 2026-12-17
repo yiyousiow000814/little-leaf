@@ -2065,7 +2065,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	var start := Time.get_ticks_usec() if frame_library != null else 0
 	# Only the fully seated compatibility pose is independent of reach.
 	# Preserve blink, clothing, heading and every incoming motion field.
-	var quiet: bool = frame_library != null and _native_guest_progress_key and _native_indoor_guest_call and not staff and not moving and seated and action in ["ordering","waiting_meal","waiting_drink"] and payload=="none" and tool=="none" and pose.get("seat_mix",0.0)==1.0 and not pose.get("dismounting",false) and not pose.get("reach_overlay",false) and not game.editing and opacity==1.0 and canvas_stream.active and use_native_object_nodes
+	var quiet: bool = frame_library != null and (_native_guest_progress_key or frame_library != null) and _native_indoor_guest_call and not staff and not moving and seated and action in ["ordering","waiting_meal","waiting_drink"] and payload=="none" and tool=="none" and pose.get("seat_mix",0.0)==1.0 and not pose.get("dismounting",false) and not pose.get("reach_overlay",false) and not game.editing and opacity==1.0 and canvas_stream.active and use_native_object_nodes
 	var key := Vector3i(id,0,0)
 	if quiet:
 		var saved = waiting_poses.get(key)

@@ -2127,7 +2127,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 	var retained_standby=staff and not moving and not seated and action=="standby" and payload=="none" and tool=="none" and float(options.seat_mix)==0.0
 	# Fully seated, empty-handed waiting guests do not use the action clock for art.
 	var quiet_guest: bool = (
-		_native_guest_progress_key and _native_indoor_guest_call and canvas_stream.active
+		(_native_guest_progress_key or frame_library != null) and _native_indoor_guest_call and canvas_stream.active
 		and use_native_object_nodes and not staff and seated and not moving
 		and action in ["ordering","waiting_meal","waiting_drink"]
 		and payload=="none" and tool=="none" and float(options.seat_mix)==1.0

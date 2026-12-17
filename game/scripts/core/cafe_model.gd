@@ -467,31 +467,43 @@ class RouteTable:
 					if to>=0 and open[to] and not model.edge_blocked(cell,cell+delta):edges.append(to)
 			neighbours.append(edges)
 		words.resize(COUNT*COUNT)
-		var queue=PackedInt32Array()
-		queue.resize(COUNT)
-		for source in COUNT:
-			if not staff and not open[source]:continue
-			var offset=source*COUNT
-			words[offset+source]=65536+source
-			queue[0]=source
-			var tail=1
-			var cursor=0
-			while cursor<tail:
-				var current=queue[cursor]
-				cursor+=1
-				var previous=words[offset+current]
-				var length=(previous & -65536)+65536
-				for target in neighbours[current]:
-					if words[offset+target]:continue
-					words[offset+target]=length+(target if current==source else (previous & 65535))
-					queue[tail]=target
-					tail+=1
+		_ready_rows.clear()
+		_ready_rows.resize(COUNT)
+		_frontier.resize(COUNT)
+		_exit_blocked=staff
+
+	# Demand-fill a row once per origin and topology. Keep the original
+	# neighbour iteration order, including the asymmetric staff exit rule.
+	var _ready_rows:=PackedByteArray()
+	var _frontier:=PackedInt32Array()
+	var _exit_blocked:=false
+
+	func _fill(source:int):
+		_ready_rows[source]=1
+		if not _exit_blocked and not open[source]:return
+		var offset=source*COUNT
+		words[offset+source]=65536+source
+		_frontier[0]=source
+		var tail=1
+		var cursor=0
+		while cursor<tail:
+			var current=_frontier[cursor]
+			cursor+=1
+			var previous=words[offset+current]
+			var length=(previous & -65536)+65536
+			for target in neighbours[current]:
+				if words[offset+target]:continue
+				words[offset+target]=length+(target if current==source else (previous & 65535))
+				_frontier[tail]=target
+				tail+=1
 
 	func lookup(start:Vector2i,finish:Vector2i)->int:
 		reads+=1
 		var a=index(start)
 		var b=index(finish)
-		return words[a*COUNT+b] if a>=0 and b>=0 else 0
+		if a<0 or b<0:return 0
+		if not _ready_rows[a]:_fill(a)
+		return words[a*COUNT+b]
 
 	func distance(start:Vector2i,finish:Vector2i)->int:
 		return (lookup(start,finish)>>16)-1
@@ -509,6 +521,7 @@ class RouteTable:
 		for step in (word>>16)-1:
 			var id=word & 65535
 			result.append(point(id))
+			if not _ready_rows[id]:_fill(id)
 			word=words[id*COUNT+target]
 		return result
 
@@ -587,7 +600,7 @@ class LayoutRoutes:
 			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,occupied)
 		build_us+=Time.get_ticks_usec()-began
 
-var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",false)
+var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",true)
 var installed_routes:LayoutRoutes
 var active_routes:LayoutRoutes
 
