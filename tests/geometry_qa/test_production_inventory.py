@@ -189,8 +189,10 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            if view == inventory.WATER_CABINET_BLOBS[inventory.VIEW]:
-                cohort, revision = inventory.WATER_CABINET_BLOBS, inventory.WATER_CABINET_REVISION
+            if inventory._water_cabinet_selected(self.root):
+                cohort = inventory._extension_sources(self.root)
+                self.assertTrue(any(cohort is approved for approved in inventory.WATER_CABINET_COHORTS))
+                revision = inventory.WATER_CABINET_REVISION
             elif view == inventory.PLANE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.PLANE_BLOBS, inventory.PICK_REVISION
             elif view == inventory.CORNERTREE_BLOBS[inventory.VIEW]:
@@ -231,7 +233,7 @@ class ProductionInventoryTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             sources = set(cohort)
-            if cohort is inventory.WATER_CABINET_BLOBS:
+            if any(cohort is approved for approved in inventory.WATER_CABINET_COHORTS):
                 sources.update(inventory.WATER_CABINET_PACKS)
             _copy_sources(self.root, root, sources)
             self.assertEqual(inventory._extension_sources(root), cohort)
@@ -274,6 +276,38 @@ class ProductionInventoryTests(unittest.TestCase):
             else:
                 (root / inventory.DINING_HIT).write_bytes(b"# unreviewed consumer\\n")
             self.assertFalse(inventory._extension_sources(root), "mixed painter and consumer")
+
+    def test_signed_cabinet_accepts_only_exact_reviewed_view_and_renderer_pairs(self):
+        view = inventory.VIEW
+        renderer = inventory.RENDERING + "asset_cafe.gd"
+        old = inventory.WATER_CABINET_ORIGINAL_BLOBS
+        bare = inventory.WATER_CABINET_BLOBS
+        sharp = inventory.WATER_CABINET_SHARP_TABLE_BLOBS
+        accepted = {
+            (old[view], old[renderer]): old,
+            (bare[view], bare[renderer]): bare,
+            (sharp[view], sharp[renderer]): sharp,
+        }
+        self.assertEqual(len(accepted), 3)
+        for view_blob in {old[view], bare[view], "0" * 40}:
+            for renderer_blob in {old[renderer], bare[renderer], sharp[renderer], "0" * 40}:
+                with self.subTest(view=view_blob, renderer=renderer_blob):
+                    observed = bare | {view: view_blob, renderer: renderer_blob}
+                    candidate = accepted.get((view_blob, renderer_blob))
+                    if candidate is None:
+                        with self.assertRaisesRegex(ValueError, "producer cohort"):
+                            inventory._select_water_cabinet_cohort(observed)
+                    else:
+                        self.assertIs(inventory._select_water_cabinet_cohort(observed), candidate)
+        for current in (old, bare, sharp):
+            for path in current.keys() - {view, renderer}:
+                with self.subTest(unpaired=path):
+                    with self.assertRaisesRegex(ValueError, "producer cohort"):
+                        inventory._select_water_cabinet_cohort(current | {path: "0" * 40})
+                    with self.assertRaisesRegex(ValueError, "producer cohort"):
+                        inventory._select_water_cabinet_cohort({k: v for k, v in current.items() if k != path})
+        with self.assertRaisesRegex(ValueError, "producer cohort"):
+            inventory._select_water_cabinet_cohort(sharp | {"unreviewed-sibling": "0" * 40})
 
     def test_signed_cabinet_requires_all_four_exact_facing_banks(self):
         from tools.geometry_qa import asset_sources

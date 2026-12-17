@@ -118,15 +118,27 @@ WATER_CABINET_REVISION = "def42c5c8c1a07640e7c2645cf5738ad3815d764"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
-    VIEW: "02850f8a714688c00a3e0619e2e6579d9fb09809",
+    VIEW: "ed37ef6eb356c2a515e4fcb7ea9c340626632cb6",
     STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
     ACTOR: "9bd0e734add480f1712f0440d6fa1c7523732c78",
     FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
-    RENDERING + "asset_cafe.gd": "f6029e328739fe502997c210eb8744f8a44a7c77",
+    RENDERING + "asset_cafe.gd": "8d5abde623b321741c3a5fc076a0426049da23db",
     WATER_CABINET_PROVIDER: "d07f8955633d8f54db8703ef5d75aec835865a41",
     WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
     WATER_CABINET_PRESET: "97943b9fe62dceb75d89b23adfe2e1aed5f9c05d",
 }
+# The live tabletop consumer is not a baked-atlas input, but its exact
+# pairing with the fallback view is part of the cabinet inventory review.
+WATER_CABINET_ORIGINAL_BLOBS = WATER_CABINET_BLOBS | {
+    VIEW: "02850f8a714688c00a3e0619e2e6579d9fb09809",
+    RENDERING + "asset_cafe.gd": "f6029e328739fe502997c210eb8744f8a44a7c77",
+}
+WATER_CABINET_SHARP_TABLE_BLOBS = WATER_CABINET_BLOBS | {
+    RENDERING + "asset_cafe.gd": "5047297701f0107490a1082b189975d5b6c5bf32",
+}
+WATER_CABINET_COHORTS = (
+    WATER_CABINET_ORIGINAL_BLOBS, WATER_CABINET_BLOBS, WATER_CABINET_SHARP_TABLE_BLOBS,
+)
 WATER_CABINET_PACKS = {
     "game/assets/furniture/plain_water_t0.frames": (
         0, 501248, "fc13085b00631d4ccf097bfb82ebe83115a3f40c6dc7610bed12ac73e04bebf7", "PACK_T0", "T0_DIGEST"),
@@ -157,11 +169,21 @@ def _water_cabinet_pack(root, path, binding, preset):
             "facing": facing, "sha256": expected, "coordinate_space": "furniture local"}
 
 
-def water_cabinet_resources(root):
-    """All four records or an explicit error: no mixed/partial pack."""
-    for path, expected in WATER_CABINET_BLOBS.items():
-        if _blob_id((root / path).read_bytes()) != expected:
+def _select_water_cabinet_cohort(observed):
+    candidates = WATER_CABINET_COHORTS
+    for path in WATER_CABINET_BLOBS:
+        candidates = tuple(c for c in candidates if c[path] == observed.get(path))
+        if not candidates:
             raise ValueError(f"{path}: cabinet producer cohort does not match the review")
+    if len(candidates) != 1 or observed != candidates[0]:
+        raise ValueError("cabinet producer cohort is not an exact reviewed source set")
+    return candidates[0]
+
+
+def _water_cabinet_review(root):
+    cohort = _select_water_cabinet_cohort({
+        path: _blob_id((root / path).read_bytes()) for path in WATER_CABINET_BLOBS
+    })
     binding = (root / WATER_CABINET_PROVIDER).read_text(encoding="utf-8")
     preset = (root / WATER_CABINET_PRESET).read_text(encoding="utf-8")
     view = (root / VIEW).read_text(encoding="utf-8")
@@ -169,7 +191,13 @@ def water_cabinet_resources(root):
             or 'for pair in [[PACK,DIGEST],[PACK_T0,T0_DIGEST],[T2_PACK,T2_DIGEST],[PACK_T3,T3_DIGEST]]' not in binding
             or 'FileAccess.get_sha256(pair[0])!=pair[1]' not in binding):
         raise ValueError("four banks do not share the verified cabinet provider")
-    return {path: _water_cabinet_pack(root, path, binding, preset) for path in WATER_CABINET_PACKS}
+    resources = {path: _water_cabinet_pack(root, path, binding, preset) for path in WATER_CABINET_PACKS}
+    return cohort, resources
+
+
+def water_cabinet_resources(root):
+    """All four records or an explicit error: no mixed/partial pack."""
+    return _water_cabinet_review(root)[1]
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
 # Keep the original source cohort verifiable for older observations.
@@ -193,10 +221,9 @@ def _extension_sources(root):
         # Once any sibling is observed, diagnose the exact Water cohort.
         # Do not permit fallback into a legacy source cohort for mixed files.
         try:
-            water_cabinet_resources(root)
+            return _water_cabinet_review(root)[0]
         except (OSError, ValueError):
             return {}
-        return WATER_CABINET_BLOBS
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
@@ -370,7 +397,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     extended = _extension_sources(root)
     reviewed = REVIEWED_BLOBS | extended
     cue_blobs = cue_sources(root)
-    water = extended is WATER_CABINET_BLOBS
+    water = any(extended is cohort for cohort in WATER_CABINET_COHORTS)
     cues = any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     prefiltered = cue_blobs is CUE_PREFILTERED_COHORT

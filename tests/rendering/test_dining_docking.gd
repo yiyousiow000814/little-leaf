@@ -20,8 +20,37 @@ class LookupModel extends RefCounted:
  var customers=[];var items=[];var dining_sets
 class LookupGame extends Node:
  var model=LookupModel.new()
+const Sets=preload("res://scripts/gameplay/cafe_dining_sets.gd")
+const TablePick=preload("res://scripts/gameplay/dining_hit.gd")
+const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
+const Loader=preload("res://scripts/rendering/cafe_prebaked_atlas.gd")
+const WaterArt=preload("res://scripts/rendering/asset_plain_water.gd")
+class WaterProbe extends "res://scripts/rendering/asset_plain_water.gd":
+ func glass(artist,at:Vector2,shadow:bool)->void:artist.dishes.append(["water",at,shadow])
+class TableService extends Node:
+ var model
+ var illustration
+ var service_guests={}
+ var editing=false
+ var wall_detail=false
+class LiveTableProbe extends "res://scripts/rendering/asset_cafe.gd":
+ var meal_draws=0
+ func _ready():pass
+ func _draw() -> void:pass
+ func _meal(table_id:int):
+  meal_draws+=1
+  super._meal(table_id)
+class ZoomTableProbe extends LiveTableProbe:
+ var installs:Dictionary={}
+ func _install_row(row:Dictionary):
+  var id=int(row.entry.id)
+  installs[id]=int(installs.get(id,0))+1
+  super._install_row(row)
 class DiningProbe extends "res://scripts/rendering/illustrated_cafe.gd":
  var last={}
+ var dishes=[]
+ func _plate(at:Vector2,_remaining=1.0,dirty=false):dishes.append(["plate",at,dirty])
+ func _cup(at:Vector2,_filled=true,_shadow=true):dishes.append(["cup",at])
  func _chair(_p:Vector2,r:int,back_only:bool,style:String="basic"):last={"part":"chair","rotation":r,"back":back_only,"style":style}
  func item(kind:String,_p:Vector2,rot:int,_id:int,variant:String=""):last={"part":kind,"rotation":rot,"variant":variant}
 var game
@@ -99,10 +128,248 @@ func _appearance_lookups():
  a._begin_drawing_lookups();check(a._drawing_furniture_variant(chair)=="cottage_single","Next frame picks up authoritative group change")
  a._finish_drawing_lookups();a.game.free();a.free()
  print("DINING_APPEARANCE_COUNTS ",JSON.stringify(samples))
+func _bare_tables(table:Dictionary,front:Vector2):
+ var view=game.illustration
+ var atlas=view.furniture_art.static_atlas
+ var turn=Sets.DIRECTIONS.find(Vector2i(front))
+ var picker=TablePick.new()
+ if view.frame_library==null:
+  check(false,"The loaded furniture atlas must provide table frames")
+  return
+ view._sync_frame_inventory()
+ var bare=view.frame_library.cells.get(atlas.key("table_body",turn))
+ check(bare!=null and bare.texture==atlas.texture and bare.alpha==atlas.hit_alpha_for(atlas.texture) and bare.region==atlas.regions["table_body/0"] and bare.bounds==atlas.bounds("table_body"),"Basic table paint and picks share the stock bare cell")
+ var stem=Layout.layout(front).vase+Vector2(0,-14)
+ for variant in Sets.VARIANTS:
+  var entry=table.merged({"rot":turn,"dining_variant":variant},true)
+  var layer={"type":"item","entry":entry}
+  var basic=Sets.style_for_variant(variant)=="basic"
+  check(view.dining_cell(layer)==(bare if basic else null),"Only Basic tables bind the bare oak cell: "+variant)
+  for retained in [false,true]:
+   check(picker._contains(view,layer,Vector2(0,-27),{},retained),"Visible tabletop lost its pick: "+variant)
+   # For turns 1 and 2 the old stem lies on the wood; that wood must still pick.
+   if basic or turn in [0,3]:
+    check(picker._contains(view,layer,stem,{},retained)==(turn in [1,2]),"Former stem pick disagrees with the bare top: %s/%d"%[variant,turn])
+ if picker._source!=null:picker._source.free()
+func _live_meals_are_not_static(guest:Dictionary,table:Dictionary):
+ var table_id=int(table.id)
+ for variant in ["oak_single","cottage_single","retro_single","refined_single"]:
+  var owner=TableService.new();owner.model=game.model
+  var record={"guest":guest,"token":1,"plate_owner":"table","drink_owner":"table","drink_station_id":-1,
+   "drink_staff_index":-1,"drink_target_id":table_id,"drink_ready":true,"drink_done":true,"dishes_collected":false}
+  owner.service_guests[int(guest.id)]=record
+  var probe=LiveTableProbe.new();probe.game=owner
+  root.add_child(probe);probe.set_process(false)
+  probe.frame_library=game.illustration.frame_library
+  probe.persistent=true;probe.use_native_object_nodes=true
+  # A full reinstall can briefly clear the live flag. Basic still has a packed cell.
+  probe.live_world=variant!="oak_single"
+  if variant=="retro_single":
+   probe.plain_water=WaterArt.install()
+   check(probe.plain_water!=null,"Read the current signed glass for the live table test")
+   if probe.plain_water!=null:
+    probe.plain_water.restore_glasses(owner.service_guests,{"plain_water_glasses":["%d:1:%d"%[int(guest.id),table_id]]})
+    check(probe.plain_water.serves(probe,record),"The live table owns the restored signed glass lease")
+  var row={"type":"item","entry":table.merged({"dining_variant":variant},true),"order":128}
+  probe.canvas_stream.begin(probe,true)
+  probe._install_row(row)
+  check(probe.meal_draws==0 and probe.native_world_shapes.is_empty(),"Static table install must not submit the current meal: "+variant)
+  var bodies=probe.static_owners.get(table_id,[])
+  check(probe.fixed_nodes.size()==1 and bodies.size()==1,"The table body is the only fixed owner: "+variant)
+  # Submit the same transient slot as _present_live, then let its real sweep
+  # retire those shapes on the next frame after collection.
+  probe.live_world=true
+  probe.canvas_stream.cursor=row.order+1
+  probe.art_transform(probe.iso(table.x+.5,table.z+.5),0,Vector2.ONE*probe.ui_scale*probe.zoom)
+  probe._meal(table_id)
+  var dishes=probe._next_shapes.duplicate()
+  check(probe.meal_draws==1 and not dishes.is_empty(),"The live pass submits the meal and cup once: "+variant)
+  check(dishes.all(func(shape):return not probe.fixed_nodes.has(shape) and shape.visible),"Live dish and water shapes are transient: "+variant)
+  probe._finish_native_objects();probe.canvas_stream.finish()
+  probe.canvas_stream.begin(probe,true)
+  record.plate_owner="cleared";record.drink_owner="cleared";record.dishes_collected=true
+  probe._meal(table_id)
+  probe._finish_native_objects();probe.canvas_stream.finish()
+  check(dishes.all(func(shape):return not shape.visible),"Collected props leave the live canvas, not the table body: "+variant)
+  check(not bodies.is_empty() and bodies[0].visible,"Collection cannot hide the fixed table body: "+variant)
+  probe.live_world=false
+  probe.canvas_stream.begin(probe,true)
+  record.plate_owner="table";record.drink_owner="table";record.dishes_collected=false
+  probe._paint_rows([row],true,null,[0])
+  check(probe.meal_draws==3 and not probe._next_shapes.is_empty(),"Ordinary inline play still draws one meal: "+variant)
+  probe._finish_native_objects();probe.canvas_stream.finish()
+  probe.free();owner.free()
+func _basic_zoom_detail(source_guest:Dictionary):
+ var owner=TableService.new();owner.model=Model.new()
+ preload("res://scripts/minimal_start.gd").apply(owner.model)
+ var group:Dictionary=owner.model.dining_sets[0]
+ var id=int(group.table_id)
+ check(owner.model.move(id,3,0,0),"Place an actual Basic set beside the rear wall for both selector tiers")
+ var table:Dictionary=owner.model.get_item(id)
+ var guest:=source_guest.duplicate(true)
+ guest.table_id=id;guest.chair_id=int(group.seat_id);owner.model.customers.clear();owner.model.customers.append(guest)
+ var before=JSON.stringify(owner.model.items)
+ var record={"guest":guest,"token":1,"plate_owner":"table","drink_owner":"table","dishes_collected":false}
+ owner.service_guests[int(guest.id)]=record
+ var probe=ZoomTableProbe.new();probe.game=owner;owner.illustration=probe
+ root.add_child(probe);probe.set_process(false)
+ probe.frame_library=game.illustration.frame_library
+ probe.persistent=true;probe.use_native_object_nodes=true
+ probe.ui_scale=1.0
+ var rows=[
+  {"type":"item","entry":table.merged({"rot":0,"dining_variant":"oak_single"},true),"order":128},
+  {"type":"item","entry":table.merged({"id":id+1000,"rot":3,"dining_variant":"oak_single"},true),"order":1024},
+  {"type":"item","entry":table.merged({"id":id+2000,"rot":0,"dining_variant":"cottage_single"},true),"order":4096}]
+ for row in rows:probe.furniture_rows[row.entry.id]=[row]
+ var bare=probe.frame_library.cells["table_body/0"]
+ var picker=TablePick.new()
+ var styled:Node2D
+ var last_dishes:Array=[]
+ var install_counts=[1,1,2,2,3]
+ var step=0
+ for scale in [6.0,7.0,4.0,1.0,6.0]:
+  probe.zoom=scale
+  probe.tile=Vector2(39,19.5)*scale
+  probe.origin=Vector2(970,630)-Vector2(table.x-table.z,table.x+table.z+1)*probe.tile
+  probe.canvas_stream.begin(probe,true)
+  probe._sync_basic_table_detail()
+  if step==0:
+   probe.live_world=true
+   for row in rows:probe._install_row(row)
+   styled=probe.static_owners[id+2000][0]
+  var vector_detail=scale>4.0
+  check(probe.fixed_nodes.size()==3,"Exactly three fixed bodies across Basic table inspection tier %s"%scale)
+  for j in rows.size():
+   var row:Dictionary=rows[j]
+   var row_id=int(row.entry.id)
+   var bodies:Array=probe.static_owners.get(row_id,[])
+   check(bodies.size()==1 and bodies[0].visible and bodies[0].draw_order==row.order,"One fixed body at original depth slot %s/%s"%[scale,j])
+   check(probe.installs.get(row_id,0)==(install_counts[step] if j<2 else 1),"Only Basic rows rebind and only across the threshold %s/%s"%[scale,j])
+   if j<2 and not bodies.is_empty():
+    check(bool(bodies[0].get_meta(&"frame_sprite",false))!=vector_detail,"Normal atlas or stock vector body matches actual window zoom %s/%s"%[scale,j])
+    check(probe.dining_cell(row)==(null if vector_detail else bare),"Picker samples the same visible representation %s/%s"%[scale,j])
+   if j==2:check(not bodies.is_empty() and bodies[0]==styled,"Unchanged styled furniture never loses its retained owner")
+  var basic:Dictionary=rows[0]
+  var clear_stem=Layout.layout(Vector2.DOWN).vase+Vector2(0,-14)
+  check(picker._contains(probe,basic,Vector2(0,-27),{},true) and not picker._contains(probe,basic,clear_stem,{},true),"Opaque tabletop still selects; displaced decoration does not select %s"%scale)
+  for x in [-24.5,24.5]:
+   check(picker._contains(probe,basic,Vector2(x,-27),{},true),"Stable opaque rim just inside the AA edge at %s/%s"%[scale,x])
+  for x in [-26.5,26.5]:
+   check(not picker._contains(probe,basic,Vector2(x,-27),{},true),"No selection in the clear pixels beyond the AA rim at %s/%s"%[scale,x])
+  check(not picker._contains(probe,basic,Vector2.ZERO,{},true),"A soft table shadow is never selectable at %s"%scale)
+  var center=probe.iso(table.x+.5,table.z+.5)
+  var top_target=picker.visible_target(owner,center+Vector2(0,-27)*scale)
+  var behind=picker.visible_target(owner,center+clear_stem*scale).get("wall",{})
+  check(top_target.get("item",-1)==id and behind.get("axis","")=="x" and behind.get("x",-1)==3 and behind.get("z",-1)==0,"Real opaque wood and through-wall targets stay correct at %s"%scale)
+  check(probe.meal_draws==step,"Relinking a fixed body does not paint the current meal")
+  probe.canvas_stream.cursor=basic.order+1
+  probe.art_transform(probe.iso(table.x+.5,table.z+.5),0,Vector2.ONE*scale)
+  probe._meal(id)
+  last_dishes=probe._next_shapes.duplicate()
+  check(not last_dishes.is_empty() and last_dishes.all(func(shape):return not probe.fixed_nodes.has(shape)),"One independent transient meal remains above the fixed table")
+  probe._finish_native_objects();probe.canvas_stream.finish()
+  step+=1
+ probe.canvas_stream.begin(probe,true)
+ record.plate_owner="cleared";record.drink_owner="cleared";record.dishes_collected=true
+ probe._meal(id);probe._finish_native_objects();probe.canvas_stream.finish()
+ check(last_dishes.all(func(shape):return not shape.visible),"Cleaned tableware retires after returning to inspection")
+ check(JSON.stringify(owner.model.items)==before and probe.layout_builds==0,"Changing inspection tiers does not modify the model or rebuild the world")
+ await _repeat_basic_zoom_cycles(probe,rows,record)
+ if picker._source!=null:picker._source.free()
+ probe.free();owner.free()
+func _count_table_zoom_tree(node:Node,textures:Dictionary)->int:
+ var count=1
+ if node is Sprite2D and node.texture!=null:textures[node.texture.get_instance_id()]=true
+ for child in node.get_children():count+=_count_table_zoom_tree(child,textures)
+ return count
+func _repeat_basic_zoom_cycles(probe:ZoomTableProbe,rows:Array,record:Dictionary):
+ var table:Dictionary=rows[0].entry
+ var id=int(table.id)
+ var stock_eye:Dictionary={}
+ var tiers:Dictionary={}
+ var owners_by_tier:Dictionary={}
+ var previous_counts:Dictionary=probe.installs.duplicate()
+ var immutable_cells:int=probe.frame_library.cells.size()
+ record.plate_owner="table";record.drink_owner="table";record.dishes_collected=false
+ for step in range(108): # 4 warm round trips, then 50 measured high-low cycles.
+  var normal:bool=step%2==0
+  probe.zoom=4.0 if normal else 6.0
+  probe.tile=Vector2(39,19.5)*probe.zoom
+  probe.canvas_stream.begin(probe,true)
+  probe._sync_basic_table_detail()
+  probe.canvas_stream.cursor=rows[0].order+1
+  probe.art_transform(probe.iso(table.x+.5,table.z+.5),0,Vector2.ONE*probe.zoom)
+  var draws_before:int=probe.meal_draws
+  probe._meal(id)
+  var meal_commands:int=probe._next_shapes.size()
+  check(probe.meal_draws==draws_before+1 and meal_commands>0 and probe._next_objects.is_empty(),"Repeated zoom never duplicates the table meal")
+  probe._finish_native_objects();probe.canvas_stream.finish();probe._release_absent()
+  await process_frame
+  var textures:Dictionary={}
+  var count:int=_count_table_zoom_tree(probe,textures)
+  var keys:Array=textures.keys()
+  keys.sort()
+  var fixed_count:int=probe.fixed_nodes.size()
+  var result={"nodes":count,"residents":probe.residents.size(),"slots":probe.native_object_nodes.size(),"pool":probe.anonymous.size(),
+   "draw_shapes":probe.native_world_shapes.size(),"fixed":fixed_count,"sprite_textures":keys.size(),"meal_commands":meal_commands,
+   "frame_cells":probe.frame_library.cells.size()}
+  var tier="atlas" if normal else "vector"
+  var ids=[]
+  for row in rows:ids.append(probe.static_owners.get(row.entry.id,[])[0].get_instance_id())
+  check(fixed_count==3 and result.frame_cells==immutable_cells,"Repeated zoom preserves all three body owners and the immutable frame library")
+  if step>=8:
+   if not tiers.has(tier):
+    tiers[tier]=result
+    owners_by_tier[tier]=ids
+    stock_eye[tier]=keys
+   check(tiers[tier]==result and owners_by_tier[tier]==ids and stock_eye[tier]==keys,"Repeated tier switches reuse the same owners, textures, fixed slots and transient submissions "+tier)
+ for j in rows.size():
+  var row_id:int=int(rows[j].entry.id)
+  check(probe.installs[row_id]-previous_counts[row_id]==(108 if j<2 else 0),"Steady camera cycles never relink another furniture style")
+ # Park at normal zoom beyond the real resident grace period; only hidden analytic bodies may retire.
+ probe.zoom=4.0
+ probe.tile=Vector2(39,19.5)*probe.zoom
+ record.plate_owner="cleared";record.drink_owner="cleared";record.dishes_collected=true
+ for step in range(66):
+  probe.canvas_stream.begin(probe,true);probe._sync_basic_table_detail()
+  probe._finish_native_objects();probe.canvas_stream.finish();probe._release_absent()
+ await process_frame
+ check(probe.residents.size()==3 and probe.fixed_nodes.size()==3,"Unused high-detail owners retire, leaving exactly the three live bodies")
+ check(probe.anonymous.is_empty(),"Retired inspection owners leave no anonymous pool entries")
+ for r in rows:
+  check(probe.static_owners[r.entry.id][0].visible,"Idle retirement never hides a currently installed table")
+ check(probe.native_world_shapes.values().all(func(shape):return not shape.visible),"Cleared meal leaves no visible stale submission")
+ print("DINING_INSPECTION_CYCLES ",JSON.stringify({"measured_round_trips":50,"steady":tiers,"after_idle_residents":probe.residents.size(),
+  "after_idle_fixed":probe.fixed_nodes.size(),"layout_rebuilds":probe.layout_builds}))
+func _service_draw(guest,table_id:int,layout:Dictionary):
+ var probe=DiningProbe.new();probe.game=TableService.new();probe.game.model=game.model
+ var before=snapshot()
+ var occupied=game.model.navigation_cells().duplicate()
+ var access=game.model.layout_access_issues().duplicate(true)
+ var owners={"plate_owner":"kitchen","drink_owner":"staff"}
+ probe.game.service_guests[int(guest.id)]=owners
+ probe._meal(table_id)
+ check(probe.dishes.is_empty(),"Empty tables do not draw undelivered tableware")
+ owners.plate_owner="table";probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false]],"Only the delivered plate appears")
+ owners.drink_owner="table";probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false],["cup",layout.cup]],"Only one plate and one cup occupy the served table")
+ owners.merge({"guest":guest,"token":1,"drink_station_id":-1,"drink_staff_index":-1,"drink_target_id":table_id,"drink_ready":true,"drink_done":true,"dishes_collected":false})
+ probe.plain_water=WaterProbe.new()
+ probe.plain_water.restore_glasses(probe.game.service_guests,{"plain_water_glasses":["%d:1:%d"%[int(guest.id),table_id]]})
+ probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes==[["plate",layout.plate,false],["water",layout.cup,true]],"Restored plain water replaces the generic cup exactly once")
+ owners.plate_owner="cleared";owners.dishes_collected=true;probe.dishes.clear();probe._meal(table_id)
+ check(probe.dishes.is_empty(),"Collection clears both pieces")
+ check(game.model.navigation_cells()==occupied and game.model.layout_access_issues()==access,"Presentation must preserve occupancy and route issues")
+ check(snapshot()==before,"Presentation must not mutate game authority")
+ probe.game.free();probe.free()
 func _initialize():run.call_deferred()
 func run():
  _appearance_lookups()
  _allowed_dining_layout()
+ var atlas=Furniture.static_atlas
+ check(Loader.try_load(atlas,"furniture",atlas.size),"Load production table alpha before headless startup")
  game=TestMain.new();root.add_child(game);game.set_process(false);await process_frame;game.illustration.set_process(false)
  game.model.operating_open=true;game.model._spawn_customer();game.model.operating_open=false
  check(not game.model.customers.is_empty(),"Synthetic guest exists")
@@ -135,6 +402,11 @@ func run():
    if p.phase>=.20 and p.phase<Pose.PICKUP:check(p.plate_reach_error<.001 and p.tip.distance_to(p.plate_contact)<.001,"Live tuck misses first pickup")
    prior_chair=offset
   check(a._meal_chair_offset(chair).is_equal_approx(forward*Layout.CHAIR_PULL),"Chair never reaches meal tuck")
+  _bare_tables(table,-forward)
+  if forward==Vector2.RIGHT:
+   _live_meals_are_not_static(guest,table)
+   await _basic_zoom_detail(guest)
+  _service_draw(guest,int(table.id),Layout.layout(-forward))
   var anchors=[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))]
   # Pause midway through an offset, then resume out without changing model data.
   a.meal_chair_offsets[int(chair.id)]=forward*.11;a.stance_offsets[key]=forward*.23;game.paused=true
