@@ -2215,6 +2215,11 @@ func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> b
 
 # Picking may precede the first presentation tick after a commit. Only that
 # tick has already collected the dirty IDs for this revision.
+# Signed interactive stations keep the same inherited body, split
+# foreground, hand contact and hit cells in both presentation backends.
+func _owns_signed_station(entry:Dictionary)->bool:
+	return entry.get("kind")=="beverage" and plain_water!=null and plain_water.owns(self,int(entry.get("rot",0)),int(entry.get("id",-1)))
+
 func _sync_frame_inventory(incremental:bool=false):
 	var model = game.model
 	if frame_model == model and frame_revision == model.revision:return
@@ -2229,7 +2234,7 @@ func _sync_frame_inventory(incremental:bool=false):
 		dining_inventory.clear()
 		waiting_poses.clear()
 	for entry in (changed_items.values() if incremental and layout_model==model and layout_revision!=model.revision else model.items):
-		if entry==null:continue
+		if entry==null or _owns_signed_station(entry):continue
 		var kind: String = entry.kind
 		var asset = frame_library.assets.get(kind)
 		if asset == null or model._catalog_slot(kind) < 0 or asset.footprint != model.furniture_size(kind):continue
@@ -2403,6 +2408,7 @@ func _authored_stove(entry: Dictionary) -> bool:
 func _try_frame_item(entity:Dictionary)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var entry: Dictionary = entity.entry
+	if _owns_signed_station(entry):return false
 	if _authored_stove(entry):
 		return furniture_art.draw_item(self, "stove", Vector2.ZERO, int(entry.rot), int(entry.id))
 	if entry.kind == "register" and not entry.get("preview",false):
@@ -2484,6 +2490,7 @@ func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,se
 func _try_frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
 	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
 	var actor: Dictionary = entity.entry
+	if entity.type=="staff" and action in ["preparing_drink","collecting_drink"] and _owns_signed_station(_presentation_item(int(actor.get("art_target_id",-1)))):return false
 	if pose.get("dismounting",false) or (pose.seat_mix > 0 and pose.seat_mix < 1):return false
 	var layers: Array = frame_library.actor_layers(actor,entity.type=="staff",pose.view_back,pose.mirror<0,
 		action,moving,seated,payload,progress,pose.get("phase",0.0),game.animation_time)
@@ -2916,6 +2923,7 @@ func _drop_world():
 func _install_station(row:Dictionary):
 	var entry:Dictionary=row.entry
 	station_rows.append(row)
+	if _owns_signed_station(entry):return
 	if _authored_stove(entry):return
 	if not kitchen_ready or entry.kind not in kitchen_order or frame_inventory.has(entry.id):return
 	kitchen_id=entry.id
@@ -3095,22 +3103,24 @@ func _refresh_dining():
 	# dirties only the seat. A changed table pairing can also move the vase.
 	var meal_tables={}
 	for guest in game.model.customers:
-		var seated:bool=guest.get("seated",false) or seat_blends.get(int(guest.id),0.0)>.01
-		var old=guest_dining.get(guest.id)
+		# Validated JSON identities decode as floats. Retained lookup keys are integers.
+		var guest_id := int(guest.id)
+		var seated:bool=guest.get("seated",false) or seat_blends.get(guest_id,0.0)>.01
+		var old=guest_dining.get(guest_id)
 		if old==null or old[0]!=guest.chair_id or old[1]!=guest.table_id or old[2]!=seated or old[3]!=(guest.phase=="eating"):
-			var state=[guest.chair_id,guest.table_id,seated,guest.phase=="eating"]
+			var state=[int(guest.chair_id),int(guest.table_id),seated,guest.phase=="eating"]
 			if old!=null:
 				dirty_items[old[0]]=true
 				dirty_items[old[1]]=true
 			dirty_items[state[0]]=true
 			dirty_items[state[1]]=true
-			guest_dining[guest.id]=state
-		var record:Dictionary=game.service_guests.get(guest.id,{})
+			guest_dining[guest_id]=state
+		var record:Dictionary=game.service_guests.get(guest_id,{})
 		if not record.has("plate_owner") or record.plate_owner=="table" or record.get("drink_owner")=="table":
-			meal_tables[guest.table_id]=true
+			meal_tables[int(guest.table_id)]=true
 	if guest_dining.size()!=game.model.customers.size():
 		var remaining={}
-		for guest in game.model.customers:remaining[guest.id]=true
+		for guest in game.model.customers:remaining[int(guest.id)]=true
 		for id in guest_dining.keys():
 			if remaining.has(id):continue
 			dirty_items[guest_dining[id][0]]=true
@@ -3222,6 +3232,7 @@ func _present_live()->void:
 	ground_occlusion_start=60000
 	canvas_stream.cursor=70000
 	_draw_street_people(true,street_rows)
+	if plain_water!=null:plain_water.begin_frame(self)
 	_present_people()
 	_paint_rows(station_rows,true,world_queries,range(station_rows.size()))
 	for id in _visible_meals:

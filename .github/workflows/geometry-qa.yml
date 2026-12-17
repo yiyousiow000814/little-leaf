@@ -212,9 +212,18 @@ jobs:
           printf '%s\n' "$GEOMETRY_QA_SOURCE_REVISION" > "$project/geometry_qa_disposable.txt"
           git rev-parse HEAD^{tree} > "$out/source-tree.txt"
           timeout 240s "$godot" --headless --audio-driver Dummy --path "$project" --editor --import >"$out/import.log" 2>&1
-          timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \
+          # The full neutral observer includes Shop, Storage, wall stroke and paid detour.
+          # Keep every assertion and distinguish the outer runtime budget from a fixture failure.
+          if timeout 150s xvfb-run -a -s '-screen 0 1600x1000x24' \
             "$godot" --audio-driver Dummy --path "$project" --script res://tests/geometry_qa/capture_neutral_calibration.gd \
-            -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/neutral.log" 2>&1 || { tail -n 24 "$out/neutral.log"; exit 1; }
+            -- --visual-qa --fresh-review --skip-intro --skip-tutorial >"$out/neutral.log" 2>&1; then
+            :
+          else
+            neutral_status=$?
+            printf 'Neutral native capture exit status: %s\n' "$neutral_status" >&2
+            tail -n 24 "$out/neutral.log"
+            exit "$neutral_status"
+          fi
           export GEOMETRY_CALIBRATION_OUTPUT="$out/fit"
           mkdir -p "$GEOMETRY_CALIBRATION_OUTPUT"
           timeout 90s xvfb-run -a -s '-screen 0 1600x1000x24' \

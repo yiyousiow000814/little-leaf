@@ -161,6 +161,14 @@ func eating_clock(game):
  var checksum=FileAccess.get_sha256("user://eating-boundary.json")
  check(game.model.load_save("user://eating-boundary.json"),"generated eating-boundary save reloads: "+game.model.last_error)
  game._restore_service_runtime();guest=game.model.customers[0]
+ var art=game.illustration
+ art._refresh_dining()
+ check(art._visible_meals.has(int(guest.table_id)),"loaded meal resolves to the retained table's integer key")
+ check(art.plain_water!=null and art.plain_water.serves(art,game.service_guests[int(guest.id)]),"signed glass survives reload after the drink station retires")
+ # An otherwise identical older save has no evidence of the original artwork.
+ game.model.service_snapshot.erase("plain_water_glasses")
+ game._restore_service_runtime()
+ check(art.plain_water!=null and not art.plain_water.serves(art,game.service_guests[int(guest.id)]),"unmarked table cup remains generic without inferring from the current cabinet")
  check(guest_identity(guest)==identity and guest.phase=="eating" and guest.duration==25.0 and is_equal_approx(guest.elapsed,24.9),"reload retains identity and the exact unfinished eating clock")
  game._process(1.0)
  check(guest.phase=="eating" and is_equal_approx(guest.elapsed,24.9),"reload remains paused at the boundary")
@@ -486,11 +494,18 @@ func run():
  check(game.model.customers.size()==1,"fresh table admits one real customer")
  var seconds=0.0
  var checked_eating=false
+ var sampled_carry=false
  for frame in range(4000):
   game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1;seconds+=.1
+  if not sampled_carry and not game.model.customers.is_empty():
+   var order=game.service_guests.get(int(game.model.customers[0].id),{})
+   if order.get("drink_owner")=="staff":
+    # A headless fixture has no automatic painter to observe the real handoff.
+    sampled_carry=game.illustration.plain_water!=null and game.illustration.plain_water.serves(game.illustration,order)
   if not checked_eating and not game.model.customers.is_empty() and game.model.customers[0].phase=="eating":
    eating_clock(game);checked_eating=true;seconds+=25.0
   if game.model.served==1:break
+ check(sampled_carry,"fresh waiter carried the signed basic water glass")
  check(checked_eating,"fresh production flow reaches the eating boundary checks")
  check(game.model.served==1 and game.model.total_earned==game.model.MEAL_PAYMENT,"untouched public fresh layout serves and settles first meal")
  check(not game.model.customers.is_empty() and not game.model.customers[0].meal_abandoned,"fresh diner finishes without meal abandonment")

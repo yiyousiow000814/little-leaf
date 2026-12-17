@@ -11,14 +11,14 @@ from pathlib import Path
 import re
 from struct import unpack_from
 
-from .production_inventory import COIN, SHELTER
+from .production_inventory import COIN, SHELTER, WATER_CABINET_PACKS, water_cabinet_resources
 from .visibility import _png_chunks
 
 
 # Each entry point is checked in its own script. A moved or missing
 # implementation must be reconciled before registration.
 _ROLES = {
-    "retained drawing assets": "atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
+    "retained drawing assets": "asset_plain_water.install atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
     "interaction": """dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
@@ -110,6 +110,8 @@ def _coin(root):
 
 
 def resource(root, path):
+    if path in WATER_CABINET_PACKS:
+        return water_cabinet_resources(root)[path]
     if path == STOVE:
         digest = sha256((root / path).read_bytes()).hexdigest()
         metadata = json.loads((root / path).with_name("PROVENANCE.json").read_text(encoding="utf-8"))
