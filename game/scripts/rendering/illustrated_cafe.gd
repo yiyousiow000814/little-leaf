@@ -1562,7 +1562,9 @@ func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionar
 	var guest:Dictionary=row.entry
 	var symbol="…" if str(guest.phase)=="ordering" else ""
 	if game.has_method("_guest_bubble_symbol"):
-		symbol=game._guest_bubble_symbol(guest,_drawing_guests("table",int(guest.table_id)))
+		# Only seated ordering guests can be waiting on a previous table.
+		var rows = _drawing_guests("table",int(guest.table_id)) if guest.phase=="ordering" and guest.get("seated",false) else null
+		symbol=game._guest_bubble_symbol(guest,rows)
 	var end_order:int=canvas_stream.cursor+GUEST_SYMBOL_ORDERS
 	if not row.get("reach_overlay",false) and symbol!="":
 		var anchor:Vector2

@@ -1892,6 +1892,30 @@ func _dot_bubble(p: Vector2, words: String, mark: Dictionary):
 		art_draw_circle(_stroke_to_raster*(p+point),float(mark.radius)*_stroke_raster_scale,tint,true,-1.0,true)
 	art_draw_set_transform_matrix(_art_transform)
 
+# Keep the original prefiltered motif separate from the atlas disc.
+# Combining the tail's fill and AA strips avoids a new set of CanvasItems
+# for each strip. Above unit scale the outline uses a different raster basis.
+var _cue_tails: Dictionary = {}
+
+func _draw_cue_background(p: Vector2) -> void:
+	if (frame_library == null or not canvas_stream.active or not use_native_object_nodes
+			or native_draw_target != null or opacity != 1.0 or _stroke_raster_scale > 1.0
+			or _plate_transform != Transform2D.IDENTITY or not _plate_clip.is_empty()):
+		super._draw_cue_background(p)
+		return
+	var tail: TrianglePacket = _cue_tails.get(p)
+	if tail == null:
+		tail = TrianglePacket.new()
+		var points := PackedVector2Array([p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)])
+		if not tail.append_contour(points,col("fff6d9"),.7):
+			super._draw_cue_background(p)
+			return
+		if _cue_tails.size() >= 32:_cue_tails.clear()
+		_cue_tails[p] = tail
+	ellipse(p,Vector2(13,10),"fff6d9")
+	draw_ordered_triangles(tail)
+
+
 func _draw_world_bubble(p: Vector2, words: String) -> void:
 	if frame_library != null and words in ["…","angry","!"] and canvas_stream.active and native_draw_target == null and opacity == 1.0:
 		var id := "rig/bubble" if words=="…" else ("rig/impatient" if words=="angry" else "rig/blocked")
