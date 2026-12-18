@@ -112,18 +112,32 @@ static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bo
   if body_only:return {"body":body.lerp(Vector2(2,-5.5),seated)}
   var angle=sin(phase*TAU)*.18*blend if walking else 0.0
   near_angle=-angle;far_angle=angle
- body=body.lerp(Vector2(2,-5.5),seated)
- near_hip=near_hip.lerp(seated_hip(true,facing_back),seated)
- far_hip=far_hip.lerp(seated_hip(false,facing_back),seated)
- # Two short legs project along the seat perspective, as in the figure's
- # annotated pose. Feet remain suspended; no extra knee/shin anatomy is added.
- var seat_axis=Vector2(1,-.5 if facing_back else .5).normalized()
- near_axis=near_axis.lerp(seat_axis,seated).normalized();far_axis=far_axis.lerp(seat_axis,seated).normalized()
+ # Ground locomotion has no seat interpolation. Keep the final shoe
+ # normalization even at zero blend, including on tight turns.
+ var seat_axis:=Vector2.ZERO
+ if seated>0.0:
+  body=body.lerp(Vector2(2,-5.5),seated)
+  near_hip=near_hip.lerp(seated_hip(true,facing_back),seated)
+  far_hip=far_hip.lerp(seated_hip(false,facing_back),seated)
+  seat_axis=Vector2(1,-.5 if facing_back else .5).normalized()
+  near_axis=near_axis.lerp(seat_axis,seated)
+  far_axis=far_axis.lerp(seat_axis,seated)
+ near_axis=near_axis.normalized()
+ far_axis=far_axis.normalized()
  var near_foot=near_hip+Vector2(sin(near_angle),cos(near_angle))*LEG_LENGTH
  var far_foot=far_hip+Vector2(sin(far_angle),cos(far_angle))*LEG_LENGTH
- near_foot=near_foot.lerp(near_hip+seat_axis*SEATED_LEG_REACH,seated)
- far_foot=far_foot.lerp(far_hip+seat_axis*SEATED_LEG_REACH,seated)
+ if seated>0.0:
+  near_foot=near_foot.lerp(near_hip+seat_axis*SEATED_LEG_REACH,seated)
+  far_foot=far_foot.lerp(far_hip+seat_axis*SEATED_LEG_REACH,seated)
  return {"body":body,"near_hip":near_hip,"far_hip":far_hip,"near_foot":near_foot,"far_foot":far_foot,"near_axis":near_axis,"far_axis":far_axis,"near_slot":near_slot,"far_slot":far_slot}
+
+static func solve_legs(settings:Dictionary,walking:bool,phase:float,back:bool,profile:bool,staff:bool,action:String)->Dictionary:
+ var legs=leg_pose(settings,walking,phase,back,profile)
+ if staff and action=="cooking":
+  # A small upper-body weight transfer drives the scoop while the shoes stay
+  # planted. Solve the short legs back to their original ground anchors.
+  legs=CookingPose.apply_body_weight(legs,float(settings.get("cooking_elapsed",0.0)),LEG_LENGTH,float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
+ return legs
 
 static func body_offset(settings:Dictionary,walking:bool,phase:float) -> Vector2:
  return leg_pose(settings,walking,phase,bool(settings.get("view_back",false)),false,true).body
@@ -269,11 +283,8 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
  var seat_mix=clampf(float(settings.get("seat_mix",0.0)),0,1)
  var blend=0.0 if bool(settings.get("dismounting",false)) else clampf(float(settings.get("blend",1.0 if walking else 0.0)),0,1)*(1.0-seat_mix)
  swing*=blend
- var legs=leg_pose(settings,walking,phase,back,profile)
- if staff and action=="cooking":
-  # A small upper-body weight transfer drives the scoop while the shoes stay
-  # planted. Solve the short legs back to their original ground anchors.
-  legs=CookingPose.apply_body_weight(legs,float(settings.get("cooking_elapsed",0.0)),LEG_LENGTH,float(settings.get("cooking_remaining",-1.0)),float(settings.get("cooking_strength",1.0)))
+ var legs:Dictionary=settings.get("split_legs",{})
+ if legs.is_empty():legs=solve_legs(settings,walking,phase,back,profile,staff,action)
  origin+=legs.body
  if not overlay:ellipse(Vector2(2*seat_mix,2)-legs.body,Vector2(10,3.1),Color(.37,.42,.29,.12))
  # Far arm and far leg are behind the torso; near parts are in front.

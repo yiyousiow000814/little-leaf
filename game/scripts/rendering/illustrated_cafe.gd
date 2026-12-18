@@ -446,7 +446,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		var is_guest=entry.has("guest")
 		var actor=entry.guest if is_guest else entry
 		var key="guest_%s"%actor.id if is_guest else str(actor.key)
-		var pose=motion.sample(key) if is_guest else street_pedestrians.motion.sample(key)
+		var pose=motion.render_sample(key) if is_guest else street_pedestrians.motion.render_sample(key)
 		var id:=int(actor.id if is_guest else actor.appearance)
 		_draw_walker(actor,id,entry.position,pose,character_facings.get(key),is_guest or key.begins_with("street_departure_"))
 	while next_tree<scenery_trees.size():
@@ -461,7 +461,7 @@ func _draw_depth_tree(entry:Dictionary):
 func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 	if not show_people:return
 	for actor in bus_stop_pedestrians.entries(origin,tile,render_view_rect(),under_roof):
-		var pose=bus_stop_pedestrians.motion.sample(actor.key)
+		var pose=bus_stop_pedestrians.motion.render_sample(actor.key)
 		_draw_walker(actor,actor.appearance,actor.position,pose,null,false)
 
 # Keep the customer's body resident across the doorway and the street
@@ -570,7 +570,7 @@ func update_motion(delta: float):
 			if bounded!=target:next_offset=bounded-staff.pos
 		stance_offsets[key]=next_offset
 		motion.update(key,staff.pos+next_offset,delta)
-		var sample=motion.sample(key)
+		var sample=motion.render_sample(key)
 		var direction=_staff_visual_heading(staff,sample)
 		if frame_library!=null:_staff_samples[key]=[staff,sample,direction]
 		_update_character_facing(key,direction)
@@ -1583,6 +1583,9 @@ func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionar
 		var anchor:Vector2
 		if saved.has("bubble_anchor"):anchor=saved.bubble_anchor
 		else:
+			if pose.has("action"):
+				pose=pose.duplicate()
+				pose.erase("action")
 			anchor=_character_bubble_anchor(int(guest.id),false,moving,pose)
 			if not saved.is_empty():saved.bubble_anchor=anchor
 		art_transform(row.anchor,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
@@ -1590,7 +1593,10 @@ func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionar
 	if ground_occlusion_start>=0:canvas_stream.cursor=maxi(canvas_stream.cursor,end_order)
 
 
+# A split hand is a second painter slot for the same person. Reuse only
+# within this traversal. Keep the two deferred paints independently owned.
 func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=null):
+	var hands:Dictionary={}
 	var order=painter_order(entities) if slots==null else slots
 	for slot in order:
 		var e:Dictionary=entities[slot]
@@ -1633,20 +1639,27 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if frame_library!=null and e.type=="guest" and _reuse_diner(e):continue
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
+			if e.get("reach_overlay",false):
+				var hand=hands.get(key)
+				if hand!=null and is_same(hand.entry,d) and hand.anchor==p:
+					_set_art_matrix(hand.transform)
+					_submit_person(e,hand.pose,hand.moving,hand.seated,hand.action,hand.progress,hand.reach,hand.direction,hand.payload)
+					continue
 			var cached=_staff_samples.get(key) if frame_library!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
 			if cached!=null and not is_same(cached[0],d):cached=null
-			var pose=cached[1] if cached!=null else motion.sample(key)
+			var pose=cached[1] if cached!=null else motion.render_sample(key)
 			if cached!=null:_staff_samples.erase(key)
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
 			pose["seat_mix"]=seat_mix
 			pose["dismounting"]=e.type=="guest" and bool(d.get("dismounting",false)) and seat_mix>.01
 			var direction=Vector2.ZERO
+			var table:Dictionary={}
 			var seated=e.type=="guest" and (bool(d.get("seated",false)) or seat_mix>.01)
 			if e.type=="guest":
 				direction=d.get("heading",Vector2.ZERO)
 				if seated and not bool(d.get("dismounting",false)):
-					var table=_presentation_item(int(d.table_id))
+					table=_presentation_item(int(d.table_id))
 					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
 			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
@@ -1654,15 +1667,16 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if e.type=="staff":
 				var held:Vector2=carry_hand_offsets.get(key,Vector2(17*face,-23))
 				pose["carry_hand"]=Vector2(held.x*face,held.y)
-				# Presentation reads the existing work clock; it never changes the
-				# recipe duration, normalized completion progress, or saved state.
-				pose["cooking_strength"]=0.0 if _cooking_reduced_motion() or _stove_heat_state(int(d.get("station_id",-1))).is_empty() else cooking_motion_strength
-				pose["cooking_elapsed"]=float(d.get("job_elapsed",0.0))
-				var cooking_progress=float(d.get("art_phase",0.0))
-				pose["cooking_remaining"]=float(pose.cooking_elapsed)*(1.0-cooking_progress)/cooking_progress if cooking_progress>.000001 else -1.0
+				# Only the stove pose consumes heat and the recipe clock.
+				if d.get("art_action")=="cooking":
+					pose["cooking_strength"]=0.0 if _cooking_reduced_motion() or _stove_heat_state(int(d.get("station_id",-1))).is_empty() else cooking_motion_strength
+					pose["cooking_elapsed"]=float(d.get("job_elapsed",0.0))
+					var cooking_progress=float(d.get("art_phase",0.0))
+					pose["cooking_remaining"]=float(pose.cooking_elapsed)*(1.0-cooking_progress)/cooking_progress if cooking_progress>.000001 else -1.0
 			pose["hide_reach"]=bool(e.get("hide_reach",false))
 			pose["reach_overlay"]=bool(e.get("reach_overlay",false))
-			var action=str(d.get("art_action","idle")) if e.type=="staff" else CheckoutArt.guest_action(d,game.service_guests.get(int(d.id),{}))
+			var record=game.service_guests.get(int(d.id),{}) if e.type=="guest" else null
+			var action=str(d.get("art_action","idle")) if e.type=="staff" else CheckoutArt.guest_action(d,record)
 			var progress=float(d.get("art_phase",0.0)) if e.type=="staff" else clampf(float(d.get("elapsed",0.0))/maxf(.01,float(d.get("duration",1.0))),0.0,1.0)
 			if e.type=="guest" and d.phase=="paying":progress=CheckoutArt.guest_progress(game,d)
 			if (e.type=="guest" and d.phase in ["checkout_wait","paying"]) or action=="taking_payment":moving=false
@@ -1673,7 +1687,6 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 					and water_order.get("drink_staff_index")==e.index and plain_water.serves(self,water_order)):
 					pose["plain_water"]=true
 			if e.type=="guest":
-				var record=game.service_guests.get(int(d.id),{})
 				if _drink_in_hand(d,record):
 					payload="drink"
 					if plain_water != null and plain_water.serves(self,record):pose["plain_water"]=true
@@ -1683,11 +1696,11 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				var register=_presentation_item(int(d.get("checkout_register_id",-1)))
 				if not register.is_empty():target=Vector2(register.x+.5,register.z+.5)
 			elif seated and not bool(d.get("dismounting",false)):
-				var table=_presentation_item(int(d.table_id));target=Vector2(table.x+.5,table.z+.5)
+				target=Vector2(table.x+.5,table.z+.5)
 			if target!=Vector2.ZERO:
 				var unit_scale=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 				var ground=(iso(target.x,target.y)-p)/unit_scale
-				var target_item=_presentation_item(int(d.get("art_target_id",-1))) if e.type=="staff" else _presentation_item(int(d.get("checkout_register_id",-1)) if d.phase=="paying" else int(d.table_id))
+				var target_item=_presentation_item(int(d.get("art_target_id",-1))) if e.type=="staff" else (_presentation_item(int(d.get("checkout_register_id",-1))) if d.phase=="paying" else table)
 				var kind=game.model.service_kind(target_item.get("kind","table"))
 				pose["local_trash_disposal"]=e.type=="staff" and action=="disposing_trash" and target_item.is_empty() and int(d.get("art_target_id",0))==-3000000-int(e.index)
 				var drink_job="drink" in str(d.get("art_service_kind","")) or str(d.get("art_service_kind",""))=="brew" or action in ["collecting_drink","preparing_drink","drinking"]
@@ -1743,25 +1756,53 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				if action in ["picking_litter","sweeping","mopping"]:surface=Vector2.ZERO;anchor=Vector2(3,-3)
 				var contact=ground+surface
 				reach=Vector2(contact.x*face,contact.y)-anchor
-			_native_indoor_guest_call=e.type=="guest"
-			_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
-			if frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach):
-				# Guest and blocked-worker symbols still need the original motion
-				# sample. Adding the walking action changes the bubble's lift.
-				if e.type=="staff" and moving and action!="blocked":_submission_pose=pose
-				character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
-				_submission_pose=null
-			_native_indoor_guest_call=false
-			_native_indoor_sweep_call=false
-			if e.type=="staff" and not bool(d.get("on_duty",true)):
-				ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
-				line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
-			if e.type=="guest":_guest_symbol(e,moving,pose)
-			elif not e.get("reach_overlay",false) and action=="blocked":
-				var anchor=_character_bubble_anchor(int(e.index),true,moving,pose,str(d.get("art_role",d.get("role","chef"))))
-				art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-				_draw_world_bubble(anchor,"!")
-			art_transform(Vector2.ZERO)
+			if e.get("hide_reach",false):
+				# Both planes use one completed solution, including cooking
+				# weight. Never apply that displacement again to the overlay.
+				if frame_library!=null and action!="walking" and not d.has("art_species"):
+					var legs:=DirectionalCharacter.solve_legs(pose,moving,pose.phase,pose.view_back,false,e.type=="staff",action)
+					legs.make_read_only()
+					pose["split_legs"]=legs
+				var split:Dictionary={}
+				split.entry=d
+				split.anchor=p
+				split.transform=_art_transform
+				split.pose=pose.duplicate()
+				split.pose.hide_reach=false
+				split.pose.reach_overlay=true
+				split.moving=moving
+				split.seated=seated
+				split.action=action
+				split.progress=progress
+				split.reach=reach
+				split.direction=direction
+				split.payload=payload
+				hands[key]=split
+			_submit_person(e,pose,moving,seated,action,progress,reach,direction,payload)
+
+func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:String,progress:float,reach:Vector2,direction:Vector2,payload:String):
+	var d:Dictionary=e.entry
+	var p:Vector2=e.anchor
+	_native_indoor_guest_call=e.type=="guest"
+	_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
+	if frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach):
+		# Hand off the private sample once. Only visible guest symbols
+		# need a second view without the walking lift accent.
+		if moving and ((e.type=="staff" and action!="blocked") or (e.type=="guest" and not seated and action=="walking" and payload=="none")):
+			_submission_pose=pose
+		character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
+		_submission_pose=null
+	_native_indoor_guest_call=false
+	_native_indoor_sweep_call=false
+	if e.type=="staff" and not bool(d.get("on_duty",true)):
+		ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
+		line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
+	if e.type=="guest":_guest_symbol(e,moving,pose)
+	elif not e.get("reach_overlay",false) and action=="blocked":
+		var anchor=_character_bubble_anchor(int(e.index),true,moving,pose,str(d.get("art_role",d.get("role","chef"))))
+		art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
+		_draw_world_bubble(anchor,"!")
+	art_transform(Vector2.ZERO)
 
 func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
 	# Direct edits may mutate an existing Array/Dictionary; own exact snapshots.
@@ -2197,6 +2238,9 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
 	var geometry=directional_character.draw(self,p,species,away,moving,phase,staff,false,options)
+	return _character_contact(geometry,id,staff,action,progress,reach,payload)
+
+func _character_contact(geometry:Dictionary,id:int,staff:bool,action:String,progress:float,reach:Vector2,payload:String)->Dictionary:
 	var payment_pose=geometry.get("payment_pose",{})
 	var cooking_pose=geometry.get("cooking_pose",{})
 	var dining_pose=geometry.get("dining_pose",{})
@@ -2991,22 +3035,33 @@ func _submit_native_world_shape(method: StringName, arguments: Array, placement:
 	shape.configure(method, arguments, placement)
 
 var _painter_orders: Array[int] = []
-var _painter_order_frame := -1
+var _painter_index_valid := false
+var _placing_child := false
+
+func _children_changed() -> void:
+	if not _placing_child:_painter_index_valid=false
+
+# All native child insertions and moves maintain the same sorted index.
+# A scene-tree edit outside the presenter invalidates the whole snapshot.
+func _ensure_painter_index() -> void:
+	if _painter_index_valid and _painter_orders.size()==get_child_count():return
+	if not child_order_changed.is_connected(_children_changed):
+		child_order_changed.connect(_children_changed)
+	_painter_orders.clear()
+	for sibling in get_children():
+		_painter_orders.append(int(sibling.get_meta(&"native_painter_order",-1)))
+	_painter_orders.sort()
+	_painter_index_valid=true
 
 
 func _insert_native_canvas_child(child: Node2D, order: int) -> void:
-	# Scene-tree order supplies the native painter index. Reuse the sorted
-	# counts for this draw without touching unchanged siblings.
-	if _painter_order_frame != canvas_stream.frame_id or _painter_orders.size() != get_child_count():
-		_painter_order_frame = canvas_stream.frame_id
-		_painter_orders.clear()
-		for sibling in get_children():
-			_painter_orders.append(int(sibling.get_meta(&"native_painter_order", -1)))
-		_painter_orders.sort()
+	_ensure_painter_index()
 	var destination := _painter_orders.bsearch(order, false)
 	child.set_meta(&"native_painter_order", order)
+	_placing_child=true
 	add_child(child)
 	move_child(child, destination)
+	_placing_child=false
 	_painter_orders.insert(destination, order)
 
 func _finish_native_objects() -> void:
@@ -3057,15 +3112,7 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	art_transform(Vector2.ZERO)
 	var result = callback.call()
 	if result is Dictionary and not result.is_empty():
-		var owner_id = target.get_instance_id()
-		if not is_nan(target.contact_progress):result["progress"]=target.contact_progress
-		result["native_owner"] = owner_id
-		target.contacts = [result]
-		if capture_render_contacts:
-			for index in range(render_contacts.size()-1, -1, -1):
-				if render_contacts[index].get("native_owner", -1) == owner_id:
-					render_contacts.remove_at(index)
-			render_contacts.append(result)
+		_record_contact(target,result)
 	origin = saved_origin
 	_presentation_offset = saved_presentation_offset
 	_art_transform = saved_art_transform
@@ -3109,3 +3156,14 @@ func _paint_character_body_part(part: String, species: int, cloth: String, staff
 
 func draw_scaled_contours(mesh:ArrayMesh,ground:Vector2,scale:float):
 	_submit_native_world_shape(&"scaled_contours",[mesh,scale],canvas_stream.transform*Transform2D(0,ground))
+
+func _record_contact(target:Node2D,result:Dictionary)->void:
+	var owner_id = target.get_instance_id()
+	if not is_nan(target.contact_progress):result["progress"]=target.contact_progress
+	result["native_owner"] = owner_id
+	target.contacts = [result]
+	if capture_render_contacts:
+		for index in range(render_contacts.size()-1, -1, -1):
+			if render_contacts[index].get("native_owner", -1) == owner_id:
+				render_contacts.remove_at(index)
+		render_contacts.append(result)

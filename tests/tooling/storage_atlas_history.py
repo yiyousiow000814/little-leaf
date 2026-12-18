@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "d0fa6d176a34dcc80dd133193d17639c5c5b2af1ad7fd4fc92eb0e3bea3e7377"
+CURRENT_ATLAS_MANIFEST_SHA = "857a7620063ef6d14fea6d48f764b5aa6e852e07b0d72daa768a54882cf09b56"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,27 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Split actor lifetime qualification ",
+        "b950054703deb27fdd028d9c47c01e6f6be3077c / tree f2b9f5cab1b42a5ec5780b10ba3af21845001f2e. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 dd8b42947679bc61756da2a985bb0f5b32ebddf554d7b399be4bf754d93c6e83.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "63f53807e9da2d151c0acb17ed6ab76b75f0fc8c85a2cd5ba92d487597d9f022", "89311946356aba4d003f9f2ac799124318c2b6d9aef1c250e289142d21eddd4f"),
+        ),
+        "6f0c9c1089b6ce501cdc5bdb552ac69c61829ed06302e9b87fe14d5e47f27e93",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Incremental scene qualification ",
+        "c6db2df194efbf6113fde5821f3cd79cd122861a / tree 08ed62b7ef7daca165b1c1148541836723af6acd. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 9399dea1ed79361dcb13d7868b88f4834c871d1f1075da4c294ea65fe320c446.",
+        (
+            ("scripts/rendering/cafe_native_draw_node.gd", "c8723b430bd20cd1e9ccb0e0af9bd8cb63156bcb4431ad8770e4ef02583d8163", "b7caecda0669e81a96c8ff26d9aae8099f9e3fe5241a9b3a0b5d1fa74b6ce005"),
+            ("scripts/rendering/directional_character_art.gd", "03f85e291f300d99efb55bd06176990e59bb0303814ae992709ff9f8ea3445fc", "57a9b9f4efd499e6b927962cd8a0acfda0cf380fb9f9d77200143570dbe8287d"),
+            ("scripts/rendering/illustrated_cafe.gd", "89311946356aba4d003f9f2ac799124318c2b6d9aef1c250e289142d21eddd4f", "08f48a4e298ad2fa10fc0189d910aef944ebce0ba78d975e5326d25dd64e2403"),
+            ("scripts/rendering/illustrated_motion.gd", "88347ebb8285a7a8c1e858fdf166023e685b19d815b7d94723683faa36cdc29a", "22a86b4f6efc8f69e15452dd204226c00fb6d3783ea9ca1026bbf2513c899dd6"),
+        ),
+        "d0fa6d176a34dcc80dd133193d17639c5c5b2af1ad7fd4fc92eb0e3bea3e7377",
+        source_count=93,
+    ),
     AtlasRollback(
         "; Motion snapshot qualification ",
         "70aa052b8bb4a88800513c84b4e6b40fd8acea2e / tree 3e5716c3d886b1280604f86cc89644937d65d777. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 95a735fa59cd61de6402182c909a50413831179fb43e98cb765ee58a0ea92e01.",

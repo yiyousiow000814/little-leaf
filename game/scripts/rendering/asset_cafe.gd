@@ -412,7 +412,10 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 			if transfer:
 				shape[12].make_read_only()
 				shape.make_read_only()
-			owner.configure(self,callback,[shape,frame_library],placement,transfer)
+			var direct:=Callable()
+			if transfer and not live_cast and _stride_allowed(shape[12]):
+				direct=_paint_resident_stride
+			owner.configure(self,callback,[shape,frame_library],placement,transfer,direct)
 			owner.generation = canvas_stream.frame_id
 			_next_objects.append(owner)
 			canvas_stream.cursor += 1
@@ -906,6 +909,41 @@ static func _supports(opts: Dictionary, staff: bool) -> bool:
 		return opts.action in ["walking", "idle", "serving", "placing_plate", "collecting"]
 	return opts.payload == "none" and opts.action in ["idle", "walking", "standby", "blocked", "ordering", "waiting_meal", "waiting_drink"]
 
+static func _stride_allowed(options:Dictionary)->bool:
+	return (options.seat_mix==0.0 and options.has("blend") and not options.get("dismounting",false)
+			and not options.has("water_empty_finish") and not options.has("water_east_withdraw"))
+
+# The incoming immutable key already contains the art state. Atlas strides
+# use local coordinates exclusively, so no global camera, stroke or canvas
+# state has to be installed for each deferred character.
+func _paint_resident_stride(owner:NativeDrawNode)->bool:
+	if owner.appearance[1]!=frame_library or not directional_character is AtlasPose or live_cast:return false
+	var start:=Time.get_ticks_usec()
+	var row:Array=owner.appearance[0]
+	_begin_atlas(owner)
+	var geometry:=_draw_stride(row[1],row[5],row[6],row[7],row[3],row[12],true)
+	if geometry.is_empty():
+		_atlas_owner=null
+		_atlas_prefix=[]
+		return false
+	_finish_atlas()
+	_record_contact(owner,_character_contact(geometry,row[2],row[3],row[8],row[9],row[10],row[11]))
+	frame_pose_calls+=1
+	frame_actor_us+=Time.get_ticks_usec()-start
+	return true
+
+func _begin_atlas(owner:Node2D):
+	_atlas_owner=owner
+	_atlas_used=0
+	_atlas_prefix=owner.get_meta(&"atlas_prefix")[1] if owner.has_meta(&"atlas_prefix") else []
+
+func _finish_atlas():
+	_atlas_owner.draw_set_transform_matrix(Transform2D.IDENTITY)
+	_atlas_prefix.resize(_atlas_used)
+	_atlas_owner.set_meta(&"atlas_prefix",[_atlas_owner.draw_count,_atlas_prefix])
+	_atlas_owner=null
+	_atlas_prefix=[]
+
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
 	if (live_cast and native_draw_target != null and use_local_character_geometry
 			and opacity == 1.0 and use_retained_ellipse_geometry and _stroke_raster_scale > 0
@@ -940,16 +978,9 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 	var deferred := frame_library != null and native_draw_target != null
 	var start := Time.get_ticks_usec() if deferred else 0
 	if deferred and directional_character is AtlasPose:
-		_atlas_owner = native_draw_target
-		_atlas_used = 0
-		_atlas_prefix = _atlas_owner.get_meta(&"atlas_prefix")[1] if _atlas_owner.has_meta(&"atlas_prefix") else []
+		_begin_atlas(native_draw_target)
 	var result := super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
-	if _atlas_owner != null:
-		_atlas_owner.draw_set_transform_matrix(Transform2D.IDENTITY)
-		_atlas_prefix.resize(_atlas_used)
-		_atlas_owner.set_meta(&"atlas_prefix",[_atlas_owner.draw_count,_atlas_prefix])
-		_atlas_owner = null
-		_atlas_prefix = []
+	if _atlas_owner != null:_finish_atlas()
 	if deferred:frame_actor_us += Time.get_ticks_usec()-start
 	return result
 
@@ -1035,22 +1066,19 @@ func _place_resident(node: Node2D, order: int):
 	if native_object_nodes.get(old) == node:
 		native_object_nodes.erase(old)
 	var before := node.get_index()
-	var low := 0
-	var high := get_child_count()
-	while low < high:
-		var mid := (low + high) >> 1
-		if int(get_child(mid).get_meta(&"native_painter_order", -1)) <= order:
-			low = mid + 1
-		else:
-			high = mid
-	var target := low - int(low > before)
-	if target != before:
-		move_child(node, target)
-		relocations += 1
-	node.set_meta(&"native_painter_order", order)
-	if _painter_order_frame == canvas_stream.frame_id and _painter_orders.size() == get_child_count():
+	_ensure_painter_index()
+	var upper:=_painter_orders.bsearch(order,false)
+	var target:=upper-int(upper>before)
+	if target!=before:
+		_placing_child=true
+		move_child(node,target)
+		_placing_child=false
+		relocations+=1
 		_painter_orders.remove_at(before)
-		_painter_orders.insert(target, order)
+		_painter_orders.insert(target,order)
+	else:
+		_painter_orders[before]=order
+	node.set_meta(&"native_painter_order",order)
 	node.draw_order = order
 
 func _restore_slot(order: int):
@@ -2825,11 +2853,11 @@ func _stride_binding(species:int, away:bool, staff:bool, opts:Dictionary) -> Str
 
 # A contiguous run shares one recipient. Keep the painter and hit tester
 # on the same outfit regions and transforms, including split work poses.
-func _submit_pose_layers(parts:StrideParts,poses:Array,offset:int)->void:
-	var direct:bool=(_atlas_owner!=null and _atlas_owner==native_draw_target and native_draw_target.shape_cursor==0)
+func _submit_pose_layers(parts:StrideParts,poses:Array,offset:int,local_stride:=false)->void:
+	var direct:bool=local_stride or (_atlas_owner!=null and _atlas_owner==native_draw_target and native_draw_target.shape_cursor==0)
 	for i in poses.size():
 		var region:Array=parts.pick_regions[i+offset]
-		var xf:Transform2D=native_command_transform*poses[i]
+		var xf:Transform2D=poses[i] if local_stride else native_command_transform*poses[i]
 		if not direct:
 			native_draw_target.submit_shape(&"draw_texture_rect_region",region,xf)
 			continue
@@ -2867,7 +2895,7 @@ func _draw_bound_body(origin:Vector2,legs:Dictionary,species:int,away:bool,staff
 	_submit_pose_layers(parts,parts.lower_transforms,2)
 	return true
 
-func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,options:Dictionary) -> Dictionary:
+func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,options:Dictionary,local_stride:=false) -> Dictionary:
 	var parts := _stride_binding(species,away,staff,options)
 	if parts==null:return {}
 	var legs := DirectionalCharacter.leg_pose(options,true,phase,away)
@@ -2898,16 +2926,15 @@ func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,option
 	if staff or away:poses.append(torso)
 	poses.append(Transform2D(((near+(near_tip-near).normalized()*10.5)-near).angle(),origin+near))
 	poses.append(torso)
-	_submit_pose_layers(parts,poses,0)
+	_submit_pose_layers(parts,poses,0,local_stride)
 	return {"near_hand":origin+near_tip,"carry":origin+options.get("carry_hand",DirectionalCharacter.carry_anchor(away))}
 
 class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 	func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
 		if (walking and not side_profile and artist._atlas_owner!=null and artist.opacity==1.0
 				and settings.action in ["walking","idle"] and settings.payload=="none"
-				and settings.role!="waiter" and settings.seat_mix==0.0 and settings.has("blend")
-				and not settings.get("dismounting",false) and not settings.has("water_empty_finish")
-				and not settings.has("water_east_withdraw") and artist._supports(settings,staff)):
+				and settings.role!="waiter" and artist._stride_allowed(settings)
+				and artist._supports(settings,staff)):
 			var stride:Dictionary=artist._draw_stride(at,species,facing_back,phase,staff,settings)
 			if not stride.is_empty():return stride
 		var result = super.draw(artist,at,species,facing_back,walking,phase,staff,side_profile,settings)
@@ -3645,6 +3672,21 @@ func _present_people():
 		order+=256
 	_paint_rows(people,true,world_queries,slots)
 
+# The HUD can settle after resize. Sample its actual geometry rather than
+# assuming that viewport size alone determines a camera change. Explicit
+# camera operations still go through update_projection immediately.
+var _live_projection:Array=[]
+
+func _sync_live_projection():
+	var layout:=[get_viewport_rect().size,camera_play_rect(),camera_insets(),
+			camera_safe_rect(),camera_safe_rect(false),camera_world_bounds(),
+			game.model.visible_land_width(),game.model.visible_land_depth(),
+			game.wall_detail,game.editing,portrait_focus]
+	var state:=[layout,zoom,pan_offset,tile,ui_scale,origin]
+	if state==_live_projection:return
+	update_projection()
+	_live_projection=[layout,zoom,pan_offset,tile,ui_scale,origin]
+
 func _present_live()->void:
 	if not is_inside_tree() or not is_visible_in_tree():return
 	if not _live_supported():
@@ -3657,7 +3699,7 @@ func _present_live()->void:
 		_drop_world()
 		world_materials=materials
 	elif layout_revision!=game.model.revision:_find_changes()
-	update_projection()
+	_sync_live_projection()
 	var size=get_viewport_rect().size
 	_warmup_view=Rect2(Vector2(0,-size.y*1.35)-pan_offset,Vector2(size.x,size.y*2.35))
 	origin-=pan_offset
