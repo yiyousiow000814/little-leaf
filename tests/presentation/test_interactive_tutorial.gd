@@ -135,6 +135,63 @@ func close_game():
 func load_game(path:String):
  await close_game();LoadedMain.fixture=path;game=LoadedMain.new();root.add_child(game)
  game.set_process(false);game.illustration.set_process(false);game.tutorial.set_process(false);await settle()
+func check_decorate_skip_rollback():
+ var original_size=root.size
+ root.size=Vector2i(1360,880);await settle()
+ var guide=game.tutorial;var ui=game.compact_ui
+ var items=game.model.items.duplicate(true);var groups=game.model.dining_sets.duplicate(true)
+ var storage=game.model.storage.duplicate(true);var wallet=game.model.coins
+ await click(game.edit_button)
+ check(game.editing and guide.step()==State.DONE,"entering Decorate advances guide only in the draft")
+ await click(ui.hud.edit_cancel)
+ check(not game.editing and guide.active() and guide.step()==State.DECORATE,"Cancel still rolls back automatic guide progress without Skip")
+ await click(game.edit_button)
+ await click(guide.skip_button)
+ check(game.editing and not guide.panel.visible and game.model.tutorial_state.status=="skipped","explicit Skip dismisses the guide without leaving Decorate")
+ var table=items.filter(func(item):return item.kind=="table")[0]
+ var top=game.illustration.iso(float(table.x)+.5,float(table.z)+.5,Dining.TABLE_HEIGHT)
+ await mouse_move(top,false);await mouse_button(top,true);await mouse_button(top,false);await settle()
+ check(game.selected_id==int(table.id),"normal selection hits the starter table")
+ await click(ui.rotate_button)
+ check(game.model.dining_sets!=groups,"normal Rotate changes the draft group")
+ await click(ui.store_button)
+ check(game.model.get_item(int(table.id)).is_empty() and game.model.storage.dining_sets.size()==1,"normal Store moves the entire draft set")
+ check(game.model.place("plant",3,6) and game.model.coins==wallet-game.model.price_of("plant"),"draft purchase charges the wallet before Cancel")
+ await click(ui.hud.edit_cancel)
+ check(not game.editing and not guide.active() and not guide.panel.visible and guide.step()==State.DECORATE,"explicit Skip survives Cancel but draft guide progress does not")
+ check(game.model.items==items and game.model.dining_sets==groups and game.model.storage==storage and game.model.coins==wallet,"Cancel restores layout, grouped storage and wallet despite Skip")
+ reload_state("skipped",State.DECORATE)
+ game.compact_ui.show_help();await settle()
+ await click(guide.help_entry)
+ check(guide.active() and guide.step()==State.DECORATE,"Help deliberately resumes at the pre-edit guide step")
+ root.size=original_size;await settle()
+
+func check_completed_replay_cancel():
+ root.size=Vector2i(1360,880);await settle()
+ var guide=game.tutorial
+ var completed=game.model.tutorial_state.duplicate(true)
+ check(completed.status=="completed" and guide.step()==State.COMPLETE,"complete a real tutorial before testing a replay")
+ await click(game.edit_button)
+ game.compact_ui.show_help();await settle();await click(guide.help_entry)
+ check(game.editing and guide.active() and guide.step()==State.STAFF,"Help Replay starts a fresh guide inside Decorate")
+ await click(guide.skip_button)
+ check(game.editing and not guide.active(),"Skip dismisses that draft replay")
+ await click(game.compact_ui.hud.edit_cancel)
+ check(not game.editing and not guide.active() and game.model.tutorial_state==completed and guide.help_entry.text=="Replay tutorial","Cancel preserves earlier completion and the Help Replay action")
+ game.compact_ui.show_help();await settle();await click(guide.help_entry)
+ check(guide.active() and guide.step()==State.STAFF,"Replay after rollback starts the guide instead of its final card")
+
+func check_skip_from_older_cafe():
+ var guide=game.tutorial
+ var initial_served=game.model.served
+ check(game.model.tutorial_state.is_empty(),"old café starts without tutorial metadata")
+ await click(game.edit_button)
+ game.compact_ui.show_help();await settle();await click(guide.help_entry)
+ check(game.editing and guide.active(),"old café can start the guide from Help in Decorate")
+ await click(guide.skip_button)
+ await click(game.compact_ui.hud.edit_cancel)
+ check(not game.editing and not guide.active() and game.model.tutorial_state=={"format":State.FORMAT,"status":"skipped","step":State.OPEN,"baseline_served":initial_served},"explicit Skip retains valid metadata without draft progress for an old café")
+
 func geometry(label:String):
  var guide=game.tutorial;var inset=game.compact_ui.hud._safe_insets();var bounds=Rect2(inset.x,inset.y,root.size.x-inset.x-inset.z,root.size.y-inset.y-inset.w);var panel=guide.panel.get_global_rect()
  check(bounds.encloses(panel),label+" tutorial fits viewport")
@@ -204,6 +261,7 @@ func run():
  root.size=Vector2i(390,844);await settle()
  await click(game.compact_ui.staff_panel.done_button,true)
  check(not game.compact_ui.staff_panel.panel.visible and guide.step()==State.DECORATE,"Staff Done introduces Decorate before any waiting")
+ await check_decorate_skip_rollback()
  await web_geometry("decorate",game.edit_button)
  await capture("03-try-decorate-mobile")
  await click(game.edit_button,true)
@@ -316,6 +374,7 @@ func run():
  check(not guide.active() and not guide.panel.visible and guide.help_entry.text=="Resume tutorial","actual reload keeps skipped guide dismissed")
  await load_game("user://synthetic-old-cafe.json");guide=game.tutorial
  check(not game.fresh_start and not guide.active() and game.model.operating_open,"existing player scene is not auto-enrolled or closed")
+ await check_skip_from_older_cafe()
  await close_game();game=Main.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.tutorial.set_process(false);await settle();guide=game.tutorial
  check(guide.skip_button.text=="Skip & open","first-step skip discloses Open action")
  await click(guide.skip_button,true)
@@ -329,6 +388,7 @@ func run():
  check(not game.model.customers.is_empty() and str(game.model.customers[0].phase)=="ordering","Skip reaches a naturally arriving seated guest without tutorial intervention")
  times.skip_first_seated_guest=skip_seconds
  await keyboard_guide()
+ await check_completed_replay_cancel()
  var result={"checks":checks,"failures":failures,"phases":phases,"times":times,"initial_coins":initial_coins,"final_coins":final_coins,"captures":captures,"layouts":layouts,"web_layout":web_layout,"player_save_used":false}
  var output=OS.get_environment("LL_UI_RESULT")
  if output!="":
