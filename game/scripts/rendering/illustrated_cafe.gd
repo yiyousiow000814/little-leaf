@@ -1595,19 +1595,6 @@ func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionar
 
 # A split hand is a second painter slot for the same person. Reuse only
 # within this traversal. Keep the two deferred paints independently owned.
-class SplitActor:
-	var entry:Dictionary
-	var anchor:Vector2
-	var transform:Transform2D
-	var pose:Dictionary
-	var action:String
-	var progress:float
-	var reach:Vector2
-	var direction:Vector2
-	var payload:String
-	var moving:bool
-	var seated:bool
-
 func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=null):
 	var hands:Dictionary={}
 	var order=painter_order(entities) if slots==null else slots
@@ -1653,7 +1640,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
 			if e.get("reach_overlay",false):
-				var hand:SplitActor=hands.get(key)
+				var hand=hands.get(key)
 				if hand!=null and is_same(hand.entry,d) and hand.anchor==p:
 					_set_art_matrix(hand.transform)
 					_submit_person(e,hand.pose,hand.moving,hand.seated,hand.action,hand.progress,hand.reach,hand.direction,hand.payload)
@@ -1776,7 +1763,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 					var legs:=DirectionalCharacter.solve_legs(pose,moving,pose.phase,pose.view_back,false,e.type=="staff",action)
 					legs.make_read_only()
 					pose["split_legs"]=legs
-				var split:=SplitActor.new()
+				var split:Dictionary={}
 				split.entry=d
 				split.anchor=p
 				split.transform=_art_transform
