@@ -146,7 +146,43 @@ func check_retention():
  art.game.free()
  art.free()
 
+func check_grounded_offsets():
+ var pose={"grounded_feet":true,"rest_axis":Vector2(.8,.6),"left_rest":Vector2(-4,1),"right_rest":Vector2(4,-1),
+  "left_foot":Vector2(-3,.5),"right_foot":Vector2(6,-2),"left_axis":Vector2(.8,.6),"right_axis":Vector2(.8,-.6),
+  "speed":1.8,"blend":.8,"left_lift":.5,"right_lift":1.1,"left_stance":true,"right_stance":false}
+ for mirror in [-1.0,1.0]:
+  for back in [false,true]:
+   for seated in [0.0,.35,1.0]:
+    for action in ["walking","idle"]:
+     for payload in ["none","plate"]:
+      pose.merge({"mirror":mirror,"view_back":back,"seat_mix":seated,"action":action,"payload":payload},true)
+      var full=Character.leg_pose(pose,true,.27,back)
+      check(Character.body_offset(pose,true,.27)==full.body,"Bubble follows the matching torso without solving shoes")
+
+func check_pose_ownership():
+ var art=LiveProbe.new()
+ var node=Art.NativeDrawNode.new()
+ var shared=[["character",{"phase":.2}]]
+ node.configure(art,Callable(),shared,Transform2D.IDENTITY)
+ shared[0][1].phase=.4
+ check(node.appearance[0][1].phase==.2,"Mutable caller inputs still require a snapshot")
+ var pose={"phase":.4}
+ pose.make_read_only()
+ var shape=["character",pose]
+ shape.make_read_only()
+ node.configure(art,Callable(),[shape],Transform2D.IDENTITY,true)
+ var revision=node.paint_revision
+ check(is_same(node.appearance[0][1],pose),"Paint and comparison share the private pose")
+ node.configure(art,Callable(),[shape],Transform2D(0,Vector2.ONE),true)
+ check(node.paint_revision==revision and node.position==Vector2.ONE,"Translation preserves paint")
+ node.configure(art,Callable(),[["character",{"phase":.5}]],Transform2D.IDENTITY)
+ check(node.paint_revision==revision+1 and pose.phase==.4,"The next pose replaces the old snapshot")
+ node.free()
+ art.free()
+
 func _initialize():
+ check_grounded_offsets()
+ check_pose_ownership()
  check_retention()
  check_table_commands()
  var art=Art.new()

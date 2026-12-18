@@ -58,7 +58,9 @@ func submit_group(source: Node2D, callback: Callable, next: Array, placement: Tr
 	shape_cursor += 1
 
 
-func configure(source: Node2D, callback: Callable, next: Array, placement: Transform2D) -> void:
+# A transferred key belongs exclusively to this node and its paint callback.
+# Shared or editable inputs still require an independent snapshot.
+func configure(source: Node2D, callback: Callable, next: Array, placement: Transform2D, take_ownership := false) -> void:
 	artist = source
 	paint_opacity = source.opacity
 	if transform != placement:
@@ -71,7 +73,7 @@ func configure(source: Node2D, callback: Callable, next: Array, placement: Trans
 		visibility_layer = source.visibility_layer
 	if appearance != next:
 		contact_progress = NAN
-		appearance = next.duplicate(true)
+		appearance = next if take_ownership else next.duplicate(true)
 		paint = callback
 		contacts.clear()
 		paint_revision += 1
