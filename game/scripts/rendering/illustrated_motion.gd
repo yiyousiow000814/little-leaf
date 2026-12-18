@@ -163,24 +163,38 @@ func _new_foot(position: Vector2, side: float) -> Dictionary:
 		"lift_start_height":0.0, "settling":false, "settle_elapsed":0.0,
 		"settle_start":position, "settle_target":position, "settle_lift":0.0}
 
-func _pose(actor: Dictionary) -> Dictionary:
+# Rendering owns this sample. Leave support history and diagnostic
+# coordinates in the controller, available via the full sample() API.
+func render_sample(key:Variant)->Dictionary:
+	var actor=_actors.get(key)
+	if actor==null:return sample(key)
+	if actor.has("rest_pose"):return actor.rest_pose.duplicate()
+	return _pose(actor,true)
+
+func _pose(actor: Dictionary, visual_only:=false) -> Dictionary:
 	var floor := project(actor.position)
 	var left_ground: Vector2 = actor.left.ground - floor
 	var right_ground: Vector2 = actor.right.ground - floor
 	var phase: float = actor.phase
-	return {"speed":actor.speed, "heading":actor.heading, "phase":phase, "distance":actor.distance,
+	var result:={"speed":actor.speed, "heading":actor.heading, "phase":phase,
 		"blend":actor.blend, "grounded_feet":actor.has_heading,
-		"support_exchanges":actor.support_exchanges,
 		"left_rest":actor.stance[0], "right_rest":actor.stance[1], "rest_axis":actor.stance[2],
-		"left_ground":left_ground, "right_ground":right_ground,
 		"left_foot":left_ground - Vector2(0.0, actor.left.lift),
 		"right_foot":right_ground - Vector2(0.0, actor.right.lift),
 		"left_axis":actor.left.axis, "right_axis":actor.right.axis,
 		"left_lift":actor.left.lift, "right_lift":actor.right.lift,
-		"left_plant":actor.left.plant, "right_plant":actor.right.plant,
-		"left_phase":phase, "right_phase":_wrap_phase(phase + 0.5),
 		"left_stance":not actor.left.settling and actor.left.lift < EPSILON and (not actor.was_moving or phase < STANCE_FRACTION - EPSILON),
 		"right_stance":not actor.right.settling and actor.right.lift < EPSILON and (not actor.was_moving or _wrap_phase(phase + 0.5) < STANCE_FRACTION - EPSILON)}
+	if not visual_only:
+		result.distance=actor.distance
+		result.support_exchanges=actor.support_exchanges
+		result.left_ground=left_ground
+		result.right_ground=right_ground
+		result.left_plant=actor.left.plant
+		result.right_plant=actor.right.plant
+		result.left_phase=phase
+		result.right_phase=_wrap_phase(phase+.5)
+	return result
 
 func _advance_feet(actor: Dictionary, start: Vector2, travel: Vector2, direction: Vector2) -> void:
 	var advance := Vector2(travel.x, travel.y * 2.0).length() / STRIDE_PIXELS
