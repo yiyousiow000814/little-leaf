@@ -114,17 +114,17 @@ PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 
 # Separate exact cabinet-only draft (no R9, stale table hand-place or Sink).
 # Changing a producer or one bank invalidates the complete sibling set.
-# Atlas pose bindings and work contours leaves the four cabinet banks untouched. The packs
+# Actor placement and table command retention preserve the cabinet banks. The packs
 # and their bindings are unchanged from e9e056c.
-WATER_CABINET_REVISION = "8fda3800576e963538d258fb19c68f1e015bba9d"
+WATER_CABINET_REVISION = "04f42d46969251b9391588ecbe4cba47a0019908"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
-    VIEW: "de058545ba854c34bd7ca7ba9cdedc0d539d21ab",
+    VIEW: "7154ec0a53f74db3e8b192d6d3d0b77158c64a94",
     STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
     ACTOR: "f5335ba280b002d88363ab56edab1b0c93a2b8f0",
     FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
-    RENDERING + "asset_cafe.gd": "4a89c88f99109af2594e42fe216a3d88be99a46f",
+    RENDERING + "asset_cafe.gd": "f1cfb28158c861295fb0a2be1f5c1058e3bfb736",
     WATER_CABINET_PROVIDER: "d07f8955633d8f54db8703ef5d75aec835865a41",
     WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
     WATER_CABINET_PRESET: "97943b9fe62dceb75d89b23adfe2e1aed5f9c05d",
