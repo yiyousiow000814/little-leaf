@@ -18,6 +18,8 @@
 
 **0.1.11 人物绘制复用**　[#676](https://github.com/yiyousiow000814/little-leaf/pull/676) 复用入座接触点与静止员工姿态，合批特殊气泡尾部。UHD 770、1360×880 不限帧，固定步交叉测试 69.30 → 70.27 FPS，实时营业 73.81 → 74.89 FPS，离场仍低于 60 FPS。未发布。
 
+**0.1.11 人物工作动作绘制**　[#677](https://github.com/yiyousiow000814/little-leaf/pull/677) 复用身体图层与工作手掌几何，保留原动作、遮挡和点击规则。UHD 770 固定步交叉 71.17 → 71.56 FPS，实时营业 76.01 → 76.69 FPS。离场仍低于 60 FPS，未发布。
+
 ## Read this first
 
 - **[站前街概念图](#street-study)** · [伏笔跟着每份存档走](#story-progress)
