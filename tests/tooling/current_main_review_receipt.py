@@ -210,6 +210,17 @@
 # Locally combined engine summary SHA256
 # efbd05acfba24222ea011d0cd0dd2de243878398f93090e6905d413d07697a1c.
 # Engine evidence only. Preflight on this run rejected the previous Main pin.
-CURRENT_MAIN_SHA256 = "e769696f1b981892e0293ce87d7ab35ceb58877accc1c170be7f2afa099ee3f6"
-ENGINE_TESTED_COMMIT = "092e2a9cbc096cbd5d8d73732f8c63583677cf1f"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50181070990"
+# CURRENT_MAIN_SHA256 = "e769696f1b981892e0293ce87d7ab35ceb58877accc1c170be7f2afa099ee3f6"
+# ENGINE_TESTED_COMMIT = "092e2a9cbc096cbd5d8d73732f8c63583677cf1f"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50181070990"
+
+# #672 observes actual fixed service and ordinary save timing on #669.
+# Independently reviewed all nine native archives from attempt 1 on the
+# original production-only source tree 078ab69391983859e3a94116cb6d5a605b76109c.
+# 164 native processes, 50,092,670 checks; Mail 17/75/149, Storage 1078/1642.
+# Native merged summary SHA256: 8e7c2ba96b0e71ebc24eb585ecb47e5736be6d72fca97fa05ce4773eef620925.
+# This pins the exact tested Main.gd, not a new Web package or visual capture.
+# That run's preflight rejected the earlier Main and embedded shell contracts.
+CURRENT_MAIN_SHA256 = "a442f4c232c105f8355ccb6e1349fad7975e6e3ec9f397ef5c6713eb88ae4524"
+ENGINE_TESTED_COMMIT = "bfbedf30d9bab21cc398c21e217d8d1142e2b061"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50191257057"

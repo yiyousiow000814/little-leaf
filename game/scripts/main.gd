@@ -15,6 +15,17 @@ const WebLifecycle = preload("res://scripts/platform/cafe_web_lifecycle.gd")
 const WebSave = preload("res://scripts/persistence/cafe_web_save.gd")
 var web_lifecycle
 var web_save
+const BackgroundEarnings=preload("res://scripts/gameplay/cafe_background_earnings.gd")
+var _background=BackgroundEarnings.new()
+var _background_interruption=0
+var _background_scope_cache=""
+var _background_scope_checked=-1000000
+var _background_recording=false
+var _background_revenue_base=0
+var _background_cashier_base=0
+var _background_wage_cost=0.0
+var _background_service_elapsed=0.0
+var _background_context_at_frame=""
 const BuildTools = preload("res://scripts/gameplay/cafe_build_tools.gd")
 const SettingsControls = preload("res://scripts/ui/cafe_settings.gd")
 const FeedbackSfx = preload("res://scripts/audio/cafe_feedback_sfx.gd")
@@ -65,8 +76,14 @@ var selected_id = -1
 var rotation_step = 0
 const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const LayoutReconcile=preload("res://scripts/gameplay/cafe_layout_reconcile.gd")
-var editing = false
-var paused = false
+var editing = false:
+	set(value):
+		if editing!=value:_background_interrupt()
+		editing=value
+var paused = false:
+	set(value):
+		if paused!=value:_background_interrupt()
+		paused=value
 var platform_music
 var platform_autosave_dirty=false
 var platform_dirty_generation=0
@@ -75,7 +92,10 @@ var hover_cell = Vector2i(-100,-100)
 var save_timer = 0.0
 var progress_unsaved = false
 var progress_save_error = ""
-var save_recovery_blocked = false
+var save_recovery_blocked = false:
+	set(value):
+		if save_recovery_blocked!=value:_background_interrupt()
+		save_recovery_blocked=value
 var save_writes_suppressed = false
 var visual_timer = 0.0
 var loading = false
@@ -879,8 +899,92 @@ func _floor_cell(screen: Vector2) -> Vector2i:
 	if is_instance_valid(illustration): return illustration.screen_to_cell(screen)
 	return Vector2i(-100,-100)
 
+func _background_interrupt():
+	_background_interruption+=1
+	_background_recording=false
+	_background.cancel_interval()
+
+func _background_clock()->Array[int]:
+	return [Time.get_ticks_usec(),roundi(Time.get_unix_time_from_system()*1000000.0)]
+
+# Feature capability is issued by the live local guest vault, not by Main.
+# Native, Firebase and platform-managed authority do not grant that capability.
+func _background_authority_scope()->String:
+	return web_save.background_scope() if web_save!=null and web_save.has_method("background_scope") else ""
+
+func _background_submit(claim:Dictionary)->bool:
+	return web_save.request_background_earnings(claim) if web_save!=null and web_save.has_method("request_background_earnings") else false
+
+func _background_eligible()->bool:
+	return not paused and not editing and not save_recovery_blocked and not save_writes_suppressed and not browser_suspended and model.operating_open and model.review_policy.is_empty() and not (cafe_intro!=null and cafe_intro.active) and not (compact_ui!=null and compact_ui.viewport_too_small)
+
+func _background_context(scope:String)->String:
+	if scope=="":return ""
+	return "%s/%s/%s"%[scope,model.get_instance_id(),model.background_business_epoch]
+
+func _background_fence()->String:
+	return str(_background_interruption)
+
+func _background_begin_frame(delta:float):
+	_background_recording=false
+	if not _background_eligible() or not is_finite(delta) or delta<=0.0 or delta>1.0:return
+	var now=Time.get_ticks_usec()
+	if now-_background_scope_checked>=1000000:
+		_background_scope_checked=now
+		_background_scope_cache=_background_authority_scope()
+	var context=_background_context(_background_scope_cache)
+	_background.bind(context)
+	if context=="":return
+	_background_recording=true
+	_background_context_at_frame=context
+	_background_cashier_base=model.background_cashier_count
+	_background_revenue_base=model.background_cashier_revenue
+	_background_wage_cost=0.0
+	_background_service_elapsed=0.0
+
+func _background_finish_frame():
+	if not _background_recording:return
+	_background_recording=false
+	if _background_service_elapsed<=0.0 or not _background_eligible() or _background_context_at_frame!=_background_context(_background_scope_cache):return
+	var stamp=_background_clock()
+	_background.record(stamp[0],stamp[1],_background_service_elapsed,model.background_cashier_revenue-_background_revenue_base,model.background_cashier_count-_background_cashier_base,_background_wage_cost,roundi(_service_remainder*1000000.0))
+
+func background_visibility(reason:String):
+	if reason=="pagehide":
+		_background_interrupt()
+		return
+	if reason not in ["hidden","visible"]:return
+	# A second "hidden" signal must not erase or extend the first interval.
+	if reason=="hidden" and browser_suspended:return
+	var scope=_background_authority_scope()
+	_background_scope_cache=scope
+	var context=_background_context(scope)
+	_background.bind(context)
+	if not _background_eligible():
+		# Pausing is not an absence, but real recent operating samples still
+		# belong to this same owner and can inform a later valid interval.
+		_background.cancel_interval()
+		return
+	var stamp=_background_clock()
+	if reason=="hidden":
+		_background.hide(context,_background_fence(),stamp[0],stamp[1])
+		return
+	var claim=_background.return_visible(context,_background_fence(),stamp[0],stamp[1])
+	if not claim.is_empty():
+		claim.scope=scope
+		_background_submit(claim)
+
+func background_can_settle(claim:Dictionary,scope:String)->bool:
+	return _background_eligible() and scope!="" and claim.get("scope")==scope and claim.get("context")==_background_context(scope) and claim.get("fence")==_background_fence()
+
+func background_settlement_applied(amount:int):
+	model.last_event="While away · +%s coins"%Money.amount(amount)
+	if compact_ui!=null and compact_ui.wallet_notice!=null:compact_ui.wallet_notice.show_while_away(amount)
+	_update_ui()
+
 func effective_frame_delta(delta:float)->float:
-	# Background time is never applied to simulation, earnings or presentation.
+	# Background time never replays gameplay. A verified separate wallet
+	# settlement may use it only through the current local save authority.
 	return 0.0 if browser_suspended or Engine.get_process_frames()<=_resume_frame else delta
 
 func set_browser_suspended(value:bool):
@@ -921,6 +1025,9 @@ func _step_service(world_delta:float):
 	_tick_live_service(world_delta)
 	_animate_staff(world_delta,true)
 	model.end_routing()
+	# Only executed service steps are work. A display frame can run several,
+	# none, or an ordinary fractional save flush; retain the game order.
+	if _background_recording:_background_service_elapsed+=world_delta
 
 func _advance_service(elapsed:float):
 	# Explicit zero-time refreshes must still synchronize both guest views.
@@ -982,6 +1089,7 @@ func _process(delta):
 		if compact_ui!=null:compact_ui.update_pointer()
 	if compact_ui!=null:compact_ui.tick_earnings(world_delta)
 	if not editing and not paused and not save_recovery_blocked:
+		_background_begin_frame(world_delta)
 		_advance_service(world_delta)
 		# An interval save must see contact and deadline results through the
 		# current frame, even when less than one service tick is outstanding.
@@ -989,6 +1097,7 @@ func _process(delta):
 			_sync_staff_duty()
 			_step_service(_service_remainder)
 			_reset_service_clock()
+		_background_finish_frame()
 	else:
 		_reset_service_clock()
 	visual_timer+=world_delta
@@ -1762,7 +1871,11 @@ func _tick_live_service(delta: float):
 	for staff in staff_states:model.guest_obstacle_positions.append(staff.pos)
 	model.tick(delta)
 	floor_tasks.observe_walks()
+	var accrued_before=float(model.payroll_accrued) if _background_recording else 0.0
 	var payroll=model.advance_payroll(delta,_staff_on_duty())
+	if _background_recording:
+		# Charge incurred this frame; collecting old arrears is not new cost.
+		_background_wage_cost+=maxf(0.0,float(payroll.charged)+float(model.payroll_accrued)-accrued_before)
 	if payroll.paid>0:
 		if compact_ui!=null:compact_ui.show_wage_payment(int(payroll.paid))
 	elif payroll.charged>0 and payroll.due>0:

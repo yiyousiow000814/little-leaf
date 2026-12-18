@@ -441,6 +441,25 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             if policy_id == "309ef53e8be386226fe01466f29f5fc6a44c9f23":
                 tracked_paths.remove(policy)
 
+        # The reviewed clock/ledger is not an asset producer. Bind both
+        # tracked source and UID and do not open the generic path fingerprint.
+        ledger_pins = {
+            GAMEPLAY + "cafe_background_earnings.gd": "4ffb417a5f3e016a5e3fae81638434df813533ba",
+            GAMEPLAY + "cafe_background_earnings.gd.uid": "b752cc8fb9a1104c96f91a1eb374194ad3f87d82",
+        }
+        if any(path in tracked_paths or (root / path).is_file() for path in ledger_pins):
+            confirmed = True
+            for path, expected in ledger_pins.items():
+                try:
+                    valid = path in tracked_paths and _blob_id((root / path).read_bytes()) == expected
+                except OSError:
+                    valid = False
+                if not valid:
+                    issues.append(f"{path}: unreviewed background accounting source or missing UID")
+                    confirmed = False
+            if confirmed:
+                tracked_paths.remove(GAMEPLAY + "cafe_background_earnings.gd")
+
         if extended:
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")

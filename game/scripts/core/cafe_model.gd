@@ -22,6 +22,7 @@ const BuildingCodec=preload("res://scripts/persistence/cafe_building_codec.gd")
 const ShellSegments=preload("res://scripts/gameplay/cafe_shell_segments.gd")
 const WallGeometry=preload("res://scripts/gameplay/cafe_walls.gd")
 const Money=preload("res://scripts/gameplay/cafe_money.gd")
+const BackgroundEarnings=preload("res://scripts/gameplay/cafe_background_earnings.gd")
 const RuntimeCodec=preload("res://scripts/persistence/cafe_runtime_codec.gd")
 const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const OutsideQueue=preload("res://scripts/world/cafe_outside_queue.gd")
@@ -222,7 +223,15 @@ var last_error: String = ""
 var last_event: String = "New reconstructed cafe · 1,200 starter coins"
 var _next_item_id: int = 1
 var _next_customer_id: int = 1
-var operating_open: bool = true
+# These measurements never come from the wallet or saved totals.
+var background_cashier_count=0
+var background_cashier_revenue=0
+var background_business_epoch=0
+var background_earnings_receipt:Dictionary={}
+var operating_open: bool = true:
+	set(value):
+		if operating_open!=value:background_business_epoch+=1
+		operating_open=value
 var included_bin_pending: bool = true
 var register_unplaced:bool=false
 var included_checkout_pending: bool = true
@@ -253,6 +262,9 @@ func _init() -> void:
 
 
 func reset_new() -> void:
+	background_business_epoch+=1
+	background_cashier_count=0;background_cashier_revenue=0
+	background_earnings_receipt.clear()
 	if not review_policy.is_empty():restaurant=Progression.fresh(1,0)
 	tutorial_state.clear()
 	first_guest_pending=false;first_guest_start=Vector2.INF
@@ -799,7 +811,7 @@ const DECORATION_STATE=[
 	"dining_sets","built_walls","wall_attachments","_next_wall_id","_next_attachment_id",
 	"floor_style","floor_finishes",
 	"coins","owned_parcels","expanded","width","depth","cooks","waiters","cleaners","cashiers",
-	"duty_targets","duty_counts","payroll_elapsed","payroll_accrued","wages_due","total_wages_paid",
+	"duty_targets","duty_counts","payroll_elapsed","payroll_accrued","wages_due","total_wages_paid","background_earnings_receipt",
 	"served","total_earned","total_cleaned","_next_item_id","_next_customer_id","operating_open",
 	"included_bin_pending","included_checkout_pending","register_unplaced","next_checkout_ticket","service_snapshot",
 	"tutorial_state","loaded_save_version","first_guest_pending","first_guest_start","_arrival_elapsed",
@@ -2581,6 +2593,9 @@ func save_data()->Dictionary:
 		"building_format":BuildingCodec.FORMAT,"wall_format":BuildingCodec.WALL_FORMAT,"built_walls":built_walls,"floor_style":floor_style,
 		"wall_attachment_format":BuildingCodec.ATTACHMENT_FORMAT,"wall_attachments":wall_attachments,"next_wall_id":_next_wall_id,"next_attachment_id":_next_attachment_id,
 	}
+	if not background_earnings_receipt.is_empty():
+		if not BackgroundEarnings.valid_receipt(background_earnings_receipt):return _save_data_error("Invalid background earnings receipt")
+		data.background_earnings=background_earnings_receipt.duplicate(true)
 	if held_format:data.layout_hold_format=LayoutHold.FORMAT
 	if not review_policy.is_empty():
 		var validated_progress=Progression.checked(restaurant,customers,_next_customer_id,served,items+storage.items+dining_sets+storage.dining_sets)
@@ -2658,6 +2673,10 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	if data.get("schema") != SAVE_SCHEMA or not _valid_int(data.get("version"), 1, SaveContract.STORAGE_VERSION) or not data.get("new_reconstruction") is bool or data.get("new_reconstruction") != true:
 		return _fail("This is not a supported reconstructed cafe save")
 	if not SaveContract.accepts_header(data):return _fail("Unsupported or foreign save format")
+	var background_receipt:Dictionary={}
+	if data.has("background_earnings"):
+		if not SaveContract.has_layout_motion(int(data.version)) or not BackgroundEarnings.valid_receipt(data.background_earnings):return _fail("Invalid background earnings receipt")
+		background_receipt=data.background_earnings.duplicate(true)
 	var scalar_error=_saved_statistics_error(data)
 	if scalar_error!="":return _fail(scalar_error)
 	if not data.get("expanded") is bool or not _valid_int(data.get("cooks"), 1, MAX_COOKS):
@@ -2836,6 +2855,9 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	wall_actor_positions.clear()
 	guest_obstacle_positions.clear();checkout_staff_claims.clear()
 	coins = int(data.coins)
+	background_business_epoch+=1
+	background_cashier_count=0;background_cashier_revenue=0
+	background_earnings_receipt=background_receipt
 	owned_parcels = saved_parcels
 	_sync_floor_bounds()
 	cooks = int(data.cooks);waiters=saved_waiters;cleaners=saved_cleaners;cashiers=saved_cashiers

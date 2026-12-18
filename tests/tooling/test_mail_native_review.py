@@ -72,8 +72,10 @@ class MailNativeReviewTests(unittest.TestCase):
         # Web entrance #644 changes only presentation in both shells.
         # Keep the historical capture frozen and verify its successors separately.
         current_layout = {
-            "platform/web/little_leaf_crazygames_shell.html": "e9e591eab4fc2719d3b9166ebf9fc4a6beeb9a9a6f4f511f1b7e0913373a7e20",
-            "platform/web/little_leaf_shell.html": "ae5a00013fc2fe4cdc4b482dcf7eec9a8a5335af23c0c993144d7abbbd27db3d",
+            "platform/web/little_leaf_crazygames_shell.html": "8678f5eb7394e5fd09e18de6d0e9ae5752850b92bb1d9c0d867b7cb1e5fdf945",
+            "platform/web/little_leaf_shell.html": "7c733fc9fd457df03ee151424fd958c075c9e3588194187a64fddc2a4c62e117",
+            "platform/web/little_leaf_vault.js": "67a8a5c1bd9560e08b7e6eacf9dfe21c05a0738455da44fb2b55d57ea0c81fdc",
+            "game/scripts/persistence/cafe_web_save.gd": "01576d12c6e07ab2a3afe0db1ec32ca3fa633d2eea885343cf42d7f2da5b9e11",
             "game/scripts/ui/cafe_compact_ui.gd": "806d9ea9cc509e6df4a3d4f3552b5e423cf138d15f6111142bbcb6db919d20e1",
             "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",

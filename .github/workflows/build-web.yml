@@ -1089,3 +1089,230 @@ jobs:
           echo "artifact_id=$WEB_ARTIFACT" >> "$GITHUB_OUTPUT"
           echo "firebase_artifact_id=$FIREBASE_ARTIFACT" >> "$GITHUB_OUTPUT"
           echo "firebase_manifest_sha256=$FIREBASE_MANIFEST" >> "$GITHUB_OUTPUT"
+
+  # Temporary, non-gating evidence job. Keep it off the release output dependency
+  # graph; it only accepts one ordinary first-attempt synchronize of the reviewed candidate.
+  background_earnings_witness:
+    name: focused background earnings Web proof
+    needs: [guard, build]
+    if: >-
+      ${{ !cancelled() && inputs.ordinary_ci && inputs.release_tag == ''
+        && !inputs.firebase_preview && !inputs.itch_preview && !inputs.itch_test_entry
+        && inputs.publication_receipt == ''
+        && github.repository == 'yiyousiow000814/little-leaf'
+        && github.event_name == 'pull_request' && github.event.action == 'synchronize'
+        && github.event.pull_request.draft && github.run_attempt == 1
+        && github.event.before == 'e5d1319794971a962c1537c871b43de5f1b9103d'
+        && github.event.pull_request.base.ref == 'main'
+        && github.event.pull_request.head.repo.full_name == github.repository
+        && github.event.pull_request.head.ref == 'proof/011-background-earnings-web' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      WEB_ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+      PROOF_HEAD: ${{ github.event.pull_request.head.sha }}
+      PROOF_BEFORE: ${{ github.event.before }}
+    steps:
+      - name: Reserve a sanitized witness receipt before checkout
+        id: start
+        run: |
+          set -eu
+          umask 077
+          mkdir "$RUNNER_TEMP/bg-proof-evidence" "$RUNNER_TEMP/bg-proof-private-setup"
+          printf '%s\n' '{"schema":1,"stage":"scheduled","status":"started","browser_verified":false}' > "$RUNNER_TEMP/bg-proof-evidence/stage-receipt.json"
+          cat > "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" <<'SH'
+          #!/usr/bin/env bash
+          set -u
+          stage="$1"; budget="$2"; shift 2
+          case "$stage" in
+            contract|manifest|packages|driver|chrome_download|chrome_activation|chrome_canary|browser) ;;
+            *) exit 2 ;;
+          esac
+          log="$RUNNER_TEMP/bg-proof-private-setup/$stage.log"
+          timeout --kill-after=4s "$budget" "$@" >"$log" 2>&1
+          rc=$?
+          status=pass
+          if (( rc != 0 )); then
+            status=command_failed
+            if (( rc == 124 || rc == 137 )); then status=timeout
+            elif grep -Eq 'SHA-256 mismatch|checksum mismatch|Digest mismatch|hash sum mismatch' "$log"; then status=digest_rejected
+            elif grep -Eq '403 Forbidden|returned error: 403|HTTP[^0-9]*403' "$log"; then status=upstream_403
+            elif grep -Eq '404 Not Found|returned error: 404|HTTP[^0-9]*404' "$log"; then status=upstream_404
+            elif grep -Fq 'Operation not permitted' "$log"; then status=sandbox_denied
+            elif grep -Ei 'timed out|[Cc]onn(ection|ect) timeout|network timeout' "$log" >/dev/null; then status=upstream_timeout
+            fi
+          fi
+          # Only allowlisted names, codes and numeric status leave this local log.
+          printf '{"stage":"%s","status":"%s","exit":%d}\n' "$stage" "$status" "$rc" > "$RUNNER_TEMP/bg-proof-private-setup/$stage.status"
+          printf 'Background Web: %s %s (%d)\n' "$stage" "$status" "$rc"
+          exit "$rc"
+          SH
+      - name: Require same-run successful ordinary Build and exact numeric artifact
+        id: prerequisites
+        env:
+          GUARD_RESULT: ${{ needs.guard.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          BUILD_SCOPE: ${{ needs.guard.outputs.scope }}
+          BUILD_PARALLEL: ${{ needs.build.outputs.parallel_ci }}
+        run: |
+          set -euo pipefail
+          [[ "$GUARD_RESULT" == success && "$BUILD_RESULT" == success && "$BUILD_SCOPE" == full && "$BUILD_PARALLEL" == true ]]
+          [[ "$WEB_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PROOF_HEAD" =~ ^[0-9a-f]{40}$ && "$PROOF_BEFORE" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checked_out
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/art-audio/scores/
+      - name: Bind the exact production predecessor and reviewed proof-only delta
+        id: source_scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA 0976db033150314165ef2f0bc714938556b0bd49 $PROOF_HEAD"
+          test "$PROOF_BEFORE" = e5d1319794971a962c1537c871b43de5f1b9103d
+          test "$(git rev-list --parents -n 1 "$PROOF_HEAD")" = "$PROOF_HEAD $PROOF_BEFORE"
+          test "$(git rev-parse "$PROOF_BEFORE^{tree}")" = 6cbc57f3bff0669318f6553d464d74ca67e644f7
+          test "$(git rev-list --parents -n 1 "$PROOF_BEFORE")" = "$PROOF_BEFORE 9ca988f94b30b1a119af3844c7e6bda2b4091654 0976db033150314165ef2f0bc714938556b0bd49"
+          test "$(git rev-parse "$PROOF_HEAD^{tree}")" = "$(git rev-parse 'HEAD^{tree}')"
+          diff -u <(printf '%s\n' .github/workflows/build-web.yml tests/persistence/background_earnings_browser.js tests/persistence/background_earnings_browser.test.js) <(git diff --name-only --no-renames "$PROOF_BEFORE" "$PROOF_HEAD" | LC_ALL=C sort)
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Check the witness parser and fail-closed contract before browser setup
+        id: contract
+        timeout-minutes: 1
+        run: |
+          set -eu
+          node --check tests/persistence/background_earnings_browser.js
+          bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" contract 25s node tests/persistence/background_earnings_browser.test.js
+      - name: Download only the immutable ordinary Web artifact for this run
+        id: artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          path: ${{ runner.temp }}/bg-proof-export
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Authenticate every packed input before installing a browser
+        id: manifest
+        timeout-minutes: 1
+        run: bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" manifest 38s node tests/persistence/background_earnings_browser.js --mode preflight --web "$RUNNER_TEMP/bg-proof-export" --evidence "$RUNNER_TEMP/bg-proof-evidence"
+      - name: Restore verified same-attempt pinned Ubuntu package inputs when present
+        id: package_inputs
+        if: needs.build.outputs.browser_packages_id != '' && needs.build.outputs.browser_packages_binding == format('{0}:{1}:{2}', github.sha, github.run_id, github.run_attempt)
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: ${{ needs.build.outputs.browser_packages_id }}
+          path: ${{ runner.temp }}/bg-proof-package-inputs
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Install the unchanged pinned Ubuntu browser prerequisites
+        id: packages
+        timeout-minutes: 3
+        run: bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" packages 150s python3 tools/ci/play_provision.py candidate "$RUNNER_TEMP/bg-proof-private-setup/package-transaction.json" "$RUNNER_TEMP/bg-proof-package-inputs"
+      - name: Install the pinned Playwright driver with scripts disabled
+        id: driver
+        timeout-minutes: 2
+        run: bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" driver 90s npm install --prefix "$RUNNER_TEMP/bg-proof-driver" --ignore-scripts --no-audit --no-fund playwright@1.63.0
+      - name: Verify and download the repository-pinned Chrome package
+        id: chrome_download
+        timeout-minutes: 3
+        run: bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" chrome_download 150s python3 tools/ci/install_tools.py chrome --output "$RUNNER_TEMP/bg-proof-chrome"
+      - name: Activate and check only the verified runner Chrome package
+        id: chrome_activation
+        timeout-minutes: 2
+        run: |
+          set -eu
+          test "$CHROME_DEB" = "$RUNNER_TEMP/bg-proof-chrome/google-chrome-stable.deb"
+          bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" chrome_activation 90s \
+            bash -c 'set -eu; sudo dpkg -i "$1"; python3 -c "from tools.ci.install_tools import verify_chrome_version; verify_chrome_version()"' bash "$CHROME_DEB"
+      - name: Verify sandboxed headed Chrome and OCR before any game launch
+        id: chrome_canary
+        timeout-minutes: 1
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/bg-proof-driver/node_modules/playwright
+        run: bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" chrome_canary 48s bash tools/ci/verify_locked_chromium.sh "$RUNNER_TEMP/bg-proof-private-setup"
+      - name: Run the one isolated ordinary-Web witness without a player profile
+        id: browser
+        timeout-minutes: 7
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/bg-proof-driver/node_modules/playwright
+        run: bash "$RUNNER_TEMP/bg-proof-private-setup/run-reviewed" browser 398s xvfb-run -a node tests/persistence/background_earnings_browser.js --mode play --web "$RUNNER_TEMP/bg-proof-export" --evidence "$RUNNER_TEMP/bg-proof-evidence"
+      - name: Retain bounded per-stage outcomes, including missing setup stages
+        if: always()
+        env:
+          OUT_START: ${{ steps.start.outcome }}
+          OUT_PREREQUISITES: ${{ steps.prerequisites.outcome }}
+          OUT_CHECKED_OUT: ${{ steps.checked_out.outcome }}
+          OUT_SOURCE_SCOPE: ${{ steps.source_scope.outcome }}
+          OUT_CONTRACT: ${{ steps.contract.outcome }}
+          OUT_ARTIFACT: ${{ steps.artifact.outcome }}
+          OUT_MANIFEST: ${{ steps.manifest.outcome }}
+          OUT_PACKAGE_INPUTS: ${{ steps.package_inputs.outcome }}
+          OUT_PACKAGES: ${{ steps.packages.outcome }}
+          OUT_DRIVER: ${{ steps.driver.outcome }}
+          OUT_CHROME_DOWNLOAD: ${{ steps.chrome_download.outcome }}
+          OUT_CHROME_ACTIVATION: ${{ steps.chrome_activation.outcome }}
+          OUT_CHROME_CANARY: ${{ steps.chrome_canary.outcome }}
+          OUT_BROWSER: ${{ steps.browser.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          runner = Path(os.environ["RUNNER_TEMP"])
+          out = runner / "bg-proof-evidence"
+          out.mkdir(exist_ok=True, mode=0o700)
+          names = ("start","prerequisites","checked_out","source_scope","contract","artifact","manifest","package_inputs",
+                   "packages","driver","chrome_download","chrome_activation","chrome_canary","browser")
+          codes = {"pass","command_failed","timeout","digest_rejected","upstream_403","upstream_404","sandbox_denied","upstream_timeout"}
+          steps = {}
+          for name in names:
+              current = os.getenv("OUT_" + name.upper())
+              item = {"outcome": current if current in {"success","failure","cancelled","skipped"} else "not_started"}
+              receipt = runner / "bg-proof-private-setup" / (name + ".status")
+              if receipt.is_file() and receipt.stat().st_size <= 250:
+                  raw = json.loads(receipt.read_text())
+                  if raw.get("stage") == name and raw.get("status") in codes and type(raw.get("exit")) is int and 0 <= raw["exit"] <= 255:
+                      item["diagnostic"] = raw["status"]
+                      item["exit"] = raw["exit"]
+              steps[name] = item
+          p = out / "browser-receipt.json"
+          end = json.loads(p.read_text()) if p.is_file() and p.stat().st_size <= 24000 else {}
+          first = next((name for name in names if steps[name]["outcome"] in {"failure","cancelled"}), None)
+          facts = end.get("facts", {})
+          binding = facts.get("binding", {})
+          boot = facts.get("startup_initial", {}).get("readiness", {})
+          cold = facts.get("startup_cold", {}).get("readiness", {})
+          grant = facts.get("grant", {}).get("receipt_amount")
+          def ready(observed):
+              return (observed.get("observed") is True and observed.get("missing") == [] and
+                      observed.get("flags", {}).get("visible") is True)
+          accepted = (not first and steps["browser"]["outcome"] == "success" and end.get("stage") == "complete" and
+                      end.get("status") == "passed" and end.get("evaluated_candidate_browser") is True and
+                      end.get("no_player_profile") is True and end.get("no_fabricated_game_state") is True and
+                      ready(boot) and ready(cold) and facts.get("same_document_through_grant") is True and
+                      type(grant) is int and grant > 0 and
+                      binding.get("source_commit") == os.getenv("GITHUB_SHA") and
+                      binding.get("ordinary_artifact") == os.getenv("WEB_ARTIFACT_ID") and
+                      binding.get("production_tree") == "6cbc57f3bff0669318f6553d464d74ca67e644f7")
+          result = {"schema":1,"stage":"complete" if accepted else "incomplete",
+                    "browser_verified":accepted,"first_unsuccessful_step":first,"steps":steps}
+          (out / "stage-receipt.json").write_text(json.dumps(result, indent=2) + "\n")
+          print("Background Web witness: " + ("passed" if accepted else (first or "incomplete")))
+          if steps["browser"]["outcome"] == "success" and not accepted:
+              raise SystemExit("Successful command without exact passing browser evidence")
+          PY
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: little-leaf-background-web-proof-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/bg-proof-evidence/stage-receipt.json
+            ${{ runner.temp }}/bg-proof-evidence/build-receipt.json
+            ${{ runner.temp }}/bg-proof-evidence/browser-receipt.json
+          if-no-files-found: error
+          retention-days: 3
