@@ -227,7 +227,7 @@
 
 | 对应工作 | 可追溯记录 | 下次打开的场景 |
 |---|---|---|
-| 04、10 美术与交付 | 尚未合并 · [#624](https://github.com/yiyousiow000814/little-leaf/pull/624) 白水、[#632](https://github.com/yiyousiow000814/little-leaf/pull/632) 四向白水机、[#629](https://github.com/yiyousiow000814/little-leaf/pull/629) 水槽、[#633](https://github.com/yiyousiow000814/little-leaf/pull/633) 空桌 | 先核对两份白水变更的重叠与实际启用路径，同一杯从机内到桌面。再看洗完一盘和收桌 |
+| 04、10 美术与交付 | 尚未合并 · [#624](https://github.com/yiyousiow000814/little-leaf/pull/624) 白水、[#632](https://github.com/yiyousiow000814/little-leaf/pull/632) 四向白水机、[#629](https://github.com/yiyousiow000814/little-leaf/pull/629) 水槽、[#633](https://github.com/yiyousiow000814/little-leaf/pull/633) 空桌。Retro 高清方桌和分层餐椅单独见 [#680](https://github.com/yiyousiow000814/little-leaf/pull/680)，保留其他款式 | 先核对两份白水变更的重叠与实际启用路径，同一杯从机内到桌面。再看洗完一盘和收桌 |
 | 08–10 客人路径 | 已合并 · [#613](https://github.com/yiyousiow000814/little-leaf/pull/613) 入座末段、[#611](https://github.com/yiyousiow000814/little-leaf/pull/611) 离店绕行、[#610](https://github.com/yiyousiow000814/little-leaf/pull/610) 收银朝向、[#625](https://github.com/yiyousiow000814/little-leaf/pull/625) 入口受阻提示 | 用一份存档走完受阻、恢复、入座、结账和改道。逐项确认无新回归 |
 | 05–07 装修与资产 | 已合并 · [#628](https://github.com/yiyousiow000814/little-leaf/pull/628) 平移后墙体预览、[#608](https://github.com/yiyousiow000814/little-leaf/pull/608) 零成本物品收纳 | 平移、拖墙、撤销，重开后核对实际购买成本 |
 | 启动与引导 | 已合并 · [#575](https://github.com/yiyousiow000814/little-leaf/pull/575) 教程末页、[#606](https://github.com/yiyousiow000814/little-leaf/pull/606) 旧档原始字节归档 | 新档走完引导，复制旧档演练中断恢复。两项分别留结果 |
