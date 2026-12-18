@@ -27,6 +27,56 @@ class LiveProbe extends "res://scripts/rendering/asset_cafe.gd":
   surfaces+=1
   return direction*10.0
 
+class DiningProbe extends LiveProbe:
+ var plates=0
+ var cups=0
+ func stamp():
+  var shape=WorldShape.new()
+  add_child(shape)
+  shape.generation=canvas_stream.frame_id
+  _next_shapes.append(shape)
+  canvas_stream.cursor+=1
+ func _plate(_at:Vector2,_remaining=1.0,_dirty=false):
+  plates+=1
+  stamp()
+ func _cup(_bottom:Vector2,_filled=true,_surface_shadow=true):
+  cups+=1
+  stamp()
+ func serve(amount:float,dirty:bool,order:int):
+  _next_shapes.clear()
+  canvas_stream.frame_id+=1
+  canvas_stream.cursor=order
+  _table_item(3,Vector2.ZERO,&"plate",amount,dirty)
+  _table_item(3,Vector2.RIGHT,&"juice",0.0,false)
+
+func check_table_commands():
+ var art=DiningProbe.new()
+ art.frame_library=RefCounted.new()
+ art.live_world=true
+ art.canvas_stream.active=true
+ art.use_native_object_nodes=true
+ art.serve(1.0,false,10)
+ var first=art._next_shapes.duplicate()
+ art.serve(1.0,false,10)
+ check(art.plates==1 and art.cups==1 and art._next_shapes==first,"Unchanged meal keeps the same plate and cup")
+ check(art.canvas_stream.cursor==12 and first[0].generation==art.canvas_stream.frame_id,"Reused meal preserves order and visibility")
+ art.serve(.75,false,10)
+ check(art.plates==2 and art.cups==1,"A bite changes only the plate when the glass keeps its slot")
+ art.serve(.75,true,10)
+ check(art.plates==3 and art.cups==1,"Dirty dish invalidates the food")
+ art.serve(.75,true,11)
+ check(art.plates==4 and art.cups==2,"Moved painter slots cannot reuse a different owner's shapes")
+ art._stroke_to_raster=Transform2D.IDENTITY.scaled(Vector2(1.5,1.5))
+ art.serve(.75,true,11)
+ check(art.plates==5 and art.cups==3,"Zoom invalidates raster-space edges")
+ art.canvas_stream.frame_id+=1
+ art.serve(.75,true,11)
+ check(art.plates==6 and art.cups==4,"A missing frame breaks retention")
+ art.canvas_stream.frame_id+=1
+ art._release_absent()
+ check(art._table_commands.is_empty(),"Cleared meals release the command records")
+ art.free()
+
 func check_retention():
  var art=LiveProbe.new()
  art.game=Clock.new()
@@ -98,6 +148,7 @@ func check_retention():
 
 func _initialize():
  check_retention()
+ check_table_commands()
  var art=Art.new()
  for species in range(3):
   for role in ["customer","chef","waiter","cleaner","cashier"]:

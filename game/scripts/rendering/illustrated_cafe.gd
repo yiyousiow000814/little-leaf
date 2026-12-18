@@ -447,14 +447,8 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 		var actor=entry.guest if is_guest else entry
 		var key="guest_%s"%actor.id if is_guest else str(actor.key)
 		var pose=motion.sample(key) if is_guest else street_pedestrians.motion.sample(key)
-		var heading=pose.heading if pose.blend>.02 else actor.get("heading",Vector2.ZERO)
-		var facing=character_facings.get(key,{"back":heading.x+heading.y<0,"mirror":-1.0 if heading.x-heading.y<-.01 else 1.0})
-		var face=float(facing.mirror)
-		art_transform(iso(entry.position.x,entry.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-		pose["mirror"]=face;pose["view_back"]=bool(facing.back)
-		character_appearance.apply_actor(actor,pose)
-		character(Vector2.ZERO,int(actor.id if is_guest else actor.appearance),false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
-		art_transform(Vector2.ZERO)
+		var id:=int(actor.id if is_guest else actor.appearance)
+		_draw_walker(actor,id,entry.position,pose,character_facings.get(key),is_guest or key.begins_with("street_departure_"))
 	while next_tree<scenery_trees.size():
 		_draw_depth_tree(scenery_trees[next_tree])
 		next_tree+=1
@@ -468,13 +462,32 @@ func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 	if not show_people:return
 	for actor in bus_stop_pedestrians.entries(origin,tile,render_view_rect(),under_roof):
 		var pose=bus_stop_pedestrians.motion.sample(actor.key)
-		var heading=pose.heading if pose.blend>.02 else actor.heading
-		var face=-1.0 if heading.x-heading.y<-.01 else 1.0
-		art_transform(iso(actor.position.x,actor.position.y),0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-		pose["mirror"]=face;pose["view_back"]=heading.x+heading.y<0
-		character_appearance.apply_actor(actor,pose)
-		character(Vector2.ZERO,actor.appearance,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
-		art_transform(Vector2.ZERO)
+		_draw_walker(actor,actor.appearance,actor.position,pose,null,false)
+
+# Keep the customer's body resident across the doorway and the street
+# handoff. Ambient walkers can have the same appearance number as a diner.
+var _street_customer := false
+# motion.sample returns a private copy. Only transfer it to the deferred
+# painter when no resting-pose snapshot needs the unmodified input.
+var _submission_pose:Variant = null
+
+func _draw_walker(actor:Dictionary,id:int,position:Vector2,pose:Dictionary,facing,customer:bool):
+	var heading:Vector2=pose.heading if pose.blend>.02 else actor.get("heading",Vector2.ZERO)
+	_place_actor(actor,pose,iso(position.x,position.y),heading,facing)
+	_street_customer=customer
+	_submission_pose=pose
+	character(Vector2.ZERO,id,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
+	_submission_pose=null
+	_street_customer=false
+	art_transform(Vector2.ZERO)
+
+func _place_actor(actor:Dictionary,pose:Dictionary,anchor:Vector2,direction:Vector2,facing)->float:
+	var face:float=float(facing.mirror) if facing!=null else (-1.0 if direction.x-direction.y<-.01 else 1.0)
+	pose["mirror"]=face
+	pose["view_back"]=bool(facing.back) if facing!=null else direction.x+direction.y<0
+	character_appearance.apply_actor(actor,pose)
+	art_transform(anchor,0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
+	return face
 
 func _prune_departed_guest_motion():
 	# Only rendering history is retired. Keep dirty-table/service/floor-effect
@@ -1513,20 +1526,20 @@ func _append_people(entities:Array,show_service:bool):
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
+		if float(guest.x)<0 or float(guest.z)<0 or guest.phase in ["dirty","cleaning"]:continue
 		var motion_key="guest_%s"%guest.id
 		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
-		if float(guest.x)>=0 and float(guest.z)>=0 and not str(guest.phase) in ["dirty","cleaning"]:
-			var dining=CheckoutArt.guest_action(guest,game.service_guests.get(int(guest.id),{}))=="eating"
-			var surface=_presentation_item(int(guest.table_id) if dining else int(guest.get("checkout_register_id",-1)))
-			var target=Vector2.INF if surface.is_empty() else iso(float(surface.x)+.5,float(surface.z)+.5)
-			var anchor=iso(render_pos.x,render_pos.y)
-			if not _render_anchor_visible(anchor,target):continue
-			var body_depth=render_pos.x+render_pos.y+.15
-			var surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
-			# Keep the torso behind the table, but its spoon above the real dish.
-			var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
-			_add_person(entities,motion_key,guest,body_depth,anchor,-1,split,false)
-			if split:_add_person(entities,motion_key,guest,surface_depth+.02,anchor,-1,split,true)
+		var dining=CheckoutArt.guest_action(guest,game.service_guests.get(int(guest.id),{}))=="eating"
+		var surface=_presentation_item(int(guest.table_id) if dining else int(guest.get("checkout_register_id",-1)))
+		var target=Vector2.INF if surface.is_empty() else iso(float(surface.x)+.5,float(surface.z)+.5)
+		var anchor=iso(render_pos.x,render_pos.y)
+		if not _render_anchor_visible(anchor,target):continue
+		var body_depth=render_pos.x+render_pos.y+.15
+		var surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
+		# Keep the torso behind the table, but its spoon above the real dish.
+		var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
+		_add_person(entities,motion_key,guest,body_depth,anchor,-1,split,false)
+		if split:_add_person(entities,motion_key,guest,surface_depth+.02,anchor,-1,split,true)
 	for i in range(game.staff_states.size()):
 		if not show_service:break
 		var staff=game.staff_states[i]
@@ -1624,7 +1637,6 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if cached!=null and not is_same(cached[0],d):cached=null
 			var pose=cached[1] if cached!=null else motion.sample(key)
 			if cached!=null:_staff_samples.erase(key)
-			character_appearance.apply_actor(d,pose)
 			var moving=pose.blend>.02
 			var seat_mix=float(seat_blends.get(int(d.get("id",-1)),1.0 if bool(d.get("seated",false)) else 0.0)) if e.type=="guest" else 0.0
 			pose["seat_mix"]=seat_mix
@@ -1638,9 +1650,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
 			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
-			var facing=character_facings.get(key,{"back":direction.x+direction.y<0,"mirror":-1.0 if direction.x-direction.y<-.01 else 1.0})
-			var face=float(facing.mirror)
-			pose["mirror"]=face;pose["view_back"]=bool(facing.back)
+			var face:=_place_actor(d,pose,p,direction,character_facings.get(key))
 			if e.type=="staff":
 				var held:Vector2=carry_hand_offsets.get(key,Vector2(17*face,-23))
 				pose["carry_hand"]=Vector2(held.x*face,held.y)
@@ -1652,7 +1662,6 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				pose["cooking_remaining"]=float(pose.cooking_elapsed)*(1.0-cooking_progress)/cooking_progress if cooking_progress>.000001 else -1.0
 			pose["hide_reach"]=bool(e.get("hide_reach",false))
 			pose["reach_overlay"]=bool(e.get("reach_overlay",false))
-			art_transform(p,0,Vector2(face,1)*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 			var action=str(d.get("art_action","idle")) if e.type=="staff" else CheckoutArt.guest_action(d,game.service_guests.get(int(d.id),{}))
 			var progress=float(d.get("art_phase",0.0)) if e.type=="staff" else clampf(float(d.get("elapsed",0.0))/maxf(.01,float(d.get("duration",1.0))),0.0,1.0)
 			if e.type=="guest" and d.phase=="paying":progress=CheckoutArt.guest_progress(game,d)
@@ -1737,7 +1746,11 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			_native_indoor_guest_call=e.type=="guest"
 			_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
 			if frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach):
+				# Guest and blocked-worker symbols still need the original motion
+				# sample. Adding the walking action changes the bubble's lift.
+				if e.type=="staff" and moving and action!="blocked":_submission_pose=pose
 				character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
+				_submission_pose=null
 			_native_indoor_guest_call=false
 			_native_indoor_sweep_call=false
 			if e.type=="staff" and not bool(d.get("on_duty",true)):
@@ -2127,16 +2140,24 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 static func _kitchen_visual_action(action:String,staff:bool,role:String)->String:
 	return "idle" if staff and role=="chef" and action in ["preparing_food","plating"] else action
 
+const CUSTOMER_SHIRTS := ["9cbbbd","c98e83","d6b16b","a9b78a"]
+const STAFF_SHIRTS := {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}
+
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
 	var species=pose.appearance.shape if pose.has("appearance") else posmod(id,3)
 	var away=bool(pose.get("view_back",look.x+look.y<-.5))
-	var shirt=["9cbbbd","c98e83","d6b16b","a9b78a"][id%4] if not staff else {"chef":"739c7f","waiter":"b99578","cleaner":"91b2ad","cashier":"b68b92"}.get(role,"739c7f")
-	var options=pose.duplicate()
-	if pose.has("outfit"):shirt=pose.outfit
+	var options:Dictionary=pose if is_same(_submission_pose,pose) else pose.duplicate()
 	if payload!="none":character_appearance.apply_payload(payload,options)
-	# Keep the existing ready-meal handoff timing, without a plating gesture.
-	var visual_action=_kitchen_visual_action(action,staff,role)
-	options.merge({"role":role if staff else "customer","shirt":shirt,"action":visual_action,"progress":progress,"payload":payload,"tool":tool,"reach":reach,"seat_mix":float(pose.get("seat_mix",1.0 if seated else 0.0)),"blink":is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13,"chef_hat":staff and role=="chef" and not pose.has("headwear")},true)
+	options.role=role if staff else "customer"
+	options.shirt=pose.outfit if pose.has("outfit") else (STAFF_SHIRTS.get(role,"739c7f") if staff else CUSTOMER_SHIRTS[id%4])
+	options.action=_kitchen_visual_action(action,staff,role)
+	options.progress=progress
+	options.payload=payload
+	options.tool=tool
+	options.reach=reach
+	options.seat_mix=float(pose.get("seat_mix",1.0 if seated else 0.0))
+	options.blink=is_instance_valid(game) and fposmod(game.animation_time+id*1.73,4.6)<.13
+	options.chef_hat=staff and role=="chef" and not pose.has("headwear")
 	var phase = float(pose.get("phase", 0))
 	# Relaxed standby consumes no action-clock geometry. Keep its live contact
 	# metadata current without rebuilding unchanged native commands.
@@ -2383,11 +2404,16 @@ func _meal(table_id: int):
 		var layout=DiningPlacement.layout(_table_guest_direction(table_id))
 		if plate:
 			var remaining=DirectionalCharacter.DiningPose.remaining(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
-			_plate(layout.plate,remaining,dirty)
+			_table_item(table_id,layout.plate,&"plate",remaining,dirty)
 		if drink:
-			var at:Vector2=layout.cup
-			if plain_water != null and plain_water.serves(self,record):plain_water.glass(self,at,true)
-			else:_cup(at)
+			var water:bool=plain_water!=null and plain_water.serves(self,record)
+			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)
+
+func _table_item(_table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
+	match kind:
+		&"plate":_plate(at,remaining,dirty)
+		&"water":plain_water.glass(self,at,true)
+		&"juice":_cup(at)
 
 func _chair_rotation(entry) -> int:
 	# Occupied chairs face the table they actually serve; other placed chairs

@@ -1004,7 +1004,7 @@ func _identity(shape: Array):
 			return shape[0]
 		"character":
 			var pose: Dictionary = shape[12]
-			var layer := 2 if not pose.has("reach_overlay") else int(pose.reach_overlay)
+			var layer := int(pose.get("reach_overlay",false)) if _street_customer or pose.has("reach_overlay") else 2
 			return Vector3i(shape[2], int(shape[3]), layer)
 		"furniture":
 			return Vector3i(int(shape[2].id), 2, int(shape[1] == "chair_back"))
@@ -1079,6 +1079,8 @@ func _assign_resident(key, node, order: int) -> void:
 	native_object_nodes[order] = node
 
 func _release_absent():
+	for key in _table_commands.keys():
+		if _table_commands[key].frame!=canvas_stream.frame_id:_table_commands.erase(key)
 	# Anonymous painter slots follow depth rather than actor identity.
 	# Retire cold subtrees after the same grace period as named residents.
 	if frame_library != null:
@@ -2709,22 +2711,27 @@ var _atlas_used := 0
 var _head_keys := {}
 var _body_keys := {}
 
-func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D):
+func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D, region: Array = []):
 	if _atlas_owner != null and native_draw_target == _atlas_owner and native_draw_target.shape_cursor == 0:
 		_atlas_owner.draw_set_transform_matrix(xf)
 		_atlas_owner.draw_texture_rect_region(cell.texture,rect,uv,tint,false,true)
 		# Picking needs only the most recent commands of this actor.
 		# Reuse its slots while leaving the CanvasItem painter order intact.
 		if _atlas_used==_atlas_prefix.size():
-			_atlas_prefix.append([xf,[cell.texture,rect,uv,tint,false,true]])
+			_atlas_prefix.append([xf,region if not region.is_empty() else [cell.texture,rect,uv,tint,false,true]])
 		else:
 			var command:Array=_atlas_prefix[_atlas_used]
 			command[0]=xf
-			var args:Array=command[1]
-			args[0]=cell.texture
-			args[1]=rect
-			args[2]=uv
-			args[3]=tint
+			if not region.is_empty():
+				command[1]=region
+			elif command[1].is_read_only():
+				command[1]=[cell.texture,rect,uv,tint,false,true]
+			else:
+				var args:Array=command[1]
+				args[0]=cell.texture
+				args[1]=rect
+				args[2]=uv
+				args[3]=tint
 		_atlas_used+=1
 	else:
 		native_draw_target.submit_shape(&"draw_texture_rect_region",[cell.texture,rect,uv,tint,false,true],xf)
@@ -2757,6 +2764,7 @@ class StrideParts:
 	var lower_inputs: Array
 	var lower_transforms: Array[Transform2D]
 	var cells: Array
+	var pick_regions: Array
 	var tints: Array
 	var far_arm: Vector2
 	var near_arm: Vector2
@@ -2789,6 +2797,13 @@ func _stride_binding(species:int, away:bool, staff:bool, opts:Dictionary) -> Str
 	if staff or away:parts.tints.append(Color.WHITE)
 	parts.tints.append(Color(DirectionalCharacter.FUR[species]))
 	parts.tints.append(Color.WHITE)
+	# The region, texture and tint belong to the outfit, not to a gait
+	# sample. A resident keeps just its transform and this read-only region.
+	for i in parts.cells.size():
+		var cell:Frames.Cell=parts.cells[i]
+		var region:=[cell.texture,cell.bounds,cell.region,parts.tints[i],false,true]
+		region.make_read_only()
+		parts.pick_regions.append(region)
 	if _stride_parts.size()>=256:_stride_parts.clear()
 	_stride_parts[key]=parts
 	return parts
@@ -2815,7 +2830,7 @@ func _draw_bound_body(origin:Vector2,legs:Dictionary,species:int,away:bool,staff
 		parts.lower_inputs=inputs
 	for i in parts.lower_transforms.size():
 		var cell:Frames.Cell=parts.cells[i+2]
-		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i+2],native_command_transform*parts.lower_transforms[i])
+		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i+2],native_command_transform*parts.lower_transforms[i],parts.pick_regions[i+2])
 	frame_pose_layers+=parts.lower_transforms.size()
 	return true
 
@@ -2852,7 +2867,7 @@ func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,option
 	poses.append(torso)
 	for i in parts.cells.size():
 		var cell:Frames.Cell=parts.cells[i]
-		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i],native_command_transform*poses[i])
+		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i],native_command_transform*poses[i],parts.pick_regions[i])
 	frame_pose_layers+=parts.cells.size()
 	return {"near_hand":origin+near_tip,"carry":origin+options.get("carry_hand",DirectionalCharacter.carry_anchor(away))}
 
@@ -3283,6 +3298,7 @@ func _drop_world():
 	actor_rows.clear()
 	world_rows.clear()
 	station_rows.clear()
+	_table_commands.clear()
 	station_effects.clear()
 	layout_items.clear()
 	layout_shell.clear()
@@ -3474,6 +3490,47 @@ func _move_world():
 			if changed:node.transform=camera*fixed_nodes[node]
 			if picking:node.generation=canvas_stream.frame_id
 		fixed_camera=camera
+
+# Only consecutive submissions can keep their painter slots. A different
+# bite, drink, table placement or raster basis goes through the full painter.
+# Keep plate and glass separate, including when a seat is cleared mid-meal.
+class TableCommands:
+	var frame:int
+	var inputs:Array
+	var shapes:Array
+
+var _table_commands:Dictionary = {}
+
+func _table_item(table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
+	if not live_world or frame_library==null or not canvas_stream.active or not use_native_object_nodes or native_draw_target!=null or kitchen_sink or _plate_transform!=Transform2D.IDENTITY or not _plate_clip.is_empty():
+		super._table_item(table_id,at,kind,remaining,dirty)
+		return
+	var key:=Vector2i(table_id,int(kind!=&"plate"))
+	var first:int=canvas_stream.cursor
+	var frame:int=canvas_stream.frame_id
+	var inputs:=[first,kind,at,remaining,dirty,_art_transform,_stroke_to_raster,
+		opacity,self_modulate,frame_library,plain_water,use_retained_ellipse_geometry,
+		retain_fills,retain_outlines,native_edges]
+	var saved:TableCommands=_table_commands.get(key)
+	if saved!=null and saved.frame==frame-1 and saved.inputs==inputs:
+		for shape in saved.shapes:
+			shape.generation=frame
+			_next_shapes.append(shape)
+		canvas_stream.cursor+=saved.shapes.size()
+		saved.frame=frame
+		return
+	var start:int=_next_shapes.size()
+	super._table_item(table_id,at,kind,remaining,dirty)
+	var count:int=canvas_stream.cursor-first
+	if count==0 or count!=_next_shapes.size()-start:
+		_table_commands.erase(key)
+		return
+	if saved==null:
+		saved=TableCommands.new()
+		_table_commands[key]=saved
+	saved.frame=frame
+	saved.inputs=inputs
+	saved.shapes=_next_shapes.slice(start)
 
 var _visible_meals={}
 
