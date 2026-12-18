@@ -571,14 +571,20 @@ func unified_guest_cue_frame():
  art.bubble(p,"…")
  var expected=art.silhouette.duplicate(true)
  check(expected==[["ellipse",p,Vector2(13,10),"fff6d9"],["tail",[p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)],"fff6d9"]] and art.rendered_dots==3 and art.cue_probe_motifs.is_empty(),"stock ordering draws one exact cream frame, one tail and three dots")
+ var dirty_dish:Texture2D
  for cue in ["passage_blocked","meal_delay_notice","meal_abandoned","dirty_table","dirty_table_wait"]:
   art.silhouette.clear();art.cue_probe_motifs.clear();art.rendered_dots=0;art.text_labels.clear()
   art.bubble(p,cue)
   check(art.silhouette==expected,"one stock geometry frame and tail for "+cue)
-  var expected_ink=["res://assets/ui/guest_cues/prefiltered/"+cue+".res",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
+  var expected_asset:String="dirty_table" if cue=="dirty_table_wait" else str(cue)
+  var expected_ink=["res://assets/ui/guest_cues/prefiltered/"+expected_asset+".res",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
   check(art.cue_probe_motifs.size()==1 and art.cue_probe_motifs[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
   if art.cue_probe_motifs.size()==1:
    var indexed:Texture2D=art.cue_probe_motifs[0][5]
+   if cue=="dirty_table":
+    dirty_dish=indexed.diffuse_texture if indexed is CanvasTexture else null
+   elif cue=="dirty_table_wait":
+    check(dirty_dish!=null and indexed is CanvasTexture and is_same(indexed.diffuse_texture,dirty_dish),"both dirty-seat states draw the same original dirty-dish texture")
    art.cue_probe_motifs.clear();art.text_labels.clear();art.bubble(p,cue)
    check(art.cue_probe_motifs.size()==1 and is_same(art.cue_probe_motifs[0][5],indexed),"repeat draw uses the same cached cue texture for "+cue)
   check(art.rendered_dots==0 and art.text_labels.size()<=1 and (art.text_labels.is_empty() or art.text_labels[0]==""),"no duplicate glyph, text or overlaid frame for "+cue)
