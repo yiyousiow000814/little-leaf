@@ -1091,6 +1091,7 @@ func _release_absent():
 			native_object_nodes.erase(node.draw_order)
 		residents.erase(key)
 		waiting_poses.erase(key)
+		resting_staff.erase(key)
 		node.queue_free()
 
 func _ring_batch():
@@ -2158,12 +2159,15 @@ func _ready_diner(node,saved:Dictionary)->bool:
 		and node.contacts.size()==1 and node.has_meta(&"rest_contacts")
 		and node.appearance.size()==2 and node.appearance[1]==frame_library)
 
-func _submit_diner(key:Vector3i,node:NativeDrawNode,reach:Vector2,progress:float,placement:Transform2D):
+func _place_retained_actor(key:Vector3i,node:NativeDrawNode,placement:Transform2D):
 	_assign_resident(key,node,canvas_stream.cursor)
 	if (node.transform!=placement or not node.visible or node.artist!=self
 			or node.paint_opacity!=opacity or node.modulate!=self_modulate
 			or node.light_mask!=light_mask or node.visibility_layer!=visibility_layer):
 		node.configure(self,node.paint,node.appearance,placement)
+
+func _submit_diner(key:Vector3i,node:NativeDrawNode,reach:Vector2,progress:float,placement:Transform2D):
+	_place_retained_actor(key,node,placement)
 	var anchors: Transform2D = node.get_meta(&"rest_contacts")
 	node.contacts[0].target_error = anchors.x.distance_to(reach)
 	node.contacts[0].prop_target_error = anchors.y.distance_to(reach)
@@ -2173,8 +2177,50 @@ func _submit_diner(key:Vector3i,node:NativeDrawNode,reach:Vector2,progress:float
 	_next_objects.append(node)
 	canvas_stream.cursor += 1
 
+# A single snapshot per resident. Never retain a mutable simulation row or
+# share the caller's pose with the deferred painter. Only the scale-independent
+# atlas path qualifies; the compatibility renderer owns its own material key.
+class RestingStaff:
+	var revision: int
+	var action: String
+	var role: String
+	var blink: bool
+	var reach: Vector2
+	var pose: Dictionary
+
+var resting_staff: Dictionary = {}
+
+func _reuse_staff(key:Vector3i, action:String, role:String, pose:Dictionary, reach:Vector2, progress:float) -> bool:
+	var saved:RestingStaff=resting_staff.get(key)
+	if saved==null or saved.action!=action or saved.role!=role or saved.reach!=reach:return false
+	if saved.blink!=(fposmod(game.animation_time+key.x*1.73,4.6)<.13) or saved.pose!=pose:return false
+	var node:NativeDrawNode=residents.get(key)
+	if (node==null or node.generation==canvas_stream.frame_id or node.paint_revision!=saved.revision
+			or node.painted_revision!=saved.revision or node.appearance.size()!=2
+			or node.appearance[1]!=frame_library):return false
+	_place_retained_actor(key,node,_art_transform)
+	if action=="standby":
+		node.contact_progress=progress
+		for contact in node.contacts:contact.progress=progress
+	node.generation=canvas_stream.frame_id
+	_next_objects.append(node)
+	canvas_stream.cursor+=1
+	return true
+
+
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
 	var start := Time.get_ticks_usec() if frame_library != null else 0
+	var resting:bool=(staff and not moving and not seated and p==Vector2.ZERO
+			and (action=="standby" or (action=="idle" and progress==0.0))
+			and payload=="none" and tool=="none" and pose.has("reach_overlay")
+			and not pose.reach_overlay and not pose.get("hide_reach",false)
+			and not pose.has("appearance") and not pose.has("headwear") and role!="waiter"
+			and pose.get("seat_mix",0.0)==0.0 and frame_library!=null and persistent
+			and use_native_object_nodes and canvas_stream.active and not game.editing and opacity==1.0)
+	var staff_key:=Vector3i(id,1,0)
+	if resting and _reuse_staff(staff_key,action,role,pose,reach,progress):
+		frame_actor_us+=Time.get_ticks_usec()-start
+		return
 	# Only the fully seated compatibility pose is independent of reach.
 	# Preserve blink, clothing, heading and every incoming motion field.
 	var quiet: bool = frame_library != null and _native_guest_progress_key and _native_indoor_guest_call and not staff and not moving and seated and action in ["ordering","waiting_meal","waiting_drink"] and payload=="none" and tool=="none" and pose.get("seat_mix",0.0)==1.0 and not pose.get("dismounting",false) and not pose.get("reach_overlay",false) and not game.editing and opacity==1.0 and canvas_stream.active and use_native_object_nodes
@@ -2189,6 +2235,18 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 			frame_actor_us += Time.get_ticks_usec()-start
 			return
 	super.character(p,id,staff,moving,seated,action,progress,reach,look,payload,tool,pose,role)
+	if resting:
+		var node:NativeDrawNode=residents.get(staff_key)
+		if (node!=null and node.generation==canvas_stream.frame_id and node.appearance.size()==2
+				and node.appearance[1]==frame_library and native_object_nodes.get(canvas_stream.cursor-1)==node):
+			var saved:=RestingStaff.new()
+			saved.revision=node.paint_revision
+			saved.action=action
+			saved.role=role
+			saved.reach=reach
+			saved.pose=pose.duplicate(true)
+			saved.blink=node.appearance[0][12].blink
+			resting_staff[staff_key]=saved
 	if quiet:
 		var owner = residents.get(key)
 		if owner != null and owner.generation==canvas_stream.frame_id and owner.appearance.size()==2 and owner.appearance[1]==frame_library:
@@ -2337,6 +2395,7 @@ func _sync_frame_inventory(incremental:bool=false):
 		frame_inventory.clear()
 		dining_inventory.clear()
 		waiting_poses.clear()
+		resting_staff.clear()
 	for entry in (changed_items.values() if incremental and layout_model==model and layout_revision!=model.revision else model.items):
 		if entry==null or _owns_signed_station(entry):continue
 		var kind: String = entry.kind
