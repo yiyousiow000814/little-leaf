@@ -11,7 +11,9 @@ from pathlib import Path
 import re
 from struct import unpack_from
 
-from .production_inventory import COIN, SHELTER, WATER_CABINET_PACKS, water_cabinet_resources
+from .production_inventory import (
+    COIN, DAYBOOK_BANKS, SHELTER, WATER_CABINET_PACKS, daybook_resource, water_cabinet_resources,
+)
 from .visibility import _png_chunks
 
 
@@ -110,6 +112,8 @@ def _coin(root):
 
 
 def resource(root, path):
+    if path in DAYBOOK_BANKS:
+        return daybook_resource(root, path)
     if path in WATER_CABINET_PACKS:
         return water_cabinet_resources(root)[path]
     if path == STOVE:
