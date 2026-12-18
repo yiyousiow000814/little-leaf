@@ -337,18 +337,27 @@ CUE_PREFILTERED_PRESENTER = "05cbe7f200bcf8d21c6bbeb484a14dc109e9a522"
 CUE_PREFILTERED_COHORT = CUE_SMOOTH_BLOBS | CUE_PREFILTERED_BLOBS | {CUE_PRESENTER: CUE_PREFILTERED_PRESENTER}
 CUE_PREFILTERED_REVISION = "blob:" + CUE_PREFILTERED_PRESENTER
 
+# Same five semantic cues; only the late dirty state aliases the original
+# authored dish. Keep historical cohorts and all stored resources pinned,
+# including the earlier clock that is no longer selected at runtime.
+CUE_DISH_ALIAS_PRESENTER = "ab736f70037779b2af1beb53b697d552f770ca47"
+CUE_DISH_ALIAS_COHORT = CUE_PREFILTERED_COHORT | {CUE_PRESENTER: CUE_DISH_ALIAS_PRESENTER}
+CUE_DISH_ALIAS_REVISION = "blob:" + CUE_DISH_ALIAS_PRESENTER
+
 
 def cue_sources(root: Path):
     """Select an exact historical or current cue cohort, rejecting mixtures."""
     # One positively identified smooth file is enough to demand every sibling.
     # Unknown edits still fail against an exact legacy/dirty cohort.
-    if any((root / path).is_file() for path in CUE_PREFILTERED_BLOBS):
-        return CUE_PREFILTERED_COHORT
     try:
         presenter = (root / CUE_PRESENTER).read_bytes()
     except OSError:
         presenter = b""
-    if _blob_id(presenter) == CUE_PREFILTERED_PRESENTER:
+    presenter_id = _blob_id(presenter)
+    if presenter_id == CUE_DISH_ALIAS_PRESENTER:
+        return CUE_DISH_ALIAS_COHORT
+    if (presenter_id == CUE_PREFILTERED_PRESENTER
+            or any((root / path).is_file() for path in CUE_PREFILTERED_BLOBS)):
         return CUE_PREFILTERED_COHORT
     for path, expected in CUE_SMOOTH_ART.items():
         try:
@@ -375,7 +384,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     water = extended is WATER_CABINET_BLOBS
     cues = any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
-    prefiltered = cue_blobs is CUE_PREFILTERED_COHORT
+    dish_alias = cue_blobs is CUE_DISH_ALIAS_COHORT
+    prefiltered = cue_blobs is CUE_PREFILTERED_COHORT or dish_alias
     dirty_present = prefiltered or cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
     if cues:
         reviewed.update(cue_blobs)
@@ -465,12 +475,12 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
 
     _add_variants(texts, issues, register, dirty_verified=cue_verified and dirty_present,
                   cue_verified=cue_verified, smooth_cues=cue_blobs is CUE_SMOOTH_BLOBS,
-                  prefiltered_cues=prefiltered)
+                  prefiltered_cues=prefiltered, dish_alias=dish_alias)
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
 def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified=False,
-                  smooth_cues=False, prefiltered_cues=False):
+                  smooth_cues=False, prefiltered_cues=False, dish_alias=False):
     if CUE_PRESENTER in texts:
         source = texts[CUE_PRESENTER]
         painter = _procedure(source, "bubble")
@@ -483,15 +493,17 @@ def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified
                                              or '_draw_world_bubble(anchor, "passage_blocked")' not in street):
                 issues.append(f"{CUE_PRESENTER}: missing blocked guest binding")
                 continue
-            texture = CUE_DIRECTORY + cue + ".svg"
-            asset_path = f"prefiltered/{cue}.res" if prefiltered_cues else f"{cue}.svg"
+            motif = "dirty_table" if dish_alias and cue == "dirty_table_wait" else cue
+            texture = CUE_DIRECTORY + motif + ".svg"
+            asset_path = f"prefiltered/{motif}.res" if prefiltered_cues else f"{motif}.svg"
             binding = f'"{cue}": preload("res://assets/ui/guest_cues/{asset_path}")'
             if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:
                 issues.append(f"{CUE_PRESENTER}: missing world bubble for {cue}")
                 continue
             if not cue_verified:
                 continue
-            revision = (CUE_PREFILTERED_REVISION if prefiltered_cues else
+            revision = (CUE_DISH_ALIAS_REVISION if dish_alias else
+                         CUE_PREFILTERED_REVISION if prefiltered_cues else
                         CUE_SMOOTH_REVISION if smooth_cues else
                         CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION)
             sampled = {"runtime_texture": CUE_DIRECTORY + asset_path} if prefiltered_cues else {}
