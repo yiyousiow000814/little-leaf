@@ -59,6 +59,8 @@ class ProductionInventoryTests(unittest.TestCase):
                     if inventory.WATER_CABINET_PROVIDER in paths:
                         sources.update(inventory.WATER_CABINET_BLOBS)
                         sources.update(inventory.WATER_CABINET_PACKS)
+                    if inventory.RETRO_PROVIDER in paths:
+                        sources.update({inventory.RETRO_PROVIDER, inventory.RETRO_MANIFEST})
                     if inventory.CUE_PRESENTER in paths:
                         sources.update(inventory.cue_sources(self.root))
                     _copy_sources(self.root, root, sources)

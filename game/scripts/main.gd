@@ -392,7 +392,7 @@ func _make_catalog_card(products,kind:String,binding:Dictionary)->Button:
 	catalog_cards[kind]=card
 	var v=VBoxContainer.new(); v.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_top=1; v.offset_left=4; v.offset_right=-4; card.add_child(v)
 	var icon_holder=Control.new(); icon_holder.custom_minimum_size=Vector2(91,57); icon_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE; v.add_child(icon_holder)
-	var icon=Illustration.new(); icon.icon_kind=model.furniture_art_kind(kind); icon_holder.add_child(icon)
+	var icon=preload("res://scripts/rendering/retro_dining.gd").new(); icon.icon_kind=model.furniture_art_kind(kind); icon_holder.add_child(icon)
 	var title=label(model.name_of(kind),11); title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(title)
 	var price=label("",11,Color("7b856c")); price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; v.add_child(price);catalog_prices[kind]=price
 

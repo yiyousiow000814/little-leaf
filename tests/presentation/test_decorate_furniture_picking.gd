@@ -152,6 +152,16 @@ func run():
   evidence_layer=CanvasLayer.new();evidence_layer.layer=100;root.add_child(evidence_layer)
   marker=CursorEvidence.new();marker.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(marker)
   caption=Label.new();caption.position=Vector2(12,112);caption.add_theme_color_override("font_color",Color("203c34"));caption.add_theme_color_override("font_outline_color",Color("fff8df"));caption.add_theme_constant_override("outline_size",5);caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(caption)
+ # Retro uses the same split cells for placement and play. Shadows stay clear.
+ for turn in 4:
+  fixture([])
+  check(game.model.place("table_set_retro",4,4,turn),"Retro pair "+str(turn))
+  game._rebuild_furniture();game._update_ui()
+  var tabletop=game.model.item_at(4,4)
+  var cell=game.illustration.dining_cell({"entry":tabletop,"type":"item"})
+  check(cell!=null and cell.covers(Vector2(32,-27)) and not cell.covers(Vector2(17,0)),"Retro edge and shadow")
+  await floor_case("Retro square corner "+str(turn),game.illustration.iso(4.5,4.5,27)+Vector2(32,0)*game.illustration.ui_scale*game.illustration.zoom,int(tabletop.id),false)
+  game._cancel_selection()
  # Adjacent sets share an entire edge. The outer 0.48-tile sample lies
  # inside the approved square and outside the former 0.392-tile half-side.
  for turn in 4:

@@ -96,6 +96,11 @@ SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"
 # On the installed-art path the existing artist exposes the same frozen layers
 # to both Decorate and the input-only consumer. Bind both to the slot painter.
 PICK_REVISION = "523e1044145e0af25e6b3a7a6ae7d2f2f1b2685d"
+RETRO_PROVIDER = RENDERING + "retro_dining.gd"
+RETRO_DIR = "game/assets/furniture/retro/"
+RETRO_NAMES = ["MintHD"] + [f"{part}{turn}HD" for part in ("Seat", "Back") for turn in range(4)]
+RETRO_FILES = {RETRO_DIR + name + ext for name in RETRO_NAMES for ext in (".png", ".res", ".png.import")}
+RETRO_MANIFEST = RETRO_DIR + "PROVENANCE.json"
 DINING_HIT = GAMEPLAY + "dining_hit.gd"
 STOVE = RENDERING + "asset_stove.gd"
 PICK_BLOBS = SLOT_BLOBS | {
@@ -120,11 +125,12 @@ WATER_CABINET_REVISION = "70aa052b8bb4a88800513c84b4e6b40fd8acea2e"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
+    DINING_HIT: "b766d9c47e351ffa94dbd1f160bdace9e378a943",
     VIEW: "7154ec0a53f74db3e8b192d6d3d0b77158c64a94",
     STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
     ACTOR: "8551f83c97060fd63d33a3e0132ae6252f8b334f",
     FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
-    RENDERING + "asset_cafe.gd": "a1bf59a33ac1e54625f38cef399b6d8b910077b0",
+    RENDERING + "asset_cafe.gd": "1ac41efd938081931d207f372e4efd321ea238f4",
     WATER_CABINET_PROVIDER: "d07f8955633d8f54db8703ef5d75aec835865a41",
     WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
     WATER_CABINET_PRESET: "97943b9fe62dceb75d89b23adfe2e1aed5f9c05d",
@@ -388,6 +394,10 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     dish_alias = cue_blobs is CUE_DISH_ALIAS_COHORT
     prefiltered = cue_blobs is CUE_PREFILTERED_COHORT or dish_alias
     dirty_present = prefiltered or cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
+    retro = (root / RETRO_PROVIDER).is_file()
+    if retro:
+        reviewed.update({RETRO_PROVIDER: "b5fb61c1ed20febab6fb5f70892fe416718544d6",
+                         RETRO_MANIFEST: "05e62acabae5d1dc132783c1bbec2210b7d46d1e"})
     if cues:
         reviewed.update(cue_blobs)
     records = {}
@@ -459,6 +469,10 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             for path in sorted(cue_blobs.keys() - tracked_paths):
                 cue_verified = False
                 issues.append(f"{path}: reviewed guest cue is not tracked")
+        if retro:
+            for path in sorted(({RETRO_PROVIDER, RETRO_MANIFEST} | RETRO_FILES) - tracked_paths):
+                issues.append(f"{path}: reviewed Retro dependency is not tracked")
+            tracked_paths.discard(RETRO_PROVIDER)
         fingerprint = CUE_PATH_FINGERPRINT if cues else REVIEWED_PATH_FINGERPRINT
         if _path_fingerprint(tracked_paths) != fingerprint:
             issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")

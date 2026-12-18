@@ -29,6 +29,19 @@ class AssetSourceTests(unittest.TestCase):
         assets, _ = discover(self.root, self.paths)
         return {a.source: a for a in assets}
 
+    def test_retro_mask_is_bound_to_its_orientation(self):
+        for name in [sources.RETRO_PROVIDER, sources.RETRO_MANIFEST, *sources.RETRO_FILES]:
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / name).read_bytes())
+        for name in sources.RETRO_FILES:
+            if not name.endswith(".import"):
+                self.assertEqual(sources.resource(self.root, name)["density"], 16)
+        mask = "game/assets/furniture/retro/Back0HD.res"
+        (self.root / mask).write_bytes((self.root / mask.replace("0HD", "1HD")).read_bytes())
+        with self.assertRaisesRegex(ValueError, "Retro"):
+            sources.resource(self.root, mask)
+
     def test_bitmap_exemptions_require_the_reviewed_producer(self):
         path = self.root / FURNITURE_ATLAS
         path.parent.mkdir(parents=True, exist_ok=True)

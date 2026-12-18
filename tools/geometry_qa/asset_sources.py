@@ -12,13 +12,14 @@ import re
 from struct import unpack_from
 
 from .production_inventory import COIN, SHELTER, WATER_CABINET_PACKS, water_cabinet_resources
+from .production_inventory import RETRO_FILES, RETRO_MANIFEST, RETRO_PROVIDER
 from .visibility import _png_chunks
 
 
 # Each entry point is checked in its own script. A moved or missing
 # implementation must be reconciled before registration.
 _ROLES = {
-    "retained drawing assets": "asset_plain_water.install atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
+    "retained drawing assets": "retro_dining.layer asset_plain_water.install atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
     "interaction": """dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell
@@ -110,6 +111,27 @@ def _coin(root):
 
 
 def resource(root, path):
+    if path in RETRO_FILES:
+        name = Path(path).name
+        meta = json.loads((root / RETRO_MANIFEST).read_text(encoding="utf-8"))
+        binding = (root / RETRO_PROVIDER).read_text(encoding="utf-8")
+        data = (root / path).read_bytes()
+        digest = sha256(data).hexdigest()
+        uri = path.removeprefix("game/")
+        if digest != meta["exports"][name] or f'preload("res://{uri}")' not in binding:
+            raise ValueError("unbound Retro texture or pick mask")
+        table = name.startswith("Mint")
+        facts = {"parent": "dining:table_set_retro", "binding": RETRO_PROVIDER, "sha256": digest,
+                 "coordinate_space": "texture", "density": meta["density"],
+                 "pivot": meta["table_pivot" if table else "chair_pivot"]}
+        if path.endswith(".res"):
+            return {**facts, "mask_for": path[:-4] + ".png"}
+        image = _png(data)
+        settings = (root / (path + ".import")).read_text(encoding="utf-8").splitlines()
+        if (image["dimensions"] != [1280 if table else 768, 1024]
+                or not {"mipmaps/generate=true", "compress/mode=0"} <= set(settings)):
+            raise ValueError("unexpected Retro dimensions or filtering")
+        return {**facts, **image}
     if path in WATER_CABINET_PACKS:
         return water_cabinet_resources(root)[path]
     if path == STOVE:

@@ -106,8 +106,9 @@ func painter_order(entities:Array)->Array[int]:
 func _contains(view,layer:Dictionary,local:Vector2,images:Dictionary,resources:bool)->bool:
 	var entry:Dictionary=layer.entry
 	var id=int(entry.id)
-	if resources:
-		if view.frame_inventory.has(id):return view.frame_covers(id,local)
+	if resources and view.frame_inventory.has(id):return view.frame_covers(id,local)
+	# Standalone Retro masks also work before the shared atlas is ready.
+	if resources or (entry.kind in ["table","chair"] and view.has_method(&"dining_cell")):
 		var cell=view.dining_cell(layer)
 		if cell!=null:return cell.covers(local)
 	var rear=layer.type=="chair_back"
