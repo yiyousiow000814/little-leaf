@@ -106,6 +106,8 @@ func report():
  quit(0 if failures.is_empty() else 1)
 func _initialize():run.call_deferred()
 func run():
+ catch_up_service()
+ retained_sink_and_dispatch()
  retained_order_plan()
  route_cache_contract()
  late_checkout_peer_admission()
@@ -571,4 +573,55 @@ func retained_order_plan():
  check(not is_same(plan,g._work_plans[index]),"rotation invalidates the plan even when occupancy is unchanged")
  g.model.end_routing()
  g._sweep=null
+ release(g)
+
+func catch_up_service():
+ # Compare the final visible pose and ownership with four unsuppressed
+ # steps in the same animation frame. Include actual table/floor contacts.
+ var a=fixture(false);var b=fixture(false)
+ for g in [a,b]:
+  g.paused=false
+  g._sync_staff_duty()
+ a._advance_service(4.0/60.0)
+ for i in 4:
+  if i>0:
+   b._update_people()
+   b._sync_staff_duty()
+  b._advance_service(1.0/60.0)
+ check(a.model.customers==b.model.customers and a.service_guests==b.service_guests,"catch-up preserves customer and meal state")
+ check(a.dishwashing.snapshot()==b.dishwashing.snapshot() and a.floor_tasks.messes==b.floor_tasks.messes,"catch-up preserves cleaning custody")
+ check(a.staff_states.size()==b.staff_states.size(),"catch-up preserves roster")
+ for i in mini(a.staff_states.size(),b.staff_states.size()):
+  for key in ["job_kind","job_step","job_elapsed","pos","art_action","art_contact","art_payload","art_target","art_phase","art_heading"]:
+   check(a.staff_states[i].get(key)==b.staff_states[i].get(key),"catch-up matches visible field "+key+" on "+str(i))
+ check(not a._intermediate_service_step,"next refresh publishes immediately")
+ release(a);release(b)
+
+func retained_sink_and_dispatch():
+ var g=fixture(false)
+ var sink={}
+ for item in g.model.items:
+  if item.kind=="sink":sink=item;break
+ var waiter=worker(g,"waiter")
+ waiter.job_kind="cleanup";waiter.job_step=1;waiter.station_id=sink.id
+ g.model.begin_routing()
+ var front=g.model.workface_cell(sink)
+ waiter.destination=front
+ check(g.dishwashing.pinned_drop(waiter,sink,front,front,[],true,{}),"an available sink drop stays pinned")
+ check(not g.dishwashing.pinned_drop(waiter,sink,front,front,[front],true,{}),"live claims invalidate a retained sink drop")
+ var faces=g.dishwashing._faces(sink)
+ g.model.end_routing()
+ sink.rot=posmod(int(sink.rot)+1,4)
+ g.model.begin_routing()
+ check(not is_same(faces,g.dishwashing._faces(sink)),"rotating a sink discards its old approaches")
+ g._sweep=g.StaffSweep.new()
+ g._offers=g._service_offers()
+ g.floor_tasks.messes.clear()
+ g.dishwashing.dishes[101]={"id":101,"sink_id":sink.id,"elapsed":0.0}
+ g._sweep.washers[sink.id]=true
+ check(not g._role_has_work("cleaner"),"a staffed sink does not wake another cleaner")
+ g._sweep.washers.erase(sink.id)
+ check(g._role_has_work("cleaner"),"releasing a sink exposes its dish immediately")
+ g._offers=null;g._sweep=null
+ g.model.end_routing()
  release(g)

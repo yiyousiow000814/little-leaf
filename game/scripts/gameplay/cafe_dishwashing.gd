@@ -156,37 +156,59 @@ func front_available(staff:Dictionary,sink:Dictionary,claimed:Array=[],front_cla
   # waits for unrelated bodies to leave; the washer preserves its old rule.
   if lane!=1 and Vector2i(other.pos.floor())==face:return false
  return lane==1 or bodies==0
-func drop_destination(staff:Dictionary,sink:Dictionary,from:Vector2i,claimed=[],reserving=false,front_claims:Dictionary={})->Vector2i:
- # Drop through a clear basin edge; washing keeps its authored front pose.
- # Destination claims and current bodies are checked separately from routes.
+# Only static geometry survives a sweep. A layout replacement also covers
+# rotations with identical occupied cells. Uninstalled fixtures bypass it.
+var _sink_layout:Array=[]
+var _drop_faces:Dictionary={}
+func _faces(sink:Dictionary)->Array:
+ var routes=game.model.active_routes
+ var installed=routes!=null and is_same(sink,game.model.get_item(int(sink.id)))
+ if installed:
+  if not is_same(_sink_layout,routes.layout):
+   _sink_layout=routes.layout
+   _drop_faces.clear()
+  if _drop_faces.has(sink.id):return _drop_faces[sink.id]
  var center=Vector2i(int(sink.x),int(sink.z));var front=game.model.workface_cell(sink)
  var direction=front-center;var side=Vector2i(-direction.y,direction.x)
- var cells=[front,center+side,center-side]
- var own_index=(game._staff_index(staff) if game.has_method("_staff_index") else game.staff_states.find(staff));var best=Vector2i(-1,-1);var shortest=1000000
+ var cells=[]
+ for cell in [front,center+side,center-side]:
+  if game._staff_walkable(cell) and not game.model.edge_blocked(center,cell):cells.append(cell)
+ if installed:_drop_faces[sink.id]=cells
+ return cells
+
+func _drop_available(staff:Dictionary,sink:Dictionary,cell:Vector2i,claimed:Array,reserving:bool,front_claims:Dictionary)->bool:
+ if reserving:return not claimed.has(cell)
+ if cell==game.model.workface_cell(sink):return front_available(staff,sink,claimed,front_claims)
+ if not game._work_cell_available(cell,staff,game._work_intent(staff,sink,cell),claimed,front_claims):return false
+ var sweep=game.get("_sweep")
+ if sweep!=null and sweep.moving:
+  return sweep.bodies.get(cell,0)<=int(Vector2i(staff.pos.floor())==cell)
+ for other in game.staff_states:
+  if not is_same(other,staff) and Vector2i(other.pos.floor())==cell:return false
+ return true
+
+func _distance(from:Vector2i,cell:Vector2i)->int:
+ if from==cell:return 0
+ if game.model.active_routes!=null:return game.model.active_routes.service.distance(from,cell)
+ return game._static_service_path(from,cell).size()-1
+
+func pinned_drop(staff:Dictionary,sink:Dictionary,from:Vector2i,cell:Vector2i,claimed:Array,reserving:bool,front_claims:Dictionary)->bool:
+ return (staff.destination==cell and int(staff.station_id)==int(sink.id)
+  and _faces(sink).has(cell) and _distance(from,cell)>=0
+  and _drop_available(staff,sink,cell,claimed,reserving,front_claims))
+
+func drop_destination(staff:Dictionary,sink:Dictionary,from:Vector2i,claimed=[],reserving=false,front_claims:Dictionary={})->Vector2i:
+ # A still-valid pinned endpoint always won, even if a nearer side existed.
  var pinned:Vector2i=staff.destination if staff.job_kind=="cleanup" and int(staff.job_step)==1 and int(staff.station_id)==int(sink.id) else Vector2i(-1,-1)
+ var cells=_faces(sink)
+ if cells.has(pinned) and _distance(from,pinned)>=0 and _drop_available(staff,sink,pinned,claimed,reserving,front_claims):return pinned
+ var best=Vector2i(-1,-1);var shortest=1000000
  for cell in cells:
-  if not game._staff_walkable(cell) or game.model.edge_blocked(center,cell):continue
-  if reserving and claimed.has(cell):continue
-  # Capacity reservations survive temporary actor occupancy. Actual drop-off
-  # still checks ownership; only complementary front contacts can share.
-  if not reserving:
-   if cell==front:
-    if not front_available(staff,sink,claimed,front_claims):continue
-   else:
-    if not game._work_cell_available(cell,staff,game._work_intent(staff,sink,cell),claimed,front_claims):continue
-    var occupied=false
-    var sweep=game.get("_sweep")
-    if sweep!=null and sweep.moving:
-     occupied=sweep.bodies.get(cell,0)>int(Vector2i(staff.pos.floor())==cell)
-    else:
-     for other in game.staff_states:
-      if is_same(other,staff):continue
-      if Vector2i(floori(other.pos.x),floori(other.pos.y))==cell:occupied=true;break
-    if occupied:continue
-  var route=game._static_service_path(from,cell)
-  if route.is_empty() and from!=cell:continue
-  if cell==pinned:return cell
-  if route.size()<shortest:best=cell;shortest=route.size()
+  if cell==pinned:continue
+  var distance=_distance(from,cell)
+  if distance<0 or distance>=shortest:continue
+  if not _drop_available(staff,sink,cell,claimed,reserving,front_claims):continue
+  best=cell;shortest=distance
  return best
 func contact(staff:Dictionary):
  var dish=entry(staff)
