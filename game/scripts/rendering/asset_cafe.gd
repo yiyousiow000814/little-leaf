@@ -3123,10 +3123,55 @@ func _sink_front_tap(rotation:int):
 	if not kitchen_sink:return super._sink_front_tap(rotation)
 	if Worktop.sink_tap_in_front(rotation):_kitchen_sprite("tap","tap"+str(rotation))
 
+# Work grips and half-arms use the same local straight stroke and two
+# round caps. Place the stroke without resetting the whole artist twice.
+func _round_limb_legacy(start:Vector2,finish:Vector2,color,width:float):
+	if (_atlas_owner==null or start==finish or kitchen_sink or litter_packet!=null
+			or native_draw_target!=_atlas_owner or native_draw_target.uses_scalable_body()):
+		super._round_limb_legacy(start,finish,color,width)
+		return
+	var original_width := width
+	var delta := finish-start
+	var placement := _art_transform*Transform2D(delta.angle(),start)
+	var outer := _atlas_owner.get_global_transform_with_canvas()
+	var scale_factor := art_stroke_scale(outer*placement) if not is_zero_approx(outer.determinant()) else 0.0
+	var tip := Vector2(delta.length(),0)
+	if scale_factor>1.0:
+		placement=placement.scaled_local(Vector2.ONE/scale_factor)
+		tip*=scale_factor
+		width*=scale_factor
+	native_draw_target.submit_shape(&"draw_line",[Vector2.ZERO,tip,col(color),width,true],placement)
+	var radius := Vector2.ONE*original_width*.5
+	ellipse(start,radius,color)
+	ellipse(finish,radius,color)
+
+# Six quadratic samples match the procedural path. Only control points
+# move with the palm. Do not populate the scene contour cache with them.
+func _work_contour(points:Array,r:float)->Array:
+	var smooth := []
+	smooth.resize(points.size()*6)
+	for i in points.size():
+		var vertex:Vector2=points[i]
+		var prev:Vector2=points[i-1]
+		var next:Vector2=points[(i+1)%points.size()]
+		var left := vertex+(prev-vertex).normalized()*minf(r,vertex.distance_to(prev)*.3)
+		var right := vertex+(next-vertex).normalized()*minf(r,vertex.distance_to(next)*.3)
+		var slot := i*6
+		smooth[slot]=left
+		smooth[slot+1]=.64*left+.32*vertex+.04*right
+		smooth[slot+2]=.36*left+.48*vertex+.16*right
+		smooth[slot+3]=.16*left+.48*vertex+.36*right
+		smooth[slot+4]=.04*left+.32*vertex+.64*right
+		smooth[slot+5]=right
+	return smooth
+
 func rounded_poly(points:Array,r:float,c):
 	if kitchen_sink:
 		var face := signf(points[1].x-points[0].x)
 		_next_effect("hand",Transform2D(0,Vector2(face,1),0,points[0]+Vector2(0,7)))
+		return
+	if _atlas_owner!=null and native_draw_target==_atlas_owner and points.size() in [4,5]:
+		poly(_work_contour(points,r),c)
 		return
 	super.rounded_poly(points,r,c)
 
