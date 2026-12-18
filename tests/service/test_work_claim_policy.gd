@@ -106,6 +106,7 @@ func report():
  quit(0 if failures.is_empty() else 1)
 func _initialize():run.call_deferred()
 func run():
+ retained_order_plan()
  route_cache_contract()
  late_checkout_peer_admission()
  idle_workface_ordering()
@@ -531,4 +532,43 @@ func idle_fallback_aperture_scope():
  g.model.wall_attachments.assign([invalid,nonfinite])
  var uncacheable:Array=[null]
  check(g._idle_fallback_door_landing(north,uncacheable)==g._is_door_landing(north) and uncacheable[0]==null,"unresolved or nonfinite aperture does not become cached or no-door")
+ release(g)
+
+func retained_order_plan():
+ var g=fixture(false)
+ var waiter=worker(g,"waiter")
+ var index=g.staff_states.find(waiter)
+ var guest=g.model.customers[0]
+ guest.phase="ordering"
+ waiter.job_kind="order";waiter.job_step=0
+ var table=g.model.get_item(int(guest.table_id))
+ g.model.begin_routing()
+ g._sweep=g.StaffSweep.new()
+ g._prepare_work_plans()
+ var frame={"planning":true,"workface_layout":null,"checkout_cells":{}}
+ var first=g._planned_face(index,waiter,table,CELL,[],frame)
+ check(first==CELL,"ordinary table face planned")
+ var plan=g._work_plans[index]
+ var contact=plan.contact
+ g._prepare_work_plans()
+ check(g._planned_face(index,waiter,table,CELL,[],frame)==CELL and not contact.is_empty() and is_same(contact,plan.contact),"matching order retains its contact")
+ frame.checkout_cells[CELL]=true
+ check(g._planned_face(index,waiter,table,CELL,[],frame)!=CELL,"checkout claim invalidates a retained choice immediately")
+ frame.checkout_cells.clear()
+ check(g._planned_face(index,waiter,table,CELL,[],frame)==CELL,"released workface is usable again")
+ waiter.job_token+=1
+ g._planned_face(index,waiter,table,CELL,[],frame)
+ check(plan.contact.task[2]==waiter.job_token,"a new task at the same table gets its own identity")
+ var old_layout=g._order_geometry()
+ var replacement=guest.duplicate(true)
+ g.model.customers[0]=replacement
+ var current=g._order_geometry()
+ check(not is_same(old_layout,current) and is_same(current.active[guest.id],replacement),"replacing a guest with the same ID updates the layout lookup")
+ g.model.end_routing()
+ table.rot=posmod(int(table.rot)+1,4)
+ g.model.begin_routing()
+ g._prepare_work_plans()
+ check(not is_same(plan,g._work_plans[index]),"rotation invalidates the plan even when occupancy is unchanged")
+ g.model.end_routing()
+ g._sweep=null
  release(g)
