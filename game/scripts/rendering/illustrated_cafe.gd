@@ -2991,22 +2991,33 @@ func _submit_native_world_shape(method: StringName, arguments: Array, placement:
 	shape.configure(method, arguments, placement)
 
 var _painter_orders: Array[int] = []
-var _painter_order_frame := -1
+var _painter_index_valid := false
+var _placing_child := false
+
+func _children_changed() -> void:
+	if not _placing_child:_painter_index_valid=false
+
+# All native child insertions and moves maintain the same sorted index.
+# A scene-tree edit outside the presenter invalidates the whole snapshot.
+func _ensure_painter_index() -> void:
+	if _painter_index_valid and _painter_orders.size()==get_child_count():return
+	if not child_order_changed.is_connected(_children_changed):
+		child_order_changed.connect(_children_changed)
+	_painter_orders.clear()
+	for sibling in get_children():
+		_painter_orders.append(int(sibling.get_meta(&"native_painter_order",-1)))
+	_painter_orders.sort()
+	_painter_index_valid=true
 
 
 func _insert_native_canvas_child(child: Node2D, order: int) -> void:
-	# Scene-tree order supplies the native painter index. Reuse the sorted
-	# counts for this draw without touching unchanged siblings.
-	if _painter_order_frame != canvas_stream.frame_id or _painter_orders.size() != get_child_count():
-		_painter_order_frame = canvas_stream.frame_id
-		_painter_orders.clear()
-		for sibling in get_children():
-			_painter_orders.append(int(sibling.get_meta(&"native_painter_order", -1)))
-		_painter_orders.sort()
+	_ensure_painter_index()
 	var destination := _painter_orders.bsearch(order, false)
 	child.set_meta(&"native_painter_order", order)
+	_placing_child=true
 	add_child(child)
 	move_child(child, destination)
+	_placing_child=false
 	_painter_orders.insert(destination, order)
 
 func _finish_native_objects() -> void:

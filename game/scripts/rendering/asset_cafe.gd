@@ -1031,22 +1031,19 @@ func _place_resident(node: Node2D, order: int):
 	if native_object_nodes.get(old) == node:
 		native_object_nodes.erase(old)
 	var before := node.get_index()
-	var low := 0
-	var high := get_child_count()
-	while low < high:
-		var mid := (low + high) >> 1
-		if int(get_child(mid).get_meta(&"native_painter_order", -1)) <= order:
-			low = mid + 1
-		else:
-			high = mid
-	var target := low - int(low > before)
-	if target != before:
-		move_child(node, target)
-		relocations += 1
-	node.set_meta(&"native_painter_order", order)
-	if _painter_order_frame == canvas_stream.frame_id and _painter_orders.size() == get_child_count():
+	_ensure_painter_index()
+	var upper:=_painter_orders.bsearch(order,false)
+	var target:=upper-int(upper>before)
+	if target!=before:
+		_placing_child=true
+		move_child(node,target)
+		_placing_child=false
+		relocations+=1
 		_painter_orders.remove_at(before)
-		_painter_orders.insert(target, order)
+		_painter_orders.insert(target,order)
+	else:
+		_painter_orders[before]=order
+	node.set_meta(&"native_painter_order",order)
 	node.draw_order = order
 
 func _restore_slot(order: int):
@@ -3637,6 +3634,21 @@ func _present_people():
 		order+=256
 	_paint_rows(people,true,world_queries,slots)
 
+# The HUD can settle after resize. Sample its actual geometry rather than
+# assuming that viewport size alone determines a camera change. Explicit
+# camera operations still go through update_projection immediately.
+var _live_projection:Array=[]
+
+func _sync_live_projection():
+	var layout:=[get_viewport_rect().size,camera_play_rect(),camera_insets(),
+			camera_safe_rect(),camera_safe_rect(false),camera_world_bounds(),
+			game.model.visible_land_width(),game.model.visible_land_depth(),
+			game.wall_detail,game.editing,portrait_focus]
+	var state:=[layout,zoom,pan_offset,tile,ui_scale,origin]
+	if state==_live_projection:return
+	update_projection()
+	_live_projection=[layout,zoom,pan_offset,tile,ui_scale,origin]
+
 func _present_live()->void:
 	if not is_inside_tree() or not is_visible_in_tree():return
 	if not _live_supported():
@@ -3649,7 +3661,7 @@ func _present_live()->void:
 		_drop_world()
 		world_materials=materials
 	elif layout_revision!=game.model.revision:_find_changes()
-	update_projection()
+	_sync_live_projection()
 	var size=get_viewport_rect().size
 	_warmup_view=Rect2(Vector2(0,-size.y*1.35)-pan_offset,Vector2(size.x,size.y*2.35))
 	origin-=pan_offset
