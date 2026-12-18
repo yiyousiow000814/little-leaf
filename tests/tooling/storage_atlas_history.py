@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "5cb26dd94cf39831a2e6894704bdd9d328ca09c1a7681837a07a3024fc7e62de"
+CURRENT_ATLAS_MANIFEST_SHA = "ce43ed33bb2a3f00c49550f6389d7b18f9aac09661e99b3c09c45cb3e7be197b"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,15 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Work pose qualification ",
+        "8fda3800576e963538d258fb19c68f1e015bba9d / tree 6eb582a090df9e986402f7187cb9e99bdc48a462. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 20b491a5ac14ba3ba59b08817ba4855e889195539cdf1b7f9360220b2f8a283e.",
+        (
+            ("scripts/rendering/directional_character_art.gd", "9d4aaece3fa57161ebb27853933bd29d3990b58f802810f41e5d10cb83111264", "9de37830601160d0661e5ee7b6c1382073c46194cb7a2f2ca997e3ef3f6a4e53"),
+        ),
+        "5cb26dd94cf39831a2e6894704bdd9d328ca09c1a7681837a07a3024fc7e62de",
+        source_count=93,
+    ),
     AtlasRollback(
         "; Guest cue qualification ",
         "ddba63a8ce859b80f5e7b3e3d74e9ab84b5ec86a / tree f198a05b3d8f33887b552eb02fad4e989d942b13. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 427289e2147d08020b9f01952f64fc823d4af06b4fa36a5be02404e4b7e5aeba.",

@@ -437,10 +437,9 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   else:paw(far_shoulder,far_tip,shadow,4.4)
  var far_hip:Vector2=legs.far_hip;var near_hip:Vector2=legs.near_hip
  var far_foot:Vector2=legs.far_foot;var near_foot:Vector2=legs.near_foot
- if not overlay:
+ if not overlay and not draw_bound_body(legs,species,staff,settings):
   leg(far_hip,far_foot,"938b6c",3.8,seat_mix,legs.far_axis);shoe(far_foot,false,legs.far_axis)
   leg(near_hip,near_foot,"a19774",4.1,seat_mix,legs.near_axis)
- if not overlay:
   if not retain_body_part("torso",species,cloth,staff):draw_torso(species,cloth)
   shoe(near_foot,true,legs.near_axis)
   if not retain_body_part("apparel",species,cloth,staff):draw_apparel(species,staff)
@@ -556,6 +555,11 @@ func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,ph
   if not dining_pose.is_empty() and not back and (not hide or not dining_pose.over_table):DiningPose.draw(a,origin,dining_pose,fur,shadow)
   head_attention=0.0
  return {"near_shoulder":origin+near_shoulder,"near_hand":origin+near_tip,"far_shoulder":origin+far_shoulder,"far_hand":origin+far_tip,"washing_pose":washing_pose,"drop_pose":drop_pose,"dining_pose":dining_pose,"cooking_pose":cooking_pose,"pickup_pose":pickup_pose,"water_place":water_place,"t2_take":t2_take,"water_press":water_press,"water_east":east_place,"cleaning_pose":cleaning_pose,"wiping_pose":wiping_pose,"payment_pose":payment_pose,"carry":origin+carry,"far_hip":origin+far_hip,"far_foot":origin+far_foot,"near_hip":origin+near_hip,"near_foot":origin+near_foot,"body":legs.body,"near_slot":legs.near_slot,"far_slot":legs.far_slot,"near_shoe":origin+near_foot+legs.near_axis*1.5,"far_shoe":origin+far_foot+legs.far_axis*1.5}
+# Atlas painters can submit this contiguous layer range as one binding.
+# Keep procedural and partial views on their original per-part paths.
+func draw_bound_body(_legs:Dictionary,_species:int,_staff:bool,_settings:Dictionary)->bool:
+ return false
+
 func washing_arm(part:Dictionary,color,width:float,species:int,masked:bool):
  if masked:
   far_overlay_paw(part.shoulder,part.elbow,color,width,species)

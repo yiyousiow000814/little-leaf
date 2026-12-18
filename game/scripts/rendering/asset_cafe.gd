@@ -85,6 +85,11 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 	var shoes: ShaderMaterial
 
 	func command_hit(method:StringName,args:Array,point:Vector2,opacity:float,transform:Transform2D,material:Material,images:Dictionary)->int:
+		if method == &"ordered_triangles" and args.size() == 5:
+			# Match the original fill and stroke hit tests, including AA edges.
+			var fill := super.command_hit(&"draw_colored_polygon",[args[3],args[2][0],PackedVector2Array(),null],point,opacity,transform,material,images)
+			if fill!=CLEAR:return fill
+			return super.command_hit(&"draw_polyline",[args[4],args[2][0],.7,true],point,opacity,transform,material,images)
 		if method == &"ordered_triangles" and args.size() == 6:
 			for center in args[3]:
 				if args[5].a * opacity > ALPHA and point.distance_to(center) <= args[4]:
@@ -2747,6 +2752,10 @@ func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked
 # and picking through its existing CanvasItem, without rebuilding the layer
 # list. Keep the general painter for split contacts, tools and transitions.
 class StrideParts:
+	# One most recent lower-body pose per bounded outfit binding. No
+	# references to actors, snapshots or a previous canvas placement.
+	var lower_inputs: Array
+	var lower_transforms: Array[Transform2D]
 	var cells: Array
 	var tints: Array
 	var far_arm: Vector2
@@ -2783,6 +2792,32 @@ func _stride_binding(species:int, away:bool, staff:bool, opts:Dictionary) -> Str
 	if _stride_parts.size()>=256:_stride_parts.clear()
 	_stride_parts[key]=parts
 	return parts
+
+# The same layer ordering is used for work, dining and locomotion. An
+# arm crossing in front of the body still goes through the child slots.
+func _draw_bound_body(origin:Vector2,legs:Dictionary,species:int,away:bool,staff:bool,options:Dictionary)->bool:
+	var parts := _stride_binding(species,away,staff,options)
+	if parts==null:return false
+	var fh:Vector2=legs.far_hip
+	var nh:Vector2=legs.near_hip
+	var ff:Vector2=legs.far_foot
+	var nf:Vector2=legs.near_foot
+	var fa:Vector2=legs.far_axis
+	var na:Vector2=legs.near_axis
+	var inputs := [origin,fh,nh,ff,nf,fa,na]
+	if inputs!=parts.lower_inputs:
+		if fa.length_squared()<=.01 or na.length_squared()<=.01 or absf(ff.distance_to(fh)-9.5)>=.0001 or absf(nf.distance_to(nh)-9.5)>=.0001:return false
+		var torso := Transform2D(0.0,origin)
+		parts.lower_transforms = [
+			Transform2D((ff-fh).angle(),origin+fh),Transform2D(fa.angle(),origin+ff),
+			Transform2D((nf-nh).angle(),origin+nh),torso,Transform2D(na.angle(),origin+nf)]
+		if staff or away:parts.lower_transforms.append(torso)
+		parts.lower_inputs=inputs
+	for i in parts.lower_transforms.size():
+		var cell:Frames.Cell=parts.cells[i+2]
+		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i+2],native_command_transform*parts.lower_transforms[i])
+	frame_pose_layers+=parts.lower_transforms.size()
+	return true
 
 func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,options:Dictionary) -> Dictionary:
 	var parts := _stride_binding(species,away,staff,options)
@@ -2834,6 +2869,11 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 		if not staff and not walking and settings.get("action") in ["ordering","waiting_meal","waiting_drink"] and artist.native_draw_target != null:
 			artist.native_draw_target.set_meta(&"rest_contacts",Transform2D(result.near_hand,result.carry,Vector2.ZERO))
 		return result
+
+	func draw_bound_body(legs:Dictionary,species:int,staff:bool,settings:Dictionary)->bool:
+		if profile or a._atlas_owner==null or a.opacity!=1.0 or settings.has("appearance"):return false
+		if not settings.has_all(["shirt","blink","chef_hat"]):return false
+		return a._draw_bound_body(origin,legs,species,back,staff,settings)
 
 	func retain_body_part(part:String,species:int,cloth:String,staff:bool)->bool:
 		# Front customers have no apron or tail pass.
@@ -3088,10 +3128,81 @@ func _sink_front_tap(rotation:int):
 	if not kitchen_sink:return super._sink_front_tap(rotation)
 	if Worktop.sink_tap_in_front(rotation):_kitchen_sprite("tap","tap"+str(rotation))
 
+# A repeated palm uses the same local fill and AA triangles. Compare the
+# actual five control points, never a rounded animation time. The outline
+# at close zoom has a different raster basis and stays on the native path.
+var _work_palms := {}
+
+func _submit_work_palm(points:Array,r:float,tint:Color)->bool:
+	if (_stroke_raster_scale>1.0 or native_draw_target.uses_scalable_body()
+			or litter_packet!=null or not use_native_object_nodes):return false
+	var key := [PackedVector2Array(points),r,tint]
+	if not _work_palms.has(key):
+		if _work_palms.size()>=512:_work_palms.clear()
+		_work_palms[key]=null
+		return false
+	var args = _work_palms[key]
+	if args==null:
+		var vertices := PackedVector2Array(_work_contour(points,r))
+		var packet := TrianglePacket.new()
+		if not packet.append_contour(vertices,tint,.7):return false
+		var outline := vertices.duplicate()
+		outline.append(vertices[0])
+		args=[packet.indices,packet.vertices,packet.colors,vertices,outline]
+		_work_palms[key]=args
+	native_draw_target.submit_shape(&"ordered_triangles",args,native_command_transform)
+	return true
+
+# Work grips and half-arms use the same local straight stroke and two
+# round caps. Place the stroke without resetting the whole artist twice.
+func _round_limb_legacy(start:Vector2,finish:Vector2,color,width:float):
+	if (_atlas_owner==null or start==finish or kitchen_sink or litter_packet!=null
+			or native_draw_target!=_atlas_owner or native_draw_target.uses_scalable_body()):
+		super._round_limb_legacy(start,finish,color,width)
+		return
+	var original_width := width
+	var delta := finish-start
+	var placement := _art_transform*Transform2D(delta.angle(),start)
+	var outer := _atlas_owner.get_global_transform_with_canvas()
+	var scale_factor := art_stroke_scale(outer*placement) if not is_zero_approx(outer.determinant()) else 0.0
+	var tip := Vector2(delta.length(),0)
+	if scale_factor>1.0:
+		placement=placement.scaled_local(Vector2.ONE/scale_factor)
+		tip*=scale_factor
+		width*=scale_factor
+	native_draw_target.submit_shape(&"draw_line",[Vector2.ZERO,tip,col(color),width,true],placement)
+	var radius := Vector2.ONE*original_width*.5
+	ellipse(start,radius,color)
+	ellipse(finish,radius,color)
+
+# Six quadratic samples match the procedural path. Only control points
+# move with the palm. Do not populate the scene contour cache with them.
+func _work_contour(points:Array,r:float)->Array:
+	var smooth := []
+	smooth.resize(points.size()*6)
+	for i in points.size():
+		var vertex:Vector2=points[i]
+		var prev:Vector2=points[i-1]
+		var next:Vector2=points[(i+1)%points.size()]
+		var left := vertex+(prev-vertex).normalized()*minf(r,vertex.distance_to(prev)*.3)
+		var right := vertex+(next-vertex).normalized()*minf(r,vertex.distance_to(next)*.3)
+		var slot := i*6
+		smooth[slot]=left
+		smooth[slot+1]=.64*left+.32*vertex+.04*right
+		smooth[slot+2]=.36*left+.48*vertex+.16*right
+		smooth[slot+3]=.16*left+.48*vertex+.36*right
+		smooth[slot+4]=.04*left+.32*vertex+.64*right
+		smooth[slot+5]=right
+	return smooth
+
 func rounded_poly(points:Array,r:float,c):
 	if kitchen_sink:
 		var face := signf(points[1].x-points[0].x)
 		_next_effect("hand",Transform2D(0,Vector2(face,1),0,points[0]+Vector2(0,7)))
+		return
+	if _atlas_owner!=null and native_draw_target==_atlas_owner and points.size() in [4,5]:
+		if points.size()==5 and _submit_work_palm(points,r,col(c)):return
+		poly(_work_contour(points,r),c)
 		return
 	super.rounded_poly(points,r,c)
 
