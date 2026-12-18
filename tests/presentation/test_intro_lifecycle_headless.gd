@@ -187,10 +187,79 @@ func check_web_intro_quarantine():
 	escape.pressed=false;game._input(escape)
 	lifecycle.stop()
 
+# This fixture exercises the actual retained opening cache on a meshless
+# floor, independent of Web's unavailable JavaScript bridge in headless runs.
+class GroundOpeningIntro extends Node2D:
+	var preparing := true
+	var web_active := true
+	var offset := Vector2(0,-200)
+	var cafe_intro = self
+	func render_offset(_size:Vector2)->Vector2:return offset
+class GroundOpeningArtist extends Node2D:
+	var game
+	var ground_art
+	var origin := Vector2(240,210)
+
+func check_meshless_opening_floor():
+	var frame := SubViewport.new()
+	frame.size=Vector2i(640,480)
+	frame.disable_3d=true
+	root.add_child(frame)
+	var artist := GroundOpeningArtist.new()
+	var intro := GroundOpeningIntro.new()
+	frame.add_child(artist)
+	frame.add_child(intro)
+	artist.game=intro
+	artist.ground_art=preload("res://scripts/rendering/illustrated_ground.gd").new()
+	# PaletteFloor is meshless but has owned cells. Configure that one
+	# input state; never mock the production opening/terrain draw code.
+	artist.ground_art.floor_cells.append(Vector2i(2,2))
+	artist.ground_art.floor_rebuilds=1
+	var cache=preload("res://scripts/rendering/cafe_background_cache.gd").new()
+	cache.canvas=cache._new_item(artist.get_canvas_item(),0)
+	cache.screen_canvas=cache._new_item(artist.get_canvas_item(),-1)
+	cache.prepare_opening(intro)
+	check(is_instance_valid(cache.terrain) and is_instance_valid(cache.tiles),"opening prepares both retained layers")
+	if not is_instance_valid(cache.terrain) or not is_instance_valid(cache.tiles):
+		cache.release()
+		frame.queue_free()
+		return
+	# A stale floor tile must not survive a representation change.
+	cache.tile_rect=Rect2(40,50,22,28)
+	cache.baked_frame=100
+	cache.tiles.render_target_update_mode=SubViewport.UPDATE_ONCE
+	cache._opening(artist,Vector2(frame.size),intro.offset,1.0)
+	check(cache.terrain_quad.is_valid() and cache.terrain.render_target_update_mode==SubViewport.UPDATE_ONCE,"meshless floor retains moving terrain")
+	check(not cache.tile_rect.has_area() and not cache.cached_floor and cache.baked_frame==-1,"meshless floor never advertises stale texture")
+	check(cache.tiles.render_target_update_mode==SubViewport.UPDATE_DISABLED,"meshless floor disables only its optional texture")
+	check(artist.ground_art.floor_cells.size()==1,"live floor cells stay owned by the floor painter")
+	intro.offset=Vector2(0,-150)
+	cache._opening(artist,Vector2(frame.size),intro.offset,1.0)
+	check(cache.bake_count==1 and not cache.cached_floor,"meshless camera motion reuses captured terrain")
+	artist.ground_art.floor_rebuilds+=1
+	cache._opening(artist,Vector2(frame.size),intro.offset,1.0)
+	check(cache.bake_count==2 and cache.terrain_quad.is_valid() and not cache.cached_floor,"meshless floor invalidation still recaptures terrain")
+	var mesh:=ArrayMesh.new()
+	var arrays:Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=PackedVector2Array([Vector2(0,0),Vector2(18,12),Vector2(-12,12)])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	artist.ground_art.floor_mesh=mesh
+	artist.ground_art.floor_rebuilds+=1
+	cache._opening(artist,Vector2(frame.size),intro.offset,1.0)
+	check(cache.bake_count==3 and cache.tile_rect.has_area() and cache.tiles.render_target_update_mode==SubViewport.UPDATE_ONCE,"existing mesh floor still schedules its capture")
+	intro.preparing=false
+	intro.web_active=false
+	cache._opening(artist,Vector2(frame.size),Vector2.ZERO,1.0)
+	check(not is_instance_valid(cache.terrain) and not cache.terrain_quad.is_valid() and not cache.cached_floor,"normal opening completion releases terrain and floor layers")
+	cache.release()
+	frame.queue_free()
+
 func run():
 	var data_root = OS.get_environment("XDG_DATA_HOME")
 	check(not data_root.is_empty() and OS.get_user_data_dir().begins_with(data_root), "disposable save profile")
 	check("--visual-qa" in OS.get_cmdline_user_args(), "save-writing suppression enabled")
+	check_meshless_opening_floor()
 	view = SubViewport.new()
 	view.size = Vector2i(390, 844)
 	view.disable_3d = true
