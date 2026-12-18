@@ -2582,8 +2582,93 @@ func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked
 		else:_count_legacy("head/view/"+str(view)+"/blocked/"+str(blocked))
 	super._draw_head(p,species,away,blink,chef_hat,blocked,view)
 
+# Immutable per-outfit layer bindings. A walking actor updates transforms
+# and picking through its existing CanvasItem, without rebuilding the layer
+# list. Keep the general painter for split contacts, tools and transitions.
+class StrideParts:
+	var cells: Array
+	var tints: Array
+	var far_arm: Vector2
+	var near_arm: Vector2
+
+var _stride_parts := {}
+var _stride_library
+
+func _stride_binding(species:int, away:bool, staff:bool, opts:Dictionary) -> StrideParts:
+	if _stride_library != frame_library:
+		_stride_parts.clear()
+		_stride_library = frame_library
+	var key := [species,away,staff,opts.shirt,opts.blink,opts.chef_hat]
+	if _stride_parts.has(key):return _stride_parts[key]
+	var parts := StrideParts.new()
+	var suffix := "-back" if away else ""
+	var ids := ["shadow","af-whole","lf-whole","sf"+suffix,"ln-whole",
+		str(["body",species,away,opts.shirt]), "sn"+suffix]
+	if staff or away:ids.append(str(["wear",species,away,staff]))
+	ids.append("an-whole")
+	ids.append(str(["head",species,away,opts.blink,opts.chef_hat,DirectionalCharacter.FUR[species]]))
+	parts.cells = []
+	for id in ids:
+		var cell = frame_library.cells.get("rig/"+id)
+		if cell == null:return null
+		parts.cells.append(cell)
+	parts.far_arm = Vector2(-6,-26.5) if away else Vector2(6,-26.5)
+	parts.near_arm = Vector2(7,-24) if away else Vector2(-7,-24)
+	parts.tints = [Color.WHITE,Color("b77d42" if species==1 else "ded2b0"),Color("938b6c"),
+		Color.WHITE,Color("a19774"),Color.WHITE,Color.WHITE]
+	if staff or away:parts.tints.append(Color.WHITE)
+	parts.tints.append(Color(DirectionalCharacter.FUR[species]))
+	parts.tints.append(Color.WHITE)
+	if _stride_parts.size()>=256:_stride_parts.clear()
+	_stride_parts[key]=parts
+	return parts
+
+func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,options:Dictionary) -> Dictionary:
+	var parts := _stride_binding(species,away,staff,options)
+	if parts==null:return {}
+	var legs := DirectionalCharacter.leg_pose(options,true,phase,away)
+	var origin:Vector2 = at+legs.body
+	var swing := sin(phase*TAU)*2.0*clampf(float(options.blend),0,1)
+	var far := parts.far_arm
+	var near := parts.near_arm
+	var far_tip := far+Vector2(-1-swing,10).normalized()*10.5
+	var near_target := near+Vector2(1+swing,10)
+	var near_tip := near+(near_target-near).normalized()*10.5
+	# Preserve the painter's normalization and operation order down to
+	# subpixel rounding; shoe axes come from the planted foot solver.
+	var ff:Vector2=legs.far_foot
+	var nf:Vector2=legs.near_foot
+	var fh:Vector2=legs.far_hip
+	var nh:Vector2=legs.near_hip
+	var fa:Vector2=legs.far_axis
+	var na:Vector2=legs.near_axis
+	if fa.length_squared()<=.01 or na.length_squared()<=.01 or absf(ff.distance_to(fh)-9.5)>=.0001 or absf(nf.distance_to(nh)-9.5)>=.0001:return {}
+	var torso := Transform2D(0.0,origin)
+	var poses := [
+		Transform2D(0.0,origin+(Vector2(0,2)-legs.body)-Vector2(0,2)),
+		Transform2D(((far+(far_tip-far).normalized()*10.5)-far).angle(),origin+far),
+		Transform2D((ff-fh).angle(),origin+fh),
+		Transform2D(fa.angle(),origin+ff),
+		Transform2D((nf-nh).angle(),origin+nh),torso,
+		Transform2D(na.angle(),origin+nf)]
+	if staff or away:poses.append(torso)
+	poses.append(Transform2D(((near+(near_tip-near).normalized()*10.5)-near).angle(),origin+near))
+	poses.append(torso)
+	for i in parts.cells.size():
+		var cell:Frames.Cell=parts.cells[i]
+		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i],native_command_transform*poses[i])
+	frame_pose_layers+=parts.cells.size()
+	return {"near_hand":origin+near_tip,"carry":origin+options.get("carry_hand",DirectionalCharacter.carry_anchor(away))}
+
 class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 	func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
+		if (walking and not side_profile and artist._atlas_owner!=null and artist.opacity==1.0
+				and settings.action in ["walking","idle"] and settings.payload=="none"
+				and settings.role!="waiter" and settings.seat_mix==0.0 and settings.has("blend")
+				and not settings.get("dismounting",false) and not settings.has("water_empty_finish")
+				and not settings.has("water_east_withdraw") and artist._supports(settings,staff)):
+			var stride:Dictionary=artist._draw_stride(at,species,facing_back,phase,staff,settings)
+			if not stride.is_empty():return stride
 		var result = super.draw(artist,at,species,facing_back,walking,phase,staff,side_profile,settings)
 		if not staff and not walking and settings.get("action") in ["ordering","waiting_meal","waiting_drink"] and artist.native_draw_target != null:
 			artist.native_draw_target.set_meta(&"rest_contacts",Transform2D(result.near_hand,result.carry,Vector2.ZERO))

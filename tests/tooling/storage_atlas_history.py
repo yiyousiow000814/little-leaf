@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "310ff576bdd6b1448ef179ea3a187d784caa918c180ddfaa54afac6cd2cba9fe"
+CURRENT_ATLAS_MANIFEST_SHA = "944dfb4f62eea7723be324e29cc467873436d80a7c62432fa951851b78969900"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,15 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Grounded stride qualification ",
+        "e9e056c2f7c95e1a7e03f3d7b5651854a4455ce1 / tree ed84672cf87568680c8776604d97619c9dd5a26f. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 9f8334fd469ff20318b95642275e034364f808098ffa08203879e9da92f86114.",
+        (
+            ("scripts/rendering/illustrated_motion.gd", "6b2cc73f2a45bd1dc2ef400d3c6762f862d7b041ec9b8fe3211bcfd2a9ec514a", "891a90032bed6cfb9f76a09e023808a3f69d8cc47a453365ce0cd22ebdc7a7fa"),
+        ),
+        "310ff576bdd6b1448ef179ea3a187d784caa918c180ddfaa54afac6cd2cba9fe",
+        source_count=93,
+    ),
     # Native replay tree b352298842220554ef2e99e1fcdc708aa1e2d3f5.
     AtlasRollback(
         "; Service scheduling and pose cache ",
