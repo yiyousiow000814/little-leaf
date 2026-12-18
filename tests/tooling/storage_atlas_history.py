@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "2311ceab6eb27d16bbe8deb187b6c95d090d068be5fac5bb69f751a8cad62fb5"
+CURRENT_ATLAS_MANIFEST_SHA = "cd0ff722f319e168ba0919f4a6e81cfca2610a04dcfdaf7b0603c2e822e400c1"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -25,7 +25,7 @@ class AtlasRollback(NamedTuple):
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
     AtlasRollback(
-        "; Split actor lifetime qualification ",
+        "; Resident roster qualification ",
         "a5676d42353db74a91746bc7799e8c8c81c699ad / tree 5161db4cedfaf9eff3d881278a3dbc6dd36b7e11. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 4269d3c0efcaec288760e2ffbe9fef366f4dae09c654105a1f7227c81b11d72d.",
         (
             ("scripts/rendering/illustrated_cafe.gd", "129f7f45307da2bebdb20e30076d6ad2163a7d73ad379f42ce0020a7d0140c75", "63f53807e9da2d151c0acb17ed6ab76b75f0fc8c85a2cd5ba92d487597d9f022"),
