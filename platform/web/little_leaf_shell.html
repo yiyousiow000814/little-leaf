@@ -561,6 +561,15 @@ body {
   const IDENTITY = 'identity';
   const LIMIT = 1048576;
   const MAX_COINS = 1000000000;
+  const BACKGROUND_FORMAT = 'little_leaf.background_earnings.v1';
+  function validBackgroundReceipt(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value)
+      && Object.keys(value).sort().join(',') === 'amount,format,id' && value.format === BACKGROUND_FORMAT
+      && /^[0-9a-f]{32}$/.test(value.id) && Number.isSafeInteger(value.amount) && value.amount > 0 && value.amount <= MAX_COINS;
+  }
+  function matchesBackgroundReceipt(a, b) {
+    return a === b || (!!a && !!b && a.format === b.format && a.id === b.id && a.amount === b.amount);
+  }
   // Campaign identity is permanent. Disabled/retired configurations never
   // remove receipts or reverse an award. Retired IDs must not be reused.
   const CAMPAIGNS = Object.freeze([Object.freeze({ id: 'little-leaf-0.1.5-existing-profile-compensation', coins: 1000, audience: 'legacy-v13', state: 'enabled' })]);
@@ -629,6 +638,8 @@ body {
     } else if (Object.hasOwn(data, 'layout_hold_format') || (runtime && Object.hasOwn(runtime, 'layout_hold_format')) || (service && Object.hasOwn(service, 'layout_hold')))
       throw fail('INVALID_SAVE', 'Legacy save has foreign layout hold state');
     validateStorage(data);
+    if (Object.hasOwn(data, 'background_earnings') && (version !== 15 || !validBackgroundReceipt(data.background_earnings)))
+      throw fail('INVALID_SAVE', 'Invalid background earnings receipt');
     return data;
   }
   // Storage is part of the one save payload, never a second stock balance.
@@ -889,6 +900,40 @@ body {
     let db = null, record = null, legacy = null, opening = null, busy = false, faulted = false;
     let inboxJson = JSON.stringify({ ok: false });
     let connectionGeneration = 0;
+    let backgroundScope = '', backgroundProfile = '', releaseBackground = null, backgroundLockRequested = false;
+    let nextBackgroundRequest = 0;
+    // A lease is scoped to one page lifetime. Retain all applied keys, not
+    // just the most recent receipt, until this exact lease ends.
+    const liveBackgroundReceipts = new Set();
+    const BACKGROUND_KEY_LIMIT = 4096;
+    function canOwnBackground() {
+      return root.__littleLeafVault === client && !!db && !faulted && !!record && record.revision >= 1
+        && typeof root.navigator?.locks?.request === 'function' && typeof root.crypto?.randomUUID === 'function';
+    }
+    function requestBackgroundLease() {
+      if (!canOwnBackground() || backgroundLockRequested || backgroundScope
+        || root.document?.visibilityState !== 'visible' || Date.now() < nextBackgroundRequest) return;
+      backgroundLockRequested = true;
+      nextBackgroundRequest = Date.now() + 1000;
+      const identity = record.profileId;
+      // No wait queue and no effect on legacy or ordinary writers. The
+      // IndexedDB write still compares the actual revision and digest.
+      try {
+        root.navigator.locks.request('little-leaf.background.v1/' + identity, { ifAvailable: true }, lock => {
+          if (!lock || !canOwnBackground() || record.profileId !== identity || root.document?.visibilityState !== 'visible') return;
+          backgroundProfile = identity;
+          backgroundScope = identity + '/' + uuid();
+          return new Promise(resolve => { releaseBackground = resolve; });
+        }).catch(() => {}).finally(() => {
+          backgroundScope = ''; backgroundProfile = ''; releaseBackground = null; backgroundLockRequested = false;
+          liveBackgroundReceipts.clear();
+        });
+      } catch (_) { backgroundLockRequested = false; }
+    }
+    function backgroundGuard(scope, profile) {
+      if (!scope || !canOwnBackground() || backgroundScope !== scope || backgroundProfile !== profile || record.profileId !== profile)
+        throw fail('BACKGROUND_OWNER_CHANGED', 'This café session can no longer settle while-away earnings');
+    }
     function installConnection(connection, stage) {
       db = connection;
       const generation = ++connectionGeneration;
@@ -931,6 +976,7 @@ body {
       } catch (error) { connection.close(); throw error; }
     }
     const client = {
+      storageKind: 'indexeddb-guest-v1',
       bootJson: '',
       // A serialized copy cannot mutate the authority or its previous record.
       snapshotJson() { return inboxJson; },
@@ -955,25 +1001,51 @@ body {
         })();
         return opening;
       },
-      async commit(payload, expectedRevision, expectedProfileId, origin = 'normal') {
+      async commit(payload, expectedRevision, expectedProfileId, origin = 'normal', background = null) {
         observe('save_requested', { profileId: expectedProfileId, revision: expectedRevision });
         if (!record || faulted) { observe('save_failure', { code: 'NOT_READY' }); return resultError(fail('NOT_READY', 'Save storage is not ready; reload to recover')); }
         if (busy) { observe('save_failure', { code: 'SAVE_BUSY' }); return resultError(fail('SAVE_BUSY', 'A save is still pending')); }
         busy = true;
         try {
-          parsePayload(payload, 15);
+          const data = parsePayload(payload, 15);
           if (expectedRevision !== record.revision || expectedProfileId !== record.profileId) throw fail('REVISION_CONFLICT', 'This tab has an old save revision; reload before continuing');
+          const priorBackground = record.revision ? parsePayload(record.payload, 15).background_earnings : undefined;
+          let backgroundReceipt = null;
+          if (background !== null) {
+            backgroundGuard(background.scope, expectedProfileId);
+            backgroundReceipt = { format: BACKGROUND_FORMAT, id: background.id, amount: background.amount };
+            if (!validBackgroundReceipt(backgroundReceipt) || !matchesBackgroundReceipt(data.background_earnings, priorBackground))
+              throw fail('INVALID_BACKGROUND_CLAIM', 'Invalid away receipt or base save');
+            if (priorBackground?.id === backgroundReceipt.id || liveBackgroundReceipts.has(backgroundReceipt.id)) throw fail('BACKGROUND_ALREADY_SETTLED', 'This absence is already settled');
+            if (liveBackgroundReceipts.size >= BACKGROUND_KEY_LIMIT) throw fail('BACKGROUND_LEASE_LIMIT', 'Open a fresh café session before settling another absence');
+            if (!integer(data.coins, 0, MAX_COINS - backgroundReceipt.amount))
+              throw fail('INVALID_BACKGROUND_CLAIM', 'Away earnings exceed the safe wallet balance');
+            data.coins += backgroundReceipt.amount;
+            data.background_earnings = backgroundReceipt;
+            payload = JSON.stringify(data);
+          } else if (record.revision && priorBackground && !data.background_earnings) {
+            // An older game on this shell may omit the optional marker.
+            // Preserve it without changing any ordinary wallet semantics.
+            data.background_earnings = priorBackground;
+            payload = JSON.stringify(data);
+          } else if ((record.revision || origin !== 'import') && !matchesBackgroundReceipt(data.background_earnings, priorBackground)) {
+            throw fail('INVALID_SAVE', 'Only an authorized settlement may change the background receipt');
+          }
           if (expectedRevision >= Number.MAX_SAFE_INTEGER) throw fail('REVISION_LIMIT', 'Save revision limit reached; export for recovery');
           const nextRevision = expectedRevision + 1;
           const provenance = record.origin || { source: legacy ? 'legacy-v13' : origin === 'import' ? 'import-v15' : 'fresh', legacyDigest: legacy ? legacy.digest : null, importedAt: Date.now() };
           const now = Date.now();
           const plan = planCampaigns(payload, provenance, record, campaigns, nextRevision, now);
+          if (background !== null && plan.credit !== 0) throw fail('BACKGROUND_REQUIRES_SAVE', 'Finish the ordinary café save before settling an absence');
           const previous = record.revision ? { ...record, previous: null } : null;
           const candidate = { ...record, format: 2, revision: nextRevision, updatedAt: now, payload: plan.payload, origin: provenance, previous, campaigns: plan.receipts };
           candidate.digest = await hash(fingerprint(candidate));
           observe('save_validated', { profileId: expectedProfileId, revision: expectedRevision });
           const archiveKey = 'pre-grid-v1/' + record.profileId;
-          const archiveGuard = () => { if (faulted || !db) throw fail('NOT_READY', 'Save storage closed during migration'); };
+          const archiveGuard = () => {
+            if (faulted || !db) throw fail('NOT_READY', 'Save storage closed during migration');
+            if (background !== null) backgroundGuard(background.scope, expectedProfileId);
+          };
           const proof = await ensurePreGridArchive({
             read: () => transaction(db, 'readonly', (store, resolve) => { const request = store.get(archiveKey); request.onsuccess = () => resolve(request.result ?? null); }),
             install: (before, text) => transaction(db, 'readwrite', (store, resolve, abort, mark) => {
@@ -991,8 +1063,28 @@ body {
             readCurrent(store, current => {
               const publish = () => { try {
                 archiveGuard(); mark('compare_authority'); compareCurrent(current, expectedRevision, expectedProfileId);
-                mark('put'); store.put(candidate, ACTIVE); resolve(candidate);
-                observe('save_submitted', { profileId: expectedProfileId, revision: nextRevision, stage: 'put', connectionGeneration });
+                const persist = () => {
+                  mark('put'); store.put(candidate, ACTIVE);
+                  if (backgroundReceipt) store.put({ format: BACKGROUND_FORMAT, profileId: expectedProfileId,
+                    revision: nextRevision, receipt: backgroundReceipt }, backgroundJournalKey);
+                  resolve(candidate);
+                  observe('save_submitted', { profileId: expectedProfileId, revision: nextRevision, stage: 'put', connectionGeneration });
+                };
+                if (!backgroundReceipt) { persist(); return; }
+                // A separate, bounded receipt pointer in the same transaction
+                // survives truly old readers which omit unknown payload keys.
+                const backgroundJournalKey = 'background-earnings.v1/' + expectedProfileId;
+                const seen = store.get(backgroundJournalKey);
+                seen.onsuccess = () => { try {
+                  archiveGuard();
+                  const prior = seen.result;
+                  if (prior !== undefined && (!prior || prior.format !== BACKGROUND_FORMAT || prior.profileId !== expectedProfileId
+                    || !integer(prior.revision, 1, current.revision) || !validBackgroundReceipt(prior.receipt)
+                    || Object.keys(prior).sort().join(',') !== 'format,profileId,receipt,revision'))
+                    throw fail('CORRUPT_AUTHORITY', 'Saved background receipt is damaged; recovery is required');
+                  if (prior?.receipt.id === backgroundReceipt.id) throw fail('BACKGROUND_ALREADY_SETTLED', 'This absence is already settled');
+                  persist();
+                } catch (error) { abort(error); } };
               } catch (error) { abort(error); } };
               if (!proof) { publish(); return; }
               const request = store.get(archiveKey);
@@ -1012,7 +1104,10 @@ body {
           observe('save_confirmed', { profileId: next.profileId, revision: next.revision });
           inboxJson = JSON.stringify(inboxSnapshot(next, campaigns));
           client.bootJson = JSON.stringify({ ok: true, inbox: JSON.parse(inboxJson), profileId: next.profileId, revision: next.revision, source: 'authority', payload: next.payload });
-          return { ok: true, inbox: JSON.parse(inboxJson), profileId: next.profileId, revision: next.revision, durable: true, creditedCoins: plan.credit, campaignAwards: plan.awards, campaignDeferred: plan.deferred };
+          if (backgroundReceipt) liveBackgroundReceipts.add(backgroundReceipt.id);
+          const receipt = { ok: true, inbox: JSON.parse(inboxJson), profileId: next.profileId, revision: next.revision, durable: true, creditedCoins: plan.credit, campaignAwards: plan.awards, campaignDeferred: plan.deferred };
+          if (backgroundReceipt) Object.assign(receipt, { backgroundReceipt, backgroundScope: background.scope, backgroundCoins: data.coins, payload: next.payload });
+          return receipt;
         } catch (error) {
           if (['REVISION_CONFLICT', 'CORRUPT_AUTHORITY'].includes(error.code)) faulted = true;
           observe('save_failure', { profileId: expectedProfileId, revision: expectedRevision, code: resultError(error).code, stage: error.storageStage || 'save_prepare', connectionGeneration });
@@ -1029,7 +1124,19 @@ body {
       save(payload, revision, profileId, callback) {
         client.commit(payload, revision, profileId).then(result => callback(JSON.stringify(result)));
       },
-      close() { if (db) db.close(); db = null; faulted = true; }
+      backgroundEarningsScope() {
+        if (!canOwnBackground()) return '';
+        requestBackgroundLease();
+        return backgroundProfile === record.profileId ? backgroundScope : '';
+      },
+      saveBackgroundEarnings(payload, revision, profileId, scope, id, amount, callback) {
+        client.commit(payload, revision, profileId, 'normal', { scope, id, amount }).then(result => callback(JSON.stringify(result)));
+      },
+      close() {
+        backgroundScope = ''; backgroundProfile = '';
+        if (releaseBackground) releaseBackground();
+        if (db) db.close(); db = null; faulted = true;
+      }
     };
     return client;
   }

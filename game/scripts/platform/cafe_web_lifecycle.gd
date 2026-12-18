@@ -166,12 +166,17 @@ func _on_browser_event(arguments:Array):
 	# New touches stay inert until DOM confirms every physical contact ended.
 	quarantined=bool(arguments[3]) if arguments.size()>3 else false
 	var reason=str(arguments[0]) if not arguments.is_empty() else ""
+	# Arm before the ordinary async hide save, while the running state is
+	# still observable. Pagehide (including BFCache navigation) cancels it.
+	if reason in ["hidden","pagehide"] and game.has_method("background_visibility"):game.background_visibility(reason)
 	if arguments.size()>1 and bool(arguments[1]):
 		# Cancel previews before the validated runtime snapshot. This is not a
 		# synchronous IndexedDB flush, and page termination may interrupt it.
 		game._save()
 	if reason in ["hidden","pagehide"]:game.set_browser_suspended(true)
-	elif reason=="visible":game.set_browser_suspended(false)
+	elif reason=="visible":
+		game.set_browser_suspended(false)
+		if game.has_method("background_visibility"):game.background_visibility(reason)
 
 func _gui_nodes(node:Node,result:Array):
 	result.append(node)

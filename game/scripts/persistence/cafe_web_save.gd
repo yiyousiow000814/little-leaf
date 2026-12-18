@@ -2,6 +2,7 @@ extends RefCounted
 ## Web progress uses only the independent IndexedDB authority. These staging
 ## files live in unmounted MEMFS /tmp; never put them beneath user:// or /userfs.
 const SaveLog=preload("res://scripts/persistence/cafe_save_log.gd")
+const BackgroundEarnings=preload("res://scripts/gameplay/cafe_background_earnings.gd")
 const MinimalStart=preload("res://scripts/minimal_start.gd")
 const STAGING_FILE="/tmp/little_leaf_vault_staging.json"
 var game_ref:WeakRef
@@ -63,6 +64,10 @@ var inbox_snapshot:Dictionary={"ok":false}
 var _support_claim_mail_id=""
 var _support_claim_callback
 var _support_claim_generation=0
+var _background_wait:Dictionary={}
+var _background_op:Dictionary={}
+var _background_callback
+var _background_generation=0
 
 func _init(owner):game_ref=weakref(owner)
 
@@ -435,6 +440,79 @@ func request_save(skip_unchanged:bool=false)->bool:
 	# A submitted asynchronous write is never reported as durable success.
 	return false
 
+func background_scope()->String:
+	if not OS.has_feature("web") or OS.has_feature("crazygames") or not ready or api==null or platform_managed or game==null or game.save_recovery_blocked or game.save_writes_suppressed:return ""
+	if recovery_busy or retrying or update_busy or _support_claim_mail_id!="":return ""
+	# The Firebase/CrazyGames authorities never expose this guest capability.
+	if not bool(JavaScriptBridge.eval("window.__littleLeafVault?.storageKind === 'indexeddb-guest-v1' && typeof window.__littleLeafVault.backgroundEarningsScope === 'function'")):return ""
+	var result=api.backgroundEarningsScope()
+	return result if result is String else ""
+
+func request_background_earnings(claim:Dictionary)->bool:
+	if not _background_wait.is_empty() or not _background_op.is_empty():return false
+	var scope=background_scope()
+	if not game.background_can_settle(claim,scope) or not BackgroundEarnings.valid_receipt(claim.get("receipt")):return false
+	_background_wait=claim.duplicate(true)
+	if not pending:_try_background_earnings()
+	return true
+
+func _try_background_earnings()->bool:
+	if pending or _background_wait.is_empty():return false
+	var claim=_background_wait.duplicate(true)
+	_background_wait.clear()
+	var scope=background_scope()
+	if not game.background_can_settle(claim,scope):return false
+	var mark:Dictionary=claim.receipt
+	var amount=int(mark.amount)
+	if game.model.coins>BackgroundEarnings.MAX_COINS-amount or game.model.background_earnings_receipt.get("id")==mark.id:return false
+	game._update_people()
+	game.model.service_snapshot=game._service_save_snapshot()
+	if not game.model.save(STAGING_FILE):return false
+	var payload=FileAccess.get_file_as_string(STAGING_FILE)
+	if payload=="":return false
+	_background_op={"receipt":mark,"scope":scope,"profile":profile_id,"revision":revision,"wallet":game.model.coins,"model_id":game.model.get_instance_id(),"dirty":game.platform_dirty_generation}
+	pending=true
+	# Freeze spending and mutations until the same atomic wallet/receipt write
+	# is authoritatively confirmed. The live wallet is untouched meanwhile.
+	_hold_for_credit()
+	_background_generation+=1
+	_background_callback=JavaScriptBridge.create_callback(_on_background_earnings.bind(_background_generation))
+	api.saveBackgroundEarnings(payload,revision,profile_id,scope,mark.id,amount,_background_callback)
+	return true
+
+func _on_background_earnings(arguments:Array,request_generation:int):
+	if request_generation!=_background_generation or _background_op.is_empty() or game==null or not game.is_inside_tree():return
+	var op=_background_op.duplicate(true)
+	_background_op.clear();pending=false
+	var acknowledgment=JSON.parse_string(str(arguments[0])) if not arguments.is_empty() else null
+	var mark:Dictionary=op.receipt
+	var ack_mark=acknowledgment.get("backgroundReceipt") if acknowledgment is Dictionary else null
+	var next_coins=int(op.wallet)+int(mark.amount)
+	var valid=acknowledgment is Dictionary and acknowledgment.get("ok")==true and acknowledgment.get("durable")==true and acknowledgment.get("profileId")==op.profile and acknowledgment.get("revision")==int(op.revision)+1 and acknowledgment.get("backgroundScope")==op.scope and acknowledgment.get("backgroundCoins")==next_coins and acknowledgment.get("payload") is String and BackgroundEarnings.valid_receipt(ack_mark) and ack_mark.id==mark.id and ack_mark.amount==mark.amount
+	var same_owner=profile_id==op.profile and revision==op.revision and background_scope()==op.scope and game.model.get_instance_id()==op.model_id and game.model.coins==op.wallet
+	_release_credit_hold()
+	if not valid or not same_owner:
+		# An interrupted acknowledgement can follow a successful transaction.
+		# Never retry with a new key or overwrite potentially committed coins.
+		ready=false;queued=false;game.save_recovery_blocked=true
+		game.save_writes_suppressed=true;game.paused=true;game.progress_unsaved=true
+		game.progress_save_error="Reload to reconcile the last café save"
+		game.startup_notice=game.progress_save_error
+		_log("save_failure","BACKGROUND_RECONCILE_REQUIRED")
+		game._update_ui()
+		return
+	game.model.coins=next_coins
+	game.model.background_earnings_receipt=mark.duplicate(true)
+	revision=int(acknowledgment.revision)
+	_confirmed_payload=str(acknowledgment.payload)
+	_refresh_inbox(acknowledgment)
+	game.platform_autosave_dirty=game.platform_dirty_generation!=int(op.dirty)
+	game.progress_unsaved=game.platform_autosave_dirty;game.progress_save_error=""
+	_log("save_accepted")
+	game.background_settlement_applied(int(mark.amount))
+	if queued:
+		queued=false;game.call_deferred("_save")
+
 func _hold_for_credit():
 	if _credit_hold:return
 	# Freeze only while a grant-bearing transaction is pending. No wallet
@@ -455,6 +533,7 @@ func _release_credit_hold():
 	_held_viewport=null
 
 func stop():
+	_background_generation+=1;_background_wait.clear();_background_op.clear()
 	_recovery_generation+=1;_update_generation+=1;update_busy=false;recovery_busy=false;recovery_action=""
 	_support_claim_generation+=1;_support_claim_mail_id="";_support_claim_callback=null
 	if game!=null and game.compact_ui!=null and game.compact_ui.support_mail!=null:game.compact_ui.support_mail.reset()
@@ -470,6 +549,7 @@ func _on_commit(arguments:Array):
 	pending=false
 	if game.get("platform_dirty_generation")!=null:game.platform_autosave_dirty=true
 	if not result is Dictionary or not bool(result.get("ok",false)):
+		_background_wait.clear()
 		game.progress_unsaved=true;queued=false
 		var reason=str(result.get("error","Browser save failed")) if result is Dictionary else "Invalid browser save acknowledgement"
 		var code=str(result.get("code","")) if result is Dictionary else ""
@@ -530,6 +610,7 @@ func _on_commit(arguments:Array):
 		_support_claim_callback=_make_recovery_callback(_on_support_claim.bind(_support_claim_generation))
 		support.claim(_support_claim_mail_id,profile_id,revision,_support_claim_callback)
 		return
+	if _try_background_earnings():return
 	if queued or generation!=inflight_generation:
 		queued=false
 		# Never clear a newer edit's unsaved marker from an older completion.

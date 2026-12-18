@@ -27,6 +27,8 @@ func setup(surface:PanelContainer,label:Label):
  panel.hide()
 func show_earned(amount:int):
  if amount>0:_push("earned",amount)
+func show_while_away(amount:int):
+ if amount>0:_push("background",amount)
 func show_wages(amount:int):
  if amount>0:_push("wages",amount)
 func show_due(amount:int):
@@ -37,7 +39,7 @@ func _push(kind:String,amount:int):
   active.amount=amount if kind=="due" else int(active.amount)+amount
   if pending.is_empty():remaining=HOLD
   _copy();return
- # Three event kinds form a bounded queue. Coalesce same-kind events without
+ # A fixed number of event kinds forms a bounded queue. Coalesce without
  # netting wages against revenue or discarding a charge behind frequent income.
  for notice in pending:
   if str(notice.kind)==kind:
@@ -48,9 +50,10 @@ func _start(notice:Dictionary):
 func _copy():
  if active.is_empty():return
  var amount=Money.amount(int(active.amount));var kind=str(active.kind)
- text.text=("+"+amount+" earned") if kind=="earned" else (("Wages −"+amount) if kind=="wages" else ("Wages due "+amount))
- text.add_theme_color_override("font_color",Color("45674b") if kind=="earned" else Color("87573c"))
- panel.accessibility_name=text.text;panel.accessibility_description="Recorded income" if kind=="earned" else ("Paid team wages" if kind=="wages" else "Team wages owed; paid from later income")
+ var income=kind in ["earned","background"]
+ text.text=("While away +"+amount) if kind=="background" else (("+"+amount+" earned") if kind=="earned" else (("Wages −"+amount) if kind=="wages" else ("Wages due "+amount)))
+ text.add_theme_color_override("font_color",Color("45674b") if income else Color("87573c"))
+ panel.accessibility_name=text.text;panel.accessibility_description="Saved background earnings" if kind=="background" else ("Recorded income" if kind=="earned" else ("Paid team wages" if kind=="wages" else "Team wages owed; paid from later income"))
  natural_width=maxf(110.0,ceilf(text.get_theme_font("font").get_string_size(text.text,HORIZONTAL_ALIGNMENT_LEFT,-1,text.get_theme_font_size("font_size")).x)+content_width)
  panel.size=Vector2.ZERO
  compact.earnings_amount=int(active.amount) if kind=="earned" else 0;compact.earnings_seconds=remaining
