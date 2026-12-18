@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "857a7620063ef6d14fea6d48f764b5aa6e852e07b0d72daa768a54882cf09b56"
+CURRENT_ATLAS_MANIFEST_SHA = "2311ceab6eb27d16bbe8deb187b6c95d090d068be5fac5bb69f751a8cad62fb5"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,15 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Split actor lifetime qualification ",
+        "a5676d42353db74a91746bc7799e8c8c81c699ad / tree 5161db4cedfaf9eff3d881278a3dbc6dd36b7e11. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 4269d3c0efcaec288760e2ffbe9fef366f4dae09c654105a1f7227c81b11d72d.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "129f7f45307da2bebdb20e30076d6ad2163a7d73ad379f42ce0020a7d0140c75", "63f53807e9da2d151c0acb17ed6ab76b75f0fc8c85a2cd5ba92d487597d9f022"),
+        ),
+        "857a7620063ef6d14fea6d48f764b5aa6e852e07b0d72daa768a54882cf09b56",
+        source_count=93,
+    ),
     AtlasRollback(
         "; Split actor lifetime qualification ",
         "b950054703deb27fdd028d9c47c01e6f6be3077c / tree f2b9f5cab1b42a5ec5780b10ba3af21845001f2e. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 dd8b42947679bc61756da2a985bb0f5b32ebddf554d7b399be4bf754d93c6e83.",
