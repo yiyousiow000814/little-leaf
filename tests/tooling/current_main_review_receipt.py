@@ -210,6 +210,11 @@
 # Locally combined engine summary SHA256
 # efbd05acfba24222ea011d0cd0dd2de243878398f93090e6905d413d07697a1c.
 # Engine evidence only. Preflight on this run rejected the previous Main pin.
-CURRENT_MAIN_SHA256 = "e769696f1b981892e0293ce87d7ab35ceb58877accc1c170be7f2afa099ee3f6"
+# #667: exact local Godot 4.6.3 review of the Main postimage below.
+# Mail claim/render/UI 17/75/149 and Storage model/UI 1078/1642;
+# Storage UI ran at ordinary speed. Local Storage UI log SHA256:
+# 9c68896c5d3bd4fd3335cbaf12d82e55f6aa43fa3a6148c07dc3b3a58697c625.
+# The engine commit/run below remain historical #669 evidence, not #667 CI.
+CURRENT_MAIN_SHA256 = "fe5a622e04a379fba01c55bcd47a6c0fe5f6f8e463f49a16d3c42b0bc6d406ee"
 ENGINE_TESTED_COMMIT = "092e2a9cbc096cbd5d8d73732f8c63583677cf1f"
 ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50181070990"
