@@ -85,6 +85,11 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 	var shoes: ShaderMaterial
 
 	func command_hit(method:StringName,args:Array,point:Vector2,opacity:float,transform:Transform2D,material:Material,images:Dictionary)->int:
+		if method == &"ordered_triangles" and args.size() == 5:
+			# Match the original fill and stroke hit tests, including AA edges.
+			var fill := super.command_hit(&"draw_colored_polygon",[args[3],args[2][0],PackedVector2Array(),null],point,opacity,transform,material,images)
+			if fill!=CLEAR:return fill
+			return super.command_hit(&"draw_polyline",[args[4],args[2][0],.7,true],point,opacity,transform,material,images)
 		if method == &"ordered_triangles" and args.size() == 6:
 			for center in args[3]:
 				if args[5].a * opacity > ALPHA and point.distance_to(center) <= args[4]:
@@ -3123,6 +3128,31 @@ func _sink_front_tap(rotation:int):
 	if not kitchen_sink:return super._sink_front_tap(rotation)
 	if Worktop.sink_tap_in_front(rotation):_kitchen_sprite("tap","tap"+str(rotation))
 
+# A repeated palm uses the same local fill and AA triangles. Compare the
+# actual five control points, never a rounded animation time. The outline
+# at close zoom has a different raster basis and stays on the native path.
+var _work_palms := {}
+
+func _submit_work_palm(points:Array,r:float,tint:Color)->bool:
+	if (_stroke_raster_scale>1.0 or native_draw_target.uses_scalable_body()
+			or litter_packet!=null or not use_native_object_nodes):return false
+	var key := [PackedVector2Array(points),r,tint]
+	if not _work_palms.has(key):
+		if _work_palms.size()>=512:_work_palms.clear()
+		_work_palms[key]=null
+		return false
+	var args = _work_palms[key]
+	if args==null:
+		var vertices := PackedVector2Array(_work_contour(points,r))
+		var packet := TrianglePacket.new()
+		if not packet.append_contour(vertices,tint,.7):return false
+		var outline := vertices.duplicate()
+		outline.append(vertices[0])
+		args=[packet.indices,packet.vertices,packet.colors,vertices,outline]
+		_work_palms[key]=args
+	native_draw_target.submit_shape(&"ordered_triangles",args,native_command_transform)
+	return true
+
 # Work grips and half-arms use the same local straight stroke and two
 # round caps. Place the stroke without resetting the whole artist twice.
 func _round_limb_legacy(start:Vector2,finish:Vector2,color,width:float):
@@ -3171,6 +3201,7 @@ func rounded_poly(points:Array,r:float,c):
 		_next_effect("hand",Transform2D(0,Vector2(face,1),0,points[0]+Vector2(0,7)))
 		return
 	if _atlas_owner!=null and native_draw_target==_atlas_owner and points.size() in [4,5]:
+		if points.size()==5 and _submit_work_palm(points,r,col(c)):return
 		poly(_work_contour(points,r),c)
 		return
 	super.rounded_poly(points,r,c)
