@@ -114,17 +114,17 @@ PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 
 # Separate exact cabinet-only draft (no R9, stale table hand-place or Sink).
 # Changing a producer or one bank invalidates the complete sibling set.
-# Waiting-body reuse leaves the four cabinet banks untouched. The packs
+# Actor reuse and cue batching leaves the four cabinet banks untouched. The packs
 # and their bindings are unchanged from e9e056c.
-WATER_CABINET_REVISION = "b22c0fbdb7d4324b1e10edf96240ae79261c3f6b"
+WATER_CABINET_REVISION = "4c3d5634cd82610ce26311f4012b45fca5d66129"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
-    VIEW: "2d88a9997751c7b622ec58f942c1ce90872d56e2",
+    VIEW: "de058545ba854c34bd7ca7ba9cdedc0d539d21ab",
     STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
     ACTOR: "9bd0e734add480f1712f0440d6fa1c7523732c78",
     FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
-    RENDERING + "asset_cafe.gd": "6c5ae379f073642bd48dedd15abaef624ac5772c",
+    RENDERING + "asset_cafe.gd": "10cd15fafd45f8c7fd4c9d52e4770612dfad56f2",
     WATER_CABINET_PROVIDER: "d07f8955633d8f54db8703ef5d75aec835865a41",
     WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
     WATER_CABINET_PRESET: "97943b9fe62dceb75d89b23adfe2e1aed5f9c05d",
@@ -340,7 +340,8 @@ CUE_PREFILTERED_REVISION = "blob:" + CUE_PREFILTERED_PRESENTER
 # Same five semantic cues; only the late dirty state aliases the original
 # authored dish. Keep historical cohorts and all stored resources pinned,
 # including the earlier clock that is no longer selected at runtime.
-CUE_DISH_ALIAS_PRESENTER = "ab736f70037779b2af1beb53b697d552f770ca47"
+# The background hook changes submission only. Ink textures and aliases are unchanged.
+CUE_DISH_ALIAS_PRESENTER = "9d6212ae6b3119f761917b6f48a614d132e8748f"
 CUE_DISH_ALIAS_COHORT = CUE_PREFILTERED_COHORT | {CUE_PRESENTER: CUE_DISH_ALIAS_PRESENTER}
 CUE_DISH_ALIAS_REVISION = "blob:" + CUE_DISH_ALIAS_PRESENTER
 
