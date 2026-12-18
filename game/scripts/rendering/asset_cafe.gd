@@ -394,6 +394,7 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 			if (not shape[3] and not shape[4] and shape[8] in ["ordering","waiting_meal","waiting_drink"]
 					and shape[11]=="none" and shape[12].seat_mix==1.0
 					and owner.appearance.size()==2 and owner.appearance[1]==frame_library
+					and not owner.appearance[0].is_read_only()
 					and owner.paint_revision==owner.painted_revision and owner.contacts.size()==1
 					and owner.has_meta(&"rest_contacts")):
 				var previous: Array = owner.appearance[0]
@@ -403,7 +404,15 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 				owner.contacts[0].target_error = anchors.x.distance_to(shape[10])
 				owner.contacts[0].prop_target_error = anchors.y.distance_to(shape[10])
 				owner.paint = callback
-			owner.configure(self,callback,[shape,frame_library],placement)
+			# Moving, empty-handed atlas actors have a private motion sample
+			# or a guest copy. Keep one immutable pose for paint and comparison.
+			# Seated contact updates above still need their own writable snapshot.
+			var transfer:bool=(shape[4] and shape[11]=="none" and shape[8] in ["idle","walking"]
+					and (is_same(_submission_pose,shape[12]) or _native_indoor_guest_call))
+			if transfer:
+				shape[12].make_read_only()
+				shape.make_read_only()
+			owner.configure(self,callback,[shape,frame_library],placement,transfer)
 			owner.generation = canvas_stream.frame_id
 			_next_objects.append(owner)
 			canvas_stream.cursor += 1
@@ -2711,20 +2720,18 @@ var _atlas_used := 0
 var _head_keys := {}
 var _body_keys := {}
 
-func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D, region: Array = []):
+func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D):
 	if _atlas_owner != null and native_draw_target == _atlas_owner and native_draw_target.shape_cursor == 0:
 		_atlas_owner.draw_set_transform_matrix(xf)
 		_atlas_owner.draw_texture_rect_region(cell.texture,rect,uv,tint,false,true)
 		# Picking needs only the most recent commands of this actor.
 		# Reuse its slots while leaving the CanvasItem painter order intact.
 		if _atlas_used==_atlas_prefix.size():
-			_atlas_prefix.append([xf,region if not region.is_empty() else [cell.texture,rect,uv,tint,false,true]])
+			_atlas_prefix.append([xf,[cell.texture,rect,uv,tint,false,true]])
 		else:
 			var command:Array=_atlas_prefix[_atlas_used]
 			command[0]=xf
-			if not region.is_empty():
-				command[1]=region
-			elif command[1].is_read_only():
+			if command[1].is_read_only():
 				command[1]=[cell.texture,rect,uv,tint,false,true]
 			else:
 				var args:Array=command[1]
@@ -2808,6 +2815,27 @@ func _stride_binding(species:int, away:bool, staff:bool, opts:Dictionary) -> Str
 	_stride_parts[key]=parts
 	return parts
 
+# A contiguous run shares one recipient. Keep the painter and hit tester
+# on the same outfit regions and transforms, including split work poses.
+func _submit_pose_layers(parts:StrideParts,poses:Array,offset:int)->void:
+	var direct:bool=(_atlas_owner!=null and _atlas_owner==native_draw_target and native_draw_target.shape_cursor==0)
+	for i in poses.size():
+		var region:Array=parts.pick_regions[i+offset]
+		var xf:Transform2D=native_command_transform*poses[i]
+		if not direct:
+			native_draw_target.submit_shape(&"draw_texture_rect_region",region,xf)
+			continue
+		_atlas_owner.draw_set_transform_matrix(xf)
+		_atlas_owner.draw_texture_rect_region(region[0],region[1],region[2],region[3],false,true)
+		if _atlas_used==_atlas_prefix.size():
+			_atlas_prefix.append([xf,region])
+		else:
+			var command:Array=_atlas_prefix[_atlas_used]
+			command[0]=xf
+			command[1]=region
+		_atlas_used+=1
+	frame_pose_layers+=poses.size()
+
 # The same layer ordering is used for work, dining and locomotion. An
 # arm crossing in front of the body still goes through the child slots.
 func _draw_bound_body(origin:Vector2,legs:Dictionary,species:int,away:bool,staff:bool,options:Dictionary)->bool:
@@ -2828,10 +2856,7 @@ func _draw_bound_body(origin:Vector2,legs:Dictionary,species:int,away:bool,staff
 			Transform2D((nf-nh).angle(),origin+nh),torso,Transform2D(na.angle(),origin+nf)]
 		if staff or away:parts.lower_transforms.append(torso)
 		parts.lower_inputs=inputs
-	for i in parts.lower_transforms.size():
-		var cell:Frames.Cell=parts.cells[i+2]
-		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i+2],native_command_transform*parts.lower_transforms[i],parts.pick_regions[i+2])
-	frame_pose_layers+=parts.lower_transforms.size()
+	_submit_pose_layers(parts,parts.lower_transforms,2)
 	return true
 
 func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,options:Dictionary) -> Dictionary:
@@ -2865,10 +2890,7 @@ func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,option
 	if staff or away:poses.append(torso)
 	poses.append(Transform2D(((near+(near_tip-near).normalized()*10.5)-near).angle(),origin+near))
 	poses.append(torso)
-	for i in parts.cells.size():
-		var cell:Frames.Cell=parts.cells[i]
-		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i],native_command_transform*poses[i],parts.pick_regions[i])
-	frame_pose_layers+=parts.cells.size()
+	_submit_pose_layers(parts,poses,0)
 	return {"near_hand":origin+near_tip,"carry":origin+options.get("carry_hand",DirectionalCharacter.carry_anchor(away))}
 
 class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":

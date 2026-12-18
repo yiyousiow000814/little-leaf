@@ -23,12 +23,9 @@ const HIP_COVER=1.25
 const WALK_CLEARANCE_ACCENT=.60
 const WALK_WEIGHT_RISE=.32
 
-static func walking_lift_accent(settings:Dictionary,walking:bool,side_profile:bool,slot:String)->float:
- if not walking or side_profile or not bool(settings.get("grounded_feet",false)):return 0.0
- if bool(settings.get("dismounting",false)) or float(settings.get("seat_mix",0.0))>0.0:return 0.0
- if str(settings.get("action","idle"))!="walking" or str(settings.get("payload","none"))!="none" or str(settings.get("tool","none"))!="none":return 0.0
- if bool(settings.get(slot+"_stance",true)) or float(settings.get("speed",0.0))<=0.0:return 0.0
- var lift=maxf(0.0,float(settings.get(slot+"_lift",0.0)))
+static func _lift_accent(settings:Dictionary,left:bool)->float:
+ if bool(settings.get("left_stance" if left else "right_stance",true)):return 0.0
+ var lift=maxf(0.0,float(settings.get("left_lift" if left else "right_lift",0.0)))
  # Extra corner clearance is already supplied by the contact controller.
  # Fade this purely visual accent out rather than amplify those high steps.
  return WALK_CLEARANCE_ACCENT*minf(lift,1.0)*(1.0-smoothstep(1.0,2.0,lift))*clampf(float(settings.get("blend",0.0)),0.0,1.0)
@@ -42,7 +39,7 @@ static func seated_hip(near:bool,facing_back:bool)->Vector2:
  var on_seat=along*.20+across*(.15 if near else -.15)+Vector2(0,-18)
  return on_seat-Vector2(4.68,depth*2.34)-Vector2(2,-5.5)
 
-static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bool,side_profile=false)->Dictionary:
+static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bool,side_profile=false,body_only:=false)->Dictionary:
  var seated=clampf(float(settings.get("seat_mix",0.0)),0,1)
  var far_hip=Vector2(-1.8,-12) if side_profile else (Vector2(-3.7,-12) if facing_back else Vector2(3.7,-12))
  var near_hip=Vector2(1.4,-10.8) if side_profile else (Vector2(3.7,-10.5) if facing_back else Vector2(-3.7,-10.5))
@@ -56,20 +53,26 @@ static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bo
  var far_slot=""
  if bool(settings.get("grounded_feet",false)) and not bool(settings.get("dismounting",false)) and not side_profile:
   var mirror=float(settings.get("mirror",1.0))
-  near_slot="left" if near_hip.x*mirror<0.0 else "right"
-  far_slot="right" if near_slot=="left" else "left"
+  var near_left:bool=near_hip.x*mirror<0.0
+  near_slot="left" if near_left else "right"
+  far_slot="right" if near_left else "left"
   # The floor's near/far depth turns continuously, even when the intact
   # torso selects another of its four drawings. Keep sockets at that depth
   # so a facing change alone cannot make the body hop by 1.5 pixels.
   var rest_axis:Vector2=settings.rest_axis
-  near_hip.y=(settings[near_slot+"_rest"] as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
-  far_hip.y=(settings[far_slot+"_rest"] as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
-  var near_center:Vector2=settings[near_slot+"_foot"]
-  var far_center:Vector2=settings[far_slot+"_foot"]
-  var near_accent=walking_lift_accent(settings,walking,side_profile,near_slot)
-  var far_accent=walking_lift_accent(settings,walking,side_profile,far_slot)
+  near_hip.y=((settings.left_rest if near_left else settings.right_rest) as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
+  far_hip.y=((settings.right_rest if near_left else settings.left_rest) as Vector2).y-rest_axis.y*1.5-LEG_LENGTH
+  var near_center:Vector2=(settings.left_foot if near_left else settings.right_foot)
+  var far_center:Vector2=(settings.right_foot if near_left else settings.left_foot)
+  # Ground contact and dismount were already checked for this pair.
+  # Bubble poses omit the walking action and keep their original lift.
+  var accented:bool=(walking and seated==0.0 and str(settings.get("action","idle"))=="walking"
+   and str(settings.get("payload","none"))=="none" and str(settings.get("tool","none"))=="none"
+   and float(settings.get("speed",0.0))>0.0)
+  var near_accent=_lift_accent(settings,near_left) if accented else 0.0
+  var far_accent=_lift_accent(settings,not near_left) if accented else 0.0
   near_center.y-=near_accent;far_center.y-=far_accent
-  near_axis=settings[near_slot+"_axis"];far_axis=settings[far_slot+"_axis"]
+  near_axis=(settings.left_axis if near_left else settings.right_axis);far_axis=(settings.right_axis if near_left else settings.left_axis)
   near_center.x*=mirror;far_center.x*=mirror;near_axis.x*=mirror;far_axis.x*=mirror
   var near_ankle=near_center-near_axis*1.5
   var far_ankle=far_center-far_axis*1.5
@@ -92,6 +95,9 @@ static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bo
   # Lift the intact shirt/head very slightly over mid-step. The exact leg
   # solution clamps this rise before a socket could uncover under the hem.
   body.y=maxf(-weight_rise,support_floor)
+  # A symbol only consumes torso translation. Stop before solving the
+  # hidden sockets, foot angles, seat axes and shoe positions.
+  if body_only:return {"body":body.lerp(Vector2(2,-5.5),seated)}
   # Each full-length leg disappears naturally under the unchanged shirt hem.
   # The raised leg's hip can tuck upward; there are no articulated knees.
   var tucked_near=Vector2(near_hip.x,near_y-body.y)
@@ -102,9 +108,10 @@ static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bo
   far_hip=tucked_far.lerp(far_rest,seated)
  else:
   var blend=0.0 if bool(settings.get("dismounting",false)) else clampf(float(settings.get("blend",1.0 if walking else 0.0)),0,1)
+  body.y=-absf(sin(phase*TAU))*.40*blend if walking else 0.0
+  if body_only:return {"body":body.lerp(Vector2(2,-5.5),seated)}
   var angle=sin(phase*TAU)*.18*blend if walking else 0.0
   near_angle=-angle;far_angle=angle
-  body.y=-absf(sin(phase*TAU))*.40*blend if walking else 0.0
  body=body.lerp(Vector2(2,-5.5),seated)
  near_hip=near_hip.lerp(seated_hip(true,facing_back),seated)
  far_hip=far_hip.lerp(seated_hip(false,facing_back),seated)
@@ -119,7 +126,7 @@ static func leg_pose(settings:Dictionary,walking:bool,phase:float,facing_back:bo
  return {"body":body,"near_hip":near_hip,"far_hip":far_hip,"near_foot":near_foot,"far_foot":far_foot,"near_axis":near_axis,"far_axis":far_axis,"near_slot":near_slot,"far_slot":far_slot}
 
 static func body_offset(settings:Dictionary,walking:bool,phase:float) -> Vector2:
- return leg_pose(settings,walking,phase,bool(settings.get("view_back",false))).body
+ return leg_pose(settings,walking,phase,bool(settings.get("view_back",false)),false,true).body
 
 static func head_bounds(species:int,side_profile=false,with_hat=false) -> Rect2:
  # The outer ear/skull extents used by head() and profile_head(), including hat.
