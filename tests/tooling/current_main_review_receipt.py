@@ -232,6 +232,15 @@
 # 164 processes, 50,092,735 checks. Locally merged summary SHA256
 # 04d6f506f7fdc465fc677bbd9f8432458b58c4276ef3d10cd72dda85002ad54c.
 # Engine evidence only. Preflight rejected the previous Main receipt.
-CURRENT_MAIN_SHA256 = "34f7ef3f899c086008b6bff1387e13413323734849ce60d46f964ad48dc07ae3"
-ENGINE_TESTED_COMMIT = "73b228949e7c99e8c22b42530394a41a2cde370c"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50232917431"
+# CURRENT_MAIN_SHA256 = "34f7ef3f899c086008b6bff1387e13413323734849ce60d46f964ad48dc07ae3"
+# ENGINE_TESTED_COMMIT = "73b228949e7c99e8c22b42530394a41a2cde370c"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50232917431"
+
+# #680 Retro catalog icon factory. Verified all nine engine archive digests,
+# matching Main bytes and complete shard assignments on attempt 1.
+# 164 processes, 50,092,996 checks. Local merged summary SHA256
+# aa38165a83e9af5cc76c3b109f5a86c3a1ce3d9b71ca8c975b0a4502d9cd3840.
+# Engine evidence only. The old Main receipt failed both preflight pins.
+CURRENT_MAIN_SHA256 = "a9f0a835dd69767b18aea3f700f00af0aed54b34d5a89510b51c912d88843b96"
+ENGINE_TESTED_COMMIT = "c676e433c18259b613895c36d23342cb35732af5"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50334533531"

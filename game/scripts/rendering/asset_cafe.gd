@@ -529,6 +529,10 @@ func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
 	return true
 
 func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: String, art_kind: String = "") -> void:
+	if variant == "retro_single" and d.kind in ["chair", "table"]:
+		var turn := _chair_rotation(d) if d.kind == "chair" and part != "chair_back" else rotation
+		RetroDining.layer(d.kind, part == "chair_back", turn).paint(self, Vector2.ZERO)
+		return
 	var previous := station_id
 	if persistent:
 		station_id = int(d.get("id", -1))
@@ -2110,6 +2114,7 @@ func _store_dry(key: Array, record: Dictionary, start: int):
 # Baked layers share the ordinary resident map, visibility sweep, native shape
 # picker and painter cursor. A cell change alone invalidates the texture command.
 const Frames = preload("res://scripts/rendering/asset_frames.gd")
+const RetroDining = preload("res://scripts/rendering/retro_dining.gd")
 const DiningHit = preload("res://scripts/gameplay/dining_hit.gd")
 const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 var frame_parts := []
@@ -2667,6 +2672,9 @@ func dining_cell(entity: Dictionary):
 	var turn: int = entry.get("rot",0)
 	if entry.kind == "chair":turn = entity.rot if rear else _chair_rotation(entry)
 	var variant := _drawing_furniture_variant(entry)
+	if variant == "retro_single":
+		return RetroDining.layer(entry.kind, rear, turn)
+	if frame_library == null:return null
 	var style := _dining_style(entry.id,variant)
 	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
 	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
