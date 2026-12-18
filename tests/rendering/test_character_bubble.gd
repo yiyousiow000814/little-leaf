@@ -180,7 +180,36 @@ func check_pose_ownership():
  node.free()
  art.free()
 
+func check_cast_samples():
+ var art=LiveProbe.new()
+ for i in 140:
+  var position=Vector2(mini(60,i),mini(90,i))*.02
+  art.motion.update("actor",position,1.0/60.0)
+  var sample=art.motion.render_sample("actor")
+  var full=art.motion.sample("actor")
+  for field in sample:
+   check(full[field]==sample[field],"Rendering must use the original motion field "+str(field))
+  for back in [true,false]:
+   check(Character.leg_pose(sample,true,sample.phase,back)==Character.leg_pose(full,true,full.phase,back),"Render handoff preserves leg and shoe geometry")
+  sample["action"]="walking"
+  check(not art.motion.render_sample("actor").has("action"),"Deferred actions must not leak into the motion controller")
+ var a=Art.NativeDrawNode.new()
+ var b=Art.NativeDrawNode.new()
+ a.draw_order=4
+ b.draw_order=7
+ art._insert_native_canvas_child(a,4)
+ art._insert_native_canvas_child(b,7)
+ art._place_resident(b,2)
+ check(art.get_child(0)==b and art._painter_orders==[2,4],"Depth crossing updates both orders")
+ art.remove_child(a)
+ a.free()
+ var c=Art.NativeDrawNode.new()
+ art._insert_native_canvas_child(c,1)
+ check(art.get_child(0)==c and art._painter_orders==[1,2],"Removal invalidates the sibling index")
+ art.free()
+
 func _initialize():
+ check_cast_samples()
  check_grounded_offsets()
  check_pose_ownership()
  check_retention()
