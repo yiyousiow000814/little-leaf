@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "83a3bc3a4ed01a4e76c7ca985c695d1346aa2d457218d805d365da340af8677a"
+CURRENT_ATLAS_MANIFEST_SHA = "29823886b53c0537cfda1a19a9696c055d9212dc85613313b91684f2153be7cc"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,15 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Sink workface qualification ",
+        "ee4ba8bd19ebdeeb625fa8bcaef91eaf4c127a35 / tree f8eb8306b4b18951eb57386c30d616084aed3a56. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 f08c3574026c2d5a2078b0fc2117722612c711e2c5fa0a74285007b74165cbdd.",
+        (
+            ("scripts/gameplay/cafe_dishwashing.gd", "e59ec07c4cc2074cbfd4b6f3fb7b93e03828119a6ab077bdb90a882d78339e3b", "2ef30d79deb8b38f841ff949c46c375d5ce5c713651af031c053988c8f0b8298"),
+        ),
+        "83a3bc3a4ed01a4e76c7ca985c695d1346aa2d457218d805d365da340af8677a",
+        source_count=93,
+    ),
     AtlasRollback(
         "; Seated body reuse qualification ",
         "b22c0fbdb7d4324b1e10edf96240ae79261c3f6b / tree 8730acd0fc1ed6362d6cf1dbf5d0242b6c604b09. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 f3ad50d352e7b123a6d0b96a52dcdef60487ca8454f2d477f2c08778f1dcbb33.",
