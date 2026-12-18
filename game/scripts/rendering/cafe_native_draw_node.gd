@@ -27,7 +27,6 @@ var resources: Array[Resource] = []
 const CafeShape = preload("res://scripts/rendering/cafe_shape_2d.gd")
 var shapes: Array[Node2D] = []
 var shape_cursor: int = 0
-var inline_work := false
 
 
 func _child_at_cursor(script: Script) -> Node2D:
@@ -46,8 +45,6 @@ func _child_at_cursor(script: Script) -> Node2D:
 
 
 func submit_shape(method: StringName, arguments: Array, placement: Transform2D) -> void:
-	if inline_work and shape_cursor==0 and artist._draw_work_command(method,arguments,placement):
-		return
 	var shape = _child_at_cursor(CafeShape)
 	shape.configure(method, arguments, placement)
 	shape_cursor += 1

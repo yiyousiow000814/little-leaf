@@ -114,8 +114,7 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 				for command in prefix[1]:
 					var at: Transform2D = world * command[0]
 					if not at.is_finite() or is_zero_approx(at.determinant()):return UNKNOWN
-					var point := at.affine_inverse()*screen
-					var result := command_hit(command[2],command[1],point,alpha,at,null,images) if command.size()==3 else _texture_hit(command[1],point,alpha,images)
+					var result := _texture_hit(command[1],at.affine_inverse()*screen,alpha,images)
 					if result != CLEAR:return result
 		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
 			var sprite: Sprite2D = node.appearance[2]
@@ -924,12 +923,10 @@ func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, spe
 	var start := Time.get_ticks_usec() if deferred else 0
 	if deferred and directional_character is AtlasPose:
 		_atlas_owner = native_draw_target
-		_atlas_owner.inline_work = staff and action in ["cooking","washing","sweeping","wiping","mopping","carrying_plate","carrying_dishes","carrying_drink","taking_order"] and not _atlas_owner.uses_scalable_body()
 		_atlas_used = 0
 		_atlas_prefix = _atlas_owner.get_meta(&"atlas_prefix")[1] if _atlas_owner.has_meta(&"atlas_prefix") else []
 	var result := super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
 	if _atlas_owner != null:
-		_atlas_owner.inline_work = false
 		_atlas_owner.draw_set_transform_matrix(Transform2D.IDENTITY)
 		_atlas_prefix.resize(_atlas_used)
 		_atlas_owner.set_meta(&"atlas_prefix",[_atlas_owner.draw_count,_atlas_prefix])
@@ -2707,22 +2704,6 @@ var _atlas_used := 0
 var _head_keys := {}
 var _body_keys := {}
 
-# Moving work strokes already change on each pose. Keep their exact
-# native AA primitives in the same ordered command list as the atlas,
-# instead of invalidating a separate CanvasItem per stroke and joint.
-# After any unsupported child, submit the entire suffix via child slots.
-func _draw_work_command(method:StringName,args:Array,placement:Transform2D)->bool:
-	if method not in [&"draw_line",&"draw_polyline",&"draw_texture_rect_region",&"draw_colored_polygon"]:return false
-	_atlas_owner.draw_set_transform_matrix(placement)
-	_atlas_owner.callv(method,args)
-	# The procedural painter closes its outline after submitting the fill.
-	if method==&"draw_colored_polygon":args=args.duplicate(true)
-	var command := [placement,args,method]
-	if _atlas_used==_atlas_prefix.size():_atlas_prefix.append(command)
-	else:_atlas_prefix[_atlas_used]=command
-	_atlas_used+=1
-	return true
-
 func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D):
 	if _atlas_owner != null and native_draw_target == _atlas_owner and native_draw_target.shape_cursor == 0:
 		_atlas_owner.draw_set_transform_matrix(xf)
@@ -2731,8 +2712,6 @@ func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: 
 		# Reuse its slots while leaving the CanvasItem painter order intact.
 		if _atlas_used==_atlas_prefix.size():
 			_atlas_prefix.append([xf,[cell.texture,rect,uv,tint,false,true]])
-		elif _atlas_prefix[_atlas_used].size()!=2:
-			_atlas_prefix[_atlas_used]=[xf,[cell.texture,rect,uv,tint,false,true]]
 		else:
 			var command:Array=_atlas_prefix[_atlas_used]
 			command[0]=xf
