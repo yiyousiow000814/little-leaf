@@ -2065,6 +2065,18 @@ func _count_legacy(key: String):
 
 # Only reuse a fully painted body. The frame-local order and contact clock
 # still advance, and the cue is evaluated independently of the body.
+# Owned by a single waiting pose. A new pose (including a blink) drops
+# this record. The table can change direction when a different guest leaves.
+class DinerContact:
+	var target: Vector2
+	var direction: Vector2
+	var anchor: Vector2
+	var origin: Vector2
+	var tile: Vector2
+	var scale: float
+	var reach: Vector2
+
+
 func _reuse_diner(row:Dictionary)->bool:
 	var guest:Dictionary=row.entry
 	if not guest.get("seated",false) or guest.phase not in ["ordering","cooking","drinking"]:return false
@@ -2091,12 +2103,27 @@ func _reuse_diner(row:Dictionary)->bool:
 	if target-Vector2(guest.x,guest.z)!=saved.look:return false
 	var scale_factor:float=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 	var face:=float(facing.mirror)
-	var ground:Vector2=(iso(target.x,target.y)-row.anchor)/scale_factor
-	var contact:Vector2=ground+_table_surface_point(int(table.id))
-	var reach:=Vector2(contact.x*face,contact.y)-Vector2(4,-2)
+	var direction:Vector2=_table_guest_direction(int(table.id))
+	var contact:DinerContact=saved.get("contact")
+	if (contact==null or contact.anchor!=row.anchor or contact.target!=target
+			or contact.direction!=direction or contact.origin!=origin
+			or contact.tile!=tile or contact.scale!=scale_factor):
+		contact=DinerContact.new()
+		contact.target=target
+		contact.direction=direction
+		contact.anchor=row.anchor
+		contact.origin=origin
+		contact.tile=tile
+		contact.scale=scale_factor
+		var ground:Vector2=(iso(target.x,target.y)-row.anchor)/scale_factor
+		var point:Vector2=ground+_table_surface_point(int(table.id))
+		contact.reach=Vector2(point.x*face,point.y)-Vector2(4,-2)
+		saved.contact=contact
 	var progress:=clampf(float(guest.get("elapsed",0.0))/maxf(.01,float(guest.get("duration",1.0))),0.0,1.0)
-	art_transform(row.anchor,0,Vector2(face,1)*scale_factor)
-	_submit_diner(key,node,reach,progress)
+	# Placing an existing body does not need to change the vector painter's
+	# raster transform. Symbols establish their own upright transform.
+	var placement:=Transform2D(0.0,Vector2(face,1)*scale_factor,0.0,row.anchor+_presentation_offset)
+	_submit_diner(key,node,contact.reach,progress,placement)
 	_guest_symbol(row,false,saved.pose,saved)
 	art_transform(Vector2.ZERO)
 	return true
@@ -2107,9 +2134,12 @@ func _ready_diner(node,saved:Dictionary)->bool:
 		and node.contacts.size()==1 and node.has_meta(&"rest_contacts")
 		and node.appearance.size()==2 and node.appearance[1]==frame_library)
 
-func _submit_diner(key:Vector3i,node,reach:Vector2,progress:float):
+func _submit_diner(key:Vector3i,node:NativeDrawNode,reach:Vector2,progress:float,placement:Transform2D):
 	_assign_resident(key,node,canvas_stream.cursor)
-	node.configure(self,node.paint,node.appearance,_art_transform)
+	if (node.transform!=placement or not node.visible or node.artist!=self
+			or node.paint_opacity!=opacity or node.modulate!=self_modulate
+			or node.light_mask!=light_mask or node.visibility_layer!=visibility_layer):
+		node.configure(self,node.paint,node.appearance,placement)
 	var anchors: Transform2D = node.get_meta(&"rest_contacts")
 	node.contacts[0].target_error = anchors.x.distance_to(reach)
 	node.contacts[0].prop_target_error = anchors.y.distance_to(reach)
@@ -2131,7 +2161,7 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		var blink := fposmod(game.animation_time+id*1.73,4.6)<.13
 		if saved != null and _ready_diner(node,saved) and saved.action==action and saved.blink==blink and saved.pose==pose and saved.point==p and saved.look==look:
 			saved.rest=motion.rest_snapshot("guest_%s"%id)
-			_submit_diner(key,node,reach,progress)
+			_submit_diner(key,node,reach,progress,_art_transform)
 			frame_actor_us += Time.get_ticks_usec()-start
 			return
 	super.character(p,id,staff,moving,seated,action,progress,reach,look,payload,tool,pose,role)
