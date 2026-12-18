@@ -2774,15 +2774,18 @@ func _prepare_work_plans():
 	for index in _work_plans.size():
 		if _work_plans[index] == null:_work_plans[index] = WorkPlan.new()
 
-# Only ordinary pinned orders and single-face stations have a stable first
-# choice. A guest can change the chair side without changing the floor plan.
+# Pinned table and drop positions can survive movement. Check the current
+# chair, sink lanes and occupancy before reusing a position.
 # Revalidate it every sweep, and arbitrate against live claims on every use.
 func _planned_face(index:int, staff:Dictionary, target:Dictionary, from:Vector2i, claimed:Array, frame:Dictionary) -> Vector2i:
 	if _sweep == null or target.is_empty() or model.active_routes == null or not is_same(_work_layout,model.active_routes.layout) or index>=_work_plans.size():
 		return _service_destination(staff,target,from,claimed,frame)
 	var order:bool = staff.job_kind=="order" and target.kind=="table"
 	var fixed:bool = target.kind in ["stove","beverage","counter","register"] and not (staff.role=="waiter" and target.kind=="stove")
-	if not order and not fixed:return _service_destination(staff,target,from,claimed,frame)
+	var table:bool=target.kind=="table" and not order and not _is_floor_cleanup(staff)
+	var wash:bool=target.kind=="sink" and staff.job_kind=="wash"
+	var drop:bool=target.kind=="sink" and staff.job_kind=="cleanup" and int(staff.job_step)==1
+	if not (order or fixed or table or wash or drop):return _service_destination(staff,target,from,claimed,frame)
 	var plan:=_work_plans[index]
 	var key:=[staff.role,staff.job_kind,staff.job_step,staff.get("job_guest_id",-1),staff.get("job_token",-1),target.id,target.kind]
 	var contact:=plan.contact
@@ -2791,10 +2794,20 @@ func _planned_face(index:int, staff:Dictionary, target:Dictionary, from:Vector2i
 		var valid:bool
 		if order:
 			valid=staff.get("table_face_id",-1)==target.id and staff.get("table_face_cell")==cell and model.ordinary_table_service_face(target,cell,_workface_layout(frame))
+		elif table:
+			# The original selection already verified this face against the
+			# same layout. Stalled workers still need the full route retry.
+			valid=(staff.table_face_id==target.id and staff.table_face_cell==cell
+				and float(staff.get("stalled_time",0.0))<=.65
+				and model.active_routes.service.lookup(from,cell)!=0)
+		elif drop:
+			valid=dishwashing.pinned_drop(staff,target,from,cell,claimed,frame.get("planning",false),frame)
 		else:
 			valid=model.active_routes.service.lookup(from,cell)!=0
-		if valid and _work_cell_available(cell,staff,contact,claimed,frame):
-			if fixed:
+			if wash and valid and not frame.get("planning",false):
+				valid=dishwashing.front_available(staff,target,claimed,frame)
+		if valid and (drop or _work_cell_available(cell,staff,contact,claimed,frame)):
+			if fixed or wash or drop:
 				staff.table_face_id=-1
 				staff.table_face_cell=Vector2i(-1,-1)
 			frame.contact=contact
