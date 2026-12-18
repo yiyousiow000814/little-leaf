@@ -2747,6 +2747,10 @@ func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked
 # and picking through its existing CanvasItem, without rebuilding the layer
 # list. Keep the general painter for split contacts, tools and transitions.
 class StrideParts:
+	# One most recent lower-body pose per bounded outfit binding. No
+	# references to actors, snapshots or a previous canvas placement.
+	var lower_inputs: Array
+	var lower_transforms: Array[Transform2D]
 	var cells: Array
 	var tints: Array
 	var far_arm: Vector2
@@ -2783,6 +2787,32 @@ func _stride_binding(species:int, away:bool, staff:bool, opts:Dictionary) -> Str
 	if _stride_parts.size()>=256:_stride_parts.clear()
 	_stride_parts[key]=parts
 	return parts
+
+# The same layer ordering is used for work, dining and locomotion. An
+# arm crossing in front of the body still goes through the child slots.
+func _draw_bound_body(origin:Vector2,legs:Dictionary,species:int,away:bool,staff:bool,options:Dictionary)->bool:
+	var parts := _stride_binding(species,away,staff,options)
+	if parts==null:return false
+	var fh:Vector2=legs.far_hip
+	var nh:Vector2=legs.near_hip
+	var ff:Vector2=legs.far_foot
+	var nf:Vector2=legs.near_foot
+	var fa:Vector2=legs.far_axis
+	var na:Vector2=legs.near_axis
+	var inputs := [origin,fh,nh,ff,nf,fa,na]
+	if inputs!=parts.lower_inputs:
+		if fa.length_squared()<=.01 or na.length_squared()<=.01 or absf(ff.distance_to(fh)-9.5)>=.0001 or absf(nf.distance_to(nh)-9.5)>=.0001:return false
+		var torso := Transform2D(0.0,origin)
+		parts.lower_transforms = [
+			Transform2D((ff-fh).angle(),origin+fh),Transform2D(fa.angle(),origin+ff),
+			Transform2D((nf-nh).angle(),origin+nh),torso,Transform2D(na.angle(),origin+nf)]
+		if staff or away:parts.lower_transforms.append(torso)
+		parts.lower_inputs=inputs
+	for i in parts.lower_transforms.size():
+		var cell:Frames.Cell=parts.cells[i+2]
+		_actor_texture(cell,cell.bounds,cell.region,parts.tints[i+2],native_command_transform*parts.lower_transforms[i])
+	frame_pose_layers+=parts.lower_transforms.size()
+	return true
 
 func _draw_stride(at:Vector2,species:int,away:bool,phase:float,staff:bool,options:Dictionary) -> Dictionary:
 	var parts := _stride_binding(species,away,staff,options)
@@ -2834,6 +2864,11 @@ class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
 		if not staff and not walking and settings.get("action") in ["ordering","waiting_meal","waiting_drink"] and artist.native_draw_target != null:
 			artist.native_draw_target.set_meta(&"rest_contacts",Transform2D(result.near_hand,result.carry,Vector2.ZERO))
 		return result
+
+	func draw_bound_body(legs:Dictionary,species:int,staff:bool,settings:Dictionary)->bool:
+		if profile or a._atlas_owner==null or a.opacity!=1.0 or settings.has("appearance"):return false
+		if not settings.has_all(["shirt","blink","chef_hat"]):return false
+		return a._draw_bound_body(origin,legs,species,back,staff,settings)
 
 	func retain_body_part(part:String,species:int,cloth:String,staff:bool)->bool:
 		# Front customers have no apron or tail pass.
