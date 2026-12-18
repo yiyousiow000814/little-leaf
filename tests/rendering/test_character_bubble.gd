@@ -55,6 +55,8 @@ func check_retention():
  state.role="chef"
  state.pose={"view_back":false}
  art.resting_staff[key]=state
+ check(not art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.42),"A never-painted node must not be reused")
+ node.painted_revision=node.paint_revision
  check(art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.42),"Stationary actor retains paint")
  check(node.contact_progress==.42 and node.contacts[0].progress==.42,"Retained contact clock remains live")
  check(not art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.43),"No second submission for the same generation")
@@ -79,6 +81,7 @@ func check_retention():
  art.residents[seat]=diner
  art.native_object_nodes[0]=diner
  diner.artist=art
+ diner.painted_revision=diner.paint_revision
  diner.set_meta(&"rest_contacts",Transform2D.IDENTITY)
  diner.contacts=[{}]
  diner.appearance=[[],art.frame_library]
