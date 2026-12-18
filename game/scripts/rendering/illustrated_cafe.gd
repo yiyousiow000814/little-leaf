@@ -503,6 +503,7 @@ func _prune_departed_guest_motion():
 		if retained.has(int(id)):continue
 		var key="guest_%s"%id
 		motion.remove(key)
+		_seated_contacts.erase(key)
 		seat_blends.erase(id)
 		stance_offsets.erase(key)
 		character_facings.erase(key)
@@ -511,6 +512,19 @@ func _prune_departed_guest_motion():
 # The staff facing pass already samples the complete foot pose. Transfer it
 # once to the retained body row. Overlays must receive their own mutable pose.
 var _staff_samples:Dictionary={}
+
+# A settled sitter has no remaining interpolation. The motion snapshot is
+# invalidated by the first displacement. Blink, symbols, eating and service
+# clocks are sampled by the painter independently of this ground contact.
+class SeatedContact:
+	var position:Vector2
+	var table:Vector2
+	var chair_offset:Vector2
+	var stance:Vector2
+	var facing:Dictionary
+	var rest:Dictionary
+
+var _seated_contacts:Dictionary={}
 
 func update_motion(delta: float):
 	_staff_samples.clear()
@@ -535,6 +549,18 @@ func update_motion(delta: float):
 		var key="guest_%s"%guest.id
 		var position=Vector2(float(guest.x),float(guest.z))
 		var docking=Vector2.ZERO
+		var contact:SeatedContact=_seated_contacts.get(key)
+		var stable:bool=frame_library!=null and guest.get("seated",false) and not guest.get("dismounting",false) and not game.editing
+		var dining_table:Dictionary=_presentation_item(int(guest.table_id)) if stable else {}
+		var chair_offset:Variant=meal_chair_offsets.get(int(guest.chair_id)) if stable else null
+		stable=stable and not dining_table.is_empty() and chair_offset!=null
+		if contact!=null:
+			if (stable and contact.position==position and contact.table==Vector2(dining_table.x,dining_table.z)
+					and contact.chair_offset==chair_offset and contact.stance==stance_offsets.get(key)
+					and seat_blends.get(int(guest.id))==1.0 and is_same(contact.facing,character_facings.get(key))
+					and is_same(contact.rest,motion.rest_snapshot(key))):
+				continue
+			_seated_contacts.erase(key)
 		if bool(guest.get("seated",false)):
 			docking=_guest_seated_offset(guest,position)
 		elif guest.phase=="paying":
@@ -551,6 +577,17 @@ func update_motion(delta: float):
 			var table=_presentation_item(int(guest.table_id))
 			if not table.is_empty():heading=Vector2(table.x+.5,table.z+.5)-position
 		_update_character_facing(key,heading)
+		if stable and stance_offsets[key]==docking and seat_blends[int(guest.id)]==1.0 and character_facings.has(key):
+			var rest=motion.rest_snapshot(key)
+			if rest!=null and delta>0 and is_finite(delta):
+				contact=SeatedContact.new()
+				contact.position=position
+				contact.table=Vector2(dining_table.x,dining_table.z)
+				contact.chair_offset=chair_offset
+				contact.stance=docking
+				contact.facing=character_facings[key]
+				contact.rest=rest
+				_seated_contacts[key]=contact
 	var natural={}
 	for i in game.staff_states.size():
 		var key="staff_%s"%i
@@ -836,6 +873,8 @@ func _guest_seated_offset(guest:Dictionary,position:Vector2)->Vector2:
 	return (Vector2(table.x+.5,table.z+.5)-anchor).normalized()*.12*weight+_meal_chair_offset(chair)
 
 func _render_position(key:String,position:Vector2) -> Vector2:
+	if _people_pool!=null and game.service_blend>=1.0 and stance_offsets.has(key):
+		return position+stance_offsets[key]
 	if is_instance_valid(game) and game.has_method("service_position") and game.service_blend<1.0:
 		position=game.service_position(key,position)
 	if stance_offsets.has(key):return position+stance_offsets[key]
@@ -1157,7 +1196,10 @@ func outlined_ellipse(p: Vector2,size: Vector2,c,edge,width=1.0):
 	# The explicit border already supplies the antialiased silhouette. A
 	# second same-fill-color border underneath it was redundant draw work.
 	art_polyline(points,col(edge),width)
-func iso(x: float,z: float,h=0.0) -> Vector2: return origin+Vector2((x-z)*tile.x,(x+z)*tile.y)-Vector2(0,h*ui_scale*zoom*(1.55 if is_instance_valid(game) and game.wall_detail else 1.0))
+func iso(x: float,z: float,h=0.0) -> Vector2:
+	var ground:Vector2=origin+Vector2((x-z)*tile.x,(x+z)*tile.y)
+	if h==0.0:return ground
+	return ground-Vector2(0,h*ui_scale*zoom*(1.55 if is_instance_valid(game) and game.wall_detail else 1.0))
 func screen_to_world(p:Vector2)->Vector2:
 	var d=p-origin
 	return Vector2((d.x/tile.x+d.y/tile.y)*.5,(d.y/tile.y-d.x/tile.x)*.5)
@@ -1504,6 +1546,23 @@ func _draw():
 # Body and reach are independent painter passes. The resident artist
 # supplies stable rows while the reference artist borrows none.
 var _people_pool:Variant=null
+var _people_count:=0
+var _order_changed:=true
+var _moved_slots:Array[int]=[]
+
+# In a live cafe the array is a persistent roster. Keep the original traversal
+# order (including split hands) as the tie breaker for ambiguous depths.
+func _person_slot(entities:Array,row:Dictionary):
+	if _people_pool==null:
+		entities.append(row)
+		return
+	if _people_count==entities.size():
+		entities.append(row)
+		_order_changed=true
+	elif not is_same(entities[_people_count],row):
+		entities[_people_count]=row
+		_order_changed=true
+	_people_count+=1
 
 func _add_person(entities:Array,key:String,entry:Dictionary,depth:float,anchor:Vector2,index:int,split:bool,overlay:bool):
 	var identity=key+"/hand" if overlay else key
@@ -1516,11 +1575,19 @@ func _add_person(entities:Array,key:String,entry:Dictionary,depth:float,anchor:V
 		if _people_pool!=null:_people_pool[identity]=row
 	else:
 		if not is_same(row.entry,entry):row.entry=entry
-		if row.depth!=depth:row.depth=depth
+		if row.depth!=depth:
+			row.depth=depth
+			_moved_slots.append(_people_count)
 		if row.anchor!=anchor:row.anchor=anchor
 		if not overlay and row.hide_reach!=split:row.hide_reach=split
-	if _people_pool!=null:row.seen=canvas_stream.frame_id
-	entities.append(row)
+	if _people_pool!=null:
+		row.seen=canvas_stream.frame_id
+		var id=entry.get("id",0)
+		if not row.has("tie_id") or not is_same(row.tie_id,id):
+			row.tie_id=id
+			row.tie_key=row.type+str(id)
+			_order_changed=true
+	_person_slot(entities,row)
 
 func _append_people(entities:Array,show_service:bool):
 	# Admission and painting share the same projection within this draw.
@@ -1529,15 +1596,21 @@ func _append_people(entities:Array,show_service:bool):
 		if float(guest.x)<0 or float(guest.z)<0 or guest.phase in ["dirty","cleaning"]:continue
 		var motion_key="guest_%s"%guest.id
 		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
-		var dining=CheckoutArt.guest_action(guest,game.service_guests.get(int(guest.id),{}))=="eating"
-		var surface=_presentation_item(int(guest.table_id) if dining else int(guest.get("checkout_register_id",-1)))
-		var target=Vector2.INF if surface.is_empty() else iso(float(surface.x)+.5,float(surface.z)+.5)
 		var anchor=iso(render_pos.x,render_pos.y)
-		if not _render_anchor_visible(anchor,target):continue
 		var body_depth=render_pos.x+render_pos.y+.15
-		var surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
-		# Keep the torso behind the table, but its spoon above the real dish.
-		var split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
+		# A visible body needs a surface only for a split reach. A guest
+		# outside the view can still reach in from a table or register.
+		var inside:bool=_warmup_view.has_point(anchor)
+		var dining:bool=guest.phase=="eating" and CheckoutArt.guest_action(guest,game.service_guests.get(int(guest.id),{}))=="eating"
+		var split:=false
+		var surface_depth:=0.0
+		if dining or guest.phase=="paying" or not inside:
+			var surface=_presentation_item(int(guest.table_id) if dining else int(guest.get("checkout_register_id",-1)))
+			if not inside:
+				var target=Vector2.INF if surface.is_empty() else iso(float(surface.x)+.5,float(surface.z)+.5)
+				if not _render_anchor_visible(anchor,target):continue
+			surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
+			split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
 		_add_person(entities,motion_key,guest,body_depth,anchor,-1,split,false)
 		if split:_add_person(entities,motion_key,guest,surface_depth+.02,anchor,-1,split,true)
 	for i in range(game.staff_states.size()):
@@ -1547,14 +1620,18 @@ func _append_people(entities:Array,show_service:bool):
 		var render_pos=_render_position(motion_key,staff.pos)
 		var anchor=iso(render_pos.x,render_pos.y)
 		var body_depth=render_pos.x+render_pos.y+.15
-		var target=_presentation_item(int(staff.get("art_target_id",-1)))
-		var contact=staff.get("art_target",staff.get("art_station",staff.pos))
-		if not _render_anchor_visible(anchor,iso(contact.x,contact.y)):continue
+		if not _warmup_view.has_point(anchor):
+			var contact=staff.get("art_target",staff.get("art_station",staff.pos))
+			if not _render_anchor_visible(anchor,iso(contact.x,contact.y)):continue
 		var staff_action=str(staff.get("art_action",""))
 		var visual_action=_kitchen_visual_action(staff_action,true,str(staff.role))
 		var interacting=visual_action in ["cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
+		if not interacting:
+			_add_person(entities,motion_key,staff,body_depth,anchor,i,false,false)
+			continue
+		var target=_presentation_item(int(staff.get("art_target_id",-1)))
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
-		var split=interacting and body_depth<target_depth
+		var split=body_depth<target_depth
 		_add_person(entities,motion_key,staff,body_depth,anchor,i,split,false)
 		if split:
 			# Torso remains behind the cabinet. Its reaching forearm and held
@@ -1564,7 +1641,7 @@ func _append_people(entities:Array,show_service:bool):
 				# The worktop sits below the reaching hand; the tall rear-facing
 				# espresso unit stays in front until the cup is withdrawn clear.
 				if plain_water == null or not plain_water.owns(self,int(target.rot),int(target.id)) or plain_water.defer_face(int(target.id)):
-					entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
+					_person_slot(entities,{"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
 
 # The renderer owns the retained node. The base painter remains valid when
 # thumbnails, capture modes or a different renderer don't have a resident.
