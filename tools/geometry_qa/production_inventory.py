@@ -116,11 +116,11 @@ PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 # Changing a producer or one bank invalidates the complete sibling set.
 # Scene and gait reuse preserve the cabinet banks. The packs
 # and their bindings are unchanged from e9e056c.
-WATER_CABINET_REVISION = "c6db2df194efbf6113fde5821f3cd79cd122861a"
+WATER_CABINET_REVISION = "b950054703deb27fdd028d9c47c01e6f6be3077c"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
-    VIEW: "145c513e16cd5abec90b19beace55047f97304cb",
+    VIEW: "daeee54828de82a264f3f518f86fcfbf9c99b380",
     STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
     ACTOR: "8d8e5a1bf3964a2d9e775ffb8df66f44012554ea",
     FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
