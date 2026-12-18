@@ -516,14 +516,6 @@ var _staff_samples:Dictionary={}
 # A settled sitter has no remaining interpolation. The motion snapshot is
 # invalidated by the first displacement. Blink, symbols, eating and service
 # clocks are sampled by the painter independently of this ground contact.
-class SeatedContact:
-	var position:Vector2
-	var table:Vector2
-	var chair_offset:Vector2
-	var stance:Vector2
-	var facing:Dictionary
-	var rest:Dictionary
-
 var _seated_contacts:Dictionary={}
 
 func update_motion(delta: float):
@@ -549,7 +541,7 @@ func update_motion(delta: float):
 		var key="guest_%s"%guest.id
 		var position=Vector2(float(guest.x),float(guest.z))
 		var docking=Vector2.ZERO
-		var contact:SeatedContact=_seated_contacts.get(key)
+		var contact:Variant=_seated_contacts.get(key)
 		var stable:bool=frame_library!=null and guest.get("seated",false) and not guest.get("dismounting",false) and not game.editing
 		var dining_table:Dictionary=_presentation_item(int(guest.table_id)) if stable else {}
 		var chair_offset:Variant=meal_chair_offsets.get(int(guest.chair_id)) if stable else null
@@ -580,7 +572,7 @@ func update_motion(delta: float):
 		if stable and stance_offsets[key]==docking and seat_blends[int(guest.id)]==1.0 and character_facings.has(key):
 			var rest=motion.rest_snapshot(key)
 			if rest!=null and delta>0 and is_finite(delta):
-				contact=SeatedContact.new()
+				contact={}
 				contact.position=position
 				contact.table=Vector2(dining_table.x,dining_table.z)
 				contact.chair_offset=chair_offset
