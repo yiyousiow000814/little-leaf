@@ -114,9 +114,9 @@ PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 
 # Separate exact cabinet-only draft (no R9, stale table hand-place or Sink).
 # Changing a producer or one bank invalidates the complete sibling set.
-# Reviewed 52322f7 against def42c5: interpolated positions, table lookup and
-# actor command reuse leave all four cabinet banks and bindings unchanged.
-WATER_CABINET_REVISION = "52322f7c9e98d7e68609feb8812de75141e43b80"
+# Walking layer reuse only affects characters. All four cabinet banks
+# and their bindings are unchanged from 52322f7.
+WATER_CABINET_REVISION = "e9e056c2f7c95e1a7e03f3d7b5651854a4455ce1"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
@@ -124,7 +124,7 @@ WATER_CABINET_BLOBS = PLANE_BLOBS | {
     STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
     ACTOR: "9bd0e734add480f1712f0440d6fa1c7523732c78",
     FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
-    RENDERING + "asset_cafe.gd": "c80edbde2f98688fed32831d2af6eafd4f32e400",
+    RENDERING + "asset_cafe.gd": "762893d298bfb6712454e265bcc05218bf484ba4",
     WATER_CABINET_PROVIDER: "d07f8955633d8f54db8703ef5d75aec835865a41",
     WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
     WATER_CABINET_PRESET: "97943b9fe62dceb75d89b23adfe2e1aed5f9c05d",
@@ -430,6 +430,25 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
                 policy_id = None
             if policy_id == "309ef53e8be386226fe01466f29f5fc6a44c9f23":
                 tracked_paths.remove(policy)
+
+        # The reviewed clock/ledger is not an asset producer. Bind both
+        # tracked source and UID and do not open the generic path fingerprint.
+        ledger_pins = {
+            GAMEPLAY + "cafe_background_earnings.gd": "4ffb417a5f3e016a5e3fae81638434df813533ba",
+            GAMEPLAY + "cafe_background_earnings.gd.uid": "b752cc8fb9a1104c96f91a1eb374194ad3f87d82",
+        }
+        if any(path in tracked_paths or (root / path).is_file() for path in ledger_pins):
+            confirmed = True
+            for path, expected in ledger_pins.items():
+                try:
+                    valid = path in tracked_paths and _blob_id((root / path).read_bytes()) == expected
+                except OSError:
+                    valid = False
+                if not valid:
+                    issues.append(f"{path}: unreviewed background accounting source or missing UID")
+                    confirmed = False
+            if confirmed:
+                tracked_paths.remove(GAMEPLAY + "cafe_background_earnings.gd")
 
         if extended:
             if MENU not in tracked_paths:

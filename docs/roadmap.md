@@ -10,6 +10,8 @@
 
 **0.1.11 员工模拟与人物绘制**　[#669](https://github.com/yiyousiow000814/little-leaf/pull/669) 复用派工索引和静止姿势，营业模拟固定为每秒 60 步。Windows UHD 770、1360×880、52 人固定压力场景，默认限帧实测 56.2 → 59.8 FPS。仍有慢帧，持续营业、Web 和移动端性能待验证。
 
+**0.1.11 人物步态与绘制**　[#671](https://github.com/yiyousiow000814/little-leaf/pull/671) 复用双脚支撑计算与空手行走图层。Windows UHD 770、1360×880 不限帧，关闭营业模拟的 52 人移动回放从 70.3 提至 80.2 FPS。营业回放从 65.4 到 65.8 FPS，尚未证实稳定提升。
+
 ## Read this first
 
 - **[站前街概念图](#street-study)** · [伏笔跟着每份存档走](#story-progress)
