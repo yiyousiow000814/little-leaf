@@ -198,6 +198,7 @@ func _pose(actor: Dictionary, visual_only:=false) -> Dictionary:
 
 func _advance_feet(actor: Dictionary, start: Vector2, travel: Vector2, direction: Vector2) -> void:
 	var advance := Vector2(travel.x, travel.y * 2.0).length() / STRIDE_PIXELS
+	var stance:Array=actor.stance
 	var remaining := advance
 	var elapsed := 0.0
 	while remaining > EPSILON:
@@ -206,8 +207,8 @@ func _advance_feet(actor: Dictionary, start: Vector2, travel: Vector2, direction
 		var step := minf(remaining, minf(_until_event(left_phase), _until_event(right_phase)))
 		elapsed += step
 		var position := start + travel * minf(elapsed / advance, 1.0)
-		_step_foot(actor.left, left_phase, step, position, direction, actor.heading)
-		_step_foot(actor.right, right_phase, step, position, direction, actor.heading)
+		_step_foot(actor.left, left_phase, step, position, direction, stance[0], stance[2])
+		_step_foot(actor.right, right_phase, step, position, direction, stance[1], stance[2])
 		actor.phase = _wrap_phase(left_phase + step)
 		remaining -= step
 
@@ -242,7 +243,7 @@ func _align_contact_phase(actor: Dictionary, position: Vector2, direction: Vecto
 	var contact_phase := clampf(STANCE_FRACTION * 0.5 - along / stride, 0.0, STANCE_FRACTION - 0.04)
 	actor.phase = contact_phase + (0.0 if left_support else 0.5)
 
-func _step_foot(foot: Dictionary, phase: float, advance: float, position: Vector2, direction: Vector2, heading: Vector2) -> void:
+func _step_foot(foot: Dictionary, phase: float, advance: float, position: Vector2, direction: Vector2, rest:Vector2, axis:Vector2) -> void:
 	var end_phase := phase + advance
 	if phase < STANCE_FRACTION - EPSILON:
 		foot.lift = 0.0
@@ -254,8 +255,10 @@ func _step_foot(foot: Dictionary, phase: float, advance: float, position: Vector
 		return
 	var progress := clampf((end_phase - STANCE_FRACTION) / (1.0 - STANCE_FRACTION), 0.0, 1.0)
 	var eased := smoothstep(0.0, 1.0, progress)
-	foot.ground = (foot.swing_start as Vector2).lerp(_swing_target(foot, end_phase, position, direction, heading), eased)
-	foot.axis = Vector2.from_angle(lerp_angle((foot.swing_axis as Vector2).angle(), _shoe_axis(heading).angle(), eased))
+	# The controller and the artist must use the same exact heading.
+	var target:=position+_stride_vector(direction)*(1.0-end_phase+STANCE_FRACTION*.5)+rest
+	foot.ground = (foot.swing_start as Vector2).lerp(target,eased)
+	foot.axis = Vector2.from_angle(lerp_angle((foot.swing_axis as Vector2).angle(), axis.angle(), eased))
 	var lift_span := 1.0 - float(foot.lift_start_phase)
 	var lift_progress := clampf((end_phase - float(foot.lift_start_phase)) / maxf(lift_span, EPSILON), 0.0, 1.0)
 	var start_height: float = foot.lift_start_height
@@ -293,6 +296,8 @@ func _exchange_support(actor: Dictionary, needs: Array) -> void:
 	# support would pull the body down, first land the other shoe at its own
 	# already reachable ground point, then release and lift the trailing shoe.
 	# Never slide a stance point or exchange onto an ungrounded shoe.
+	if (needs[0]>=MIN_SUPPORT_NEED and needs[0]<=MAX_SUPPORT_DROP
+			and needs[1]>=MIN_SUPPORT_NEED and needs[1]<=MAX_SUPPORT_DROP):return
 	var feet := [actor.left,actor.right]
 	for index in range(2):
 		var phase := _wrap_phase(float(actor.phase)+index*0.5)

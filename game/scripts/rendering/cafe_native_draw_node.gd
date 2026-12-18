@@ -27,6 +27,7 @@ var resources: Array[Resource] = []
 const CafeShape = preload("res://scripts/rendering/cafe_shape_2d.gd")
 var shapes: Array[Node2D] = []
 var shape_cursor: int = 0
+var direct_paint:Callable
 
 
 func _child_at_cursor(script: Script) -> Node2D:
@@ -60,7 +61,7 @@ func submit_group(source: Node2D, callback: Callable, next: Array, placement: Tr
 
 # A transferred key belongs exclusively to this node and its paint callback.
 # Shared or editable inputs still require an independent snapshot.
-func configure(source: Node2D, callback: Callable, next: Array, placement: Transform2D, take_ownership := false) -> void:
+func configure(source: Node2D, callback: Callable, next: Array, placement: Transform2D, take_ownership := false, direct:=Callable()) -> void:
 	artist = source
 	paint_opacity = source.opacity
 	if transform != placement:
@@ -74,6 +75,7 @@ func configure(source: Node2D, callback: Callable, next: Array, placement: Trans
 	if appearance != next:
 		contact_progress = NAN
 		appearance = next if take_ownership else next.duplicate(true)
+		direct_paint = direct
 		paint = callback
 		contacts.clear()
 		paint_revision += 1
@@ -82,6 +84,18 @@ func configure(source: Node2D, callback: Callable, next: Array, placement: Trans
 
 
 func _draw() -> void:
+	# A complete direct paint emits no child shapes. A rejected pose has
+	# emitted nothing and still owns its original callback below.
+	if direct_paint.is_valid():
+		draw_count+=1
+		shape_cursor=0
+		resources.clear()
+		if direct_paint.call(self):
+			for child in shapes:
+				if child.visible:child.hide()
+			painted_revision=paint_revision
+			return
+		draw_count-=1
 	if uses_scalable_body() and body_meshes.has(appearance):
 		draw_count += 1
 		rigid_hits += 1

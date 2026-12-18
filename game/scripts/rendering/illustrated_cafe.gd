@@ -1770,6 +1770,12 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				var contact=ground+surface
 				reach=Vector2(contact.x*face,contact.y)-anchor
 			if e.get("hide_reach",false):
+				# Both planes use one completed solution, including cooking
+				# weight. Never apply that displacement again to the overlay.
+				if frame_library!=null and action!="walking" and not d.has("art_species"):
+					var legs:=DirectionalCharacter.solve_legs(pose,moving,pose.phase,pose.view_back,false,e.type=="staff",action)
+					legs.make_read_only()
+					pose["split_legs"]=legs
 				var split:=SplitActor.new()
 				split.entry=d
 				split.anchor=p
@@ -2245,6 +2251,9 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 
 func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
 	var geometry=directional_character.draw(self,p,species,away,moving,phase,staff,false,options)
+	return _character_contact(geometry,id,staff,action,progress,reach,payload)
+
+func _character_contact(geometry:Dictionary,id:int,staff:bool,action:String,progress:float,reach:Vector2,payload:String)->Dictionary:
 	var payment_pose=geometry.get("payment_pose",{})
 	var cooking_pose=geometry.get("cooking_pose",{})
 	var dining_pose=geometry.get("dining_pose",{})
@@ -3116,15 +3125,7 @@ func paint_native_object(target: Node2D, callback: Callable) -> void:
 	art_transform(Vector2.ZERO)
 	var result = callback.call()
 	if result is Dictionary and not result.is_empty():
-		var owner_id = target.get_instance_id()
-		if not is_nan(target.contact_progress):result["progress"]=target.contact_progress
-		result["native_owner"] = owner_id
-		target.contacts = [result]
-		if capture_render_contacts:
-			for index in range(render_contacts.size()-1, -1, -1):
-				if render_contacts[index].get("native_owner", -1) == owner_id:
-					render_contacts.remove_at(index)
-			render_contacts.append(result)
+		_record_contact(target,result)
 	origin = saved_origin
 	_presentation_offset = saved_presentation_offset
 	_art_transform = saved_art_transform
@@ -3168,3 +3169,14 @@ func _paint_character_body_part(part: String, species: int, cloth: String, staff
 
 func draw_scaled_contours(mesh:ArrayMesh,ground:Vector2,scale:float):
 	_submit_native_world_shape(&"scaled_contours",[mesh,scale],canvas_stream.transform*Transform2D(0,ground))
+
+func _record_contact(target:Node2D,result:Dictionary)->void:
+	var owner_id = target.get_instance_id()
+	if not is_nan(target.contact_progress):result["progress"]=target.contact_progress
+	result["native_owner"] = owner_id
+	target.contacts = [result]
+	if capture_render_contacts:
+		for index in range(render_contacts.size()-1, -1, -1):
+			if render_contacts[index].get("native_owner", -1) == owner_id:
+				render_contacts.remove_at(index)
+		render_contacts.append(result)
