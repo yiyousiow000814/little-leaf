@@ -2063,6 +2063,62 @@ func _submit_native_world_shape(method: StringName, arguments: Array, placement:
 func _count_legacy(key: String):
 	frame_legacy[key] = int(frame_legacy.get(key,0)) + 1
 
+# Only reuse a fully painted body. The frame-local order and contact clock
+# still advance, and the cue is evaluated independently of the body.
+func _reuse_diner(row:Dictionary)->bool:
+	var guest:Dictionary=row.entry
+	if not guest.get("seated",false) or guest.phase not in ["ordering","cooking","drinking"]:return false
+	if not _native_guest_progress_key or not use_native_object_nodes or game.editing or opacity!=1.0 or not canvas_stream.active:return false
+	if guest.get("dismounting",false) or row.get("reach_overlay",false) or row.get("hide_reach",false):return false
+	if guest.has("art_species") or guest.has("art_hat") or guest.has("art_shirt") or guest.has("art_service_kind"):return false
+	if guest.get("art_tool","none")!="none" or guest.get("art_payload","none")!="none":return false
+	var id:=int(guest.id)
+	var key:=Vector3i(id,0,0)
+	var saved:Dictionary=waiting_poses.get(key,{})
+	if saved.is_empty() or saved.rest==null or not is_same(saved.rest,motion.rest_snapshot(row.motion_key)):return false
+	# A removed outfit or a previously split reach must also invalidate.
+	if saved.pose.has("appearance") or saved.pose.has("outfit") or saved.pose.has("headwear") or saved.pose.get("hide_reach",false):return false
+	if seat_blends.get(id,1.0)!=1.0 or saved.blink!=(fposmod(game.animation_time+id*1.73,4.6)<.13):return false
+	var record:Dictionary=game.service_guests.get(id,{})
+	if saved.action!=CheckoutArt.guest_action(guest,record) or _drink_in_hand(guest,record):return false
+	var node=residents.get(key)
+	if not _ready_diner(node,saved):return false
+	var facing:Dictionary=character_facings.get(row.motion_key,{})
+	if facing.is_empty() or facing.mirror!=saved.pose.mirror or facing.back!=saved.pose.view_back:return false
+	var table:Dictionary=_presentation_item(int(guest.table_id))
+	if table.is_empty() or table.kind!="table":return false
+	var target:=Vector2(table.x+.5,table.z+.5)
+	if target-Vector2(guest.x,guest.z)!=saved.look:return false
+	var scale_factor:float=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
+	var face:=float(facing.mirror)
+	var ground:Vector2=(iso(target.x,target.y)-row.anchor)/scale_factor
+	var contact:Vector2=ground+_table_surface_point(int(table.id))
+	var reach:=Vector2(contact.x*face,contact.y)-Vector2(4,-2)
+	var progress:=clampf(float(guest.get("elapsed",0.0))/maxf(.01,float(guest.get("duration",1.0))),0.0,1.0)
+	art_transform(row.anchor,0,Vector2(face,1)*scale_factor)
+	_submit_diner(key,node,reach,progress)
+	_guest_symbol(row,false,saved.pose,saved)
+	art_transform(Vector2.ZERO)
+	return true
+
+func _ready_diner(node,saved:Dictionary)->bool:
+	return (node!=null and node.generation!=canvas_stream.frame_id
+		and node.paint_revision==saved.revision and node.painted_revision==saved.revision
+		and node.contacts.size()==1 and node.has_meta(&"rest_contacts")
+		and node.appearance.size()==2 and node.appearance[1]==frame_library)
+
+func _submit_diner(key:Vector3i,node,reach:Vector2,progress:float):
+	_assign_resident(key,node,canvas_stream.cursor)
+	node.configure(self,node.paint,node.appearance,_art_transform)
+	var anchors: Transform2D = node.get_meta(&"rest_contacts")
+	node.contacts[0].target_error = anchors.x.distance_to(reach)
+	node.contacts[0].prop_target_error = anchors.y.distance_to(reach)
+	node.contacts[0].progress = progress
+	node.contact_progress = progress
+	node.generation = canvas_stream.frame_id
+	_next_objects.append(node)
+	canvas_stream.cursor += 1
+
 func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
 	var start := Time.get_ticks_usec() if frame_library != null else 0
 	# Only the fully seated compatibility pose is independent of reach.
@@ -2073,24 +2129,16 @@ func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="id
 		var saved = waiting_poses.get(key)
 		var node = residents.get(key)
 		var blink := fposmod(game.animation_time+id*1.73,4.6)<.13
-		if saved != null and node != null and node.generation != canvas_stream.frame_id and node.paint_revision==saved.revision and node.painted_revision==saved.revision and node.contacts.size()==1 and node.has_meta(&"rest_contacts") and saved.action==action and saved.blink==blink and saved.pose==pose and saved.point==p and saved.look==look:
-			_assign_resident(key,node,canvas_stream.cursor)
-			node.configure(self,node.paint,node.appearance,_art_transform)
-			var anchors: Transform2D = node.get_meta(&"rest_contacts")
-			node.contacts[0].target_error = anchors.x.distance_to(reach)
-			node.contacts[0].prop_target_error = anchors.y.distance_to(reach)
-			node.contacts[0].progress = progress
-			node.contact_progress = progress
-			node.generation = canvas_stream.frame_id
-			_next_objects.append(node)
-			canvas_stream.cursor += 1
+		if saved != null and _ready_diner(node,saved) and saved.action==action and saved.blink==blink and saved.pose==pose and saved.point==p and saved.look==look:
+			saved.rest=motion.rest_snapshot("guest_%s"%id)
+			_submit_diner(key,node,reach,progress)
 			frame_actor_us += Time.get_ticks_usec()-start
 			return
 	super.character(p,id,staff,moving,seated,action,progress,reach,look,payload,tool,pose,role)
 	if quiet:
 		var owner = residents.get(key)
 		if owner != null and owner.generation==canvas_stream.frame_id and owner.appearance.size()==2 and owner.appearance[1]==frame_library:
-			waiting_poses[key] = {"revision":owner.paint_revision,"action":action,"point":p,"look":look,"pose":pose.duplicate(true),"blink":owner.appearance[0][12].blink}
+			waiting_poses[key] = {"rest":motion.rest_snapshot("guest_%s"%id),"revision":owner.paint_revision,"action":action,"point":p,"look":look,"pose":pose.duplicate(true),"blink":owner.appearance[0][12].blink}
 	if frame_library != null:frame_actor_us += Time.get_ticks_usec()-start
 
 

@@ -117,6 +117,12 @@ func limit_travel(key:Variant,target:Vector2,max_distance:float)->Vector2:
 	if previous.distance_squared_to(target)>TELEPORT_DISTANCE*TELEPORT_DISTANCE:return target
 	return previous.move_toward(target,max_distance)
 
+# Identity only. A move, reset or removal invalidates this snapshot.
+# Painters that need writable fields must continue to use sample().
+func rest_snapshot(key:Variant)->Variant:
+	var actor=_actors.get(key)
+	return actor.get("rest_pose") if actor!=null else null
+
 func sample(key: Variant) -> Dictionary:
 	var actor:Dictionary=_actors[key] if _actors.has(key) else _new_actor(Vector2.ZERO)
 	# The painter adds contact and appearance fields to its copy.
