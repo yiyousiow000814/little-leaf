@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "944dfb4f62eea7723be324e29cc467873436d80a7c62432fa951851b78969900"
+CURRENT_ATLAS_MANIFEST_SHA = "83a3bc3a4ed01a4e76c7ca985c695d1346aa2d457218d805d365da340af8677a"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,16 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Seated body reuse qualification ",
+        "b22c0fbdb7d4324b1e10edf96240ae79261c3f6b / tree 8730acd0fc1ed6362d6cf1dbf5d0242b6c604b09. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 f3ad50d352e7b123a6d0b96a52dcdef60487ca8454f2d477f2c08778f1dcbb33.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "ebc40cbef757b81c5f15254888de4a48933df8a62d97294ffbe33e53b5f95792", "fbba4ae8982c743601170141a8fc5626b1419f47d2fa9601408331f1ff2cf0be"),
+            ("scripts/rendering/illustrated_motion.gd", "22a86b4f6efc8f69e15452dd204226c00fb6d3783ea9ca1026bbf2513c899dd6", "6b2cc73f2a45bd1dc2ef400d3c6762f862d7b041ec9b8fe3211bcfd2a9ec514a"),
+        ),
+        "944dfb4f62eea7723be324e29cc467873436d80a7c62432fa951851b78969900",
+        source_count=93,
+    ),
     AtlasRollback(
         "; Grounded stride qualification ",
         "e9e056c2f7c95e1a7e03f3d7b5651854a4455ce1 / tree ed84672cf87568680c8776604d97619c9dd5a26f. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 9f8334fd469ff20318b95642275e034364f808098ffa08203879e9da92f86114.",

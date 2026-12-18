@@ -210,6 +210,18 @@
 # Locally combined engine summary SHA256
 # efbd05acfba24222ea011d0cd0dd2de243878398f93090e6905d413d07697a1c.
 # Engine evidence only. Preflight on this run rejected the previous Main pin.
-CURRENT_MAIN_SHA256 = "e769696f1b981892e0293ce87d7ab35ceb58877accc1c170be7f2afa099ee3f6"
-ENGINE_TESTED_COMMIT = "092e2a9cbc096cbd5d8d73732f8c63583677cf1f"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50181070990"
+# CURRENT_MAIN_SHA256 = "e769696f1b981892e0293ce87d7ab35ceb58877accc1c170be7f2afa099ee3f6"
+# ENGINE_TESTED_COMMIT = "092e2a9cbc096cbd5d8d73732f8c63583677cf1f"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50181070990"
+
+# #673 retained work plans and waiting diners. Reviewed all nine native
+# archive digests and Main bytes on attempt 1. The synthetic merge matches
+# baf9a38 (tree 5b301c60f3de5065917b78b8ee1117e2a91756b5).
+# 164 processes, 50,092,680 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1078/1642, fresh service 223, single guest patience 222.
+# Locally merged summary SHA256
+# 367f29ed0be0cdd78f9a7c6b128d5a5bdfa1c55caff6750f805f86897255f4a4.
+# Engine evidence only. This run rejected the superseded Main receipt.
+CURRENT_MAIN_SHA256 = "474b32a59ead59401222982fcf97caf4e690fc1ab8272d2f34b552e53159ca9b"
+ENGINE_TESTED_COMMIT = "c355180ff28379d77345e681bb9e6636a7a325de"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50222747614"

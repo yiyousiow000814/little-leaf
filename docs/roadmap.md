@@ -12,6 +12,8 @@
 
 **0.1.11 人物步态与绘制**　[#671](https://github.com/yiyousiow000814/little-leaf/pull/671) 复用双脚支撑计算与空手行走图层。Windows UHD 770、1360×880 不限帧，关闭营业模拟的 52 人移动回放从 70.3 提至 80.2 FPS。营业回放从 65.4 到 65.8 FPS，尚未证实稳定提升。
 
+**0.1.11 员工工位与等餐绘制**　[#673](https://github.com/yiyousiow000814/little-leaf/pull/673) 复用已验证的员工工位和坐稳顾客的身体绘制数据。Windows UHD 770、1360×880 不限帧，30 位顾客集中入座、22 名员工，165 秒营业均值 70.60 → 75.45 FPS，最慢 15 秒 47.66 → 53.84 FPS。纯移动复测方向不一致，尚未达到稳定 60 FPS。
+
 ## Read this first
 
 - **[站前街概念图](#street-study)** · [伏笔跟着每份存档走](#story-progress)

@@ -1553,6 +1553,28 @@ func _append_people(entities:Array,show_service:bool):
 				if plain_water == null or not plain_water.owns(self,int(target.rot),int(target.id)) or plain_water.defer_face(int(target.id)):
 					entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
 
+# The renderer owns the retained node. The base painter remains valid when
+# thumbnails, capture modes or a different renderer don't have a resident.
+func _reuse_diner(_row:Dictionary)->bool:
+	return false
+
+func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionary={}):
+	var guest:Dictionary=row.entry
+	var symbol="…" if str(guest.phase)=="ordering" else ""
+	if game.has_method("_guest_bubble_symbol"):
+		symbol=game._guest_bubble_symbol(guest,_drawing_guests("table",int(guest.table_id)))
+	var end_order:int=canvas_stream.cursor+GUEST_SYMBOL_ORDERS
+	if not row.get("reach_overlay",false) and symbol!="":
+		var anchor:Vector2
+		if saved.has("bubble_anchor"):anchor=saved.bubble_anchor
+		else:
+			anchor=_character_bubble_anchor(int(guest.id),false,moving,pose)
+			if not saved.is_empty():saved.bubble_anchor=anchor
+		art_transform(row.anchor,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
+		_draw_world_bubble(anchor,symbol)
+	if ground_occlusion_start>=0:canvas_stream.cursor=maxi(canvas_stream.cursor,end_order)
+
+
 func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=null):
 	var order=painter_order(entities) if slots==null else slots
 	for slot in order:
@@ -1593,6 +1615,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			opacity=1.0
 		else:
 			var d=e.entry
+			if frame_library!=null and e.type=="guest" and _reuse_diner(e):continue
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
 			var cached=_staff_samples.get(key) if frame_library!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
@@ -1718,19 +1741,11 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if e.type=="staff" and not bool(d.get("on_duty",true)):
 				ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
 				line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
-			var bubble_symbol="…" if e.type=="guest" and str(d.phase)=="ordering" else ("!" if e.type=="staff" and action=="blocked" else "")
-			# Archived service fixtures keep their original ordering-only display.
-			if e.type=="guest" and game.has_method("_guest_bubble_symbol"):bubble_symbol=game._guest_bubble_symbol(d,_drawing_guests("table",int(d.table_id)))
-			var symbol_end: int = canvas_stream.cursor + GUEST_SYMBOL_ORDERS
-			if not bool(e.get("reach_overlay",false)) and bubble_symbol!="":
-				var bubble_id=int(e.get("index",d.get("id",1)))
-				var anchor=_character_bubble_anchor(bubble_id,e.type=="staff",moving,pose,str(d.get("art_role",d.get("role","chef"))))
-				# Text stays upright when the actor faces left. Position and gap use
-				# the same local scale as the animal, including zoom/detail mode.
+			if e.type=="guest":_guest_symbol(e,moving,pose)
+			elif not e.get("reach_overlay",false) and action=="blocked":
+				var anchor=_character_bubble_anchor(int(e.index),true,moving,pose,str(d.get("art_role",d.get("role","chef"))))
 				art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-				_draw_world_bubble(anchor,bubble_symbol)
-			if e.type=="guest" and ground_occlusion_start>=0:
-				canvas_stream.cursor = maxi(canvas_stream.cursor, symbol_end)
+				_draw_world_bubble(anchor,"!")
 			art_transform(Vector2.ZERO)
 
 func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
