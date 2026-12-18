@@ -29,11 +29,15 @@ func bubble(p: Vector2, words: String) -> void:
 		super.bubble(p, words)
 		return
 	# The base painter owns the native cream body and tail; the SVG is ink only.
-	super.bubble(p, "")
+	_draw_cue_background(p)
 	var source_size := cue.get_size()
 	cue = _sampled_cue(words, cue)
 	art_draw_texture_rect_region(cue, Rect2(p - Vector2(16, 16), Vector2(32, 32)),
 		Rect2(Vector2.ZERO, source_size), col(Color.WHITE))
+
+
+func _draw_cue_background(p: Vector2) -> void:
+	super.bubble(p, "")
 
 
 func _draw_street_people(show_service: bool, scenery_trees: Array = []):

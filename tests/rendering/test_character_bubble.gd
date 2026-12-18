@@ -6,7 +6,98 @@ var failures=[]
 func check(ok:bool,label:String):
  checks+=1
  if not ok:failures.append(label);push_error(label)
+class Clock extends Node:
+ var animation_time=1.0
+ var editing=false
+ var wall_detail=false
+ var service_guests={}
+
+class LiveProbe extends "res://scripts/rendering/asset_cafe.gd":
+ var packets=[]
+ var tails=0
+ var direction=Vector2.DOWN
+ var surfaces=0
+ func art_transform(_offset:Vector2,_rotation:float=0.0,_scale:Vector2=Vector2.ONE):pass
+ func ellipse(_p:Vector2,_size:Vector2,_color):pass
+ func poly(_points:Array,_color):tails+=1
+ func art_draw_string(_font:Font,_pos:Vector2,_text:String,_alignment:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT,_width:float=-1,_size:int=16,_tint:Color=Color.WHITE,_flags:int=3,_direction:TextServer.Direction=TextServer.DIRECTION_AUTO,_orientation:TextServer.Orientation=TextServer.ORIENTATION_HORIZONTAL,_oversampling:float=0.0):pass
+ func draw_ordered_triangles(packet):packets.append(packet)
+ func _table_guest_direction(_id:int)->Vector2:return direction
+ func _table_surface_point(_id:int,_drink=false)->Vector2:
+  surfaces+=1
+  return direction*10.0
+
+func check_retention():
+ var art=LiveProbe.new()
+ art.game=Clock.new()
+ art.frame_library=RefCounted.new()
+ art.canvas_stream.active=true
+ art._draw_cue_background(Vector2(3,4))
+ art._draw_cue_background(Vector2(3,4))
+ check(art.packets.size()==2 and art.packets[0]==art.packets[1],"Stable cue shares a tail packet")
+ art._stroke_raster_scale=1.3
+ art._draw_cue_background(Vector2(3,4))
+ check(art.tails==1 and art.packets.size()==2,"Magnified cue uses the original raster outline")
+ art._stroke_raster_scale=1.0
+ for i in 50:art._draw_cue_background(Vector2(i,5))
+ check(art._cue_tails.size()<=32,"Cue tail cache stays bounded")
+
+ var node=Art.NativeDrawNode.new()
+ var key=Vector3i(0,1,0)
+ node.appearance=[[],art.frame_library]
+ node.contacts=[{"progress":0.0}]
+ node.artist=art
+ art.residents[key]=node
+ art.native_object_nodes[0]=node
+ var state=LiveProbe.RestingStaff.new()
+ state.revision=node.paint_revision
+ state.action="standby"
+ state.role="chef"
+ state.pose={"view_back":false}
+ art.resting_staff[key]=state
+ check(not art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.42),"A never-painted node must not be reused")
+ node.painted_revision=node.paint_revision
+ check(art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.42),"Stationary actor retains paint")
+ check(node.contact_progress==.42 and node.contacts[0].progress==.42,"Retained contact clock remains live")
+ check(not art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.43),"No second submission for the same generation")
+ art.canvas_stream.frame_id+=1
+ check(not art._reuse_staff(key,"standby","chef",{"view_back":true},Vector2.ZERO,.45),"Turn invalidates pose")
+ check(not art._reuse_staff(key,"standby","chef",state.pose,Vector2.ONE,.45),"Changed reach invalidates pose")
+ art.game.animation_time=0.0
+ check(not art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.45),"Blink invalidates pose")
+ art.game.animation_time=1.0
+ node.paint_revision+=1
+ check(not art._reuse_staff(key,"standby","chef",state.pose,Vector2.ZERO,.45),"Unpainted revision cannot be reused")
+ node.free()
+
+ var diner=Art.NativeDrawNode.new()
+ var seat=Vector3i(1,0,0)
+ var row={"entry":{"id":1,"table_id":4,"phase":"cooking","seated":true,"x":0.5,"z":1.5},"motion_key":"guest_1","anchor":Vector2(40,20)}
+ art._presentation_item_rows={4:{"kind":"table","id":4,"x":0,"z":0}}
+ art.motion.update(row.motion_key,Vector2.ZERO,.016)
+ art.motion.update(row.motion_key,Vector2.ZERO,.016)
+ art.character_facings[row.motion_key]={"mirror":1.0,"back":false}
+ art.waiting_poses[seat]={"revision":0,"rest":art.motion.rest_snapshot(row.motion_key),"action":"waiting_meal","blink":false,"look":Vector2.UP,"pose":{"mirror":1.0,"view_back":false}}
+ art.residents[seat]=diner
+ art.native_object_nodes[0]=diner
+ diner.artist=art
+ diner.painted_revision=diner.paint_revision
+ diner.set_meta(&"rest_contacts",Transform2D.IDENTITY)
+ diner.contacts=[{}]
+ diner.appearance=[[],art.frame_library]
+ for i in 4:
+  art.canvas_stream.frame_id+=1
+  art.canvas_stream.cursor=0
+  if i==2:art.direction=Vector2.RIGHT
+  if i==3:art.zoom=1.3
+  check(art._reuse_diner(row),"Seated guest remains eligible across projection changes")
+  check(art.surfaces==[1,1,2,3][i],"Contact invalidates on table direction and zoom")
+ diner.free()
+ art.game.free()
+ art.free()
+
 func _initialize():
+ check_retention()
  var art=Art.new()
  for species in range(3):
   for role in ["customer","chef","waiter","cleaner","cashier"]:
