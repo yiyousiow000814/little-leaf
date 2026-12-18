@@ -590,11 +590,56 @@ func unified_guest_cue_frame():
   check(art.rendered_dots==0 and art.text_labels.size()<=1 and (art.text_labels.is_empty() or art.text_labels[0]==""),"no duplicate glyph, text or overlaid frame for "+cue)
  art.free()
 
+func verify_real_cleanup_release():
+ var path="user://outside-dirty-order-good.json"
+ for variant in ["dirty","cleaning","legacy_spill"]:
+  var model=Model.new()
+  if not model.load_save(path):
+   check(false,"live cleanup reloads cold dirty-seat fixture: "+model.last_error);return
+  var debt:Dictionary={};var next:Dictionary={}
+  for row in model.customers:
+   if row.phase=="cleaning":debt=row
+   elif row.has("dirty_table_wait_elapsed"):next=row
+  if debt.is_empty() or next.is_empty():
+   check(false,"live cleanup preserves old debt and waiting successor identities");return
+  var old_id=int(debt.id);var next_id=int(next.id)
+  var game=LoadedDirtyMain.new();game.model=model;game.save_writes_suppressed=true
+  game._restore_service_runtime()
+  var work:Dictionary=game.service_guests[old_id]
+  # Use the exact post-contact custody also allowed by the early checkout
+  # test, but put the departed diner at the start of the model's timer.
+  debt.phase="cleaning" if variant=="legacy_spill" else variant
+  debt.elapsed=0.0;debt.duration=float(Model.PHASE_SECONDS[debt.phase])
+  work.dishes_collected=true;work.plate_owner="clean";work.plate_target_id=-1
+  work.drink_owner="cleared";work.drink_target_id=-1;work.table_wiped=true
+  if variant=="legacy_spill":
+   work.floor_spill=true;work.spill_cleaned=false;work.spill_remaining=1.0
+  game._sync_cleanup_completion(work)
+  var count:int=model.total_cleaned
+  var finances=[model.coins,model.served,model.total_earned,model.next_checkout_ticket]
+  game._tick_live_service(0.0)
+  check(model.waiting_for_table_cleanup(next) and model.total_cleaned==count,"paused live cleanup cannot consume the old visit: "+variant)
+  game._tick_live_service(.05)
+  if variant=="legacy_spill":
+   check(model.waiting_for_table_cleanup(next) and model.dirty_table_cue(next)=="dirty_table_wait" and model.total_cleaned==count,"finish cannot discard the actual outstanding legacy mopping task")
+  else:
+   var cleared=not model.waiting_for_table_cleanup(next) and model.dirty_table_cue(next)=="" and not next.has("dirty_table_wait_elapsed") and not model.customers.has(debt)
+   check(cleared,"real finished wiping releases only the departed diner's pair on the next tick: "+variant)
+   if cleared:
+    for index in range(game.staff_states.size()):
+     if game.staff_states[index].role=="waiter":game._assign_service_job(game.staff_states[index],index)
+    check(game.staff_states.any(func(worker):return worker.job_kind=="order" and int(worker.job_guest_id)==next_id),"the newly released successor can be served: "+variant)
+    game._tick_live_service(.05)
+    check(model.total_cleaned==count+1,"the removed old visit counts only once: "+variant)
+  check(finances==[model.coins,model.served,model.total_earned,model.next_checkout_ticket],"wiping adds no meal, cash, or checkout ticket: "+variant)
+  game.people.free();game.ui.free();game.free()
+
 func run():
  passing_cause_and_renderer()
  unified_guest_cue_frame()
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
  dirty_seat_roundtrip()
+ verify_real_cleanup_release()
  for sidewalk in [false,true]:
   for blocked in [false,true]:clean_first_route(sidewalk,blocked)
  var model=full_sidewalk_run()
