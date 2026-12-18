@@ -1136,6 +1136,8 @@ class StaffSweep:
 	var standing_cursor={}
 	var offer_cursor={}
 	var demand={}
+	var stoves_checked:=false
+	var stove_available:=false
 	var payment_head=[]
 	var work_rows={}
 	var claimed:Array
@@ -1998,17 +2000,19 @@ func _occupied_service_station_ids(staff_index:int)->Dictionary:
 		if not target.is_empty() and int(target.id)==int(other.station_id):occupied[int(target.id)]=true
 	return occupied
 
+func _index_service_stations():
+	for item in model.items:
+		var category=model.service_kind(item.kind)
+		if not _sweep.stations.has(category):_sweep.stations[category]=[]
+		_sweep.stations[category].append(item)
+	for peer in staff_states.size():
+		_index_equipment(peer)
+
 func _service_station(kind: String, from: Vector2i, staff_index: int) -> Dictionary:
 	# Only assignment adds owners monotonically. Completion and cleanup
 	# outside that window still consult live targets.
 	if _offers!=null and _sweep!=null:
-		if _sweep.stations.is_empty():
-			for item in model.items:
-				var category=model.service_kind(item.kind)
-				if not _sweep.stations.has(category):_sweep.stations[category]=[]
-				_sweep.stations[category].append(item)
-			for peer in staff_states.size():
-				_index_equipment(peer)
+		if _sweep.stations.is_empty():_index_service_stations()
 		for item in _sweep.stations.get(kind,[]):
 			if not _sweep.busy(item.id,staff_index) and _service_cell(item,from)!=Vector2i(-1,-1):return item
 		return {}
@@ -2126,17 +2130,71 @@ func _service_offers()->Dictionary:
 			_queues[kind].resize(length)
 	return _queues
 
-# A queue transition wakes the relevant roles. Build demand once at the
-# start of the sweep, after stale jobs are dropped. Revalidate custody and
-# availability as each worker commits, never across a notification or load.
+# Resolve shared eligibility once per role. During this synchronous pass
+# only a new claim can consume an offer. Paths, holds and the final choice
+# still belong to the individual worker. Never persist a negative answer.
 func _collect_demand():
 	_sweep.payment_head=model.checkout_queue().slice(0,1)
-	_sweep.demand={
-		"cashier":not _sweep.payment_head.is_empty(),
-		"chef":not _offers.cook.is_empty(),
-		"cleaner":not (_offers.cleanup.is_empty() and floor_tasks.messes.is_empty() and dishwashing.dishes.is_empty()),
-		"waiter":not (_offers.order.is_empty() and _offers.brew.is_empty() and _offers.deliver_meal.is_empty() and _offers.deliver_drink.is_empty() and _offers.cleanup.is_empty())
-	}
+
+func _unclaimed_cleanup(role:String)->bool:
+	for guest in _offers.cleanup:
+		var record=service_guests[int(guest.id)]
+		if record.cleanup_done or not _cleanup_ready(guest,role=="waiter"):continue
+		var step=_cleanup_role_step(record,role)
+		if step>=SERVICE_STEPS.cleanup.size():continue
+		var domain="table" if step<3 else "floor"
+		if not _task_owned(["guest",int(guest.id),int(record.token),domain]):return true
+	return false
+
+func _role_has_work(role:String)->bool:
+	match role:
+		"cashier":
+			if _sweep.payment_head.is_empty():return false
+			var head=_sweep.payment_head[0]
+			return model.checkout_ready(head,int(head.get("checkout_register_id",-1))) and not _task_owned(["guest",int(head.id),0,"payment"])
+		"cleaner":
+			for dish in dishwashing.dishes.values():
+				if not _sweep.washers.has(int(dish.sink_id)) and not model.layout_held("dishes",int(dish.id)) and not _assignment_owners.has(["dish",int(dish.id)]):return true
+			for mess in floor_tasks.messes.values():
+				if not _assignment_owners.has(["mess",int(mess.id)]) and not model.layout_held("floor",int(mess.id)):return true
+			return _unclaimed_cleanup(role)
+		"waiter":
+			for kind in ["order","deliver_meal","brew","deliver_drink"]:
+				if _sweep.offer_cursor.get(kind,0)<_offers[kind].size():return true
+			return _unclaimed_cleanup(role)
+		"chef":return _sweep.offer_cursor.get("cook",0)<_offers.cook.size()
+	return true
+
+func _dispatch_needed(worker:Dictionary,index:int)->bool:
+	if _offers==null:return true
+	var role:String=worker.role
+	if not _sweep.demand.has(role):_sweep.demand[role]=_role_has_work(role)
+	if not _sweep.demand[role]:return false
+	if role!="chef":return true
+	# When every stove is occupied, all idle chefs share the same failure.
+	# Keep the original per-origin blocked hint (including the last diner).
+	if _sweep.stations.is_empty():_index_service_stations()
+	if not _sweep.stoves_checked:
+		_sweep.stoves_checked=true
+		_sweep.stove_available=false
+		for stove in _sweep.stations.get("stove",[]):
+			if not _sweep.busy(stove.id,index):
+				_sweep.stove_available=true
+				break
+	if _sweep.stove_available:return true
+	if _layout_staff_held(worker) or not worker.get("on_duty",true) or worker.get("duty_pending",false):return true
+	var plan:=_work_plans[index]
+	var origin:=Vector2i(worker.pos.floor())
+	var guest:Dictionary=_offers.cook.back()
+	if plan.block_origin!=origin or plan.block_hint.is_empty():
+		_mark_blocked_job(worker,guest,"cook")
+		plan.block_origin=origin
+		plan.block_hint=[worker.blocked_target_id,worker.blocked_reason]
+	else:
+		worker.blocked_guest_id=int(guest.id)
+		worker.blocked_target_id=plan.block_hint[0]
+		worker.blocked_reason=plan.block_hint[1]
+	return false
 
 func _assign_service_job(staff: Dictionary, index: int):
 	if _layout_staff_held(staff):return
@@ -2701,6 +2759,8 @@ class WorkPlan:
 	var contact: Dictionary = {}
 	var home_key: Array = []
 	var home_open := false
+	var block_origin:Vector2i
+	var block_hint:Array=[]
 
 var _work_plans: Array[WorkPlan] = []
 var _work_layout: Array = []
@@ -2785,14 +2845,17 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			_offers=_service_offers()
 			_collect_demand()
 		var worker=staff_states[index]
-		if _offers!=null and not _sweep.demand[worker.role]:
+		if not _dispatch_needed(worker,index):
+			if _sweep.demand[worker.role]:continue
 			if not model.layout_held("staff",index) and worker.get("on_duty",true) and not worker.get("duty_pending",false):
 				worker.blocked_reason=""
 				worker.blocked_target_id=-1
 				worker.blocked_guest_id=-1
 			continue
 		_assign_service_job(worker,index)
-		if _offers!=null:
+		if _offers!=null and worker.job_kind!="":
+			_sweep.demand.erase(worker.role)
+			if worker.role=="chef":_sweep.stoves_checked=false
 			_index_assignment(index)
 			_publish_assignment(index)
 			if not _sweep.stations.is_empty():_index_equipment(index)
