@@ -222,6 +222,16 @@
 # Locally merged summary SHA256
 # 367f29ed0be0cdd78f9a7c6b128d5a5bdfa1c55caff6750f805f86897255f4a4.
 # Engine evidence only. This run rejected the superseded Main receipt.
-CURRENT_MAIN_SHA256 = "474b32a59ead59401222982fcf97caf4e690fc1ab8272d2f34b552e53159ca9b"
-ENGINE_TESTED_COMMIT = "c355180ff28379d77345e681bb9e6636a7a325de"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50222747614"
+# CURRENT_MAIN_SHA256 = "474b32a59ead59401222982fcf97caf4e690fc1ab8272d2f34b552e53159ca9b"
+# ENGINE_TESTED_COMMIT = "c355180ff28379d77345e681bb9e6636a7a325de"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50222747614"
+
+# #675 service dispatch, workfaces and catch-up. Verified all nine engine
+# archives and Main bytes on attempt 1. Synthetic merge and 988df897
+# share tree 58c35f7779be500f9cb0cfc5258bc45a317a483f.
+# 164 processes, 50,092,735 checks. Locally merged summary SHA256
+# 04d6f506f7fdc465fc677bbd9f8432458b58c4276ef3d10cd72dda85002ad54c.
+# Engine evidence only. Preflight rejected the previous Main receipt.
+CURRENT_MAIN_SHA256 = "34f7ef3f899c086008b6bff1387e13413323734849ce60d46f964ad48dc07ae3"
+ENGINE_TESTED_COMMIT = "73b228949e7c99e8c22b42530394a41a2cde370c"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50232917431"
