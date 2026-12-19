@@ -1324,6 +1324,9 @@ func _draw_staff_ground_rings(show_service:bool):
 # The artist and Decorate resolve the same physical layers, even before the next draw.
 func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2):
 	var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
+	# The flush shelf overlaps the last rear wall slice and the adjacent
+	# panel's first slice (1/8 tile plus the .13 tile front face).
+	if entry.kind=="bookshelf":item_depth+=.26
 	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
 	if entry.kind in ["chair","bench"]:
 		var r=_chair_rotation(entry)

@@ -29,11 +29,15 @@ static func apply(data:Dictionary):
 				var refs=row[pair[1]]
 				for key in ["meal_pass_id","plate_target_id","station_id"]:
 					if is_number(refs.get(key)) and ids.has(int(refs[key])):refs.erase(key)
+	if not data.get("items") is Array:return
+	var held={}
 	var free=[]
 	for item in data.items:
 		if item is Dictionary and item.get("kind")=="stove" and is_number(item.get("id")):free.append(int(item.id))
 	for rec in service.records:
 		if not rec is Dictionary:return
+		if rec.get("plate_owner")=="staff" and is_number(rec.get("plate_staff_index")):
+			held[int(rec.plate_staff_index)]=true
 		if rec.get("plate_owner")=="station" and is_number(rec.get("plate_target_id")):free.erase(int(rec.plate_target_id))
 	for worker in service.staff:
 		if not worker is Dictionary:return
@@ -51,16 +55,20 @@ static func apply(data:Dictionary):
 		rec.meal_ready=stove>=0
 		rec.meal_station_id=stove
 		rec.plate_target_id=stove
-	for worker in service.staff:
+	for index in service.staff.size():
+		var worker=service.staff[index]
 		if not is_number(worker.get("station_id")) or not ids.has(int(worker.station_id)):continue
 		worker.station_id=-1
 		if worker.get("job_kind")=="deliver_meal" and worker.get("job_step")==0:
-			worker.job_guest_id=-1
-			worker.job_token=-1
-			worker.job_kind=""
 			worker.job_elapsed=0.0
 			worker.path=[]
 			worker.index=0
+			if held.has(index):
+				worker.job_step=1
+				continue
+			worker.job_guest_id=-1
+			worker.job_token=-1
+			worker.job_kind=""
 
 static func is_number(value)->bool:
 	return value is int or value is float
