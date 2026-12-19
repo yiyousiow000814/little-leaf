@@ -27,7 +27,6 @@ var held:Node3D
 var item := ""
 var pool_key:=""
 var uniform:MeshInstance3D
-var initial_pose:Array[Transform3D]=[]
 
 static func species(id:int,role:String)->int:
 	match role:
@@ -89,30 +88,8 @@ func setup(parent, id:int, role:String, models:Array[Model]=[]):
 	if actor==null:
 		view.free()
 		return false
-	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
-	if model!=null:
-		pool_key=role+":"+SPECIES[kind]
-		for bone in skeleton.get_bone_count():
-			initial_pose.append(skeleton.get_bone_pose(bone))
-	brush = skeleton.get_node_or_null("Brush")
-	for part in actor.find_children("*","MeshInstance3D",true,false):
-		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
-		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
-		var tinted=part.name=="Uniform" and (guest or role=="cashier")
-		var color_index=id%4 if guest else 4
-		if model!=null:
-			if tinted and not model.uniforms.is_empty():
-				uniform=part
-				uniform.material_override=model.uniforms[color_index]
-			continue
-		# Standalone staff portraits and fallback imports have private resources.
-		var material=part.mesh.surface_get_material(0)
-		if material is StandardMaterial3D:
-			if tinted:
-				material=material.duplicate()
-				part.material_override=material
-				material.albedo_color=Color(TINTS[color_index])
-			finish_material(material)
+	if model!=null:pool_key=role+":"+SPECIES[kind]
+	bind_actor(id,role,model)
 	view.size=Vector2i(BASE_SIZE,BASE_SIZE)
 	view.own_world_3d=true
 	view.transparent_bg=true
@@ -156,8 +133,31 @@ func setup(parent, id:int, role:String, models:Array[Model]=[]):
 	view.add_child(held)
 	return true
 
-# Called only for the same role and species. The next draw always applies
-# current yaw, all morph weights, tray visibility and the held prop.
+func bind_actor(id:int,role:String,model:Model):
+	var guest=role=="guest"
+	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
+	brush = skeleton.get_node_or_null("Brush")
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
+		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
+		var tinted=part.name=="Uniform" and (guest or role=="cashier")
+		var color_index=id%4 if guest else 4
+		if model!=null:
+			if tinted and not model.uniforms.is_empty():
+				uniform=part
+				uniform.material_override=model.uniforms[color_index]
+			continue
+		# Standalone staff portraits and fallback imports have private resources.
+		var material=part.mesh.surface_get_material(0)
+		if material is StandardMaterial3D:
+			if tinted:
+				material=material.duplicate()
+				part.material_override=material
+				material.albedo_color=Color(TINTS[color_index])
+			finish_material(material)
+
+# Reuse the viewport, lighting, camera and tools, but start with fresh skinned
+# nodes. Resetting the old skeleton alone left a different first rendered pose.
 func reuse(id:int,role:String,model:Model):
 	pose.clear()
 	previous.clear()
@@ -166,10 +166,11 @@ func reuse(id:int,role:String,model:Model):
 	switched=0.0
 	last_time=-1.0
 	angle=0.0
-	for bone in initial_pose.size():
-		skeleton.set_bone_pose(bone,initial_pose[bone])
-	if uniform:
-		uniform.material_override=model.uniforms[id%4 if role=="guest" else 4]
+	actor.free()
+	actor=model.scene.instantiate()
+	bind_actor(id,role,model)
+	view.add_child(actor)
+	actor.scale=Vector3.ONE*(.82 if role=="guest" else .91)
 	if props.has(item):props[item].hide()
 	item=""
 

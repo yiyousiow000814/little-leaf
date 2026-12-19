@@ -59,11 +59,14 @@ func check_reuse(cast,stage):
 		rig.apply("walk",joints,1.2,2,0,false,0,[])
 		rig.prop("plate",false,.5,1.0)
 		rig.foreground()
+		var old_skeleton=rig.skeleton
+		var original_view=rig.view
 		cast.pool_release(rig)
 		assert(rig.view.render_target_update_mode==SubViewport.UPDATE_DISABLED)
 		assert(rig.overlay.render_target_update_mode==SubViewport.UPDATE_DISABLED)
 		var next=cast.acquire(stage,id+3,"guest")
 		assert(next==rig and next.last_time<0 and next.pose.is_empty() and next.previous.is_empty())
+		assert(next.view==original_view and not is_instance_valid(old_skeleton))
 		assert(next.item=="" and not next.props.plate.visible)
 		assert(next.uniform.material_override!=tint and peer.uniform.material_override==tint)
 		next.apply("idle0",cast.clips.idle0[0][1],0,3,0,false,0,[])
