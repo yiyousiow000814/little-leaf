@@ -85,11 +85,12 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 	var shoes: ShaderMaterial
 
 	func command_hit(method:StringName,args:Array,point:Vector2,opacity:float,transform:Transform2D,material:Material,images:Dictionary)->int:
-		if method == &"ordered_triangles" and args.size() == 5:
-			# Match the original fill and stroke hit tests, including AA edges.
-			var fill := super.command_hit(&"draw_colored_polygon",[args[3],args[2][0],PackedVector2Array(),null],point,opacity,transform,material,images)
+		if method==&"draw_mesh" and args[0].has_meta(&"work_palm"):
+			# Keep the procedural hit regions, including the original AA edge.
+			var outline:Array=args[0].get_meta(&"work_palm")
+			var fill:=super.command_hit(&"draw_colored_polygon",[outline[0],args[3],PackedVector2Array(),null],point,opacity,transform,material,images)
 			if fill!=CLEAR:return fill
-			return super.command_hit(&"draw_polyline",[args[4],args[2][0],.7,true],point,opacity,transform,material,images)
+			return super.command_hit(&"draw_polyline",[outline[1],args[3],.7,true],point,opacity,transform,material,images)
 		if method == &"ordered_triangles" and args.size() == 6:
 			for center in args[3]:
 				if args[5].a * opacity > ALPHA and point.distance_to(center) <= args[4]:
@@ -2488,6 +2489,9 @@ func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2
 
 func painter_order(entities:Array)->Array[int]:
 	if frame_library == null:return super.painter_order(entities)
+	# The compatibility painter also uses these buffers. It invalidates any
+	# previously retained live ordering, even for an equal population.
+	_order_changed=true
 	# Start in the previous native order and walk only crossed neighbours,
 	# as in persistent_painter. Rebuild on membership or tie ambiguity.
 	var reset := _last_order.size() != entities.size()
@@ -2507,6 +2511,12 @@ func painter_order(entities:Array)->Array[int]:
 		if _last_depths[i] != e.depth:
 			moved = true
 			_last_depths[i] = e.depth
+	return _repair_order(entities.size(),moved,reset)
+
+var _slots_reordered:=false
+
+func _repair_order(count:int,moved:bool,reset:bool)->Array[int]:
+	_slots_reordered=reset
 	if moved and not reset:
 		var shifts := 0
 		for i in range(1,_last_order.size()):
@@ -2523,14 +2533,15 @@ func painter_order(entities:Array)->Array[int]:
 				_last_order[j] = prev
 				shifts += 1
 				j -= 1
-			if reset or shifts > entities.size():
+			if reset or shifts > count:
 				reset = true
 				break
 			_last_order[j] = slot
+		_slots_reordered=reset or shifts>0
 	if reset:
 		frame_sorts += 1
-		_last_order.resize(entities.size())
-		for i in entities.size():_last_order[i] = i
+		_last_order.resize(count)
+		for i in count:_last_order[i] = i
 		_last_order.sort_custom(_frame_before)
 	return _last_order
 
@@ -3217,12 +3228,22 @@ func _submit_work_palm(points:Array,r:float,tint:Color)->bool:
 	if args==null:
 		var vertices := PackedVector2Array(_work_contour(points,r))
 		var packet := TrianglePacket.new()
-		if not packet.append_contour(vertices,tint,.7):return false
+		if not packet.append_contour(vertices,Color.WHITE,.7):return false
 		var outline := vertices.duplicate()
 		outline.append(vertices[0])
-		args=[packet.indices,packet.vertices,packet.colors,vertices,outline]
+		# Keep the AA mask binary and pass the original float tint separately.
+		# A new painter slot can reuse the GPU allocation, not just its points.
+		var data:=[]
+		data.resize(Mesh.ARRAY_MAX)
+		data[Mesh.ARRAY_VERTEX]=packet.vertices
+		data[Mesh.ARRAY_COLOR]=packet.colors
+		data[Mesh.ARRAY_INDEX]=packet.indices
+		var mesh:=ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		mesh.set_meta(&"work_palm",[vertices,outline])
+		args=[mesh,null,Transform2D.IDENTITY,tint]
 		_work_palms[key]=args
-	native_draw_target.submit_shape(&"ordered_triangles",args,native_command_transform)
+	native_draw_target.submit_shape(&"draw_mesh",args,native_command_transform)
 	return true
 
 # Work grips and half-arms use the same local straight stroke and two
@@ -3353,6 +3374,8 @@ func _drop_world():
 	for node in fixed_nodes:node.hide()
 	fixed_nodes.clear()
 	actor_rows.clear()
+	live_rows_buffer.clear()
+	_order_changed=true
 	world_rows.clear()
 	station_rows.clear()
 	_table_commands.clear()
@@ -3646,17 +3669,46 @@ func _refresh_dining():
 
 func _present_people():
 	var people=live_rows_buffer
-	people.clear()
+	_people_count=0
+	_moved_slots.clear()
 	_people_pool=actor_rows
 	_append_people(people,true)
 	_people_pool=null
 	if live_ticks%60==0:
 		for key in actor_rows.keys():
 			if actor_rows[key].seen<canvas_stream.frame_id-60:actor_rows.erase(key)
-	var slots=painter_order(people)
-	var band=-1
-	var order=0
-	for index in slots:
+	if _people_count!=people.size():
+		people.resize(_people_count)
+		_order_changed=true
+	if _order_changed or _people_revision!=dirty_updates:
+		_update_people_order(people)
+	elif not _moved_slots.is_empty():
+		_move_people(people)
+	_paint_rows(people,true,world_queries,_last_order)
+
+var _people_revision:=-1
+
+# With identical membership, only changed depths can cross another
+# resident or the static world. Reuse the same tie and ambiguity rules.
+func _move_people(people:Array):
+	_depth_changed.fill(0)
+	var reband:=false
+	for slot in _moved_slots:
+		var row:Dictionary=people[slot]
+		_depth_changed[slot]=1
+		_last_depths[slot]=row.depth
+		var at:int=row.position
+		row.position=world_rows.bsearch_custom(row,_before_world)
+		if at!=row.position:reband=true
+		row.sorted_depth=row.depth
+	_repair_order(people.size(),true,false)
+	if reband or _slots_reordered:_assign_people_orders(people)
+
+func _update_people_order(people:Array):
+	painter_order(people)
+	_people_revision=dirty_updates
+	_order_changed=false
+	for index in _last_order:
 		var row:Dictionary=people[index]
 		row.sort_key=_last_keys[index]
 		if row.get("sorted_depth")!=row.depth or row.get("sorted_revision")!=dirty_updates or row.get("sorted_key")!=row.sort_key:
@@ -3664,13 +3716,19 @@ func _present_people():
 			row.sorted_depth=row.depth
 			row.sorted_revision=dirty_updates
 			row.sorted_key=row.sort_key
+	_assign_people_orders(people)
+
+func _assign_people_orders(people:Array):
+	var band=-1
+	var order=0
+	for index in _last_order:
+		var row:Dictionary=people[index]
 		var position:int=row.position
 		if position!=band:
 			band=position
 			order=(world_rows[position-1].order if position else WORLD_BASE)+4096
 		row.order=order
 		order+=256
-	_paint_rows(people,true,world_queries,slots)
 
 # The HUD can settle after resize. Sample its actual geometry rather than
 # assuming that viewport size alone determines a camera change. Explicit

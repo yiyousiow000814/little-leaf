@@ -208,7 +208,55 @@ func check_cast_samples():
  check(art.get_child(0)==c and art._painter_orders==[1,2],"Removal invalidates the sibling index")
  art.free()
 
+class RosterProbe extends LiveProbe:
+ var rows=[]
+ var painted=[]
+ func _append_people(entities:Array,_show_service:bool):
+  for entry in rows:
+   _add_person(entities,"guest_%s"%entry.id,entry,entry.depth,entry.anchor,-1,false,false)
+ func _paint_rows(entities:Array,_show_service:bool,_walls,slots:Variant=null):
+  painted.clear()
+  for i in slots:
+   var row=entities[i]
+   painted.append([row.entry.id,row.position,row.order,row.anchor])
+
+func check_live_roster():
+ var art=RosterProbe.new()
+ art.frame_library=RefCounted.new()
+ art.world_rows=[{"depth":4.0,"sort_key":"item4","order":art.WORLD_BASE+65536}]
+ var a={"id":1,"depth":2.0,"anchor":Vector2.ZERO}
+ var b={"id":2,"depth":3.0,"anchor":Vector2.ONE}
+ art.rows=[a,b]
+ art._present_people()
+ var original=art.live_rows_buffer[0]
+ var start=art.WORLD_BASE+4096
+ check(art.painted==[[1,0,start,Vector2.ZERO],[2,0,start+256,Vector2.ONE]],"Initial depth band")
+ a.anchor=Vector2(22,4)
+ art._present_people()
+ check(is_same(original,art.live_rows_buffer[0]) and art.painted[0][3]==a.anchor,"An unchanged depth keeps its row while the anchor moves")
+ a.depth=3.5
+ art._present_people()
+ check(art.painted==[[2,0,start,Vector2.ONE],[1,0,start+256,a.anchor]],"Crossing two residents inside one band")
+ a.depth=5.0
+ art._present_people()
+ check(art.painted[1].slice(0,3)==[1,1,start+65536],"Crossing furniture without changing resident order")
+ b.depth=5.0
+ art._present_people()
+ check(art.painted[0][0]==1 and art.painted[1][2]==start+65536+256,"Exact depth tie uses the painter key")
+ art.rows=[b.duplicate(),{"id":3,"depth":1.0,"anchor":Vector2.ZERO}]
+ art._present_people()
+ check(art.painted[0][0]==3 and is_same(art.live_rows_buffer[0].entry,art.rows[0]),"Same-size membership change and replacement dictionary")
+ art.world_rows.clear()
+ art.dirty_updates+=1
+ art._present_people()
+ check(art.painted[1][1]==0,"Removing furniture invalidates unchanged depths")
+ art.rows.clear()
+ art._present_people()
+ check(art.live_rows_buffer.is_empty() and art.painted.is_empty(),"Departure retires visible slots")
+ art.free()
+
 func _initialize():
+ check_live_roster()
  check_cast_samples()
  check_grounded_offsets()
  check_pose_ownership()
