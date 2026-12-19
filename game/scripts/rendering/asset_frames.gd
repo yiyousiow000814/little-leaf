@@ -52,6 +52,7 @@ class Cell:
 	const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 	var texture: Texture2D
 	var alpha: Image
+	var hd_mask: BitMap
 	var region: Rect2
 	var bounds: Rect2
 	var anchors: Dictionary
@@ -65,6 +66,7 @@ class Cell:
 	func sample_alpha(local: Vector2) -> float:
 		if not bounds.has_point(local):return 0.0
 		var point := region.position + (local - bounds.position) * region.size / bounds.size
+		if hd_mask!=null:return 1.0 if hd_mask.get_bitv(Vector2i(point)) else 0.0
 		# Match clipped bilinear sampling in the shared picking transform.
 		var uv := (point - Vector2(.5,.5)).clamp(region.position,region.end-Vector2.ONE)
 		var base := uv.floor()

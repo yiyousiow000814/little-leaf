@@ -139,7 +139,10 @@ var ground_art=GroundArt.new()
 # Test-only comparison switch; normal rendering always uses cached ground.
 var use_batched_ground=true
 var furniture_art=FurnitureArt.new()
+const BasicSink=preload("res://scripts/rendering/basic_sink.gd")
+var basic_sink
 var plain_water
+var blink_service
 var icon_rotation=0
 var game: Node
 var icon_kind = ""
@@ -321,7 +324,12 @@ func _ground_cell_visible(x: float,z: float,view: Rect2) -> bool:
 
 func _ready():
 	if icon_kind == "" and is_instance_valid(game):
+		basic_sink = BasicSink.create()
 		plain_water = preload("res://scripts/rendering/asset_plain_water.gd").install()
+		if plain_water != null and "--blink-live" in OS.get_cmdline_user_args() and OS.has_environment("LL_RIG_PATH"):
+			blink_service = preload("blink_live.gd").new()
+		elif plain_water != null and "--blink-service" in OS.get_cmdline_user_args():
+			blink_service = preload("blink_service.gd").new()
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
 	use_cached_moving_art=not "--legacy-moving-art" in OS.get_cmdline_user_args()
@@ -499,6 +507,7 @@ func _prune_departed_guest_motion():
 	for record in game.floor_tasks.messes.values():
 		var id=int(record.get("source_guest_id",-1))
 		if id>=0:retained[id]=true
+	if blink_service!=null and blink_service.has_method("retire_departed"):blink_service.retire_departed(retained)
 	for id in seat_blends.keys():
 		if retained.has(int(id)):continue
 		var key="guest_%s"%id
@@ -562,6 +571,10 @@ func update_motion(delta: float):
 		var docking:Vector2=shared.get(key,natural[key])
 		var offset:Vector2=stance_offsets.get(key,Vector2.ZERO)
 		var next_offset=offset.move_toward(docking,delta*(1.94 if _water_t3_dock(staff,key).is_finite() and not shared.has(key) else 1.5))
+		# Ease out of the offset press stance along the aisle. A fast lateral
+		# correction here would drag the support foot sideways on step one.
+		if blink_service!=null and staff.art_action=="carrying_drink" and not shared.has(key) and docking==Vector2.ZERO:
+			next_offset=offset.move_toward(docking,delta*.42)
 		var target:Vector2=staff.pos+next_offset
 		# Shared work has already solved this step for body and contact clearance.
 		if not shared.has(key) and not game.editing and (offset!=Vector2.ZERO or next_offset!=Vector2.ZERO):
@@ -572,6 +585,7 @@ func update_motion(delta: float):
 		motion.update(key,staff.pos+next_offset,delta)
 		var sample=motion.render_sample(key)
 		var direction=_staff_visual_heading(staff,sample)
+		if blink_service!=null:blink_service.update(key,staff,staff.pos+next_offset,direction,delta)
 		if frame_library!=null:_staff_samples[key]=[staff,sample,direction]
 		_update_character_facing(key,direction)
 		var facing=character_facings[key]
@@ -599,6 +613,11 @@ func _water_t3_dock(staff:Dictionary,key:String)->Vector2:
 	return Vector2(-.44,-.085)
 
 func _staff_docking(staff:Dictionary,key:String)->Vector2:
+	if blink_service!=null and staff.art_action in ["preparing_drink","collecting_drink"]:
+		var machine=_presentation_item(staff.art_target_id)
+		if machine.get("kind")=="beverage":
+			# Foot origin in the authored press pose, in game cells.
+			return Vector2(machine.x+.5,machine.z+.5)+Vector2(-11,44.5).rotated(machine.rot*PI/2)/55.154-staff.pos
 	var water_dock:=_water_t3_dock(staff,key)
 	if water_dock.is_finite():return water_dock
 	var docking=Vector2.ZERO
@@ -1336,7 +1355,8 @@ func _draw():
 		background_cache.hide()
 		ui_scale=1; tile=Vector2(39,19.5); origin=Vector2.ZERO
 		art_transform(Vector2(49,57),0,Vector2(.80,.80))
-		item(icon_kind,Vector2.ZERO,icon_rotation,0)
+		if not preload("kitchen_hd.gd").icon(self,icon_kind,icon_rotation):
+			item(icon_kind,Vector2.ZERO,icon_rotation,0)
 		art_transform(Vector2.ZERO)
 		return
 	if not is_instance_valid(game):
@@ -1523,6 +1543,7 @@ func _add_person(entities:Array,key:String,entry:Dictionary,depth:float,anchor:V
 	entities.append(row)
 
 func _append_people(entities:Array,show_service:bool):
+	if basic_sink!=null:basic_sink.after_hand.clear()
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
@@ -1565,6 +1586,9 @@ func _append_people(entities:Array,show_service:bool):
 				# espresso unit stays in front until the cup is withdrawn clear.
 				if plain_water == null or not plain_water.owns(self,int(target.rot),int(target.id)) or plain_water.defer_face(int(target.id)):
 					entities.append({"depth":target_depth+.04,"type":"beverage_foreground","entry":target})
+			if basic_sink!=null and visual_action=="dropping_dishes" and target.get("kind","")=="sink":
+				if basic_sink.defer_side_drop(target,staff.destination-game.model.workface_cell(target)):
+					entities.append({"depth":target_depth+.04,"type":"sink_foreground","entry":target})
 
 # The renderer owns the retained node. The base painter remains valid when
 # thumbnails, capture modes or a different renderer don't have a resident.
@@ -1573,7 +1597,7 @@ func _reuse_diner(_row:Dictionary)->bool:
 
 func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionary={}):
 	var guest:Dictionary=row.entry
-	var symbol="…" if str(guest.phase)=="ordering" else ""
+	var symbol="â€¦" if str(guest.phase)=="ordering" else ""
 	if game.has_method("_guest_bubble_symbol"):
 		# Only seated ordering guests can be waiting on a previous table.
 		var rows = _drawing_guests("table",int(guest.table_id)) if guest.phase=="ordering" and guest.get("seated",false) else null
@@ -1613,7 +1637,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if is_preview:
 				tint=Color("eeb9a1") if not game.build_tools.preview_valid else (Color("efd095") if game.build_tools.preview_warning!="" else Color("c6e1ae"))
 			_draw_wall_slice(e,.68 if is_preview else 1.0,tint,wall_queries);continue
-		if e.type in ["item","chair_back","beverage_foreground"]:
+		if e.type in ["item","chair_back","beverage_foreground","sink_foreground"]:
 			var d=e.entry
 			var meal_offset:Vector2=e.get("meal_offset",Vector2.ZERO)
 			var p=iso(d.x+.5+meal_offset.x,d.z+.5+meal_offset.y)
@@ -1630,13 +1654,15 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			else:
 				_paint_furniture_body(e.type,d,int(e.get("rot",0)),str(d.get("dining_variant","")),art_kind)
 			if d.kind=="table" and show_service: _meal(d.id)
-			if d.kind=="sink" and show_service: _sink_dishes(d.id)
+			if d.kind=="sink" and e.type=="item":
+				if show_service:_sink_dishes(d.id)
+				if basic_sink!=null and not basic_sink.after_hand.has(int(d.id)):basic_sink.draw(self,Vector2.ZERO,int(d.rot),1)
 			if d.kind=="counter" and show_service: _station_payloads(d.id,d.kind,int(d.rot))
 			art_transform(Vector2.ZERO)
 			opacity=1.0
 		else:
 			var d=e.entry
-			if frame_library!=null and e.type=="guest" and _reuse_diner(e):continue
+			if frame_library!=null and e.type=="guest" and blink_service==null and _reuse_diner(e):continue
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
 			if e.get("reach_overlay",false):
@@ -1714,12 +1740,12 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				elif kind=="sink" and action=="washing":
 					var wash=_sink_wash_state(int(target_item.id))
 					if not wash.is_empty():
-						var wash_geometry=SinkWashArt.geometry(int(target_item.rot),float(wash.seconds),int(wash.count))
+						var wash_geometry=SinkWashArt.geometry(int(target_item.rot),float(wash.seconds),int(wash.count),basic_sink!=null)
 						surface=wash_geometry.center
 						var axes:Transform2D=wash_geometry.basis
 						pose["washing_basis"]=Transform2D(Vector2(axes.x.x*face,axes.x.y),Vector2(axes.y.x*face,axes.y.y),Vector2.ZERO)
 						pose["washing_seconds"]=float(wash.seconds)
-						var ref=SinkWashArt.geometry(int(target_item.rot),1.0,int(wash.count));var ref_axes:Transform2D=ref.basis
+						var ref=SinkWashArt.geometry(int(target_item.rot),1.0,int(wash.count),basic_sink!=null);var ref_axes:Transform2D=ref.basis
 						pose["washing_grip_reference"]={"center":(ground+ref.center)*Vector2(face,1),"basis":Transform2D(ref_axes.x*Vector2(face,1),ref_axes.y*Vector2(face,1),Vector2.ZERO)}
 				elif kind=="sink" and action=="dropping_dishes":
 					var drop=_sink_drop_geometry(d,int(e.index))
@@ -1728,6 +1754,8 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				elif kind=="bin":surface=Vector2(0,-25)
 				elif kind=="beverage":
 					surface=_drink_surface_point(int(target_item.get("rot",0)),int(target_item.id))
+					if plain_water!=null and e.type=="staff" and int(target_item.rot) in [0,3] and plain_water.owns(self,int(target_item.rot),int(target_item.id)):
+						pose["water_tray"]=true
 					if action=="collecting_drink":
 						pose["drink_pickup"]=CafeModel.DRINK_PICKUP_PHASE
 						if plain_water!=null and e.type=="staff" and posmod(int(target_item.get("rot",-1)),4)==2:
@@ -1785,7 +1813,8 @@ func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:
 	var p:Vector2=e.anchor
 	_native_indoor_guest_call=e.type=="guest"
 	_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
-	if frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach):
+	var baked = blink_service!=null and blink_service.draw(self,e,action,progress,direction,seated)
+	if not baked and (frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach)):
 		# Hand off the private sample once. Only visible guest symbols
 		# need a second view without the walking lift accent.
 		if moving and ((e.type=="staff" and action!="blocked") or (e.type=="guest" and not seated and action=="walking" and payload=="none")):
@@ -2046,6 +2075,10 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 		if offset.y<0:item(seat_kind,seat_at,rot,0,variant)
 		item("table",table_at,rot,0,variant)
 		if offset.y>=0:item(seat_kind,seat_at,rot,0,variant)
+		return
+	if kind=="sink" and basic_sink!=null:
+		basic_sink.draw(self,p,rot,0)
+		basic_sink.draw(self,p,rot,1)
 		return
 	if kind == "beverage" and plain_water != null and plain_water.owns(self,rot,id):
 		plain_water.paint(self,p,id,posmod(rot,4))
@@ -2429,7 +2462,7 @@ func bubble(p: Vector2,words: String):
 	if raster:art_draw_set_transform_matrix(_art_transform)
 
 static func bubble_symbol_geometry(words:String)->Dictionary:
-	if words=="…":return {"dots":[Vector2(-3.5,0),Vector2(0,0),Vector2(3.5,0)],"radius":.85}
+	if words=="â€¦":return {"dots":[Vector2(-3.5,0),Vector2(0,0),Vector2(3.5,0)],"radius":.85}
 	if words=="!":return {"dots":[Vector2(0,4.0)],"radius":.8,"stem":[Vector2(0,-4.0),Vector2(0,1.5)],"width":1.5}
 	if words=="angry":return {"face_radius":7.0,"face_fill":"e6b079","color":"57674d",
 		"dots":[Vector2(-2.6,-.45),Vector2(2.6,-.45)],"radius":.8,"width":1.15,
@@ -2452,6 +2485,7 @@ func _meal(table_id: int):
 		if drink:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)
 			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)
+			if water and blink_service!=null:blink_service.landing(self,guest,record,layout.cup)
 
 func _table_item(_table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
 	match kind:
@@ -2670,6 +2704,8 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 		var final=FurnitureArt.KitchenGeometry.sink_plate_anchor(int(sink.rot))+Vector2(0,-slot*2.2)
 		result.center=(previous.from as Vector2).lerp(final,blend)
 		result.height=lerpf(float(previous.from_height),FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,blend)
+		if basic_sink!=null and front_drop:
+			BasicSink.settle(result,previous,final,FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,phase)
 	previous.center=result.center;previous.height=result.height;previous.phase=phase
 	sink_drop_lowering[index]=previous
 	return result
@@ -2692,7 +2728,7 @@ func _sink_dishes(sink_id: int):
 			if str(staff.get("art_action",""))=="dropping_dishes" and int(staff.get("art_target_id",-1))==sink_id:dropping.append({"staff":staff,"index":index})
 	if count<=0 and dropping.is_empty():return
 	var rotation=int(sink.get("rot",0));var geometry=FurnitureArt.KitchenGeometry
-	var aperture=geometry.sink_outline(geometry.SINK_BASIN_INNER,geometry.SINK_OPENING_HEIGHT,rotation)
+	var aperture=BasicSink.openings[posmod(rotation,4)] if basic_sink!=null else geometry.sink_outline(geometry.SINK_BASIN_INNER,geometry.SINK_OPENING_HEIGHT,rotation)
 	var at=geometry.sink_plate_anchor(rotation)
 	var wash=_sink_wash_state(sink_id)
 	var active_id=-1 if wash.is_empty() else int(wash.worker.job_dish_id)
@@ -2718,7 +2754,7 @@ func _sink_dishes(sink_id: int):
 			rounded_poly([hand+Vector2(0,-7),hand+Vector2(5*mirror,-7),hand+Vector2(4*mirror,-1),hand+Vector2(mirror,-1)],1,"eee2bf")
 		_plate_clip=PackedVector2Array()
 	if not wash.is_empty() and not in_flight.has(active_id):
-		var action_geometry=SinkWashArt.geometry(rotation,float(wash.seconds),count)
+		var action_geometry=SinkWashArt.geometry(rotation,float(wash.seconds),count,basic_sink!=null)
 		_plate_transform=action_geometry.transform
 		_plate_clip=aperture if float(action_geometry.height)<geometry.height(geometry.SINK_OPENING_HEIGHT) else PackedVector2Array()
 		_plate(Vector2.ZERO,-1.0,false)
@@ -2728,7 +2764,7 @@ func _sink_dishes(sink_id: int):
 		_plate_transform=Transform2D.IDENTITY;_plate_clip=PackedVector2Array()
 		SinkWashArt.draw_water(self,wash,action_geometry)
 		SinkWashArt.draw_foam(self,action_geometry)
-	_sink_front_tap(rotation)
+	if basic_sink==null:_sink_front_tap(rotation)
 
 func _sink_front_tap(rotation:int):
 	furniture_art.draw_sink_front_tap(self,Vector2.ZERO,rotation)
@@ -2775,6 +2811,8 @@ func _station_drink_fill(record:Dictionary,item_id:int)->float:
 	# when its own waiter has started the fill at that station.
 	for staff in game.staff_states:
 		if int(staff.get("art_target_id",-1))==item_id and str(staff.get("art_action",""))=="preparing_drink" and int(staff.get("art_guest_id",-1))==int(record.guest.id) and int(staff.job_token)==int(record.token):
+			if game.get("blink_review")==true and game._blink_order(staff):
+				return game.BlinkTiming.fill(staff.art_phase*game.BlinkTiming.PREP)
 			# Show the empty glass on placement and settle the liquid before
 			# pickup. Only the presentation changes, never the service clock.
 			return clampf((float(staff.art_phase)-.15)/.70,0.0,1.0)
@@ -3136,6 +3174,9 @@ func _present_static_furniture(part: String, d: Dictionary, rotation: int, art_k
 	if not retain_native_local_object(body, appearance, _art_transform):body.call()
 
 func _paint_furniture_body(part:String,d:Dictionary,rotation:int,variant:String,art_kind:String="")->void:
+	if basic_sink!=null and d.kind=="sink":
+		basic_sink.draw(self,Vector2.ZERO,int(d.rot),1 if part=="sink_foreground" else 0)
+		return
 	if part=="beverage_foreground":
 		if plain_water != null and plain_water.owns(self,int(d.rot),int(d.id)):plain_water.foreground(self,Vector2.ZERO,posmod(int(d.rot),4))
 		else:furniture_art.draw_beverage_foreground(self,Vector2.ZERO,int(d.rot))
