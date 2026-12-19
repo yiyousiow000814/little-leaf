@@ -1,4 +1,6 @@
 extends SceneTree
+# The fixed 10.5-unit 2D arm below is a reference rig, independent of the live GLB.
+const REFERENCE_PULL=.37
 const Pose=preload("res://scripts/rendering/dining_pose.gd")
 const Layout=preload("res://scripts/gameplay/dining_placement.gd")
 const Checkout=preload("res://scripts/rendering/cafe_checkout_art.gd")
@@ -28,7 +30,7 @@ func run():
    var far=Vector2(-6,-26.5) if back else Vector2(6,-26.5)
    var forward=(Vector2.UP if mirror>0 else Vector2.LEFT) if back else (Vector2.RIGHT if mirror>0 else Vector2.DOWN)
    var layout=Layout.layout(-forward)
-   var ground=Vector2((forward.x-forward.y)*39,(forward.x+forward.y)*19.5)*(1.0-.12-Layout.CHAIR_PULL)
+   var ground=Vector2((forward.x-forward.y)*39,(forward.x+forward.y)*19.5)*(1.0-.12-REFERENCE_PULL)
    var plate=(ground+layout.plate)*Vector2(mirror,1)-Vector2(2,-5.5)
    var idle=(near if back else far)+Vector2(1 if back else -1,10).normalized()*10.5
    check(Pose.pose(near,far,plate,0,back,Vector2.INF,mirror).hand.is_equal_approx(idle),"Meal starts away from renderer rest")

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Pure presentation coordinates. Model cells, routes and saved positions stay put.
-const CHAIR_PULL=.37
+const CHAIR_PULL=.08
 const DOCK_SPEED=1.4
 const TABLE_HEIGHT=27.0
 # Authored table geometry, shared by drawing and display-only contact checks.
@@ -18,7 +18,7 @@ const WIPE_AREA=Vector2(25,12)
 const PLATE_OFFSET=.14
 const CUP_SIDE=.24
 static func seat_support(progress:float)->float:
- return 1.0-smoothstep(0.0,.43,progress)
+ return 1.0-smoothstep(.14,.45,progress)
 static func plane(point:Vector2)->Vector2:
  return Vector2((point.x-point.y)*34,(point.x+point.y)*17-TABLE_HEIGHT)
 static func layout(toward_guest:Vector2)->Dictionary:

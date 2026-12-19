@@ -2259,7 +2259,19 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 		# Budget uses nominal route distance. After rising or turning mid-tick,
 		# only the unspent time gets the new pace; feet follow displacement.
 		var pace := _exit_pace(customer, position) if customer.get("meal_abandoned", false) else 1.0
-		var step := minf(distance, budget * pace)
+		# A side step onto or off the chair includes a weight transfer.
+		# Split at its boundary so a long tick spends only the time due here.
+		var segment_limit := distance
+		if customer.get("dismounting",false):
+			var remaining := .50 - float(customer.dismount_progress)
+			if remaining > .00001:
+				pace = .34
+				segment_limit = minf(distance,remaining)
+			else:pace=.64
+		elif customer.phase=="arriving" and customer.route_index==route.size()-1:
+			if distance>.45001:segment_limit=distance-.45
+			else:pace=.39
+		var step := minf(segment_limit, budget * pace)
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):
 			customer.waiting = true

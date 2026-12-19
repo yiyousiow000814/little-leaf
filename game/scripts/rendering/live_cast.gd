@@ -237,6 +237,10 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		var lean=sin(PI*weight)
 		joints.Body.basis=Basis(Vector3.RIGHT,.21*lean)*joints.Body.basis
 		joints.Head.basis=Basis(Vector3.RIGHT,-.10*lean)*joints.Head.basis
+	if guest and name in ["seat4","react"]:
+		# Keep the bottom of the coat on the 18px cushion as scale changes.
+		var lift=18.0/(sqrt(.75)*Rig.CHARACTER_SCALE)-19.73
+		sample[1].Root.origin.y+=lift*float(pose.get("seat_mix",1.0))
 	if name=="take0":
 		_pickup_turn(sample,t,shapes)
 		var facing=instance.next_angle(yaw+sample[0],a.game.animation_time)
@@ -272,6 +276,14 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		sample[1].Head=head
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
+	if guest:
+		var page:Texture2D
+		var delta=Vector2.ZERO
+		if e.has("cushion"):
+			var chair=e.cushion
+			page=preload("res://scripts/rendering/asset_frames.gd").oak("chair_seat",a._chair_rotation(chair)).texture.diffuse_texture
+			delta=Vector2(chair.x+.5,chair.z+.5)+a._meal_chair_offset(chair)-a._render_position(key,Vector2(actor.x,actor.z))
+		instance.seat_depth(page,delta)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
 	if checkout:book.align_prop(a,e,instance,guest)
 	if action=="dropping_dishes":prop={}

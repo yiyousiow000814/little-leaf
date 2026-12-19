@@ -74,7 +74,7 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		if action=="eating":
 			angle=.09*(1-bite)
 			nod=.10+.15*bite
-			arm(j,"R",Vector3(-6,12+10*bite,13.0-3.0*bite),.96)
+			arm(j,"R",Vector3(-6,16+6*bite,13.0-3.0*bite),.96)
 			prop={"kind":"spoon","tilt":lerpf(.32,-.45,bite)}
 		elif action=="drinking":
 			nod=.13*bite

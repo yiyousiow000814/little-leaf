@@ -541,7 +541,7 @@ func update_motion(delta: float):
 					and is_same(contact.rest,motion.rest_snapshot(key))):
 				continue
 			_seated_contacts.erase(key)
-		if bool(guest.get("seated",false)):
+		if bool(guest.get("seated",false)) or _seat_approach(guest)<.93:
 			docking=_guest_seated_offset(guest,position)
 		elif daybook!=null and guest.phase in ["checkout_walk","checkout_wait","paying"]:
 			var register=_presentation_item(int(guest.get("checkout_register_id",-1)))
@@ -818,20 +818,18 @@ func _update_character_facing(key:String,heading:Vector2):
 	if absf(d.x+d.y)<.30:next.back=previous.back
 	if absf(d.x-d.y)<.30:next.mirror=previous.mirror
 	character_facings[key]=next
+func _seat_approach(guest:Dictionary) -> float:
+	if guest.phase=="arriving":
+		var route:Array=guest.get("route",[])
+		if not route.is_empty() and int(guest.get("route_index",0))==route.size()-1:
+			return Vector2(guest.x,guest.z).distance_to(route[-1])
+	return INF
+
 func _seat_blend_target(guest:Dictionary) -> float:
-	if bool(guest.get("dismounting",false)):
-		# The short first segment lowers the feet over the chair edge. Keep
-		# chair-facing through the sidestep, then turn once clear and upright.
-		# Route, reservations, world speed and model clocks are unchanged.
-		return DiningPlacement.seat_support(float(guest.get("dismount_progress",0.0)))
-	if bool(guest.get("seated",false)):return 1.0
-	# Turn and lower into the chair during the final short side-entry segment,
-	# not after walking upright through the back rail at its exact center.
-	var route:Array=guest.get("route",[])
-	if str(guest.get("phase",""))=="arriving" and not route.is_empty() and int(guest.get("route_index",0))>=route.size()-1:
-		var remaining=Vector2(float(guest.x),float(guest.z)).distance_to(route[-1])
-		return clampf(1.0-remaining/.40,0,1)
-	return 0.0
+	if guest.get("dismounting",false):
+		return DiningPlacement.seat_support(guest.dismount_progress)
+	if guest.get("seated",false):return 1.0
+	return 1.0-smoothstep(.015,.32,_seat_approach(guest))
 
 func _update_meal_docking(delta:float):
 	var visual_delta=maxf(delta,0)
@@ -844,6 +842,12 @@ func _update_meal_docking(delta:float):
 		table_dining_directions[int(table.id)]=-toward
 		var eating=str(guest.phase)=="eating" and bool(guest.get("seated",false)) and not bool(guest.get("dismounting",false))
 		var target=DiningPlacement.target_dock(toward,eating)
+		# Clear the cushion before the side step. The chair stays inside its tile.
+		if guest.get("dismounting",false):
+			target=-toward*.24*(1.0-smoothstep(.58,.96,guest.dismount_progress))
+		elif guest.phase=="arriving":
+			var left=_seat_approach(guest)
+			target=-toward*.24*smoothstep(.0,.31,left)*(1.0-smoothstep(.63,.96,left))
 		meal_chair_offsets[id]=(meal_chair_offsets.get(id,target) as Vector2).move_toward(target,visual_delta*DiningPlacement.DOCK_SPEED)
 	for id in meal_chair_offsets.keys():
 		if active.has(id):continue
@@ -866,15 +870,27 @@ func _meal_chair_offset(entry:Dictionary)->Vector2:
 func _guest_seated_offset(guest:Dictionary,position:Vector2)->Vector2:
 	var table=_presentation_item(int(guest.table_id));var chair=_presentation_item(int(guest.chair_id))
 	if table.is_empty():return Vector2.ZERO
-	var anchor=position;var weight=1.0
-	if bool(guest.get("dismounting",false)):
-		if not chair.is_empty():anchor=Vector2(chair.x+.5,chair.z+.5)
-		var progress=float(guest.get("dismount_progress",0))
-		# Stay on the cushion until the feet swing down, then catch up
-		# along the existing exit segment. Never change the route or timer.
-		var support=1.0-smoothstep(.06,.65,progress)
-		return ((anchor-position)+(Vector2(table.x+.5,table.z+.5)-anchor).normalized()*.12+_meal_chair_offset(chair))*support
-	return (Vector2(table.x+.5,table.z+.5)-anchor).normalized()*.12*weight+_meal_chair_offset(chair)
+	if chair.is_empty():return Vector2.ZERO
+	var center=Vector2(chair.x+.5,chair.z+.5)
+	var forward=Vector2(table.x-chair.x,table.z-chair.z).normalized()
+	var retreat=guest.get("dismounting",false)
+	var progress=float(guest.dismount_progress) if retreat else _seat_approach(guest)
+	if not retreat and guest.get("seated",false):
+		return forward*.12+_meal_chair_offset(chair)
+	var seated=_seat_blend_target(guest)
+	var across=position-center
+	# Feet settle in front of the cushion before the hips slide back.
+	var step=lerpf(.07,.12,seated)
+	# Keep the swinging forearm outside the table corner on approach.
+	var clearance=smoothstep(.38,.90,progress) if retreat else smoothstep(.30,.68,progress)
+	var shift=forward*step*(1.0-clearance)
+	var hold=1.0-smoothstep(.08,.52,progress)
+	if retreat:
+		# Cover the sideways step continuously, with no sprint to catch up.
+		var stride=maxf(0.0,progress-.36)/.64
+		hold=1.0-stride/maxf(.001,progress)
+	var hip=forward*.12+_meal_chair_offset(chair)
+	return shift.lerp(hip,seated)-across*hold
 
 func _render_position(key:String,position:Vector2) -> Vector2:
 	if _people_pool!=null and game.service_blend>=1.0 and stance_offsets.has(key):
@@ -1605,12 +1621,17 @@ func _append_people(entities:Array,show_service:bool):
 		var body_depth=render_pos.x+render_pos.y+.15
 		# During loading/unloading the cushion, depth follows its moving
 		# support. The back rail stays on its own side of the sitter.
-		if float(seat_blends.get(int(guest.id),0.0))>.01:
+		var cushion=null
+		if guest.get("seated",false) or _seat_approach(guest)<.90:
 			var chair=_presentation_item(int(guest.chair_id))
 			if not chair.is_empty():
 				var offset=_meal_chair_offset(chair)
 				var base=float(chair.x+chair.z)+1.0+offset.x+offset.y
-				body_depth=clampf(body_depth,base+.03,base+.35)
+				if _drawing_furniture_variant(chair)=="oak_single" and chair.kind=="chair":
+					cushion=chair
+					body_depth=maxf(body_depth,base+.03)
+				if float(seat_blends.get(int(guest.id),0.0))>.01:
+					body_depth=clampf(body_depth,base+.03,base+.35)
 		# A visible body needs a surface only for a split reach. A guest
 		# outside the view can still reach in from a table or register.
 		var inside:bool=_warmup_view.has_point(anchor)
@@ -1624,7 +1645,10 @@ func _append_people(entities:Array,show_service:bool):
 				if not _render_anchor_visible(anchor,target):continue
 			surface_depth=float(surface.get("x",-100)+surface.get("z",-100))+1.0
 			split=(guest.phase=="paying" or dining) and not surface.is_empty() and body_depth<surface_depth
+		var slot=_people_count if _people_pool!=null else entities.size()
 		_add_person(entities,motion_key,guest,body_depth,anchor,-1,split,false)
+		if cushion!=null:entities[slot].cushion=cushion
+		else:entities[slot].erase("cushion")
 		if split:_add_person(entities,motion_key,guest,surface_depth+.02,anchor,-1,split,true)
 	for i in range(game.staff_states.size()):
 		if not show_service:break
@@ -1752,13 +1776,19 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 					table=_presentation_item(int(d.table_id))
 					if not chair.is_empty() and not table.is_empty():
 						var facing=Vector2(table.x-chair.x,table.z-chair.z)
-						var turn=smoothstep(.12,.49,d.dismount_progress)
+						var turn=smoothstep(.40,.64,d.dismount_progress)
 						direction=facing.rotated(facing.angle_to(direction)*turn)
 				elif seated:
 					table=_presentation_item(int(d.table_id))
-					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
+					var chair=_presentation_item(int(d.chair_id))
+					direction=Vector2(table.x-chair.x,table.z-chair.z)
 			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
+			if e.type=="guest" and not seated and _seat_approach(d)<.57:
+				var chair=_presentation_item(int(d.chair_id))
+				table=_presentation_item(int(d.table_id))
+				var facing=Vector2(table.x-chair.x,table.z-chair.z)
+				direction=facing.rotated(facing.angle_to(d.heading)*smoothstep(.32,.57,_seat_approach(d)))
 			_place_actor(d,pose,p,direction,character_facings.get(key))
 			if e.type=="staff":
 				pose.cooking_elapsed=float(d.get("job_elapsed",0.0))

@@ -1,6 +1,6 @@
 extends SceneTree
 const Layout=preload("res://scripts/gameplay/dining_placement.gd")
-const Pose=preload("res://scripts/rendering/dining_pose.gd")
+const Book=preload("res://scripts/rendering/daybook_layers.gd")
 class TestMain extends "res://scripts/main.gd":
  var save_calls=0
  func _load_startup():save_writes_suppressed=true;fresh_start=false;model.reset_new();paused=true
@@ -128,11 +128,13 @@ func run():
    check((actor-chair_logical-offset).is_equal_approx(forward*.12),"Chair/guest shared tuck separates")
    check(offset.distance_to(prior_chair)<=Layout.DOCK_SPEED/60.0+.00001,"Chair tuck jumps")
    check(snapshot()==before,"Docking changes model positions or runtime save snapshot")
-   var f=guest.elapsed/guest.duration;var back=forward.x+forward.y<0;var mirror=-1.0 if forward.x-forward.y<0 else 1.0
-   var d=Vector2(table.x+.5,table.z+.5)-actor
-   var plate=(Vector2((d.x-d.y)*39,(d.x+d.y)*19.5)+a._table_surface_point(int(table.id)))*Vector2(mirror,1)-Vector2(2,-5.5)
-   var p=Pose.pose(Vector2(7,-24) if back else Vector2(-7,-24),Vector2(-6,-26.5) if back else Vector2(6,-26.5),plate,f,back,Vector2.INF,mirror)
-   if p.phase>=.20 and p.phase<Pose.PICKUP:check(p.plate_reach_error<.001 and p.tip.distance_to(p.plate_contact)<.001,"Live tuck misses first pickup")
+   # Check the actual 3D docking envelope. The old 2D spoon solver
+   # assumes different shoulders and cannot measure the active cast.
+   var desk=Vector2(table.x+.5,table.z+.5)
+   var edge_distance=(desk-actor).dot(forward)-.5
+   check(edge_distance>=.29999,"Live sitter crosses the torso clearance limit")
+   if guest.elapsed>=.2:
+    check(absf(edge_distance-.30)<.0001,"Meal docking incomplete at pickup")
    prior_chair=offset
   check(a._meal_chair_offset(chair).is_equal_approx(forward*Layout.CHAIR_PULL),"Chair never reaches meal tuck")
   var anchors=[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))]
@@ -162,12 +164,12 @@ func run():
  for phase in ["checkout_walk","paying"]:
   guest.phase=phase
   var key="guest_%s"%guest.id;var docking=Vector2.ZERO
-  if phase=="paying":
+  if phase in ["checkout_walk","paying"]:
    for item in game.model.items:
     if item.kind=="register":
      guest.checkout_register_id=int(item.id)
      var toward=Vector2(item.x+.5,item.z+.5)-Vector2(guest.x,guest.z)
-     docking=toward.normalized()*preload("res://scripts/rendering/cafe_checkout_art.gd").payment_inset(toward,int(item.rot),false)
+     docking=Book.stance(item,Vector2(guest.x,guest.z),false) if a.daybook!=null else (toward.normalized()*preload("res://scripts/rendering/cafe_checkout_art.gd").payment_inset(toward,int(item.rot),false) if phase=="paying" else Vector2.ZERO)
      break
   var prior=Vector2(.6,.2);a.stance_offsets[key]=prior;var before=snapshot()
   a.update_motion(1.0/60.0)
