@@ -16,6 +16,20 @@ for ob in list(s.objects):
 kind=os.getenv('CAST_KIND','rabbit')
 src=(crew/(kind+'.glb.bin')).read_bytes()
 nodes=json.loads(src[20:20+int.from_bytes(src[12:16],'little')])['nodes']
+# Keep the pom above the cushion even with the spine upright.
+if kind=='rabbit':
+ import struct
+ size=int.from_bytes(src[12:16],'little')
+ doc=json.loads(src[20:20+size])
+ mesh=next(o for o in doc['meshes'] if o['name']=='Tail')
+ a=doc['accessors'][mesh['primitives'][0]['attributes']['POSITION']]
+ start=doc['bufferViews'][a['bufferView']]['byteOffset']
+ binary=bytearray(src[28+size:])
+ lift=19.55-a['min'][1]
+ for i in range(a['count']):
+  offset=start+i*12+4
+  struct.pack_into('<f',binary,offset,struct.unpack_from('<f',binary,offset)[0]+lift)
+ for edge in ('min','max'):a[edge][1]+=lift
 # Fold the brush to the side at the seat, preserving the walk targets.
 if kind=='fox':
  import struct
@@ -25,28 +39,45 @@ if kind=='fox':
  primitive=mesh['primitives'][0]
  names=mesh['extras']['targetNames']
  binary=bytearray(src[28+size:28+size+doc['buffers'][0]['byteLength']])
- if names[-1]=='Seated curl':
+ while names[-1] in ('Seated curl','Seated flick'):
   names.pop();primitive['targets'].pop();mesh['weights'].pop()
   for _ in range(2):
    doc['accessors'].pop()
    del binary[doc['bufferViews'].pop()['byteOffset']:]
- rotation=Q((0,1,0),m.radians(-91))@Q((1,0,0),m.radians(11))
  pivot=V((0,20,-8))
- target={}
- for attr in ['POSITION','NORMAL']:
-  a=doc['accessors'][primitive['attributes'][attr]]
-  start=doc['bufferViews'][a['bufferView']].get('byteOffset',0)+a.get('byteOffset',0)
-  delta=[]
-  for i in range(a['count']):
-   v=V(struct.unpack_from('<3f',binary,start+i*12))
-   w=rotation@(v-pivot)+pivot+V((0,3,0)) if attr=='POSITION' else rotation@v
-   delta.append(w-v)
-  target[attr]=len(doc['accessors'])
-  doc['accessors'].append(dict(bufferView=len(doc['bufferViews']),componentType=5126,count=len(delta),type='VEC3',min=list(map(min,zip(*delta))),max=list(map(max,zip(*delta)))))
-  doc['bufferViews'].append(dict(buffer=0,byteOffset=len(binary),byteLength=12*len(delta),target=34962))
-  for v in delta:binary+=struct.pack('<3f',*v)
- primitive['targets'].append(target);names.append('Seated curl');mesh['weights'].append(0.)
+ axis=V((0,.44,-.90)).normalized()
+ down=V((0,axis.z,-axis.y))
+ for label,curvature,yaw in [('Seated curl',.147,-104),('Seated flick',.124,-96)]:
+  rotations=[]
+  rotation=Q((0,1,0),m.radians(yaw))@Q((1,0,0),m.radians(12))
+  target={}
+  for attr in ['POSITION','NORMAL']:
+   a=doc['accessors'][primitive['attributes'][attr]]
+   start=doc['bufferViews'][a['bufferView']].get('byteOffset',0)+a.get('byteOffset',0)
+   delta=[]
+   for i in range(a['count']):
+    v=V(struct.unpack_from('<3f',binary,start+i*12))
+    if attr=='POSITION':
+     # Smooth bend around a diagonal axis along the brush, keeping the underside clear of the seat.
+     u=v-pivot
+     along=u.dot(axis)
+     length=max(0.,along-12)
+     angle=min(2.28,length*curvature)
+     arc=axis*(m.sin(angle)/curvature-length) + Q((1,0,0),-angle)@(axis*(length-angle/curvature))+down*((1-m.cos(angle))/curvature)
+     bend=Q((1,0,0),-angle)
+     rotations.append(rotation@bend)
+     w=pivot+V((0,4.5,0))+rotation@(axis*along+arc+bend@(u-axis*along))
+     hang=min(1.,length/16)
+     w+=V((2, -10 if label=='Seated curl' else -7, 0))*hang**2
+    else:w=rotations[i]@v
+    delta.append(w-v)
+   target[attr]=len(doc['accessors'])
+   doc['accessors'].append(dict(bufferView=len(doc['bufferViews']),componentType=5126,count=len(delta),type='VEC3',min=list(map(min,zip(*delta))),max=list(map(max,zip(*delta)))))
+   doc['bufferViews'].append(dict(buffer=0,byteOffset=len(binary),byteLength=12*len(delta),target=34962))
+   for v in delta:binary+=struct.pack('<3f',*v)
+  primitive['targets'].append(target);names.append(label);mesh['weights'].append(0.)
  doc['buffers'][0]['byteLength']=len(binary)
+if kind in ("fox","rabbit"):
  head=json.dumps(doc,separators=(',',':')).encode()
  head+=b' '*(-len(head)%4)
  src=struct.pack('<4sIII4s',b'glTF',2,28+len(head)+len(binary),len(head),b'JSON')+head+struct.pack('<I4s',len(binary),b'BIN\0')+binary
@@ -55,7 +86,7 @@ b.ops.import_scene.gltf(filepath=str(d/'cast.glb'),bone_heuristic='BLENDER',impo
 rig=next(o for o in s.objects if o.type=='ARMATURE')
 for ob in list(s.objects):
  if ob.name.startswith(('Hat','Pad','Sling')):ob.hide_render=True;ob.hide_set(True)
-if kind=='fox':b.data.objects['Brush'].data.shape_keys.key_blocks['Seated curl'].value=1
+
 j=json.loads((crew/'service.json').read_text())
 idle=j['idle0'][0][1]
 sit=j['seat4'][0][1]
@@ -82,6 +113,12 @@ for bone in bones:
  absolute[n]=(absolute[bone.parent.name] if bone.parent else M.Identity(4))@bind[n]
  corr[n]=(coord@absolute[n]).inverted()@bone.bone.matrix_local
 def pose_key(local,frame):
+ if kind=='fox':
+  keys=b.data.objects['Brush'].data.shape_keys.key_blocks
+  flick=.42+.31*m.sin(frame*.093)+.13*m.sin(frame*.174)
+  for label,w in [('Seated curl',1-flick),('Seated flick',flick)]:
+   keys[label].value=w
+   keys[label].keyframe_insert('value',frame=frame)
  for bone in bones:
   n=bone.name
   parent=bone.parent
@@ -118,8 +155,8 @@ def key(t,side,leaving):
  # t=0 side stance; t=1 seated. Each step has its own contact window.
  j={n:mat(row) for n,row in idle.items()}
  weight=smooth(.26,.90,t)
- lean=ramp(t,[(0,0),(.36,.17),(.60,.27),(1,.215)])
- if leaving:lean=ramp(t,[(0,0),(.43,.14),(.74,.30),(1,.215)])
+ lean=ramp(t,[(0,0),(.36,.17),(.60,.27),(1,.025)])
+ if leaving:lean=ramp(t,[(0,0),(.43,.14),(.74,.30),(1,.025)])
  lateral=(.50 if leaving else .53)*(1-t)+.035*m.sin(2*m.pi*t)
  fwd=ramp(t,[(0,.075),(.24,.178),(.60,.172),(1,.14)])
  z=-1.9628+(14.75/(m.sqrt(.75)*scale)-19.23+1.9628)*weight
@@ -166,11 +203,11 @@ def bite(k):
  # Spoon bowl 6 units beyond the wrist, above the diner-side half of the plate.
  u=smooth(.14,.46,k)*(1-smooth(.58,.93,k))
  tilt=.35-.65*u
- chest=rot(.305-.09*u,.225-.19*u)
+ chest=rot(.26-.22*u,.225-.19*u)
  j['Body']=transform(j['Body'].translation,chest)
- j['Head']=transform(j['Head'].translation,rot(.07+.11*u,-.15+.13*u))
+ j['Head']=transform(j['Head'].translation,rot(.09+.025*u,-.15+.13*u))
  # First lift the spoon, then arc in towards the muzzle.
- target=V((-6.0+2*u,35.65+8.2*u+1.25*m.sin(m.pi*u),26.3-12.6*u))
+ target=V((-6.0+2*u,35.65+9.1*u+1.25*m.sin(m.pi*u),26.3-16.6*u))
  local=(j['Root']@j['Body']).inverted()@(target/scale)
  aim(j,'Upper.R','Fore.R',local,(-.68,-1,-.24))
  hand=(j['Root']@j['Body']@j['Upper.R']@j['Fore.R']@j['Paw.R']).translation*scale

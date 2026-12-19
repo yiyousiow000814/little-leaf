@@ -235,9 +235,13 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var instance=rigs[key]
 	if guest and instance.brush and pose.get("curl",0.0)>0:
 		var curl=float(pose.curl)
-		shapes.resize(15)
+		shapes.resize(16)
 		for i in 14:shapes[i]=float(shapes[i] if shapes[i]!=null else 0)*(1.0-curl)
-		shapes[14]=curl
+		# Only the free end of the resting brush sways beyond the cushion.
+		var phase=a.game.animation_time+id*.73
+		var flick=.42+.31*sin(phase*2.79)+.13*sin(phase*5.22)
+		shapes[14]=curl*(1.0-flick)
+		shapes[15]=curl*flick
 	instance.last_seen=Engine.get_frames_drawn()
 	if heading.length_squared()<.001 and instance.last_time>=0:yaw=instance.angle
 	var sample=_sample(name,t,name in ["walk","carry0"])
