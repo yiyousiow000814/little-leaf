@@ -2003,7 +2003,10 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 	if furniture_art.draw_item(self,kind,p,rot,id): return
 	match kind:
 		"table":
-			if not dining_art.table(self,p,rot,_dining_style(id,variant)):_table_body(p)
+			if _dining_style(id,variant)=="basic":
+				FurnitureArt.FurnitureFrames.oak("table_body").draw_hd(self,p)
+				return
+			dining_art.table(self,p,rot,_dining_style(id,variant))
 			var vase=p+_table_vase_point(id)
 			ellipse(vase,Vector2(3,1.5),"b37e4a")
 			poly([vase+Vector2(-3,-8),vase+Vector2(3,-8),vase+Vector2(2,0),vase+Vector2(-2,0)],"e6dcb8")
@@ -2280,6 +2283,9 @@ func _chair_point(p: Vector2,x: float,z: float,h: float,r: int) -> Vector2:
 
 func _chair(p: Vector2,r: int,back_only: bool,style:String="basic"):
 	if dining_art.chair(self,p,r,back_only,style):return
+	FurnitureArt.FurnitureFrames.oak("chair_back" if back_only else "chair_seat",r).draw_hd(self,p)
+
+func _atlas_chair(p:Vector2,r:int,back_only:bool):
 	if furniture_art.try_draw_static(self,"chair_back" if back_only else "chair_seat",p,r):return
 	if back_only:
 		for x in [-.30,.30]:
@@ -2312,8 +2318,8 @@ func hit_item(screen: Vector2) -> int:
 	for d in ordered:
 		var local=(screen-iso(d.x+.5,d.z+.5))/scale
 		var art_kind=game.model.furniture_art_kind(d.kind)
-		if art_kind=="bookshelf":
-			if FurnitureArt.ShelfFrames.bookcase(d.rot).covers(local):return int(d.id)
+		if art_kind in ["bookshelf","lamp","plant"]:
+			if FurnitureArt.FurnitureFrames.oak(art_kind,d.rot).covers(local):return int(d.id)
 			continue
 		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"bench":49,"rug":19,"bin":33}.get(art_kind,45)
 		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(art_kind,31)

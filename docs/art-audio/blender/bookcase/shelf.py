@@ -44,6 +44,14 @@ def box(name,pos,dims,t,r=.008):
  b.ops.mesh.primitive_cube_add(size=1,location=pos);o=b.context.object;o.dimensions=dims
  b.ops.object.transform_apply(location=False,rotation=False,scale=True)
  return finish(o,name,t,r)
+def shadow(x,y,w,h,a=.23):
+ t=b.data.materials.new('Contact');t.use_nodes=True;n=t.node_tree.nodes;l=t.node_tree.links.new
+ coord=n.new('ShaderNodeTexCoord');dist=n.new('ShaderNodeVectorMath');dist.operation='DISTANCE';dist.inputs[1].default_value=(.5,.5,0)
+ ramp=n.new('ShaderNodeValToRGB');r=ramp.color_ramp;r.interpolation='EASE';r.elements[0].color=(a,a,a,1);r.elements[1].position=.49;r.elements[1].color=(0,0,0,1)
+ mix=n.new('ShaderNodeMixShader');emit=n.new('ShaderNodeEmission');emit.inputs[0].default_value=srgb('603E23')
+ l(coord.outputs['UV'],dist.inputs[0]);l(dist.outputs[1],ramp.inputs[0]);l(ramp.outputs[0],mix.inputs[0]);l(n.new('ShaderNodeBsdfTransparent').outputs[0],mix.inputs[1]);l(emit.outputs[0],mix.inputs[2]);l(mix.outputs[0],n['Material Output'].inputs[0])
+ b.ops.mesh.primitive_plane_add(size=2,location=(x,y,-.0005-len(s.objects)*.000005))
+ o=finish(b.context.object,'Soft contact',t,0);o.scale=(w,h,1);o.visible_shadow=False;o.visible_diffuse=False
 H=61/(39*m.sqrt(1.5))
 # Closed outline of a bent oak shell, full width at the sides.
 def arc(w,h,rad):
@@ -61,13 +69,22 @@ def extrude(name,a,y0,y1,t,r):
 extrude('Bent oak shell',arc(.5,H,.119)+arc(.439,H-.061,.058)[::-1],.08,.5,oak,.013)
 extrude('Backboard',arc(.446,H-.05,.065),.459,.494,oak,.005)
 for x in [-.436,.436]:
- for y in [.144,.436]:box('Foot',(x,y,.054),(.084,.084,.108),dark,.017)
+ for y in [.144,.318]:
+  shadow(x,y,.095,.095,.42)
+  box('Foot',(x,y,.054),(.084,.084,.108),dark,.017)
+for x in [-.32,0,.32]:shadow(x,.217,.32,.21,.26)
 rng=random.Random(81)
 for row,base in enumerate([.105,.479,.853]):
  box('Shelf', (0,.278,base),(.895,.388,.048),edge,.009)
  x=-.412
  for i,c in enumerate([[0,5,1,4,2,7,3,4],[4,3,1,0,7,2,4,5],[5,0,1,4,7,3,6,0]][row]):
   w=rng.uniform(.077,.113);h=rng.uniform(.219,.302);y=rng.uniform(.119,.162)
+  if row==1 and i==4:
+   for k in range(3):
+    mid=x+.165+.014*(k%2)
+    box('Stacked book',(mid,.284,base+.063+.08*k),(.31,.258,.076),colors[[0,4,2][k]],.009)
+    box('Gilt title',(mid,.154,base+.063+.08*k),(.114,.004,.007),gold,.002)
+   break
   if x+w>.423:break
   X=x+w/2;Z=base+.024+h/2
   box('Pages',(X,y+.146,Z),(w-.014,.242,h-.012),page,.004)

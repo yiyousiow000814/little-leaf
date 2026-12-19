@@ -1800,6 +1800,8 @@ func dining_cell(entity: Dictionary):
 	var variant := _drawing_furniture_variant(entry)
 	if variant == "retro_single":
 		return RetroDining.layer(entry.kind, rear, turn)
+	if variant=="oak_single" and entry.kind in ["chair","table"]:
+		return Frames.oak("table_body" if entry.kind=="table" else ("chair_back" if rear else "chair_seat"),turn)
 	if frame_library == null:return null
 	var style := _dining_style(entry.id,variant)
 	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO

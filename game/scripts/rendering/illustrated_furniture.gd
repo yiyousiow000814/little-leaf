@@ -29,10 +29,10 @@ var use_retained_station_parts=true
 # Matched control: keep the established station/decor cache but bypass new items.
 var expanded_parts_enabled := true
 
-const ShelfFrames=preload("res://scripts/rendering/asset_frames.gd")
+const FurnitureFrames=preload("res://scripts/rendering/asset_frames.gd")
 
 func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
-	if kind=="bookshelf":return [{"cell":ShelfFrames.bookcase(rotation)}]
+	if kind in ["bookshelf","lamp","plant"]:return [{"cell":FurnitureFrames.oak(kind,rotation)}]
 	if kind=="sink" and "basic_sink" in artist and artist.basic_sink!=null and artist.game.editing:
 		return artist.basic_sink.layers(rotation)
 	if kind=="beverage" and "plain_water" in artist and artist.plain_water != null and artist.game.editing and artist.plain_water.owns(artist,rotation,id):
@@ -78,9 +78,9 @@ static func part_sequence(kind: String,rotation: int) -> Array:
 		_: return []
 
 func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
-	if kind=="bookshelf":
-		var cell=ShelfFrames.bookcase(rotation)
-		artist.art_draw_texture_rect_region(cell.texture,Rect2(p+cell.bounds.position,cell.bounds.size),cell.region,Color(1,1,1,artist.opacity))
+	if kind in ["bookshelf","lamp","plant"]:
+		var cell=FurnitureFrames.oak(kind,rotation)
+		cell.draw_hd(artist,p)
 		return true
 	if kind=="register":
 		kitchen_height=false
@@ -123,8 +123,8 @@ func draw_static_part(artist: Node2D,part: String,p: Vector2,rotation: int):
 		"bench_back": _draw_bench_part_legacy(artist,p,turn,true)
 		"sink","divider","rug": _draw_item_legacy(artist,part,p,turn,0)
 		"table_body": artist._table_body(p)
-		"chair_seat": artist._chair(p,turn,false)
-		"chair_back": artist._chair(p,turn,true)
+		"chair_seat": artist._atlas_chair(p,turn,false)
+		"chair_back": artist._atlas_chair(p,turn,true)
 		"plant": artist._plant(p)
 		"lamp": artist._lamp(p)
 

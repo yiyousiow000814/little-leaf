@@ -57,6 +57,9 @@ class Cell:
 	var bounds: Rect2
 	var anchors: Dictionary
 
+	func draw_hd(artist,at:Vector2):
+		artist.art_draw_texture_rect_region(texture, Rect2(at+bounds.position,bounds.size),region,Color(1,1,1,artist.opacity))
+
 	func bind_to(sprite: RegionSprite) -> void:
 		sprite.bind_region(texture,region,bounds)
 
@@ -205,25 +208,31 @@ func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 		if not source is Dictionary or not add_asset(source):return false
 	return true
 
-# Adapt the existing approved atlas without copying a single texture or pixel.
-# Authored at 16 px per projected unit. The pivot is the tile centre,
-# not the centre of the cabinet. The back touches the rotating far edge.
-static var bookcases := {}
-static func bookcase(turn:int) -> Cell:
-	var index := posmod(turn,4)
-	if not bookcases.has(index):
-		var key := "res://assets/furniture/bookcase/Shelf%d"%index
+# Projected tile-centre pivots in logical pixels. Axisymmetric pieces
+# share one bake. Chair rails stay independent for guest occlusion.
+const OAK = {
+	"table_body":["Table",Vector2(32,44)], "plant":["Plant",Vector2(26,81)],
+	"lamp":["Lamp",Vector2(20,90)], "chair_seat":["Seat",Vector2(24,31)],
+	"chair_back":["Back",Vector2(24,47)], "bookshelf":["Shelf",Vector2(40,84)]
+}
+static var oak_frames := {}
+static func oak(part:String,turn:int=0) -> Cell:
+	var index := posmod(turn,4) if part in ["bookshelf","chair_seat","chair_back"] else 0
+	if not oak_frames.has(part):oak_frames[part]={}
+	if not oak_frames[part].has(index):
+		var folder := "bookcase" if part=="bookshelf" else "oak"
+		var key := "res://assets/furniture/%s/%s%d"%[folder,OAK[part][0],index]
 		var cell := Cell.new()
 		var page := CanvasTexture.new()
 		page.diffuse_texture = load(key+".png")
 		page.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		cell.texture = page
 		cell.region = Rect2(Vector2.ZERO,page.diffuse_texture.get_size())
-		cell.bounds = Rect2(Vector2(-40,-84),cell.region.size/16.0)
+		cell.bounds = Rect2(-OAK[part][1],cell.region.size/16.0)
 		cell.hd_mask = load(key+".res")
 		cell.anchors = {}
-		bookcases[index] = cell
-	return bookcases[index]
+		oak_frames[part][index] = cell
+	return oak_frames[part][index]
 
 func from_static(atlas, part: String) -> bool:
 	if not atlas.is_ready() or not atlas.PART_BOUNDS.has(part) or assets.has(part):return false
@@ -233,8 +242,8 @@ func from_static(atlas, part: String) -> bool:
 	cells = cells.duplicate()
 	for turn in atlas.rotations_for(part):
 		var key: String = atlas.key(part,turn)
-		if part=="bookshelf":
-			cells[key]=bookcase(turn)
+		if OAK.has(part):
+			cells[key]=oak(part,turn)
 			continue
 		if not atlas.regions.has(key) or not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):
 			cells = previous
