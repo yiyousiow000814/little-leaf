@@ -7,6 +7,11 @@ const CYCLE_CELLS=24.0*1.82013*.91/(39.0*sqrt(2.0))
 const LEAD_FRAME := 10.55
 const LOWER_JOINTS := ["Lower","Thigh.L","Calf.L","Foot.L","Thigh.R","Calf.R","Foot.R"]
 var gait={}
+# Each seated customer used to scan the whole street and crew for reactions.
+var reacting:Array=[]
+var reaction_frame:=-1
+var neutral:Dictionary={}
+
 var rigs={}
 # At most two normal-size views per guest species and one per staff role.
 # The cafe owns every viewport, including the inactive ones.
@@ -36,6 +41,10 @@ func _init(prepare_models:=true):
 				var v=row[1][key]
 				joints[key]=Transform3D(Basis(Quaternion(v[3],v[4],v[5],v[6]).normalized()),Vector3(v[0],v[1],v[2]))
 			clips[name].append([row[0],joints])
+
+	# Use the original interpolation even at zero to preserve its exact basis.
+	for key in ["idle0","seat4"]:
+		neutral[key]=_sample(key,0.0)
 
 func acquire(parent,id:int,role:String):
 	var kind=Rig.species(id,role)
@@ -85,6 +94,7 @@ func walker(a,row,position,heading):
 	draw(a,row,"walking" if state.moving else "idle",0,heading,false,{},"none")
 
 func update(key,staff,at:Vector2,_heading:Vector2,delta:float):
+	reaction_frame=-1
 	var state=travel(key,at)
 	if staff.art_action=="collecting_drink":
 		state.cycle=LEAD_FRAME/24.0
@@ -178,7 +188,12 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var shapes=[]
 	if seated:
 		name="seat4"
-		for worker in gait.values():
+		if reaction_frame!=Engine.get_process_frames():
+			reacting.clear()
+			for candidate in gait.values():
+				if candidate.has("reaction"):reacting.append(candidate)
+			reaction_frame=Engine.get_process_frames()
+		for worker in reacting:
 			if worker.has("reaction") and worker.guest==actor.id and worker.token==a.game.service_guests.get(actor.id,{}).get("token"):
 				name="react"
 				t=minf(worker.reaction*9,13)
@@ -233,7 +248,9 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var instance=rigs[key]
 	instance.last_seen=Engine.get_frames_drawn()
 	if heading.length_squared()<.001 and instance.last_time>=0:yaw=instance.angle
-	var sample=_sample(name,t,name in ["walk","carry0"])
+	# Each actor gets private writable joints. Only the rest sample is shared.
+	var rest=neutral.get(name)
+	var sample=[rest[0],rest[1].duplicate()] if rest!=null else _sample(name,t,name in ["walk","carry0"])
 	var prop={}
 	if name in ["walk","seat4","idle0"]:
 		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
@@ -263,9 +280,10 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		sample[1].Head=head
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
-	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
+	var breathing:bool=(name=="seat4" and action!="drinking" and action!="eating") or (name=="idle0" and action=="idle" and payload=="none")
+	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes,breathing)
 	if action=="dropping_dishes":prop={}
-	instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
+	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	if name=="take0" and action=="collecting_drink":
 		var item=a._presentation_item(actor.art_target_id)

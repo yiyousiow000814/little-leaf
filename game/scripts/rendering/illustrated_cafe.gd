@@ -1720,7 +1720,11 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
 			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
-			_place_actor(d,pose,p,direction,character_facings.get(key))
+			# LiveCast installs its own transform before emitting anything.
+			# Retain facing for the separate bubble/checkout pass.
+			var facing=character_facings.get(key)
+			pose["mirror"]=float(facing.mirror) if facing!=null else (-1.0 if direction.x-direction.y<-.01 else 1.0)
+			pose["view_back"]=bool(facing.back) if facing!=null else direction.x+direction.y<0
 			if e.type=="staff":
 				pose.cooking_elapsed=float(d.get("job_elapsed",0.0))
 				pose.washing_seconds=pose.cooking_elapsed
