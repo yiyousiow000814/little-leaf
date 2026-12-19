@@ -7,7 +7,7 @@ const GUEST_FIELDS=["table_id","chair_id","checkout_register_id"]
 const RECORD_FIELDS=["meal_station_id","meal_pass_id","drink_station_id","plate_target_id","drink_target_id","trash_target_id","dish_sink_id"]
 const STAFF_FIELDS=["station_id","table_face_id"]
 const FLOOR_FIELDS=["trash_target_id"]
-const HOST_KINDS=["table","chair","bench","stove","counter","beverage","sink","register","bin"]
+const HOST_KINDS=["table","chair","bench","stove","beverage","sink","register","bin"]
 static func empty()->Dictionary:
  return {"format":FORMAT,"hosts":[],"guests":[],"staff":[],"dishes":[],"floor":[]}
 static func registry(service:Dictionary)->Dictionary:return service.get("layout_hold",{})

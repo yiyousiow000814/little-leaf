@@ -206,6 +206,25 @@ func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 	return true
 
 # Adapt the existing approved atlas without copying a single texture or pixel.
+# Authored at 16 px per projected unit. The pivot is the tile centre,
+# not the centre of the cabinet. The back touches the rotating far edge.
+static var bookcases := {}
+static func bookcase(turn:int) -> Cell:
+	var index := posmod(turn,4)
+	if not bookcases.has(index):
+		var key := "res://assets/furniture/bookcase/Shelf%d"%index
+		var cell := Cell.new()
+		var page := CanvasTexture.new()
+		page.diffuse_texture = load(key+".png")
+		page.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		cell.texture = page
+		cell.region = Rect2(Vector2.ZERO,page.diffuse_texture.get_size())
+		cell.bounds = Rect2(Vector2(-40,-84),cell.region.size/16.0)
+		cell.hd_mask = load(key+".res")
+		cell.anchors = {}
+		bookcases[index] = cell
+	return bookcases[index]
+
 func from_static(atlas, part: String) -> bool:
 	if not atlas.is_ready() or not atlas.PART_BOUNDS.has(part) or assets.has(part):return false
 	var alpha = atlas.hit_alpha_for(atlas.texture)
@@ -214,6 +233,9 @@ func from_static(atlas, part: String) -> bool:
 	cells = cells.duplicate()
 	for turn in atlas.rotations_for(part):
 		var key: String = atlas.key(part,turn)
+		if part=="bookshelf":
+			cells[key]=bookcase(turn)
+			continue
 		if not atlas.regions.has(key) or not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):
 			cells = previous
 			return false

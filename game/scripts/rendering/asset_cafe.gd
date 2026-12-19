@@ -1567,7 +1567,7 @@ func _sync_frame_inventory(incremental:bool=false):
 		var asset = frame_library.assets.get(kind)
 		if asset == null or model._catalog_slot(kind) < 0 or asset.footprint != model.furniture_size(kind):continue
 		# Dining sets, ground and counters have additional physical passes.
-		if kind in ["rug","chair","bench","table","counter","register"]:continue
+		if kind in ["rug","chair","bench","table","register"]:continue
 		var turn := posmod(int(entry.get("rot",0)),4)
 		var layers := []
 		super.append_furniture_layers(layers,entry,Vector2.ZERO)
@@ -2205,7 +2205,7 @@ func _install_row(row:Dictionary):
 		if not static_owners.has(row.entry.id):static_owners[row.entry.id]=[]
 		owners=static_owners[row.entry.id]
 	var binds=frame_binds
-	if row.type=="item" and row.entry.kind in ["register","sink","stove","beverage","counter"]:
+	if row.type=="item" and row.entry.kind in ["register","sink","stove","beverage"]:
 		_install_station(row)
 	else:_paint_rows([row],true,world_queries,[0])
 	fixed_binds+=frame_binds-binds

@@ -635,7 +635,6 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		# the tabletop does not swallow its shoulders during the small gesture.
 		var station_kind=game.model.service_kind(station.get("kind",""))
 		var inset=.12 if station_kind=="table" else .40
-		if station_kind=="counter":inset=.27
 		if station_kind=="beverage":inset=.44
 		# Keep the whole owned stove job planted through prep and cooking.
 		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):
@@ -1690,7 +1689,6 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if d.kind=="sink" and e.type=="item":
 				if show_service:_sink_dishes(d.id)
 				if basic_sink!=null and not basic_sink.after_hand.has(int(d.id)):basic_sink.draw(self,Vector2.ZERO,int(d.rot),1)
-			if d.kind=="counter" and show_service: _station_payloads(d.id,d.kind,int(d.rot))
 			art_transform(Vector2.ZERO)
 			opacity=1.0
 		else:
@@ -2036,28 +2034,8 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 			art_arc(p+Vector2(1,-45),4,PI,TAU,12,col("d4e4cf"),2.5)
 			line(p+Vector2(-3,-45),p+Vector2(-3,-41),"d4e4cf",2.5)
 		"bin": _bin(p,rot,id)
-		"counter":
-			prism(p,29,11,28,"e5c78f","c3a168","b3925b")
-			line(p+Vector2(-24,-23),p+Vector2(-3,-14),"a17e4b",1.2)
-			line(p+Vector2(-24,-23),p+Vector2(-24,-3),"a17e4b",1.2)
-			line(p+Vector2(-3,-14),p+Vector2(-3,6),"a17e4b",1.2)
-			line(p+Vector2(-16,-12),p+Vector2(-10,-9),"8f7950",1.5)
-			line(p+Vector2(5,-11),p+Vector2(24,-21),"a98b55",1)
-			line(p+Vector2(5,-11),p+Vector2(5,9),"a98b55",1)
-			line(p+Vector2(24,-21),p+Vector2(24,-2),"a98b55",1)
-			line(p+Vector2(11,-9),p+Vector2(17,-12),"8f7950",1.5)
 		"plant": _plant(p)
 		"lamp": _lamp(p)
-		"bookshelf":
-			prism(p,22,11,61,"c7a169","a5804b","b58d51")
-			for row in range(2):
-				var y=-18-row*24
-				poly([p+Vector2(-19,y-24),p+Vector2(-1,y-15),p+Vector2(-1,y+4),p+Vector2(-19,y-5)],"7c724b")
-				for i in range(4):
-					var x=-16+i*4;var yy=y-18+i*2
-					line(p+Vector2(x,yy),p+Vector2(x,yy+15),["e2dcb5","8da077","d0b17a","b9c29a"][i],2.7)
-			ellipse(p+Vector2(0,-71),Vector2(7,4),"94a269")
-			poly([p+Vector2(-4,-69),p+Vector2(4,-69),p+Vector2(3,-61),p+Vector2(-3,-61)],"b99867")
 		"rug":
 			poly([p+Vector2(0,-19),p+Vector2(35,0),p+Vector2(0,19),p+Vector2(-35,0)],"cfaa70")
 			for i in range(-2,3):
@@ -2331,7 +2309,10 @@ func hit_item(screen: Vector2) -> int:
 	for d in ordered:
 		var local=(screen-iso(d.x+.5,d.z+.5))/scale
 		var art_kind=game.model.furniture_art_kind(d.kind)
-		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"counter":43,"bench":49,"rug":19,"bin":33}.get(art_kind,45)
+		if art_kind=="bookshelf":
+			if FurnitureArt.ShelfFrames.bookcase(d.rot).covers(local):return int(d.id)
+			continue
+		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"bench":49,"rug":19,"bin":33}.get(art_kind,45)
 		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(art_kind,31)
 		if Rect2(Vector2(-width,-height),Vector2(width*2,height+9)).has_point(local): return int(d.id)
 	return -1
@@ -2495,8 +2476,6 @@ func _station_payloads(item_id: int,kind: String,rotation: int=0):
 		if _has_stove_output(item_id):_covered_plate(_stove_plate_point(rotation))
 		return
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
-		if kind=="counter" and str(record.get("plate_owner",""))=="counter" and int(record.get("plate_target_id",-1))==item_id:
-			_plate(FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,31),1.0,false)
 		if kind=="beverage":
 			var fill=_station_drink_fill(record,item_id)
 			if fill>=0.0:

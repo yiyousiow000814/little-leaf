@@ -29,7 +29,10 @@ var use_retained_station_parts=true
 # Matched control: keep the established station/decor cache but bypass new items.
 var expanded_parts_enabled := true
 
+const ShelfFrames=preload("res://scripts/rendering/asset_frames.gd")
+
 func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
+	if kind=="bookshelf":return [{"cell":ShelfFrames.bookcase(rotation)}]
 	if kind=="sink" and "basic_sink" in artist and artist.basic_sink!=null and artist.game.editing:
 		return artist.basic_sink.layers(rotation)
 	if kind=="beverage" and "plain_water" in artist and artist.plain_water != null and artist.game.editing and artist.plain_water.owns(artist,rotation,id):
@@ -71,10 +74,14 @@ static func part_sequence(kind: String,rotation: int) -> Array:
 			if beverage_accessories_in_front(r):parts.append("beverage_accessories")
 			return parts
 		"bench": return ["bench_back","bench_seat"] if r in [1,2] else ["bench_seat","bench_back"]
-		"counter","sink","bookshelf","divider","rug": return [kind]
+		"sink","divider","rug": return [kind]
 		_: return []
 
 func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
+	if kind=="bookshelf":
+		var cell=ShelfFrames.bookcase(rotation)
+		artist.art_draw_texture_rect_region(cell.texture,Rect2(p+cell.bounds.position,cell.bounds.size),cell.region,Color(1,1,1,artist.opacity))
+		return true
 	if kind=="register":
 		kitchen_height=false
 		return CheckoutArt.draw_register(self,artist,p,rotation,id)
@@ -114,7 +121,7 @@ func draw_static_part(artist: Node2D,part: String,p: Vector2,rotation: int):
 		"beverage_accessories": beverage_accessories()
 		"bench_seat": _draw_bench_part_legacy(artist,p,turn,false)
 		"bench_back": _draw_bench_part_legacy(artist,p,turn,true)
-		"counter","sink","bookshelf","divider","rug": _draw_item_legacy(artist,part,p,turn,0)
+		"sink","divider","rug": _draw_item_legacy(artist,part,p,turn,0)
 		"table_body": artist._table_body(p)
 		"chair_seat": artist._chair(p,turn,false)
 		"chair_back": artist._chair(p,turn,true)
@@ -508,10 +515,9 @@ func draw_sink_front_tap(artist:Node2D,p:Vector2,rotation:int):
 	if KitchenGeometry.sink_tap_in_front(turn):_sink_faucet()
 
 func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=0):
-	kitchen_height=kind in ["counter","stove","beverage","sink"]
+	kitchen_height=kind in ["stove","beverage","sink"]
 	a=artist;origin=p;turn=posmod(rotation,4)
 	match kind:
-		"counter":cabinet()
 		"stove":
 			_stove_base()
 			if a.has_method("_stove_heat"):a._stove_heat(_id,turn)
@@ -533,22 +539,6 @@ func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=
 			# Recessed floor, side walls and front lip, all on the same sink.
 			_sink_cavity()
 			_sink_faucet()
-		"bookshelf":
-			box(0,0,.72,.46,0,61,"c7a574","ae8955","ba945e","b08b58")
-			if front_visible():
-				var z=.238
-				for row in range(2):
-					var h=7+row*25
-					face([point(-.29,z,h),point(.29,z,h),point(.29,z,h+20),point(-.29,z,h+20)],"81754e",1)
-					for i in range(5):
-						var x=-.24+i*.10
-						var hi=h+15+(i%3)*2
-						face([point(x,z+.01,h+1),point(x+.065,z+.01,h+1),point(x+.065,z+.01,hi),point(x,z+.01,hi)],["dedcbb","9daa7d","d3b57e","b5c5a4","ddc59a"][i],.6)
-						edge(point(x+.032,z+.017,h+4),point(x+.032,z+.017,h+6),"eee2bf",.7)
-					edge(point(-.32,z+.02,h-1),point(.32,z+.02,h-1),"d1b47e",2)
-			var q=point(0,-.05,61)
-			a.rounded_poly([q+Vector2(-4,-8),q+Vector2(4,-8),q+Vector2(3,0),q+Vector2(-3,0)],1,"b68e5d")
-			a.ellipse(q+Vector2(0,-10),Vector2(7,4),"91a66b")
 		"bench":
 			if turn in [1,2]:draw_bench_part(a,origin,turn,true)
 			draw_bench_part(a,origin,turn,false)

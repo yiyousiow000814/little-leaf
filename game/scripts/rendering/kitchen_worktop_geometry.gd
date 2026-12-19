@@ -44,4 +44,4 @@ static func surface(local:Vector2,source_height:float,rotation:int=0)->Vector2:
  return Vector2((q.x-q.y)*34,(q.x+q.y)*17-height(source_height))
 
 static func is_kitchen_part(part:String)->bool:
- return part in ["counter","sink","stove_base","stove_pan","stove_controls","beverage_base","beverage_machine","beverage_accessories"]
+ return part in ["sink","stove_base","stove_pan","stove_controls","beverage_base","beverage_machine","beverage_accessories"]

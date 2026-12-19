@@ -37,7 +37,7 @@ var staff_panel
 var blockage_button
 var staff_access
 var mobile_staff_access
-const SHORT_NAMES={"table_set":"Table set","table":"Table","chair":"Chair","stove":"Stove","beverage":"Drinks","sink":"Wash sink","counter":"Serving counter","register":"Checkout counter","bin":"Bin","plant":"Plant","lamp":"Lamp","bookshelf":"Shelf","rug":"Rug","bench":"Bench","divider":"Screen"}
+const SHORT_NAMES={"table_set":"Table set","table":"Table","chair":"Chair","stove":"Stove","beverage":"Drinks","sink":"Wash sink","register":"Checkout counter","bin":"Bin","plant":"Plant","lamp":"Lamp","bookshelf":"Shelf","rug":"Rug","bench":"Bench","divider":"Screen"}
 var game
 var column
 var categories
