@@ -235,7 +235,9 @@ func _connect_model_events():
 	if not model.changed.is_connected(_mark_platform_dirty):model.changed.connect(_mark_platform_dirty)
 	if not model.meal_completed.is_connected(_on_meal_completed):model.meal_completed.connect(_on_meal_completed)
 
-func _on_meal_completed(_customer_id,payment):
+func _on_meal_completed(customer_id,payment):
+	if is_instance_valid(illustration) and illustration.daybook!=null:
+		illustration.daybook.settled(customer_id,animation_time)
 	settings_controls.play_sfx("coin")
 	compact_ui.show_earnings(payment)
 
@@ -506,7 +508,10 @@ func _seed_active_payment(index:int):
 		var heading:Vector2=Vector2(register.x+.5,register.z+.5)-position
 		illustration.motion.remove(key)
 		illustration._update_character_facing(key,heading)
-		illustration.stance_offsets[key]=heading.normalized()*illustration.CheckoutArt.payment_inset(heading,int(register.rot),cashier)
+		if illustration.daybook!=null:
+			illustration.stance_offsets[key]=illustration.daybook.stance(register,position,cashier)
+		else:
+			illustration.stance_offsets[key]=heading.normalized()*illustration.CheckoutArt.payment_inset(heading,int(register.rot),cashier)
 	illustration.queue_redraw()
 
 func _publish_layout_plan(proposal:Dictionary):

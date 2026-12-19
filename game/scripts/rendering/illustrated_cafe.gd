@@ -132,6 +132,7 @@ var furniture_art=FurnitureArt.new()
 const BasicSink=preload("res://scripts/rendering/basic_sink.gd")
 var basic_sink
 var plain_water
+var daybook
 var cast_3d
 var icon_rotation=0
 var game: Node
@@ -316,6 +317,10 @@ func _ready():
 	if icon_kind == "" and is_instance_valid(game):
 		basic_sink = BasicSink.create()
 		plain_water = preload("res://scripts/rendering/asset_plain_water.gd").install()
+		if CheckoutArt.prepare_register():
+			daybook = preload("res://scripts/rendering/daybook_layers.gd").new()
+			var desk=game.model.checkout_register()
+			if not desk.is_empty():daybook.prepare(desk.rot)
 		cast_3d = preload("res://scripts/rendering/live_cast.gd").new()
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
@@ -538,6 +543,10 @@ func update_motion(delta: float):
 			_seated_contacts.erase(key)
 		if bool(guest.get("seated",false)):
 			docking=_guest_seated_offset(guest,position)
+		elif daybook!=null and guest.phase in ["checkout_walk","checkout_wait","paying"]:
+			var register=_presentation_item(int(guest.get("checkout_register_id",-1)))
+			if not register.is_empty():
+				docking=daybook.stance(register,position,false)
 		elif guest.phase=="paying":
 			var register=_presentation_item(int(guest.get("checkout_register_id",-1)))
 			if not register.is_empty():
@@ -622,6 +631,11 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if machine.get("kind")=="beverage":
 			# Foot origin in the authored press pose, in game cells.
 			return Vector2(machine.x+.5,machine.z+.5)+Vector2(-11,44.5).rotated(machine.rot*PI/2)/55.154-staff.pos
+	if daybook!=null and staff.get("role")=="cashier" and staff.art_action in ["standby","taking_payment"] and staff.on_duty:
+		var register=game.model.checkout_register()
+		if not register.is_empty():
+			daybook.prepare(register.rot)
+			return daybook.stance(register,staff.pos,true)
 	var water_dock:=_water_t3_dock(staff,key)
 	if water_dock.is_finite():return water_dock
 	var docking=Vector2.ZERO
@@ -1575,6 +1589,7 @@ func _add_person(entities:Array,key:String,entry:Dictionary,depth:float,anchor:V
 	_person_slot(entities,row)
 
 func _append_people(entities:Array,show_service:bool):
+	if daybook!=null:daybook.submit(self,entities,show_service)
 	if basic_sink!=null:basic_sink.after_hand.clear()
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
@@ -1611,10 +1626,12 @@ func _append_people(entities:Array,show_service:bool):
 			if not _render_anchor_visible(anchor,iso(contact.x,contact.y)):continue
 		var visual_action=str(staff.get("art_action",""))
 		var interacting=visual_action in ["preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
+		if daybook!=null and daybook.clerk_key==motion_key:interacting=true
 		if not interacting:
 			_add_person(entities,motion_key,staff,body_depth,anchor,i,false,false)
 			continue
 		var target=_presentation_item(int(staff.get("art_target_id",-1)))
+		if daybook!=null and daybook.clerk_key==motion_key:target=daybook.desk
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
 		var split=body_depth<target_depth
 		_add_person(entities,motion_key,staff,body_depth,anchor,i,split,false)
@@ -1660,6 +1677,9 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 	for slot in order:
 		var e:Dictionary=entities[slot]
 		if slots!=null:canvas_stream.cursor=e.order
+		if e.type=="daybook":
+			daybook.paint(self,e)
+			continue
 		if e.type=="scenery_tree":
 			_draw_depth_tree(e)
 			continue

@@ -194,6 +194,11 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 				elif table_time<Timing.RETURN_HAND:t=10+3*smoothstep(Timing.LAND,Timing.RETURN_HAND,table_time)
 				else:t=13+6*smoothstep(Timing.RETURN_HAND,Timing.RECALL,table_time)
 				size=1.0 if filled else 1.0-smoothstep(Timing.RECALL,Timing.NOD,table_time)
+	var book=a.daybook
+	var checkout=book!=null and (key==book.clerk_key or key==book.guest_key)
+	if checkout:
+		name="idle0"
+		yaw=-book.desk.rot*PI/2+(PI if guest else 0.0)
 	if name in ["walk","carry0"]:
 		t=state.cycle*24
 		for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
@@ -208,7 +213,9 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	if heading.length_squared()<.001 and instance.last_time>=0:yaw=instance.angle
 	var sample=_sample(name,t,name in ["walk","carry0"])
 	var prop={}
-	if name in ["walk","seat4","idle0"]:
+	if checkout:
+		book.animate(a,e,sample[1],guest,instance.next_angle(yaw,a.game.animation_time))
+	elif name in ["walk","seat4","idle0"]:
 		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
 	if name=="take0":
 		_pickup_turn(sample,t,shapes)
@@ -237,6 +244,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
+	if checkout:book.align_prop(a,e,instance,guest)
 	if action=="dropping_dishes":prop={}
 	instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)

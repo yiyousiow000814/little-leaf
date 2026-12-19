@@ -32,6 +32,7 @@ var expanded_parts_enabled := true
 const FurnitureFrames=preload("res://scripts/rendering/asset_frames.gd")
 
 func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
+	if kind=="register" and CheckoutArt.prepare_register():return [{"cell":CheckoutArt.prepared_daybook_cell(posmod(rotation,4))}]
 	if kind in ["bookshelf","lamp","plant"]:return [{"cell":FurnitureFrames.oak(kind,rotation)}]
 	if kind=="sink" and "basic_sink" in artist and artist.basic_sink!=null and artist.game.editing:
 		return artist.basic_sink.layers(rotation)

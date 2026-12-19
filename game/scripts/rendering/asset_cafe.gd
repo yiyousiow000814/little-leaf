@@ -1750,6 +1750,10 @@ func _try_frame_item(entity:Dictionary)->bool:
 	if _authored_stove(entry):
 		return furniture_art.draw_item(self, "stove", Vector2.ZERO, int(entry.rot), int(entry.id))
 	if entry.kind == "register" and not entry.get("preview",false):
+		var book = CheckoutArt.prepared_daybook_cell(posmod(entry.rot,4))
+		if book != null:
+			_present_layer(["daybook",entry.id],book,_art_transform)
+			return true
 		var state = CheckoutArt.register_visual_state(self,entry.id)
 		var phase = "recent" if state.recent else ("paying" if state.light == "e2c973" else "idle")
 		var cell = frame_library.cells.get("rig/register-%s-%s" % [int(entry.rot),phase])
