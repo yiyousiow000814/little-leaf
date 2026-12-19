@@ -37,12 +37,12 @@ static func create():
 		for turn in 4:
 			var parts: Array = data.assets[ID].directions[turn].idle.sample(0.0)
 			var prefix := "Sink"+str(turn)
-			preload("kitchen_hd.gd").bind(parts[0].cell,prefix+("body" if parts.size()>1 else "full"))
-			if parts.size()>1:preload("kitchen_hd.gd").bind(parts[1].cell,prefix+"tap")
+			preload("res://scripts/rendering/kitchen_hd.gd").bind(parts[0].cell,prefix+("body" if parts.size()>1 else "full"))
+			if parts.size()>1:preload("res://scripts/rendering/kitchen_hd.gd").bind(parts[1].cell,prefix+"tap")
 		library = data
 		var icons := []
 		for direction in data.assets[ID].directions:icons.append(direction.idle.sample(0.0))
-		preload("kitchen_hd.gd").icons["sink"]=icons
+		preload("res://scripts/rendering/kitchen_hd.gd").icons["sink"]=icons
 	return new()
 
 func defer_side_drop(target: Dictionary, delta: Vector2i) -> bool:

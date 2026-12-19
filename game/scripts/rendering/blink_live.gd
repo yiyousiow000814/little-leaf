@@ -1,6 +1,6 @@
 extends RefCounted
-const Timing=preload("blink_timing.gd")
-const Rig=preload("blink_rig.gd")
+const Timing=preload("res://scripts/rendering/blink_timing.gd")
+const Rig=preload("res://scripts/rendering/blink_rig.gd")
 const CYCLE_CELLS=24.0*1.82013*.91/(39.0*sqrt(2.0))
 # The native right foot is planted as the left swings forward out of the stance.
 const LEAD_FRAME := 10.55

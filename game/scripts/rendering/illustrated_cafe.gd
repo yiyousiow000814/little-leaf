@@ -327,7 +327,7 @@ func _ready():
 		basic_sink = BasicSink.create()
 		plain_water = preload("res://scripts/rendering/asset_plain_water.gd").install()
 		if plain_water != null and "--blink-live" in OS.get_cmdline_user_args():
-			blink_service = preload("blink_live.gd").new()
+			blink_service = preload("res://scripts/rendering/blink_live.gd").new()
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
 	use_cached_moving_art=not "--legacy-moving-art" in OS.get_cmdline_user_args()
@@ -1387,7 +1387,7 @@ func _draw():
 		background_cache.hide()
 		ui_scale=1; tile=Vector2(39,19.5); origin=Vector2.ZERO
 		art_transform(Vector2(49,57),0,Vector2(.80,.80))
-		if not preload("kitchen_hd.gd").icon(self,icon_kind,icon_rotation):
+		if not preload("res://scripts/rendering/kitchen_hd.gd").icon(self,icon_kind,icon_rotation):
 			item(icon_kind,Vector2.ZERO,icon_rotation,0)
 		art_transform(Vector2.ZERO)
 		return

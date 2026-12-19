@@ -24,12 +24,12 @@ static func install(artist):
 		for turn in 4:
 			for part in ["body","pan","lid","handle","dial"]:
 				var key := "t%d-%s"%[turn,part]
-				if frames.cells.has(key):preload("kitchen_hd.gd").bind(frames.cells[key],key)
+				if frames.cells.has(key):preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells[key],key)
 		library = frames
 		var icons := []
 		for direction in frames.assets["study.b3.terminal"].directions:
 			icons.append(direction.idle.sample(0.0))
-		preload("kitchen_hd.gd").icons["stove"]=icons
+		preload("res://scripts/rendering/kitchen_hd.gd").icons["stove"]=icons
 	var painter = new()
 	painter.cache_enabled = artist.furniture_art.cache_enabled
 	artist.furniture_art = painter

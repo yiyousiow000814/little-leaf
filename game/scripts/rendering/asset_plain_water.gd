@@ -1,6 +1,6 @@
 extends RefCounted
 ## Four signed Basic White Water views. No independent service clock or item mutations.
-const Timing = preload("blink_timing.gd")
+const Timing = preload("res://scripts/rendering/blink_timing.gd")
 const Frames = preload("res://scripts/rendering/asset_frames.gd")
 const PACK := "res://assets/furniture/plain_water_t1.frames"
 const DIGEST := "27226148019872d4bb9adcb9c95f69b0a7a77457cb5c6960676634a60c949b8b"
@@ -74,8 +74,8 @@ static func install():
 		var body = frames.cells.get("body")
 		var front = frames.cells.get("foreground")
 		if body == null or front == null or not frames.cells.has("drinking_glass"):return null
-		preload("kitchen_hd.gd").bind(body,"Water1body")
-		preload("kitchen_hd.gd").bind(front,"Water1front")
+		preload("res://scripts/rendering/kitchen_hd.gd").bind(body,"Water1body")
+		preload("res://scripts/rendering/kitchen_hd.gd").bind(front,"Water1front")
 		for step in range(1,17):
 			var rising := CanvasTexture.new()
 			rising.diffuse_texture = load("res://assets/furniture/kitchen/Lift%d.png"%step)
@@ -96,7 +96,7 @@ static func install():
 	art._t2=_load_t2()
 	art._t3=_load_t3()
 	if art._t0.is_empty() or art._t2.is_empty() or art._t3.is_empty():return null
-	preload("kitchen_hd.gd").icons["beverage"]=[art.idle(0),art.idle(1),art.idle(2),art.idle(3)]
+	preload("res://scripts/rendering/kitchen_hd.gd").icons["beverage"]=[art.idle(0),art.idle(1),art.idle(2),art.idle(3)]
 	return art
 static func _load_t0() -> Dictionary:
 	if not _library_t0.is_empty():return _library_t0
@@ -116,7 +116,7 @@ static func _load_t0() -> Dictionary:
 	for k in p.poses:
 		if not frames.cells.has(str(k)):return {}
 		seq.append(frames.cells[str(k)])
-	preload("kitchen_hd.gd").bind(frames.cells.full,"Water0full")
+	preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells.full,"Water0full")
 	_library_t0={"full":frames.cells.full,"poses":seq,"press":p.press,"at":p.at,"edit":[{"slot":"body","cell":frames.cells.full}]}
 	return _library_t0
 
@@ -138,7 +138,7 @@ static func _load_t3() -> Dictionary:
 	for k in p.poses:
 		if not frames.cells.has(str(k)):return {}
 		seq.append(frames.cells[str(k)])
-	preload("kitchen_hd.gd").bind(frames.cells.full,"Water3full")
+	preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells.full,"Water3full")
 	_library_t3={"full":frames.cells.full,"poses":seq,"press":p.press,"at":p.at,"edit":[{"slot":"body","cell":frames.cells.full}]}
 	return _library_t3
 
@@ -159,7 +159,7 @@ static func _load_t2() -> Dictionary:
 	var pivot := Vector2(160,288)
 	for part in ["full","body","front"]:
 		if not cells.add_cell(part,tex,pixels,p.cells[part],pivot,4.0,{"cup":pivot+p.at*4.0}):return {}
-	for name in ["full","body","front"]:preload("kitchen_hd.gd").bind(cells.cells[name],"Water2"+name)
+	for name in ["full","body","front"]:preload("res://scripts/rendering/kitchen_hd.gd").bind(cells.cells[name],"Water2"+name)
 	_stationary_t2 = {"body":cells.cells.body,"front":cells.cells.front,"full":cells.cells.full,"at":p.at,"poses":p.poses,
 		"edit":[{"slot":"body","cell":cells.cells.full}]}
 	return _stationary_t2
