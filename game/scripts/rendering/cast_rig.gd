@@ -11,6 +11,11 @@ var brush:MeshInstance3D
 var tray:Node3D
 var cup:Node3D
 var pose := {}
+var breathing_ready:=false
+var body_index:=-1
+var head_index:=-1
+var joint_names:Array[String]=[]
+var clear_brush:=false
 var previous := {}
 var last_clip := ""
 var stepping_off := false
@@ -137,6 +142,12 @@ func bind_actor(id:int,role:String,model:Model):
 	var guest=role=="guest"
 	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
 	brush = skeleton.get_node_or_null("Brush")
+	body_index=skeleton.find_bone("Body")
+	head_index=skeleton.find_bone("Head")
+	breathing_ready=false
+	clear_brush=false
+	joint_names.clear()
+	for j in skeleton.get_bone_count():joint_names.append(skeleton.get_bone_name(j))
 	for part in actor.find_children("*","MeshInstance3D",true,false):
 		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
 		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
@@ -245,8 +256,9 @@ func fit_to_screen(unit:float):
 func next_angle(yaw:float,now:float)->float:
 	return yaw if last_time<0 else rotate_toward(angle,yaw,8.6*maxf(0,now-last_time))
 
-func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, filled:bool, twist:float, shapes:Array):
+func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, filled:bool, twist:float, shapes:Array, breathing:=false):
 	if last_clip!=clip:
+		breathing_ready=false
 		stepping_off=clip in ["walk","carry0"]
 		previous=pose.duplicate()
 		switched=now
@@ -255,17 +267,27 @@ func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, fil
 	angle=next_angle(yaw,now)
 	last_time=now
 	actor.rotation.y=angle
-	for j in skeleton.get_bone_count():
-		var key=skeleton.get_bone_name(j)
-		if not sample.has(key):continue
-		var joint:Transform3D=sample[key]
-		# Only the upper body needs a crossfade into the distance-driven walk.
-		var walking_leg=stepping_off and (key=="Root" or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
-		if not walking_leg and previous.has(key) and mix<1:
-			joint=previous[key].interpolate_with(joint,mix)
-		pose[key]=joint
-		skeleton.set_bone_pose(j,joint)
-	if brush:
+	# Rest clips only animate the torso and head once the entire blend is done.
+	# Always submit the full pose at action boundaries, including the first settled frame.
+	if breathing and breathing_ready:
+		pose.Body=sample.Body
+		pose.Head=sample.Head
+		skeleton.set_bone_pose(body_index,sample.Body)
+		skeleton.set_bone_pose(head_index,sample.Head)
+	else:
+		for j in skeleton.get_bone_count():
+			var key=joint_names[j]
+			if not sample.has(key):continue
+			var joint:Transform3D=sample[key]
+			# Only the upper body needs a crossfade into the distance-driven walk.
+			var walking_leg=stepping_off and (key=="Root" or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
+			if not walking_leg and previous.has(key) and mix<1:
+				joint=previous[key].interpolate_with(joint,mix)
+			pose[key]=joint
+			skeleton.set_bone_pose(j,joint)
+	breathing_ready=breathing and mix==1.0 and body_index>=0 and head_index>=0
+	if brush and (not clear_brush or not shapes.is_empty()):
+		clear_brush=shapes.is_empty()
 		for i in brush.get_blend_shape_count():
 			brush.set_blend_shape_value(i,shapes[i] if i<shapes.size() else 0.0)
 	if tray:
