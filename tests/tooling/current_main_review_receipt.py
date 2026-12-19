@@ -241,6 +241,14 @@
 # 164 processes, 50,092,996 checks. Local merged summary SHA256
 # aa38165a83e9af5cc76c3b109f5a86c3a1ce3d9b71ca8c975b0a4502d9cd3840.
 # Engine evidence only. The old Main receipt failed both preflight pins.
-CURRENT_MAIN_SHA256 = "a9f0a835dd69767b18aea3f700f00af0aed54b34d5a89510b51c912d88843b96"
-ENGINE_TESTED_COMMIT = "c676e433c18259b613895c36d23342cb35732af5"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50334533531"
+# CURRENT_MAIN_SHA256 = "a9f0a835dd69767b18aea3f700f00af0aed54b34d5a89510b51c912d88843b96"
+# ENGINE_TESTED_COMMIT = "c676e433c18259b613895c36d23342cb35732af5"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50334533531"
+
+# #683 opt-in water preparation and delivery clock. Exact Main bytes on
+# job 155598247459 passed clock separation (137), Decorate projection (10)
+# and sink washing (94,864). Scoped evidence only. The later bubble glyph
+# failure in the renderer is fixed separately and requires a full rerun.
+CURRENT_MAIN_SHA256 = "2e6a75a50bcb32ed080933e8bf5c2320fa50cc55f18fefb73e8cf25f34166de3"
+ENGINE_TESTED_COMMIT = "c9a55690c8fbcfb96dfcc33e4e1c40992d9e15ef"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50429159258"
