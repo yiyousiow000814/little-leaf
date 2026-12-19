@@ -1,6 +1,6 @@
 extends RefCounted
 ## Four signed Basic White Water views. No independent service clock or item mutations.
-const Timing = preload("res://scripts/rendering/blink_timing.gd")
+const Timing = preload("res://scripts/rendering/drink_timing.gd")
 const Frames = preload("res://scripts/rendering/asset_frames.gd")
 const PACK := "res://assets/furniture/plain_water_t1.frames"
 const DIGEST := "27226148019872d4bb9adcb9c95f69b0a7a77457cb5c6960676634a60c949b8b"
@@ -408,14 +408,13 @@ func _draw_fill(artist, id:int, turn:int, p:Vector2) -> void:
 				if tick<0:return
 				var step:=roundi(17.0*smoothstep(17.0,55.0,float(tick)))
 				var live_seconds:float=-1.0
-				if artist.game.get("blink_review")==true:
-					for worker in artist.game.staff_states:
-						if worker.art_action=="preparing_drink" and worker.art_target_id==id and worker.art_guest_id==record.guest.id and worker.job_token==record.token and artist.game._blink_order(worker):
-							live_seconds=worker.art_phase*Timing.PREP
-							step=Timing.lift_step(live_seconds)
-							if live_seconds>=Timing.PRESS and turn in [0,3]:
-								_button_light(artist,p,turn,live_seconds)
-							break
+				for worker in artist.game.staff_states:
+					if worker.art_action=="preparing_drink" and worker.art_target_id==id and worker.art_guest_id==record.guest.id and worker.job_token==record.token and artist.game._drink_order(worker):
+						live_seconds=worker.art_phase*Timing.PREP
+						step=Timing.lift_step(live_seconds)
+						if live_seconds>=Timing.PRESS and turn in [0,3]:
+							_button_light(artist,p,turn,live_seconds)
+						break
 				if step==0:return
 				if step<17:
 					_draw_glass_page(artist,at,_lift[step-1])

@@ -142,7 +142,9 @@ var furniture_art=FurnitureArt.new()
 const BasicSink=preload("res://scripts/rendering/basic_sink.gd")
 var basic_sink
 var plain_water
-var blink_service
+var cast_3d
+var _submission_pose:Variant
+var _street_customer:=false
 var icon_rotation=0
 var game: Node
 var icon_kind = ""
@@ -326,8 +328,7 @@ func _ready():
 	if icon_kind == "" and is_instance_valid(game):
 		basic_sink = BasicSink.create()
 		plain_water = preload("res://scripts/rendering/asset_plain_water.gd").install()
-		if plain_water != null and "--blink-live" in OS.get_cmdline_user_args():
-			blink_service = preload("res://scripts/rendering/blink_live.gd").new()
+		cast_3d = preload("res://scripts/rendering/live_cast.gd").new()
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
 	use_cached_moving_art=not "--legacy-moving-art" in OS.get_cmdline_user_args()
@@ -470,21 +471,11 @@ func _draw_bus_stop_people(under_roof:bool,show_people:bool=true):
 		var pose=bus_stop_pedestrians.motion.render_sample(actor.key)
 		_draw_walker(actor,actor.appearance,actor.position,pose,null,false)
 
-# Keep the customer's body resident across the doorway and the street
-# handoff. Ambient walkers can have the same appearance number as a diner.
-var _street_customer := false
-# motion.sample returns a private copy. Only transfer it to the deferred
-# painter when no resting-pose snapshot needs the unmodified input.
-var _submission_pose:Variant = null
-
-func _draw_walker(actor:Dictionary,id:int,position:Vector2,pose:Dictionary,facing,customer:bool):
-	var heading:Vector2=pose.heading if pose.blend>.02 else actor.get("heading",Vector2.ZERO)
-	_place_actor(actor,pose,iso(position.x,position.y),heading,facing)
-	_street_customer=customer
-	_submission_pose=pose
-	character(Vector2.ZERO,id,false,pose.blend>.02,false,"walking",0,Vector2(18,-28),heading,"none","none",pose)
-	_submission_pose=null
-	_street_customer=false
+func _draw_walker(actor:Dictionary,id:int,position:Vector2,pose:Dictionary,_facing,customer:bool):
+	var key="guest_%s"%id if customer else str(actor.key)
+	var row={"type":"street","entry":actor,"index":id,"motion_key":key,"anchor":iso(position.x,position.y)}
+	var heading=pose.heading if pose.blend>.02 else actor.get("heading",Vector2.ZERO)
+	cast_3d.walker(self,row,position,heading)
 	art_transform(Vector2.ZERO)
 
 func _place_actor(actor:Dictionary,pose:Dictionary,anchor:Vector2,direction:Vector2,facing)->float:
@@ -505,7 +496,7 @@ func _prune_departed_guest_motion():
 	for record in game.floor_tasks.messes.values():
 		var id=int(record.get("source_guest_id",-1))
 		if id>=0:retained[id]=true
-	if blink_service!=null and blink_service.has_method("retire_departed"):blink_service.retire_departed(retained)
+	if cast_3d!=null:cast_3d.retire_departed(retained)
 	for id in seat_blends.keys():
 		if retained.has(int(id)):continue
 		var key="guest_%s"%id
@@ -569,6 +560,7 @@ func update_motion(delta: float):
 				docking=toward.normalized()*CheckoutArt.payment_inset(toward,int(register.rot),false)
 		stance_offsets[key]=(stance_offsets.get(key,docking if bool(guest.get("seated",false)) else Vector2.ZERO) as Vector2).move_toward(docking,delta*1.5)
 		motion.update(key,position+stance_offsets[key],delta)
+		if cast_3d!=null:cast_3d.travel(key,position)
 		var target=_seat_blend_target(guest)
 		seat_blends[int(guest.id)]=target if bool(guest.get("dismounting",false)) else move_toward(float(seat_blends.get(int(guest.id),0.0)),target,delta*(4.0 if target>0 else 8.0))
 		var heading:Vector2=guest.get("heading",Vector2.RIGHT)
@@ -600,7 +592,7 @@ func update_motion(delta: float):
 		var next_offset=offset.move_toward(docking,delta*(1.94 if _water_t3_dock(staff,key).is_finite() and not shared.has(key) else 1.5))
 		# Ease out of the offset press stance along the aisle. A fast lateral
 		# correction here would drag the support foot sideways on step one.
-		if blink_service!=null and staff.art_action=="carrying_drink" and not shared.has(key) and docking==Vector2.ZERO:
+		if cast_3d!=null and staff.art_action=="carrying_drink" and not shared.has(key) and docking==Vector2.ZERO:
 			next_offset=offset.move_toward(docking,delta*.42)
 		var target:Vector2=staff.pos+next_offset
 		# Shared work has already solved this step for body and contact clearance.
@@ -612,7 +604,7 @@ func update_motion(delta: float):
 		motion.update(key,staff.pos+next_offset,delta)
 		var sample=motion.render_sample(key)
 		var direction=_staff_visual_heading(staff,sample)
-		if blink_service!=null:blink_service.update(key,staff,staff.pos+next_offset,direction,delta)
+		if cast_3d!=null:cast_3d.update(key,staff,staff.pos+next_offset,direction,delta)
 		if frame_library!=null:_staff_samples[key]=[staff,sample,direction]
 		_update_character_facing(key,direction)
 		var facing=character_facings[key]
@@ -640,7 +632,7 @@ func _water_t3_dock(staff:Dictionary,key:String)->Vector2:
 	return Vector2(-.44,-.085)
 
 func _staff_docking(staff:Dictionary,key:String)->Vector2:
-	if blink_service!=null and staff.art_action in ["preparing_drink","collecting_drink"]:
+	if cast_3d!=null and staff.art_action in ["preparing_drink","collecting_drink"]:
 		var machine=_presentation_item(staff.art_target_id)
 		if machine.get("kind")=="beverage":
 			# Foot origin in the authored press pose, in game cells.
@@ -1729,7 +1721,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			opacity=1.0
 		else:
 			var d=e.entry
-			if frame_library!=null and e.type=="guest" and blink_service==null and _reuse_diner(e):continue
+
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
 			if e.get("reach_overlay",false):
@@ -1878,18 +1870,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:String,progress:float,reach:Vector2,direction:Vector2,payload:String):
 	var d:Dictionary=e.entry
 	var p:Vector2=e.anchor
-	_native_indoor_guest_call=e.type=="guest"
-	_native_indoor_sweep_call=e.type=="staff" and action=="sweeping"
-	var baked = blink_service!=null and blink_service.draw(self,e,action,progress,direction,seated)
-	if not baked and (frame_library == null or not _frame_actor(e,pose,action,moving,seated,payload,progress,reach)):
-		# Hand off the private sample once. Only visible guest symbols
-		# need a second view without the walking lift accent.
-		if moving and ((e.type=="staff" and action!="blocked") or (e.type=="guest" and not seated and action=="walking" and payload=="none")):
-			_submission_pose=pose
-		character(Vector2.ZERO,int(e.get("index",d.get("id",1))),e.type=="staff",moving,seated,action,progress,reach,direction,payload,str(d.get("art_tool","none")),pose,str(d.get("art_role",d.get("role","chef"))))
-		_submission_pose=null
-	_native_indoor_guest_call=false
-	_native_indoor_sweep_call=false
+	cast_3d.draw(self,e,action,progress,direction,seated,pose,payload)
 	if e.type=="staff" and not bool(d.get("on_duty",true)):
 		ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
 		line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)
@@ -2552,7 +2533,7 @@ func _meal(table_id: int):
 		if drink:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)
 			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)
-			if water and blink_service!=null:blink_service.landing(self,guest,record,layout.cup)
+			if water and cast_3d!=null:cast_3d.landing(self,guest,record,layout.cup)
 
 func _table_item(_table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
 	match kind:
@@ -2878,8 +2859,8 @@ func _station_drink_fill(record:Dictionary,item_id:int)->float:
 	# when its own waiter has started the fill at that station.
 	for staff in game.staff_states:
 		if int(staff.get("art_target_id",-1))==item_id and str(staff.get("art_action",""))=="preparing_drink" and int(staff.get("art_guest_id",-1))==int(record.guest.id) and int(staff.job_token)==int(record.token):
-			if game.get("blink_review")==true and game._blink_order(staff):
-				return game.BlinkTiming.fill(staff.art_phase*game.BlinkTiming.PREP)
+			if game._drink_order(staff):
+				return game.DrinkTiming.fill(staff.art_phase*game.DrinkTiming.PREP)
 			# Show the empty glass on placement and settle the liquid before
 			# pickup. Only the presentation changes, never the service clock.
 			return clampf((float(staff.art_phase)-.15)/.70,0.0,1.0)

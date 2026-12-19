@@ -1,9 +1,8 @@
 extends Node3D
-const BlinkTiming=preload("res://scripts/rendering/blink_timing.gd")
-var blink_review := "--blink-live" in OS.get_cmdline_user_args()
+const DrinkTiming=preload("res://scripts/rendering/drink_timing.gd")
 
-func _blink_order(staff:Dictionary)->bool:
-	return blink_review and staff.job_kind in ["brew","deliver_drink"] and staff.role=="waiter"
+func _drink_order(staff:Dictionary)->bool:
+	return staff.job_kind in ["brew","deliver_drink"] and staff.role=="waiter"
 
 const MusicCatalog=preload("res://scripts/ui/cafe_music_catalog.gd")
 const SaveLog=preload("res://scripts/persistence/cafe_save_log.gd")
@@ -697,9 +696,9 @@ func _current_service_snapshot()->Dictionary:
 	return result
 
 func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->float:
-	if _blink_order(staff):
-		if step.action=="serving":return BlinkTiming.SERVE
-		if step.action=="preparing_drink":return BlinkTiming.PREP
+	if _drink_order(staff):
+		if step.action=="serving":return DrinkTiming.SERVE
+		if step.action=="preparing_drink":return DrinkTiming.PREP
 	if step.action=="cooking":return Model.cooking_seconds(Model.stove_speed_multiplier(target))
 	if (step.action=="preparing_food" or step.action=="preparing_drink") and service_guests.has(int(staff.job_guest_id)):
 		return Menu.prep_seconds(service_guests[int(staff.job_guest_id)],step.action,float(step.seconds))
@@ -2682,7 +2681,7 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 	if _sweep!=null:_sweep.add_custody(record)
 
 func _serving_contact(staff:Dictionary,phase:float)->bool:
-	if _blink_order(staff):return phase*BlinkTiming.SERVE+.000001>=BlinkTiming.LAND
+	if _drink_order(staff):return phase*DrinkTiming.SERVE+.000001>=DrinkTiming.LAND
 	return phase>=.65
 
 func _apply_contact(staff:Dictionary,index:int,action:String,target:Dictionary,phase:float,record:Dictionary):

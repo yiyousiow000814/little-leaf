@@ -1,14 +1,19 @@
-extends "res://scripts/rendering/illustrated_cafe.gd"
-## A retained UI portrait using the exact in-cafe character painter. It owns
-## no model, animation loop, viewport, texture bake or simulation state.
+extends Node2D
+## Use the exact working rig and its neutral body pose in the staff panel.
+const Cast=preload("res://scripts/rendering/live_cast.gd")
 var staff_role="chef"
 var member_id=0
 var backdrop=Color("dce9d5")
+var rig
 func _ready():
- set_process(false);texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 func set_member(index:int):
- if member_id==index:return
- member_id=index;queue_redraw()
+	member_id=index
+	queue_redraw()
 func _draw():
- draw_circle(Vector2(0,-37),33,backdrop)
- character(Vector2.ZERO,member_id,true,false,false,"idle",0.0,Vector2(18,-28),Vector2(1,0),"none","none",{},staff_role)
+	draw_circle(Vector2(0,-37),33,backdrop)
+	if rig==null:
+		rig=Cast.Rig.new()
+		if not rig.setup(self,member_id,staff_role):return
+		rig.apply("idle0",Cast.new().clips.idle0[0][1],.75,0,0,false,0,[])
+	draw_texture_rect(rig.view.get_texture(),Rect2(-44.8,-72,89.6,89.6),false)
