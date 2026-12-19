@@ -1,6 +1,6 @@
 extends Node3D
 const BlinkTiming=preload("res://scripts/rendering/blink_timing.gd")
-var blink_review := "--blink-live" in OS.get_cmdline_user_args() and OS.has_environment("LL_RIG_PATH")
+var blink_review := "--blink-live" in OS.get_cmdline_user_args()
 
 func _blink_order(staff:Dictionary)->bool:
 	return blink_review and staff.job_kind in ["brew","deliver_drink"] and staff.role=="waiter"

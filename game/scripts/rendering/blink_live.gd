@@ -9,12 +9,11 @@ var gait={}
 var rigs={}
 var clips={}
 var tail=[]
-var folder:String
+const CREW := "res://assets/furniture/kitchen/crew/"
 
 func _init():
-	folder=OS.get_environment("LL_RIG_PATH")+"/"
-	var data=JSON.parse_string(FileAccess.get_file_as_string(folder+"service.json"))
-	var walk=JSON.parse_string(FileAccess.get_file_as_string(folder+"fox-walk.json"))
+	var data=JSON.parse_string(FileAccess.get_file_as_string(CREW+"service.json"))
+	var walk=JSON.parse_string(FileAccess.get_file_as_string(CREW+"fox-walk.json"))
 	data.walk=[]
 	for f in walk.clips[0].frames:
 		var joints={}
@@ -189,7 +188,7 @@ func draw(a,e,action,progress,heading,seated)->bool:
 	var key=e.motion_key
 	if not rigs.has(key):
 		var rig=Rig.new()
-		if not rig.setup(a,folder+("rabbit.glb" if guest else "fox.glb"),guest):return false
+		if not rig.setup(a,CREW+("rabbit.glb.bin" if guest else "fox.glb.bin"),guest):return false
 		rigs[key]=rig
 	var instance=rigs[key]
 	var sample=_sample(name,t,name in ["walk","carry0"])

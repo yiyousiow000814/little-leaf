@@ -21,7 +21,7 @@ var angle := 0.0
 func setup(parent, path:String, guest:bool):
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
-	if doc.append_from_file(path,state)!=OK:
+	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path),path.get_base_dir(),state)!=OK:
 		view.free()
 		return false
 	actor = doc.generate_scene(state)

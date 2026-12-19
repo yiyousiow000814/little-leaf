@@ -36,8 +36,8 @@ MUTATIONS = (
     ),
     Mutation(
         "projection angle", "scripts/rendering/illustrated_cafe.gd",
-        b"(x+z)*tile.y)-Vector2(0,h*ui_scale",
-        b"(x+z)*tile.y*0.85)-Vector2(0,h*ui_scale", "GEO03", "camera/landscape/projection",
+        b"var ground:Vector2=origin+Vector2((x-z)*tile.x,(x+z)*tile.y)",
+        b"var ground:Vector2=origin+Vector2((x-z)*tile.x,(x+z)*tile.y*0.85)", "GEO03", "camera/landscape/projection",
     ),
     Mutation(
         "coordinate or unit conversion", "scripts/rendering/kitchen_worktop_geometry.gd",
