@@ -25,6 +25,9 @@ var props := {}
 var overlay:SubViewport
 var held:Node3D
 var item := ""
+var pool_key:=""
+var uniform:MeshInstance3D
+var initial_pose:Array[Transform3D]=[]
 
 static func species(id:int,role:String)->int:
 	match role:
@@ -87,6 +90,10 @@ func setup(parent, id:int, role:String, models:Array[Model]=[]):
 		view.free()
 		return false
 	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
+	if model!=null:
+		pool_key=role+":"+SPECIES[kind]
+		for bone in skeleton.get_bone_count():
+			initial_pose.append(skeleton.get_bone_pose(bone))
 	brush = skeleton.get_node_or_null("Brush")
 	for part in actor.find_children("*","MeshInstance3D",true,false):
 		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
@@ -95,7 +102,8 @@ func setup(parent, id:int, role:String, models:Array[Model]=[]):
 		var color_index=id%4 if guest else 4
 		if model!=null:
 			if tinted and not model.uniforms.is_empty():
-				part.material_override=model.uniforms[color_index]
+				uniform=part
+				uniform.material_override=model.uniforms[color_index]
 			continue
 		# Standalone staff portraits and fallback imports have private resources.
 		var material=part.mesh.surface_get_material(0)
@@ -147,6 +155,23 @@ func setup(parent, id:int, role:String, models:Array[Model]=[]):
 	held=Node3D.new()
 	view.add_child(held)
 	return true
+
+# Called only for the same role and species. The next draw always applies
+# current yaw, all morph weights, tray visibility and the held prop.
+func reuse(id:int,role:String,model:Model):
+	pose.clear()
+	previous.clear()
+	last_clip=""
+	stepping_off=false
+	switched=0.0
+	last_time=-1.0
+	angle=0.0
+	for bone in initial_pose.size():
+		skeleton.set_bone_pose(bone,initial_pose[bone])
+	if uniform:
+		uniform.material_override=model.uniforms[id%4 if role=="guest" else 4]
+	if props.has(item):props[item].hide()
+	item=""
 
 func _disc(parent,top,bottom,height,y,tint):
 	var part:=MeshInstance3D.new()
