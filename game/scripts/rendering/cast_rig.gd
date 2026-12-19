@@ -42,22 +42,47 @@ static func load_model(kind:int) -> Node3D:
 		return null
 	return doc.generate_scene(state)
 
-static func build_models() -> Array[PackedScene]:
-	var models:Array[PackedScene]=[]
+# Each imported species has a single uniform surface. Keep its final colours
+# alive alongside the scene, never mutate a material after instantiation.
+class Model:
+	var scene:=PackedScene.new()
+	var uniforms:Array[StandardMaterial3D]=[]
+
+const TINTS:=["e7d1c3","d4e8fb","ede3bf","c5e6dd","c28ca3"]
+
+static func finish_material(material:StandardMaterial3D):
+	material.emission_enabled=false
+	material.roughness=.94
+	material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+static func build_models() -> Array[Model]:
+	var models:Array[Model]=[]
 	for kind in SPECIES.size():
 		var root=load_model(kind)
 		if root==null:return []
-		var scene=PackedScene.new()
-		var status=scene.pack(root)
+		var model=Model.new()
+		for part in root.find_children("*","MeshInstance3D",true,false):
+			var material=part.mesh.surface_get_material(0)
+			if not material is StandardMaterial3D:continue
+			finish_material(material)
+			material.get_rid()
+			if part.name=="Uniform":
+				for tint in TINTS:
+					var variant=material.duplicate()
+					variant.albedo_color=Color(tint)
+					variant.get_rid()
+					model.uniforms.append(variant)
+		var status=model.scene.pack(root)
 		root.free()
 		if status!=OK:return []
-		models.append(scene)
+		models.append(model)
 	return models
 
-func setup(parent, id:int, role:String, models:Array[PackedScene]=[]):
+func setup(parent, id:int, role:String, models:Array[Model]=[]):
 	var guest=role=="guest"
 	var kind=species(id,role)
-	actor=load_model(kind) if models.is_empty() else models[kind].instantiate()
+	var model:Model=null if models.is_empty() else models[kind]
+	actor=load_model(kind) if model==null else model.scene.instantiate()
 	if actor==null:
 		view.free()
 		return false
@@ -66,15 +91,20 @@ func setup(parent, id:int, role:String, models:Array[PackedScene]=[]):
 	for part in actor.find_children("*","MeshInstance3D",true,false):
 		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
 		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
+		var tinted=part.name=="Uniform" and (guest or role=="cashier")
+		var color_index=id%4 if guest else 4
+		if model!=null:
+			if tinted and not model.uniforms.is_empty():
+				part.material_override=model.uniforms[color_index]
+			continue
+		# Standalone staff portraits and fallback imports have private resources.
 		var material=part.mesh.surface_get_material(0)
 		if material is StandardMaterial3D:
-			if part.name=="Uniform" and (guest or role=="cashier"):
+			if tinted:
 				material=material.duplicate()
 				part.material_override=material
-				material.albedo_color=Color(["e7d1c3","d4e8fb","ede3bf","c5e6dd"][id%4] if guest else "c28ca3")
-			material.emission_enabled=false
-			material.roughness=.94
-			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				material.albedo_color=Color(TINTS[color_index])
+			finish_material(material)
 	view.size=Vector2i(BASE_SIZE,BASE_SIZE)
 	view.own_world_3d=true
 	view.transparent_bg=true
