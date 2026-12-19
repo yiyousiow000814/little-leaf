@@ -30,6 +30,8 @@ var use_retained_station_parts=true
 var expanded_parts_enabled := true
 
 func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
+	if kind=="sink" and "basic_sink" in artist and artist.basic_sink!=null and artist.game.editing:
+		return artist.basic_sink.layers(rotation)
 	if kind=="beverage" and "plain_water" in artist and artist.plain_water != null and artist.game.editing and artist.plain_water.owns(artist,rotation,id):
 		return artist.plain_water.idle(posmod(rotation,4))
 	return null

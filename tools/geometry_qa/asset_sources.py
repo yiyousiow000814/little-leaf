@@ -37,7 +37,8 @@ _ROLES = {
         shared_work_stance.solve table_work_contact.contact waiter_tablet_art.update""",
     "station and furnishing": """asset_stove.draw_item cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
         dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
-        lamp_art.draw_lamp""",
+        lamp_art.draw_lamp basic_sink.draw kitchen_hd.bind""",
+    "live drink service": """blink_live.draw blink_rig.setup blink_timing.fill""",
     "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
         staff_ground_ring._ground_transform floor_mess_art.draw cafe_floor_geometry._build""",
     "built environment": """bus_stop_shelter_art.draw cafe_car_geometry.draw illustrated_ground.draw_pavement
@@ -110,7 +111,39 @@ def _coin(root):
     return parts
 
 
+KITCHEN = "game/assets/furniture/kitchen/"
+SINK_PACK = "game/assets/furniture/basic_sink.frames"
+
+
+def _kitchen_resource(root, path):
+    hashes = json.loads(Path(__file__).with_name("kitchen_assets.json").read_text())
+    data = (root / path).read_bytes()
+    digest = sha256(data).hexdigest()
+    if hashes.get(path) != digest:
+        raise ValueError("unreviewed kitchen asset")
+    name = Path(path).name
+    station = ("sink" if path == SINK_PACK or name.startswith("Sink") else
+               "stove" if name.startswith("t") else "beverage")
+    facts = {"parent": "furniture:" + station, "sha256": digest}
+    if path == SINK_PACK:
+        script = "game/scripts/rendering/basic_sink.gd"
+        if digest not in (root / script).read_text(encoding="utf-8"):
+            raise ValueError("unbound sink frames")
+        return {**facts, "coordinate_space": "furniture local", "binding": script}
+    if path.startswith(KITCHEN + "crew/"):
+        return {**facts, "coordinate_space": "rig local", "binding": "game/scripts/rendering/blink_live.gd"}
+    if path.endswith(".res"):
+        return {**facts, "mask_for": path[:-4] + ".png", "coordinate_space": "texture"}
+    settings = (root / (path + ".import")).read_bytes()
+    if (hashes.get(path + ".import") != sha256(settings).hexdigest()
+            or not {b"mipmaps/generate=true", b"compress/mode=0"} <= set(settings.splitlines())):
+        raise ValueError("unreviewed kitchen filtering")
+    return {**facts, **_png(data)}
+
+
 def resource(root, path):
+    if path == SINK_PACK or path.startswith(KITCHEN):
+        return _kitchen_resource(root, path)
     if path in RETRO_FILES:
         name = Path(path).name
         meta = json.loads((root / RETRO_MANIFEST).read_text(encoding="utf-8"))

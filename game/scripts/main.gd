@@ -1,4 +1,10 @@
 extends Node3D
+const BlinkTiming=preload("res://scripts/rendering/blink_timing.gd")
+var blink_review := "--blink-live" in OS.get_cmdline_user_args()
+
+func _blink_order(staff:Dictionary)->bool:
+	return blink_review and staff.job_kind in ["brew","deliver_drink"] and staff.role=="waiter"
+
 const MusicCatalog=preload("res://scripts/ui/cafe_music_catalog.gd")
 const SaveLog=preload("res://scripts/persistence/cafe_save_log.gd")
 const AutosavePolicy=preload("res://scripts/persistence/cafe_autosave_policy.gd")
@@ -691,6 +697,9 @@ func _current_service_snapshot()->Dictionary:
 	return result
 
 func _service_step_seconds(staff:Dictionary,step:Dictionary,target:Dictionary)->float:
+	if _blink_order(staff):
+		if step.action=="serving":return BlinkTiming.SERVE
+		if step.action=="preparing_drink":return BlinkTiming.PREP
 	if step.action=="cooking":return Model.cooking_seconds(Model.stove_speed_multiplier(target))
 	if (step.action=="preparing_food" or step.action=="preparing_drink") and service_guests.has(int(staff.job_guest_id)):
 		return Menu.prep_seconds(service_guests[int(staff.job_guest_id)],step.action,float(step.seconds))
@@ -2672,6 +2681,10 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 	_apply_contact(staff,index,action,target,phase,record)
 	if _sweep!=null:_sweep.add_custody(record)
 
+func _serving_contact(staff:Dictionary,phase:float)->bool:
+	if _blink_order(staff):return phase*BlinkTiming.SERVE+.000001>=BlinkTiming.LAND
+	return phase>=.65
+
 func _apply_contact(staff:Dictionary,index:int,action:String,target:Dictionary,phase:float,record:Dictionary):
 	if action=="plating" and phase>=.65:
 		record.plate_owner="staff";record.plate_staff_index=index;record.plate_target_id=-1
@@ -2686,7 +2699,7 @@ func _apply_contact(staff:Dictionary,index:int,action:String,target:Dictionary,p
 		record.pass_reserved=false
 	elif action=="collecting_drink" and phase>=Model.DRINK_PICKUP_PHASE:
 		record.drink_owner="staff";record.drink_staff_index=index;record.drink_target_id=-1
-	elif action=="serving" and phase>=.65:
+	elif action=="serving" and _serving_contact(staff,phase):
 		if staff.job_kind=="deliver_meal":
 			record.plate_owner="table";record.plate_staff_index=-1;record.plate_target_id=int(target.id)
 		else:
@@ -2715,7 +2728,7 @@ func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase
 	staff.art_service_kind=ART_SERVICE_KIND.get(str(staff.job_kind),str(staff.job_kind))
 	staff.art_role=str(staff.role)
 	staff.art_block_reason=str(staff.blocked_reason)
-	staff.art_contact=phase>=float(ART_CONTACT_PHASE.get(action,1.0))
+	staff.art_contact=_serving_contact(staff,phase) if action=="serving" else phase>=float(ART_CONTACT_PHASE.get(action,1.0))
 	staff.art_guest_id=int(staff.job_guest_id)
 	staff.art_guest_phase=str(service_guests[int(staff.job_guest_id)].guest.phase) if service_guests.has(int(staff.job_guest_id)) else ""
 	staff.art_target=Vector2(target.x+.5,target.z+.5) if not target.is_empty() else staff.pos

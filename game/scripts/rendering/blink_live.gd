@@ -1,0 +1,260 @@
+extends RefCounted
+const Timing=preload("res://scripts/rendering/blink_timing.gd")
+const Rig=preload("res://scripts/rendering/blink_rig.gd")
+const CYCLE_CELLS=24.0*1.82013*.91/(39.0*sqrt(2.0))
+# The native right foot is planted as the left swings forward out of the stance.
+const LEAD_FRAME := 10.55
+const LOWER_JOINTS := ["Lower","Thigh.L","Calf.L","Foot.L","Thigh.R","Calf.R","Foot.R"]
+var gait={}
+var rigs={}
+var clips={}
+var tail=[]
+const CREW := "res://assets/furniture/kitchen/crew/"
+
+func _init():
+	var data=JSON.parse_string(FileAccess.get_file_as_string(CREW+"service.json"))
+	var walk=JSON.parse_string(FileAccess.get_file_as_string(CREW+"fox-walk.json"))
+	data.walk=[]
+	for f in walk.clips[0].frames:
+		var joints={}
+		for i in walk.names.size():joints[walk.names[i]]=f.bones[i]
+		data.walk.append([0,joints])
+		tail.append(f.morphs["Skeleton3D/Brush"])
+	data.react=[]
+	for i in 14:data.react.append(data["react%d"%i][0])
+	for name in data:
+		clips[name]=[]
+		for row in data[name]:
+			var joints={}
+			for key in row[1]:
+				var v=row[1][key]
+				joints[key]=Transform3D(Basis(Quaternion(v[3],v[4],v[5],v[6]).normalized()),Vector3(v[0],v[1],v[2]))
+			clips[name].append([row[0],joints])
+
+func retire_departed(retained:Dictionary):
+	for key in rigs.keys():
+		if key.begins_with("guest_") and not retained.has(int(key.trim_prefix("guest_"))):
+			rigs[key].view.queue_free()
+			rigs.erase(key)
+
+func update(key,staff,at:Vector2,_heading:Vector2,delta:float):
+	if staff.role!="waiter":return
+	var state=gait.get(key,{"last":at,"cycle":0.0})
+	var distance=at.distance_to(state.last)
+	state.cycle=fposmod(state.cycle+distance/CYCLE_CELLS,1.0) if distance<1 else 0.0
+	if staff.art_action=="collecting_drink":
+		state.cycle=LEAD_FRAME/24.0
+	state.last=at
+	if staff.art_action=="serving" and staff.art_service_kind=="drink":
+		state.guest=staff.job_guest_id
+		state.token=staff.job_token
+		state.reaction=maxf(0,staff.art_phase*Timing.SERVE-Timing.CAST)
+	elif state.has("reaction"):
+		state.reaction+=delta
+		if state.reaction>1.65:state.erase("reaction")
+	gait[key]=state
+
+func _sample(name:String,t:float,loop=false):
+	var clip=clips[name]
+	var lo=floori(t)
+	var hi=(lo+1)%clip.size() if loop else mini(lo+1,clip.size()-1)
+	var mix=t-lo
+	var bones={}
+	for key in clip[lo][1]:
+		bones[key]=clip[lo][1][key].interpolate_with(clip[hi][1][key],mix)
+	return [lerp_angle(clip[lo][0],clip[hi][0],mix),bones]
+
+# The original turn contains three travelling steps. Reuse its rest and
+# tray poses, but keep the gaze in station space as the torso catches up.
+func _pickup_turn(sample, t:float, shapes:Array):
+	var wait_pose=clips.take0[13]
+	var ready=clips.take0[34]
+	var joints=sample[1]
+	if t>=13.0 and t<34.0:
+		var turn=smoothstep(17.0,30.0,t)
+		sample[0]=lerp_angle(wait_pose[0],ready[0],turn)
+		var chest:Transform3D=wait_pose[1].Root*wait_pose[1].Body
+		var target:Transform3D=ready[1].Root*ready[1].Body
+		chest=chest.interpolate_with(target,smoothstep(17.5,31.0,t))
+		# One small weight transfer, without the gait's alternating knee dips.
+		var shift=sin(PI*turn)
+		chest.origin+=Vector3(.46,-.19,.16)*shift
+		chest.basis=Basis(Vector3.FORWARD,.024*shift)*chest.basis
+		joints.Body=joints.Root.affine_inverse()*chest
+		for side in ["L","R"]:
+			var reach=smoothstep(21.0,33.0,t) if side=="L" else smoothstep(18.0,32.0,t)
+			for part in ["Upper.","Fore.","Paw."]:
+				var key=part+side
+				joints[key]=wait_pose[1][key].interpolate_with(ready[1][key],reach)
+	if t>=13.0 and t<40.0:
+		var start_look:Basis=Basis(Vector3.UP,wait_pose[0])*(wait_pose[1].Root*wait_pose[1].Body*wait_pose[1].Head).basis
+		var glance=Basis(Vector3.UP,deg_to_rad(-3.0))*start_look*Basis(Vector3.RIGHT,deg_to_rad(5.0))
+		var follow=Basis(Vector3.UP,deg_to_rad(55.0))*glance
+		var finish=clips.take0[40]
+		var cup_look:Basis=Basis(Vector3.UP,finish[0])*(finish[1].Root*finish[1].Body*finish[1].Head).basis
+		var gaze=start_look.slerp(glance,smoothstep(16.25,17.0,t))
+		gaze=gaze.slerp(follow,smoothstep(18.0,33.0,t))
+		gaze=gaze.slerp(cup_look,smoothstep(33.0,40.0,t))
+		var trunk:Basis=Basis(Vector3.UP,sample[0])*(joints.Root*joints.Body).basis
+		var head:Transform3D=joints.Head
+		head.basis=trunk.inverse()*gaze
+		joints.Head=head
+	# Let the brush trail the turn once, then meet the native first stride.
+	var trail=smoothstep(18.0,25.0,t)-smoothstep(25.0,35.0,t)
+	for i in 14:
+		var first=lerpf(tail[10][i],tail[11][i],LEAD_FRAME-10.0)
+		shapes.append(lerpf(tail[4][i]*.42*trail,first,smoothstep(44.0,49.0,t)))
+
+# Preserve the new torso pose while anchoring the legs in station space.
+func _plant(sample, t:float, relative_yaw:float):
+	var stance=clips.take0[28]
+	var joints=sample[1]
+	var chest:Transform3D=joints.Root*joints.Body
+	var start=_sample("carry0",LEAD_FRAME,true)[1]
+	var lead=smoothstep(44.0,49.0,t)
+	var fixed_root:Transform3D=Transform3D(Basis(Vector3.UP,stance[0]-relative_yaw),Vector3.ZERO)*stance[1].Root
+	joints.Root=fixed_root.interpolate_with(start.Root,lead)
+	joints.Body=joints.Root.affine_inverse()*chest
+	for bone in LOWER_JOINTS:
+		joints[bone]=stance[1][bone].interpolate_with(start[bone],lead)
+
+func draw(a,e,action,progress,heading,seated)->bool:
+	var actor=e.entry
+	var guest=e.type=="guest"
+	var yaw=atan2(heading.x,heading.y)
+	var name="idle0"
+	var t=0.0
+	var filled=false
+	var size=0.0
+	var twist=0.0
+	var table_time=-1.0
+	var shapes=[]
+	if guest:
+		if not seated or actor.phase!="drinking" or actor.get("dismounting",false):return false
+		name="seat4"
+		for worker in gait.values():
+			if worker.has("reaction") and worker.guest==actor.id and worker.token==a.game.service_guests.get(actor.id,{}).get("token"):
+				name="react"
+				t=minf(worker.reaction*9,13)
+	else:
+		if actor.role!="waiter" or not gait.has(e.motion_key):return false
+		var state=gait[e.motion_key]
+		if action=="walking":name="walk"
+		elif action in ["idle","standby"]:name="idle0"
+		elif action=="serving" and progress>=.99999 and rigs.has(e.motion_key) and rigs[e.motion_key].last_clip=="serve0":
+			# The job token can clear one tick before the final pose retires.
+			# Only finish the existing empty-handed pose, never reattach a cup.
+			name="serve0"
+			t=19.0
+			yaw=rigs[e.motion_key].angle
+			yaw-=_sample(name,t)[0]
+			table_time=Timing.SERVE
+		elif actor.art_service_kind=="drink":
+			var order=a.game.service_guests.get(actor.job_guest_id,{})
+			if order.get("token")!=actor.job_token:return false
+			filled=order.drink_owner=="staff" and order.drink_staff_index==e.index
+			if action in ["preparing_drink","collecting_drink"]:
+				name="take0"
+				yaw=-a._presentation_item(actor.art_target_id).rot*PI/2
+				if action=="preparing_drink":
+					var sec=progress*Timing.PREP
+					if sec<Timing.PRESS:t=6*sec/Timing.PRESS
+					elif sec<.48:t=6+(sec-Timing.PRESS)/.08
+					elif sec<.93:t=7+6*(sec-.48)/.45
+					elif sec<2.74:t=13+4*(sec-.93)/1.81
+					else:t=17+17*(sec-2.74)/(Timing.PREP-2.74)
+				elif filled:t=42+7*clampf((progress-.65)/.35,0,1)
+				else:t=34+7*minf(progress/.65,1)
+				size=smoothstep(28,34,t)
+			elif action=="carrying_drink" and filled:
+				name="carry0"
+				size=1.0
+			elif action=="serving" and (filled or order.drink_owner=="table"):
+				name="serve0"
+				yaw+=PI/2
+				table_time=progress*Timing.SERVE
+				if table_time<Timing.STOP:t=2*smoothstep(0.0,Timing.STOP,table_time)
+				elif table_time<Timing.CAST:t=2+5*smoothstep(Timing.STOP,Timing.CAST,table_time)
+				elif filled:t=7+3*smoothstep(Timing.CAST,Timing.LAND,table_time)
+				elif table_time<Timing.RETURN_HAND:t=10+3*smoothstep(Timing.LAND,Timing.RETURN_HAND,table_time)
+				else:t=13+6*smoothstep(Timing.RETURN_HAND,Timing.RECALL,table_time)
+				size=1.0 if filled else 1.0-smoothstep(Timing.RECALL,Timing.NOD,table_time)
+			else:return false
+		else:return false
+		if name in ["walk","carry0"]:
+			t=state.cycle*24
+			for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
+	if e.get("reach_overlay",false):return true
+	var key=e.motion_key
+	if not rigs.has(key):
+		var rig=Rig.new()
+		if not rig.setup(a,CREW+("rabbit.glb.bin" if guest else "fox.glb.bin"),guest):return false
+		rigs[key]=rig
+	var instance=rigs[key]
+	var sample=_sample(name,t,name in ["walk","carry0"])
+	if name=="take0":
+		_pickup_turn(sample,t,shapes)
+		var facing=instance.next_angle(yaw+sample[0],a.game.animation_time)
+		_plant(sample,t,wrapf(facing-yaw,-PI,PI))
+	if name in ["take0","serve0"]:yaw+=sample[0]
+	if name=="carry0":
+		# Blend the carry posture against the current body orientation.
+		var turn_angle=instance.next_angle(yaw,a.game.animation_time)
+		var weight=smoothstep(.1,1.0,cos(turn_angle-PI))
+		var across=_sample("carry4",t,true)[1]
+		for bone in ["Body","Head"]:
+			sample[1][bone]=sample[1][bone].interpolate_with(across[bone],weight)
+		twist=deg_to_rad(44)*weight
+	if table_time>=0:
+		# The right paw can return while the left still supports the tray.
+		var close=smoothstep(Timing.RECALL+.16,Timing.NOD+.17,table_time)
+		var left=_sample("serve0",13+6*close)[1]
+		for joint in ["Upper.L","Fore.L","Paw.L"]:
+			sample[1][joint]=left[joint]
+		var nod=sin(PI*smoothstep(Timing.NOD,Timing.SERVE,table_time))
+		var glance=smoothstep(Timing.LAND,Timing.RETURN_HAND,table_time)-smoothstep(Timing.RECALL,Timing.NOD,table_time)
+		var head:Transform3D=sample[1].Head
+		head.basis=Basis(Vector3.RIGHT,deg_to_rad(10*nod+6*glance))*head.basis
+		sample[1].Head=head
+	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
+	instance.fit_to_screen(unit)
+	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
+	a.art_transform(e.anchor,0,Vector2.ONE*unit)
+	if action=="collecting_drink":
+		var item=a._presentation_item(actor.art_target_id)
+		var origin=(a.iso(item.x+.5,item.z+.5)-e.anchor)/unit
+		glint(a,origin+a.plain_water.pickup(item.rot),(progress-.48)/.36)
+	if table_time>=0 and not a._cooking_reduced_motion():
+		var cam=instance.view.get_camera_3d()
+		var hand=cam.unproject_position(instance.tray.position)*(Rig.FRAME/instance.view.size.x)-Vector2(56,87)
+		if filled and table_time>Timing.CAST:
+			glint(a,hand,(table_time-Timing.CAST)/.34)
+		if table_time>=Timing.RECALL and table_time<Timing.NOD:
+			_recall(a,hand,(table_time-Timing.RECALL)/.4)
+	if not seated:a.ellipse(Vector2(0,1),Vector2(13,5),Color(.36,.36,.23,.16))
+	a.art_draw_texture_rect_region(instance.view.get_texture(),Rect2(-56,-87,112,112),Rect2(Vector2.ZERO,Vector2(instance.view.size)))
+	return true
+
+func glint(a, at:Vector2, phase:float):
+	if phase<=0 or phase>=1 or a._cooking_reduced_motion():return
+	for i in 4:
+		var point := at+Vector2(8*cos(i*1.6),-6+6*sin(i*1.6)-phase*3)
+		var extent := sin(PI*phase)*(1.2+.35*(i%2))
+		var color := Color(1,.97,.77,.95)
+		a.line(point-Vector2(extent,0),point+Vector2(extent,0),color,.58)
+		a.line(point-Vector2(0,extent*1.55),point+Vector2(0,extent*1.55),color,.58)
+
+func landing(a,guest,record,at:Vector2):
+	for state in gait.values():
+		if state.has("reaction") and state.guest==guest.id and state.token==record.get("token"):
+			glint(a,at,(state.reaction-.14)/.36)
+
+func _recall(a,hand:Vector2,phase:float):
+	var u=smoothstep(0.0,1.0,phase)
+	for i in 7:
+		var theta=TAU*i/7+u*.95
+		var p=hand+Vector2(cos(theta),sin(theta)*.55)*(11.0*(1-u))
+		var r=sin(PI*phase)*(.72+.44*(i%3))
+		var light=Color(1,.95,.73,.96)
+		a.line(p-Vector2(r,0),p+Vector2(r,0),light,.63)
+		a.line(p-Vector2(0,1.45*r),p+Vector2(0,1.45*r),light,.63)

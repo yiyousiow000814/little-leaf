@@ -2430,6 +2430,7 @@ func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> b
 # Signed interactive stations keep the same inherited body, split
 # foreground, hand contact and hit cells in both presentation backends.
 func _owns_signed_station(entry:Dictionary)->bool:
+	if entry.get("kind")=="sink" and basic_sink!=null:return true
 	return entry.get("kind")=="beverage" and plain_water!=null and plain_water.owns(self,int(entry.get("rot",0)),int(entry.get("id",-1)))
 
 func _sync_frame_inventory(incremental:bool=false):

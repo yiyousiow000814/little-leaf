@@ -204,8 +204,8 @@ def discover(root: Path, tracked_paths):
             candidate_source("generator", path.removeprefix("game/scripts/"), path, asset_sources.generator)
         parts = candidate.parts
         if parts[:2] == ("game", "assets") and len(parts) >= 4:
-            if parts[2] not in {"audio", "branding", "cache", "fonts", "ui"} and candidate.suffix.lower() in {
+            if parts[2] not in {"audio", "branding", "cache", "fonts", "ui"} and (path.startswith(asset_sources.KITCHEN + "crew/") or candidate.suffix.lower() in {
                 ".svg", ".png", ".webp", ".jpg", ".jpeg", ".glb", ".gltf", ".tscn", ".tres", ".res", ".frames",
-            }:
+            }):
                 candidate_source("resource", path.removeprefix("game/assets/"), path, asset_sources.resource)
     return tuple(sorted(assets.values(), key=lambda asset: asset.id)), tuple(issues)

@@ -582,8 +582,8 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 			"store": game.compact_ui.store_button, "apply": game.edit_button}.get(step)
 		var point: Vector2
 		if step == "overlap":
-			# The sink's near corner covers the drink station's floor anchor.
-			point = game.illustration.iso(9.5, 1.5)
+			# Sample the visible overlap just inside the rounded HD sink corner.
+			point = game.illustration.iso(9.5, 1.5) + Vector2(8, 0)
 		elif step == "machine":
 			point = game.illustration.iso(9.5, 1.5, 18.0)
 		else:

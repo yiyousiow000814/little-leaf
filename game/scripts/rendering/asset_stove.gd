@@ -21,7 +21,15 @@ static func install(artist):
 		if not FileAccess.file_exists(PACK) or FileAccess.get_sha256(PACK) != SHA256:return null
 		var frames := AssetFrames.new()
 		if not frames.load_pack(bytes_to_var(FileAccess.get_file_as_bytes(PACK))):return null
+		for turn in 4:
+			for part in ["body","pan","lid","handle","dial"]:
+				var key := "t%d-%s"%[turn,part]
+				if frames.cells.has(key):preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells[key],key)
 		library = frames
+		var icons := []
+		for direction in frames.assets["study.b3.terminal"].directions:
+			icons.append(direction.idle.sample(0.0))
+		preload("res://scripts/rendering/kitchen_hd.gd").icons["stove"]=icons
 	var painter = new()
 	painter.cache_enabled = artist.furniture_art.cache_enabled
 	artist.furniture_art = painter
