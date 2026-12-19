@@ -12,7 +12,7 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "cc4c7cf4d6d2d442eec911c578f8e670cdc786ea8929a6ae291a2381fd6498d9"
+CURRENT_ATLAS_MANIFEST_SHA = "9b9135342478dc30479f7f0319b9fe189fe4c94acc86dfd47d128d6b426da4a9"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +24,25 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Kitchen and live water service ",
+        "f01f9c40c698e184a0b4b41ff247bf798b3de1f8 / tree 0db3071bdd13bdd79b1ab4aee8459ab9ec2038d3. Godot 4.6.3 Linux X11 GL Compatibility. Original three regenerated, imported, runtime, saved and source RGBA match. Receipt SHA256 d30e7baa3d32c2eb5cd6f722f57924fe9f6edd214890641351787eeb7b467f3e.",
+        (
+            ("scripts/rendering/asset_frames.gd", "5b88ff79fa367ad3d8d0925f80b5d7db739455ac0e6f6b11ce9b9537ec692010", "e17c67df71c2e3868cf014058273c2d468018a235e01df911fecf8079f2d46d7"),
+            ("scripts/rendering/asset_plain_water.gd", "f2124eaa0c74038e86ef80e251114bfaf5dba0450557bd330a5b7a3fb4875846", "09fc485c637d40b6955a5163a89e7bf7b09a283fae7681e8873aea77098182bd"),
+            ("scripts/rendering/cafe_sink_wash_art.gd", "66f6bef1a2bc42eec43ebde361a44b703632caadd3a7df5c48bfaf9bfa066b51", "953aab7adef1d8df664ed773e6c8c6f3c7760f4943c46e979fc6486952856b20"),
+            ("scripts/rendering/directional_character_art.gd", "fc3d749dbc2ae6d4f950074e4b5ebe2619972933807d51fd04a2da36f16f9a0f", "03f85e291f300d99efb55bd06176990e59bb0303814ae992709ff9f8ea3445fc"),
+            ("scripts/rendering/illustrated_cafe.gd", "20f6f470600faa359ae04ccaf082f4578e02391e5b2d5cd6e99c3851b96f29e7", "11976da8fc4f2837bb75478436b376889a5b41508d7687495e5a2388a6c1e94f"),
+            ("scripts/rendering/illustrated_furniture.gd", "928273f5428331c06e1d355f858eb0ab2b2885f50cbdcb5bb46a9ce37ad8bac4", "9e94b40a4f28cc94e295fe73c861e81ba3611cb300c8806ef2b240f90637697a"),
+        ),
+        "cc4c7cf4d6d2d442eec911c578f8e670cdc786ea8929a6ae291a2381fd6498d9",
+        source_count=96,
+        additions=(
+            ("assets/furniture/basic_sink.frames", "4f6e869387b8ca0e08ce39114aceda170b8ba0a5e286bf4fd6be78d935c6f419"),
+            ("assets/furniture/kitchen/Pour.png", "13e1ea0e2d4839bf065e30cc8f328eb5b60edd0de7eddafb431c65481a91088a"),
+            ("scripts/rendering/basic_sink.gd", "97f6407327c4a1ae004d55d53193548836f9a062f5c46b0c5704f91eee6498a5"),
+        ),
+    ),
     AtlasRollback(
         "; Resident roster qualification ",
         "e04efcd8ceff9476ba795379c36a9b4f3b6a3e21 / tree 9d9fe4ae70dc26157c0b7413a2bbc4962f54a86a. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 659a20f5c45e4fae08c5fe29b2292cafa496681d8eb2de38373efa573bc5225d.",
