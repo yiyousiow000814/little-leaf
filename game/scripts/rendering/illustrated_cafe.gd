@@ -638,7 +638,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if station_kind=="counter":inset=.27
 		if station_kind=="beverage":inset=.44
 		# Keep the whole owned stove job planted through prep and cooking.
-		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):inset=FurnitureArt.CookingFood.WORK_INSET
+		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):
+			return Vector2(-.17,-FurnitureArt.CookingFood.WORK_INSET).rotated(station.rot*PI/2)
 		if station_kind=="stove" and staff.art_action=="collecting_plate":
 			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
@@ -1438,8 +1439,6 @@ func _draw():
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
 			var entry=part.duplicate();entry["preview"]=true
 			if int(entry.x)>=0 and int(entry.x)<game.model.MAX_WIDTH and int(entry.z)>=0 and int(entry.z)<game.model.MAX_DEPTH:render_items.append(entry)
-	# Exterior mats are ground art. A player's own rug can cover them.
-	for opening in openings:OpeningArt.entrance_mat(self,opening)
 	_draw_ground_rugs(render_items)
 	_draw_staff_ground_rings(show_service)
 	if game.build_tools!=null:game.build_tools.draw_floor_preview(self)
@@ -1608,9 +1607,8 @@ func _append_people(entities:Array,show_service:bool):
 		if not _warmup_view.has_point(anchor):
 			var contact=staff.get("art_target",staff.get("art_station",staff.pos))
 			if not _render_anchor_visible(anchor,iso(contact.x,contact.y)):continue
-		var staff_action=str(staff.get("art_action",""))
-		var visual_action=_kitchen_visual_action(staff_action,true,str(staff.role))
-		var interacting=visual_action in ["cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
+		var visual_action=str(staff.get("art_action",""))
+		var interacting=visual_action in ["preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		if not interacting:
 			_add_person(entities,motion_key,staff,body_depth,anchor,i,false,false)
 			continue
@@ -1725,6 +1723,10 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			if e.type=="staff":
 				pose.cooking_elapsed=float(d.get("job_elapsed",0.0))
 				pose.washing_seconds=pose.cooking_elapsed
+				if d.art_action=="cooking":
+					var heat=_stove_heat_for_worker(int(d.station_id),d)
+					pose.cook_remaining=heat.remaining
+					pose.cook_strength=heat.strength
 			var record=game.service_guests.get(int(d.id),{}) if e.type=="guest" else null
 			var action=str(d.get("art_action","idle")) if e.type=="staff" else CheckoutArt.guest_action(d,record)
 			var progress=float(d.get("art_phase",0.0)) if e.type=="staff" else clampf(float(d.get("elapsed",0.0))/maxf(.01,float(d.get("duration",1.0))),0.0,1.0)
@@ -2124,9 +2126,6 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 	if not working and float(pose.get("blend",0))>.02:direction=pose.get("heading",direction)
 	# Rendering reads these values; it never writes the routing heading back.
 	return direction
-
-static func _kitchen_visual_action(action:String,staff:bool,role:String)->String:
-	return "idle" if staff and role=="chef" and action in ["preparing_food","plating"] else action
 
 func _rigid_part(key:String,p:Vector2)->bool:
 	if use_cached_moving_art and is_equal_approx(opacity,1.0) and moving_atlas.is_ready() and art_cache_covers(Rect2(p+moving_atlas.rectangles[key].position,moving_atlas.rectangles[key].size),MovingAtlas.BAKE_SCALE):moving_atlas.draw_part(self,key,p);return true

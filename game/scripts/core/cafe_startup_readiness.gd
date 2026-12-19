@@ -74,6 +74,10 @@ func _update_status():
 	var logo = cover.get_node("Brand")
 	logo.size = Vector2(minf(view.x*.72,480),minf(view.y*.45,320))
 	logo.position = (view-logo.size)*.5-Vector2(0,28)
+	if game.cafe_intro.native_leaf!=null:
+		var width = minf(minf(view.x*.918,view.y*.7864),783)
+		logo.size = Vector2(width,width*518/783)
+		logo.position = view*Vector2(.5,.416)-logo.size*.5
 	label.position = Vector2(8,logo.position.y+logo.size.y+12)
 	label.size = Vector2(maxf(view.x-16,0),40)
 	label.text = "Preparing café art · %d/%d ready" % [ready_count,atlases.size()]

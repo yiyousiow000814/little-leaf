@@ -215,7 +215,7 @@ func run():
 	var street_start=game.illustration.street_pedestrians.walkers[0].position
 	var save_timer = game.save_timer
 	var animation_time = game.animation_time
-	for i in range(13):
+	for i in range(17):
 		game._process(.5)
 		game.illustration._process(.5)
 		intro._process(.5)
@@ -224,14 +224,14 @@ func run():
 			check(game.illustration.street_pedestrians.walkers[0].position==street_start, "opening title hold freezes ambient motion")
 		var time = (i + 1) * .5
 		check(is_equal_approx(intro.elapsed, time), "timeline advances " + str(time))
-		check(is_equal_approx(intro.descent, smoothstep(1.0, 6.5, time)), "original eased descent " + str(time))
-		if time < 6.5:
-			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.5, 3.9, time)), "original effective title fade " + str(time))
-			check(is_equal_approx(intro.sky_alpha, 1.0 - smoothstep(1.4, 4.8, time)), "original sky fade " + str(time))
-			check(is_equal_approx(intro.hud_alpha, smoothstep(4.8, 6.5, time)), "original HUD fade " + str(time))
-	check_restored(intro, "natural 6.5 second completion")
-	check(is_equal_approx(game.service_seconds,5.5) and is_equal_approx(game.staff_seconds,5.5), "descent advances customer/service and staff exactly once per live frame")
-	check(is_equal_approx(game.animation_time-animation_time,5.5), "character animation stays live for the 5.5 second descent")
+		check(is_equal_approx(intro.descent, smoothstep(2.82, 5.82, time)), "leaf entry eased descent " + str(time))
+		if time < 8.36:
+			check(is_equal_approx(visible_alpha(intro.title), 1.0 - smoothstep(1.46, 2.56, time)), "leaf entry effective title fade " + str(time))
+			check(is_equal_approx(intro.sky_alpha, 1.0 - smoothstep(2.8, 4.9, time)), "leaf entry sky fade " + str(time))
+			check(is_equal_approx(intro.hud_alpha, smoothstep(6.0, 6.66, time)), "leaf entry HUD fade " + str(time))
+	check_restored(intro, "natural leaf landing completion")
+	check(is_equal_approx(game.service_seconds,7.5) and is_equal_approx(game.staff_seconds,7.5), "descent advances customer/service and staff exactly once per live frame")
+	check(is_equal_approx(game.animation_time-animation_time,7.5), "character animation stays live for the leaf flight and landing")
 	check(game.illustration.street_pedestrians.walkers[0].position!=street_start, "street pedestrians walk during camera descent")
 	check(game.save_timer==save_timer and game.autosave_calls==0, "intro defers periodic autosaves until entry")
 	check(game.illustration.zoom == zoom and game.illustration.pan_offset.is_equal_approx(pan), "natural completion preserves camera")
@@ -249,12 +249,12 @@ func run():
 	# so a sibling hint with a delayed fade or a doubled child fade fails here.
 	intro = fresh_intro()
 	check(visible_alpha(intro.title) == 1.0 and visible_alpha(intro.hint) == 1.0, "intro artwork and hint start fully visible")
-	for frame in range(391):
+	for frame in range(503):
 		intro._process(1.0 / 60.0)
 		var title_alpha = visible_alpha(intro.title)
 		check(is_equal_approx(visible_alpha(intro.welcome), title_alpha), "greeting shares title fade at frame " + str(frame))
 		check(is_equal_approx(visible_alpha(intro.hint), title_alpha), "skip hint shares title fade at frame " + str(frame))
-		if intro.elapsed >= 3.9:
+		if intro.elapsed >= 2.56:
 			check(is_zero_approx(title_alpha) and is_zero_approx(visible_alpha(intro.hint)), "no lingering text after title fade at frame " + str(frame))
 	check_restored(intro, "60 fps natural completion")
 
@@ -271,7 +271,7 @@ func run():
 			event = InputEventJoypadButton.new(); event.button_index = JOY_BUTTON_A
 		event.pressed = true
 		check(intro.handle_input(event), kind + " entrance press owned")
-		check(intro.active and intro.entry_requested and intro.elapsed == 1.0 and intro.descent == 0.0, kind + " first gesture begins normal descent without finishing")
+		check(intro.active and intro.entry_requested and intro.elapsed == 0.0 and intro.descent == 0.0, kind + " first gesture preserves the continuous leaf path")
 		check(intro.hint.text == "Tap again or press Esc to skip", kind + " subsequent skip instruction")
 		check(intro.handle_input(event) and intro.active, kind + " held/repeat press cannot skip")
 		event.pressed = false
@@ -364,7 +364,7 @@ func run():
 		check(Rect2(Vector2.ZERO, Vector2(dimensions)).encloses(Rect2(intro.title_group.position + intro.welcome.position, intro.welcome.size)), "greeting full bounds fit " + str(dimensions))
 		check(Rect2(Vector2.ZERO, Vector2(dimensions)).encloses(intro.hint.get_rect()), "skip hint full bounds fit " + str(dimensions))
 		if dimensions == Vector2i(390, 844):
-			check(absf(intro.title_group.position.y + intro.welcome.position.y - 224.65) < 1.0, "portrait greeting matches accepted native label position")
+			check(absf(intro.title_group.position.y + intro.welcome.position.y - 214.59) < 1.0, "portrait greeting matches accepted native label position")
 		check(intro.title_group.get_rect().end.y < intro.hint.position.y - 16, "title clears skip hint " + str(dimensions))
 		check(intro.title_group.mouse_filter == Control.MOUSE_FILTER_IGNORE and intro.title.mouse_filter == Control.MOUSE_FILTER_IGNORE, "artwork never steals pointer input " + str(dimensions))
 		check(intro.hint.position.y + intro.hint.size.y <= dimensions.y, "resize skip hint on screen " + str(dimensions))
@@ -415,7 +415,7 @@ func run():
 	game.paused=true
 	preferences=audio_preferences();audio=game.audio_players.duplicate()
 	intro = fresh_intro()
-	for i in range(13): intro._process(.5)
+	for i in range(17): intro._process(.5)
 	check_restored(intro, "paused muted completion")
 	check(game.paused and not game.music_enabled and game.audio_players == audio, "paused/muted preference retained")
 	check(audio_preferences()==preferences, "intro preserves explicit mute, both volumes, selection and transport pause")

@@ -245,8 +245,8 @@ func _make_prop(kind:String):
 		"cloth":_box(node,Vector3(8,1,7),Vector3(0,-2,1),"d5eae6")
 		"trash":_disc(node,5,4,5,1,"8f8060")
 		"coin":_disc(node,2.7,2.7,1,1.8,"eab051")
-		"spoon","spatula","pencil":
-			var length=13 if kind=="spatula" else 6
+		"spoon","pencil":
+			var length=6
 			_box(node,Vector3(.96,.92,length+4),Vector3(0,0,length*.5-1),"b98042" if kind!="spoon" else "c5dadc")
 			if kind!="pencil":
 				_box(node,Vector3(4,.84,4.4),Vector3(0,0,length),"d0e1dd")

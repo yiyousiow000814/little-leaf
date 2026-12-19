@@ -21,6 +21,44 @@ static func arm(joints, side:String, target:Vector3, weight:float):
 	joints["Upper."+side]=upper
 	joints["Fore."+side]=fore
 
+# The covered cooker has a front grip. Work in the cook's local coordinates
+# so rotating the station preserves the hold. The steam beat uses the same
+# elapsed time and release envelope as the baked lid in AssetStove.
+const Cooker = preload("res://scripts/rendering/cooking_tool_pose.gd")
+
+static func tend_pot(j, action, p, pose, breath):
+	var cooking = action=="cooking"
+	var time = float(pose.get("cooking_elapsed",0))
+	var strength = float(pose.get("cook_strength",1))
+	var remaining = float(pose.get("cook_remaining",45-time))
+	var vessel = Cooker.vessel(time,remaining,strength)
+	var phase = fposmod(time,Cooker.FRY_SECONDS*3)
+	var beat = phase/Cooker.FRY_SECONDS*TAU
+	var pressure = float(vessel.steam_release_age)
+	var recoil = smoothstep(-.18,.29,pressure)*(1-smoothstep(.45,1.46,pressure))*strength
+	var check = smoothstep(1.3,2.55,phase)*(1-smoothstep(3.3,4.5,phase))*strength
+	var reach = smoothstep(0,.58,time)*smoothstep(0,.72,remaining) if cooking else sin(PI*smoothstep(0,1,p))
+	var adjust = smoothstep(3.48,4.15,phase)*(1-smoothstep(4.88,5.52,phase)) if cooking else 1.0
+	adjust *= strength
+	var pump = sin(beat)*strength
+	var lean = (.19+.105*check-.16*recoil+.045*adjust+.025*pump)*reach
+	var body:Transform3D = j.Body
+	var head:Transform3D = j.Head
+	body.basis = Basis(Vector3.UP,reach*(-.16+.10*pump+.13*recoil))*Basis(Vector3.RIGHT,lean+.01*breath)*body.basis
+	head.basis = Basis(Vector3.UP,reach*(.09*breath+.23*adjust))*Basis(Vector3.RIGHT,reach*(.08+.09*adjust-.19*recoil))*head.basis
+	j.Body = body
+	j.Head = head
+	var chest:Transform3D = j.Root*body
+	# Blender grip at (-16.80,-21.60) in T0, z=22.34 from the cooker centre.
+	var hand = Vector3(1.4-.17*55.154,33.49,55.154*(1.0-Cooker.WORK_INSET)-22.34)
+	hand += Vector3(-.7*pump,.5*pump*pump,0)
+	var control = Vector3(-12.0,20.5,10.5)
+	var target = hand.lerp(control,adjust)
+	target.x -= sin(PI*adjust)*4.2
+	target.y += sin(PI*adjust)*2.6
+	arm(j,"R",chest.affine_inverse()*(target/.91),reach)
+	arm(j,"L",Vector3(9.5,13+4*check-3*recoil,12+2*pump),reach*(.62+.32*adjust))
+
 static func animate(j,action:String,payload:String,p:float,now:float,id:int,seated:bool,pose,actor)->Dictionary:
 	var prop={}
 	var angle=0.0
@@ -52,16 +90,8 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		nod=.23*engage+.085*sin(p*TAU*2)
 		prop={"kind":"pad","left":true,"tilt":-.34,"scale":engage}
 	elif action in ["cooking","preparing_food","plating"]:
-		var seconds=float(pose.get("cooking_elapsed",0)) if action=="cooking" else p*1.5
-		var phase=seconds*3.6+.4*sin(seconds*1.3)
-		var stroke=sin(phase)
-		var grip=smoothstep(0,.05 if action=="cooking" else .18,p)*(1-smoothstep(.94 if action=="cooking" else .84,1,p))
-		arm(j,"R",Vector3(-7+4*stroke,15+1.9*cos(phase),14+cos(phase)),grip)
-		arm(j,"L",Vector3(10,14,13),grip*.83)
-		angle=.14*grip
-		sway=.062*stroke*grip
-		nod=.105*grip
-		prop={"kind":"spatula","tilt":.32+.13*stroke,"scale":grip}
+		tend_pot(j,action,p,pose,breath)
+		return {}
 	elif action in ["taking_payment","paying"]:
 		var offer=smoothstep(.08,.47,p)*(1.0-smoothstep(.58,.94,p))
 		arm(j,"R",Vector3(-6,12,14),offer)

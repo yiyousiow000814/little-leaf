@@ -2169,7 +2169,6 @@ func _install_world():
 	Neighborhood.draw_props(self,_bus_gap,_bus_gap)
 	canvas_stream.cursor=20000
 	ground_art.draw_floor(self)
-	for opening in world_queries.apertures:OpeningArt.entrance_mat(self,opening)
 	_draw_ground_rugs(game.model.items)
 	canvas_stream.cursor=60000
 	for opening in world_queries.apertures:OpeningArt.threshold(self,opening)

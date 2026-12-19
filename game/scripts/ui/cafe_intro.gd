@@ -22,6 +22,66 @@ var label_alpha := 1.0
 const WEB_DURATION = 8.36
 const TRACK = "cloverlight-phrasefix-r3"
 
+var native_leaf: Texture2D
+var flight: Array
+
+func _prepare_desktop_leaf():
+	if OS.has_feature("web") or game.compact_ui.hud._reduced_motion_requested():return
+	var base = "res://web/leaf/"
+	# Export staging maps platform/web into res://web. Local editor runs use the source.
+	if not FileAccess.file_exists(base+"leaf.bin"):
+		base = ProjectSettings.globalize_path("res://").path_join("../platform/web/leaf/")
+	if not FileAccess.file_exists(base+"leaf.bin") or not FileAccess.file_exists(base+"atlas.json"):return
+	var frames = JSON.parse_string(FileAccess.get_file_as_string(base+"atlas.json"))
+	var sheet := Image.new()
+	if not frames is Array or frames.size()!=380:return
+	if sheet.load_webp_from_buffer(FileAccess.get_file_as_bytes(base+"leaf.bin"))!=OK:return
+	sheet.generate_mipmaps()
+	native_leaf = ImageTexture.create_from_image(sheet)
+	flight = frames
+	# Same detachable leaf silhouette as platform/web/leaf/entry.js.
+	var logo:Image = TITLE_TEXTURE.get_image()
+	if logo.is_compressed():logo.decompress()
+	logo.convert(Image.FORMAT_RGBA8)
+	var cut := PackedVector2Array([Vector2(661,440),Vector2(666,430),Vector2(683,425),Vector2(721,446),Vector2(735,517),Vector2(673,517),Vector2(659,465),Vector2(660,452)])
+	for y in range(425,518):
+		for x in range(659,736):
+			if Geometry2D.is_point_in_polygon(Vector2(x,y),cut):logo.set_pixel(x,y,Color.TRANSPARENT)
+	logo.generate_mipmaps()
+	title.texture = ImageTexture.create_from_image(logo)
+	var overlay := Control.new()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	cover.add_child(overlay)
+	overlay.draw.connect(_draw_flight.bind(overlay))
+	_begin_sign()
+
+func _draw_flight(overlay):
+	var view = cover.size
+	var anchor = _sign(view)
+	var target = Vector2(anchor.x,anchor.y)*view
+	var k = anchor.z*view.x
+	if elapsed<=7.07:
+		var f = flight[clampi(roundi(elapsed*60)-43,0,flight.size()-1)]
+		var point = Vector2(f[2],f[3])
+		var a = smoothstep(1.4,2.6,elapsed)
+		var b = smoothstep(4.55,6.99,elapsed)
+		var scale0 = title.size.x/692.0
+		var factor = lerpf(lerpf(scale0,minf(view.x/1360,view.y/880),a),k,b)
+		var launch = view*Vector2(.5,.416)+(point-Vector2(680,366))*scale0
+		var land = target+(point-Vector2(640,52))*k
+		var pos = launch.lerp(view*point/Vector2(1360,880),a).lerp(land,b)
+		var size_px = Vector2(f[4],f[5])
+		overlay.draw_texture_rect_region(native_leaf,Rect2(pos,size_px*factor),Rect2(Vector2(f[0],f[1]),size_px),Color(1,1,1,1-smoothstep(6.87,7.07,elapsed)))
+	var t = elapsed-6.9
+	for i in 7:
+		var u = clampf((t-i*.037)/.79,0,1)
+		if u<=0 or u>=1:continue
+		var at = target+Vector2.from_angle(i*2.4)*Vector2(76,43)*k*(.5+.7*u)
+		var length = (4+i%3)*k*sin(PI*u)
+		for axis in [Vector2.RIGHT,Vector2.DOWN]:
+			overlay.draw_line(at-axis*length,at+axis*length,Color(1,.97,.72,sin(PI*u)),1.8,true)
+
 func _load_motion():
 	if not OS.has_feature("web") or game.compact_ui.hud._reduced_motion_requested():return
 	var base = "res://web/leaf/"
@@ -60,6 +120,9 @@ func start_web():
 		game.illustration.background_cache.prepare_opening(self, use_pack)
 		game.illustration.queue_redraw()
 	cover.hide()
+	_begin_sign()
+
+func _begin_sign():
 	sign_pivot = game.business_button.pivot_offset
 	sign_rotation = game.business_button.rotation
 	label_alpha = game.compact_ui.business_state.self_modulate.a
@@ -108,6 +171,10 @@ func _web_frame():
 		RenderingServer.render_loop_enabled = false
 		draw_suspended = true
 	if t>=2.70 and not use_pack:_resume_draw()
+	_sign_beat(t)
+	if (bake_clock==null and t>=WEB_DURATION) or bake_frame>502:finish()
+
+func _sign_beat(t):
 	var alpha = smoothstep(6.00,6.66,t)
 	if alpha!=hud_alpha:_fade_hud(alpha)
 	var beat = maxf(0,t-6.9)
@@ -123,7 +190,6 @@ func _web_frame():
 	if game.music_state==TRACK and game.audio_players.has(TRACK) and not game.music_transport_paused and game.settings_controls.music_track=="automatic":
 		var gain = .42+.14*smoothstep(.12,1.2,t)-.13*smoothstep(6.62,6.9,t)+.37*smoothstep(6.97,7.39,t)
 		game.audio_players[TRACK].volume_db = -17.0+linear_to_db(gain/.8)
-	if (bake_clock==null and t>=WEB_DURATION) or bake_frame>502:finish()
 
 func _resume_draw():
 	if draw_suspended:
@@ -143,7 +209,9 @@ func _release_web():
 				cache.settled_review = true
 		motion.stop()
 		motion = null
-	if web_active:
+	if web_active or native_leaf!=null:
+		native_leaf=null
+		flight.clear()
 		game.business_button.rotation = sign_rotation
 		game.business_button.pivot_offset = sign_pivot
 		game.compact_ui.business_state.self_modulate.a = label_alpha
@@ -228,6 +296,7 @@ func start(owner_game):
 		label.add_theme_font_override("font", game.compact_ui.hud.font_bold)
 		label.add_theme_color_override("font_color", Color("735f43"))
 	welcome.text = "Welcome to"
+	_prepare_desktop_leaf()
 	hint.text = "Tap or press Enter to enter · Esc to skip"
 	_present()
 
@@ -243,6 +312,13 @@ func _process(delta):
 		_web_frame()
 		return
 	elapsed += maxf(delta, 0.0)
+	if native_leaf!=null:
+		descent = smoothstep(2.82,5.82,elapsed)
+		sky_alpha = 1.0-smoothstep(2.8,4.9,elapsed)
+		_present()
+		_sign_beat(elapsed)
+		if elapsed>=WEB_DURATION:finish()
+		return
 	descent = smoothstep(DESCENT_START, DURATION, elapsed)
 	sky_alpha = 1.0 - smoothstep(1.4, 4.8, elapsed)
 	_present()
@@ -263,6 +339,7 @@ func _present():
 	content_group.modulate.a = 1.0 - smoothstep(1.5, 3.9, elapsed)
 	# Match the accepted portrait composition; cap by height for short landscapes.
 	var width = minf(minf(view.x * 783.0 / 853.0, 620.0), view.y * .60 * TITLE_ASPECT)
+	if native_leaf!=null:width = minf(minf(view.x*.918,view.y*.7864),783)
 	var art_size = Vector2(width, width / TITLE_ASPECT)
 	title_group.position = Vector2((view.x - width) * .5, view.y * .428 - art_size.y * .5)
 	title_group.size = art_size
@@ -274,7 +351,12 @@ func _present():
 	hint.position = Vector2(16, view.y - 58)
 	hint.size = Vector2(maxf(0, view.x - 32), 40)
 	hint.add_theme_font_size_override("font_size", 12 if view.x < 700 else 14)
-	_fade_hud(smoothstep(4.8, DURATION, elapsed))
+	if native_leaf!=null:
+		var fade = smoothstep(1.46,2.56,elapsed)
+		content_group.modulate.a = 1-fade
+		title_group.position.y = view.y*(.416-.186*fade)-art_size.y*.5
+		cover.get_child(-1).queue_redraw()
+	else:_fade_hud(smoothstep(4.8, DURATION, elapsed))
 	cover.queue_redraw()
 
 func _draw_sky():
@@ -289,7 +371,7 @@ func _draw_sky():
 			else:cover.draw_circle(at,cloud.z,tint)
 
 func render_offset(view: Vector2) -> Vector2:
-	return Vector2(0, view.y * (1.16 if web_active else 1.35) * (1.0 - descent)) if active else Vector2.ZERO
+	return Vector2(0, view.y * (1.16 if web_active or native_leaf!=null else 1.35) * (1.0 - descent)) if active else Vector2.ZERO
 
 func handle_input(event) -> bool:
 	var token = ""
@@ -336,6 +418,9 @@ func handle_input(event) -> bool:
 				# up or jump over a descent already in progress. The trusted event
 				# can unlock browser audio normally; it does not prove audibility.
 				if web_active:return true
+				if native_leaf!=null:
+					hint.text = "Tap again or press Esc to skip"
+					return true
 				elapsed = maxf(elapsed, DESCENT_START)
 				descent = smoothstep(DESCENT_START, DURATION, elapsed)
 				sky_alpha = 1.0 - smoothstep(1.4, 4.8, elapsed)
