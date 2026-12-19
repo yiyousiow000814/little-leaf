@@ -118,7 +118,7 @@ func _initialize():
 			var new_save=JSON.parse_string(FileAccess.get_file_as_string("user://imported.json"))
 			for field in original_save:
 				if field in ["wall_format","shell_segment_format","shell_segment_products","shell_products","shell_material","built_walls","wall_attachment_format","wall_attachments"]:continue
-				check(new_save.has(field) and same(new_save[field],original_save[field]),name+" preserves "+field)
+				check(new_save.has(field) and same(new_save[field],original_save.items.filter(func(item):return item.kind!="counter") if field=="items" else original_save[field]),name+" preserves "+field)
 			check(FileAccess.get_sha256("user://imported.json.pre-grid-"+digest+".json")==digest,name+" original recovery copy is exact")
 			var again=Model.new();check(again.load_save("user://imported.json"),name+" migrated reload: "+again.last_error)
 			check(again.built_walls==imported_model.built_walls and again.wall_attachments==imported_model.wall_attachments,name+" modern building roundtrip")
@@ -194,7 +194,7 @@ func _initialize():
 	check(model.place_wall_attachment("door",Walls.identity(support),.5),"rebuild door on ordinary installed wall")
 	for z in range(9):
 		for x in range(12):check(model.place_floor(Vector2i(x,z),"warm_oak"),"rebuild catalog floor")
-	for spec in [["stove",8,1],["beverage",9,1],["sink",10,1],["counter",6,2],["register",6,4],["table",3,3],["chair",3,4]]:
+	for spec in [["stove",8,1],["beverage",9,1],["sink",10,1],["register",6,4],["table",3,3],["chair",3,4]]:
 		check(model.place(spec[0],spec[1],spec[2]),"rebuild furnishing "+spec[0]+": "+model.last_error)
 	check(not model.register_unplaced and model.staff_roster()==roster,"reinstalling register does not hire or duplicate a cashier")
 	check(model.set_operating_open(true),"complete catalog rebuild can reopen: "+model.last_error)
@@ -203,7 +203,7 @@ func _initialize():
 	check(restored.owned_parcels==ownership and restored.items==model.items and restored.built_walls==model.built_walls,"rebuilt cafe reload preserves land and installed products")
 	register_custody_transactions()
 	migration_draft_transactions(fixtures.path_join("public_closed.json"),"legacy")
-	var v1_source="res://tests/fixtures/unified_building_candidate.json"
+	var v1_source=fixtures.get_base_dir().path_join("unified_building_candidate.json")
 	var v1_raw=FileAccess.get_file_as_string(v1_source);var v1_data=JSON.parse_string(v1_raw)
 	check(v1_raw.to_utf8_buffer().size()==11909 and FileAccess.get_sha256(v1_source)=="8d4754ea928bed63ac95ff5bb84a9991e55572b88d80df5c82a008014c55eacd","grid-v1 transaction input is the full pinned 11,909-byte fixture")
 	check(v1_data is Dictionary and v1_data.get("building_format")==Codec.PREVIOUS_FORMAT and v1_data.get("wall_format")==Codec.PREVIOUS_WALL_FORMAT,"grid-v1 fixture has real v1/3 markers, not relabeled v2 bytes")

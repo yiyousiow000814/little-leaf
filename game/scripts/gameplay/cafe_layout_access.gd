@@ -1,6 +1,6 @@
 extends RefCounted
 ## Operational workface diagnostics; physical placement has separate geometry guards.
-static func requires_access(kind:String)->bool:return kind in ["stove","beverage","sink","counter","register","table","bin"]
+static func requires_access(kind:String)->bool:return kind in ["stove","beverage","sink","register","table","bin"]
 
 static func issues(model,layout:Array)->Array:
  var typed_layout:Array[Dictionary]=[];typed_layout.assign(layout)
@@ -9,9 +9,9 @@ static func issues(model,layout:Array)->Array:
  for item in layout:
   var kind=model.service_kind(item.kind);var center=Vector2i(int(item.x),int(item.z))
   var faces=[]
-  if kind in ["stove","beverage","sink","counter","register"]:
+  if kind in ["stove","beverage","sink","register"]:
    var front=model.workface_cell(item);faces.append({"side":"front","cell":front})
-   if kind in ["counter","register"]:faces.append({"side":"back","cell":center*2-front})
+   if kind in ["register"]:faces.append({"side":"back","cell":center*2-front})
   elif kind in ["table","bin"]:
    var sides=model.table_service_cells(item,typed_layout) if kind=="table" else model.bin_service_cells(item,typed_layout)
    var usable=false

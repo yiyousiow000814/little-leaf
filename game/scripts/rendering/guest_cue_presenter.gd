@@ -58,14 +58,13 @@ func _draw_street_people(show_service: bool, scenery_trees: Array = []):
 	var facing: Dictionary = character_facings.get(key, {})
 	pose.mirror = facing.get("mirror", -1.0 if heading.x - heading.y < -.01 else 1.0)
 	pose.view_back = facing.get("back", heading.x + heading.y < 0)
-	character_appearance.apply_actor(visitor, pose)
 	var anchor := _character_bubble_anchor(int(visitor.id), false, moving, pose)
 	# Public arrivals always queue west of the cafe, from either end of
 	# the street. Aim the upright tail at the outer ear, not the doorway.
 	# Evaluate the rim at the cue's upper-right screen x, not the visitor's feet.
 	var world_scale: float = ui_scale * zoom * (1.55 if game.wall_detail else 1.0)
 	var foot := iso(ground.x, ground.y)
-	var west := float(WallGeometry.PLACEMENT.visual_back)
+	var west := WallGeometry.SHELL_BACK
 	var rim_z: float = ground.y + west - ground.x - anchor.x * world_scale / float(tile.x)
 	var rim := iso(west, rim_z, WallGeometry.HEIGHT_PIXELS.full)
 	# The rim climbs to the right: clear the oval's lower-right edge and its AA.

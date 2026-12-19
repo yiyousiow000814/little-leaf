@@ -10,6 +10,7 @@ class Slot extends RefCounted:
  var visible: bool = false
  var transform: Transform2D
  var modulate: Color
+ var premultiplied := false
  var initialized: bool = false
  var bounds: Variant = null
 
@@ -66,6 +67,12 @@ func command(signature: Array, bounds: Variant = null) -> RID:
   hits += 1
   return RID()
  RenderingServer.canvas_item_clear(slot.rid)
+ # Recycled RIDs keep their material after clear(), including across sprite types.
+ var premultiplied:bool = signature.size()>1 and signature[0]=="texture" and signature[1] is ViewportTexture
+ if premultiplied!=slot.premultiplied:
+  var shape=preload("res://scripts/rendering/cafe_shape_2d.gd")
+  RenderingServer.canvas_item_set_material(slot.rid,shape.viewport_blend().get_rid() if premultiplied else RID())
+  slot.premultiplied=premultiplied
  # Packed arrays are copy-on-write. Keep mesh/texture references alive until
  # their native commands are replaced; cache eviction cannot free a live RID.
  slot.signature = signature.duplicate()

@@ -132,7 +132,7 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
    if m.cell_center(face).distance_to(actor)<.9:return "Register deployment is waiting for a clear workface"
   if _automatic_guest_route_uses(m,face):return "Register deployment is waiting for an active guest route"
  for other in m.items:
-  if int(other.id)==int(item.id) or m.service_kind(other.kind) not in ["stove","beverage","sink","counter","bin"]:continue
+  if int(other.id)==int(item.id) or m.service_kind(other.kind) not in ["stove","beverage","sink","bin"]:continue
   if other.kind=="bin":
    # The bin only needs one free reachable side; do not reserve four faces
    # forever or treat its saved rotation as an operational front.
@@ -144,7 +144,6 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
    if before and not after:return "Keep an adjacent bin side reachable"
    continue
   var workfaces=[m.workface_cell(other)]
-  if other.kind=="counter":workfaces.append(rear(m,other))
   for face in workfaces:
    if face in [front,back]:return "Keep the register clear of existing staff work tiles"
    if not path(m,m.ENTRY_LANDING,face).is_empty() and path(m,m.ENTRY_LANDING,face,{},layout).is_empty():return "Keep existing staff work tiles reachable"

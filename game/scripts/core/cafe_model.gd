@@ -103,7 +103,7 @@ const WAGE_RATES={"chef":18,"waiter":11,"cleaner":10,"cashier":11} # Future duty
 const LEGACY_STOVE_LEVEL_MAX := 3 # Historical input validation only; no runtime level.
 const ENTRANCE := Footprint.ENTRANCE
 const ENTRY_LANDING := Footprint.ENTRY_LANDING
-const SERVICE_KINDS := ["table", "chair", "bench", "stove", "beverage", "sink", "counter", "bin", "register"]
+const SERVICE_KINDS := ["table", "chair", "bench", "stove", "beverage", "sink", "bin", "register"]
 const PHASES := ["arriving", "ordering", "cooking", "drinking", "eating", "checkout_wait", "checkout_walk", "paying", "leaving", "dirty", "cleaning"]
 const BASE_COOK_SECONDS := 45.0
 const ORDER_TAKING_SECONDS := 3.0
@@ -134,7 +134,7 @@ var catalog: Array[Dictionary] = [
 	{"kind": "stove", "name": "Stove", "price": 220},
 	{"kind": "beverage", "name": "Beverage station", "price": 160},
 	{"kind": "sink", "name": "Dishwashing sink", "price": 140},
-	{"kind": "counter", "name": "Service counter", "price": 90},
+
 	{"kind": "bin", "name": "Trash bin", "price": 65},
 	{"kind": "register", "name": "Included cash register", "price": 0},
 	{"kind": "plant", "name": "Leafy plant", "price": 45},
@@ -291,7 +291,7 @@ func reset_new() -> void:
 	_arrival_elapsed = 0.0
 	_walking_customer_id = -1
 	items.assign(StarterPreset.furniture())
-	_next_item_id=items.size()+1
+	_next_item_id=int(items.back().id)+1
 	rebuild_dining_sets()
 	last_error = ""
 	last_event = "New reconstructed cafe · 1,200 starter coins"
@@ -580,7 +580,7 @@ class LayoutRoutes:
 						var side=center+delta
 						if side.x>=1 and m.is_floor_owned(side) and not solids.has(side) and not m.edge_blocked(center,side):options.append(side)
 				"bin":options=m.bin_service_cells(item)
-				"stove","beverage","counter","register","sink":
+				"stove","beverage","register","sink":
 					for side in [front,center*2-front]:
 						if side.x>=1 and m.is_floor_owned(side) and not blocked.has(side) and not m.edge_blocked(center,side):options.append(side)
 			faces[id]=options
@@ -1012,7 +1012,7 @@ func _essential_removal_error(removed_ids: Array) -> String:
 			proposed.append(item)
 		elif not dining_set_for(int(item.id)).is_empty():
 			removes_dining = true
-		elif service_kind(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin", "counter"]:
+		elif service_kind(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin"]:
 			required.append(service_kind(item.kind))
 	if required.is_empty() and not removes_dining:
 		return ""
@@ -1104,11 +1104,6 @@ func _sale_station_usable_in(item: Dictionary, layout: Array[Dictionary], reacha
 		return false
 	if not _workface_open_in(item, layout) or not reachable.has(workface_cell(item)):
 		return false
-	if str(item.kind) == "counter":
-		# The real pass needs the chef's rear and the waiter's front connected.
-		var reverse := item.duplicate()
-		reverse.rot = posmod(int(item.get("rot", 0)) + 2, 4)
-		return _workface_open_in(reverse, layout) and reachable.has(workface_cell(reverse))
 	return true
 
 
@@ -1375,7 +1370,8 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 	# This also refuses stale north/right/front candidates without a shortcut.
 	if entry.direction!=Vector2i.LEFT or entry.outside.x!=-1 or not _public_exterior_cell(entry.outside):return []
 	if arriving:return [Vector2(ARRIVAL_LANE_X,outside.y),outside]
-	return [outside,Vector2(-EXIT_LANE_OFFSET,outside.y),Vector2(-EXIT_LANE_OFFSET,exit_z)]
+	var lane := -Footprint.WALL_ROW - .25
+	return [outside,Vector2(lane,outside.y),Vector2(lane,exit_z)]
 
 
 func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1, customer_id: int = -1) -> Dictionary:
@@ -2069,7 +2065,7 @@ func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: i
 		var candidate=DiningSets.candidate(self,x,z,rot,ignore_id)
 		var query:=_wall_warning_layout(candidate.layout,true)
 		for item in candidate.layout:
-			if service_kind(item.kind) in ["stove","beverage","sink","counter","table","bin","register"]:
+			if service_kind(item.kind) in ["stove","beverage","sink","table","bin","register"]:
 				var warning=_operational_warning(item,candidate.layout,query)
 				if warning!="":return warning
 		return ""
@@ -2083,7 +2079,7 @@ func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: i
 	var original:Dictionary={}
 	var original_ready:=false
 	for item in proposed:
-		if not service_kind(item.kind) in ["stove","beverage","sink","counter","table","bin","register"]: continue
+		if not service_kind(item.kind) in ["stove","beverage","sink","table","bin","register"]: continue
 		var warning=_operational_warning(item,proposed,query)
 		if warning=="": continue
 		if int(item.id)==ignore_id:return warning
@@ -2106,9 +2102,9 @@ func _operational_warning(item: Dictionary, layout: Array[Dictionary], query:Dic
 			reachable=query.bin_reachable
 		return "" if _sale_station_usable_in(item,layout,reachable,query) else "Bin sides blocked: clear any adjacent side in Decorate"
 	if not _workface_open_in(item,layout,query): return "%s front blocked: staff will wait until you make space in Decorate"%str(item.kind).capitalize()
-	if str(item.kind) in ["counter","register"]:
+	if str(item.kind) in ["register"]:
 		var reverse=item.duplicate();reverse.rot=posmod(int(item.get("rot",0))+2,4)
-		if not _workface_open_in(reverse,layout,query): return "Pass counter back blocked: chef needs a clear drop-off tile"
+		if not _workface_open_in(reverse,layout,query): return "Checkout back blocked: cashier needs a clear work tile"
 	return ""
 
 func _workface_open_in(item: Dictionary, layout: Array[Dictionary], query:Dictionary={}) -> bool:
@@ -2690,6 +2686,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	elif int(saved_duty.cashier)!=saved_cashiers or int(saved_targets.cashier)!=saved_cashiers:return _fail("Invalid cashier duty")
 	if not data.get("items") is Array or data.items.size() > (118 if int(data.version)<6 else MAX_WIDTH*MAX_DEPTH-2):
 		return _fail("Invalid saved furniture list")
+	preload("res://scripts/persistence/retire_pass.gd").apply(data)
 	var saved_parcels: Array[String] = []
 	if int(data.version) == 1:
 		# Historical expansion meant the complete two-row strip, never one plot.
@@ -3354,12 +3351,9 @@ func _wall_operational_warnings(walls:Array,layout:Dictionary={}) -> Dictionary:
 				var side:Vector2i=cell+direction
 				if side.x>=1 and is_floor_owned(side) and not layout.cells.has(side) and not _built_edge_blocked(cell,side,walls,null,keys) and reachable.has(side):usable=true;break
 			if not usable:warnings[str(item.id)+":sides"]="Bin sides blocked: staff will wait until you clear an adjacent side"
-		elif service_kind(item.kind) in ["stove","beverage","sink","counter"]:
+		elif service_kind(item.kind) in ["stove","beverage","sink"]:
 			var front:=workface_cell(item)
 			if _built_edge_blocked(cell,front,walls,null,keys) or not reachable.has(front):warnings[str(item.id)+":front"]="%s front blocked: staff will wait until you move the wall"%str(item.kind).capitalize()
-			if str(item.kind)=="counter":
-				var rear:Vector2i=cell*2-front
-				if _built_edge_blocked(cell,rear,walls,null,keys) or not reachable.has(rear):warnings[str(item.id)+":rear"]="Pass counter back blocked: chef will wait until you move the wall"
 	return warnings
 
 func wall_placement_warning(axis:String,x:int,z:int,height:String="full",material:String="sage_panels",_actor_positions:Array=[]) -> String:

@@ -91,12 +91,15 @@ func check_projection(raw:Dictionary,model,label:String):
   check(Walls.key_of(wall)==key and installed.a==edge.a and installed.b==edge.b,label+" active edge datum and identity preserved "+key)
   check(wall.height==edge.height and wall.material==edge.material,label+" active appearance preserved "+key)
   check(wall.paid_cost==edge.paid_cost and wall.refund_credit==edge.refund_credit and model.wall_refund(id)==edge.refund_credit,label+" exact active payment/refund retained "+key)
-  # Grid v2 deliberately centers every body and visible face. Preserve the old
-  # rectangle in the pure projection, not as a second physical shell mechanism.
+  # A perimeter wall ends exactly at the first floor tile. Interior
+  # partitions still straddle their purchased grid edge.
   var direction=Vector2.RIGHT if wall.axis=="x" else Vector2.DOWN
   var normal=Walls.normal(wall)
-  check(Walls.physical_rect(wall).is_equal_approx(Rect2(installed.a-normal*.08,direction+normal*.16).abs()),label+" active body uses common centered .16 profile "+key)
-  check(Walls.visual_front(wall).is_equal_approx(normal*.13) and Walls.visual_back(wall).is_equal_approx(normal*-.13),label+" active visible thickness remains .26 "+key)
+  var outside=(wall.z==0 and wall.axis=="x" and wall.x>=0 and wall.x<12) or (wall.x==0 and wall.axis=="z" and wall.z>=0 and wall.z<9)
+  var physical_start=-.16 if outside else -.08
+  var visible_start=-.26 if outside else -.13
+  check(Walls.physical_rect(wall).is_equal_approx(Rect2(installed.a+normal*physical_start,direction+normal*.16).abs()),label+" physical band "+key)
+  check(Walls.visual_front(wall).is_equal_approx(normal*(visible_start+.26)) and Walls.visual_back(wall).is_equal_approx(normal*visible_start),label+" visible band "+key)
   check(Walls.pattern_origin(wall)==edge.pattern_origin,label+" imported pattern phase retained "+key)
   check(not wall.has("shell") and not wall.has("segment_key") and not wall.has("origin_shell"),label+" live wall has no dormant shell type/history "+key)
  check(model.wall_attachments.size()==raw.wall_attachments.size(),label+" one active object per original opening")

@@ -1,6 +1,7 @@
 extends RefCounted
-const Timing=preload("res://scripts/rendering/blink_timing.gd")
-const Rig=preload("res://scripts/rendering/blink_rig.gd")
+const CastMotion=preload("res://scripts/rendering/cast_motion.gd")
+const Timing=preload("res://scripts/rendering/drink_timing.gd")
+const Rig=preload("res://scripts/rendering/cast_rig.gd")
 const CYCLE_CELLS=24.0*1.82013*.91/(39.0*sqrt(2.0))
 # The native right foot is planted as the left swings forward out of the stance.
 const LEAD_FRAME := 10.55
@@ -31,20 +32,35 @@ func _init():
 				joints[key]=Transform3D(Basis(Quaternion(v[3],v[4],v[5],v[6]).normalized()),Vector3(v[0],v[1],v[2]))
 			clips[name].append([row[0],joints])
 
-func retire_departed(retained:Dictionary):
+func retire_departed():
+	var frame=Engine.get_process_frames()
+	for key in gait.keys():
+		if frame-gait[key].frame>120:gait.erase(key)
 	for key in rigs.keys():
-		if key.begins_with("guest_") and not retained.has(int(key.trim_prefix("guest_"))):
+		if Engine.get_frames_drawn()-rigs[key].last_seen>120:
 			rigs[key].view.queue_free()
 			rigs.erase(key)
 
-func update(key,staff,at:Vector2,_heading:Vector2,delta:float):
-	if staff.role!="waiter":return
+func travel(key,at:Vector2):
 	var state=gait.get(key,{"last":at,"cycle":0.0})
+	var frame=Engine.get_process_frames()
+	if state.get("frame",-1)==frame:return state
+	state.frame=frame
 	var distance=at.distance_to(state.last)
+	state.moving=distance>.00001 and distance<1
 	state.cycle=fposmod(state.cycle+distance/CYCLE_CELLS,1.0) if distance<1 else 0.0
+	state.last=at
+	gait[key]=state
+	return state
+
+func walker(a,row,position,heading):
+	var state=travel(row.motion_key,position)
+	draw(a,row,"walking" if state.moving else "idle",0,heading,false,{},"none")
+
+func update(key,staff,at:Vector2,_heading:Vector2,delta:float):
+	var state=travel(key,at)
 	if staff.art_action=="collecting_drink":
 		state.cycle=LEAD_FRAME/24.0
-	state.last=at
 	if staff.art_action=="serving" and staff.art_service_kind=="drink":
 		state.guest=staff.job_guest_id
 		state.token=staff.job_token
@@ -118,40 +134,39 @@ func _plant(sample, t:float, relative_yaw:float):
 	for bone in LOWER_JOINTS:
 		joints[bone]=stance[1][bone].interpolate_with(start[bone],lead)
 
-func draw(a,e,action,progress,heading,seated)->bool:
+func draw(a,e,action,progress,heading,seated,pose,payload):
 	var actor=e.entry
-	var guest=e.type=="guest"
+	var guest=e.type!="staff"
+	var key=e.motion_key
+	var id=int(e.get("index",actor.get("id",0)))
+	var role="guest" if guest else actor.role
+	var state=gait.get(key,{"cycle":0.0,"moving":false})
 	var yaw=atan2(heading.x,heading.y)
 	var name="idle0"
 	var t=0.0
 	var filled=false
-	var size=0.0
 	var twist=0.0
+	var size=0.0
 	var table_time=-1.0
 	var shapes=[]
-	if guest:
-		if not seated or actor.phase!="drinking" or actor.get("dismounting",false):return false
+	if seated:
 		name="seat4"
 		for worker in gait.values():
 			if worker.has("reaction") and worker.guest==actor.id and worker.token==a.game.service_guests.get(actor.id,{}).get("token"):
 				name="react"
 				t=minf(worker.reaction*9,13)
+	elif guest:
+		if state.moving:name="walk"
 	else:
-		if actor.role!="waiter" or not gait.has(e.motion_key):return false
-		var state=gait[e.motion_key]
-		if action=="walking":name="walk"
-		elif action in ["idle","standby"]:name="idle0"
-		elif action=="serving" and progress>=.99999 and rigs.has(e.motion_key) and rigs[e.motion_key].last_clip=="serve0":
-			# The job token can clear one tick before the final pose retires.
-			# Only finish the existing empty-handed pose, never reattach a cup.
+		if action=="walking" or action.begins_with("carrying_"):name="walk"
+		if action=="serving" and progress>=.99999 and rigs.has(key) and rigs[key].last_clip=="serve0":
 			name="serve0"
 			t=19.0
 			yaw=rigs[e.motion_key].angle
 			yaw-=_sample(name,t)[0]
 			table_time=Timing.SERVE
-		elif actor.art_service_kind=="drink":
+		elif actor.get("art_service_kind")=="drink" and action in ["preparing_drink","collecting_drink","carrying_drink","serving"] and a.game.service_guests.has(actor.job_guest_id):
 			var order=a.game.service_guests.get(actor.job_guest_id,{})
-			if order.get("token")!=actor.job_token:return false
 			filled=order.drink_owner=="staff" and order.drink_staff_index==e.index
 			if action in ["preparing_drink","collecting_drink"]:
 				name="take0"
@@ -179,19 +194,22 @@ func draw(a,e,action,progress,heading,seated)->bool:
 				elif table_time<Timing.RETURN_HAND:t=10+3*smoothstep(Timing.LAND,Timing.RETURN_HAND,table_time)
 				else:t=13+6*smoothstep(Timing.RETURN_HAND,Timing.RECALL,table_time)
 				size=1.0 if filled else 1.0-smoothstep(Timing.RECALL,Timing.NOD,table_time)
-			else:return false
-		else:return false
-		if name in ["walk","carry0"]:
-			t=state.cycle*24
-			for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
-	if e.get("reach_overlay",false):return true
-	var key=e.motion_key
+	if name in ["walk","carry0"]:
+		t=state.cycle*24
+		for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
 	if not rigs.has(key):
 		var rig=Rig.new()
-		if not rig.setup(a,CREW+("rabbit.glb.bin" if guest else "fox.glb.bin"),guest):return false
+		if not rig.setup(a,id,role):
+			push_error("Missing character rig for "+key)
+			return
 		rigs[key]=rig
 	var instance=rigs[key]
+	instance.last_seen=Engine.get_frames_drawn()
+	if heading.length_squared()<.001 and instance.last_time>=0:yaw=instance.angle
 	var sample=_sample(name,t,name in ["walk","carry0"])
+	var prop={}
+	if name in ["walk","seat4","idle0"]:
+		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
 	if name=="take0":
 		_pickup_turn(sample,t,shapes)
 		var facing=instance.next_angle(yaw+sample[0],a.game.animation_time)
@@ -219,8 +237,10 @@ func draw(a,e,action,progress,heading,seated)->bool:
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
+	if action=="dropping_dishes":prop={}
+	instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
-	if action=="collecting_drink":
+	if name=="take0" and action=="collecting_drink":
 		var item=a._presentation_item(actor.art_target_id)
 		var origin=(a.iso(item.x+.5,item.z+.5)-e.anchor)/unit
 		glint(a,origin+a.plain_water.pickup(item.rot),(progress-.48)/.36)
@@ -233,7 +253,6 @@ func draw(a,e,action,progress,heading,seated)->bool:
 			_recall(a,hand,(table_time-Timing.RECALL)/.4)
 	if not seated:a.ellipse(Vector2(0,1),Vector2(13,5),Color(.36,.36,.23,.16))
 	a.art_draw_texture_rect_region(instance.view.get_texture(),Rect2(-56,-87,112,112),Rect2(Vector2.ZERO,Vector2(instance.view.size)))
-	return true
 
 func glint(a, at:Vector2, phase:float):
 	if phase<=0 or phase>=1 or a._cooking_reduced_motion():return
@@ -258,3 +277,11 @@ func _recall(a,hand:Vector2,phase:float):
 		var light=Color(1,.95,.73,.96)
 		a.line(p-Vector2(r,0),p+Vector2(r,0),light,.63)
 		a.line(p-Vector2(0,1.45*r),p+Vector2(0,1.45*r),light,.63)
+
+func foreground(a,e):
+	var rig=rigs.get(e.motion_key)
+	if rig==null or rig.last_seen!=Engine.get_frames_drawn():return
+	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
+	a.art_transform(e.anchor,0,Vector2.ONE*unit)
+	a.art_draw_texture_rect_region(rig.foreground(),Rect2(-56,-87,112,112),Rect2(Vector2.ZERO,Vector2(rig.view.size)))
+	a.art_transform(Vector2.ZERO)

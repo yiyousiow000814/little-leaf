@@ -21,7 +21,7 @@ func start(owner):
 	game = owner
 	layer = 110
 	game.add_child(self)
-	atlases = [game.illustration.furniture_art.static_atlas,game.illustration.head_atlas,game.illustration.moving_atlas]
+	atlases = [game.illustration.furniture_art.static_atlas,game.illustration.moving_atlas]
 	started_ms = Time.get_ticks_msec()
 	game.cafe_intro.preparing = true
 	# Ordinary HUD opacity compiles/draws its real materials while fully covered.
@@ -74,6 +74,10 @@ func _update_status():
 	var logo = cover.get_node("Brand")
 	logo.size = Vector2(minf(view.x*.72,480),minf(view.y*.45,320))
 	logo.position = (view-logo.size)*.5-Vector2(0,28)
+	if game.cafe_intro.native_leaf!=null:
+		var width = minf(minf(view.x*.918,view.y*.7864),783)
+		logo.size = Vector2(width,width*518/783)
+		logo.position = view*Vector2(.5,.416)-logo.size*.5
 	label.position = Vector2(8,logo.position.y+logo.size.y+12)
 	label.size = Vector2(maxf(view.x-16,0),40)
 	label.text = "Preparing café art · %d/%d ready" % [ready_count,atlases.size()]

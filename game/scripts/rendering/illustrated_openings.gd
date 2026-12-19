@@ -241,13 +241,6 @@ static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHIT
 			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bf.x,bf.y,high),view.iso(af.x,af.y,high)],Color(.68,.84,.79,.18*alpha))
 			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bb.x,bb.y,low),view.iso(ab.x,ab.y,low)],Color("edf0d8")*Color(1,1,1,alpha))
 			quad(view,[view.iso(left.x,left.y,low+1),view.iso(right.x,right.y,low+1),view.iso(right.x,right.y,low-3),view.iso(left.x,left.y,low-3)],tinted(color,alpha,tint))
-static func entrance_mat(view,opening:Dictionary):
-	if not is_storefront_door(opening):return
-	var a:Vector2=opening.a+Vector2(.035,.11)
-	var b:Vector2=opening.b+Vector2(.035,-.11)
-	quad(view,[view.iso(a.x,a.y),view.iso(b.x,b.y),view.iso(b.x+.53,b.y),view.iso(a.x+.53,a.y)],"6b7659")
-	a+=Vector2(.055,.045);b+=Vector2(.055,-.045)
-	quad(view,[view.iso(a.x,a.y),view.iso(b.x,b.y),view.iso(b.x+.42,b.y),view.iso(a.x+.42,a.y)],"bda578")
 static func threshold(view,opening:Dictionary):
 	if opening.kind!="door":return
 	var host:Dictionary=opening.host;var a:Vector2=opening.a;var b:Vector2=opening.b

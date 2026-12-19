@@ -12,9 +12,10 @@
   "density": "Unchanged 2x; same canvas, pivot, geometry, alpha and filtering",
   "decoded_rgba_pair_bytes": 3932160,
   "import": "Existing .import bytes/UID/settings retained; actual D native import pending",
+  "texture_padding": "tools/art/pad_baked_edges.gd extends RGB only under zero alpha after baking.",
   "exports": {
-    "C-back.png": "4793fa9e59c13322668311784817c0fd0341c8c3acfe01266bd1b7f92aca6e83",
-    "C-front.png": "b346c9e687cc2e6f66eb1e320075187a3a6c6e0cefd6c93985ac6d004646d73f"
+    "C-back.png": "dfd1300545ca492ce048b1c3ffb03c785dc6428f1095e2ccaab09c10852a6454",
+    "C-front.png": "de7a6da8cca0a5b866bf158ffd9c392543449dfda893c4e9ebd558e412e97a03"
   },
   "authoritative_source": "docs/art-audio/sources/bus-stop-c/C-D-Cream-Umber.blend",
   "authoritative_source_sha256": "41a1085a57fe00d752b8537666f864cde8ba048f4f5ed20636ae57cb68d2fcaa",

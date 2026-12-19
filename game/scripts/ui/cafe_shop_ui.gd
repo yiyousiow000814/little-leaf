@@ -150,7 +150,7 @@ func _fit_thumbnail(kind:String,art:Node2D,slot_size:Vector2):
   art.scale=Vector2.ONE*.78*ratio;art.position=Vector2((slot_size.x-77*ratio)/2,3*ratio);return
  # The established static-art bounds include the original AA fringe. Convert
  # through Illustration's unchanged icon transform, then uniformly fit them.
- var source:Rect2=ThumbnailAtlas.PART_BOUNDS[kind]
+ var source:Rect2=Rect2(-22,-82,62,92) if kind=="bookshelf" else ThumbnailAtlas.PART_BOUNDS[kind]
  var icon_bounds=Rect2(Vector2(49,57)+source.position*.8,source.size*.8)
  var padded=Rect2(8,4,slot_size.x-16,slot_size.y-8)
  var factor=minf(padded.size.x/icon_bounds.size.x,padded.size.y/icon_bounds.size.y)
@@ -187,7 +187,7 @@ func setup():
  category_scroll=ScrollContainer.new();category_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER;category_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root.add_child(category_scroll)
  category_scroll.follow_focus=true;category_row=HBoxContainer.new();category_row.add_theme_constant_override("separation",6);category_scroll.add_child(category_row);category_row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;category_row.alignment=BoxContainer.ALIGNMENT_CENTER;_scroll_skin(category_scroll)
  category_scroll.gui_input.connect(_category_input)
- var kinds={"Tables":"table_set","Kitchen":"stove","Drinks":"beverage","Cleaning":"sink","Decor":"plant","Build":"counter"}
+ var kinds={"Tables":"table_set","Kitchen":"stove","Drinks":"beverage","Cleaning":"sink","Decor":"plant","Build":"divider"}
  for category in game.category_buttons:
   var button:Button=game.category_buttons[category];button.reparent(category_row);_style(button)
   button.alignment=HORIZONTAL_ALIGNMENT_CENTER;button.add_theme_font_size_override("font_size",14)

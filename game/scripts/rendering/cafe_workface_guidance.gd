@@ -7,7 +7,7 @@ static func blocked_station(owner)->Dictionary:
   if not reason.contains("blocked"):continue
   var item=owner.model.get_item(int(staff.get("blocked_target_id",-1)))
   if not owner.editing and owner.model.service_kind(item.get("kind",""))=="stove":continue
-  if not item.is_empty() and owner.model.service_kind(item.kind) in ["stove","beverage","sink","counter","bin","register"]:return item
+  if not item.is_empty() and owner.model.service_kind(item.kind) in ["stove","beverage","sink","bin","register"]:return item
  return {}
 static func describe(owner)->Array:
  if not owner.editing:return []
@@ -16,7 +16,7 @@ static func describe(owner)->Array:
  var preview=interaction!=null and interaction.preview_active
  if preview:
   item={"id":interaction.drag_item_id,"kind":interaction.drag_kind,"x":interaction.drag_cell.x,"z":interaction.drag_cell.y,"rot":interaction.drag_rotation}
- if item.is_empty() or owner.model.service_kind(item.kind) not in ["stove","beverage","sink","counter","bin","register"]:return []
+ if item.is_empty() or owner.model.service_kind(item.kind) not in ["stove","beverage","sink","bin","register"]:return []
  var layout:Array[Dictionary]=[]
  for other in owner.model.items:
   if int(other.id)!=int(item.id):layout.append(other)
@@ -25,7 +25,6 @@ static func describe(owner)->Array:
  var front=owner.model.workface_cell(item)
  var cells=[{"cell":front,"reverse":false}]
  if item.kind=="register":cells.append({"cell":base*2-front,"reverse":true})
- if item.kind=="counter":cells.append({"cell":base*2-front,"reverse":true})
  if item.kind=="bin":
   cells=[]
   for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:cells.append({"cell":base+direction,"reverse":false})

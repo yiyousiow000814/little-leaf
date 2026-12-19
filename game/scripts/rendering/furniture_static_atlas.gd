@@ -39,7 +39,7 @@ const REFERENCE_BAKE_BOUNDS := {
 	"plant":Rect2(-24,-75,48,85), "lamp":Rect2(-22,-87,44,98)
 }
 const STOVE_PARTS := ["stove_base","stove_pan","stove_controls"]
-const CABINET_PARTS := ["counter","sink","beverage_base"]
+const CABINET_PARTS := ["sink","beverage_base"]
 var size := Vector2i(PACK_WIDTH,0)
 var state := "cold"
 var texture: Texture2D:
@@ -145,7 +145,7 @@ func _build(tree: SceneTree):
 		return
 	var protected_parts: Array = []
 	for part in PARTS:
-		if part not in STOVE_PARTS and part not in CABINET_PARTS:protected_parts.append(part)
+		if part not in STOVE_PARTS and part not in CABINET_PARTS and part not in ["bookshelf","counter"]:protected_parts.append(part)
 	# Read back and repair each pass before moving pixels. Neither destination
 	# packing nor the changed cabinet geometry can rerasterize protected cells.
 	var reference_image: Image=await _readback(tree,painter_script,reference.size,reference.regions,REFERENCE_BAKE_BOUNDS,protected_parts)
@@ -162,6 +162,7 @@ func _build(tree: SceneTree):
 	for part in PARTS:
 		for rotation in rotations_for(part):
 			var part_key: String=key(part,rotation)
+			if part in ["bookshelf","counter"]:continue # Reserved atlas space only.
 			var destination := Rect2i(regions[part_key])
 			var source := destination if part in CABINET_PARTS else Rect2i(stove_layout.regions[part_key] if part in STOVE_PARTS else reference.regions[part_key])
 			if source.size!=destination.size:

@@ -57,6 +57,9 @@ class Cell:
 	var bounds: Rect2
 	var anchors: Dictionary
 
+	func draw_hd(artist,at:Vector2):
+		artist.art_draw_texture_rect_region(texture, Rect2(at+bounds.position,bounds.size),region,Color(1,1,1,artist.opacity))
+
 	func bind_to(sprite: RegionSprite) -> void:
 		sprite.bind_region(texture,region,bounds)
 
@@ -85,43 +88,6 @@ class Clip:
 	func sample(value: float) -> Array:
 		var t := clampf(value, 0, 1) * length if clock == "progress" else fposmod(value, length)
 		return frames[mini(ends.bsearch(t, false), frames.size()-1)]
-
-# Only cache complete, authored variants. Assets cannot be replaced in a
-# library. A new version gets a new owner and therefore a fresh lookup.
-var _actor_clips := {}
-
-func actor_layers(actor: Dictionary, staff: bool, back: bool, mirrored: bool,
-		action: String, moving: bool, seated: bool, payload: String,
-		progress: float, stride: float, seconds: float) -> Array:
-	var species = actor.get("art_species","")
-	var asset = assets.get(species)
-	if asset == null:return []
-	var turn := (2 if back else 0) + int(mirrored)
-	var motion := "walking" if moving and action in ["idle","walking"] else action
-	var shirt = actor.get("art_shirt","none")
-	var hat = actor.get("art_hat","none")
-	var tool = actor.get("art_tool","none")
-	var role = actor.get("art_role",actor.get("role","chef")) if staff else ""
-	if staff and (not role is String or role.is_empty()):return []
-	var key := [species,turn,motion,seated,shirt,hat,tool,payload,role]
-	var clip: Clip = _actor_clips.get(key)
-	if clip == null:
-		# Reject embedded path components, including a shirt posing as a
-		# shirt plus a tool. Never fall through to a bare body or idle.
-		for value in [motion,shirt,hat,tool,payload,role]:
-			if not value is String or "/" in value:return []
-		var name := ("seated/" if seated else "") + motion
-		if shirt!="none":name += "/art_shirt="+shirt
-		if hat!="none":name += "/art_hat="+hat
-		if tool!="none":name += "/art_tool="+tool
-		if payload!="none":name += "/payload="+payload
-		if staff:name += "/role="+role
-		clip = asset.directions[turn].get(name)
-		if clip == null:return []
-		_actor_clips[key] = clip
-	# A single sample selects body, clothing, equipment and contact planes.
-	return clip.sample(stride if clip.clock=="stride" else (seconds if clip.clock=="seconds" else progress))
-
 
 func add_cell(id: String, texture: Texture2D, alpha: Image, region: Rect2, pivot: Vector2, scale: float, anchors: Dictionary) -> bool:
 	if id.is_empty() or cells.has(id) or texture == null or alpha == null:return false
@@ -242,7 +208,32 @@ func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 		if not source is Dictionary or not add_asset(source):return false
 	return true
 
-# Adapt the existing approved atlas without copying a single texture or pixel.
+# Projected tile-centre pivots in logical pixels. Axisymmetric pieces
+# share one bake. Chair rails stay independent for guest occlusion.
+const OAK = {
+	"table_body":["Table",Vector2(32,44)], "plant":["Plant",Vector2(26,81)],
+	"lamp":["Lamp",Vector2(20,90)], "chair_seat":["Seat",Vector2(24,31)],
+	"chair_back":["Back",Vector2(24,47)], "bookshelf":["Shelf",Vector2(40,84)]
+}
+static var oak_frames := {}
+static func oak(part:String,turn:int=0) -> Cell:
+	var index := posmod(turn,4) if part in ["bookshelf","chair_seat","chair_back"] else 0
+	if not oak_frames.has(part):oak_frames[part]={}
+	if not oak_frames[part].has(index):
+		var folder := "bookcase" if part=="bookshelf" else "oak"
+		var key := "res://assets/furniture/%s/%s%d"%[folder,OAK[part][0],index]
+		var cell := Cell.new()
+		var page := CanvasTexture.new()
+		page.diffuse_texture = load(key+".png")
+		page.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		cell.texture = page
+		cell.region = Rect2(Vector2.ZERO,page.diffuse_texture.get_size())
+		cell.bounds = Rect2(-OAK[part][1],cell.region.size/16.0)
+		cell.hd_mask = load(key+".res")
+		cell.anchors = {}
+		oak_frames[part][index] = cell
+	return oak_frames[part][index]
+
 func from_static(atlas, part: String) -> bool:
 	if not atlas.is_ready() or not atlas.PART_BOUNDS.has(part) or assets.has(part):return false
 	var alpha = atlas.hit_alpha_for(atlas.texture)
@@ -251,6 +242,9 @@ func from_static(atlas, part: String) -> bool:
 	cells = cells.duplicate()
 	for turn in atlas.rotations_for(part):
 		var key: String = atlas.key(part,turn)
+		if OAK.has(part):
+			cells[key]=oak(part,turn)
+			continue
 		if not atlas.regions.has(key) or not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):
 			cells = previous
 			return false

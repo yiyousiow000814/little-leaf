@@ -1,9 +1,10 @@
 extends RefCounted
 ## Pure grid-edge geometry shared by placement, routing, save validation and art.
-## A segment starts at (x,z), extends one tile along axis x or z, and has a
-## centered .16-tile physical thickness and centered .26-tile visible thickness.
-## The grid edge is the common datum; imported wallpaper phase is data, never
-## permission to reserve a separate strip outside the floor/terrain grid.
+## Interior partitions straddle their edge. Perimeter walls are flush
+## with the inside edge of the exterior course. Saved grid IDs, pattern
+## offsets and the canonical placement metadata stay unchanged.
+const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
+const SHELL_BACK := -.26
 const THICKNESS := 0.16
 const PLACEMENT := {"physical_back":-.08,"physical_front":.08,"visual_back":-.13,"visual_front":.13,"pattern_offset":0.0}
 const BODY_RADIUS := 0.23
@@ -37,7 +38,14 @@ static func identity(wall:Dictionary)->String:
 
 static func placement_value(wall:Dictionary,field:String)->float:
 	var placement:Dictionary=wall.get("placement",PLACEMENT)
-	return float(placement.get(field,PLACEMENT[field]))
+	var value=float(placement.get(field,PLACEMENT[field]))
+	# Leave incompatible raw profiles distinguishable for span validation.
+	if field!="pattern_offset" and value==PLACEMENT[field] and Footprint.is_shell_edge(wall):
+		match field:
+			"visual_front","physical_front":return 0.0
+			"visual_back":return SHELL_BACK
+			"physical_back":return -THICKNESS
+	return value
 
 static func visual_front(wall:Dictionary)->Vector2:
 	return normal(wall)*placement_value(wall,"visual_front")

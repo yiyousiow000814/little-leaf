@@ -71,7 +71,7 @@ static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  if kind=="table":return model.table_service_cells(item).any(func(at):return reachable.has(at))
  if kind=="bin":return model.bin_service_cells(item).any(func(at):return reachable.has(at))
  var faces=[model.workface_cell(item)]
- if kind in ["counter","register"]:faces.append(cell*2-faces[0])
+ if kind in ["register"]:faces.append(cell*2-faces[0])
  for at in faces:
   if not _floor(model,at) or not reachable.has(at) or model.edge_blocked(cell,at):return false
  return true

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Isolated orthographic character layer. The cafe renderer still owns ordering.
 const FRAME := 112.0
-const BASE_SIZE := 448
+const BASE_SIZE := 224
 const MAX_SIZE := 2016
 const BUCKET := 224
 var view := SubViewport.new()
@@ -18,7 +18,24 @@ var switched := 0.0
 var last_time := -1.0
 var angle := 0.0
 
-func setup(parent, path:String, guest:bool):
+const CREW := "res://assets/furniture/kitchen/crew/"
+const SPECIES := ["rabbit","fox","bear"]
+var last_seen := 0
+var props := {}
+var overlay:SubViewport
+var held:Node3D
+var item := ""
+
+static func species(id:int,role:String)->int:
+	match role:
+		"chef","cashier":return 0
+		"waiter":return 1
+		"cleaner":return 2
+	return posmod(id-1,3)
+
+func setup(parent, id:int, role:String):
+	var guest=role=="guest"
+	var path=CREW+SPECIES[species(id,role)]+".glb.bin"
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path),path.get_base_dir(),state)!=OK:
@@ -28,9 +45,14 @@ func setup(parent, path:String, guest:bool):
 	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
 	brush = skeleton.get_node_or_null("Brush")
 	for part in actor.find_children("*","MeshInstance3D",true,false):
-		if part.name in ["PadSkin","Hat"]:part.hide()
+		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
+		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
 		var material=part.mesh.surface_get_material(0)
 		if material is StandardMaterial3D:
+			if part.name=="Uniform" and (guest or role=="cashier"):
+				material=material.duplicate()
+				part.material_override=material
+				material.albedo_color=Color(["e7d1c3","d4e8fb","ede3bf","c5e6dd"][id%4] if guest else "c28ca3")
 			material.emission_enabled=false
 			material.roughness=.94
 			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -39,7 +61,8 @@ func setup(parent, path:String, guest:bool):
 	view.transparent_bg=true
 	view.msaa_3d=Viewport.MSAA_4X
 	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
-	parent.add_child(view)
+	# Keep rendering infrastructure out of the cafe's ordered canvas children.
+	parent.add_child(view,false,Node.INTERNAL_MODE_BACK)
 	view.add_child(actor)
 	actor.scale=Vector3.ONE*(.82 if guest else .91)
 	var camera:=Camera3D.new()
@@ -58,7 +81,7 @@ func setup(parent, path:String, guest:bool):
 	light.light_energy=.54
 	view.add_child(light)
 	light.look_at_from_position(Vector3(-30,85,50),Vector3.ZERO)
-	if not guest:
+	if role=="waiter":
 		tray=Node3D.new()
 		view.add_child(tray)
 		_disc(tray,8.25,8.25,.58,.12,"b4c6cf")
@@ -72,7 +95,8 @@ func setup(parent, path:String, guest:bool):
 		_glass_wall()
 		_rim(3.26,.215,10.21,"dfefee",.68)
 		_rim(2.66,.17,.34,"8bb2b2")
-	print("LIVE_RIG ",actor.name," bones=",skeleton.get_bone_count()," meshes=",skeleton.get_child_count())
+	held=Node3D.new()
+	view.add_child(held)
 	return true
 
 func _disc(parent,top,bottom,height,y,tint):
@@ -81,13 +105,14 @@ func _disc(parent,top,bottom,height,y,tint):
 	mesh.top_radius=top
 	mesh.bottom_radius=bottom
 	mesh.height=height
-	mesh.radial_segments=64
+	mesh.radial_segments=32
 	var mat:=StandardMaterial3D.new()
 	mat.albedo_color=Color(tint)
 	mesh.material=mat
 	part.mesh=mesh
 	parent.add_child(part)
 	part.position.y=y
+	return part
 
 # Match the open, rolled lip of the baked glass. The grazing angles
 # need more contrast than the translucent centre against a pale floor.
@@ -147,7 +172,7 @@ func next_angle(yaw:float,now:float)->float:
 
 func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, filled:bool, twist:float, shapes:Array):
 	if last_clip!=clip:
-		stepping_off=last_clip=="take0" and clip=="carry0"
+		stepping_off=clip in ["walk","carry0"]
 		previous=pose.duplicate()
 		switched=now
 		last_clip=clip
@@ -168,6 +193,7 @@ func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, fil
 	if brush:
 		for i in brush.get_blend_shape_count():
 			brush.set_blend_shape_value(i,shapes[i] if i<shapes.size() else 0.0)
+	if tray:
 		tray.visible=size>.00001
 		cup.visible=filled
 		if tray.visible:
@@ -180,3 +206,81 @@ func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, fil
 				metal.emission_enabled=size<.999
 				metal.emission=Color(1,.85,.5)*(1.0-size)
 	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+
+func _box(parent, dims:Vector3, offset:Vector3, tint:String):
+	var piece:=MeshInstance3D.new()
+	var box:=BoxMesh.new()
+	box.size=dims
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=Color(tint)
+	mat.roughness=.88
+	box.material=mat
+	piece.mesh=box
+	piece.position=offset
+	parent.add_child(piece)
+
+func _make_prop(kind:String):
+	var node:=Node3D.new()
+	held.add_child(node)
+	match kind:
+		"plate","covered_plate","dishes":
+			_disc(node,9.4,7.2,1.45,1.92,"f0e6cf")
+			_disc(node,8.2,8.6,.48,2.75,"cbdace")
+			if kind=="covered_plate":
+				_disc(node,6.4,8.3,3.5,4.58,"779b91")
+				_disc(node,1.8,1.7,1.5,7,"bd915e")
+			elif kind=="plate":
+				_disc(node,5.7,6,2.1,3.6,"d78c46")
+				_disc(node,2.3,2.8,1.5,5.1,"94ad68")
+			else:
+				_disc(node,8.6,6.2,1.4,3.68,"e1d7c3")
+		"pad":
+			_box(node,Vector3(10,1,12),Vector3(0,2,0),"775746")
+			_box(node,Vector3(8.8,.4,10.3),Vector3(0,2.7,0),"fff2cd")
+			for z in [-2,0,2]:_box(node,Vector3(5,.16,.46),Vector3(0,3,z),"988068")
+		"broom","mop":
+			_disc(node,.82,.82,36,-7,"a67950")
+			_box(node,Vector3(11,2.1,3),Vector3(0,-24,0),"936344")
+			_box(node,Vector3(12,5,4),Vector3(0,-27,0),"d7af70" if kind=="broom" else "c0dcd8")
+		"cloth":_box(node,Vector3(8,1,7),Vector3(0,-2,1),"d5eae6")
+		"trash":_disc(node,5,4,5,1,"8f8060")
+		"coin":_disc(node,2.7,2.7,1,1.8,"eab051")
+		"spoon","pencil":
+			var length=6
+			_box(node,Vector3(.96,.92,length+4),Vector3(0,0,length*.5-1),"b98042" if kind!="spoon" else "c5dadc")
+			if kind!="pencil":
+				_box(node,Vector3(4,.84,4.4),Vector3(0,0,length),"d0e1dd")
+	for part in node.get_children():part.layers=2
+	return node
+
+func prop(kind:String, left:bool, tilt:float, scale_factor:float):
+	if item!=kind:
+		if props.has(item):props[item].hide()
+		item=kind
+		if item!="":
+			if not props.has(kind):props[kind]=_make_prop(kind)
+			props[kind].show()
+	if kind=="":return
+	var palm=skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L" if left else "Paw.R"))
+	var center=palm.origin
+	if kind in ["plate","covered_plate","dishes"]:
+		center=(skeleton.get_bone_global_pose(skeleton.find_bone("Paw.R")).origin+skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L")).origin)*.5
+	held.position=actor.global_transform*center
+	held.basis=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,tilt)
+	held.scale=Vector3.ONE*maxf(.001,scale_factor)
+
+# The shared world renders just the reaching meshes into the existing worktop
+# slot. This preserves the depth of the torso, table, chair and tap.
+func foreground():
+	if overlay==null:
+		overlay=SubViewport.new()
+		overlay.world_3d=view.world_3d
+		overlay.transparent_bg=true
+		overlay.msaa_3d=view.msaa_3d
+		view.add_child(overlay)
+		var camera=view.get_camera_3d().duplicate()
+		camera.cull_mask=2
+		overlay.add_child(camera)
+	overlay.size=view.size
+	overlay.render_target_update_mode=SubViewport.UPDATE_ONCE
+	return overlay.get_texture()

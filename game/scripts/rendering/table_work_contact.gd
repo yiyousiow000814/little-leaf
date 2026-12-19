@@ -2,7 +2,7 @@ extends RefCounted
 ## Authored target-table envelope only; unrelated furniture and walls remain solid.
 const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 const Pose=preload("res://scripts/rendering/cleaning_tool_pose.gd")
-const Character=preload("res://scripts/rendering/directional_character_art.gd")
+const Character=preload("res://scripts/rendering/stance_geometry.gd")
 const Contour=preload("res://scripts/rendering/character_arm_occlusion.gd")
 const Motion=preload("res://scripts/rendering/illustrated_motion.gd")
 const INK_MARGIN=.35 # Existing .7px contour, not a new body radius.

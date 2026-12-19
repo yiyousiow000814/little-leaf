@@ -1,11 +1,10 @@
 extends Node
-## Untimed, zero-game-instance parity of three native atlases for one frozen source.
+## Untimed, zero-game-instance parity of two native atlases for one frozen source.
 var SOURCE_COMMIT = OS.get_environment("LL_ATLAS_SOURCE")
 var OUTPUT = OS.get_environment("LL_ATLAS_OUTPUT")
 const Furniture = preload("res://scripts/rendering/furniture_static_atlas.gd")
 const Moving = preload("res://scripts/rendering/moving_art_atlas.gd")
-const Heads = preload("res://scripts/rendering/character_head_atlas.gd")
-const NAMES = ["furniture", "moving", "heads"]
+const NAMES = ["furniture", "moving"]
 var failures = []
 func _ready():
  get_tree().create_timer(90.0).timeout.connect(func():
@@ -29,7 +28,7 @@ func digest(atlas) -> String:
 func run():
  if DisplayServer.get_name() == "headless" or not "saveguard" in OS.get_user_data_dir():
   printerr("Native renderer and disposable saveguard profile are required");get_tree().quit(2);return
- var baseline = [Furniture.new(), Moving.new(), Heads.new()]
+ var baseline = [Furniture.new(), Moving.new()]
  for atlas in baseline:
   atlas.state = "warming"
   atlas._build.call_deferred(get_tree())
@@ -44,7 +43,7 @@ func run():
  # Capture retained imports independently before request() can fall back to regeneration.
  var actual = []
  var retained = []
- for i in range(3):
+ for i in range(2):
   var texture = load("res://assets/cache/"+NAMES[i]+"-atlas.png") as Texture2D
   if texture == null:
    failures.append("Retained import missing " + NAMES[i]);actual.append("");retained.append({"name":NAMES[i],"loaded":false});continue
@@ -55,7 +54,7 @@ func run():
   if img.save_png(OUTPUT.path_join(NAMES[i]+"-atlas.png")) != OK:failures.append("Could not save retained imported " + NAMES[i])
   if expected[i] != actual[i]:failures.append("Atlas " + NAMES[i] + " differs")
  var artist = Node2D.new();get_tree().root.add_child(artist)
- var candidate = [Furniture.new(), Moving.new(), Heads.new()]
+ var candidate = [Furniture.new(), Moving.new()]
  for atlas in candidate:atlas.request(artist)
  var request_ready = await wait_ready(candidate)
  var request_rows = []
@@ -64,7 +63,7 @@ func run():
   var prebaked = candidate[i].stats.get("prebaked",false)
   if not prebaked:failures.append("Not using imported prebaked " + NAMES[i])
   request_rows.append({"name":NAMES[i],"prebaked":prebaked,"state":candidate[i].state,"texture_size":[candidate[i].texture.get_width(),candidate[i].texture.get_height()] if candidate[i].texture != null else [],"rgba_sha256":digest(candidate[i]) if candidate[i].texture != null else ""})
- var receipt={"checks":3,"baseline_sha256":expected,"candidate_sha256":actual,"failures":failures,
+ var receipt={"checks":NAMES.size(),"baseline_sha256":expected,"candidate_sha256":actual,"failures":failures,
   "retained_imports":retained,"runtime_requests":request_rows,"source_commit":SOURCE_COMMIT,"engine":Engine.get_version_info().string,"display_server":DisplayServer.get_name(),
   "adapter":RenderingServer.get_video_adapter_name(),"renderer":RenderingServer.get_current_rendering_method(),
   "player_data_used":false,"game_instance_created":false,"timing_claim":false}
