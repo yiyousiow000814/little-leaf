@@ -71,15 +71,10 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 	if seated:
 		var beat=fposmod(float(actor.get("elapsed",0)),2.45)/2.45
 		var bite=smoothstep(.14,.44,beat)*(1-smoothstep(.56,.88,beat))
-		if action=="eating":
-			angle=.09*(1-bite)
-			nod=.10+.15*bite
-			arm(j,"R",Vector3(-6,16+6*bite,13.0-3.0*bite),.96)
-			prop={"kind":"spoon","tilt":lerpf(.32,-.45,bite)}
-		elif action=="drinking":
+		if action=="drinking":
 			nod=.13*bite
-			angle=.11*bite
-			arm(j,"R",Vector3(-6,14,13),.7*bite)
+			angle=-.12+.05*bite
+			arm(j,"R",Vector3(-11+4*bite,6+12*bite,10-5*sin(PI*bite)),1.0)
 		else:
 			nod=.05*breath
 			sway=.06*sin(cycle*.66)

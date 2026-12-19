@@ -50,14 +50,18 @@ box('Apron',(0,0,.461),(.765,.765,.075),oak,.024)
 box('Inset trim',(0,0,.497),(.925,.925,.026),dark,.012)
 box('Oak dining top',(0,0,27/Z-.032),(1,1,.064),edge,.030)
 group('Table')
+# Seat the coat below the standing hip while keeping both shoes grounded.
+drop=(18-14.75)/Z
 for x in [-.18,.18]:
  for y in [-.18,.18]:
-  rod((x*1.1,y*1.1,0),(x,y,.336),.023,oak,.034);shadow(x*1.1,y*1.1,.07,.07,.42)
+  offset=.092 if y>0 else 0
+  rod((x*1.1,y*1.1-offset,0),(x,y-offset,.336-drop),.023,oak,.034)
+  shadow(x*1.1,y*1.1-offset,.07,.07,.42)
 shadow(0,0,.37,.37,.20)
-box('Seat shell',(0,0,.306),(.45,.45,.063),oak,.03)
-box('Sage cushion',(0,.009,18/Z-.027),(.434,.41,.054),sage,.026)
+box('Seat shell',(0,-.05,.306-drop),(.45,.45*.78,.063),oak,.03)
+box('Sage cushion',(0,-.041,14.75/Z-.027),(.434,.41*.78,.054),sage,.026)
 group('Seat')
-for x in [-.18,.18]:rod((x,-.184,.32),(x,-.224,.679),.024,oak)
+for x in [-.18,.18]:rod((x,-.184,.32-drop),(x,-.224,.679),.024,oak)
 box('Curved rail',(0,-.222,.628),(.462,.072,.147),edge,.035).rotation_euler.x=.115
 group('Back')
 shadow(0,0,.34,.34,.35);shadow(0,0,.197,.197,.43)
@@ -103,6 +107,7 @@ for key,parts in groups.items():
 place(0,(0,0,14/Z),80/ppu,1280,1152)
 b.ops.wm.save_as_mainfile(filepath=str(d/'Oak.blend'))
 for key,(w,h,base) in dict(Table=(80,72,22),Lamp=(40,104,14),Plant=(52,96,15),Seat=(48,48,17),Back=(48,56,9)).items():
+ if "--chair-only" in __import__("sys").argv and key not in ("Seat","Back"):continue
  if "--table-only" in __import__("sys").argv and key!="Table":continue
  for name,parts in groups.items():
   for o in parts:
@@ -113,3 +118,35 @@ for key,(w,h,base) in dict(Table=(80,72,22),Lamp=(40,104,14),Plant=(52,96,15),Se
   render(key+str(turn)+'.png')
   if key in ['Seat','Back']:
    for o in groups[key]:o.matrix_world=mathutils.Matrix.Rotation(-m.pi/2,4,'Z')@o.matrix_world
+
+# Fold the near apron and chair legs into the existing foreground rail page.
+# Keep two sprites and their original pivots. Blender's pixel rows start below.
+if "--table-only" not in __import__("sys").argv:
+ import numpy as np
+ for turn in (0,3):
+  seat,rail=[b.data.images.load(str(d/(part+str(turn)+'.png'))) for part in ('Seat','Back')]
+  def read(im):
+   rgba=np.empty(len(im.pixels),np.float32)
+   im.pixels.foreach_get(rgba)
+   return rgba.reshape(im.size[1],im.size[0],4)
+  base,front=read(seat),read(rail)
+  # Leave contact shadows and the back half of the cushion in the base layer.
+  a,top=8*16,32*16
+  rect=front[:top]
+  under=base[a:a+top]
+  alpha=rect[:,:,3:4]
+  add=(1-alpha)*under[:,:,3:4]
+  # Project the rounded hip contact into the cushion plane. A horizontal
+  # cut left a straight line through the guest's shoe during the side step.
+  x=(np.arange(front.shape[1])+.5)/16-24
+  if turn==3:x=-x
+  u=(x-.14*39)/10.0
+  rim=9+14.75+.14*19.5-3.45*np.sqrt(np.maximum(0,1-u*u))
+  rim+=np.maximum(0,abs(u)-.65)*6
+  coverage=np.clip((rim[None,:]-(np.arange(top)[:,None]+.5)/16)*3+.5,0,1)
+  add*=coverage[:,:,None]
+  add[under[:,:,3:4]<.46]=0
+  total=alpha+add
+  rect[:,:,:3]=(rect[:,:,:3]*alpha+under[:,:,:3]*add)/np.maximum(total,1e-8)
+  rect[:,:,3:4]=total
+  rail.pixels.foreach_set(front.ravel());rail.save()

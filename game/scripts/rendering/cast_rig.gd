@@ -11,43 +11,6 @@ const REGION := Rect2(-PIVOT,Vector2.ONE*FRAME)
 const BASE_SIZE := 256
 const MAX_SIZE := 2304
 const BUCKET := 256
-# The projected cushion shares depth with the legs. The painted chair
-# underneath still supplies the silhouette, legs and ground shadow.
-var cushion:MeshInstance3D
-static var cushion_shader:Shader
-func seat_depth(page:Texture2D, delta:Vector2):
-	if page==null:
-		if cushion:cushion.hide()
-		return
-	if not cushion:
-		cushion=MeshInstance3D.new()
-		var box=BoxMesh.new()
-		box.size=Vector3(.45*55.15433,5.6,.45*55.15433)
-		cushion.mesh=box
-		view.add_child(cushion)
-		if not cushion_shader:
-			cushion_shader=Shader.new()
-			cushion_shader.code="""
-shader_type spatial;
-render_mode unshaded, shadows_disabled;
-uniform sampler2D seat : source_color, filter_linear_mipmap, repeat_disable;
-void vertex(){
-	vec3 p=VERTEX+vec3(0.0,17.985,0.0);
-	UV=(vec2(24.0,31.0)+vec2((p.x-p.z)*.70710678,(p.x+p.z)*.35355339-p.y*.8660254))/48.0;
-}
-void fragment(){
-	vec4 c=texture(seat,UV);
-	if(c.a<.50)discard;
-	ALBEDO=c.rgb;
-}
-"""
-		var mat=ShaderMaterial.new()
-		mat.shader=cushion_shader
-		cushion.material_override=mat
-	cushion.material_override.set_shader_parameter("seat",page)
-	cushion.position=Vector3(delta.x*55.15433,17.985,delta.y*55.15433)
-	cushion.show()
-
 var view := SubViewport.new()
 var actor:Node3D
 var cast_role:String

@@ -2265,12 +2265,12 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 		if customer.get("dismounting",false):
 			var remaining := .50 - float(customer.dismount_progress)
 			if remaining > .00001:
-				pace = .34
+				pace = .30
 				segment_limit = minf(distance,remaining)
 			else:pace=.64
 		elif customer.phase=="arriving" and customer.route_index==route.size()-1:
-			if distance>.45001:segment_limit=distance-.45
-			else:pace=.39
+			if distance>.53001:segment_limit=distance-.53
+			else:pace=.32
 		var step := minf(segment_limit, budget * pace)
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):

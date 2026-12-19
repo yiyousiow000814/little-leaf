@@ -9,11 +9,13 @@ const LOWER_JOINTS := ["Lower","Thigh.L","Calf.L","Foot.L","Thigh.R","Calf.R","F
 var gait={}
 var rigs={}
 var clips={}
+var steps={}
 var tail=[]
 const CREW := "res://assets/furniture/kitchen/crew/"
 
 func _init():
 	var data=JSON.parse_string(FileAccess.get_file_as_string(CREW+"service.json"))
+	data.merge(JSON.parse_string(FileAccess.get_file_as_string(CREW+"chair.json")))
 	var walk=JSON.parse_string(FileAccess.get_file_as_string(CREW+"fox-walk.json"))
 	data.walk=[]
 	for f in walk.clips[0].frames:
@@ -26,11 +28,20 @@ func _init():
 	for name in data:
 		clips[name]=[]
 		for row in data[name]:
+			if row.size()==3:
+				if not steps.has(name):steps[name]=[]
+				steps[name].append(Vector2(row[2][0],row[2][1]))
 			var joints={}
 			for key in row[1]:
 				var v=row[1][key]
 				joints[key]=Transform3D(Basis(Quaternion(v[3],v[4],v[5],v[6]).normalized()),Vector3(v[0],v[1],v[2]))
 			clips[name].append([row[0],joints])
+
+func seat_position(rising:bool,weight:float)->Vector2:
+	var path=steps["riseL" if rising else "sitL"]
+	var t=weight*(path.size()-1)
+	var i=floori(t)
+	return path[i].lerp(path[mini(i+1,path.size()-1)],t-i)
 
 func retire_departed():
 	var frame=Engine.get_process_frames()
@@ -154,7 +165,12 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		name="walk" if state.moving else "idle0"
 		seated=false
 	elif seated:
-		name="seat4"
+		name=("rise" if rising else "sit")+pose.get("chair_side","L")
+		if pose.seat_mix>=.999:name="tuck"
+		t=(pose.get("chair_slide",0.0) if name=="tuck" else pose.seat_mix)*(clips[name].size()-1)
+		if name=="tuck" and action=="eating" and not rising:
+			name="bite"
+			t=fposmod(actor.elapsed,2.45)/2.45*(clips.bite.size()-1)
 		for worker in gait.values():
 			if worker.has("reaction") and worker.guest==actor.id and worker.token==a.game.service_guests.get(actor.id,{}).get("token"):
 				name="react"
@@ -217,30 +233,25 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 			return
 		rigs[key]=rig
 	var instance=rigs[key]
+	if guest and instance.brush and pose.get("curl",0.0)>0:
+		var curl=float(pose.curl)
+		shapes.resize(15)
+		for i in 14:shapes[i]=float(shapes[i] if shapes[i]!=null else 0)*(1.0-curl)
+		shapes[14]=curl
 	instance.last_seen=Engine.get_frames_drawn()
 	if heading.length_squared()<.001 and instance.last_time>=0:yaw=instance.angle
 	var sample=_sample(name,t,name in ["walk","carry0"])
 	var prop={}
 	if checkout:
 		book.animate(a,e,sample[1],guest,instance.next_angle(yaw,a.game.animation_time))
-	elif name in ["walk","seat4","idle0"]:
+	elif name=="bite":
+		prop={"kind":"spoon","tilt":sample[0]}
+	elif name in ["walk","idle0"] or (seated and name!="react"):
 		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
-	if name=="seat4" and pose.get("seat_mix",1.0)<1.0:
-		# Fold the knees out of the sitting pose and shift weight over
-		# the shoes before entering the distance-driven walk.
-		var weight=float(pose.seat_mix)
-		var rest=clips.idle0[0][1]
-		var joints=sample[1]
-		for bone in joints:
-			var w=weight if bone in LOWER_JOINTS else smoothstep(.0,.94,weight)
-			joints[bone]=rest[bone].interpolate_with(joints[bone],w)
-		var lean=sin(PI*weight)
-		joints.Body.basis=Basis(Vector3.RIGHT,.21*lean)*joints.Body.basis
-		joints.Head.basis=Basis(Vector3.RIGHT,-.10*lean)*joints.Head.basis
-	if guest and name in ["seat4","react"]:
-		# Keep the bottom of the coat on the 18px cushion as scale changes.
-		var lift=18.0/(sqrt(.75)*Rig.CHARACTER_SCALE)-19.73
-		sample[1].Root.origin.y+=lift*float(pose.get("seat_mix",1.0))
+	if name=="react":
+		var base=clips.sitL[-1][1]
+		for bone in LOWER_JOINTS:sample[1][bone]=base[bone]
+		sample[1].Root=base.Root
 	if name=="take0":
 		_pickup_turn(sample,t,shapes)
 		var facing=instance.next_angle(yaw+sample[0],a.game.animation_time)
@@ -276,14 +287,6 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		sample[1].Head=head
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
-	if guest:
-		var page:Texture2D
-		var delta=Vector2.ZERO
-		if e.has("cushion"):
-			var chair=e.cushion
-			page=preload("res://scripts/rendering/asset_frames.gd").oak("chair_seat",a._chair_rotation(chair)).texture.diffuse_texture
-			delta=Vector2(chair.x+.5,chair.z+.5)+a._meal_chair_offset(chair)-a._render_position(key,Vector2(actor.x,actor.z))
-		instance.seat_depth(page,delta)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
 	if checkout:book.align_prop(a,e,instance,guest)
 	if action=="dropping_dishes":prop={}
@@ -300,8 +303,8 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 			glint(a,hand,(table_time-Timing.CAST)/.34)
 		if table_time>=Timing.RECALL and table_time<Timing.NOD:
 			_recall(a,hand,(table_time-Timing.RECALL)/.4)
-	if not seated or rising:
-		var contact=1.0-float(pose.seat_mix) if rising else 1.0
+	if name!="react":
+		var contact=.50 if seated else 1.0
 		a.ellipse(Vector2(0,1),Vector2(15,5.75),Color(.36,.36,.23,.16*contact))
 	a.art_draw_texture_rect_region(instance.view.get_texture(),Rig.REGION,Rect2(Vector2.ZERO,Vector2(instance.view.size)))
 

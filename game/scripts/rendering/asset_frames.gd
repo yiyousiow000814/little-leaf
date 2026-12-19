@@ -229,6 +229,9 @@ static func oak(part:String,turn:int=0) -> Cell:
 		cell.texture = page
 		cell.region = Rect2(Vector2.ZERO,page.diffuse_texture.get_size())
 		cell.bounds = Rect2(-OAK[part][1],cell.region.size/16.0)
+		if part in ["chair_back","chair_seat"]:
+			var forward=Vector2.UP.rotated(index*PI/2)
+			cell.bounds.position-=Vector2((forward.x-forward.y)*39,(forward.x+forward.y)*19.5)*preload("res://scripts/gameplay/dining_placement.gd").CHAIR_REST
 		cell.hd_mask = load(key+".res")
 		cell.anchors = {}
 		oak_frames[part][index] = cell
