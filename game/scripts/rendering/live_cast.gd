@@ -8,11 +8,16 @@ const LEAD_FRAME := 10.55
 const LOWER_JOINTS := ["Lower","Thigh.L","Calf.L","Foot.L","Thigh.R","Calf.R","Foot.R"]
 var gait={}
 var rigs={}
+# At most two normal-size views per guest species and one per staff role.
+# The cafe owns every viewport, including the inactive ones.
+var idle_rigs={}
+var models:Array[Rig.Model]=[]
 var clips={}
 var tail=[]
 const CREW := "res://assets/furniture/kitchen/crew/"
 
-func _init():
+func _init(prepare_models:=true):
+	if prepare_models:models=Rig.build_models()
 	var data=JSON.parse_string(FileAccess.get_file_as_string(CREW+"service.json"))
 	var walk=JSON.parse_string(FileAccess.get_file_as_string(CREW+"fox-walk.json"))
 	data.walk=[]
@@ -32,13 +37,35 @@ func _init():
 				joints[key]=Transform3D(Basis(Quaternion(v[3],v[4],v[5],v[6]).normalized()),Vector3(v[0],v[1],v[2]))
 			clips[name].append([row[0],joints])
 
+func acquire(parent,id:int,role:String):
+	var kind=Rig.species(id,role)
+	var bin=idle_rigs.get(role+":"+Rig.SPECIES[kind])
+	if bin!=null and not bin.is_empty():
+		bin.back().reuse(id,role,models[kind])
+		return bin.pop_back()
+	var rig=Rig.new()
+	if not rig.setup(parent,id,role,models):return null
+	return rig
+
+func pool_release(rig):
+	var key=rig.pool_key
+	var limit=2 if key.begins_with("guest:") else 1
+	var bin=idle_rigs.get(key,[])
+	if key=="" or bin.size()>=limit or rig.view.size.x>Rig.BASE_SIZE or (rig.overlay and rig.overlay.size.x>Rig.BASE_SIZE):
+		rig.view.queue_free()
+		return
+	rig.view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	if rig.overlay:rig.overlay.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	bin.append(rig)
+	idle_rigs[key]=bin
+
 func retire_departed():
 	var frame=Engine.get_process_frames()
 	for key in gait.keys():
 		if frame-gait[key].frame>120:gait.erase(key)
 	for key in rigs.keys():
 		if Engine.get_frames_drawn()-rigs[key].last_seen>120:
-			rigs[key].view.queue_free()
+			pool_release(rigs[key])
 			rigs.erase(key)
 
 func travel(key,at:Vector2):
@@ -198,8 +225,8 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		t=state.cycle*24
 		for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
 	if not rigs.has(key):
-		var rig=Rig.new()
-		if not rig.setup(a,id,role):
+		var rig=acquire(a,id,role)
+		if rig==null:
 			push_error("Missing character rig for "+key)
 			return
 		rigs[key]=rig

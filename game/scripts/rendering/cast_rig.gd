@@ -25,6 +25,8 @@ var props := {}
 var overlay:SubViewport
 var held:Node3D
 var item := ""
+var pool_key:=""
+var uniform:MeshInstance3D
 
 static func species(id:int,role:String)->int:
 	match role:
@@ -33,29 +35,61 @@ static func species(id:int,role:String)->int:
 		"cleaner":return 2
 	return posmod(id-1,3)
 
-func setup(parent, id:int, role:String):
-	var guest=role=="guest"
-	var path=CREW+SPECIES[species(id,role)]+".glb.bin"
+# Pack once per cafe. Packed instances own their pose and share immutable mesh data.
+static func load_model(kind:int) -> Node3D:
+	var path=CREW+SPECIES[kind]+".glb.bin"
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path),path.get_base_dir(),state)!=OK:
+		return null
+	return doc.generate_scene(state)
+
+# Each imported species has a single uniform surface. Keep its final colours
+# alive alongside the scene, never mutate a material after instantiation.
+class Model:
+	var scene:=PackedScene.new()
+	var uniforms:Array[StandardMaterial3D]=[]
+
+const TINTS:=["e7d1c3","d4e8fb","ede3bf","c5e6dd","c28ca3"]
+
+static func finish_material(material:StandardMaterial3D):
+	material.emission_enabled=false
+	material.roughness=.94
+	material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+static func build_models() -> Array[Model]:
+	var models:Array[Model]=[]
+	for kind in SPECIES.size():
+		var root=load_model(kind)
+		if root==null:return []
+		var model=Model.new()
+		for part in root.find_children("*","MeshInstance3D",true,false):
+			var material=part.mesh.surface_get_material(0)
+			if not material is StandardMaterial3D:continue
+			finish_material(material)
+			material.get_rid()
+			if part.name=="Uniform":
+				for tint in TINTS:
+					var variant=material.duplicate()
+					variant.albedo_color=Color(tint)
+					variant.get_rid()
+					model.uniforms.append(variant)
+		var status=model.scene.pack(root)
+		root.free()
+		if status!=OK:return []
+		models.append(model)
+	return models
+
+func setup(parent, id:int, role:String, models:Array[Model]=[]):
+	var guest=role=="guest"
+	var kind=species(id,role)
+	var model:Model=null if models.is_empty() else models[kind]
+	actor=load_model(kind) if model==null else model.scene.instantiate()
+	if actor==null:
 		view.free()
 		return false
-	actor = doc.generate_scene(state)
-	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
-	brush = skeleton.get_node_or_null("Brush")
-	for part in actor.find_children("*","MeshInstance3D",true,false):
-		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
-		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
-		var material=part.mesh.surface_get_material(0)
-		if material is StandardMaterial3D:
-			if part.name=="Uniform" and (guest or role=="cashier"):
-				material=material.duplicate()
-				part.material_override=material
-				material.albedo_color=Color(["e7d1c3","d4e8fb","ede3bf","c5e6dd"][id%4] if guest else "c28ca3")
-			material.emission_enabled=false
-			material.roughness=.94
-			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if model!=null:pool_key=role+":"+SPECIES[kind]
+	bind_actor(id,role,model)
 	view.size=Vector2i(BASE_SIZE,BASE_SIZE)
 	view.own_world_3d=true
 	view.transparent_bg=true
@@ -98,6 +132,47 @@ func setup(parent, id:int, role:String):
 	held=Node3D.new()
 	view.add_child(held)
 	return true
+
+func bind_actor(id:int,role:String,model:Model):
+	var guest=role=="guest"
+	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
+	brush = skeleton.get_node_or_null("Brush")
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
+		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
+		var tinted=part.name=="Uniform" and (guest or role=="cashier")
+		var color_index=id%4 if guest else 4
+		if model!=null:
+			if tinted and not model.uniforms.is_empty():
+				uniform=part
+				uniform.material_override=model.uniforms[color_index]
+			continue
+		# Standalone staff portraits and fallback imports have private resources.
+		var material=part.mesh.surface_get_material(0)
+		if material is StandardMaterial3D:
+			if tinted:
+				material=material.duplicate()
+				part.material_override=material
+				material.albedo_color=Color(TINTS[color_index])
+			finish_material(material)
+
+# Reuse the viewport, lighting, camera and tools, but start with fresh skinned
+# nodes. Resetting the old skeleton alone left a different first rendered pose.
+func reuse(id:int,role:String,model:Model):
+	pose.clear()
+	previous.clear()
+	last_clip=""
+	stepping_off=false
+	switched=0.0
+	last_time=-1.0
+	angle=0.0
+	actor.free()
+	actor=model.scene.instantiate()
+	bind_actor(id,role,model)
+	view.add_child(actor)
+	actor.scale=Vector3.ONE*(.82 if role=="guest" else .91)
+	if props.has(item):props[item].hide()
+	item=""
 
 func _disc(parent,top,bottom,height,y,tint):
 	var part:=MeshInstance3D.new()
