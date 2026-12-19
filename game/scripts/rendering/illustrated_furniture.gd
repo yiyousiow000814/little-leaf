@@ -123,7 +123,7 @@ func draw_static_part(artist: Node2D,part: String,p: Vector2,rotation: int):
 		"bench_seat": _draw_bench_part_legacy(artist,p,turn,false)
 		"bench_back": _draw_bench_part_legacy(artist,p,turn,true)
 		"sink","divider","rug": _draw_item_legacy(artist,part,p,turn,0)
-		"table_body": artist._table_body(p)
+		"table_body": pass # Reserved atlas slot. All oak views use the HD frame.
 		"chair_seat": artist._atlas_chair(p,turn,false)
 		"chair_back": artist._atlas_chair(p,turn,true)
 		"plant": artist._plant(p)

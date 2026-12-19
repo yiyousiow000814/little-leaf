@@ -1,4 +1,5 @@
 extends SceneTree
+const Timing=preload("res://scripts/rendering/drink_timing.gd")
 const Placement=preload("res://scripts/gameplay/dining_placement.gd")
 class TestMain extends "res://tests/fixtures/role_fixture.gd":
  var saves=0
@@ -56,19 +57,20 @@ func run():
    r.plate_owner="staff" if kind=="deliver_meal" else "table";r.plate_staff_index=i if kind=="deliver_meal" else -1
    r.drink_owner="staff" if kind=="deliver_drink" else "table";r.drink_staff_index=i if kind=="deliver_drink" else -1
    r.dishes_collected=false;st.job_kind=kind;st.job_guest_id=int(g.id);st.job_token=int(r.token)
-  for phase in [.64,.65]:
+  var contact=Timing.LAND/Timing.SERVE if kind=="deliver_drink" else .65
+  for phase in [contact-.01,contact]:
    for i in range(4):
     var g=game.model.customers[i];var r=game.service_guests[int(g.id)];var st=game.staff_states[i];var table=game.model.get_item(int(g.table_id))
     var action="collecting" if kind=="cleanup" else "serving"
     game._service_contact(st,i,action,table,phase)
     var payload=game._staff_payload(st,i);game._set_staff_art(st,action,table,phase,payload)
-    var expected="dishes" if kind=="cleanup" and phase>=.65 else ("covered_plate" if kind=="deliver_meal" and phase<.65 else ("drink" if kind=="deliver_drink" and phase<.65 else "none"))
+    var expected="dishes" if kind=="cleanup" and phase>=contact else ("covered_plate" if kind=="deliver_meal" and phase<contact else ("drink" if kind=="deliver_drink" and phase<contact else "none"))
     check(payload==expected,"Held prop does not switch once at authoritative contact beat")
-    check(r.plate_owner==("staff" if (kind=="cleanup" and phase>=.65) or (kind=="deliver_meal" and phase<.65) else "table"),"Table/hand plate ownership mismatch")
+    check(r.plate_owner==("staff" if (kind=="cleanup" and phase>=contact) or (kind=="deliver_meal" and phase<contact) else "table"),"Table/hand plate ownership mismatch")
     var layout=Placement.layout(game.illustration._table_guest_direction(int(table.id)))
     check(game.illustration._table_surface_point(int(table.id))==layout.plate and game.illustration._table_surface_point(int(table.id),true)==layout.cup,"Service and visible tableware anchors differ")
    game.paused=false;game.illustration.update_motion(1.0);game.paused=true
-   await capture(kind+("-before" if phase<.65 else "-after"))
+   await capture(kind+("-before" if phase<contact else "-after"))
    check(JSON.stringify({"items":game.model.items,"positions":game.model.customers.map(func(g):return [g.x,g.z]),"staff":game.staff_states.map(func(st):return st.pos),"coins":game.model.coins})==immutable,"Visual contact changes logical positions or wallet")
  for i in range(4):
   var g=game.model.customers[i];var st=game.staff_states[i];var r=game.service_guests[int(g.id)]

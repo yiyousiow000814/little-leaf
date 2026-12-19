@@ -2,7 +2,7 @@ extends RefCounted
 const CastMotion=preload("res://scripts/rendering/cast_motion.gd")
 const Timing=preload("res://scripts/rendering/drink_timing.gd")
 const Rig=preload("res://scripts/rendering/cast_rig.gd")
-const CYCLE_CELLS=24.0*1.82013*.91/(39.0*sqrt(2.0))
+const CYCLE_CELLS=24.0*1.82013*Rig.CHARACTER_SCALE/(39.0*sqrt(2.0))
 # The native right foot is planted as the left swings forward out of the stance.
 const LEAD_FRAME := 10.55
 const LOWER_JOINTS := ["Lower","Thigh.L","Calf.L","Foot.L","Thigh.R","Calf.R","Foot.R"]
@@ -149,7 +149,11 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var size=0.0
 	var table_time=-1.0
 	var shapes=[]
-	if seated:
+	var rising=seated and actor.get("dismounting",false)
+	if rising and pose.seat_mix<=.01:
+		name="walk" if state.moving else "idle0"
+		seated=false
+	elif seated:
 		name="seat4"
 		for worker in gait.values():
 			if worker.has("reaction") and worker.guest==actor.id and worker.token==a.game.service_guests.get(actor.id,{}).get("token"):
@@ -202,6 +206,10 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	if name in ["walk","carry0"]:
 		t=state.cycle*24
 		for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
+	# A staff slot can be reassigned while the previous rig is cached.
+	if rigs.has(key) and rigs[key].cast_role!=role:
+		rigs[key].view.queue_free()
+		rigs.erase(key)
 	if not rigs.has(key):
 		var rig=Rig.new()
 		if not rig.setup(a,id,role):
@@ -217,10 +225,31 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		book.animate(a,e,sample[1],guest,instance.next_angle(yaw,a.game.animation_time))
 	elif name in ["walk","seat4","idle0"]:
 		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
+	if name=="seat4" and pose.get("seat_mix",1.0)<1.0:
+		# Fold the knees out of the sitting pose and shift weight over
+		# the shoes before entering the distance-driven walk.
+		var weight=float(pose.seat_mix)
+		var rest=clips.idle0[0][1]
+		var joints=sample[1]
+		for bone in joints:
+			var w=weight if bone in LOWER_JOINTS else smoothstep(.0,.94,weight)
+			joints[bone]=rest[bone].interpolate_with(joints[bone],w)
+		var lean=sin(PI*weight)
+		joints.Body.basis=Basis(Vector3.RIGHT,.21*lean)*joints.Body.basis
+		joints.Head.basis=Basis(Vector3.RIGHT,-.10*lean)*joints.Head.basis
 	if name=="take0":
 		_pickup_turn(sample,t,shapes)
 		var facing=instance.next_angle(yaw+sample[0],a.game.animation_time)
 		_plant(sample,t,wrapf(facing-yaw,-PI,PI))
+		# The baked switch stays fixed when the cast grows. Retarget the
+		# original wrist arc in station space around the contact frames.
+		var press=smoothstep(0,5,t)*(1.0-smoothstep(7,13,t))
+		if press>0:
+			var j=sample[1]
+			var chest:Transform3D=j.Root*j.Body
+			var wrist:Transform3D=chest*j["Upper.R"]*j["Fore.R"]*j["Paw.R"]
+			var target=wrist.origin*(Rig.AUTHOR_SCALE/Rig.CHARACTER_SCALE)
+			CastMotion.arm(j,"R",chest.affine_inverse()*target,press)
 	if name in ["take0","serve0"]:yaw+=sample[0]
 	if name=="carry0":
 		# Blend the carry posture against the current body orientation.
@@ -254,13 +283,15 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		glint(a,origin+a.plain_water.pickup(item.rot),(progress-.48)/.36)
 	if table_time>=0 and not a._cooking_reduced_motion():
 		var cam=instance.view.get_camera_3d()
-		var hand=cam.unproject_position(instance.tray.position)*(Rig.FRAME/instance.view.size.x)-Vector2(56,87)
+		var hand=cam.unproject_position(instance.tray.position)*(Rig.FRAME/instance.view.size.x)-Rig.PIVOT
 		if filled and table_time>Timing.CAST:
 			glint(a,hand,(table_time-Timing.CAST)/.34)
 		if table_time>=Timing.RECALL and table_time<Timing.NOD:
 			_recall(a,hand,(table_time-Timing.RECALL)/.4)
-	if not seated:a.ellipse(Vector2(0,1),Vector2(13,5),Color(.36,.36,.23,.16))
-	a.art_draw_texture_rect_region(instance.view.get_texture(),Rect2(-56,-87,112,112),Rect2(Vector2.ZERO,Vector2(instance.view.size)))
+	if not seated or rising:
+		var contact=1.0-float(pose.seat_mix) if rising else 1.0
+		a.ellipse(Vector2(0,1),Vector2(15,5.75),Color(.36,.36,.23,.16*contact))
+	a.art_draw_texture_rect_region(instance.view.get_texture(),Rig.REGION,Rect2(Vector2.ZERO,Vector2(instance.view.size)))
 
 func glint(a, at:Vector2, phase:float):
 	if phase<=0 or phase>=1 or a._cooking_reduced_motion():return
@@ -291,5 +322,5 @@ func foreground(a,e):
 	if rig==null or rig.last_seen!=Engine.get_frames_drawn():return
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
-	a.art_draw_texture_rect_region(rig.foreground(),Rect2(-56,-87,112,112),Rect2(Vector2.ZERO,Vector2(rig.view.size)))
+	a.art_draw_texture_rect_region(rig.foreground(),Rig.REGION,Rect2(Vector2.ZERO,Vector2(rig.view.size)))
 	a.art_transform(Vector2.ZERO)

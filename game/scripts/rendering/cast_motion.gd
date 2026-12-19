@@ -56,7 +56,7 @@ static func tend_pot(j, action, p, pose, breath):
 	var target = hand.lerp(control,adjust)
 	target.x -= sin(PI*adjust)*4.2
 	target.y += sin(PI*adjust)*2.6
-	arm(j,"R",chest.affine_inverse()*(target/.91),reach)
+	arm(j,"R",chest.affine_inverse()*(target/preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE),reach)
 	arm(j,"L",Vector3(9.5,13+4*check-3*recoil,12+2*pump),reach*(.62+.32*adjust))
 
 static func animate(j,action:String,payload:String,p:float,now:float,id:int,seated:bool,pose,actor)->Dictionary:

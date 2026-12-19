@@ -54,6 +54,10 @@ func _initialize():
  bank.submit(probe,[],true)
  check(bank.clerk_key=="staff_0" and bank.guest_key=="","receipt survives the one-frame handoff")
  clerk.art_action="standby"
+ probe.game.animation_time=.5
+ var pages=[]
+ bank.submit(probe,pages,true)
+ check(pages.size()==1 and pages[0].get("page",false) and is_equal_approx(pages[0].depth,11.01),"turning page above desk and behind near actor")
  probe.game.animation_time=1.8
  bank.submit(probe,[],true)
  check(bank._frame.has("pen") and bank.clerk_key=="staff_0","clerk writes after customer departs")

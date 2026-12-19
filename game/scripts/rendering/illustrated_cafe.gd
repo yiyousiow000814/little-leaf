@@ -554,7 +554,7 @@ func update_motion(delta: float):
 				docking=toward.normalized()*CheckoutArt.payment_inset(toward,int(register.rot),false)
 		stance_offsets[key]=(stance_offsets.get(key,docking if bool(guest.get("seated",false)) else Vector2.ZERO) as Vector2).move_toward(docking,delta*1.5)
 		motion.update(key,position+stance_offsets[key],delta)
-		if cast_3d!=null:cast_3d.travel(key,position)
+		if cast_3d!=null:cast_3d.travel(key,position+stance_offsets[key])
 		var target=_seat_blend_target(guest)
 		seat_blends[int(guest.id)]=target if bool(guest.get("dismounting",false)) else move_toward(float(seat_blends.get(int(guest.id),0.0)),target,delta*(4.0 if target>0 else 8.0))
 		var heading:Vector2=guest.get("heading",Vector2.RIGHT)
@@ -823,7 +823,7 @@ func _seat_blend_target(guest:Dictionary) -> float:
 		# The short first segment lowers the feet over the chair edge. Keep
 		# chair-facing through the sidestep, then turn once clear and upright.
 		# Route, reservations, world speed and model clocks are unchanged.
-		return 1.0-smoothstep(0.0,.35,float(guest.get("dismount_progress",0.0)))
+		return DiningPlacement.seat_support(float(guest.get("dismount_progress",0.0)))
 	if bool(guest.get("seated",false)):return 1.0
 	# Turn and lower into the chair during the final short side-entry segment,
 	# not after walking upright through the back rail at its exact center.
@@ -869,7 +869,11 @@ func _guest_seated_offset(guest:Dictionary,position:Vector2)->Vector2:
 	var anchor=position;var weight=1.0
 	if bool(guest.get("dismounting",false)):
 		if not chair.is_empty():anchor=Vector2(chair.x+.5,chair.z+.5)
-		weight=1.0-smoothstep(.35,1.0,float(guest.get("dismount_progress",0)))
+		var progress=float(guest.get("dismount_progress",0))
+		# Stay on the cushion until the feet swing down, then catch up
+		# along the existing exit segment. Never change the route or timer.
+		var support=1.0-smoothstep(.06,.65,progress)
+		return ((anchor-position)+(Vector2(table.x+.5,table.z+.5)-anchor).normalized()*.12+_meal_chair_offset(chair))*support
 	return (Vector2(table.x+.5,table.z+.5)-anchor).normalized()*.12*weight+_meal_chair_offset(chair)
 
 func _render_position(key:String,position:Vector2) -> Vector2:
@@ -1599,6 +1603,14 @@ func _append_people(entities:Array,show_service:bool):
 		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
 		var anchor=iso(render_pos.x,render_pos.y)
 		var body_depth=render_pos.x+render_pos.y+.15
+		# During loading/unloading the cushion, depth follows its moving
+		# support. The back rail stays on its own side of the sitter.
+		if float(seat_blends.get(int(guest.id),0.0))>.01:
+			var chair=_presentation_item(int(guest.chair_id))
+			if not chair.is_empty():
+				var offset=_meal_chair_offset(chair)
+				var base=float(chair.x+chair.z)+1.0+offset.x+offset.y
+				body_depth=clampf(body_depth,base+.03,base+.35)
 		# A visible body needs a surface only for a split reach. A guest
 		# outside the view can still reach in from a table or register.
 		var inside:bool=_warmup_view.has_point(anchor)
@@ -1735,7 +1747,14 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			var seated=e.type=="guest" and (bool(d.get("seated",false)) or seat_mix>.01)
 			if e.type=="guest":
 				direction=d.get("heading",Vector2.ZERO)
-				if seated and not bool(d.get("dismounting",false)):
+				if seated and bool(d.get("dismounting",false)):
+					var chair=_presentation_item(int(d.chair_id))
+					table=_presentation_item(int(d.table_id))
+					if not chair.is_empty() and not table.is_empty():
+						var facing=Vector2(table.x-chair.x,table.z-chair.z)
+						var turn=smoothstep(.12,.49,d.dismount_progress)
+						direction=facing.rotated(facing.angle_to(direction)*turn)
+				elif seated:
 					table=_presentation_item(int(d.table_id))
 					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
 			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
@@ -2076,16 +2095,6 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 			prism(p,27,5,57,"e6ddb8","9baa85","889d7a")
 			line(p+Vector2(-25,-53),p+Vector2(0,-40),"b3c09d",2)
 		_: pass
-
-func _table_body(p:Vector2):
-	if furniture_art.try_draw_static(self,"table_body",p,0):return
-	ellipse(p+Vector2(1,1),Vector2(25,10),Color(.45,.39,.23,.09))
-	for d in DiningPlacement.BASIC_LEGS:
-		line(p+d,p+d+Vector2(0,-DiningPlacement.table_height(30)),"947340",3)
-		line(p+d+Vector2(1,-1),p+d+Vector2(1,-DiningPlacement.table_height(29)),"b3915b",1)
-	ellipse(p+Vector2(0,-DiningPlacement.table_height(29)),DiningPlacement.ROUND_TOP,"b38c55")
-	outlined_ellipse(p+Vector2(0,-DiningPlacement.table_height(33)),DiningPlacement.ROUND_TOP,"d1ad74","bb9966",1.0)
-	ellipse(p+Vector2(0,-DiningPlacement.table_height(34)),Vector2(22,9.5),"dbb984")
 
 func _lamp(p:Vector2):
 	if furniture_art.try_draw_static(self,"lamp",p,0):return

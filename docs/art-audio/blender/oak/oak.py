@@ -40,12 +40,15 @@ def group(key):
  for o in groups[key]:
   o['part']=key
   c.objects.link(o);s.collection.objects.unlink(o)
-shadow(0,0,.55,.55,.19)
-for X,Y in [(-17,-5),(18,-5),(-16,6),(17,6)]:
- x=(X+2*Y)/78;y=(X-2*Y)/78
- rod((x,y,0),(x*.84,y*.84,.505),.029,oak,.043);shadow(x,y,.089,.089,.4)
-disk(.461,.365,.075,oak,name='Apron')
-disk(.497,.435,.026,dark);disk(27/Z-.032,25/ppu,.064,edge,name='Oak dining top')
+# One grid cell with eased edges, the same 27 px service plane as before.
+shadow(0,0,.60,.60,.19)
+for x in (-.345,.345):
+ for y in (-.345,.345):
+  rod((x,y,0),(x*.90,y*.90,.505),.030,oak,.045)
+  shadow(x,y,.09,.09,.4)
+box('Apron',(0,0,.461),(.765,.765,.075),oak,.024)
+box('Inset trim',(0,0,.497),(.925,.925,.026),dark,.012)
+box('Oak dining top',(0,0,27/Z-.032),(1,1,.064),edge,.030)
 group('Table')
 for x in [-.18,.18]:
  for y in [-.18,.18]:
@@ -97,9 +100,10 @@ for key,parts in groups.items():
  for o in parts:
   o.hide_render=key!='Table'
   o.hide_set(key!='Table')
-place(0,(0,0,12/Z),64/ppu,1024,1024)
+place(0,(0,0,14/Z),80/ppu,1280,1152)
 b.ops.wm.save_as_mainfile(filepath=str(d/'Oak.blend'))
-for key,(w,h,base) in dict(Table=(64,64,20),Lamp=(40,104,14),Plant=(52,96,15),Seat=(48,48,17),Back=(48,56,9)).items():
+for key,(w,h,base) in dict(Table=(80,72,22),Lamp=(40,104,14),Plant=(52,96,15),Seat=(48,48,17),Back=(48,56,9)).items():
+ if "--table-only" in __import__("sys").argv and key!="Table":continue
  for name,parts in groups.items():
   for o in parts:
    o.hide_set(False)

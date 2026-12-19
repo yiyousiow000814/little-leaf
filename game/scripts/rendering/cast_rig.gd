@@ -1,11 +1,18 @@
 extends RefCounted
 ## Isolated orthographic character layer. The cafe renderer still owns ordering.
-const FRAME := 112.0
-const BASE_SIZE := 224
-const MAX_SIZE := 2016
-const BUCKET := 224
+# Match the 3D cast across all roles. Keep world contacts in authoring units.
+const AUTHOR_SCALE := .91
+const CHARACTER_SCALE := AUTHOR_SCALE * 1.15
+# Reserve headroom for raised ears without changing the ground origin.
+const FRAME := 128.0
+const PIVOT := Vector2(FRAME*.5,106)
+const REGION := Rect2(-PIVOT,Vector2.ONE*FRAME)
+const BASE_SIZE := 256
+const MAX_SIZE := 2304
+const BUCKET := 256
 var view := SubViewport.new()
 var actor:Node3D
+var cast_role:String
 var skeleton:Skeleton3D
 var brush:MeshInstance3D
 var tray:Node3D
@@ -34,6 +41,7 @@ static func species(id:int,role:String)->int:
 	return posmod(id-1,3)
 
 func setup(parent, id:int, role:String):
+	cast_role=role
 	var guest=role=="guest"
 	var path=CREW+SPECIES[species(id,role)]+".glb.bin"
 	var doc := GLTFDocument.new()
@@ -64,12 +72,12 @@ func setup(parent, id:int, role:String):
 	# Keep rendering infrastructure out of the cafe's ordered canvas children.
 	parent.add_child(view,false,Node.INTERNAL_MODE_BACK)
 	view.add_child(actor)
-	actor.scale=Vector3.ONE*(.82 if guest else .91)
+	actor.scale=Vector3.ONE*CHARACTER_SCALE
 	var camera:=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=FRAME
 	camera.far=500
-	var center:=Vector3(0,31/.8660254,0)
+	var center:=Vector3(0,(PIVOT.y-FRAME*.5)/.8660254,0)
 	view.add_child(camera)
 	camera.look_at_from_position(center+Vector3(146.969385,120,146.969385),center)
 	var env:=Environment.new()

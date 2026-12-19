@@ -18,7 +18,7 @@ func _initialize():
   check(world(layout.cup).dot(-forward)<world(layout.plate).dot(-forward),"Cup is closer than the food")
   for angle in range(360):
    var p=layout.plate+Vector2(cos(deg_to_rad(angle))*14.7,sin(deg_to_rad(angle))*7.1)
-   check(pow(p.x/Layout.ROUND_TOP.x,2)+pow((p.y+Layout.TABLE_HEIGHT)/Layout.ROUND_TOP.y,2)<1.02,"Plate leaves round tabletop")
+   check(absf(p.x)+2*absf(p.y+Layout.TABLE_HEIGHT)<39,"Plate leaves oak square")
    var w=world(p)
    check(absf(w.x)<.45 and absf(w.y)<.45,"Plate leaves cottage square")
    check(absf(w.x)+absf(w.y)<.72,"Plate leaves refined clipped corner")
@@ -28,7 +28,7 @@ func _initialize():
     var w=world(p)
     check(absf(w.x)<.45 and absf(w.y)<.45,"Tableware foot leaves cottage")
     check(absf(w.x)+absf(w.y)<.72,"Tableware foot leaves refined corner")
-    check(pow(p.x/Layout.ROUND_TOP.x,2)+pow((p.y+Layout.TABLE_HEIGHT)/Layout.ROUND_TOP.y,2)<1.0,"Tableware foot leaves round tabletop")
+    check(absf(p.x)+2*absf(p.y+Layout.TABLE_HEIGHT)<39,"Tableware foot leaves oak square")
   var scale=1.0-.12-Layout.CHAIR_PULL
   var ground=Vector2((forward.x-forward.y)*39,(forward.x+forward.y)*19.5)*scale
   var body=Vector2(2,-5.5)

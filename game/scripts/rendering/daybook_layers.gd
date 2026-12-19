@@ -135,6 +135,11 @@ func submit(a,rows,show_service):
 		_pen_grip=Vector2.INF
 		_frame=cells(desk.rot,_tick)
 		var depth=desk.x+desk.z+1.0
+		# The page belongs to the open book. Only hand-held effects cross
+		# the near actor. Keep the page below the split forearm pass (+.02).
+		if _frame.has("leaf"):
+			a._person_slot(rows,{"type":"daybook","entry":desk,"page":true,"depth":depth+.01,"anchor":_origin})
+			if _frame.size()==1:return
 		var front=depth+.04
 		# The offering paw is nearest for the first half of a rear view.
 		if desk.rot in [1,2] or _tick<48:front=depth+1.16
@@ -145,6 +150,7 @@ func submit(a,rows,show_service):
 func paint(a,row):
 	a.art_transform(row.anchor,0,Vector2.ONE*a.ui_scale*a.zoom)
 	for slot in _frame:
+		if (slot=="leaf")!=row.get("page",false):continue
 		if slot.ends_with("glint") and a.game.compact_ui.hud._reduced_motion_requested():continue
 		var shift=_ink_offset() if _tick>=174 and slot!="leaf" else Vector2.ZERO
 		if slot=="pen" and _pen_grip.is_finite():
@@ -203,7 +209,7 @@ func animate(a,e,j,guest,yaw):
 	if guest:
 		goal+=Vector2(0,5)
 		goal.x+=(-1 if desk.rot>=2 else 1)*3*smoothstep(8,32,t)
-	var scale=.82 if guest else .91
+	var scale=preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
 	var chest=Transform3D(Basis(Vector3.UP,yaw),Vector3.ZERO)*j.Root*body
 	var shoulder=chest*j["Upper."+role].origin
 	var error=goal/scale-Vector2(RIGHT.dot(shoulder),DOWN.dot(shoulder))
