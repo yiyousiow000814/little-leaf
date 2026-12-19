@@ -12,7 +12,7 @@ const FORMAT="little_leaf.outside_queue.v1"
 const APPROACH="outside_approach"
 const PASSING="outside_passing"
 const STOREFRONT_Z=5.5
-# Entrants and departing diners retain their existing lanes at -2.76 and -.85.
+# Entrants and departing diners use separate lanes at -2.76 and -1.25.
 # Walk-by traffic keeps opposite directions apart on the same pavement.
 const SOUTHBOUND_X=-2.25
 const NORTHBOUND_X=-1.55

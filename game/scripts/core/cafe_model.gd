@@ -1370,7 +1370,8 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 	# This also refuses stale north/right/front candidates without a shortcut.
 	if entry.direction!=Vector2i.LEFT or entry.outside.x!=-1 or not _public_exterior_cell(entry.outside):return []
 	if arriving:return [Vector2(ARRIVAL_LANE_X,outside.y),outside]
-	return [outside,Vector2(-EXIT_LANE_OFFSET,outside.y),Vector2(-EXIT_LANE_OFFSET,exit_z)]
+	var lane := -Footprint.WALL_ROW - .25
+	return [outside,Vector2(lane,outside.y),Vector2(lane,exit_z)]
 
 
 func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1, customer_id: int = -1) -> Dictionary:

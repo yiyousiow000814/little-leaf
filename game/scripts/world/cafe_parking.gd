@@ -7,7 +7,9 @@ const BAY_X=[1.3,4.2,7.1,10.0]
 const BAY_Z=-7.15
 const AISLE_Z=-4.8
 const LINK_X=.34
-const HANDOFF=Vector2(-2.76,-.26)
+const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
+const HANDOFF=Vector2(-2.76,-Footprint.WALL_ROW-.5)
+const OLD_HANDOFF=Vector2(-2.76,-.26)
 const CAR_START=Vector2(-4.65,-82.0)
 const CAR_END=Vector2(-4.65,82.0)
 const CAR_SPEED=5.5
@@ -19,10 +21,10 @@ static func door_point(bay:int)->Vector2:return bay_point(bay)+Vector2(.82,0)
 static func car_route(bay:int,departing=false)->Array:
 	var aisle=Vector2(BAY_X[bay],AISLE_Z)
 	return [aisle,Vector2(CAR_START.x,AISLE_Z),CAR_END] if departing else [Vector2(CAR_START.x,AISLE_Z),aisle,bay_point(bay)]
-static func inward_route(bay:int)->Array:
-	return [Vector2(door_point(bay).x,AISLE_Z),Vector2(LINK_X,AISLE_Z),Vector2(LINK_X,HANDOFF.y),HANDOFF]
-static func return_route(bay:int,origin:Vector2)->Array:
-	return [Vector2(HANDOFF.x,origin.y),HANDOFF,Vector2(LINK_X,HANDOFF.y),Vector2(LINK_X,AISLE_Z),Vector2(door_point(bay).x,AISLE_Z),door_point(bay)]
+static func inward_route(bay:int,handoff:Vector2=HANDOFF)->Array:
+	return [Vector2(door_point(bay).x,AISLE_Z),Vector2(LINK_X,AISLE_Z),Vector2(LINK_X,handoff.y),handoff]
+static func return_route(bay:int,origin:Vector2,handoff:Vector2=HANDOFF)->Array:
+	return [Vector2(handoff.x,origin.y),handoff,Vector2(LINK_X,handoff.y),Vector2(LINK_X,AISLE_Z),Vector2(door_point(bay).x,AISLE_Z),door_point(bay)]
 static func find(model,id:int)->Dictionary:
 	for visit in model.parking_visits:
 		if int(visit.id)==id:return visit
@@ -86,8 +88,8 @@ static func close(model):
 		if visit.phase in ["car_arriving","walking_in"]:visit.cancelled=true
 	for visitor in model.outside_queue.duplicate():return_queued(model,visitor)
 static func _handoff(model,visit:Dictionary):
-	if not visit.cancelled and model.admit_from_sidewalk(int(visit.id),HANDOFF,float(CAR_START.y),visit.walk_heading):return
-	start_return(model,int(visit.id),HANDOFF)
+	if not visit.cancelled and model.admit_from_sidewalk(int(visit.id),visit.walk_position,float(CAR_START.y),visit.walk_heading):return
+	start_return(model,int(visit.id),visit.walk_position)
 static func _driving(visit:Dictionary)->bool:
 	if visit.phase not in ["car_arriving","car_departing"]:return false
 	var origin=CAR_START if visit.phase=="car_arriving" else bay_point(int(visit.bay))
@@ -150,12 +152,16 @@ static func validate(raw,customers:Array,queue:Array,next_id:int,open:bool)->Dic
 		for key in ["car_heading","walk_heading"]:
 			if visit[key] not in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:return {"ok":false,"error":"Invalid parking heading"}
 		if not codec._integer(visit.car_index,0,3) or not codec._integer(visit.walk_index,0,6):return {"ok":false,"error":"Invalid parking route index"}
-		var cancelled_before_exit=visit.phase=="car_departing" and visit.cancelled and visit.walk_route==inward_route(bay) and int(visit.walk_index)==0 and visit.walk_position==door_point(bay)
+		# Only exact legacy paths can finish on the former parking link.
+		var handoff=HANDOFF
+		if visit.walk_route==inward_route(bay,OLD_HANDOFF) or visit.walk_route==return_route(bay,visit.walk_origin,OLD_HANDOFF):
+			handoff=OLD_HANDOFF
+		var cancelled_before_exit=visit.phase=="car_departing" and visit.cancelled and visit.walk_route==inward_route(bay,handoff) and int(visit.walk_index)==0 and visit.walk_position==door_point(bay)
 		var returning=visit.phase=="walking_return" or (visit.phase=="car_departing" and not cancelled_before_exit)
 		if returning:
 			if not codec._number(visit.walk_origin.x,HANDOFF.x,-.85) or not codec._number(visit.walk_origin.y,-2.5,28):return {"ok":false,"error":"Invalid parking return origin"}
 		elif visit.walk_origin!=door_point(bay):return {"ok":false,"error":"Invalid parking walk origin"}
-		var expected_walk=return_route(bay,visit.walk_origin) if returning else inward_route(bay)
+		var expected_walk=return_route(bay,visit.walk_origin,handoff) if returning else inward_route(bay,handoff)
 		var departing=visit.phase=="car_departing"
 		if visit.car_route!=car_route(bay,departing) or visit.walk_route!=expected_walk or not codec._integer(visit.car_index,0,3) or not codec._integer(visit.walk_index,0,expected_walk.size()):return {"ok":false,"error":"Invalid parking route"}
 		if not _on_route(visit.car_position,bay_point(bay) if departing else CAR_START,visit.car_route,int(visit.car_index)) or not _on_route(visit.walk_position,visit.walk_origin,visit.walk_route,int(visit.walk_index)):return {"ok":false,"error":"Parking actor is off route"}

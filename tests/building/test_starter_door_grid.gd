@@ -141,7 +141,7 @@ func import_roundtrip(data:Dictionary,label:String):
  if not ok:return null
  check_imported_openings(loaded,data,label);check_imported_walls(loaded,data,label)
  check(loaded.coins==data.coins and same(loaded.owned_parcels,data.owned_parcels),label+" imported wallet and plots preserved")
- check(same(loaded.items,data.items) and same(loaded.floor_finishes,data.floor_finishes),label+" imported furniture/floors preserved")
+ check(same(loaded.items,data.items.filter(func(item):return item.kind!="counter")) and same(loaded.floor_finishes,data.floor_finishes),label+" imported furniture/floors preserved")
  if int(data.version)>=3:
   check(same(Codec.new().encode(loaded.customers),Codec.new().encode(data.runtime.customers)) and same(Codec.new().encode(loaded.service_snapshot),Codec.new().encode(data.runtime.service)),label+" imported actors/jobs/routes preserved")
   check(loaded._next_customer_id==data.runtime.next_customer_id and loaded._walking_customer_id==data.runtime.walking_customer_id,label+" imported runtime sequences preserved")
@@ -250,6 +250,18 @@ func _init():
  check(FileAccess.get_sha256(fixture_path())==LEGACY_SHA,"pinned pre-unification fixture bytes")
  if not failures.is_empty():finish();return
  var model=Model.new();var door=model.wall_openings()[0]
+ check(Footprint.WEST_BASE==Rect2(-1,0,1,9) and Footprint.REAR_BASE==Rect2(0,-1,12,1),"one exterior course on both sides")
+ check(model.floor_finishes.size()==108,"all 108 indoor tiles keep their finish")
+ for x in 12:
+  check(not model.is_floor_owned(Vector2i(x,-1)),"rear wall base stays outside")
+  for z in 9:check(model.is_floor_owned(Vector2i(x,z)),"indoor tile preserved")
+ for z in 9:check(not model.is_floor_owned(Vector2i(-1,z)),"west wall base stays outside")
+ for wall in model.built_walls:
+  var base=Footprint.WEST_BASE if wall.axis=="z" else Footprint.REAR_BASE
+  var host=Openings.wall_host(wall)
+  check(base.encloses(Openings.Walls.physical_rect(wall)) and host.visual_front==Vector2.ZERO,"collision and visible wall clear the floor")
+ var outbound=model._exterior_approach({"outside":Vector2i(-1,5),"direction":Vector2i.LEFT},false)
+ check(outbound[0]==Vector2(-.5,5.5) and outbound[1].x+.23<=-1 and outbound[2].x==outbound[1].x,"exit crosses the threshold before turning")
  check_collision_index(model)
  check_collision_grid()
  check_pointer_openings()

@@ -64,7 +64,7 @@ func _draw_street_people(show_service: bool, scenery_trees: Array = []):
 	# Evaluate the rim at the cue's upper-right screen x, not the visitor's feet.
 	var world_scale: float = ui_scale * zoom * (1.55 if game.wall_detail else 1.0)
 	var foot := iso(ground.x, ground.y)
-	var west := float(WallGeometry.PLACEMENT.visual_back)
+	var west := WallGeometry.SHELL_BACK
 	var rim_z: float = ground.y + west - ground.x - anchor.x * world_scale / float(tile.x)
 	var rim := iso(west, rim_z, WallGeometry.HEIGHT_PIXELS.full)
 	# The rim climbs to the right: clear the oval's lower-right edge and its AA.

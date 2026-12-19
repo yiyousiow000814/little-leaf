@@ -159,7 +159,7 @@ var ui_scale = 1.0
 const PAVEMENT_EDGE = -3.0
 const PAVEMENT_ROW_WIDTH = 1.0
 const WALL_HEIGHT = 128.0
-const PAVEMENT_INNER = 0.0
+const PAVEMENT_INNER = -Neighborhood.Footprint.WALL_ROW
 # Shared immutable circle samples keep the original 32-sided silhouette, but
 # transform vertices in native code instead of allocating 32 scripted trig calls
 # for every leaf, plate, face, eye, and furniture detail on every live frame.
@@ -1324,8 +1324,8 @@ func _draw_staff_ground_rings(show_service:bool):
 # The artist and Decorate resolve the same physical layers, even before the next draw.
 func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2):
 	var item_depth=float(entry.x+entry.z)+1+meal_offset.x+meal_offset.y
-	# The flush shelf overlaps the last rear wall slice and the adjacent
-	# panel's first slice (1/8 tile plus the .13 tile front face).
+	# Interior partitions still project .13 past their edge, so keep
+	# the shelf in front of the adjoining quarter-tile slice as well.
 	if entry.kind=="bookshelf":item_depth+=.26
 	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
 	if entry.kind in ["chair","bench"]:
@@ -1791,6 +1791,7 @@ func _draw_legacy_pavement(ground_view: Rect2):
 	var rows=Neighborhood.visible_pavement_rows(self)
 	for z in range(maxi(rows.x,ExteriorExtent.PAVEMENT_Z_MIN),mini(rows.y,ExteriorExtent.PAVEMENT_Z_MAX)):
 		for x in [PAVEMENT_EDGE, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH, PAVEMENT_EDGE+PAVEMENT_ROW_WIDTH*2]:
+			if Neighborhood.Footprint.WEST_BASE.has_point(Vector2(x,z)):continue
 			if not _ground_cell_visible(x,z,ground_view):continue
 			poly([iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),iso(x+PAVEMENT_ROW_WIDTH,z+1),iso(x,z+1)],"d7dcc2" if z%2 else "dfe0c8")
 			line(iso(x,z),iso(x+PAVEMENT_ROW_WIDTH,z),"c7cbae",.7)

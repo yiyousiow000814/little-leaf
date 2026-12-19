@@ -40,6 +40,7 @@ const FLOOR_PALETTES := {"bare":[Color("cbbfa8"),Color("cbbfa8")],"warm_oak":[Co
 var floor_colors=FLOOR_COLORS
 var floor_line_color=Color("d4bf95")
 const PAVEMENT_COLORS := [Color("dfe0c8"),Color("d7dcc2")]
+const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
 const PAVEMENT_LEFT := -3.0
 
 static func point(x: float,z: float) -> Vector2:
@@ -102,6 +103,7 @@ func _build_pavement():
 		var parity := posmod(z,2)
 		for column in range(3):
 			var x := PAVEMENT_LEFT+column
+			if Footprint.WEST_BASE.has_point(Vector2(x,z)):continue
 			_quad(vertices,colors,indices,x,z,PAVEMENT_COLORS[parity])
 			_add_line(pavement_grid,point(x,z),point(x+1,z))
 			_add_line(pavement_grid,point(x,z),point(x,z+1))

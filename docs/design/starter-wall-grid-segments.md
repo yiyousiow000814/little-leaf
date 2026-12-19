@@ -166,17 +166,16 @@ Later integration edits must receive their own exact-source receipt.
   There is no active starter root, removal tombstone or dormant fallback wall.
 - Fresh preset walls and catalog purchases use the same installed constructor,
   material list, placement shape, opening support, transaction and renderer. New
-  walls use centered physical offsets `[-0.08,+0.08]`. The user's later wall-datum
-  correction also centers the visible `0.26`-tile profile at `[-0.13,+0.13]` for
-  default, purchased and imported walls on both axes. Imported edge anchors,
-  texture phase, IDs and paid/refund receipts remain exact; the former outward
-  normal profile is retained only in the untouched original source archive.
-  `visual_front` and `visual_back` are offsets from the unchanged edge anchor,
-  never absolute coordinates. This supersedes the earlier candidate's asymmetric
-  `[-0.18,+0.08]` visible profile and imported `[-0.26,0]` strip, not its evidence.
-  The pavement ends at `x=0`, and the rear pedestrian link reaches `z=0`; neither
-  reserves the former `0.26`-tile strip. Floor and furnishing coordinates do not
-  move. Corner appearance still requires matched actual full-scene inspection.
+  partitions use centered physical offsets `[-0.08,+0.08]` and visible offsets
+  `[-0.13,+0.13]`. The 12 rear and 9 west starter edges instead use a one-tile
+  exterior foundation, including when replaced or imported. Their physical
+  profile is `[-0.16,0]` and visible profile `[-0.26,0]`, measured from the floor
+  boundary. All 108 floor tiles, saved anchors, pattern phases and receipts
+  stay fixed. Placement metadata remains canonical in the save format.
+  Along the frontage the road ends at x = −3, public paving ends at x = −1
+  and the level threshold crosses the foundation to x = 0. The parking walk
+  turns at z = −1.5 outside the rear course. Existing parking trips can finish
+  on their saved path.
 - One opening has one ID plus its complete ordered supporting `wall_ids`; old
   0.76/1.5-width apertures remain exact rather than being automatically widened or
   narrowed. Legacy roots/ledgers are read-only import inputs and recovery bytes.
