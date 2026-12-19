@@ -6,6 +6,7 @@ var member_id=0
 var backdrop=Color("dce9d5")
 var rig
 func _ready():
+	material=preload("res://scripts/rendering/cafe_shape_2d.gd").viewport_blend()
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 func set_member(index:int):
 	member_id=index

@@ -49,7 +49,21 @@ func check_native_visibility():
 	check(observed.get_ref()==null,"freeing the artist releases its retained shapes")
 
 
+func check_texture_blending():
+	var shape=CountingShape.new()
+	var view=SubViewport.new()
+	view.transparent_bg=true
+	var draw=[view.get_texture(),Rect2(),Rect2(),Color.WHITE,false,true]
+	shape.configure(&"draw_texture_rect_region",draw,Transform2D.IDENTITY)
+	check(shape.material!=null and shape.material.blend_mode==CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA,"transparent view uses coverage exactly once")
+	draw[0]=CanvasTexture.new()
+	shape.configure(&"draw_texture_rect_region",draw,Transform2D.IDENTITY)
+	check(shape.material==null,"recycled slots return to straight alpha for baked objects")
+	shape.free()
+	view.free()
+
 func run():
+	check_texture_blending()
 	check_native_visibility()
 	var shape=CountingShape.new();root.add_child(shape)
 	var points=PackedVector2Array([Vector2(10,10),Vector2(40,10),Vector2(40,40),Vector2(10,40)])
