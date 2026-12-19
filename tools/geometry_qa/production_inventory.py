@@ -121,24 +121,24 @@ PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 # Changing a producer or one bank invalidates the complete sibling set.
 # Retained live rows and hand geometry preserve the cabinet banks. The packs
 # and their bindings are unchanged from e9e056c.
-WATER_CABINET_REVISION = "f01f9c40c698e184a0b4b41ff247bf798b3de1f8"
+WATER_CABINET_REVISION = "a9817f556ab9f24dc2d0a8fc9469cd24ac8519df"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
     RENDERING + "asset_frames.gd": "28e214522d338d5206035d4f73c13a9d48482530",
     DINING_HIT: "b766d9c47e351ffa94dbd1f160bdace9e378a943",
-    VIEW: "18faf2dd496c712029509f587ea2aa992a32a4ad",
-    STOVE: "38c57ae5f25a28294daaf5056ccbb9aa930a015c",
+    VIEW: "ebcae5f0ecaf19559f5d5a35836e42ec8f659264",
+    STOVE: "a3a65a36676191791f7dc7d8bfda0e505f9b7d76",
     ACTOR: "936db4d259b78b7a76827befe2797395de6907ca",
     FURNITURE: "a4eec86e6113f2141015137bf5281464a4821ce9",
     RENDERING + "asset_cafe.gd": "ecad80d5e3af01aae99f3d7f20965c08ebc283d1",
-    WATER_CABINET_PROVIDER: "6e49df0f84bf14c8031cc0f4c1f1aff5b5316029",
+    WATER_CABINET_PROVIDER: "3344e037b2c5b080cd3aae3c257bbbfe5bd89ae3",
     WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
     WATER_CABINET_PRESET: "7213c51f0545b4ad718b8cbe20e146c0eb017d2a",
     "game/scripts/rendering/cafe_sink_wash_art.gd": "a63c77ddc96c2daf942034a07e5c5fd04e7a312f",
-    RENDERING + "basic_sink.gd": "617ddab04de0faa7d2ac2f9640cd8c4c30b165d1",
+    RENDERING + "basic_sink.gd": "cd46552b579ee8817eceb9889abc438b166ab095",
     RENDERING + "kitchen_hd.gd": "98e8d5a8b75177860f7c793a0925b21e83144eaa",
-    RENDERING + "blink_live.gd": "3aaacb5632f25f93a1ef55af8c5761f8588f9ee5",
+    RENDERING + "blink_live.gd": "e11e3c1b62ea6d00a442260bcf069813d3055bcb",
     RENDERING + "blink_rig.gd": "640ca9b5402c9bb6ac6e729e60b4cb23dcc724bf",
     RENDERING + "blink_timing.gd": "84384fab90b2702e9acd85d93e5ca5085ed1c054",
 }
