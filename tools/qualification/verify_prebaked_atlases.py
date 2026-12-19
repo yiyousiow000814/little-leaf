@@ -89,7 +89,7 @@ def main():
         receipt = json.loads(args.write_manifest.read_text())
         hashes = parity_digests(receipt, args.provenance)
         for name, value in zip(NAMES, hashes):assets[name]['rgba_sha256'] = value
-        MANIFEST.write_text(json.dumps({'version':1,'engine':'4.6.3','provenance':args.provenance,'source_sha256':current_sources,'atlases':assets},indent=2)+'\n')
+        MANIFEST.write_text(json.dumps({'version':1,'engine':'4.6.3','provenance':args.provenance,'source_sha256':current_sources,'atlases':assets},indent=2)+'\n', newline='\n')
     manifest = json.loads(MANIFEST.read_text())
     assert manifest['version'] == 1 and manifest['engine'] == '4.6.3'
     assert current_sources == manifest['source_sha256'], 'Atlas procedural dependencies changed: regenerate and verify RGBA before updating manifest'

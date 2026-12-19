@@ -30,15 +30,15 @@ _ROLES = {
         retained_canvas_stream.command illustrated_cafe.art_draw_polygon""",
     "tessellation": """cafe_ellipse_geometry.get_mesh cafe_polygon_triangulation.indices
         ordered_pocket_triangles.append_triangles retained_aa_strokes.add_line scalable_body_geometry.build""",
-    "atlas": """cafe_prebaked_atlas.try_load character_head_atlas.key character_head_painter._draw
+    "atlas": """cafe_prebaked_atlas.try_load
         furniture_atlas_painter._draw furniture_static_atlas.bounds moving_art_atlas.add_part moving_art_painter._draw""",
     "pose and contact": """character_arm_occlusion.torso_points cleaning_tool_pose.table_pose
-        cooking_tool_pose.stroke dining_pose.grip directional_character_art.leg_pose illustrated_motion.project
-        shared_work_stance.solve table_work_contact.contact waiter_tablet_art.update""",
+        cooking_tool_pose.stroke dining_pose.grip stance_geometry.leg_pose illustrated_motion.project
+        shared_work_stance.solve table_work_contact.contact""",
     "station and furnishing": """asset_stove.draw_item cafe_checkout_art.height cafe_sink_wash_art.drop_geometry
         dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
         lamp_art.draw_lamp basic_sink.draw kitchen_hd.bind""",
-    "live drink service": """blink_live.draw blink_rig.setup blink_timing.fill""",
+    "live character rigs and service": """live_cast.draw cast_rig.setup cast_motion.animate drink_timing.fill""",
     "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
         staff_ground_ring._ground_transform floor_mess_art.draw cafe_floor_geometry._build""",
     "built environment": """bus_stop_shelter_art.draw cafe_car_geometry.draw illustrated_ground.draw_pavement
@@ -131,7 +131,7 @@ def _kitchen_resource(root, path):
             raise ValueError("unbound sink frames")
         return {**facts, "coordinate_space": "furniture local", "binding": script}
     if path.startswith(KITCHEN + "crew/"):
-        return {**facts, "coordinate_space": "rig local", "binding": "game/scripts/rendering/blink_live.gd"}
+        return {**facts, "coordinate_space": "rig local", "binding": "game/scripts/rendering/live_cast.gd"}
     if path.endswith(".res"):
         return {**facts, "mask_for": path[:-4] + ".png", "coordinate_space": "texture"}
     settings = (root / (path + ".import")).read_bytes()

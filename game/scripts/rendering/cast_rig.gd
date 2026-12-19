@@ -61,7 +61,8 @@ func setup(parent, id:int, role:String):
 	view.transparent_bg=true
 	view.msaa_3d=Viewport.MSAA_4X
 	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
-	parent.add_child(view)
+	# Keep rendering infrastructure out of the cafe's ordered canvas children.
+	parent.add_child(view,false,Node.INTERNAL_MODE_BACK)
 	view.add_child(actor)
 	actor.scale=Vector3.ONE*(.82 if guest else .91)
 	var camera:=Camera3D.new()
