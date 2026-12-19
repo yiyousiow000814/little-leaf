@@ -30,6 +30,32 @@ func run():
 				Cast.CastMotion.animate(joints,action,"none",t,clock,1,seated,{"washing_seconds":t,"cooking_elapsed":t},{"elapsed":t})
 				for joint in joints.values():
 					assert(joint.is_finite() and absf(joint.basis.determinant()-1)<.01)
+		assert(rig.face.get_blend_shape_count()==3)
+		var rest=cast._sample("tuck",16.0)[1]
+		var root_pose=rest.Root
+		Cast.rest_paws(rest,1.0)
+		var peaks=Vector3.ZERO
+		var moved=false
+		var tail_peak=0.0
+		for i in 600:
+			var t=i/30.0
+			var sample=rest.duplicate()
+			rig.expression(sample,t,1.0,.41 if i>=180 and i<219 else 0.0,false)
+			for slot in 3:
+				peaks[slot]=maxf(peaks[slot],rig.face.get_blend_shape_value(slot))
+			moved=moved or not sample.Head.is_equal_approx(rest.Head)
+			assert(sample.Root==root_pose and sample["Foot.R"]==rest["Foot.R"])
+			if rig.brush:
+				var values=[]
+				rig.rest_brush(values,1.0,t,false)
+				assert(values.size()==rig.brush.get_blend_shape_count())
+				assert(values[14]==1.0)
+				tail_peak=maxf(tail_peak,absf(values[19]))
+		assert(moved and peaks.x>.90 and peaks.y>.28 and peaks.z>.28)
+		assert(not rig.brush or tail_peak>.01)
+		var quiet=rest.duplicate()
+		rig.expression(quiet,20.0,1.0,.4,true)
+		assert(quiet.Head==rest.Head and rig.face.get_blend_shape_value(1)==0)
 		rig.view.free()
 	await process_frame
 	cast.travel("guest_1", Vector2.ZERO)

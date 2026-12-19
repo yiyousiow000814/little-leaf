@@ -34,6 +34,82 @@ var overlay:SubViewport
 var held:Node3D
 var item := ""
 
+# Per-rig visual clocks only. Never advance service RNG or store visual events in saves.
+var face:MeshInstance3D
+var _random=RandomNumberGenerator.new()
+var _blink_at=-1.0
+var _look_at=0.0
+var _look_side=1.0
+var _look_hold=0.0
+var _look_strength=0.0
+var _attending=false
+var _in_chair=false
+var _tail_at=0.0
+var _tail_speed=1.0
+var _tail_amplitude=0.0
+var _tip_only=false
+var _last_lift=-10.0
+
+func _look(now:float,side:float,strength:float):
+	_look_at=now
+	_look_side=side
+	_look_strength=strength
+	_look_hold=_random.randf_range(.76,1.36)
+
+func expression(joints:Dictionary,now:float,rest:float,watch:float,reduced:bool):
+	if _blink_at<0 or now>=_blink_at+.15:
+		_blink_at=now+_random.randf_range(1.75,5.4)
+	var dt=now-_blink_at
+	var closed=smoothstep(-.075,0.0,dt)*(1.0-smoothstep(.024,.14,dt))
+	var sitting=rest>.96 and not reduced
+	if sitting and watch!=0.0 and not _attending:
+		_look(now,signf(watch),clampf(absf(watch),.14,.52))
+	elif sitting and not _in_chair:
+		_look(now+.38,1.0 if _random.randf()>.5 else -1.0,.25)
+	elif sitting and now>_look_at+_look_hold+1.0:
+		_look(now+_random.randf_range(.45,2.9),-_look_side,_random.randf_range(.13,.40))
+	_attending=sitting and watch!=0.0
+	_in_chair=sitting
+	var t=now-_look_at
+	var ear=(smoothstep(0,.16,t)-smoothstep(.2,.55,t)) if sitting else 0.0
+	var echo=(smoothstep(.12,.33,t)-smoothstep(.34,.70,t)) if sitting else 0.0
+	face.set_blend_shape_value(0,closed)
+	face.set_blend_shape_value(1,ear if _look_side>0 else echo*.39)
+	face.set_blend_shape_value(2,ear if _look_side<0 else echo*.39)
+	if rest>0 and not reduced:
+		var focus=smoothstep(.10,.53,t)-smoothstep(_look_hold,_look_hold+.53,t)
+		var head:Transform3D=joints.Head
+		var yaw=_look_strength*_look_side*focus*rest
+		var pitch=(.095-.16*focus)*rest
+		head.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.BACK,-.12*yaw)*head.basis
+		joints.Head=head
+
+func _arc(shapes:Array,index:int,angle:float,weight:float):
+	shapes[index]=sin(angle)*weight
+	shapes[index+1]=(1.0-cos(angle))*weight
+
+func rest_brush(shapes:Array,weight:float,now:float,reduced:bool):
+	# Keep the native 14 walking targets and fade to the seated centreline.
+	shapes.resize(21)
+	for i in 14:shapes[i]=float(shapes[i] if shapes[i]!=null else 0)*(1.0-weight)
+	shapes[14]=weight
+	if now>_tail_at+1.95*_tail_speed:
+		_tail_at=now+_random.randf_range(.42,2.72)
+		_tail_speed=_random.randf_range(.75,1.24)
+		_tip_only=_random.randf()<.38
+		var stretch=not _tip_only and now-_last_lift>7 and _random.randf()<.62
+		if stretch:_last_lift=now
+		_tail_amplitude=_random.randf_range(.53,.71) if stretch else _random.randf_range(.14,.31)
+		if not stretch and _random.randf()<.35:_tail_amplitude*=-.67
+	var t=(now-_tail_at)/_tail_speed
+	var a=0.0 if reduced else _tail_amplitude
+	var lift=0.0 if _tip_only else absf(a)*.28*(smoothstep(0,.54,t)-smoothstep(.84,1.51,t))
+	var swing=0.0 if _tip_only else a*(smoothstep(.17,.81,t)-smoothstep(.87,1.52,t)-.12*(smoothstep(1.28,1.5,t)-smoothstep(1.51,1.89,t)))
+	var tip=a*(smoothstep(0,.24,t)-smoothstep(.25,.69,t)) if _tip_only else a*(.52*(smoothstep(.63,1.12,t)-smoothstep(1.12,1.68,t))-.31*(smoothstep(.13,.50,t)-smoothstep(.5,.81,t)))
+	_arc(shapes,15,lift,weight)
+	_arc(shapes,17,swing,weight)
+	_arc(shapes,19,tip,weight)
+
 static func species(id:int,role:String)->int:
 	match role:
 		"chef","cashier":return 0
@@ -53,6 +129,8 @@ func setup(parent, id:int, role:String):
 	actor = doc.generate_scene(state)
 	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
 	brush = skeleton.get_node_or_null("Brush")
+	face = skeleton.get_node("Expression")
+	_random.seed=hash([id,role])
 	for part in actor.find_children("*","MeshInstance3D",true,false):
 		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
 		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
@@ -88,6 +166,7 @@ func setup(parent, id:int, role:String):
 	camera.environment=env
 	var light:=DirectionalLight3D.new()
 	light.light_energy=.54
+	light.layers=3 # Both the actor and the foreground paw camera see this light.
 	view.add_child(light)
 	light.look_at_from_position(Vector3(-30,85,50),Vector3.ZERO)
 	if role=="waiter":
@@ -280,7 +359,9 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float):
 
 # The shared world renders just the reaching meshes into the existing worktop
 # slot. This preserves the depth of the torso, table, chair and tap.
-func foreground():
+const PAWS_REGION=Rect2(-36,-70,72,72)
+
+func foreground(paws_only:bool):
 	if overlay==null:
 		overlay=SubViewport.new()
 		overlay.world_3d=view.world_3d
@@ -290,6 +371,15 @@ func foreground():
 		var camera=view.get_camera_3d().duplicate()
 		camera.cull_mask=2
 		overlay.add_child(camera)
-	overlay.size=view.size
+	# Keep the native pixel density. The seated hands use one quarter of
+	# the render target, centred below the head and above the floor.
+	var source=view.get_camera_3d()
+	var active=overlay.get_camera_3d()
+	active.transform=source.transform
+	active.size=FRAME
+	if paws_only:
+		active.size=PAWS_REGION.size.y
+		active.translate_object_local(Vector3.UP*(REGION.get_center().y-PAWS_REGION.get_center().y))
+	overlay.size=view.size/2 if paws_only else view.size
 	overlay.render_target_update_mode=SubViewport.UPDATE_ONCE
 	return overlay.get_texture()

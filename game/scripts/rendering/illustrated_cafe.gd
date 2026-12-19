@@ -1625,7 +1625,8 @@ func _append_people(entities:Array,show_service:bool):
 		# A visible body needs a surface only for a split reach. A guest
 		# outside the view can still reach in from a table or register.
 		var inside:bool=_warmup_view.has_point(anchor)
-		var dining:bool=guest.phase=="eating" and CheckoutArt.guest_action(guest,game.service_guests.get(int(guest.id),{}))=="eating"
+		# A far-side diner also rests both paws across the table edge while waiting.
+		var dining:bool=guest.get("seated",false) and not guest.get("dismounting",false) and guest.phase!="paying"
 		var split:=false
 		var surface_depth:=0.0
 		if dining or guest.phase=="paying" or not inside:

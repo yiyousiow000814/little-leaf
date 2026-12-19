@@ -145,6 +145,21 @@ func _plant(sample, t:float, relative_yaw:float):
 	for bone in LOWER_JOINTS:
 		joints[bone]=stance[1][bone].interpolate_with(start[bone],lead)
 
+static func rest_paws(joints:Dictionary,blend:float):
+	# Retarget the Blender resting wrists to the 27px workplane after docking.
+	var body:Transform3D=joints.Body
+	body.basis=body.basis.slerp(Basis(Vector3.RIGHT,.094),blend)
+	joints.Body=body
+	var chest:Transform3D=joints.Root*body
+	for side in ["L","R"]:
+		var sign_x=1 if side=="L" else -1
+		var key="Upper."+side
+		var upper:Transform3D=joints[key]
+		upper.origin.z+=1.78*blend
+		joints[key]=upper
+		var target=Vector3(sign_x*10.35, .635*39*sqrt(2.0)/Rig.CHARACTER_SCALE, (.394+.007*sign_x)*39*sqrt(2.0)/Rig.CHARACTER_SCALE)
+		CastMotion.arm(joints,side,chest.affine_inverse()*target,blend)
+
 func draw(a,e,action,progress,heading,seated,pose,payload):
 	var actor=e.entry
 	var guest=e.type!="staff"
@@ -234,14 +249,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		rigs[key]=rig
 	var instance=rigs[key]
 	if guest and instance.brush and pose.get("curl",0.0)>0:
-		var curl=float(pose.curl)
-		shapes.resize(16)
-		for i in 14:shapes[i]=float(shapes[i] if shapes[i]!=null else 0)*(1.0-curl)
-		# Only the free end of the resting brush sways beyond the cushion.
-		var phase=a.game.animation_time+id*.73
-		var flick=.42+.31*sin(phase*2.79)+.13*sin(phase*5.22)
-		shapes[14]=curl*(1.0-flick)
-		shapes[15]=curl*flick
+		instance.rest_brush(shapes,float(pose.curl),a.game.animation_time,a.cooking_reduce_motion)
 	instance.last_seen=Engine.get_frames_drawn()
 	if heading.length_squared()<.001 and instance.last_time>=0:yaw=instance.angle
 	var sample=_sample(name,t,name in ["walk","carry0"])
@@ -250,7 +258,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		book.animate(a,e,sample[1],guest,instance.next_angle(yaw,a.game.animation_time))
 	elif name=="bite":
 		prop={"kind":"spoon","tilt":sample[0]}
-	elif name in ["walk","idle0"] or (seated and name!="react"):
+	elif name in ["walk","idle0"] or (seated and name!="react" and (name!="tuck" or action=="drinking")):
 		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
 	if name=="react":
 		var base=clips.sitL[-1][1]
@@ -289,6 +297,21 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		var head:Transform3D=sample[1].Head
 		head.basis=Basis(Vector3.RIGHT,deg_to_rad(10*nod+6*glance))*head.basis
 		sample[1].Head=head
+	var rest=0.0
+	var watch=0.0
+	if name=="tuck" and not rising and action!="drinking":
+		rest=smoothstep(.34,1.0,float(pose.get("chair_slide",0.0)))
+		if rest>0:
+			rest_paws(sample[1],rest)
+			for staff in a.game.staff_states:
+				if staff.get("job_guest_id",-1)!=id:continue
+				var toward:Vector2=staff.pos-Vector2(actor.x,actor.z)
+				if toward.length_squared()<4.0:
+					watch=wrapf(atan2(toward.x,toward.y)-yaw,-PI,PI)
+					break
+	if not guest and name=="idle0" and action in ["idle","standby"] and not checkout:
+		rest=1.0
+	instance.expression(sample[1],a.game.animation_time,rest,watch,a.cooking_reduce_motion)
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
@@ -341,5 +364,7 @@ func foreground(a,e):
 	if rig==null or rig.last_seen!=Engine.get_frames_drawn():return
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
-	a.art_draw_texture_rect_region(rig.foreground(),Rig.REGION,Rect2(Vector2.ZERO,Vector2(rig.view.size)))
+	var paws_only=rig.last_clip=="tuck" and rig.item==""
+	var texture=rig.foreground(paws_only)
+	a.art_draw_texture_rect_region(texture,Rig.PAWS_REGION if paws_only else Rig.REGION,Rect2(Vector2.ZERO,Vector2(rig.overlay.size)))
 	a.art_transform(Vector2.ZERO)
