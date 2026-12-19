@@ -8,11 +8,13 @@ const LEAD_FRAME := 10.55
 const LOWER_JOINTS := ["Lower","Thigh.L","Calf.L","Foot.L","Thigh.R","Calf.R","Foot.R"]
 var gait={}
 var rigs={}
+var models:Array[PackedScene]=[]
 var clips={}
 var tail=[]
 const CREW := "res://assets/furniture/kitchen/crew/"
 
-func _init():
+func _init(prepare_models:=true):
+	if prepare_models:models=Rig.build_models()
 	var data=JSON.parse_string(FileAccess.get_file_as_string(CREW+"service.json"))
 	var walk=JSON.parse_string(FileAccess.get_file_as_string(CREW+"fox-walk.json"))
 	data.walk=[]
@@ -199,7 +201,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
 	if not rigs.has(key):
 		var rig=Rig.new()
-		if not rig.setup(a,id,role):
+		if not rig.setup(a,id,role,models):
 			push_error("Missing character rig for "+key)
 			return
 		rigs[key]=rig

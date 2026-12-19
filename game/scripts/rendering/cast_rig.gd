@@ -33,15 +33,34 @@ static func species(id:int,role:String)->int:
 		"cleaner":return 2
 	return posmod(id-1,3)
 
-func setup(parent, id:int, role:String):
-	var guest=role=="guest"
-	var path=CREW+SPECIES[species(id,role)]+".glb.bin"
+# Pack once per cafe. Packed instances own their pose and share immutable mesh data.
+static func load_model(kind:int) -> Node3D:
+	var path=CREW+SPECIES[kind]+".glb.bin"
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path),path.get_base_dir(),state)!=OK:
+		return null
+	return doc.generate_scene(state)
+
+static func build_models() -> Array[PackedScene]:
+	var models:Array[PackedScene]=[]
+	for kind in SPECIES.size():
+		var root=load_model(kind)
+		if root==null:return []
+		var scene=PackedScene.new()
+		var status=scene.pack(root)
+		root.free()
+		if status!=OK:return []
+		models.append(scene)
+	return models
+
+func setup(parent, id:int, role:String, models:Array[PackedScene]=[]):
+	var guest=role=="guest"
+	var kind=species(id,role)
+	actor=load_model(kind) if models.is_empty() else models[kind].instantiate()
+	if actor==null:
 		view.free()
 		return false
-	actor = doc.generate_scene(state)
 	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
 	brush = skeleton.get_node_or_null("Brush")
 	for part in actor.find_children("*","MeshInstance3D",true,false):
