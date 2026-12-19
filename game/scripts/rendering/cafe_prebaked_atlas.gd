@@ -4,7 +4,6 @@ extends RefCounted
 const PATHS = {
 	"furniture":"res://assets/cache/furniture-atlas.png",
 	"moving":"res://assets/cache/moving-atlas.png",
-	"heads":"res://assets/cache/heads-atlas.png"
 }
 
 static func try_load(atlas, name: String, expected_size: Vector2i) -> bool:

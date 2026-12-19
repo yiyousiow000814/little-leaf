@@ -15,7 +15,7 @@ func needs_redraw(art)->bool:
 		invalidate();return true
 	if not art.get_tree().get_processed_tweens().is_empty():
 		invalidate();return true
-	for atlas in [art.furniture_art.static_atlas,art.head_atlas,art.moving_atlas]:
+	for atlas in [art.furniture_art.static_atlas,art.moving_atlas]:
 		if atlas.state in ["cold","warming"]:invalidate();return true
 	art.update_projection()
 	var next=snapshot(art)
@@ -62,9 +62,9 @@ static func snapshot(art)->Array:
 		art.seat_blends,art.stance_offsets,art.carry_hand_offsets,art.character_facings,art.meal_chair_offsets,art.table_dining_directions,art.motion._actors,
 		art.street_pedestrians.walkers,art.street_pedestrians.departures,art.street_pedestrians.motion._actors,
 		art.bus_stop_pedestrians.actors,art.bus_stop_pedestrians.motion._actors,art.road_traffic.cars,
-		art.use_background_cache,art.use_screen_culling,art.use_batched_ground,art.use_grass_mesh,art.use_cached_moving_art,art.use_cached_heads,
+		art.use_background_cache,art.use_screen_culling,art.use_batched_ground,art.use_grass_mesh,art.use_cached_moving_art,
 		art.furniture_art.cache_enabled,art.furniture_art.expanded_parts_enabled,
-		art.furniture_art.static_atlas.state,art.head_atlas.state,art.moving_atlas.state,
+		art.furniture_art.static_atlas.state,art.moving_atlas.state,
 		art.ground_art.use_stroke_mesh,art.opacity,
 		art.material,art.use_parent_material,art.self_modulate,art.clip_children,art.light_mask,art.visibility_layer,art.y_sort_enabled
 	]

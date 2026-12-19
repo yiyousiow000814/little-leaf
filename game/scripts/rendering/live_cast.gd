@@ -32,16 +32,20 @@ func _init():
 				joints[key]=Transform3D(Basis(Quaternion(v[3],v[4],v[5],v[6]).normalized()),Vector3(v[0],v[1],v[2]))
 			clips[name].append([row[0],joints])
 
-func retire_departed(retained:Dictionary):
+func retire_departed():
+	var frame=Engine.get_process_frames()
+	for key in gait.keys():
+		if frame-gait[key].frame>120:gait.erase(key)
 	for key in rigs.keys():
-		var gone=key.begins_with("guest_") and not retained.has(int(key.trim_prefix("guest_")))
-		if gone or Engine.get_frames_drawn()-rigs[key].last_seen>120:
+		if Engine.get_frames_drawn()-rigs[key].last_seen>120:
 			rigs[key].view.queue_free()
 			rigs.erase(key)
-			gait.erase(key)
 
 func travel(key,at:Vector2):
 	var state=gait.get(key,{"last":at,"cycle":0.0})
+	var frame=Engine.get_process_frames()
+	if state.get("frame",-1)==frame:return state
+	state.frame=frame
 	var distance=at.distance_to(state.last)
 	state.moving=distance>.00001 and distance<1
 	state.cycle=fposmod(state.cycle+distance/CYCLE_CELLS,1.0) if distance<1 else 0.0
@@ -131,7 +135,6 @@ func _plant(sample, t:float, relative_yaw:float):
 		joints[bone]=stance[1][bone].interpolate_with(start[bone],lead)
 
 func draw(a,e,action,progress,heading,seated,pose,payload):
-	if e.get("reach_overlay",false):return
 	var actor=e.entry
 	var guest=e.type!="staff"
 	var key=e.motion_key
@@ -234,6 +237,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)
+	if action=="dropping_dishes":prop={}
 	instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	if name=="take0" and action=="collecting_drink":
@@ -273,3 +277,11 @@ func _recall(a,hand:Vector2,phase:float):
 		var light=Color(1,.95,.73,.96)
 		a.line(p-Vector2(r,0),p+Vector2(r,0),light,.63)
 		a.line(p-Vector2(0,1.45*r),p+Vector2(0,1.45*r),light,.63)
+
+func foreground(a,e):
+	var rig=rigs.get(e.motion_key)
+	if rig==null or rig.last_seen!=Engine.get_frames_drawn():return
+	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
+	a.art_transform(e.anchor,0,Vector2.ONE*unit)
+	a.art_draw_texture_rect_region(rig.foreground(),Rect2(-56,-87,112,112),Rect2(Vector2.ZERO,Vector2(rig.view.size)))
+	a.art_transform(Vector2.ZERO)

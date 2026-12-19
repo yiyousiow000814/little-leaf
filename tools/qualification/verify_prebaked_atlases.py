@@ -1,7 +1,7 @@
 """Guard lossless atlas resources against stale procedural-source snapshots.
 
 Regeneration: use the native rendered parity job, inspect exact RGBA equality,
-copy its three PNGs, then --write-manifest with that verified parity receipt.
+copy its two PNGs, then --write-manifest with that verified parity receipt.
 """
 import argparse
 import hashlib
@@ -12,8 +12,8 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[2] / 'game'
 MANIFEST = ROOT / 'data/prebaked_atlas_manifest.json'
-SEEDS = ['scripts/rendering/furniture_atlas_painter.gd','scripts/rendering/moving_art_painter.gd','scripts/rendering/character_head_painter.gd']
-NAMES = ['furniture','moving','heads']
+SEEDS = ['scripts/rendering/furniture_atlas_painter.gd','scripts/rendering/moving_art_painter.gd']
+NAMES = ['furniture','moving']
 RESOURCE_PATH = re.compile(r'res://([^"\'\s]+)')
 GDSCRIPT_TOKENS = re.compile(r'#[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 IDENTITY_LEFT = re.compile(r'\.\s*resource_path\s*(?:==|!=)\s*&?\s*$')
@@ -67,13 +67,13 @@ def parity_digests(receipt, provenance):
     if not isinstance(receipt, dict):
         raise AssertionError('Atlas parity receipt must be an object')
     if type(receipt.get('checks')) is not int or receipt['checks'] != len(NAMES) or receipt.get('failures') != []:
-        raise AssertionError('Atlas parity receipt must contain three successful checks and an empty failures list')
+        raise AssertionError('Atlas parity receipt must contain two successful checks and an empty failures list')
     baseline, candidate = receipt.get('baseline_sha256'), receipt.get('candidate_sha256')
     for hashes in (baseline, candidate):
         if not isinstance(hashes, list) or len(hashes) != len(NAMES) or not all(
             isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) for value in hashes
         ):
-            raise AssertionError('Atlas parity receipt must contain exactly three lowercase SHA-256 digests per side')
+            raise AssertionError('Atlas parity receipt must contain exactly two lowercase SHA-256 digests per side')
     if baseline != candidate or not provenance:
         raise AssertionError('Atlas parity receipt requires matching digests and producing provenance')
     return baseline
@@ -95,6 +95,6 @@ def main():
     assert current_sources == manifest['source_sha256'], 'Atlas procedural dependencies changed: regenerate and verify RGBA before updating manifest'
     for name, info in assets.items():
         assert all(manifest['atlases'][name][key] == value for key,value in info.items()), f'{name} pixels/imports changed: regenerate and verify'
-    print(json.dumps({'status':'passed','sources':len(current_sources),'atlases':3,'encoded_bytes':sum(a['encoded_bytes'] for a in assets.values()),'rgba_bytes':sum(a['rgba_bytes'] for a in assets.values())}))
+    print(json.dumps({'status':'passed','sources':len(current_sources),'atlases':len(NAMES),'encoded_bytes':sum(a['encoded_bytes'] for a in assets.values()),'rgba_bytes':sum(a['rgba_bytes'] for a in assets.values())}))
 
 if __name__ == '__main__':main()

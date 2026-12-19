@@ -162,20 +162,6 @@ static func _draw_parts(artist:Node2D,pan:Vector2,parts:Array,first:int,last:int
   var part=parts[i]
   _food_piece(artist,pan+part.at,part.id,part.angle)
 
-static func draw(artist:Node2D,origin:Vector2,p:Dictionary,fur,shadow):
- var hand:Vector2=origin+p.hand;var tip:Vector2=origin+p.contact
- var arm:Vector2=p.arm_axis;var side=Vector2(-arm.y,arm.x)
- var axis:Vector2=p.axis;var across:Vector2=p.across
- artist.art_polyline(PackedVector2Array([origin+p.shoulder,origin+p.elbow,origin+p.wrist]),artist.col(fur),3.7)
- artist.ellipse(origin+p.shoulder,Vector2.ONE*1.85,fur)
- artist.ellipse(origin+p.elbow,Vector2.ONE*1.85,fur)
- artist.rounded_poly([hand-arm*2.3-side*1.6,hand+arm*1.9-side*1.6,hand+arm*2.15+side*.8,hand+arm*.6+side*1.7,hand-arm*2.0+side*1.5],1.1,fur)
- artist.line(hand-arm*1.1+side*1.6,hand+arm*.5+side*1.7,shadow,.6)
- # A relaxed grip beside the covered pot; no utensil or food crosses its lid.
- artist._round_limb(hand-across*1.05-axis*.55,hand+across*.9-axis*.55,fur,1.25)
- artist._round_limb(hand-across*.95+axis*.4,hand+across*.65+axis*.4,fur,1.05)
- artist.ellipse(origin+p.thumb,Vector2(1.05,1.15),fur)
-
 const WORK_INSET=.32
 static func grip_pose(near_shoulder:Vector2,far_shoulder:Vector2,target:Vector2,elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->Dictionary:
  # Choose the anatomically nearer arm instead of stretching across the torso.

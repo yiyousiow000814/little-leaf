@@ -22,6 +22,7 @@ const CREW := "res://assets/furniture/kitchen/crew/"
 const SPECIES := ["rabbit","fox","bear"]
 var last_seen := 0
 var props := {}
+var overlay:SubViewport
 var held:Node3D
 var item := ""
 
@@ -44,6 +45,7 @@ func setup(parent, id:int, role:String):
 	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
 	brush = skeleton.get_node_or_null("Brush")
 	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
 		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
 		var material=part.mesh.surface_get_material(0)
 		if material is StandardMaterial3D:
@@ -247,6 +249,7 @@ func _make_prop(kind:String):
 			_box(node,Vector3(.96,.92,length+4),Vector3(0,0,length*.5-1),"b98042" if kind!="spoon" else "c5dadc")
 			if kind!="pencil":
 				_box(node,Vector3(4,.84,4.4),Vector3(0,0,length),"d0e1dd")
+	for part in node.get_children():part.layers=2
 	return node
 
 func prop(kind:String, left:bool, tilt:float, scale_factor:float):
@@ -258,6 +261,25 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float):
 			props[kind].show()
 	if kind=="":return
 	var palm=skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L" if left else "Paw.R"))
-	held.position=actor.global_transform*palm.origin
+	var center=palm.origin
+	if kind in ["plate","covered_plate","dishes"]:
+		center=(skeleton.get_bone_global_pose(skeleton.find_bone("Paw.R")).origin+skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L")).origin)*.5
+	held.position=actor.global_transform*center
 	held.basis=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,tilt)
 	held.scale=Vector3.ONE*maxf(.001,scale_factor)
+
+# The shared world renders just the reaching meshes into the existing worktop
+# slot. This preserves the depth of the torso, table, chair and tap.
+func foreground():
+	if overlay==null:
+		overlay=SubViewport.new()
+		overlay.world_3d=view.world_3d
+		overlay.transparent_bg=true
+		overlay.msaa_3d=view.msaa_3d
+		view.add_child(overlay)
+		var camera=view.get_camera_3d().duplicate()
+		camera.cull_mask=2
+		overlay.add_child(camera)
+	overlay.size=view.size
+	overlay.render_target_update_mode=SubViewport.UPDATE_ONCE
+	return overlay.get_texture()

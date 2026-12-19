@@ -58,7 +58,6 @@ func _draw_street_people(show_service: bool, scenery_trees: Array = []):
 	var facing: Dictionary = character_facings.get(key, {})
 	pose.mirror = facing.get("mirror", -1.0 if heading.x - heading.y < -.01 else 1.0)
 	pose.view_back = facing.get("back", heading.x + heading.y < 0)
-	character_appearance.apply_actor(visitor, pose)
 	var anchor := _character_bubble_anchor(int(visitor.id), false, moving, pose)
 	# Public arrivals always queue west of the cafe, from either end of
 	# the street. Aim the upright tail at the outer ear, not the doorway.

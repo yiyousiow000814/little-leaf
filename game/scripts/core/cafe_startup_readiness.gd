@@ -21,7 +21,7 @@ func start(owner):
 	game = owner
 	layer = 110
 	game.add_child(self)
-	atlases = [game.illustration.furniture_art.static_atlas,game.illustration.head_atlas,game.illustration.moving_atlas]
+	atlases = [game.illustration.furniture_art.static_atlas,game.illustration.moving_atlas]
 	started_ms = Time.get_ticks_msec()
 	game.cafe_intro.preparing = true
 	# Ordinary HUD opacity compiles/draws its real materials while fully covered.
