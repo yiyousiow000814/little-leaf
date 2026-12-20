@@ -165,7 +165,7 @@ func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary, id: int) -> v
 		var moving: bool = layer.slot in ["handle", "pan", "lid"]
 		_paint(artist, cell, p + motion.pot if moving else p)
 		if layer.slot=="handle" and artist.cast_3d!=null:
-			artist.cast_3d.grip(artist,id,p,"cooking")
+			artist.cast_3d.grip(artist,id,p,"cooking",cell.anchors.reach+motion.pot)
 
 
 func _authored_base(artist: Node2D, rotation: int, id: int) -> Dictionary:
@@ -223,7 +223,7 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 	for layer in layers:
 		_paint(artist, layer.cell, p)
 		if layer.slot=="handle" and artist.cast_3d!=null:
-			artist.cast_3d.grip(artist,id,p,"cooking")
+			artist.cast_3d.grip(artist,id,p,"cooking",layer.cell.anchors.reach)
 	if output:
 		if artist.cast_3d!=null:artist.cast_3d.grip(artist,id,p,"collecting_plate")
 		var age := _release_age(artist,id)

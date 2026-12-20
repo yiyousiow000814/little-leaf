@@ -9,6 +9,9 @@ class StoveProbe extends Stove:
  func _paint(_artist,cell,p:Vector2)->void:
   ids.append(Stove.library.cells.find_key(cell))
   if cell.anchors.has("reach"):points.append(p+cell.anchors.reach)
+class PalmProbe:
+ var patches=[]
+ func art_draw_texture_rect_region(_texture,rect,_source):patches.append(rect)
 class GeneratedMain extends "res://scripts/main.gd":
  func _load_startup():
   save_writes_suppressed=true;fresh_start=false;MinimalStart.apply(model)
@@ -20,6 +23,25 @@ var failures=[]
 func check(ok,label):
  checks+=1
  if not ok:failures.append(label);printerr("FAIL ",label)
+func check_wrist_release(stage):
+ var cast=preload("res://scripts/rendering/live_cast.gd").new(false)
+ var rig=cast.acquire(stage,1,"chef")
+ var probe=PalmProbe.new()
+ rig.last_seen=Engine.get_frames_drawn()
+ var wrist=rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone("Paw.R")).origin
+ var pixel=rig.view.get_camera_3d().unproject_position(rig.actor.global_transform*wrist)
+ var hand=pixel*(cast.Rig.FRAME/rig.view.size.x)-cast.Rig.PIVOT
+ var grip=Stove.grip_offset(1)
+ for shift in [0,6,16]:
+  cast.stove_hands[1]=[rig,grip-hand+Vector2(shift,0),"cooking"]
+  probe.patches.clear()
+  cast.grip(probe,1,Vector2.ZERO,"cooking",grip)
+  if shift==16:
+   check(probe.patches.is_empty(),"released wrist already uses the actor alone before the terminal clip")
+  else:
+   check(probe.patches.size()==1 and is_equal_approx(probe.patches[0].size.x,12.0-shift),"palm overlay follows handle overlap")
+ rig.view.free()
+
 func check_stove_frames(art,chef):
  check(art.furniture_art is Stove,"live stove pack loaded")
  if not art.furniture_art is Stove:return
@@ -180,6 +202,7 @@ func run():
   record.plate_target_id=target
   record.meal_ready=ready
   game.animation_time=clock
+ check_wrist_release(game.illustration)
  check(game.save_requests==0,"generated fixture made zero save requests")
  game.free()
  print("GENTLE_COOKING_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"player_save_used":false}))

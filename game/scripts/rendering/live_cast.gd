@@ -485,18 +485,25 @@ func _recall(a,hand:Vector2,phase:float):
 		a.line(p-Vector2(0,1.45*r),p+Vector2(0,1.45*r),light,.63)
 
 # Draw the far worker's palms above the counter, under the pan or dish.
-func grip(a,id:int,center:Vector2,action:String):
+func grip(a,id:int,center:Vector2,action:String,handle:=Vector2.ZERO):
 	var row=stove_hands.get(id)
 	if row==null or row[2]!=action:return
 	var rig=row[0]
 	if rig.last_seen!=Engine.get_frames_drawn():return
-	var texture=rig.foreground(false)
-	var factor=Vector2(rig.overlay.size)/Rig.REGION.size
+	var texture
 	var camera=rig.view.get_camera_3d()
 	for side in (["R"] if action=="cooking" else ["R","L"]):
 		var wrist=rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone("Paw."+side)).origin
 		var point=camera.unproject_position(rig.actor.global_transform*wrist)*(Rig.FRAME/rig.view.size.x)-Rig.PIVOT
+		# Only composite the palm where it can cover the moving handle.
+		# Once released, the normal 3D view owns the entire wrist.
 		var patch=Rect2(point-Vector2(6,6),Vector2(12,12))
+		if action=="cooking":
+			var contact=handle-row[1]
+			patch=patch.intersection(Rect2(contact-Vector2(6,6),Vector2(12,12)))
+			if not patch.has_area():return
+		if texture==null:texture=rig.foreground(false)
+		var factor=Vector2(rig.overlay.size)/Rig.REGION.size
 		var source=Rect2((patch.position-Rig.REGION.position)*factor,patch.size*factor)
 		a.art_draw_texture_rect_region(texture,Rect2(center+row[1]+patch.position,patch.size),source)
 
