@@ -38,7 +38,7 @@ def pose(f,r,l,angles):
         b.keyframe_insert('rotation_euler',frame=f)
 rest=(-20,30,2)
 openhand=(20,30,2)
-hold=(-1.2,34.6,15.2)
+hold=(-21.6,36.5,23.1)
 loose=(18,31,6)
 watch=(.32,.24,.11)
 def plant(f):pose(f,hold,loose,watch)
@@ -49,7 +49,7 @@ pose(19,(-14,40,20),(15,41,18),(.14,0,.11))
 pose(26,(-12,28,10),(18,32,8),(.29,.29,.13))
 pose(30,(-12,27,10),loose,(.27,.38,.15))
 plant(37)
-# Keep the palm at the original Stove B socket through the pressure cycle.
+# Keep the palm at the rotated Stove B socket through the pressure cycle.
 for k in range(6):
     t=37+187.2*k
     plant(t)

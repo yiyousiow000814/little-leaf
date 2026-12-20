@@ -27,6 +27,11 @@ func check_stove_frames(art,chef):
  var reader=StoveProbe.new()
  for turn in 4:
   var key="t%d-"%turn
+  var pan=Stove.library.cells[key+"pan"]
+  check(absf(pan.bounds.size.x-32.875*1.1)<.01,"pan has ten percent more diameter")
+  var grip=Stove.library.cells[key+"handle"]
+  check(grip.bounds.has_point(grip.anchors.reach),"hand target inside the rotated grip")
+  if turn==0:check(grip.anchors.reach.x>0 and grip.anchors.reach.y>-25,"front handle points down and right")
   for sample in [[0.0,"lid"],[.1,"ports-02"],[5.8,"vent-03"],[2675.0/60.0,"ports-11"],[44.6,"heat-00"],[2699.0/60.0,"heat-23"]]:
    chef.job_elapsed=sample[0]
    reader.ids.clear();reader.points.clear()
@@ -34,7 +39,7 @@ func check_stove_frames(art,chef):
    check(key+sample[1] in reader.ids and reader.ids.count(key+"body")==1,"slot %s: %s"%[sample,reader.ids])
    check((key+"dial" in reader.ids)==(turn in [0,3]),"only front controls")
    check(reader.ids.size()==(1+int(turn in [0,3])+(1 if sample[0]>=44.6 else (3 if sample[0]==0 else 4))),"no overlay duplication")
-   var reach=Furniture.stove_handle_points(turn)[1]+art._stove_vessel_motion(chef.station_id).pot
+   var reach=Stove.grip_offset(turn)+art._stove_vessel_motion(chef.station_id).pot
    check(reader.points.size()==1 and reader.points[0].distance_to(reach)<.001,"one aligned grip")
   # The pause fade must not restart a lid pop or rewind the terminal clip.
   var strength=art.cooking_motion_strength
@@ -45,7 +50,7 @@ func check_stove_frames(art,chef):
     reader.ids.clear();reader.points.clear()
     reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
     check(key+probe[1] in reader.ids,"paused frame must not rewind")
-    var target=Furniture.stove_handle_points(turn)[1]+art._stove_vessel_motion(chef.station_id).pot
+    var target=Stove.grip_offset(turn)+art._stove_vessel_motion(chef.station_id).pot
     check(reader.points.size()==1 and reader.points[0].distance_to(target)<.5,"paused hand stays within grip tolerance")
   art.game.set_meta("hud_reduce_motion",true)
   reader.ids.clear();reader.points.clear()

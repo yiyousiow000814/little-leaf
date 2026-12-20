@@ -25,6 +25,7 @@ static func install(artist):
 			for part in ["body","pan","lid","handle","dial"]:
 				var key := "t%d-%s"%[turn,part]
 				if frames.cells.has(key):preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells[key],key)
+		if not _bind_details(frames):return null
 		library = frames
 		var icons := []
 		for direction in frames.assets["study.b3.terminal"].directions:
@@ -35,6 +36,74 @@ static func install(artist):
 	artist.furniture_art = painter
 	return painter
 
+
+# Bind once, keeping Stove B's original clips, layer order and animation clocks.
+const PAN_SCALE := 1.10
+const BURNER := Vector2(0,-25)
+const DETAILS := "res://assets/furniture/kitchen/crew/stove_detail.bin"
+
+static func grip_offset(turn:int)->Vector2:
+	# Project the beech handle's socket after the Blender rotation and pitch.
+	var angle=deg_to_rad(57)
+	var arm=23.75*PAN_SCALE
+	var offset=Vector2(sin(angle),cos(angle)).rotated(turn*PI/2)*arm*cos(.125)
+	var height=25+5*PAN_SCALE+arm*sin(.125)*sqrt(.75)
+	return Vector2(offset.x-offset.y,(offset.x+offset.y)*.5)*sqrt(.5)-Vector2(0,height)
+
+static func _bind_details(frames):
+	var file=FileAccess.open(DETAILS,FileAccess.READ)
+	if not file:return false
+	var parts={}
+	while file.get_position()<file.get_length():
+		var key=file.get_buffer(16).get_string_from_ascii()
+		var x=file.get_32()
+		var y=file.get_32()
+		var bounds=Rect2(Vector2i(x,y),Vector2i(file.get_32(),file.get_32()))
+		var image=Image.new()
+		if image.load_png_from_buffer(file.get_buffer(file.get_32()))!=OK:return false
+		var used=image.get_used_rect().grow(2).intersection(Rect2i(Vector2i.ZERO,image.get_size()))
+		if used.has_area():
+			var unit=bounds.size/Vector2(image.get_size())
+			bounds=Rect2(bounds.position+Vector2(used.position)*unit,Vector2(used.size)*unit)
+			image=image.get_region(used)
+		else:
+			image=Image.create(1,1,false,Image.FORMAT_RGBA8)
+		image.fix_alpha_edges()
+		image.generate_mipmaps()
+		var page=CanvasTexture.new()
+		page.diffuse_texture=ImageTexture.create_from_image(image)
+		page.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		parts[key]=[page,bounds,image if key.begins_with("grip") else null]
+	if parts.size()!=4+43+RIM_FRAMES+4*END_FRAMES:return false
+	for t in 4:
+		var prefix="t%d-"%t
+		var grip=frames.cells[prefix+"handle"]
+		_replace_cell(grip,parts["grip%d"%t])
+		grip.anchors.reach=grip_offset(t)
+		for part in ["pan","lid"]:
+			_scale_vessel(frames.cells[prefix+part])
+		for i in 26:_scale_vessel(frames.cells[prefix+"vent-%02d"%i])
+		for i in range(1,44):_replace_cell(frames.cells[prefix+"ports-%02d"%i],parts["gas%d"%i])
+		_replace_cell(frames.cells[prefix+"ports"],parts.gas5)
+		for i in END_FRAMES:
+			var cell=frames.cells[prefix+"heat-%02d"%i]
+			_replace_cell(cell,parts["end%d-%d"%[t,i]])
+			cell.anchors.reach=cell.anchors.pan+grip.anchors.reach
+	for i in RIM_FRAMES:
+		var cell=frames.cells["pearl-%d"%i]
+		_replace_cell(cell,parts["rim%d"%i])
+		cell.bounds.position-=BURNER
+	return true
+
+static func _scale_vessel(cell):
+	cell.bounds=Rect2(BURNER+(cell.bounds.position-BURNER)*PAN_SCALE,cell.bounds.size*PAN_SCALE)
+
+static func _replace_cell(cell,part):
+	cell.texture=part[0]
+	cell.bounds=part[1]
+	cell.region=Rect2(Vector2.ZERO,cell.texture.get_size())
+	cell.hd_mask=null
+	cell.alpha=part[2]
 
 func clear_releases() -> void:
 	_residual.clear()
