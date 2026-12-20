@@ -63,6 +63,11 @@ func run():
   check(not game._is_door_landing(cell),worker.role+" clears door landing")
   check(not occupied.has(cell),worker.role+" has a distinct standing tile")
   occupied.append(cell)
+ for worker in game.staff_states.slice(1,3):
+  var station=game.model.get_item(worker.idle_home_id)
+  check(station.get("kind") == ("beverage" if worker.role=="waiter" else "sink"),worker.role+" assigned matching appliance")
+  check(worker.idle_home_cell==game.model.workface_cell(station),worker.role+" starts on working side")
+  check(worker.art_station-worker.pos==worker.pos-game.model.cell_center(Vector2i(station.x,station.z)),worker.role+" faces the aisle")
  check(game.staff_states[0].pos==Vector2(8.5,2.5),"chef begins at stove front")
  check(game.staff_states[3].pos==game.model.cell_center(game.model.checkout_rear(game.model.checkout_register())),"cashier remains behind register")
  check(not game.staff_states.slice(0,3).all(func(s):return s.pos.y==.5),"initial workers no longer line up along back wall")

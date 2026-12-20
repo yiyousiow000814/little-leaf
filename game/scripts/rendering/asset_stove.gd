@@ -61,8 +61,8 @@ func _rim_index(artist, id: int) -> int:
 	return frame
 
 
-func _paint(artist, cell, p: Vector2) -> void:
-	var dst := Rect2(p + cell.bounds.position, cell.bounds.size)
+func _paint(artist, cell, p: Vector2, factor:=1.0) -> void:
+	var dst := Rect2(p + cell.bounds.position*factor, cell.bounds.size*factor)
 	artist.art_draw_texture_rect_region(cell.texture, dst, cell.region, Color(1, 1, 1, artist.opacity))
 
 
@@ -144,5 +144,6 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		var index := _rim_index(artist, id)
 		var ready: Array = plate.idle.sample(0.0) if index < 0 else plate.residual.sample((index + .5) / RIM_FRAMES)
 		var plate_at: Vector2 = p + artist._stove_plate_point(facing,id)
-		for layer in ready:_paint(artist, layer.cell, plate_at)
+		artist._plate_rim(plate_at+Vector2(0,.75))
+		for layer in ready:_paint(artist, layer.cell, plate_at,.78)
 	return true

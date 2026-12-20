@@ -2412,6 +2412,20 @@ func _refresh_idle_homes():
 			if not register.is_empty():reserved_cells[staff.idle_home_cell]=true
 			continue
 		var anchor_kind="beverage" if staff.role=="waiter" else "sink"
+		# Keep the front available to active jobs via _idle_cell_clear.
+		var assigned=false
+		if staff.role in ["waiter","cleaner"] and bool(staff.get("on_duty",true)):
+			for station in model.items:
+				if model.service_kind(station.kind)!=anchor_kind:continue
+				var front=model.workface_cell(station)
+				if reserved_cells.has(front) or _is_door_landing(front):continue
+				if not model._sale_station_usable_in(station,model.items,reachable):continue
+				staff.idle_home_id=int(station.id)
+				staff.idle_home_cell=front
+				reserved_cells[front]=true
+				assigned=true
+				break
+		if assigned:continue
 		if not groups.has(anchor_kind):
 			if groups.is_empty():
 				var reachable_cells=model.path_tree_from(Model.ENTRY_LANDING)
@@ -2740,6 +2754,12 @@ func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase
 		if not floor_record.is_empty():
 			if action in ["sweeping","mopping"]:staff.art_target=floor_tasks.contact_target(floor_record,staff,action)
 	staff.art_station=staff.art_target
+	if action=="standby" and staff.role in ["waiter","cleaner"]:
+		# Look out from the appliance into the aisle, including rotated layouts.
+		var outward=Vector2.DOWN
+		if not target.is_empty() and model.service_kind(target.kind) in ["beverage","sink"]:
+			outward=Vector2(model.workface_cell(target)-Vector2i(target.x,target.z))
+		staff.art_station=staff.pos+outward
 
 func _staff_route_invalid(staff:Dictionary,geometry:Array,occupied:Variant=null)->bool:
 	var cursor=int(staff.index)

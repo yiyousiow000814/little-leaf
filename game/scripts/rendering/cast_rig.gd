@@ -492,7 +492,7 @@ func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, fil
 		cup.visible=filled
 		if tray.visible:
 			var palm=skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L")).origin
-			tray.position=actor.global_transform*palm+Vector3(1.85*size,2.45+.629*size,2.5*size).rotated(Vector3.UP,angle+twist)
+			tray.position=actor.global_transform*palm+Vector3(2.2*size,5.2+.3*size,4.2*size).rotated(Vector3.UP,angle+twist)
 			tray.scale=Vector3.ONE*size
 			for disc in tray.get_children():
 				if disc==cup:continue
@@ -521,12 +521,18 @@ func _make_prop(kind:String):
 			if kind=="dishes":
 				_disc(node,12.8,10,1.45,1.92,"e4d2b2")
 				_disc(node,10,11,.48,2.75,"dac7a1")
+			elif kind=="covered_plate":
+				_disc(node,14,10.2,1.55,1.9,"dbcaab")
+				_disc(node,14,14,.52,2.91,"fff4dc")
+				_disc(node,11.3,11.6,.18,3.24,"e6dabe")
 			else:
 				_disc(node,11.8,9,1.45,1.92,"f0e6cf")
 				_disc(node,10,10.6,.48,2.75,"e8ddbf")
 			if kind=="covered_plate":
-				_disc(node,7.8,9.9,3.5,4.58,"a9b799")
-				_disc(node,1.8,1.7,1.5,7,"bd915e")
+				_disc(node,9,9,.7,3.65,"778c75")
+				_disc(node,7.4,8.9,2.6,5.3,"adc4a4")
+				_disc(node,4.1,7.4,1.45,7.32,"c6d6b7")
+				_disc(node,1.65,1.35,1.5,8.78,"c29657")
 			elif kind=="plate":
 				_disc(node,5.7,6,2.1,3.6,"d78c46")
 				_disc(node,2.3,2.8,1.5,5.1,"94ad68")

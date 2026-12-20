@@ -1339,6 +1339,24 @@ func _draw_ground_rugs(render_items:Array):
 		art_transform(Vector2.ZERO)
 		opacity=1.0
 
+func _draw_stove_posts(items:Array):
+	# A floor decal only. Follow the same reserved cell as stove placement.
+	for item in items:
+		if item.kind!="stove":continue
+		var cell=game.model.stove_work_tile(item)
+		var anchor=iso(cell.x+.5,cell.y+.5)
+		if not _render_anchor_visible(anchor):continue
+		var s=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
+		art_transform(anchor+Vector2(0,8)*s,0,Vector2(s*.68,s*.42))
+		for coat in [true,false]:
+			var ink="a29670" if coat else "fff6da"
+			var pad=1.1 if coat else 0.0
+			for pt in [Vector2(-5,-2),Vector2(5,-2),Vector2(0,-5)]:
+				ellipse(pt,Vector2.ONE*(4.7+pad),ink)
+			line(Vector2(-6,2),Vector2(6,2),ink,9+pad*2)
+		line(Vector2(-6,4),Vector2(6,4),"b3a47e",1.2)
+	art_transform(Vector2.ZERO)
+
 func _draw_staff_ground_rings(show_service:bool):
 	if not show_service or not use_staff_ground_rings:return
 	var scale_factor=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
@@ -1473,6 +1491,7 @@ func _draw():
 			var entry=part.duplicate();entry["preview"]=true
 			if int(entry.x)>=0 and int(entry.x)<game.model.MAX_WIDTH and int(entry.z)>=0 and int(entry.z)<game.model.MAX_DEPTH:render_items.append(entry)
 	_draw_ground_rugs(render_items)
+	_draw_stove_posts(render_items)
 	_draw_staff_ground_rings(show_service)
 	if game.build_tools!=null:game.build_tools.draw_floor_preview(self)
 	if show_objects and game.editing and game.selected_id>=0 and not ("interaction" in game and game.interaction!=null and game.interaction.drag_active):
