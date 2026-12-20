@@ -880,7 +880,9 @@ func _guest_seated_offset(guest:Dictionary,position:Vector2)->Vector2:
 	var w=_seat_blend_target(guest)
 	var shift=_meal_chair_offset(chair)
 	if _drawing_furniture_variant(chair)=="oak_single":shift-=forward*DiningPlacement.CHAIR_REST
-	if w>=1.0:return forward*.14+shift
+	# The route advances during push-back. Cancel that lateral travel until
+	# the authored side step starts at the centre of the chair.
+	if w>=1.0:return forward*.14+shift-(across if rising else Vector2.ZERO)
 	if w<=0.0:
 		if rising:return (forward*.075+shift)*(1-smoothstep(.5,.80,across.length()))
 		return (forward*.075+shift)*(1-smoothstep(.53,.76,across.length()))
@@ -1626,7 +1628,8 @@ func _append_people(entities:Array,show_service:bool):
 		# outside the view can still reach in from a table or register.
 		var inside:bool=_warmup_view.has_point(anchor)
 		# A far-side diner also rests both paws across the table edge while waiting.
-		var dining:bool=guest.get("seated",false) and not guest.get("dismounting",false) and guest.phase!="paying"
+		var dining:bool=guest.get("seated",false) and guest.phase!="paying"
+		if guest.get("dismounting",false):dining=guest.dismount_progress<.10
 		var split:=false
 		var surface_depth:=0.0
 		if dining or guest.phase=="paying" or not inside:
@@ -1674,7 +1677,7 @@ func _append_people(entities:Array,show_service:bool):
 
 func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionary={}):
 	var guest:Dictionary=row.entry
-	var symbol="…" if str(guest.phase)=="ordering" else ""
+	var symbol="â€¦" if str(guest.phase)=="ordering" else ""
 	if game.has_method("_guest_bubble_symbol"):
 		# Only seated ordering guests can be waiting on a previous table.
 		var rows = _drawing_guests("table",int(guest.table_id)) if guest.phase=="ordering" and guest.get("seated",false) else null
@@ -1767,7 +1770,13 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 						var side=Vector2(d.x-chair.x-.5,d.z-chair.z-.5)
 						pose.chair_slide=clampf(_meal_chair_offset(chair).length()/DiningPlacement.CHAIR_PULL,0,1)
 						pose.chair_side="L" if facing.cross(side)<=0 else "R"
-						var turn=smoothstep(.50,.72,d.dismount_progress) if d.get("dismounting",false) else 0.0
+						var turn=0.0
+						if d.get("dismounting",false):
+							turn=smoothstep(.31,.58,d.dismount_progress)
+							var position=side+stance_offsets.get(key,Vector2.ZERO)
+							pose.exit_base=atan2(facing.x,facing.y)
+							pose.exit_offset=Vector3(-facing.cross(position),0,facing.dot(position))
+							if _drawing_furniture_variant(chair)=="oak_single":pose.exit_offset.z+=DiningPlacement.CHAIR_REST
 						direction=facing.rotated(facing.angle_to(direction)*turn)
 			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
@@ -2282,7 +2291,7 @@ func bubble(p: Vector2,words: String):
 	if raster:art_draw_set_transform_matrix(_art_transform)
 
 static func bubble_symbol_geometry(words:String)->Dictionary:
-	if words=="…":return {"dots":[Vector2(-3.5,0),Vector2(0,0),Vector2(3.5,0)],"radius":.85}
+	if words=="â€¦":return {"dots":[Vector2(-3.5,0),Vector2(0,0),Vector2(3.5,0)],"radius":.85}
 	if words=="!":return {"dots":[Vector2(0,4.0)],"radius":.8,"stem":[Vector2(0,-4.0),Vector2(0,1.5)],"width":1.5}
 	if words=="angry":return {"face_radius":7.0,"face_fill":"e6b079","color":"57674d",
 		"dots":[Vector2(-2.6,-.45),Vector2(2.6,-.45)],"radius":.8,"width":1.15,
@@ -2300,8 +2309,9 @@ func _meal(table_id: int):
 		if not plate and not drink:continue
 		var layout=DiningPlacement.layout(_table_guest_direction(table_id))
 		if plate:
-			var remaining=StanceGeometry.DiningPose.remaining(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
+			var remaining=StanceGeometry.DiningPose.food_left(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
 			_table_item(table_id,layout.plate,&"plate",remaining,dirty)
+
 		if drink:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)
 			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)

@@ -66,52 +66,6 @@ class Cast:
         header=struct.pack('<4sIII4s',b'glTF',2,28+len(data)+len(self.buf),len(data),b'JSON')
         (dest/self.path).write_bytes(header+data+struct.pack('<I4s',len(self.buf),b'BIN\0')+self.buf)
 
-    def proportions(self):
-        # Keep rest joints, paw contacts, feet and seat height in game space.
-        def write(index,points):
-            a=self.doc['accessors'][index]
-            v=self.doc['bufferViews'][a['bufferView']]
-            offset=v.get('byteOffset',0)+a.get('byteOffset',0)
-            assert v.get('byteStride',12)==12
-            for i,p in enumerate(points):
-                struct.pack_into('<3f',self.buf,offset+12*i,*p)
-            a['min']=list(map(min,zip(*points)))
-            a['max']=list(map(max,zip(*points)))
-
-        for mesh in self.doc['meshes']:
-            for p in mesh['primitives']:
-                a=p['attributes']
-                if 'JOINTS_0' not in a or mesh['name']=='Brush':continue
-                joints=self.read(a['JOINTS_0'],'4B')
-                weights=self.read(a['WEIGHTS_0'],'4f')
-                pts=self.read(a['POSITION'],'3f')
-                scales=[]
-                moved=[]
-                for (x,y,z),js,ws in zip(pts,joints,weights):
-                    joint=js[ws.index(max(ws))]
-                    sx=sy=sz=1.
-                    dy=0.
-                    if joint==2:
-                        sx,sy,sz=.79,.83,.82
-                        dy=58*(1-sy)+1.85
-                    elif joint==1 and mesh['name'] in ('Uniform','Sling','Fur'):
-                        waist=math.exp(-((y-28)/7.6)**2)
-                        sx=1-.21*waist
-                        sz=1-.14*waist
-                        dy=1.45*(1-smooth(20,30,y))
-                    scales.append((sx,sy,sz))
-                    moved.append((x*sx,y*sy+dy,z*sz))
-                write(a['POSITION'],moved)
-                if 'NORMAL' in a:
-                    ni=a['NORMAL']
-                    vectors=self.read(ni,'3f')
-                    write(ni,[V(tuple(u/v for u,v in zip(n,s))).normalized() for n,s in zip(vectors,scales)])
-                if mesh['name']!='Expression':continue
-                for target in p.get('targets',[]):
-                    if 'POSITION' in target:
-                        i=target['POSITION']
-                        write(i,[tuple(u*v for u,v in zip(d,s)) for d,s in zip(self.read(i,'3f'),scales)])
-
     def brush(self):
         mesh=self.doc['meshes'][0]
         p=mesh['primitives'][0]
@@ -280,19 +234,6 @@ def make(kind):
             a=math.tau*k/6
             add(x,y+r*math.sin(a),z+.7*r*math.cos(a),(.31,.177,.115))
         if i:ring(start+6*(i-1),6,True)
-    # One surface with two rigid bindings, so the collar stays on the shirt.
-    face_count=len(pos)
-    fur=(.94,.72,.43) if kind=='fox' else (.95,.85,.65)
-    def band(profile,color):
-        start=len(pos)
-        for k,(y,rx,rz) in enumerate(profile):
-            for j in range(20):
-                a=math.tau*j/20
-                add(rx*math.cos(a),y,rz*math.sin(a),color)
-            if k:ring(start+(k-1)*20,20,True)
-    band([(40,6,5),(46,5,4.9),(52,6,6)],fur)
-    band([(40.4,8,6.95),(42,8.65,7.45),(44.2,6.3,6.1),(44.6,5,4.8)],(.78,.74,.655))
-    band([(19,8.6,6.8),(22,9.2,7.2),(25,8.4,6.8)],(.222,.15,.099))
     normals=[V() for _ in pos]
     for a,b,c in zip(idx[::3],idx[1::3],idx[2::3]):
         normal=(pos[b]-pos[a]).cross(pos[c]-pos[a]).normalized()
@@ -302,13 +243,12 @@ def make(kind):
     doc=glb.doc
     doc['materials'].append(dict(name='Face',doubleSided=True,pbrMetallicRoughness={'metallicFactor':0,'roughnessFactor':1}))
     attrs=dict(POSITION=glb.add(pos),NORMAL=glb.add([n.normalized() for n in normals]),COLOR_0=glb.add(colors,'4f'),
-               JOINTS_0=glb.add([(2,0,0,0)]*face_count+[(1,0,0,0)]*(len(pos)-face_count),'4B'),WEIGHTS_0=glb.add([(1,0,0,0)]*len(pos),'4f'))
+               JOINTS_0=glb.add([(2,0,0,0)]*len(pos),'4B'),WEIGHTS_0=glb.add([(1,0,0,0)]*len(pos),'4f'))
     p=dict(attributes=attrs,indices=glb.add([(i,) for i in idx],'H'),material=len(doc['materials'])-1,
            targets=[dict(POSITION=glb.add(v)) for v in [blink,left,right]])
     doc['nodes'][-1]['children'].append(len(doc['nodes']))
     doc['nodes'].append(dict(mesh=len(doc['meshes']),name='Expression',skin=0))
     doc['meshes'].append(dict(primitives=[p],weights=[0,0,0],name='Expression',extras={'targetNames':['Blink','EarLeft','EarRight']}))
-    glb.proportions()
     glb.save()
 
 for species in ['fox','bear','rabbit']:

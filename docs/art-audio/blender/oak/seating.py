@@ -198,20 +198,6 @@ def slide(k):
   j[a]=transform(j[a].translation,lower.inverted()@sole)
   aim(j,'Upper'+end,'Fore'+end,(sign*(11+3*m.sin(m.pi*k)),5.9,11-6*m.sin(m.pi*k)),(sign*.72,-1,-.45))
  return j,x,y
-def bite(k):
- j,x,y=slide(1)
- # Spoon bowl 6 units beyond the wrist, above the diner-side half of the plate.
- u=smooth(.14,.46,k)*(1-smooth(.58,.93,k))
- tilt=.35-.65*u
- chest=rot(.26-.22*u,.225-.19*u)
- j['Body']=transform(j['Body'].translation,chest)
- j['Head']=transform(j['Head'].translation,rot(.09+.025*u,-.15+.13*u))
- # First lift the spoon, then arc in towards the muzzle.
- target=V((-6.0+2*u,35.65+9.1*u+1.25*m.sin(m.pi*u),26.3-16.6*u))
- local=(j['Root']@j['Body']).inverted()@(target/scale)
- aim(j,'Upper.R','Fore.R',local,(-.68,-1,-.24))
- hand=(j['Root']@j['Body']@j['Upper.R']@j['Fore.R']@j['Paw.R']).translation*scale
- return j,tilt,hand
 s.render.fps=30
 s.frame_start=1;s.frame_end=156
 original={o:o.location.copy() for o in chairs}
@@ -248,24 +234,6 @@ for f in range(1,157):
   for name,solid in obstacles.items():
    if tree.overlap(solid):hits.setdefault(ob.name+' '+name,[]).append(f)
 print("HITS",{k:(min(v),max(v),len(v)) for k,v in hits.items()})
-# Isolate the full bite on the seated rig, checking the same solids.
-for f in range(74):
- j,tilt,hand=bite(f/73)
- if f in [0,37]:print('SPOON',f,hand+rot(tilt)@V((0,0,6)))
- pose_key(j,300+f)
- for o in chairs:
-  o.location=original[o]+V((0,.02,0))
-  o.keyframe_insert('location',frame=300+f)
- rig.location=(0,.16,0)
- rig.keyframe_insert("location",frame=300+f)
- s.frame_set(300+f)
- obstacles.update({o.name:bvh(o,g)[0] for o in chairs if 'hadow' not in o.name})
- for ob in rig.children:
-  if ob.type!='MESH' or ob.hide_render:continue
-  tree,h=bvh(ob,g)
-  for name,solid in obstacles.items():
-   if tree.overlap(solid):hits.setdefault(ob.name+' '+name,[]).append(300+f)
-print("WITH_BITE",{k:(min(v),max(v),len(v)) for k,v in hits.items()})
 s.frame_set(76)
 for o in s.objects:
  if o.type=='LIGHT':o.hide_render=False
@@ -300,8 +268,4 @@ for leaving in [False,True]:
    track.append([0,sample,[round(abs(x),6),round(y,6)]])
   bank[('rise' if leaving else 'sit')+('L' if side<0 else 'R')]=track
 bank["tuck"]=[[0,{n:data(v) for n,v in slide(i/16)[0].items()}] for i in range(17)]
-bank["bite"]=[]
-for i in range(25):
- j,tilt,_=bite(i/24)
- bank["bite"].append([round(tilt,6),{n:data(v) for n,v in j.items()}])
 (d/'chair.json').write_text(json.dumps(bank,separators=(',',':')))

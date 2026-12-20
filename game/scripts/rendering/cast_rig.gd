@@ -31,6 +31,7 @@ const SPECIES := ["rabbit","fox","bear"]
 var last_seen := 0
 var props := {}
 var overlay:SubViewport
+
 var held:Node3D
 var item := ""
 
@@ -56,7 +57,7 @@ func _look(now:float,side:float,strength:float):
 	_look_strength=strength
 	_look_hold=_random.randf_range(.76,1.36)
 
-func expression(joints:Dictionary,now:float,rest:float,watch:float,reduced:bool):
+func expression(joints:Dictionary,now:float,rest:float,watch:float,reduced:bool,standing:=false):
 	if _blink_at<0 or now>=_blink_at+.15:
 		_blink_at=now+_random.randf_range(1.75,5.4)
 	var dt=now-_blink_at
@@ -79,8 +80,14 @@ func expression(joints:Dictionary,now:float,rest:float,watch:float,reduced:bool)
 	if rest>0 and not reduced:
 		var focus=smoothstep(.10,.53,t)-smoothstep(_look_hold,_look_hold+.53,t)
 		var head:Transform3D=joints.Head
-		var yaw=_look_strength*_look_side*focus*rest
+		var yaw=_look_strength*_look_side*focus*rest*(1.0-smoothstep(.0,.18,absf(_gaze)))
 		var pitch=(.095-.16*focus)*rest
+		if standing:
+			var chest:Transform3D=joints.Body
+			var follow=.18*yaw*smoothstep(.22,.68,t)
+			chest.basis=Basis(Vector3.UP,follow)*chest.basis
+			joints.Body=chest
+			yaw-=follow
 		head.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,pitch)*Basis(Vector3.BACK,-.12*yaw)*head.basis
 		joints.Head=head
 
@@ -132,14 +139,21 @@ func setup(parent, id:int, role:String):
 	face = skeleton.get_node("Expression")
 	_random.seed=hash([id,role])
 	for part in actor.find_children("*","MeshInstance3D",true,false):
-		if part.name in ["ForeLayer","Paw.L","Paw.R"]:part.layers=2
+		if part.name in ["ForeLayer","Paw_L","Paw_R"]:part.layers=2
 		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
 		var material=part.mesh.surface_get_material(0)
 		if material is StandardMaterial3D:
 			if part.name=="Uniform" and (guest or role=="cashier"):
 				material=material.duplicate()
 				part.material_override=material
-				material.albedo_color=Color(["e7d1c3","d4e8fb","ede3bf","c5e6dd"][id%4] if guest else "c28ca3")
+				# Uniform includes bare limbs. Only the shirt and cuff swatches
+				# in the shared 64x32 palette should receive the clothing tint.
+				var tint=Color(["e7d1c3","d4e8fb","ede3bf","c5e6dd"][id%4] if guest else "c28ca3")
+				var palette=material.albedo_texture.get_image()
+				for x in [0,24]:
+					palette.fill_rect(Rect2i(x,8,8,8),palette.get_pixel(x,8)*tint)
+				if palette.has_mipmaps():palette.generate_mipmaps()
+				material.albedo_texture=ImageTexture.create_from_image(palette)
 			material.emission_enabled=false
 			material.roughness=.94
 			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -255,12 +269,92 @@ func fit_to_screen(unit:float):
 	if target<view.size.x and pixels>target-40 and target!=BASE_SIZE:return
 	if view.size.x!=target:view.size=Vector2i(target,target)
 
+# A glance changes the upper body only. For a larger change of heading,
+# move each shoe to its new heading while the other remains in world space.
+var _turn_start := -1.0
+var _turn_from := 0.0
+var _turn_span := 0.0
+var _gaze := 0.0
+var _shoulders := 0.0
+
+func _step(j:Dictionary, side:String, relative:float, lift:float, shift:Vector3):
+	var hip:Transform3D=j["Thigh."+side]
+	var knee:Transform3D=j["Calf."+side]
+	var shoe:Transform3D=j["Foot."+side]
+	var rest:=hip*knee*shoe
+	var turn:=Basis(Vector3.UP,relative)
+	var reach:=turn*rest.origin+Vector3.UP*lift-shift-hip.origin
+	_solve_foot(j,side,reach,turn*rest.basis,turn*(hip.basis*knee.origin))
+
+static func _solve_foot(j,side,reach:Vector3,sole:Basis,forward:Vector3):
+	var hip:Transform3D=j["Thigh."+side]
+	var knee:Transform3D=j["Calf."+side]
+	var shoe:Transform3D=j["Foot."+side]
+	var axis:=reach.normalized()
+	var a:=knee.origin.length()
+	var b:=shoe.origin.length()
+	var span:=minf(reach.length(),a+b-.001)
+	var along:=(a*a-b*b+span*span)/(2*span)
+	var pole:=forward.slide(axis).normalized()
+	var bend:=axis*along+pole*sqrt(maxf(0,a*a-along*along))
+	hip.basis=Basis(Quaternion(hip.basis.y.normalized(),bend.normalized()))*hip.basis
+	var lower:=hip.basis*knee.basis
+	lower=Basis(Quaternion(lower.y.normalized(),(reach-bend).normalized()))*lower
+	knee.basis=hip.basis.inverse()*lower
+	shoe.basis=lower.inverse()*sole
+	j["Thigh."+side]=hip
+	j["Calf."+side]=knee
+	j["Foot."+side]=shoe
+
+func orient(j:Dictionary, target:float, now:float, resting:bool, walking:bool)->float:
+	var dt:=now-last_time
+	if last_time<0 or dt<0 or dt>.25 or not (resting or walking):
+		_turn_start=-1
+		_gaze=0
+		_shoulders=0
+		return target
+	var error:=wrapf(target-angle,-PI,PI)
+	var facing:=angle
+	if walking:
+		_turn_start=-1
+		facing=rotate_toward(angle,target,5.6*dt)
+	else:
+		if _turn_start<0 and absf(error)>deg_to_rad(50):
+			_turn_start=now
+			_turn_from=angle
+			_turn_span=clampf(error,-PI/2,PI/2)
+		if _turn_start>=0:
+			var t:=clampf((now-_turn_start)/(.43+.14*absf(_turn_span)),0,1)
+			var first:=smoothstep(.12,.49,t)
+			var second:=smoothstep(.53,.91,t)
+			var hips:=smoothstep(.15,.87,t)
+			facing=_turn_from+hips*_turn_span
+			var weight:=sin(PI*t)
+			var shift:=Vector3(-signf(_turn_span)*1.35*sin(TAU*t),-.85*weight,0)
+			var root:Transform3D=j.Root
+			root.origin+=shift
+			j.Root=root
+			var lead:="L" if _turn_span>0 else "R"
+			_step(j,lead,(first-hips)*_turn_span,2.25*sin(PI*first),shift)
+			_step(j,"R" if lead=="L" else "L",(second-hips)*_turn_span,1.95*sin(PI*second),shift)
+			if t>=1:_turn_start=-1
+	var look:=wrapf(target-facing,-PI,PI)
+	_gaze=lerpf(_gaze,clampf(look,-.56,.56),1-exp(-13*dt))
+	_shoulders=lerpf(_shoulders,clampf(look*.28,-.24,.24),1-exp(-7*dt))
+	var head:Transform3D=j.Head
+	var body:Transform3D=j.Body
+	head.basis=Basis(Vector3.UP,_gaze)*head.basis
+	body.basis=Basis(Vector3.UP,_shoulders)*body.basis
+	j.Head=head
+	j.Body=body
+	return facing
+
 func next_angle(yaw:float,now:float)->float:
 	return yaw if last_time<0 else rotate_toward(angle,yaw,8.6*maxf(0,now-last_time))
 
 func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, filled:bool, twist:float, shapes:Array):
 	if last_clip!=clip:
-		stepping_off=clip in ["walk","carry0"]
+		stepping_off=clip in ["walk","carry0","riseL","riseR"]
 		previous=pose.duplicate()
 		switched=now
 		last_clip=clip
@@ -333,11 +427,7 @@ func _make_prop(kind:String):
 		"cloth":_box(node,Vector3(8,1,7),Vector3(0,-2,1),"d5eae6")
 		"trash":_disc(node,5,4,5,1,"8f8060")
 		"coin":_disc(node,2.7,2.7,1,1.8,"eab051")
-		"spoon","pencil":
-			var length=6
-			_box(node,Vector3(.96,.92,length+4),Vector3(0,0,length*.5-1),"b98042" if kind!="spoon" else "c5dadc")
-			if kind!="pencil":
-				_box(node,Vector3(4,.84,4.4),Vector3(0,0,length),"d0e1dd")
+		"pencil":_box(node,Vector3(.96,.92,10),Vector3(0,0,2),"b98042")
 	for part in node.get_children():part.layers=2
 	return node
 
@@ -359,7 +449,7 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float):
 
 # The shared world renders just the reaching meshes into the existing worktop
 # slot. This preserves the depth of the torso, table, chair and tap.
-const PAWS_REGION=Rect2(-36,-70,72,72)
+const PAWS_REGION=Rect2(-36,-29.5,72,72)
 
 func foreground(paws_only:bool):
 	if overlay==null:
@@ -372,7 +462,8 @@ func foreground(paws_only:bool):
 		camera.cull_mask=2
 		overlay.add_child(camera)
 	# Keep the native pixel density. The seated hands use one quarter of
-	# the render target, centred below the head and above the floor.
+	# the render target. Start at tabletop height so the far forearm
+	# never gets composited on top of the lowered face.
 	var source=view.get_camera_3d()
 	var active=overlay.get_camera_3d()
 	active.transform=source.transform

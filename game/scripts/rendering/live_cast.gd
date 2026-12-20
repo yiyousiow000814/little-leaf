@@ -1,5 +1,6 @@
 extends RefCounted
 const CastMotion=preload("res://scripts/rendering/cast_motion.gd")
+const DiningPose=preload("res://scripts/rendering/dining_pose.gd")
 const Timing=preload("res://scripts/rendering/drink_timing.gd")
 const Rig=preload("res://scripts/rendering/cast_rig.gd")
 const CYCLE_CELLS=24.0*1.82013*Rig.CHARACTER_SCALE/(39.0*sqrt(2.0))
@@ -145,20 +146,73 @@ func _plant(sample, t:float, relative_yaw:float):
 	for bone in LOWER_JOINTS:
 		joints[bone]=stance[1][bone].interpolate_with(start[bone],lead)
 
-static func rest_paws(joints:Dictionary,blend:float):
+static func rest_paws(joints:Dictionary,blend:float,lean:=0.0,scoop:=0.0,withdraw:=0.0,alternating:=Vector2.ZERO):
 	# Retarget the Blender resting wrists to the 27px workplane after docking.
 	var body:Transform3D=joints.Body
-	body.basis=body.basis.slerp(Basis(Vector3.RIGHT,.094),blend)
+	body.basis=body.basis.slerp(Basis(Vector3.RIGHT,.094+lean),blend)
 	joints.Body=body
 	var chest:Transform3D=joints.Root*body
+	var mouth:Transform3D=chest*joints.Head
 	for side in ["L","R"]:
 		var sign_x=1 if side=="L" else -1
 		var key="Upper."+side
 		var upper:Transform3D=joints[key]
-		upper.origin.z+=1.78*blend
+		var reach=alternating.x if side=="L" else alternating.y
+		upper.origin.z+=1.78*blend+4.5*reach
 		joints[key]=upper
 		var target=Vector3(sign_x*10.35, .635*39*sqrt(2.0)/Rig.CHARACTER_SCALE, (.394+.007*sign_x)*39*sqrt(2.0)/Rig.CHARACTER_SCALE)
+		# Follow the near corner of the mouth as the head turns. The IK solver
+		# clamps the wrist when the target passes beyond the authored arm span.
+		var mouth_point=mouth*Vector3(sign_x*4.2,9.0,16.5)
+		target=target.lerp(mouth_point,clampf(scoop+reach,0.0,1.0))
+		target.z-=4.0*withdraw
 		CastMotion.arm(joints,side,chest.affine_inverse()*target,blend)
+
+static func eat(joints:Dictionary,actor,rest:float,reduced:bool):
+	# Alternate continuously. One paw advances while the other withdraws.
+	var clock=DiningPose.meal_clock(actor.elapsed/maxf(.01,actor.duration))
+	var focus=smoothstep(0,.3,clock)-smoothstep(DiningPose.MOUTHFULS-.3,DiningPose.MOUTHFULS,clock)
+	var depth=.35 if reduced else .96
+	# The paw cadence is quicker than the food depletion clock.
+	# Vary the pace smoothly without resetting the alternating hands.
+	var offset=float(actor.get("id",0))*2.4
+	var hand_clock=clock*3.30+.19*sin(clock*2.13+offset)+.062*sin(clock*5.17+offset)
+	var wave=sin(TAU*hand_clock)
+	var left=depth*maxf(0.0,wave)*focus
+	var right=depth*maxf(0.0,-wave)*focus
+	var head_turn=.18*wave*focus
+	var head:Transform3D=joints.Head
+	head.basis=head.basis.slerp(Basis(Vector3.UP,head_turn)*Basis(Vector3.RIGHT,.30),focus*rest)
+	joints.Head=head
+	rest_paws(joints,rest,.025*focus,0.0,0.0,Vector2(left,right))
+
+static func release_paws(progress:float)->float:
+	return 1.0-smoothstep(.035,.19,progress)
+
+# Shoe targets in chair space. The outer leg clears the seat first.
+# Keep the supporting ankle fixed through the turn into the walking clip.
+func _exit_step(j,pose,p:float,facing:float):
+	var sign_x=1.0 if pose.chair_side=="L" else -1.0
+	var turn=Basis(Vector3.UP,pose.exit_base-facing)
+	var scale=39*sqrt(2.0)/Rig.CHARACTER_SCALE
+	var stance=clips.riseR[-1][1]
+	for side in ["L","R"]:
+		var lead=side==pose.chair_side
+		var step=smoothstep(.20,.305,p) if lead else smoothstep(.32,.47,p)
+		var blend=smoothstep(.47,.68,p) if lead else smoothstep(.65,.71,p)
+		# As the chair moves back, draw the heels in one at a time.
+		var brace=smoothstep(.09,.20,p) if lead else smoothstep(0,.09,p)
+		var start=Vector3(.139 if side=="L" else -.139,0,.341+.15*(1.0-brace))
+		var end=Vector3(sign_x*.441,0,.041) if lead else Vector3(sign_x*.478,0,.268)
+		var ankle=turn*((start.lerp(end,step)-pose.exit_offset)*scale)
+		ankle.y=5.07+1.25*sin(PI*brace)+2.85*sin(PI*step)
+		var hip:Transform3D=j.Root*j["Thigh."+side]
+		var foot:Transform3D=hip*j["Calf."+side]*j["Foot."+side]
+		var flat:Basis=(stance.Root*stance["Thigh."+side]*stance["Calf."+side]*stance["Foot."+side]).basis
+		var toe=turn*Basis(Vector3.UP,sign_x*step*(.88 if lead else 1.55))
+		var target=ankle.lerp(foot.origin,blend)
+		var sole=(toe*flat).slerp(foot.basis,blend)
+		Rig._solve_foot(j,side,j.Root.basis.inverse()*(target-hip.origin),j.Root.basis.inverse()*sole,Vector3.BACK)
 
 func draw(a,e,action,progress,heading,seated,pose,payload):
 	var actor=e.entry
@@ -183,9 +237,6 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		name=("rise" if rising else "sit")+pose.get("chair_side","L")
 		if pose.seat_mix>=.999:name="tuck"
 		t=(pose.get("chair_slide",0.0) if name=="tuck" else pose.seat_mix)*(clips[name].size()-1)
-		if name=="tuck" and action=="eating" and not rising:
-			name="bite"
-			t=fposmod(actor.elapsed,2.45)/2.45*(clips.bite.size()-1)
 		for worker in gait.values():
 			if worker.has("reaction") and worker.guest==actor.id and worker.token==a.game.service_guests.get(actor.id,{}).get("token"):
 				name="react"
@@ -235,6 +286,9 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		name="idle0"
 		yaw=-book.desk.rot*PI/2+(PI if guest else 0.0)
 	if name in ["walk","carry0"]:
+		if rising and actor.dismount_progress<.71:
+			var lead_frame=21.0 if pose.chair_side=="R" else 9.0
+			state.cycle=fposmod(lead_frame/24.0+(actor.dismount_progress-.50)/CYCLE_CELLS,1.0)
 		t=state.cycle*24
 		for i in 14:shapes.append(lerpf(tail[int(t)][i],tail[(int(t)+1)%24][i],t-int(t)))
 	# A staff slot can be reassigned while the previous rig is cached.
@@ -251,13 +305,12 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	if guest and instance.brush and pose.get("curl",0.0)>0:
 		instance.rest_brush(shapes,float(pose.curl),a.game.animation_time,a.cooking_reduce_motion)
 	instance.last_seen=Engine.get_frames_drawn()
+
 	if heading.length_squared()<.001 and instance.last_time>=0:yaw=instance.angle
 	var sample=_sample(name,t,name in ["walk","carry0"])
 	var prop={}
 	if checkout:
 		book.animate(a,e,sample[1],guest,instance.next_angle(yaw,a.game.animation_time))
-	elif name=="bite":
-		prop={"kind":"spoon","tilt":sample[0]}
 	elif name in ["walk","idle0"] or (seated and name!="react" and (name!="tuck" or action=="drinking")):
 		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
 	if name=="react":
@@ -299,10 +352,13 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		sample[1].Head=head
 	var rest=0.0
 	var watch=0.0
-	if name=="tuck" and not rising and action!="drinking":
+	if name=="tuck" and rising:
+		rest=release_paws(actor.dismount_progress)
+		if rest>0:rest_paws(sample[1],rest,0,0,smoothstep(0,.115,actor.dismount_progress))
+	elif name=="tuck" and action!="drinking":
 		rest=smoothstep(.34,1.0,float(pose.get("chair_slide",0.0)))
 		if rest>0:
-			rest_paws(sample[1],rest)
+			if action!="eating":rest_paws(sample[1],rest)
 			for staff in a.game.staff_states:
 				if staff.get("job_guest_id",-1)!=id:continue
 				var toward:Vector2=staff.pos-Vector2(actor.x,actor.z)
@@ -311,7 +367,14 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 					break
 	if not guest and name=="idle0" and action in ["idle","standby"] and not checkout:
 		rest=1.0
-	instance.expression(sample[1],a.game.animation_time,rest,watch,a.cooking_reduce_motion)
+	var resting=name=="idle0" and not checkout and action in ["idle","standby"] and not state.moving
+	var walking=name=="walk" and payload=="none" and state.moving
+	yaw=instance.orient(sample[1],yaw,a.game.animation_time,resting,walking)
+	if rising and pose.has("exit_offset") and actor.dismount_progress<.71:
+		_exit_step(sample[1],pose,actor.dismount_progress,instance.next_angle(yaw,a.game.animation_time))
+	instance.expression(sample[1],a.game.animation_time,rest,watch,a.cooking_reduce_motion,resting)
+	if name=="tuck" and action=="eating" and not rising:
+		eat(sample[1],actor,rest,a.cooking_reduce_motion)
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	instance.fit_to_screen(unit)
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes)

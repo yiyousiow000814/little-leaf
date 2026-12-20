@@ -23,6 +23,7 @@ var web_save
 const BuildTools = preload("res://scripts/gameplay/cafe_build_tools.gd")
 const SettingsControls = preload("res://scripts/ui/cafe_settings.gd")
 const FeedbackSfx = preload("res://scripts/audio/cafe_feedback_sfx.gd")
+const EatingSfx = preload("res://scripts/audio/cafe_eating_sfx.gd")
 const SaveProfiles = preload("res://scripts/persistence/cafe_save_profiles.gd")
 const FloorTasks = preload("res://scripts/gameplay/cafe_floor_tasks.gd")
 const Dishwashing = preload("res://scripts/gameplay/cafe_dishwashing.gd")
@@ -120,6 +121,7 @@ var idle_home_count=-1
 var animation_time = 0.0
 var wall_detail = false
 var audio_players = {}
+var eating_sfx
 var music_state = ""
 var music_age = 0.0
 var music_enabled = true
@@ -182,6 +184,8 @@ func _ready():
 	else:_setup_music()
 	settings_controls.setup_audio()
 	FeedbackSfx.install(settings_controls)
+	eating_sfx=EatingSfx.new(self)
+	eating_sfx.setup_audio()
 	_connect_model_events()
 	_rebuild_room()
 	_rebuild_furniture()
@@ -257,6 +261,7 @@ func _resume_loaded_cafe():
 	if web_save!=null and web_save.ready:compact_ui.support_mail.refresh()
 
 func _exit_tree():
+	if eating_sfx!=null:eating_sfx.stop()
 	if web_lifecycle!=null:web_lifecycle.stop()
 	if web_save!=null:web_save.stop()
 
@@ -994,6 +999,7 @@ func _process(delta):
 			AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"),bool(platform.muteAudio))
 	var intro_active=cafe_intro!=null and cafe_intro.active
 	var world_delta=cafe_intro.motion_delta(delta) if intro_active else delta
+	if eating_sfx!=null:eating_sfx.tick()
 	if compact_ui!=null and compact_ui.viewport_too_small:
 		if intro_active:_music_tick(delta)
 		return
