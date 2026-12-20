@@ -6,7 +6,7 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
-**0.1.11 营业动作与 Daybook**　[#687](https://github.com/yiyousiow000814/little-leaf/pull/687) 草稿。已在独立测试档复查轻量 3D 动物入座、用餐、结账、收杯、端盘、洗碗及受阻提示。仓库预检和离店分道检查未通过，尚未合并或发布。
+**0.1.11 营业动作与 Daybook**　[#687](https://github.com/yiyousiow000814/little-leaf/pull/687) 草稿。已在独立测试档复查轻量 3D 动物入座、用餐、结账、收杯、端盘、洗碗及受阻提示。已补回桌面进场招牌中央的金叶。仓库预检与离店分道本地通过，完整引擎和几何检查仍有阻塞，尚未合并或发布。
 
 **0.1.11 人物静止姿势复用**　[#686](https://github.com/yiyousiow000814/little-leaf/pull/686) 保留动作切换时的完整姿势，复用稳定呼吸的基础采样。UHD 770 营业初段配对测试 62.10 → 66.86 FPS，连续超时占比 22.82% → 10.39%。尚未稳定达到 60 FPS，未发布。
 
