@@ -10,7 +10,7 @@ const AUTHORED_SECONDS := 45.0
 const HZ := 60.0
 const END_FRAMES := 24
 const RIM_FRAMES := 7
-const LAND_TIME := .42
+const LAND_TIME := StoveLid.LAND_TIME
 const STEAM_TIME := .56
 const DROP_HEIGHT := 6.0
 

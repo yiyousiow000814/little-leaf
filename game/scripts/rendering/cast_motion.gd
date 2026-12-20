@@ -28,26 +28,31 @@ const Cooker = preload("res://scripts/rendering/cooking_tool_pose.gd")
 
 static func tend_pot(j, action, p, pose, _breath):
 	var cooking = action=="cooking"
+	var leaving = action=="leaving_stove"
 	var elapsed=float(pose.get("cooking_elapsed",0))
 	var remaining=float(pose.get("cook_remaining",45-elapsed))
 	var time=clampf(elapsed*45/maxf(.01,elapsed+remaining),0,45) if cooking else (p-1)*1.5
-	var motion=Cooker.service_pose(time if pose.get("cook_strength",1)>0 else 0.0)
+	var motion=Cooker.service_pose(45.0 if leaving else (time if pose.get("cook_strength",1)>0 else 0.0))
 	var reach=smoothstep(0,.27,remaining) if cooking else smoothstep(0,.23,p)
-	var advance=Cooker.advance(action,p,remaining)
+	if leaving:reach=0.0
+	var advance=Cooker.advance(action,p)
 	if advance>0.0 and advance<1.0:
 		# Each paw lands before the trailing shoe leaves its planted position.
 		var stride=Cooker.LIVE_WORK_INSET*39.0*sqrt(2.0)/preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
-		var progress=1.0-advance if cooking else advance
+		var progress=1.0-advance if leaving else advance
 		for side in ["L","R"]:
 			var step=smoothstep(0,.5,progress) if side=="R" else smoothstep(.5,1,progress)
 			var leg:Transform3D=j["Thigh."+side]
 			var foot=leg*j["Calf."+side]*j["Foot."+side]
-			var delta=Vector3(0,2.6*sin(PI*step),stride*(step-progress)*(-1 if cooking else 1))
+			var delta=Vector3(0,2.6*sin(PI*step),stride*(step-progress)*(-1 if leaving else 1))
 			preload("res://scripts/rendering/cast_rig.gd")._solve_foot(j,side,foot.origin-leg.origin+j.Root.basis.inverse()*delta,foot.basis,Vector3.BACK)
 	var body:Transform3D=j.Body
 	var head:Transform3D=j.Head
 	body.basis=Basis(Vector3.UP,motion[7]*reach)*Basis(Vector3.RIGHT,motion[6]*reach)*body.basis
-	head.basis=Basis(Vector3.UP,-.45*motion[7]*reach)*Basis(Vector3.RIGHT,motion[8]*reach)*head.basis
+	# The eyes follow the stove independently of the releasing hand.
+	var gaze=motion[8] if cooking else motion[8]*reach
+	if leaving:gaze=lerpf(motion[8],.095,smoothstep(.06,.94,p))
+	head.basis=Basis(Vector3.UP,-.45*motion[7]*reach)*Basis(Vector3.RIGHT,gaze)*head.basis
 	j.Body=body
 	j.Head=head
 	var inv=(j.Root*body).affine_inverse()
@@ -80,7 +85,7 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		arm(j,"R",Vector3(-3+pen,17,12),engage)
 		nod=.23*engage+.085*sin(p*TAU*2)
 		prop={"kind":"pad","left":true,"tilt":-.34,"scale":engage}
-	elif action in ["cooking","preparing_food","plating"]:
+	elif action in ["cooking","preparing_food","plating","leaving_stove"]:
 		tend_pot(j,action,p,pose,breath)
 		return {}
 	elif action in ["taking_payment","paying"]:

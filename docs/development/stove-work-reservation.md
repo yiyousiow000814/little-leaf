@@ -21,6 +21,12 @@ share [the lid timing](../../game/scripts/gameplay/stove_lid.gd), so pauses
 and save restores use the existing job elapsed time. The default closing
 take ends above the rim and finishes its descent with the unlit lid layer.
 
+The chef releases the grip without leaving the work position or nodding.
+The covered dish lands over 0.42 seconds. After a 0.06 second pause the chef
+steps back over 0.77 seconds before accepting another job. This short exit
+uses the current service tick and does not retain ownership of the meal.
+Reloading a ready dish skips the transient landing and exit together.
+
 ## Verification
 
 Focused model, controller and native GL screenshots:

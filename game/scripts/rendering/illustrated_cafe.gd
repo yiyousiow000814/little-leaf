@@ -642,7 +642,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 	if str(staff.get("art_action","")) in ["sweeping","mopping"]:
 		if not floor_approach_cache.has(key):floor_approach_cache[key]={}
 		docking=FloorCleaningApproach.cached_offset(staff.pos,staff.get("art_target",staff.pos),game.model,stance_offsets.get(key,Vector2.ZERO),floor_approach_cache[key])
-	elif str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]:
+	elif str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","leaving_stove","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]:
 		var target=staff.get("art_target",staff.pos)
 		var station=_presentation_item(int(staff.get("art_target_id",-1)))
 		# A table has no tall cabinet: keep the worker on its aisle side so
@@ -650,12 +650,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		var station_kind=game.model.service_kind(station.get("kind",""))
 		var inset=.12 if station_kind=="table" else .40
 		if station_kind=="beverage":inset=.44
-		# Finish the backward step before the ready dish changes owner.
-		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):
-			var advance=1.0
-			if cast_3d!=null:
-				var seconds=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))
-				advance=FurnitureArt.CookingFood.advance(staff.art_action,staff.art_phase,seconds-staff.job_elapsed)
+		if station_kind=="stove" and (staff.art_action=="leaving_stove" or (staff.get("job_kind")=="cook" and staff.get("station_id")==station.id)):
+			var advance=FurnitureArt.CookingFood.advance(staff.art_action,staff.art_phase)
 			var step=FurnitureArt.CookingFood.LIVE_WORK_INSET if cast_3d!=null else FurnitureArt.CookingFood.WORK_INSET
 			return Vector2(0,-step*advance).rotated(station.rot*PI/2)
 		if station_kind=="stove" and staff.art_action=="collecting_plate":
@@ -2220,7 +2216,7 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 	if direction.length_squared()<.01:direction=staff.get("art_heading",Vector2(1,-1))
 	# Once a work action begins, face its station immediately. A decaying walk
 	# blend must not flip the body/held order halfway through the .65 handoff.
-	var working=str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","sweeping","mopping","taking_payment"]
+	var working=str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","leaving_stove","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","sweeping","mopping","taking_payment"]
 	if not working and float(pose.get("blend",0))>.02:direction=pose.get("heading",direction)
 	# Rendering reads these values; it never writes the routing heading back.
 	return direction

@@ -1,6 +1,10 @@
 extends RefCounted
 ## Shared pressure clock. Work in service seconds, independent of draw rate,
 ## pause fades and visibility. Blender's vent take is sampled at 20 Hz.
+const LAND_TIME := .42
+const STEP_START := LAND_TIME + .06
+const STEP_TIME := .77
+
 const STROKE := 2.6
 const PERIOD := STROKE * 3.0
 const VENT_START := PERIOD * .72

@@ -180,9 +180,10 @@ static func _draw_parts(artist:Node2D,pan:Vector2,parts:Array,first:int,last:int
 const WORK_INSET=.32
 # The upright rig reaches the lowered grip from inside the same work tile.
 const LIVE_WORK_INSET=.39
-static func advance(action:String,phase:float,remaining:float)->float:
+static func advance(action:String,phase:float)->float:
  if action=="preparing_food":return smoothstep(.04,.49,phase)
- if action=="cooking":return smoothstep(.07,.84,remaining)
+ if action=="cooking":return 1.0
+ if action=="leaving_stove":return 1.0-smoothstep(0.0,1.0,phase)
  return 0.0
 
 static func grip_pose(near_shoulder:Vector2,far_shoulder:Vector2,target:Vector2,elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->Dictionary:

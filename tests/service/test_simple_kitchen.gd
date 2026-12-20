@@ -60,15 +60,31 @@ func run():
   game._animate_staff(.4)
   check(not record.meal_ready and record.plate_owner=="kitchen","No early pickup while the lid is descending")
   game._animate_staff(.05)
-  check(chef.job_kind=="" and chef.art_payload=="none" and chef.art_action=="idle","Cook finishes without a placement action")
+  check(chef.job_kind=="" and chef.art_payload=="none" and chef.art_action=="leaving_stove" and chef.art_phase==0.0,"Chef stays at the stove as the dish appears")
   check(record.meal_ready and record.plate_owner=="station" and int(record.plate_target_id)==1 and int(record.meal_pass_id)==-1,"Cooking completion owns one output on its stove")
   check(game.illustration._stove_heat_state(1).is_empty() and not spy._stove_vessel_motion(1).visible,"Finished output turns off heat and hides the pot")
   check(is_zero_approx(spy._stove_food_remaining(1)),"Ready meal duplicates food in pan")
   for rotation in range(4):
    spy.covered.clear();spy._station_payloads(1,"stove",rotation)
    check(spy.calls.is_empty() and spy.covered==[Artist.FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,34,rotation)],"A single covered plate replaces the pot at its base")
+  var initial=game.illustration._staff_docking(chef,"staff_0")
+  var place=chef.pos
   var picked=false
+  var last=initial.length()
+  for frame in range(1,78):
+   tick(game,1.0/60)
+   var inset=game.illustration._staff_docking(chef,"staff_0").length()
+   if frame<=26:
+    check(chef.pos==place and chef.art_phase==0 and is_equal_approx(inset,initial.length()),"No retreat before landing")
+   if frame==50:check(inset>0.0 and inset<initial.length(),"Stepping back after landing")
+   check(inset<=last+.00001,"No drift back toward the stove")
+   last=inset
+   if record.plate_owner=="staff":
+    var holder=game.staff_states[int(record.plate_staff_index)]
+    picked=holder.art_payload=="covered_plate" and holder.job_kind=="deliver_meal"
+  check(not chef.has("stove_exit") and last<.001,"Chef returns to normal service after stepping back")
   for step in range(2000):
+   if picked:break
    tick(game,.05)
    if record.plate_owner=="staff":
     var waiter=game.staff_states[int(record.plate_staff_index)]

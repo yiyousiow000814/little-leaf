@@ -62,11 +62,13 @@ for k in range(6):
 plant(1074)
 # Start drawing the hand back before lifting it off the grip. At full
 # reach, lifting first would push the solved wrist toward the stove.
-pose(1078,(-21.9,35,18.9),loose,(.064,.27,.204))
-pose(1084,(-22,37,17),loose,(.06,.24,.21))
-pose(1093,(-21,32,10),loose,(.035,.13,.17))
-pose(1101,rest,loose,(0,0,.11))
-pose(1117,rest,loose,(0,0,0))
+# Hold the same downward gaze as the chest untwists. The runtime
+# levels the head during the backward step, after the cloche lands.
+pose(1078,(-21.9,35,18.9),loose,(.064,.27,.202))
+pose(1084,(-22,37,17),loose,(.06,.24,.206))
+pose(1093,(-21,32,10),loose,(.035,.13,.231))
+pose(1101,rest,loose,(0,0,.266))
+pose(1117,rest,loose,(0,0,.266))
 for ob in [right,left,body,rig]:
     for fc in ob.animation_data.action.fcurves:
         for pt in fc.keyframe_points:pt.handle_left_type=pt.handle_right_type='AUTO_CLAMPED'

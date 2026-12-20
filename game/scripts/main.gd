@@ -2693,13 +2693,27 @@ func _settle_swept_trash(record:Dictionary,action:String,phase:float)->bool:
 	record.trash_owner="disposed";record.trash_staff_index=-1;record.trash_target_id=-1
 	return true
 
-func _finish_stove_meal(staff:Dictionary,record:Dictionary,stove:Dictionary):
+func _finish_stove_meal(staff:Dictionary,record:Dictionary,stove:Dictionary,step_back:=false):
 	if _sweep!=null:_sweep.release_custody(record)
 	record.plate_owner="station";record.plate_target_id=int(stove.id);record.plate_staff_index=-1;record.meal_pass_id=-1
 	if _sweep!=null:_sweep.add_custody(record)
 	record.meal_ready=true
 	_clear_service_job(staff)
-	_set_staff_art(staff,"idle",stove,0.0)
+	if step_back:
+		# Release the meal immediately. Only this chef finishes the gesture.
+		staff.stove_exit={"id":int(stove.id),"elapsed":0.0}
+		_set_staff_art(staff,"leaving_stove",stove,0.0)
+	else:_set_staff_art(staff,"idle",stove,0.0)
+
+func _step_from_stove(staff:Dictionary,delta:float):
+	var exit_state:Dictionary=staff.stove_exit
+	var stove=model.get_item(exit_state.id)
+	exit_state.elapsed+=delta
+	var phase=(exit_state.elapsed-StoveLid.STEP_START)/StoveLid.STEP_TIME
+	if phase>=1.0 or staff.job_kind!="" or not staff.on_duty or stove.get("kind")!="stove" or model.stove_work_tile(stove)!=Vector2i(staff.pos.floor()):
+		staff.erase("stove_exit")
+		return
+	_set_staff_art(staff,"leaving_stove",stove,phase)
 
 func _service_contact(staff: Dictionary, index: int, action: String, target: Dictionary, phase: float):
 	if staff.job_kind=="wash":dishwashing.contact(staff);return
@@ -2894,7 +2908,9 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		for index in staff_states.size():_sweep.index_staff(index,staff_states[index])
 		for record in service_guests.values():_sweep.add_custody(record)
 	for staff in staff_states:
-		if not _layout_staff_held(staff):staff.idle_return_delay=maxf(0.0,float(staff.get("idle_return_delay",0.0))-delta)
+		if _layout_staff_held(staff):continue
+		if staff.has("stove_exit"):_step_from_stove(staff,delta)
+		staff.idle_return_delay=maxf(0.0,float(staff.get("idle_return_delay",0.0))-delta)
 	# Drop only stale runtime jobs (guest removed/reset or its furnishing gone).
 	for index in _chef_work_order():
 		var staff=staff_states[index]
@@ -2916,7 +2932,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		elif staff.job_kind=="take_payment" and bool(service_guests[int(staff.job_guest_id)].guest.paid):_clear_service_job(staff)
 	if _sweep!=null:_sweep.releasing=false
 	for index in staff_states.size():
-		if staff_states[index].job_kind!="":continue
+		if staff_states[index].job_kind!="" or staff_states[index].has("stove_exit"):continue
 		if _offers==null and model.active_routes!=null:
 			for peer in staff_states.size():_index_assignment(peer)
 			_offers=_service_offers()
@@ -2991,7 +3007,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			_sweep.publish(previous_worker,WorkClaims.contact(prior,current,prior.destination,previous_worker).get("resource",[]))
 		previous_worker=-1
 		var staff=staff_states[index]
-		if model.layout_held("staff",index):continue
+		if model.layout_held("staff",index) or staff.has("stove_exit"):continue
 		var target_item=_service_target(staff,index)
 		var from=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
 		var idle_claims=claimed if _sweep!=null else claimed+workfaces
@@ -3157,7 +3173,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		var record=service_guests[int(staff.job_guest_id)]
 		if step.action=="cooking":
 			if staff.job_elapsed+.000001<StoveLid.ready_at(action_seconds):continue
-			_finish_stove_meal(staff,record,target_item)
+			_finish_stove_meal(staff,record,target_item,true)
 			if _stove_art!=null and not illustration._cooking_reduced_motion():
 				_stove_art.on_ready(record,target_item,animation_time+delta)
 			continue

@@ -37,6 +37,22 @@ func check_wrist_release(stage):
   var palm=joints.Root*joints.Body*joints["Upper.R"]*joints["Fore.R"]*joints["Paw.R"]
   check(palm.origin.z<=last_z+.0001,"Solved wrist moves back continuously at %.3fs"%elapsed)
   last_z=palm.origin.z
+ # Sample the actual head in character space through release, the lid
+ # settling and the landing. The hand can relax without lifting the gaze.
+ var pitch=0.0
+ for tick in range(43*60,45*60+1):
+  var joints=cast._sample("idle0",0)[1]
+  cast.CastMotion.tend_pot(joints,"cooking",0,{"cooking_elapsed":tick/60.0},0.0)
+  var view=(joints.Root*joints.Body*joints.Head).basis.z.y
+  if tick==43*60:pitch=view
+  check(absf(view-pitch)<.002,"Steady downward gaze during wrist release")
+  check(Pose.advance("cooking",1.0)==1.0,"No retreat on recipe timeout")
+ for tick in range(61):
+  var joints=cast._sample("idle0",0)[1]
+  cast.CastMotion.tend_pot(joints,"leaving_stove",tick/60.0,{},0.0)
+  var view=(joints.Root*joints.Body*joints.Head).basis.z.y
+  check(absf(view-pitch)<.0005 if tick==0 else view>=pitch-.0001,"Look up smoothly during retreat")
+  pitch=view
  var rig=cast.acquire(stage,1,"chef")
  var probe=PalmProbe.new()
  rig.last_seen=Engine.get_frames_drawn()
