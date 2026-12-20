@@ -2,7 +2,13 @@
 
 Historical source-bound implementation review, based on shipped 0.1.8 commit `9110ebd`. The independent design review is retained in [starter-wall-design-review.json](starter-wall-design-review.json). Candidate, branch, publication and deployment statements below describe the source revisions recorded here; they do not establish current readiness or integration instructions. Use the [canonical roadmap](../roadmap.md) for current implementation, ownership and acceptance state.
 
-A starter-wall click now selects one floor-grid edge. Its preview, style/height quote and confirmation apply to that edge only. A new full-height tile costs 55 coins, rather than replacing all nine west-wall tiles for 495. Quotes and cancellation do not charge. Existing shell boundaries, thickness, geometric root order, opening identities and offsets remain intact.
+## Perimeter and replacement revision (pending owner review)
+
+The 21 default wall segments stay fixed. Players can change a segment's finish or height in place. Doors and windows retain their host and require full-height support. A new or relocated wall needs exactly one owned floor cell beside its edge. This applies to single clicks, drag strokes and both heights, including on expanded plots. An interior attempt shows a red floor edge. A stroke with an invalid edge leaves the whole layout unchanged. Existing saved partitions still load and remain removable when their attached openings are clear.
+
+Replace opens the style shelf for one selected wall. Selecting a card immediately previews that finish. Decorate reserves the net cost against the available budget. The displayed balance and durable save retain the previous wall payment until the toolbar check mark applies the draft. The cross discards it. Switching styles on the same existing wall replaces its reservation, and returning to the starting style releases it. A free starter wall changed to a full-height product costs 55 coins on Apply.
+
+The following sections describe the original segment migration and its historical review.
 
 The version-15 payload now writes wall sub-format 2 and an additive 21-entry segment ledger. Format 1 remains readable. Older 0.1.8 clients reject format 2 through their existing guarded recovery path. Each inherited record retains its deterministically allocated paid amount and refund credit, including the 495-paid/247-refund rounding case. Production validation accepts exact inherited records or recognized ordinary purchases; arbitrary 62-coin values or new 55-coin purchases with a 28-coin refund are rejected. Historical 35/55 prices remain explicit constants for old payments. The validator requires one coherent historical eight- or nine-unit allocation per root across every inherited record; it never reallocates payments when current geometry changes. Ordinary purchases may coexist with that same historical basis.
 

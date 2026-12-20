@@ -79,6 +79,9 @@ func draw_floor(view):
 func draw_walls(view):
  if not active or mode in ["floor","remove_floor"]:return
  for target in receipt.get("targets",[]):
+  if target.error==Walls.EXTERIOR_ONLY:
+   owner.draw_blocked_edge(view,target)
+   continue
   var host=owner.game.model.get_wall_host(str(target.key)) if str(target.key).begins_with("shell:") else {}
   if host.is_empty():
    var wall=Walls.make(str(target.axis),int(target.x),int(target.z),mode,material);wall.id=-1;host=Openings.wall_host(wall)

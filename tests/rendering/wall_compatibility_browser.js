@@ -377,7 +377,7 @@ async function main() {
     };
     const click = async (page, label, name, delay = 250) => {
       const point = layouts[label].points[name]; assert(point && point.length === 2, 'Derived point ' + name);
-      const trace = label === 'new' && stoppedClockPages.has(page) && ['segment', 'confirm', 'apply'].includes(name);
+      const trace = label === 'new' && stoppedClockPages.has(page) && ['segment', 'apply'].includes(name);
       if (trace) await phaseOn(page, 'gesture: arm ' + name, 8000, () => page.evaluate(() => {window.__wallTestGesture = [];}));
       await phaseOn(page, 'input: ' + label + ' ' + name, 8000, () => page.mouse.click(...point));
       if (trace) {
@@ -578,21 +578,21 @@ async function main() {
           const evidence = report.pre_confirm_failure = {synthetic_only: true,
             before: beforeConfirm, authority_before: baseline,
             started_at: confirmStartedAt, observed_at: new Date().toISOString(),
-            pending_confirm_point: layouts.new.points.confirm};
+            pending_confirm_point: layouts.new.points.segment};
           await captureConfirmFailure(evidence, 'case-b-before-confirm-failure.png');
         }
-        check(beforeConfirm.saveStarts === 0, 'New tray/product/target actions cause no save before the verified wall confirmation');
-        await click(newPage, 'new', 'confirm'); await idle(newPage);
+        check(beforeConfirm.saveStarts === 0, 'New tray and product actions cause no save before the segment click');
+        await click(newPage, 'new', 'segment'); await idle(newPage);
         const afterConfirm = await observation(newPage);
         const confirmFinishedAt = new Date().toISOString();
         if (afterConfirm.saveStarts !== 0) {
           const evidence = report.confirm_failure = {synthetic_only: true,
             before: beforeConfirm, after: afterConfirm, authority_before: baseline,
             started_at: confirmStartedAt, finished_at: confirmFinishedAt,
-            derived_point: layouts.new.points.confirm};
+            derived_point: layouts.new.points.segment};
           await captureConfirmFailure(evidence, 'case-b-confirm-failure.png');
         }
-        check(afterConfirm.saveStarts === 0, 'Wall Confirm changes only the Decorate draft before Apply');
+        check(afterConfirm.saveStarts === 0, 'Segment click changes only the Decorate draft before Apply');
         check(canonical(await readSnapshot(fixture)) === canonical(baseline), 'Unapplied wall edit preserves every durable authority, wallet and ownership byte');
         await click(newPage, 'new', 'apply'); await caseB('Apply: durable real IndexedDB acknowledgement', 17000, () => idle(newPage));
         const committed = await readSnapshot(fixture), payload = JSON.parse(active(committed).payload);

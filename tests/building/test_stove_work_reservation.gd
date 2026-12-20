@@ -53,10 +53,10 @@ func run():
   var wall=fresh();wall.place("stove",5,4,rot)
   var base=Vector2i(5,4);var axis="x" if base.y!=front.y else "z"
   var x=maxi(base.x,front.x);var z=maxi(base.y,front.y)
-  check(wall.can_place_wall(axis,x,z),"working edge alone does not veto a physical wall r"+str(rot))
+  check(not wall.can_place_wall(axis,x,z) and wall.last_error.contains("Exterior"),"no interior wall across a working edge r"+str(rot))
   var mid=(Vector2(base)+Vector2(front)+Vector2.ONE)*.5
   check(not wall.can_place_wall(axis,x,z,"full","sage_panels",[mid]),"a real body on the wall edge still rejects r"+str(rot))
-  check(wall.place_wall(axis,x,z),"body-free working edge wall commits r"+str(rot))
+  check(not wall.place_wall(axis,x,z),"body-free working edge stays clear r"+str(rot))
   var plan=Plan.new();var receipt=plan.prepare(body,"plant",-1,0,front,actors);var count=plan.validations
   for repeat in 100:plan.prepare(body,"plant",-1,0,front,actors)
   check(not receipt.physical_ok and plan.validations==count,"identical body-blocked hover reuses its receipt r"+str(rot))

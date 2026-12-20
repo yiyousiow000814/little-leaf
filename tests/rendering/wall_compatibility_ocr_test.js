@@ -197,8 +197,8 @@ async function verifyConfirmFailureEvidence() {
   const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
   const run = new AsyncFunction('observation', 'check', 'click', 'idle', 'newPage', 'oldPage',
     'fixture', 'report', 'baseline', 'layouts', 'readSnapshot', 'path', 'output', browserSource.slice(start, end));
-  const beforeMessage = 'New tray/product/target actions cause no save before the verified wall confirmation';
-  const afterMessage = 'Wall Confirm changes only the Decorate draft before Apply';
+  const beforeMessage = 'New tray and product actions cause no save before the segment click';
+  const afterMessage = 'Segment click changes only the Decorate draft before Apply';
   for (const [beforeCount, afterCount, failReads, acknowledged] of [
     [0, 0, false, true], [1, 0, false, true], [1, 0, false, false],
     [1, 0, true, true], [0, 1, false, true], [0, 1, true, true],
@@ -224,14 +224,14 @@ async function verifyConfirmFailureEvidence() {
       },
     });
     const promise = run(async () => {calls.push('observe'); return observations++ ? successor : boundary;},
-      assert, async () => {calls.push('confirm');}, async () => {calls.push('idle');},
-      page('new'), page('old'), {}, report, baseline, {new: {points: {confirm: [12, 34]}}},
+      assert, async (_page, _version, name) => {calls.push(name);}, async () => {calls.push('idle');},
+      page('new'), page('old'), {}, report, baseline, {new: {points: {segment: [12, 34]}}},
       async () => {calls.push('authority read'); if (failReads) throw Error('synthetic authority failure'); return {authority: 'synthetic after'};},
       path, '/unused-synthetic-output');
     if (!beforeCount && !afterCount) {
       await promise;
       check('successful confirmation performs no diagnostic reads or extra input', () => {
-        assert.deepEqual(calls, ['observe', 'confirm', 'idle', 'observe']);
+        assert.deepEqual(calls, ['observe', 'segment', 'idle', 'observe']);
         assert.deepEqual(report, {});
       });
       continue;
@@ -246,7 +246,7 @@ async function verifyConfirmFailureEvidence() {
       assert(!Number.isNaN(Date.parse(evidence.started_at)));
       assert(!Number.isNaN(Date.parse(beforeCount ? evidence.observed_at : evidence.finished_at)));
       assert.deepEqual(beforeCount ? evidence.pending_confirm_point : evidence.derived_point, [12, 34]);
-      assert.equal(calls.filter(value => value === 'confirm').length, beforeCount ? 0 : 1);
+      assert.equal(calls.filter(value => value === 'segment').length, beforeCount ? 0 : 1);
       assert.equal(calls.filter(value => value === 'idle').length, beforeCount ? 0 : 1);
       assert.equal(calls.at(-1), beforeCount ? 'case-b-before-confirm-failure.png' : 'case-b-confirm-failure.png');
       if (!beforeCount) assert.equal(evidence.after, successor);
@@ -323,7 +323,7 @@ async function verifyClockWindow() {
     assert.deepEqual(advances, [['coalesce', 34], ...Array.from({length: 29}, () => ['coalesce', 100]),
       ['coalesce', 34], ['coalesce', 100], ['coalesce', 100], ['coalesce', 16]]);
     assert.deepEqual(realWaits, [9, 11]);
-    assert.deepEqual(routeInputs, ['decorate', 'build_next', 'wall', 'wall_next', 'wall_style', 'segment']);
+    assert.deepEqual(routeInputs, ['decorate', 'build_next', 'wall', 'wall_next', 'wall_style']);
     assert.deepEqual(routeOcr[0], ['case-b-category-ready', ['Tables']]);
     assert.deepEqual(routeOcr[1], ['case-b-build-exposed', ['Build']]);
     assert.equal(paused, false);
@@ -360,7 +360,7 @@ function verifyGestureObserver() {
       [down, {...up, canvas: false}], [down, {...up, x: 720}]]) {
       assert.throws(() => assertSingleCanvasGesture('segment', point, events), /expected one trusted canvas/);
     }
-    assert.match(browserSource, /stoppedClockPages\.has\(page\) && \['segment', 'confirm', 'apply'\]\.includes\(name\)/);
+    assert.match(browserSource, /stoppedClockPages\.has\(page\) && \['segment', 'apply'\]\.includes\(name\)/);
   });
 }
 verifyConfirmFailureEvidence().then(verifyClockWindow).then(verifyPhaseDeadlines).then(verifyGestureObserver).then(() => console.log(JSON.stringify({passed: true, checks,

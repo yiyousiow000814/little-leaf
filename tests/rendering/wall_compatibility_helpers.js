@@ -78,12 +78,12 @@ function verifyLayout(layout, label) {
   for (const name of ['business', 'decorate', 'settings', 'retry']) point(name);
   region(layout.help_rect, 'Help');
   if (label === 'new') {
-    for (const name of ['build', 'wall', 'wall_next', 'wall_style', 'segment', 'confirm', 'apply']) point(name);
+    for (const name of ['build', 'wall', 'wall_next', 'wall_style', 'segment', 'apply']) point(name);
     if (Object.hasOwn(layout.points, 'build_next')) {
       point('build_next');
       for (const name of ['category_ready', 'build_category']) region(layout.regions?.[name], name);
     }
-    for (const name of ['catalog', 'wall_heading', 'wall_back', 'style_name', 'style_height', 'style_price', 'selected_height', 'selected_price', 'review', 'review_heading', 'review_text']) region(layout.regions?.[name], name);
+    for (const name of ['catalog', 'wall_heading', 'wall_back', 'style_name', 'style_height', 'style_price', 'selected_height', 'selected_price']) region(layout.regions?.[name], name);
     assert.equal(layout.expected_cost, 35, 'Unchanged half-wall purchase price');
     assert.equal(layout.expected_segment?.height, 'half', 'Exact requested height');
     assert.equal(layout.expected_segment?.material, 'sage_panels', 'Exact requested finish');
@@ -95,8 +95,8 @@ function verifyLayout(layout, label) {
   }
 }
 
-// The actual browser calls this same route. It only prepares the review;
-// payment and all storage/transaction assertions remain in the browser gate.
+// The actual browser calls this same route. It selects a product.
+// Payment and all storage/transaction assertions remain in the browser gate.
 async function selectWallReplacement(click, screenUiText, categoryPage = false) {
   // The source-bound native recipe records this only when Build is off the rail.
   await click('decorate', 0);
@@ -114,9 +114,6 @@ async function selectWallReplacement(click, screenUiText, categoryPage = false) 
   await screenUiText('case-b-wall-product', ['style_name', 'style_height', 'style_price'], ['Sage panels', 'Half wall', '35']);
   await click('wall_style', 0);
   await screenUiText('case-b-selected-wall', ['selected_height', 'selected_price', 'style_name'], ['Half wall', '35 / tile', 'Sage panels']);
-  await click('segment');
-  await screenUiText('case-b-new-confirmation', ['review_heading', 'review_text'],
-    ['Replace wall', 'Selected one-tile wall', 'Half wall', 'Sage panels', 'You pay 35 coins']);
 }
 // Preserve both representations exactly. Conversion is permitted only against a
 // projection emitted by the candidate's real native codec and bound to the

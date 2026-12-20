@@ -933,9 +933,8 @@ func _abandonment_review(game, output: String, revision: String) -> bool:
 			var center := Vector2i(int(stove.x), int(stove.z))
 			var face: Vector2i = model.workface_cell(stove)
 			var wall_axis := "x" if center.y != face.y else "z"
-			if not model.set_operating_open(false) or not model.place_wall(
-					wall_axis, maxi(center.x,face.x), maxi(center.y,face.y),
-					"half", "sage_panels", game.interaction._staff_positions()):
+			if not model.set_operating_open(false) or not preload("res://tests/fixtures/legacy_partition.gd").install(
+					model, wall_axis, maxi(center.x,face.x), maxi(center.y,face.y), "half"):
 				return false
 			if not model.edge_blocked(center,face) or model.workface_accessible(stove):
 				return false

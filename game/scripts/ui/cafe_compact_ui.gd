@@ -48,8 +48,6 @@ var move_button:Button
 const EditPlan=preload("res://scripts/gameplay/cafe_edit_plan.gd")
 var removal_plan=EditPlan.new()
 var removal_quote={}
-var replacement_plan=EditPlan.new()
-var replacement_quote={}
 var store_button:Button
 var remove_button:Button
 var finish_button:Button
@@ -92,10 +90,6 @@ var business_state:Label
 var business_action:Label
 var settings_button
 var product_target=""
-var wall_review:PanelContainer
-var wall_review_text:Label
-var wall_confirm_button:Button
-var pending_wall={}
 var manage_access:Button
 var earnings:PanelContainer
 var earnings_text:Label
@@ -140,7 +134,7 @@ func _dismiss_from_pointer(event:InputEvent):
  if game.camera_gestures!=null:game.camera_gestures.on_focus_lost()
  if game.interaction!=null:game.interaction.on_focus_lost()
  if game.build_tools!=null:game.build_tools.on_focus_lost()
- game.settings.hide();pending_wall={};_hide_popups();sync()
+ game.settings.hide();_hide_popups();sync()
 func _popup_at(p:Control,width=320.0):
  if game.camera_gestures!=null:game.camera_gestures.on_focus_lost()
  if game.interaction!=null:game.interaction.on_focus_lost()
@@ -199,13 +193,6 @@ func setup():
  var wall_card=game.build_tools.tool_buttons["full"]
  for signal_link in wall_card.pressed.get_connections():wall_card.pressed.disconnect(signal_link.callable)
  wall_card.pressed.connect(func():product_target="";show_wall_product())
- wall_review=_panel();var review_box=VBoxContainer.new();review_box.add_theme_constant_override("separation",12);wall_review.add_child(review_box)
- review_box.add_child(game.label("Replace wall",20))
- wall_review_text=game.label("",15);wall_review_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;wall_review_text.custom_minimum_size=Vector2(250,0);review_box.add_child(wall_review_text)
- var review_actions=BoxContainer.new();review_box.add_child(review_actions);popup_action_rows.append(review_actions)
- wall_confirm_button=_small_button("Replace",_confirm_wall_replacement,140);review_actions.add_child(wall_confirm_button)
- review_actions.add_child(_small_button("Cancel",func():wall_review.hide();pending_wall={},80))
-
  build_scroll=ScrollContainer.new();build_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO;build_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  column.add_child(build_scroll);game.build_panel.reparent(build_scroll);build_scroll.hide()
  for kind in game.catalog_cards:
@@ -279,7 +266,7 @@ func setup():
  shop_ui=ShopUI.new(self);shop_ui.setup()
  if game.settings_controls.cloud_settings!=null and is_instance_valid(game.settings_controls.cloud_settings.uid_box):
   game.settings_controls.cloud_settings.attach_footer(settings_box)
- for popup in [wall_review,management,help_panel,play_panel,game.settings,shop_ui.parking_review]:
+ for popup in [management,help_panel,play_panel,game.settings,shop_ui.parking_review]:
   hud.theme_panel(popup,true,INFORMATION_PANEL_PADDING if popup in [help_panel,game.settings] else 26);hud.theme_panel_contents(popup)
   _wrap_themed_popup(popup,340 if popup==help_panel else (330 if popup==game.settings else 320))
  save_log_panel=SaveLogPanel.new(self);save_log_panel.setup()
@@ -347,6 +334,7 @@ func _product_name(kind:String)->String:
  return game.model.name_of(kind) if game.model.has_method("name_of") else kind.capitalize()
 
 func clear_selection():
+ if shop_ui!=null:shop_ui.wall_target=""
  selected_wall="";selected_shell=""
  if is_instance_valid(context):context.hide()
 func _selected_wall_key()->String:return selected_shell if selected_shell!="" else selected_wall
@@ -355,7 +343,7 @@ func _selected_editable_wall()->Dictionary:
 func _selected_opening()->Dictionary:
  return game.model.get_wall_attachment(int(game.build_tools.opening_source_id)) if game.build_tools!=null else {}
 func has_item_action()->bool:
- if not game.editing:return false
+ if not game.editing or (shop_ui!=null and shop_ui.wall_target!=""):return false
  if game.selected_kind!="" or (game.selected_id>=0 and not game.model.get_item(game.selected_id).is_empty()):return true
  if _selected_wall_key()!="" or (game.build_tools.opening_source_id>=0 and not _selected_opening().is_empty()):return true
  return game.build_tools.active() and game.build_tools.mode!="select_opening"
@@ -667,25 +655,6 @@ func show_finishes():
  show_wall_product()
 func show_wall_product():
  shop_ui.show_walls(product_target)
-func review_wall_replacement(key:String,height:String,paper:String):
- pending_wall={"key":key,"height":height,"material":paper}
- replacement_quote=replacement_plan.prepare_build(game.model,EditPlan.Action.WALL_REPLACE,{"key":key,"height":height,"material":paper})
- var quote=replacement_quote
- var scope="Selected one-tile wall"
- wall_review_text.text=scope+"\n"+("Half wall" if height=="half" else "Full wall")+" · "+("Original room" if paper=="original" else game.build_tools.MATERIAL_NAMES[game.model.WallGeometry.MATERIALS.find(paper)])
- wall_review_text.text+="\n\nNew wall: %s coins\nOld wall refund: %s coins\nYou pay: %s coins"%[Money.amount(int(quote.new_cost)),Money.amount(int(quote.refund)),Money.amount(int(quote.net))]
- if not quote.valid:wall_review_text.text+="\n\n"+str(quote.reason)
- wall_confirm_button.disabled=not quote.valid
- _popup_at(wall_review,320)
-func _confirm_wall_replacement():
- if not wall_review.visible or not game.editing or game.save_recovery_blocked or viewport_too_small or pending_wall.is_empty():return
- var chosen=pending_wall.duplicate(true)
- if not replacement_plan.commit(game.model,replacement_quote):
-  review_wall_replacement(chosen.key,chosen.height,chosen.material);return
- pending_wall={};wall_review.hide();game.build_tools.cancel()
- selected_shell=""
- selected_wall=chosen.key
- game.build_tools._changed();sync()
 func _rotate_selected():
  if not game.editing or game.save_recovery_blocked:return
  if game.build_tools.mode=="move_wall":game.build_tools.rotate();sync();return
@@ -796,7 +765,7 @@ func handle_input(event:InputEvent)->bool:
  if not any_open:return false
  if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
   if music_panel!=null and music_panel.panel.visible:music_panel.dismiss()
-  game.settings_controls.dismiss();pending_wall={};_hide_popups();sync();return true
+  game.settings_controls.dismiss();_hide_popups();sync();return true
  var pointer_press=(event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
  if pointer_press:
   for panel in panels:

@@ -86,13 +86,10 @@ func run():
   check(game.model.get_wall("x:1:0").height=="full" and game.model.get_wall("x:3:0").height=="full","middle preview leaves both adjacent wall heights unchanged "+height)
   check_corner_height("full","middle preview cannot lower corner "+height)
   check(snapshot()==before,"preview leaves every installed wall and opening unchanged "+height)
+ var dirty_generation=game.platform_dirty_generation
  tool._commit();await settle()
- check(ui.wall_review.visible and ui.pending_wall.key=="x:2:0","confirmation retains one-grid key")
- check(ui.wall_review_text.text.begins_with("Selected one-tile wall") and not ui.wall_review_text.text.contains("Entire"),"confirmation describes one tile")
- check(snapshot()==before,"opening confirmation is nonmutating")
- ui.pending_wall={};ui.wall_review.hide();check(snapshot()==before,"cancelling review is nonmutating")
- tool.refresh(point);tool._commit();var dirty_generation=game.platform_dirty_generation;ui._confirm_wall_replacement();await settle()
- check(game.model.coins==9965 and game.saves==0 and game.platform_dirty_generation>dirty_generation,"one confirmation charges35 once and marks progress dirty")
+ check(not ui.has_open_popup() and game.model.wallet_balance()==10000,"single click previews replacement without confirmation or published charge")
+ check(game.model.coins==9965 and game.saves==0 and game.platform_dirty_generation>dirty_generation,"draft reserves 35 once without saving")
  check(ui.selected_wall=="x:2:0" and ui.selected_shell=="","confirmed selection remains the unified wall segment")
  check(game.model.built_walls.size()==neighbors.size(),"replacement preserves installed wall count")
  for neighbor in neighbors:
@@ -100,7 +97,7 @@ func run():
   if key!="x:2:0":check(neighbor==game.model.get_wall(key),"unchanged neighbor "+key)
  check(game.model.get_wall("x:2:0").height=="half" and game.model.get_wall("x:2:0").material=="cream_stripe","one charge buys the combined target height and finish")
  check(game.model.wall_openings()==openings,"replacement preserves every opening's host and world geometry")
- before=snapshot();ui._confirm_wall_replacement();check(snapshot()==before,"a second confirmation cannot charge again")
+ before=snapshot();tool.apply_wall_style("x:2:0","half","cream_stripe");check(snapshot()==before,"same style cannot charge again")
  # The actual corner wall owns its cap height. Changing it cannot alter the
  # middle wall or the perpendicular corner neighbor, and vice versa.
  var middle=game.model.get_wall("x:2:0").duplicate(true);var corner_neighbor=game.model.get_wall("z:0:0").duplicate(true)

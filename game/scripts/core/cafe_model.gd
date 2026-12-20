@@ -867,6 +867,24 @@ func decoration_refund_bonus(id:int)->int:
 	return bonus if decoration_session_active else 0
 func record_decoration_build_purchase(category:String,id:int,paid:int):
 	if decoration_session_active:decoration_build_purchases[category+":"+str(id)]=paid
+# coins is the spendable draft while decorating. Keep replacement funds
+# reserved for other purchases until Apply publishes the draft, or X discards it.
+func wallet_balance()->int:
+	var balance=coins
+	if decoration_session_active and not decoration_build_purchases.is_empty():
+		for wall in _decoration_baseline.get("built_walls",[]):
+			var id=WallGeometry.identity(wall)
+			if decoration_build_purchases.has(id):
+				balance+=int(decoration_build_purchases[id])-int(wall.refund_credit)
+	return balance
+
+func _replaced_original(wall:Dictionary)->Dictionary:
+	var id=WallGeometry.identity(wall)
+	if decoration_session_active and decoration_build_purchases.has(id):
+		for original in _decoration_baseline.get("built_walls",[]):
+			if WallGeometry.identity(original)==id:return original
+	return {}
+
 func wall_refund(key:String)->int:
 	var wall=get_wall(key)
 	if wall.is_empty():return 0
@@ -3096,10 +3114,16 @@ func _wall_egress_error(walls:Array,actors:Array,layout:Array,ownership:Array,gu
 		if not has_exit:return "This wall would seal a guest away from every exit"
 	return ""
 
+func is_interior_wall_edge(wall:Dictionary)->bool:
+	var sides:=WallGeometry.adjacent_cells(wall)
+	return is_floor_owned(sides[0]) and is_floor_owned(sides[1])
+
 func _wall_candidate_error(wall:Dictionary,actors:Array,ignore_key:String="") -> String:
 	if not wall.has("id"):wall["id"]="wall:%d"%_next_wall_id
 	var reason:=_wall_edge_error(wall,owned_parcels)
 	if reason!="":return reason
+	# Apply only to construction and relocation. Saved partitions must still load.
+	if is_interior_wall_edge(wall):return WallGeometry.EXTERIOR_ONLY
 	var key:=WallGeometry.key_of(wall)
 	if key!=ignore_key and not get_wall(key).is_empty():return "A wall already occupies this edge"
 	for point in actors:
@@ -3139,6 +3163,13 @@ func wall_replacement_quote(key:String,height:String,material:String,actor_posit
 	var quote={"valid":false,"new_cost":wall_price(height),"refund":0,"net":0,"reason":""}
 	if wall.is_empty():quote.reason="Select a player-built wall first";return quote
 	quote.refund=int(wall.get("refund_credit",int(wall.get("paid_cost",wall_price(str(wall.height))))/2))
+	# Trying another finish on the same installed wall replaces the pending
+	# choice. Returning to its original style releases the entire reservation.
+	var original=_replaced_original(wall)
+	if not original.is_empty():
+		quote.refund=wall_refund(key)
+		if original.height==height and original.material==material:
+			quote.new_cost=int(original.refund_credit)
 	quote.net=int(quote.new_cost)-int(quote.refund)
 	if height not in WallGeometry.HEIGHTS:quote.reason="Choose half or full wall height";return quote
 	if material not in WallGeometry.MATERIALS:quote.reason="Choose a listed wallpaper";return quote
@@ -3167,9 +3198,15 @@ func can_replace_wall(key:String,height:String,material:String,actor_positions:A
 func replace_wall(key:String,height:String,material:String,actor_positions:Array=[]) -> bool:
 	var quote=wall_replacement_quote(key,height,material,actor_positions)
 	if not quote.valid:return _fail(str(quote.reason))
-	var wall=get_wall(key);wall.height=height;wall.material=material
-	wall.paid_cost=int(quote.new_cost);wall.refund_credit=int(quote.new_cost)/2
-	if decoration_session_active:decoration_build_purchases[WallGeometry.identity(wall)]=int(quote.new_cost)
+	var wall=get_wall(key)
+	var original=_replaced_original(wall)
+	wall.height=height;wall.material=material
+	if not original.is_empty() and original.height==height and original.material==material:
+		wall.paid_cost=original.paid_cost;wall.refund_credit=original.refund_credit
+		decoration_build_purchases.erase(WallGeometry.identity(wall))
+	else:
+		wall.paid_cost=int(quote.new_cost);wall.refund_credit=int(quote.new_cost)/2
+		if decoration_session_active:decoration_build_purchases[WallGeometry.identity(wall)]=int(quote.new_cost)
 	# One commit and one notification. There is no intermediate sale, missing
 	# host, temporary refund or ID change for a failed/cancelled replacement.
 	coins-=int(quote.net)

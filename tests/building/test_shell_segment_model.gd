@@ -298,7 +298,7 @@ func extension_transitions(legacy:Dictionary):
     var ledger=records(transition);var openings=transition.wall_attachments.duplicate(true);var inherited_ids=[]
     for index in range(8):inherited_ids.append("shell:west#"+str(index))
     var old_totals=retained_totals(transition,inherited_ids);var wallet=transition.coins
-    var ok=transition.remove_wall("z:0:8") if action=="remove" else transition.move_wall("z:0:8","x",0,9)
+    var ok=transition.remove_wall("z:0:8") if action=="remove" else transition.move_wall("z:0:8","z",0,9)
     check(ok,label+" extension action: "+transition.last_error)
     check(transition.coins==wallet+(27 if action=="remove" else 0),label+" only existing player-wall refund applies")
     for id in ledger:
@@ -306,7 +306,7 @@ func extension_transitions(legacy:Dictionary):
     check(transition.wall_attachments==openings and transition._legacy_building_original==original,label+" source roots/provenance and openings unchanged")
     check(retained_totals(transition,inherited_ids)==old_totals,label+" exact inherited aggregate paid/refund survives extent change")
     check(transition.get_wall("z:0:8").is_empty() and transition.get_wall("shell:west#8").is_empty(),label+" former covering edge stays empty with no dormant free ninth product")
-    if action=="move":check(transition.get_wall("x:0:9").id=="wall:41" and transition.get_wall("wall:41").paid_cost==55 and transition.get_wall("wall:41").refund_credit==27,label+" moved covering wall keeps stable identity/payment")
+    if action=="move":check(transition.get_wall("z:0:9").id=="wall:41" and transition.get_wall("wall:41").paid_cost==55 and transition.get_wall("wall:41").refund_credit==27,label+" moved covering wall keeps stable identity/payment")
     check(transition.save("user://extension-transition-result.json"),label+" save after extent change: "+transition.last_error)
     check_archive("user://extension-transition-result.json",original,label);check_original(transition,path,original,label)
     var restored=Model.new();check(restored.load_save("user://extension-transition-result.json"),label+" reload after extent change: "+restored.last_error)

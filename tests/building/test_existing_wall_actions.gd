@@ -203,10 +203,9 @@ func run():
  check(ui.selected_wall=="x:2:0","click existing wall selects exact one-tile host")
  await click(ui.finish_button.get_global_rect().get_center())
  check(ui.shop_ui.build_page=="walls" and not ui.has_open_popup(),"Replace opens existing wall style cards in bottom tray")
- await click(ui.shop_ui.wall_cards["wall:full:cream_stripe"].get_global_rect().get_center());await click(aim(2.5))
- check(ui.wall_review.visible and ui.pending_wall.key=="x:2:0","wall click opens review for same existing host")
  var wallet=model.coins;var saves=game.saves;var dirty_generation=game.platform_dirty_generation
- await click(ui.wall_confirm_button.get_global_rect().get_center())
+ await click(ui.shop_ui.wall_cards["wall:full:cream_stripe"].get_global_rect().get_center())
+ check(not ui.has_open_popup() and model.wallet_balance()==wallet,"card previews selected host without a popup or published charge")
  var style_ok=model.get_wall("x:2:0").material=="cream_stripe"
  check(style_ok,"existing wall changes to chosen Cream stripes")
  check(model.coins==wallet-55 and game.saves==saves and game.platform_dirty_generation>dirty_generation,"existing wall style pays stated price and marks progress dirty")

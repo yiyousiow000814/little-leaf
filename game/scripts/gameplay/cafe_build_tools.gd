@@ -185,8 +185,20 @@ func refresh(screen:Vector2,selection_event=false):
 	game.tool_text.text=preview_reason
 	if selected_key==successful_key and successful_key!="":preview={};preview_reason=""
 
+func interior_preview()->bool:
+	return not preview.is_empty() and not replacing and mode in ["half","full","move_wall"] and game.model.is_interior_wall_edge(preview)
+
+func draw_blocked_edge(view,wall:Dictionary):
+	var ends=Geometry.endpoints(wall)
+	var start=view.iso(ends[0].x,ends[0].y)
+	var finish=view.iso(ends[1].x,ends[1].y)
+	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_line(view,start,finish,Color("b67561"),3.0,true)
+
 func draw_wall_selection(view):
 	if not game.editing or paint_stroke.active:return
+	if active() and interior_preview():
+		draw_blocked_edge(view,preview)
+		return
 	var wall={}
 	if active() and mode in ["half","full","paint","remove","move_wall"] and not preview.is_empty():wall=preview
 	elif not active() and game.compact_ui.selected_wall!="":wall=game.model.get_wall(game.compact_ui.selected_wall)
@@ -253,12 +265,21 @@ func _commit():
 	if mode in OPENING_MODES:_commit_opening();return
 	var ok=false
 	if replacing:
-		game.compact_ui.review_wall_replacement(selected_key,mode if not preview_shell.is_empty() else str(preview.height),material)
+		apply_wall_style(selected_key,mode,material)
 		return
 	elif mode in ["half","full"]:ok=action_plan.commit(game.model,action_quote)
 	if ok:
 		successful_key=selected_key;successful_point=pointer;_changed()
 	_cache_key="";refresh(pointer)
+
+func apply_wall_style(key:String,height:String,paper:String):
+	if not game.editing or game.save_recovery_blocked or game.compact_ui.viewport_too_small:return
+	var quote=action_plan.prepare_build(game.model,EditPlan.Action.WALL_REPLACE,{"key":key,"height":height,"material":paper})
+	if action_plan.commit(game.model,quote):
+		cancel()
+		game.compact_ui.selected_shell=""
+		game.compact_ui.selected_wall=key
+	_changed()
 
 func _changed():
 	game._update_ui();game.illustration.queue_redraw()

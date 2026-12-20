@@ -384,6 +384,9 @@ func show_walls(target:String=""):
 func choose_wall_style(height:String,material:String):
  var key="wall:"+height+":"+material
  if not game.editing or game.catalog_category!="Build" or build_page!="walls" or game.save_recovery_blocked or ui.viewport_too_small or not wall_cards.has(key) or not wall_cards[key].visible:return
+ if wall_target!="":
+  game.build_tools.apply_wall_style(wall_target,height,material)
+  return
  game.build_tools.material=material;game.build_tools.choose(height);ui.sync();ui.update_pointer()
 func tiles_active()->bool:
  return game.editing and game.catalog_category=="Build" and build_page=="tiles"
@@ -614,6 +617,7 @@ func sync_action_details():
    var quote=b.floor_quote if b.mode in ["floor","remove_floor"] else (b.replacement_quote if b.replacing else {})
    var unit_cost=0 if b.mode=="remove_floor" else (game.model.floor_price(b.floor_material) if b.mode=="floor" else game.model.wall_price(b.mode))
    price=ui.Money.amount(unit_cost)+" / tile"
+   if b.interior_preview():price=b.Geometry.EXTERIOR_ONLY
    if not quote.is_empty():
     if int(quote.get("new_cost",-1))==0 and int(quote.get("net",-1))==0:price="No charge"
     elif bool(quote.get("valid",false)):price="Pay "+ui.Money.amount(int(quote.net))
@@ -633,6 +637,7 @@ func sync_action_details():
   var stroke=b.paint_stroke.receipt
   ui.context_label.text="%d %s"%[int(stroke.count),"tiles" if b.mode in ["floor","remove_floor"] else "walls"]
   price=ui.Money.amount(int(stroke.net)) if stroke.ok else "Cannot apply"
+  if stroke.error==b.Geometry.EXTERIOR_ONLY:price=b.Geometry.EXTERIOR_ONLY
   action_coin.visible=bool(stroke.ok)
   detail="New %s · refund %s · pay %s"%[ui.Money.amount(int(stroke.paid)),ui.Money.amount(int(stroke.refund)),ui.Money.amount(int(stroke.net))]
   if not stroke.ok:detail+=" · "+str(stroke.error)
@@ -1064,10 +1069,16 @@ func sync(width:float):
  product_stride=card_w+product_gap;product_page_items=next_page_items;product_snap_enabled=arrows
  var card_h=float(geometry.card_height);var image_h=minf(58,card_h-16)
  var name_h=18;var price_h=24
+ var target_wall=game.model.get_wall(wall_target) if wall_target!="" else {}
  for key in _visible_build_keys():
   var card=build_cards[key];card.custom_minimum_size=Vector2(card_w,card_h)
   if key in tile_cards:card.set_pressed_no_signal(game.build_tools.mode=="remove_floor" if key=="remove_floor" else (game.build_tools.mode=="floor" and game.build_tools.floor_material==key))
-  elif key in wall_cards:card.set_pressed_no_signal(game.build_tools.mode==wall_styles[key].height and game.build_tools.material==wall_styles[key].material)
+  elif key in wall_cards:
+   var style=wall_styles[key]
+   if target_wall.is_empty():
+    card.set_pressed_no_signal(game.build_tools.mode==style.height and game.build_tools.material==style.material)
+   else:
+    card.set_pressed_no_signal(target_wall.height==style.height and target_wall.material==style.material)
   var column=card.get_child(0);var selected_color=ui.hud.CREAM if card.button_pressed else ui.hud.INK
   column.get_child(1).add_theme_color_override("font_color",selected_color);column.get_child(2).get_child(1).add_theme_color_override("font_color",selected_color);column.get_child(3).add_theme_color_override("font_color",selected_color)
   var holder=build_previews[key].holder;var preview=build_previews[key].image
