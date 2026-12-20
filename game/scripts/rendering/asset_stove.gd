@@ -77,7 +77,7 @@ static func _bind_details(frames):
 		page.diffuse_texture=ImageTexture.create_from_image(image)
 		page.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		parts[key]=[page,bounds,image if key.begins_with("grip") else null]
-	if parts.size()!=4+43+RIM_FRAMES+4*END_FRAMES:return false
+	if parts.size()!=4+43+2*RIM_FRAMES+4*END_FRAMES:return false
 	for t in 4:
 		var prefix="t%d-"%t
 		var grip=frames.cells[prefix+"handle"]
@@ -96,6 +96,10 @@ static func _bind_details(frames):
 		var cell=frames.cells["pearl-%d"%i]
 		_replace_cell(cell,parts["rim%d"%i])
 		cell.bounds.position-=BURNER
+		var lip=AssetFrames.Cell.new()
+		_replace_cell(lip,parts["lip%d"%i])
+		lip.bounds.position-=BURNER
+		frames.cells["lip-%d"%i]=lip
 	return true
 
 static func _scale_vessel(cell):
@@ -236,18 +240,23 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		if reveal<1.0:
 			artist.opacity=opacity*(1.0-smoothstep(.048,.088,age))
 			_paint(artist,library.cells["t%d-heat-23"%facing],p)
-		# Keep the vapor behind the cloche. The roots follow the rim until
-		# release, then the detached wisps rise independently of the dish.
+		# Each pair of frames shares one moving seam. Only the rear
+		# half goes behind the plate. Rise and drift are baked in.
 		var progress=age/STEAM_TIME
-		var vapor_at=plate_at-Vector2(0,7*smoothstep(.30,1.0,progress))
-		var sample=progress*(RIM_FRAMES-1)
-		var first=floori(sample)
-		for index in [first,first+1]:
-			var weight=1.0-absf(sample-index)
-			if weight<=0:continue
-			artist.opacity=opacity*weight*reveal*(1.0-smoothstep(.5,1.0,progress))
-			_paint(artist,library.cells["pearl-%d"%index],vapor_at)
+		var steam=opacity*reveal*(1.0-smoothstep(.55,1.0,progress))
+		_draw_vapor(artist,plate_at,"pearl-",progress,steam)
 		artist.opacity=opacity*reveal
 		artist._covered_plate(plate_at)
+		_draw_vapor(artist,plate_at,"lip-",progress,steam)
 		artist.opacity=opacity
 	return true
+
+func _draw_vapor(artist,at:Vector2,prefix:String,progress:float,alpha:float):
+	if alpha<=0:return
+	var sample=progress*(RIM_FRAMES-1)
+	var first=floori(sample)
+	for index in [first,first+1]:
+		var weight=1.0-absf(sample-index)
+		if weight<=0:continue
+		artist.opacity=alpha*weight
+		_paint(artist,library.cells[prefix+str(index)],at)

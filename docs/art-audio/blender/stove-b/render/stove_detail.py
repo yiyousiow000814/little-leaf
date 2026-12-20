@@ -166,10 +166,10 @@ def release(f):
     arc.data.update()
     tree.nodes['Heat and movement gate'].outputs[0].default_value=entry['gate']
     tree.nodes['Seconds from release'].outputs[0].default_value=entry['age']
-# The completed meal releases two soft, offset wisps through the side
-# seams. Bake in dish coordinates. The game occludes the roots with the
-# actual plate silhouette, so the enamel and leaf motif stay clear.
+# The completed meal vents around the full circular seam. Bake the two
+# half rings separately so the plate can occlude only the far vapor.
 def bake_wisps():
+    from math import sin, cos, pi, sqrt
     scene.frame_set(5)
     mat=bpy.data.materials.new('Rim vapor')
     mat.use_nodes=True
@@ -189,38 +189,63 @@ def bake_wisps():
     def ease(t):
         t=max(0,min(t,1))
         return t*t*(3-2*t)
-    for frame in range(7):
-        verts,faces,density=[],[],[]
-        for side,delay,height,phase in [(-1,0,19,.1),(1,.16,15,1.5)]:
-            t=max(0,frame/6-delay)
-            root=16.5
-            for i in range(49):
-                u=i/48
-                h=(height+6*ease(t/.72))*u
-                wave=math.sin(7*u-3*t+phase)
-                x=root+5.3*(1-math.exp(-7*u))+(1.1+1.6*u)*wave+1.8*t*u
-                half=1.45+3.2*u+.52*math.sin(10*u-4*t+phase)
-                strength=.66*ease(u/.12)*ease((1-u)/.49)
-                strength*=ease((frame/6-delay+.08)/.19)*ease((.36+1.5*t-u)/.36)*ease((u+.58-.95*t)/.38)
-                for j in range(17):
-                    w=(j-8)/8
-                    pos=pivot+direction*(side*(x+w*half))+away*(1.8+u*2.5+wave+w*w)
-                    pos.z+=h
-                    verts.append(pos)
-                    density.append(strength*(1-w*w)**2.5)
-                    if i and j:
-                        k=len(verts)-1
-                        faces.append((k-18,k-17,k,k-1))
+    up=away*.5+Vector((0,0,sqrt(.75)))
+    seam=11.53*1.08*1.10*1.20*1.12  # lower edge in covered_meal.py
+    def bake_half(frame,front):
+        # Accumulate soft projected volumes into one density field per layer.
+        # The fixed isometric camera lets us bake all the overlap offline.
+        t=frame/6
+        y0,y1=(-31,21) if front else (-44,8)
+        scale=3
+        width=82
+        stride=width*scale+1
+        rows=(y1-y0)*scale+1
+        density=[0.0]*(stride*rows)
+        for j in range(24):
+            a=(j+.5)*pi/24
+            z=sin(a)*(-1 if front else 1)
+            # Near vapor spreads over the lip and dissolves before it can
+            # form a stripe across the dome. Rear vapor can rise freely.
+            near=max(0,-z)
+            phase=5*a+front*2.3+.7*sin(3*a+1.2)+.48*cos(9*a)
+            delay=.09*sin(phase)+.048*cos(13*a)
+            for k in range(3):
+                u=t-delay-.135*k
+                if u<-.12:continue
+                travel=ease((u+.06)/.98)
+                r=seam+(.45+2*sin(phase+1)**2+5.2*travel)*(1+.24*near)
+                x=r*cos(a)+travel*3.1*sin(phase+7*u)+1.5*travel
+                h=1.65+(16+4*sin(phase)+3*cos(9*a)+2*sin(3*a))*travel*(1-.48*near)
+                y=-r*z*.5-h*sqrt(.75)
+                rx=3.5+travel*3.4+1.2*cos(2*phase+k)
+                ry=2.25+travel*5.6+1.0*sin(phase+k)
+                alpha=(.065+.215*(.5+.5*cos(phase+3*u)+.24*sin(13*a+k)))
+                alpha*=ease((u+.12)/.21)*ease((.97-u)/.56)*(.78 if front else 1.0)
+                for row in range(max(0,int((y-ry-y0)*scale)),min(rows,int((y+ry-y0)*scale)+1)):
+                    falloff=1-((row/scale+y0-y)/ry)**2
+                    for col in range(max(0,int((x-rx+width/2)*scale)),min(stride,int((x+rx+width/2)*scale)+1)):
+                        w=falloff-((col/scale-width/2-x)/rx)**2
+                        if w>0:
+                            m=row*stride+col
+                            density[m]+=(1-density[m])*alpha*w*w
+        verts=[pivot+direction*(c/scale-width/2)-up*(r/scale+y0)
+               for r in range(rows) for c in range(stride)]
+        faces=[(i,i+stride,i+stride+1,i+1) for i in range(stride*(rows-1)) if (i+1)%stride]
         mesh=bpy.data.meshes.new('Release')
         mesh.from_pydata(verts,[],faces)
         mesh.materials.append(mat)
         mesh.attributes.new('Density','FLOAT','POINT').data.foreach_set('value',density)
         obj=bpy.data.objects.new('Dish vapor',mesh)
         scene.collection.objects.link(obj)
-        render_pass('rim%d'%frame,(-32,-56,64,36),6,('Dish vapor',))
+        key='lip' if front else 'rim'
+        render_pass(key+str(frame),(-width//2,y0-25,width,y1-y0),4,('Dish vapor',))
         bpy.data.objects.remove(obj,do_unlink=True)
         bpy.data.meshes.remove(mesh)
+    for frame in range(7):
+        bake_half(frame,False)
+        bake_half(frame,True)
 bake_wisps()
+
 for turn in range(4):
     base.rotation_euler.z=-math.pi/2*turn
     rear=turn in (1,2)

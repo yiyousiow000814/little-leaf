@@ -25,17 +25,21 @@ func check_stove_frames(art,chef):
  if not art.furniture_art is Stove:return
  var saved=chef.job_elapsed
  var reader=StoveProbe.new()
- # In plate coordinates the vapor must clear the enamel between the two seams.
- for i in Stove.RIM_FRAMES:
-  var mist=Stove.library.cells["pearl-%d"%i]
+ # Check the middle of the release, in plate coordinates. A pair of
+ # side jets alone would leave the far and near samples empty.
+ var frame=Stove.RIM_FRAMES>>1
+ for prefix in ["pearl-","lip-"]:
+  var mist=Stove.library.cells[prefix+str(frame)]
   var image=mist.texture.diffuse_texture.get_image()
-  var used=image.get_used_rect()
-  var unit=mist.bounds.size.x/image.get_width()
-  var left=floori((-14.0-mist.bounds.position.x)/unit)
-  var right=ceili((14.0-mist.bounds.position.x)/unit)
-  var center=Rect2i(left,0,right-left,image.get_height()).intersection(used)
-  check(not center.has_area() or not image.get_region(center).get_used_rect().has_area(),"clear cloche on steam frame %d"%i)
-  check(used.has_area() and used.position.x<left and (i==0 or used.end.x>right),"steam emerges at the two rims in sequence")
+  var far=prefix=="pearl-"
+  var targets=[Vector2(0,-16)] if far else [Vector2(-21,-1),Vector2(21,-1),Vector2(0,8)]
+  var scale=Vector2(image.get_size())/mist.bounds.size
+  for target in targets:
+   var area=Rect2i((target-Vector2(3,3)-mist.bounds.position)*scale,Vector2(6,6)*scale)
+   check(image.get_region(area).get_used_rect().has_area(),"vapor reaches the rim at %s"%target)
+  if not far:
+   var center=Rect2i((Vector2(-4,-10)-mist.bounds.position)*scale,Vector2(8,8)*scale)
+   check(not image.get_region(center).get_used_rect().has_area(),"near steam leaves the cloche face clear")
  for turn in 4:
   var key="t%d-"%turn
   var pan=Stove.library.cells[key+"pan"]
