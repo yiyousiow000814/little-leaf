@@ -52,13 +52,17 @@ for k in range(6):
     start=t+[20,52,31,16,50,22][k]
     for i,v in enumerate([0,-1.8,2.6,-1.3,1.4,0] if k%2==0 else [0,-1.45,2.3,0]):
         pose(start+i*(6+k%3),hold,(18,27+.25*v,4-.35*v),(.066+.005*v,.28,.20+.018*v))
-    plant(t+113)
+    # The final cycle hands off to the release at 1074. Replanting
+    # at 1086 would pull the paw back onto the handle mid-release.
     if k==5:break
+    plant(t+113)
     pose(t+129,hold,loose,(.073,.28,.25))
     pose(t+143,hold,(18,28,6),(.045,.26,.085))
     pose(t+161,hold,loose,(.058,.27,.16))
 plant(1074)
-# Clear the handle before stepping back for the original terminal clip.
+# Start drawing the hand back before lifting it off the grip. At full
+# reach, lifting first would push the solved wrist toward the stove.
+pose(1078,(-21.9,35,18.9),loose,(.064,.27,.204))
 pose(1084,(-22,37,17),loose,(.06,.24,.21))
 pose(1093,(-21,32,10),loose,(.035,.13,.17))
 pose(1101,rest,loose,(0,0,.11))

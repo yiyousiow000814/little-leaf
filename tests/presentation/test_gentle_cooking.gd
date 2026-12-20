@@ -25,6 +25,16 @@ func check(ok,label):
  if not ok:failures.append(label);printerr("FAIL ",label)
 func check_wrist_release(stage):
  var cast=preload("res://scripts/rendering/live_cast.gd").new(false)
+ # Test the actual arm solve as well as the Blender target. Near full
+ # extension, the reach clamp can reverse the wrist even on a smooth path.
+ var last_z=INF
+ for tick in range(43*60,44*60+21):
+  var elapsed=tick/60.0
+  var joints=cast._sample("idle0",0)[1]
+  cast.CastMotion.tend_pot(joints,"cooking",0,{"cooking_elapsed":elapsed},0.0)
+  var palm=joints.Root*joints.Body*joints["Upper.R"]*joints["Fore.R"]*joints["Paw.R"]
+  check(palm.origin.z<=last_z+.0001,"Solved wrist moves back continuously at %.3fs"%elapsed)
+  last_z=palm.origin.z
  var rig=cast.acquire(stage,1,"chef")
  var probe=PalmProbe.new()
  rig.last_seen=Engine.get_frames_drawn()
@@ -125,6 +135,9 @@ func run():
   var key=Pose.service_pose(frame/24.0)
   check(absf(key[6])<deg_to_rad(6),"Chef stays upright")
   check(key[0]<-14 and key[3]>14,"Wrists stay outside the apron")
+  if frame>1037:
+   var previous=Pose.service_pose((frame-1)/24.0)
+   check(key[2]<=previous[2]+.0001,"Wrist must not reach forward again during release at tick %d"%frame)
   if frame>=0 and frame<=1037:
    var offset=Vector2(-key[0],39*sqrt(2.0)*(1-Pose.LIVE_WORK_INSET)-key[2])
    var grip=Vector2(offset.x-offset.y,.5*(offset.x+offset.y))*sqrt(.5)-Vector2(0,key[1]*sqrt(.75))
