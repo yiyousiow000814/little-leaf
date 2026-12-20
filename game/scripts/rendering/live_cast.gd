@@ -497,10 +497,20 @@ func foreground(a,e):
 	var source=Rect2(Vector2.ZERO,Vector2(rig.overlay.size))
 	var paying=e.type=="guest" and e.entry.phase=="paying"
 	var table_work=e.type=="staff" and e.entry.art_action in ["collecting","wiping","taking_order","collecting_plate","dropping_dishes","taking_payment"]
-	if paying or table_work:
+	var stove_work=e.type=="staff" and e.entry.art_action in ["preparing_food","cooking","plating"]
+	if paying or table_work or stove_work:
 		# Only reinsert the strip crossing the counter. The full arm pass
 		# would paint the far elbow through the cheek and the nearer sleeve.
 		var cutoff=-32.0
+		if stove_work:
+			# Reinsert only the part that crosses the cooker silhouette.
+			# The far paw remains depth-tested against the head in the main pass.
+			var stove=a._presentation_item(e.entry.art_target_id)
+			# On the opposite rear view the grip itself rises above the rim.
+			if stove.get("rot",-1)==2:
+				cutoff=region.position.y
+			elif not stove.is_empty():
+				cutoff=(a.iso(stove.x+.5,stove.z+.5).y-e.anchor.y)/unit-41.0
 		if paying:cutoff=clampf((a.daybook._origin.y-e.anchor.y)/unit-43.0,-34.0,-27.0)
 		var skip=cutoff-region.position.y
 		var pixels=skip*source.size.y/region.size.y
