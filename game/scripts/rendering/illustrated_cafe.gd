@@ -339,6 +339,7 @@ func _ready():
 		furniture_art.prepare_cache(self)
 
 func _exit_tree():
+	if daybook != null:daybook.close()
 	if RenderingServer.frame_pre_draw.is_connected(_record_character_pick_submission):RenderingServer.frame_pre_draw.disconnect(_record_character_pick_submission)
 	if RenderingServer.frame_post_draw.is_connected(_record_character_pick_frame):RenderingServer.frame_post_draw.disconnect(_record_character_pick_frame)
 	canvas_stream.release()
@@ -516,6 +517,7 @@ var _seated_contacts:Dictionary={}
 func update_motion(delta: float):
 	_staff_samples.clear()
 	if not is_instance_valid(game):return
+	if daybook != null:daybook.observe_layout(game.model)
 	for index in sink_drop_lowering.keys():
 		if int(index)>=game.staff_states.size() or str(game.staff_states[int(index)].get("art_action",""))!="dropping_dishes":sink_drop_lowering.erase(index)
 	# A bounded sweep avoids rebuilding the live-ID set every rendered frame.
@@ -641,7 +643,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 	if daybook!=null and staff.get("role")=="cashier" and staff.art_action in ["standby","taking_payment"] and staff.on_duty:
 		var register=game.model.checkout_register()
 		if not register.is_empty():
-			daybook.prepare(register.rot)
+			daybook.warm_standby(register.rot)
 			return daybook.stance(register,staff.pos,true)
 	var water_dock:=_water_t3_dock(staff,key)
 	if water_dock.is_finite():return water_dock
