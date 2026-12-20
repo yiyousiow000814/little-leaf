@@ -7,7 +7,7 @@ from tools.geometry_qa.dining import dining_contract, square_pair, support_margi
 class SquareDining(unittest.TestCase):
     def setUp(self):
         self.row = dict(
-            kind="table_set_cottage", turn=0, dining_front=[0, 1], dock_target_tiles=[0, -.37],
+            kind="table_set_cottage", turn=0, dining_front=[0, 1], dock_target_tiles=[0, -.15],
             service_plane_origin=[0, -27], plate=[-4.76, -24.62], cup=[3.06, -36.69],
             vase=[12.24, -31.76], seat_top_polygon=[[0, -26.75], [17.5, -18], [0, -9.25], [-17.5, -18]],
             observed_table=dict(style="cottage", variant="cottage_single",

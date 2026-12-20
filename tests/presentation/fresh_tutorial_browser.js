@@ -462,7 +462,7 @@ async function main() {
         {pixelScale: 2, exactLabel: true});
       await page.mouse.click(storeX, 640);
       await page.mouse.click(x, y);
-      await visible(name + '-behind', ['Wall'], [484, 624, 50, 28], CUE_MS,
+      await visible(name + '-behind', ['Wall'], [581, 624, 50, 28], CUE_MS,
         {pixelScale: 2, exactLabel: true});
       await page.keyboard.press('Escape');
     };
@@ -476,7 +476,7 @@ async function main() {
     await page.mouse.click(942, 799); // Bookshelf.
     await page.mouse.click(917, 443); // Placement still uses the floor cell.
     await page.keyboard.press('Escape');
-    await storeAndReveal('shelf-wall', 917, 377, 110, 700, 664);
+    await storeAndReveal('shelf-wall', 930, 395, 110, 700, 664);
     await page.mouse.click(814, 52); // Cancel the entire edit, not just selection.
     await visible('overlap-cancel', [stage('decorate').text], stage('decorate').guide);
     const restored = await waitState('overlap-cancel-saved', s => s.tutorial.step === 3 && s.items_sha256 === beforeDecorate.items_sha256);
