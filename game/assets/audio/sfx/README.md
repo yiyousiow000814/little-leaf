@@ -1,9 +1,23 @@
 # Daybook checkout
 
-Regenerate the five original mono WAV files with `python tools/art/daybook_sfx.py`
-using only the Python standard library. Bell contact triggers a single chime.
-The successful payment plays the purse cue. The page turn and pen strokes
-follow the visible ledger animation. All use the existing SFX volume and mute controls.
+The guest rings the bell once and hands over the pouch. The clerk turns a page
+and writes two lines. Each line uses a different part of a single pen recording.
+These sounds follow the animation and use the existing SFX controls. The wallet
+update is silent.
+
+All four Freesound sources below are marked [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+The game includes trimmed, filtered, level-adjusted mono WAVs at 32 kHz.
+
+| Sound | Recording and author | Input file |
+| --- | --- | --- |
+| Bell | [Desk Bell by ChrisGrundlingh](https://freesound.org/people/ChrisGrundlingh/sounds/765637/) | [765637.ogg](https://cdn.freesound.org/previews/765/765637_15688696-hq.ogg) |
+| Pouch | [Pouch of Gold Coins Place Down on Wood 02 by The_Frisbee_of_Peace](https://freesound.org/people/The_Frisbee_of_Peace/sounds/575582/) | [575582.mp3](https://cdn.freesound.org/previews/575/575582_6614920-hq.mp3) |
+| Page | [Turning a page in a book by pierreluclandry](https://freesound.org/people/pierreluclandry/sounds/840192/) | [840192.mp3](https://cdn.freesound.org/previews/840/840192_14540612-hq.mp3) |
+| Pen | [Fountainpen Write 1 Texture by hanasmusic](https://freesound.org/people/hanasmusic/sounds/841413/) | [841413.mp3](https://cdn.freesound.org/previews/841/841413_10563897-hq.mp3) |
+
+Save the inputs outside the repo with the filenames above. From the repo root,
+run `python tools/art/daybook_sfx.py <recordings-directory>` with FFmpeg on PATH.
+The script checks the input SHA-256 hashes before writing any audio.
 
 ## Previous cash recording and placement history
 

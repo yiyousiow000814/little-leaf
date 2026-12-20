@@ -14,7 +14,8 @@ const ENTRY_SHA := [
 ]
 const BELL_TICK := 14
 const SETTLEMENT_TICK := 96
-const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 323:"ink"}
+const PAYMENT_SOUNDS := {BELL_TICK:"bell", 57:"coin"}
+const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish"}
 const END_TICK := 482
 
 var _bank := Frames.new()

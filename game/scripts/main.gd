@@ -244,7 +244,6 @@ func _connect_model_events():
 func _on_meal_completed(customer_id,payment):
 	if is_instance_valid(illustration) and illustration.daybook!=null:
 		illustration.daybook.settled(customer_id,animation_time)
-	settings_controls.play_sfx("coin")
 	compact_ui.show_earnings(payment)
 
 func _resume_loaded_cafe():
@@ -3185,10 +3184,11 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.job_kind=="take_payment":
 			var paying_guest=service_guests[int(staff.job_guest_id)].guest
 			if not model.begin_checkout_payment(int(paying_guest.id),int(paying_guest.checkout_ticket),int(target_item.id),int(staff.job_token)):continue
-			# Trigger on contact, even if the next rendered frame skips the tap.
-			var contact=action_seconds*DaybookLayers.BELL_TICK/float(DaybookLayers.SETTLEMENT_TICK)
-			if staff.job_elapsed<contact and staff.job_elapsed+delta>=contact:
-				settings_controls.play_sfx("bell")
+			# Contact sounds belong to the hands, independently of the later wallet update.
+			for tick in DaybookLayers.PAYMENT_SOUNDS:
+				var contact=action_seconds*tick/float(DaybookLayers.SETTLEMENT_TICK)
+				if staff.job_elapsed<contact and staff.job_elapsed+delta>=contact:
+					settings_controls.play_sfx(DaybookLayers.PAYMENT_SOUNDS[tick])
 		staff.job_elapsed+=delta
 		var phase=clampf(float(staff.job_elapsed)/action_seconds,0.0,1.0)
 		if staff.job_elapsed+.000001>=action_seconds: phase=1.0

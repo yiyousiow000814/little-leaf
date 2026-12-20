@@ -69,7 +69,7 @@ func _initialize():
  for tick in [259,323]:
   probe.game.animation_time=(tick-Daybook.SETTLEMENT_TICK)/60.0
   bank.submit(probe,[],true)
- check(probe.game.cues==["page","ink","flourish","ink"],"writing follows the two lines")
+ check(probe.game.cues==["page","ink","flourish"],"writing follows the two lines")
  probe.station.rot=2
  bank.submit(probe,[],true)
  check(bank.clerk_key=="","moving the desk cancels the old entry")
