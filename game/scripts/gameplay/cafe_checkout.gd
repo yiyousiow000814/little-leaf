@@ -61,34 +61,25 @@ static func path(m,start:Vector2i,finish:Vector2i,blocked:Dictionary={},layout:A
 
 static func _path_tree(m,start:Vector2i,targets:Dictionary,blocked:Dictionary,layout:Array,origin:Variant=null)->Dictionary:
  if targets.is_empty():return {}
- var furniture=m.items if layout.is_empty() else layout
- var solids=m.solid_cells(furniture)
- if not m.is_floor_owned(start) or solids.has(start):return {}
- var remaining={}
- for target in targets:
-  if not blocked.has(target) and not solids.has(target) and m.is_floor_owned(target):remaining[target]=true
- if remaining.is_empty():return {}
- var previous={start:start};var cells:Array[Vector2i]=[start];var cursor=0
+ var graph
+ if blocked.is_empty() and (layout.is_empty() or is_same(layout,m.items)):
+  graph=m.walk_table("guest")
+ else:
+  if m.active_routes!=null:m.active_routes.fallback_searches+=1
+  var solids=m.solid_cells(m.items if layout.is_empty() else layout)
+  for cell in blocked:
+   if cell!=start:solids[cell]=true
+  graph=m.RouteTable.new()
+  graph.build(m,solids,false)
+ var previous={}
  var lengths={}
- if origin!=null:lengths[start]=origin.distance_to(m.cell_center(start))
- if m.active_routes!=null and (layout.is_empty() or is_same(layout,m.items)) and blocked.is_empty():
-  for target in remaining:
-   var current=start
-   for next in m.active_routes.guest.route(start,target,true):
-    previous[next]=current
-    if origin!=null:lengths[next]=lengths[current]+1.0
-    current=next
-  return {"previous":previous,"lengths":lengths}
- if m.active_routes!=null:m.active_routes.fallback_searches+=1
- while cursor<cells.size():
-  var cell=cells[cursor];cursor+=1
-  remaining.erase(cell)
-  if remaining.is_empty():break
-  for direction in m.DIRECTIONS:
-   var next:Vector2i=cell+direction
-   if previous.has(next) or solids.has(next) or blocked.has(next) or not m.is_floor_owned(next) or m.edge_blocked(cell,next):continue
-   previous[next]=cell;cells.append(next)
-   if origin!=null:lengths[next]=lengths[cell]+m.cell_center(cell).distance_to(m.cell_center(next))
+ for target in targets:
+  if blocked.has(target):continue
+  var cells=graph.route(start,target)
+  if cells.is_empty():continue
+  previous[start]=start
+  for i in range(1,cells.size()):previous[cells[i]]=cells[i-1]
+  if origin!=null:lengths[target]=origin.distance_to(m.cell_center(start))+m.walk_length(cells)
  return {"previous":previous,"lengths":lengths}
 
 static func _tree_route(previous:Dictionary,start:Vector2i,finish:Vector2i)->Array[Vector2i]:
@@ -213,16 +204,18 @@ static func _route_to(m,guest:Dictionary,destination:Vector2i)->bool:
   for candidate in m.chair_egress_cells(int(guest.chair_id),int(guest.table_id)):
    var cells=path(m,candidate,destination)
    if cells.is_empty():continue
-   if cells.size()<best:
-    best=cells.size();landing=candidate;route.clear()
+   var length=m.walk_length(cells)
+   if length<best:
+    best=length;landing=candidate;route.clear()
     for cell in cells:route.append(m.cell_center(cell))
   if route.is_empty():return false
  else:
   var cells=path(m,start,destination)
   if cells.is_empty():return false
   for cell in cells:route.append(m.cell_center(cell))
-  # Anchor a mid-edge position before turning; never make a diagonal shortcut.
-  if not route.is_empty() and absf(point(guest).x-route[0].x)>.001 and absf(point(guest).y-route[0].y)>.001:return false
+  # A replan may start partway along a diagonal. Return to this cell's
+  # center before turning. Never bridge a wall from an off-center start.
+  if not route.is_empty() and m.segment_blocked(point(guest),route[0]):return false
  guest.phase="checkout_walk";guest.checkout_cell=destination;guest.route=route;guest.route_index=0
  guest.duration=m._route_length(point(guest),route)/m.WALK_SPEED;guest.elapsed=0.0;guest.departure_blocked=false
  if landing!=NONE:

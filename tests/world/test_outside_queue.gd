@@ -217,7 +217,12 @@ func at_decision(visitor:Dictionary, distance:float):
 func sidewalk_path_clear(model,guest:Dictionary)->bool:
  var prior=Vector2(guest.x,guest.z)
  for point in guest.route:
-  if model.segment_blocked(prior,point) or (absf(point.x-prior.x)>.00001 and absf(point.y-prior.y)>.00001):return false
+  if model.segment_blocked(prior,point):return false
+  if absf(point.x-prior.x)>.00001 and absf(point.y-prior.y)>.00001:
+   if (point-prior).abs()!=Vector2.ONE:return false
+   for side in [Vector2(point.x,prior.y),Vector2(prior.x,point.y)]:
+    if not model._walkable(Vector2i(side.floor())):return false
+    if model.segment_blocked(prior,side) or model.segment_blocked(side,point):return false
   prior=point
  return true
 

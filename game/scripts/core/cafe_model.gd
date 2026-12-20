@@ -50,7 +50,6 @@ func enable_economy_review(policy:Dictionary)->bool:
 				review_policy.dining_receipts[entry.kind].append(entry.price)
 	_notify()
 	return true
-const ArrivalBands=preload("res://scripts/gameplay/cafe_arrival_bands.gd")
 const Checkout=preload("res://scripts/gameplay/cafe_checkout.gd")
 const SAVE_SCHEMA = SaveContract.SCHEMA
 const SAVE_VERSION = SaveContract.VERSION
@@ -430,88 +429,135 @@ func dining_variant_for(id:int)->String:
 
 # Transient navigation facts contain no item Dictionary references. Content
 # signatures also cover direct fixture edits/replacements that omit _notify().
-# Per committed topology. A zero packed entry means unreachable. A positive
-# word stores distance+1 and first hop in two unsigned 16-bit fields.
-# Body positions, meal ownership and reservations never enter the graph.
+# Only movement edges are eight-way. Service faces, chair contacts and wall
+# keys stay cardinal. Rows are solved on demand and shared until layout change.
 class RouteTable:
-	const SIDE=18
-	const COUNT=SIDE*SIDE
+	var side:=18
+	var count:=side*side
+	const STRAIGHT=10
+	const DIAGONAL=14
+	const SLANTS=[Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1),Vector2i(1,-1)]
 	var neighbours:Array[PackedInt32Array]=[]
 	var words:=PackedInt32Array()
 	var open:=PackedByteArray()
 	var reads:=0
+	var staff_graph:=false
 
-	static func index(cell:Vector2i)->int:
-		if cell.x<0 or cell.y<0 or cell.x>=SIDE or cell.y>=SIDE:return -1
-		return cell.y*SIDE+cell.x
+	func index(cell:Vector2i)->int:
+		if cell.x<0 or cell.y<0 or cell.x>=side or cell.y>=side:return -1
+		return cell.y*side+cell.x
 
-	static func point(id:int)->Vector2i:
+	func point(id:int)->Vector2i:
 		@warning_ignore("integer_division")
-		return Vector2i(id%SIDE,id/SIDE)
+		return Vector2i(id%side,id/side)
+
+	static func cost(start:Vector2i,path:Array)->int:
+		var total=0
+		for cell in path:
+			if cell!=start:total+=DIAGONAL if cell.x!=start.x and cell.y!=start.y else STRAIGHT
+			start=cell
+		return total
 
 	func build(model,blocked:Dictionary,staff:bool):
+		staff_graph=staff
+		side=maxi(18,maxi(model.width,model.depth))
+		count=side*side
 		var directions=[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP] if staff else model.DIRECTIONS
 		neighbours.clear()
 		words.clear()
-		open.resize(COUNT)
-		for id in COUNT:
+		words.resize(count*count)
+		open.resize(count)
+		var supports={}
+		for wall in model.built_walls:supports[WallGeometry.key_of(wall)]=true
+		for id in count:
 			var cell=point(id)
 			open[id]=int((model.staff_floor_owned(cell) if staff else model.is_floor_owned(cell)) and not blocked.get(cell,false))
-		for id in COUNT:
+		for id in count:
 			var cell=point(id)
 			var edges=PackedInt32Array()
-			# Staff already on a newly obstructed tile may exit it, but
-			# cannot enter one. Preserve the original asymmetric start.
+			# Allow a stranded worker to step straight out of a covered start.
 			if staff or open[id]:
 				for delta in directions:
 					var to=index(cell+delta)
 					if to>=0 and open[to] and not model.edge_blocked(cell,cell+delta):edges.append(to)
 			neighbours.append(edges)
-		words.resize(COUNT*COUNT)
-		var queue=PackedInt32Array()
-		queue.resize(COUNT)
-		for source in COUNT:
-			if not staff and not open[source]:continue
-			var offset=source*COUNT
-			words[offset+source]=65536+source
-			queue[0]=source
-			var tail=1
-			var cursor=0
-			while cursor<tail:
-				var current=queue[cursor]
-				cursor+=1
-				var previous=words[offset+current]
-				var length=(previous & -65536)+65536
-				for target in neighbours[current]:
-					if words[offset+target]:continue
-					words[offset+target]=length+(target if current==source else (previous & 65535))
-					queue[tail]=target
-					tail+=1
+		for id in count:
+			if open[id]:
+				var cell=point(id)
+				var edges=neighbours[id]
+				for delta in SLANTS:
+					var goal=cell+delta
+					var to=index(goal)
+					if to<0 or not open[to]:continue
+					var a=Vector2i(goal.x,cell.y)
+					var b=Vector2i(cell.x,goal.y)
+					if not edges.has(index(a)) or not edges.has(index(b)):continue
+					if not neighbours[index(a)].has(to) or not neighbours[index(b)].has(to):continue
+					# Both L paths must be clear. Even an open door has a jamb.
+					if supports.has(WallGeometry.edge_between(cell,a)) or supports.has(WallGeometry.edge_between(cell,b)):continue
+					if supports.has(WallGeometry.edge_between(a,goal)) or supports.has(WallGeometry.edge_between(b,goal)):continue
+					edges.append(to)
+
+	# Positive words pack (cost + 1, predecessor). Requeue improvements so
+	# a shorter weighted route can replace an earlier equal-hop discovery.
+	func _solve(source:int):
+		var offset=source*count
+		if words[offset+source] or (not staff_graph and not open[source]):return
+		words[offset+source]=65536+source
+		var queue=PackedInt32Array([source])
+		var cursor=0
+		while cursor<queue.size():
+			var current=queue[cursor]
+			cursor+=1
+			var before=words[offset+current]>>16
+			for target in neighbours[current]:
+				var delta=absi(target-current)
+				var candidate=before+(STRAIGHT if delta==1 or delta==side else DIAGONAL)
+				var old=words[offset+target]>>16
+				if old and old<=candidate:continue
+				words[offset+target]=(candidate<<16)+current
+				queue.append(target)
+
+	func allows_step(start:Vector2i,finish:Vector2i)->bool:
+		var source=index(start)
+		return source>=0 and neighbours[source].has(index(finish))
 
 	func lookup(start:Vector2i,finish:Vector2i)->int:
 		reads+=1
 		var a=index(start)
 		var b=index(finish)
-		return words[a*COUNT+b] if a>=0 and b>=0 else 0
+		if a<0 or b<0:return 0
+		_solve(a)
+		return words[a*count+b]
 
 	func distance(start:Vector2i,finish:Vector2i)->int:
 		return (lookup(start,finish)>>16)-1
 
-	func next_hop(start:Vector2i,finish:Vector2i)->Vector2i:
-		var word=lookup(start,finish)
-		return point(word & 65535) if word else Vector2i(-1,-1)
+	func parents(start:Vector2i)->Dictionary:
+		var tree={}
+		if not lookup(start,start):return tree
+		var offset=index(start)*count
+		for id in count:
+			var word=words[offset+id]
+			if word:tree[point(id)]=point(word & 65535)
+		return tree
 
 	func route(start:Vector2i,finish:Vector2i,skip_start:bool=false)->Array[Vector2i]:
 		var result:Array[Vector2i]=[]
-		var word=lookup(start,finish)
-		if word==0:return result
-		if not skip_start:result.append(start)
-		var target=index(finish)
-		for step in (word>>16)-1:
-			var id=word & 65535
+		if not lookup(start,finish):return result
+		var source=index(start)
+		var id=index(finish)
+		while id!=source:
 			result.append(point(id))
-			word=words[id*COUNT+target]
+			id=words[source*count+id] & 65535
+		if not skip_start:result.append(start)
+		result.reverse()
 		return result
+
+	func next_hop(start:Vector2i,finish:Vector2i)->Vector2i:
+		var path=route(start,finish)
+		if path.is_empty():return Vector2i(-1,-1)
+		return path[1] if path.size()>1 else start
 
 class LayoutRoutes:
 	var staff:RouteTable
@@ -549,7 +595,9 @@ class LayoutRoutes:
 			if occupied[cell]:blocked[cell]=true
 		solids=m.solid_cells(m.items)
 		var edges=WallReachability.blocked_grid_edges(m.built_walls,m.wall_attachments)
-		var next=[blocked,solids,m.owned_parcels.duplicate(),edges,m._west_stove_access]
+		var supports={}
+		for wall in m.built_walls:supports[WallGeometry.key_of(wall)]=true
+		var next=[blocked,solids,m.owned_parcels.duplicate(),edges,supports,m._west_stove_access]
 		if topology!=next:
 			topology=next
 			topology_revision+=1
@@ -593,6 +641,17 @@ class LayoutRoutes:
 var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",false)
 var installed_routes:LayoutRoutes
 var active_routes:LayoutRoutes
+
+# Queries outside a tick (loading, editing, tests) use the same graph rules.
+var _walk_tables:Dictionary={}
+func walk_table(kind:String)->RouteTable:
+	if active_routes!=null:return active_routes.get(kind)
+	var occupied=navigation_cells()
+	if not _walk_tables.has(kind):
+		var table=RouteTable.new()
+		table.build(self,solid_cells(items) if kind=="guest" else occupied,kind=="staff")
+		_walk_tables[kind]=table
+	return _walk_tables[kind]
 
 func begin_routing():
 	if not routing_enabled or active_routes!=null:return
@@ -655,6 +714,7 @@ func navigation_cells()->Dictionary:
 	var signature=navigation_signature()
 	if signature!=_navigation_signature:
 		_navigation_signature=signature
+		_walk_tables.clear()
 		_navigation_cells.clear()
 		_cook_tiles.clear()
 		_west_stove_access=_stove_access_mask(items)
@@ -1417,7 +1477,7 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1, customer_id: int = -1) -> Dictionary:
 	## Prefer a reachable chair side, then the shortest complete valid journey.
 	## A rear approach remains a compatibility fallback if both sides are blocked.
-	## Indoor BFS never traverses unowned floor.
+	## Only traverse owned floor.
 	if arriving:return _arrival_access(chair_id,start,table_id,{})
 	var chair := get_item(chair_id)
 	if chair.is_empty():
@@ -1428,14 +1488,8 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 	var forward:=_chair_table_direction(chair_id,table_id)
 	var approaches:=chair_egress_cells(chair_id,table_id,active_routes.reachable if active_routes!=null else null)
 	if approaches.is_empty():return {}
-	var solids=active_routes.solids if active_routes!=null else solid_cells(items)
-	var targets={}
-	for entry in entrances:
-		if not solids.has(entry.cell) and is_floor_owned(entry.cell):targets[entry.cell]=true
-	if targets.is_empty():return {}
-	var distance_maps={}
-	for approach in approaches:
-		if active_routes==null:distance_maps[approach]=_departure_distances(approach,solids,targets)
+	var graph=walk_table("guest")
+	var best_path:Array[Vector2i]=[]
 	var best_entry:Dictionary={}
 	var best_approach:=Vector2i.ZERO
 	var best_rank:=4
@@ -1445,58 +1499,28 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 			var direction:=approach-chair_cell
 			var rank:=0 if direction.x*forward.x+direction.y*forward.y==0 else 1
 			if _egress_occupied(customer_id,approach):rank+=2
-			var steps:int=active_routes.guest.distance(entry.cell,approach) if active_routes!=null else distance_maps[approach].get(entry.cell,-1)
-			if steps<0:continue
-			# Bounded, cardinal half-tile centers add exactly one per
-			# indoor step. Keep the exterior additions in the old order.
-			var length:=cell_center(chair_cell).distance_to(cell_center(approach))+float(steps)
+			var path=graph.route(entry.cell,approach)
+			if path.is_empty():continue
+			var length:=walk_length(path,cell_center(chair_cell).distance_to(cell_center(approach)))
 			var prior:=cell_center(entry.cell)
 			for next in _exterior_approach(entry,false,exit_z):
 				length+=prior.distance_to(next)
 				prior=next
 			if rank<best_rank or (rank==best_rank and length+.000001<best_length):
-				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach
+				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach;best_path=path
 	if best_entry.is_empty():return {}
-	var winning_distances:Dictionary=distance_maps.get(best_approach,{})
-	var cell:Vector2i=best_entry.cell
-	var route:Array[Vector2]=[cell_center(cell)]
-	while cell!=best_approach:
-		if active_routes!=null:
-			cell=active_routes.guest.next_hop(cell,best_approach)
-			route.append(cell_center(cell))
-			continue
-		# Recover the original forward BFS tie order, not reverse BFS's
-		# arbitrary parent order. Then reverse the winning path as before.
-		var moved:=false
-		for direction in DIRECTIONS:
-			var next:Vector2i=cell+direction
-			if winning_distances.get(next,-1)!=int(winning_distances[cell])-1 or edge_blocked(cell,next):continue
-			cell=next;route.append(cell_center(cell));moved=true;break
-		if not moved:return {}
+	var route:Array[Vector2]=[]
+	for cell in best_path:route.append(cell_center(cell))
 	route.reverse()
 	route.append_array(_exterior_approach(best_entry,false,exit_z))
 	return {"entry_cell":best_entry.cell,"entry_direction":best_entry.direction,
 		"entry_outside":best_entry.outside,"approach":best_approach,"route":route,
 		"length":best_length,"chair_approach":"side" if best_rank%2==0 else "rear_fallback"}
 
-func _departure_distances(approach:Vector2i,solids:Dictionary,targets:Dictionary)->Dictionary:
-	if solids.has(approach) or not is_floor_owned(approach):return {}
-	var pending:=targets.duplicate()
-	pending.erase(approach)
-	var distances={approach:0}
-	var cells:Array[Vector2i]=[approach]
-	var cursor:=0
-	while cursor<cells.size() and not pending.is_empty():
-		var cell:=cells[cursor]
-		cursor+=1
-		for direction in DIRECTIONS:
-			var prior:Vector2i=cell+direction
-			if distances.has(prior) or solids.has(prior) or not is_floor_owned(prior) or edge_blocked(prior,cell):continue
-			distances[prior]=int(distances[cell])+1
-			cells.append(prior)
-			pending.erase(prior)
-	return distances
-
+static func walk_length(path:Array,length:float=0.0)->float:
+	for i in range(1,path.size()):
+		length+=Vector2(path[i]-path[i-1]).length()
+	return length
 
 func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->Dictionary:
 	var chair:=get_item(chair_id)
@@ -1504,7 +1528,7 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 	if index.is_empty():
 		# This index belongs to one synchronous admission scan. A new scan
 		# always observes direct furniture edits, door changes and ownership.
-		index["solids"]=active_routes.solids if active_routes!=null else solid_cells(items)
+		index["graph"]=walk_table("guest")
 		index["reachable"]=active_routes.reachable if active_routes!=null else _wall_reachable(built_walls,items,owned_parcels)
 		index["entries"]=boundary_entries()
 		index["start"]=start
@@ -1514,15 +1538,11 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 		# Earlier start costs are no longer needed within this scan.
 		index.start=start
 		index.trees.clear()
-		index.erase("band_search")
 	var trees:Dictionary=index.trees
 	var chair_cell:=Vector2i(int(chair.x),int(chair.z))
 	var forward:=_chair_table_direction(chair_id,table_id)
 	var approaches:=_chair_egress_cells_in(chair_cell,forward,built_walls,index.reachable)
 	if approaches.is_empty():return {}
-	if active_routes==null and index.entries.size()>=ArrivalBands.MIN_ENTRANCES:
-		if not index.has("band_search"):index.band_search=ArrivalBands.prepare(self,start,index.entries,index.solids)
-		if not index.band_search.is_empty():return ArrivalBands.access(self,index.band_search,index.solids,chair_cell,forward,approaches)
 	var best_rank:=4
 	var best_length:=INF
 	var best_entry:Dictionary={}
@@ -1532,18 +1552,14 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 		if not trees.has(entrance):
 			var prefix:=_exterior_approach(entry,true)
 			prefix.append(cell_center(entrance))
-			trees[entrance]={"previous":{entrance:entrance},"lengths":{entrance:_route_length(start,prefix)},"cells":[entrance],"cursor":0}
-		if index.solids.has(entrance) or not is_floor_owned(entrance):continue
+			trees[entrance]={"prefix":_route_length(start,prefix),"lengths":{}}
 		var tree:Dictionary=trees[entrance]
-		if active_routes==null:_extend_arrival_tree(tree,index.solids,approaches)
-		else:
-			for goal in approaches:
-				if tree.lengths.has(goal):continue
-				var steps=active_routes.guest.distance(entrance,goal)
-				if steps>=0:tree.lengths[goal]=tree.lengths[entrance]+steps
 		var lengths:Dictionary=tree.lengths
 		for approach in approaches:
-			if not lengths.has(approach):continue
+			if not lengths.has(approach):
+				var path=index.graph.route(entrance,approach)
+				if path.is_empty():continue
+				lengths[approach]=walk_length(path,tree.prefix)
 			var direction:=approach-chair_cell
 			var rank:=0 if direction.x*forward.x+direction.y*forward.y==0 else 1
 			var length:float=lengths[approach]+cell_center(approach).distance_to(cell_center(chair_cell))
@@ -1551,36 +1567,12 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach
 	if best_entry.is_empty():return {}
 	var route:=_exterior_approach(best_entry,true)
-	for cell in (active_routes.guest.route(best_entry.cell,best_approach) if active_routes!=null else Checkout._tree_route(trees[best_entry.cell].previous,best_entry.cell,best_approach)):
+	for cell in index.graph.route(best_entry.cell,best_approach):
 		route.append(cell_center(cell))
 	route.append(cell_center(chair_cell))
 	return {"entry_cell":best_entry.cell,"entry_direction":best_entry.direction,
 		"entry_outside":best_entry.outside,"approach":best_approach,"route":route,
 		"length":best_length,"chair_approach":"side" if best_rank==0 else "rear_fallback"}
-
-func _extend_arrival_tree(tree:Dictionary,solids:Dictionary,approaches:Array[Vector2i])->void:
-	var previous:Dictionary=tree.previous
-	var lengths:Dictionary=tree.lengths
-	var cells:Array=tree.cells
-	var cursor:int=tree.cursor
-	var pending={}
-	for approach in approaches:
-		if not previous.has(approach) and not solids.has(approach) and is_floor_owned(approach):pending[approach]=true
-	while cursor<cells.size() and not pending.is_empty():
-		var cell:Vector2i=cells[cursor]
-		cursor+=1
-		# Use the same forward direction and first discovery as Checkout.path.
-		# Finish this neighbor loop even when all current targets are found so
-		# the next candidate can resume without changing predecessor order.
-		for direction in DIRECTIONS:
-			var next:Vector2i=cell+direction
-			if previous.has(next) or solids.has(next) or not is_floor_owned(next) or edge_blocked(cell,next):continue
-			previous[next]=cell
-			lengths[next]=lengths[cell]+cell_center(cell).distance_to(cell_center(next))
-			cells.append(next)
-			pending.erase(next)
-	tree.cursor=cursor
-
 
 func chair_egress_cells(chair_id:int,table_id:int=-1,reachable:Variant=null) -> Array[Vector2i]:
 	# Left/right/back only. The diner's own tabletop is never an exit.
@@ -2016,6 +2008,7 @@ func order_rear_cell(table:Dictionary,guest:Dictionary,query:Dictionary={})->Vec
 	var offset=seat-center
 	if absi(offset.x)+absi(offset.y)!=1:return invalid
 	var rear=seat+offset
+	if active_routes==null:navigation_cells() # Refresh edge index after direct layout edits.
 	if not _table_side_open_for_query(rear,items,query) or edge_blocked(center,seat) or edge_blocked(seat,rear):return invalid
 	return rear
 
@@ -2166,50 +2159,10 @@ func _arrival_start_position() -> Vector2:
 
 
 func path_tree_from(start:Vector2i)->Dictionary:
-	# Same FIFO and neighbor order as path_between, shared by many targets.
-	var occupied=navigation_cells()
-	if not is_floor_owned(start) or bool(occupied.get(start,false)):return {}
-	var previous:Dictionary={start:start}
-	var queue:Array[Vector2i]=[start]
-	var cursor:=0
-	while cursor<queue.size():
-		var current:=queue[cursor]
-		cursor+=1
-		for direction in DIRECTIONS:
-			var next:Vector2i=current+direction
-			if not previous.has(next) and is_floor_owned(next) and not bool(occupied.get(next,false)) and (built_walls.is_empty() or not edge_blocked(current,next)):
-				previous[next]=current
-				queue.append(next)
-	return previous
+	return walk_table("service").parents(start)
 
-
-func path_between(start: Vector2i, finish: Vector2i) -> Array[Vector2i]:
-	if active_routes!=null:return active_routes.service.route(start,finish)
-	## Cardinal BFS over actual walkable grid cells. Both endpoints must be open.
-	## The route includes start/end. Exterior coordinates are deliberately rejected.
-	var empty: Array[Vector2i] = []
-	var occupied=navigation_cells()
-	if not is_floor_owned(start) or not is_floor_owned(finish) or bool(occupied.get(start,false)) or bool(occupied.get(finish,false)):
-		return empty
-	var previous: Dictionary = {start: start}
-	var queue: Array[Vector2i] = [start]
-	var index := 0
-	while index < queue.size():
-		var current := queue[index]
-		index += 1
-		if current == finish:
-			var route: Array[Vector2i] = [finish]
-			while route[-1] != start:
-				route.append(previous[route[-1]])
-			route.reverse()
-			return route
-		for direction in DIRECTIONS:
-			var next: Vector2i = current + direction
-			if not previous.has(next) and is_floor_owned(next) and not bool(occupied.get(next,false)) and (built_walls.is_empty() or not edge_blocked(current,next)):
-				previous[next] = current
-				queue.append(next)
-	return empty
-
+func path_between(start:Vector2i,finish:Vector2i)->Array[Vector2i]:
+	return walk_table("service").route(start,finish)
 
 func service_cell_for(id: int, from: Vector2i = ENTRANCE) -> Vector2i:
 	var item := get_item(id)
@@ -2221,8 +2174,8 @@ func service_cell_for(id: int, from: Vector2i = ENTRANCE) -> Vector2i:
 		var candidate: Vector2i = Vector2i(int(item.x), int(item.z)) + direction
 		if edge_blocked(Vector2i(int(item.x),int(item.z)),candidate):continue
 		var path := path_between(from, candidate)
-		if not path.is_empty() and path.size() < best_length:
-			best_length = path.size()
+		if not path.is_empty() and RouteTable.cost(from,path) < best_length:
+			best_length = RouteTable.cost(from,path)
 			result = candidate
 	return result
 

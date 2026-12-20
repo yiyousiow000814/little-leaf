@@ -46,6 +46,7 @@ func _initialize():run.call_deferred()
 func run():
  departing_compaction_bounds()
  verify_route_table()
+ verify_eight_way()
  verify_step_capacity()
  var m=Model.new();m.items.clear();m.customers.clear();m.built_walls.clear();m.wall_attachments.clear()
  var a=Vector2i(3,3);var b=Vector2i(4,3)
@@ -231,6 +232,47 @@ func departing_compaction_bounds():
  check_guest_identity_order(m.customers,[same],"malformed duplicate IDs preserve the first-value erase and survivor identity")
 
 
+func verify_eight_way():
+ var game=Main.new()
+ var m=game.model
+ m.items.clear();m.built_walls.clear();m.wall_attachments.clear()
+ var start=Vector2i(4,4)
+ var goal=start+Vector2i.ONE
+ var worker={"pos":m.cell_center(start),"path":[goal],"index":0}
+ game.staff_states=[worker]
+ for cached in [false,true]:
+  m.routing_enabled=cached
+  m.begin_routing()
+  for direction in Model.DIRECTIONS+Model.RouteTable.SLANTS:
+   var end=start+direction*2
+   var expected=[start,start+direction,end]
+   check(m.path_between(start,end)==expected,"service straight run "+str(direction))
+   check(m.Checkout.path(m,start,end)==expected,"guest straight run "+str(direction))
+   for role in ["waiter","chef","cleaner","cashier"]:
+    worker.role=role
+    check(game._staff_route(0,end)==expected.slice(1),"two direct steps "+role+str(direction))
+  check(m.walk_table("guest").distance(start,goal)==14,"diagonal has weighted cost")
+  m.end_routing()
+ for corner in [start+Vector2i.RIGHT,start+Vector2i.DOWN]:
+  check(m.Checkout.path(m,start,goal,{corner:true}).size()==3,"claimed side forces two steps")
+  m.items.append({"id":1,"kind":"plant","x":corner.x,"z":corner.y,"rot":0})
+  m.navigation_cells()
+  check(game._staff_route_invalid(worker,m.navigation_signature()),"furniture invalidates saved diagonal")
+  check(game._staff_route(0,goal).size()==2 and m.path_between(start,goal).size()==3,"no furniture corner cuts")
+  m.items.clear()
+ for axis in ["x","z"]:
+  for offset in [0,1]:
+   m.built_walls.assign([{"id":"wall:1","x":5 if axis=="z" else 4+offset,"z":5 if axis=="x" else 4+offset,"axis":axis,"height":"full","material":"original","paid_cost":0}])
+   check(m.Checkout.path(m,start,goal).size()==3,"wall blocks corner from either end")
+   m.wall_attachments.assign([{"id":1,"kind":"door","wall_ids":["wall:1"],"offset":.5,"width":1.0,"paid_cost":0}])
+   var adjacent=start+(Vector2i.RIGHT if axis=="z" else Vector2i.DOWN)
+   if offset:adjacent=start+goal-adjacent
+   check(m.Checkout.path(m,start,goal).size()==3,"door jamb still prevents diagonal")
+   check(m.path_between(adjacent,goal if offset else start).size()==2,"straight through door is legal")
+   m.wall_attachments.clear()
+ for node in [game.people,game.ui]:node.free()
+ game.free()
+
 func verify_route_table():
  var game=Main.new()
  var m=game.model
@@ -249,7 +291,10 @@ func verify_route_table():
      var target=Vector2i(col,y)
      var route=game._static_tree_route(tree,start,target)
      check(route==service.route(start,target),"service tie order and reachability")
-     check(service.distance(start,target)==route.size()-1,"packed distance")
+     var expected_cost=-1 if route.is_empty() else 0
+     for step in range(1,route.size()):
+      expected_cost+=14 if (route[step]-route[step-1]).length_squared()==2 else 10
+     check(service.distance(start,target)==expected_cost,"packed weighted distance")
      if route.size()>1:check(service.next_hop(start,target)==route[1],"first hop")
    for target in [Vector2i(4,5),Vector2i(9,1),Vector2i.ZERO,start]:
     for centered in [true,false]:
@@ -259,7 +304,7 @@ func verify_route_table():
  m.owned_parcels.assign(m.PARCEL_IDS)
  var far=Vector2i(17,17)
  service.build(m,{},false)
- check(service.words.size()*4==419904 and service.distance(Vector2i.ZERO,far)==34,"expanded packed table")
+ check(service.words.size()*4==419904 and service.distance(Vector2i.ZERO,far)==17*14,"expanded packed table")
  check(service.lookup(Vector2i(-1,0),far)==0 and service.lookup(Vector2i(18,0),far)==0,"no index aliasing")
  service.build(m,{far:true},false)
  check(service.lookup(Vector2i.ZERO,far)==0 and service.neighbours.size()==324,"replacement drops old edges and routes")
