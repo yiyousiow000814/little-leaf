@@ -74,7 +74,7 @@ class MailNativeReviewTests(unittest.TestCase):
         current_layout = {
             "platform/web/little_leaf_crazygames_shell.html": "7a57031c7898d282a73ac8cf33acdf4f39c2622ae158c93525b21d8bf4787ff6",
             "platform/web/little_leaf_shell.html": "510faceb001b52e7a7c7ddd128659b9a048274a42d0fbad8db0a5e3390c8c29f",
-            "game/scripts/ui/cafe_compact_ui.gd": "52b3e84dc24bb9df48410e9e34a3fc48e15d6656c37aad75de614c43fa42955f",
+            "game/scripts/ui/cafe_compact_ui.gd": "0f774860833b954c8f6a3fed721c7f108424ecdd79889595fbc8efc443decf20",
             "game/scripts/ui/cafe_support_mail.gd": "1e27279ee34311559260b947a75dd7bad122e008f3415ee804714da0062ae56c",
             review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
         }

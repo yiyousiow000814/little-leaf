@@ -256,6 +256,12 @@
 # #687 scoped evidence for these Main bytes only. Run 50598009960 passed
 # Storage UI (1629), Toolbar Help (2348), feedback (54) and Mail render (75).
 # The combined run failed elsewhere, including a separate Mail composer check.
-CURRENT_MAIN_SHA256 = "f3b46eb05183f1f7e2f234541ba1926e275424a76c0361957a328f7c4185acfb"
-ENGINE_TESTED_COMMIT = "7c2aeee736abfb16cc506b11ab300fe0bd4ba607"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50598009960"
+# CURRENT_MAIN_SHA256 = "f3b46eb05183f1f7e2f234541ba1926e275424a76c0361957a328f7c4185acfb"
+# ENGINE_TESTED_COMMIT = "7c2aeee736abfb16cc506b11ab300fe0bd4ba607"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50598009960"
+# #689 wall replacement and Daybook. Scoped headless passes in the run below
+# include Storage UI (1629), feedback (80) and Mail render (75).
+# The combined run failed elsewhere, including the existing Mail UI case.
+CURRENT_MAIN_SHA256 = "39e953cecd8be929313ff81d3ba1575f68cbff08b656319669c1d5c22d1dcf3a"
+ENGINE_TESTED_COMMIT = "823891ca0cb6f4aa22568031ac5b4c5709654d9d"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50640084221"
