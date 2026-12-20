@@ -222,7 +222,6 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 			artist.cast_3d.grip(artist,id,p,"cooking")
 	if output:
 		if artist.cast_3d!=null:artist.cast_3d.grip(artist,id,p,"collecting_plate")
-		var plate: Dictionary = library.assets["study.b3.output"].directions[facing]
 		var age := _release_age(artist,id)
 		var plate_at: Vector2 = p + artist._stove_plate_point(facing,id)
 		if age<0:
@@ -237,15 +236,18 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		if reveal<1.0:
 			artist.opacity=opacity*(1.0-smoothstep(.048,.088,age))
 			_paint(artist,library.cells["t%d-heat-23"%facing],p)
-		artist.opacity=opacity*reveal
-		artist._covered_plate(plate_at)
-		var sample=pow(age/STEAM_TIME,1.65)*(RIM_FRAMES-1)
+		# Keep the vapor behind the cloche. The roots follow the rim until
+		# release, then the detached wisps rise independently of the dish.
+		var progress=age/STEAM_TIME
+		var vapor_at=plate_at-Vector2(0,7*smoothstep(.30,1.0,progress))
+		var sample=progress*(RIM_FRAMES-1)
 		var first=floori(sample)
 		for index in [first,first+1]:
 			var weight=1.0-absf(sample-index)
 			if weight<=0:continue
-			artist.opacity=opacity*weight*(1.0-smoothstep(.42,STEAM_TIME,age))
-			for layer in plate.residual.sample((index+.5)/RIM_FRAMES):
-				if layer.cell!=library.cells.plate:_paint(artist,layer.cell,plate_at)
+			artist.opacity=opacity*weight*reveal*(1.0-smoothstep(.5,1.0,progress))
+			_paint(artist,library.cells["pearl-%d"%index],vapor_at)
+		artist.opacity=opacity*reveal
+		artist._covered_plate(plate_at)
 		artist.opacity=opacity
 	return true

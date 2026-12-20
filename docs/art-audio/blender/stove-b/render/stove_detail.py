@@ -140,8 +140,7 @@ for j in range(1,44):
     flicker(j-5,1)
     render_pass('gas%d'%j,(-16,-34,32,20),8,('Jet ',),('Trivet ','Port ','Hob '))
 
-# Use the original single animated steam arc on both sides of the handoff.
-# Its first eight keys share the pot render, the last seven follow the dish.
+# Retain the original steam over the final eight pot keys.
 with bpy.data.libraries.load(str(src/'Covered-Rim.blend')) as (lib,dst):
     dst.objects=[ref['object']]
 arc=dst.objects[0]
@@ -167,9 +166,61 @@ def release(f):
     arc.data.update()
     tree.nodes['Heat and movement gate'].outputs[0].default_value=entry['gate']
     tree.nodes['Seconds from release'].outputs[0].default_value=entry['age']
-for f in range(9,16):
-    release(f)
-    render_pass('rim%d'%(f-9),(-44,-80,88,72),6,('Rim release',))
+# The completed meal releases two soft, offset wisps through the side
+# seams. Bake in dish coordinates. The game occludes the roots with the
+# actual plate silhouette, so the enamel and leaf motif stay clear.
+def bake_wisps():
+    scene.frame_set(5)
+    mat=bpy.data.materials.new('Rim vapor')
+    mat.use_nodes=True
+    nodes=mat.node_tree.nodes
+    link=mat.node_tree.links.new
+    alpha=nodes.new('ShaderNodeAttribute')
+    alpha.attribute_name='Density'
+    mist=nodes.new('ShaderNodeEmission')
+    mist.inputs[0].default_value=(1.0,.972,.892,1)
+    mix=nodes.new('ShaderNodeMixShader')
+    link(alpha.outputs['Fac'],mix.inputs[0])
+    link(nodes.new('ShaderNodeBsdfTransparent').outputs[0],mix.inputs[1])
+    link(mist.outputs[0],mix.inputs[2])
+    link(mix.outputs[0],nodes.get('Material Output').inputs[0])
+    direction=Vector((1,1,0)).normalized()
+    away=Vector((-1,1,0)).normalized()
+    def ease(t):
+        t=max(0,min(t,1))
+        return t*t*(3-2*t)
+    for frame in range(7):
+        verts,faces,density=[],[],[]
+        for side,delay,height,phase in [(-1,0,19,.1),(1,.16,15,1.5)]:
+            t=max(0,frame/6-delay)
+            root=16.5
+            for i in range(49):
+                u=i/48
+                h=(height+6*ease(t/.72))*u
+                wave=math.sin(7*u-3*t+phase)
+                x=root+5.3*(1-math.exp(-7*u))+(1.1+1.6*u)*wave+1.8*t*u
+                half=1.45+3.2*u+.52*math.sin(10*u-4*t+phase)
+                strength=.66*ease(u/.12)*ease((1-u)/.49)
+                strength*=ease((frame/6-delay+.08)/.19)*ease((.36+1.5*t-u)/.36)*ease((u+.58-.95*t)/.38)
+                for j in range(17):
+                    w=(j-8)/8
+                    pos=pivot+direction*(side*(x+w*half))+away*(1.8+u*2.5+wave+w*w)
+                    pos.z+=h
+                    verts.append(pos)
+                    density.append(strength*(1-w*w)**2.5)
+                    if i and j:
+                        k=len(verts)-1
+                        faces.append((k-18,k-17,k,k-1))
+        mesh=bpy.data.meshes.new('Release')
+        mesh.from_pydata(verts,[],faces)
+        mesh.materials.append(mat)
+        mesh.attributes.new('Density','FLOAT','POINT').data.foreach_set('value',density)
+        obj=bpy.data.objects.new('Dish vapor',mesh)
+        scene.collection.objects.link(obj)
+        render_pass('rim%d'%frame,(-32,-56,64,36),6,('Dish vapor',))
+        bpy.data.objects.remove(obj,do_unlink=True)
+        bpy.data.meshes.remove(mesh)
+bake_wisps()
 for turn in range(4):
     base.rotation_euler.z=-math.pi/2*turn
     rear=turn in (1,2)
