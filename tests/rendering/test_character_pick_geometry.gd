@@ -59,7 +59,6 @@ class ReferenceContour extends "res://scripts/rendering/illustrated_cafe.gd":
 		last=points
 
 func work_pose_cases():
-	var art=preload("res://scripts/rendering/asset_cafe.gd").new()
 	var reference=ReferenceContour.new()
 	for count in [4,5]:
 		for step in 64:
@@ -68,9 +67,19 @@ func work_pose_cases():
 				points.append(Vector2(13.3,-20.1)+Vector2.from_angle(TAU*(float(i)/count+float(step)/64))*Vector2(2.4,1.6))
 			var radius=.5 if count==4 else 1.1
 			reference.rounded_poly(points,radius,Color.WHITE)
-			check(art._work_contour(points,radius)==reference.last,"moving hand contour equals native samples")
+			# Retain the contour probe for the active ordered-triangle picker.
+			var contour=PackedVector2Array(reference.last)
+			var batch=preload("res://scripts/rendering/ordered_pocket_triangles.gd").new()
+			check(batch.append_contour(contour,Color.WHITE,.7),"rounded native samples triangulate")
+			var border=contour.duplicate()
+			border.append(contour[0])
+			var hit=preload("res://scripts/rendering/asset_cafe.gd").SpritePicker.new()
+			for probe in [Vector2(13.3,-20.1),contour[0],Vector2.ZERO]:
+				var packet_hit=hit.command_hit(&"ordered_triangles",[batch.indices,batch.vertices,batch.colors,contour,border],probe,1.0,Transform2D.IDENTITY,null,{})
+				var painted=hit.command_hit(&"draw_colored_polygon",[contour,Color.WHITE,PackedVector2Array(),null],probe,1.0,Transform2D.IDENTITY,null,{})
+				if painted==Pick.CLEAR:painted=hit.command_hit(&"draw_polyline",[border,Color.WHITE,.7,true],probe,1.0,Transform2D.IDENTITY,null,{})
+				check(packet_hit==painted,"rounded packet preserves fill and border picking")
 	reference.free()
-	art.free()
 	var picker=preload("res://scripts/rendering/asset_cafe.gd").SpritePicker.new()
 	var square=PackedVector2Array([Vector2(-2,-2),Vector2(2,-2),Vector2(2,2),Vector2(-2,2)])
 	var outline=square.duplicate()

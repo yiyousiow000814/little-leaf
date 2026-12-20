@@ -24,6 +24,9 @@ class Recorder extends RefCounted:
 	func callback():callbacks+=1
 class BoundsArt extends "res://scripts/rendering/illustrated_cafe.gd":
 	var points=[]
+	func art_draw_texture_rect_region(_texture:Texture2D,rect:Rect2,_source:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip_uv:bool=true):
+		points.append(rect.position)
+		points.append(rect.end)
 	func _face_line(a:Vector2,b:Vector2,c,width=1.0):line(a,b,c,width)
 	func _face_ellipse(at:Vector2,radius:Vector2,c):ellipse(at,radius,c)
 	func poly(shape:Array,_color):points.append_array(shape)
@@ -57,7 +60,7 @@ func _run_checks():
 	check(art.render_bounds_visible(Rect2(2000,2000,100,100)),"icons fail open")
 	art.queue_free();await process_frame
 
-	var art_bounds=BoundsArt.new();art_bounds.use_cached_heads=false;art_bounds.use_cached_moving_art=false;art_bounds.furniture_art.cache_enabled=false
+	var art_bounds=BoundsArt.new();art_bounds.use_cached_moving_art=false;art_bounds.furniture_art.cache_enabled=false
 	for kind in ["counter","stove","beverage","sink","bookshelf","bench","divider","rug","table","chair","plant","lamp","register","bin"]:
 		for rotation in 4:
 			art_bounds.points=[];art_bounds.item(kind,Vector2.ZERO,rotation,0)
