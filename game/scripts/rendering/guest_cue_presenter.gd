@@ -29,15 +29,18 @@ func bubble(p: Vector2, words: String) -> void:
 		super.bubble(p, words)
 		return
 	# The base painter owns the native cream body and tail; the SVG is ink only.
-	_draw_cue_background(p)
+	# Keep the barricade at its native size and leave room around its corners.
+	_draw_cue_background(p, 3.0 if words == "passage_blocked" else 0.0)
 	var source_size := cue.get_size()
 	cue = _sampled_cue(words, cue)
 	art_draw_texture_rect_region(cue, Rect2(p - Vector2(16, 16), Vector2(32, 32)),
 		Rect2(Vector2.ZERO, source_size), col(Color.WHITE))
 
 
-func _draw_cue_background(p: Vector2) -> void:
-	super.bubble(p, "")
+func _draw_cue_background(p: Vector2, padding := 0.0) -> void:
+	var tail := p + Vector2(-padding, padding)
+	ellipse(p, Vector2(13, 10) + Vector2.ONE * padding, "fff6d9")
+	poly([tail + Vector2(-11, 4), tail + Vector2(-7, 8), tail + Vector2(-16, 12)], "fff6d9")
 
 
 func _draw_street_people(show_service: bool, scenery_trees: Array = []):
@@ -68,7 +71,7 @@ func _draw_street_people(show_service: bool, scenery_trees: Array = []):
 	var rim_z: float = ground.y + west - ground.x - anchor.x * world_scale / float(tile.x)
 	var rim := iso(west, rim_z, WallGeometry.HEIGHT_PIXELS.full)
 	# The rim climbs to the right: clear the oval's lower-right edge and its AA.
-	anchor.y = minf(anchor.y - 12.0, (rim.y - foot.y) / world_scale - 13.0)
+	anchor.y = minf(anchor.y - 15.0, (rim.y - foot.y) / world_scale - 16.0)
 	art_transform(foot, 0, Vector2.ONE * world_scale)
 	_draw_world_bubble(anchor, "passage_blocked")
 	art_transform(Vector2.ZERO)

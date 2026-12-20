@@ -22,6 +22,7 @@ func check(ok:bool,label:String):
  if not ok:failures.append(label);printerr("FAIL ",label)
 func _initialize():run.call_deferred()
 func settle():
+ if game.cafe_intro!=null and game.cafe_intro.active:game.cafe_intro.finish()
  game._update_ui();game.illustration.update_projection();game.illustration.queue_redraw();game.tutorial.sync()
  for frame in 6:await process_frame
  game.tutorial.sync()

@@ -1725,7 +1725,7 @@ func _append_people(entities:Array,show_service:bool):
 
 func _guest_symbol(row:Dictionary, moving:bool, pose:Dictionary, saved:Dictionary={}):
 	var guest:Dictionary=row.entry
-	var symbol="â€¦" if str(guest.phase)=="ordering" else ""
+	var symbol="…" if str(guest.phase)=="ordering" else ""
 	if game.has_method("_guest_bubble_symbol"):
 		# Only seated ordering guests can be waiting on a previous table.
 		var rows = _drawing_guests("table",int(guest.table_id)) if guest.phase=="ordering" and guest.get("seated",false) else null
@@ -1873,7 +1873,7 @@ func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:
 		art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
 		var reason=str(d.get("art_block_reason",""))
 		var obstructed=d.get("blocked_target_id",-1)!=-1 and reason.contains("blocked")
-		if obstructed:anchor+=Vector2(4,-17)
+		if obstructed:anchor+=Vector2(7,-20)
 		_draw_world_bubble(anchor,"passage_blocked" if obstructed else "!")
 	art_transform(Vector2.ZERO)
 
@@ -2355,7 +2355,7 @@ func bubble(p: Vector2,words: String):
 	if raster:art_draw_set_transform_matrix(_art_transform)
 
 static func bubble_symbol_geometry(words:String)->Dictionary:
-	if words=="â€¦":return {"dots":[Vector2(-3.5,0),Vector2(0,0),Vector2(3.5,0)],"radius":.85}
+	if words=="…":return {"dots":[Vector2(-3.5,0),Vector2(0,0),Vector2(3.5,0)],"radius":.85}
 	if words=="!":return {"dots":[Vector2(0,4.0)],"radius":.8,"stem":[Vector2(0,-4.0),Vector2(0,1.5)],"width":1.5}
 	if words=="angry":return {"face_radius":7.0,"face_fill":"e6b079","color":"57674d",
 		"dots":[Vector2(-2.6,-.45),Vector2(2.6,-.45)],"radius":.8,"width":1.15,

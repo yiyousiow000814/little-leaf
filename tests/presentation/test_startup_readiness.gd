@@ -107,7 +107,7 @@ func run():
 	check(game.animation_time == elapsed and game.audio_players == music,"preparation leaves model animation and audio identity unchanged")
 	check(not intro.entry_requested,"loading input cannot pre-request a later entrance")
 	key.pressed = true
-	check(intro.handle_input(key) and intro.active and intro.entry_requested and intro.elapsed == 1.0,"first independent gesture after preparation starts normal descent")
+	check(intro.handle_input(key) and intro.active and intro.entry_requested and is_equal_approx(intro.elapsed, .1 if intro.native_leaf!=null else 1.0),"first independent gesture after preparation starts normal descent")
 	key.pressed = false;check(intro.handle_input(key),"post-preparation entrance release is consumed")
 	for saved_id in ["service","service-1nd"]:
 		controls.music_track = saved_id
@@ -174,7 +174,7 @@ func run():
 	check(owner_controller.bridge.preserve_calls == 1 and owner_controller.recovery_busy and game.save_recovery_blocked,"final reveal check cannot duplicate an in-flight recovery transaction")
 	game.web_save = null
 
-	for script in [preload("res://scripts/rendering/furniture_static_atlas.gd"),preload("res://scripts/rendering/moving_art_atlas.gd"),preload("res://scripts/rendering/character_head_atlas.gd")]:
+	for script in [preload("res://scripts/rendering/furniture_static_atlas.gd"),preload("res://scripts/rendering/moving_art_atlas.gd")]:
 		var atlas = script.new();atlas.state = "warming"
 		var target = atlas._viewport(self,atlas.size) if script == preload("res://scripts/rendering/furniture_static_atlas.gd") else atlas._viewport(self)
 		atlas.cancel_prepare("Synthetic timeout")

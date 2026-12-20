@@ -1233,22 +1233,23 @@ func _dot_bubble(p: Vector2, words: String, mark: Dictionary):
 # for each strip. Above unit scale the outline uses a different raster basis.
 var _cue_tails: Dictionary = {}
 
-func _draw_cue_background(p: Vector2) -> void:
+func _draw_cue_background(p: Vector2, padding := 0.0) -> void:
 	if (frame_library == null or not canvas_stream.active or not use_native_object_nodes
 			or native_draw_target != null or opacity != 1.0 or _stroke_raster_scale > 1.0
 			or _plate_transform != Transform2D.IDENTITY or not _plate_clip.is_empty()):
-		super._draw_cue_background(p)
+		super._draw_cue_background(p, padding)
 		return
-	var tail: TrianglePacket = _cue_tails.get(p)
+	var tip := p + Vector2(-padding, padding)
+	var tail: TrianglePacket = _cue_tails.get(tip)
 	if tail == null:
 		tail = TrianglePacket.new()
-		var points := PackedVector2Array([p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)])
+		var points := PackedVector2Array([tip+Vector2(-11,4),tip+Vector2(-7,8),tip+Vector2(-16,12)])
 		if not tail.append_contour(points,col("fff6d9"),.7):
-			super._draw_cue_background(p)
+			super._draw_cue_background(p, padding)
 			return
 		if _cue_tails.size() >= 32:_cue_tails.clear()
-		_cue_tails[p] = tail
-	ellipse(p,Vector2(13,10),"fff6d9")
+		_cue_tails[tip] = tail
+	ellipse(p,Vector2(13,10) + Vector2.ONE * padding,"fff6d9")
 	draw_ordered_triangles(tail)
 
 
