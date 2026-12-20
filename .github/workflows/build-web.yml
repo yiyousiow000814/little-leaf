@@ -609,7 +609,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/firebase-focused"
           node tests/persistence/pre_grid_archive_browser.js > "$RUNNER_TEMP/firebase-focused/pre-grid-archive-browser.json"
       - name: Verify exported save diagnostic in sandboxed Chromium
-        timeout-minutes: 5
+        # Diagnostic plus four water launches. Keep each launch and save deadline.
+        timeout-minutes: 8
         env:
           PLAYWRIGHT_CHROMIUM_CHANNEL: chrome
         run: |

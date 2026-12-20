@@ -209,6 +209,12 @@ async function main() {
     await keyFrame('Shift+Tab', 'landscape-return-to-copy');
     check(await page.evaluate(() => navigator.clipboard.readText()) === copied, 'landscape focus changes leave the clipboard intact');
     check(!external.length && !errors.length, 'mixed input added no external requests or script errors');
+    // The following launches own separate profiles. Release the completed
+    // diagnostic scene first so it cannot compete for the software renderer.
+    await context.close();
+    context = null;
+    page = null;
+    check(!external.length && !errors.length, 'closing the diagnostic profile was clean');
     // Exercise the two Water save variants in the same published export, in separate profiles.
     const {runWaterReload} = require('./plain_water_reload_browser');
     report.water_reload = await runWaterReload({browser, origin, vault, layout, output, manifest, sourceCommit});
