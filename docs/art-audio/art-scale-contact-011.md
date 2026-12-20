@@ -75,7 +75,7 @@ At reconciliation snapshot main `7dbb28bf9caa1723d7c0c16e6915344239462b2b`,
 the corresponding live entry points are [furniture](../../game/scripts/rendering/illustrated_furniture.gd),
 [kitchen geometry](../../game/scripts/rendering/kitchen_worktop_geometry.gd),
 [checkout](../../game/scripts/rendering/cafe_checkout_art.gd),
-[directional characters](../../game/scripts/rendering/directional_character_art.gd)
+[current 3D character renderer](../../game/scripts/rendering/live_cast.gd)
 and [dining placement](../../game/scripts/gameplay/dining_placement.gd).
 Kitchen source worktop 29 still maps to presentation 20; checkout body remains
 29 with pads 30/31.2. PR91's full-tile body and checkout26 are separate candidates,
