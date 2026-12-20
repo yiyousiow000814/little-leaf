@@ -2,7 +2,11 @@ extends RefCounted
 ## Pure checkout authority. No wallet writes outside commit(), no renderer clocks.
 const NONE = Vector2i(-100,-100)
 const STAGES = ["checkout_wait","checkout_walk","paying"]
-const PAYMENT_SECONDS = 1.6
+# Give the bell its own lead-in before the full, authored handoff.
+const PURSE_TICK = 40
+const EXCHANGE_TICKS = 96
+const PAYMENT_TICKS = PURSE_TICK + EXCHANGE_TICKS
+const PAYMENT_SECONDS = PAYMENT_TICKS / 60.0
 const PENDING_NOTICE = "Included cashier and register waiting for space · current service continues"
 
 static func register(m)->Dictionary:

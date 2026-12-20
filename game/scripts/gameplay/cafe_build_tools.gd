@@ -369,7 +369,10 @@ func _commit_opening():
 	if ok:
 		successful_key=selected_key;successful_point=pointer
 		if mode=="move_opening":opening_source_id=-1
-		game.settings_controls.play_sfx("place")
+		var host=game.model.host_for_attachment_width(opening_preview.host_id,opening_preview.width)
+		if not host.is_empty():
+			var source=host.a+host.a.direction_to(host.b)*opening_preview.offset
+			game.settings_controls.play_sfx("place",source,38.0)
 		_changed()
 	_cache_key="";_render_attachments=[];refresh(pointer)
 

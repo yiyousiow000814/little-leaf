@@ -1,13 +1,27 @@
 # Daybook checkout
 
 The guest rings the bell, withdraws their paw, then brings out the pouch.
-Settlement still occurs at tick 96. The clerk turns a page and writes two
-lines, each using a different part of a single pen recording.
-Two original synthesized trails follow the lettering into the book. Filtered
-air and short glassy tones swell for 20 ticks before each glint (380 and 392).
-The trails overlap by design, with their onsets 0.2 seconds apart.
+The bell uses 40 ticks of lead-in. The uncompressed exchange takes 96 more
+ticks at 60 Hz. Pouch contact follows its appearance by 57 ticks (0.95 s)
+and the wallet settles once at tick 136. The clerk then turns a page and
+writes two lines, each using a different part of a single pen recording.
+Two original synthesized trails follow the lettering into the book. Each
+starts 20 ticks before its glint, 0.2 seconds apart. Level and brightness
+fall as the writing shrinks. The second line recedes further.
 These sounds follow the animation and use the existing SFX controls. The wallet
 update is silent.
+
+## Camera mix
+
+At close range the page is down 4 dB, both pen strokes 5 dB and both ink
+trails 3 dB relative to the SFX slider. Bell and pouch retain their trim.
+The camera attenuates world sounds continuously from close focus (3×) to
+silence at overview (1.45× or below). On displays with a smaller zoom
+range, full gain is capped at the available maximum. Panning toward the
+edge also fades existing voices. Missed one-shots do not replay on return.
+The single eating loop follows the loudest eligible seated diner. Placement
+uses the target, coin contacts use their landing points and checkout uses
+the register. Menu clicks, intro prompts and music have no world position.
 
 All four Freesound sources below are marked [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 The game includes trimmed, filtered, level-adjusted mono WAVs at 32 kHz.
@@ -37,7 +51,7 @@ preserved separately.
 
 The existing successful-transaction hooks, SFX player, bus, voice limit and
 enable/volume controls remain in place. UI clicks and music are unchanged.
-There are no added voices, clocks, preferences or per-frame work.
+The four voice slots have independent levels. Active world sounds track the camera.
 
 The selected cash MP3 and placementv02 were imported and triggered by the actual
 game fixture: all 11 functional checks passed. The user accepted the exact

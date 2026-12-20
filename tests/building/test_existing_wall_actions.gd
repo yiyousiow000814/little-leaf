@@ -211,6 +211,9 @@ func run():
  check(model.coins==wallet-55 and game.saves==saves and game.platform_dirty_generation>dirty_generation,"existing wall style pays stated price and marks progress dirty")
  operations.append({"operation":"existing wall style","passed":style_ok,"coins_before":wallet,"coins_after":model.coins})
  await capture("01-existing-wall-style")
+ # Placement is audible only while inspecting a nearby attachment.
+ game.illustration.zoom=3.0
+ game.illustration.update_projection()
  for spec in [["door",3.5],["window",4.5]]:
   var kind=str(spec[0]);game._cancel_selection();await settle()
   if ui.shop_ui.build_page!="products":await click(ui.shop_ui.tiles_back.get_global_rect().get_center())

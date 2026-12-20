@@ -12,7 +12,7 @@ class MockGame extends Node:
  var service_guests={}
  var settings_controls=self
  var cues=[]
- func play_sfx(kind):cues.append(kind)
+ func play_sfx(kind,_at,_height):cues.append(kind)
  var compact_ui={"hud":self}
  func _reduced_motion_requested():return false
  var model=MockModel.new()
@@ -43,7 +43,7 @@ func check_bell(bank,cast,turn):
  bank.desk={"rot":turn}
  for tick in [Daybook.BELL_TICK-5,Daybook.BELL_TICK,Daybook.BELL_TICK+7]:
   var joints=cast.neutral.idle0[1].duplicate()
-  bank._tick=tick
+  bank._tick=tick-Daybook.PURSE_TICK
   bank.animate({"ui_scale":1.0,"zoom":1.0},{"anchor":anchor},joints,true,yaw)
   check(joints["Upper."+purse]==cast.neutral.idle0[1]["Upper."+purse],"payment arm rests during the tap %d/%d"%[turn,tick])
   var hand=joints.Root*joints.Body*joints["Upper."+side]*joints["Fore."+side]*joints["Paw."+side]
@@ -54,7 +54,7 @@ func check_bell(bank,cast,turn):
 
  for tick in [Daybook.RELEASE_TICK,Daybook.PURSE_TICK,61]:
   var joints=cast.neutral.idle0[1].duplicate()
-  bank._tick=tick
+  bank._tick=tick-Daybook.PURSE_TICK
   bank.animate({"ui_scale":1.0,"zoom":1.0},{"anchor":anchor},joints,true,yaw)
   check(joints["Upper."+side]==cast.neutral.idle0[1]["Upper."+side],"bell arm has returned before payment %d/%d"%[turn,tick])
   var offering=joints["Upper."+purse]!=cast.neutral.idle0[1]["Upper."+purse]
@@ -75,13 +75,19 @@ func _initialize():
   check(bank.cells(turn,Daybook.END_TICK).is_empty(),"clear the last frame")
   check(furniture.decorate_item_layers(probe,"register",turn,15)[0].cell==cell,"same cabinet for picking")
 
+ check(Daybook.PAYMENT_SOUNDS[Daybook.PURSE_TICK+57]=="coin","handoff follows the pouch by 0.95 seconds")
+ check(is_equal_approx(Daybook.Checkout.PAYMENT_SECONDS,136.0/60.0),"bell lead-in does not shorten payment")
  var clerk={"role":"cashier","on_duty":true,"job_kind":"take_payment","job_guest_id":7,"job_token":9,"station_id":15,"art_action":"taking_payment","art_phase":.5}
  probe.game.staff_states=[clerk]
  probe.game.service_guests[7]={"token":9,"guest":{"id":7,"phase":"paying","checkout_token":9,"checkout_register_id":15}}
  for tick in [0,15,20,27,37,39]:
-  clerk.art_phase=(tick+.01)/Daybook.SETTLEMENT_TICK
+  clerk.art_phase=(tick+.01)/Daybook.Checkout.PAYMENT_TICKS
   bank.submit(probe,[],true)
   check(bank.guest_key=="guest_7" and bank._frame.is_empty(),"no pouch during bell press or withdrawal at "+str(tick))
+ for elapsed in [0,12,30,57,80,95]:
+  clerk.art_phase=(Daybook.PURSE_TICK+elapsed+.01)/Daybook.Checkout.PAYMENT_TICKS
+  bank.submit(probe,[],true)
+  check(bank._tick==elapsed,"uncompressed handoff at "+str(elapsed))
  clerk.art_phase=.5
  bank.submit(probe,[],true)
  check(bank.guest_key=="guest_7" and bank._frame.has("pouch"),"only a claimed payment presents the pouch")
@@ -101,11 +107,11 @@ func _initialize():
  bank.submit(probe,[],true)
  check(probe.game.cues==["page","ink"],"page and pen follow their animation once across skipped and repeated frames")
  for tick in [259,323]:
-  probe.game.animation_time=(tick-Daybook.SETTLEMENT_TICK)/60.0
+  probe.game.animation_time=(tick-Daybook.EXCHANGE_TICKS)/60.0
   bank.submit(probe,[],true)
  check(probe.game.cues==["page","ink","flourish"],"writing follows the two lines")
  for tick in [359,361,361,371,373,373,401]:
-  probe.game.animation_time=(tick-Daybook.SETTLEMENT_TICK)/60.0
+  probe.game.animation_time=(tick-Daybook.EXCHANGE_TICKS)/60.0
   bank.submit(probe,[],true)
   var expected=3+int(tick>=360)+int(tick>=372)
   check(probe.game.cues.size()==expected,"each line settles once at tick "+str(tick))

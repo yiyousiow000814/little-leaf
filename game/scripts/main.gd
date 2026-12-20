@@ -1000,6 +1000,7 @@ func _process(delta):
 			AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"),bool(platform.muteAudio))
 	var intro_active=cafe_intro!=null and cafe_intro.active
 	var world_delta=cafe_intro.motion_delta(delta) if intro_active else delta
+	if settings_controls!=null:settings_controls.update_world_sfx()
 	if eating_sfx!=null:eating_sfx.tick()
 	if compact_ui!=null and compact_ui.viewport_too_small:
 		if intro_active:_music_tick(delta)
@@ -3186,9 +3187,9 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 			if not model.begin_checkout_payment(int(paying_guest.id),int(paying_guest.checkout_ticket),int(target_item.id),int(staff.job_token)):continue
 			# Contact sounds belong to the hands, independently of the later wallet update.
 			for tick in DaybookLayers.PAYMENT_SOUNDS:
-				var contact=action_seconds*tick/float(DaybookLayers.SETTLEMENT_TICK)
+				var contact=action_seconds*tick/float(Checkout.PAYMENT_TICKS)
 				if staff.job_elapsed<contact and staff.job_elapsed+delta>=contact:
-					settings_controls.play_sfx(DaybookLayers.PAYMENT_SOUNDS[tick])
+					settings_controls.play_sfx(DaybookLayers.PAYMENT_SOUNDS[tick],Vector2(target_item.x+.5,target_item.z+.5),30.0)
 		staff.job_elapsed+=delta
 		var phase=clampf(float(staff.job_elapsed)/action_seconds,0.0,1.0)
 		if staff.job_elapsed+.000001>=action_seconds: phase=1.0

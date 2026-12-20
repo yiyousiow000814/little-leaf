@@ -2,7 +2,7 @@ extends SceneTree
 const AudioDrain=preload("res://tests/fixtures/audio_mixer_drain.gd")
 class SfxEvents extends RefCounted:
  var events:Array=[]
- func play(kind:String,volume_db=0.0):events.append([kind,volume_db]);return true
+ func play(kind:String,volume_db=0.0,_at=Vector2.INF):events.append([kind,volume_db]);return true
  func tick(_epoch:Array):pass
 var game
 var checks=0
