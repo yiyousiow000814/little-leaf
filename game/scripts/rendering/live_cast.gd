@@ -91,14 +91,14 @@ func retire_departed():
 			pool_release(rigs[key])
 			rigs.erase(key)
 
-func travel(key,at:Vector2):
+func travel(key,at:Vector2,backward:=false):
 	var state=gait.get(key,{"last":at,"cycle":0.0})
 	var frame=Engine.get_process_frames()
 	if state.get("frame",-1)==frame:return state
 	state.frame=frame
 	var distance=at.distance_to(state.last)
 	state.moving=distance>.00001 and distance<1
-	state.cycle=fposmod(state.cycle+distance/CYCLE_CELLS,1.0) if distance<1 else 0.0
+	state.cycle=fposmod(state.cycle+(-distance if backward else distance)/CYCLE_CELLS,1.0) if distance<1 else 0.0
 	state.last=at
 	gait[key]=state
 	return state
@@ -109,7 +109,8 @@ func walker(a,row,position,heading):
 
 func update(key,staff,at:Vector2,_heading:Vector2,delta:float):
 	reaction_frame=-1
-	var state=travel(key,at)
+	var retreat=staff.art_action=="serving" and staff.get("art_service_kind")=="meal" and staff.art_phase>.72
+	var state=travel(key,at,retreat)
 	if staff.art_action=="collecting_drink":
 		state.cycle=LEAD_FRAME/24.0
 	if staff.art_action=="serving" and staff.art_service_kind=="drink":
@@ -289,6 +290,8 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		if state.moving:name="walk"
 	else:
 		if action=="walking" or action.begins_with("carrying_"):name="walk"
+		if action in ["collecting_plate","serving"] and actor.get("art_service_kind")=="meal" and state.moving and progress<.48:
+			name="walk"
 		if action=="serving" and progress>=.99999 and rigs.has(key) and rigs[key].last_clip=="serve0":
 			name="serve0"
 			t=19.0
@@ -354,11 +357,29 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	# Each actor gets private writable joints. Only the rest sample is shared.
 	var cached_pose=neutral.get(name)
 	var sample=[cached_pose[0],cached_pose[1].duplicate()] if cached_pose!=null else _sample(name,t,name in ["walk","carry0"])
+	# Brake the last stride at the worktop and ease back into a full
+	# stride when departing. A full swing here puts a shoe into the stove.
+	if name=="walk" and action in ["collecting_plate","carrying_plate","serving"] and actor.get("art_service_kind")=="meal" and state.has("last"):
+		var gap=state.last.distance_to(actor.art_target)
+		if action=="carrying_plate" and instance.pickup_stove>=0:
+			var stove=a._presentation_item(instance.pickup_stove)
+			if not stove.is_empty():gap=minf(gap,state.last.distance_to(Vector2(stove.x+.5,stove.z+.5)))
+		var stride=smoothstep(.65,1.02,gap)
+		if stride<1.0:
+			var rest_pose=neutral.idle0[1]
+			for bone in LOWER_JOINTS:
+				sample[1][bone]=rest_pose[bone].interpolate_with(sample[1][bone],stride)
+			sample[1].Root=rest_pose.Root.interpolate_with(sample[1].Root,stride)
 	var prop={}
 	if checkout:
 		book.animate(a,e,sample[1],guest,instance.next_angle(yaw,a.game.animation_time))
 	elif name in ["walk","idle0"] or (seated and name!="react" and (name!="tuck" or action=="drinking")):
 		prop=CastMotion.animate(sample[1],action,payload,progress,a.game.animation_time,id,seated,pose,actor)
+	if action=="serving" and actor.get("art_service_kind")=="meal" and state.moving and progress>.72:
+		# Step back with the feet while the upper body releases the rim.
+		var step=_sample("walk",state.cycle*24,true)[1]
+		for bone in LOWER_JOINTS:
+			sample[1][bone]=sample[1][bone].interpolate_with(step[bone],smoothstep(.72,.85,progress))
 	if name=="react":
 		var base=clips.sitL[-1][1]
 		for bone in LOWER_JOINTS:sample[1][bone]=base[bone]
@@ -515,13 +536,22 @@ func foreground(a,e):
 	if e.type=="staff":
 		var action=e.entry.art_action
 		if action in ["preparing_food","cooking","plating"]:return
-		elif action in ["collecting_plate","carrying_plate"]:
+		elif action=="collecting_plate" or (action=="carrying_plate" and rig.pickup_stove>=0):
 			if rig.item!="covered_plate":return
 			var stove=a._presentation_item(rig.pickup_stove)
 			if stove.is_empty():return
 			var center=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
-			clip=Rect2(center+Vector2(-40,-52),Vector2(80,50))
-	if not clip.intersects(Rig.REGION):return
+			clip=Rect2(center+Vector2(-40,-45),Vector2(80,46))
+		elif action in ["serving","carrying_plate"] and e.entry.get("art_service_kind")=="meal":
+			# Only the tabletop needs a second pass. Keep the 3D occlusion
+			# of the far paw and dome against the muzzle during the turn.
+			var center=(a.iso(e.entry.art_target.x,e.entry.art_target.y)-e.anchor)/unit
+			clip=Rect2(center+Vector2(-39,-47),Vector2(78,40))
+			if rig.item!="covered_plate":
+				# After handoff the dome belongs to the table. Only the near
+				# paw can still cross its near edge as the arms withdraw.
+				clip=clip.intersection(Rect2(Vector2(-40 if center.x>0 else -8,-36),Vector2(48,40)))
+	if not clip.has_area() or not clip.intersects(Rig.REGION):return
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	var paws_only=rig.last_clip=="tuck" and rig.item==""
 	var texture=rig.foreground(paws_only)

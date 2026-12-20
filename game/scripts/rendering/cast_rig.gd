@@ -484,8 +484,9 @@ func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, fil
 			var key=joint_names[j]
 			if not sample.has(key):continue
 			var joint:Transform3D=sample[key]
-			# Only the upper body needs a crossfade into the distance-driven walk.
-			var walking_leg=stepping_off and (key=="Root" or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
+			# Blend the root with the carrying pose so the first walking frame
+			# cannot drop both palms by the difference in hip height.
+			var walking_leg=stepping_off and ((key=="Root" and item!="covered_plate") or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
 			if not walking_leg and previous.has(key) and mix<1:
 				joint=previous[key].interpolate_with(joint,mix)
 			pose[key]=joint
@@ -620,15 +621,14 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float, lift:=1.0):
 	if kind=="covered_plate":
 		# Keep the painted reflection camera-facing as the animal turns.
 		held.basis=Basis.IDENTITY
-		# Roll the palms around the outer edge and underneath the plate.
-		# Drive the center from the actual grip span, including during turns.
-		var half_span=actor.global_basis*(center-palm.origin)
-		var across=Vector3(half_span.x,0,half_span.z)
-		var radius=21.4+4.15*cos(lift*1.90)
-		var rise=1.05+4.95*sin(lift*1.66)
-		var forward=sqrt(maxf(0.0,radius*radius-across.length_squared()))
-		held.position+=across.normalized().cross(Vector3.UP)*forward
-		held.position.y+=rise+absf(half_span.y)*lift
+		# Use the yaw of the carrier, not the changing line between the two
+		# wrist bones. Keep the porcelain level as the paws roll underneath.
+		var grip=Basis(Vector3.UP,angle)
+		var span=grip.inverse()*(actor.global_basis*(center-palm.origin))
+		var radius=21.4+3.95*cos(lift*1.98)
+		var rise=1.05+4.12*sin(lift*PI*.5)
+		var forward=sqrt(maxf(0.0,radius*radius-span.x*span.x))
+		held.position+=grip*Vector3(0,rise,forward)
 	held.scale=Vector3.ONE*maxf(.001,scale_factor)
 	if kind in ["broom","mop"]:
 		# Anchor the bristles to the floor as the grip changes height.

@@ -659,8 +659,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
-		# Wiping needs actual tabletop contact with the same short arms. Only
-		# this job steps close to the edge; serving keeps its small aisle lean.
+		if station_kind=="table" and staff.art_action=="serving" and staff.get("art_service_kind")=="meal":
+			inset=.34*(1.0-smoothstep(.72,1.0,staff.art_phase))
 		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=StanceGeometry.CleaningPose.table_inset(target-staff.pos)
 		if target.distance_to(staff.pos)>.1:docking=(target-staff.pos).normalized()*inset
 	# A front drop uses the outer corner of the existing work tile. Begin the
@@ -1697,6 +1697,9 @@ func _append_people(entities:Array,show_service:bool):
 						_add_person(entities,motion_key,staff,depth+.02,anchor,i,true,true)
 						continue
 				else:rig.pickup_stove=-1
+			# The leading edge of the plate reaches the table ahead of the feet.
+			if staff.get("art_payload")=="covered_plate" and render_pos.distance_squared_to(staff.art_target)<1.6*1.6:
+				interacting=true
 		if not interacting:
 			_add_person(entities,motion_key,staff,body_depth,anchor,i,false,false)
 			continue
@@ -2383,6 +2386,15 @@ func _meal(table_id: int):
 		var layout=DiningPlacement.layout(_table_guest_direction(table_id))
 		var collect=0.0
 		var center=layout.plate
+		var reveal=1.0
+		if plate and not record.get("meal_done",true) and "staff_states" in game:
+			for worker in game.staff_states:
+				if worker.art_action!="serving" or worker.get("art_service_kind")!="meal":continue
+				if worker.job_guest_id!=guest.id or worker.job_token!=record.get("token"):continue
+				var side=(worker.pos-worker.art_target).normalized()
+				reveal=smoothstep(game.Model.MEAL_SERVE_PHASE,.98,worker.art_phase)
+				center=DiningPlacement.plane(side*.05).lerp(center,reveal)
+				break
 		if dirty and "staff_states" in game:
 			for worker in game.staff_states:
 				if worker.art_action!="collecting" or worker.job_guest_id!=guest.id or worker.job_token!=record.get("token"):continue
@@ -2395,6 +2407,13 @@ func _meal(table_id: int):
 		if plate:
 			var remaining=StanceGeometry.DiningPose.food_left(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
 			_table_item(table_id,center,&"plate",remaining,dirty)
+			if reveal<1.0:
+				# The table takes over the same baked cloche at contact.
+				var cover=preload("res://scripts/rendering/cast_rig.gd").plate_view()
+				var bounds=cover.bounds
+				var size=bounds.size*lerpf(1.0,.66,reveal)
+				art_draw_texture_rect_region(cover.texture,Rect2(center-size*.5,size),cover.region,Color(1,1,1,opacity*(1.0-reveal)))
+				if cast_3d!=null:cast_3d.glint(self,center,reveal)
 
 		if drink and collect<.33:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)

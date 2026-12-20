@@ -115,19 +115,35 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		sway=.09*wipe*pressure
 		nod=.10*pressure
 		prop={"kind":"cloth","scale":pressure}
-	elif action=="collecting_plate" or payload=="covered_plate" or (action=="serving" and actor.get("job_kind")=="deliver_meal"):
-		# Approach from below on the near half of the rim, leaving the dome clear.
-		var taking=action=="collecting_plate"
-		var lift=smoothstep(preload("res://scripts/core/cafe_model.gd").MEAL_PICKUP_PHASE,1.0,p) if taking else 1.0
-		var reach=smoothstep(.04,.54,p) if taking else 1.0
-		if action=="serving":reach=1.0-smoothstep(.65,1.0,p)
-		var inv=(j.Root*j.Body).affine_inverse()
-		var scale=preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
+	elif action=="collecting_plate" or payload=="covered_plate" or (action=="serving" and actor.get("art_service_kind")=="meal"):
+		# Turn with the plate level, then lower it before letting go. The hands
+		# move around the rim on the same arc in reverse at pickup.
+		const Model=preload("res://scripts/core/cafe_model.gd")
+		const Rig=preload("res://scripts/rendering/cast_rig.gd")
+		var lift=1.0
+		var reach=1.0
+		if action=="collecting_plate":
+			reach=smoothstep(.04,.56,p)
+			lift=smoothstep(Model.MEAL_PICKUP_PHASE,1.0,p)
+		elif action=="serving":
+			lift=1.0-smoothstep(.24,Model.MEAL_SERVE_PHASE,p)
+			reach=1.0-smoothstep(Model.MEAL_SERVE_PHASE,1.0,p)
+		# A small weight shift keeps both targets within the shorter arm's
+		# reach through the entire walk cycle, including shoulder swing.
+		breath*=1.0-reach
+		var lean=lerpf(.17,.085,lift)*reach
+		var chest:Transform3D=j.Body
+		chest.basis=Basis(Vector3.RIGHT,lean)*chest.basis
+		j.Body=chest
+		var torso:Transform3D=j.Root*chest
+		var lateral=lerpf(12.0,11.4,lift)
+		var height=lerpf(29.45 if action=="collecting_plate" else 30.15,34.0,lift)
+		var depth=lerpf(11.6,14.88,lift)
+		var inv=torso.affine_inverse()
 		for side in ["L","R"]:
-			var lateral=lerpf(12.0,10.4,lift)
-			var wrist=Vector3(lateral if side=="L" else -lateral,28.3+6.7*lift,11.4+6.6*lift)
-			arm(j,side,inv*(wrist/scale),reach)
-		nod=.13*reach*(1.0-lift)
+			var wrist=Vector3(lateral if side=="L" else -lateral,height,depth)
+			arm(j,side,inv*(wrist/Rig.CHARACTER_SCALE),reach)
+		nod=.09*reach*(1.0-lift)-lean
 		if payload=="covered_plate":prop={"kind":payload,"lift":lift}
 	elif action in ["collecting","dropping_dishes","carrying_dishes","carrying_plate"] or (action=="serving" and actor.get("art_service_kind")!="drink"):
 		var pickup=action=="collecting"

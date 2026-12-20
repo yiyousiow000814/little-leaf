@@ -2729,7 +2729,7 @@ func _service_contact(staff: Dictionary, index: int, action: String, target: Dic
 
 func _serving_contact(staff:Dictionary,phase:float)->bool:
 	if _drink_order(staff):return phase*DrinkTiming.SERVE+.000001>=DrinkTiming.LAND
-	return phase>=.65
+	return phase>=Model.MEAL_SERVE_PHASE
 
 func _apply_contact(staff:Dictionary,index:int,action:String,target:Dictionary,phase:float,record:Dictionary):
 	if action=="plating" and phase>=.65:
@@ -2763,7 +2763,7 @@ func _apply_contact(staff:Dictionary,index:int,action:String,target:Dictionary,p
 	elif action=="dropping_dishes" and phase>=.65:
 		dishwashing.deposit(record,staff,index,target)
 
-const ART_CONTACT_PHASE={"serving":.65,"placing_plate":Model.MEAL_PICKUP_PHASE,"collecting":.65,"collecting_plate":Model.MEAL_PICKUP_PHASE,"collecting_drink":Model.DRINK_PICKUP_PHASE,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}
+const ART_CONTACT_PHASE={"serving":Model.MEAL_SERVE_PHASE,"placing_plate":Model.MEAL_PICKUP_PHASE,"collecting":.65,"collecting_plate":Model.MEAL_PICKUP_PHASE,"collecting_drink":Model.DRINK_PICKUP_PHASE,"washing":.0,"dropping_dishes":.65,"plating":.65,"preparing_drink":1.0,"sweeping":1.0,"disposing_trash":.65,"mopping":1.0}
 const ART_SERVICE_KIND={"cook":"meal","deliver_meal":"meal","brew":"drink","deliver_drink":"drink"}
 func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase: float, payload="none"):
 	staff.art_action=action; staff.art_phase=clampf(phase,0.0,1.0); staff.art_payload=payload
