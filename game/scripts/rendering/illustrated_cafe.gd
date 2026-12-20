@@ -2358,26 +2358,26 @@ static func bubble_symbol_geometry(words:String)->Dictionary:
 		"strokes":[[Vector2(-4.2,-3.0),Vector2(-1.1,-1.6)],[Vector2(1.1,-1.6),Vector2(4.2,-3.0)],
 			[Vector2(-2.8,3.65),Vector2(-2.2,3.15),Vector2(-1.5,2.8),Vector2(-.75,2.57),Vector2(0,2.5),Vector2(.75,2.57),Vector2(1.5,2.8),Vector2(2.2,3.15),Vector2(2.8,3.65)]]}
 	return {}
-# The cup is 12 x 20 in table space including its anti-aliased fringe.
-# Opaque coverage spans the switch, even when the render skips a frame.
+
+# Blender's orthographic glass matte bakes the rear half of the ribbon
+# behind the tumbler. Draw one cell over the glass at the same foot anchor.
+const CUP_RECALL_CONTACT=.33
+static var _recall_page:CanvasTexture
+
 func _recall_cup(base:Vector2,phase:float):
-	var u=smoothstep(.02,.27,phase)*(1.0-smoothstep(.39,.61,phase))
-	if u<=0:return
-	var center=base+Vector2(0,-4-6*smoothstep(.39,.61,phase))
-	var radii=Vector2(9.6,14)*u
-	ellipse(center,radii*1.23,Color(1,.88,.47,.22*u))
-	ellipse(center,radii,Color("ffe4a0"))
-	ellipse(center,radii*.90,Color("fff8d9"))
-	# Travelling highlights run around the edge while the center stays opaque.
-	if not _cooking_reduced_motion():
-		for i in 5:
-			var angle=TAU*(i*.2+phase*.75)
-			var point=center+Vector2(cos(angle),sin(angle))*radii*1.22
-			var ray=Vector2(1.35,0)*u
-			line(point-ray,point+ray,"fffce5",.74)
-			ray=Vector2(0,2.1)*u
-			line(point-ray,point+ray,"fffce5",.74)
-	if cast_3d!=null:cast_3d.glint(self,center+Vector2(0,6),phase/.62)
+	if phase<=.04 or phase>=.59:return
+	var alpha=opacity
+	var frame=roundi(47.0*(phase-.04)/.55)
+	if _cooking_reduced_motion():
+		frame=25
+		alpha*=smoothstep(.18,.30,phase)*(1.0-smoothstep(.36,.48,phase))
+	if alpha<=0.0 or frame==0 or frame==47:return
+	if _recall_page==null:
+		_recall_page=CanvasTexture.new()
+		_recall_page.diffuse_texture=preload("res://assets/effects/CupRecall.png")
+		_recall_page.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var region=Rect2((frame%8)*256,floori(frame/8.0)*320,256,320)
+	art_draw_texture_rect_region(_recall_page,Rect2(base-Vector2(12.8,24),Vector2(25.6,32)),region,Color(1,1,1,alpha))
 
 func _meal(table_id: int):
 	if game==null: return
@@ -2420,7 +2420,7 @@ func _meal(table_id: int):
 				art_draw_texture_rect_region(cover.texture,Rect2(center-size*.5,size),cover.region,Color(1,1,1,opacity*(1.0-reveal)))
 				if cast_3d!=null:cast_3d.glint(self,center,reveal)
 
-		if drink and collect<.33:
+		if drink and collect<CUP_RECALL_CONTACT:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)
 			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)
 			if water and cast_3d!=null:cast_3d.landing(self,guest,record,layout.cup)

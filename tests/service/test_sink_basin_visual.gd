@@ -20,7 +20,12 @@ class PlateProbe extends "res://scripts/rendering/illustrated_cafe.gd":
  var outlines=[]
  var cup_shadows=0
  var cup_rims=[]
- var cover=Vector2.ZERO
+ var cover=Rect2()
+ var recall_alpha=0.0
+ func art_draw_texture_rect_region(_tex:Texture2D,dest:Rect2,region:Rect2,tint:Color=Color.WHITE,_transpose:bool=false,_clip:bool=true):
+  assert(dest.position==Vector2(-12.8,-24) and dest.size==Vector2(25.6,32))
+  cover=region
+  recall_alpha=tint.a
  func _retained_fill(points:PackedVector2Array,_tint:Color):fills.append(points)
  func art_polyline(points:PackedVector2Array,_tint:Color,_width:float):outlines.append(points)
  func rounded_poly(_points,_radius,_color):pass
@@ -29,7 +34,6 @@ class PlateProbe extends "res://scripts/rendering/illustrated_cafe.gd":
   if radius==Vector2(3.7,1.4):cup_rims.append(at)
  func ellipse(_at,radius,_color):
   if radius==Vector2(4.2,1.6):cup_shadows+=1
-  if _color is Color and _color==Color("ffe4a0"):cover=radius
 class SinkModel extends RefCounted:
  var sink={"id":1,"kind":"sink","rot":0,"x":0,"z":0}
  var customers=[]
@@ -161,11 +165,28 @@ func run():
  check(plate.cup_shadows==0 and plate.cup_rims.size()==1,"held cup has a rim but no floating surface shadow")
  plate._cup(Vector2.ZERO)
  check(plate.cup_shadows==1,"resting cup retains its original contact shadow")
- # The opaque core must obscure the actual glass bounds through the swap.
- for phase in [.30,.33,.36]:
-  plate.cover=Vector2.ZERO
-  plate._recall_cup(Vector2.ZERO,phase)
-  check(plate.cover.x>0 and plate.cover.y>0 and (Vector2(6,10)/plate.cover).length_squared()<1.0,"glass hidden throughout recall")
+ # Inspect the imported frames on both sides of the switch, including a
+ # skipped render tick. The 10 px/unit crop covers both glass silhouettes.
+ var atlas=preload("res://assets/effects/CupRecall.png").get_image()
+ check(atlas.get_size()==Vector2i(2048,1920),"48 recall frames")
+ for reduced in [false,true]:
+  plate.cooking_reduce_motion=reduced
+  for phase in [.30,.31,.32,plate.CUP_RECALL_CONTACT,.34,.35,.36]:
+   plate.cover=Rect2()
+   plate._recall_cup(Vector2.ZERO,phase)
+   var covered=plate.cover.size==Vector2(256,320) and plate.recall_alpha==1.0
+   var origin=Vector2i(plate.cover.position)
+   for y in range(131,255):
+    for x in range(89,167):
+     if atlas.get_pixelv(origin+Vector2i(x,y)).a<1.0:covered=false
+   for y in range(229,262):
+    for x in range(91,176):
+     if Vector2((x-133)/42.0,(y-245)/16.0).length_squared()<=1.0 and atlas.get_pixelv(origin+Vector2i(x,y)).a<1.0:covered=false
+   check(covered,"opaque recall at %s reduced=%s"%[phase,reduced])
+  for phase in [0.0,.60,1.0]:
+   plate.cover=Rect2()
+   plate._recall_cup(Vector2.ZERO,phase)
+   check(plate.cover==Rect2(),"no lingering light during plate pickup")
  # The waiter now holds an actual 3D glass with a depth-tested rim.
  var cast=preload("res://scripts/rendering/live_cast.gd").new(false)
  var rig=cast.Rig.new()
