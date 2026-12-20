@@ -264,6 +264,9 @@ var title_group: Control
 const TITLE_TEXTURE = preload("res://assets/branding/little_leaf_approved_v3.png")
 const TITLE_ASPECT = 783.0 / 518.0
 var hint: Label
+var loading: Label
+var cloud_seconds := 0.0
+var drift_clouds := false
 var use_retained_clouds=true
 var cloud_meshes={}
 
@@ -291,6 +294,7 @@ func start(owner_game):
 	active = true
 	_load_motion()
 	_prepare_clouds()
+	drift_clouds = not game.compact_ui.hud._reduced_motion_requested()
 	for control in game.ui.get_children():
 		if control is CanvasItem:hud_colors[control] = control.modulate
 	cover = Control.new()
@@ -324,8 +328,23 @@ func start(owner_game):
 	hint.text = "Tap or press Enter to enter · Esc to skip"
 	_present()
 
+func begin_loading() -> Label:
+	loading = Label.new()
+	loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading.add_theme_font_override("font",game.compact_ui.hud.font_bold)
+	loading.add_theme_color_override("font_color",Color("735f43"))
+	content_group.add_child(loading)
+	_present()
+	return loading
+
 func _process(delta):
-	if not active or preparing:return
+	if not active:return
+	# Wind can advance while the game and flight clocks are held at zero.
+	if drift_clouds and not web_active and sky_alpha > 0 and delta > 0 and delta <= 1:
+		cloud_seconds += delta
+		if preparing:cover.queue_redraw()
+	if preparing:return
 	if discard_preparation_delta:
 		discard_preparation_delta = false
 		return
@@ -380,15 +399,29 @@ func _present():
 		content_group.modulate.a = 1-fade
 		title_group.position.y = view.y*(.416-.186*fade)-art_size.y*.5
 		cover.get_child(-1).queue_redraw()
-	else:_fade_hud(smoothstep(4.8, DURATION, elapsed))
+	elif not preparing:_fade_hud(smoothstep(4.8, DURATION, elapsed))
+	if loading != null:
+		# These fades overlap the existing opening beat, with no timer or
+		# change to when input, gameplay, or the descending camera can start.
+		loading.position = Vector2(8,minf(title_group.get_rect().end.y+12,view.y-46))
+		loading.size = Vector2(maxf(0,view.x-16),40)
+		loading.self_modulate.a = 1.0-smoothstep(0.0,.30,elapsed)
+		welcome.self_modulate.a = smoothstep(0.0,.50,elapsed)
+		hint.self_modulate.a = smoothstep(.18,.64,elapsed)
+		if elapsed >= .64:
+			loading.queue_free()
+			loading = null
 	cover.queue_redraw()
 
 func _draw_sky():
 	var view = cover.size
 	cover.draw_rect(Rect2(Vector2.ZERO, view), Color(.80, .89, .91, sky_alpha))
 	# Soft procedural clouds; no external asset or video dependency.
-	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
-		var center = spot * view - Vector2(0, descent * view.y * .35)
+	# Keep the lower cloud clear of the centered readiness text on short screens.
+	var lower_x = clampf(.5 + 184.0/maxf(1.0,view.x),.70,.88)
+	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(lower_x,.79)]:
+		var drift = cloud_seconds * minf(view.x/1360.0,1.0) * (5.0+spot.y*4.0)
+		var center = spot * view + Vector2(drift, -descent * view.y * .35)
 		for cloud in [Vector3(-26,4,23), Vector3(0,0,32), Vector3(30,6,25)]:
 			var at=center+Vector2(cloud.x,cloud.y);var tint=Color(1,1,.98,sky_alpha*.42)
 			if use_retained_clouds:cover.draw_mesh(cloud_meshes[float(cloud.z)],null,Transform2D(0,at),tint)

@@ -62,6 +62,11 @@ func run():
 	var second = FakeAtlas.new();var third = FakeAtlas.new()
 	gate.atlases = [first,second,third];gate._update_status()
 	check(intro.preparing and intro.active and intro.hud_alpha == 1.0,"opaque preparation owns active intro and warms real HUD")
+	var loading_title = intro.title
+	var loading_rect = intro.title.get_global_rect()
+	var loading_sky = intro.cover
+	check(gate.cover.is_ancestor_of(loading_title) and intro.loading == gate.label,"one title and sky span preparation and entry")
+	check(intro.welcome.self_modulate.a == 0 and intro.hint.self_modulate.a == 0 and gate.label.self_modulate.a == 1,"loading starts without a greeting flash")
 	check(gate.cover.color.a == 1.0 and gate.layer > intro.layer,"warm HUD stays behind fully opaque cover")
 	check(music_panel.preparing_render and music_panel.panel.visible and music_panel.poll_timer.is_stopped() and is_zero_approx(music_panel.record_mark.reveal),"Default music materials draw under the cover without starting playback polling")
 	check(rims_match(music_panel,false),"Default covered pose uses the actual ordinary control palette")
@@ -98,17 +103,28 @@ func run():
 	check(game.startup_preparation_report.terminal_draws == 4,"release records four draws after final atlas became terminal")
 	check(game.startup_preparation_report.music_preparation_draws==3,"Readiness records Default, intermediate corner and full Premium draws")
 	check(not intro.preparing and intro.active and intro.elapsed == 0.0 and intro.hud_alpha == 0.0,"ready warm-up restores original welcome start and hidden HUD")
+	check(intro.cover == loading_sky and intro.is_ancestor_of(loading_sky) and intro.title == loading_title and intro.title.get_global_rect() == loading_rect,"handoff keeps the same sky and the exact logo rectangle")
+	check(intro.loading.self_modulate.a == 1 and intro.welcome.self_modulate.a == 0 and intro.hint.self_modulate.a == 0,"first ready frame matches last loading frame")
 	check(intro.handle_input(key) and intro.active,"held loading key cannot skip newly visible welcome")
 	key.pressed = false;check(intro.handle_input(key),"loading key release remains owned")
 	intro._process(5.0)
 	check(intro.active and intro.elapsed == 0.0,"first visible intro frame discards loading stall delta")
 	intro._process(.1)
 	check(is_equal_approx(intro.elapsed,.1),"ordinary timeline resumes after preparation")
+	check(is_equal_approx(intro.loading.self_modulate.a,1-smoothstep(0,.30,.1)) and is_equal_approx(intro.welcome.self_modulate.a,smoothstep(0,.5,.1)) and intro.hint.self_modulate.a==0,"status and welcome crossfade before the hint")
+	check(intro.title.get_global_rect()==loading_rect and intro.content_group.modulate.a==1,"logo stays fixed during the text transition")
 	check(game.animation_time == elapsed and game.audio_players == music,"preparation leaves model animation and audio identity unchanged")
 	check(not intro.entry_requested,"loading input cannot pre-request a later entrance")
 	key.pressed = true
 	check(intro.handle_input(key) and intro.active and intro.entry_requested and is_equal_approx(intro.elapsed, .1 if intro.native_leaf!=null else 1.0),"first independent gesture after preparation starts normal descent")
 	key.pressed = false;check(intro.handle_input(key),"post-preparation entrance release is consumed")
+	if intro.native_leaf!=null:
+		intro._process(.20)
+		check(is_zero_approx(intro.loading.self_modulate.a) and intro.welcome.self_modulate.a<1 and intro.hint.self_modulate.a>0,"status clears in 300 ms while the hint fades in")
+		intro._process(.20)
+		check(intro.welcome.self_modulate.a==1 and intro.hint.self_modulate.a<1,"welcome reaches full opacity before the hint")
+		intro._process(.15)
+		check(intro.loading==null and intro.hint.self_modulate.a==1 and intro.title.get_global_rect()==loading_rect,"status retires before leaf motion without moving the title")
 	for saved_id in ["service","service-1nd"]:
 		controls.music_track = saved_id
 		var dirty_before = controls.preferences_dirty
