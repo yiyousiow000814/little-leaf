@@ -68,7 +68,7 @@ func run():
  check(preload("res://tests/fixtures/legacy_partition.gd").install(wall_model,"x",5,4),"legacy wall may block operational access")
  check(wall_model.layout_access_issues().size()==1,"wall obstruction is still described in decorate")
  check(not wall_model.place("stove",11,8,0) and wall_model.place("stove",11,8,2),"the cook tile must also be on owned floor")
- for kind in ["beverage","sink","counter","register"]:
+ for kind in ["beverage","sink","register"]:
   var test=Model.new();test.items.clear();test.dining_sets.clear();test.customers.clear();test.coins=100000
   test.place("plant",5,4)
   check(test.can_place(kind,5,3,-1,0),"appliance physical fit is independent of service access: "+kind)

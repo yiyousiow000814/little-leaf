@@ -125,7 +125,13 @@ func _node_hit(node:Node2D,screen:Vector2,opacity:float,images:Dictionary)->int:
 	var transform=node.get_global_transform_with_canvas()
 	if not transform.is_finite() or is_zero_approx(transform.determinant()):return UNKNOWN
 	var point=transform.affine_inverse()*screen
-	if node.material!=null and not (node.get_script()==Shape and node.draw_method in [&"retained_aa_mesh",&"scaled_contours"] and node.material is ShaderMaterial):return UNKNOWN
+	if node.material!=null:
+		if node.get_script()!=Shape:return UNKNOWN
+		# The actor viewport premultiplies RGB only. Its alpha and footprint
+		# still use the normal texture/triangle hit tests below.
+		var viewport=node.material==Shape.viewport_blend() and node.draw_method in [&"draw_texture_rect_region",&"draw_colored_polygon"]
+		var contours=node.draw_method in [&"retained_aa_mesh",&"scaled_contours"] and node.material is ShaderMaterial
+		if not viewport and not contours:return UNKNOWN
 	if node.get_script()==Shape:return command_hit(node.draw_method,node.draw_arguments,point,opacity,transform,node.material,images)
 	if node.get_script()!=Native:return UNKNOWN
 	if node._rigid_key_supported() and not node.resources.is_empty():

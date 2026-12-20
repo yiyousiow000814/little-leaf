@@ -74,7 +74,7 @@ func run():
  check(game.web_save.pending and game.web_save.queued and game.web_save._support_claim_mail_id==MAIL,"pagehide or autosave queues behind an active claim without clearing its identity")
  game.web_save.pending=false;game.web_save.queued=false;game.web_save._support_claim_mail_id="";game.save_writes_suppressed=true
  ui._hide_popups();ui.support_mail.entry.visible=true;ui.support_mail.show()
- check(ui.support_mail.panel.visible and ui.support_mail.gift_catalog.entries.size()==10 and ui.support_mail.result_slots.size()==4 and ui.support_mail.send_button.disabled,"synthetic capability exposes bounded composer with Send gated by preview")
+ check(ui.support_mail.panel.visible and ui.support_mail.gift_catalog.entries.size()==ui.support_mail.CATALOG.size() and not "counter" in ui.support_mail.CATALOG and ui.support_mail.result_slots.size()==4 and ui.support_mail.send_button.disabled,"synthetic capability exposes bounded composer with Send gated by preview")
  var composer=ui.support_mail
  composer.can_issue_many=true;composer.can_issue_all=true;composer.all_button.disabled=false
  # Exercise the actual lookup callback without a Web bridge or live account.

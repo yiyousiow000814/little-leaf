@@ -13,8 +13,12 @@ func worker(g,role:String)->Dictionary:
  for staff in g.staff_states:
   if staff.role==role:return staff
  return {}
+class QuietFeedback:
+ func play_sfx(_kind,_position,_height):pass
+
 func fixture():
  var g=Main.new();g.save_writes_suppressed=true;g.MinimalStart.apply(g.model)
+ g.settings_controls=QuietFeedback.new()
  g.model.first_guest_pending=false;g.model._spawn_customer();g.model.operating_open=false
  check(g.model.customers.size()==1,"generated public layout admits one visit")
  g._update_people()
