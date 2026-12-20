@@ -435,6 +435,16 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	if checkout:book.align_prop(a,e,instance,guest)
 	if action=="dropping_dishes":prop={}
 	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
+	if action=="collecting_plate" and instance.item=="covered_plate":
+		# Start exactly at the projected stove anchor, then lift into the palms.
+		var stove=a._presentation_item(actor.art_target_id)
+		if not stove.is_empty():
+			var origin=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
+			var start=origin+a._stove_plate_point(stove.rot,stove.id)
+			var cam=instance.view.get_camera_3d()
+			var finish=cam.unproject_position(instance.held.position)*(Rig.FRAME/instance.view.size.x)-Rig.PIVOT
+			var shift=(start-finish)*(1.0-smoothstep(a.game.Model.MEAL_PICKUP_PHASE,.96,progress))
+			instance.held.position+=cam.global_basis*Vector3(shift.x,-shift.y,0)
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	if name=="take0" and action=="collecting_drink":
 		var item=a._presentation_item(actor.art_target_id)

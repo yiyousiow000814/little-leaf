@@ -26,38 +26,23 @@ static func arm(joints, side:String, target:Vector3, weight:float):
 # elapsed time and release envelope as the baked lid in AssetStove.
 const Cooker = preload("res://scripts/rendering/cooking_tool_pose.gd")
 
-static func tend_pot(j, action, p, pose, breath):
+static func tend_pot(j, action, p, pose, _breath):
 	var cooking = action=="cooking"
-	var time = float(pose.get("cooking_elapsed",0))
-	var strength = float(pose.get("cook_strength",1))
-	var remaining = float(pose.get("cook_remaining",45-time))
-	var vessel = Cooker.vessel(time,remaining,strength)
-	var phase = fposmod(time,Cooker.FRY_SECONDS*3)
-	var beat = phase/Cooker.FRY_SECONDS*TAU
-	var pressure = float(vessel.steam_release_age)
-	var recoil = smoothstep(-.18,.29,pressure)*(1-smoothstep(.45,1.46,pressure))*strength
-	var check = smoothstep(1.3,2.55,phase)*(1-smoothstep(3.3,4.5,phase))*strength
-	# Set the heat once, then stay on the handle through the release cycle.
-	var reach = smoothstep(0,.85,remaining) if cooking else smoothstep(0,.42,p)
-	var adjust = 0.0 if cooking else 1.0-smoothstep(.52,.98,p)
-	var pump = sin(beat)*strength if cooking else 0.0
-	var lean = (.16+.085*check-.13*recoil+.04*adjust+.018*pump)*reach
-	var body:Transform3D = j.Body
-	var head:Transform3D = j.Head
-	body.basis = Basis(Vector3.UP,reach*(-.10+.055*pump+.09*recoil))*Basis(Vector3.RIGHT,lean+.01*breath)*body.basis
-	head.basis = Basis(Vector3.UP,reach*(.09*breath+.23*adjust))*Basis(Vector3.RIGHT,reach*(.08+.09*adjust-.19*recoil))*head.basis
-	j.Body = body
-	j.Head = head
-	var chest:Transform3D = j.Root*body
-	# Blender grip at (-16.80,-21.60) in T0, z=22.34 from the cooker centre.
-	var hand = Vector3(1.4-.17*55.154,33.49,55.154*(1.0-Cooker.WORK_INSET)-22.34)
-	hand += Vector3(-vessel.pot.x,vessel.pot.y*-.866,-vessel.pot.x)*.707
-	var control = Vector3(-12.0,20.5,10.5)
-	var target = hand.lerp(control,adjust)
-	target.x -= sin(PI*adjust)*4.2
-	target.y += sin(PI*adjust)*2.6
-	arm(j,"R",chest.affine_inverse()*(target/preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE),reach)
-	arm(j,"L",Vector3(11,-3+2*check,8-2*recoil),reach*.45)
+	var elapsed=float(pose.get("cooking_elapsed",0))
+	var remaining=float(pose.get("cook_remaining",45-elapsed))
+	var time=clampf(elapsed*45/maxf(.01,elapsed+remaining),0,45) if cooking else (p-1)*1.5
+	var motion=Cooker.service_pose(time if pose.get("cook_strength",1)>0 else 0.0)
+	var reach=1.0 if cooking else smoothstep(0,.23,p)
+	var body:Transform3D=j.Body
+	var head:Transform3D=j.Head
+	body.basis=Basis(Vector3.UP,motion[7]*reach)*Basis(Vector3.RIGHT,motion[6]*reach)*body.basis
+	head.basis=Basis(Vector3.UP,-.45*motion[7]*reach)*Basis(Vector3.RIGHT,motion[8]*reach)*head.basis
+	j.Body=body
+	j.Head=head
+	var inv=(j.Root*body).affine_inverse()
+	var scale=preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
+	arm(j,"R",inv*(Vector3(motion[0],motion[1],motion[2])/scale),reach)
+	arm(j,"L",inv*(Vector3(motion[3],motion[4],motion[5])/scale),reach)
 
 static func animate(j,action:String,payload:String,p:float,now:float,id:int,seated:bool,pose,actor)->Dictionary:
 	var prop={}

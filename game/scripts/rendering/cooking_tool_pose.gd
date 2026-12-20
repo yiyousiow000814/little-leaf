@@ -7,6 +7,20 @@ const UPPER_ARM=5.5
 const FOREARM=6.5
 const FRONT_REACH=[8.5,8.5,12.0,9.0,10.5,9.0,8.5]
 const FRY_SECONDS=2.6
+
+# Blender samples the two paw targets, torso, head and pot at 24 Hz.
+static var _keys:Array=[]
+static func service_pose(seconds:float)->Array:
+ if _keys.is_empty():
+  _keys=JSON.parse_string(FileAccess.get_file_as_string("res://assets/furniture/kitchen/crew/cook.json"))
+ var t=clampf((seconds+1.5)*24,0,_keys.size()-1)
+ var i=floori(t)
+ var a=_keys[i]
+ var b=_keys[mini(i+1,_keys.size()-1)]
+ var row=[]
+ for k in 10:row.append(lerpf(a[k],b[k],t-i))
+ return row
+
 const TIMES=[0.0,.15,.37,.49,.63,.82,1.0]
 const TIP_Y=[.45,.45,-.35,.25,-4.8,.25,.45]
 const FRONT_RISE=[.38,.38,.25,.42,.18,.28,.38]
