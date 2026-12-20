@@ -25,6 +25,7 @@ static func install(artist):
 			for part in ["body","pan","lid","handle","dial"]:
 				var key := "t%d-%s"%[turn,part]
 				if frames.cells.has(key):preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells[key],key)
+		if not _load_simmer():return null
 		library = frames
 		var icons := []
 		for direction in frames.assets["study.b3.terminal"].directions:
@@ -61,33 +62,77 @@ func _rim_index(artist, id: int) -> int:
 	return frame if frame<RIM_FRAMES else -1
 
 
-func _paint(artist, cell, p: Vector2, factor:=1.0) -> void:
+func _paint(artist, cell, p: Vector2, factor:=1.0, alpha:=1.0) -> void:
 	var dst := Rect2(p + cell.bounds.position*factor, cell.bounds.size*factor)
-	artist.art_draw_texture_rect_region(cell.texture, dst, cell.region, Color(1, 1, 1, artist.opacity))
+	artist.art_draw_texture_rect_region(cell.texture, dst, cell.region, Color(1, 1, 1, artist.opacity*alpha))
 
 
-func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary) -> void:
+# Blender emits cropped, straight-alpha passes in the stove's floor coordinates.
+static var simmer := {}
+static func _load_simmer()->bool:
+	var file=FileAccess.open("res://assets/furniture/kitchen/crew/simmer.bin",FileAccess.READ)
+	if not file:return false
+	var layers={}
+	while file.get_position()<file.get_length():
+		var key=file.get_buffer(16).get_string_from_ascii()
+		var cell=AssetFrames.Cell.new()
+		var x=file.get_32()
+		var y=file.get_32()
+		cell.bounds=Rect2(Vector2i(x,y),Vector2i(file.get_32(),file.get_32()))
+		var image=Image.new()
+		if image.load_png_from_buffer(file.get_buffer(file.get_32()))!=OK:
+			push_error("Cannot load simmer layer "+key)
+			return false
+		# Discard empty margins before upload and preserve the registered pivot.
+		var used=image.get_used_rect().grow(2).intersection(Rect2i(Vector2i.ZERO,image.get_size()))
+		if used.has_area():
+			var unit=cell.bounds.size/Vector2(image.get_size())
+			cell.bounds=Rect2(cell.bounds.position+Vector2(used.position)*unit,Vector2(used.size)*unit)
+			image=image.get_region(used)
+		else:
+			image=Image.create(1,1,false,Image.FORMAT_RGBA8)
+		image.fix_alpha_edges()
+		image.generate_mipmaps()
+		cell.texture=ImageTexture.create_from_image(image)
+		cell.region=Rect2(Vector2.ZERO,image.get_size())
+		layers[key]=cell
+	if layers.size()!=73:return false
+	simmer=layers
+	return true
+
+
+func _vessel(artist, layers, p, turn, shift:=Vector2.ZERO, port:=5, age:=-1.0):
+	var grip=simmer["grip%d"%turn]
+	for layer in layers:
+		match layer.slot:
+			"ports":
+				if port>0:_paint(artist,simmer["gas%d"%port],p)
+			"handle":
+				continue # Occlusion is baked against the pan for each facing.
+			"pan":
+				_paint(artist,layer.cell,p+shift)
+				_paint(artist,grip,p+shift)
+			"lid":
+				var pressure=smoothstep(0,.16,age)*(1.0-smoothstep(.43,.82,age))
+				var tremor=pressure*(.42+.20*sin(age*37))
+				_paint(artist,layer.cell,p+shift+Vector2(0,-tremor))
+				if age>=0 and age<1.30:
+					var vapor=simmer["vapor%d"%mini(25,floori(age*20))]
+					var alpha=smoothstep(0,.16,age)*(1.0-smoothstep(.86,1.30,age))
+					_paint(artist,vapor,p+shift,1.0,alpha)
+			_:
+				_paint(artist,layer.cell,p)
+
+
+func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary, turn:int) -> void:
 	var elapsed: float = heat.elapsed
-	var turn=artist._presentation_item(heat.station).rot
 	var travel=CookingFood.service_pose(elapsed)[9]*heat.strength
 	var forward=Vector2(0,-travel).rotated(turn*PI/2)
 	var shift=Vector2(forward.x-forward.y,(forward.x+forward.y)*.5)*.7071
 	var port := mini(4, floori(elapsed * 20.0 + .000001)) if elapsed < .24 else (
 			5 + roundi(fposmod(elapsed, CookingFood.FRY_SECONDS) * 15.0) % 39)
-	for layer in base.steady.sample(0.0):
-		var cell = layer.cell
-		if layer.slot == "ports":
-			if port == 0:continue
-			cell = base.ports.sample((port + .5) / 44.0)[1].cell
-		var moving: bool = layer.slot in ["handle","pan","lid"]
-		_paint(artist, cell, p + shift if moving else p)
-	# Vent at the edge. Never expose the empty interior.
-	var age=fposmod(elapsed,7.8)-5.62
-	if age>=0 and age<1.25:
-		var plume=library.assets["study.b3.output"].directions[turn].residual
-		for layer in plume.sample(age/1.25):
-			if layer.cell!=library.cells.plate:
-				_paint(artist,layer.cell,p+shift+Vector2(0,-38))
+	var age=CookingFood.release_age(elapsed)
+	_vessel(artist,base.steady.sample(0.0),p,turn,shift,port,age)
 
 static var glow:GradientTexture2D
 func _cast(artist,at:Vector2,phase:float):
@@ -157,22 +202,20 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		for worker in game.staff_states:
 			if worker.art_action!="preparing_food" or worker.art_target_id!=id:continue
 			var phase=(worker.art_phase-.44)/.29
-			for layer in (base.held_unlit if phase>=0 else base.idle).sample(0.0):
-				_paint(artist,layer.cell,p)
+			_vessel(artist,(base.held_unlit if phase>=0 else base.idle).sample(0.0),p,facing)
 			_cast(artist,p+Vector2(0,-35),phase)
 			return true
 		layers = _unlit(artist,base,id)
 	elif artist._cooking_reduced_motion():
 		layers = base.steady.sample(0.0)
 	elif heat.remaining<.42:
-		for layer in base.held_unlit.sample(0.0):_paint(artist,layer.cell,p)
+		_vessel(artist,base.held_unlit.sample(0.0),p,facing)
 		_cast(artist,p+Vector2(0,-35),-heat.remaining/.42)
 		return true
 	else:
-		heat.station=id
-		_warm(artist, base, p, heat)
+		_warm(artist, base, p, heat, facing)
 		return true
-	for layer in layers:_paint(artist, layer.cell, p)
+	_vessel(artist,layers,p,facing)
 	if output:
 		var plate: Dictionary = library.assets["study.b3.output"].directions[facing]
 		var index := _rim_index(artist, id)

@@ -46,13 +46,16 @@ static func stroke(elapsed_seconds:float,high_pan=false,remaining_seconds=-1.0,s
  var wave=sin(phase*TAU)*envelope
  return {"phase":phase,"tip_y":.45+wave*.28,"rise":(.35 if high_pan else .38)+wave*.018,"reach":(BACK_REACH if high_pan else FRONT_REACH[0])+wave*.20,"blade_width":1.0,"load":0.0,"body":Vector2(wave*.16,wave*wave*.10),"stage":"settle","on_food_plane":true,"finish":1.0-envelope}
 
+static func release_age(elapsed_seconds:float)->float:
+ return fposmod(maxf(elapsed_seconds,0.0),FRY_SECONDS*3.0)-FRY_SECONDS*3.0*.72
+
 static func vessel(elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->Dictionary:
  var motion=stroke(elapsed_seconds,false,remaining_seconds,strength)
  var envelope=1.0-float(motion.finish)
  var wave=sin(float(motion.phase)*TAU)
  # Pressure release uses the same cook clock and 7.8-second cadence.
  # The lid settles first; emitted steam keeps rising and dissipating.
- var release=fposmod(maxf(elapsed_seconds,0.0),FRY_SECONDS*3.0)-FRY_SECONDS*3.0*.72
+ var release=release_age(elapsed_seconds)
  var lift=0.0
  var tilt=0.0
  if release>=0.0 and release<.82:
@@ -177,6 +180,11 @@ static func _draw_parts(artist:Node2D,pan:Vector2,parts:Array,first:int,last:int
   _food_piece(artist,pan+part.at,part.id,part.angle)
 
 const WORK_INSET=.32
+static func advance(action:String,phase:float,remaining:float)->float:
+ if action=="preparing_food":return smoothstep(.04,.49,phase)
+ if action=="cooking":return smoothstep(.07,.84,remaining)
+ return 0.0
+
 static func grip_pose(near_shoulder:Vector2,far_shoulder:Vector2,target:Vector2,elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->Dictionary:
  # Choose the anatomically nearer arm instead of stretching across the torso.
  var use_near=near_shoulder.distance_squared_to(target)<=far_shoulder.distance_squared_to(target)

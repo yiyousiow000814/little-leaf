@@ -32,7 +32,18 @@ static func tend_pot(j, action, p, pose, _breath):
 	var remaining=float(pose.get("cook_remaining",45-elapsed))
 	var time=clampf(elapsed*45/maxf(.01,elapsed+remaining),0,45) if cooking else (p-1)*1.5
 	var motion=Cooker.service_pose(time if pose.get("cook_strength",1)>0 else 0.0)
-	var reach=1.0 if cooking else smoothstep(0,.23,p)
+	var reach=smoothstep(0,.27,remaining) if cooking else smoothstep(0,.23,p)
+	var advance=Cooker.advance(action,p,remaining)
+	if advance>0.0 and advance<1.0:
+		# Each paw lands before the trailing shoe leaves its planted position.
+		var stride=Cooker.WORK_INSET*39.0*sqrt(2.0)/preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
+		var progress=1.0-advance if cooking else advance
+		for side in ["L","R"]:
+			var step=smoothstep(0,.5,progress) if side=="R" else smoothstep(.5,1,progress)
+			var leg:Transform3D=j["Thigh."+side]
+			var foot=leg*j["Calf."+side]*j["Foot."+side]
+			var delta=Vector3(0,2.6*sin(PI*step),stride*(step-progress)*(-1 if cooking else 1))
+			preload("res://scripts/rendering/cast_rig.gd")._solve_foot(j,side,foot.origin-leg.origin+j.Root.basis.inverse()*delta,foot.basis,Vector3.BACK)
 	var body:Transform3D=j.Body
 	var head:Transform3D=j.Head
 	body.basis=Basis(Vector3.UP,motion[7]*reach)*Basis(Vector3.RIGHT,motion[6]*reach)*body.basis

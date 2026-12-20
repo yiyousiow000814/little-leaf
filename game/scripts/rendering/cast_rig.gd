@@ -521,6 +521,7 @@ func _box(parent, dims:Vector3, offset:Vector3, tint:String):
 
 # Both assets come from the same orthographic Blender scene. Cache the
 # geometry and fixed camera view once, independently of each waiter.
+const DISH_SCALE := 1.12
 static var dish_mesh:Mesh
 static var dish_view
 
@@ -534,7 +535,7 @@ static func plate_view():
 		dish_view=preload("res://scripts/rendering/asset_frames.gd").Cell.new()
 		dish_view.texture=ImageTexture.create_from_image(image)
 		dish_view.region=Rect2(Vector2.ZERO,image.get_size())
-		dish_view.bounds=Rect2(-24,-24,48,48)
+		dish_view.bounds=Rect2(Vector2(-24,-24)*DISH_SCALE,Vector2(48,48)*DISH_SCALE)
 	return dish_view
 
 static func covered_meal()->Mesh:
@@ -560,6 +561,7 @@ func _make_prop(kind:String):
 		"covered_plate":
 			var dish=MeshInstance3D.new()
 			dish.mesh=covered_meal()
+			dish.scale=Vector3.ONE*DISH_SCALE
 			node.add_child(dish)
 		"plate","dishes":
 			if kind=="dishes":
@@ -612,7 +614,7 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float):
 	if kind=="covered_plate":
 		# Keep the painted reflection camera-facing as the animal turns.
 		held.basis=Basis.IDENTITY
-		held.position+=Vector3.UP*5.0+Vector3(0,0,4.0).rotated(Vector3.UP,angle)
+		held.position+=Vector3.UP*5.2+Vector3(0,0,5.8).rotated(Vector3.UP,angle)
 	held.scale=Vector3.ONE*maxf(.001,scale_factor)
 	if kind in ["broom","mop"]:
 		# Anchor the bristles to the floor as the grip changes height.

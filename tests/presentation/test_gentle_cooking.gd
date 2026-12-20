@@ -5,10 +5,14 @@ const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
 const Stove=preload("res://scripts/rendering/asset_stove.gd")
 class StoveProbe extends Stove:
  var ids=[]
- var points=[]
- func _paint(_artist,cell,p:Vector2)->void:
-  ids.append(Stove.library.cells.find_key(cell))
-  if cell.anchors.has("reach"):points.append(p+cell.anchors.reach)
+ var points={}
+ func _paint(_artist,cell,p:Vector2,_factor:=1.0,_alpha:=1.0)->void:
+  var key=Stove.simmer.find_key(cell)
+  if key==null:key=Stove.library.cells.find_key(cell)
+  ids.append(key)
+  points[key]=p
+ func _cast(_artist,_at:Vector2,_phase:float):
+  ids.append("cast")
 class GeneratedMain extends "res://scripts/main.gd":
  func _load_startup():
   save_writes_suppressed=true;fresh_start=false;MinimalStart.apply(model)
@@ -27,30 +31,29 @@ func check_stove_frames(art,chef):
  var reader=StoveProbe.new()
  for turn in 4:
   var key="t%d-"%turn
-  for sample in [[0.0,"lid"],[.1,"ports-02"],[5.8,"vent-03"],[2675.0/60.0,"ports-11"],[44.6,"heat-00"],[2699.0/60.0,"heat-23"]]:
+  var grip="grip%d"%turn
+  var strength=art.cooking_motion_strength
+  for sample in [[0.0,"lid"],[.1,"gas2"],[5.8,"vapor3"],[44.55,"gas10"],[2675.0/60.0,"cast"],[44.6,"cast"],[2699.0/60.0,"cast"]]:
    chef.job_elapsed=sample[0]
    reader.ids.clear();reader.points.clear()
    reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
-   check(key+sample[1] in reader.ids and reader.ids.count(key+"body")==1,"slot %s: %s"%[sample,reader.ids])
+   check((sample[1] if sample[0]>0 else key+"lid") in reader.ids and reader.ids.count(key+"body")==1,"slot %s: %s"%[sample,reader.ids])
    check((key+"dial" in reader.ids)==(turn in [0,3]),"only front controls")
-   check(reader.ids.size()==(1+int(turn in [0,3])+(1 if sample[0]>=44.6 else (3 if sample[0]==0 else 4))),"no overlay duplication")
-   var reach=Furniture.stove_handle_points(turn)[1]+art._stove_vessel_motion(chef.station_id).pot
-   check(reader.points.size()==1 and reader.points[0].distance_to(reach)<.001,"one aligned grip")
-  # The pause fade must not restart a lid pop or rewind the terminal clip.
-  var strength=art.cooking_motion_strength
-  for probe in [[352.0/60.0,"vent-05"],[2678.0/60.0,"heat-02"],[44.95,"heat-21"]]:
+   check(reader.ids.size()==(4+int(turn in [0,3])+int(sample[0]>0)+int(sample[0]==5.8)),"no overlay duplication")
+   check(reader.ids.count(grip)==1 and reader.points[grip]==reader.points[key+"pan"],"one synchronized grip")
+   check(reader.points[key+"lid"].distance_to(reader.points[grip])<.7,"lid stays seated")
+  for probe in [[352.0/60.0,"vapor5"],[2678.0/60.0,"cast"],[44.95,"cast"]]:
    chef.job_elapsed=probe[0]
    for weight in [1.0,14.0/15.0,0.0,1.0/15.0]:
     art.cooking_motion_strength=weight
     reader.ids.clear();reader.points.clear()
     reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
-    check(key+probe[1] in reader.ids,"paused frame must not rewind")
-    var target=Furniture.stove_handle_points(turn)[1]+art._stove_vessel_motion(chef.station_id).pot
-    check(reader.points.size()==1 and reader.points[0].distance_to(target)<.5,"paused hand stays within grip tolerance")
+    check(probe[1] in reader.ids,"paused frame must not rewind")
+    check(reader.ids.count(grip)==1 and reader.points[grip]==reader.points[key+"pan"],"paused grip tracks pan")
   art.game.set_meta("hud_reduce_motion",true)
   reader.ids.clear();reader.points.clear()
   reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
-  check(key+"lid" in reader.ids and key+"ports" in reader.ids,"explicit reduced motion stays static")
+  check(key+"lid" in reader.ids and "gas5" in reader.ids,"explicit reduced motion stays static")
   art.game.remove_meta("hud_reduce_motion")
   art.cooking_motion_strength=strength
  chef.job_elapsed=saved

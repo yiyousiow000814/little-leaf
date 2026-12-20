@@ -39,16 +39,16 @@ def pose(f,r,l,angles,travel=0):
         b.keyframe_insert('rotation_euler',frame=f)
 rest=(-20,30,2)
 openhand=(20,30,2)
-hold=(-1.2,34.6,15.2)
+hold=(-21.6,36.5,23.1)
 loose=(18,31,6)
-watch=(.23,.24,.11)
+watch=(.32,.24,.11)
 def plant(f):pose(f,hold,loose,watch)
 pose(1,rest,openhand,(0,0,0))
 pose(7,(-16,33,9),(16,34,9),(.10,.02,.08))
 pose(14,(-10,43,20),(10,44,20),(.23,.02,.16))
 pose(19,(-14,40,20),(15,41,18),(.14,0,.11))
-pose(26,(-6,26,10),(18,32,8),(.29,.29,.13))
-pose(30,(-5,26,10),loose,(.27,.38,.15))
+pose(26,(-12,28,10),(18,32,8),(.29,.29,.13))
+pose(30,(-12,27,10),loose,(.27,.38,.15))
 plant(37)
 # Each pressure cycle has its own timing and weight. No lid lifting.
 for k in range(6):
@@ -56,15 +56,15 @@ for k in range(6):
     plant(t)
     start=t+[20,52,31,16,50,22][k]
     for i,v in enumerate([0,-1.8,2.6,-1.3,1.4,0] if k%2==0 else [0,-1.45,2.3,0]):
-        pose(start+i*(6+k%3),(-1.2,34.6+.35*abs(v),15.2+v),(17,32+v,7-v),(.24+.025*v,.25-.022*v,.12+.02*v),v)
+        pose(start+i*(6+k%3),(hold[0],hold[1],hold[2]+v),(17,32+v,7-v),(.32+.035*v,.25-.022*v,.12+.02*v),v)
     if k in (1,3):
-        pose(t+90,(-6,27,9),loose,(.31,.34,.13))
-        pose(t+102,(-5,27,9),loose,(.28,.29,.14))
+        pose(t+90,(-11,28,10),loose,(.31,.34,.13))
+        pose(t+102,(-11,28,10),loose,(.28,.29,.14))
     plant(t+113)
     if k==5:break
     pose(t+129,hold,(15,34,9),(.31,.23,.17))
-    pose(t+143,hold,(18,40,11),(.13,.26,-.05))
-    pose(t+161,hold,(17,35,9),(.19,.23,.06))
+    pose(t+143,hold,(18,40,11),(.28,.26,-.05))
+    pose(t+161,hold,(17,35,9),(.30,.23,.06))
 plant(1074)
 pose(1085,(-5,27,10),loose,(.29,.27,.15))
 pose(1092,(-6,27,10),(16,34,10),(.28,.29,.11))

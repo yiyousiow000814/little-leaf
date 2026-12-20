@@ -626,13 +626,6 @@ func _water_t3_dock(staff:Dictionary,key:String)->Vector2:
 	return Vector2(-.44,-.085)
 
 func _staff_docking(staff:Dictionary,key:String)->Vector2:
-	# Keep an arrived cook planted while releasing the grip. Withdrawing the
-	# visual offset would otherwise play a backwards walk followed by a turn.
-	if staff.role=="chef" and staff.art_action in ["idle","standby"] and staff.get("on_duty",true):
-		var home=_presentation_item(int(staff.get("idle_home_id",-1)))
-		if home.get("kind")=="stove" and staff.pos.distance_to(game.model.cell_center(game.model.stove_work_tile(home)))<.04:
-			var planted=Vector2(0,-FurnitureArt.CookingFood.WORK_INSET).rotated(home.rot*PI/2)
-			if stance_offsets.get(key,Vector2.ZERO).distance_to(planted)<.05:return planted
 	if cast_3d!=null and staff.art_action in ["preparing_drink","collecting_drink"]:
 		var machine=_presentation_item(staff.art_target_id)
 		if machine.get("kind")=="beverage":
@@ -657,9 +650,13 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		var station_kind=game.model.service_kind(station.get("kind",""))
 		var inset=.12 if station_kind=="table" else .40
 		if station_kind=="beverage":inset=.44
-		# Keep the whole owned stove job planted through prep and cooking.
+		# Finish the backward step before the ready dish changes owner.
 		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):
-			return Vector2(0,-FurnitureArt.CookingFood.WORK_INSET).rotated(station.rot*PI/2)
+			var advance=1.0
+			if cast_3d!=null:
+				var seconds=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))
+				advance=FurnitureArt.CookingFood.advance(staff.art_action,staff.art_phase,seconds-staff.job_elapsed)
+			return Vector2(0,-FurnitureArt.CookingFood.WORK_INSET*advance).rotated(station.rot*PI/2)
 		if station_kind=="stove" and staff.art_action=="collecting_plate":
 			return (target-staff.pos).normalized()*.35
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
