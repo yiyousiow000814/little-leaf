@@ -6,7 +6,7 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
-**0.1.11 室内八方向行走**　[#690](https://github.com/yiyousiow000814/little-leaf/issues/690) · [候选 #696](https://github.com/yiyousiow000814/little-leaf/pull/696) 顾客与全体员工共用八方向走路规则。门口直行，墙角、家具和未购买的地块禁止抄近路。保留原工位与座椅交互方向。桌面已录制八向行走和进店落座，待验收，未合并、未发布。
+**0.1.11 室内八方向行走**　[#690](https://github.com/yiyousiow000814/little-leaf/issues/690) · [#696](https://github.com/yiyousiow000814/little-leaf/pull/696) 顾客与全体员工共用八方向走路规则。门口直行，墙角、家具和未购买的地块禁止抄近路。保留原工位与座椅交互方向。桌面八向行走和进店落座实录已验收，已合并、未发布。共享工位重叠另见 [#691](https://github.com/yiyousiow000814/little-leaf/issues/691)。
 
 **0.1.11 墙壁、工位与 Daybook**　[#689](https://github.com/yiyousiow000814/little-leaf/pull/689) 默认墙可替换不可拆除，室内空边不可建墙。调整门窗遮挡与贴墙炉灶工位。顾客按铃后轻抛钱袋，两行字落入账本各轻响一次。四方向钱袋实录已确认。几何单测和轻量 3D 资源登记已通过，旧 2D 运行时穿模与遮挡检查仍待迁移，未发布。
 
