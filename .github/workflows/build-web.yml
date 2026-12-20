@@ -479,7 +479,8 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
       - name: Verify fresh tutorial and natural first payment in ordinary Web
-        timeout-minutes: 6
+        # 300s tutorial, 420s natural service, 100s fresh keyboard route and setup.
+        timeout-minutes: 15
         env:
           PLAYWRIGHT_CHROMIUM_CHANNEL: chrome
         run: |

@@ -14,9 +14,32 @@ const VIEWPORT = {width: 1360, height: 880};
 const SERVICE_MS = 220000, CUE_MS = 25000, SAVE_MS = 30000;
 const COMPLETION_MS = CUE_MS * 2 + SAVE_MS;
 
-function flowBudget(started, now = Date.now, hardDeadline = Infinity) {
-  const serviceDeadline = Math.min(started + SERVICE_MS, hardDeadline);
-  const overallDeadline = Math.min(started + SERVICE_MS + COMPLETION_MS, hardDeadline);
+const ORDER_MS = 90000, PAYMENT_MS = 330000, STALL_MS = 150000;
+
+// A completed tutorial can have spent most of its five minutes in Decorate,
+// where normal service is paused. A slow software renderer must still show a
+// progressing guest and a genuine payment within a separate fixed wall budget.
+function paymentObserver(order, now = Date.now) {
+  const guest = order.guests.find(g => g.seated && order.orders.includes(g.id));
+  assert(guest, 'Payment observation needs an existing seated order');
+  let progress = now(), phase = guest.phase, elapsed = guest.elapsed;
+  return state => {
+    const t = now();
+    assert(t - progress < STALL_MS, 'No guest progress before payment deadline');
+    if (state.served > order.served) return true;
+    const current = state.guests.find(g => g.id === guest.id);
+    if (current && (current.phase !== phase || current.elapsed > elapsed)) {
+      progress = t;
+      phase = current.phase;
+      elapsed = current.elapsed;
+    }
+    return false;
+  };
+}
+
+function flowBudget(started, now = Date.now, hardDeadline = Infinity, serviceMs = SERVICE_MS) {
+  const serviceDeadline = Math.min(started + serviceMs, hardDeadline);
+  const overallDeadline = Math.min(started + serviceMs + COMPLETION_MS, hardDeadline);
   let phaseDeadline = serviceDeadline, completing = false;
   const budget = {
     deadline: limit => Math.min(phaseDeadline, overallDeadline, now() + limit),
@@ -516,12 +539,12 @@ async function main() {
     // This separate test must still witness a real seated order and subsequent
     // checkout. It cannot delay the player's Next/Done or synthesize any work.
     const naturalStarted = Date.now();
-    // Separate service evidence never extends the original five-minute cap.
-    budget = flowBudget(naturalStarted, Date.now, started + SERVICE_MS + COMPLETION_MS);
-    const order = await waitState('independent-natural-order', s => hasSeatedOrder(s), 90000);
+    report.natural_budget_ms = {order: ORDER_MS, payment: PAYMENT_MS, stall: STALL_MS};
+    budget = flowBudget(naturalStarted, Date.now, naturalStarted + ORDER_MS + PAYMENT_MS, ORDER_MS + PAYMENT_MS);
+    const order = await waitState('independent-natural-order', s => hasSeatedOrder(s), ORDER_MS);
     check(order.tutorial.status === 'completed', 'Natural-service observation starts after the tutorial is dismissed');
     await page.screenshot({path: path.join(output, 'natural-order-after-tutorial.png'), timeout: Math.min(10000, budget.remaining())});
-    const paid = await waitState('natural-payment', s => s.served > order.served, 150000);
+    const paid = await waitState('natural-payment', paymentObserver(order), PAYMENT_MS);
     validateNaturalPayment(paid, order, layout, initial);
     check(true, 'Independent natural-service gate observed an actual order and genuine payment');
     report.natural_service = {status: 'passed', seconds: (Date.now() - naturalStarted) / 1000,
@@ -582,4 +605,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = {validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
+module.exports = {paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};

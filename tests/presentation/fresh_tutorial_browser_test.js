@@ -2,7 +2,7 @@
 const {sourcePath}=require('../tooling/source_paths.js');
 // Fast, browser-free contract checks. Actual rendered gameplay is a separate CI gate.
 const assert = require('node:assert/strict');
-const {validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
+const {paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
 const {hash, canonical} = require('../rendering/wall_compatibility_helpers');
 const stages = Object.fromEntries(Object.entries({open: 0, staff: 1, staff_done: 2, decorate: 3, return: 4, order: 5, payment: 6, complete: 7})
   .map(([name, step]) => [name, {step, text: name, point: [100, 150], guide: [50, 100, 200, 64]}]));
@@ -78,8 +78,23 @@ try {
   let now = started;
   Date.now = () => now;
   const budget = flowBudget(started);
-  const natural = flowBudget(started + 120000, () => now, started + 300000);
-  assert.equal(natural.deadline(999999), started + 300000, 'Independent service cannot extend the whole-run cap');
+  const end = started + ORDER_MS + PAYMENT_MS;
+  const natural = flowBudget(started, () => now, end, ORDER_MS + PAYMENT_MS);
+  assert.equal(natural.deadline(999999), started + 420000);
+  const sample = elapsed => ({served: 0, guests: [{id: 12, seated: true, phase: 'cooking', elapsed}], orders: [12]});
+  let clock = 0;
+  const observe = paymentObserver(sample(0), () => clock);
+  clock = 140000;
+  assert(!observe(sample(30)));
+  clock = 210000;
+  assert(observe({...sample(30), served: 1}));
+  const stalled = paymentObserver(sample(30), () => clock);
+  clock += 149999;
+  assert(!stalled({...sample(30), revision: 42}));
+  clock++;
+  assert.throws(() => stalled(sample(30)), /No guest progress/);
+  assert.throws(() => stalled({...sample(30), served: 1}), /No guest progress/);
+  assert.throws(() => flowBudget(started, () => end, end, ORDER_MS + PAYMENT_MS).remaining(), /deadline exceeded/);
   assert.equal(budget.deadline(25000), started + 25000, 'Opening cue retains its own limit');
   assert.equal(budget.deadline(30000), started + 30000, 'Saved-state waits retain their own limit');
   now = started + 80759;
