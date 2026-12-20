@@ -418,6 +418,13 @@ func _parking_visits()->Array:
 	var visits=game.model.get("parking_visits")
 	return visits if visits is Array else []
 
+# A guest enters the wall depth order as soon as the body reaches the
+# outside of the threshold. Both passes use the same boundary, so the
+# reveal can fall behind the face before the feet leave the doorway.
+func _street_guest(guest:Dictionary)->bool:
+	const LIMIT=WallGeometry.SHELL_BACK-WallGeometry.BODY_RADIUS
+	return float(guest.x)<LIMIT or float(guest.z)<LIMIT
+
 func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 	# Street traffic and exterior customers share the original scale and wall
 	# occlusion. Sort their ground depth together before drawing the shell.
@@ -425,7 +432,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 	entries.append_array(Neighborhood.parking_cars(_parking_visits()))
 	for guest in game.model.visual_customers():
 		if not show_service:break
-		if (float(guest.x)>=0 and float(guest.z)>=0) or str(guest.phase) in ["dirty","cleaning"]:continue
+		if not _street_guest(guest) or str(guest.phase) in ["dirty","cleaning"]:continue
 		var position=Vector2(float(guest.x),float(guest.z))
 		if not StreetPedestrians.screen_bounds(position,origin,tile).intersects(render_view_rect()):continue
 		entries.append({"position":position,"guest":guest})
@@ -1343,7 +1350,7 @@ func _draw_ground_rugs(render_items:Array):
 		opacity=1.0
 
 func _draw_cook_tile(cell:Vector2i,toward:Vector2i):
-	if cell.x<1 or not game.model.is_floor_owned(cell):return
+	if not game.model.is_floor_owned(cell):return
 	var center=iso(cell.x+.5,cell.y+.5)
 	if not _render_anchor_visible(center):return
 	# A flush stone inset. Project both axes on the actual floor: the crown
@@ -1644,7 +1651,7 @@ func _append_people(entities:Array,show_service:bool):
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
 		if not show_service:break
-		if float(guest.x)<0 or float(guest.z)<0 or guest.phase in ["dirty","cleaning"]:continue
+		if _street_guest(guest) or guest.phase in ["dirty","cleaning"]:continue
 		var motion_key="guest_%s"%guest.id
 		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
 		var anchor=iso(render_pos.x,render_pos.y)

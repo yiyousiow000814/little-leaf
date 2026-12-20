@@ -1,4 +1,5 @@
 extends RefCounted
+const Feedback=preload("res://scripts/audio/cafe_feedback_sfx.gd")
 const MusicCatalog=preload("res://scripts/ui/cafe_music_catalog.gd")
 const SaveProfiles=preload("res://scripts/persistence/cafe_save_profiles.gd")
 const CloudSettings=preload("res://scripts/persistence/cafe_cloud_settings.gd")
@@ -30,6 +31,7 @@ var preferences_dirty=false
 var audio_rows={}
 var sfx_player:AudioStreamPlayer
 var native_sfx_voices: Array[AudioStreamPlayer] = []
+var world_sources:Dictionary = {}
 var effects={}
 func _init(owner_game=null,profile=""):
 	game=owner_game;progress_profile=profile
@@ -111,15 +113,13 @@ func _apply_buses():
 		AudioServer.set_bus_volume_db(index,linear_to_db(maxf(.0001,value/100)))
 func setup_audio():
 	for player in game.audio_players.values():player.bus="BGM"
-	sfx_player=AudioStreamPlayer.new();sfx_player.bus="SFX";sfx_player.max_polyphony=4;game.add_child(sfx_player)
-	if OS.has_feature("pc"):
-		sfx_player.max_polyphony=1
-		native_sfx_voices=[sfx_player]
-		for index in range(3):
-			var voice := AudioStreamPlayer.new()
-			voice.bus="SFX"
-			game.add_child(voice)
-			native_sfx_voices.append(voice)
+	# Each overlapping sound needs independent gain, including on Web.
+	for index in range(4):
+		var voice := AudioStreamPlayer.new()
+		voice.bus="SFX"
+		game.add_child(voice)
+		native_sfx_voices.append(voice)
+	sfx_player=native_sfx_voices[0]
 	for kind in ["click","place","coin"]:effects[kind]=_make_effect(kind)
 	game.music_enabled=bgm_enabled
 	if not bgm_enabled:
@@ -138,12 +138,25 @@ func _make_effect(kind:String) -> AudioStreamWAV:
 		bytes.encode_s16(i*2,int(value*32767))
 	var stream=AudioStreamWAV.new();stream.format=AudioStreamWAV.FORMAT_16_BITS;stream.mix_rate=rate;stream.stereo=false;stream.data=bytes
 	return stream
-func play_sfx(kind="click"):
+func update_world_sfx():
+	if world_sources.is_empty():return
+	for voice in world_sources.keys():
+		if not voice.playing:
+			world_sources.erase(voice)
+			continue
+		var source=world_sources[voice]
+		var gain=Feedback.gain(game.illustration,source.at,source.height)
+		if gain<=0:
+			voice.stop()
+			world_sources.erase(voice)
+		else:
+			voice.volume_db=source.level+linear_to_db(gain)
+
+func play_sfx(kind="click",at:Vector2=Vector2.INF,height:float=0.0):
 	if not sfx_enabled or sfx_volume<=0 or not is_instance_valid(sfx_player):return
 	if not effects.has(kind):return
-	if native_sfx_voices.is_empty():
-		sfx_player.stream=effects[kind];sfx_player.play()
-		return
+	var gain=Feedback.gain(game.illustration,at,height) if at.is_finite() else 1.0
+	if gain<=0:return
 	var free_voice: AudioStreamPlayer
 	var playing_click: AudioStreamPlayer
 	for voice in native_sfx_voices:
@@ -154,6 +167,10 @@ func play_sfx(kind="click"):
 	if kind=="click" and playing_click!=null:return
 	var target := free_voice if free_voice!=null else (playing_click if kind!="click" else null)
 	if target!=null:
+		var level:float=Feedback.LEVEL_DB.get(kind,0.0)
+		if at.is_finite():world_sources[target]={"at":at,"height":height,"level":level}
+		else:world_sources.erase(target)
+		target.volume_db=level+linear_to_db(gain)
 		target.stream=effects[kind]
 		target.play()
 func set_frame_rate(value:int):

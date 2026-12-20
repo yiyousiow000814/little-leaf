@@ -26,6 +26,7 @@ var pause_art:TextureRect
 var pause_caption:Label
 var font_bold:Font
 var last_coins=-1
+var wallet_coins=0
 var coin_tween:Tween
 var button_tweens={}
 var layout_queued=false
@@ -325,16 +326,17 @@ func _fit_mobile_caption(label:Label):
  _font(label,target)
 func _show_wallet_balance():
  # Compact balances remain discoverable by mouse, touch and keyboard.
- if action_help!=null and game.top_text.text!=ui.Money.amount(game.model.coins):
+ if action_help!=null and game.top_text.text!=ui.Money.amount(wallet_coins):
   action_help.show(wallet)
   # On wrapped layouts, keep the hint below the second row of live controls.
   action_help.panel.position.y=maxf(action_help.panel.position.y,layout_host.get_global_rect().end.y+6)
 func sync(width:float):
  if layout_host==null:return
+ wallet_coins=game.model.wallet_balance()
  var insets=_safe_insets()
  ui.title.hide();spacer.hide();game.state_badge.hide();rail.hide()
- game.top_text.text=ui.Money.amount(game.model.coins);game.top_text.custom_minimum_size=Vector2.ZERO
- wallet.tooltip_text="Leaf Coins · "+ui.Money.amount(game.model.coins)
+ game.top_text.text=ui.Money.amount(wallet_coins);game.top_text.custom_minimum_size=Vector2.ZERO
+ wallet.tooltip_text="Leaf Coins · "+ui.Money.amount(wallet_coins)
  sign_art.modulate=Color.WHITE if game.model.operating_open else Color(.81,.77,.68)
  ui.business_state.add_theme_color_override("font_color",CREAM)
  ui.staff_access.show();ui.mobile_staff_access.hide()
@@ -355,11 +357,11 @@ func sync(width:float):
  pause_art.texture=_icon("player-play" if game.paused else "player-pause")
  _layout_unified_toolbar(width)
  _refresh_soft_buttons()
- if last_coins>=0 and game.model.coins>last_coins:
+ if last_coins>=0 and wallet_coins>last_coins:
   if is_instance_valid(coin_tween):coin_tween.kill()
   wallet.pivot_offset=wallet.size/2;wallet.scale=Vector2.ONE*1.035
   coin_tween=game.create_tween();coin_tween.set_trans(Tween.TRANS_BACK);coin_tween.set_ease(Tween.EASE_OUT);coin_tween.tween_property(wallet,"scale",Vector2.ONE,.22)
- last_coins=game.model.coins
+ last_coins=wallet_coins
  var notice_y=layout_host.get_global_rect().end.y+8
  ui.earnings.position=Vector2(clampf(game.top_text.get_global_rect().get_center().x-60,insets.x+8,width-insets.z-132),notice_y)
  if ui.wallet_notice!=null:ui.wallet_notice.sync_position()
@@ -385,16 +387,12 @@ func _reduced_motion_requested()->bool:
 
 func has_edit_action()->bool:
  return game.editing
-func _close_pending_edit_popovers():
- ui.pending_wall={}
- for popup in [ui.wall_review]:
-  if is_instance_valid(popup):popup.hide()
 func _after_edit_toggle():
  if game.editing:return
- _close_pending_edit_popovers();ui.sync()
+ ui.sync()
 func cancel_edit_action():
  if not has_edit_action():return
- _close_pending_edit_popovers();game._cancel_edit();ui.sync()
+ game._cancel_edit();ui.sync()
 func popup_right()->float:
  if layout_host.get_meta("mobile_layout",false):return game.get_viewport().get_visible_rect().size.x-_safe_insets().z-8
  var view=game.get_viewport().get_visible_rect().size;var insets=_safe_insets()
@@ -485,12 +483,12 @@ func _layout_unified_toolbar(width:float):
  # Center the amount under Coins, preserving clearance from the painted
  # purse/coins and leaf pins on either side of the cream plaque.
  var money_font=maxi(13,roundi(32*sw));var money_width=136*sw
- game.top_text.text=_wallet_amount(game.model.coins,money_width,money_font)
+ game.top_text.text=_wallet_amount(wallet_coins,money_width,money_font)
  # At the narrow one-row breakpoint, even 999M can need one smaller step.
  while money_font>12 and font_bold.get_string_size(game.top_text.text,HORIZONTAL_ALIGNMENT_LEFT,-1,money_font).x>money_width:
-  money_font-=1;game.top_text.text=_wallet_amount(game.model.coins,money_width,money_font)
- var exact=ui.Money.amount(game.model.coins)+" Leaf Coins"
- var compact=game.top_text.text!=ui.Money.amount(game.model.coins)
+  money_font-=1;game.top_text.text=_wallet_amount(wallet_coins,money_width,money_font)
+ var exact=ui.Money.amount(wallet_coins)+" Leaf Coins"
+ var compact=game.top_text.text!=ui.Money.amount(wallet_coins)
  game.top_text.tooltip_text=exact;wallet.tooltip_text=exact;wallet.accessibility_name=exact
  wallet.accessibility_description="Tap or click to show the full balance" if compact else ""
  wallet.focus_mode=Control.FOCUS_ALL if compact else Control.FOCUS_NONE
@@ -550,8 +548,8 @@ func _layout_mobile_toolbar(width:float):
  mobile_coin.position=Vector2(7,8);mobile_coin.size=Vector2(28,28)
  wallet_box.position=Vector2(38,0);wallet_box.size=Vector2(62,44)
  game.top_text.position=Vector2.ZERO;game.top_text.size=wallet_box.size;_font(game.top_text,18)
- game.top_text.text=_wallet_amount(game.model.coins,62,18)
- var exact=ui.Money.amount(game.model.coins)+" Leaf Coins";var compact=game.top_text.text!=ui.Money.amount(game.model.coins)
+ game.top_text.text=_wallet_amount(wallet_coins,62,18)
+ var exact=ui.Money.amount(wallet_coins)+" Leaf Coins";var compact=game.top_text.text!=ui.Money.amount(wallet_coins)
  game.top_text.tooltip_text=exact;wallet.tooltip_text=exact;wallet.accessibility_name=exact
  wallet.accessibility_description="Tap or click to show the full balance" if compact else ""
  wallet.focus_mode=Control.FOCUS_ALL if compact else Control.FOCUS_NONE

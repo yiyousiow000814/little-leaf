@@ -3,7 +3,8 @@ extends RefCounted
 const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
 const Walls=preload("res://scripts/gameplay/cafe_walls.gd")
 const WALL_HEIGHT=128.0
-const DOOR_TOP=97.0
+# Leave room for the upright ears and walking bob below the lintel.
+const DOOR_TOP=120.0
 const WINDOW_BOTTOM=43.0
 const WINDOW_TOP=91.0
 const PRICES={"door":40,"window":30}

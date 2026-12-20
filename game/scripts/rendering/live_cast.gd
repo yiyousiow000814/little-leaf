@@ -546,7 +546,18 @@ func foreground(a,e):
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	var clip=Rig.REGION
 	var table_center=Vector2.INF
-	if e.type=="staff":
+	if e.type=="guest" and e.entry.phase=="paying":
+		# Only the offering arm crosses the counter. Keep the other paw
+		# behind the bell throughout the approach, tap and release.
+		var book=a.daybook
+		if book==null or book.guest_key!=e.motion_key or book._tick<0:return
+		var edge=(book._origin.x-e.anchor.x)/unit+book.bell_anchor().x
+		if book.desk.rot==1:clip.end.x=edge-6.5
+		else:
+			var end_x=clip.end.x
+			clip.position.x=edge+6.5
+			clip.end.x=end_x
+	elif e.type=="staff":
 		var action=e.entry.art_action
 		if action in ["preparing_food","cooking","plating"]:return
 		elif action=="collecting_plate" or (action in ["carrying_plate","carrying_dishes"] and rig.pickup_surface>=0):

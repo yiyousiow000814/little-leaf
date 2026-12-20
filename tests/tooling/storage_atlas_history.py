@@ -12,8 +12,8 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-# Source 990be835, both current atlases reproduced on Linux llvmpipe.
-CURRENT_ATLAS_MANIFEST_SHA = "f8e855fdd7666678b7e21b23c32c1e0f2750be7e0efc4006ed8098e43db59bf6"
+# #689 source 823891ca, both atlases reproduced on Linux llvmpipe.
+CURRENT_ATLAS_MANIFEST_SHA = "7c8f4cfbbf17b3f4ffa0aa9663f7ccddeb5ccb2be819608e3bd2e9b83c009c5a"
 LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):

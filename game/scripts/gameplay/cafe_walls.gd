@@ -8,6 +8,7 @@ const SHELL_BACK := -.26
 const THICKNESS := 0.16
 const PLACEMENT := {"physical_back":-.08,"physical_front":.08,"visual_back":-.13,"visual_front":.13,"pattern_offset":0.0}
 const BODY_RADIUS := 0.23
+const EXTERIOR_ONLY := "Exterior walls only"
 const HEIGHTS := ["half", "full"]
 const MATERIALS := ["sage_panels", "cream_stripe", "leaf_print", "original"]
 const PRICES := {"half": 35, "full": 55}

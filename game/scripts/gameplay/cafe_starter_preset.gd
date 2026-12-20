@@ -40,6 +40,15 @@ static func floors()->Dictionary:
 			result["%d,%d"%[x,z]]={"style":FLOOR_STYLE,"paid_cost":0}
 	return result
 
+# A replacement retains its installed ID. Keep legacy player purchases on
+# previously vacant boundary cells independent of the included structure.
+static func fixed_wall(wall:Dictionary)->bool:
+	if wall.is_empty() or not Footprint.is_shell_edge(wall):return false
+	var back=wall.axis=="x"
+	var index=int(wall.x if back else wall.z)
+	var id=Walls.identity(wall)
+	return id=="wall:%d"%(index+1 if back else Footprint.WIDTH+index+1) or id==("shell:back#" if back else "shell:west#")+str(index)
+
 static func structure()->Dictionary:
 	var walls:Array[Dictionary]=[]
 	for x in Footprint.WIDTH:

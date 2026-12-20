@@ -64,7 +64,7 @@ func run():
    var before=model.coins
    check(model.can_place_wall_attachment(kind,"wall:3",.5,actors),str(spec[0])+" allows unrelated "+kind+": "+model.last_error)
    check(model.coins==before,"preview leaves wallet unchanged")
-  check(model.can_place_wall("x",7,6,"full","sage_panels",actors),str(spec[0])+" allows unrelated new wall: "+model.last_error)
+  check(model.can_place_wall("x",7,9,"full","sage_panels",actors),str(spec[0])+" allows unrelated new wall: "+model.last_error)
   check(model.wall_replacement_quote("wall:3","full","cream_stripe",actors).valid,str(spec[0])+" allows unrelated wall replacement")
   evidence.append({"action":spec[0],"raw":str(raw),"rendered":str(rendered),"uses_authority":actors[0]==raw})
   for index in game.staff_states.size():game.staff_states[index].pos=initial_staff[index];game.staff_states[index].art_action="idle"
@@ -88,14 +88,15 @@ func run():
   await click(point)
   check(model.wall_attachments.size()==count+1 and model.coins==wallet-model.attachment_price(kind),"repeated same opening click cannot charge twice")
  # Actual people and route conflicts remain protected.
- worker.pos=Vector2(7.5,6.0);art.stance_offsets["staff_0"]=Vector2(0,-.55)
- check(not model.can_place_wall("x",7,6,"full","sage_panels",tool.actor_positions()),"real body crossing still rejects wall")
+ worker.pos=Vector2(7.5,9.0);art.stance_offsets["staff_0"]=Vector2(0,-.55)
+ check(not model.can_place_wall("x",7,9,"full","sage_panels",tool.actor_positions()),"real body crossing still rejects wall")
  check(model.last_error.contains("crossing"),"crossing rejection retains specific explanation")
  worker.pos=Vector2(7.5,6.5);art.stance_offsets.clear();var actors=tool.actor_positions()
- for spec in [["x",7,6],["z",7,6],["x",7,7]]:check(model.place_wall(spec[0],spec[1],spec[2],"full","sage_panels",actors),"three-sided enclosure fixture")
  var wallet=model.coins
- check(model.place_wall("z",8,6,"full","sage_panels",actors),"body-clear fourth wall uses physical fit")
- check(model.coins==wallet-55,"physical enclosure charges exactly one wall")
+ for spec in [["x",7,6],["z",7,6],["x",7,7],["z",8,6]]:
+  check(not model.place_wall(spec[0],spec[1],spec[2],"full","sage_panels",actors),"no new interior enclosure")
+  check(preload("res://tests/fixtures/legacy_partition.gd").install(model,spec[0],spec[1],spec[2]),"existing enclosure fixture")
+ check(model.coins==wallet,"no charge for refused construction")
  check(not model._wall_reachable(model.built_walls,model.items,model.owned_parcels).has(Vector2i(7,6)),"operational graph still reports the enclosed room")
  nonworsening_cases()
  for player in game.audio_players.values():player.stop();player.stream=null
@@ -120,7 +121,7 @@ func nonworsening_cases():
  var m=game.Model.new();m.items.clear();m.dining_sets.clear();m.customers.clear();m.coins=10000;m._notify()
  var trapped=[Vector2(3.5,3.5)]
  for spec in [["x",3,3],["z",3,3],["x",3,4],["z",4,3],["x",8,6],["x",9,6]]:
-  check(m.place_wall(spec[0],spec[1],spec[2]),"legacy enclosed-room fixture")
+  check(preload("res://tests/fixtures/legacy_partition.gd").install(m,spec[0],spec[1],spec[2]),"legacy enclosed-room fixture")
  check(not m._wall_reachable(m.built_walls,m.items,m.owned_parcels).has(Vector2i(3,3)),"fixture has a genuine unrelated pre-existing trapped cell")
  var quote=m.wall_replacement_quote("x:8:6","full","cream_stripe",trapped)
  check(quote.valid,"existing built-wall finish ignores unrelated trapped worker")

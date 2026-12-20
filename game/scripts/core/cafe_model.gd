@@ -456,7 +456,7 @@ class RouteTable:
 		open.resize(COUNT)
 		for id in COUNT:
 			var cell=point(id)
-			open[id]=int((not staff or cell.x>=1) and model.is_floor_owned(cell) and not blocked.get(cell,false))
+			open[id]=int((model.staff_floor_owned(cell) if staff else model.is_floor_owned(cell)) and not blocked.get(cell,false))
 		for id in COUNT:
 			var cell=point(id)
 			var edges=PackedInt32Array()
@@ -549,7 +549,7 @@ class LayoutRoutes:
 			if occupied[cell]:blocked[cell]=true
 		solids=m.solid_cells(m.items)
 		var edges=WallReachability.blocked_grid_edges(m.built_walls,m.wall_attachments)
-		var next=[blocked,solids,m.owned_parcels.duplicate(),edges]
+		var next=[blocked,solids,m.owned_parcels.duplicate(),edges,m._west_stove_access]
 		if topology!=next:
 			topology=next
 			topology_revision+=1
@@ -582,8 +582,10 @@ class LayoutRoutes:
 						if side.x>=1 and m.is_floor_owned(side) and not solids.has(side) and not m.edge_blocked(center,side):options.append(side)
 				"bin":options=m.bin_service_cells(item)
 				"stove","beverage","register","sink":
+					var stove=m.service_kind(item.kind)=="stove"
 					for side in [front,center*2-front]:
-						if side.x>=1 and m.is_floor_owned(side) and not blocked.has(side) and not m.edge_blocked(center,side):options.append(side)
+						if not stove and side.x==0:continue
+						if m.is_floor_owned(side) and not blocked.has(side) and not m.edge_blocked(center,side):options.append(side)
 			faces[id]=options
 			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,occupied)
 		build_us+=Time.get_ticks_usec()-began
@@ -613,6 +615,24 @@ var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
 # Same layout lifetime as navigation, but not a solid or a walking exclusion.
 var _cook_tiles:Dictionary={}
+var _west_stove_access:=0
+
+# Preserve the west guest lane except for the work/pickup sides of an
+# edge stove and the approach to a cook between the stove and the wall.
+func _stove_access_mask(layout:Array)->int:
+	var mask=0
+	for row in layout:
+		if row.x>1 or service_kind(row.kind)!="stove":continue
+		if row.x==0 or workface_cell(row).x==0:
+			# One bit per west row, covering z-1, z and z+1.
+			mask|=(0b111<<int(row.z))>>1
+	return mask
+
+func staff_floor_owned(cell:Vector2i,layout:Array=items)->bool:
+	if not is_floor_owned(cell):return false
+	if cell.x!=0:return true
+	var mask=_west_stove_access if active_routes!=null and is_same(layout,items) else _stove_access_mask(layout)
+	return (mask & (1<<cell.y))!=0
 # Only installed kinds affect a route. Read their live definitions, including
 # replacements and in-place edits, without hashing the entire shop.
 var _installed_kinds:Dictionary={}
@@ -637,6 +657,7 @@ func navigation_cells()->Dictionary:
 		_navigation_signature=signature
 		_navigation_cells.clear()
 		_cook_tiles.clear()
+		_west_stove_access=_stove_access_mask(items)
 		for item in items:
 			var reserved=stove_work_tile(item)
 			if reserved!=Vector2i(-1,-1):_cook_tiles[reserved]=true
@@ -846,6 +867,24 @@ func decoration_refund_bonus(id:int)->int:
 	return bonus if decoration_session_active else 0
 func record_decoration_build_purchase(category:String,id:int,paid:int):
 	if decoration_session_active:decoration_build_purchases[category+":"+str(id)]=paid
+# coins is the spendable draft while decorating. Keep replacement funds
+# reserved for other purchases until Apply publishes the draft, or X discards it.
+func wallet_balance()->int:
+	var balance=coins
+	if decoration_session_active and not decoration_build_purchases.is_empty():
+		for wall in _decoration_baseline.get("built_walls",[]):
+			var id=WallGeometry.identity(wall)
+			if decoration_build_purchases.has(id):
+				balance+=int(decoration_build_purchases[id])-int(wall.refund_credit)
+	return balance
+
+func _replaced_original(wall:Dictionary)->Dictionary:
+	var id=WallGeometry.identity(wall)
+	if decoration_session_active and decoration_build_purchases.has(id):
+		for original in _decoration_baseline.get("built_walls",[]):
+			if WallGeometry.identity(original)==id:return original
+	return {}
+
 func wall_refund(key:String)->int:
 	var wall=get_wall(key)
 	if wall.is_empty():return 0
@@ -888,7 +927,7 @@ func can_place(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0, 
 		if not is_floor_owned(cell):
 			return _fail("Buy this plot first" if not parcel_at(cell).is_empty() else "That tile is outside the cafe")
 	var work=stove_work_tile(candidate)
-	if work!=Vector2i(-1,-1) and (work.x<1 or not is_floor_owned(work)):return _fail("Leave a floor tile for the cook")
+	if work!=Vector2i(-1,-1) and not is_floor_owned(work):return _fail("Leave a floor tile for the cook")
 	if _split_by_wall(bounds,built_walls):return _fail("A wall crosses this furnishing")
 	var proposed: Array[Dictionary] = []
 	for item in items:
@@ -1078,7 +1117,7 @@ func opening_readiness_error()->String:
 	return "Place a usable table set before opening"
 
 func _sale_reachable_in(layout: Array[Dictionary], query:Dictionary={}) -> Dictionary:
-	# Match the runtime's staff grid (x >= 1) and model wall-edge rules from
+	# Match the runtime's staff grid and model wall-edge rules from
 	# the landing. Actor positions, reservations and current jobs are temporary.
 	var blocked:Dictionary=solid_cells(layout) if query.is_empty() else query.cells
 	if blocked.has(ENTRY_LANDING):
@@ -1091,7 +1130,7 @@ func _sale_reachable_in(layout: Array[Dictionary], query:Dictionary={}) -> Dicti
 		cursor += 1
 		for direction in DIRECTIONS:
 			var next: Vector2i = cell + direction
-			if next.x < 1 or reachable.has(next) or blocked.has(next) or not is_floor_owned(next) or edge_blocked(cell, next):
+			if reachable.has(next) or blocked.has(next) or not staff_floor_owned(next,layout) or edge_blocked(cell, next):
 				continue
 			reachable[next] = true
 			queue.append(next)
@@ -2057,7 +2096,7 @@ func _stove_pickup_candidates(item:Dictionary,occupied:Dictionary)->Array[Vector
 	if not is_floor_owned(center):return result
 	for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
 		var cell:Vector2i=center+direction
-		if _cook_tiles.has(cell) or cell.x<1 or not is_floor_owned(cell) or occupied.get(cell,false):continue
+		if _cook_tiles.has(cell) or not staff_floor_owned(cell) or occupied.get(cell,false):continue
 		if not edge_blocked(center,cell):result.append(cell)
 	return result
 
@@ -2111,6 +2150,8 @@ func _operational_warning(item: Dictionary, layout: Array[Dictionary], query:Dic
 func _workface_open_in(item: Dictionary, layout: Array[Dictionary], query:Dictionary={}) -> bool:
 	var cell=workface_cell(item)
 	if edge_blocked(Vector2i(int(item.x),int(item.z)),cell):return false
+	if cell.x==0 and service_kind(item.kind)=="stove":
+		return is_floor_owned(cell) and not (solid_cells(layout) if query.is_empty() else query.cells).has(cell)
 	return _table_side_open_for_query(cell,layout,query)
 
 func cell_center(cell: Vector2i) -> Vector2:
@@ -2980,7 +3021,7 @@ func _furniture_actor_error(parts:Array,layout:Array,actor_positions:Array) -> S
 
 func _furniture_actor_component(start:Vector2i,layout:Array,walls=null,openings=null) -> Dictionary:
 	var blocked=solid_cells(layout)
-	if start.x<1 or blocked.has(start) or not is_floor_owned(start):return {}
+	if blocked.has(start) or not staff_floor_owned(start,layout):return {}
 	var wall_edges:Dictionary={}
 	if walls!=null:
 		wall_edges=WallReachability.blocked_grid_edges(walls,wall_attachments if openings==null else openings)
@@ -2990,7 +3031,7 @@ func _furniture_actor_component(start:Vector2i,layout:Array,walls=null,openings=
 		var cell:=queue[cursor];cursor+=1
 		for direction in DIRECTIONS:
 			var next:Vector2i=cell+direction
-			if next.x<1 or reached.has(next) or blocked.has(next) or not is_floor_owned(next):continue
+			if reached.has(next) or blocked.has(next) or not staff_floor_owned(next,layout):continue
 			var blocked_edge=edge_blocked(cell,next) if walls==null else wall_edges.has(WallGeometry.edge_between(cell,next))
 			if blocked_edge:continue
 			reached[next]=true;queue.append(next)
@@ -3073,10 +3114,16 @@ func _wall_egress_error(walls:Array,actors:Array,layout:Array,ownership:Array,gu
 		if not has_exit:return "This wall would seal a guest away from every exit"
 	return ""
 
+func is_interior_wall_edge(wall:Dictionary)->bool:
+	var sides:=WallGeometry.adjacent_cells(wall)
+	return is_floor_owned(sides[0]) and is_floor_owned(sides[1])
+
 func _wall_candidate_error(wall:Dictionary,actors:Array,ignore_key:String="") -> String:
 	if not wall.has("id"):wall["id"]="wall:%d"%_next_wall_id
 	var reason:=_wall_edge_error(wall,owned_parcels)
 	if reason!="":return reason
+	# Apply only to construction and relocation. Saved partitions must still load.
+	if is_interior_wall_edge(wall):return WallGeometry.EXTERIOR_ONLY
 	var key:=WallGeometry.key_of(wall)
 	if key!=ignore_key and not get_wall(key).is_empty():return "A wall already occupies this edge"
 	for point in actors:
@@ -3116,6 +3163,13 @@ func wall_replacement_quote(key:String,height:String,material:String,actor_posit
 	var quote={"valid":false,"new_cost":wall_price(height),"refund":0,"net":0,"reason":""}
 	if wall.is_empty():quote.reason="Select a player-built wall first";return quote
 	quote.refund=int(wall.get("refund_credit",int(wall.get("paid_cost",wall_price(str(wall.height))))/2))
+	# Trying another finish on the same installed wall replaces the pending
+	# choice. Returning to its original style releases the entire reservation.
+	var original=_replaced_original(wall)
+	if not original.is_empty():
+		quote.refund=wall_refund(key)
+		if original.height==height and original.material==material:
+			quote.new_cost=int(original.refund_credit)
 	quote.net=int(quote.new_cost)-int(quote.refund)
 	if height not in WallGeometry.HEIGHTS:quote.reason="Choose half or full wall height";return quote
 	if material not in WallGeometry.MATERIALS:quote.reason="Choose a listed wallpaper";return quote
@@ -3144,9 +3198,15 @@ func can_replace_wall(key:String,height:String,material:String,actor_positions:A
 func replace_wall(key:String,height:String,material:String,actor_positions:Array=[]) -> bool:
 	var quote=wall_replacement_quote(key,height,material,actor_positions)
 	if not quote.valid:return _fail(str(quote.reason))
-	var wall=get_wall(key);wall.height=height;wall.material=material
-	wall.paid_cost=int(quote.new_cost);wall.refund_credit=int(quote.new_cost)/2
-	if decoration_session_active:decoration_build_purchases[WallGeometry.identity(wall)]=int(quote.new_cost)
+	var wall=get_wall(key)
+	var original=_replaced_original(wall)
+	wall.height=height;wall.material=material
+	if not original.is_empty() and original.height==height and original.material==material:
+		wall.paid_cost=original.paid_cost;wall.refund_credit=original.refund_credit
+		decoration_build_purchases.erase(WallGeometry.identity(wall))
+	else:
+		wall.paid_cost=int(quote.new_cost);wall.refund_credit=int(quote.new_cost)/2
+		if decoration_session_active:decoration_build_purchases[WallGeometry.identity(wall)]=int(quote.new_cost)
 	# One commit and one notification. There is no intermediate sale, missing
 	# host, temporary refund or ID change for a failed/cancelled replacement.
 	coins-=int(quote.net)

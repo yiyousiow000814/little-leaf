@@ -144,7 +144,10 @@ func _init():
  check(moved_load_ok,"moved door and former-cell furniture reload")
  if moved_load_ok:
   check(moved_loaded.items==moved.items and moved_loaded.coins==moved.coins,"former-cell furniture and payment survive roundtrip")
-  check(moved_loaded.wall_attachments==moved.wall_attachments and is_equal_approx(float(moved_loaded.get_wall_attachment(1).offset),3.5),"reload keeps the moved door at its new host offset")
+  var saved_door=moved_loaded.get_wall_attachment(1)
+  check(moved_loaded.wall_attachments==moved.wall_attachments and saved_door.wall_ids==["wall:16"] and is_equal_approx(float(saved_door.offset),.5),"reload keeps the moved door at the center of its new host")
+  var aperture=Openings.aperture(saved_door,moved_loaded.built_walls)
+  check((aperture.a+aperture.b)*.5==Vector2(0,3.5),"moved door retains its world position after reload")
  check_active_access_save_boundary(directory)
  print("PHYSICAL_PLACEMENT_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"original_player_save_used":false,"generated_fixture":path}))
  quit(0 if failures.is_empty() else 1)

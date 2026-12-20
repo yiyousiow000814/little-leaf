@@ -1,18 +1,58 @@
-# Cash and placement sound candidate
+# Daybook checkout
 
-Cash uses the exact supplied `SfxCash.mp3` selected by the user on 2026-10-14,
+The guest rings the bell, withdraws their paw, then brings out the pouch.
+The bell uses 40 ticks of lead-in. The uncompressed exchange takes 96 more
+ticks at 60 Hz. Counting from the pouch's appearance, the guest releases
+it at tick 34 and the clerk catches it at tick 57 (0.95 s). The clerk's paw
+dips slightly on contact. The wallet settles once at payment tick 136.
+The clerk then turns a page and
+writes two lines in the air. Writing and the flight into the book stay
+silent. In all four views, the lower line disappears at tick 386 and
+the upper line at tick 400. Each landing triggers a 55 ms tap through
+the existing SFX controls. The pen and swish recordings are unused.
+The wallet update is silent.
+
+## Camera mix
+
+At close range the page is down 4 dB and both landing taps are up 2 dB
+relative to the SFX slider. Bell and pouch retain their trim.
+The camera attenuates world sounds continuously from close focus (3×) to
+silence at overview (1.45× or below). On displays with a smaller zoom
+range, full gain is capped at the available maximum. Panning toward the
+edge also fades existing voices. Missed one-shots do not replay on return.
+The single eating loop follows the loudest eligible seated diner. Placement
+uses the target, coin contacts use their landing points and checkout uses
+the register. Menu clicks, intro prompts and music have no world position.
+
+All four Freesound sources below are marked [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+The game includes trimmed, filtered, level-adjusted mono WAVs at 32 kHz.
+
+| Sound | Recording and author | Input file |
+| --- | --- | --- |
+| Bell | [Desk Bell by ChrisGrundlingh](https://freesound.org/people/ChrisGrundlingh/sounds/765637/) | [765637.ogg](https://cdn.freesound.org/previews/765/765637_15688696-hq.ogg) |
+| Pouch | [Pouch of Gold Coins Place Down on Wood 02 by The_Frisbee_of_Peace](https://freesound.org/people/The_Frisbee_of_Peace/sounds/575582/) | [575582.mp3](https://cdn.freesound.org/previews/575/575582_6614920-hq.mp3) |
+| Page | [Turning a page in a book by pierreluclandry](https://freesound.org/people/pierreluclandry/sounds/840192/) | [840192.mp3](https://cdn.freesound.org/previews/840/840192_14540612-hq.mp3) |
+| Pen | [Fountainpen Write 1 Texture by hanasmusic](https://freesound.org/people/hanasmusic/sounds/841413/) | [841413.mp3](https://cdn.freesound.org/previews/841/841413_10563897-hq.mp3) |
+
+Save the inputs outside the repo with the filenames above. From the repo root,
+run `python tools/art/daybook_sfx.py <recordings-directory>` with FFmpeg on PATH.
+The script checks the input SHA-256 hashes before writing any audio.
+
+## Previous cash recording and placement history
+
+The previous cash register used the exact supplied `SfxCash.mp3` selected by the user on 2026-10-14,
 with no conversion or gain change. Placementv02 raises only the prior PCM24 candidate by4dB at the user's request. [SFX_DERIVATION.json](SFX_DERIVATION.json) records
 both identities; original supplied files and previous candidate evidence remain
 preserved separately.
 
 | Event | Source | Gain | Duration |
 | --- | --- | --- | --- |
-| Cash settlement | `SfxCash.mp3` | unchanged | supplied MP3; measured decode 1.620 s |
+| Previous cash settlement | `SfxCash.mp3` | unchanged | supplied MP3; measured decode 1.620 s |
 | Successful placement | `SfxPlaceItem.mp3` | -9 dB cumulative (+4 dB from v01) | 0.418 s |
 
 The existing successful-transaction hooks, SFX player, bus, voice limit and
 enable/volume controls remain in place. UI clicks and music are unchanged.
-There are no added voices, clocks, preferences or per-frame work.
+The four voice slots have independent levels. Active world sounds track the camera.
 
 The selected cash MP3 and placementv02 were imported and triggered by the actual
 game fixture: all 11 functional checks passed. The user accepted the exact

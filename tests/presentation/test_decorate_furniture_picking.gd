@@ -103,7 +103,7 @@ func layered_selection():
  var target=int(m.item_at(4,4).id)
  var lift=(view.iso(0,0)-view.iso(0,0,27)).y/27.0
  var point=view.iso(4.5,4.5,27)+Vector2(16,0)*lift
- check(m.place_wall("x",5,5),"install front wall")
+ check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"x",5,5),"install front wall")
  click(point)
  check(game.selected_id<0 and game.compact_ui._selected_wall_key()=="x:5:5","opaque panel hides the table")
  game._cancel_selection()
@@ -136,7 +136,7 @@ func exposed_layers():
     game._cancel_selection()
  # Switch which wall has the hole without waiting for another draw.
  fixture([])
- for cell in [4,5]:check(m.place_wall("x",cell,cell),"paired wall")
+ for cell in [4,5]:check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"x",cell,cell),"paired wall")
  for cell in [4,5]:
   var wall=m.get_wall("x:%d:%d"%[cell,cell])
   check(m.place_wall_attachment("window",OpeningArt.Geometry.Walls.identity(wall),.5),"paired window")

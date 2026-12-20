@@ -28,7 +28,7 @@ spec.loader.exec_module(review)
 # See current_main_review_receipt for both exact-source reports.
 # Superseded Shop SHA256 be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27.
 # Virtual window evidence is reviewed alongside Main in current_main_review_receipt.
-CURRENT_SHOP_SHA = "4670194d44a369a76ca86a5c3ae36e9e56cc55da8735c29f45828dce919c49e2"
+CURRENT_SHOP_SHA = "6a037691a5203feb056728ce177c3b85663fbf15940fb86d67734a1deb6fedc2"
 STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.
@@ -37,10 +37,10 @@ CURRENT_TOOLBAR_TEST_SHA = "1a59fc48d3450ab114fe01fa2c0d78a46aafe4f1b9d96b0357b1
 CURRENT_STORAGE_TEST_SHA = "fa7035677598bc457e6329d3e088504c65a8ca60d7332d2198f556aba706dde1"
 # PR410 current headless Storage/Parking, Intro and live layout checks passed
 # in run 47326422583 (jobs 145018834318, 145018834447 and 145018834451).
-CURRENT_HUD_SHA = "0aeb84ec6b2ffe086ef8abfea968151e9e87dcbe30b30be80947632f951e76c3"
+CURRENT_HUD_SHA = "7615d09ed5d6d4903adfebed4dffb6d475e5e41f9745dff37152dc03c36c2b2c"
 # Current overlap probe measures the tail from actual WAV playback. The original
 # Storage capture's source identity remains pinned in REVIEWED_POSTIMAGES.
-CURRENT_FEEDBACK_SFX_SHA = "b29b5a5e05ef9c9722c35b027e1fd74fc466b7835dd1b9e60d2789ce2221f72a"
+CURRENT_FEEDBACK_SFX_SHA = "9d425fa408c8caeba0bd987ec46bd6266d1e805e1bbac5ae2f7f7467fe119ac7"
 # PR415 current-source headless Mail/Storage/Intro checks: 47760581622.
 # Combined desktop contact/audio revision passed current headless Mail,
 # Storage, Parking UI and Intro checks; historical capture remains immutable.

@@ -28,8 +28,44 @@ func same(a,b)->bool:
 		return true
 	return a==b
 
+func perimeter_contract():
+	var m=Model.new()
+	m.coins=20000
+	m.set_operating_open(false)
+	m.begin_decoration_session()
+	var stroke=preload("res://scripts/gameplay/cafe_paint_plan.gd").new()
+	for axis in ["x","z"]:
+		for height in ["full","half"]:
+			var before=[m.coins,m.revision,m._next_wall_id,m.built_walls.duplicate(true)]
+			check(not m.can_place_wall(axis,4,4,height) and m.last_error==Walls.EXTERIOR_ONLY,"interior preview rejected "+axis+height)
+			check(not m.place_wall(axis,4,4,height),"interior click rejected "+axis+height)
+			var targets=[Walls.make("x",2,0),Walls.make(axis,4,4)]
+			var quote=stroke.prepare(m,height,"cream_stripe",targets)
+			check(not quote.ok and not stroke.commit(m,quote),"mixed stroke fails as a unit")
+			check(before==[m.coins,m.revision,m._next_wall_id,m.built_walls],"no partial wall, payment or ID allocation")
+	m.cancel_decoration_session()
+	check(m.can_place_wall("x",0,9) and m.buy_parcel("front_0"),"front expansion moves perimeter")
+	check(not m.can_place_wall("x",0,9) and m.last_error==Walls.EXTERIOR_ONLY,"old boundary now inside")
+	check(m.can_place_wall("z",0,9),"new outer edge remains usable")
+	m.begin_decoration_session()
+	var wallet=m.coins
+	var openings=m.wall_attachments.duplicate(true)
+	var row=[Walls.make("x",1,0),Walls.make("x",2,0)]
+	for style in ["cream_stripe","leaf_print"]:
+		var bill=stroke.prepare(m,"full",style,row)
+		check(bill.ok and stroke.commit(m,bill),"can try another style on multiple segments")
+		check(m.wallet_balance()==wallet and m.coins==wallet-110,"reserve only the final wall styles")
+	check(m.wall_attachments==openings and m.cancel_decoration_session() and m.coins==wallet,"cancel all wall drafts")
+	m.coins=55
+	m.begin_decoration_session()
+	check(m.replace_wall("x:1:0","full","leaf_print") and not m.replace_wall("x:2:0","half","cream_stripe"),"cannot spend reserved funds twice")
+	check(m.replace_wall("x:1:0","half","cream_stripe") and m.wallet_balance()==55,"lower price releases excess funds")
+	m.finish_decoration_session()
+	check(m.coins==20 and m.wallet_balance()==20 and not m.can_remove_wall("x:1:0"),"Apply charges final style once and keeps host fixed")
+
 func _initialize():
 	if not "saveguard" in OS.get_user_data_dir():printerr("Use an isolated saveguard profile");quit(2);return
+	perimeter_contract()
 	for axis in ["x","z"]:
 		var shape=Walls.make(axis,3,4,"full","original")
 		var included=Walls.installed("wall:1",shape,0,0)
@@ -173,23 +209,29 @@ func _initialize():
 	var ownership=model.owned_parcels.duplicate();var roster=model.staff_roster().duplicate(true)
 	var duties=model.duty_counts.duplicate(true);var payroll=model.payroll_accrued
 	check(model.remove_wall_attachment(1),"sell starter door with the normal attachment command")
-	for wall in model.built_walls.duplicate(true):check(model.remove_wall(Walls.key_of(wall)),"sell preset wall "+str(wall.id))
+	var shell=model.built_walls.duplicate(true)
+	var balance=model.coins
+	for wall in shell:
+		var key=Walls.key_of(wall)
+		check(not model.can_remove_wall(key) and not model.remove_wall(str(wall.id)),"included wall protected by edge and ID "+key)
+		check(not model.move_wall(key,"x",2,9),"cannot leave a gap by moving "+key)
+	check(model.built_walls==shell and model.coins==balance,"rejected removals keep walls and balance")
 	for key in model.floor_finishes.keys():
 		var parts=key.split(",");check(model.remove_floor(Vector2i(int(parts[0]),int(parts[1]))),"remove installed finish "+key)
 	for item in model.items.duplicate(true):
 		if not model.get_item(int(item.id)).is_empty():check(model.remove(int(item.id)),"sell closed furnishing "+str(item.kind)+": "+model.last_error)
-	check(model.items.is_empty() and model.built_walls.is_empty() and model.wall_attachments.is_empty() and model.floor_finishes.is_empty(),"sell everything leaves no installed structure or furnishing")
+	check(model.items.is_empty() and model.built_walls==shell and model.wall_attachments.is_empty() and model.floor_finishes.is_empty(),"sellable contents clear while the original structure remains")
 	check(model.owned_parcels==ownership and model.staff_roster()==roster and model.duty_counts==duties and model.payroll_accrued==payroll,"selling buildings preserves owned grass and staff/progress")
 	check(model.register_unplaced and not model.included_checkout_pending,"sold register retains one recoverable entitlement without auto-deployment")
 	var snapshot=JSON.stringify(model.items)
 	check(not model.ensure_basic_register() and JSON.stringify(model.items)==snapshot,"initial deployment retry cannot respawn a deliberately sold register")
 	check(not model.set_operating_open(true) and not model.operating_open,"empty cafe can be edited but cannot reopen")
-	check(model.save("user://grass.json"),"bare owned grass saves: "+model.last_error)
-	restored=Model.new();check(restored.load_save("user://grass.json"),"bare owned grass reloads: "+restored.last_error)
-	check(restored.items.is_empty() and restored.built_walls.is_empty() and restored.floor_finishes.is_empty() and restored.register_unplaced,"reload never fills deliberate empty cells or revives the register")
+	check(model.save("user://grass.json"),"cleared cafe saves: "+model.last_error)
+	restored=Model.new();check(restored.load_save("user://grass.json"),"cleared cafe reloads: "+restored.last_error)
+	check(restored.items.is_empty() and restored.built_walls==shell and restored.floor_finishes.is_empty() and restored.register_unplaced,"reload never fills deliberate empty cells or revives the register")
 	model=restored
-	for x in range(12):check(model.place_wall("x",x,0,"full","original"),"rebuild original catalog wall x "+str(x))
-	for z in range(9):check(model.place_wall("z",0,z,"full","original"),"rebuild original catalog wall z "+str(z))
+	check(model.replace_wall("x:0:0","full","leaf_print"),"change included wall in place")
+	check(not model.remove_wall("x:0:0"),"changing style does not unlock removal")
 	var support=model.get_wall("z:0:5")
 	check(model.place_wall_attachment("door",Walls.identity(support),.5),"rebuild door on ordinary installed wall")
 	for z in range(9):

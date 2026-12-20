@@ -341,13 +341,14 @@ func _commit_preview():
 		var current: Dictionary = game.model.get_item(drag_item_id)
 		if int(current.x) == drag_cell.x and int(current.z) == drag_cell.y and game.model.logical_rotation(drag_item_id) == drag_rotation:
 			return
+	var source=Vector2(drag_cell)+Vector2(.5,.5)
 	var success: bool = edit_plan.commit(game.model,placement_receipt,_staff_positions())
 	if not success:return
 	if was_move or game.selected_stored_id>=0: game._cancel_selection()
 	game._rebuild_furniture()
 	game._update_ui()
 	# Accepted layout feedback does not wait for the periodic save slot.
-	game.settings_controls.play_sfx("place")
+	game.settings_controls.play_sfx("place",source)
 
 func _clear_gesture(cancel_cleanup=true):
 	if cancel_cleanup and manual_cleanup!=null:manual_cleanup.cancel()

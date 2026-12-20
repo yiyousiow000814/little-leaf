@@ -203,15 +203,17 @@ func run():
  check(ui.selected_wall=="x:2:0","click existing wall selects exact one-tile host")
  await click(ui.finish_button.get_global_rect().get_center())
  check(ui.shop_ui.build_page=="walls" and not ui.has_open_popup(),"Replace opens existing wall style cards in bottom tray")
- await click(ui.shop_ui.wall_cards["wall:full:cream_stripe"].get_global_rect().get_center());await click(aim(2.5))
- check(ui.wall_review.visible and ui.pending_wall.key=="x:2:0","wall click opens review for same existing host")
  var wallet=model.coins;var saves=game.saves;var dirty_generation=game.platform_dirty_generation
- await click(ui.wall_confirm_button.get_global_rect().get_center())
+ await click(ui.shop_ui.wall_cards["wall:full:cream_stripe"].get_global_rect().get_center())
+ check(not ui.has_open_popup() and model.wallet_balance()==wallet,"card previews selected host without a popup or published charge")
  var style_ok=model.get_wall("x:2:0").material=="cream_stripe"
  check(style_ok,"existing wall changes to chosen Cream stripes")
  check(model.coins==wallet-55 and game.saves==saves and game.platform_dirty_generation>dirty_generation,"existing wall style pays stated price and marks progress dirty")
  operations.append({"operation":"existing wall style","passed":style_ok,"coins_before":wallet,"coins_after":model.coins})
  await capture("01-existing-wall-style")
+ # Placement is audible only while inspecting a nearby attachment.
+ game.illustration.zoom=3.0
+ game.illustration.update_projection()
  for spec in [["door",3.5],["window",4.5]]:
   var kind=str(spec[0]);game._cancel_selection();await settle()
   if ui.shop_ui.build_page!="products":await click(ui.shop_ui.tiles_back.get_global_rect().get_center())
@@ -274,12 +276,9 @@ func old_warning_rows(model,walls:Array)->Dictionary:
    if not usable:
     if kind=="table":warnings[str(item.id)+":front"]="Table service sides blocked: staff will wait until you move the wall"
     else:warnings[str(item.id)+":sides"]="Bin sides blocked: staff will wait until you clear an adjacent side"
-  elif kind in ["stove","beverage","sink","counter"]:
+  elif kind in ["stove","beverage","sink"]:
    var front=model.workface_cell(item)
    if model._built_edge_blocked(cell,front,walls) or not reachable.has(front):warnings[str(item.id)+":front"]="%s front blocked: staff will wait until you move the wall"%kind.capitalize()
-   if kind=="counter":
-    var rear=cell*2-front
-    if model._built_edge_blocked(cell,rear,walls) or not reachable.has(rear):warnings[str(item.id)+":rear"]="Pass counter back blocked: chef will wait until you move the wall"
  return warnings
 
 func check_editor_warning_layout_index():
@@ -288,7 +287,7 @@ func check_editor_warning_layout_index():
   {"id":1,"kind":"table","x":4,"z":4},{"id":2,"kind":"bench","x":5,"z":4},
   {"id":3,"kind":"chair","x":3,"z":4},{"id":4,"kind":"chair","x":4,"z":3},
   {"id":5,"kind":"plant","x":7,"z":7},{"id":6,"kind":"bin","x":6,"z":4},
-  {"id":7,"kind":"counter","x":6,"z":5},{"id":8,"kind":"rug","x":4,"z":5},
+  {"id":7,"kind":"beverage","x":6,"z":5},{"id":8,"kind":"rug","x":4,"z":5},
   {"id":9,"kind":"stove","x":1,"z":1},{"id":10,"kind":"sink","x":7,"z":4},
  ])
  var table=model.items[0];var center=Vector2i(4,4)

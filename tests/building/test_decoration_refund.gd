@@ -144,7 +144,7 @@ func loose_dining_edits(mode:String):
  chair.x=8;m.rebuild_dining_sets()
  if mode=="individual":chair.paid_cost=0
  m.begin_decoration_session()
- if mode=="divider":check(m.place_wall("x",6,6),"isolate the two loose pieces")
+ if mode=="divider":check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"x",6,6),"isolate the two loose pieces")
  check(m.move(9,6,6,1),"move the loose chair beside the table")
  var ids=[8,9] if mode=="open" else [9]
  var amount=70 if mode=="open" else (20 if mode=="divider" else 0)

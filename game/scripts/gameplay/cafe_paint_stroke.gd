@@ -51,7 +51,8 @@ func _sample(point:Vector2):
    target.key=str(host.segment_key)
   else:
    var wall=owner.game.illustration.hit_wall(point)
-   target=wall.duplicate(true) if not wall.is_empty() else Walls.nearest_edge(owner._world(point),axis)
+   target=wall.duplicate(true) if not wall.is_empty() else owner.nearest_build_edge(point,axis)
+   if target.is_empty():return
   key=Walls.key_of(target)
  if keys.has(key):return
  keys[key]=true;targets.append(target)

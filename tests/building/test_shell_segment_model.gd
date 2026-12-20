@@ -154,8 +154,8 @@ func projection_edge_cases(base:Dictionary):
  check_original(moved,path,moved_original,"legacy moved source")
  var live=Model.new();check(live.load_save(write("live-move-source",base)),"load legacy source for current move command")
  var identity_before=live.get_wall("shell:west#5").duplicate(true);var opening_before=live.wall_attachments.duplicate(true);var wallet=live.coins;var next_id=live._next_wall_id
- check(live.move_wall("shell:west#5","x",2,9),"current command moves imported starter wall and hosted door")
- check(live.get_wall("z:0:5").is_empty() and live.get_wall("x:2:9").id=="shell:west#5","current move preserves installed identity and leaves old edge empty")
+ check(not live.move_wall("shell:west#5","x",2,9),"cannot move imported starter wall and hosted door")
+ check(live.get_wall("z:0:5")==identity_before and live.get_wall("x:2:9").is_empty(),"failed move preserves installed identity and position")
  check(live.coins==wallet and live._next_wall_id==next_id and live.wall_attachments==opening_before,"current move does not charge, allocate an ID or rewrite hosted opening")
  check(live.get_wall("shell:west#5").paid_cost==identity_before.paid_cost and live.get_wall("shell:west#5").refund_credit==identity_before.refund_credit,"current move retains exact receipt")
  var empty_raw=base.duplicate(true);empty_raw.wall_attachments=[]
@@ -164,10 +164,8 @@ func projection_edge_cases(base:Dictionary):
  check(result.ok and result.edges.is_empty() and result.openings.is_empty(),"empty legacy projection never regenerates the preset")
  check(result.migration_report.removed_ids.size()==21 and result.migration_report.discarded_covered_free_ids.is_empty(),"removed source IDs are audit data, never installed geometry")
  var empty=Model.new();check(empty.load_save(write("legacy-empty",empty_raw)) and empty.built_walls.is_empty(),"legacy removed structure loads with no resurrected walls")
- empty=Model.new();empty.set_operating_open(false)
- check(empty.remove_wall_attachment(1),"remove included door through production command")
- for wall in empty.built_walls.duplicate(true):check(empty.remove_wall(Walls.identity(wall)),"remove real starter edge "+Walls.identity(wall))
- check(empty.built_walls.is_empty() and empty.wall_attachments.is_empty(),"production removal leaves no dormant preset")
+ empty.set_operating_open(false)
+ check(empty.built_walls.is_empty() and empty.wall_attachments.is_empty(),"old save with no walls stays empty")
  check(empty.save("user://empty-current.json"),"empty current building saves")
  var empty_again=Model.new();check(empty_again.load_save("user://empty-current.json") and empty_again.built_walls.is_empty() and empty_again.wall_attachments.is_empty(),"empty current building stays empty after reload")
 
@@ -300,7 +298,7 @@ func extension_transitions(legacy:Dictionary):
     var ledger=records(transition);var openings=transition.wall_attachments.duplicate(true);var inherited_ids=[]
     for index in range(8):inherited_ids.append("shell:west#"+str(index))
     var old_totals=retained_totals(transition,inherited_ids);var wallet=transition.coins
-    var ok=transition.remove_wall("z:0:8") if action=="remove" else transition.move_wall("z:0:8","x",0,9)
+    var ok=transition.remove_wall("z:0:8") if action=="remove" else transition.move_wall("z:0:8","z",0,9)
     check(ok,label+" extension action: "+transition.last_error)
     check(transition.coins==wallet+(27 if action=="remove" else 0),label+" only existing player-wall refund applies")
     for id in ledger:
@@ -308,7 +306,7 @@ func extension_transitions(legacy:Dictionary):
     check(transition.wall_attachments==openings and transition._legacy_building_original==original,label+" source roots/provenance and openings unchanged")
     check(retained_totals(transition,inherited_ids)==old_totals,label+" exact inherited aggregate paid/refund survives extent change")
     check(transition.get_wall("z:0:8").is_empty() and transition.get_wall("shell:west#8").is_empty(),label+" former covering edge stays empty with no dormant free ninth product")
-    if action=="move":check(transition.get_wall("x:0:9").id=="wall:41" and transition.get_wall("wall:41").paid_cost==55 and transition.get_wall("wall:41").refund_credit==27,label+" moved covering wall keeps stable identity/payment")
+    if action=="move":check(transition.get_wall("z:0:9").id=="wall:41" and transition.get_wall("wall:41").paid_cost==55 and transition.get_wall("wall:41").refund_credit==27,label+" moved covering wall keeps stable identity/payment")
     check(transition.save("user://extension-transition-result.json"),label+" save after extent change: "+transition.last_error)
     check_archive("user://extension-transition-result.json",original,label);check_original(transition,path,original,label)
     var restored=Model.new();check(restored.load_save("user://extension-transition-result.json"),label+" reload after extent change: "+restored.last_error)
@@ -358,10 +356,10 @@ func no_dormant_receipts(base:Dictionary):
   check(not model.load_save(write("covered-invalid-"+field,raw)) and snapshot(model)==before,"covered included receipt cannot invent "+field+" and rejection is atomic")
  var ordinary=Model.new();check(ordinary.load_save(write("ordinary-seventh",base)),"non-ninth legacy fixture loads")
  var wallet=ordinary.coins
- check(ordinary.remove_wall("shell:west#7") and ordinary.coins==wallet and ordinary.get_wall("z:0:7").is_empty(),"non-ninth included wall also has no free-reveal exception")
- check(ordinary.place_wall("z",0,7,"full","leaf_print"),"non-ninth removed edge repurchases normally")
+ check(not ordinary.remove_wall("shell:west#7") and ordinary.coins==wallet,"imported starter segment cannot be sold")
+ check(ordinary.replace_wall("z:0:7","full","leaf_print"),"imported segment can be replaced")
  wallet=ordinary.coins
- check(ordinary.remove_wall("z:0:7") and ordinary.coins==wallet+27 and ordinary.get_wall("z:0:7").is_empty(),"purchased non-ninth wall returns only normal receipt and never resurrects")
+ check(not ordinary.remove_wall("z:0:7") and ordinary.coins==wallet and ordinary.get_wall("z:0:7").material=="leaf_print","replaced wall remains fixed")
 
 func finish():
  var report={"checks":checks,"failures":failures,"player_save_used":false,"browser_verified":false,"native_pixels_verified":false}

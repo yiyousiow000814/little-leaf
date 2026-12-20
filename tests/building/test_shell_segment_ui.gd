@@ -24,37 +24,68 @@ func wall_host(key:String)->Dictionary:return game.model.OpeningGeometry.wall_ho
 func check_volume(view,volume:Dictionary,label:String):
  var original=JSON.stringify(volume);var shape=game.build_tools.OpeningArt.segment_selection_geometry(view,volume)
  var h=game.model.WallGeometry.HEIGHT_PIXELS[volume.height]
- # Installed walls use the grid edge as the center of their visible .26-tile
- # thickness. Do not derive expected offsets from the production helper.
+ # The starter perimeter is flush with the floor. Only interior partitions
+ # straddle the edge. Compute expectations independently of the renderer.
  var normal=Vector2.DOWN if volume.axis=="x" else Vector2.RIGHT
- var near_a=volume.a+normal*.13;var near_b=volume.b+normal*.13
- var far_a=volume.a-normal*.13;var far_b=volume.b-normal*.13
+ var outer=volume.a.dot(normal)==0
+ var near=Vector2.ZERO if outer else normal*.13
+ var far=-normal*(.26 if outer else .13)
+ var near_a=volume.a+near;var near_b=volume.b+near
+ var far_a=volume.a+far;var far_b=volume.b+far
  var a=view.iso(near_a.x,near_a.y);var b=view.iso(near_b.x,near_b.y)
  var ah=view.iso(near_a.x,near_a.y,h);var bh=view.iso(near_b.x,near_b.y,h)
  var ab=view.iso(far_a.x,far_a.y,h);var bb=view.iso(far_b.x,far_b.y,h);var bottom_back=view.iso(far_b.x,far_b.y)
  check(volume.a.distance_to(volume.b)==1.0,"one-grid extent "+label)
- check(volume.visual_front==normal*.13 and volume.visual_back==-normal*.13,"visible thickness stays centered on the grid "+label)
+ check(volume.visual_front==near and volume.visual_back==far,"visible thickness follows the installed edge "+label)
  check(shape.edges.size()==18,"nine visible volume edges "+label)
- check(shape.front==PackedVector2Array([a,b,bh,ah]) and shape.cap==PackedVector2Array([ah,bh,bb,ab]),"exact centered front and cap geometry "+label)
+ check(shape.front==PackedVector2Array([a,b,bh,ah]) and shape.cap==PackedVector2Array([ah,bh,bb,ab]),"exact installed front and cap geometry "+label)
  check(shape.cap[0]==shape.front[3] and shape.cap[1]==shape.front[2],"front joins top cap "+label)
  check(shape.cap[2]==bb and shape.near_end[2]==shape.cap[2],"real outer thickness and end-cap corner "+label)
  check(shape.near_end==PackedVector2Array([b,bottom_back,bb,bh]),"side return reaches full wall base "+label)
- check(shape.edges==PackedVector2Array([a,b,b,bh,bh,ah,ah,a,ah,ab,ab,bb,bb,bh,b,bottom_back,bottom_back,bb]),"complete exact centered volume outline "+label)
+ check(shape.edges==PackedVector2Array([a,b,b,bh,bh,ah,ah,a,ah,ab,ab,bb,bb,bh,b,bottom_back,bottom_back,bb]),"complete exact installed volume outline "+label)
  check(shape.cap[2].distance_to(shape.cap[1])>1.0,"cap has visible structural depth "+label)
  check(JSON.stringify(volume)==original,"selection geometry is nonmutating "+label)
 func check_corner_height(height:String,label:String):
  var host=wall_host("x:0:0");var shape=game.build_tools.OpeningArt.segment_selection_geometry(game.illustration,host)
- var near=Vector2(0,.13);var far=Vector2(0,-.13);var h=game.model.WallGeometry.HEIGHT_PIXELS[height]
+ var near=Vector2.ZERO;var far=Vector2(0,-.26);var h=game.model.WallGeometry.HEIGHT_PIXELS[height]
  check(host.height==height and shape.cap[0]==game.illustration.iso(near.x,near.y,h) and shape.cap[3]==game.illustration.iso(far.x,far.y,h),label)
 func settle():
  game._update_ui();game.illustration.queue_redraw()
  for i in 8:await process_frame
 func _initialize():run.call_deferred()
+func check_empty_interior(tool,art):
+ var inside=art.iso(4.5,3)
+ var exterior=art.iso(4.5,0,65)
+ var before=snapshot()
+ check(tool._available(inside),"interior probe is on visible floor")
+ for height in ["half","full"]:
+  tool.material="leaf_print";tool.choose(height);tool.refresh(exterior)
+  check(tool.replacing and tool.preview_valid,"exterior wall targeted before entering room "+height)
+  tool.refresh(inside)
+  check(tool.preview.is_empty() and tool.selected_key=="" and tool.preview_reason=="" and not tool.preview_valid and tool.replacement_quote.is_empty() and tool.action_quote.is_empty(),"interior hover clears target, quote and hint "+height)
+  var down=InputEventMouseButton.new();down.position=inside;down.button_index=MOUSE_BUTTON_LEFT;down.pressed=true
+  tool.handle_unhandled_input(down)
+  var motion=InputEventMouseMotion.new();motion.button_mask=MOUSE_BUTTON_MASK_LEFT;motion.position=art.iso(5.5,3)
+  tool.handle_input(motion)
+  check(not tool._pressed and not tool.paint_stroke.active and tool.paint_stroke.targets.is_empty(),"no stroke can start inside "+height)
+  down.pressed=false;tool.handle_input(down)
+  tool.refresh(exterior);tool.paint_stroke.begin(exterior)
+  var initial=tool.paint_stroke.targets.duplicate(true)
+  tool.paint_stroke._sample(inside)
+  check(initial.size()==1 and tool.paint_stroke.targets==initial,"a stroke skips empty interior edges "+height)
+  tool.cancel()
+ check(snapshot()==before,"ignored interior gestures never change the draft")
+ check(game.model.place_wall("x",3,9),"perimeter move source")
+ tool.begin_wall_move("x:3:9");tool.refresh(inside)
+ check(tool.mode=="move_wall" and tool.preview.is_empty() and tool.selected_key=="" and tool.preview_reason=="","moving a wall ignores indoor destinations")
+ tool.cancel();check(game.model.remove_wall("x:3:9"),"release move fixture")
+
 func run():
  if not "saveguard" in OS.get_user_data_dir():printerr("Use isolated UI runner");quit(2);return
  root.size=Vector2i(1360,880);game=TestMain.new();root.add_child(game);game.set_process(false);game.paused=true
  await process_frame;game.editing=true;game.tray.show();game.model.coins=10000;game.model.begin_decoration_session();game._set_catalog_category("Build");await settle()
  var ui=game.compact_ui;var tool=game.build_tools;var art=game.illustration
+ check_empty_interior(tool,art)
  # Every starter wall is now an ordinary installed wall, including both
  # boundary axes and the one-tile host containing the starter doorway.
  check(game.model.built_walls.size()==21,"all21 starter boundary walls are covered")
@@ -68,6 +99,8 @@ func run():
  var point=art.iso(2.5,0,70);var e=InputEventMouseButton.new();e.position=point;e.pressed=true;e.button_index=MOUSE_BUTTON_LEFT
  check(ui.handle_unhandled_input(e),"wall selection consumes pointer")
  check(ui.selected_wall=="x:2:0" and ui.selected_shell=="","selection stores unified one-grid key")
+ ui.sync()
+ check(ui.finish_button.visible and not ui.move_button.visible and not ui.rotate_button.visible and not ui.remove_button.visible,"included wall offers replacement without gap-producing actions")
  ui.show_finishes();check(ui.product_target=="x:2:0" and ui.shop_ui.wall_target=="x:2:0","finish menu retains selected segment")
  check(ui.shop_ui.wall_cards["wall:full:original"].visible and ui.shop_ui.wall_cards["wall:half:original"].visible,"installed starter wall retains Original room cards")
  tool.material="cream_stripe"
@@ -81,13 +114,10 @@ func run():
   check(game.model.get_wall("x:1:0").height=="full" and game.model.get_wall("x:3:0").height=="full","middle preview leaves both adjacent wall heights unchanged "+height)
   check_corner_height("full","middle preview cannot lower corner "+height)
   check(snapshot()==before,"preview leaves every installed wall and opening unchanged "+height)
+ var dirty_generation=game.platform_dirty_generation
  tool._commit();await settle()
- check(ui.wall_review.visible and ui.pending_wall.key=="x:2:0","confirmation retains one-grid key")
- check(ui.wall_review_text.text.begins_with("Selected one-tile wall") and not ui.wall_review_text.text.contains("Entire"),"confirmation describes one tile")
- check(snapshot()==before,"opening confirmation is nonmutating")
- ui.pending_wall={};ui.wall_review.hide();check(snapshot()==before,"cancelling review is nonmutating")
- tool.refresh(point);tool._commit();var dirty_generation=game.platform_dirty_generation;ui._confirm_wall_replacement();await settle()
- check(game.model.coins==9965 and game.saves==0 and game.platform_dirty_generation>dirty_generation,"one confirmation charges35 once and marks progress dirty")
+ check(not ui.has_open_popup() and game.model.wallet_balance()==10000,"single click previews replacement without confirmation or published charge")
+ check(game.model.coins==9965 and game.saves==0 and game.platform_dirty_generation>dirty_generation,"draft reserves 35 once without saving")
  check(ui.selected_wall=="x:2:0" and ui.selected_shell=="","confirmed selection remains the unified wall segment")
  check(game.model.built_walls.size()==neighbors.size(),"replacement preserves installed wall count")
  for neighbor in neighbors:
@@ -95,7 +125,7 @@ func run():
   if key!="x:2:0":check(neighbor==game.model.get_wall(key),"unchanged neighbor "+key)
  check(game.model.get_wall("x:2:0").height=="half" and game.model.get_wall("x:2:0").material=="cream_stripe","one charge buys the combined target height and finish")
  check(game.model.wall_openings()==openings,"replacement preserves every opening's host and world geometry")
- before=snapshot();ui._confirm_wall_replacement();check(snapshot()==before,"a second confirmation cannot charge again")
+ before=snapshot();tool.apply_wall_style("x:2:0","half","cream_stripe");check(snapshot()==before,"same style cannot charge again")
  # The actual corner wall owns its cap height. Changing it cannot alter the
  # middle wall or the perpendicular corner neighbor, and vice versa.
  var middle=game.model.get_wall("x:2:0").duplicate(true);var corner_neighbor=game.model.get_wall("z:0:0").duplicate(true)

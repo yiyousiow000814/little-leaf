@@ -23,6 +23,7 @@ var web_lifecycle
 var web_save
 const BuildTools = preload("res://scripts/gameplay/cafe_build_tools.gd")
 const SettingsControls = preload("res://scripts/ui/cafe_settings.gd")
+const DaybookLayers = preload("res://scripts/rendering/daybook_layers.gd")
 const FeedbackSfx = preload("res://scripts/audio/cafe_feedback_sfx.gd")
 const EatingSfx = preload("res://scripts/audio/cafe_eating_sfx.gd")
 const SaveProfiles = preload("res://scripts/persistence/cafe_save_profiles.gd")
@@ -243,7 +244,6 @@ func _connect_model_events():
 func _on_meal_completed(customer_id,payment):
 	if is_instance_valid(illustration) and illustration.daybook!=null:
 		illustration.daybook.settled(customer_id,animation_time)
-	settings_controls.play_sfx("coin")
 	compact_ui.show_earnings(payment)
 
 func _resume_loaded_cafe():
@@ -1000,6 +1000,7 @@ func _process(delta):
 			AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"),bool(platform.muteAudio))
 	var intro_active=cafe_intro!=null and cafe_intro.active
 	var world_delta=cafe_intro.motion_delta(delta) if intro_active else delta
+	if settings_controls!=null:settings_controls.update_world_sfx()
 	if eating_sfx!=null:eating_sfx.tick()
 	if compact_ui!=null and compact_ui.viewport_too_small:
 		if intro_active:_music_tick(delta)
@@ -1335,7 +1336,7 @@ func _workface_checkout_claimed(frame_claims:Dictionary,cell:Vector2i)->bool:
 func _staff_workface_walkable(cell:Vector2i,frame_claims:Dictionary)->bool:
 	var occupied=frame_claims.get("navigation_occupancy")
 	if occupied==null:return _staff_walkable(cell)
-	return cell.x>=1 and model.is_floor_owned(cell) and not bool(occupied.get(cell,false))
+	return model.staff_floor_owned(cell) and not bool(occupied.get(cell,false))
 
 # Floor jobs use synthetic negative target IDs. They have no catalog entry.
 # A real installed item with the same name still resolves its live definition.
@@ -1850,7 +1851,7 @@ func _tick_live_service(delta: float):
 	_sync_service_guests()
 
 func _staff_walkable(cell: Vector2i, occupied:Variant=null) -> bool:
-	if cell.x<1 or not model.is_floor_owned(cell): return false
+	if not model.staff_floor_owned(cell): return false
 	if occupied==null and model.active_routes!=null:occupied=model.navigation_cells()
 	if occupied!=null:return not occupied.get(cell,false)
 	var item=model.item_at(cell.x,cell.y)
@@ -2661,7 +2662,7 @@ func _staff_route(index: int, destination: Vector2i) -> Array:
 			return path
 		for direction in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
 			var next=cell+direction
-			if next.x<1 or not model.is_floor_owned(next) or bool(occupied.get(next,false)) or came.has(next) or model.edge_blocked(cell,next): continue
+			if not model.staff_floor_owned(next) or bool(occupied.get(next,false)) or came.has(next) or model.edge_blocked(cell,next): continue
 			came[next]=cell; frontier.append(next)
 	return []
 
@@ -3184,6 +3185,11 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.job_kind=="take_payment":
 			var paying_guest=service_guests[int(staff.job_guest_id)].guest
 			if not model.begin_checkout_payment(int(paying_guest.id),int(paying_guest.checkout_ticket),int(target_item.id),int(staff.job_token)):continue
+			# Contact sounds belong to the hands, independently of the later wallet update.
+			for tick in DaybookLayers.PAYMENT_SOUNDS:
+				var contact=action_seconds*tick/float(Checkout.PAYMENT_TICKS)
+				if staff.job_elapsed<contact and staff.job_elapsed+delta>=contact:
+					settings_controls.play_sfx(DaybookLayers.PAYMENT_SOUNDS[tick],Vector2(target_item.x+.5,target_item.z+.5),30.0)
 		staff.job_elapsed+=delta
 		var phase=clampf(float(staff.job_elapsed)/action_seconds,0.0,1.0)
 		if staff.job_elapsed+.000001>=action_seconds: phase=1.0

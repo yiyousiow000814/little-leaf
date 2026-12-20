@@ -120,9 +120,13 @@ def coverage_contract(assets):
         # live painter, attached props, held objects or the parent character.
         if (asset.category == "atlas-part" and asset.registered and asset.source == FURNITURE_ATLAS
                 and asset.properties.get("parent") == "atlas:furniture"
-                and asset.properties.get("producer_sha256") ==
-                "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f"):
-            reason = "Fixed furniture bitmap crop copied by blit_rect without a body, bones or limb articulation."
+                and asset.properties.get("producer_sha256") in {
+                    "5c0579b00867679792ce970a96449ffcb98d65aef4a470e36272484742e32d5f",
+                    "1c7cc2e5074d34e80d7c6ae506d67d331f3a5c46344f4807016db4ec0763e28b",
+                }):
+            reason = ("Reserved empty atlas space, not the separate visible furniture resource."
+                      if asset.properties.get("reserved_only") else
+                      "Fixed furniture bitmap crop copied by blit_rect without a body, bones or limb articulation.")
             for rule in ("GEO21", "GEO22", "GEO23", "GEO24", "GEO25"):
                 exempt[asset.id, rule] = Exemption(reason, asset.source)
         if asset.category == "resource" and asset.registered:

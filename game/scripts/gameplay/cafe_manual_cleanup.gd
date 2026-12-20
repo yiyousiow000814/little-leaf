@@ -240,17 +240,18 @@ func tick(delta:float)->bool:
   if puff.epoch!=epoch:puffs.remove_at(i);continue
   var previous=float(puff.age)
   puff.age=previous+maxf(0.0,delta)
-  _play_coin_events(previous,float(puff.age))
+  _play_coin_events(puff,previous,float(puff.age))
   if float(puff.age)>=EFFECT_SECONDS:puffs.remove_at(i)
  return active
-func _play_coin_events(previous:float,current:float):
+func _play_coin_events(puff:Dictionary,previous:float,current:float):
  # Cross each genuine contact once, including every contact passed by a slow
  # frame. Each voice has its own gain; later bounces cannot cut off earlier ones.
  for contact in COIN_CONTACTS:
   var when=COIN_DELAY+float(contact[0])
-  if previous<when and current>=when:coin_audio.play("coin_drop",float(contact[1]))
+  if previous<when and current>=when:
+   coin_audio.play("coin_drop",float(contact[1]),coin_ground(puff,coin_phase(when)))
  var pickup=COIN_DELAY+COIN_PICKUP_START
- if previous<pickup and current>=pickup:coin_audio.play("coin_pickup",0.0)
+ if previous<pickup and current>=pickup:coin_audio.play("coin_pickup",0.0,coin_ground(puff,coin_phase(pickup)))
 func pop_scale(age:float)->float:
  if age<POP_PEAK_SECONDS:return lerpf(1.0,POP_PEAK_SCALE,smoothstep(0.0,POP_PEAK_SECONDS,maxf(age,0.0)))
  return lerpf(POP_PEAK_SCALE,0.0,smoothstep(POP_PEAK_SECONDS,POP_SECONDS,age))

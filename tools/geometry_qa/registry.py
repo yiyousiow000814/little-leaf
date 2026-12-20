@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import re
 
+from . import production_inventory
+
 
 MODEL = "game/scripts/core/cafe_model.gd"
 DINING = "game/scripts/gameplay/cafe_dining_sets.gd"
@@ -99,6 +101,9 @@ def _atlas_parts(source):
         raise ValueError("Furniture atlas parts and literal crop bounds disagree")
     if not one_orientation.issubset(parts):
         raise ValueError("Furniture atlas has an undeclared one-orientation part")
+    reserved = set()
+    for names in re.findall(r'if part in \[([^\]]+)\]:continue\b', source):
+        reserved.update(re.findall(r'"([^"]+)"', names))
     for key in parts:
         bounds = rectangles[key]
         if min(bounds[2:]) <= 0:
@@ -109,6 +114,7 @@ def _atlas_parts(source):
             "visual_bounds": {"representation": "declared atlas crop", "rect": bounds},
             "transforms": {"baked_quarter_turns": [0] if key in one_orientation else [0, 1, 2, 3]},
             "parent": "atlas:furniture",
+            "reserved_only": key in reserved,
         }
 
 
@@ -147,14 +153,26 @@ def discover(root: Path, tracked_paths):
         except (OSError, ValueError) as error:
             issues.append(f"{path}: {error}")
 
+    character = production_inventory.RIG if production_inventory._live(root) else CHARACTER
     try:
-        source = (root / CHARACTER).read_text(encoding="utf-8")
-        colors = _strings(source, "FUR")
-        if not colors or len(colors) != len(_strings(source, "CLOTH")):
-            raise ValueError("character palettes disagree about species inventory")
-        add("species", map(str, range(len(colors))), CHARACTER)
+        source = (root / character).read_text(encoding="utf-8")
+        if character == production_inventory.RIG:
+            species = _strings(source, "SPECIES")
+            if tuple(species) != production_inventory.SPECIES:
+                raise ValueError("cast species or their role order changed")
+            for index, name in enumerate(species):
+                model = production_inventory.CREW + name + ".glb.bin"
+                if not (root / model).is_file():
+                    issues.append(f"{model}: missing species model")
+                    continue
+                add("species", [str(index)], character, {"name": name, "model": model})
+        else:
+            colors = _strings(source, "FUR")
+            if not colors or len(colors) != len(_strings(source, "CLOTH")):
+                raise ValueError("character palettes disagree about species inventory")
+            add("species", map(str, range(len(colors))), CHARACTER)
     except (OSError, ValueError) as error:
-        issues.append(f"{CHARACTER}: {error}")
+        issues.append(f"{character}: {error}")
 
     try:
         manifest = json.loads((root / ATLAS).read_text(encoding="utf-8"))
@@ -178,8 +196,6 @@ def discover(root: Path, tracked_paths):
         except (OSError, ValueError) as error:
             issues.append(f"{FURNITURE_ATLAS}: {error}")
     if MODEL in tracked_paths:
-        from . import production_inventory
-
         procedural, omissions = production_inventory.discover(root, tracked_paths)
         issues.extend(omissions)
         for category, key, path, properties in procedural:
@@ -188,6 +204,10 @@ def discover(root: Path, tracked_paths):
     if projection in tracked_paths:
         add("system", ["projection"], projection)
     from . import asset_sources
+
+    if MODEL in tracked_paths and character == production_inventory.RIG:
+        for path in sorted(asset_sources.live_resources() - tracked_paths):
+            issues.append(f"{path}: missing tracked live resource")
 
     def candidate_source(category, key, path, extract):
         try:

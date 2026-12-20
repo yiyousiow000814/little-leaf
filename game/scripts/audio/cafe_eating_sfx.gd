@@ -1,6 +1,7 @@
 extends RefCounted
 
 # The supplied eating recording, with the previously prepared -7 dB gain.
+const Feedback = preload("res://scripts/audio/cafe_feedback_sfx.gd")
 const EATING = preload("res://assets/audio/sfx/eating_volume_v01.wav")
 
 var game
@@ -20,10 +21,12 @@ func stop():
 	if is_instance_valid(player) and player.playing: player.stop()
 
 func tick():
-	if not _can_play() or not _has_diner():
+	var gain := _diner_gain() if _can_play() else 0.0
+	if gain <= 0.0:
 		stop()
 		return
 	# The WAV loops at 2.906 s, before the long quiet tail. Share one voice.
+	player.volume_db = linear_to_db(gain)
 	if not player.playing: player.play()
 
 func _can_play() -> bool:
@@ -33,10 +36,10 @@ func _can_play() -> bool:
 	if game.cafe_intro != null and game.cafe_intro.active: return false
 	if game.compact_ui != null and game.compact_ui.viewport_too_small: return false
 	if AudioServer.is_bus_mute(AudioServer.get_bus_index("Master")): return false
-	var limits: Vector2 = game.illustration.camera_zoom_limits()
-	return game.illustration.zoom >= lerpf(limits.x, limits.y, 0.35)
+	return Feedback.zoom_gain(game.illustration) > 0.0
 
-func _has_diner() -> bool:
+func _diner_gain() -> float:
+	var strongest := 0.0
 	for guest in game.model.customers:
 		if str(guest.phase) != "eating" or not bool(guest.get("seated", false)): continue
 		if not guest.get("mobility", {}).is_empty(): continue
@@ -44,5 +47,7 @@ func _has_diner() -> bool:
 		var record: Dictionary = game.service_guests.get(int(guest.id), {})
 		if record.is_empty() or not is_same(record.guest, guest): continue
 		if str(record.get("plate_owner", "")) != "table": continue
-		return true
-	return false
+		var gain := Feedback.gain(game.illustration, Vector2(guest.x,guest.z), 40.0)
+		strongest = maxf(strongest,gain)
+		if strongest >= 1.0:break
+	return strongest

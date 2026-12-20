@@ -224,7 +224,7 @@ static func check_development(policy, check):
 	check.call(m.sell_parking() and m.coins==25000 and not m.sell_parking(),"parking basis")
 	for kind in ["door","window"]:
 		m=fresh(policy)
-		check.call(m.place_wall("x",5,4) and m.coins==1145,"wall construction")
+		check.call(m.place_wall("x",5,9) and m.coins==1145,"wall construction")
 		var quote=m.attachment_price(kind)
 		check.call(m.place_wall_attachment(kind,str(m.built_walls[-1].id),.5) and m.coins==1145-quote,"opening charge "+kind)
 	for role in ["chef","waiter","cleaner"]:

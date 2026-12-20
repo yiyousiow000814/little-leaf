@@ -29,12 +29,21 @@ class ProductionInventoryTests(unittest.TestCase):
     def test_reviewed_checkout_contains_the_active_procedural_families(self):
         rows, issues = inventory.discover(self.root)
         keys = {(category, identity) for category, identity, _, _ in rows}
+        live = inventory._live(self.root)
+        retired = {("surface", "entrance_mat"), ("utensil", "dining_spoon")}
+        if live:
+            self.assertEqual(issues, ())
+            self.assertTrue(retired.isdisjoint(keys))
+            self.assertTrue({("tool", "mop"), ("tool", "broom"), ("tool", "cleaning_cloth"),
+                             ("tool", "order_pad"), ("container", "serving_cover")} <= keys)
+        else:
+            self.assertTrue(retired <= keys)
         self.assertTrue({
-            ("food", "plated_meal"), ("drink", "juice"), ("utensil", "dining_spoon"),
+            ("food", "plated_meal"), ("drink", "juice"),
             ("container", "stove_pan_lid"), ("building", "starter_cafe_shell"),
             ("building", "bus_stop_shelter"), ("apparel", "chef_toque"),
             ("vehicle", "road_car"), ("vehicle", "street_bus"), ("effect", "sink_water_stream"),
-            ("surface", "entrance_mat"), ("scenery", "planting_flowers"),
+            ("scenery", "planting_flowers"),
             ("debris", "crumbs"), ("scenery", "planting_fern"), ("surface", "parking_driveway_crossing"),
         } <= keys)
         self.assertTrue({("food", "stove_pan_food"), ("utensil", "cooking_spatula")}.isdisjoint(keys))
@@ -54,10 +63,15 @@ class ProductionInventoryTests(unittest.TestCase):
                 with TemporaryDirectory() as folder:
                     root = Path(folder)
                     sources = set(inventory.REVIEWED_BLOBS) | set(inventory.EXTENSION_BLOBS) | {policy}
+                    if live:
+                        sources = (set(inventory.REVIEWED_BLOBS) - {inventory.ACTOR, inventory.TABLET}
+                                   | set(inventory.LIVE_BLOBS) | inventory.CREW_FILES | inventory.WATER_HD
+                                   | inventory.RETRO_FILES | {policy})
                     if inventory.DINING_HIT in paths:
                         sources.add(inventory.DINING_HIT)
                     if inventory.WATER_CABINET_PROVIDER in paths:
-                        sources.update(inventory.WATER_CABINET_BLOBS)
+                        if not live:
+                            sources.update(inventory.WATER_CABINET_BLOBS)
                         sources.update(inventory.WATER_CABINET_PACKS)
                     if inventory.RETRO_PROVIDER in paths:
                         sources.update({inventory.RETRO_PROVIDER, inventory.RETRO_MANIFEST})
@@ -83,7 +97,8 @@ class ProductionInventoryTests(unittest.TestCase):
             cues = {key: info["texture"] for cat, key, path, info in rows
                     if path == inventory.CUE_PRESENTER and cat == "effect"}
             cue_keys = ("meal_delay_notice", "meal_abandoned", "passage_blocked")
-            dish_alias = cohort is inventory.CUE_DISH_ALIAS_COHORT
+            padded = cohort is inventory.CUE_PADDED_COHORT
+            dish_alias = padded or cohort is inventory.CUE_DISH_ALIAS_COHORT
             prefiltered = cohort is inventory.CUE_PREFILTERED_COHORT or dish_alias
             smooth = cohort is inventory.CUE_SMOOTH_BLOBS or prefiltered
             sibling = smooth or cohort is inventory.CUE_DIRTY_BLOBS
@@ -123,12 +138,16 @@ class ProductionInventoryTests(unittest.TestCase):
             revisions = {key: info["reviewed_revision"] for cat, key, path, info in rows
                          if path == inventory.CUE_PRESENTER and cat == "effect"}
             self.assertEqual(revisions, {
-                key: (inventory.CUE_DISH_ALIAS_REVISION if dish_alias else
+                key: ("blob:" + inventory.CUE_PADDED_PRESENTER if padded else
+                      inventory.CUE_DISH_ALIAS_REVISION if dish_alias else
                       inventory.CUE_PREFILTERED_REVISION if prefiltered else
                       inventory.CUE_SMOOTH_REVISION if smooth else
                       inventory.CUE_DIRTY_REVISION if key in inventory.CUE_DIRTY_KEYS else inventory.CUE_REVISION)
                 for key in cue_keys
             })
+            if padded:
+                self.assertIn('_draw_cue_background(p, 3.0 if words == "passage_blocked" else 0.0)',
+                              (root / inventory.CUE_PRESENTER).read_text(encoding="utf-8"))
             for path in cohort:
                 target = root / path
                 original = target.read_bytes()
@@ -167,6 +186,23 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertTrue(any(inventory.GREENERY in issue and "inventory review" in issue for issue in issues))
 
     def test_no_present_identity_claim_when_painter_removes_binding(self):
+        if inventory._live(self.root):
+            with TemporaryDirectory() as folder:
+                root = Path(folder)
+                _copy_sources(self.root, root, inventory.LIVE_BLOBS.keys() | inventory.WATER_CABINET_PACKS.keys()
+                              | inventory.WATER_HD | inventory.CREW_FILES | inventory.RETRO_FILES)
+                def has_mop():
+                    return ("tool", "mop") in {row[:2] for row in inventory.discover(root)[0]}
+                self.assertTrue(has_mop())
+                for path, token in ((inventory.MOTION, b'else "mop"'), (inventory.RIG, b'"broom","mop":'),
+                                    (inventory.CAST, b"instance.prop(")):
+                    painter = root / path
+                    data = painter.read_bytes()
+                    self.assertEqual(data.count(token), 1)
+                    painter.write_bytes(data.replace(token, b"pass"))
+                    self.assertFalse(has_mop(), path)
+                    painter.write_bytes(data)
+            return
         with TemporaryDirectory() as folder:
             root = Path(folder)
             _copy_sources(self.root, root, (inventory.VIEW,))
@@ -178,29 +214,28 @@ class ProductionInventoryTests(unittest.TestCase):
             self.assertNotIn(("tool", "mop"), {row[:2] for row in records})
             self.assertTrue(any("procedure for tool:mop" in issue for issue in issues))
 
-    def test_disconnected_garden_and_mat_lose_only_their_own_identities(self):
+    def test_disconnected_garden_loses_only_its_own_identities(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            _copy_sources(self.root, root, (inventory.NEIGHBORHOOD, inventory.GREENERY,
-                                           inventory.VIEW, inventory.OPENINGS))
-            for source, token in ((inventory.NEIGHBORHOOD, b"for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])"),
-                                  (inventory.VIEW, b"OpeningArt.entrance_mat(self,opening)")):
-                path = root / source
-                original = path.read_bytes()
-                self.assertEqual(original.count(token), 1)
-                path.write_bytes(original.replace(token, b"pass"))
+            _copy_sources(self.root, root, (inventory.NEIGHBORHOOD, inventory.GREENERY))
+            path = root / inventory.NEIGHBORHOOD
+            original = path.read_bytes()
+            token = b"for plant in GARDEN_POCKETS:greenery.draw_pocket(a,plant[0],plant[1],plant[2])"
+            self.assertEqual(original.count(token), 1)
+            path.write_bytes(original.replace(token, b"pass"))
             rows, issues = inventory.discover(root)
             keys = {row[:2] for row in rows}
-            self.assertNotIn(("surface", "entrance_mat"), keys)
             self.assertNotIn(("scenery", "planting_flowers"), keys)
             self.assertIn(("scenery", "planting_fern"), keys)
             self.assertTrue(any("pocket indices" in issue for issue in issues))
-            self.assertTrue(any("mat painter" in issue for issue in issues))
 
     def test_reviewed_slot_painter_keeps_the_full_producer_set(self):
         view = inventory._blob_id((self.root / inventory.VIEW).read_bytes())
         if (self.root / inventory.DINING_HIT).is_file():
-            if view == inventory.WATER_CABINET_BLOBS[inventory.VIEW]:
+            if inventory._live(self.root):
+                cohort, revision = inventory.LIVE_BLOBS, inventory.LIVE_REVISION
+                self.assertEqual(view, cohort[inventory.VIEW])
+            elif view == inventory.WATER_CABINET_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.WATER_CABINET_BLOBS, inventory.WATER_CABINET_REVISION
             elif view == inventory.PLANE_BLOBS[inventory.VIEW]:
                 cohort, revision = inventory.PLANE_BLOBS, inventory.PICK_REVISION
@@ -242,7 +277,9 @@ class ProductionInventoryTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             sources = set(cohort)
-            if cohort is inventory.WATER_CABINET_BLOBS:
+            if cohort is inventory.LIVE_BLOBS:
+                sources.update(inventory.WATER_HD)
+            if cohort in (inventory.WATER_CABINET_BLOBS, inventory.LIVE_BLOBS):
                 sources.update(inventory.WATER_CABINET_PACKS)
             _copy_sources(self.root, root, sources)
             self.assertEqual(inventory._extension_sources(root), cohort)
@@ -316,9 +353,11 @@ class ProductionInventoryTests(unittest.TestCase):
 
         candidate = SourceView()
         assets = list(inventory.WATER_CABINET_PACKS)
-        for asset in assets:
+        layers = sorted(inventory.WATER_HD) if inventory._live(checkout) else []
+        for asset in assets + layers:
             original = (checkout / asset).read_bytes()
-            self.assertEqual(facts[asset], asset_sources.resource(candidate, asset))
+            if asset in facts:
+                self.assertEqual(facts[asset], asset_sources.resource(candidate, asset))
             for invalid in (None, bytes([original[0] ^ 1]) + original[1:]):
                 with self.subTest(asset=asset, removed=invalid is None):
                     replacements[asset] = invalid
@@ -356,7 +395,18 @@ class ProductionInventoryTests(unittest.TestCase):
         if shared:
             self.assertIn("append_furniture_layers(entities,entry,meal_offset)", draw)
             self.assertIn("view.append_furniture_layers(entities,entry,meal_offset)", layers)
-            self.assertIn(indent(expected, "\t") + "\n", inventory._procedure(view, "append_furniture_layers"))
+            actual = inventory._procedure(view, "append_furniture_layers")
+            if inventory._live(self.root):
+                # Only shelves get an extra offset. Keep the dining order,
+                # chair-back split and rotation identical to the picker.
+                adjustment = 'if entry.kind=="bookshelf":item_depth+=.26'
+                self.assertEqual(actual.count(adjustment), 1)
+                actual = "\n".join(line for line in actual.split("\n")
+                                   if not line.lstrip().startswith("#") and line.strip() != adjustment)
+                retained = (self.root / inventory.RENDERING / "asset_cafe.gd").read_text(encoding="utf-8")
+                self.assertIn("super.append_furniture_layers(rows,entry,meal_offset)",
+                              inventory._procedure(retained, "append_furniture_layers"))
+            self.assertIn(indent(expected, "\t") + "\n", actual)
             self.assertIn("_paint_rows(entities,", draw)
             draw = inventory._procedure(view, "_paint_rows")
             self.assertIn("painter_order(entities) if slots==null else slots", draw)
@@ -368,6 +418,19 @@ class ProductionInventoryTests(unittest.TestCase):
         self.assertIn(f"art_transform(p,0,{scale.replace('view.', '')})", draw)
 
     def test_menu_review_is_bound_to_each_producer(self):
+        if inventory._live(self.root):
+            # Real menu, not an invented historical 2D character fixture.
+            with TemporaryDirectory() as folder:
+                root = Path(folder)
+                _copy_sources(self.root, root, inventory.LIVE_BLOBS.keys() | inventory.WATER_HD
+                              | inventory.WATER_CABINET_PACKS.keys())
+                self.assertEqual(inventory._extension_sources(root), inventory.LIVE_BLOBS)
+                menu = root / inventory.MENU
+                menu.write_bytes(menu.read_bytes() + b"\n# new geometry\n")
+                self.assertFalse(inventory._extension_sources(root))
+                menu.unlink()
+                self.assertFalse(inventory._extension_sources(root))
+            return
         from unittest.mock import patch
         with TemporaryDirectory() as folder:
             root = Path(folder)

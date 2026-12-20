@@ -25,7 +25,7 @@ static func run(suite):
   suite.check(not m.can_place(KIND,6,6,-1,turn,[center]),label+"worker inside second cell")
   suite.check(m.place("plant",tile.x,tile.y) and not m.can_place(KIND,6,6,-1,turn),label+"new rectangle intersects plant")
   m=fixture(suite)
-  suite.check(m.place_wall(edge[0],edge[1],edge[2]) and not m.can_place(KIND,6,6,-1,turn),label+"wall splits proposal")
+  suite.check(preload("res://tests/fixtures/legacy_partition.gd").install(m,edge[0],edge[1],edge[2]) and not m.can_place(KIND,6,6,-1,turn),label+"wall splits proposal")
   m=fixture(suite)
   m.begin_decoration_session()
   var plan=Plan.new()

@@ -52,7 +52,7 @@ static func _groups(nodes:Array)->Array:
   groups.append(group)
  return groups
 static func _floor(model,cell:Vector2i)->bool:
- return cell.x>=1 and model.is_floor_owned(cell) and model._walkable(cell)
+ return model.staff_floor_owned(cell) and model._walkable(cell)
 static func _point_clear(model,point:Vector2)->bool:
  return model._furniture_body_error(model.items,[point])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[point])==""
 static func _on_final_seat_leg(model,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary)->bool:

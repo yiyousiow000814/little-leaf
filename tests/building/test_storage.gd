@@ -26,7 +26,7 @@ func restore_loose_chair(divided:bool=false,priced:bool=false):
  if priced:chair.paid_cost=0
  m.begin_decoration_session()
  check(m.logical_members(9)==[9] and store(m,9),"store a loose chair")
- if divided:check(m.place_wall("x",6,6),"separate the old table from the return cell")
+ if divided:check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"x",6,6),"separate the old table from the return cell")
  check(place(m,9,Vector2i(6,6)),"return a loose chair beside its old table")
  var solo=divided or priced
  var ids=[9] if solo else [8,9]
