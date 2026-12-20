@@ -372,21 +372,22 @@ func sync():
  elif not wall.is_empty() or selected_shell!="":context_label.text="Wall"
  elif edge:context_label.text="Half wall" if b.mode=="half" else "Full wall"
  elif flooring:context_label.text=b.floor_name()
- rotate_button.visible=(not item.is_empty() or placing or edge or not wall.is_empty()) and opening.is_empty()
- move_button.visible=(not opening.is_empty() or not wall.is_empty()) and b.mode not in ["move_opening","move_wall"]
+ var movable_wall=not wall.is_empty() and not game.model.StarterPreset.fixed_wall(wall)
+ rotate_button.visible=(not item.is_empty() or placing or edge or movable_wall) and opening.is_empty()
+ move_button.visible=(not opening.is_empty() or movable_wall) and b.mode not in ["move_opening","move_wall"]
  move_button.disabled=game.save_recovery_blocked
  finish_button.visible=not wall.is_empty() or selected_shell!="" or edge
  finish_button.text="Style" if edge else "Replace"
  store_button.visible=not item.is_empty()
  store_button.disabled=game.save_recovery_blocked
  store_button.tooltip_text="Keep this furnishing in Storage, without selling or refund"
- remove_button.visible=not item.is_empty() or not opening.is_empty() or not wall.is_empty()
+ remove_button.visible=not item.is_empty() or not opening.is_empty() or movable_wall
  remove_button.disabled=false;remove_button.tooltip_text=""
  var refund=0
  if not opening.is_empty():
   removal_quote=removal_plan.prepare_build(game.model,EditPlan.Action.OPENING_SELL,{"id":int(opening.id)})
   refund=int(removal_quote.refund);remove_button.disabled=not removal_quote.ok
- elif not wall.is_empty():
+ elif movable_wall:
   removal_quote=removal_plan.prepare_build(game.model,EditPlan.Action.WALL_SELL,{"key":_selected_wall_key()})
   refund=int(removal_quote.refund);remove_button.disabled=not removal_quote.ok
  elif not item.is_empty():

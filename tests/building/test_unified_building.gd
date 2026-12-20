@@ -173,23 +173,29 @@ func _initialize():
 	var ownership=model.owned_parcels.duplicate();var roster=model.staff_roster().duplicate(true)
 	var duties=model.duty_counts.duplicate(true);var payroll=model.payroll_accrued
 	check(model.remove_wall_attachment(1),"sell starter door with the normal attachment command")
-	for wall in model.built_walls.duplicate(true):check(model.remove_wall(Walls.key_of(wall)),"sell preset wall "+str(wall.id))
+	var shell=model.built_walls.duplicate(true)
+	var balance=model.coins
+	for wall in shell:
+		var key=Walls.key_of(wall)
+		check(not model.can_remove_wall(key) and not model.remove_wall(str(wall.id)),"included wall protected by edge and ID "+key)
+		check(not model.move_wall(key,"x",2,9),"cannot leave a gap by moving "+key)
+	check(model.built_walls==shell and model.coins==balance,"rejected removals keep walls and balance")
 	for key in model.floor_finishes.keys():
 		var parts=key.split(",");check(model.remove_floor(Vector2i(int(parts[0]),int(parts[1]))),"remove installed finish "+key)
 	for item in model.items.duplicate(true):
 		if not model.get_item(int(item.id)).is_empty():check(model.remove(int(item.id)),"sell closed furnishing "+str(item.kind)+": "+model.last_error)
-	check(model.items.is_empty() and model.built_walls.is_empty() and model.wall_attachments.is_empty() and model.floor_finishes.is_empty(),"sell everything leaves no installed structure or furnishing")
+	check(model.items.is_empty() and model.built_walls==shell and model.wall_attachments.is_empty() and model.floor_finishes.is_empty(),"sellable contents clear while the original structure remains")
 	check(model.owned_parcels==ownership and model.staff_roster()==roster and model.duty_counts==duties and model.payroll_accrued==payroll,"selling buildings preserves owned grass and staff/progress")
 	check(model.register_unplaced and not model.included_checkout_pending,"sold register retains one recoverable entitlement without auto-deployment")
 	var snapshot=JSON.stringify(model.items)
 	check(not model.ensure_basic_register() and JSON.stringify(model.items)==snapshot,"initial deployment retry cannot respawn a deliberately sold register")
 	check(not model.set_operating_open(true) and not model.operating_open,"empty cafe can be edited but cannot reopen")
-	check(model.save("user://grass.json"),"bare owned grass saves: "+model.last_error)
-	restored=Model.new();check(restored.load_save("user://grass.json"),"bare owned grass reloads: "+restored.last_error)
-	check(restored.items.is_empty() and restored.built_walls.is_empty() and restored.floor_finishes.is_empty() and restored.register_unplaced,"reload never fills deliberate empty cells or revives the register")
+	check(model.save("user://grass.json"),"cleared cafe saves: "+model.last_error)
+	restored=Model.new();check(restored.load_save("user://grass.json"),"cleared cafe reloads: "+restored.last_error)
+	check(restored.items.is_empty() and restored.built_walls==shell and restored.floor_finishes.is_empty() and restored.register_unplaced,"reload never fills deliberate empty cells or revives the register")
 	model=restored
-	for x in range(12):check(model.place_wall("x",x,0,"full","original"),"rebuild original catalog wall x "+str(x))
-	for z in range(9):check(model.place_wall("z",0,z,"full","original"),"rebuild original catalog wall z "+str(z))
+	check(model.replace_wall("x:0:0","full","leaf_print"),"change included wall in place")
+	check(not model.remove_wall("x:0:0"),"changing style does not unlock removal")
 	var support=model.get_wall("z:0:5")
 	check(model.place_wall_attachment("door",Walls.identity(support),.5),"rebuild door on ordinary installed wall")
 	for z in range(9):

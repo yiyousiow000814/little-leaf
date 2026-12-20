@@ -32,6 +32,11 @@ func inspect(view,opening:Dictionary,label:String):
  var aperture=PackedVector2Array([front_low,view.iso(bf.x,bf.y,low),view.iso(bf.x,bf.y,high),front_top])
  var original=PackedVector2Array([front_low,back_low,back_top,front_top])
  check(not in_or_on(back_top,aperture),label+" reproduces old rear tip above the front aperture")
+ if opening.kind=="window":
+  var ledge=Art.visible_jamb_reveal(view,opening,true)
+  check(ledge.size()==1 and area(ledge[0])>.1,label+" visible sill retained")
+  for face in ledge:
+   for vertex in face:check(in_or_on(vertex,aperture),label+" sill remains inside window")
  var result=Art.visible_jamb_reveal(view,opening)
  check(result.size()==1,label+" reveal remains one visible face")
  if result.size()!=1:return

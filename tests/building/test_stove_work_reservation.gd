@@ -13,6 +13,21 @@ func fresh():
 func state(model):return JSON.stringify([model.items,model.customers,model.dining_sets,model.built_walls,model.wall_attachments,model.coins,model.revision,model._next_item_id])
 func run():
  for rot in 4:
+  var edge=fresh()
+  var tile=[Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(0,0)][rot]
+  check(edge.place("stove",tile.x,tile.y,rot),"owned perimeter work tile allowed r"+str(rot))
+  var stove=edge.items[-1]
+  var work=edge.stove_work_tile(stove)
+  check(edge.workface_accessible(stove) and not edge.can_place("plant",work.x,work.y),"edge work tile usable and reserved r"+str(rot))
+  check(edge._sale_station_usable_in(stove,edge.items,edge._sale_reachable_in(edge.items)),"can open with edge stove r"+str(rot))
+  edge.routing_enabled=true;edge.begin_routing()
+  check(not edge.active_routes.staff.route(edge.ENTRY_LANDING,work).is_empty(),"chef can reach the reserved tile r"+str(rot))
+  check(not edge.stove_pickup_cells(stove).is_empty() and work not in edge.stove_pickup_cells(stove),"separate waiter pickup r"+str(rot))
+  check(not edge.staff_floor_owned(Vector2i(0,6)),"unrelated guest lane stays reserved")
+  edge.end_routing()
+  var outside=[Vector2i(0,8),Vector2i(0,0),Vector2i(0,0),Vector2i(11,0)][rot]
+  check(not fresh().can_place("stove",outside.x,outside.y,-1,rot),"unowned work tile still blocked r"+str(rot))
+ for rot in 4:
   var m=fresh();check(m.place("stove",5,4,rot),"stove places r"+str(rot))
   var stove=m.items[-1];var front=m.workface_cell(stove)
   check(m._walkable(front) and not m.path_between(Vector2i(1,5),front).is_empty(),"empty working side remains ordinary walkable floor r"+str(rot))

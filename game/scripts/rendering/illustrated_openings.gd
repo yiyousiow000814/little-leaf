@@ -195,11 +195,15 @@ static func depth_entries(opening:Dictionary)->Array[Dictionary]:
 		var piece=opening.duplicate();piece.frame_from=left-a;piece.frame_to=right-a
 		result.append({"type":"opening_frame","depth":frame_slice_depth(host,(left+right)*.5),"entry":piece,"part":"middle"})
 	return result
-static func visible_jamb_reveal(view,opening:Dictionary)->Array[PackedVector2Array]:
+static func visible_jamb_reveal(view,opening:Dictionary,sill:bool=false)->Array[PackedVector2Array]:
 	var host:Dictionary=opening.host;var a:Vector2=opening.a;var b:Vector2=opening.b
 	var low=float(opening.bottom);var high=float(opening.top)
 	var af=a+front(host);var bf=b+front(host);var ab=a+back(host)
 	var aperture=PackedVector2Array([view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bf.x,bf.y,high),view.iso(af.x,af.y,high)])
+	if sill:
+		var bb:Vector2=b+back(host)
+		var ledge=PackedVector2Array([aperture[0],aperture[1],view.iso(bb.x,bb.y,low),view.iso(ab.x,ab.y,low)])
+		return Geometry2D.intersect_polygons(ledge,aperture)
 	var reveal=PackedVector2Array([view.iso(af.x,af.y,low),view.iso(ab.x,ab.y,low),view.iso(ab.x,ab.y,high),view.iso(af.x,af.y,high)])
 	# The back of the jamb projects above the front aperture. The solid lintel
 	# has already been drawn, so this later reveal must not repaint through it.
@@ -216,7 +220,7 @@ static func is_storefront_door(opening:Dictionary)->bool:
 static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHITE):
 	var host:Dictionary=opening.host;var axis:Vector2=(host.b-host.a).normalized()
 	var near=casing_front(host)
-	var far=back(host);var a:Vector2=opening.a;var b:Vector2=opening.b
+	var a:Vector2=opening.a;var b:Vector2=opening.b
 	var low=float(opening.bottom);var high=float(opening.top)
 	var half=frame_half_width(opening)
 	var entrance=is_storefront_door(opening)
@@ -225,6 +229,9 @@ static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHIT
 	# Reveal is inside the aperture but overlaps the frame's one-pixel lower
 	# lip. Draw it before all casing slices, never from a later jamb entry.
 	if part=="reveal":
+		if opening.kind=="window":
+			for ledge in visible_jamb_reveal(view,opening,true):
+				preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_colored_polygon(view,ledge,tinted("edf0d8",alpha,tint))
 		for visible_face in visible_jamb_reveal(view,opening):preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_colored_polygon(view,visible_face,reveal)
 		return
 	if part in ["start","end"]:
@@ -237,9 +244,8 @@ static func casing(view,opening:Dictionary,part:String,alpha=1.0,tint=Color.WHIT
 		quad(view,[view.iso(left.x,left.y,high+4),view.iso(right.x,right.y,high+4),view.iso(right.x,right.y,high-1),view.iso(left.x,left.y,high-1)],color)
 		if opening.kind=="window":
 			var glass_a=a+axis*clampf(start,0,a.distance_to(b));var glass_b=a+axis*clampf(finish,0,a.distance_to(b))
-			var af=glass_a+front(host);var bf=glass_b+front(host);var ab=glass_a+far;var bb=glass_b+far
+			var af=glass_a+front(host);var bf=glass_b+front(host)
 			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bf.x,bf.y,high),view.iso(af.x,af.y,high)],Color(.68,.84,.79,.18*alpha))
-			quad(view,[view.iso(af.x,af.y,low),view.iso(bf.x,bf.y,low),view.iso(bb.x,bb.y,low),view.iso(ab.x,ab.y,low)],Color("edf0d8")*Color(1,1,1,alpha))
 			quad(view,[view.iso(left.x,left.y,low+1),view.iso(right.x,right.y,low+1),view.iso(right.x,right.y,low-3),view.iso(left.x,left.y,low-3)],tinted(color,alpha,tint))
 static func threshold(view,opening:Dictionary):
 	if opening.kind!="door":return

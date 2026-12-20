@@ -385,7 +385,7 @@ func draw_floor_preview(artist):
 func begin_wall_move(key:String):
 	if not game.editing or game.save_recovery_blocked:return
 	var source=game.model.get_editable_wall(key)
-	if source.is_empty():return
+	if source.is_empty() or game.model.StarterPreset.fixed_wall(source):return
 	game._cancel_selection();wall_source_key=key;mode="move_wall"
 	preferred_axis=str(source.axis);_cache_key=""
 	game.compact_ui.selected_wall=Geometry.key_of(source)

@@ -274,12 +274,9 @@ func old_warning_rows(model,walls:Array)->Dictionary:
    if not usable:
     if kind=="table":warnings[str(item.id)+":front"]="Table service sides blocked: staff will wait until you move the wall"
     else:warnings[str(item.id)+":sides"]="Bin sides blocked: staff will wait until you clear an adjacent side"
-  elif kind in ["stove","beverage","sink","counter"]:
+  elif kind in ["stove","beverage","sink"]:
    var front=model.workface_cell(item)
    if model._built_edge_blocked(cell,front,walls) or not reachable.has(front):warnings[str(item.id)+":front"]="%s front blocked: staff will wait until you move the wall"%kind.capitalize()
-   if kind=="counter":
-    var rear=cell*2-front
-    if model._built_edge_blocked(cell,rear,walls) or not reachable.has(rear):warnings[str(item.id)+":rear"]="Pass counter back blocked: chef will wait until you move the wall"
  return warnings
 
 func check_editor_warning_layout_index():
@@ -288,7 +285,7 @@ func check_editor_warning_layout_index():
   {"id":1,"kind":"table","x":4,"z":4},{"id":2,"kind":"bench","x":5,"z":4},
   {"id":3,"kind":"chair","x":3,"z":4},{"id":4,"kind":"chair","x":4,"z":3},
   {"id":5,"kind":"plant","x":7,"z":7},{"id":6,"kind":"bin","x":6,"z":4},
-  {"id":7,"kind":"counter","x":6,"z":5},{"id":8,"kind":"rug","x":4,"z":5},
+  {"id":7,"kind":"beverage","x":6,"z":5},{"id":8,"kind":"rug","x":4,"z":5},
   {"id":9,"kind":"stove","x":1,"z":1},{"id":10,"kind":"sink","x":7,"z":4},
  ])
  var table=model.items[0];var center=Vector2i(4,4)

@@ -1335,7 +1335,7 @@ func _workface_checkout_claimed(frame_claims:Dictionary,cell:Vector2i)->bool:
 func _staff_workface_walkable(cell:Vector2i,frame_claims:Dictionary)->bool:
 	var occupied=frame_claims.get("navigation_occupancy")
 	if occupied==null:return _staff_walkable(cell)
-	return cell.x>=1 and model.is_floor_owned(cell) and not bool(occupied.get(cell,false))
+	return model.staff_floor_owned(cell) and not bool(occupied.get(cell,false))
 
 # Floor jobs use synthetic negative target IDs. They have no catalog entry.
 # A real installed item with the same name still resolves its live definition.
@@ -1850,7 +1850,7 @@ func _tick_live_service(delta: float):
 	_sync_service_guests()
 
 func _staff_walkable(cell: Vector2i, occupied:Variant=null) -> bool:
-	if cell.x<1 or not model.is_floor_owned(cell): return false
+	if not model.staff_floor_owned(cell): return false
 	if occupied==null and model.active_routes!=null:occupied=model.navigation_cells()
 	if occupied!=null:return not occupied.get(cell,false)
 	var item=model.item_at(cell.x,cell.y)
@@ -2661,7 +2661,7 @@ func _staff_route(index: int, destination: Vector2i) -> Array:
 			return path
 		for direction in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
 			var next=cell+direction
-			if next.x<1 or not model.is_floor_owned(next) or bool(occupied.get(next,false)) or came.has(next) or model.edge_blocked(cell,next): continue
+			if not model.staff_floor_owned(next) or bool(occupied.get(next,false)) or came.has(next) or model.edge_blocked(cell,next): continue
 			came[next]=cell; frontier.append(next)
 	return []
 

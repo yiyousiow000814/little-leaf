@@ -24,27 +24,30 @@ func wall_host(key:String)->Dictionary:return game.model.OpeningGeometry.wall_ho
 func check_volume(view,volume:Dictionary,label:String):
  var original=JSON.stringify(volume);var shape=game.build_tools.OpeningArt.segment_selection_geometry(view,volume)
  var h=game.model.WallGeometry.HEIGHT_PIXELS[volume.height]
- # Installed walls use the grid edge as the center of their visible .26-tile
- # thickness. Do not derive expected offsets from the production helper.
+ # The starter perimeter is flush with the floor. Only interior partitions
+ # straddle the edge. Compute expectations independently of the renderer.
  var normal=Vector2.DOWN if volume.axis=="x" else Vector2.RIGHT
- var near_a=volume.a+normal*.13;var near_b=volume.b+normal*.13
- var far_a=volume.a-normal*.13;var far_b=volume.b-normal*.13
+ var outer=volume.a.dot(normal)==0
+ var near=Vector2.ZERO if outer else normal*.13
+ var far=-normal*(.26 if outer else .13)
+ var near_a=volume.a+near;var near_b=volume.b+near
+ var far_a=volume.a+far;var far_b=volume.b+far
  var a=view.iso(near_a.x,near_a.y);var b=view.iso(near_b.x,near_b.y)
  var ah=view.iso(near_a.x,near_a.y,h);var bh=view.iso(near_b.x,near_b.y,h)
  var ab=view.iso(far_a.x,far_a.y,h);var bb=view.iso(far_b.x,far_b.y,h);var bottom_back=view.iso(far_b.x,far_b.y)
  check(volume.a.distance_to(volume.b)==1.0,"one-grid extent "+label)
- check(volume.visual_front==normal*.13 and volume.visual_back==-normal*.13,"visible thickness stays centered on the grid "+label)
+ check(volume.visual_front==near and volume.visual_back==far,"visible thickness follows the installed edge "+label)
  check(shape.edges.size()==18,"nine visible volume edges "+label)
- check(shape.front==PackedVector2Array([a,b,bh,ah]) and shape.cap==PackedVector2Array([ah,bh,bb,ab]),"exact centered front and cap geometry "+label)
+ check(shape.front==PackedVector2Array([a,b,bh,ah]) and shape.cap==PackedVector2Array([ah,bh,bb,ab]),"exact installed front and cap geometry "+label)
  check(shape.cap[0]==shape.front[3] and shape.cap[1]==shape.front[2],"front joins top cap "+label)
  check(shape.cap[2]==bb and shape.near_end[2]==shape.cap[2],"real outer thickness and end-cap corner "+label)
  check(shape.near_end==PackedVector2Array([b,bottom_back,bb,bh]),"side return reaches full wall base "+label)
- check(shape.edges==PackedVector2Array([a,b,b,bh,bh,ah,ah,a,ah,ab,ab,bb,bb,bh,b,bottom_back,bottom_back,bb]),"complete exact centered volume outline "+label)
+ check(shape.edges==PackedVector2Array([a,b,b,bh,bh,ah,ah,a,ah,ab,ab,bb,bb,bh,b,bottom_back,bottom_back,bb]),"complete exact installed volume outline "+label)
  check(shape.cap[2].distance_to(shape.cap[1])>1.0,"cap has visible structural depth "+label)
  check(JSON.stringify(volume)==original,"selection geometry is nonmutating "+label)
 func check_corner_height(height:String,label:String):
  var host=wall_host("x:0:0");var shape=game.build_tools.OpeningArt.segment_selection_geometry(game.illustration,host)
- var near=Vector2(0,.13);var far=Vector2(0,-.13);var h=game.model.WallGeometry.HEIGHT_PIXELS[height]
+ var near=Vector2.ZERO;var far=Vector2(0,-.26);var h=game.model.WallGeometry.HEIGHT_PIXELS[height]
  check(host.height==height and shape.cap[0]==game.illustration.iso(near.x,near.y,h) and shape.cap[3]==game.illustration.iso(far.x,far.y,h),label)
 func settle():
  game._update_ui();game.illustration.queue_redraw()
@@ -68,6 +71,8 @@ func run():
  var point=art.iso(2.5,0,70);var e=InputEventMouseButton.new();e.position=point;e.pressed=true;e.button_index=MOUSE_BUTTON_LEFT
  check(ui.handle_unhandled_input(e),"wall selection consumes pointer")
  check(ui.selected_wall=="x:2:0" and ui.selected_shell=="","selection stores unified one-grid key")
+ ui.sync()
+ check(ui.finish_button.visible and not ui.move_button.visible and not ui.rotate_button.visible and not ui.remove_button.visible,"included wall offers replacement without gap-producing actions")
  ui.show_finishes();check(ui.product_target=="x:2:0" and ui.shop_ui.wall_target=="x:2:0","finish menu retains selected segment")
  check(ui.shop_ui.wall_cards["wall:full:original"].visible and ui.shop_ui.wall_cards["wall:half:original"].visible,"installed starter wall retains Original room cards")
  tool.material="cream_stripe"
