@@ -16,5 +16,5 @@ func _draw():
 	if rig==null:
 		rig=Cast.Rig.new()
 		if not rig.setup(self,member_id,staff_role):return
-		rig.apply("idle0",Cast.new().clips.idle0[0][1],.75,0,0,false,0,[])
+		rig.apply("idle0",Cast.new(false).clips.idle0[0][1],.75,0,0,false,0,[])
 	draw_texture_rect(rig.view.get_texture(),Rect2(-Cast.Rig.PIVOT*.72,Cast.Rig.REGION.size*.72),false)

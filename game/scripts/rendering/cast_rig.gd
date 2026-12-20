@@ -19,6 +19,11 @@ var brush:MeshInstance3D
 var tray:Node3D
 var cup:Node3D
 var pose := {}
+var breathing_ready:=false
+var body_index:=-1
+var head_index:=-1
+var joint_names:Array[String]=[]
+var clear_brush:=false
 var previous := {}
 var last_clip := ""
 var stepping_off := false
@@ -34,6 +39,8 @@ var overlay:SubViewport
 
 var held:Node3D
 var item := ""
+var pool_key:=""
+var uniform:MeshInstance3D
 
 # Per-rig visual clocks only. Never advance service RNG or store visual events in saves.
 var face:MeshInstance3D
@@ -124,39 +131,68 @@ static func species(id:int,role:String)->int:
 		"cleaner":return 2
 	return posmod(id-1,3)
 
-func setup(parent, id:int, role:String):
-	cast_role=role
-	var guest=role=="guest"
-	var path=CREW+SPECIES[species(id,role)]+".glb.bin"
+# Pack once per cafe. Packed instances own their pose and share immutable mesh data.
+static func load_model(kind:int) -> Node3D:
+	var path=CREW+SPECIES[kind]+".glb.bin"
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path),path.get_base_dir(),state)!=OK:
+		return null
+	return doc.generate_scene(state)
+
+# Each imported species has a single uniform surface. Keep its final colours
+# alive alongside the scene, never mutate a material after instantiation.
+class Model:
+	var scene:=PackedScene.new()
+	var uniforms:Array[StandardMaterial3D]=[]
+
+const TINTS:=["e7d1c3","d4e8fb","ede3bf","c5e6dd","c28ca3"]
+
+static func tint_uniform(material:StandardMaterial3D,tint:Color):
+	# Bare arms share this palette. Tint only the shirt and cuffs.
+	var palette=material.albedo_texture.get_image()
+	for x in [0,24]:
+		palette.fill_rect(Rect2i(x,8,8,8),palette.get_pixel(x,8)*tint)
+	if palette.has_mipmaps():palette.generate_mipmaps()
+	material.albedo_texture=ImageTexture.create_from_image(palette)
+
+static func finish_material(material:StandardMaterial3D):
+	material.emission_enabled=false
+	material.roughness=.94
+	material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+static func build_models() -> Array[Model]:
+	var models:Array[Model]=[]
+	for kind in SPECIES.size():
+		var root=load_model(kind)
+		if root==null:return []
+		var model=Model.new()
+		for part in root.find_children("*","MeshInstance3D",true,false):
+			var material=part.mesh.surface_get_material(0)
+			if not material is StandardMaterial3D:continue
+			finish_material(material)
+			material.get_rid()
+			if part.name=="Uniform":
+				for tint in TINTS:
+					var variant=material.duplicate()
+					tint_uniform(variant,Color(tint))
+					variant.get_rid()
+					model.uniforms.append(variant)
+		var status=model.scene.pack(root)
+		root.free()
+		if status!=OK:return []
+		models.append(model)
+	return models
+
+func setup(parent, id:int, role:String, models:Array[Model]=[]):
+	var kind=species(id,role)
+	var model:Model=null if models.is_empty() else models[kind]
+	actor=load_model(kind) if model==null else model.scene.instantiate()
+	if actor==null:
 		view.free()
 		return false
-	actor = doc.generate_scene(state)
-	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
-	brush = skeleton.get_node_or_null("Brush")
-	face = skeleton.get_node("Expression")
-	_random.seed=hash([id,role])
-	for part in actor.find_children("*","MeshInstance3D",true,false):
-		if part.name in ["ForeLayer","Paw_L","Paw_R"]:part.layers=2
-		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
-		var material=part.mesh.surface_get_material(0)
-		if material is StandardMaterial3D:
-			if part.name=="Uniform" and (guest or role=="cashier"):
-				material=material.duplicate()
-				part.material_override=material
-				# Uniform includes bare limbs. Only the shirt and cuff swatches
-				# in the shared 64x32 palette should receive the clothing tint.
-				var tint=Color(["e7d1c3","d4e8fb","ede3bf","c5e6dd"][id%4] if guest else "c28ca3")
-				var palette=material.albedo_texture.get_image()
-				for x in [0,24]:
-					palette.fill_rect(Rect2i(x,8,8,8),palette.get_pixel(x,8)*tint)
-				if palette.has_mipmaps():palette.generate_mipmaps()
-				material.albedo_texture=ImageTexture.create_from_image(palette)
-			material.emission_enabled=false
-			material.roughness=.94
-			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if model!=null:pool_key=role+":"+SPECIES[kind]
+	bind_actor(id,role,model)
 	view.size=Vector2i(BASE_SIZE,BASE_SIZE)
 	view.own_world_3d=true
 	view.transparent_bg=true
@@ -200,6 +236,71 @@ func setup(parent, id:int, role:String):
 	held=Node3D.new()
 	view.add_child(held)
 	return true
+
+func bind_actor(id:int,role:String,model:Model):
+	var guest=role=="guest"
+	skeleton = actor.find_children("*","Skeleton3D",true,false)[0]
+	brush = skeleton.get_node_or_null("Brush")
+	cast_role=role
+	face=skeleton.get_node("Expression")
+	_random.seed=hash([id,role])
+	_blink_at=-1.0
+	_look_at=0.0
+	_look_hold=0.0
+	_look_side=1.0
+	_look_strength=0.0
+	_attending=false
+	_in_chair=false
+	_tail_at=0.0
+	_tail_speed=1.0
+	_tail_amplitude=0.0
+	_tip_only=false
+	_last_lift=-10.0
+	_turn_start=-1.0
+	_gaze=0.0
+	_shoulders=0.0
+	body_index=skeleton.find_bone("Body")
+	head_index=skeleton.find_bone("Head")
+	breathing_ready=false
+	clear_brush=false
+	joint_names.clear()
+	for j in skeleton.get_bone_count():joint_names.append(skeleton.get_bone_name(j))
+	for part in actor.find_children("*","MeshInstance3D",true,false):
+		if part.name in ["ForeLayer","Paw_L","Paw_R"]:part.layers=2
+		if part.name=="PadSkin" or (part.name=="Hat" and role!="chef") or (guest and part.name in ["Pad","Sling"]):part.hide()
+		var tinted=part.name=="Uniform" and (guest or role=="cashier")
+		var color_index=id%4 if guest else 4
+		if model!=null:
+			if tinted and not model.uniforms.is_empty():
+				uniform=part
+				uniform.material_override=model.uniforms[color_index]
+			continue
+		# Standalone staff portraits and fallback imports have private resources.
+		var material=part.mesh.surface_get_material(0)
+		if material is StandardMaterial3D:
+			if tinted:
+				material=material.duplicate()
+				part.material_override=material
+				tint_uniform(material,Color(TINTS[color_index]))
+			finish_material(material)
+
+# Reuse the viewport, lighting, camera and tools, but start with fresh skinned
+# nodes. Resetting the old skeleton alone left a different first rendered pose.
+func reuse(id:int,role:String,model:Model):
+	pose.clear()
+	previous.clear()
+	last_clip=""
+	stepping_off=false
+	switched=0.0
+	last_time=-1.0
+	angle=0.0
+	actor.free()
+	actor=model.scene.instantiate()
+	bind_actor(id,role,model)
+	view.add_child(actor)
+	actor.scale=Vector3.ONE*CHARACTER_SCALE
+	if props.has(item):props[item].hide()
+	item=""
 
 func _disc(parent,top,bottom,height,y,tint):
 	var part:=MeshInstance3D.new()
@@ -352,8 +453,9 @@ func orient(j:Dictionary, target:float, now:float, resting:bool, walking:bool)->
 func next_angle(yaw:float,now:float)->float:
 	return yaw if last_time<0 else rotate_toward(angle,yaw,8.6*maxf(0,now-last_time))
 
-func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, filled:bool, twist:float, shapes:Array):
+func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, filled:bool, twist:float, shapes:Array, breathing:=false):
 	if last_clip!=clip:
+		breathing_ready=false
 		stepping_off=clip in ["walk","carry0","riseL","riseR"]
 		previous=pose.duplicate()
 		switched=now
@@ -362,17 +464,27 @@ func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, fil
 	angle=next_angle(yaw,now)
 	last_time=now
 	actor.rotation.y=angle
-	for j in skeleton.get_bone_count():
-		var key=skeleton.get_bone_name(j)
-		if not sample.has(key):continue
-		var joint:Transform3D=sample[key]
-		# Only the upper body needs a crossfade into the distance-driven walk.
-		var walking_leg=stepping_off and (key=="Root" or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
-		if not walking_leg and previous.has(key) and mix<1:
-			joint=previous[key].interpolate_with(joint,mix)
-		pose[key]=joint
-		skeleton.set_bone_pose(j,joint)
-	if brush:
+	# Rest clips only animate the torso and head once the entire blend is done.
+	# Always submit the full pose at action boundaries, including the first settled frame.
+	if breathing and breathing_ready:
+		pose.Body=sample.Body
+		pose.Head=sample.Head
+		skeleton.set_bone_pose(body_index,sample.Body)
+		skeleton.set_bone_pose(head_index,sample.Head)
+	else:
+		for j in skeleton.get_bone_count():
+			var key=joint_names[j]
+			if not sample.has(key):continue
+			var joint:Transform3D=sample[key]
+			# Only the upper body needs a crossfade into the distance-driven walk.
+			var walking_leg=stepping_off and (key=="Root" or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
+			if not walking_leg and previous.has(key) and mix<1:
+				joint=previous[key].interpolate_with(joint,mix)
+			pose[key]=joint
+			skeleton.set_bone_pose(j,joint)
+	breathing_ready=breathing and mix==1.0 and body_index>=0 and head_index>=0
+	if brush and (not clear_brush or not shapes.is_empty()):
+		clear_brush=shapes.is_empty()
 		for i in brush.get_blend_shape_count():
 			brush.set_blend_shape_value(i,shapes[i] if i<shapes.size() else 0.0)
 	if tray:

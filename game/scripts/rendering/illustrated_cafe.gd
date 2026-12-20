@@ -1787,7 +1787,11 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				direction=facing.rotated(facing.angle_to(d.heading)*smoothstep(.53,.76,_seat_approach(d)))
 			if e.type=="guest":
 				pose.curl=1.0-smoothstep(.52,.87,d.dismount_progress if d.get("dismounting",false) else (0.0 if seated else _seat_approach(d)))
-			_place_actor(d,pose,p,direction,character_facings.get(key))
+			# LiveCast installs its own transform before emitting anything.
+			# Retain bubble_facing for the separate bubble/checkout pass.
+			var bubble_facing=character_facings.get(key)
+			pose["mirror"]=float(bubble_facing.mirror) if bubble_facing!=null else (-1.0 if direction.x-direction.y<-.01 else 1.0)
+			pose["view_back"]=bool(bubble_facing.back) if bubble_facing!=null else direction.x+direction.y<0
 			if e.type=="staff":
 				pose.cooking_elapsed=float(d.get("job_elapsed",0.0))
 				pose.washing_seconds=pose.cooking_elapsed
