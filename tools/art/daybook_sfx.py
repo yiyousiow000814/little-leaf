@@ -37,19 +37,21 @@ def ink_sounds():
             output.setparams((1, 2, rate, 0, "NONE", ""))
             output.writeframes(struct.pack(f"<{len(samples)}h", *(round(x * scale) for x in samples)))
 
-    # Air across both lines. Narrow the noise band around a falling pitch.
+    # A breathy "x" onset gives way to a soft, receding rush of air.
+    # Wide damping keeps the sweep from ringing like a whistle.
     swish = []
     low = band = 0.
     for i in range(round(.46 * rate)):
         t = i / rate
-        u = min(t / .39, 1.)
-        hz = 450 + 1740 * (1 - u * u * (3 - 2 * u))
+        u = min(t / .31, 1.)
+        hz = 920 + 2850 * (1 - u) ** 2
+        damping = .36 + .38 * (1 - u) ** 4
         f = 2 * math.sin(math.pi * hz / rate)
         low += f * band
-        band += f * (rng.uniform(-1, 1) - low - .17 * band)
-        attack = math.sin(min(t / .085, 1.) * math.pi / 2) ** 2
-        swish.append(band * attack * math.exp(-4.1 * t) * (1 - (t / .46) ** 2))
-    write("lower", swish, 5100)
+        band += f * (rng.uniform(-1, 1) - low - damping * band)
+        attack = math.sin(min(t / .078, 1.) * math.pi / 2) ** 2
+        swish.append(band * attack * math.exp(-3.6 * t) * (1 - (t / .46) ** 2))
+    write("lower", swish, 2310)
 
     # The last letter lands once. A soft attack damps the book's short knock.
     tap = []
