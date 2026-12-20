@@ -440,10 +440,11 @@ def main():
     parser.add_argument("--mutations", action="store_true")
     parser.add_argument("--headless-probes", action="store_true")
     display = parser.add_mutually_exclusive_group()
+    display.add_argument("--live-cast", action="store_true")
     display.add_argument("--character-anchors", action="store_true")
     display.add_argument("--turnout", action="store_true")
     args = parser.parse_args()
-    if (args.character_anchors or args.turnout) and (args.mutations or args.headless_probes):
+    if (args.live_cast or args.character_anchors or args.turnout) and (args.mutations or args.headless_probes):
         parser.error("The rendered probe runs separately on a native display")
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -485,6 +486,25 @@ def main():
         }
         command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(project)]
         _run(command + ["--editor", "--import"], output / "import.log", env, 240)
+        if args.live_cast:
+            from .live_cast import verify
+            command.remove("--headless")
+            scene = "res://tests/geometry_qa/capture_live_cast.gd"
+            command.extend(["--fixed-fps", "30", "--script", scene])
+            _run(command, output / "cast.log", dict(env, WALL_OUT=str(output)), 90)
+            print("3D anchors and visibility:", verify(output, revision))
+            for fault, expected in (("blink", "blink visibility"), ("camera", "projection or coverage")):
+                dest = output / fault
+                dest.mkdir()
+                _run(command, dest / "cast.log", dict(env, WALL_OUT=str(dest), CAST_FAULT=fault), 90)
+                try:
+                    verify(dest, revision)
+                except ValueError as exc:
+                    if expected not in str(exc):
+                        raise
+                else:
+                    raise RuntimeError(f"Undetected cast fault: {fault}")
+            return
         if args.character_anchors or args.turnout:
             (project / "geometry_qa_disposable.txt").write_text(revision + "\n", encoding="utf-8")
             command.remove("--headless")

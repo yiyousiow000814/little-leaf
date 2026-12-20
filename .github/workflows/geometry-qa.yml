@@ -96,10 +96,6 @@ jobs:
             module: capture_oak
             script: capture_oak_visibility.gd
             mutation: --reverse-order
-          - kind: self-occlusion
-            module: capture_self_occlusion
-            script: capture_self_occlusion.gd
-            mutation: --reverse-layer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -151,7 +147,7 @@ jobs:
           retention-days: 7
 
   anatomy-evidence:
-    name: Native character anchor observations
+    name: Live 3D character anchors and self-occlusion
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
@@ -163,15 +159,14 @@ jobs:
       - name: Prepare native software rendering
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
       - name: Capture native character anchor observations
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           out="$RUNNER_TEMP/geometry-anatomy"
-          xvfb-run -a -s '-screen 0 1600x1000x24' python3 -m tools.geometry_qa.native \
-            --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$out" --character-anchors
-          python3 -m tools.geometry_qa --anatomy-capture "$out/anatomy-capture.json" --output "$out/runtime-report.json"
+          xvfb-run -a -s '-screen 0 1600x1000x24' /usr/bin/python3 -m tools.geometry_qa.native \
+            --godot "$RUNNER_TEMP/geometry-tools/godot" --out "$out" --live-cast
       - name: Upload evidence and logs
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
