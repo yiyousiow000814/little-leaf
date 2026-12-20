@@ -47,6 +47,7 @@ func run():
     for food_color in Pose.FOOD_COLOR:check(food_color not in artist.colors,"Cooking vessel exposes ingredients")
  check_delivery(cast)
  check_delivery(cast,true)
+ check_recall(cast)
  artist.free()
  print("FOOD_CONTACT_TESTS checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)
@@ -93,3 +94,37 @@ func check_delivery(cast,dirty=false):
  var release=cast.CastMotion.animate(cast._sample("idle0",0)[1],actions[2],"none",.75,now,1,false,{},actor)
  check(release.is_empty(),"No duplicate dish after handoff")
  rig.view.free()
+
+# Exercise both casting hands, checking the wrist before the light begins.
+func check_recall(cast):
+ const Dining=preload("res://scripts/gameplay/dining_placement.gd")
+ for side in [-1.0,1.0]:
+  var j=cast._sample("idle0",0)[1]
+  var idle=j.duplicate()
+  var cue={"cup_side":side}
+  var key="R" if side<0 else "L"
+  var other="L" if side<0 else "R"
+  var prop=cast.CastMotion.animate(j,"collecting","none",.15,0.0,1,false,cue,{})
+  var wrist:Transform3D=j.Root*j.Body*j["Upper."+key]*j["Fore."+key]*j["Paw."+key]
+  check(prop.is_empty() and wrist.origin.y*cast.Rig.CHARACTER_SCALE>36,"Casting paw rises before the first spark")
+  check(j["Upper."+other]==idle["Upper."+other],"Free paw stays at rest during cast")
+  cast.CastMotion.animate(idle,"collecting","none",.15,0.0,1,false,{}, {})
+  check(j["Upper."+key]!=idle["Upper."+key],"No casting gesture without a glass")
+ for facing in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+  var rig=cast.Rig.new()
+  check(rig.setup(root,1,"waiter"),"Pickup rig loaded")
+  var table=facing*.53
+  var point=Dining.pickup_position(table,facing,facing,Dining.PLATE_REACH)
+  check(point==Dining.pickup_position(table,facing,facing,Dining.PLATE_PULL),"Plate rests until both paws reach")
+  var prev=point
+  for phase in [.50,.55,.60,.63,.64,.649,.65,.651,.66]:
+   var j=cast._sample("idle0",0)[1]
+   var pose={"plate_at":Dining.pickup_position(table,facing,facing,phase)}
+   var prop=cast.CastMotion.animate(j,"collecting","none" if phase<.65 else "dishes",phase,phase,1,false,pose,{})
+   rig.apply("idle0",j,atan2(facing.x,facing.y),phase,0,false,0,[])
+   rig.prop(prop.kind,false,0,1,prop.lift)
+   if prop.has("table_at"):rig.held.position=prop.table_at
+   check(rig.item=="dishes","Same 3D dish before and after contact")
+   if absf(phase-.65)<.002:check(prev.distance_to(rig.held.position)<.25,"No plate jump on transfer")
+   prev=rig.held.position
+  rig.view.free()

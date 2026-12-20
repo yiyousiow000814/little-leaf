@@ -16,16 +16,30 @@ const COTTAGE_APRON=[Vector2(-.45,-.45),Vector2(.45,-.45),Vector2(.45,.45),Vecto
 const REFINED_TOP=[Vector2(-.45,-.27),Vector2(-.27,-.45),Vector2(.27,-.45),Vector2(.45,-.27),Vector2(.45,.27),Vector2(.27,.45),Vector2(-.27,.45),Vector2(-.45,.27)]
 # Conservative contact area inside the rounded corners.
 const WIPE_AREA=Vector2(25,12)
+const PLATE_REACH=.46
+const PLATE_PULL=.51
 const PLATE_OFFSET=.14
 const CUP_SIDE=.24
 static func seat_support(progress:float)->float:
  return clampf((.50-progress)/.30,0,1)
 static func plane(point:Vector2)->Vector2:
  return Vector2((point.x-point.y)*34,(point.x+point.y)*17-TABLE_HEIGHT)
+static func cup_offset(front:Vector2)->Vector2:
+ return -front*.33+Vector2(-front.y,front.x)*CUP_SIDE
+
+# Keep the dish fixed on the tabletop while the waiter approaches. The
+# ground projects at 39:19.5, the tabletop artwork at 34:17. Both hands
+# meet the near rim before drawing it to the rig's two-paw grip.
+static func pickup_position(table:Vector2,front:Vector2,heading:Vector2,phase:float)->Vector3:
+ var start=(table*39.0+front*PLATE_OFFSET*34.0)*sqrt(2.0)
+ var grip=heading.normalized()*(11.6+sqrt(17.3*17.3-11.0*11.0))
+ var center=start.lerp(grip,smoothstep(PLATE_PULL,.65,phase))
+ return Vector3(center.x,TABLE_HEIGHT/.8660254,center.y)
+
 static func layout(toward_guest:Vector2)->Dictionary:
  var front=toward_guest.normalized() if toward_guest.length_squared()>.01 else Vector2.DOWN
  var side=Vector2(-front.y,front.x)
- return {"plate":plane(front*PLATE_OFFSET),"cup":plane(-front*.33+side*CUP_SIDE),"vase":plane(-front*.32-side*.04),"front":front,"side":side}
+ return {"plate":plane(front*PLATE_OFFSET),"cup":plane(cup_offset(front)),"vase":plane(-front*.32-side*.04),"front":front,"side":side}
 static func target_dock(toward_table:Vector2,eating:bool)->Vector2:
  return toward_table.normalized()*CHAIR_PULL if eating else Vector2.ZERO
 

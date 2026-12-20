@@ -15,7 +15,7 @@ ffmpeg -start_number 1 -i /tmp/leaf-recall/%02d.png -vf "format=rgba,tile=8x6" -
 
 The game places the 256 × 320 cells at 10 pixels per world art unit with
 the glass foot at (128, 240). A single shared texture follows collection
-progress from 0.04 to 0.59, about 0.8 s. The cup is hidden at 0.33,
+progress from 0.15 to 0.64, about 0.71 s. The cup is hidden at 0.40,
 inside the opaque interval on frames 23–28. The reduced motion setting fades
 frame 26 without rotation or travel. Neither mode changes dish ownership.
 

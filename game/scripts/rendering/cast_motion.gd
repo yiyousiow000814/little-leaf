@@ -1,7 +1,7 @@
 extends RefCounted
 ## Targets are in chest space. Solve in the shoulder plane, keeping the elbow
 ## outward and below the wrist rather than shearing a weighted bone.
-static func arm(joints, side:String, target:Vector3, weight:float):
+static func arm(joints, side:String, target:Vector3, weight:float,flare:=0.0):
 	if weight<=0:return
 	var upper:Transform3D=joints["Upper."+side]
 	var fore:Transform3D=joints["Fore."+side]
@@ -12,6 +12,7 @@ static func arm(joints, side:String, target:Vector3, weight:float):
 	var span=clampf(target.distance_to(upper.origin),4.0,a+b-.35)
 	var along=(a*a-b*b+span*span)/(2.0*span)
 	var pole=Vector3(.68 if side=="L" else -.68,-1,-.24)
+	pole.x*=1.0+flare
 	var elbow=axis*along+pole.slide(axis).normalized()*sqrt(maxf(0,a*a-along*along))
 	var first=Basis(Quaternion(upper.basis.y.normalized(),elbow.normalized()))*upper.basis
 	var next=first*fore.basis
@@ -139,7 +140,7 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		var reach=1.0
 		var dirty=payload=="dishes" or action in ["collecting","dropping_dishes"]
 		if action=="collecting":
-			reach=smoothstep(.29,.61,p)
+			reach=smoothstep(.24,.50,p)
 			lift=smoothstep(.65,.97,p)
 		elif action=="dropping_dishes":
 			lift=1.0-smoothstep(.17,.65,p)
@@ -153,7 +154,10 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		# A small weight shift keeps both targets within the shorter arm's
 		# reach through the entire walk cycle, including shoulder swing.
 		breath*=1.0-reach
-		var lean=lerpf(.17,.085,lift)*reach
+		var pull=0.0
+		if action=="collecting":
+			pull=smoothstep(.28,.50,p)*(1.0-smoothstep(.51,.65,p))
+		var lean=lerpf(.17,.085,lift)*reach+.18*pull
 		var chest:Transform3D=j.Body
 		chest.basis=Basis(Vector3.RIGHT,lean)*chest.basis
 		j.Body=chest
@@ -162,10 +166,32 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		var height=lerpf(29.45 if action=="collecting_plate" else 30.15,34.0,lift)
 		var depth=lerpf(11.6,14.6 if dirty else 14.88,lift)
 		var inv=torso.affine_inverse()
+		var cast_side=pose.get("cup_side",0.0) if action=="collecting" else 0.0
+		var cue=smoothstep(.01,.17,p)*(1.0-smoothstep(.31,.50,p)) if cast_side!=0 else 0.0
 		for side in ["L","R"]:
-			var wrist=Vector3(lateral if side=="L" else -lateral,height,depth)
-			arm(j,side,inv*(wrist/Rig.CHARACTER_SCALE),reach)
-		nod=.09*reach*(1.0-lift)-lean
+			var hand=1.0 if side=="L" else -1.0
+			var wrist=Vector3(hand*lateral,height,depth)
+			if pull>0:
+				wrist=wrist.lerp(Vector3(hand*8.5,31.5,21.0),pull)
+			var weight=reach
+			if hand==cast_side and cue>0:
+				# Lift, flick towards the glass, then lead the same paw
+				# down to the rim without returning to the idle pose.
+				var flick=smoothstep(.12,.27,p)
+				var point=Vector3(hand*lerpf(18.0,11.0,flick),lerpf(40.0,36.0,flick),lerpf(10.0,15.0,flick))
+				var draw_back=smoothstep(.24,.36,p)
+				point=point.lerp(Vector3(hand*10.5,34.5,13.0),draw_back)
+				wrist=point.lerp(wrist,smoothstep(.36,.50,p))
+				weight=smoothstep(.01,.17,p)
+			arm(j,side,inv*(wrist/Rig.CHARACTER_SCALE),weight,1.2*(1.0-lift) if action=="collecting" else 0.0)
+		nod=.09*reach*(1.0-lift)-lean-.10*pull
+		if cue>0:
+			var look:Transform3D=j.Head
+			look.basis=Basis(Vector3.UP,cast_side*.24*cue)*look.basis
+			j.Head=look
+			nod+=.17*cue
+		if action=="collecting" and payload=="none" and pose.has("plate_at"):
+			prop={"kind":"dishes","table_at":pose.plate_at,"lift":0.0}
 		if payload in ["covered_plate","dishes"]:prop={"kind":payload,"lift":lift}
 	elif action=="carrying_plate" or (action=="serving" and actor.get("art_service_kind")!="drink"):
 		var reach=1.0-smoothstep(.66,1,p) if action=="serving" else 1.0

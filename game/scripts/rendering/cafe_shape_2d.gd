@@ -79,7 +79,8 @@ func configure(method: StringName, arguments: Array, placement: Transform2D) -> 
 			)
 			RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, rect)
 		arguments = [arguments[0]]
-	elif method == &"draw_texture_rect_region" and arguments[0] is ViewportTexture:
+	elif (method == &"draw_texture_rect_region" and arguments[0] is ViewportTexture
+		or method == &"draw_colored_polygon" and arguments.size() == 4 and arguments[3] is ViewportTexture):
 		if material != viewport_blend():
 			RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), false)
 			material = _viewport_blend

@@ -291,7 +291,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	else:
 		if action=="walking" or action.begins_with("carrying_"):name="walk"
 		var approach=action in ["collecting","dropping_dishes"] or (action in ["collecting_plate","serving"] and actor.get("art_service_kind")=="meal")
-		if approach and state.moving and progress<.48:
+		if approach and state.moving and progress<(.40 if action=="collecting" else .48):
 			name="walk"
 		if action=="serving" and progress>=.99999 and rigs.has(key) and rigs[key].last_clip=="serve0":
 			name="serve0"
@@ -373,6 +373,16 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 				sample[1][bone]=rest_pose[bone].interpolate_with(sample[1][bone],stride)
 			sample[1].Root=rest_pose.Root.interpolate_with(sample[1].Root,stride)
 	var prop={}
+	if action=="collecting" and payload=="none":
+		pose=pose.duplicate()
+		var order=a.game.service_guests.get(actor.job_guest_id,{})
+		var front=a._table_guest_direction(actor.art_target_id)
+		if order.get("token")==actor.job_token:
+			if order.get("drink_owner")=="table" and not order.get("dishes_collected",false):
+				pose.cup_side=signf(Vector2(heading.y,-heading.x).dot(a.DiningPlacement.cup_offset(front)))
+			if progress>=a.DiningPlacement.PLATE_REACH and order.get("plate_owner")=="table":
+				var table=actor.art_target-a._render_position(key,actor.pos)
+				pose.plate_at=a.DiningPlacement.pickup_position(table,front,heading,progress)
 	if checkout:
 		book.animate(a,e,sample[1],guest,instance.next_angle(yaw,a.game.animation_time))
 	elif name in ["walk","idle0"] or (seated and name!="react" and (name!="tuck" or action=="drinking")):
@@ -463,6 +473,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		if not stove.is_empty():
 			stove_hands[stove.id]=[instance,(e.anchor-a.iso(stove.x+.5,stove.z+.5))/unit,action]
 	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0),prop.get("lift",1.0))
+	if prop.has("table_at"):instance.held.position=prop.table_at
 	if action in ["collecting_plate","collecting"]:instance.pickup_surface=actor.art_target_id
 	elif action not in ["carrying_plate","carrying_dishes"]:instance.pickup_surface=-1
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
@@ -534,6 +545,7 @@ func foreground(a,e):
 	if rig==null or rig.last_seen!=Engine.get_frames_drawn():return
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
 	var clip=Rig.REGION
+	var table_center=Vector2.INF
 	if e.type=="staff":
 		var action=e.entry.art_action
 		if action in ["preparing_food","cooking","plating"]:return
@@ -542,10 +554,12 @@ func foreground(a,e):
 			var stove=a._presentation_item(rig.pickup_surface)
 			if stove.is_empty():return
 			var center=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
+			if action=="carrying_dishes":table_center=center
 			clip=Rect2(center+Vector2(-40,-45),Vector2(80,46))
 		elif action in ["collecting","carrying_dishes","dropping_dishes"]:
 			var center=(a.iso(e.entry.art_target.x,e.entry.art_target.y)-e.anchor)/unit
 			clip=Rect2(center+Vector2(-40,-48),Vector2(80,47))
+			if action=="collecting":table_center=center
 		elif action in ["serving","carrying_plate"] and e.entry.get("art_service_kind")=="meal":
 			# Only the tabletop needs a second pass. Keep the 3D occlusion
 			# of the far paw and dome against the muzzle during the turn.
@@ -559,6 +573,18 @@ func foreground(a,e):
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	var paws_only=rig.last_clip=="tuck" and rig.item==""
 	var texture=rig.foreground(paws_only)
+	if table_center.is_finite():
+		# Only restore what the table obscured. A rectangular pass cuts
+		# across the far sleeve and redraws the elbow over the face.
+		var points=PackedVector2Array()
+		var uv=PackedVector2Array()
+		for offset in [Vector2(-40,-27),Vector2(0,-47),Vector2(40,-27),Vector2(40,-1),Vector2(-40,-1)]:
+			var point=table_center+offset
+			points.append(point)
+			uv.append((point-Rig.REGION.position)/Rig.REGION.size)
+		a.art_draw_colored_polygon(points,Color.WHITE,uv,texture)
+		a.art_transform(Vector2.ZERO)
+		return
 	var region=Rig.PAWS_REGION if paws_only else Rig.REGION
 	var source=Rect2(Vector2.ZERO,Vector2(rig.overlay.size))
 	if clip!=Rig.REGION:

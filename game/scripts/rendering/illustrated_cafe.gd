@@ -660,7 +660,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
 		if station_kind=="table" and staff.art_action=="collecting":
-			inset=.323*smoothstep(.19,.54,staff.art_phase)
+			inset=.47*smoothstep(.12,.46,staff.art_phase)
 		if station_kind=="table" and staff.art_action=="serving" and staff.get("art_service_kind")=="meal":
 			inset=.34*(1.0-smoothstep(.72,1.0,staff.art_phase))
 		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=StanceGeometry.CleaningPose.table_inset(target-staff.pos)
@@ -1794,9 +1794,13 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
-			if e.get("reach_overlay",false):
-				cast_3d.foreground(self,e)
-				continue
+			var overlay=e.get("reach_overlay",false)
+			if overlay:cast_3d.foreground(self,e)
+			# From behind the table the casting paw goes behind the light.
+			# From the near side the worker must occlude it instead.
+			if e.type=="staff" and d.art_action=="collecting" and not e.get("hide_reach",false):
+				_collect_glass(d)
+			if overlay:continue
 			var cached=_staff_samples.get(key) if frame_library!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
 			if cached!=null and not is_same(cached[0],d):cached=null
 			var pose=cached[1] if cached!=null else motion.render_sample(key)
@@ -2361,16 +2365,16 @@ static func bubble_symbol_geometry(words:String)->Dictionary:
 
 # Blender's orthographic glass matte bakes the rear half of the ribbon
 # behind the tumbler. Draw one cell over the glass at the same foot anchor.
-const CUP_RECALL_CONTACT=.33
+const CUP_RECALL_CONTACT=.40
 static var _recall_page:CanvasTexture
 
 func _recall_cup(base:Vector2,phase:float):
-	if phase<=.04 or phase>=.59:return
+	if phase<=.15 or phase>=.64:return
 	var alpha=opacity
-	var frame=roundi(47.0*(phase-.04)/.55)
+	var frame=roundi(47.0*(phase-.15)/.49)
 	if _cooking_reduced_motion():
 		frame=25
-		alpha*=smoothstep(.18,.30,phase)*(1.0-smoothstep(.36,.48,phase))
+		alpha*=smoothstep(.24,.37,phase)*(1.0-smoothstep(.43,.56,phase))
 	if alpha<=0.0 or frame==0 or frame==47:return
 	if _recall_page==null:
 		_recall_page=CanvasTexture.new()
@@ -2389,7 +2393,6 @@ func _meal(table_id: int):
 		var drink=str(record.get("drink_owner",""))=="table" and not bool(record.get("dishes_collected",false))
 		if not plate and not drink:continue
 		var layout=DiningPlacement.layout(_table_guest_direction(table_id))
-		var collect=0.0
 		var center=layout.plate
 		var reveal=1.0
 		if plate and not record.get("meal_done",true) and "staff_states" in game:
@@ -2403,11 +2406,11 @@ func _meal(table_id: int):
 		if dirty and "staff_states" in game:
 			for worker in game.staff_states:
 				if worker.art_action!="collecting" or worker.job_guest_id!=guest.id or worker.job_token!=record.get("token"):continue
-				collect=worker.art_phase
-				var table=_presentation_item(table_id)
-				var side=(worker.pos-Vector2(table.x+.5,table.z+.5)).normalized()
-				var pull=smoothstep(.42,.65,collect)
-				center=center.lerp(DiningPlacement.plane(side*.258),pull)
+				drink=false
+				# The rig depth-tests the stationary dish before either paw
+				# overlaps it. Gameplay ownership still changes at contact.
+				if cast_3d!=null and worker.art_phase>=DiningPlacement.PLATE_REACH:
+					plate=false
 				break
 		if plate:
 			var remaining=StanceGeometry.DiningPose.food_left(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
@@ -2420,11 +2423,24 @@ func _meal(table_id: int):
 				art_draw_texture_rect_region(cover.texture,Rect2(center-size*.5,size),cover.region,Color(1,1,1,opacity*(1.0-reveal)))
 				if cast_3d!=null:cast_3d.glint(self,center,reveal)
 
-		if drink and collect<CUP_RECALL_CONTACT:
+		if drink:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)
 			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)
 			if water and cast_3d!=null:cast_3d.landing(self,guest,record,layout.cup)
-		if drink and collect>0:_recall_cup(layout.cup,collect)
+
+func _collect_glass(worker):
+	if worker.art_phase>=.65:return
+	var table_id=worker.art_target_id
+	var record=game.service_guests.get(worker.job_guest_id,{})
+	if record.get("token")!=worker.job_token or record.get("drink_owner")!="table" or record.get("dishes_collected",false):return
+	var at=DiningPlacement.layout(_table_guest_direction(table_id)).cup
+	var collect=worker.art_phase
+	art_transform(iso(worker.art_target.x,worker.art_target.y),0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
+	if collect<CUP_RECALL_CONTACT:
+		var water=plain_water!=null and plain_water.serves(self,record)
+		_table_item(table_id,at,&"water" if water else &"juice",0.0,false)
+	_recall_cup(at,collect)
+	art_transform(Vector2.ZERO)
 
 func _table_item(_table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
 	match kind:
