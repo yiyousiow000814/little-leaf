@@ -11,7 +11,7 @@ const REGION := Rect2(-PIVOT,Vector2.ONE*FRAME)
 const BASE_SIZE := 256
 const MAX_SIZE := 2304
 const BUCKET := 256
-var pickup_stove := -1
+var pickup_surface := -1
 var view := SubViewport.new()
 var actor:Node3D
 var cast_role:String
@@ -294,7 +294,7 @@ func bind_actor(id:int,role:String,model:Model):
 # Reuse the viewport, lighting, camera and tools, but start with fresh skinned
 # nodes. Resetting the old skeleton alone left a different first rendered pose.
 func reuse(id:int,role:String,model:Model):
-	pickup_stove=-1
+	pickup_surface=-1
 	pose.clear()
 	previous.clear()
 	last_clip=""
@@ -486,7 +486,7 @@ func apply(clip:String, sample:Dictionary, yaw:float, now:float, size:float, fil
 			var joint:Transform3D=sample[key]
 			# Blend the root with the carrying pose so the first walking frame
 			# cannot drop both palms by the difference in hip height.
-			var walking_leg=stepping_off and ((key=="Root" and item!="covered_plate") or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
+			var walking_leg=stepping_off and ((key=="Root" and item not in ["covered_plate","dishes"]) or key=="Lower" or key.begins_with("Thigh.") or key.begins_with("Calf.") or key.begins_with("Foot."))
 			if not walking_leg and previous.has(key) and mix<1:
 				joint=previous[key].interpolate_with(joint,mix)
 			pose[key]=joint
@@ -566,23 +566,29 @@ func _make_prop(kind:String):
 			dish.mesh=covered_meal()
 			dish.scale=Vector3.ONE*DISH_SCALE
 			node.add_child(dish)
-		"plate","dishes":
-			if kind=="dishes":
-				_disc(node,12.8,10,1.45,1.92,"e4d2b2")
-				_disc(node,10,11,.48,2.75,"dac7a1")
-			else:
-				_disc(node,11.8,9,1.45,1.92,"f0e6cf")
-				_disc(node,10,10.6,.48,2.75,"e8ddbf")
-			if kind=="plate":
-				_disc(node,5.7,6,2.1,3.6,"d78c46")
-				_disc(node,2.3,2.8,1.5,5.1,"94ad68")
-			else:
-				# Single soiled plate, matching the crumbs on the table and in the sink.
-				for spot in [Vector2(-3,1),Vector2(1,-2),Vector2(4,1)]:
-					_disc(node,.85,.85,.18,3.08,"b4a376")
-					var crumb=node.get_child(-1)
-					crumb.position.x=spot.x
-					crumb.position.z=spot.y
+		"plate":
+			_disc(node,11.8,9,1.45,1.92,"f0e6cf")
+			_disc(node,10,10.6,.48,2.75,"e8ddbf")
+			_disc(node,5.7,6,2.1,3.6,"d78c46")
+			_disc(node,2.3,2.8,1.5,5.1,"94ad68")
+		"dishes":
+			# Match the cafe's fixed-view dirty plate, including its painted
+			# shadows. The solid rim still occludes the paws in the 3D pass.
+			_disc(node,14,13.4,1.0,-.58,"d4c7a7")
+			_disc(node,14,14,.14,-.04,"e3d7b8")
+			_disc(node,13.45,13.45,.08,.08,"faf0d8")
+			_disc(node,11.2,11.2,.08,.16,"eee3c7")
+			for spot in [Vector2(2,-.6),Vector2(-4,1),Vector2(5,1),Vector2(-1,-2)]:
+				var stain=spot.x==2
+				var radius=3.5 if stain else .9
+				_disc(node,radius,radius,.08,.26,"cbbb93" if stain else "b4a376")
+				var crumb=node.get_child(-1)
+				crumb.position.x=(spot.x+2*spot.y)*.707107
+				crumb.position.z=(2*spot.y-spot.x)*.707107
+				crumb.rotation.y=PI*.25
+				crumb.scale.z=.64 if stain else 1.18
+			for part in node.get_children():
+				part.mesh.material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		"pad":
 			_box(node,Vector3(10,1,12),Vector3(0,2,0),"775746")
 			_box(node,Vector3(8.8,.4,10.3),Vector3(0,2.7,0),"fff2cd")
@@ -591,7 +597,9 @@ func _make_prop(kind:String):
 			_disc(node,.82,.82,36,-7,"a67950")
 			_box(node,Vector3(11,2.1,3),Vector3(0,-24,0),"936344")
 			_box(node,Vector3(12,5,4),Vector3(0,-27,0),"d7af70" if kind=="broom" else "c0dcd8")
-		"cloth":_box(node,Vector3(8,1,7),Vector3(0,-2,1),"d5eae6")
+		"cloth":
+			_disc(node,4.2,4.55,1.25,-3.55,"a0c9b1")
+			_disc(node,4.55,4.25,.55,-4.42,"e3edd5")
 		"trash":_disc(node,5,4,5,1,"8f8060")
 		"coin":_disc(node,2.7,2.7,1,1.8,"eab051")
 		"pencil":_box(node,Vector3(.96,.92,10),Vector3(0,0,2),"b98042")
@@ -606,7 +614,7 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float, lift:=1.0):
 			if not props.has(kind):props[kind]=_make_prop(kind)
 			props[kind].show()
 	if kind=="":return
-	if kind=="covered_plate":
+	if kind in ["covered_plate","dishes","cloth"]:
 		# The cafe applies the pose during canvas draw, after the queued skin
 		# pass. Submit this carried pose before sampling its wrists.
 		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
@@ -615,18 +623,18 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float, lift:=1.0):
 	if kind in ["plate","covered_plate","dishes"]:
 		center=(skeleton.get_bone_global_pose(skeleton.find_bone("Paw.R")).origin+skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L")).origin)*.5
 	held.position=actor.global_transform*center
-	if kind in ["dishes","plate"]:
+	if kind=="plate":
 		held.position+=Basis(Vector3.UP,angle)*Vector3(0,-1,4.3)
 	held.basis=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,tilt)
-	if kind=="covered_plate":
+	if kind in ["covered_plate","dishes"]:
 		# Keep the painted reflection camera-facing as the animal turns.
 		held.basis=Basis.IDENTITY
 		# Use the yaw of the carrier, not the changing line between the two
 		# wrist bones. Keep the porcelain level as the paws roll underneath.
 		var grip=Basis(Vector3.UP,angle)
 		var span=grip.inverse()*(actor.global_basis*(center-palm.origin))
-		var radius=21.4+3.95*cos(lift*1.98)
-		var rise=1.05+4.12*sin(lift*PI*.5)
+		var radius=14.0+3.3*cos(lift*1.70) if kind=="dishes" else 21.4+3.95*cos(lift*1.98)
+		var rise=1.05+(3.85 if kind=="dishes" else 4.12)*sin(lift*PI*.5)
 		var forward=sqrt(maxf(0.0,radius*radius-span.x*span.x))
 		held.position+=grip*Vector3(0,rise,forward)
 	held.scale=Vector3.ONE*maxf(.001,scale_factor)

@@ -2025,7 +2025,7 @@ func _sink_front_tap(rotation:int):
 func _plate(at:Vector2,remaining=1.0,dirty=false):
 	if not kitchen_sink:return super._plate(at,remaining,dirty)
 	var local: Transform2D = _plate_transform.translated_local(at)
-	var sprite := _next_effect("dirty" if dirty else "plate",local)
+	var sprite := _next_effect("dirty" if dirty else "plate",local,Color(1,1,1,opacity))
 	_clip_dish(sprite,local)
 
 func _clip_dish(sprite:Sprite2D,local:Transform2D):

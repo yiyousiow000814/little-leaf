@@ -103,26 +103,48 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		angle=.22*engage
 		nod=.13*engage
 		prop={"kind":"broom" if action=="sweeping" else "mop","tilt":-.49,"scale":engage}
-	elif action in ["washing","wiping"]:
-		var washing=action=="washing"
-		var phase=float(pose.get("washing_seconds",p*1.2))*6.1 if washing else p*TAU*1.65
-		var edge=.65/20.0 if washing else .23
+	elif action=="washing":
+		const Rig=preload("res://scripts/rendering/cast_rig.gd")
+		const Wash=preload("res://scripts/rendering/cafe_sink_wash_art.gd")
+		var seconds=float(pose.get("washing_seconds",p*20.0))
+		var pressure=smoothstep(0,.8,seconds)*(1.0-smoothstep(19.35,20,seconds))
+		var stroke=Wash.wrist_stroke(seconds)
+		var lean=.19*pressure
+		var chest:Transform3D=j.Body
+		chest.basis=Basis(Vector3.RIGHT,lean)*chest.basis
+		j.Body=chest
+		var inv=(j.Root*chest).affine_inverse()
+		# Brace the near edge and keep the wiping palm above the china.
+		arm(j,"L",inv*(Vector3(14.8,31.65,15.8)/Rig.CHARACTER_SCALE),pressure)
+		arm(j,"R",inv*(Vector3(-5.6+stroke.x,36.25+.21*stroke.y,17.7+stroke.y)/Rig.CHARACTER_SCALE),pressure)
+		nod=-.065*pressure
+		prop={"kind":"cloth","scale":pressure}
+	elif action=="wiping":
+		var phase=p*TAU*1.65
+		var edge=.23
 		var wipe=sin(phase)
 		var pressure=smoothstep(0,edge,p)*(1-smoothstep(1-edge,1,p))
 		arm(j,"R",Vector3(-5+5*wipe,8+cos(phase)*.6,16+2*cos(phase)),pressure)
-		arm(j,"L",Vector3(9,8,15),pressure*(1.0 if washing else .68))
+		arm(j,"L",Vector3(9,8,15),pressure*.68)
 		angle=.24*pressure
 		sway=.09*wipe*pressure
 		nod=.10*pressure
 		prop={"kind":"cloth","scale":pressure}
-	elif action=="collecting_plate" or payload=="covered_plate" or (action=="serving" and actor.get("art_service_kind")=="meal"):
+	elif action in ["collecting_plate","collecting","dropping_dishes"] or payload in ["covered_plate","dishes"] or (action=="serving" and actor.get("art_service_kind")=="meal"):
 		# Turn with the plate level, then lower it before letting go. The hands
 		# move around the rim on the same arc in reverse at pickup.
 		const Model=preload("res://scripts/core/cafe_model.gd")
 		const Rig=preload("res://scripts/rendering/cast_rig.gd")
 		var lift=1.0
 		var reach=1.0
-		if action=="collecting_plate":
+		var dirty=payload=="dishes" or action in ["collecting","dropping_dishes"]
+		if action=="collecting":
+			reach=smoothstep(.29,.61,p)
+			lift=smoothstep(.65,.97,p)
+		elif action=="dropping_dishes":
+			lift=1.0-smoothstep(.17,.65,p)
+			reach=1.0-smoothstep(.65,1.0,p)
+		elif action=="collecting_plate":
 			reach=smoothstep(.04,.56,p)
 			lift=smoothstep(Model.MEAL_PICKUP_PHASE,1.0,p)
 		elif action=="serving":
@@ -136,27 +158,24 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		chest.basis=Basis(Vector3.RIGHT,lean)*chest.basis
 		j.Body=chest
 		var torso:Transform3D=j.Root*chest
-		var lateral=lerpf(12.0,11.4,lift)
+		var lateral=lerpf(11.0,9.7,lift) if dirty else lerpf(12.0,11.4,lift)
 		var height=lerpf(29.45 if action=="collecting_plate" else 30.15,34.0,lift)
-		var depth=lerpf(11.6,14.88,lift)
+		var depth=lerpf(11.6,14.6 if dirty else 14.88,lift)
 		var inv=torso.affine_inverse()
 		for side in ["L","R"]:
 			var wrist=Vector3(lateral if side=="L" else -lateral,height,depth)
 			arm(j,side,inv*(wrist/Rig.CHARACTER_SCALE),reach)
 		nod=.09*reach*(1.0-lift)-lean
-		if payload=="covered_plate":prop={"kind":payload,"lift":lift}
-	elif action in ["collecting","dropping_dishes","carrying_dishes","carrying_plate"] or (action=="serving" and actor.get("art_service_kind")!="drink"):
-		var pickup=action=="collecting"
-		var release=action in ["dropping_dishes","serving"]
-		var start=.24 if action=="collecting" else 0.0
-		var reach=smoothstep(start,.56,p) if pickup else (1-smoothstep(.66,1,p) if release else 1.0)
-		var bend=smoothstep(start,.55,p)*(1-smoothstep(.64,1,p)) if pickup or release else 0.0
+		if payload in ["covered_plate","dishes"]:prop={"kind":payload,"lift":lift}
+	elif action=="carrying_plate" or (action=="serving" and actor.get("art_service_kind")!="drink"):
+		var reach=1.0-smoothstep(.66,1,p) if action=="serving" else 1.0
+		var bend=smoothstep(0,.55,p)*(1-smoothstep(.64,1,p)) if action=="serving" else 0.0
 		angle=.26*bend
 		nod=.14*bend
 		for side in ["L","R"]:
 			var sign_x=1 if side=="L" else -1
 			arm(j,side,Vector3(sign_x*10.8,13-4*bend,15+3*bend),reach)
-		if payload!="none" and action!="dropping_dishes":prop={"kind":payload}
+		if payload!="none":prop={"kind":payload}
 	elif action in ["placing_plate","disposing_trash","picking_litter"] or payload!="none":
 		var low=action in ["picking_litter","disposing_trash"]
 		var amount=smoothstep(0,.52,p)*(1-smoothstep(.66,1,p))

@@ -1699,6 +1699,12 @@ func _prepare_cleanup_step(staff:Dictionary,index:int):
 		var sink=dishwashing.reserve(record,staff)
 		if sink.is_empty():
 			staff.station_id=-1;staff.blocked_guest_id=int(staff.job_guest_id);staff.blocked_target_id=-1
+			# Capacity alone is not a physical obstruction. A free sink with
+			# no usable drop side is, just like a blocked table or beverage tap.
+			for basin in model.items:
+				if basin.kind=="sink" and dishwashing.load_at(int(basin.id),record)<Dishwashing.CAPACITY:
+					staff.blocked_target_id=int(basin.id)
+					break
 			staff.blocked_reason="Sinks full or blocked · waiting for space" if model.count_kind("sink")>0 else "Add a sink in Decorate"
 			return
 		staff.station_id=int(sink.id) if int(staff.job_step)==1 else -1
@@ -2659,6 +2665,26 @@ func _staff_route(index: int, destination: Vector2i) -> Array:
 			came[next]=cell; frontier.append(next)
 	return []
 
+# Prefer the other side of a right-angle turn when a colleague is working
+# in it. Keep the exact path length, destination and pass-through fallback.
+func _clear_dish_corners(staff:Dictionary,path:Array,occupied:Variant):
+	if path.size()<2:return
+	var start=Vector2i(staff.pos.floor())
+	var peers={}
+	for other in staff_states:
+		if not is_same(other,staff) and other.on_duty:
+			peers[Vector2i(other.pos.floor())]=true
+	for i in range(path.size()-1):
+		var corner:Vector2i=path[i]
+		if not peers.has(corner):continue
+		var prev:Vector2i=start if i==0 else path[i-1]
+		var next:Vector2i=path[i+1]
+		if (next-prev).abs()!=Vector2i.ONE:continue
+		var alternate=prev+next-corner
+		if peers.has(alternate) or not _staff_walkable(alternate,occupied):continue
+		if model.edge_blocked(prev,alternate) or model.edge_blocked(alternate,next):continue
+		path[i]=alternate
+
 func _staff_in_transit(staff: Dictionary) -> bool:
 	var center=Vector2(roundi(staff.pos.x-.5)+.5,roundi(staff.pos.y-.5)+.5)
 	return staff.pos.distance_to(center)>.015
@@ -3065,6 +3091,8 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if route_invalid or staff.destination!=destination or (not at_destination and (staff.blocked_time>.25 or (not staff.path.is_empty() and staff.index>=staff.path.size()))):
 			staff.destination=destination
 			staff.path=_staff_route(index,destination)
+			if staff.job_kind=="cleanup" and target_item.get("kind")=="sink":
+				_clear_dish_corners(staff,staff.path,front_claims.navigation_occupancy)
 			staff.index=0; staff.blocked_time=0.0
 		var payload="none"
 		if not _intermediate_service_step:

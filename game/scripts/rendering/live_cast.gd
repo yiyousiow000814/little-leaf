@@ -290,7 +290,8 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 		if state.moving:name="walk"
 	else:
 		if action=="walking" or action.begins_with("carrying_"):name="walk"
-		if action in ["collecting_plate","serving"] and actor.get("art_service_kind")=="meal" and state.moving and progress<.48:
+		var approach=action in ["collecting","dropping_dishes"] or (action in ["collecting_plate","serving"] and actor.get("art_service_kind")=="meal")
+		if approach and state.moving and progress<.48:
 			name="walk"
 		if action=="serving" and progress>=.99999 and rigs.has(key) and rigs[key].last_clip=="serve0":
 			name="serve0"
@@ -359,10 +360,11 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var sample=[cached_pose[0],cached_pose[1].duplicate()] if cached_pose!=null else _sample(name,t,name in ["walk","carry0"])
 	# Brake the last stride at the worktop and ease back into a full
 	# stride when departing. A full swing here puts a shoe into the stove.
-	if name=="walk" and action in ["collecting_plate","carrying_plate","serving"] and actor.get("art_service_kind")=="meal" and state.has("last"):
+	var at_worktop=action in ["collecting","carrying_dishes","dropping_dishes"] or (action in ["collecting_plate","carrying_plate","serving"] and actor.get("art_service_kind")=="meal")
+	if name=="walk" and at_worktop and state.has("last"):
 		var gap=state.last.distance_to(actor.art_target)
-		if action=="carrying_plate" and instance.pickup_stove>=0:
-			var stove=a._presentation_item(instance.pickup_stove)
+		if action in ["carrying_plate","carrying_dishes"] and instance.pickup_surface>=0:
+			var stove=a._presentation_item(instance.pickup_surface)
 			if not stove.is_empty():gap=minf(gap,state.last.distance_to(Vector2(stove.x+.5,stove.z+.5)))
 		var stride=smoothstep(.65,1.02,gap)
 		if stride<1.0:
@@ -456,14 +458,13 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	var settled=resting and instance._turn_start<0 and absf(instance.angle-yaw)<.001 and payload=="none"
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes,settled)
 	if checkout:book.align_prop(a,e,instance,guest)
-	if action=="dropping_dishes":prop={}
 	if e.get("hide_reach",false) and (action=="cooking" or (action=="collecting_plate" and payload=="none")):
 		var stove=a._presentation_item(actor.art_target_id)
 		if not stove.is_empty():
 			stove_hands[stove.id]=[instance,(e.anchor-a.iso(stove.x+.5,stove.z+.5))/unit,action]
 	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0),prop.get("lift",1.0))
-	if action=="collecting_plate":instance.pickup_stove=actor.art_target_id
-	elif action!="carrying_plate":instance.pickup_stove=-1
+	if action in ["collecting_plate","collecting"]:instance.pickup_surface=actor.art_target_id
+	elif action not in ["carrying_plate","carrying_dishes"]:instance.pickup_surface=-1
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	if name=="take0" and action=="collecting_drink":
 		var item=a._presentation_item(actor.art_target_id)
@@ -536,12 +537,15 @@ func foreground(a,e):
 	if e.type=="staff":
 		var action=e.entry.art_action
 		if action in ["preparing_food","cooking","plating"]:return
-		elif action=="collecting_plate" or (action=="carrying_plate" and rig.pickup_stove>=0):
-			if rig.item!="covered_plate":return
-			var stove=a._presentation_item(rig.pickup_stove)
+		elif action=="collecting_plate" or (action in ["carrying_plate","carrying_dishes"] and rig.pickup_surface>=0):
+			if rig.item not in ["covered_plate","dishes"]:return
+			var stove=a._presentation_item(rig.pickup_surface)
 			if stove.is_empty():return
 			var center=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
 			clip=Rect2(center+Vector2(-40,-45),Vector2(80,46))
+		elif action in ["collecting","carrying_dishes","dropping_dishes"]:
+			var center=(a.iso(e.entry.art_target.x,e.entry.art_target.y)-e.anchor)/unit
+			clip=Rect2(center+Vector2(-40,-48),Vector2(80,47))
 		elif action in ["serving","carrying_plate"] and e.entry.get("art_service_kind")=="meal":
 			# Only the tabletop needs a second pass. Keep the 3D occlusion
 			# of the far paw and dome against the muzzle during the turn.
@@ -563,7 +567,7 @@ func foreground(a,e):
 		source=Rect2((clip.position-region.position)*factor,clip.size*factor)
 		region=clip
 	var paying=e.type=="guest" and e.entry.phase=="paying"
-	var table_work=e.type=="staff" and e.entry.art_action in ["collecting","wiping","taking_order","dropping_dishes","taking_payment"]
+	var table_work=e.type=="staff" and e.entry.art_action in ["wiping","taking_order","taking_payment"]
 	if paying or table_work:
 		# Only reinsert the strip crossing the counter. The full arm pass
 		# would paint the far elbow through the cheek and the nearer sleeve.

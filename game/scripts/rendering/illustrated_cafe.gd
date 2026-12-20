@@ -659,6 +659,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
+		if station_kind=="table" and staff.art_action=="collecting":
+			inset=.323*smoothstep(.19,.54,staff.art_phase)
 		if station_kind=="table" and staff.art_action=="serving" and staff.get("art_service_kind")=="meal":
 			inset=.34*(1.0-smoothstep(.72,1.0,staff.art_phase))
 		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=StanceGeometry.CleaningPose.table_inset(target-staff.pos)
@@ -1686,19 +1688,19 @@ func _append_people(entities:Array,show_service:bool):
 		var interacting=visual_action in ["preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		if daybook!=null and daybook.clerk_key==motion_key:interacting=true
 		# The worktop can still overlap the dish on the first stride away.
-		if visual_action=="carrying_plate" and cast_3d!=null:
+		if visual_action in ["carrying_plate","carrying_dishes"] and cast_3d!=null:
 			var rig=cast_3d.rigs.get(motion_key)
-			if rig!=null and rig.pickup_stove>=0:
-				var stove=_presentation_item(rig.pickup_stove)
+			if rig!=null and rig.pickup_surface>=0:
+				var stove=_presentation_item(rig.pickup_surface)
 				if not stove.is_empty() and render_pos.distance_to(Vector2(stove.x+.5,stove.z+.5))<1.6:
 					var depth=stove.x+stove.z+1.0
 					if body_depth<depth:
 						_add_person(entities,motion_key,staff,body_depth,anchor,i,true,false)
 						_add_person(entities,motion_key,staff,depth+.02,anchor,i,true,true)
 						continue
-				else:rig.pickup_stove=-1
+				else:rig.pickup_surface=-1
 			# The leading edge of the plate reaches the table ahead of the feet.
-			if staff.get("art_payload")=="covered_plate" and render_pos.distance_squared_to(staff.art_target)<1.6*1.6:
+			if staff.get("art_payload") in ["covered_plate","dishes"] and render_pos.distance_squared_to(staff.art_target)<1.6*1.6:
 				interacting=true
 		if not interacting:
 			_add_person(entities,motion_key,staff,body_depth,anchor,i,false,false)
@@ -1865,7 +1867,10 @@ func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:
 	elif not e.get("reach_overlay",false) and action=="blocked":
 		var anchor=_character_bubble_anchor(int(e.index),true,moving,pose,str(d.get("art_role",d.get("role","chef"))))
 		art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-		_draw_world_bubble(anchor,"!")
+		var reason=str(d.get("art_block_reason",""))
+		var obstructed=d.get("blocked_target_id",-1)!=-1 and reason.contains("blocked")
+		if obstructed:anchor+=Vector2(4,-17)
+		_draw_world_bubble(anchor,"passage_blocked" if obstructed else "!")
 	art_transform(Vector2.ZERO)
 
 func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
@@ -2359,7 +2364,7 @@ func _recall_cup(base:Vector2,phase:float):
 	var u=smoothstep(.02,.27,phase)*(1.0-smoothstep(.39,.61,phase))
 	if u<=0:return
 	var center=base+Vector2(0,-4-6*smoothstep(.39,.61,phase))
-	var radii=Vector2(9,13)*u
+	var radii=Vector2(9.6,14)*u
 	ellipse(center,radii*1.23,Color(1,.88,.47,.22*u))
 	ellipse(center,radii,Color("ffe4a0"))
 	ellipse(center,radii*.90,Color("fff8d9"))
@@ -2401,8 +2406,8 @@ func _meal(table_id: int):
 				collect=worker.art_phase
 				var table=_presentation_item(table_id)
 				var side=(worker.pos-Vector2(table.x+.5,table.z+.5)).normalized()
-				var pull=smoothstep(.36,.65,collect)
-				center=center.lerp(DiningPlacement.plane(side*.43)+Vector2(0,-3),pull)
+				var pull=smoothstep(.42,.65,collect)
+				center=center.lerp(DiningPlacement.plane(side*.258),pull)
 				break
 		if plate:
 			var remaining=StanceGeometry.DiningPose.food_left(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
@@ -2559,8 +2564,11 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 	var start=origin+carry+Vector2(4*float(facing.mirror),0)
 	if cast_3d!=null and cast_3d.rigs.has(key):
 		var rig=cast_3d.rigs[key]
-		var direction=Vector2(sin(rig.angle),cos(rig.angle))
-		start=origin+Vector2((direction.x-direction.y)*16,(direction.x+direction.y)*8-32)
+		# Read the last held pose even if the waiter is drawn after the sink.
+		# The prop retains its transform on the frame ownership changes.
+		var plate:Vector3=rig.held.position
+		if plate.y>0:
+			start=origin+Vector2((plate.x-plate.z)*.707107,(plate.x+plate.z)*.353553-plate.y*.8660254)
 	var wash=_sink_wash_state(int(sink.id))
 	var active_id=-1 if wash.is_empty() else int(wash.worker.job_dish_id)
 	var ids=_sink_queue_ids(int(sink.id),active_id)
@@ -2570,11 +2578,14 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 	var phase=float(staff.art_phase)
 	var front_drop=staff.destination==game.model.workface_cell(sink)
 	var result=SinkWashArt.drop_geometry(int(sink.rot),phase,start,slot,front_drop)
+	if cast_3d!=null and cast_3d.rigs.has(key):
+		result.release=start
+		result.release_height=maxf(27.0,cast_3d.rigs[key].held.position.y*.8660254)
 	# A queue can advance during the .25-second withdrawal. Rebase the
 	# remaining lowering path from its previous sample rather than jump slots.
 	var identity=[int(staff.job_guest_id),int(staff.job_token),int(sink.id),int(sink.rot)]
 	var previous=sink_drop_lowering.get(index,{})
-	if previous.is_empty() or previous.identity!=identity or phase<float(previous.phase):
+	if previous.is_empty() or previous.identity!=identity or phase<float(previous.phase) or float(previous.phase)<.65:
 		previous={"identity":identity,"slot":slot,"from":result.release,"from_height":result.release_height,"from_phase":.65}
 	elif phase>=.65 and slot!=int(previous.slot):
 		previous.from=previous.center;previous.from_height=previous.height;previous.from_phase=previous.phase;previous.slot=slot
@@ -2583,7 +2594,7 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 		var final=FurnitureArt.KitchenGeometry.sink_plate_anchor(int(sink.rot))+Vector2(0,-slot*2.2)
 		result.center=(previous.from as Vector2).lerp(final,blend)
 		result.height=lerpf(float(previous.from_height),FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,blend)
-		if basic_sink!=null and front_drop:
+		if basic_sink!=null and (front_drop or cast_3d!=null):
 			BasicSink.settle(result,previous,final,FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,phase)
 	previous.center=result.center;previous.height=result.height;previous.phase=phase
 	sink_drop_lowering[index]=previous
@@ -2625,6 +2636,7 @@ func _sink_dishes(sink_id: int):
 	_plate_clip=PackedVector2Array()
 	for drop in dropping:
 		var drop_geometry=_sink_drop_geometry(drop.staff,drop.index)
+		if cast_3d!=null and drop.staff.get("art_payload")=="dishes":continue
 		_plate_clip=aperture if float(drop_geometry.height)<geometry.height(geometry.SINK_OPENING_HEIGHT) else PackedVector2Array()
 		_plate(drop_geometry.center,0.0,true)
 		_plate_clip=PackedVector2Array()
@@ -2632,7 +2644,11 @@ func _sink_dishes(sink_id: int):
 		var action_geometry=SinkWashArt.geometry(rotation,float(wash.seconds),count,basic_sink!=null)
 		_plate_transform=action_geometry.transform
 		_plate_clip=aperture if float(action_geometry.height)<geometry.height(geometry.SINK_OPENING_HEIGHT) else PackedVector2Array()
+		# Disappear only below the lip, at the very end of the rinse.
+		var saved_opacity=opacity
+		opacity*=1.0-smoothstep(19.77,20.0,float(wash.seconds))
 		_plate(Vector2.ZERO,-1.0,false)
+		opacity=saved_opacity
 		var dirt=float(action_geometry.dirt)
 		if dirt>.001:
 			for q in [Vector2(-4,1),Vector2(5,1),Vector2(-1,-2)]:ellipse(q,Vector2(.9,.6),Color(.70,.64,.46,dirt))

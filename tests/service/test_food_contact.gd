@@ -46,26 +46,32 @@ func run():
     check("b5c2a7" in artist.colors and "c9d1b7" in artist.colors,"Covered lid absent in rotation")
     for food_color in Pose.FOOD_COLOR:check(food_color not in artist.colors,"Cooking vessel exposes ingredients")
  check_delivery(cast)
+ check_delivery(cast,true)
  artist.free()
  print("FOOD_CONTACT_TESTS checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)
 
 # Sample the live skeleton, including the turn and both contact poses.
-func check_delivery(cast):
+func check_delivery(cast,dirty=false):
  const Model=preload("res://scripts/core/cafe_model.gd")
  var rig=cast.Rig.new()
  check(rig.setup(root,1,"waiter"),"Waiter rig loaded")
- var actor={"art_service_kind":"meal"}
+ var actor={"art_service_kind":"cleanup" if dirty else "meal"}
+ var actions=["collecting","carrying_dishes","dropping_dishes"] if dirty else ["collecting_plate","carrying_plate","serving"]
+ var payload="dishes" if dirty else "covered_plate"
+ var lift_at=.65 if dirty else Model.MEAL_PICKUP_PHASE
+ var lower_at=.65 if dirty else Model.MEAL_SERVE_PHASE
+ var radius_held=14.0 if dirty else 21.4
  var now=0.0
- for action in ["collecting_plate","carrying_plate","serving"]:
-  var walk=action=="carrying_plate"
+ for action in actions:
+  var walk=action==actions[1]
   var clip="walk" if walk else "idle0"
   var last_height=0.0
   for i in 48:
    var t=float(i)/47
-   var p=lerpf(Model.MEAL_PICKUP_PHASE,1.0,t) if action=="collecting_plate" else t*Model.MEAL_SERVE_PHASE
+   var p=lerpf(lift_at,1.0,t) if action==actions[0] else t*lower_at
    var j=cast._sample(clip,i*.5 if walk else 0,walk)[1]
-   var prop=cast.CastMotion.animate(j,action,"covered_plate",p,now,1,false,{},actor)
+   var prop=cast.CastMotion.animate(j,action,payload,p,now,1,false,{},actor)
    rig.apply(clip,j,t*TAU if walk else 0.0,now,0,false,0,[])
    rig.prop(prop.kind,false,0,1,prop.lift)
    var plate=rig.held.position
@@ -76,14 +82,14 @@ func check_delivery(cast):
     var offset=point-plate
     var radius=Vector2(offset.x,offset.z).length()
     hands.append(point)
-    check(offset.y<0 and radius>19 and radius<26,"Paw clear of dome and within reach of rim")
-    if walk:check(radius<21.4 and offset.y< -4.7 and offset.y> -5.7,"Paw supporting underside")
+    check(offset.y<0 and radius>radius_held-2.4 and radius<radius_held+4.6,"Paw within reach of rim")
+    if walk:check(radius<radius_held and offset.y< -4.7 and offset.y> -5.7,"Paw supporting underside")
    check(absf(hands[0].y-hands[1].y)<.25 and rig.held.basis.is_equal_approx(Basis.IDENTITY),"Level two-paw grip")
-   if walk or (action=="serving" and p<=.24):check(absf(plate.y-39.17)<.25,"Plate stays level through strides and the turn")
-   elif i>0:check(plate.y>=last_height-.01 if action=="collecting_plate" else plate.y<=last_height+.01,"Continuous lift and set-down")
+   if walk or (action==actions[2] and p<=(.17 if dirty else .24)):check(absf(plate.y-(38.90 if dirty else 39.17))<.25,"Plate stays level through strides and the turn")
+   elif i>0:check(plate.y>=last_height-.01 if action==actions[0] else plate.y<=last_height+.01,"Continuous lift and set-down")
    last_height=plate.y
    now+=1.0/60
-  if action=="serving":check(absf(last_height*.8660254-27)<.1,"Set-down meets dining surface")
- var release=cast.CastMotion.animate(cast._sample("idle0",0)[1],"serving","none",.75,now,1,false,{},actor)
+  if action==actions[2]:check(absf(last_height*.8660254-27)<.1,"Set-down meets work surface")
+ var release=cast.CastMotion.animate(cast._sample("idle0",0)[1],actions[2],"none",.75,now,1,false,{},actor)
  check(release.is_empty(),"No duplicate dish after handoff")
  rig.view.free()

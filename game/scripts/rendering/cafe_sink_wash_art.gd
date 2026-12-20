@@ -4,7 +4,7 @@ const Geometry=preload("res://scripts/rendering/kitchen_worktop_geometry.gd")
 const ARM=10.5
 const HALF_ARM=ARM*.5
 const INSET=.27
-const DROP_INSET=.55
+const DROP_INSET=.32
 static func work_inset(rotation:int)->float:
  # Keep the settled shoe silhouette outside the full-cell solid body.
  return .362 if posmod(rotation,4) in [1,2] else INSET
@@ -70,6 +70,10 @@ static func scrub_path(seconds:float,rear_side:float)->Vector2:
  var stroke=Vector2(sin(cycle*TAU)*radius,cos(cycle*TAU)*.85)
  return Vector2(-2.5*rear_side,0)+stroke*(1.0-smoothstep(17.3,18.7,seconds))
 
+static func wrist_stroke(seconds:float)->Vector2:
+ var phase=(seconds-.8)*5.9+.52*sin(seconds*2.3)
+ return Vector2(3.6*sin(phase),1.85*cos(phase))*(1.0-smoothstep(17.3,18.7,seconds))
+
 static func geometry(rotation:int,seconds:float,count:int,warm_basic:bool=false)->Dictionary:
  var lift=smoothstep(0,.8,seconds);var lower=smoothstep(19.35,20.0,seconds)
  var initial_height=Geometry.height(Geometry.SINK_STACK_HEIGHT)+maxi(0,count-1)*2.2
@@ -85,7 +89,7 @@ static func geometry(rotation:int,seconds:float,count:int,warm_basic:bool=false)
  if warm_basic:
   # Lift vertically through the opening before sliding towards the user.
   # The reverse path finishes on top of the remaining queue, never through it.
-  var p=clampf(minf(seconds/.8,(20.0-seconds)/.65),0.0,1.0)
+  var p=clampf(minf((seconds-.26)/.54,(20.0-seconds)/.65),0.0,1.0)
   var slide=smoothstep(.5,1.0,p)
   var scale=sqrt(.75)
   var working_height=31.5*scale
@@ -99,6 +103,10 @@ static func geometry(rotation:int,seconds:float,count:int,warm_basic:bool=false)
  var center=actual_surface(Vector2(lateral,z),height,rotation)
  var plate_basis=basis(rotation,tilt,rise)
  var scrub=scrub_path(seconds,rear_side)
+ if warm_basic:
+  var stroke=wrist_stroke(seconds)
+  var local=Vector2(5.6-stroke.x,1.5-stroke.y).rotated(rotation*PI/2)
+  scrub=Vector2((local.x-local.y)*.707107,(local.x+local.y)*.353553)
  var water_height=height-(Geometry.SINK_TAP_OUTLET_Z-z)/maxf(.1,cos(tilt))*sin(tilt)*rise
  var outlet=Geometry.surface(Vector2(0,Geometry.SINK_TAP_OUTLET_Z),Geometry.SINK_TAP_OUTLET_HEIGHT,rotation)
  var contact=actual_surface(Vector2(0,Geometry.SINK_TAP_OUTLET_Z),water_height,rotation)
