@@ -493,6 +493,29 @@ func clean_first_route(sidewalk:bool, block_clean:bool):
  check(same(before,encoded(debt)) and model.customers.any(func(row):return is_same(row,debt)),label+" prior cleanup keeps its exact record and identity")
  check(model.served==0 and model.total_earned==0,label+" no reward or penalty for selecting a chair")
 
+func diagonal_roundtrip():
+ var model=Model.new()
+ check(model.move(6,6,1,3),"place table across the dining floor")
+ model._spawn_customer()
+ if model.customers.is_empty():check(false,"admit diagonal guest");return
+ var guest=model.customers[0]
+ for frame in 1600:
+  if guest.seated:break
+  var start=Vector2(guest.x,guest.z)
+  model._advance_walk(guest,.05)
+  var step=Vector2(guest.x,guest.z)-start
+  if start.x<1 or absf(step.x)<.001 or absf(step.y)<.001 or absf(absf(step.x)-absf(step.y))>.00001:continue
+  check(absf(step.length()-model.WALK_SPEED*.05)<.00001,"no diagonal speed boost")
+  var restored=roundtrip(model,"mid-diagonal")
+  if restored==null:return
+  for i in 200:
+   if guest.seated:break
+   model._advance_walk(guest,.05)
+   restored._advance_walk(restored.customers[0],.05)
+  check(guest.seated and same(guest,restored.customers[0]),"same arrival after a diagonal reload")
+  return
+ check(false,"fixture must actually travel diagonally indoors")
+
 func dirty_seat_roundtrip():
  var model=Model.new()
  model.tick(4.0)
@@ -611,6 +634,7 @@ func run():
  passing_cause_and_renderer()
  unified_guest_cue_frame()
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
+ diagonal_roundtrip()
  dirty_seat_roundtrip()
  for sidewalk in [false,true]:
   for blocked in [false,true]:clean_first_route(sidewalk,blocked)

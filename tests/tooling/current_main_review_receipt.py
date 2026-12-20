@@ -262,6 +262,12 @@
 # #689 wall replacement and Daybook. Scoped headless passes in the run below
 # include Storage UI (1629), feedback (80) and Mail render (75).
 # The combined run failed elsewhere, including the existing Mail UI case.
-CURRENT_MAIN_SHA256 = "39e953cecd8be929313ff81d3ba1575f68cbff08b656319669c1d5c22d1dcf3a"
-ENGINE_TESTED_COMMIT = "823891ca0cb6f4aa22568031ac5b4c5709654d9d"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50640084221"
+# CURRENT_MAIN_SHA256 = "39e953cecd8be929313ff81d3ba1575f68cbff08b656319669c1d5c22d1dcf3a"
+# ENGINE_TESTED_COMMIT = "823891ca0cb6f4aa22568031ac5b4c5709654d9d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50640084221"
+# #696 eight-way routes. b0446529 and tested merge 7174f456 share tree
+# e44588ed. Storage UI (1629), Mail render (75) and feedback (80) passed.
+# The combined run failed elsewhere, including the existing Mail UI case.
+CURRENT_MAIN_SHA256 = "e8bc815540ac5b2b39259605bc8987fb63b8b0c5f7835fa5cc966aef5a47600e"
+ENGINE_TESTED_COMMIT = "b0446529a677c6fe2ce6916828566f84727a590f"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50644189684"
