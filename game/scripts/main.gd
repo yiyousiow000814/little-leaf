@@ -2411,10 +2411,10 @@ func _refresh_idle_homes():
 			staff.idle_home_id=int(register.get("id",-1));staff.idle_home_cell=model.checkout_rear(register) if not register.is_empty() else Vector2i(-1,-1)
 			if not register.is_empty():reserved_cells[staff.idle_home_cell]=true
 			continue
-		var anchor_kind="beverage" if staff.role=="waiter" else "sink"
+		var anchor_kind="table" if staff.role=="waiter" else "sink"
 		# Keep the front available to active jobs via _idle_cell_clear.
 		var assigned=false
-		if staff.role in ["waiter","cleaner"] and bool(staff.get("on_duty",true)):
+		if staff.role=="cleaner" and bool(staff.get("on_duty",true)):
 			for station in model.items:
 				if model.service_kind(station.kind)!=anchor_kind:continue
 				var front=model.workface_cell(station)
@@ -2437,6 +2437,16 @@ func _refresh_idle_homes():
 			for item in model.items:
 				if model.service_kind(item.kind)==anchor_kind:anchor=item;break
 			var focus=Vector2i(int(anchor.get("x",6)),int(anchor.get("z",1)))
+			if anchor_kind=="table":
+				# Wait in an open aisle near the centre of the dining area.
+				var total=Vector2.ZERO
+				var count=0
+				for item in model.items:
+					if item.kind=="table":
+						total+=Vector2(item.x,item.z)
+						count+=1
+				if count>0:focus=Vector2i((total/count).round())
+				anchor={}
 			var candidates=static_candidates.duplicate()
 			candidates.sort_custom(func(a,b):
 				var da=absi(a.x-focus.x)+absi(a.y-focus.y);var db=absi(b.x-focus.x)+absi(b.y-focus.y)
@@ -2754,12 +2764,8 @@ func _set_staff_art(staff: Dictionary, action: String, target: Dictionary, phase
 		if not floor_record.is_empty():
 			if action in ["sweeping","mopping"]:staff.art_target=floor_tasks.contact_target(floor_record,staff,action)
 	staff.art_station=staff.art_target
-	if action=="standby" and staff.role in ["waiter","cleaner"]:
-		# Look out from the appliance into the aisle, including rotated layouts.
-		var outward=Vector2.DOWN
-		if not target.is_empty() and model.service_kind(target.kind) in ["beverage","sink"]:
-			outward=Vector2(model.workface_cell(target)-Vector2i(target.x,target.z))
-		staff.art_station=staff.pos+outward
+	if action=="standby" and staff.role=="waiter":
+		staff.art_station=model.cell_center(Model.ENTRANCE)
 
 func _staff_route_invalid(staff:Dictionary,geometry:Array,occupied:Variant=null)->bool:
 	var cursor=int(staff.index)

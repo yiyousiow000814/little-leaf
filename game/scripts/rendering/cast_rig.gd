@@ -46,6 +46,12 @@ var uniform:MeshInstance3D
 var face:MeshInstance3D
 var _random=RandomNumberGenerator.new()
 var _blink_at=-1.0
+var _next_glance=0.0
+func glance_due(now:float)->bool:
+	if now<_next_glance:return false
+	_next_glance=now+_random.randf_range(3.6,7.4)
+	return true
+
 var _look_at=0.0
 var _look_side=1.0
 var _look_hold=0.0
@@ -521,18 +527,15 @@ func _make_prop(kind:String):
 			if kind=="dishes":
 				_disc(node,12.8,10,1.45,1.92,"e4d2b2")
 				_disc(node,10,11,.48,2.75,"dac7a1")
-			elif kind=="covered_plate":
-				_disc(node,14,10.2,1.55,1.9,"dbcaab")
-				_disc(node,14,14,.52,2.91,"fff4dc")
-				_disc(node,11.3,11.6,.18,3.24,"e6dabe")
 			else:
-				_disc(node,11.8,9,1.45,1.92,"f0e6cf")
-				_disc(node,10,10.6,.48,2.75,"e8ddbf")
+				# Grow only the exposed ceramic between the cloche and outer edge.
+				var extra=(11.8-9.9)*.10 if kind=="covered_plate" else 0.0
+				_disc(node,11.8+extra,9,1.45,1.92,"f0e6cf")
+				_disc(node,10+extra,10.6+extra,.48,2.75,"e8ddbf")
 			if kind=="covered_plate":
-				_disc(node,9,9,.7,3.65,"778c75")
-				_disc(node,7.4,8.9,2.6,5.3,"adc4a4")
-				_disc(node,4.1,7.4,1.45,7.32,"c6d6b7")
-				_disc(node,1.65,1.35,1.5,8.78,"c29657")
+				node.scale=Vector3.ONE*1.2
+				_disc(node,7.8,9.9,3.5,4.58,"a9b799")
+				_disc(node,1.8,1.7,1.5,7,"bd915e")
 			elif kind=="plate":
 				_disc(node,5.7,6,2.1,3.6,"d78c46")
 				_disc(node,2.3,2.8,1.5,5.1,"94ad68")

@@ -144,6 +144,7 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		var index := _rim_index(artist, id)
 		var ready: Array = plate.idle.sample(0.0) if index < 0 else plate.residual.sample((index + .5) / RIM_FRAMES)
 		var plate_at: Vector2 = p + artist._stove_plate_point(facing,id)
-		artist._plate_rim(plate_at+Vector2(0,.75))
-		for layer in ready:_paint(artist, layer.cell, plate_at,.78)
+		# Preserve the authored dome, knob and steam as a single scaled assembly.
+		artist._plate_rim(plate_at+Vector2(0,.9),1.2*(14.0+.10*(14.0-11.7)))
+		for layer in ready:_paint(artist, layer.cell, plate_at,1.2)
 	return true

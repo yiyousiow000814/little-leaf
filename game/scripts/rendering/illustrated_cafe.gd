@@ -626,6 +626,13 @@ func _water_t3_dock(staff:Dictionary,key:String)->Vector2:
 	return Vector2(-.44,-.085)
 
 func _staff_docking(staff:Dictionary,key:String)->Vector2:
+	# Keep an arrived cook planted while releasing the grip. Withdrawing the
+	# visual offset would otherwise play a backwards walk followed by a turn.
+	if staff.role=="chef" and staff.art_action in ["idle","standby"] and staff.get("on_duty",true):
+		var home=_presentation_item(int(staff.get("idle_home_id",-1)))
+		if home.get("kind")=="stove" and staff.pos.distance_to(game.model.cell_center(game.model.stove_work_tile(home)))<.04:
+			var planted=Vector2(-.17,-FurnitureArt.CookingFood.WORK_INSET).rotated(home.rot*PI/2)
+			if stance_offsets.get(key,Vector2.ZERO).distance_to(planted)<.05:return planted
 	if cast_3d!=null and staff.art_action in ["preparing_drink","collecting_drink"]:
 		var machine=_presentation_item(staff.art_target_id)
 		if machine.get("kind")=="beverage":
@@ -1339,23 +1346,34 @@ func _draw_ground_rugs(render_items:Array):
 		art_transform(Vector2.ZERO)
 		opacity=1.0
 
+func _draw_cook_tile(cell:Vector2i,toward:Vector2i):
+	if cell.x<1 or not game.model.is_floor_owned(cell):return
+	var center=iso(cell.x+.5,cell.y+.5)
+	if not _render_anchor_visible(center):return
+	# A flush stone inset. Project both axes on the actual floor: the crown
+	# faces the hot plate, not the screen, including when rotated or dragged.
+	var up=iso(cell.x+.5+toward.x,cell.y+.5+toward.y)-center
+	var right=iso(cell.x+.5-toward.y,cell.y+.5+toward.x)-center
+	var slab=Transform2D(right,up,center)
+	var corners=slab*PackedVector2Array([Vector2(-.5,.5),Vector2(.5,.5),Vector2(.5,-.5),Vector2(-.5,-.5)])
+	_retained_fill(corners,col("b7b4ac"))
+	corners.append(corners[0])
+	art_polyline(corners,col("a29d92"),.65*ui_scale*zoom)
+	var inlay=Transform2D(right*1.25,up*1.20,center-up*.08)
+	var hat=inlay*PackedVector2Array([Vector2(-.15,-.11),Vector2(-.156,.005),Vector2(-.245,.03),Vector2(-.275,.09),
+		Vector2(-.26,.15),Vector2(-.215,.19),Vector2(-.15,.20),Vector2(-.116,.135),Vector2(-.095,.226),
+		Vector2(-.05,.265),Vector2(0,.275),Vector2(.05,.265),Vector2(.095,.226),Vector2(.116,.135),
+		Vector2(.15,.20),Vector2(.215,.19),Vector2(.26,.15),Vector2(.275,.09),Vector2(.245,.03),
+		Vector2(.156,.005),Vector2(.15,-.11)])
+	var band=inlay*PackedVector2Array([Vector2(-.17,-.162),Vector2(.17,-.162),Vector2(.16,-.248),Vector2(-.16,-.248)])
+	_retained_fill(hat,col("f8efda"))
+	_retained_fill(band,col("f8efda"))
+
 func _draw_stove_posts(items:Array):
-	# A floor decal only. Follow the same reserved cell as stove placement.
 	for item in items:
 		if item.kind!="stove":continue
 		var cell=game.model.stove_work_tile(item)
-		var anchor=iso(cell.x+.5,cell.y+.5)
-		if not _render_anchor_visible(anchor):continue
-		var s=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
-		art_transform(anchor+Vector2(0,8)*s,0,Vector2(s*.68,s*.42))
-		for coat in [true,false]:
-			var ink="a29670" if coat else "fff6da"
-			var pad=1.1 if coat else 0.0
-			for pt in [Vector2(-5,-2),Vector2(5,-2),Vector2(0,-5)]:
-				ellipse(pt,Vector2.ONE*(4.7+pad),ink)
-			line(Vector2(-6,2),Vector2(6,2),ink,9+pad*2)
-		line(Vector2(-6,4),Vector2(6,4),"b3a47e",1.2)
-	art_transform(Vector2.ZERO)
+		_draw_cook_tile(cell,Vector2i(item.x,item.z)-cell)
 
 func _draw_staff_ground_rings(show_service:bool):
 	if not show_service or not use_staff_ground_rings:return
@@ -2182,6 +2200,10 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 			if heading.length_squared()>.000025:return heading.normalized()
 		var last:Vector2=staff.get("art_heading",Vector2.ZERO)
 		if last.length_squared()>.000025:return last.normalized()
+	if staff.get("role")=="chef" and staff.get("art_action") in ["idle","standby"]:
+		var home=_presentation_item(int(staff.get("idle_home_id",-1)))
+		if home.get("kind")=="stove" and game.model.stove_work_tile(home)==Vector2i(staff.pos.floor()):
+			return Vector2(home.x+.5,home.z+.5)-staff.pos
 	var direction:Vector2=staff.get("art_station",staff.pos+Vector2(1,-1))-staff.pos
 	if str(staff.get("art_action","")) in ["sweeping","mopping"]:direction=staff.get("art_target",staff.pos)-staff.pos
 	if direction.length_squared()<.01:direction=staff.get("art_heading",Vector2(1,-1))
@@ -2732,7 +2754,10 @@ func _stove_pan_point(rotation:int) -> Vector2:
 	return FurnitureArt.stove_food_surface(rotation)
 
 func _covered_plate(at:Vector2):
-	_plate_rim(at)
+	var saved=_art_transform
+	_set_art_matrix(saved*Transform2D(0,Vector2.ONE*1.2,0,at))
+	at=Vector2.ZERO
+	_plate_rim(at,14.0+(14.0-11.7)*.1)
 	# The serving lid uses the same matte finish and wood grip as the pot.
 	var dome:Array=[]
 	for index in range(17):
@@ -2743,10 +2768,12 @@ func _covered_plate(at:Vector2):
 	line(at+Vector2(-7,-5.7),at+Vector2(-4,-7.5),"dce0c9",1.0)
 	ellipse(at+Vector2(0,-9.6),Vector2(2.1,1.0),"79674e")
 
-func _plate_rim(at:Vector2):
-	ellipse(at+Vector2(.5,1.2),Vector2(14.0,6.4),Color(.48,.42,.28,.14))
-	ellipse(at+Vector2(0,.8),Vector2(14.0,6.4),"d4c7a7")
-	outlined_ellipse(at,Vector2(14.0,6.4),"faf0d8","e3d7b8",.7)
+	_set_art_matrix(saved)
+
+func _plate_rim(at:Vector2,radius:=14.0):
+	ellipse(at+Vector2(.5,1.2),Vector2(radius,6.4*radius/14.0),Color(.48,.42,.28,.14))
+	ellipse(at+Vector2(0,.8),Vector2(radius,6.4*radius/14.0),"d4c7a7")
+	outlined_ellipse(at,Vector2(radius,6.4*radius/14.0),"faf0d8","e3d7b8",.7)
 
 func _plate(at:Vector2,remaining=1.0,dirty=false):
 	# Readable cafe lunch: rice, a grilled cutlet, greens and carrot coins.

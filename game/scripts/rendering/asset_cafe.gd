@@ -1984,9 +1984,9 @@ func _kitchen_payload(kind:String):
 	if kind == "stove":
 		if _has_stove_output(kitchen_id):
 			var at=_stove_plate_point(kitchen_turn,kitchen_id)
-			_kitchen_sprite("foot","disc",Transform2D(0,Vector2(15,7),0,at+Vector2(0,1.6)),Color("dac7a7"))
-			_kitchen_sprite("rim","disc",Transform2D(0,Vector2(15,7),0,at+Vector2(0,.6)),Color("fff4dc"))
-			_kitchen_sprite("output","output",Transform2D(0,Vector2.ONE*.76,0,at))
+			_kitchen_sprite("foot","disc",Transform2D(0,Vector2(14.23,6.5)*1.2,0,at+Vector2(0,1.6)),Color("dac7a7"))
+			_kitchen_sprite("rim","disc",Transform2D(0,Vector2(14.23,6.5)*1.2,0,at+Vector2(0,.6)),Color("fff4dc"))
+			_kitchen_sprite("output","output",Transform2D(0,Vector2.ONE*1.2,0,at))
 		return
 	var index := 0
 	for fill in _drinks_for(kitchen_id):

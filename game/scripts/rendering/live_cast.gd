@@ -410,7 +410,16 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 					watch=wrapf(atan2(toward.x,toward.y)-yaw,-PI,PI)
 					break
 	if not guest and name=="idle0" and action in ["idle","standby"] and not checkout:
-		rest=1.0
+		rest=0.0 if role=="cleaner" else 1.0
+		if role=="waiter" and action=="standby" and not state.moving and not a.cooking_reduce_motion and instance.glance_due(a.game.animation_time):
+			var nearest=INF
+			for customer in a.game.model.visual_customers():
+				var offset=Vector2(customer.x,customer.z)-actor.pos
+				var dist=offset.length_squared()
+				var turn=wrapf(atan2(offset.x,offset.y)-yaw,-PI,PI)
+				if dist<nearest and absf(turn)<1.65:
+					watch=turn
+					nearest=dist
 	var resting=name=="idle0" and not checkout and action in ["idle","standby"] and not state.moving
 	var walking=name=="walk" and payload=="none" and state.moving
 	yaw=instance.orient(sample[1],yaw,a.game.animation_time,resting,walking)

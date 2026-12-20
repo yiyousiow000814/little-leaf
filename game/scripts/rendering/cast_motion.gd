@@ -37,35 +37,27 @@ static func tend_pot(j, action, p, pose, breath):
 	var pressure = float(vessel.steam_release_age)
 	var recoil = smoothstep(-.18,.29,pressure)*(1-smoothstep(.45,1.46,pressure))*strength
 	var check = smoothstep(1.3,2.55,phase)*(1-smoothstep(3.3,4.5,phase))*strength
-	var reach = smoothstep(0,.58,time)*smoothstep(0,.72,remaining) if cooking else sin(PI*smoothstep(0,1,p))
-	# Transfer the control hand to the grip without dropping both arms at ignition.
-	if action=="preparing_food":reach=smoothstep(0,.42,p)
-	if cooking:reach=smoothstep(0,.95,remaining)
-	var adjust = smoothstep(3.48,4.15,phase)*(1-smoothstep(4.88,5.52,phase)) if cooking else 1.0
-	if cooking:
-		adjust=maxf(adjust,1-smoothstep(0,.6,time))
-		adjust=maxf(adjust,1-smoothstep(.85,1.65,remaining))
-	else:
-		adjust=.5+.5*cos(TAU*p)
-	adjust *= strength
-	var pump = sin(beat)*strength
-	var lean = (.19+.105*check-.16*recoil+.045*adjust+.025*pump)*reach
+	# Set the heat once, then stay on the handle through the release cycle.
+	var reach = smoothstep(0,.85,remaining) if cooking else smoothstep(0,.42,p)
+	var adjust = 0.0 if cooking else 1.0-smoothstep(.52,.98,p)
+	var pump = sin(beat)*strength if cooking else 0.0
+	var lean = (.16+.085*check-.13*recoil+.04*adjust+.018*pump)*reach
 	var body:Transform3D = j.Body
 	var head:Transform3D = j.Head
-	body.basis = Basis(Vector3.UP,reach*(-.16+.10*pump+.13*recoil))*Basis(Vector3.RIGHT,lean+.01*breath)*body.basis
+	body.basis = Basis(Vector3.UP,reach*(-.10+.055*pump+.09*recoil))*Basis(Vector3.RIGHT,lean+.01*breath)*body.basis
 	head.basis = Basis(Vector3.UP,reach*(.09*breath+.23*adjust))*Basis(Vector3.RIGHT,reach*(.08+.09*adjust-.19*recoil))*head.basis
 	j.Body = body
 	j.Head = head
 	var chest:Transform3D = j.Root*body
 	# Blender grip at (-16.80,-21.60) in T0, z=22.34 from the cooker centre.
 	var hand = Vector3(1.4-.17*55.154,33.49,55.154*(1.0-Cooker.WORK_INSET)-22.34)
-	hand += Vector3(-.7*pump,.5*pump*pump,0)
+	hand += Vector3(-vessel.pot.x,vessel.pot.y*-.866,-vessel.pot.x)*.707
 	var control = Vector3(-12.0,20.5,10.5)
 	var target = hand.lerp(control,adjust)
 	target.x -= sin(PI*adjust)*4.2
 	target.y += sin(PI*adjust)*2.6
 	arm(j,"R",chest.affine_inverse()*(target/preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE),reach)
-	arm(j,"L",Vector3(9.5,13+4*check-3*recoil,12+2*pump),reach*(.62+.32*adjust))
+	arm(j,"L",Vector3(11,-3+2*check,8-2*recoil),reach*.45)
 
 static func animate(j,action:String,payload:String,p:float,now:float,id:int,seated:bool,pose,actor)->Dictionary:
 	var prop={}

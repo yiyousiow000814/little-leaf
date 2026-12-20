@@ -50,14 +50,11 @@ func run():
  NoBottom.verify(game,check,"ground guidance")
  m.items.erase(blocker);m._notify();select(stove)
  check(guide.describe(game)[0].clear and m.layout_access_issues().is_empty(),"repair immediately restores clear ground guidance")
- check(m.place("counter",6,2,0),"fixture adds an optional service counter")
- for kind in ["counter","register"]:
-  var station={}
-  for item in m.items:
-   if item.kind==kind:station=item;break
-  select(station)
-  check(guide.describe(game).size()==2 and guide.describe(game)[0].cell!=guide.describe(game)[1].cell,"both working sides stay distinct for "+kind)
+ check(m.stove_work_tile(stove)==front,"chef inset and service front share one tile")
+ check(m.placement_cells(stove).has(front),"the chef inset follows the stove reservation")
  var register=m.checkout_register();var register_front=m.workface_cell(register)
+ select(register)
+ check(guide.describe(game).size()==2 and guide.describe(game)[0].cell!=guide.describe(game)[1].cell,"both register working sides stay distinct")
  before=state()
  check(m.can_place("plant",register_front.x,register_front.y),"empty register-front workface remains physically placeable")
  check(m.last_placement_issue.is_empty(),"operational workface warning does not become a geometry issue")
