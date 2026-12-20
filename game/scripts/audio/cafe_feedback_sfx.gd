@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Relative to the SFX slider at full proximity. Both handwritten lines share a level.
-const LEVEL_DB = {"page":-4.0, "ink":-5.0, "flourish":-5.0, "ink_swish":-3.0, "ink_tap":-3.0}
+# Relative to the SFX slider at full proximity.
+const LEVEL_DB = {"page":-4.0, "ink_tap":2.0}
 
 # Use the current projection, including camera pan and the HUD inset. No extra
 # listener node or per-guest players. Unpositioned UI cues bypass this path.
@@ -31,9 +31,6 @@ const DAYBOOK = {
 	"bell": preload("res://assets/audio/sfx/daybook_bell.wav"),
 	"coin": preload("res://assets/audio/sfx/daybook_purse.wav"),
 	"page": preload("res://assets/audio/sfx/daybook_page.wav"),
-	"ink": preload("res://assets/audio/sfx/daybook_ink.wav"),
-	"flourish": preload("res://assets/audio/sfx/daybook_flourish.wav"),
-	"ink_swish": preload("res://assets/audio/sfx/daybook_lower.wav"),
 	"ink_tap": preload("res://assets/audio/sfx/daybook_upper.wav"),
 }
 const PLACE = preload("res://assets/audio/sfx/placement_volume_v02.wav")

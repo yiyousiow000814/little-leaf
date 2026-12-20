@@ -26,32 +26,66 @@ CUTS = {
 }
 
 
-def ink_sounds():
+def needle_swish(ffmpeg):
+    """A short pass with a faint pitched edge. Resample the 48 kHz audition to game rate."""
+    rate = 48000
+    rng = random.Random(7326)
+
+    def bandpass():
+        # Each moving resonance needs its own input and output history.
+        x1 = x2 = y1 = y2 = 0.
+
+        def filter_sample(x, hz, q):
+            nonlocal x1, x2, y1, y2
+            w = math.tau * hz / rate
+            k = math.sin(w) / (2 * q)
+            y = (k * (x - x2) + 2 * math.cos(w) * y1 - (1 - k) * y2) / (1 + k)
+            x1, x2, y1, y2 = x, x1, y, y1
+            return y * math.sqrt(q * 2400 / hz)
+
+        return filter_sample
+
+    def ease(u):
+        u = min(max(u, 0), 1)
+        return u * u * (3 - 2 * u)
+
+    core, edge, wind, slip, tail = (bandpass() for _ in range(5))
+    phase = jitter = flutter = 0.
+    duration, closest, decay = .24, .043, .052
+    samples = []
+    for i in range(round(rate * duration)):
+        t = i / rate
+        a, b, c, d = (rng.uniform(-1, 1) for _ in range(4))
+        jitter = .955 * jitter + .045 * a
+        flutter = .99 * flutter + .01 * c
+        # Doppler shift at the nearest point, then let the air outlast the tone.
+        x = (t - closest) / .018
+        away = max(t - closest, 0) / decay
+        hz = 2600 / (1 + .203 * x / math.sqrt(x * x + 1)) * (1 + .066 * jitter + .074 * flutter)
+        phase += math.tau * hz / rate
+        jet = core(a, hz, 17) + .34 * edge(b, hz * 1.19, 10)
+        wire = math.sin(phase) * .205 * math.exp(-.020 * x * x)
+        air = .38 * wind(c, hz * 1.52, 3.1) + .24 * slip(d, 6440 - 1480 * ease(t / .072), 2.4)
+        wake = tail(c, hz * .78, 6.1)
+        sample = (.52 * jet + wire) * math.exp(-away)
+        sample += air * math.exp(-away / .55) + .27 * wake * math.exp(-away / 1.18)
+        envelope = ease(t / (closest * .96)) * ease((duration - t) / .053)
+        samples.append(round(4120.578 * envelope * sample))
+
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1",
+                    "-i", "pipe:0", "-ar", "32000", "-fflags", "+bitexact", "-flags:a", "+bitexact",
+                    str(OUTPUT / "daybook_lower.wav")],
+                   input=struct.pack(f"<{len(samples)}h", *samples), check=True)
+
+
+def ink_sounds(ffmpeg="ffmpeg"):
     """One receding swish followed by a muted tap on the book."""
+    needle_swish(ffmpeg)
     rate = 32000
     rng = random.Random(665)
-
-    def write(name, samples, peak):
-        scale = peak / max(map(abs, samples))
-        with wave.open(str(OUTPUT / f"daybook_{name}.wav"), "wb") as output:
-            output.setparams((1, 2, rate, 0, "NONE", ""))
-            output.writeframes(struct.pack(f"<{len(samples)}h", *(round(x * scale) for x in samples)))
-
-    # A breathy "x" onset gives way to a soft, receding rush of air.
-    # A clear onset fades quickly into the page without a whistling tail.
-    swish = []
-    low = band = 0.
-    for i in range(round(.46 * rate)):
-        t = i / rate
-        u = min(t / .23, 1.)
-        hz = 1180 + 2630 * (1 - u) ** 2
-        damping = .57 + .33 * (1 - u)
-        f = 2 * math.sin(math.pi * hz / rate)
-        low += f * band
-        band += f * (rng.uniform(-1, 1) - low - damping * band)
-        attack = math.sin(min(t / .045, 1.) * math.pi / 2) ** 2
-        swish.append(band * attack * math.exp(-5.5 * t - 11 * t * t) * (1 - (t / .46) ** 2))
-    write("lower", swish, 2570)
+    # Preserve the original tap's noise sequence independently of the new swish.
+    for _ in range(14720):
+        rng.random()
 
     # A short, muffled impact as the last letter reaches the book.
     tap = []
@@ -64,7 +98,10 @@ def ink_sounds():
         edge = math.sin(math.tau * 417 * t) * math.exp(-158 * t)
         tap.append((1 - math.exp(-1250 * t)) * min(1., (.055 - t) / .008) *
                    (body + .39 * edge + .87 * touch * math.exp(-154 * t)))
-    write("upper", tap, 2280)
+    scale = 2280 / max(map(abs, tap))
+    with wave.open(str(OUTPUT / "daybook_upper.wav"), "wb") as output:
+        output.setparams((1, 2, rate, 0, "NONE", ""))
+        output.writeframes(struct.pack(f"<{len(tap)}h", *(round(x * scale) for x in tap)))
 
 
 def main():
@@ -83,7 +120,7 @@ def main():
                         "-i", str(args.recordings / src), "-af", chain,
                         "-ar", "32000", "-c:a", "pcm_s16le",
                         str(OUTPUT / f"daybook_{name}.wav")], check=True)
-    ink_sounds()
+    ink_sounds(args.ffmpeg)
 
 
 if __name__ == "__main__":

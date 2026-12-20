@@ -17,8 +17,13 @@ const RELEASE_TICK := 37
 const Checkout = preload("res://scripts/gameplay/cafe_checkout.gd")
 const PURSE_TICK := Checkout.PURSE_TICK
 const EXCHANGE_TICKS := Checkout.EXCHANGE_TICKS
-const PAYMENT_SOUNDS := {BELL_TICK:"bell", PURSE_TICK + 57:"coin"}
-const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 368:"ink_swish", 400:"ink_tap"}
+# Local ticks from the purse appearing, after the bell.
+const THROW := 34
+const CATCH := 57
+const PALM_OFFSET := Vector2(0,-3.4)
+const PAYMENT_SOUNDS := {BELL_TICK:"bell", PURSE_TICK + CATCH:"coin"}
+# Each line lands on the first frame where its ink disappears.
+const ENTRY_SOUNDS := {116:"page", 386:"ink_tap", 400:"ink_tap"}
 const END_TICK := 482
 
 var _bank := Frames.new()
@@ -137,7 +142,7 @@ func submit(a,rows,show_service):
 			if not at_desk or _tick>=END_TICK or _tick<EXCHANGE_TICKS or a._presentation_item(desk.id)!=desk or g.compact_ui.hud._reduced_motion_requested():
 				_paid_at=-1
 				continue
-			# Follow the visible page and pen. A repeated draw cannot replay a stroke.
+			# Keep writing and flight silent. Repeated draws must not replay a landing.
 			for at in ENTRY_SOUNDS:
 				if previous<at and at<=_tick and _tick-at<12:
 					g.settings_controls.play_sfx(ENTRY_SOUNDS[at],Vector2(desk.x+.5,desk.z+.5),30.0)
@@ -155,22 +160,39 @@ func submit(a,rows,show_service):
 			a._person_slot(rows,{"type":"daybook","entry":desk,"page":true,"depth":depth+.01,"anchor":_origin})
 			if _frame.size()==1:return
 		var front=depth+.04
-		# In a rear view the purse passes behind the guest, never over their back.
-		if desk.rot in [1,2]:
+		# Draw after the holding paw. Once released, the bag can pass
+		# behind a near guest and above the far clerk's reaching arm.
+		if desk.rot in [1,2] or (_frame.has("pouch") and _tick<=THROW):
 			front=depth+1.16
-			# Route the handoff around the front of the dome, not over its knob.
-			if _frame.has("pouch"):
-				_pouch_shift.y=15*smoothstep(32,46,_tick)*(1-smoothstep(48,65,_tick))
-		elif _frame.has("pouch"):
-			_pouch_shift=Vector2(-19 if desk.rot==0 else 19,0)*(1-smoothstep(22,43,_tick))
-		# Interpolate the baked 30 Hz centres as the bag crosses the counter.
 		if _frame.has("pouch"):
-			var next=cells(desk.rot,_tick+2).get("pouch")
-			if next!=null:
-				_pouch_shift+=(next.anchors.center-_frame.pouch.anchors.center)*float(_tick % 2)*.5
+			_pouch_shift=_pouch_center(_tick)-_frame.pouch.anchors.center
 		a._person_slot(rows,{"type":"daybook","entry":desk,"depth":front,"anchor":_origin})
 		return
 	_paid_at=-1
+
+# Projected centres relative to the register, mirrored for the opposite side.
+# Both wrists aim at these same endpoints. No hand correction during flight.
+func _pouch_center(t:float)->Vector2:
+	var near_clerk=desk.rot in [1,2]
+	var start=Vector2(-32,-36) if near_clerk else Vector2(-3,-22)
+	var finish=Vector2(8,-19) if near_clerk else Vector2(27,-39)
+	var u=clampf((t-THROW)/(CATCH-THROW),0,1)
+	var p=start.lerp(finish,u)
+	var height=6.0 if near_clerk else 10.0
+	p.y-=4.0*height*u*(1-u)
+	if desk.rot>=2:p.x=-p.x
+	return p
+
+func _purse_palm(t:float,guest:bool)->Vector2:
+	var direction=1.0 if desk.rot<2 else -1.0
+	if guest:
+		# Lift through release, then follow through as the elbow relaxes.
+		var swing=smoothstep(THROW-7,THROW+3,t)-smoothstep(THROW-7,THROW+3,THROW)
+		return _pouch_center(THROW)-PALM_OFFSET+Vector2(10*direction,-4 if desk.rot in [1,2] else -12)*swing
+	# Give slightly with the weight, then bring the hand back up.
+	var settle=1.0-pow(1.0-clampf((t-CATCH)/5.0,0,1),2)
+	settle*=1.0-smoothstep(CATCH+5,CATCH+17,t)
+	return _pouch_center(CATCH)-PALM_OFFSET+Vector2(1.6*direction,3.1)*settle
 
 func paint(a,row):
 	a.art_transform(row.anchor,0,Vector2.ONE*a.ui_scale*a.zoom)
@@ -210,9 +232,9 @@ func paint(a,row):
 func animate(a,e,j,guest,yaw):
 	var t=float(_tick)
 	var bell_t=t+PURSE_TICK
-	var receive=smoothstep(14,57,t)*(1-smoothstep(84,121,t))
+	var receive=smoothstep(14,CATCH-6,t)*(1-smoothstep(84,121,t))
 	var press=smoothstep(0,BELL_TICK-5,bell_t)*(1-smoothstep(BELL_TICK+7,RELEASE_TICK,bell_t))
-	var offer=smoothstep(19,36,t)*(1-smoothstep(41,77,t))
+	var offer=smoothstep(17,THROW,t)*(1-smoothstep(THROW+4,74,t))
 	var write=smoothstep(120,179,t)*(1-smoothstep(418,468,t))
 	var lift=maxf(press*.55,offer) if guest else maxf(receive,write)
 	var body:Transform3D=j.Body
@@ -230,7 +252,7 @@ func animate(a,e,j,guest,yaw):
 	if guest and press>0:
 		var button=bell_anchor()
 		var tap=smoothstep(BELL_TICK-5,BELL_TICK,bell_t)*(1-smoothstep(BELL_TICK+2,BELL_TICK+7,bell_t))
-		var other="L" if role=="R" else "R"
+		var other="L" if desk.rot in [1,3] else "R"
 		# The authored anchor is the top of the plunger. Leave one paw radius
 		# above it. Bend through a low arc instead of swinging a straight arm.
 		var contact=button+origin+Vector2(0,-6.2+2.6*tap)
@@ -238,23 +260,19 @@ func animate(a,e,j,guest,yaw):
 			contact.y+=21*(1-press)
 			contact.x+=(4 if desk.rot==0 else -4)*sin(PI*press)
 		_reach(j,chest,other,contact,press)
-	var pen=not guest and t>=120
-	if pen:role="L" if desk.rot%2 else "R"
-	var at=clampi(_tick,0,28) if guest else (clampi(_tick,180,412) if pen else clampi(_tick,70,82))
-	var grip=cells(desk.rot,at).get("pen" if pen else "pouch")
-	if grip==null or not grip.anchors.has("reach"):return
-	var goal=grip.anchors.reach+origin
-	if pen:goal+=_ink_offset()
-	if guest:
-		goal+=Vector2(0,5)
-		goal.x+=(-1 if desk.rot>=2 else 1)*3*smoothstep(8,32,t)
-	_reach(j,chest,role,goal,offer if guest else lift)
+	if not guest and t>=120:
+		var pen=cells(desk.rot,clampi(_tick,180,412)).get("pen")
+		if pen!=null and pen.anchors.has("reach"):
+			_reach(j,chest,"L" if desk.rot%2 else "R",pen.anchors.reach+origin+_ink_offset(),lift)
+	else:
+		var weight=offer if guest else receive
+		if weight>0:_reach(j,chest,role,_purse_palm(t,guest)+origin,weight)
 
 func bell_anchor()->Vector2:
 	return preload("res://scripts/rendering/cafe_checkout_art.gd").prepared_daybook_cell(desk.rot).anchors.bell
 
 func _purse_hand(guest):
-	if guest:return "R" if desk.rot in [1,3] else "L"
+	if guest:return "R" if desk.rot<2 else "L"
 	return "L" if desk.rot<2 else "R"
 
 # Project the authored grip onto the rig's shoulder plane. Keep the
@@ -272,15 +290,11 @@ func _reach(j,chest,role,goal,weight):
 func align_prop(a,e,rig,guest):
 	var pen=not guest and _frame.has("pen") and _tick>=174 and _tick<=420
 	if not pen and not _frame.has("pouch"):return
-	if guest and desk.rot in [0,3]:return
-	var weight=1-smoothstep(30,50,_tick) if guest else smoothstep(52,68,_tick)
-	if weight<=0:return
-	var side=_purse_hand(guest)
-	if pen:side="L" if desk.rot%2 else "R"
+	if not pen and (_tick>THROW if guest else _tick<CATCH):return
+	var side=("L" if desk.rot%2 else "R") if pen else _purse_hand(guest)
 	var hand=rig.actor.global_transform*rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone("Paw."+side)).origin
 	var palm=Vector2(RIGHT.dot(hand),DOWN.dot(hand))+(e.anchor-_origin)/(a.ui_scale*a.zoom)
 	if pen:
 		_pen_grip=palm
 		return
-	var offset=palm-_frame.pouch.anchors.center+Vector2(0,-3.4)
-	_pouch_shift+=offset*weight
+	_pouch_shift=palm+PALM_OFFSET-_frame.pouch.anchors.center

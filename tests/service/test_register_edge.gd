@@ -38,14 +38,14 @@ func check_bell(bank,cast,turn):
  var pos=point+bank.stance({"x":0,"z":0,"rot":turn},Vector2(.5,.5)+point,false)
  var anchor=Vector2((pos.x-pos.y)*39,(pos.x+pos.y)*19.5)
  var side="L" if turn in [1,3] else "R"
- var purse="R" if side=="L" else "L"
+ var free="R" if side=="L" else "L"
  var yaw=PI-turn*PI/2
  bank.desk={"rot":turn}
  for tick in [Daybook.BELL_TICK-5,Daybook.BELL_TICK,Daybook.BELL_TICK+7]:
   var joints=cast.neutral.idle0[1].duplicate()
   bank._tick=tick-Daybook.PURSE_TICK
   bank.animate({"ui_scale":1.0,"zoom":1.0},{"anchor":anchor},joints,true,yaw)
-  check(joints["Upper."+purse]==cast.neutral.idle0[1]["Upper."+purse],"payment arm rests during the tap %d/%d"%[turn,tick])
+  check(joints["Upper."+free]==cast.neutral.idle0[1]["Upper."+free],"free arm rests during the tap %d/%d"%[turn,tick])
   var hand=joints.Root*joints.Body*joints["Upper."+side]*joints["Fore."+side]*joints["Paw."+side]
   var p=hand.origin.rotated(Vector3.UP,yaw)*cast.Rig.CHARACTER_SCALE
   var delta=anchor+Vector2(bank.RIGHT.dot(p),bank.DOWN.dot(p))-bank.bell_anchor()
@@ -56,9 +56,42 @@ func check_bell(bank,cast,turn):
   var joints=cast.neutral.idle0[1].duplicate()
   bank._tick=tick-Daybook.PURSE_TICK
   bank.animate({"ui_scale":1.0,"zoom":1.0},{"anchor":anchor},joints,true,yaw)
-  check(joints["Upper."+side]==cast.neutral.idle0[1]["Upper."+side],"bell arm has returned before payment %d/%d"%[turn,tick])
-  var offering=joints["Upper."+purse]!=cast.neutral.idle0[1]["Upper."+purse]
-  check(offering==(tick==61),"only reach with the pouch after withdrawal %d/%d"%[turn,tick])
+  for hand in ["L","R"]:
+   var offering=joints["Upper."+hand]!=cast.neutral.idle0[1]["Upper."+hand]
+   check(offering==(tick==61 and hand==bank._purse_hand(true)),"only reach with the pouch after withdrawal %d/%d/%s"%[turn,tick,hand])
+
+func check_toss(bank,cast,turn):
+ var direction=Vector2.DOWN.rotated(turn*PI/2)
+ bank.desk={"x":0,"z":0,"rot":turn}
+ var start=bank._pouch_center(Daybook.THROW)
+ var finish=bank._pouch_center(Daybook.CATCH)
+ var step=(finish.x-start.x)/(Daybook.CATCH-Daybook.THROW)
+ var prev=start
+ var dy=-INF
+ var clean=true
+ for tick in range(Daybook.THROW+1,Daybook.CATCH+1):
+  var p=bank._pouch_center(tick)
+  var delta=p-prev
+  clean=clean and absf(delta.x-step)<.001 and delta.y>dy and p.distance_to(bank.bell_anchor())>9
+  prev=p
+  dy=delta.y
+ check(clean and dy>0,"single arc clears bell, no horizontal speed change "+str(turn))
+ for guest in [true,false]:
+  var pos=direction if guest else -direction
+  pos+=bank.stance(bank.desk,Vector2(.5,.5)+pos,not guest)
+  var anchor=Vector2((pos.x-pos.y)*39,(pos.x+pos.y)*19.5)
+  var yaw=(PI if guest else 0.)-turn*PI/2
+  var side=bank._purse_hand(guest)
+  var joints=cast.neutral.idle0[1].duplicate()
+  bank._tick=Daybook.THROW if guest else Daybook.CATCH
+  bank.animate({"zoom":1,"ui_scale":1},{"anchor":anchor},joints,guest,yaw)
+  var hand=joints.Root*joints.Body*joints["Upper."+side]*joints["Fore."+side]*joints["Paw."+side]
+  var v=hand.origin.rotated(Vector3.UP,yaw)*cast.Rig.CHARACTER_SCALE
+  var center=anchor+Vector2(bank.RIGHT.dot(v),bank.DOWN.dot(v))+Daybook.PALM_OFFSET
+  check(center.distance_to(start if guest else finish)<.5,"palm meets toss %s/%s"%[turn,guest])
+ var contact=bank._purse_palm(Daybook.CATCH,false)
+ var cushion=bank._purse_palm(Daybook.CATCH+5,false)
+ check(cushion.y>contact.y and bank._purse_palm(Daybook.CATCH+17,false)==contact,"cashier cushions the catch "+str(turn))
 
 func _initialize():
  var probe=Probe.new()
@@ -70,7 +103,9 @@ func _initialize():
   var cell=Checkout.prepared_daybook_cell(turn)
   check(cell!=null and cell.region.size==cell.bounds.size*4,"four-density cabinet "+str(turn))
   check_bell(bank,cast,turn)
-  check(bank.cells(turn,398).has("upper") and not bank.cells(turn,400).has("upper"),"tap matches the last letter disappearing "+str(turn))
+  check_toss(bank,cast,turn)
+  check(bank.cells(turn,385).has("lower") and not bank.cells(turn,386).has("lower"),"first tap matches the lower line landing "+str(turn))
+  check(bank.cells(turn,399).has("upper") and not bank.cells(turn,400).has("upper"),"second tap matches the upper line landing "+str(turn))
   check(bank.cells(turn,24).has("pouch") and bank.cells(turn,120).has("leaf"),"handoff then page turn")
   check(bank.cells(turn,204).pen.anchors.has("reach"),"registered pen grip")
   check(bank.cells(turn,Daybook.END_TICK).is_empty(),"clear the last frame")
@@ -85,6 +120,15 @@ func _initialize():
   clerk.art_phase=(tick+.01)/Daybook.Checkout.PAYMENT_TICKS
   bank.submit(probe,[],true)
   check(bank.guest_key=="guest_7" and bank._frame.is_empty(),"no pouch during bell press or withdrawal at "+str(tick))
+ for turn in 4:
+  probe.station.rot=turn
+  for moment in [Daybook.THROW,Daybook.THROW+1,Daybook.CATCH]:
+   clerk.art_phase=(Daybook.PURSE_TICK+moment+.01)/Daybook.Checkout.PAYMENT_TICKS
+   var rows=[]
+   bank.submit(probe,rows,true)
+   var in_front=turn in [1,2] or moment==Daybook.THROW
+   check(rows.size()==1 and (rows[0].depth>12.0)==in_front,"pouch depth at handoff %d/%d"%[turn,moment])
+ probe.station.rot=1
  for elapsed in [0,12,30,57,80,95]:
   clerk.art_phase=(Daybook.PURSE_TICK+elapsed+.01)/Daybook.Checkout.PAYMENT_TICKS
   bank.submit(probe,[],true)
@@ -102,21 +146,15 @@ func _initialize():
  var pages=[]
  bank.submit(probe,pages,true)
  check(pages.size()==1 and pages[0].get("page",false) and is_equal_approx(pages[0].depth,11.01),"turning page above desk and behind near actor")
- probe.game.animation_time=1.8
- bank.submit(probe,[],true)
- check(bank._frame.has("pen") and bank.clerk_key=="staff_0","clerk writes after customer departs")
- bank.submit(probe,[],true)
- check(probe.game.cues==["page","ink"],"page and pen follow their animation once across skipped and repeated frames")
- for tick in [259,323]:
+ for tick in [193,193,204,259,323,367,368,368,379,385,386,386,392,399,400,400,401]:
   probe.game.animation_time=(tick-Daybook.EXCHANGE_TICKS)/60.0
   bank.submit(probe,[],true)
- check(probe.game.cues==["page","ink","flourish"],"writing follows the two lines")
- for tick in [367,368,368,379,392,399,400,400,401]:
-  probe.game.animation_time=(tick-Daybook.EXCHANGE_TICKS)/60.0
-  bank.submit(probe,[],true)
-  var expected=3+int(tick>=368)+int(tick>=400)
-  check(probe.game.cues.size()==expected,"swish and tap each play once at tick "+str(tick))
- check(probe.game.cues.slice(3)==["ink_swish","ink_tap"],"one shared swish then one landing tap")
+  if tick==204:
+   check(bank._frame.has("pen") and bank.clerk_key=="staff_0","clerk writes after customer departs")
+  var expected=["page"]
+  if tick>=386:expected.append("ink_tap")
+  if tick>=400:expected.append("ink_tap")
+  check(probe.game.cues==expected,"silent writing and flight, one tap per landing at tick "+str(tick))
  probe.station.rot=2
  bank.submit(probe,[],true)
  check(bank.clerk_key=="","moving the desk cancels the old entry")

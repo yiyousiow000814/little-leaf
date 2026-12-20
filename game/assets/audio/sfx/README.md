@@ -2,20 +2,20 @@
 
 The guest rings the bell, withdraws their paw, then brings out the pouch.
 The bell uses 40 ticks of lead-in. The uncompressed exchange takes 96 more
-ticks at 60 Hz. Pouch contact follows its appearance by 57 ticks (0.95 s)
-and the wallet settles once at tick 136. The clerk then turns a page and
-writes two lines, each using a different part of a single pen recording.
-One short swish follows both lines from clip tick 368. Its pitch and level
-fall as the writing shrinks. One muted tap starts at tick 400 when the last
-letter disappears in all four views. The lower and upper WAV slots hold
-the swish and tap respectively.
-These sounds follow the animation and use the existing SFX controls. The wallet
-update is silent.
+ticks at 60 Hz. Counting from the pouch's appearance, the guest releases
+it at tick 34 and the clerk catches it at tick 57 (0.95 s). The clerk's paw
+dips slightly on contact. The wallet settles once at payment tick 136.
+The clerk then turns a page and
+writes two lines in the air. Writing and the flight into the book stay
+silent. In all four views, the lower line disappears at tick 386 and
+the upper line at tick 400. Each landing triggers a 55 ms tap through
+the existing SFX controls. The pen and swish recordings are unused.
+The wallet update is silent.
 
 ## Camera mix
 
-At close range the page is down 4 dB, both pen strokes 5 dB and both ink
-cues 3 dB relative to the SFX slider. Bell and pouch retain their trim.
+At close range the page is down 4 dB and both landing taps are up 2 dB
+relative to the SFX slider. Bell and pouch retain their trim.
 The camera attenuates world sounds continuously from close focus (3×) to
 silence at overview (1.45× or below). On displays with a smaller zoom
 range, full gain is capped at the available maximum. Panning toward the
