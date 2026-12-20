@@ -311,12 +311,14 @@ func _station_boxes() -> Array:
 	var artist = StoveProbe.new()
 	var furniture = StationBoxProbe.new()
 	var rows: Array = []
-	for kind in ["counter", "sink", "stove_base", "beverage_base", "register"]:
+	for kind in ["sink", "stove_base", "beverage_base", "register"]:
 		for turn in range(4):
 			furniture.boxes = []
 			if kind == "register":
-				# The dispatch resets kitchen_height before applying checkout height.
-				furniture.draw_item(artist, kind, Vector2.ZERO, turn, 0)
+				var cell=Furniture.CheckoutArt.prepared_daybook_cell(turn)
+				rows.append({"kind":kind,"turn":turn,"frame":[_pair(cell.bounds.position),_pair(cell.bounds.size)],
+					"guest":_pair(cell.anchors.guest),"clerk":_pair(cell.anchors.clerk)})
+				continue
 			else:
 				furniture.draw_static_part(artist, kind, Vector2.ZERO, turn)
 			rows.append({"kind": kind, "turn": turn, "boxes": furniture.boxes})

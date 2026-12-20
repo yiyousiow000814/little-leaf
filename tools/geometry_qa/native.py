@@ -440,11 +440,12 @@ def main():
     parser.add_argument("--mutations", action="store_true")
     parser.add_argument("--headless-probes", action="store_true")
     display = parser.add_mutually_exclusive_group()
+    display.add_argument("--shared-cast", action="store_true")
     display.add_argument("--live-cast", action="store_true")
     display.add_argument("--character-anchors", action="store_true")
     display.add_argument("--turnout", action="store_true")
     args = parser.parse_args()
-    if (args.live_cast or args.character_anchors or args.turnout) and (args.mutations or args.headless_probes):
+    if (args.shared_cast or args.live_cast or args.character_anchors or args.turnout) and (args.mutations or args.headless_probes):
         parser.error("The rendered probe runs separately on a native display")
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -486,6 +487,15 @@ def main():
         }
         command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(project)]
         _run(command + ["--editor", "--import"], output / "import.log", env, 240)
+        if args.shared_cast:
+            from .live_cast import verify_shared
+            command.remove("--headless")
+            command.extend(["--fixed-fps", "30", "--resolution", "1360x880", "--script",
+                            "res://tests/geometry_qa/capture_shared_cast.gd", "--", "--visual-qa",
+                            "--fresh-review", "--skip-intro", "--skip-tutorial"])
+            _run(command, output / "shared.log", dict(env, WALL_OUT=str(output)), 90)
+            print("Same-scene coverage:", verify_shared(output, revision))
+            return
         if args.live_cast:
             from .live_cast import verify
             command.remove("--headless")

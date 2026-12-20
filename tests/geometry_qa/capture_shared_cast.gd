@@ -18,12 +18,25 @@ func run():
 	art.update_projection()
 	art.pan_offset+=Vector2(680,530)-art.iso(4.5,4.5)
 	art.update_projection()
+	var samples=[]
 	for i in 10:
 		tick(g)
 		g.animation_time+=.05
 		art.update_motion(.05)
 		art.queue_redraw()
 		await RenderingServer.frame_post_draw
+		for n in 2:
+			var rig=art.cast_3d.rigs["staff_%d"%n]
+			var sample={"frame":i,"role":rig.cast_role,"prop":rig.item,"arms":[]}
+			for side in ["L","R"]:
+				var arm=[]
+				for bone in ["Upper.","Fore.","Paw."]:
+					var point=rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone(bone+side)).origin
+					arm.append([point.x,point.y,point.z])
+				sample.arms.append(arm)
+			if rig.item in ["broom","mop"]:
+				sample.contact=(rig.held.transform*Vector3(0,-29,0)).y
+			samples.append(sample)
 		if i==9:
 			root.get_texture().get_image().save_png(out.path_join("shared-%d.png"%i))
 	var observations={}
@@ -43,7 +56,7 @@ func run():
 		rig.view.render_target_update_mode=SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 	var receipt=FileAccess.open(out.path_join("shared.json"),FileAccess.WRITE)
-	receipt.store_string(JSON.stringify({"actors":observations,"revision":OS.get_environment("GEOMETRY_QA_SOURCE_REVISION")}))
+	receipt.store_string(JSON.stringify({"samples":samples,"actors":observations,"revision":OS.get_environment("GEOMETRY_QA_SOURCE_REVISION")}))
 	receipt.close()
 	print(observations)
 	art.free()

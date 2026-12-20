@@ -429,24 +429,23 @@ async function main() {
     const beforeDecorate = await waitState('staff-closed', s => s.tutorial.step === 3);
     await click('decorate');
     await visible('return-to-cafe', [stage('return').text], stage('return').guide);
-    // The old "outside" point is on the chair back. Check that wood too,
-    // then pick exposed ground above it. The seat and back share one owner.
+    // Sample actual opaque oak seat and back pixels, then exposed ground above them.
     const pickSet = async (name, x, y, price) => {
       await page.mouse.click(x, y);
       await visible(name, ['Sell +' + price], [715, 624, 74, 27], CUE_MS, {pixelScale: 2, exactLabel: true});
       await page.keyboard.press('Escape');
     };
-    await pickSet('starter-seat-left', 564, 419, 70);
-    await pickSet('starter-chair-back', 564, 415, 70);
+    await pickSet('starter-seat-left', 557, 431, 70);
+    await pickSet('starter-chair-back', 554, 416, 70);
     await page.mouse.click(572, 412);
     await visible('starter-seat-outside', [stage('return').text], stage('return').guide);
-    await pickSet('starter-seat-right', 580, 427, 70);
+    await pickSet('starter-seat-right', 573, 431, 70);
     const duringDecorate = await snapshot();
     check(duringDecorate && canonical(duringDecorate.tutorial) === canonical(beforeDecorate.tutorial) && duringDecorate.items_sha256 === beforeDecorate.items_sha256,
       'Visible live tutorial step4 keeps the durable entry-step3 and layout baseline until Apply');
     // #559: in this disposable edit only, the nearer set's visible top lies
     // over the original chair cell. Read both owners, never press Sell.
-    // Grab the visible top, not the floor shadow between the round table legs.
+    // Grab the visible top, not the floor shadow between the table legs.
     await page.mouse.click(615, 392);
     await page.keyboard.press('r');
     await page.keyboard.press('Escape');

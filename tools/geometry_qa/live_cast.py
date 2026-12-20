@@ -45,3 +45,47 @@ def verify(folder: Path, revision: str):
             results[key] = {"bounds": bounds, "blink_pixels": changed}
     (folder / "cast-checks.json").write_text(json.dumps(results, indent=2) + "\n")
     return len(results)
+
+def verify_shared(folder: Path, revision: str):
+    from PIL import Image, ImageChops
+
+    receipt = json.loads((folder / "shared.json").read_text())
+    actors = receipt["actors"]
+    if receipt["revision"] != revision or set(actors) != {"cleaner", "waiter"}:
+        raise ValueError("Wrong source or cast")
+    samples = receipt["samples"]
+    if len(samples) != 20 or {(v["role"], v["frame"]) for v in samples} != {
+            (role, i) for role in actors for i in range(10)}:
+        raise ValueError("Incomplete action capture")
+    if not any(v["role"] == "waiter" and v["prop"] == "covered_plate" for v in samples):
+        raise ValueError("Missing delivery")
+    for row in samples:
+        if row["role"] == "cleaner":
+            if row["prop"] != "broom" or not math.isclose(row["contact"], .25, abs_tol=.01):
+                raise ValueError("Broom contact")
+        if len(row["arms"]) != 2:
+            raise ValueError("Missing arm")
+        for a, b, c in row["arms"]:
+            if not (abs(math.dist(a, b)-8.298) < .01 and abs(math.dist(b, c)-7.859) < .01):
+                raise ValueError("Arm length")
+    if math.dist(*(v["tile"] for v in actors.values())) < .6:
+        raise ValueError("Shared stance collapsed")
+    results = {}
+    with Image.open(folder / "shared-9.png") as scene:
+        for name, row in actors.items():
+            x, y = row["screen"]
+            s = row["scale"]
+            with Image.open(folder / (name + ".png")) as layer, Image.open(folder / ("without-" + name + ".png")) as bg:
+                # Same settled frame with one actual skinned actor hidden. A visible
+                # pixel must lie inside its projected ink, even where props overlap.
+                a, b, c, d = layer.getchannel("A").getbbox()
+                k = s*144/layer.width
+                projected = (x-72*s+a*k, y-122*s+b*k, x-72*s+c*k, y-122*s+d*k)
+                delta = ImageChops.difference(scene.convert("RGB"), bg.convert("RGB")).convert("L")
+                box = delta.point(lambda v: 255 if v >= 4 else 0).getbbox()
+                count = sum(delta.histogram()[4:])
+                if not box or count < 2500 or any(box[i] < projected[i]-3 or box[i+2] > projected[i+2]+3 for i in (0, 1)):
+                    raise ValueError(f"{name}: actor coverage or registration")
+                results[name] = {"pixels": count, "bounds": box, "projected": projected}
+    (folder / "shared-checks.json").write_text(json.dumps(results, indent=2)+"\n")
+    return results
