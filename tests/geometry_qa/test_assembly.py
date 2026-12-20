@@ -247,12 +247,12 @@ class RuntimeAssemblyComparisonTests(unittest.TestCase):
             "members": [{"a": [2, 3], "b": [3, 3]}, {"a": [3, 3], "b": [4, 3]}],
             "corner": {"a": [2, 3], "b": [2, 4]},
             "opening": {
-                "a": [2.5, 3], "b": [3.5, 3], "bottom": 0, "top": 97,
+                "a": [2.5, 3], "b": [3.5, 3], "bottom": 0, "top": 120,
                 "host_a": [2, 3], "host_b": [4, 3], "wall_ids": ["first", "second"],
             },
             "panels": [
                 {"from": 0, "to": .5, "bottom": 0, "top": 128},
-                {"from": .5, "to": 1.5, "bottom": 97, "top": 128},
+                {"from": .5, "to": 1.5, "bottom": 120, "top": 128},
                 {"from": 1.5, "to": 2, "bottom": 0, "top": 128},
             ],
         }

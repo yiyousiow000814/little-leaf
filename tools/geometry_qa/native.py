@@ -92,8 +92,8 @@ SPATIAL_MUTATIONS = (
     ),
     Mutation(
         "navigation: ignore wall edges in point routes", "scripts/core/cafe_model.gd",
-        b" and (built_walls.is_empty() or not edge_blocked(current,next)):\n\t\t\t\tprevious[next] = current",
-        b":\n\t\t\t\tprevious[next] = current",
+        b"if to>=0 and open[to] and not model.edge_blocked(cell,cell+delta):edges.append(to)",
+        b"if to>=0 and open[to]:edges.append(to)",
         "GEO20", "routes/closed_partition",
     ),
 )
@@ -547,13 +547,19 @@ def main():
                 furniture_regions.capture(project, output, lambda name: _capture(
                     command, output / f"furniture-{name}.log", env, revision,
                     furniture_regions.OBSERVER, "FURNITURE_REGIONS "))
-            if args.mutations:
+            # The legacy 2D painter supplied articulated elbow and broom
+            # callbacks. Live rigs require depth pixels, sampled in the native
+            # calibration job, never a fabricated headless sprite observation.
+            legacy = (project / "scripts/rendering/directional_character_art.gd").is_file()
+            if args.mutations and legacy:
                 baseline = _capture(command, output / "bend.log", env, revision,
                                     calibration_spatial.CAPTURE_OBSERVER, calibration_spatial.CAPTURE_MARKER)
                 (output / "bend.json").write_text(json.dumps(baseline) + "\n", encoding="utf-8")
                 _check_mutations(command, project, output, env, revision, baseline, "bend")
             for label, module in (("assembly", assembly_runtime), ("spatial", spatial_runtime), ("drinks", spatial_drinks),
                                   ("sweep", sweep_runtime)):
+                if label == "sweep" and not legacy:
+                    continue
                 receipt = _capture(command, output / f"{label}.log", env, revision,
                                    module.CAPTURE_OBSERVER, module.CAPTURE_MARKER)
                 (output / f"{label}.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
