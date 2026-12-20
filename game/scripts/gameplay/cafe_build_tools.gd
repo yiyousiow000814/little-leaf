@@ -138,6 +138,16 @@ func _world(screen:Vector2)->Vector2:
 func _available(screen:Vector2)->bool:
 	return game.get_viewport().get_visible_rect().has_point(screen) and not game.interaction._over_ui(screen)
 
+# A vacant edge inside the cafe is not a target. Installed walls still
+# use their own hit test, including partitions in older saves.
+func nearest_build_edge(screen:Vector2,axis:String)->Dictionary:
+	var edge=Geometry.nearest_edge(_world(screen),axis)
+	return {} if game.model.is_interior_wall_edge(edge) else edge
+
+func _clear_wall_target():
+	preview={};selected_key="";_cache_key="";action_quote={}
+	preview_valid=false;preview_warning="";preview_reason="";game.tool_text.text=""
+
 func refresh(screen:Vector2,selection_event=false):
 	if paint_stroke.active:
 		if not active() or game.save_recovery_blocked:on_focus_lost()
@@ -156,9 +166,17 @@ func refresh(screen:Vector2,selection_event=false):
 		return
 	replacing=false;replacement_quote={};preview_shell={}
 	var hit=game.illustration.hit_wall(screen)
-	var proposed=hit.duplicate(true) if mode in ["half","full"] and not hit.is_empty() else (Geometry.nearest_edge(_world(screen),preferred_axis) if mode in ["half","full"] else hit)
-	if proposed.is_empty():preview={};selected_key="";_cache_key="";preview_reason="Select a built wall";game.tool_text.text=preview_reason;return
-	if mode in ["half","full"]:proposed.height=mode;proposed.material=material
+	var proposed=hit
+	if mode in ["half","full"]:
+		proposed=nearest_build_edge(screen,preferred_axis) if hit.is_empty() else hit.duplicate(true)
+		if proposed.is_empty():
+			_clear_wall_target()
+			return
+		proposed.height=mode;proposed.material=material
+	elif proposed.is_empty():
+		_clear_wall_target()
+		preview_reason="Select a built wall";game.tool_text.text=preview_reason
+		return
 	var key=Geometry.key_of(proposed)
 	var actors=actor_positions()
 	replacing=mode in ["half","full"] and not game.model.get_wall(key).is_empty()
@@ -185,20 +203,8 @@ func refresh(screen:Vector2,selection_event=false):
 	game.tool_text.text=preview_reason
 	if selected_key==successful_key and successful_key!="":preview={};preview_reason=""
 
-func interior_preview()->bool:
-	return not preview.is_empty() and not replacing and mode in ["half","full","move_wall"] and game.model.is_interior_wall_edge(preview)
-
-func draw_blocked_edge(view,wall:Dictionary):
-	var ends=Geometry.endpoints(wall)
-	var start=view.iso(ends[0].x,ends[0].y)
-	var finish=view.iso(ends[1].x,ends[1].y)
-	preload("res://scripts/rendering/cafe_canvas_draw.gd").draw_line(view,start,finish,Color("b67561"),3.0,true)
-
 func draw_wall_selection(view):
 	if not game.editing or paint_stroke.active:return
-	if active() and interior_preview():
-		draw_blocked_edge(view,preview)
-		return
 	var wall={}
 	if active() and mode in ["half","full","paint","remove","move_wall"] and not preview.is_empty():wall=preview
 	elif not active() and game.compact_ui.selected_wall!="":wall=game.model.get_wall(game.compact_ui.selected_wall)
@@ -253,7 +259,9 @@ func handle_unhandled_input(event:InputEvent)->bool:
 		_press_device=event.device
 		if mode in ["floor","remove_floor"] and not _available(event.position):on_focus_lost();return true
 		successful_key="";_cache_key=""
-		refresh(event.position,true);_pressed=true;_dragging=false;_press_point=event.position;_last_point=event.position;_press_key=selected_key
+		refresh(event.position,true)
+		if mode in ["half","full","move_wall"] and preview.is_empty():return true
+		_pressed=true;_dragging=false;_press_point=event.position;_last_point=event.position;_press_key=selected_key
 		_press_floor_quote=_floor_quote_signature() if mode in ["floor","remove_floor"] else ""
 		if paint_stroke.eligible():paint_stroke.begin(event.position)
 		return true
@@ -416,7 +424,10 @@ func _refresh_moving_wall(screen:Vector2):
 	preview_shell={};replacing=false;replacement_quote={};floor_preview={};preview_warning=""
 	var source=game.model.get_editable_wall(wall_source_key)
 	if source.is_empty():preview={};preview_valid=false;preview_reason="This wall is no longer available";return
-	preview=Geometry.nearest_edge(_world(screen),preferred_axis)
+	preview=nearest_build_edge(screen,preferred_axis)
+	if preview.is_empty():
+		_clear_wall_target()
+		return
 	preview.height=source.height;preview.material=source.material;preview["id"]=source.id
 	if source.has("placement"):preview.placement=source.placement.duplicate(true)
 	selected_key=Geometry.key_of(preview)

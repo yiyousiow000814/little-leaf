@@ -51,7 +51,8 @@ func _sample(point:Vector2):
    target.key=str(host.segment_key)
   else:
    var wall=owner.game.illustration.hit_wall(point)
-   target=wall.duplicate(true) if not wall.is_empty() else Walls.nearest_edge(owner._world(point),axis)
+   target=wall.duplicate(true) if not wall.is_empty() else owner.nearest_build_edge(point,axis)
+   if target.is_empty():return
   key=Walls.key_of(target)
  if keys.has(key):return
  keys[key]=true;targets.append(target)
@@ -79,9 +80,6 @@ func draw_floor(view):
 func draw_walls(view):
  if not active or mode in ["floor","remove_floor"]:return
  for target in receipt.get("targets",[]):
-  if target.error==Walls.EXTERIOR_ONLY:
-   owner.draw_blocked_edge(view,target)
-   continue
   var host=owner.game.model.get_wall_host(str(target.key)) if str(target.key).begins_with("shell:") else {}
   if host.is_empty():
    var wall=Walls.make(str(target.axis),int(target.x),int(target.z),mode,material);wall.id=-1;host=Openings.wall_host(wall)

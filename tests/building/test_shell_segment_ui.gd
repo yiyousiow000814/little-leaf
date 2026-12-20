@@ -53,11 +53,39 @@ func settle():
  game._update_ui();game.illustration.queue_redraw()
  for i in 8:await process_frame
 func _initialize():run.call_deferred()
+func check_empty_interior(tool,art):
+ var inside=art.iso(4.5,3)
+ var exterior=art.iso(4.5,0,65)
+ var before=snapshot()
+ check(tool._available(inside),"interior probe is on visible floor")
+ for height in ["half","full"]:
+  tool.material="leaf_print";tool.choose(height);tool.refresh(exterior)
+  check(tool.replacing and tool.preview_valid,"exterior wall targeted before entering room "+height)
+  tool.refresh(inside)
+  check(tool.preview.is_empty() and tool.selected_key=="" and tool.preview_reason=="" and not tool.preview_valid and tool.replacement_quote.is_empty() and tool.action_quote.is_empty(),"interior hover clears target, quote and hint "+height)
+  var down=InputEventMouseButton.new();down.position=inside;down.button_index=MOUSE_BUTTON_LEFT;down.pressed=true
+  tool.handle_unhandled_input(down)
+  var motion=InputEventMouseMotion.new();motion.button_mask=MOUSE_BUTTON_MASK_LEFT;motion.position=art.iso(5.5,3)
+  tool.handle_input(motion)
+  check(not tool._pressed and not tool.paint_stroke.active and tool.paint_stroke.targets.is_empty(),"no stroke can start inside "+height)
+  down.pressed=false;tool.handle_input(down)
+  tool.refresh(exterior);tool.paint_stroke.begin(exterior)
+  var initial=tool.paint_stroke.targets.duplicate(true)
+  tool.paint_stroke._sample(inside)
+  check(initial.size()==1 and tool.paint_stroke.targets==initial,"a stroke skips empty interior edges "+height)
+  tool.cancel()
+ check(snapshot()==before,"ignored interior gestures never change the draft")
+ check(game.model.place_wall("x",3,9),"perimeter move source")
+ tool.begin_wall_move("x:3:9");tool.refresh(inside)
+ check(tool.mode=="move_wall" and tool.preview.is_empty() and tool.selected_key=="" and tool.preview_reason=="","moving a wall ignores indoor destinations")
+ tool.cancel();check(game.model.remove_wall("x:3:9"),"release move fixture")
+
 func run():
  if not "saveguard" in OS.get_user_data_dir():printerr("Use isolated UI runner");quit(2);return
  root.size=Vector2i(1360,880);game=TestMain.new();root.add_child(game);game.set_process(false);game.paused=true
  await process_frame;game.editing=true;game.tray.show();game.model.coins=10000;game.model.begin_decoration_session();game._set_catalog_category("Build");await settle()
  var ui=game.compact_ui;var tool=game.build_tools;var art=game.illustration
+ check_empty_interior(tool,art)
  # Every starter wall is now an ordinary installed wall, including both
  # boundary axes and the one-tile host containing the starter doorway.
  check(game.model.built_walls.size()==21,"all21 starter boundary walls are covered")

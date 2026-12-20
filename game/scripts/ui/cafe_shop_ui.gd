@@ -617,7 +617,6 @@ func sync_action_details():
    var quote=b.floor_quote if b.mode in ["floor","remove_floor"] else (b.replacement_quote if b.replacing else {})
    var unit_cost=0 if b.mode=="remove_floor" else (game.model.floor_price(b.floor_material) if b.mode=="floor" else game.model.wall_price(b.mode))
    price=ui.Money.amount(unit_cost)+" / tile"
-   if b.interior_preview():price=b.Geometry.EXTERIOR_ONLY
    if not quote.is_empty():
     if int(quote.get("new_cost",-1))==0 and int(quote.get("net",-1))==0:price="No charge"
     elif bool(quote.get("valid",false)):price="Pay "+ui.Money.amount(int(quote.net))
@@ -637,7 +636,6 @@ func sync_action_details():
   var stroke=b.paint_stroke.receipt
   ui.context_label.text="%d %s"%[int(stroke.count),"tiles" if b.mode in ["floor","remove_floor"] else "walls"]
   price=ui.Money.amount(int(stroke.net)) if stroke.ok else "Cannot apply"
-  if stroke.error==b.Geometry.EXTERIOR_ONLY:price=b.Geometry.EXTERIOR_ONLY
   action_coin.visible=bool(stroke.ok)
   detail="New %s · refund %s · pay %s"%[ui.Money.amount(int(stroke.paid)),ui.Money.amount(int(stroke.refund)),ui.Money.amount(int(stroke.net))]
   if not stroke.ok:detail+=" · "+str(stroke.error)
