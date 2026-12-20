@@ -8,7 +8,7 @@ const FOREARM=6.5
 const FRONT_REACH=[8.5,8.5,12.0,9.0,10.5,9.0,8.5]
 const FRY_SECONDS=2.6
 
-# Blender samples the two paw targets, torso, head and pot at 24 Hz.
+# Blender samples the two paw targets, torso and head at 24 Hz.
 static var _keys:Array=[]
 static func service_pose(seconds:float)->Array:
  if _keys.is_empty():
@@ -18,7 +18,7 @@ static func service_pose(seconds:float)->Array:
  var a=_keys[i]
  var b=_keys[mini(i+1,_keys.size()-1)]
  var row=[]
- for k in 10:row.append(lerpf(a[k],b[k],t-i))
+ for k in 9:row.append(lerpf(a[k],b[k],t-i))
  return row
 
 const TIMES=[0.0,.15,.37,.49,.63,.82,1.0]
@@ -46,16 +46,13 @@ static func stroke(elapsed_seconds:float,high_pan=false,remaining_seconds=-1.0,s
  var wave=sin(phase*TAU)*envelope
  return {"phase":phase,"tip_y":.45+wave*.28,"rise":(.35 if high_pan else .38)+wave*.018,"reach":(BACK_REACH if high_pan else FRONT_REACH[0])+wave*.20,"blade_width":1.0,"load":0.0,"body":Vector2(wave*.16,wave*wave*.10),"stage":"settle","on_food_plane":true,"finish":1.0-envelope}
 
-static func release_age(elapsed_seconds:float)->float:
- return fposmod(maxf(elapsed_seconds,0.0),FRY_SECONDS*3.0)-FRY_SECONDS*3.0*.72
-
 static func vessel(elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->Dictionary:
  var motion=stroke(elapsed_seconds,false,remaining_seconds,strength)
  var envelope=1.0-float(motion.finish)
  var wave=sin(float(motion.phase)*TAU)
  # Pressure release uses the same cook clock and 7.8-second cadence.
  # The lid settles first; emitted steam keeps rising and dissipating.
- var release=release_age(elapsed_seconds)
+ var release=fposmod(maxf(elapsed_seconds,0.0),FRY_SECONDS*3.0)-FRY_SECONDS*3.0*.72
  var lift=0.0
  var tilt=0.0
  if release>=0.0 and release<.82:
