@@ -23,6 +23,13 @@ const WEB_DURATION = 8.36
 const TRACK = "cloverlight-phrasefix-r3"
 
 var native_leaf: Texture2D
+var landing_star: Texture2D
+# Signed side is applied at draw time. Each row is x, y, lifetime, radius
+# from the original spark() in platform/web/leaf/entry.js.
+const SIGN_GLINTS = [
+	Vector4(37,-37,.81,8), Vector4(56,-22,.65,5), Vector4(68,-43,.90,6),
+	Vector4(34,29,.67,5), Vector4(62,20,.85,7), Vector4(78,-6,.71,4),
+]
 var flight: Array
 
 func _prepare_desktop_leaf():
@@ -39,6 +46,7 @@ func _prepare_desktop_leaf():
 	sheet.generate_mipmaps()
 	native_leaf = ImageTexture.create_from_image(sheet)
 	flight = frames
+	landing_star = _make_landing_star()
 	# Same detachable leaf silhouette as platform/web/leaf/entry.js.
 	var logo:Image = TITLE_TEXTURE.get_image()
 	if logo.is_compressed():logo.decompress()
@@ -85,26 +93,52 @@ func _draw_flight(overlay):
 			overlay.draw_circle(Vector2.ZERO,6.0,gold,true,-1.0,true)
 		overlay.draw_set_transform(Vector2.ZERO)
 	var t = elapsed-6.9
-	if t > 0 and t < .56:
-		var travel = smoothstep(.02,.22,t)
-		_draw_spark(overlay,target+Vector2(52,20)*k,13*k,smoothstep(0,.07,t)*(1-smoothstep(.08,.36,t)))
-		_draw_spark(overlay,target+(Vector2(51,19)*(1-travel)+Vector2.UP*17*sin(PI*travel))*k,7*k,sin(PI*travel))
-		_draw_spark(overlay,target,16*k,smoothstep(.08,.19,t)*(1-smoothstep(.2,.56,t)))
-	for i in 7:
-		var u = clampf((t-i*.037)/.79,0,1)
-		if u<=0 or u>=1:continue
-		var at = target+Vector2.from_angle(i*2.4)*Vector2(76,43)*k*(.5+.7*u)
-		var length = (4+i%3)*k*sin(PI*u)
-		for axis in [Vector2.RIGHT,Vector2.DOWN]:
-			overlay.draw_line(at-axis*length,at+axis*length,Color(1,.97,.72,sin(PI*u)),1.8,true)
+	if t > 0 and t < 1.4:
+		overlay.draw_set_transform(target,0,Vector2.ONE*k)
+		_draw_landing(overlay,t)
+		overlay.draw_set_transform(Vector2.ZERO)
+
+# One small mipmapped stamp for all glints, including the soft halo. A single
+# texture keeps the four fine points antialiased even at the smallest HUD size.
+static func _make_landing_star() -> ImageTexture:
+	const N = 128
+	const R = N / 5.2
+	const KNEE = .19 / sqrt(2.0)
+	const SLOPE = (1.0-KNEE)/KNEE
+	var stamp = Image.create(N,N,false,Image.FORMAT_RGBA8)
+	for y in N:
+		for x in N:
+			var uv = (Vector2(x+.5,y+.5)-Vector2.ONE*N*.5).abs()/R
+			var d = uv.length()/2.6
+			var tint = Color("fff493").lerp(Color("ffc34270"),d/.48) if d<.48 else Color("ffc34270").lerp(Color("ffcb4900"),minf(1.0,(d-.48)/.52))
+			uv.x /= .76
+			var edge = maxf(uv.x,uv.y)+SLOPE*minf(uv.x,uv.y)
+			var coverage = clampf(.5+(1.0-edge)*R/SLOPE,0,1)
+			stamp.set_pixel(x,y,tint.lerp(Color("fffde1"),coverage))
+	stamp.generate_mipmaps()
+	return ImageTexture.create_from_image(stamp)
 
 func _draw_spark(overlay:Control, center:Vector2, radius:float, opacity:float):
 	if opacity <= .001:return
-	var points := PackedVector2Array()
-	for i in 8:
-		var r = radius if i%2 == 0 else radius*.19
-		points.append(center+Vector2.from_angle(i*PI/4)*Vector2(.76,1)*r)
-	overlay.draw_colored_polygon(points,Color(1,.99,.88,opacity))
+	var extent = Vector2.ONE*radius*2.6
+	overlay.draw_texture_rect(landing_star,Rect2(center-extent,2*extent),false,Color(1,1,1,opacity))
+
+func _draw_landing(overlay:Control,t:float):
+	var travel = smoothstep(.02,.22,t)
+	_draw_spark(overlay,Vector2(52,20),13,smoothstep(0,.07,t)*(1-smoothstep(.08,.36,t)))
+	_draw_spark(overlay,Vector2(51,19)*(1-travel)+Vector2.UP*17*sin(PI*travel),7,sin(PI*travel))
+	_draw_spark(overlay,Vector2.ZERO,16,smoothstep(.08,.19,t)*(1-smoothstep(.2,.56,t)))
+	var sweep = smoothstep(.12,.55,t)
+	for side in [-1,1]:
+		_draw_spark(overlay,Vector2(side*48*sweep,3*sin(TAU*sweep)),9,sin(PI*sweep))
+		for i in SIGN_GLINTS.size():
+			var g:Vector4 = SIGN_GLINTS[i]
+			var v = (t-.23-.034*i-(.04 if side<0 else 0.0))/g.z
+			if v<=0 or v>=1:continue
+			var ease = v*(2-v)
+			var pulse = sin(PI*v)
+			var at = Vector2(side*(lerpf(24,g.x,ease)+4*pulse),g.y*ease+10*v*v)
+			_draw_spark(overlay,at,g.w*(.4+.75*pulse),pow(pulse,1.4))
 
 func _load_motion():
 	if not OS.has_feature("web") or game.compact_ui.hud._reduced_motion_requested():return
@@ -235,6 +269,7 @@ func _release_web():
 		motion = null
 	if web_active or native_leaf!=null:
 		native_leaf=null
+		landing_star=null
 		flight.clear()
 		game.business_button.rotation = sign_rotation
 		game.business_button.pivot_offset = sign_pivot
