@@ -202,6 +202,8 @@ func _layout():
  var action_width=maxf(44,actions.get_combined_minimum_size().x)
  var width=minf(safe.size.x,text_width+action_width+12+padding.x)
  var inner=maxf(80,width-action_width-12-padding.x)
+ # Avoid measuring a newly visible label at zero width for one frame.
+ copy.autowrap_mode=TextServer.AUTOWRAP_OFF if inner>=text_width else TextServer.AUTOWRAP_WORD_SMART
  copy.custom_minimum_size.x=inner;copy.size.x=inner;box.custom_minimum_size.x=inner
  panel.size=Vector2(width,0)
  var origin=Vector2(safe.get_center().x-panel.size.x*.5,safe.position.y)

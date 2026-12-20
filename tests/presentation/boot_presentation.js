@@ -62,11 +62,12 @@ function harness(html, options = {}) {
     }
     {
       const h = harness(html);
-      h.boot.artWarmup(1, 3); check(h.dom['status-label'].textContent === 'Preparing café art · 1/3 ready' && !Object.hasOwn(h.dom['status-progress'], 'value'), 'actual readiness count remains indeterminate rather than fake percentage');
+      h.boot.artWarmup(1, 3); check(h.dom['status-label'].textContent === 'Preparing café art · 1/3 ready' && h.dom['status-progress'].value === 1 && h.dom['status-progress'].max === 3, 'art bar follows readiness count');
       h.boot.artWarmup(4, 3); check(h.dom['status-label'].textContent === 'Preparing café art · 1/3 ready', 'invalid readiness count ignored');
       h.boot.onProgress(0, 200); check(h.dom['status-progress'].value === 0 && h.dom['status-progress'].max === 200, 'zero-byte known total honest');
       h.boot.onProgress(50, 200); check(h.dom['status-progress'].value === 50, 'engine byte progress passed through');
       h.boot.onProgress(200, 200); check(h.dom['status-label'].textContent === 'Opening your café…' && !h.dom.status.removals, '100% download still waits for scene');
+      check(!Object.hasOwn(h.dom['status-progress'], 'value'), 'opening has a moving indicator');
       for (const [a, b] of [[0, 0], [NaN, 2], [-1, 3], [4, 3], [1, Infinity]]) {
         h.boot.onProgress(a, b); check(!Object.hasOwn(h.dom['status-progress'], 'value'), 'invalid/unknown total stays indeterminate');
       }

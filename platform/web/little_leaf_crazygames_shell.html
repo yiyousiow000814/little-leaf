@@ -95,7 +95,12 @@ body {
 #status-progress::-webkit-progress-value { background: #708749; border-radius: 999px; }
 #status-progress::-moz-progress-bar { background: #708749; border-radius: 999px; }
 /* Unknown totals have no invented percentage or time-based advancement. */
-#status-progress:indeterminate { opacity: .65; }
+#status-loading:has(#status-progress:indeterminate:not([hidden]))::after {
+ content: ""; position: absolute; bottom: 1px; left: 1px;
+ width: 33%; height: 10px; border-radius: 999px; background: #708749;
+ will-change: transform; animation: leafLoad 1.05s ease-in-out infinite alternate;
+}
+@keyframes leafLoad { to { transform: translateX(201%); } }
 
 #status-notice {
 	display: none;
@@ -143,7 +148,7 @@ body {
 	line-height: 1.5;
 }
 @media (prefers-reduced-motion: reduce) {
-	#status-progress:indeterminate { visibility: hidden; }
+	#status-loading::after { animation: none !important; transform: translateX(100%); }
 }
 @media (max-width: 699px) { #status-welcome { font-size: 18px; } }
 @media (max-height: 340px) {
@@ -267,7 +272,8 @@ body {
 			if (finished) return;
 			if (Number.isFinite(current) && Number.isFinite(total) && current >= 0 && total > 0 && current <= total) {
 				progress.max = total;
-				progress.value = current;
+				if (current < total) progress.value = current;
+				else progress.removeAttribute('value');
 				label.textContent = current < total ? 'Downloading your café…' : 'Opening your café…';
 			} else {
 				progress.removeAttribute('value');
@@ -278,8 +284,9 @@ body {
 		artWarmup(ready, total) {
 			if (finished || !Number.isInteger(ready) || !Number.isInteger(total) || total <= 0 || ready < 0 || ready > total) return;
 			label.textContent = `Preparing café art · ${ready}/${total} ready`;
-			progress.removeAttribute('value');
-			progress.removeAttribute('max');
+			progress.max = total;
+			progress.value = ready;
+			progress.setAttribute('aria-label', label.textContent);
 		},
 		engineReady() {
 			if (finished) return;

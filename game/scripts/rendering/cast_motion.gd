@@ -38,7 +38,15 @@ static func tend_pot(j, action, p, pose, breath):
 	var recoil = smoothstep(-.18,.29,pressure)*(1-smoothstep(.45,1.46,pressure))*strength
 	var check = smoothstep(1.3,2.55,phase)*(1-smoothstep(3.3,4.5,phase))*strength
 	var reach = smoothstep(0,.58,time)*smoothstep(0,.72,remaining) if cooking else sin(PI*smoothstep(0,1,p))
+	# Transfer the control hand to the grip without dropping both arms at ignition.
+	if action=="preparing_food":reach=smoothstep(0,.42,p)
+	if cooking:reach=smoothstep(0,.95,remaining)
 	var adjust = smoothstep(3.48,4.15,phase)*(1-smoothstep(4.88,5.52,phase)) if cooking else 1.0
+	if cooking:
+		adjust=maxf(adjust,1-smoothstep(0,.6,time))
+		adjust=maxf(adjust,1-smoothstep(.85,1.65,remaining))
+	else:
+		adjust=.5+.5*cos(TAU*p)
 	adjust *= strength
 	var pump = sin(beat)*strength
 	var lean = (.19+.105*check-.16*recoil+.045*adjust+.025*pump)*reach
@@ -94,24 +102,39 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		nod=.13*dip
 		prop={"kind":"coin","scale":offer} if action=="paying" else {}
 	elif action in ["sweeping","mopping"]:
-		var arc=sin(p*TAU*1.25)
-		arm(j,"R",Vector3(-8+5*arc,9,11),engage)
-		arm(j,"L",Vector3(1+4*arc,14,11),engage)
+		var arc=cos(TAU*smoothstep(.09,.91,p))
+		engage=smoothstep(0,.17,p)*(1-smoothstep(.83,1,p))
+		arm(j,"R",Vector3(-6+6*arc,7,15),engage)
+		arm(j,"L",Vector3(-2+5*arc,15,12),engage)
 		sway=.17*arc*engage
 		angle=.22*engage
 		nod=.13*engage
-		prop={"kind":"broom" if action=="sweeping" else "mop","tilt":-.32,"scale":engage}
+		prop={"kind":"broom" if action=="sweeping" else "mop","tilt":-.49,"scale":engage}
 	elif action in ["washing","wiping"]:
-		var phase=float(pose.get("washing_seconds",p*1.2))*6.1
+		var washing=action=="washing"
+		var phase=float(pose.get("washing_seconds",p*1.2))*6.1 if washing else p*TAU*1.65
+		var edge=.65/20.0 if washing else .23
 		var wipe=sin(phase)
-		var pressure=smoothstep(0,.08,p)*(1-smoothstep(.92,1,p))
-		arm(j,"R",Vector3(-7+5*wipe,10,13+cos(phase)),pressure)
-		arm(j,"L",Vector3(8,12,14),pressure*.89)
+		var pressure=smoothstep(0,edge,p)*(1-smoothstep(1-edge,1,p))
+		arm(j,"R",Vector3(-5+5*wipe,8+cos(phase)*.6,16+2*cos(phase)),pressure)
+		arm(j,"L",Vector3(9,8,15),pressure*(1.0 if washing else .68))
 		angle=.24*pressure
 		sway=.09*wipe*pressure
 		nod=.10*pressure
 		prop={"kind":"cloth","scale":pressure}
-	elif action in ["collecting_plate","placing_plate","serving","collecting","dropping_dishes","disposing_trash","picking_litter"] or payload!="none":
+	elif action in ["collecting","collecting_plate","dropping_dishes","carrying_dishes","carrying_plate"] or (action=="serving" and actor.get("art_service_kind")!="drink"):
+		var pickup=action in ["collecting","collecting_plate"]
+		var release=action in ["dropping_dishes","serving"]
+		var start=.24 if action=="collecting" else 0.0
+		var reach=smoothstep(start,.56,p) if pickup else (1-smoothstep(.66,1,p) if release else 1.0)
+		var bend=smoothstep(start,.55,p)*(1-smoothstep(.64,1,p)) if pickup or release else 0.0
+		angle=.26*bend
+		nod=.14*bend
+		for side in ["L","R"]:
+			var sign_x=1 if side=="L" else -1
+			arm(j,side,Vector3(sign_x*10.8,13-4*bend,15+3*bend),reach)
+		if payload!="none" and action!="dropping_dishes":prop={"kind":payload}
+	elif action in ["placing_plate","disposing_trash","picking_litter"] or payload!="none":
 		var low=action in ["picking_litter","disposing_trash"]
 		var amount=smoothstep(0,.52,p)*(1-smoothstep(.66,1,p))
 		var holding=payload!="none"

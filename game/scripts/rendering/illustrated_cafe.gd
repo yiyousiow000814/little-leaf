@@ -654,7 +654,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):
 			return Vector2(-.17,-FurnitureArt.CookingFood.WORK_INSET).rotated(station.rot*PI/2)
 		if station_kind=="stove" and staff.art_action=="collecting_plate":
-			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
+			return (target-staff.pos).normalized()*.35
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
@@ -2302,6 +2302,27 @@ static func bubble_symbol_geometry(words:String)->Dictionary:
 		"strokes":[[Vector2(-4.2,-3.0),Vector2(-1.1,-1.6)],[Vector2(1.1,-1.6),Vector2(4.2,-3.0)],
 			[Vector2(-2.8,3.65),Vector2(-2.2,3.15),Vector2(-1.5,2.8),Vector2(-.75,2.57),Vector2(0,2.5),Vector2(.75,2.57),Vector2(1.5,2.8),Vector2(2.2,3.15),Vector2(2.8,3.65)]]}
 	return {}
+# The cup is 12 x 20 in table space including its anti-aliased fringe.
+# Opaque coverage spans the switch, even when the render skips a frame.
+func _recall_cup(base:Vector2,phase:float):
+	var u=smoothstep(.02,.27,phase)*(1.0-smoothstep(.39,.61,phase))
+	if u<=0:return
+	var center=base+Vector2(0,-4-6*smoothstep(.39,.61,phase))
+	var radii=Vector2(9,13)*u
+	ellipse(center,radii*1.23,Color(1,.88,.47,.22*u))
+	ellipse(center,radii,Color("ffe4a0"))
+	ellipse(center,radii*.90,Color("fff8d9"))
+	# Travelling highlights run around the edge while the center stays opaque.
+	if not _cooking_reduced_motion():
+		for i in 5:
+			var angle=TAU*(i*.2+phase*.75)
+			var point=center+Vector2(cos(angle),sin(angle))*radii*1.22
+			var ray=Vector2(1.35,0)*u
+			line(point-ray,point+ray,"fffce5",.74)
+			ray=Vector2(0,2.1)*u
+			line(point-ray,point+ray,"fffce5",.74)
+	if cast_3d!=null:cast_3d.glint(self,center+Vector2(0,6),phase/.62)
+
 func _meal(table_id: int):
 	if game==null: return
 	for guest in _drawing_guests("table",table_id):
@@ -2312,14 +2333,26 @@ func _meal(table_id: int):
 		var drink=str(record.get("drink_owner",""))=="table" and not bool(record.get("dishes_collected",false))
 		if not plate and not drink:continue
 		var layout=DiningPlacement.layout(_table_guest_direction(table_id))
+		var collect=0.0
+		var center=layout.plate
+		if dirty and "staff_states" in game:
+			for worker in game.staff_states:
+				if worker.art_action!="collecting" or worker.job_guest_id!=guest.id or worker.job_token!=record.get("token"):continue
+				collect=worker.art_phase
+				var table=_presentation_item(table_id)
+				var side=(worker.pos-Vector2(table.x+.5,table.z+.5)).normalized()
+				var pull=smoothstep(.36,.65,collect)
+				center=center.lerp(DiningPlacement.plane(side*.43)+Vector2(0,-3),pull)
+				break
 		if plate:
 			var remaining=StanceGeometry.DiningPose.food_left(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
-			_table_item(table_id,layout.plate,&"plate",remaining,dirty)
+			_table_item(table_id,center,&"plate",remaining,dirty)
 
-		if drink:
+		if drink and collect<.33:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)
 			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)
 			if water and cast_3d!=null:cast_3d.landing(self,guest,record,layout.cup)
+		if drink and collect>0:_recall_cup(layout.cup,collect)
 
 func _table_item(_table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
 	match kind:
@@ -2457,6 +2490,10 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 	var facing=character_facings.get(key,{"back":false,"mirror":1.0})
 	var carry=carry_hand_offsets.get(key,StanceGeometry.carry_anchor(bool(facing.back))*Vector2(float(facing.mirror),1))
 	var start=origin+carry+Vector2(4*float(facing.mirror),0)
+	if cast_3d!=null and cast_3d.rigs.has(key):
+		var rig=cast_3d.rigs[key]
+		var direction=Vector2(sin(rig.angle),cos(rig.angle))
+		start=origin+Vector2((direction.x-direction.y)*16,(direction.x+direction.y)*8-32)
 	var wash=_sink_wash_state(int(sink.id))
 	var active_id=-1 if wash.is_empty() else int(wash.worker.job_dish_id)
 	var ids=_sink_queue_ids(int(sink.id),active_id)
@@ -2545,7 +2582,7 @@ func _station_payloads(item_id: int,kind: String,rotation: int=0):
 	if kind=="beverage" and plain_water != null and plain_water.owns(self,rotation,item_id):
 		if plain_water.payload(self,item_id,posmod(rotation,4)):return
 	if kind=="stove":
-		if _has_stove_output(item_id):_covered_plate(_stove_plate_point(rotation))
+		if _has_stove_output(item_id):_covered_plate(_stove_plate_point(rotation,item_id))
 		return
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if kind=="beverage":
@@ -2660,8 +2697,16 @@ func _drink_surface_point(rotation:int,item_id:int=-1) -> Vector2:
 	# Cup bottom is a local point on the worktop, shared with the reaching hand.
 	return FurnitureArt.KitchenGeometry.surface(Vector2(.17,.24),30,rotation)
 
-func _stove_plate_point(rotation:int) -> Vector2:
-	return FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,34,rotation)
+func _stove_plate_point(rotation:int,station_id:int=-1) -> Vector2:
+	var center=FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,34,rotation)
+	if station_id<0 or game==null or not "staff_states" in game:return center
+	for worker in game.staff_states:
+		if worker.art_action!="collecting_plate" or worker.art_target_id!=station_id:continue
+		# The pickup may be at either side of the cooker, independent of its dial.
+		var side=(worker.pos-worker.art_target).normalized()
+		var pull=smoothstep(.22,.65,worker.art_phase)
+		return center+Vector2((side.x-side.y)*10,(side.x+side.y)*5-2)*pull
+	return center
 
 func _stove_pan_point(rotation:int) -> Vector2:
 	# The blade and live food share one exact surface, in every rotation.

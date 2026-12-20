@@ -1983,7 +1983,7 @@ func _present_station(entry:Dictionary, pass_name:String):
 func _kitchen_payload(kind:String):
 	if kind == "stove":
 		if _has_stove_output(kitchen_id):
-			_kitchen_sprite("output","output",Transform2D(0,_stove_plate_point(kitchen_turn)))
+			_kitchen_sprite("output","output",Transform2D(0,_stove_plate_point(kitchen_turn,kitchen_id)))
 		return
 	var index := 0
 	for fill in _drinks_for(kitchen_id):

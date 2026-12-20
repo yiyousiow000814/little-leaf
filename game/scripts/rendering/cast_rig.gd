@@ -518,16 +518,25 @@ func _make_prop(kind:String):
 	held.add_child(node)
 	match kind:
 		"plate","covered_plate","dishes":
-			_disc(node,9.4,7.2,1.45,1.92,"f0e6cf")
-			_disc(node,8.2,8.6,.48,2.75,"cbdace")
+			if kind=="dishes":
+				_disc(node,12.8,10,1.45,1.92,"e4d2b2")
+				_disc(node,10,11,.48,2.75,"dac7a1")
+			else:
+				_disc(node,11.8,9,1.45,1.92,"f0e6cf")
+				_disc(node,10,10.6,.48,2.75,"e8ddbf")
 			if kind=="covered_plate":
-				_disc(node,6.4,8.3,3.5,4.58,"779b91")
+				_disc(node,7.8,9.9,3.5,4.58,"a9b799")
 				_disc(node,1.8,1.7,1.5,7,"bd915e")
 			elif kind=="plate":
 				_disc(node,5.7,6,2.1,3.6,"d78c46")
 				_disc(node,2.3,2.8,1.5,5.1,"94ad68")
 			else:
-				_disc(node,8.6,6.2,1.4,3.68,"e1d7c3")
+				# Single soiled plate, matching the crumbs on the table and in the sink.
+				for spot in [Vector2(-3,1),Vector2(1,-2),Vector2(4,1)]:
+					_disc(node,.85,.85,.18,3.08,"b4a376")
+					var crumb=node.get_child(-1)
+					crumb.position.x=spot.x
+					crumb.position.z=spot.y
 		"pad":
 			_box(node,Vector3(10,1,12),Vector3(0,2,0),"775746")
 			_box(node,Vector3(8.8,.4,10.3),Vector3(0,2.7,0),"fff2cd")
@@ -556,8 +565,13 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float):
 	if kind in ["plate","covered_plate","dishes"]:
 		center=(skeleton.get_bone_global_pose(skeleton.find_bone("Paw.R")).origin+skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L")).origin)*.5
 	held.position=actor.global_transform*center
+	if kind in ["dishes","plate","covered_plate"]:
+		held.position+=Basis(Vector3.UP,angle)*Vector3(0,-1,4.3)
 	held.basis=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,tilt)
 	held.scale=Vector3.ONE*maxf(.001,scale_factor)
+	if kind in ["broom","mop"]:
+		# Anchor the bristles to the floor as the grip changes height.
+		held.scale.y=maxf(.001,(held.position.y-.25)/maxf(1,29.0*cos(tilt)))
 
 # The shared world renders just the reaching meshes into the existing worktop
 # slot. This preserves the depth of the torso, table, chair and tap.

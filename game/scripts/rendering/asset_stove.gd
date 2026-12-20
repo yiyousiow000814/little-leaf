@@ -143,6 +143,6 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		var plate: Dictionary = library.assets["study.b3.output"].directions[facing]
 		var index := _rim_index(artist, id)
 		var ready: Array = plate.idle.sample(0.0) if index < 0 else plate.residual.sample((index + .5) / RIM_FRAMES)
-		var plate_at: Vector2 = p + artist._stove_plate_point(facing)
+		var plate_at: Vector2 = p + artist._stove_plate_point(facing,id)
 		for layer in ready:_paint(artist, layer.cell, plate_at)
 	return true

@@ -474,5 +474,20 @@ func foreground(a,e):
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	var paws_only=rig.last_clip=="tuck" and rig.item==""
 	var texture=rig.foreground(paws_only)
-	a.art_draw_texture_rect_region(texture,Rig.PAWS_REGION if paws_only else Rig.REGION,Rect2(Vector2.ZERO,Vector2(rig.overlay.size)))
+	var region=Rig.PAWS_REGION if paws_only else Rig.REGION
+	var source=Rect2(Vector2.ZERO,Vector2(rig.overlay.size))
+	var paying=e.type=="guest" and e.entry.phase=="paying"
+	var table_work=e.type=="staff" and e.entry.art_action in ["collecting","wiping","taking_order","collecting_plate","dropping_dishes","taking_payment"]
+	if paying or table_work:
+		# Only reinsert the strip crossing the counter. The full arm pass
+		# would paint the far elbow through the cheek and the nearer sleeve.
+		var cutoff=-32.0
+		if paying:cutoff=clampf((a.daybook._origin.y-e.anchor.y)/unit-43.0,-34.0,-27.0)
+		var skip=cutoff-region.position.y
+		var pixels=skip*source.size.y/region.size.y
+		region.position.y+=skip
+		region.size.y-=skip
+		source.position.y+=pixels
+		source.size.y-=pixels
+	a.art_draw_texture_rect_region(texture,region,source)
 	a.art_transform(Vector2.ZERO)

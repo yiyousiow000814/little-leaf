@@ -187,9 +187,10 @@ func paint(a,row):
 func animate(a,e,j,guest,yaw):
 	var t=float(_tick)
 	var receive=smoothstep(14,57,t)*(1-smoothstep(84,121,t))
-	var offer=smoothstep(0,27,t)*(1-smoothstep(36,77,t))
+	var press=smoothstep(0,12,t)*(1-smoothstep(16,32,t))
+	var offer=smoothstep(14,36,t)*(1-smoothstep(41,77,t))
 	var write=smoothstep(120,179,t)*(1-smoothstep(418,468,t))
-	var lift=offer if guest else maxf(receive,write)
+	var lift=maxf(press*.55,offer) if guest else maxf(receive,write)
 	var body:Transform3D=j.Body
 	var head:Transform3D=j.Head
 	var glance=smoothstep(175,238,t)-smoothstep(307,354,t)
@@ -199,6 +200,12 @@ func animate(a,e,j,guest,yaw):
 	j.Head=head
 	var role="R" if desk.rot<2 else "L"
 	if not guest:role="L" if desk.rot<2 else "R"
+	if guest:
+		# Ring with the free paw, keeping the purse hand by the hip until release.
+		var other="L" if role=="R" else "R"
+		var sign_x=1 if other=="L" else -1
+		var tap=smoothstep(9,14,t)*(1-smoothstep(15,21,t))
+		Motion.arm(j,other,Vector3(sign_x*8,6-3*tap,10),press)
 	var pen=not guest and t>=120
 	if pen:role="L" if desk.rot%2 else "R"
 	var at=clampi(_tick,0,28) if guest else (clampi(_tick,180,412) if pen else clampi(_tick,70,82))
@@ -217,7 +224,7 @@ func animate(a,e,j,guest,yaw):
 	var ray=RIGHT.cross(DOWN)
 	var forward=chest.basis.z
 	var target=shoulder+RIGHT*error.x+DOWN*error.y+ray*ray.dot(forward)*minf(11,sqrt(maxf(0,15.7*15.7-error.length_squared())))
-	Motion.arm(j,role,chest.affine_inverse()*target,lift)
+	Motion.arm(j,role,chest.affine_inverse()*target,offer if guest else lift)
 
 func align_prop(a,e,rig,guest):
 	var pen=not guest and _frame.has("pen") and _tick>=174 and _tick<=420
