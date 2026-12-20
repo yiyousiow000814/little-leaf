@@ -14,6 +14,7 @@ var reaction_frame:=-1
 var neutral:Dictionary={}
 
 var rigs={}
+var stove_hands={}
 # At most two normal-size views per guest species and one per staff role.
 # The cafe owns every viewport, including the inactive ones.
 var idle_rigs={}
@@ -81,6 +82,7 @@ func seat_position(rising:bool,weight:float)->Vector2:
 	return path[i].lerp(path[mini(i+1,path.size()-1)],t-i)
 
 func retire_departed():
+	stove_hands.clear()
 	var frame=Engine.get_process_frames()
 	for key in gait.keys():
 		if frame-gait[key].frame>120:gait.erase(key)
@@ -434,19 +436,13 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	instance.apply(name,sample[1],yaw,a.game.animation_time,size,filled,twist,shapes,settled)
 	if checkout:book.align_prop(a,e,instance,guest)
 	if action=="dropping_dishes":prop={}
-	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
-	if action=="collecting_plate":instance.pickup_stove=actor.art_target_id
-	elif action!="carrying_plate":instance.pickup_stove=-1
-	if action=="collecting_plate" and instance.item=="covered_plate":
-		# Start exactly at the projected stove anchor, then lift into the palms.
+	if e.get("hide_reach",false) and (action=="cooking" or (action=="collecting_plate" and payload=="none")):
 		var stove=a._presentation_item(actor.art_target_id)
 		if not stove.is_empty():
-			var origin=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
-			var start=origin+a._stove_plate_point(stove.rot,stove.id)
-			var cam=instance.view.get_camera_3d()
-			var finish=cam.unproject_position(instance.held.position)*(Rig.FRAME/instance.view.size.x)-Rig.PIVOT
-			var shift=(start-finish)*(1.0-smoothstep(a.game.Model.MEAL_PICKUP_PHASE,.96,progress))
-			instance.held.position+=cam.global_basis*Vector3(shift.x,-shift.y,0)
+			stove_hands[stove.id]=[instance,(e.anchor-a.iso(stove.x+.5,stove.z+.5))/unit,action]
+	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0),prop.get("lift",1.0))
+	if action=="collecting_plate":instance.pickup_stove=actor.art_target_id
+	elif action!="carrying_plate":instance.pickup_stove=-1
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	if name=="take0" and action=="collecting_drink":
 		var item=a._presentation_item(actor.art_target_id)
@@ -488,6 +484,22 @@ func _recall(a,hand:Vector2,phase:float):
 		a.line(p-Vector2(r,0),p+Vector2(r,0),light,.63)
 		a.line(p-Vector2(0,1.45*r),p+Vector2(0,1.45*r),light,.63)
 
+# Draw the far worker's palms above the counter, under the pan or dish.
+func grip(a,id:int,center:Vector2,action:String):
+	var row=stove_hands.get(id)
+	if row==null or row[2]!=action:return
+	var rig=row[0]
+	if rig.last_seen!=Engine.get_frames_drawn():return
+	var texture=rig.foreground(false)
+	var factor=Vector2(rig.overlay.size)/Rig.REGION.size
+	var camera=rig.view.get_camera_3d()
+	for side in (["R"] if action=="cooking" else ["R","L"]):
+		var wrist=rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone("Paw."+side)).origin
+		var point=camera.unproject_position(rig.actor.global_transform*wrist)*(Rig.FRAME/rig.view.size.x)-Rig.PIVOT
+		var patch=Rect2(point-Vector2(6,6),Vector2(12,12))
+		var source=Rect2((patch.position-Rig.REGION.position)*factor,patch.size*factor)
+		a.art_draw_texture_rect_region(texture,Rect2(center+row[1]+patch.position,patch.size),source)
+
 func foreground(a,e):
 	var rig=rigs.get(e.motion_key)
 	if rig==null or rig.last_seen!=Engine.get_frames_drawn():return
@@ -495,14 +507,7 @@ func foreground(a,e):
 	var clip=Rig.REGION
 	if e.type=="staff":
 		var action=e.entry.art_action
-		if action in ["preparing_food","cooking","plating"]:
-			# Only the near grip passes over the counter. Never repeat the
-			# opposite wrist through the torso or above the far rim.
-			var stove=a._presentation_item(e.entry.art_target_id)
-			if stove.get("rot",-1)!=1:return
-			var center=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
-			var grip=preload("res://scripts/rendering/asset_stove.gd").grip_offset(1)
-			clip=Rect2(center+grip-Vector2(12,8),Vector2(19,16))
+		if action in ["preparing_food","cooking","plating"]:return
 		elif action in ["collecting_plate","carrying_plate"]:
 			if rig.item!="covered_plate":return
 			var stove=a._presentation_item(rig.pickup_stove)

@@ -9,6 +9,9 @@ const COOK_SECONDS := 45.0 # Authored clip scope, not a gameplay duration.
 const HZ := 60.0
 const END_FRAMES := 24
 const RIM_FRAMES := 7
+const LAND_TIME := .42
+const STEAM_TIME := .56
+const DROP_HEIGHT := 6.0
 
 # Only immutable decoded cells are shared; never a cafe or an event clock.
 static var library
@@ -117,17 +120,21 @@ func on_ready(record: Dictionary, station: Dictionary, time: float) -> void:
 	_residual[int(station.id)] = {"guest": int(record.guest.id), "token": int(record.token), "time": time}
 
 
-func _rim_index(artist, id: int) -> int:
+static func landing_height(age:float)->float:
+	# Briefly suspend the cloche, then settle without bouncing.
+	return DROP_HEIGHT*(1.0-smoothstep(.055,LAND_TIME,age))
+
+func _release_age(artist, id: int) -> float:
 	if not _residual.has(id):return -1
 	var edge: Dictionary = _residual[id]
 	var record: Dictionary = artist.game.service_guests.get(edge.guest, {})
-	var frame := floori((float(artist.game.animation_time) - edge.time) * HZ + .000001)
-	if (frame < 0 or frame >= RIM_FRAMES or artist._cooking_reduced_motion()
+	var age := float(artist.game.animation_time)-float(edge.time)
+	if (age < 0 or age >= STEAM_TIME-.000001 or artist._cooking_reduced_motion()
 			or record.is_empty() or record.token != edge.token or record.plate_owner != "station"
 			or not record.meal_ready or record.plate_target_id != id or record.meal_station_id != id):
 		_residual.erase(id)
 		return -1
-	return frame
+	return age
 
 
 func _paint(artist, cell, p: Vector2) -> void:
@@ -135,7 +142,7 @@ func _paint(artist, cell, p: Vector2) -> void:
 	artist.art_draw_texture_rect_region(cell.texture, dst, cell.region, Color(1, 1, 1, artist.opacity))
 
 
-func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary) -> void:
+func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary, id: int) -> void:
 	# Only the articulated pan, handle and lid follow the cook's original grip.
 	# The early flame and pressure-release clips replace their own slots; the
 	# 24-frame closing clip below is already fully composed in station space.
@@ -153,6 +160,8 @@ func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary) -> void:
 			cell = base.vent.sample((floori(age * 20.0) + .5) / 26.0)[1].cell
 		var moving: bool = layer.slot in ["handle", "pan", "lid"]
 		_paint(artist, cell, p + motion.pot if moving else p)
+		if layer.slot=="handle" and artist.cast_3d!=null:
+			artist.cast_3d.grip(artist,id,p,"cooking")
 
 
 func _authored_base(artist: Node2D, rotation: int, id: int) -> Dictionary:
@@ -205,16 +214,38 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		var k := clampi(END_FRAMES - ceili(heat.remaining * HZ - .000001), 0, END_FRAMES - 1)
 		layers = base.last24.sample((k + .5) / END_FRAMES)
 	else:
-		_warm(artist, base, p, heat)
+		_warm(artist, base, p, heat, id)
 		return true
-	for layer in layers:_paint(artist, layer.cell, p)
+	for layer in layers:
+		_paint(artist, layer.cell, p)
+		if layer.slot=="handle" and artist.cast_3d!=null:
+			artist.cast_3d.grip(artist,id,p,"cooking")
 	if output:
+		if artist.cast_3d!=null:artist.cast_3d.grip(artist,id,p,"collecting_plate")
 		var plate: Dictionary = library.assets["study.b3.output"].directions[facing]
-		var index := _rim_index(artist, id)
-		var ready: Array = plate.idle.sample(0.0) if index < 0 else plate.residual.sample((index + .5) / RIM_FRAMES)
+		var age := _release_age(artist,id)
 		var plate_at: Vector2 = p + artist._stove_plate_point(facing,id)
-		# Preserve Stove B's rim release, swapping only the static plated meal.
-		for layer in ready:
-			if layer.cell==library.cells.plate:artist._covered_plate(plate_at)
-			else:_paint(artist,layer.cell,plate_at)
+		if age<0:
+			artist._covered_plate(plate_at)
+			return true
+		# All seven authored steam cells follow the same moving plate origin.
+		plate_at.y-=landing_height(age)
+		var opacity=artist.opacity
+		# Leave the opaque kettle under the rising steam until the larger
+		# plate covers it. The burner must not show through two fading layers.
+		var reveal=smoothstep(.012,.088,age)
+		if reveal<1.0:
+			artist.opacity=opacity*(1.0-smoothstep(.048,.088,age))
+			_paint(artist,library.cells["t%d-heat-23"%facing],p)
+		artist.opacity=opacity*reveal
+		artist._covered_plate(plate_at)
+		var sample=pow(age/STEAM_TIME,1.65)*(RIM_FRAMES-1)
+		var first=floori(sample)
+		for index in [first,first+1]:
+			var weight=1.0-absf(sample-index)
+			if weight<=0:continue
+			artist.opacity=opacity*weight*(1.0-smoothstep(.42,STEAM_TIME,age))
+			for layer in plate.residual.sample((index+.5)/RIM_FRAMES):
+				if layer.cell!=library.cells.plate:_paint(artist,layer.cell,plate_at)
+		artist.opacity=opacity
 	return true

@@ -2755,8 +2755,8 @@ func _stove_plate_point(rotation:int,station_id:int=-1) -> Vector2:
 		if worker.art_action!="collecting_plate" or worker.art_target_id!=station_id:continue
 		# The pickup may be at either side of the cooker, independent of its dial.
 		var side=(worker.pos-worker.art_target).normalized()
-		var pull=smoothstep(.22,.65,worker.art_phase)
-		return center+Vector2((side.x-side.y)*4,(side.x+side.y)*2)*pull
+		var pull=smoothstep(.33,game.Model.MEAL_PICKUP_PHASE,worker.art_phase)
+		return center+Vector2((side.x-side.y)*1.35,(side.x+side.y)*.675-1.4)*pull
 	return center
 
 func _stove_pan_point(rotation:int) -> Vector2:

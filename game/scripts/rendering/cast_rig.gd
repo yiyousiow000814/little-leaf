@@ -597,7 +597,7 @@ func _make_prop(kind:String):
 	for part in node.get_children():part.layers=2
 	return node
 
-func prop(kind:String, left:bool, tilt:float, scale_factor:float):
+func prop(kind:String, left:bool, tilt:float, scale_factor:float, lift:=1.0):
 	if item!=kind:
 		if props.has(item):props[item].hide()
 		item=kind
@@ -605,18 +605,30 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float):
 			if not props.has(kind):props[kind]=_make_prop(kind)
 			props[kind].show()
 	if kind=="":return
+	if kind=="covered_plate":
+		# The cafe applies the pose during canvas draw, after the queued skin
+		# pass. Submit this carried pose before sampling its wrists.
+		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 	var palm=skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L" if left else "Paw.R"))
 	var center=palm.origin
 	if kind in ["plate","covered_plate","dishes"]:
 		center=(skeleton.get_bone_global_pose(skeleton.find_bone("Paw.R")).origin+skeleton.get_bone_global_pose(skeleton.find_bone("Paw.L")).origin)*.5
 	held.position=actor.global_transform*center
-	if kind in ["dishes","plate","covered_plate"]:
+	if kind in ["dishes","plate"]:
 		held.position+=Basis(Vector3.UP,angle)*Vector3(0,-1,4.3)
 	held.basis=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,tilt)
 	if kind=="covered_plate":
 		# Keep the painted reflection camera-facing as the animal turns.
 		held.basis=Basis.IDENTITY
-		held.position+=Vector3.UP*4.1+Vector3(0,0,7.5).rotated(Vector3.UP,angle)
+		# Roll the palms around the outer edge and underneath the plate.
+		# Drive the center from the actual grip span, including during turns.
+		var half_span=actor.global_basis*(center-palm.origin)
+		var across=Vector3(half_span.x,0,half_span.z)
+		var radius=21.4+4.15*cos(lift*1.90)
+		var rise=1.05+4.95*sin(lift*1.66)
+		var forward=sqrt(maxf(0.0,radius*radius-across.length_squared()))
+		held.position+=across.normalized().cross(Vector3.UP)*forward
+		held.position.y+=rise+absf(half_span.y)*lift
 	held.scale=Vector3.ONE*maxf(.001,scale_factor)
 	if kind in ["broom","mop"]:
 		# Anchor the bristles to the floor as the grip changes height.

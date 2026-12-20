@@ -63,6 +63,13 @@ func check_stove_frames(art,chef):
 func _initialize():run.call_deferred()
 func run():
  root.size=Vector2i(1360,880)
+ var height=Stove.landing_height(0)
+ check(height>0.0 and Stove.STEAM_TIME>Stove.LAND_TIME,"Meal appears above the burner and lands before steam ends")
+ for tick in range(1,61):
+  var next=Stove.landing_height(tick/60.0)
+  check(next>=0 and next<=height and height-next<.5,"Continuous downward landing")
+  height=next
+ check(is_zero_approx(height),"Meal settles exactly on the stove")
  for i in 1000:
   var seconds=i*.02
   var p=Pose.stroke(seconds)
@@ -141,7 +148,23 @@ func run():
   chef.job_step=step
   var record=game.service_guests[chef.job_guest_id];var owner=record.plate_owner;record.plate_owner="station"
   check(art._stove_heat_state(id).is_empty(),"ready plate ownership stops vessel")
+  var clock=game.animation_time
+  var target=record.plate_target_id
+  var ready=record.meal_ready
+  record.plate_target_id=id
+  record.meal_ready=true
+  art.furniture_art.on_ready(record,game.model.get_item(id),clock)
+  check(art.furniture_art._release_age(art,id)==0.0,"Release starts with the completed order")
+  game.animation_time+=Stove.LAND_TIME
+  check(is_equal_approx(art.furniture_art._release_age(art,id),Stove.LAND_TIME),"Steam still follows the seated dish")
+  record.plate_owner="staff"
+  check(art.furniture_art._release_age(art,id)<0,"Pickup stops residual steam")
+  record.plate_owner="station"
+  check(art.furniture_art._release_age(art,id)<0,"No replay on redraw")
   record.plate_owner=owner
+  record.plate_target_id=target
+  record.meal_ready=ready
+  game.animation_time=clock
  check(game.save_requests==0,"generated fixture made zero save requests")
  game.free()
  print("GENTLE_COOKING_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"player_save_used":false}))

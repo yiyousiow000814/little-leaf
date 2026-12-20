@@ -113,17 +113,17 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 	elif action=="collecting_plate" or payload=="covered_plate" or (action=="serving" and actor.get("job_kind")=="deliver_meal"):
 		# Approach from below on the near half of the rim, leaving the dome clear.
 		var taking=action=="collecting_plate"
-		var lift=smoothstep(.58,.98,p) if taking else 1.0
+		var lift=smoothstep(preload("res://scripts/core/cafe_model.gd").MEAL_PICKUP_PHASE,1.0,p) if taking else 1.0
 		var reach=smoothstep(.04,.54,p) if taking else 1.0
 		if action=="serving":reach=1.0-smoothstep(.65,1.0,p)
 		var inv=(j.Root*j.Body).affine_inverse()
 		var scale=preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
 		for side in ["L","R"]:
-			var lateral=16.4 if side=="L" else -16.4
-			var wrist=Vector3(lateral,37.5-2.5*lift,17.6-.6*lift)
+			var lateral=lerpf(12.0,10.4,lift)
+			var wrist=Vector3(lateral if side=="L" else -lateral,28.3+6.7*lift,11.4+6.6*lift)
 			arm(j,side,inv*(wrist/scale),reach)
 		nod=.13*reach*(1.0-lift)
-		if payload=="covered_plate":prop={"kind":payload}
+		if payload=="covered_plate":prop={"kind":payload,"lift":lift}
 	elif action in ["collecting","dropping_dishes","carrying_dishes","carrying_plate"] or (action=="serving" and actor.get("art_service_kind")!="drink"):
 		var pickup=action=="collecting"
 		var release=action in ["dropping_dishes","serving"]
