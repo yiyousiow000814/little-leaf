@@ -38,30 +38,33 @@ def ink_sounds():
             output.writeframes(struct.pack(f"<{len(samples)}h", *(round(x * scale) for x in samples)))
 
     # A breathy "x" onset gives way to a soft, receding rush of air.
-    # Wide damping keeps the sweep from ringing like a whistle.
+    # A clear onset fades quickly into the page without a whistling tail.
     swish = []
     low = band = 0.
     for i in range(round(.46 * rate)):
         t = i / rate
-        u = min(t / .25, 1.)
-        hz = 1350 + 2460 * (1 - u) ** 2
-        damping = .72 + .18 * (1 - u)
+        u = min(t / .23, 1.)
+        hz = 1180 + 2630 * (1 - u) ** 2
+        damping = .57 + .33 * (1 - u)
         f = 2 * math.sin(math.pi * hz / rate)
         low += f * band
         band += f * (rng.uniform(-1, 1) - low - damping * band)
-        attack = math.sin(min(t / .062, 1.) * math.pi / 2) ** 2
-        swish.append(band * attack * math.exp(-5.8 * t) * (1 - (t / .46) ** 2))
-    write("lower", swish, 1030)
+        attack = math.sin(min(t / .045, 1.) * math.pi / 2) ** 2
+        swish.append(band * attack * math.exp(-5.5 * t - 11 * t * t) * (1 - (t / .46) ** 2))
+    write("lower", swish, 2570)
 
-    # The last letter lands once. A soft attack damps the book's short knock.
+    # A short, muffled impact as the last letter reaches the book.
     tap = []
-    for i in range(round(.13 * rate)):
+    touch = 0.
+    for i in range(round(.055 * rate)):
         t = i / rate
-        body = math.sin(math.tau * 329 * t) * math.exp(-49 * t)
-        edge = math.sin(math.tau * 815 * t) * math.exp(-102 * t)
-        touch = rng.uniform(-1, 1) * math.exp(-310 * t)
-        tap.append((1 - math.exp(-950 * t)) * (body + .52 * edge + .29 * touch))
-    write("upper", tap, 2750)
+        touch += .21 * (rng.uniform(-1, 1) - touch)
+        phase = 190 * t + .21 * (1 - math.exp(-170 * t))
+        body = math.sin(math.tau * phase) * math.exp(-104 * t)
+        edge = math.sin(math.tau * 417 * t) * math.exp(-158 * t)
+        tap.append((1 - math.exp(-1250 * t)) * min(1., (.055 - t) / .008) *
+                   (body + .39 * edge + .87 * touch * math.exp(-154 * t)))
+    write("upper", tap, 2280)
 
 
 def main():
