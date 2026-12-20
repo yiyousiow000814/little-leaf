@@ -211,7 +211,7 @@ func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 # Projected tile-centre pivots in logical pixels. Axisymmetric pieces
 # share one bake. Chair rails stay independent for guest occlusion.
 const OAK = {
-	"table_body":["Table",Vector2(32,44)], "plant":["Plant",Vector2(26,81)],
+	"table_body":["Table",Vector2(40,50)], "plant":["Plant",Vector2(26,81)],
 	"lamp":["Lamp",Vector2(20,90)], "chair_seat":["Seat",Vector2(24,31)],
 	"chair_back":["Back",Vector2(24,47)], "bookshelf":["Shelf",Vector2(40,84)]
 }
@@ -229,6 +229,9 @@ static func oak(part:String,turn:int=0) -> Cell:
 		cell.texture = page
 		cell.region = Rect2(Vector2.ZERO,page.diffuse_texture.get_size())
 		cell.bounds = Rect2(-OAK[part][1],cell.region.size/16.0)
+		if part in ["chair_back","chair_seat"]:
+			var forward=Vector2.UP.rotated(index*PI/2)
+			cell.bounds.position-=Vector2((forward.x-forward.y)*39,(forward.x+forward.y)*19.5)*preload("res://scripts/gameplay/dining_placement.gd").CHAIR_REST
 		cell.hd_mask = load(key+".res")
 		cell.anchors = {}
 		oak_frames[part][index] = cell

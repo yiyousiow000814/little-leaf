@@ -23,6 +23,13 @@ const WEB_DURATION = 8.36
 const TRACK = "cloverlight-phrasefix-r3"
 
 var native_leaf: Texture2D
+var landing_star: Texture2D
+# Signed side is applied at draw time. Each row is x, y, lifetime, radius
+# from the original spark() in platform/web/leaf/entry.js.
+const SIGN_GLINTS = [
+	Vector4(37,-37,.81,8), Vector4(56,-22,.65,5), Vector4(68,-43,.90,6),
+	Vector4(34,29,.67,5), Vector4(62,20,.85,7), Vector4(78,-6,.71,4),
+]
 var flight: Array
 
 func _prepare_desktop_leaf():
@@ -39,6 +46,7 @@ func _prepare_desktop_leaf():
 	sheet.generate_mipmaps()
 	native_leaf = ImageTexture.create_from_image(sheet)
 	flight = frames
+	landing_star = _make_landing_star()
 	# Same detachable leaf silhouette as platform/web/leaf/entry.js.
 	var logo:Image = TITLE_TEXTURE.get_image()
 	if logo.is_compressed():logo.decompress()
@@ -73,14 +81,64 @@ func _draw_flight(overlay):
 		var pos = launch.lerp(view*point/Vector2(1360,880),a).lerp(land,b)
 		var size_px = Vector2(f[4],f[5])
 		overlay.draw_texture_rect_region(native_leaf,Rect2(pos,size_px*factor),Rect2(Vector2(f[0],f[1]),size_px),Color(1,1,1,1-smoothstep(6.87,7.07,elapsed)))
+	# Match the sign's separate gold sprout and landing cue in web/leaf/entry.js.
+	if elapsed >= 6.0 and elapsed < 7.05:
+		var gold = Color("ffe7a0")
+		gold.a = smoothstep(6.0,6.66,elapsed)*(1.0-smoothstep(6.9,7.05,elapsed))
+		overlay.draw_set_transform(target,0,Vector2.ONE*k)
+		overlay.draw_polyline(PackedVector2Array([Vector2(-10,8),Vector2(-5,6.875),Vector2(0,6.5),Vector2(5,6.875),Vector2(10,8)]),gold,1.3,true)
+		overlay.draw_line(Vector2(0,7),Vector2(-1,-1),gold,1.3,true)
+		for side in [-1,1]:
+			overlay.draw_set_transform(target+Vector2(side*5,-3)*k,-.7*side,Vector2(1,.5)*k)
+			overlay.draw_circle(Vector2.ZERO,6.0,gold,true,-1.0,true)
+		overlay.draw_set_transform(Vector2.ZERO)
 	var t = elapsed-6.9
-	for i in 7:
-		var u = clampf((t-i*.037)/.79,0,1)
-		if u<=0 or u>=1:continue
-		var at = target+Vector2.from_angle(i*2.4)*Vector2(76,43)*k*(.5+.7*u)
-		var length = (4+i%3)*k*sin(PI*u)
-		for axis in [Vector2.RIGHT,Vector2.DOWN]:
-			overlay.draw_line(at-axis*length,at+axis*length,Color(1,.97,.72,sin(PI*u)),1.8,true)
+	if t > 0 and t < 1.4:
+		overlay.draw_set_transform(target,0,Vector2.ONE*k)
+		_draw_landing(overlay,t)
+		overlay.draw_set_transform(Vector2.ZERO)
+
+# One small mipmapped stamp for all glints, including the soft halo. A single
+# texture keeps the four fine points antialiased even at the smallest HUD size.
+static func _make_landing_star() -> ImageTexture:
+	const N = 128
+	const R = N / 5.2
+	const KNEE = .19 / sqrt(2.0)
+	const SLOPE = (1.0-KNEE)/KNEE
+	var stamp = Image.create(N,N,false,Image.FORMAT_RGBA8)
+	for y in N:
+		for x in N:
+			var uv = (Vector2(x+.5,y+.5)-Vector2.ONE*N*.5).abs()/R
+			var d = uv.length()/2.6
+			var tint = Color("fff493").lerp(Color("ffc34270"),d/.48) if d<.48 else Color("ffc34270").lerp(Color("ffcb4900"),minf(1.0,(d-.48)/.52))
+			uv.x /= .76
+			var edge = maxf(uv.x,uv.y)+SLOPE*minf(uv.x,uv.y)
+			var coverage = clampf(.5+(1.0-edge)*R/SLOPE,0,1)
+			stamp.set_pixel(x,y,tint.lerp(Color("fffde1"),coverage))
+	stamp.generate_mipmaps()
+	return ImageTexture.create_from_image(stamp)
+
+func _draw_spark(overlay:Control, center:Vector2, radius:float, opacity:float):
+	if opacity <= .001:return
+	var extent = Vector2.ONE*radius*2.6
+	overlay.draw_texture_rect(landing_star,Rect2(center-extent,2*extent),false,Color(1,1,1,opacity))
+
+func _draw_landing(overlay:Control,t:float):
+	var travel = smoothstep(.02,.22,t)
+	_draw_spark(overlay,Vector2(52,20),13,smoothstep(0,.07,t)*(1-smoothstep(.08,.36,t)))
+	_draw_spark(overlay,Vector2(51,19)*(1-travel)+Vector2.UP*17*sin(PI*travel),7,sin(PI*travel))
+	_draw_spark(overlay,Vector2.ZERO,16,smoothstep(.08,.19,t)*(1-smoothstep(.2,.56,t)))
+	var sweep = smoothstep(.12,.55,t)
+	for side in [-1,1]:
+		_draw_spark(overlay,Vector2(side*48*sweep,3*sin(TAU*sweep)),9,sin(PI*sweep))
+		for i in SIGN_GLINTS.size():
+			var g:Vector4 = SIGN_GLINTS[i]
+			var v = (t-.23-.034*i-(.04 if side<0 else 0.0))/g.z
+			if v<=0 or v>=1:continue
+			var ease = v*(2-v)
+			var pulse = sin(PI*v)
+			var at = Vector2(side*(lerpf(24,g.x,ease)+4*pulse),g.y*ease+10*v*v)
+			_draw_spark(overlay,at,g.w*(.4+.75*pulse),pow(pulse,1.4))
 
 func _load_motion():
 	if not OS.has_feature("web") or game.compact_ui.hud._reduced_motion_requested():return
@@ -211,6 +269,7 @@ func _release_web():
 		motion = null
 	if web_active or native_leaf!=null:
 		native_leaf=null
+		landing_star=null
 		flight.clear()
 		game.business_button.rotation = sign_rotation
 		game.business_button.pivot_offset = sign_pivot
@@ -240,6 +299,9 @@ var title_group: Control
 const TITLE_TEXTURE = preload("res://assets/branding/little_leaf_approved_v3.png")
 const TITLE_ASPECT = 783.0 / 518.0
 var hint: Label
+var loading: Label
+var cloud_seconds := 0.0
+var drift_clouds := false
 var use_retained_clouds=true
 var cloud_meshes={}
 
@@ -267,6 +329,7 @@ func start(owner_game):
 	active = true
 	_load_motion()
 	_prepare_clouds()
+	drift_clouds = not game.compact_ui.hud._reduced_motion_requested()
 	for control in game.ui.get_children():
 		if control is CanvasItem:hud_colors[control] = control.modulate
 	cover = Control.new()
@@ -300,8 +363,23 @@ func start(owner_game):
 	hint.text = "Tap or press Enter to enter · Esc to skip"
 	_present()
 
+func begin_loading() -> Label:
+	loading = Label.new()
+	loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading.add_theme_font_override("font",game.compact_ui.hud.font_bold)
+	loading.add_theme_color_override("font_color",Color("735f43"))
+	content_group.add_child(loading)
+	_present()
+	return loading
+
 func _process(delta):
-	if not active or preparing:return
+	if not active:return
+	# Wind can advance while the game and flight clocks are held at zero.
+	if drift_clouds and not web_active and sky_alpha > 0 and delta > 0 and delta <= 1:
+		cloud_seconds += delta
+		if preparing:cover.queue_redraw()
+	if preparing:return
 	if discard_preparation_delta:
 		discard_preparation_delta = false
 		return
@@ -356,15 +434,29 @@ func _present():
 		content_group.modulate.a = 1-fade
 		title_group.position.y = view.y*(.416-.186*fade)-art_size.y*.5
 		cover.get_child(-1).queue_redraw()
-	else:_fade_hud(smoothstep(4.8, DURATION, elapsed))
+	elif not preparing:_fade_hud(smoothstep(4.8, DURATION, elapsed))
+	if loading != null:
+		# These fades overlap the existing opening beat, with no timer or
+		# change to when input, gameplay, or the descending camera can start.
+		loading.position = Vector2(8,minf(title_group.get_rect().end.y+12,view.y-46))
+		loading.size = Vector2(maxf(0,view.x-16),40)
+		loading.self_modulate.a = 1.0-smoothstep(0.0,.30,elapsed)
+		welcome.self_modulate.a = smoothstep(0.0,.50,elapsed)
+		hint.self_modulate.a = smoothstep(.18,.64,elapsed)
+		if elapsed >= .64:
+			loading.queue_free()
+			loading = null
 	cover.queue_redraw()
 
 func _draw_sky():
 	var view = cover.size
 	cover.draw_rect(Rect2(Vector2.ZERO, view), Color(.80, .89, .91, sky_alpha))
 	# Soft procedural clouds; no external asset or video dependency.
-	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(.60,.68)]:
-		var center = spot * view - Vector2(0, descent * view.y * .35)
+	# Keep the lower cloud clear of the centered readiness text on short screens.
+	var lower_x = clampf(.5 + 184.0/maxf(1.0,view.x),.70,.88)
+	for spot in [Vector2(.16,.18), Vector2(.78,.23), Vector2(lower_x,.79)]:
+		var drift = cloud_seconds * minf(view.x/1360.0,1.0) * (5.0+spot.y*4.0)
+		var center = spot * view + Vector2(drift, -descent * view.y * .35)
 		for cloud in [Vector3(-26,4,23), Vector3(0,0,32), Vector3(30,6,25)]:
 			var at=center+Vector2(cloud.x,cloud.y);var tint=Color(1,1,.98,sky_alpha*.42)
 			if use_retained_clouds:cover.draw_mesh(cloud_meshes[float(cloud.z)],null,Transform2D(0,at),tint)

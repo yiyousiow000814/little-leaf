@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from tests.tooling import current_main_review_receipt as current_main_receipt
 
-from tests.tooling.storage_atlas_history import ATLAS_ROLLBACKS, CURRENT_ATLAS_MANIFEST_SHA
+from tests.tooling.storage_atlas_history import ATLAS_ROLLBACKS, CURRENT_ATLAS_MANIFEST_SHA, LAST_THREE_ATLAS_SHA
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("storage_native_review", ROOT / "tools/diagnostics/storage_native_review.py")
@@ -28,7 +28,7 @@ spec.loader.exec_module(review)
 # See current_main_review_receipt for both exact-source reports.
 # Superseded Shop SHA256 be3b435d76413f64d376c23ff86055154d799ee2acb7569a3f2ddcdee3251d27.
 # Virtual window evidence is reviewed alongside Main in current_main_review_receipt.
-CURRENT_SHOP_SHA = "7dabb12aa9140b63fb6d9fa94c2e16f4aadfc81fe97ad1201a89c653f6d72a5d"
+CURRENT_SHOP_SHA = "4670194d44a369a76ca86a5c3ae36e9e56cc55da8735c29f45828dce919c49e2"
 STORAGE_TEST = "tests/presentation/test_storage_ui.gd"
 # EXT08, head fe93f3ff. Headless 390x844 and 844x390 extension regression.
 # Preserve PR349's exact historical test bytes separately from current QA.
@@ -166,7 +166,13 @@ class StorageNativeReviewTests(unittest.TestCase):
             review.check_frames(self.folder, log)
 
     def test_historical_helpers_and_fixture_are_pinned(self):
-        for name, sha in review.HELPERS.items():
+        # The capture tool rejects later helpers. The live helpers validate the
+        # two remaining atlases, independently of the frozen three-atlas review.
+        current = {'parity.gd': '8be806abf8160698bdf7ae5d5e590fb7255e17d0912ab31ee770548b98c9e9aa',
+                   'check_saved.gd': '9e7043516b6867377a31326844d3bc79d48cbc6ba4d64e682f1afbef75724b77',
+                   'check_source_png.gd': '6c0fd16c28549fc270f90ea7e3003e2e326e96efc19da85dc128fb206dae3c2d'}
+        self.assertEqual(set(current), set(review.HELPERS))
+        for name, sha in current.items():
             self.assertEqual(review.file_sha(ROOT / "tests/diagnostics/canonical_atlas" / name), sha)
         self.assertEqual(len(review.EXPECTED_RGBA), 3)
         self.assertEqual(len(review.STALE), 4)
@@ -239,7 +245,7 @@ class StorageNativeReviewTests(unittest.TestCase):
                 expected = current_main_receipt.CURRENT_MAIN_SHA256
             if name == "tests/presentation/test_intro_lifecycle_headless.gd":
                 self.assertEqual(captured_sha, "1dd53cc071c75f442077c9db626f5298d186f8db3a10d73d5bac4d51ca867693")
-                expected = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
+                expected = "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7"
             if name == "game/data/prebaked_atlas_manifest.json":
                 self.assertEqual(captured_sha, "81724088c204877ce1f31d2620f8cd9db27aabffca12f2bc3d74d813c526b283")
                 expected = CURRENT_ATLAS_MANIFEST_SHA
@@ -257,7 +263,7 @@ class StorageNativeReviewTests(unittest.TestCase):
         expected["game/scripts/ui/cafe_hud.gd"] = CURRENT_HUD_SHA
         expected["game/scripts/main.gd"] = current_main_receipt.CURRENT_MAIN_SHA256
         intro = "tests/presentation/test_intro_lifecycle_headless.gd"
-        expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
+        expected[intro] = "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7"
         sfx = "tests/audio/test_feedback_sfx.gd"
         expected[sfx] = CURRENT_FEEDBACK_SFX_SHA
         expected["game/data/prebaked_atlas_manifest.json"] = CURRENT_ATLAS_MANIFEST_SHA
@@ -283,7 +289,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, re.escape(intro)):
                 self.check_current_postimages()
 
-            expected[intro] = "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad"
+            expected[intro] = "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7"
             expected[sfx] = review.REVIEWED_POSTIMAGES[sfx]
             with self.assertRaisesRegex(AssertionError, re.escape(sfx)):
                 self.check_current_postimages()
@@ -294,7 +300,7 @@ class StorageNativeReviewTests(unittest.TestCase):
             "game/scripts/main.gd": current_main_receipt.CURRENT_MAIN_SHA256,
             "tests/audio/test_feedback_sfx.gd": CURRENT_FEEDBACK_SFX_SHA,
             "tests/presentation/test_intro_lifecycle_headless.gd":
-                "a93d77f15303b3ec59532b13407fe3cbf812c14ebe4a53db31db609fa4695dad",
+                "6761cfa5af81066787333038e8cb37a97bf583eb778bdab82ddc15692761b1f7",
         }
 
         def captured_digest(path):
@@ -320,9 +326,25 @@ class StorageNativeReviewTests(unittest.TestCase):
         self.assertIn("https://github.com/yiyousiow000814/little-leaf/actions/runs/39027499315", current)
         self.assertIn("92a7df57c6cbc61473e85518d2dfa8d19f734ac5190a0031852ede9e3d1e373b", current)
         self.assertIn("b23351e0973159c2033c8d8fbe169c6f31f596cef99a9d00b773bc61a9f1078b", current)
-        self.assertEqual(tuple(manifest["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
+        self.assertEqual(set(manifest["atlases"]), {"furniture", "moving"})
+        previous = self.before_live_cast(manifest)
+        self.assertEqual(tuple(previous["atlases"][name]["rgba_sha256"] for name in review.NAMES), review.EXPECTED_RGBA)
+
+    def before_live_cast(self, manifest):
+        # Reconstruct the last three-atlas snapshot from the unchanged live
+        # provenance prefix. Reject mutations on either side of the transition.
+        def digest(data):
+            return review.digest((json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode())
+        self.assertEqual(digest(manifest), CURRENT_ATLAS_MANIFEST_SHA)
+        prior, marker, _ = manifest["provenance"].partition(" | Native 3D cast.")
+        self.assertTrue(marker)
+        archived = json.loads(Path(__file__).with_name("storage_atlas_683.json").read_text())
+        previous = {**manifest, **archived, "provenance": prior}
+        self.assertEqual(digest(previous), LAST_THREE_ATLAS_SHA)
+        return previous
 
     def reverse_recent_atlas_qualifications(self, manifest):
+        manifest = self.before_live_cast(manifest)
         for row in ATLAS_ROLLBACKS:
             prior, separator, suffix = manifest["provenance"].partition(row.marker)
             self.assertTrue(separator, row.marker)

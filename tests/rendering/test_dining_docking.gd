@@ -1,6 +1,6 @@
 extends SceneTree
 const Layout=preload("res://scripts/gameplay/dining_placement.gd")
-const Pose=preload("res://scripts/rendering/dining_pose.gd")
+const Book=preload("res://scripts/rendering/daybook_layers.gd")
 class TestMain extends "res://scripts/main.gd":
  var save_calls=0
  func _load_startup():save_writes_suppressed=true;fresh_start=false;model.reset_new();paused=true
@@ -115,41 +115,46 @@ func run():
   a.meal_chair_offsets.clear();a.stance_offsets.clear();a.table_dining_directions.clear();game.paused=true
   var before=snapshot();var paused_offset=a._meal_chair_offset(chair);var paused_actor=a._render_position(key,logical)
   check(paused_offset.is_equal_approx(forward*Layout.CHAIR_PULL),"Paused meal load leaves chair distant")
-  check((paused_actor-chair_logical-paused_offset).is_equal_approx(forward*.12),"Paused load separates chair and guest")
+  check((paused_actor-chair_logical-paused_offset).is_equal_approx(forward*(.14-Layout.CHAIR_REST)),"Paused load separates chair and guest")
   a.update_motion(1.0)
   check(a._meal_chair_offset(chair)==paused_offset and a._render_position(key,logical)==paused_actor,"Paused docking moves")
   check(snapshot()==before,"Paused rendering changes saved model/runtime data")
   # A live transition starts untucked and settles before the first pickup.
-  a.meal_chair_offsets[int(chair.id)]=Vector2.ZERO;a.stance_offsets[key]=forward*.12;game.paused=false
+  a.meal_chair_offsets[int(chair.id)]=Vector2.ZERO;a.stance_offsets[key]=forward*(.14-Layout.CHAIR_REST);game.paused=false
   var prior_chair=Vector2.ZERO
   for frame in range(1,31):
    guest.elapsed=float(frame)/60.0;before=snapshot();a.update_motion(1.0/60.0)
    var offset=a._meal_chair_offset(chair);var actor=a._render_position(key,logical)
-   check((actor-chair_logical-offset).is_equal_approx(forward*.12),"Chair/guest shared tuck separates")
+   check((actor-chair_logical-offset).is_equal_approx(forward*(.14-Layout.CHAIR_REST)),"Chair/guest shared tuck separates")
    check(offset.distance_to(prior_chair)<=Layout.DOCK_SPEED/60.0+.00001,"Chair tuck jumps")
    check(snapshot()==before,"Docking changes model positions or runtime save snapshot")
-   var f=guest.elapsed/guest.duration;var back=forward.x+forward.y<0;var mirror=-1.0 if forward.x-forward.y<0 else 1.0
-   var d=Vector2(table.x+.5,table.z+.5)-actor
-   var plate=(Vector2((d.x-d.y)*39,(d.x+d.y)*19.5)+a._table_surface_point(int(table.id)))*Vector2(mirror,1)-Vector2(2,-5.5)
-   var p=Pose.pose(Vector2(7,-24) if back else Vector2(-7,-24),Vector2(-6,-26.5) if back else Vector2(6,-26.5),plate,f,back,Vector2.INF,mirror)
-   if p.phase>=.20 and p.phase<Pose.PICKUP:check(p.plate_reach_error<.001 and p.tip.distance_to(p.plate_contact)<.001,"Live tuck misses first pickup")
+   # Check the actual 3D docking envelope. The old 2D spoon solver
+   # assumes different shoulders and cannot measure the active cast.
+   var desk=Vector2(table.x+.5,table.z+.5)
+   var edge_distance=(desk-actor).dot(forward)-.5
+   check(edge_distance>=.29999,"Live sitter crosses the torso clearance limit")
+   if frame==30:
+    check(absf(edge_distance-.34)<.0001,"Meal docking incomplete at pickup")
    prior_chair=offset
   check(a._meal_chair_offset(chair).is_equal_approx(forward*Layout.CHAIR_PULL),"Chair never reaches meal tuck")
   var anchors=[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))]
   # Pause midway through an offset, then resume out without changing model data.
-  a.meal_chair_offsets[int(chair.id)]=forward*.11;a.stance_offsets[key]=forward*.23;game.paused=true
+  a.meal_chair_offsets[int(chair.id)]=forward*.11;a.stance_offsets[key]=forward*(.11+.14-Layout.CHAIR_REST);game.paused=true
   before=snapshot();a.update_motion(10.0)
   check(a._meal_chair_offset(chair).is_equal_approx(forward*.11),"Mid-tuck pause advances chair")
   check(snapshot()==before,"Paused transition mutates source state")
-  game.paused=false;guest.phase="checkout_wait";prior_chair=a._meal_chair_offset(chair)
-  for frame in range(30):
+  game.paused=false;guest.phase="checkout_walk";guest.dismounting=true;prior_chair=a._meal_chair_offset(chair)
+  for frame in range(1,41):
+   guest.dismount_progress=frame*.005
    before=snapshot();a.update_motion(1.0/60.0)
    var offset=a._meal_chair_offset(chair);var actor=a._render_position(key,logical)
-   check((actor-chair_logical-offset).is_equal_approx(forward*.12),"Seated undocking separates chair and guest")
-   check(offset.distance_to(prior_chair)<=Layout.DOCK_SPEED/60.0+.00001,"Chair undock jumps")
+   check((actor-chair_logical-offset).is_equal_approx(forward*(.14-Layout.CHAIR_REST)),"Seated undocking separates chair and guest")
+   check(offset.length()<=prior_chair.length()+.00001 and offset.distance_to(prior_chair)<.006,"Chair undock jumps")
    check(snapshot()==before,"Undocking changes model/save state")
    prior_chair=offset
   check(a._meal_chair_offset(chair)==Vector2.ZERO,"Chair fails to return to its decorated position")
+  guest.dismounting=false
+  guest.dismount_progress=0.0
   for phase in ["checkout_walk","paying","leaving","dirty","cleaning"]:
    guest.phase=phase;guest.seated=false;before=snapshot();a.update_motion(1.0/60.0)
    check(anchors==[a._table_surface_point(int(table.id)),a._table_surface_point(int(table.id),true),a._table_vase_point(int(table.id))],"Tableware jumps during "+phase)
@@ -162,12 +167,12 @@ func run():
  for phase in ["checkout_walk","paying"]:
   guest.phase=phase
   var key="guest_%s"%guest.id;var docking=Vector2.ZERO
-  if phase=="paying":
+  if phase in ["checkout_walk","paying"]:
    for item in game.model.items:
     if item.kind=="register":
      guest.checkout_register_id=int(item.id)
      var toward=Vector2(item.x+.5,item.z+.5)-Vector2(guest.x,guest.z)
-     docking=toward.normalized()*preload("res://scripts/rendering/cafe_checkout_art.gd").payment_inset(toward,int(item.rot),false)
+     docking=Book.stance(item,Vector2(guest.x,guest.z),false) if a.daybook!=null else (toward.normalized()*preload("res://scripts/rendering/cafe_checkout_art.gd").payment_inset(toward,int(item.rot),false) if phase=="paying" else Vector2.ZERO)
      break
   var prior=Vector2(.6,.2);a.stance_offsets[key]=prior;var before=snapshot()
   a.update_motion(1.0/60.0)

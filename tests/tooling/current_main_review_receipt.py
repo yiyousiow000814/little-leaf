@@ -249,6 +249,13 @@
 # job 155598247459 passed clock separation (137), Decorate projection (10)
 # and sink washing (94,864). Scoped evidence only. The later bubble glyph
 # failure in the renderer is fixed separately and requires a full rerun.
-CURRENT_MAIN_SHA256 = "2e6a75a50bcb32ed080933e8bf5c2320fa50cc55f18fefb73e8cf25f34166de3"
-ENGINE_TESTED_COMMIT = "c9a55690c8fbcfb96dfcc33e4e1c40992d9e15ef"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50429159258"
+# CURRENT_MAIN_SHA256 = "2e6a75a50bcb32ed080933e8bf5c2320fa50cc55f18fefb73e8cf25f34166de3"
+# ENGINE_TESTED_COMMIT = "c9a55690c8fbcfb96dfcc33e4e1c40992d9e15ef"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50429159258"
+
+# #687 scoped evidence for these Main bytes only. Run 50598009960 passed
+# Storage UI (1629), Toolbar Help (2348), feedback (54) and Mail render (75).
+# The combined run failed elsewhere, including a separate Mail composer check.
+CURRENT_MAIN_SHA256 = "f3b46eb05183f1f7e2f234541ba1926e275424a76c0361957a328f7c4185acfb"
+ENGINE_TESTED_COMMIT = "7c2aeee736abfb16cc506b11ab300fe0bd4ba607"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50598009960"

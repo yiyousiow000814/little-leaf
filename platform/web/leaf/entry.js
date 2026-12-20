@@ -297,7 +297,11 @@
     if(!ready)return false;
     takeSky();size();pin(x,y,s);
     loading=document.getElementById('status-loading')?.cloneNode(true);
-    if(loading){loading.removeAttribute('id');loading.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:9%;width:min(70vw,320px);text-align:center';root.appendChild(loading);}
+    if(loading){
+      // This is the first playable frame. Fade the completed bar along with the title.
+      const bar=loading.querySelector('progress');
+      if(bar)bar.value=bar.max;
+      loading.removeAttribute('id');loading.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:9%;width:min(70vw,320px);text-align:center';root.appendChild(loading);}
     playing=true;start=null;root.style.visibility='visible';tick();return true;
   }
   function stop(){

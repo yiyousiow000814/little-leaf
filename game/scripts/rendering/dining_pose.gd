@@ -16,6 +16,18 @@ static func beat(progress:float)->Dictionary:
 
 static func remaining(progress:float)->float:return float(beat(progress).remaining)
 
+# The live cast keeps moving independently of the full/empty plate.
+const MOUTHFULS=12
+
+static func meal_clock(progress:float)->float:
+ return clampf(progress,0.0,1.0)*MOUTHFULS
+
+static func food_left(progress:float)->float:
+ var clock=meal_clock(progress)
+ var completed=floorf(clock)
+ var fraction=clock-completed
+ return clampf(1.0-(completed+smoothstep(.40,.85,fraction))/MOUTHFULS,0.0,1.0)
+
 const TOOL_LENGTH=8.0
 const FOOD_CONTACTS=[Vector2(3.8,1.8),Vector2(-.8,-4),Vector2(3,-2),Vector2(-4,-1.6)]
 

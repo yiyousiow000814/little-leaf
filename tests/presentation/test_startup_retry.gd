@@ -30,7 +30,8 @@ func check_idle_home_recovery():
  var expected=homes(cafe)
  var saved=cafe._service_save_snapshot()
  var revision=cafe.model.revision;var count=cafe.staff_states.size()
- check(expected.map(func(home):return home.id)==[1,2,3,15],"synthetic fixture assigns all four role homes before recovery")
+ check(expected.map(func(home):return home.id)==[1,-1,3,15],"waiter uses a dining aisle, other roles keep their station IDs")
+ check(expected.map(func(home):return home.cell)==[Vector2i(8,2),Vector2i(3,1),Vector2i(10,2),Vector2i(7,4)],"all four homes use reachable fixture cells before recovery")
  check(cafe.idle_home_revision==revision and cafe.idle_home_count==count,"idle-home cache is warm before equal-revision replacement")
  for attempt in 2:
   var replacement=Model.new()

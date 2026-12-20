@@ -1233,22 +1233,23 @@ func _dot_bubble(p: Vector2, words: String, mark: Dictionary):
 # for each strip. Above unit scale the outline uses a different raster basis.
 var _cue_tails: Dictionary = {}
 
-func _draw_cue_background(p: Vector2) -> void:
+func _draw_cue_background(p: Vector2, padding := 0.0) -> void:
 	if (frame_library == null or not canvas_stream.active or not use_native_object_nodes
 			or native_draw_target != null or opacity != 1.0 or _stroke_raster_scale > 1.0
 			or _plate_transform != Transform2D.IDENTITY or not _plate_clip.is_empty()):
-		super._draw_cue_background(p)
+		super._draw_cue_background(p, padding)
 		return
-	var tail: TrianglePacket = _cue_tails.get(p)
+	var tip := p + Vector2(-padding, padding)
+	var tail: TrianglePacket = _cue_tails.get(tip)
 	if tail == null:
 		tail = TrianglePacket.new()
-		var points := PackedVector2Array([p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)])
+		var points := PackedVector2Array([tip+Vector2(-11,4),tip+Vector2(-7,8),tip+Vector2(-16,12)])
 		if not tail.append_contour(points,col("fff6d9"),.7):
-			super._draw_cue_background(p)
+			super._draw_cue_background(p, padding)
 			return
 		if _cue_tails.size() >= 32:_cue_tails.clear()
-		_cue_tails[p] = tail
-	ellipse(p,Vector2(13,10),"fff6d9")
+		_cue_tails[tip] = tail
+	ellipse(p,Vector2(13,10) + Vector2.ONE * padding,"fff6d9")
 	draw_ordered_triangles(tail)
 
 
@@ -1750,6 +1751,10 @@ func _try_frame_item(entity:Dictionary)->bool:
 	if _authored_stove(entry):
 		return furniture_art.draw_item(self, "stove", Vector2.ZERO, int(entry.rot), int(entry.id))
 	if entry.kind == "register" and not entry.get("preview",false):
+		var book = CheckoutArt.prepared_daybook_cell(posmod(entry.rot,4))
+		if book != null:
+			_present_layer(["daybook",entry.id],book,_art_transform)
+			return true
 		var state = CheckoutArt.register_visual_state(self,entry.id)
 		var phase = "recent" if state.recent else ("paying" if state.light == "e2c973" else "idle")
 		var cell = frame_library.cells.get("rig/register-%s-%s" % [int(entry.rot),phase])
@@ -1792,18 +1797,18 @@ func _try_frame_item(entity:Dictionary)->bool:
 		_present_layer(["item",entry.id,layer.slot],layer.cell,_art_transform)
 	return true
 
-func dining_cell(entity: Dictionary):
+func dining_cell(entity: Dictionary, variant: String = ""):
 	var entry: Dictionary = entity.entry
 	var rear: bool = entity.type == "chair_back"
 	var turn: int = entry.get("rot",0)
 	if entry.kind == "chair":turn = entity.rot if rear else _chair_rotation(entry)
-	var variant := _drawing_furniture_variant(entry)
+	if variant.is_empty():variant = _drawing_furniture_variant(entry)
 	if variant == "retro_single":
 		return RetroDining.layer(entry.kind, rear, turn)
-	if variant=="oak_single" and entry.kind in ["chair","table"]:
+	var style := _dining_style(entry.id,variant)
+	if style=="basic" and entry.kind in ["chair","table"]:
 		return Frames.oak("table_body" if entry.kind=="table" else ("chair_back" if rear else "chair_seat"),turn)
 	if frame_library == null:return null
-	var style := _dining_style(entry.id,variant)
 	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
 	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
 	if cell != null or entry.kind != "chair" or style != "basic":return cell
@@ -1979,7 +1984,9 @@ func _present_station(entry:Dictionary, pass_name:String):
 func _kitchen_payload(kind:String):
 	if kind == "stove":
 		if _has_stove_output(kitchen_id):
-			_kitchen_sprite("output","output",Transform2D(0,_stove_plate_point(kitchen_turn)))
+			var at=_stove_plate_point(kitchen_turn,kitchen_id)
+			var dish=preload("res://scripts/rendering/cast_rig.gd").plate_view()
+			_present_layer(["station",kitchen_id,"output"],dish,_art_transform*Transform2D(0,at))
 		return
 	var index := 0
 	for fill in _drinks_for(kitchen_id):
@@ -2019,7 +2026,7 @@ func _sink_front_tap(rotation:int):
 func _plate(at:Vector2,remaining=1.0,dirty=false):
 	if not kitchen_sink:return super._plate(at,remaining,dirty)
 	var local: Transform2D = _plate_transform.translated_local(at)
-	var sprite := _next_effect("dirty" if dirty else "plate",local)
+	var sprite := _next_effect("dirty" if dirty else "plate",local,Color(1,1,1,opacity))
 	_clip_dish(sprite,local)
 
 func _clip_dish(sprite:Sprite2D,local:Transform2D):
@@ -2507,6 +2514,7 @@ func _present_live()->void:
 	canvas_stream.cursor=10000
 	road_traffic.draw(self)
 	canvas_stream.cursor=30000
+	_draw_stove_posts(game.model.items)
 	_draw_staff_ground_rings(true)
 	for record in game.service_guests.values():_draw_floor_mess(record)
 	for record in game.floor_tasks.messes.values():_draw_floor_mess(record)

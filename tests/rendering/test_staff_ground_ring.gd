@@ -18,19 +18,27 @@ class Floor:
 				var p = Vector2(100 + i * 190, y)
 				draw_line(p - Vector2(4, 0), p + Vector2(4, 0), Color("69735d"))
 				draw_string(ThemeDB.fallback_font, p + Vector2(-38, 35), ["Chef", "Waiter", "Cleaner / rug", "Cashier / solid", "Customer"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("384b36"))
-		draw_string(ThemeDB.fallback_font, Vector2(25, 25), "Opt-in employee ground ring | existing procedural staff | 1x / 2x", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("384b36"))
+		draw_string(ThemeDB.fallback_font, Vector2(25, 25), "Opt-in employee ground ring | live 3D staff | 1x / 2x", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("384b36"))
 		draw_string(ThemeDB.fallback_font, Vector2(25, 50), "Green rectangles = fixture rugs; brown blocks = fixture solid occluders. No gameplay integration.", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("384b36"))
 
 class Actors:
-	extends "res://scripts/rendering/illustrated_cafe.gd"
+	extends Node2D
+	const Cast = preload("res://scripts/rendering/live_cast.gd")
+	var cast = Cast.new()
+	var rigs = []
+	func _ready():
+		for row in 2:
+			for i in 5:
+				var rig = cast.acquire(self,i,["chef","waiter","cleaner","cashier","guest"][i])
+				rig.fit_to_screen(row+1)
+				rig.apply("idle0",cast._sample("idle0",0)[1],.5,0,0,false,0,[])
+				rigs.append(rig)
 	func _draw():
-		use_cached_heads = false
-		use_cached_moving_art = false
-		for row in range(2):
-			for i in range(5):
-				art_transform(Vector2(100 + i * 190, 210 + row * 280), 0, Vector2.ONE * (row + 1))
-				character(Vector2.ZERO, i, i < 4, false, false, "idle", 0, Vector2(18, -28), Vector2(1, 0), "none", "none", {}, ["chef", "waiter", "cleaner", "cashier", "customer"][i])
-		art_transform(Vector2.ZERO)
+		for row in 2:
+			for i in 5:
+				var rig = rigs[5*row+i]
+				draw_set_transform(Vector2(100+i*190,210+row*280),0,Vector2.ONE*(row+1))
+				draw_texture_rect(rig.view.get_texture(),Cast.Rig.REGION,false)
 
 class Solids:
 	extends Node2D
@@ -101,6 +109,7 @@ func run():
 	for i in range(4): large_anchors["staff_%s" % i] = Vector2(100 + i * 190, 490)
 	rings.sync_staff(anchors, 0)
 	check(rings.inventory().rings == 0 and not rings.visible, "opt-in disabled allocates no rings")
+	await RenderingServer.frame_post_draw
 	var before: Image = await capture("baseline.png")
 	rings.enabled = true
 	large.enabled = true

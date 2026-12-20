@@ -849,7 +849,7 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 			if art._has_stove_output(1) or art._stove_heat_state(1).is_empty():return false
 		else:
 			if not art._has_stove_output(1) or not art._stove_heat_state(1).is_empty():return false
-			if art.furniture_art._rim_index(art, 1) != (tick - 30 if tick < 37 else -1):return false
+			if absf(art.furniture_art._release_age(art, 1) - (tick - 30)/60.0)>.00001:return false
 		if tick in [5, 6, 19, 29, 30, 36, 37]:
 			if not await _stove_pair(game, folder, "finish-%02d" % tick, frames):return false
 	if game.completion.slice(0, 4) != [1, 1, 1, "kitchen"] or absf(game.completion[4] - 45.0) > .000001:return false

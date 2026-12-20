@@ -29,7 +29,8 @@ class StreetDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
  func _draw():pass
  func art_transform(offset:Vector2,_rotation:float=0.0,world_scale:Vector2=Vector2.ONE):
   origin_seen=offset;scale_seen=world_scale
- func character(_p:Vector2,id:int,_staff=false,_moving=false,_seated=false,_action="idle",_progress=0.0,_reach=Vector2(18,-28),_look=Vector2(1,0),_payload="none",_tool="none",_pose={},_role="chef"):drawn_ids.append(id)
+ func _draw_walker(_actor:Dictionary,id:int,_position:Vector2,_pose:Dictionary,_facing,_customer:bool):
+  drawn_ids.append(id)
  func bubble(p:Vector2,words:String):
   bubbles.append(words)
   if words=="passage_blocked":super.bubble(p,words)
@@ -202,6 +203,7 @@ func check_sidewalk_after_paid_confirm(game):
  check(FileAccess.get_sha256(path)==digest,"confirmed sidewalk reload does not rewrite the generated input save")
 func run_paid_confirm_sidewalk_fixture():
  var game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.tutorial.skip()
  game.paused=true
  check_sidewalk_after_paid_confirm(game)
  for player in game.audio_players.values():player.stop();player.stream=null
@@ -281,6 +283,13 @@ func full_sidewalk_run():
  var first=model.outside_queue[0];var opposite=model.outside_queue[1]
  check(first.origin_z==82.0 and opposite.origin_z==-82.0 and absf(float(first.x)-float(opposite.x))>=.65,"opposite approaches use separate sidewalk lanes")
  roundtrip(model,"full");adversarial(model)
+ var old_visitors=[first.duplicate(true),opposite.duplicate(true)]
+ for old in old_visitors:
+  var lane=-2.25 if old.origin_z>0 else -1.55
+  old.route=[Vector2(lane,Queue.STOREFRONT_Z),Vector2(lane,-old.origin_z)]
+  old.x=old.route[0].x
+ var resumed=Queue.validate(preload("res://scripts/persistence/cafe_runtime_codec.gd").new().encode(Queue.save_data(old_visitors)),model.customers,next_id)
+ check(resumed.ok and resumed.visitors==old_visitors,"both original walk-by lanes resume without teleporting")
  var direction:Vector2=first.heading
  at_decision(first,.02)
  var initial=Vector2(first.x,first.z)
@@ -575,7 +584,10 @@ func unified_guest_cue_frame():
  for cue in ["passage_blocked","meal_delay_notice","meal_abandoned","dirty_table","dirty_table_wait"]:
   art.silhouette.clear();art.cue_probe_motifs.clear();art.rendered_dots=0;art.text_labels.clear()
   art.bubble(p,cue)
-  check(art.silhouette==expected,"one stock geometry frame and tail for "+cue)
+  var frame=expected
+  if cue=="passage_blocked":
+   frame=[["ellipse",p,Vector2(16,13),"fff6d9"],["tail",[p+Vector2(-14,7),p+Vector2(-10,11),p+Vector2(-19,15)],"fff6d9"]]
+  check(art.silhouette==frame,"one cream frame and tail with room for "+cue)
   var expected_asset:String="dirty_table" if cue=="dirty_table_wait" else str(cue)
   var expected_ink=["res://assets/ui/guest_cues/prefiltered/"+expected_asset+".res",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
   check(art.cue_probe_motifs.size()==1 and art.cue_probe_motifs[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
@@ -619,6 +631,7 @@ func run():
  check(FileAccess.get_sha256("user://outside-legacy.json")==old_bytes,"older source bytes remain unchanged")
  # Full Main integration verifies sidewalk isolation from the meal deadline ledger.
  var game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.tutorial.skip()
  game.model.tick(16.0);game._sync_service_guests();game.floor_tasks.observe_walks()
  check(not game.model.outside_queue.is_empty() and game.service_guests.size()==game.model.customers.size(),"sidewalk actors do not create service records")
  check(game.model.outside_queue.all(func(v):return not game.service_guests.has(int(v.id))),"sidewalk IDs have no meal/service authority")

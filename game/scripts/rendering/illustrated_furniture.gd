@@ -32,6 +32,7 @@ var expanded_parts_enabled := true
 const FurnitureFrames=preload("res://scripts/rendering/asset_frames.gd")
 
 func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
+	if kind=="register" and CheckoutArt.prepare_register():return [{"cell":CheckoutArt.prepared_daybook_cell(posmod(rotation,4))}]
 	if kind in ["bookshelf","lamp","plant"]:return [{"cell":FurnitureFrames.oak(kind,rotation)}]
 	if kind=="sink" and "basic_sink" in artist and artist.basic_sink!=null and artist.game.editing:
 		return artist.basic_sink.layers(rotation)
@@ -122,7 +123,7 @@ func draw_static_part(artist: Node2D,part: String,p: Vector2,rotation: int):
 		"bench_seat": _draw_bench_part_legacy(artist,p,turn,false)
 		"bench_back": _draw_bench_part_legacy(artist,p,turn,true)
 		"sink","divider","rug": _draw_item_legacy(artist,part,p,turn,0)
-		"table_body": artist._table_body(p)
+		"table_body": pass # Reserved atlas slot. All oak views use the HD frame.
 		"chair_seat": artist._atlas_chair(p,turn,false)
 		"chair_back": artist._atlas_chair(p,turn,true)
 		"plant": artist._plant(p)

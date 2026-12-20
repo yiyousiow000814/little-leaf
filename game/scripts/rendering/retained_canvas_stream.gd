@@ -68,7 +68,8 @@ func command(signature: Array, bounds: Variant = null) -> RID:
   return RID()
  RenderingServer.canvas_item_clear(slot.rid)
  # Recycled RIDs keep their material after clear(), including across sprite types.
- var premultiplied:bool = signature.size()>1 and signature[0]=="texture" and signature[1] is ViewportTexture
+ var premultiplied:bool = (signature.size()>1 and signature[0]=="texture" and signature[1] is ViewportTexture
+  or signature.size()==5 and signature[0]=="polygon" and signature[4] is ViewportTexture)
  if premultiplied!=slot.premultiplied:
   var shape=preload("res://scripts/rendering/cafe_shape_2d.gd")
   RenderingServer.canvas_item_set_material(slot.rid,shape.viewport_blend().get_rid() if premultiplied else RID())

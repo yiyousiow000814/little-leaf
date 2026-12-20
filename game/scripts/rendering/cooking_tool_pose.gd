@@ -6,7 +6,22 @@ const BACK_REACH=10.5
 const UPPER_ARM=5.5
 const FOREARM=6.5
 const FRONT_REACH=[8.5,8.5,12.0,9.0,10.5,9.0,8.5]
-const FRY_SECONDS=2.6
+const StoveLid=preload("res://scripts/gameplay/stove_lid.gd")
+const FRY_SECONDS=StoveLid.STROKE
+
+# Blender samples the two paw targets, torso and head at 24 Hz.
+static var _keys:Array=[]
+static func service_pose(seconds:float)->Array:
+ if _keys.is_empty():
+  _keys=JSON.parse_string(FileAccess.get_file_as_string("res://assets/furniture/kitchen/crew/cook.json"))
+ var t=clampf((seconds+1.5)*24,0,_keys.size()-1)
+ var i=floori(t)
+ var a=_keys[i]
+ var b=_keys[mini(i+1,_keys.size()-1)]
+ var row=[]
+ for k in 9:row.append(lerpf(a[k],b[k],t-i))
+ return row
+
 const TIMES=[0.0,.15,.37,.49,.63,.82,1.0]
 const TIP_Y=[.45,.45,-.35,.25,-4.8,.25,.45]
 const FRONT_RISE=[.38,.38,.25,.42,.18,.28,.38]
@@ -38,7 +53,7 @@ static func vessel(elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->D
  var wave=sin(float(motion.phase)*TAU)
  # Pressure release uses the same cook clock and 7.8-second cadence.
  # The lid settles first; emitted steam keeps rising and dissipating.
- var release=fposmod(maxf(elapsed_seconds,0.0),FRY_SECONDS*3.0)-FRY_SECONDS*3.0*.72
+ var release=StoveLid.vent_age(elapsed_seconds)
  var lift=0.0
  var tilt=0.0
  if release>=0.0 and release<.82:
@@ -163,6 +178,14 @@ static func _draw_parts(artist:Node2D,pan:Vector2,parts:Array,first:int,last:int
   _food_piece(artist,pan+part.at,part.id,part.angle)
 
 const WORK_INSET=.32
+# The upright rig reaches the lowered grip from inside the same work tile.
+const LIVE_WORK_INSET=.39
+static func advance(action:String,phase:float)->float:
+ if action=="preparing_food":return smoothstep(.04,.49,phase)
+ if action=="cooking":return 1.0
+ if action=="leaving_stove":return 1.0-smoothstep(0.0,1.0,phase)
+ return 0.0
+
 static func grip_pose(near_shoulder:Vector2,far_shoulder:Vector2,target:Vector2,elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->Dictionary:
  # Choose the anatomically nearer arm instead of stretching across the torso.
  var use_near=near_shoulder.distance_squared_to(target)<=far_shoulder.distance_squared_to(target)

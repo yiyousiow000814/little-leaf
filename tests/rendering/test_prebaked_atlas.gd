@@ -3,7 +3,6 @@ extends SceneTree
 const Loader = preload("res://scripts/rendering/cafe_prebaked_atlas.gd")
 const Furniture = preload("res://scripts/rendering/furniture_static_atlas.gd")
 const Moving = preload("res://scripts/rendering/moving_art_atlas.gd")
-const Heads = preload("res://scripts/rendering/character_head_atlas.gd")
 const Pick = preload("res://scripts/rendering/cafe_character_pick_geometry.gd")
 class CountingPick extends Pick:
 	var readbacks=0
@@ -19,9 +18,9 @@ func check(ok, label):
 func _initialize():run.call_deferred()
 func run():
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://data/prebaked_atlas_manifest.json"))
-	var atlases = [Furniture.new(),Moving.new(),Heads.new()]
-	var names = ["furniture","moving","heads"]
-	for i in range(3):
+	var atlases = [Furniture.new(),Moving.new()]
+	var names = ["furniture","moving"]
+	for i in atlases.size():
 		var atlas = atlases[i]
 		var info = manifest.atlases[names[i]]
 		check(Loader.try_load(atlas,names[i],Vector2i(info.width,info.height)),names[i]+" loads exact-size baked resource")
@@ -44,7 +43,7 @@ func run():
 		image.convert(Image.FORMAT_RGBA8)
 		var hash = HashingContext.new();hash.start(HashingContext.HASH_SHA256);hash.update(image.get_data())
 		check(hash.finish().hex_encode() == info.rgba_sha256,names[i]+" imported RGBA matches native renderer reference")
-		var wrong = [Furniture,Moving,Heads][i].new()
+		var wrong = [Furniture,Moving][i].new()
 		check(not Loader.try_load(wrong,names[i],Vector2i.ONE) and wrong.state == "cold",names[i]+" dimension mismatch leaves fallback available")
 	var mipmaps = Furniture.new();mipmaps.use_mipmaps_for_qa = true
 	check(not Loader.try_load(mipmaps,"furniture",mipmaps.size) and mipmaps.state == "cold","QA mipmap path retains original bake")

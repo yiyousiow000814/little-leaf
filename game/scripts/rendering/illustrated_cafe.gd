@@ -132,6 +132,7 @@ var furniture_art=FurnitureArt.new()
 const BasicSink=preload("res://scripts/rendering/basic_sink.gd")
 var basic_sink
 var plain_water
+var daybook
 var cast_3d
 var icon_rotation=0
 var game: Node
@@ -316,6 +317,10 @@ func _ready():
 	if icon_kind == "" and is_instance_valid(game):
 		basic_sink = BasicSink.create()
 		plain_water = preload("res://scripts/rendering/asset_plain_water.gd").install()
+		if CheckoutArt.prepare_register():
+			daybook = preload("res://scripts/rendering/daybook_layers.gd").new()
+			var desk=game.model.checkout_register()
+			if not desk.is_empty():daybook.prepare(desk.rot)
 		cast_3d = preload("res://scripts/rendering/live_cast.gd").new()
 	ground_art.use_stroke_mesh="--retained-ground-strokes" in OS.get_cmdline_user_args() and not "--legacy-ground-strokes" in OS.get_cmdline_user_args()
 	use_grass_mesh=not "--legacy-grass-strokes" in OS.get_cmdline_user_args()
@@ -536,8 +541,12 @@ func update_motion(delta: float):
 					and is_same(contact.rest,motion.rest_snapshot(key))):
 				continue
 			_seated_contacts.erase(key)
-		if bool(guest.get("seated",false)):
+		if bool(guest.get("seated",false)) or _seat_approach(guest)<.93:
 			docking=_guest_seated_offset(guest,position)
+		elif daybook!=null and guest.phase in ["checkout_walk","checkout_wait","paying"]:
+			var register=_presentation_item(int(guest.get("checkout_register_id",-1)))
+			if not register.is_empty():
+				docking=daybook.stance(register,position,false)
 		elif guest.phase=="paying":
 			var register=_presentation_item(int(guest.get("checkout_register_id",-1)))
 			if not register.is_empty():
@@ -545,7 +554,7 @@ func update_motion(delta: float):
 				docking=toward.normalized()*CheckoutArt.payment_inset(toward,int(register.rot),false)
 		stance_offsets[key]=(stance_offsets.get(key,docking if bool(guest.get("seated",false)) else Vector2.ZERO) as Vector2).move_toward(docking,delta*1.5)
 		motion.update(key,position+stance_offsets[key],delta)
-		if cast_3d!=null:cast_3d.travel(key,position)
+		if cast_3d!=null:cast_3d.travel(key,position+stance_offsets[key])
 		var target=_seat_blend_target(guest)
 		seat_blends[int(guest.id)]=target if bool(guest.get("dismounting",false)) else move_toward(float(seat_blends.get(int(guest.id),0.0)),target,delta*(4.0 if target>0 else 8.0))
 		var heading:Vector2=guest.get("heading",Vector2.RIGHT)
@@ -622,13 +631,18 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if machine.get("kind")=="beverage":
 			# Foot origin in the authored press pose, in game cells.
 			return Vector2(machine.x+.5,machine.z+.5)+Vector2(-11,44.5).rotated(machine.rot*PI/2)/55.154-staff.pos
+	if daybook!=null and staff.get("role")=="cashier" and staff.art_action in ["standby","taking_payment"] and staff.on_duty:
+		var register=game.model.checkout_register()
+		if not register.is_empty():
+			daybook.prepare(register.rot)
+			return daybook.stance(register,staff.pos,true)
 	var water_dock:=_water_t3_dock(staff,key)
 	if water_dock.is_finite():return water_dock
 	var docking=Vector2.ZERO
 	if str(staff.get("art_action","")) in ["sweeping","mopping"]:
 		if not floor_approach_cache.has(key):floor_approach_cache[key]={}
 		docking=FloorCleaningApproach.cached_offset(staff.pos,staff.get("art_target",staff.pos),game.model,stance_offsets.get(key,Vector2.ZERO),floor_approach_cache[key])
-	elif str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]:
+	elif str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","leaving_stove","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]:
 		var target=staff.get("art_target",staff.pos)
 		var station=_presentation_item(int(staff.get("art_target_id",-1)))
 		# A table has no tall cabinet: keep the worker on its aisle side so
@@ -636,16 +650,19 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		var station_kind=game.model.service_kind(station.get("kind",""))
 		var inset=.12 if station_kind=="table" else .40
 		if station_kind=="beverage":inset=.44
-		# Keep the whole owned stove job planted through prep and cooking.
-		if station_kind=="stove" and str(staff.get("job_kind",""))=="cook" and int(staff.get("station_id",-1))==int(station.get("id",-2)):
-			return Vector2(-.17,-FurnitureArt.CookingFood.WORK_INSET).rotated(station.rot*PI/2)
+		if station_kind=="stove" and (staff.art_action=="leaving_stove" or (staff.get("job_kind")=="cook" and staff.get("station_id")==station.id)):
+			var advance=FurnitureArt.CookingFood.advance(staff.art_action,staff.art_phase)
+			var step=FurnitureArt.CookingFood.LIVE_WORK_INSET if cast_3d!=null else FurnitureArt.CookingFood.WORK_INSET
+			return Vector2(0,-step*advance).rotated(station.rot*PI/2)
 		if station_kind=="stove" and staff.art_action=="collecting_plate":
-			return Vector2(0,-.41).rotated(posmod(int(station.rot),4)*PI/2)
+			return (target-staff.pos).normalized()*.35
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
-		# Wiping needs actual tabletop contact with the same short arms. Only
-		# this job steps close to the edge; serving keeps its small aisle lean.
+		if station_kind=="table" and staff.art_action=="collecting":
+			inset=.47*smoothstep(.21,.56,staff.art_phase)
+		if station_kind=="table" and staff.art_action=="serving" and staff.get("art_service_kind")=="meal":
+			inset=.34*(1.0-smoothstep(.72,1.0,staff.art_phase))
 		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=StanceGeometry.CleaningPose.table_inset(target-staff.pos)
 		if target.distance_to(staff.pos)>.1:docking=(target-staff.pos).normalized()*inset
 	# A front drop uses the outer corner of the existing work tile. Begin the
@@ -804,20 +821,18 @@ func _update_character_facing(key:String,heading:Vector2):
 	if absf(d.x+d.y)<.30:next.back=previous.back
 	if absf(d.x-d.y)<.30:next.mirror=previous.mirror
 	character_facings[key]=next
+func _seat_approach(guest:Dictionary) -> float:
+	if guest.phase=="arriving":
+		var route:Array=guest.get("route",[])
+		if not route.is_empty() and int(guest.get("route_index",0))==route.size()-1:
+			return Vector2(guest.x,guest.z).distance_to(route[-1])
+	return INF
+
 func _seat_blend_target(guest:Dictionary) -> float:
-	if bool(guest.get("dismounting",false)):
-		# The short first segment lowers the feet over the chair edge. Keep
-		# chair-facing through the sidestep, then turn once clear and upright.
-		# Route, reservations, world speed and model clocks are unchanged.
-		return 1.0-smoothstep(0.0,.35,float(guest.get("dismount_progress",0.0)))
-	if bool(guest.get("seated",false)):return 1.0
-	# Turn and lower into the chair during the final short side-entry segment,
-	# not after walking upright through the back rail at its exact center.
-	var route:Array=guest.get("route",[])
-	if str(guest.get("phase",""))=="arriving" and not route.is_empty() and int(guest.get("route_index",0))>=route.size()-1:
-		var remaining=Vector2(float(guest.x),float(guest.z)).distance_to(route[-1])
-		return clampf(1.0-remaining/.40,0,1)
-	return 0.0
+	if guest.get("dismounting",false):
+		return DiningPlacement.seat_support(guest.dismount_progress)
+	if guest.get("seated",false):return 1.0
+	return clampf(1.0-_seat_approach(guest)/.53,0,1)
 
 func _update_meal_docking(delta:float):
 	var visual_delta=maxf(delta,0)
@@ -828,9 +843,17 @@ func _update_meal_docking(delta:float):
 		var id=int(chair.id);active[id]=true
 		var toward=Vector2(table.x-chair.x,table.z-chair.z).normalized()
 		table_dining_directions[int(table.id)]=-toward
-		var eating=str(guest.phase)=="eating" and bool(guest.get("seated",false)) and not bool(guest.get("dismounting",false))
-		var target=DiningPlacement.target_dock(toward,eating)
-		meal_chair_offsets[id]=(meal_chair_offsets.get(id,target) as Vector2).move_toward(target,visual_delta*DiningPlacement.DOCK_SPEED)
+		# Pull only after sitting. On departure the legs push the chair back
+		# over the first part of the clip, before the guest steps sideways.
+		var seated=guest.get("seated",false)
+		var target=DiningPlacement.target_dock(toward,seated)
+		var current=meal_chair_offsets.get(id,target)
+		if guest.get("dismounting",false):
+			var release=1.0-smoothstep(.01,.20,guest.dismount_progress)
+			target=toward*minf(current.dot(toward),DiningPlacement.CHAIR_PULL*release)
+			meal_chair_offsets[id]=target
+		else:
+			meal_chair_offsets[id]=current.move_toward(target,visual_delta*DiningPlacement.DOCK_SPEED)
 	for id in meal_chair_offsets.keys():
 		if active.has(id):continue
 		meal_chair_offsets[id]=(meal_chair_offsets[id] as Vector2).move_toward(Vector2.ZERO,visual_delta*DiningPlacement.DOCK_SPEED)
@@ -844,7 +867,7 @@ func _meal_chair_offset(entry:Dictionary)->Vector2:
 	if meal_chair_offsets.has(id):return meal_chair_offsets[id]
 	# A paused/load-at-mealtime first frame starts at its state-derived pose.
 	for guest in _drawing_guests("chair",id):
-		if int(guest.chair_id)!=id or str(guest.phase)!="eating" or not bool(guest.get("seated",false)) or bool(guest.get("dismounting",false)):continue
+		if int(guest.chair_id)!=id or not bool(guest.get("seated",false)) or bool(guest.get("dismounting",false)):continue
 		var table=_presentation_item(int(guest.table_id))
 		if not table.is_empty():return DiningPlacement.target_dock(Vector2(table.x-entry.x,table.z-entry.z),true)
 	return Vector2.ZERO
@@ -852,11 +875,22 @@ func _meal_chair_offset(entry:Dictionary)->Vector2:
 func _guest_seated_offset(guest:Dictionary,position:Vector2)->Vector2:
 	var table=_presentation_item(int(guest.table_id));var chair=_presentation_item(int(guest.chair_id))
 	if table.is_empty():return Vector2.ZERO
-	var anchor=position;var weight=1.0
-	if bool(guest.get("dismounting",false)):
-		if not chair.is_empty():anchor=Vector2(chair.x+.5,chair.z+.5)
-		weight=1.0-smoothstep(.35,1.0,float(guest.get("dismount_progress",0)))
-	return (Vector2(table.x+.5,table.z+.5)-anchor).normalized()*.12*weight+_meal_chair_offset(chair)
+	if chair.is_empty():return Vector2.ZERO
+	var center=Vector2(chair.x+.5,chair.z+.5)
+	var forward=Vector2(table.x-chair.x,table.z-chair.z).normalized()
+	var across=position-center
+	var rising=guest.get("dismounting",false)
+	var w=_seat_blend_target(guest)
+	var shift=_meal_chair_offset(chair)
+	if _drawing_furniture_variant(chair)=="oak_single":shift-=forward*DiningPlacement.CHAIR_REST
+	# The route advances during push-back. Cancel that lateral travel until
+	# the authored side step starts at the centre of the chair.
+	if w>=1.0:return forward*.14+shift-(across if rising else Vector2.ZERO)
+	if w<=0.0:
+		if rising:return (forward*.075+shift)*(1-smoothstep(.5,.80,across.length()))
+		return (forward*.075+shift)*(1-smoothstep(.53,.76,across.length()))
+	var point=cast_3d.seat_position(rising,w) if cast_3d!=null else Vector2(across.length(),.14)
+	return across.normalized()*point.x+forward*point.y+shift-across
 
 func _render_position(key:String,position:Vector2) -> Vector2:
 	if _people_pool!=null and game.service_blend>=1.0 and stance_offsets.has(key):
@@ -1308,6 +1342,35 @@ func _draw_ground_rugs(render_items:Array):
 		art_transform(Vector2.ZERO)
 		opacity=1.0
 
+func _draw_cook_tile(cell:Vector2i,toward:Vector2i):
+	if cell.x<1 or not game.model.is_floor_owned(cell):return
+	var center=iso(cell.x+.5,cell.y+.5)
+	if not _render_anchor_visible(center):return
+	# A flush stone inset. Project both axes on the actual floor: the crown
+	# faces the hot plate, not the screen, including when rotated or dragged.
+	var up=iso(cell.x+.5+toward.x,cell.y+.5+toward.y)-center
+	var right=iso(cell.x+.5-toward.y,cell.y+.5+toward.x)-center
+	var slab=Transform2D(right,up,center)
+	var corners=slab*PackedVector2Array([Vector2(-.5,.5),Vector2(.5,.5),Vector2(.5,-.5),Vector2(-.5,-.5)])
+	_retained_fill(corners,col("b7b4ac"))
+	corners.append(corners[0])
+	art_polyline(corners,col("a29d92"),.65*ui_scale*zoom)
+	var inlay=Transform2D(right*1.25,up*1.20,center-up*.08)
+	var hat=inlay*PackedVector2Array([Vector2(-.15,-.11),Vector2(-.156,.005),Vector2(-.245,.03),Vector2(-.275,.09),
+		Vector2(-.26,.15),Vector2(-.215,.19),Vector2(-.15,.20),Vector2(-.116,.135),Vector2(-.095,.226),
+		Vector2(-.05,.265),Vector2(0,.275),Vector2(.05,.265),Vector2(.095,.226),Vector2(.116,.135),
+		Vector2(.15,.20),Vector2(.215,.19),Vector2(.26,.15),Vector2(.275,.09),Vector2(.245,.03),
+		Vector2(.156,.005),Vector2(.15,-.11)])
+	var band=inlay*PackedVector2Array([Vector2(-.17,-.162),Vector2(.17,-.162),Vector2(.16,-.248),Vector2(-.16,-.248)])
+	_retained_fill(hat,col("f8efda"))
+	_retained_fill(band,col("f8efda"))
+
+func _draw_stove_posts(items:Array):
+	for item in items:
+		if item.kind!="stove":continue
+		var cell=game.model.stove_work_tile(item)
+		_draw_cook_tile(cell,Vector2i(item.x,item.z)-cell)
+
 func _draw_staff_ground_rings(show_service:bool):
 	if not show_service or not use_staff_ground_rings:return
 	var scale_factor=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
@@ -1442,6 +1505,7 @@ func _draw():
 			var entry=part.duplicate();entry["preview"]=true
 			if int(entry.x)>=0 and int(entry.x)<game.model.MAX_WIDTH and int(entry.z)>=0 and int(entry.z)<game.model.MAX_DEPTH:render_items.append(entry)
 	_draw_ground_rugs(render_items)
+	_draw_stove_posts(render_items)
 	_draw_staff_ground_rings(show_service)
 	if game.build_tools!=null:game.build_tools.draw_floor_preview(self)
 	if show_objects and game.editing and game.selected_id>=0 and not ("interaction" in game and game.interaction!=null and game.interaction.drag_active):
@@ -1575,6 +1639,7 @@ func _add_person(entities:Array,key:String,entry:Dictionary,depth:float,anchor:V
 	_person_slot(entities,row)
 
 func _append_people(entities:Array,show_service:bool):
+	if daybook!=null:daybook.submit(self,entities,show_service)
 	if basic_sink!=null:basic_sink.after_hand.clear()
 	# Admission and painting share the same projection within this draw.
 	for guest in game.model.customers:
@@ -1584,10 +1649,20 @@ func _append_people(entities:Array,show_service:bool):
 		var render_pos=_render_position(motion_key,Vector2(float(guest.x),float(guest.z)))
 		var anchor=iso(render_pos.x,render_pos.y)
 		var body_depth=render_pos.x+render_pos.y+.15
+		# During loading/unloading the cushion, depth follows its moving
+		# support. The back rail stays on its own side of the sitter.
+		if float(seat_blends.get(int(guest.id),0.0))>.01:
+			var chair=_presentation_item(int(guest.chair_id))
+			if not chair.is_empty():
+				var offset=_meal_chair_offset(chair)
+				var base=float(chair.x+chair.z)+1.0+offset.x+offset.y
+				body_depth=clampf(body_depth,base+.03,base+.35)
 		# A visible body needs a surface only for a split reach. A guest
 		# outside the view can still reach in from a table or register.
 		var inside:bool=_warmup_view.has_point(anchor)
-		var dining:bool=guest.phase=="eating" and CheckoutArt.guest_action(guest,game.service_guests.get(int(guest.id),{}))=="eating"
+		# A far-side diner also rests both paws across the table edge while waiting.
+		var dining:bool=guest.get("seated",false) and guest.phase!="paying"
+		if guest.get("dismounting",false):dining=guest.dismount_progress<.10
 		var split:=false
 		var surface_depth:=0.0
 		if dining or guest.phase=="paying" or not inside:
@@ -1611,10 +1686,27 @@ func _append_people(entities:Array,show_service:bool):
 			if not _render_anchor_visible(anchor,iso(contact.x,contact.y)):continue
 		var visual_action=str(staff.get("art_action",""))
 		var interacting=visual_action in ["preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
+		if daybook!=null and daybook.clerk_key==motion_key:interacting=true
+		# The worktop can still overlap the dish on the first stride away.
+		if visual_action in ["carrying_plate","carrying_dishes"] and cast_3d!=null:
+			var rig=cast_3d.rigs.get(motion_key)
+			if rig!=null and rig.pickup_surface>=0:
+				var stove=_presentation_item(rig.pickup_surface)
+				if not stove.is_empty() and render_pos.distance_to(Vector2(stove.x+.5,stove.z+.5))<1.6:
+					var depth=stove.x+stove.z+1.0
+					if body_depth<depth:
+						_add_person(entities,motion_key,staff,body_depth,anchor,i,true,false)
+						_add_person(entities,motion_key,staff,depth+.02,anchor,i,true,true)
+						continue
+				else:rig.pickup_surface=-1
+			# The leading edge of the plate reaches the table ahead of the feet.
+			if staff.get("art_payload") in ["covered_plate","dishes"] and render_pos.distance_squared_to(staff.art_target)<1.6*1.6:
+				interacting=true
 		if not interacting:
 			_add_person(entities,motion_key,staff,body_depth,anchor,i,false,false)
 			continue
 		var target=_presentation_item(int(staff.get("art_target_id",-1)))
+		if daybook!=null and daybook.clerk_key==motion_key:target=daybook.desk
 		var target_depth=float(target.get("x",-100)+target.get("z",-100))+1.0
 		var split=body_depth<target_depth
 		_add_person(entities,motion_key,staff,body_depth,anchor,i,split,false)
@@ -1660,6 +1752,9 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 	for slot in order:
 		var e:Dictionary=entities[slot]
 		if slots!=null:canvas_stream.cursor=e.order
+		if e.type=="daybook":
+			daybook.paint(self,e)
+			continue
 		if e.type=="scenery_tree":
 			_draw_depth_tree(e)
 			continue
@@ -1699,9 +1794,13 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 
 			var key: String=e.motion_key
 			var p: Vector2=e.anchor
-			if e.get("reach_overlay",false):
-				cast_3d.foreground(self,e)
-				continue
+			var overlay=e.get("reach_overlay",false)
+			if overlay:cast_3d.foreground(self,e)
+			# From behind the table the casting paw goes behind the light.
+			# From the near side the worker must occlude it instead.
+			if e.type=="staff" and d.art_action=="collecting" and not e.get("hide_reach",false):
+				_collect_glass(d)
+			if overlay:continue
 			var cached=_staff_samples.get(key) if frame_library!=null and e.type=="staff" and not e.get("reach_overlay",false) else null
 			if cached!=null and not is_same(cached[0],d):cached=null
 			var pose=cached[1] if cached!=null else motion.render_sample(key)
@@ -1715,21 +1814,42 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			var seated=e.type=="guest" and (bool(d.get("seated",false)) or seat_mix>.01)
 			if e.type=="guest":
 				direction=d.get("heading",Vector2.ZERO)
-				if seated and not bool(d.get("dismounting",false)):
+				if seated:
+					var chair=_presentation_item(int(d.chair_id))
 					table=_presentation_item(int(d.table_id))
-					direction=Vector2(float(table.x)+.5,float(table.z)+.5)-Vector2(float(d.x),float(d.z))
+					if not chair.is_empty() and not table.is_empty():
+						var facing=Vector2(table.x-chair.x,table.z-chair.z)
+						var side=Vector2(d.x-chair.x-.5,d.z-chair.z-.5)
+						pose.chair_slide=clampf(_meal_chair_offset(chair).length()/DiningPlacement.CHAIR_PULL,0,1)
+						pose.chair_side="L" if facing.cross(side)<=0 else "R"
+						var turn=0.0
+						if d.get("dismounting",false):
+							turn=smoothstep(.31,.58,d.dismount_progress)
+							var position=side+stance_offsets.get(key,Vector2.ZERO)
+							pose.exit_base=atan2(facing.x,facing.y)
+							pose.exit_offset=Vector3(-facing.cross(position),0,facing.dot(position))
+							if _drawing_furniture_variant(chair)=="oak_single":pose.exit_offset.z+=DiningPlacement.CHAIR_REST
+						direction=facing.rotated(facing.angle_to(direction)*turn)
 			else:direction=cached[2] if cached!=null else _staff_visual_heading(d,pose)
 			if e.type=="guest" and moving and not seated and str(d.phase) not in ["checkout_wait","paying"]:direction=pose.heading
+			if e.type=="guest" and not seated and _seat_approach(d)<.76:
+				var chair=_presentation_item(int(d.chair_id))
+				table=_presentation_item(int(d.table_id))
+				var facing=Vector2(table.x-chair.x,table.z-chair.z)
+				direction=facing.rotated(facing.angle_to(d.heading)*smoothstep(.53,.76,_seat_approach(d)))
+			if e.type=="guest":
+				pose.curl=1.0-smoothstep(.52,.87,d.dismount_progress if d.get("dismounting",false) else (0.0 if seated else _seat_approach(d)))
 			# LiveCast installs its own transform before emitting anything.
-			# Retain facing for the separate bubble/checkout pass.
-			var facing=character_facings.get(key)
-			pose["mirror"]=float(facing.mirror) if facing!=null else (-1.0 if direction.x-direction.y<-.01 else 1.0)
-			pose["view_back"]=bool(facing.back) if facing!=null else direction.x+direction.y<0
+			# Retain bubble_facing for the separate bubble/checkout pass.
+			var bubble_facing=character_facings.get(key)
+			pose["mirror"]=float(bubble_facing.mirror) if bubble_facing!=null else (-1.0 if direction.x-direction.y<-.01 else 1.0)
+			pose["view_back"]=bool(bubble_facing.back) if bubble_facing!=null else direction.x+direction.y<0
 			if e.type=="staff":
 				pose.cooking_elapsed=float(d.get("job_elapsed",0.0))
 				pose.washing_seconds=pose.cooking_elapsed
 				if d.art_action=="cooking":
 					var heat=_stove_heat_for_worker(int(d.station_id),d)
+					pose.cooking_elapsed=minf(heat.elapsed,heat.seconds)
 					pose.cook_remaining=heat.remaining
 					pose.cook_strength=heat.strength
 			var record=game.service_guests.get(int(d.id),{}) if e.type=="guest" else null
@@ -1751,7 +1871,10 @@ func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:
 	elif not e.get("reach_overlay",false) and action=="blocked":
 		var anchor=_character_bubble_anchor(int(e.index),true,moving,pose,str(d.get("art_role",d.get("role","chef"))))
 		art_transform(p,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-		_draw_world_bubble(anchor,"!")
+		var reason=str(d.get("art_block_reason",""))
+		var obstructed=d.get("blocked_target_id",-1)!=-1 and reason.contains("blocked")
+		if obstructed:anchor+=Vector2(7,-20)
+		_draw_world_bubble(anchor,"passage_blocked" if obstructed else "!")
 	art_transform(Vector2.ZERO)
 
 func _refresh_installed_wall_manifest(walls: Array, attachments: Array) -> void:
@@ -2061,16 +2184,6 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 			line(p+Vector2(-25,-53),p+Vector2(0,-40),"b3c09d",2)
 		_: pass
 
-func _table_body(p:Vector2):
-	if furniture_art.try_draw_static(self,"table_body",p,0):return
-	ellipse(p+Vector2(1,1),Vector2(25,10),Color(.45,.39,.23,.09))
-	for d in DiningPlacement.BASIC_LEGS:
-		line(p+d,p+d+Vector2(0,-DiningPlacement.table_height(30)),"947340",3)
-		line(p+d+Vector2(1,-1),p+d+Vector2(1,-DiningPlacement.table_height(29)),"b3915b",1)
-	ellipse(p+Vector2(0,-DiningPlacement.table_height(29)),DiningPlacement.ROUND_TOP,"b38c55")
-	outlined_ellipse(p+Vector2(0,-DiningPlacement.table_height(33)),DiningPlacement.ROUND_TOP,"d1ad74","bb9966",1.0)
-	ellipse(p+Vector2(0,-DiningPlacement.table_height(34)),Vector2(22,9.5),"dbb984")
-
 func _lamp(p:Vector2):
 	if furniture_art.try_draw_static(self,"lamp",p,0):return
 	LampArt.draw_lamp(self,p)
@@ -2106,12 +2219,16 @@ func _staff_visual_heading(staff:Dictionary,pose:Dictionary) -> Vector2:
 			if heading.length_squared()>.000025:return heading.normalized()
 		var last:Vector2=staff.get("art_heading",Vector2.ZERO)
 		if last.length_squared()>.000025:return last.normalized()
+	if staff.get("role")=="chef" and staff.get("art_action") in ["idle","standby"]:
+		var home=_presentation_item(int(staff.get("idle_home_id",-1)))
+		if home.get("kind")=="stove" and game.model.stove_work_tile(home)==Vector2i(staff.pos.floor()):
+			return Vector2(home.x+.5,home.z+.5)-staff.pos
 	var direction:Vector2=staff.get("art_station",staff.pos+Vector2(1,-1))-staff.pos
 	if str(staff.get("art_action","")) in ["sweeping","mopping"]:direction=staff.get("art_target",staff.pos)-staff.pos
 	if direction.length_squared()<.01:direction=staff.get("art_heading",Vector2(1,-1))
 	# Once a work action begins, face its station immediately. A decaying walk
 	# blend must not flip the body/held order halfway through the .65 handoff.
-	var working=str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","sweeping","mopping","taking_payment"]
+	var working=str(staff.get("art_action","")) in ["taking_order","preparing_food","cooking","plating","leaving_stove","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","sweeping","mopping","taking_payment"]
 	if not working and float(pose.get("blend",0))>.02:direction=pose.get("heading",direction)
 	# Rendering reads these values; it never writes the routing heading back.
 	return direction
@@ -2245,6 +2362,29 @@ static func bubble_symbol_geometry(words:String)->Dictionary:
 		"strokes":[[Vector2(-4.2,-3.0),Vector2(-1.1,-1.6)],[Vector2(1.1,-1.6),Vector2(4.2,-3.0)],
 			[Vector2(-2.8,3.65),Vector2(-2.2,3.15),Vector2(-1.5,2.8),Vector2(-.75,2.57),Vector2(0,2.5),Vector2(.75,2.57),Vector2(1.5,2.8),Vector2(2.2,3.15),Vector2(2.8,3.65)]]}
 	return {}
+
+# Blender's orthographic glass matte bakes the rear half of the ribbon
+# behind the tumbler. Draw one cell over the glass at the same foot anchor.
+# Centre removal between the opaque atlas frames 23 and 28 (one-based).
+const CUP_RECALL_CONTACT=DiningPlacement.RECALL_START+(DiningPlacement.RECALL_END-DiningPlacement.RECALL_START)*24.5/47.0
+static var _recall_page:CanvasTexture
+
+func _recall_cup(base:Vector2,phase:float):
+	if phase<=DiningPlacement.RECALL_START or phase>=DiningPlacement.RECALL_END:return
+	var alpha=opacity
+	var time=inverse_lerp(DiningPlacement.RECALL_START,DiningPlacement.RECALL_END,phase)
+	var frame=roundi(47.0*time)
+	if _cooking_reduced_motion():
+		frame=25
+		alpha*=smoothstep(.18,.43,time)*(1.0-smoothstep(.62,.87,time))
+	if alpha<=0.0 or frame==0 or frame==47:return
+	if _recall_page==null:
+		_recall_page=CanvasTexture.new()
+		_recall_page.diffuse_texture=preload("res://assets/effects/CupRecall.png")
+		_recall_page.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var region=Rect2((frame%8)*256,floori(frame/8.0)*320,256,320)
+	art_draw_texture_rect_region(_recall_page,Rect2(base-Vector2(12.8,24),Vector2(25.6,32)),region,Color(1,1,1,alpha))
+
 func _meal(table_id: int):
 	if game==null: return
 	for guest in _drawing_guests("table",table_id):
@@ -2255,13 +2395,54 @@ func _meal(table_id: int):
 		var drink=str(record.get("drink_owner",""))=="table" and not bool(record.get("dishes_collected",false))
 		if not plate and not drink:continue
 		var layout=DiningPlacement.layout(_table_guest_direction(table_id))
+		var center=layout.plate
+		var reveal=1.0
+		if plate and not record.get("meal_done",true) and "staff_states" in game:
+			for worker in game.staff_states:
+				if worker.art_action!="serving" or worker.get("art_service_kind")!="meal":continue
+				if worker.job_guest_id!=guest.id or worker.job_token!=record.get("token"):continue
+				var side=(worker.pos-worker.art_target).normalized()
+				reveal=smoothstep(game.Model.MEAL_SERVE_PHASE,.98,worker.art_phase)
+				center=DiningPlacement.plane(side*.05).lerp(center,reveal)
+				break
+		if dirty and "staff_states" in game:
+			for worker in game.staff_states:
+				if worker.art_action!="collecting" or worker.job_guest_id!=guest.id or worker.job_token!=record.get("token"):continue
+				drink=false
+				# The rig depth-tests the stationary dish before either paw
+				# overlaps it. Gameplay ownership still changes at contact.
+				if cast_3d!=null and worker.art_phase>=DiningPlacement.PLATE_REACH:
+					plate=false
+				break
 		if plate:
-			var remaining=StanceGeometry.DiningPose.remaining(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
-			_table_item(table_id,layout.plate,&"plate",remaining,dirty)
+			var remaining=StanceGeometry.DiningPose.food_left(float(guest.elapsed)/maxf(.01,float(guest.duration))) if str(guest.phase)=="eating" else 1.0
+			_table_item(table_id,center,&"plate",remaining,dirty)
+			if reveal<1.0:
+				# The table takes over the same baked cloche at contact.
+				var cover=preload("res://scripts/rendering/cast_rig.gd").plate_view()
+				var bounds=cover.bounds
+				var size=bounds.size*lerpf(1.0,.66,reveal)
+				art_draw_texture_rect_region(cover.texture,Rect2(center-size*.5,size),cover.region,Color(1,1,1,opacity*(1.0-reveal)))
+				if cast_3d!=null:cast_3d.glint(self,center,reveal)
+
 		if drink:
 			var water:bool=plain_water!=null and plain_water.serves(self,record)
 			_table_item(table_id,layout.cup,&"water" if water else &"juice",0.0,false)
 			if water and cast_3d!=null:cast_3d.landing(self,guest,record,layout.cup)
+
+func _collect_glass(worker):
+	if worker.art_phase>=DiningPlacement.RECALL_END:return
+	var table_id=worker.art_target_id
+	var record=game.service_guests.get(worker.job_guest_id,{})
+	if record.get("token")!=worker.job_token or record.get("drink_owner")!="table" or record.get("dishes_collected",false):return
+	var at=DiningPlacement.layout(_table_guest_direction(table_id)).cup
+	var collect=worker.art_phase
+	art_transform(iso(worker.art_target.x,worker.art_target.y),0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
+	if collect<CUP_RECALL_CONTACT:
+		var water=plain_water!=null and plain_water.serves(self,record)
+		_table_item(table_id,at,&"water" if water else &"juice",0.0,false)
+	_recall_cup(at,collect)
+	art_transform(Vector2.ZERO)
 
 func _table_item(_table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
 	match kind:
@@ -2399,6 +2580,13 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 	var facing=character_facings.get(key,{"back":false,"mirror":1.0})
 	var carry=carry_hand_offsets.get(key,StanceGeometry.carry_anchor(bool(facing.back))*Vector2(float(facing.mirror),1))
 	var start=origin+carry+Vector2(4*float(facing.mirror),0)
+	if cast_3d!=null and cast_3d.rigs.has(key):
+		var rig=cast_3d.rigs[key]
+		# Read the last held pose even if the waiter is drawn after the sink.
+		# The prop retains its transform on the frame ownership changes.
+		var plate:Vector3=rig.held.position
+		if plate.y>0:
+			start=origin+Vector2((plate.x-plate.z)*.707107,(plate.x+plate.z)*.353553-plate.y*.8660254)
 	var wash=_sink_wash_state(int(sink.id))
 	var active_id=-1 if wash.is_empty() else int(wash.worker.job_dish_id)
 	var ids=_sink_queue_ids(int(sink.id),active_id)
@@ -2408,11 +2596,14 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 	var phase=float(staff.art_phase)
 	var front_drop=staff.destination==game.model.workface_cell(sink)
 	var result=SinkWashArt.drop_geometry(int(sink.rot),phase,start,slot,front_drop)
+	if cast_3d!=null and cast_3d.rigs.has(key):
+		result.release=start
+		result.release_height=maxf(27.0,cast_3d.rigs[key].held.position.y*.8660254)
 	# A queue can advance during the .25-second withdrawal. Rebase the
 	# remaining lowering path from its previous sample rather than jump slots.
 	var identity=[int(staff.job_guest_id),int(staff.job_token),int(sink.id),int(sink.rot)]
 	var previous=sink_drop_lowering.get(index,{})
-	if previous.is_empty() or previous.identity!=identity or phase<float(previous.phase):
+	if previous.is_empty() or previous.identity!=identity or phase<float(previous.phase) or float(previous.phase)<.65:
 		previous={"identity":identity,"slot":slot,"from":result.release,"from_height":result.release_height,"from_phase":.65}
 	elif phase>=.65 and slot!=int(previous.slot):
 		previous.from=previous.center;previous.from_height=previous.height;previous.from_phase=previous.phase;previous.slot=slot
@@ -2421,7 +2612,7 @@ func _sink_drop_geometry(staff:Dictionary,index:int)->Dictionary:
 		var final=FurnitureArt.KitchenGeometry.sink_plate_anchor(int(sink.rot))+Vector2(0,-slot*2.2)
 		result.center=(previous.from as Vector2).lerp(final,blend)
 		result.height=lerpf(float(previous.from_height),FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,blend)
-		if basic_sink!=null and front_drop:
+		if basic_sink!=null and (front_drop or cast_3d!=null):
 			BasicSink.settle(result,previous,final,FurnitureArt.KitchenGeometry.height(FurnitureArt.KitchenGeometry.SINK_STACK_HEIGHT)+slot*2.2,phase)
 	previous.center=result.center;previous.height=result.height;previous.phase=phase
 	sink_drop_lowering[index]=previous
@@ -2463,6 +2654,7 @@ func _sink_dishes(sink_id: int):
 	_plate_clip=PackedVector2Array()
 	for drop in dropping:
 		var drop_geometry=_sink_drop_geometry(drop.staff,drop.index)
+		if cast_3d!=null and drop.staff.get("art_payload")=="dishes":continue
 		_plate_clip=aperture if float(drop_geometry.height)<geometry.height(geometry.SINK_OPENING_HEIGHT) else PackedVector2Array()
 		_plate(drop_geometry.center,0.0,true)
 		_plate_clip=PackedVector2Array()
@@ -2470,7 +2662,11 @@ func _sink_dishes(sink_id: int):
 		var action_geometry=SinkWashArt.geometry(rotation,float(wash.seconds),count,basic_sink!=null)
 		_plate_transform=action_geometry.transform
 		_plate_clip=aperture if float(action_geometry.height)<geometry.height(geometry.SINK_OPENING_HEIGHT) else PackedVector2Array()
+		# Disappear only below the lip, at the very end of the rinse.
+		var saved_opacity=opacity
+		opacity*=1.0-smoothstep(19.77,20.0,float(wash.seconds))
 		_plate(Vector2.ZERO,-1.0,false)
+		opacity=saved_opacity
 		var dirt=float(action_geometry.dirt)
 		if dirt>.001:
 			for q in [Vector2(-4,1),Vector2(5,1),Vector2(-1,-2)]:ellipse(q,Vector2(.9,.6),Color(.70,.64,.46,dirt))
@@ -2487,7 +2683,7 @@ func _station_payloads(item_id: int,kind: String,rotation: int=0):
 	if kind=="beverage" and plain_water != null and plain_water.owns(self,rotation,item_id):
 		if plain_water.payload(self,item_id,posmod(rotation,4)):return
 	if kind=="stove":
-		if _has_stove_output(item_id):_covered_plate(_stove_plate_point(rotation))
+		if _has_stove_output(item_id):_covered_plate(_stove_plate_point(rotation,item_id))
 		return
 	for record in game.service_guests.values()+game.floor_tasks.messes.values():
 		if kind=="beverage":
@@ -2567,8 +2763,8 @@ func _drawing_stove_worker(item_id:int)->Dictionary:
 func _stove_heat_for_worker(item_id:int,staff:Dictionary)->Dictionary:
 	var elapsed=float(staff.get("job_elapsed",0.0))
 	var station=_presentation_item(item_id)
-	var remaining=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))-elapsed
-	return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
+	var seconds=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))
+	return {"elapsed":elapsed,"seconds":seconds,"remaining":maxf(0.0,seconds-elapsed),"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
 
 func _stove_vessel_motion(item_id:int)->Dictionary:
 	if is_instance_valid(game) and not game.editing and item_id>0 and _has_stove_output(item_id):
@@ -2602,29 +2798,28 @@ func _drink_surface_point(rotation:int,item_id:int=-1) -> Vector2:
 	# Cup bottom is a local point on the worktop, shared with the reaching hand.
 	return FurnitureArt.KitchenGeometry.surface(Vector2(.17,.24),30,rotation)
 
-func _stove_plate_point(rotation:int) -> Vector2:
-	return FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,34,rotation)
+func _stove_plate_point(rotation:int,station_id:int=-1) -> Vector2:
+	var center=FurnitureArt.KitchenGeometry.surface(Vector2.ZERO,34,rotation)
+	if station_id<0 or game==null or not "staff_states" in game:return center
+	for worker in game.staff_states:
+		if worker.art_action!="collecting_plate" or worker.art_target_id!=station_id:continue
+		# The pickup may be at either side of the cooker, independent of its dial.
+		var side=(worker.pos-worker.art_target).normalized()
+		var pull=smoothstep(.33,game.Model.MEAL_PICKUP_PHASE,worker.art_phase)
+		return center+Vector2((side.x-side.y)*1.35,(side.x+side.y)*.675-1.4)*pull
+	return center
 
 func _stove_pan_point(rotation:int) -> Vector2:
 	# The blade and live food share one exact surface, in every rotation.
 	return FurnitureArt.stove_food_surface(rotation)
 
 func _covered_plate(at:Vector2):
-	_plate_rim(at)
-	# The serving lid uses the same matte finish and wood grip as the pot.
-	var dome:Array=[]
-	for index in range(17):
-		var angle=PI+float(index)*PI/16.0
-		dome.append(at+Vector2(cos(angle)*11.7,-1.0+sin(angle)*8.0))
-	poly(dome,"b5c2a7")
-	outlined_ellipse(at+Vector2(0,-.8),Vector2(11.7,3.0),"b5c2a7","dce0c9",.9)
-	line(at+Vector2(-7,-5.7),at+Vector2(-4,-7.5),"dce0c9",1.0)
-	ellipse(at+Vector2(0,-9.6),Vector2(2.1,1.0),"79674e")
+	preload("res://scripts/rendering/cast_rig.gd").plate_view().draw_hd(self,at)
 
-func _plate_rim(at:Vector2):
-	ellipse(at+Vector2(.5,1.2),Vector2(14.0,6.4),Color(.48,.42,.28,.14))
-	ellipse(at+Vector2(0,.8),Vector2(14.0,6.4),"d4c7a7")
-	outlined_ellipse(at,Vector2(14.0,6.4),"faf0d8","e3d7b8",.7)
+func _plate_rim(at:Vector2,radius:=14.0):
+	ellipse(at+Vector2(.5,1.2),Vector2(radius,6.4*radius/14.0),Color(.48,.42,.28,.14))
+	ellipse(at+Vector2(0,.8),Vector2(radius,6.4*radius/14.0),"d4c7a7")
+	outlined_ellipse(at,Vector2(radius,6.4*radius/14.0),"faf0d8","e3d7b8",.7)
 
 func _plate(at:Vector2,remaining=1.0,dirty=false):
 	# Readable cafe lunch: rice, a grilled cutlet, greens and carrot coins.

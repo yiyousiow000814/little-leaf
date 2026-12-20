@@ -113,6 +113,7 @@ const ANGRY_EXIT_MULTIPLIER := 1.2
 const EXIT_LANE_OFFSET := 0.85
 const STAFF_WALK_SPEED := 1.8
 const MEAL_PICKUP_PHASE := .65
+const MEAL_SERVE_PHASE := .65
 const DRINK_PICKUP_PHASE := .65
 const ARRIVAL_INTERVAL := 4.0
 const MAX_ARRIVING := 2
@@ -124,7 +125,7 @@ const STREET_ROUTE_FORMAT="little_leaf.street_endpoints.v1"
 const DIRECTIONS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 var catalog: Array[Dictionary] = [
-	{"kind":"table_set","name":"Basic oak","price":280,"variant":"oak_single","description":"Round oak table · simple wooden chair"},
+	{"kind":"table_set","name":"Basic oak","price":280,"variant":"oak_single","description":"Square oak table · simple wooden chair"},
 	{"kind":"table_set_cottage","name":"Cottage","price":420,"variant":"cottage_single","description":"Cream farmhouse table · sage cross-back chair"},
 	{"kind":"table_set_retro","name":"Retro","price":1200,"variant":"retro_single","description":"Mint pedestal table · coral diner chair"},
 	{"kind":"table_set_refined","name":"Refined","price":3600,"variant":"refined_single","description":"Ivory-inlaid walnut table · forest upholstered chair"},
@@ -2259,7 +2260,19 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 		# Budget uses nominal route distance. After rising or turning mid-tick,
 		# only the unspent time gets the new pace; feet follow displacement.
 		var pace := _exit_pace(customer, position) if customer.get("meal_abandoned", false) else 1.0
-		var step := minf(distance, budget * pace)
+		# A side step onto or off the chair includes a weight transfer.
+		# Split at its boundary so a long tick spends only the time due here.
+		var segment_limit := distance
+		if customer.get("dismounting",false):
+			var remaining := .50 - float(customer.dismount_progress)
+			if remaining > .00001:
+				pace = .30
+				segment_limit = minf(distance,remaining)
+			else:pace=.64
+		elif customer.phase=="arriving" and customer.route_index==route.size()-1:
+			if distance>.53001:segment_limit=distance-.53
+			else:pace=.32
+		var step := minf(segment_limit, budget * pace)
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):
 			customer.waiting = true

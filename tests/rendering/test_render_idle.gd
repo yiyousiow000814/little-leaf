@@ -67,7 +67,7 @@ func run():
 	changed("street actor",func():art.street_pedestrians.walkers[0].position.y+=1,func():art.street_pedestrians.walkers[0].position.y-=1)
 	changed("bus actor",func():art.bus_stop_pedestrians.actors[0].position.y+=1,func():art.bus_stop_pedestrians.actors[0].position.y-=1)
 	changed("traffic",func():art.road_traffic.cars[0].position.y+=1,func():art.road_traffic.cars[0].position.y-=1)
-	changed("cache mode",func():art.use_cached_heads=false,func():art.use_cached_heads=true)
+	changed("cache mode",func():art.use_cached_moving_art=false,func():art.use_cached_moving_art=true)
 	# Custom controllers do not implement the complete snapshot contract.
 	# The real historical fixture is exercised by test_role_boundaries.
 	for controller in [Node.new(),UnknownController.new()]:

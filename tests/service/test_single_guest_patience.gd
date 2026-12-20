@@ -9,7 +9,6 @@ class GeneratedMain extends "res://scripts/main.gd":
  var observed_saves=[]
  func _load_startup():
   save_writes_suppressed=true;fresh_start=true;paused=true;MinimalStart.apply(model)
-  model.items.append({"id":4,"kind":"counter","x":6,"z":2,"rot":0}) # Legacy deadline and custody fixtures.
   model._notify()
  func _save():
   model.service_snapshot=_service_save_snapshot()
@@ -76,8 +75,8 @@ func cooking(r:Dictionary,remaining:float):
  return chef
 func held_ready(r:Dictionary)->Dictionary:
  var guest=r.guest;guest.phase="cooking";guest.elapsed=0.0;guest.duration=game.model.PHASE_SECONDS.cooking;r.order_done=true;r.meal_ready=true
- var waiter=worker("waiter");waiter.job_kind="deliver_meal";waiter.job_guest_id=int(guest.id);waiter.job_token=int(r.token);waiter.job_step=1;waiter.station_id=int(item("counter").id)
- r.meal_pass_id=int(item("counter").id);r.plate_owner="staff";r.plate_staff_index=game.staff_states.find(waiter);r.plate_target_id=-1
+ var waiter=worker("waiter");waiter.job_kind="deliver_meal";waiter.job_guest_id=int(guest.id);waiter.job_token=int(r.token);waiter.job_step=1;waiter.station_id=int(item("stove").id)
+ r.meal_station_id=int(item("stove").id);r.plate_owner="staff";r.plate_staff_index=game.staff_states.find(waiter);r.plate_target_id=-1
  place_worker_at_target(waiter,game.model.get_item(int(guest.table_id)))
  return waiter
 func check_exit_stride(abandoned:bool):
@@ -94,7 +93,8 @@ func check_exit_stride(abandoned:bool):
  crossing.x=start.x;crossing.z=start.y;crossing.dismount_progress=.99;crossing.waiting=false
  game.model._advance_walk(crossing,.05)
  var after=Vector2(crossing.x,crossing.z)
- check(not crossing.dismounting and absf(after.distance_to(landing)-(.078 if abandoned else .065))<.00001,"only the remaining slice changes pace")
+ var budget_after_step=.05*Model.WALK_SPEED-.01/.64
+ check(not crossing.dismounting and absf(after.distance_to(landing)-budget_after_step*(1.2 if abandoned else 1.0))<.00001,"only the remaining slice changes pace")
  check(Model.angry_departure(crossing)==abandoned,"only unpaid meal abandonment can trigger a brisk exit")
  check(game._guest_bubble_symbol(crossing)==("meal_abandoned" if abandoned else ""),"only abandoned walkers show the angry face")
  if abandoned:
@@ -135,10 +135,11 @@ func check_exit_stride(abandoned:bool):
 func run():
  root.size=Vector2i(1360,880)
  game=GeneratedMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.web_save=game.WebSave.new(game)
+ game.cafe_intro.active=false;game.compact_ui.viewport_too_small=false
  game.web_save.inbox_snapshot={"ok":true,"profileId":"synthetic-policy","revision":2,"paid":[{"id":"receipt","revision":1,"coins":1000}],"deferred":[]}
  check(game.save_writes_suppressed and OS.get_environment("XDG_DATA_HOME")!="","isolated generated profile only")
  game.model.meal_completed.connect(func(_id,_amount):payments+=1)
- game.model._spawn_customer();game.model.operating_open=false;game._sync_service_guests()
+ game.model.set_operating_open(true);game.model._spawn_customer();game.model.operating_open=false;game._sync_service_guests()
  var r=record();var guest=r.guest;var travel_ticks=0
  while guest.phase=="arriving" and travel_ticks<6000:
   game._tick_live_service(.05);travel_ticks+=1
@@ -146,7 +147,7 @@ func run():
  check(guest.seated and guest.phase=="ordering" and r.meal_wait_seconds==0.0,"actual seating starts zero after uncharged street approach")
  save_payload("user://policy-seated.json")
  game._tick_live_service(60.0);game._tick_live_service(9.99)
- check(is_equal_approx(r.meal_wait_seconds,69.99) and game._guest_bubble_symbol(guest)=="…","69.99 seconds retains normal ordering")
+ check(is_equal_approx(r.meal_wait_seconds,69.99) and game._guest_bubble_symbol(guest)=="","no speech before a waiter arrives")
  game._tick_live_service(.01)
  check(is_equal_approx(r.meal_wait_seconds,70.0) and game._guest_bubble_symbol(guest)=="meal_delay_notice","70 seconds starts the seated waiting clock exactly")
  check(guest.elapsed<=guest.duration and guest.elapsed<70.0,"wait clock is independent of clamped phase elapsed")
@@ -178,19 +179,25 @@ func run():
  r=reset();var chef=cooking(r,.01);r.meal_wait_seconds=119.99
  game.save_writes_suppressed=false;game.paused=false;game.save_timer=4.99;game._process(.01);game.paused=true;game.save_writes_suppressed=true
  check(r.guest.seated and not Model.angry_departure(r.guest),"prepared meal at 120 keeps its guest seated, not exiting")
- check(not r.guest.meal_abandoned and chef.job_kind=="" and r.plate_owner=="station" and game._meal_prepared(r),"cooking completion in the deadline frame wins")
+ check(not r.guest.meal_abandoned and chef.job_kind=="cook" and r.plate_owner=="kitchen" and game._meal_prepared(r),"cooking completion in the deadline frame wins while the lid closes")
  check(game._guest_bubble_symbol(r.guest)=="meal_delay_notice","finished cooking does not clear the seated clock before handoff")
- check(game.observed_saves.size()==1 and not game.observed_saves[-1].guest.meal_abandoned and game.observed_saves[-1].service.records[0].plate_owner=="station","five-second autosave observes completed cooking before deadline resolution")
+ check(game.observed_saves.size()==1 and not game.observed_saves[-1].guest.meal_abandoned and game.observed_saves[-1].service.records[0].plate_owner=="kitchen","autosave retains custody during lid descent")
  var durable=Model.new()
  check(durable.load_save("user://policy-interval.json"),"five-second cooking save is durably reloadable: "+durable.last_error)
- check(not durable.customers.is_empty() and not durable.customers[0].meal_abandoned and durable.service_snapshot.records[0].plate_owner=="station","reloaded five-second save retains cooking completion and the live diner")
+ check(not durable.customers.is_empty() and not durable.customers[0].meal_abandoned and durable.service_snapshot.records[0].plate_owner=="kitchen","reloaded save retains the live diner during lid descent")
  check(not game.platform_autosave_dirty and not game.progress_unsaved,"durable five-second cooking save clears its dirty generation")
+ roundtrip("closing lid at deadline")
+ r=record()
+ game._animate_staff(.4)
+ check(not r.meal_ready and game._meal_prepared(r),"restored meal stays prepared but unavailable")
+ game._animate_staff(.1)
+ check(r.meal_ready and r.plate_owner=="station","restored lid closes before release")
  roundtrip("finished cooking at deadline")
  r=record();game._advance_meal_wait(60.0);game._resolve_meal_deadlines()
  check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="meal_delay_notice","a seated diner still sees the waiting clock beyond 180 seconds")
  r=reset();chef=cooking(r,.02);r.meal_wait_seconds=119.99
  var chef_token=chef.job_token;var stale_chef=chef.duplicate(true)
- r.pass_reserved=true;r.meal_pass_id=int(item("counter").id)
+ r.meal_station_id=int(item("stove").id)
  game._tick_live_service(.01);game._animate_staff(.01)
  check(r.guest.meal_abandoned and chef.job_kind=="" and chef.job_token==-1 and int(r.token)>int(chef_token),"cooking still unfinished at deadline is canceled with its exact old token")
  check(not r.pass_reserved and r.meal_pass_id==-1 and r.meal_station_id==-1,"partial-cook cancellation releases its old pass and stove claims")
@@ -207,12 +214,12 @@ func run():
  game._tick_live_service(.05);game._animate_staff(.05)
  check(r.guest.meal_abandoned and chef.job_kind=="" and not r.pass_reserved and r.meal_station_id==-1,"physical obstruction past deadline cancels unfinished meal and releases stove")
  roundtrip("canceled blocked stove")
- # Ready pass food and a matching waiter's carried meal both retain the diner.
+ # Ready stove food and a matching waiter's carried meal both retain the diner.
  r=reset();r.guest.phase="cooking";r.guest.duration=game.model.PHASE_SECONDS.cooking;r.order_done=true;r.meal_ready=true;r.meal_wait_seconds=180.0
- r.plate_owner="counter";r.plate_target_id=int(item("counter").id);r.meal_pass_id=r.plate_target_id
+ r.plate_owner="station";r.plate_target_id=int(item("stove").id);r.meal_station_id=r.plate_target_id
  game._resolve_meal_deadlines()
- check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="meal_delay_notice","real pass plate grants ready-food exception but keeps the clock")
- roundtrip("food waiting on pass")
+ check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="meal_delay_notice","real stove plate grants ready-food exception but keeps the clock")
+ roundtrip("food waiting on stove")
  r=reset();waiter=held_ready(r);r.meal_wait_seconds=119.99;waiter.job_elapsed=.8*.65-.01
  game._tick_live_service(.01);game._animate_staff(.01)
  check(r.plate_owner=="table" and not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="","same-frame table handoff wins and clears the clock immediately")

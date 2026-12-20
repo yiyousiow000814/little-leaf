@@ -28,6 +28,9 @@ func fixture():
  worker(g,"cashier").pos=Vector2(11.5,8.5)
  for item in g.model.items:
   if item.kind=="sink":item.x=4;item.z=2
+  # The waiter now waits for the cup to vanish before lifting the dish.
+  # Keep checkout far enough away to exercise every unpaid save boundary.
+  if item.kind=="register":item.z=1
  g.model.revision+=1;g.model.first_guest_pending=false
  return g
 func release(g):

@@ -1,13 +1,27 @@
 extends SceneTree
+const Checkout=preload("res://scripts/rendering/cafe_checkout_art.gd")
+const Daybook=preload("res://scripts/rendering/daybook_layers.gd")
 const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
 class MockModel extends RefCounted:
  var customers=[]
 class MockGame extends Node:
  var staff_states=[]
+ var editing=false
+ var save_recovery_blocked=false
+ var animation_time=0.0
+ var service_guests={}
+ var compact_ui={"hud":self}
+ func _reduced_motion_requested():return false
  var model=MockModel.new()
 class Probe extends Node2D:
  var game=MockGame.new()
  var commands=[]
+ var station={"id":15,"x":6,"z":4,"rot":1}
+ func _presentation_item(_id):return station
+ func iso(x,z):return Vector2(x,z)
+ func _person_slot(rows,row):rows.append(row)
+ var opacity=1.0
+ func art_draw_texture_rect_region(texture,rect,region,tint):commands.append([texture,rect,region,tint])
  func rounded_poly(points,rounding,color):commands.append({"kind":"face","points":points,"rounding":rounding,"color":color})
  func poly(points,color):commands.append({"kind":"poly","points":points,"color":color})
  func line(p,q,color,width):commands.append({"kind":"line","color":color,"p":p,"q":q,"width":width})
@@ -19,6 +33,40 @@ func check(ok:bool,label:String):
 func _initialize():
  var probe=Probe.new()
  var furniture=Furniture.new()
+ var bank=Daybook.new()
+ for turn in 4:
+  check(bank.prepare(turn),"signed Daybook effects "+str(turn))
+  var cell=Checkout.prepared_daybook_cell(turn)
+  check(cell!=null and cell.region.size==cell.bounds.size*4,"four-density cabinet "+str(turn))
+  check(bank.cells(turn,24).has("pouch") and bank.cells(turn,120).has("leaf"),"handoff then page turn")
+  check(bank.cells(turn,204).pen.anchors.has("reach"),"registered pen grip")
+  check(bank.cells(turn,Daybook.END_TICK).is_empty(),"clear the last frame")
+  check(furniture.decorate_item_layers(probe,"register",turn,15)[0].cell==cell,"same cabinet for picking")
+
+ var clerk={"role":"cashier","on_duty":true,"job_kind":"take_payment","job_guest_id":7,"job_token":9,"station_id":15,"art_action":"taking_payment","art_phase":.5}
+ probe.game.staff_states=[clerk]
+ probe.game.service_guests[7]={"token":9,"guest":{"id":7,"phase":"paying","checkout_token":9,"checkout_register_id":15}}
+ bank.submit(probe,[],true)
+ check(bank.guest_key=="guest_7" and bank._frame.has("pouch"),"only a claimed payment presents the pouch")
+ bank.settled(7,0.0)
+ clerk.job_kind=""
+ probe.game.animation_time=1.0/60
+ bank.submit(probe,[],true)
+ check(bank.clerk_key=="staff_0" and bank.guest_key=="","receipt survives the one-frame handoff")
+ clerk.art_action="standby"
+ probe.game.animation_time=.5
+ var pages=[]
+ bank.submit(probe,pages,true)
+ check(pages.size()==1 and pages[0].get("page",false) and is_equal_approx(pages[0].depth,11.01),"turning page above desk and behind near actor")
+ probe.game.animation_time=1.8
+ bank.submit(probe,[],true)
+ check(bank._frame.has("pen") and bank.clerk_key=="staff_0","clerk writes after customer departs")
+ probe.station.rot=2
+ bank.submit(probe,[],true)
+ check(bank.clerk_key=="","moving the desk cancels the old entry")
+ probe.station.rot=1
+ bank.submit(probe,[],true)
+ check(bank.clerk_key=="","restoring the desk cannot replay a receipt")
  for phase in ["idle","paying","recent"]:
   probe.game.staff_states=[{"job_kind":"take_payment","station_id":15,"art_action":"taking_payment","art_phase":.5}] if phase=="paying" else []
   probe.game.model.customers=[{"paid":true,"checkout_register_id":15,"phase":"leaving","elapsed":.4}] if phase=="recent" else []
@@ -27,6 +75,10 @@ func _initialize():
    probe.commands.clear()
    var before=JSON.stringify([probe.game.staff_states,probe.game.model.customers])
    furniture.draw_item(probe,"register",Vector2.ZERO,rotation,15)
+   var cell=Checkout.prepared_daybook_cell(rotation)
+   check(probe.commands==[[cell.texture,cell.bounds,cell.region,Color.WHITE]],label+" one Daybook base")
+   probe.commands.clear()
+   Checkout.draw_fallback(furniture,probe,Vector2.ZERO,rotation,15)
    check(not furniture.checkout_height,label+" checkout height mode released after draw")
    var seams=[];var doors=0;var handles=0;var base_index=-1;var cabinet_top=-1;var expected_light="526f62"
    if phase=="paying":expected_light="e2c973"
@@ -53,14 +105,8 @@ func _initialize():
     check(receipt_index>base_index,label+" receipt rests above the terminal base")
     check((receipt_index<screen_index) if rotation in [1,2] else (receipt_index>screen_index),label+" screen occludes far-side paper; near-side paper remains in front")
    check(before==JSON.stringify([probe.game.staff_states,probe.game.model.customers]),label+" renderer does not mutate checkout state")
- # The generic kitchen cabinet retains its original storage doors.
- for rotation in range(4):
-  probe.commands.clear()
-  furniture.draw_item(probe,"counter",Vector2.ZERO,rotation,15)
-  var doors=probe.commands.filter(func(c):return c.color=="bc9a63")
-  var handles=probe.commands.filter(func(c):return c.color=="8f7950")
-  check(doors.size()==(2 if rotation in [0,3] else 0),"ordinary cabinet doors preserved rotation "+str(rotation))
-  check(handles.size()==(2 if rotation in [0,3] else 0),"ordinary cabinet handles preserved rotation "+str(rotation))
+ # The retired pass must not acquire the Daybook cabinet or a hit surface.
+ check(furniture.decorate_item_layers(probe,"counter",0,15)==null,"no register on retired pass")
  probe.game.free();probe.free()
  print("REGISTER_EDGE_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

@@ -20,6 +20,12 @@ class PlateProbe extends "res://scripts/rendering/illustrated_cafe.gd":
  var outlines=[]
  var cup_shadows=0
  var cup_rims=[]
+ var cover=Rect2()
+ var recall_alpha=0.0
+ func art_draw_texture_rect_region(_tex:Texture2D,dest:Rect2,region:Rect2,tint:Color=Color.WHITE,_transpose:bool=false,_clip:bool=true):
+  assert(dest.position==Vector2(-12.8,-24) and dest.size==Vector2(25.6,32))
+  cover=region
+  recall_alpha=tint.a
  func _retained_fill(points:PackedVector2Array,_tint:Color):fills.append(points)
  func art_polyline(points:PackedVector2Array,_tint:Color,_width:float):outlines.append(points)
  func rounded_poly(_points,_radius,_color):pass
@@ -155,28 +161,44 @@ func run():
     check(payload.plate_clips.size()==1 and payload.plate_clips[0]==expected,"submerged aperture mask and raised clearance preserved in %s r%s"%[state,rotation])
  check_draw_queries(payload,sink_game)
  payload.free();sink_game.free()
- plate._action_prop(Vector2.ZERO,Vector2.ZERO,"carrying_drink",.4,"drink","none")
- check(plate.cup_shadows==0,"held cup does not cast a floating surface shadow")
+ plate._cup(Vector2.ZERO,true,false)
+ check(plate.cup_shadows==0 and plate.cup_rims.size()==1,"held cup has a rim but no floating surface shadow")
  plate._cup(Vector2.ZERO)
  check(plate.cup_shadows==1,"resting cup retains its original contact shadow")
- # The held glass keeps its original rim/size and front head painter order.
- var character=preload("res://scripts/rendering/directional_character_art.gd")
- var masks=preload("res://scripts/rendering/character_arm_occlusion.gd")
- for away in [false,true]:
-  plate.cup_rims.clear()
-  var hand=character.carry_anchor(away)
-  plate._action_prop(Vector2.ZERO,hand,"carrying_drink",.4,"drink","none")
-  check(plate.cup_rims.size()==1,"held cup draws its complete original rim")
-  if plate.cup_rims.size()!=1:continue
-  var cup_rim=plate.cup_rims[0]
-  for species in range(3):
-   var visible=true
-   for mask in masks.head_masks(away,false,species,Vector2.ZERO):
-    for step in range(48):
-     var angle=step*TAU/48.0
-     var point=cup_rim+Vector2(cos(angle)*4.1,sin(angle)*1.8)
-     if Geometry2D.is_point_in_polygon(point,mask):visible=false
-   check(visible,"complete held cup rim clears unchanged head "+str(away)+":"+str(species))
+ # Inspect the imported frames on both sides of the switch, including a
+ # skipped render tick. The 10 px/unit crop covers both glass silhouettes.
+ var atlas=preload("res://assets/effects/CupRecall.png").get_image()
+ check(atlas.get_size()==Vector2i(2048,1920),"48 recall frames")
+ for reduced in [false,true]:
+  plate.cooking_reduce_motion=reduced
+  for offset in [-.02,-.015,-.01,0.0,.01,.015,.02]:
+   var phase=plate.CUP_RECALL_CONTACT+offset
+   plate.cover=Rect2()
+   plate._recall_cup(Vector2.ZERO,phase)
+   var covered=plate.cover.size==Vector2(256,320) and plate.recall_alpha==1.0
+   var origin=Vector2i(plate.cover.position)
+   for y in range(131,255):
+    for x in range(89,167):
+     if atlas.get_pixelv(origin+Vector2i(x,y)).a<1.0:covered=false
+   for y in range(229,262):
+    for x in range(91,176):
+     if Vector2((x-133)/42.0,(y-245)/16.0).length_squared()<=1.0 and atlas.get_pixelv(origin+Vector2i(x,y)).a<1.0:covered=false
+   check(covered,"opaque recall at %s reduced=%s"%[phase,reduced])
+  for phase in [0.0,plate.DiningPlacement.RECALL_START,plate.DiningPlacement.RECALL_END,plate.DiningPlacement.PLATE_REACH,.65,1.0]:
+   plate.cover=Rect2()
+   plate._recall_cup(Vector2.ZERO,phase)
+   check(plate.cover==Rect2(),"no lingering light during plate pickup")
+ # The waiter now holds an actual 3D glass with a depth-tested rim.
+ var cast=preload("res://scripts/rendering/live_cast.gd").new(false)
+ var rig=cast.Rig.new()
+ check(rig.setup(root,1,"waiter"),"live waiter")
+ for heading in [0.0,PI]:
+  rig.apply("idle0",cast._sample("idle0",0)[1],heading,10.0+heading,1.0,true,0.0,[])
+  var head=rig.actor.global_transform*rig.skeleton.get_bone_global_pose(rig.head_index).origin
+  var rim=rig.cup.get_child(3)
+  check(rig.cup.visible and rim.mesh is TorusMesh and rim.mesh.outer_radius>3.4,"intact carried rim")
+  check(rim.global_position.distance_to(head)>rim.mesh.outer_radius+14.0,"glass rim clears head")
+ rig.view.free()
  plate.free()
  print("SINK_BASIN_VISUAL_RESULT ",JSON.stringify({"checks":checks,"failures":failures,"rotations":4,"plate_radius_unchanged":[14,6.4]}))
  quit(0 if failures.is_empty() else 1)

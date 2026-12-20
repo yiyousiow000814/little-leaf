@@ -1,6 +1,5 @@
 extends SceneTree
 const Pose=preload("res://scripts/rendering/cooking_tool_pose.gd")
-const Character=preload("res://scripts/rendering/directional_character_art.gd")
 const Furniture=preload("res://scripts/rendering/illustrated_furniture.gd")
 const Model=preload("res://scripts/core/cafe_model.gd")
 class GeneratedMain extends "res://scripts/main.gd":
@@ -39,7 +38,10 @@ func run():
     check(p.thumb.y-1.15>-25,"Front thumb intersects head")
    var repeat=Pose.pose(shoulder,pan-body,t+Pose.FRY_SECONDS)
    check(p.hand.distance_to(repeat.hand)<.0001 and p.contact.distance_to(repeat.contact)<.0001,"Loop is discontinuous")
-   var legs=Character.leg_pose({},false,0,rear)
+   var legs={"body":Vector2.ZERO}
+   for side in ["near","far"]:
+    legs[side+"_hip"]=Vector2(1 if side=="near" else -1,0)
+    legs[side+"_foot"]=legs[side+"_hip"]+Vector2(0,9.5)
    var near_ground:Vector2=legs.body+legs.near_foot
    var far_ground:Vector2=legs.body+legs.far_foot
    Pose.apply_body_weight(legs,t)
@@ -93,7 +95,11 @@ func run():
   staff.job_elapsed=expected-.1;game._animate_staff(.05)
   check(int(staff.job_step)==1 and not art._stove_heat_state(1).is_empty(),"Cooking/fire ends early")
   game._animate_staff(.05)
-  check(staff.job_kind=="" and record.plate_owner=="station" and art._stove_heat_state(1).is_empty(),"Completion does not extinguish flame")
+  check(staff.job_kind=="cook" and not record.meal_ready and is_zero_approx(art._stove_heat_state(1).remaining),"Recipe ends before lid seats")
+  for i in 9:game._animate_staff(.05)
+  check(not record.meal_ready,"No dish before the lid seats")
+  game._animate_staff(.05)
+  check(staff.job_kind=="" and record.plate_owner=="station" and art._stove_heat_state(1).is_empty(),"Seated lid releases dish")
   game.queue_free();await process_frame
  print("CHEF_FIRE_TESTS checks=",checks," failures=",failures.size())
  quit(0 if failures.is_empty() else 1)
