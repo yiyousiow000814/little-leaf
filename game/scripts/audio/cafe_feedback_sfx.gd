@@ -7,6 +7,8 @@ const DAYBOOK = {
 	"page": preload("res://assets/audio/sfx/daybook_page.wav"),
 	"ink": preload("res://assets/audio/sfx/daybook_ink.wav"),
 	"flourish": preload("res://assets/audio/sfx/daybook_flourish.wav"),
+	"lower": preload("res://assets/audio/sfx/daybook_lower.wav"),
+	"upper": preload("res://assets/audio/sfx/daybook_upper.wav"),
 }
 const PLACE = preload("res://assets/audio/sfx/placement_volume_v02.wav")
 const COIN_DROP = preload("res://assets/audio/sfx/SfxCoinDrop.mp3")

@@ -2,6 +2,8 @@
 
 The guest rings the bell once and hands over the pouch. The clerk turns a page
 and writes two lines. Each line uses a different part of a single pen recording.
+The two landing sounds use a reversed paper rustle followed by a pitch-shifted
+part of the bell decay. Each swish leads the corresponding glint by 0.2 seconds.
 These sounds follow the animation and use the existing SFX controls. The wallet
 update is silent.
 

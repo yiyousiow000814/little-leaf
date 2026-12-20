@@ -12,10 +12,10 @@ const ENTRY_SHA := [
 	"63054599ba9d429dff7f38834e5dfd14037ed0fad77c152df23dbbaf8bdd61a5",
 	"5b72d1084a1c2ee65a795a6684e1f2425a66a496f27fcb61c7e8c70d160200f4",
 ]
-const BELL_TICK := 14
+const BELL_TICK := 20
 const SETTLEMENT_TICK := 96
 const PAYMENT_SOUNDS := {BELL_TICK:"bell", 57:"coin"}
-const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish"}
+const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 368:"lower", 380:"upper"}
 const END_TICK := 482
 
 var _bank := Frames.new()
@@ -149,8 +149,14 @@ func submit(a,rows,show_service):
 			a._person_slot(rows,{"type":"daybook","entry":desk,"page":true,"depth":depth+.01,"anchor":_origin})
 			if _frame.size()==1:return
 		var front=depth+.04
-		# The offering paw is nearest for the first half of a rear view.
-		if desk.rot in [1,2] or _tick<48:front=depth+1.16
+		# In a rear view the purse passes behind the guest, never over their back.
+		if desk.rot in [1,2]:
+			front=depth+1.16
+			# Route the handoff around the front of the dome, not over its knob.
+			if _frame.has("pouch"):
+				_pouch_shift.y=15*smoothstep(32,46,_tick)*(1-smoothstep(48,65,_tick))
+		elif _frame.has("pouch"):
+			_pouch_shift=Vector2(-19 if desk.rot==0 else 19,0)*(1-smoothstep(22,43,_tick))
 		a._person_slot(rows,{"type":"daybook","entry":desk,"depth":front,"anchor":_origin})
 		return
 	_paid_at=-1
@@ -190,56 +196,74 @@ func paint(a,row):
 		_frame[slot].draw_hd(a,shift)
 	a.art_transform(Vector2.ZERO)
 
-# Project the authored grip onto the rig's shoulder plane. Depth along the
-# orthographic ray is free. Keep the elbow below the hand and the feet planted.
 func animate(a,e,j,guest,yaw):
 	var t=float(_tick)
 	var receive=smoothstep(14,57,t)*(1-smoothstep(84,121,t))
-	var press=smoothstep(0,12,t)*(1-smoothstep(16,32,t))
-	var offer=smoothstep(14,36,t)*(1-smoothstep(41,77,t))
+	var press=smoothstep(0,BELL_TICK-5,t)*(1-smoothstep(BELL_TICK+7,BELL_TICK+22,t))
+	var offer=smoothstep(19,36,t)*(1-smoothstep(41,77,t))
 	var write=smoothstep(120,179,t)*(1-smoothstep(418,468,t))
 	var lift=maxf(press*.55,offer) if guest else maxf(receive,write)
 	var body:Transform3D=j.Body
 	var head:Transform3D=j.Head
 	var glance=smoothstep(175,238,t)-smoothstep(307,354,t)
 	body.basis=Basis(Vector3.RIGHT,.095*lift+.025*glance)*body.basis
+	if guest and desk.rot in [0,3]:
+		body.basis=Basis(Vector3.RIGHT,.14*press)*body.basis
 	head.basis=Basis(Vector3.RIGHT,.12*lift+.035*write+.04*glance)*Basis(Vector3.UP,.30*lift-.08*glance)*head.basis
 	j.Body=body
 	j.Head=head
-	var role="R" if desk.rot<2 else "L"
-	if not guest:role="L" if desk.rot<2 else "R"
-	if guest:
-		# Ring with the free paw, keeping the purse hand by the hip until release.
+	var role=_purse_hand(guest)
+	var chest=Transform3D(Basis(Vector3.UP,yaw),Vector3.ZERO)*j.Root*body
+	var origin=(_origin-e.anchor)/(a.ui_scale*a.zoom)
+	if guest and press>0:
+		var button=bell_anchor()
+		var tap=smoothstep(BELL_TICK-5,BELL_TICK,t)*(1-smoothstep(BELL_TICK+2,BELL_TICK+7,t))
 		var other="L" if role=="R" else "R"
-		var sign_x=1 if other=="L" else -1
-		var tap=smoothstep(9,BELL_TICK,t)*(1-smoothstep(15,21,t))
-		Motion.arm(j,other,Vector3(sign_x*8,6-3*tap,10),press)
+		# The authored anchor is the top of the plunger. Leave one paw radius
+		# above it. Bend through a low arc instead of swinging a straight arm.
+		var contact=button+origin+Vector2(0,-6.2+2.6*tap)
+		if desk.rot in [0,3]:
+			contact.y+=21*(1-press)
+			contact.x+=(4 if desk.rot==0 else -4)*sin(PI*press)
+		_reach(j,chest,other,contact,press)
 	var pen=not guest and t>=120
 	if pen:role="L" if desk.rot%2 else "R"
 	var at=clampi(_tick,0,28) if guest else (clampi(_tick,180,412) if pen else clampi(_tick,70,82))
 	var grip=cells(desk.rot,at).get("pen" if pen else "pouch")
 	if grip==null or not grip.anchors.has("reach"):return
-	var goal=grip.anchors.reach+(_origin-e.anchor)/(a.ui_scale*a.zoom)
+	var goal=grip.anchors.reach+origin
 	if pen:goal+=_ink_offset()
 	if guest:
 		goal+=Vector2(0,5)
 		goal.x+=(-1 if desk.rot>=2 else 1)*3*smoothstep(8,32,t)
+	_reach(j,chest,role,goal,offer if guest else lift)
+
+func bell_anchor()->Vector2:
+	return preload("res://scripts/rendering/cafe_checkout_art.gd").prepared_daybook_cell(desk.rot).anchors.bell
+
+func _purse_hand(guest):
+	if guest:return "R" if desk.rot in [1,3] else "L"
+	return "L" if desk.rot<2 else "R"
+
+# Project the authored grip onto the rig's shoulder plane. Keep the
+# elbow below the hand and the feet planted.
+func _reach(j,chest,role,goal,weight):
 	var scale=preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
-	var chest=Transform3D(Basis(Vector3.UP,yaw),Vector3.ZERO)*j.Root*body
 	var shoulder=chest*j["Upper."+role].origin
 	var error=goal/scale-Vector2(RIGHT.dot(shoulder),DOWN.dot(shoulder))
 	# Bias the free depth toward the desk, avoiding an inward elbow fold.
 	var ray=RIGHT.cross(DOWN)
 	var forward=chest.basis.z
 	var target=shoulder+RIGHT*error.x+DOWN*error.y+ray*ray.dot(forward)*minf(11,sqrt(maxf(0,15.7*15.7-error.length_squared())))
-	Motion.arm(j,role,chest.affine_inverse()*target,offer if guest else lift)
+	Motion.arm(j,role,chest.affine_inverse()*target,weight)
 
 func align_prop(a,e,rig,guest):
 	var pen=not guest and _frame.has("pen") and _tick>=174 and _tick<=420
 	if not pen and not _frame.has("pouch"):return
+	if guest and desk.rot in [0,3]:return
 	var weight=1-smoothstep(30,50,_tick) if guest else smoothstep(52,68,_tick)
 	if weight<=0:return
-	var side="R" if (desk.rot<2)==guest else "L"
+	var side=_purse_hand(guest)
 	if pen:side="L" if desk.rot%2 else "R"
 	var hand=rig.actor.global_transform*rig.skeleton.get_bone_global_pose(rig.skeleton.find_bone("Paw."+side)).origin
 	var palm=Vector2(RIGHT.dot(hand),DOWN.dot(hand))+(e.anchor-_origin)/(a.ui_scale*a.zoom)
@@ -247,4 +271,4 @@ func align_prop(a,e,rig,guest):
 		_pen_grip=palm
 		return
 	var offset=palm-_frame.pouch.anchors.center+Vector2(0,-3.4)
-	_pouch_shift=offset*weight
+	_pouch_shift+=offset*weight

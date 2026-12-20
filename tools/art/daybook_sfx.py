@@ -22,6 +22,22 @@ CUTS = {
 }
 
 
+def settle(ffmpeg, recordings, name, pitch, gain):
+    """Draw a reversed page rustle into the soft resonance after the bell strike."""
+    chain = (
+        "[0:a]atrim=start=0.303:end=0.503,asetpts=PTS-STARTPTS,areverse,"
+        "highpass=f=450,lowpass=f=4100,afade=t=in:d=0.165,afade=t=out:st=0.167:d=0.033[paper];"
+        "[1:a]atrim=start=0.52:end=1.39,asetpts=PTS-STARTPTS,aresample=32000,"
+        f"asetrate={round(32000*pitch)},aresample=32000,atrim=end=0.68,"
+        "afade=t=in:d=0.035,afade=t=out:st=0.13:d=0.55:curve=tri,adelay=165:all=1[ring];"
+        f"[paper][ring]amix=inputs=2:weights='1.4 0.87':normalize=0,volume={gain}dB"
+    )
+    subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-y",
+                    "-i", str(recordings / "840192.mp3"), "-i", str(recordings / "765637.ogg"),
+                    "-filter_complex", chain, "-ar", "32000", "-ac", "1", "-c:a", "pcm_s16le",
+                    str(OUTPUT / f"daybook_{name}.wav")], check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("recordings", type=Path)
@@ -38,6 +54,8 @@ def main():
                         "-i", str(args.recordings / src), "-af", chain,
                         "-ar", "32000", "-c:a", "pcm_s16le",
                         str(OUTPUT / f"daybook_{name}.wav")], check=True)
+    settle(args.ffmpeg, args.recordings, "lower", .63, 0)
+    settle(args.ffmpeg, args.recordings, "upper", .945, 2)
 
 
 if __name__ == "__main__":
