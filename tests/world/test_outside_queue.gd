@@ -283,6 +283,13 @@ func full_sidewalk_run():
  var first=model.outside_queue[0];var opposite=model.outside_queue[1]
  check(first.origin_z==82.0 and opposite.origin_z==-82.0 and absf(float(first.x)-float(opposite.x))>=.65,"opposite approaches use separate sidewalk lanes")
  roundtrip(model,"full");adversarial(model)
+ var old_visitors=[first.duplicate(true),opposite.duplicate(true)]
+ for old in old_visitors:
+  var lane=-2.25 if old.origin_z>0 else -1.55
+  old.route=[Vector2(lane,Queue.STOREFRONT_Z),Vector2(lane,-old.origin_z)]
+  old.x=old.route[0].x
+ var resumed=Queue.validate(preload("res://scripts/persistence/cafe_runtime_codec.gd").new().encode(Queue.save_data(old_visitors)),model.customers,next_id)
+ check(resumed.ok and resumed.visitors==old_visitors,"both original walk-by lanes resume without teleporting")
  var direction:Vector2=first.heading
  at_decision(first,.02)
  var initial=Vector2(first.x,first.z)

@@ -73,7 +73,23 @@ func _draw_flight(overlay):
 		var pos = launch.lerp(view*point/Vector2(1360,880),a).lerp(land,b)
 		var size_px = Vector2(f[4],f[5])
 		overlay.draw_texture_rect_region(native_leaf,Rect2(pos,size_px*factor),Rect2(Vector2(f[0],f[1]),size_px),Color(1,1,1,1-smoothstep(6.87,7.07,elapsed)))
+	# Match the sign's separate gold sprout and landing cue in web/leaf/entry.js.
+	if elapsed >= 6.0 and elapsed < 7.05:
+		var gold = Color("ffe7a0")
+		gold.a = smoothstep(6.0,6.66,elapsed)*(1.0-smoothstep(6.9,7.05,elapsed))
+		overlay.draw_set_transform(target,0,Vector2.ONE*k)
+		overlay.draw_polyline(PackedVector2Array([Vector2(-10,8),Vector2(-5,6.875),Vector2(0,6.5),Vector2(5,6.875),Vector2(10,8)]),gold,1.3,true)
+		overlay.draw_line(Vector2(0,7),Vector2(-1,-1),gold,1.3,true)
+		for side in [-1,1]:
+			overlay.draw_set_transform(target+Vector2(side*5,-3)*k,-.7*side,Vector2(1,.5)*k)
+			overlay.draw_circle(Vector2.ZERO,6.0,gold,true,-1.0,true)
+		overlay.draw_set_transform(Vector2.ZERO)
 	var t = elapsed-6.9
+	if t > 0 and t < .56:
+		var travel = smoothstep(.02,.22,t)
+		_draw_spark(overlay,target+Vector2(52,20)*k,13*k,smoothstep(0,.07,t)*(1-smoothstep(.08,.36,t)))
+		_draw_spark(overlay,target+(Vector2(51,19)*(1-travel)+Vector2.UP*17*sin(PI*travel))*k,7*k,sin(PI*travel))
+		_draw_spark(overlay,target,16*k,smoothstep(.08,.19,t)*(1-smoothstep(.2,.56,t)))
 	for i in 7:
 		var u = clampf((t-i*.037)/.79,0,1)
 		if u<=0 or u>=1:continue
@@ -81,6 +97,14 @@ func _draw_flight(overlay):
 		var length = (4+i%3)*k*sin(PI*u)
 		for axis in [Vector2.RIGHT,Vector2.DOWN]:
 			overlay.draw_line(at-axis*length,at+axis*length,Color(1,.97,.72,sin(PI*u)),1.8,true)
+
+func _draw_spark(overlay:Control, center:Vector2, radius:float, opacity:float):
+	if opacity <= .001:return
+	var points := PackedVector2Array()
+	for i in 8:
+		var r = radius if i%2 == 0 else radius*.19
+		points.append(center+Vector2.from_angle(i*PI/4)*Vector2(.76,1)*r)
+	overlay.draw_colored_polygon(points,Color(1,.99,.88,opacity))
 
 func _load_motion():
 	if not OS.has_feature("web") or game.compact_ui.hud._reduced_motion_requested():return
