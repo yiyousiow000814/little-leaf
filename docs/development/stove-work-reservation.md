@@ -10,6 +10,17 @@ in disposable profiles:
 
     python3 tests/run_integration_candidate.py --output /tmp/little-leaf-qa --only test_stove_work_reservation test_gentle_cooking
 
+## From simmer to pickup
+
+The stove keeps its reservation until the lid has seated. At the recipe
+deadline, stop the heat and count the meal as prepared for guest patience.
+If the lid is raised, keep the plate in kitchen custody and continue the same
+pressure cycle. Only then transfer the dish to the stove and allow pickup.
+A closed lid adds no wait. The service clock and the Blender vent samples
+share [the lid timing](../../game/scripts/gameplay/stove_lid.gd), so pauses
+and save restores use the existing job elapsed time. The default closing
+take ends above the rim and finishes its descent with the unlit lid layer.
+
 ## Verification
 
 Focused model, controller and native GL screenshots:

@@ -6,7 +6,8 @@ const BACK_REACH=10.5
 const UPPER_ARM=5.5
 const FOREARM=6.5
 const FRONT_REACH=[8.5,8.5,12.0,9.0,10.5,9.0,8.5]
-const FRY_SECONDS=2.6
+const StoveLid=preload("res://scripts/gameplay/stove_lid.gd")
+const FRY_SECONDS=StoveLid.STROKE
 
 # Blender samples the two paw targets, torso and head at 24 Hz.
 static var _keys:Array=[]
@@ -52,7 +53,7 @@ static func vessel(elapsed_seconds:float,remaining_seconds=-1.0,strength=1.0)->D
  var wave=sin(float(motion.phase)*TAU)
  # Pressure release uses the same cook clock and 7.8-second cadence.
  # The lid settles first; emitted steam keeps rising and dissipating.
- var release=fposmod(maxf(elapsed_seconds,0.0),FRY_SECONDS*3.0)-FRY_SECONDS*3.0*.72
+ var release=StoveLid.vent_age(elapsed_seconds)
  var lift=0.0
  var tilt=0.0
  if release>=0.0 and release<.82:

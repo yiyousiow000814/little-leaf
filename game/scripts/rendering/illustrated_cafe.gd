@@ -1844,6 +1844,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				pose.washing_seconds=pose.cooking_elapsed
 				if d.art_action=="cooking":
 					var heat=_stove_heat_for_worker(int(d.station_id),d)
+					pose.cooking_elapsed=minf(heat.elapsed,heat.seconds)
 					pose.cook_remaining=heat.remaining
 					pose.cook_strength=heat.strength
 			var record=game.service_guests.get(int(d.id),{}) if e.type=="guest" else null
@@ -2713,8 +2714,8 @@ func _drawing_stove_worker(item_id:int)->Dictionary:
 func _stove_heat_for_worker(item_id:int,staff:Dictionary)->Dictionary:
 	var elapsed=float(staff.get("job_elapsed",0.0))
 	var station=_presentation_item(item_id)
-	var remaining=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))-elapsed
-	return {"elapsed":elapsed,"remaining":remaining,"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
+	var seconds=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))
+	return {"elapsed":elapsed,"seconds":seconds,"remaining":maxf(0.0,seconds-elapsed),"strength":0.0 if _cooking_reduced_motion() else cooking_motion_strength}
 
 func _stove_vessel_motion(item_id:int)->Dictionary:
 	if is_instance_valid(game) and not game.editing and item_id>0 and _has_stove_output(item_id):

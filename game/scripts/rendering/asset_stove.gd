@@ -5,7 +5,8 @@ const Original = preload("res://scripts/rendering/illustrated_furniture.gd")
 const AssetFrames = preload("res://scripts/rendering/asset_frames.gd")
 const PACK = "res://assets/furniture/stove_b.frames"
 const SHA256 = "0c15899096c386e27ba6c6217be14984532f2789a430dc4a14a002233c187b0a"
-const COOK_SECONDS := 45.0 # Authored clip scope, not a gameplay duration.
+const StoveLid=preload("res://scripts/gameplay/stove_lid.gd")
+const AUTHORED_SECONDS := 45.0
 const HZ := 60.0
 const END_FRAMES := 24
 const RIM_FRAMES := 7
@@ -158,10 +159,10 @@ func _warm(artist, base: Dictionary, p: Vector2, heat: Dictionary, id: int) -> v
 	for layer in base.steady.sample(0.0):
 		var cell = layer.cell
 		if layer.slot == "ports":
-			if port == 0:continue
+			if port == 0 or heat.remaining<=.000001:continue
 			cell = base.ports.sample((port + .5) / 44.0)[1].cell
 		elif layer.slot == "lid" and age >= 0.0 and age < 1.30:
-			cell = base.vent.sample((floori(age * 20.0) + .5) / 26.0)[1].cell
+			cell = base.vent.sample((floori(age * StoveLid.VENT_HZ + .000001) + .5) / 26.0)[1].cell
 		var moving: bool = layer.slot in ["handle", "pan", "lid"]
 		_paint(artist, cell, p + motion.pot if moving else p)
 		if layer.slot=="handle" and artist.cast_3d!=null:
@@ -173,7 +174,7 @@ func _authored_base(artist: Node2D, rotation: int, id: int) -> Dictionary:
 	var station: Dictionary = artist._presentation_item(id)
 	if station.is_empty():
 		if not game.editing or game.interaction == null or game.interaction.drag_kind != "stove":return {}
-	elif station.kind != "stove" or game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station)) != COOK_SECONDS:
+	elif station.kind != "stove":
 		return {}
 	return library.assets["study.b3.terminal"].directions[posmod(rotation, 4)]
 
@@ -211,8 +212,11 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 	elif heat.is_empty():
 		layers = _unlit(artist, base, id)
 	elif artist._cooking_reduced_motion():
-		layers = base.steady.sample(0.0)
-	elif heat.remaining <= END_FRAMES / HZ + .000001:
+		layers = (base.steady if heat.remaining>.000001 else base.held_unlit).sample(0.0)
+	elif heat.seconds == AUTHORED_SECONDS and heat.remaining <= END_FRAMES / HZ + .000001:
+		if heat.remaining<=.000001:
+			_settle(artist,base,p,facing,heat.elapsed-heat.seconds)
+			return true
 		# A pause fades the worker but does not rewind this composed lid/flame
 		# sequence. Its pan offset is already baked at the signed grip point.
 		var k := clampi(END_FRAMES - ceili(heat.remaining * HZ - .000001), 0, END_FRAMES - 1)
@@ -239,7 +243,10 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		var reveal=smoothstep(.012,.088,age)
 		if reveal<1.0:
 			artist.opacity=opacity*(1.0-smoothstep(.048,.088,age))
-			_paint(artist,library.cells["t%d-heat-23"%facing],p)
+			# The last heat cell still has a raised lid. Keep the closed
+			# unlit pot under the dish until the handoff is opaque.
+			for layer in base.held_unlit.sample(0.0):
+				if layer.slot in ["pan","handle","lid"]:_paint(artist,layer.cell,p)
 		# Each pair of frames shares one moving seam. Only the rear
 		# half goes behind the plate. Rise and drift are baked in.
 		var progress=age/STEAM_TIME
@@ -250,6 +257,19 @@ func draw_item(artist: Node2D, kind: String, p: Vector2, rotation: int, id = 0):
 		_draw_vapor(artist,plate_at,"lip-",progress,steam)
 		artist.opacity=opacity
 	return true
+
+# The terminal Blender take ends level, 1.704 units above the pan. Continue
+# that descent instead of cutting to the mid-air tilt of a regular vent.
+func _settle(artist,base:Dictionary,p:Vector2,facing:int,age:float)->void:
+	var duration := StoveLid.ready_at(AUTHORED_SECONDS)-AUTHORED_SECONDS
+	var lift := 1.704*PAN_SCALE*sqrt(.75)*pow(1.0-clampf(age/duration,0,1),3)
+	for layer in base.held_unlit.sample(0.0):
+		_paint(artist,layer.cell,p-Vector2(0,lift) if layer.slot=="lid" else p)
+	if age<.15:
+		var opacity=artist.opacity
+		artist.opacity=opacity*(1.0-smoothstep(0.0,.15,age))
+		_paint(artist,library.cells["t%d-heat-23"%facing],p)
+		artist.opacity=opacity
 
 func _draw_vapor(artist,at:Vector2,prefix:String,progress:float,alpha:float):
 	if alpha<=0:return

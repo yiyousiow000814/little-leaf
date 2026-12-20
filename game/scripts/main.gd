@@ -1,4 +1,5 @@
 extends Node3D
+const StoveLid=preload("res://scripts/gameplay/stove_lid.gd")
 const DrinkTiming=preload("res://scripts/rendering/drink_timing.gd")
 
 func _drink_order(staff:Dictionary)->bool:
@@ -1757,6 +1758,11 @@ func _meal_prepared(record:Dictionary)->bool:
 		return model.service_kind(model.get_item(int(record.plate_target_id)).get("kind",""))=="stove"
 	for worker in staff_states:
 		if int(worker.job_guest_id)!=int(record.guest.id) or int(worker.job_token)!=int(record.token):continue
+		# The recipe is done during lid descent. Preserve the patience deadline
+		# without transferring custody or offering the dish to a waiter yet.
+		if worker.job_kind=="cook" and int(worker.job_step)==1:
+			var stove=model.get_item(int(worker.station_id))
+			if float(worker.job_elapsed)+.000001>=Model.cooking_seconds(Model.stove_speed_multiplier(stove)):return true
 		# Cooking actually completed when the existing job entered plating.
 		# This saved stage also covers plating and the chef's trip to the pass.
 		if worker.job_kind=="cook" and int(worker.job_step)>=2:return true
@@ -3150,6 +3156,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.job_kind=="floor":floor_tasks.complete_step(staff,index);continue
 		var record=service_guests[int(staff.job_guest_id)]
 		if step.action=="cooking":
+			if staff.job_elapsed+.000001<StoveLid.ready_at(action_seconds):continue
 			_finish_stove_meal(staff,record,target_item)
 			if _stove_art!=null and not illustration._cooking_reduced_motion():
 				_stove_art.on_ready(record,target_item,animation_time+delta)

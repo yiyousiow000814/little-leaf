@@ -6,8 +6,10 @@ const Stove=preload("res://scripts/rendering/asset_stove.gd")
 class StoveProbe extends Stove:
  var ids=[]
  var points=[]
+ var lids=[]
  func _paint(_artist,cell,p:Vector2)->void:
   ids.append(Stove.library.cells.find_key(cell))
+  if ids.back().ends_with("-lid"):lids.append(p.y)
   if cell.anchors.has("reach"):points.append(p+cell.anchors.reach)
 class PalmProbe:
  var patches=[]
@@ -88,6 +90,14 @@ func check_stove_frames(art,chef):
    check(reader.ids.size()==(1+int(turn in [0,3])+(1 if sample[0]>=44.6 else (3 if sample[0]==0 else 4))),"no overlay duplication")
    var reach=Stove.grip_offset(turn)+art._stove_vessel_motion(chef.station_id).pot
    check(reader.points.size()==1 and reader.points[0].distance_to(reach)<.001,"one aligned grip")
+  reader.lids.clear()
+  for tick in 28:
+   chef.job_elapsed=45.0+tick/60.0
+   reader.ids.clear()
+   reader.draw_item(art,"stove",Vector2.ZERO,turn,chef.station_id)
+   check(key+"pan" in reader.ids and key+"lid" in reader.ids and key+"ports" not in reader.ids,"Unlit pan retains its lid")
+   check(reader.lids.back()<=0 and (tick==0 or reader.lids[-2]<=reader.lids.back()),"Lid closes without reopening")
+  check(reader.lids[0]<-1 and absf(reader.lids.back())<.001,"Lid rests on the rim before reveal")
   # The pause fade must not restart a lid pop or rewind the terminal clip.
   var strength=art.cooking_motion_strength
   for probe in [[352.0/60.0,"vent-05"],[2678.0/60.0,"heat-02"],[44.95,"heat-21"]]:
@@ -110,6 +120,12 @@ func check_stove_frames(art,chef):
 func _initialize():run.call_deferred()
 func run():
  root.size=Vector2i(1360,880)
+ for seconds in [.25,4.0,5.616,5.65,6.466,7.0,12.0,44.0]:
+  check(Stove.StoveLid.ready_at(seconds)==seconds,"Closed lid has no extra wait at %s"%seconds)
+ for cycle in [0,1,5]:
+  var offset=cycle*7.8
+  for duration in [5.666,5.9,6.0,6.45]:
+   check(absf(Stove.StoveLid.ready_at(offset+duration)-(offset+6.466))<.000001,"Finish the active vent only")
  var height=Stove.landing_height(0)
  check(height>0.0 and Stove.STEAM_TIME>Stove.LAND_TIME,"Meal appears above the burner and lands before steam ends")
  for tick in range(1,61):

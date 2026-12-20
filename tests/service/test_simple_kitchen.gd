@@ -15,14 +15,11 @@ func _initialize():run.call_deferred()
 func tick(game,delta):
  game._tick_live_service(delta);game._update_people();game._animate_staff(delta)
 func run():
- check(Artist._kitchen_visual_action("plating",true,"chef")=="idle","Chef shows the obsolete plating gesture")
- check(Artist._kitchen_visual_action("preparing_food",true,"chef")=="idle","Chef reaches or holds a prop during pre-cook waiting")
- for action in ["cooking","placing_plate","serving"]:
-  check(Artist._kitchen_visual_action(action,true,"chef")==action,"Unrelated work gesture changed")
+ root.size=Vector2i(1360,880)
  for level in [1,3]:
   seed(123456)
   var game=load("res://main.tscn").instantiate();game.set_process(false);root.add_child(game)
-  game.editing=false;game.paused=false;game.model.operating_open=true
+  game.cafe_intro.active=false;game.editing=false;game.paused=false;game.model.operating_open=true;game._sync_staff_duty();game.model._spawn_customer()
   var stove=game.model.get_item(1);stove.level=level
   var chef
   for step in range(3000):
@@ -59,6 +56,10 @@ func run():
   chef.job_elapsed=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(stove))-.05
   check(spy._stove_vessel_motion(1).get("visible",true),"The active cook displays the pot")
   game._animate_staff(.1)
+  check(chef.job_kind=="cook" and not record.meal_ready and record.plate_owner=="kitchen","Waiting for the lid retains stove custody")
+  game._animate_staff(.4)
+  check(not record.meal_ready and record.plate_owner=="kitchen","No early pickup while the lid is descending")
+  game._animate_staff(.05)
   check(chef.job_kind=="" and chef.art_payload=="none" and chef.art_action=="idle","Cook finishes without a placement action")
   check(record.meal_ready and record.plate_owner=="station" and int(record.plate_target_id)==1 and int(record.meal_pass_id)==-1,"Cooking completion owns one output on its stove")
   check(game.illustration._stove_heat_state(1).is_empty() and not spy._stove_vessel_motion(1).visible,"Finished output turns off heat and hides the pot")

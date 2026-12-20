@@ -135,6 +135,7 @@ func check_exit_stride(abandoned:bool):
 func run():
  root.size=Vector2i(1360,880)
  game=GeneratedMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.web_save=game.WebSave.new(game)
+ game.cafe_intro.active=false;game.compact_ui.viewport_too_small=false
  game.web_save.inbox_snapshot={"ok":true,"profileId":"synthetic-policy","revision":2,"paid":[{"id":"receipt","revision":1,"coins":1000}],"deferred":[]}
  check(game.save_writes_suppressed and OS.get_environment("XDG_DATA_HOME")!="","isolated generated profile only")
  game.model.meal_completed.connect(func(_id,_amount):payments+=1)
@@ -178,13 +179,19 @@ func run():
  r=reset();var chef=cooking(r,.01);r.meal_wait_seconds=119.99
  game.save_writes_suppressed=false;game.paused=false;game.save_timer=4.99;game._process(.01);game.paused=true;game.save_writes_suppressed=true
  check(r.guest.seated and not Model.angry_departure(r.guest),"prepared meal at 120 keeps its guest seated, not exiting")
- check(not r.guest.meal_abandoned and chef.job_kind=="" and r.plate_owner=="station" and game._meal_prepared(r),"cooking completion in the deadline frame wins")
+ check(not r.guest.meal_abandoned and chef.job_kind=="cook" and r.plate_owner=="kitchen" and game._meal_prepared(r),"cooking completion in the deadline frame wins while the lid closes")
  check(game._guest_bubble_symbol(r.guest)=="meal_delay_notice","finished cooking does not clear the seated clock before handoff")
- check(game.observed_saves.size()==1 and not game.observed_saves[-1].guest.meal_abandoned and game.observed_saves[-1].service.records[0].plate_owner=="station","five-second autosave observes completed cooking before deadline resolution")
+ check(game.observed_saves.size()==1 and not game.observed_saves[-1].guest.meal_abandoned and game.observed_saves[-1].service.records[0].plate_owner=="kitchen","autosave retains custody during lid descent")
  var durable=Model.new()
  check(durable.load_save("user://policy-interval.json"),"five-second cooking save is durably reloadable: "+durable.last_error)
- check(not durable.customers.is_empty() and not durable.customers[0].meal_abandoned and durable.service_snapshot.records[0].plate_owner=="station","reloaded five-second save retains cooking completion and the live diner")
+ check(not durable.customers.is_empty() and not durable.customers[0].meal_abandoned and durable.service_snapshot.records[0].plate_owner=="kitchen","reloaded save retains the live diner during lid descent")
  check(not game.platform_autosave_dirty and not game.progress_unsaved,"durable five-second cooking save clears its dirty generation")
+ roundtrip("closing lid at deadline")
+ r=record()
+ game._animate_staff(.4)
+ check(not r.meal_ready and game._meal_prepared(r),"restored meal stays prepared but unavailable")
+ game._animate_staff(.1)
+ check(r.meal_ready and r.plate_owner=="station","restored lid closes before release")
  roundtrip("finished cooking at deadline")
  r=record();game._advance_meal_wait(60.0);game._resolve_meal_deadlines()
  check(not r.guest.meal_abandoned and game._guest_bubble_symbol(r.guest)=="meal_delay_notice","a seated diner still sees the waiting clock beyond 180 seconds")
