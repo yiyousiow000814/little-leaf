@@ -344,6 +344,12 @@ class ProductionExtractionMutationTests(unittest.TestCase):
         return {(asset, rule): checked for asset, rule, checked, _path in rows}
 
     def test_control_and_faults_through_production_source_extractor(self):
+        # Inject the fault relative to the actual full wall, even after a doorway resize.
+        openings = GAMEPLAY + "cafe_wall_openings.gd"
+        source = (self.source / openings).read_bytes()
+        door = next(line for line in source.splitlines() if line.startswith(b"const DOOR_TOP="))
+        wall = next(line for line in source.splitlines() if line.startswith(b"const WALL_HEIGHT="))
+        protruding = b"const DOOR_TOP=" + str(float(wall.split(b"=")[1]) + 1).encode()
         cases = (
             ("crossed tabletop contour", "dining:table_set_cottage", "GEO08",
              GAMEPLAY + "dining_placement.gd",
@@ -369,7 +375,7 @@ class ProductionExtractionMutationTests(unittest.TestCase):
             ("starter footprint adds a row", "floor:warm_oak", "GEO16",
              GAMEPLAY + "cafe_footprint.gd", b"const DEPTH := 9", b"const DEPTH := 10"),
             ("door protrudes above host wall", "opening:door", "GEO17",
-             GAMEPLAY + "cafe_wall_openings.gd", b"const DOOR_TOP=97.0", b"const DOOR_TOP=129.0"),
+             openings, door, protruding),
             ("parked bodies overlap", "generator:world/cafe_parking.gd", "GEO18",
              "game/scripts/world/exterior_environment.gd",
              b"var half=.60;var length=1.1", b"var half=1.50;var length=1.1"),

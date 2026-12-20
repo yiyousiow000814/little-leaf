@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 from struct import unpack_from
 
+from . import production_inventory as inventory
 from .production_inventory import COIN, SHELTER, WATER_CABINET_PACKS, water_cabinet_resources
 from .production_inventory import RETRO_FILES, RETRO_MANIFEST, RETRO_PROVIDER
 from .visibility import _png_chunks
@@ -39,7 +40,7 @@ _ROLES = {
         dining_style_art.face illustrated_furniture._cached_part kitchen_worktop_geometry.sink_outline
         lamp_art.draw_lamp basic_sink.draw kitchen_hd.bind""",
     "live character rigs and service": """live_cast.draw cast_rig.setup cast_motion.animate drink_timing.fill""",
-    "actor and effect": """cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
+    "actor and effect": """daybook_layers.prepare cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
         staff_ground_ring._ground_transform floor_mess_art.draw cafe_floor_geometry._build""",
     "built environment": """bus_stop_shelter_art.draw cafe_car_geometry.draw illustrated_ground.draw_pavement
         illustrated_openings.world illustrated_walls.depth_entries world/exterior_environment.draw_ground""",
@@ -86,14 +87,18 @@ def _png(data):
     return {"dimensions": size, "units": "px", "coordinate_space": "texture"}
 
 
-def _coin(root):
-    data = (root / MODEL).read_bytes()
+def _glb(data):
     if len(data) < 28 or unpack_from("<4sII", data) != (b"glTF", 2, len(data)) or data[16:20] != b"JSON":
         raise ValueError("expected glTF 2 binary")
     end = 20 + unpack_from("<I", data, 12)[0]
     if end + 8 > len(data) or unpack_from("<I4s", data, end) != (len(data) - end - 8, b"BIN\0"):
-        raise ValueError("invalid coin buffer")
-    doc = json.loads(data[20:end])
+        raise ValueError("invalid glTF buffer")
+    return json.loads(data[20:end]), end + 8
+
+
+def _coin(root):
+    data = (root / MODEL).read_bytes()
+    doc, start = _glb(data)
     if doc.get("skins") or doc.get("animations") or any("skin" in n for n in doc["nodes"]):
         raise ValueError("review articulated coin geometry")
     mesh, = doc["meshes"]
@@ -102,11 +107,11 @@ def _coin(root):
         raise ValueError("missing or duplicate coin surfaces")
     image, = doc["images"]
     view = doc["bufferViews"][image["bufferView"]]
-    start = end + 8 + view.get("byteOffset", 0)
-    stop = start + view["byteLength"]
-    if view["buffer"] != 0 or not end + 8 <= start < stop <= len(data):
+    offset = start + view.get("byteOffset", 0)
+    stop = offset + view["byteLength"]
+    if view["buffer"] != 0 or not start <= offset < stop <= len(data):
         raise ValueError("invalid coin texture range")
-    if data[start:stop] != (root / IMAGE).read_bytes():
+    if data[offset:stop] != (root / IMAGE).read_bytes():
         raise ValueError("extracted texture differs from embedded coin texture")
     return parts
 
@@ -115,12 +120,83 @@ KITCHEN = "game/assets/furniture/kitchen/"
 SINK_PACK = "game/assets/furniture/basic_sink.frames"
 
 
-def _kitchen_resource(root, path):
+def _crew(root, path, data):
+    name = Path(path).name
+    script = inventory.CAST
+    parent = "generator:rendering/live_cast.gd"
+    token = f'CREW+"{name}"'
+    facts = {"coordinate_space": "rig local"}
+    if name in ("cook.json", "stove_detail.bin"):
+        script = inventory.COOKING if name == "cook.json" else STOVE_ART
+        token = '"res://' + path.removeprefix("game/") + '"'
+        parent = "furniture:stove"
+        if name == "stove_detail.bin":
+            facts["coordinate_space"] = "furniture local"
+    elif name.startswith("cloche."):
+        script, parent = inventory.RIG, "container:serving_cover"
+        if name.endswith(".glb.bin"):
+            doc, _ = _glb(data)
+            if not any(node.get("name") == "CoveredDish" and "mesh" in node for node in doc["nodes"]):
+                raise ValueError("missing dish mesh")
+        else:
+            facts.update(_png(data))
+    elif name.endswith(".glb.bin"):
+        script = inventory.RIG
+        token = 'CREW+SPECIES[kind]+".glb.bin"'
+        species = name.split(".")[0]
+        parent = "species:" + str(inventory.SPECIES.index(species))
+        doc, _ = _glb(data)
+        joints = {doc["nodes"][index]["name"] for index in doc["skins"][0]["joints"]}
+        meshes = {node["name"] for node in doc["nodes"] if "mesh" in node and node.get("skin") == 0}
+        required = {"Root", "Body", "Head", "Paw.L", "Paw.R", "Fore.L", "Fore.R", "Foot.L", "Foot.R"}
+        if not required <= joints or not {"Uniform", "Expression"} <= meshes or (species == "rabbit" and "Hat" not in meshes):
+            raise ValueError("incomplete cast skeleton or skinned meshes")
+        facts.update(joints=sorted(joints), meshes=sorted(meshes))
+    if token not in (root / script).read_text(encoding="utf-8"):
+        raise ValueError(f"unbound crew resource {name}")
+    return {**facts, "binding": script, "parent": parent}
+
+
+# Authored names, facing count and logical pivot, before the chair rest offset.
+_OAK = {
+    "Table": ("table_body", 1, 40, 50), "Plant": ("plant", 1, 26, 81),
+    "Lamp": ("lamp", 1, 20, 90), "Seat": ("chair_seat", 4, 24, 31),
+    "Back": ("chair_back", 4, 24, 47), "Shelf": ("bookshelf", 4, 40, 84),
+}
+FRAMES = inventory.RENDERING + "asset_frames.gd"
+RECALL = "game/assets/effects/CupRecall.png"
+
+
+def _oak(root, path, hashes):
+    match = re.fullmatch(r"game/assets/furniture/(bookcase|oak)/([A-Za-z]+)([0-3])\.(png|res)", path)
+    if not match or match[2] not in _OAK:
+        raise ValueError("unknown furniture layer")
+    part, count, x, y = _OAK[match[2]]
+    binding = (root / FRAMES).read_text(encoding="utf-8")
+    if ((match[1] == "bookcase") != (part == "bookshelf") or int(match[3]) >= count
+            or f'"{part}":["{match[2]}",Vector2({x},{y})]' not in binding
+            or 'cell.hd_mask = load(key+".res")' not in binding or 'load(key+".png")' not in binding
+            or 'cell.region.size/16.0' not in binding):
+        raise ValueError("unbound furniture layer")
+    png = path[:-4] + ".png"
+    for peer in (png, png + ".import", path[:-4] + ".res"):
+        if hashes.get(peer) != sha256((root / peer).read_bytes()).hexdigest():
+            raise ValueError("changed furniture bitmap, import or pick mask")
+    facts = {"parent": "atlas-part:" + part, "binding": FRAMES, "density": 16,
+             "facing": int(match[3]), "pivot": [x, y], "coordinate_space": "texture"}
+    if path != png:
+        facts["mask_for"] = png
+    return facts
+
+
+def _baked_resource(root, path):
     hashes = json.loads(Path(__file__).with_name("kitchen_assets.json").read_text())
     data = (root / path).read_bytes()
     digest = sha256(data).hexdigest()
     if hashes.get(path) != digest:
-        raise ValueError("unreviewed kitchen asset")
+        raise ValueError("unreviewed baked asset")
+    if path.startswith(inventory.CREW):
+        return {"sha256": digest, **_crew(root, path, data)}
     name = Path(path).name
     station = ("sink" if path == SINK_PACK or name.startswith("Sink") else
                "stove" if name.startswith("t") else "beverage")
@@ -130,20 +206,70 @@ def _kitchen_resource(root, path):
         if digest not in (root / script).read_text(encoding="utf-8"):
             raise ValueError("unbound sink frames")
         return {**facts, "coordinate_space": "furniture local", "binding": script}
-    if path.startswith(KITCHEN + "crew/"):
-        return {**facts, "coordinate_space": "rig local", "binding": "game/scripts/rendering/live_cast.gd"}
+    if path == RECALL:
+        source = (root / inventory.VIEW).read_text(encoding="utf-8")
+        if ('preload("res://assets/effects/CupRecall.png")' not in inventory._procedure(source, "_recall_cup")
+                or _png(data)["dimensions"] != [8 * 256, 6 * 320]):
+            raise ValueError("unbound 48-frame cup recall")
+        facts.update(parent="effect:cup_recall", binding=inventory.VIEW)
+    elif not path.startswith(KITCHEN):
+        facts.update(_oak(root, path, hashes))
     if path.endswith(".res"):
         return {**facts, "mask_for": path[:-4] + ".png", "coordinate_space": "texture"}
     settings = (root / (path + ".import")).read_bytes()
     if (hashes.get(path + ".import") != sha256(settings).hexdigest()
             or not {b"mipmaps/generate=true", b"compress/mode=0"} <= set(settings.splitlines())):
-        raise ValueError("unreviewed kitchen filtering")
+        raise ValueError("unreviewed baked texture filtering")
     return {**facts, **_png(data)}
 
 
+REGISTER = "game/assets/furniture/daybook.frames"
+DAYBOOK = "game/assets/effects/daybook/daybook-"
+BOOK_LAYERS = inventory.RENDERING + "daybook_layers.gd"
+BOOK_ART = inventory.RENDERING + "cafe_checkout_art.gd"
+BOOK_PACKS = {REGISTER, DAYBOOK + "exchange.frames"} | {DAYBOOK + f"entry-t{i}.frames" for i in range(4)}
+
+
+def live_resources():
+    # Also catch a complete deletion: a walk over the remaining files cannot.
+    furniture = set()
+    for name, (_, count, _, _) in _OAK.items():
+        folder = "bookcase" if name == "Shelf" else "oak"
+        for turn in range(count):
+            for suffix in (".png", ".png.import", ".res"):
+                furniture.add(f"game/assets/furniture/{folder}/{name}{turn}{suffix}")
+    return furniture | BOOK_PACKS | {RECALL, RECALL + ".import",
+                                     inventory.CREW + "cook.json", inventory.CREW + "stove_detail.bin"}
+
+
+def _daybook(root, path):
+    script = BOOK_ART if path == REGISTER else BOOK_LAYERS
+    source = (root / script).read_text(encoding="utf-8")
+    digest = sha256((root / path).read_bytes()).hexdigest()
+    if path == REGISTER:
+        bound = ('REGISTER_FILE="res://assets/furniture/daybook.frames"' in source
+                 and f'REGISTER_SHA="{digest}"' in source and 'source.directions.size()!=4' in source)
+    else:
+        bound = ('FX := "res://assets/effects/daybook/daybook-"' in source
+                 and "FileAccess.get_sha256(path) != digest" in source)
+        if path.endswith("exchange.frames"):
+            bound &= f'EXCHANGE_SHA := "{digest}"' in source and '_append(FX + "exchange.frames", EXCHANGE_SHA' in source
+        else:
+            entries = re.findall(r'"([0-9a-f]{64})"', source.split("ENTRY_SHA := [")[-1].split("]")[0])
+            facing = int(Path(path).stem[-1])
+            bound &= (len(entries) == 4 and entries[facing] == digest
+                      and '_append(FX + "entry-t%d.frames" % facing, ENTRY_SHA[facing]' in source)
+    if not bound:
+        raise ValueError("unbound or displaced Daybook frames")
+    return {"binding": script, "parent": "furniture:register", "sha256": digest, "coordinate_space": "furniture local"}
+
+
 def resource(root, path):
-    if path == SINK_PACK or path.startswith(KITCHEN):
-        return _kitchen_resource(root, path)
+    if path in BOOK_PACKS:
+        return _daybook(root, path)
+    if path in (SINK_PACK, RECALL) or path.startswith(
+            (KITCHEN, "game/assets/furniture/oak/", "game/assets/furniture/bookcase/")):
+        return _baked_resource(root, path)
     if path in RETRO_FILES:
         name = Path(path).name
         meta = json.loads((root / RETRO_MANIFEST).read_text(encoding="utf-8"))
