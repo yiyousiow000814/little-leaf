@@ -177,6 +177,8 @@ static func _draw_parts(artist:Node2D,pan:Vector2,parts:Array,first:int,last:int
   _food_piece(artist,pan+part.at,part.id,part.angle)
 
 const WORK_INSET=.32
+# The upright rig reaches the lowered grip from inside the same work tile.
+const LIVE_WORK_INSET=.39
 static func advance(action:String,phase:float,remaining:float)->float:
  if action=="preparing_food":return smoothstep(.04,.49,phase)
  if action=="cooking":return smoothstep(.07,.84,remaining)

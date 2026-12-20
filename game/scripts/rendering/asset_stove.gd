@@ -46,8 +46,8 @@ static func grip_offset(turn:int)->Vector2:
 	# Project the beech handle's socket after the Blender rotation and pitch.
 	var angle=deg_to_rad(57)
 	var arm=23.75*PAN_SCALE
-	var offset=Vector2(sin(angle),cos(angle)).rotated(turn*PI/2)*arm*cos(.125)
-	var height=25+5*PAN_SCALE+arm*sin(.125)*sqrt(.75)
+	var offset=Vector2(sin(angle),cos(angle)).rotated(turn*PI/2)*arm*cos(.045)
+	var height=25+(5-1.1*sqrt(.75))*PAN_SCALE+arm*sin(.045)*sqrt(.75)
 	return Vector2(offset.x-offset.y,(offset.x+offset.y)*.5)*sqrt(.5)-Vector2(0,height)
 
 static func _bind_details(frames):

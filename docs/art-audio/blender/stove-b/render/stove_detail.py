@@ -68,7 +68,9 @@ for o in (base,pot,socket,lid):o.animation_data_clear()
 pot.scale=(pan_scale,)*3
 lid.scale=(pan_scale,)*3
 socket.rotation_euler.z=math.radians(57)
-socket.rotation_euler.x=-.125
+socket.rotation_euler.x=-.045
+# Seat the metal ferrule below the lip on the kettle wall.
+socket.location.z-=1.1
 pot.location=(1-pan_scale)*pivot
 lid.location=pivot+(lid.location-pivot)*pan_scale
 for turn in range(4):

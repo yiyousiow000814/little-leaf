@@ -36,7 +36,7 @@ static func tend_pot(j, action, p, pose, _breath):
 	var advance=Cooker.advance(action,p,remaining)
 	if advance>0.0 and advance<1.0:
 		# Each paw lands before the trailing shoe leaves its planted position.
-		var stride=Cooker.WORK_INSET*39.0*sqrt(2.0)/preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
+		var stride=Cooker.LIVE_WORK_INSET*39.0*sqrt(2.0)/preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
 		var progress=1.0-advance if cooking else advance
 		for side in ["L","R"]:
 			var step=smoothstep(0,.5,progress) if side=="R" else smoothstep(.5,1,progress)
@@ -110,8 +110,22 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		sway=.09*wipe*pressure
 		nod=.10*pressure
 		prop={"kind":"cloth","scale":pressure}
-	elif action in ["collecting","collecting_plate","dropping_dishes","carrying_dishes","carrying_plate"] or (action=="serving" and actor.get("art_service_kind")!="drink"):
-		var pickup=action in ["collecting","collecting_plate"]
+	elif action=="collecting_plate" or payload=="covered_plate" or (action=="serving" and actor.get("job_kind")=="deliver_meal"):
+		# Approach from below on the near half of the rim, leaving the dome clear.
+		var taking=action=="collecting_plate"
+		var lift=smoothstep(.58,.98,p) if taking else 1.0
+		var reach=smoothstep(.04,.54,p) if taking else 1.0
+		if action=="serving":reach=1.0-smoothstep(.65,1.0,p)
+		var inv=(j.Root*j.Body).affine_inverse()
+		var scale=preload("res://scripts/rendering/cast_rig.gd").CHARACTER_SCALE
+		for side in ["L","R"]:
+			var lateral=16.4 if side=="L" else -16.4
+			var wrist=Vector3(lateral,37.5-2.5*lift,17.6-.6*lift)
+			arm(j,side,inv*(wrist/scale),reach)
+		nod=.13*reach*(1.0-lift)
+		if payload=="covered_plate":prop={"kind":payload}
+	elif action in ["collecting","dropping_dishes","carrying_dishes","carrying_plate"] or (action=="serving" and actor.get("art_service_kind")!="drink"):
+		var pickup=action=="collecting"
 		var release=action in ["dropping_dishes","serving"]
 		var start=.24 if action=="collecting" else 0.0
 		var reach=smoothstep(start,.56,p) if pickup else (1-smoothstep(.66,1,p) if release else 1.0)

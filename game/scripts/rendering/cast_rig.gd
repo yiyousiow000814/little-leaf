@@ -11,6 +11,7 @@ const REGION := Rect2(-PIVOT,Vector2.ONE*FRAME)
 const BASE_SIZE := 256
 const MAX_SIZE := 2304
 const BUCKET := 256
+var pickup_stove := -1
 var view := SubViewport.new()
 var actor:Node3D
 var cast_role:String
@@ -293,6 +294,7 @@ func bind_actor(id:int,role:String,model:Model):
 # Reuse the viewport, lighting, camera and tools, but start with fresh skinned
 # nodes. Resetting the old skeleton alone left a different first rendered pose.
 func reuse(id:int,role:String,model:Model):
+	pickup_stove=-1
 	pose.clear()
 	previous.clear()
 	last_clip=""
@@ -614,7 +616,7 @@ func prop(kind:String, left:bool, tilt:float, scale_factor:float):
 	if kind=="covered_plate":
 		# Keep the painted reflection camera-facing as the animal turns.
 		held.basis=Basis.IDENTITY
-		held.position+=Vector3.UP*5.2+Vector3(0,0,5.8).rotated(Vector3.UP,angle)
+		held.position+=Vector3.UP*4.1+Vector3(0,0,7.5).rotated(Vector3.UP,angle)
 	held.scale=Vector3.ONE*maxf(.001,scale_factor)
 	if kind in ["broom","mop"]:
 		# Anchor the bristles to the floor as the grip changes height.

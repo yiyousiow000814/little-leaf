@@ -435,6 +435,8 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	if checkout:book.align_prop(a,e,instance,guest)
 	if action=="dropping_dishes":prop={}
 	if not prop.is_empty() or instance.item!="":instance.prop(prop.get("kind",""),prop.get("left",false),prop.get("tilt",0.0),prop.get("scale",1.0))
+	if action=="collecting_plate":instance.pickup_stove=actor.art_target_id
+	elif action!="carrying_plate":instance.pickup_stove=-1
 	if action=="collecting_plate" and instance.item=="covered_plate":
 		# Start exactly at the projected stove anchor, then lift into the palms.
 		var stove=a._presentation_item(actor.art_target_id)
@@ -490,27 +492,40 @@ func foreground(a,e):
 	var rig=rigs.get(e.motion_key)
 	if rig==null or rig.last_seen!=Engine.get_frames_drawn():return
 	var unit=a.ui_scale*a.zoom*(1.55 if a.game.wall_detail else 1.0)
+	var clip=Rig.REGION
+	if e.type=="staff":
+		var action=e.entry.art_action
+		if action in ["preparing_food","cooking","plating"]:
+			# Only the near grip passes over the counter. Never repeat the
+			# opposite wrist through the torso or above the far rim.
+			var stove=a._presentation_item(e.entry.art_target_id)
+			if stove.get("rot",-1)!=1:return
+			var center=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
+			var grip=preload("res://scripts/rendering/asset_stove.gd").grip_offset(1)
+			clip=Rect2(center+grip-Vector2(12,8),Vector2(19,16))
+		elif action in ["collecting_plate","carrying_plate"]:
+			if rig.item!="covered_plate":return
+			var stove=a._presentation_item(rig.pickup_stove)
+			if stove.is_empty():return
+			var center=(a.iso(stove.x+.5,stove.z+.5)-e.anchor)/unit
+			clip=Rect2(center+Vector2(-40,-52),Vector2(80,50))
+	if not clip.intersects(Rig.REGION):return
 	a.art_transform(e.anchor,0,Vector2.ONE*unit)
 	var paws_only=rig.last_clip=="tuck" and rig.item==""
 	var texture=rig.foreground(paws_only)
 	var region=Rig.PAWS_REGION if paws_only else Rig.REGION
 	var source=Rect2(Vector2.ZERO,Vector2(rig.overlay.size))
+	if clip!=Rig.REGION:
+		clip=clip.intersection(region)
+		var factor=source.size/region.size
+		source=Rect2((clip.position-region.position)*factor,clip.size*factor)
+		region=clip
 	var paying=e.type=="guest" and e.entry.phase=="paying"
-	var table_work=e.type=="staff" and e.entry.art_action in ["collecting","wiping","taking_order","collecting_plate","dropping_dishes","taking_payment"]
-	var stove_work=e.type=="staff" and e.entry.art_action in ["preparing_food","cooking","plating"]
-	if paying or table_work or stove_work:
+	var table_work=e.type=="staff" and e.entry.art_action in ["collecting","wiping","taking_order","dropping_dishes","taking_payment"]
+	if paying or table_work:
 		# Only reinsert the strip crossing the counter. The full arm pass
 		# would paint the far elbow through the cheek and the nearer sleeve.
 		var cutoff=-32.0
-		if stove_work:
-			# Reinsert only the part that crosses the cooker silhouette.
-			# The far paw remains depth-tested against the head in the main pass.
-			var stove=a._presentation_item(e.entry.art_target_id)
-			# On the opposite rear view the grip itself rises above the rim.
-			if stove.get("rot",-1)==2:
-				cutoff=region.position.y
-			elif not stove.is_empty():
-				cutoff=(a.iso(stove.x+.5,stove.z+.5).y-e.anchor.y)/unit-41.0
 		if paying:cutoff=clampf((a.daybook._origin.y-e.anchor.y)/unit-43.0,-34.0,-27.0)
 		var skip=cutoff-region.position.y
 		var pixels=skip*source.size.y/region.size.y

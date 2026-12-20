@@ -36,40 +36,33 @@ def pose(f,r,l,angles):
         b.rotation_mode='XYZ'
         b.rotation_euler=rot
         b.keyframe_insert('rotation_euler',frame=f)
-rest=(-20,30,2)
-openhand=(20,30,2)
-hold=(-21.6,36.5,23.1)
-loose=(18,31,6)
-watch=(.32,.24,.11)
+rest=(-18,27,3)
+loose=(18,27,4)
+hold=(-21.8,34.5,19.5)
+watch=(.066,.28,.20)
 def plant(f):pose(f,hold,loose,watch)
-pose(1,rest,openhand,(0,0,0))
-pose(7,(-16,33,9),(16,34,9),(.10,.02,.08))
-pose(14,(-10,43,20),(10,44,20),(.23,.02,.16))
-pose(19,(-14,40,20),(15,41,18),(.14,0,.11))
-pose(26,(-12,28,10),(18,32,8),(.29,.29,.13))
-pose(30,(-12,27,10),loose,(.27,.38,.15))
-plant(37)
-# Keep the palm at the rotated Stove B socket through the pressure cycle.
+pose(1,rest,loose,(0,0,0))
+pose(12,(-18,28,5),loose,(.02,.05,.08))
+pose(22,(-20,31,10),loose,(.05,.15,.17))
+pose(31,(-22,36,16),loose,(.07,.25,.22))
+# Keep the wrist clear of the apron. Follow the simmer with the gaze.
 for k in range(6):
     t=37+187.2*k
     plant(t)
     start=t+[20,52,31,16,50,22][k]
     for i,v in enumerate([0,-1.8,2.6,-1.3,1.4,0] if k%2==0 else [0,-1.45,2.3,0]):
-        pose(start+i*(6+k%3),hold,(17,32+v,7-v),(.32+.035*v,.25-.022*v,.12+.02*v))
-    if k in (1,3):
-        pose(t+90,(-11,28,10),loose,(.31,.34,.13))
-        pose(t+102,(-11,28,10),loose,(.28,.29,.14))
+        pose(start+i*(6+k%3),hold,(18,27+.25*v,4-.35*v),(.066+.005*v,.28,.20+.018*v))
     plant(t+113)
     if k==5:break
-    pose(t+129,hold,(15,34,9),(.31,.23,.17))
-    pose(t+143,hold,(18,40,11),(.28,.26,-.05))
-    pose(t+161,hold,(17,35,9),(.30,.23,.06))
+    pose(t+129,hold,loose,(.073,.28,.25))
+    pose(t+143,hold,(18,28,6),(.045,.26,.085))
+    pose(t+161,hold,loose,(.058,.27,.16))
 plant(1074)
-pose(1085,(-5,27,10),loose,(.29,.27,.15))
-pose(1092,(-6,27,10),(16,34,10),(.28,.29,.11))
-pose(1105,(-11,42,19),(11,42,19),(.19,.02,.09))
-pose(1111,(-16,41,18),(16,41,18),(.12,0,.05))
-pose(1117,(-18,39,15),(18,39,15),(.10,0,.06))
+# Clear the handle before stepping back for the original terminal clip.
+pose(1084,(-22,37,17),loose,(.06,.24,.21))
+pose(1093,(-21,32,10),loose,(.035,.13,.17))
+pose(1101,rest,loose,(0,0,.11))
+pose(1117,rest,loose,(0,0,0))
 for ob in [right,left,body,rig]:
     for fc in ob.animation_data.action.fcurves:
         for pt in fc.keyframe_points:pt.handle_left_type=pt.handle_right_type='AUTO_CLAMPED'

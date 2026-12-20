@@ -76,6 +76,15 @@ func run():
    check(rest.pot==Vector2.ZERO and rest.lid==Vector2.ZERO,"reduced-motion rests")
   var finish=Pose.vessel(seconds,0.0)
   check(finish.pot==Vector2.ZERO and finish.lid==Vector2.ZERO,"completion settles")
+ # Check the exported 24 Hz targets through approach, simmer and release.
+ for frame in range(-36,1081):
+  var key=Pose.service_pose(frame/24.0)
+  check(absf(key[6])<deg_to_rad(6),"Chef stays upright")
+  check(key[0]<-14 and key[3]>14,"Wrists stay outside the apron")
+  if frame>=0 and frame<=1037:
+   var offset=Vector2(-key[0],39*sqrt(2.0)*(1-Pose.LIVE_WORK_INSET)-key[2])
+   var grip=Vector2(offset.x-offset.y,.5*(offset.x+offset.y))*sqrt(.5)-Vector2(0,key[1]*sqrt(.75))
+   check(grip.distance_to(Stove.grip_offset(0))<1.0,"Baked wrist follows the lowered grip")
  # Live workcell stays fixed. The tiny inset stays inside its cardinal tile.
  for rotation in range(4):
   var toward=-Vector2(0,1).rotated(rotation*PI/2.0)
@@ -115,7 +124,8 @@ func run():
   check(chef.pos==logical,"Presentation inset never moves route position")
   check(Vector2i(rendered.floor())==Vector2i(logical.floor()),"Presentation remains on workcell side of furniture/walls")
   check(not game.model.segment_blocked(logical,rendered),"Presentation does not cross blocked wall segment")
-  check(absf(rendered.distance_to(logical)-Pose.WORK_INSET)<.001,"Live cooking inset settles to full-tile clearance")
+  var inset=Pose.LIVE_WORK_INSET if art.cast_3d!=null else Pose.WORK_INSET
+  check(inset<.5 and absf(rendered.distance_to(logical)-inset)<.001,"Live cooking inset settles to full-tile clearance")
   var elapsed=float(chef.job_elapsed)
   game.paused=true
   for i in 10:art._update_cooking_motion(.05)

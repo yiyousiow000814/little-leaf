@@ -656,7 +656,8 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 			if cast_3d!=null:
 				var seconds=game.Model.cooking_seconds(game.Model.stove_speed_multiplier(station))
 				advance=FurnitureArt.CookingFood.advance(staff.art_action,staff.art_phase,seconds-staff.job_elapsed)
-			return Vector2(0,-FurnitureArt.CookingFood.WORK_INSET*advance).rotated(station.rot*PI/2)
+			var step=FurnitureArt.CookingFood.LIVE_WORK_INSET if cast_3d!=null else FurnitureArt.CookingFood.WORK_INSET
+			return Vector2(0,-step*advance).rotated(station.rot*PI/2)
 		if station_kind=="stove" and staff.art_action=="collecting_plate":
 			return (target-staff.pos).normalized()*.35
 		if str(staff.get("art_action",""))=="washing":inset=SinkWashArt.work_inset(int(station.get("rot",0)))
@@ -1688,6 +1689,18 @@ func _append_people(entities:Array,show_service:bool):
 		var visual_action=str(staff.get("art_action",""))
 		var interacting=visual_action in ["preparing_food","cooking","plating","preparing_drink","placing_plate","dropping_dishes","collecting_plate","collecting_drink","serving","collecting","wiping","washing","disposing_trash","taking_payment"]
 		if daybook!=null and daybook.clerk_key==motion_key:interacting=true
+		# The worktop can still overlap the dish on the first stride away.
+		if visual_action=="carrying_plate" and cast_3d!=null:
+			var rig=cast_3d.rigs.get(motion_key)
+			if rig!=null and rig.pickup_stove>=0:
+				var stove=_presentation_item(rig.pickup_stove)
+				if not stove.is_empty() and render_pos.distance_to(Vector2(stove.x+.5,stove.z+.5))<1.6:
+					var depth=stove.x+stove.z+1.0
+					if body_depth<depth:
+						_add_person(entities,motion_key,staff,body_depth,anchor,i,true,false)
+						_add_person(entities,motion_key,staff,depth+.02,anchor,i,true,true)
+						continue
+				else:rig.pickup_stove=-1
 		if not interacting:
 			_add_person(entities,motion_key,staff,body_depth,anchor,i,false,false)
 			continue
@@ -2743,7 +2756,7 @@ func _stove_plate_point(rotation:int,station_id:int=-1) -> Vector2:
 		# The pickup may be at either side of the cooker, independent of its dial.
 		var side=(worker.pos-worker.art_target).normalized()
 		var pull=smoothstep(.22,.65,worker.art_phase)
-		return center+Vector2((side.x-side.y)*10,(side.x+side.y)*5-2)*pull
+		return center+Vector2((side.x-side.y)*4,(side.x+side.y)*2)*pull
 	return center
 
 func _stove_pan_point(rotation:int) -> Vector2:
