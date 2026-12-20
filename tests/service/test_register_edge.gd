@@ -70,6 +70,7 @@ func _initialize():
   var cell=Checkout.prepared_daybook_cell(turn)
   check(cell!=null and cell.region.size==cell.bounds.size*4,"four-density cabinet "+str(turn))
   check_bell(bank,cast,turn)
+  check(bank.cells(turn,398).has("upper") and not bank.cells(turn,400).has("upper"),"tap matches the last letter disappearing "+str(turn))
   check(bank.cells(turn,24).has("pouch") and bank.cells(turn,120).has("leaf"),"handoff then page turn")
   check(bank.cells(turn,204).pen.anchors.has("reach"),"registered pen grip")
   check(bank.cells(turn,Daybook.END_TICK).is_empty(),"clear the last frame")
@@ -110,12 +111,12 @@ func _initialize():
   probe.game.animation_time=(tick-Daybook.EXCHANGE_TICKS)/60.0
   bank.submit(probe,[],true)
  check(probe.game.cues==["page","ink","flourish"],"writing follows the two lines")
- for tick in [359,361,361,371,373,373,401]:
+ for tick in [367,368,368,379,392,399,400,400,401]:
   probe.game.animation_time=(tick-Daybook.EXCHANGE_TICKS)/60.0
   bank.submit(probe,[],true)
-  var expected=3+int(tick>=360)+int(tick>=372)
-  check(probe.game.cues.size()==expected,"each line settles once at tick "+str(tick))
- check(probe.game.cues.slice(3)==["lower","upper"],"lower line lands first")
+  var expected=3+int(tick>=368)+int(tick>=400)
+  check(probe.game.cues.size()==expected,"swish and tap each play once at tick "+str(tick))
+ check(probe.game.cues.slice(3)==["ink_swish","ink_tap"],"one shared swish then one landing tap")
  probe.station.rot=2
  bank.submit(probe,[],true)
  check(bank.clerk_key=="","moving the desk cancels the old entry")

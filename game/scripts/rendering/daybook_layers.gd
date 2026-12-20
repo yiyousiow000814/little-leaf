@@ -18,7 +18,7 @@ const Checkout = preload("res://scripts/gameplay/cafe_checkout.gd")
 const PURSE_TICK := Checkout.PURSE_TICK
 const EXCHANGE_TICKS := Checkout.EXCHANGE_TICKS
 const PAYMENT_SOUNDS := {BELL_TICK:"bell", PURSE_TICK + 57:"coin"}
-const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 360:"lower", 372:"upper"}
+const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 368:"ink_swish", 400:"ink_tap"}
 const END_TICK := 482
 
 var _bank := Frames.new()

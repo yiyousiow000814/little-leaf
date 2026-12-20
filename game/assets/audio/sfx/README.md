@@ -5,16 +5,17 @@ The bell uses 40 ticks of lead-in. The uncompressed exchange takes 96 more
 ticks at 60 Hz. Pouch contact follows its appearance by 57 ticks (0.95 s)
 and the wallet settles once at tick 136. The clerk then turns a page and
 writes two lines, each using a different part of a single pen recording.
-Two original synthesized trails follow the lettering into the book. Each
-starts 20 ticks before its glint, 0.2 seconds apart. Level and brightness
-fall as the writing shrinks. The second line recedes further.
+One short swish follows both lines from clip tick 368. Its pitch and level
+fall as the writing shrinks. One muted tap starts at tick 400 when the last
+letter disappears in all four views. The lower and upper WAV slots hold
+the swish and tap respectively.
 These sounds follow the animation and use the existing SFX controls. The wallet
 update is silent.
 
 ## Camera mix
 
 At close range the page is down 4 dB, both pen strokes 5 dB and both ink
-trails 3 dB relative to the SFX slider. Bell and pouch retain their trim.
+cues 3 dB relative to the SFX slider. Bell and pouch retain their trim.
 The camera attenuates world sounds continuously from close focus (3×) to
 silence at overview (1.45× or below). On displays with a smaller zoom
 range, full gain is capped at the available maximum. Panning toward the

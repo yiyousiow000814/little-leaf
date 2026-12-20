@@ -1,4 +1,4 @@
-"""Prepare recorded Daybook foley and synthesize the two original ink trails."""
+"""Prepare recorded Daybook foley and synthesize the ink swish and tap."""
 import argparse
 import hashlib
 import math
@@ -26,63 +26,40 @@ CUTS = {
 }
 
 
-def settle(name, final):
-    """Render two overlapping ink trails with a shared, diffuse glassy tail."""
+def ink_sounds():
+    """One receding swish followed by a muted tap on the book."""
     rate = 32000
-    rng = random.Random(801 if final else 665)
-    samples = [0.] * round(rate * (1.48 if final else 1.09))
-    # The letters shrink toward the page over the first 20 animation ticks.
-    land = 20 / 60
+    rng = random.Random(665)
+
+    def write(name, samples, peak):
+        scale = peak / max(map(abs, samples))
+        with wave.open(str(OUTPUT / f"daybook_{name}.wav"), "wb") as output:
+            output.setparams((1, 2, rate, 0, "NONE", ""))
+            output.writeframes(struct.pack(f"<{len(samples)}h", *(round(x * scale) for x in samples)))
+
+    # Air across both lines. Narrow the noise band around a falling pitch.
+    swish = []
     low = band = 0.
-    for i in range(int((land + .23) * rate)):
+    for i in range(round(.46 * rate)):
         t = i / rate
-        x = min(t / land, 1.)
-        sweep = 1 - (1 - x) ** 2
-        hz = (2950 - 2130 * sweep) * (.86 if final else 1.)
+        u = min(t / .39, 1.)
+        hz = 450 + 1740 * (1 - u * u * (3 - 2 * u))
         f = 2 * math.sin(math.pi * hz / rate)
         low += f * band
-        band += f * (rng.uniform(-1, 1) - low - .54 * band)
-        env = math.sin(min(1., t / .115) * math.pi / 2) ** 2 * math.exp(-max(t - land, 0) * 22)
-        samples[i] = (.20 * band + .13 * low) * env
+        band += f * (rng.uniform(-1, 1) - low - .17 * band)
+        attack = math.sin(min(t / .085, 1.) * math.pi / 2) ** 2
+        swish.append(band * attack * math.exp(-4.1 * t) * (1 - (t / .46) ** 2))
+    write("lower", swish, 5100)
 
-    def grain(start, hz, gain, rise, decay, bend):
-        # A slight pitch drift keeps the grains from beating in lockstep.
-        phase = rng.random() * math.tau
-        for i in range(round(start * rate), min(len(samples), round((start + rise + 6 * decay) * rate))):
-            t = max(0., i / rate - start)
-            phase += math.tau * hz / rate * (1 + bend * math.exp(-t * 18))
-            env = math.sin(min(t / rise, 1.) * math.pi / 2) ** 2 * math.exp(-max(0., t - rise) / decay)
-            samples[i] += gain * env * math.sin(phase)
-
-    # Suspended glass harmonics drift away into the air.
-    chord = (587.33, 880., 1174.66, 1479.98, 1760., 2349.32, 2959.96)
-    for k in ([0, 2, 3] if final else [1, 2, 4]):
-        for drift in [.996, 1.004]:
-            grain(.012, chord[k] * drift, .018, .153, .33, .012)
-    for k in range(14):
-        start = rng.uniform(.072, .46)
-        hz = rng.choice(chord[2:]) * rng.uniform(.992, 1.008)
-        grain(start, hz, .052, .018, rng.uniform(.08, .18), .012)
-    grain(land - .016, 880. if final else 1174.66, .084, .037, .28, .008)
-    # As the writing recedes, reduce direct level and roll off treble.
-    # The reflections linger after the letters touch down.
-    filtered = 0.
-    for i, value in enumerate(samples):
+    # The last letter lands once. A soft attack damps the book's short knock.
+    tap = []
+    for i in range(round(.13 * rate)):
         t = i / rate
-        distance = min(1., t / land)
-        cutoff = (8200. if not final else 5700.) * .25 ** distance
-        filtered += (1 - math.exp(-math.tau * cutoff / rate)) * (value - filtered)
-        samples[i] = filtered * math.exp(-3.8 * min(t, .52))
-    # Short, incommensurate reflections are printed offline, not run on the game bus.
-    for delay in [.029, .043, .071, .097, .131]:
-        n = round(delay * rate)
-        for i in range(n, len(samples)):
-            samples[i] += samples[i - n] * .31
-    scale = (3050 if final else 5100) / max(map(abs, samples))
-    pcm = [round(x * scale * min(1., (len(samples) - i) / (.16 * rate))) for i, x in enumerate(samples)]
-    with wave.open(str(OUTPUT / f"daybook_{name}.wav"), "wb") as output:
-        output.setparams((1, 2, rate, 0, "NONE", ""))
-        output.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
+        body = math.sin(math.tau * 329 * t) * math.exp(-49 * t)
+        edge = math.sin(math.tau * 815 * t) * math.exp(-102 * t)
+        touch = rng.uniform(-1, 1) * math.exp(-310 * t)
+        tap.append((1 - math.exp(-950 * t)) * (body + .52 * edge + .29 * touch))
+    write("upper", tap, 2750)
 
 
 def main():
@@ -101,8 +78,7 @@ def main():
                         "-i", str(args.recordings / src), "-af", chain,
                         "-ar", "32000", "-c:a", "pcm_s16le",
                         str(OUTPUT / f"daybook_{name}.wav")], check=True)
-    settle("lower", False)
-    settle("upper", True)
+    ink_sounds()
 
 
 if __name__ == "__main__":
