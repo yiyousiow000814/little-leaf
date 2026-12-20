@@ -43,15 +43,15 @@ def ink_sounds():
     low = band = 0.
     for i in range(round(.46 * rate)):
         t = i / rate
-        u = min(t / .31, 1.)
-        hz = 920 + 2850 * (1 - u) ** 2
-        damping = .36 + .38 * (1 - u) ** 4
+        u = min(t / .25, 1.)
+        hz = 1350 + 2460 * (1 - u) ** 2
+        damping = .72 + .18 * (1 - u)
         f = 2 * math.sin(math.pi * hz / rate)
         low += f * band
         band += f * (rng.uniform(-1, 1) - low - damping * band)
-        attack = math.sin(min(t / .078, 1.) * math.pi / 2) ** 2
-        swish.append(band * attack * math.exp(-3.6 * t) * (1 - (t / .46) ** 2))
-    write("lower", swish, 2310)
+        attack = math.sin(min(t / .062, 1.) * math.pi / 2) ** 2
+        swish.append(band * attack * math.exp(-5.8 * t) * (1 - (t / .46) ** 2))
+    write("lower", swish, 1030)
 
     # The last letter lands once. A soft attack damps the book's short knock.
     tap = []
