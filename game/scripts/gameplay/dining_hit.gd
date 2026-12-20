@@ -109,7 +109,10 @@ func _contains(view,layer:Dictionary,local:Vector2,images:Dictionary,resources:b
 	if resources and view.frame_inventory.has(id):return view.frame_covers(id,local)
 	# Standalone Retro masks also work before the shared atlas is ready.
 	if resources or (entry.kind in ["table","chair"] and view.has_method(&"dining_cell")):
-		var cell=view.dining_cell(layer)
+		# Several layouts can be edited before the next draw refreshes the variant index.
+		var current=str(entry.get("dining_variant",""))
+		if current=="" and entry.kind in ["table","chair","bench"]:current=view.game.model.dining_variant_for(id)
+		var cell=view.dining_cell(layer,current)
 		if cell!=null:return cell.covers(local)
 	var rear=layer.type=="chair_back"
 	var turn=int(entry.get("rot",0))

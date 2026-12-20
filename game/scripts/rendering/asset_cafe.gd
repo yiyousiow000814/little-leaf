@@ -1797,18 +1797,18 @@ func _try_frame_item(entity:Dictionary)->bool:
 		_present_layer(["item",entry.id,layer.slot],layer.cell,_art_transform)
 	return true
 
-func dining_cell(entity: Dictionary):
+func dining_cell(entity: Dictionary, variant: String = ""):
 	var entry: Dictionary = entity.entry
 	var rear: bool = entity.type == "chair_back"
 	var turn: int = entry.get("rot",0)
 	if entry.kind == "chair":turn = entity.rot if rear else _chair_rotation(entry)
-	var variant := _drawing_furniture_variant(entry)
+	if variant.is_empty():variant = _drawing_furniture_variant(entry)
 	if variant == "retro_single":
 		return RetroDining.layer(entry.kind, rear, turn)
-	if variant=="oak_single" and entry.kind in ["chair","table"]:
+	var style := _dining_style(entry.id,variant)
+	if style=="basic" and entry.kind in ["chair","table"]:
 		return Frames.oak("table_body" if entry.kind=="table" else ("chair_back" if rear else "chair_seat"),turn)
 	if frame_library == null:return null
-	var style := _dining_style(entry.id,variant)
 	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
 	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
 	if cell != null or entry.kind != "chair" or style != "basic":return cell

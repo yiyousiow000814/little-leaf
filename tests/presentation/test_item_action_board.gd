@@ -48,13 +48,15 @@ func exposed_seat():
   check(m.move(first,3,3,turn),"starter facing "+str(turn))
   game._rebuild_furniture();refresh();view.update_projection()
   var seat=m.get_item(m.dining_set_for(first).seat_id)
-  var center=view.iso(seat.x+.5,seat.z+.5,18)
   var scale=(view.iso(0,0)-view.iso(0,0,18)).y/18.0
-  for delta in [Vector2(-7,-3),Vector2(7,-3),Vector2(0,-5),Vector2(0,0)]:
+  # The HD seat is pulled out from the cell pivot, even while unoccupied.
+  var pivot=view.iso(seat.x+.5,seat.z+.5)
+  var center=pivot+[Vector2(-7,-11),Vector2(-7,-19),Vector2(7,-19),Vector2(7,-11)][turn]*scale
+  for delta in [Vector2(-7,0),Vector2(7,0),Vector2(0,-3),Vector2(0,0)]:
    check_seat_hit(center+delta*scale,first,"seat %d %s"%[turn,delta])
-  # Two facings put an upright at the original outside-seat sample.
-  check_seat_hit(center+Vector2(0,-10)*scale,first if turn in [1,2] else -1,"seat edge or back %d"%turn)
-  check_seat_hit(center+Vector2(0,-30)*scale,-1,"clear above chair %d"%turn)
+  var rail=[Vector2(-13,-24),Vector2(-14,-35),Vector2(14,-35),Vector2(13,-24)][turn]
+  check_seat_hit(pivot+rail*scale,first,"back rail %d"%turn)
+  check_seat_hit(pivot+Vector2(0,-48)*scale,-1,"clear above chair %d"%turn)
  game._cancel_selection()
 func run():
  root.size=Vector2i(1360,880)
