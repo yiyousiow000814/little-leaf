@@ -2,7 +2,7 @@
 
 Historical source-bound implementation review, based on shipped 0.1.8 commit `9110ebd`. The independent design review is retained in [starter-wall-design-review.json](starter-wall-design-review.json). Candidate, branch, publication and deployment statements below describe the source revisions recorded here; they do not establish current readiness or integration instructions. Use the [canonical roadmap](../roadmap.md) for current implementation, ownership and acceptance state.
 
-## Perimeter and replacement revision (pending owner review)
+## Perimeter and replacement revision (#689)
 
 The 21 default wall segments stay fixed. Players can change a segment's finish or height in place. Doors and windows retain their host and require full-height support. A new or relocated wall needs exactly one owned floor cell beside its edge. This applies to single clicks, drag strokes and both heights, including on expanded plots. The wall tool ignores vacant interior edges during hover, clicks, moves and drag strokes. Only the selected exterior edges are quoted. The model still rejects an invalid batch in full. Existing saved partitions still load and remain removable when their attached openings are clear.
 
