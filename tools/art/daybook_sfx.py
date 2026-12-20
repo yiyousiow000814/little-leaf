@@ -1,7 +1,11 @@
-"""Prepare the CC0 recordings listed in game/assets/audio/sfx/README.md."""
+"""Prepare recorded Daybook foley and synthesize the two original ink trails."""
 import argparse
 import hashlib
+import math
+import random
+import struct
 import subprocess
+import wave
 from pathlib import Path
 
 OUTPUT = Path(__file__).resolve().parents[2] / "game/assets/audio/sfx"
@@ -22,20 +26,64 @@ CUTS = {
 }
 
 
-def settle(ffmpeg, recordings, name, pitch, gain):
-    """Draw a reversed page rustle into the soft resonance after the bell strike."""
-    chain = (
-        "[0:a]atrim=start=0.303:end=0.503,asetpts=PTS-STARTPTS,areverse,"
-        "highpass=f=450,lowpass=f=4100,afade=t=in:d=0.165,afade=t=out:st=0.167:d=0.033[paper];"
-        "[1:a]atrim=start=0.52:end=1.39,asetpts=PTS-STARTPTS,aresample=32000,"
-        f"asetrate={round(32000*pitch)},aresample=32000,atrim=end=0.68,"
-        "afade=t=in:d=0.035,afade=t=out:st=0.13:d=0.55:curve=tri,adelay=165:all=1[ring];"
-        f"[paper][ring]amix=inputs=2:weights='1.4 0.87':normalize=0,volume={gain}dB"
-    )
-    subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-y",
-                    "-i", str(recordings / "840192.mp3"), "-i", str(recordings / "765637.ogg"),
-                    "-filter_complex", chain, "-ar", "32000", "-ac", "1", "-c:a", "pcm_s16le",
-                    str(OUTPUT / f"daybook_{name}.wav")], check=True)
+def settle(name, final):
+    """Render two overlapping ink trails with a shared, diffuse glassy tail."""
+    rate = 32000
+    rng = random.Random(801 if final else 665)
+    samples = [0.] * round(rate * (1.48 if final else 1.09))
+    # The stream crests at the glint, 20 animation ticks after the cue.
+    land = 20 / 60
+    low = band = 0.
+    for i in range(int((land + .23) * rate)):
+        t = i / rate
+        x = min(t / land, 1.)
+        sweep = math.sin(x * 2.4)
+        hz = (570 + 1560 * sweep) * (1.14 if final else .9)
+        f = 2 * math.sin(math.pi * hz / rate)
+        low += f * band
+        band += f * (rng.uniform(-1, 1) - low - .54 * band)
+        env = x ** 1.7 * math.exp(-max(t - land, 0) * 22)
+        samples[i] = (.36 * band + .18 * low) * env
+
+    def grain(start, hz, gain, rise, decay, bend):
+        # A slight pitch drift keeps the grains from beating in lockstep.
+        phase = rng.random() * math.tau
+        for i in range(round(start * rate), min(len(samples), round((start + rise + 6 * decay) * rate))):
+            t = max(0., i / rate - start)
+            phase += math.tau * hz / rate * (1 + bend * math.exp(-t * 18))
+            env = math.sin(min(t / rise, 1.) * math.pi / 2) ** 2 * math.exp(-max(0., t - rise) / decay)
+            samples[i] += gain * env * math.sin(phase)
+
+    # A quiet swell, then very short flecks of high light around the landing.
+    chord = (293.66, 440., 587.33, 880., 1174.66, 1479.98, 1760., 2349.32)
+    for k in ([0, 2, 3, 5] if final else [1, 2, 4]):
+        for drift in [.995, 1.004]:
+            grain(.035, chord[k] * drift, .027, .3, .26 if final else .11, -.025)
+    for _ in range(42):
+        start = rng.uniform(.08, .8)
+        hz = rng.choice(chord[3:]) * rng.choice([1, 2]) * rng.uniform(.987, 1.013)
+        gain = .049 * math.exp(-abs(start - land) * 5)
+        grain(start, hz, gain, rng.uniform(.006, .04), rng.uniform(.042, .14), -.024)
+    # A few bright partials outlast the sweep and scatter upwards as the ink lands.
+    for k, note in enumerate([3, 5, 6, 7] if final else [2, 3, 4]):
+        t = land - .066 + (.0, .08, .128, .247)[k]
+        hz = chord[note] * 1.5
+        grain(t, hz, .097 - k * .016, .014, .254 if final else .125, -.008)
+        grain(t, hz * 2.006, .037, .004, .065, .005)
+    if final:
+        grain(land + .31, 2637., .018, .016, .16, -.003)
+        grain(land + .398, 3520., .015, .021, .18, -.005)
+    grain(land - .008, 196 if final else 246.94, .28, .012, .048, .37)
+    # Short, incommensurate reflections are printed offline, not run on the game bus.
+    for delay in [.029, .043, .071, .097, .131]:
+        n = round(delay * rate)
+        for i in range(n, len(samples)):
+            samples[i] += samples[i - n] * .31
+    scale = (7200 if final else 5500) / max(map(abs, samples))
+    pcm = [round(x * scale * min(1., (len(samples) - i) / (.16 * rate))) for i, x in enumerate(samples)]
+    with wave.open(str(OUTPUT / f"daybook_{name}.wav"), "wb") as output:
+        output.setparams((1, 2, rate, 0, "NONE", ""))
+        output.writeframes(struct.pack(f"<{len(pcm)}h", *pcm))
 
 
 def main():
@@ -54,8 +102,8 @@ def main():
                         "-i", str(args.recordings / src), "-af", chain,
                         "-ar", "32000", "-c:a", "pcm_s16le",
                         str(OUTPUT / f"daybook_{name}.wav")], check=True)
-    settle(args.ffmpeg, args.recordings, "lower", .63, 0)
-    settle(args.ffmpeg, args.recordings, "upper", .945, 2)
+    settle("lower", False)
+    settle("upper", True)
 
 
 if __name__ == "__main__":

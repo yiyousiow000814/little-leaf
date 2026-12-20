@@ -13,9 +13,11 @@ const ENTRY_SHA := [
 	"5b72d1084a1c2ee65a795a6684e1f2425a66a496f27fcb61c7e8c70d160200f4",
 ]
 const BELL_TICK := 20
+const RELEASE_TICK := 37
+const PURSE_TICK := 40
 const SETTLEMENT_TICK := 96
-const PAYMENT_SOUNDS := {BELL_TICK:"bell", 57:"coin"}
-const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 368:"lower", 380:"upper"}
+const PAYMENT_SOUNDS := {BELL_TICK:"bell", 73:"coin"}
+const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 360:"lower", 372:"upper"}
 const END_TICK := 482
 
 var _bank := Frames.new()
@@ -81,6 +83,12 @@ var _origin := Vector2.ZERO
 var _pouch_shift := Vector2.ZERO
 var _pen_grip := Vector2.INF
 
+# The exchange clip starts with a pouch already in hand. Keep its local
+# clock separate from the bell, without moving the payment or receipt.
+func _exchange_tick()->float:
+	if _tick>=SETTLEMENT_TICK:return _tick
+	return remap(_tick,PURSE_TICK,SETTLEMENT_TICK,0.0,SETTLEMENT_TICK)
+
 # Keep the writing hand in the clear strip between the cheek and the page.
 func _ink_offset():
 	return [Vector2(-2,5),Vector2(-4,0),Vector2(4,0),Vector2(2,5)][desk.rot]
@@ -141,7 +149,9 @@ func submit(a,rows,show_service):
 		_origin=a.iso(desk.x+.5,desk.z+.5)
 		_pouch_shift=Vector2.ZERO
 		_pen_grip=Vector2.INF
-		_frame=cells(desk.rot,_tick)
+		var exchange=_exchange_tick()
+		_frame=cells(desk.rot,floori(exchange))
+		if exchange<0:return
 		var depth=desk.x+desk.z+1.0
 		# The page belongs to the open book. Only hand-held effects cross
 		# the near actor. Keep the page below the split forearm pass (+.02).
@@ -154,9 +164,14 @@ func submit(a,rows,show_service):
 			front=depth+1.16
 			# Route the handoff around the front of the dome, not over its knob.
 			if _frame.has("pouch"):
-				_pouch_shift.y=15*smoothstep(32,46,_tick)*(1-smoothstep(48,65,_tick))
+				_pouch_shift.y=15*smoothstep(32,46,exchange)*(1-smoothstep(48,65,exchange))
 		elif _frame.has("pouch"):
-			_pouch_shift=Vector2(-19 if desk.rot==0 else 19,0)*(1-smoothstep(22,43,_tick))
+			_pouch_shift=Vector2(-19 if desk.rot==0 else 19,0)*(1-smoothstep(22,43,exchange))
+		# Interpolate the baked 30 Hz centres as the bag crosses the counter.
+		if _frame.has("pouch"):
+			var next=cells(desk.rot,floori(exchange)+2).get("pouch")
+			if next!=null:
+				_pouch_shift+=(next.anchors.center-_frame.pouch.anchors.center)*fmod(exchange,2.0)*.5
 		a._person_slot(rows,{"type":"daybook","entry":desk,"depth":front,"anchor":_origin})
 		return
 	_paid_at=-1
@@ -185,7 +200,7 @@ func paint(a,row):
 		if slot=="tender_glint":shift=_pouch_shift
 		if slot=="pouch":
 			shift=_pouch_shift
-			var size=smoothstep(0,10,_tick)
+			var size=smoothstep(PURSE_TICK,PURSE_TICK+9,_tick)
 			var center=_frame[slot].anchors.center
 			if size<1:
 				if size>0:
@@ -198,9 +213,9 @@ func paint(a,row):
 
 func animate(a,e,j,guest,yaw):
 	var t=float(_tick)
-	var receive=smoothstep(14,57,t)*(1-smoothstep(84,121,t))
-	var press=smoothstep(0,BELL_TICK-5,t)*(1-smoothstep(BELL_TICK+7,BELL_TICK+22,t))
-	var offer=smoothstep(19,36,t)*(1-smoothstep(41,77,t))
+	var receive=smoothstep(53,76,t)*(1-smoothstep(84,121,t))
+	var press=smoothstep(0,BELL_TICK-5,t)*(1-smoothstep(BELL_TICK+7,RELEASE_TICK,t))
+	var offer=smoothstep(PURSE_TICK+6,61,t)*(1-smoothstep(65,88,t))
 	var write=smoothstep(120,179,t)*(1-smoothstep(418,468,t))
 	var lift=maxf(press*.55,offer) if guest else maxf(receive,write)
 	var body:Transform3D=j.Body
@@ -228,14 +243,14 @@ func animate(a,e,j,guest,yaw):
 		_reach(j,chest,other,contact,press)
 	var pen=not guest and t>=120
 	if pen:role="L" if desk.rot%2 else "R"
-	var at=clampi(_tick,0,28) if guest else (clampi(_tick,180,412) if pen else clampi(_tick,70,82))
+	var at=clampi(floori(_exchange_tick()),0,28) if guest else (clampi(_tick,180,412) if pen else clampi(_tick,70,82))
 	var grip=cells(desk.rot,at).get("pen" if pen else "pouch")
 	if grip==null or not grip.anchors.has("reach"):return
 	var goal=grip.anchors.reach+origin
 	if pen:goal+=_ink_offset()
 	if guest:
 		goal+=Vector2(0,5)
-		goal.x+=(-1 if desk.rot>=2 else 1)*3*smoothstep(8,32,t)
+		goal.x+=(-1 if desk.rot>=2 else 1)*3*smoothstep(PURSE_TICK,60,t)
 	_reach(j,chest,role,goal,offer if guest else lift)
 
 func bell_anchor()->Vector2:
@@ -261,7 +276,8 @@ func align_prop(a,e,rig,guest):
 	var pen=not guest and _frame.has("pen") and _tick>=174 and _tick<=420
 	if not pen and not _frame.has("pouch"):return
 	if guest and desk.rot in [0,3]:return
-	var weight=1-smoothstep(30,50,_tick) if guest else smoothstep(52,68,_tick)
+	var exchange=_exchange_tick()
+	var weight=1-smoothstep(30,50,exchange) if guest else smoothstep(52,68,exchange)
 	if weight<=0:return
 	var side=_purse_hand(guest)
 	if pen:side="L" if desk.rot%2 else "R"

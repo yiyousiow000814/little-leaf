@@ -38,17 +38,27 @@ func check_bell(bank,cast,turn):
  var pos=point+bank.stance({"x":0,"z":0,"rot":turn},Vector2(.5,.5)+point,false)
  var anchor=Vector2((pos.x-pos.y)*39,(pos.x+pos.y)*19.5)
  var side="L" if turn in [1,3] else "R"
+ var purse="R" if side=="L" else "L"
  var yaw=PI-turn*PI/2
  bank.desk={"rot":turn}
  for tick in [Daybook.BELL_TICK-5,Daybook.BELL_TICK,Daybook.BELL_TICK+7]:
   var joints=cast.neutral.idle0[1].duplicate()
   bank._tick=tick
   bank.animate({"ui_scale":1.0,"zoom":1.0},{"anchor":anchor},joints,true,yaw)
+  check(joints["Upper."+purse]==cast.neutral.idle0[1]["Upper."+purse],"payment arm rests during the tap %d/%d"%[turn,tick])
   var hand=joints.Root*joints.Body*joints["Upper."+side]*joints["Fore."+side]*joints["Paw."+side]
   var p=hand.origin.rotated(Vector3.UP,yaw)*cast.Rig.CHARACTER_SCALE
   var delta=anchor+Vector2(bank.RIGHT.dot(p),bank.DOWN.dot(p))-bank.bell_anchor()
   var touching=tick==Daybook.BELL_TICK
   check(absf(delta.x)<.4 and (absf(delta.y+3.6)<.2 if touching else delta.y < -5.0),"paw clears the bell except at plunger contact %d/%d"%[turn,tick])
+
+ for tick in [Daybook.RELEASE_TICK,Daybook.PURSE_TICK,61]:
+  var joints=cast.neutral.idle0[1].duplicate()
+  bank._tick=tick
+  bank.animate({"ui_scale":1.0,"zoom":1.0},{"anchor":anchor},joints,true,yaw)
+  check(joints["Upper."+side]==cast.neutral.idle0[1]["Upper."+side],"bell arm has returned before payment %d/%d"%[turn,tick])
+  var offering=joints["Upper."+purse]!=cast.neutral.idle0[1]["Upper."+purse]
+  check(offering==(tick==61),"only reach with the pouch after withdrawal %d/%d"%[turn,tick])
 
 func _initialize():
  var probe=Probe.new()
@@ -68,6 +78,11 @@ func _initialize():
  var clerk={"role":"cashier","on_duty":true,"job_kind":"take_payment","job_guest_id":7,"job_token":9,"station_id":15,"art_action":"taking_payment","art_phase":.5}
  probe.game.staff_states=[clerk]
  probe.game.service_guests[7]={"token":9,"guest":{"id":7,"phase":"paying","checkout_token":9,"checkout_register_id":15}}
+ for tick in [0,15,20,27,37,39]:
+  clerk.art_phase=(tick+.01)/Daybook.SETTLEMENT_TICK
+  bank.submit(probe,[],true)
+  check(bank.guest_key=="guest_7" and bank._frame.is_empty(),"no pouch during bell press or withdrawal at "+str(tick))
+ clerk.art_phase=.5
  bank.submit(probe,[],true)
  check(bank.guest_key=="guest_7" and bank._frame.has("pouch"),"only a claimed payment presents the pouch")
  bank.settled(7,0.0)
@@ -89,10 +104,10 @@ func _initialize():
   probe.game.animation_time=(tick-Daybook.SETTLEMENT_TICK)/60.0
   bank.submit(probe,[],true)
  check(probe.game.cues==["page","ink","flourish"],"writing follows the two lines")
- for tick in [367,369,369,379,381,381,401]:
+ for tick in [359,361,361,371,373,373,401]:
   probe.game.animation_time=(tick-Daybook.SETTLEMENT_TICK)/60.0
   bank.submit(probe,[],true)
-  var expected=3+int(tick>=368)+int(tick>=380)
+  var expected=3+int(tick>=360)+int(tick>=372)
   check(probe.game.cues.size()==expected,"each line settles once at tick "+str(tick))
  check(probe.game.cues.slice(3)==["lower","upper"],"lower line lands first")
  probe.station.rot=2

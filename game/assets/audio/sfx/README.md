@@ -1,9 +1,11 @@
 # Daybook checkout
 
-The guest rings the bell once and hands over the pouch. The clerk turns a page
-and writes two lines. Each line uses a different part of a single pen recording.
-The two landing sounds use a reversed paper rustle followed by a pitch-shifted
-part of the bell decay. Each swish leads the corresponding glint by 0.2 seconds.
+The guest rings the bell, withdraws their paw, then brings out the pouch.
+Settlement still occurs at tick 96. The clerk turns a page and writes two
+lines, each using a different part of a single pen recording.
+Two original synthesized trails follow the lettering into the book. Filtered
+air and short glassy tones swell for 20 ticks before each glint (380 and 392).
+The trails overlap by design, with their onsets 0.2 seconds apart.
 These sounds follow the animation and use the existing SFX controls. The wallet
 update is silent.
 

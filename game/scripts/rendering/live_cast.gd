@@ -550,7 +550,7 @@ func foreground(a,e):
 		# Only the offering arm crosses the counter. Keep the other paw
 		# behind the bell throughout the approach, tap and release.
 		var book=a.daybook
-		if book==null or book.guest_key!=e.motion_key or book._tick<book.BELL_TICK:return
+		if book==null or book.guest_key!=e.motion_key or book._tick<book.PURSE_TICK:return
 		var edge=(book._origin.x-e.anchor.x)/unit+book.bell_anchor().x
 		if book.desk.rot==1:clip.end.x=edge-6.5
 		else:
