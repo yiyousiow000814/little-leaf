@@ -30,6 +30,7 @@ func normalized_items(raw:Array)->Array:
  # JSON reads numbers as floats; the loader validates and stores integer fields.
  var result=[]
  for entry in raw:
+  if entry.kind=="counter":continue
   var item=entry.duplicate(true)
   if item.get("kind","")=="stove":item.erase("level")
   for key in ["id","x","z","rot","level"]:

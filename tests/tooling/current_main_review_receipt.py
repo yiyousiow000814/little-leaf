@@ -268,6 +268,12 @@
 # #696 eight-way routes. b0446529 and tested merge 7174f456 share tree
 # e44588ed. Storage UI (1629), Mail render (75) and feedback (80) passed.
 # The combined run failed elsewhere, including the existing Mail UI case.
-CURRENT_MAIN_SHA256 = "e8bc815540ac5b2b39259605bc8987fb63b8b0c5f7835fa5cc966aef5a47600e"
-ENGINE_TESTED_COMMIT = "b0446529a677c6fe2ce6916828566f84727a590f"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50644189684"
+# CURRENT_MAIN_SHA256 = "e8bc815540ac5b2b39259605bc8987fb63b8b0c5f7835fa5cc966aef5a47600e"
+# ENGINE_TESTED_COMMIT = "b0446529a677c6fe2ce6916828566f84727a590f"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50644189684"
+# #697 service cleanup. c8e22431 and tested merge 0f247792 share tree
+# da931506. Storage UI (1629), Mail render (75) and feedback (80) passed.
+# The combined run failed in other fixtures.
+CURRENT_MAIN_SHA256 = "8ce3dd717c2dd988053581dd728ecb427b16dcd1a5d49a03d010bbc64f772370"
+ENGINE_TESTED_COMMIT = "c8e224315c578504b91486815a98dc8f3e4a9ab2"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50646547945"
