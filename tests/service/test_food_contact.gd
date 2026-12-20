@@ -60,7 +60,7 @@ func check_delivery(cast,dirty=false):
  var actor={"art_service_kind":"cleanup" if dirty else "meal"}
  var actions=["collecting","carrying_dishes","dropping_dishes"] if dirty else ["collecting_plate","carrying_plate","serving"]
  var payload="dishes" if dirty else "covered_plate"
- var lift_at=.65 if dirty else Model.MEAL_PICKUP_PHASE
+ var lift_at=cast.CastMotion.Dining.PLATE_LIFT if dirty else Model.MEAL_PICKUP_PHASE
  var lower_at=.65 if dirty else Model.MEAL_SERVE_PHASE
  var radius_held=14.0 if dirty else 21.4
  var now=0.0
@@ -104,12 +104,20 @@ func check_recall(cast):
   var cue={"cup_side":side}
   var key="R" if side<0 else "L"
   var other="L" if side<0 else "R"
-  var prop=cast.CastMotion.animate(j,"collecting","none",.15,0.0,1,false,cue,{})
+  var prop=cast.CastMotion.animate(j,"collecting","none",Dining.RECALL_START,0.0,1,false,cue,{})
   var wrist:Transform3D=j.Root*j.Body*j["Upper."+key]*j["Fore."+key]*j["Paw."+key]
   check(prop.is_empty() and wrist.origin.y*cast.Rig.CHARACTER_SCALE>36,"Casting paw rises before the first spark")
   check(j["Upper."+other]==idle["Upper."+other],"Free paw stays at rest during cast")
-  cast.CastMotion.animate(idle,"collecting","none",.15,0.0,1,false,{}, {})
+  cast.CastMotion.animate(idle,"collecting","none",Dining.RECALL_START,0.0,1,false,{}, {})
   check(j["Upper."+key]!=idle["Upper."+key],"No casting gesture without a glass")
+  for tick in range(12,49):
+   var still=cast._sample("idle0",0)[1]
+   var empty=still.duplicate()
+   var during=cast.CastMotion.animate(still,"collecting","none",tick*.01,0.0,1,false,cue,{})
+   check(during.is_empty() and still["Upper."+other]==empty["Upper."+other],"Free paw waits through the last spark")
+   var raised:Transform3D=still.Root*still.Body*still["Upper."+key]*still["Fore."+key]*still["Paw."+key]
+   check(raised.origin.y*cast.Rig.CHARACTER_SCALE>34,"Casting paw stays above the plate until light is gone")
+ check(Dining.PLATE_REACH>Dining.RECALL_END,"Cup recall finishes before reaching for the dish")
  for facing in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
   var rig=cast.Rig.new()
   check(rig.setup(root,1,"waiter"),"Pickup rig loaded")
@@ -117,7 +125,7 @@ func check_recall(cast):
   var point=Dining.pickup_position(table,facing,facing,Dining.PLATE_REACH)
   check(point==Dining.pickup_position(table,facing,facing,Dining.PLATE_PULL),"Plate rests until both paws reach")
   var prev=point
-  for phase in [.50,.55,.60,.63,.64,.649,.65,.651,.66]:
+  for phase in [.50,.55,.60,.63,.64,.649,.65,.651,.66,.70,.74,.76,.769,.77,.771]:
    var j=cast._sample("idle0",0)[1]
    var pose={"plate_at":Dining.pickup_position(table,facing,facing,phase)}
    var prop=cast.CastMotion.animate(j,"collecting","none" if phase<.65 else "dishes",phase,phase,1,false,pose,{})
@@ -125,6 +133,6 @@ func check_recall(cast):
    rig.prop(prop.kind,false,0,1,prop.lift)
    if prop.has("table_at"):rig.held.position=prop.table_at
    check(rig.item=="dishes","Same 3D dish before and after contact")
-   if absf(phase-.65)<.002:check(prev.distance_to(rig.held.position)<.25,"No plate jump on transfer")
+   if absf(phase-.65)<.002 or absf(phase-Dining.PLATE_LIFT)<.002:check(prev.distance_to(rig.held.position)<.25,"No plate jump on transfer")
    prev=rig.held.position
   rig.view.free()

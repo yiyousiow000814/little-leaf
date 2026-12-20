@@ -16,8 +16,13 @@ const COTTAGE_APRON=[Vector2(-.45,-.45),Vector2(.45,-.45),Vector2(.45,.45),Vecto
 const REFINED_TOP=[Vector2(-.45,-.27),Vector2(-.27,-.45),Vector2(.27,-.45),Vector2(.45,-.27),Vector2(.45,.27),Vector2(.27,.45),Vector2(-.27,.45),Vector2(-.45,.27)]
 # Conservative contact area inside the rounded corners.
 const WIPE_AREA=Vector2(25,12)
-const PLATE_REACH=.46
-const PLATE_PULL=.51
+# One presentation clock. Leave a clear beat after the final spark;
+# the simulation hands off at .65, while the plate is still on the table.
+const RECALL_START=.12
+const RECALL_END=.44
+const PLATE_REACH=RECALL_END+.04
+const PLATE_PULL=.65
+const PLATE_LIFT=.77
 const PLATE_OFFSET=.14
 const CUP_SIDE=.24
 static func seat_support(progress:float)->float:
@@ -33,7 +38,7 @@ static func cup_offset(front:Vector2)->Vector2:
 static func pickup_position(table:Vector2,front:Vector2,heading:Vector2,phase:float)->Vector3:
  var start=(table*39.0+front*PLATE_OFFSET*34.0)*sqrt(2.0)
  var grip=heading.normalized()*(11.6+sqrt(17.3*17.3-11.0*11.0))
- var center=start.lerp(grip,smoothstep(PLATE_PULL,.65,phase))
+ var center=start.lerp(grip,smoothstep(PLATE_PULL,PLATE_LIFT,phase))
  return Vector3(center.x,TABLE_HEIGHT/.8660254,center.y)
 
 static func layout(toward_guest:Vector2)->Dictionary:

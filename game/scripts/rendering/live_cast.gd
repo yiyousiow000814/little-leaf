@@ -291,7 +291,7 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 	else:
 		if action=="walking" or action.begins_with("carrying_"):name="walk"
 		var approach=action in ["collecting","dropping_dishes"] or (action in ["collecting_plate","serving"] and actor.get("art_service_kind")=="meal")
-		if approach and state.moving and progress<(.40 if action=="collecting" else .48):
+		if approach and state.moving and progress<.48:
 			name="walk"
 		if action=="serving" and progress>=.99999 and rigs.has(key) and rigs[key].last_clip=="serve0":
 			name="serve0"
@@ -373,14 +373,14 @@ func draw(a,e,action,progress,heading,seated,pose,payload):
 				sample[1][bone]=rest_pose[bone].interpolate_with(sample[1][bone],stride)
 			sample[1].Root=rest_pose.Root.interpolate_with(sample[1].Root,stride)
 	var prop={}
-	if action=="collecting" and payload=="none":
+	if action=="collecting" and progress<a.DiningPlacement.PLATE_LIFT:
 		pose=pose.duplicate()
 		var order=a.game.service_guests.get(actor.job_guest_id,{})
 		var front=a._table_guest_direction(actor.art_target_id)
 		if order.get("token")==actor.job_token:
 			if order.get("drink_owner")=="table" and not order.get("dishes_collected",false):
 				pose.cup_side=signf(Vector2(heading.y,-heading.x).dot(a.DiningPlacement.cup_offset(front)))
-			if progress>=a.DiningPlacement.PLATE_REACH and order.get("plate_owner")=="table":
+			if progress>=a.DiningPlacement.PLATE_REACH and (order.get("plate_owner")=="table" or payload=="dishes"):
 				var table=actor.art_target-a._render_position(key,actor.pos)
 				pose.plate_at=a.DiningPlacement.pickup_position(table,front,heading,progress)
 	if checkout:

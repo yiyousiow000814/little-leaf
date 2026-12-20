@@ -171,7 +171,8 @@ func run():
  check(atlas.get_size()==Vector2i(2048,1920),"48 recall frames")
  for reduced in [false,true]:
   plate.cooking_reduce_motion=reduced
-  for phase in [.38,.39,plate.CUP_RECALL_CONTACT,.41,.42,.43]:
+  for offset in [-.02,-.015,-.01,0.0,.01,.015,.02]:
+   var phase=plate.CUP_RECALL_CONTACT+offset
    plate.cover=Rect2()
    plate._recall_cup(Vector2.ZERO,phase)
    var covered=plate.cover.size==Vector2(256,320) and plate.recall_alpha==1.0
@@ -183,7 +184,7 @@ func run():
     for x in range(91,176):
      if Vector2((x-133)/42.0,(y-245)/16.0).length_squared()<=1.0 and atlas.get_pixelv(origin+Vector2i(x,y)).a<1.0:covered=false
    check(covered,"opaque recall at %s reduced=%s"%[phase,reduced])
-  for phase in [0.0,.14,.65,1.0]:
+  for phase in [0.0,plate.DiningPlacement.RECALL_START,plate.DiningPlacement.RECALL_END,plate.DiningPlacement.PLATE_REACH,.65,1.0]:
    plate.cover=Rect2()
    plate._recall_cup(Vector2.ZERO,phase)
    check(plate.cover==Rect2(),"no lingering light during plate pickup")

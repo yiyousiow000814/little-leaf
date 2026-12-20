@@ -660,7 +660,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 		if str(staff.get("art_action",""))=="dropping_dishes":inset=SinkWashArt.DROP_INSET
 		if str(staff.get("art_action",""))=="taking_payment":inset=CheckoutArt.payment_inset(target-staff.pos,int(station.get("rot",0)),true)
 		if station_kind=="table" and staff.art_action=="collecting":
-			inset=.47*smoothstep(.12,.46,staff.art_phase)
+			inset=.47*smoothstep(.21,.56,staff.art_phase)
 		if station_kind=="table" and staff.art_action=="serving" and staff.get("art_service_kind")=="meal":
 			inset=.34*(1.0-smoothstep(.72,1.0,staff.art_phase))
 		if station_kind=="table" and str(staff.get("art_action",""))=="wiping":inset=StanceGeometry.CleaningPose.table_inset(target-staff.pos)
@@ -2365,16 +2365,18 @@ static func bubble_symbol_geometry(words:String)->Dictionary:
 
 # Blender's orthographic glass matte bakes the rear half of the ribbon
 # behind the tumbler. Draw one cell over the glass at the same foot anchor.
-const CUP_RECALL_CONTACT=.40
+# Centre removal between the opaque atlas frames 23 and 28 (one-based).
+const CUP_RECALL_CONTACT=DiningPlacement.RECALL_START+(DiningPlacement.RECALL_END-DiningPlacement.RECALL_START)*24.5/47.0
 static var _recall_page:CanvasTexture
 
 func _recall_cup(base:Vector2,phase:float):
-	if phase<=.15 or phase>=.64:return
+	if phase<=DiningPlacement.RECALL_START or phase>=DiningPlacement.RECALL_END:return
 	var alpha=opacity
-	var frame=roundi(47.0*(phase-.15)/.49)
+	var time=inverse_lerp(DiningPlacement.RECALL_START,DiningPlacement.RECALL_END,phase)
+	var frame=roundi(47.0*time)
 	if _cooking_reduced_motion():
 		frame=25
-		alpha*=smoothstep(.24,.37,phase)*(1.0-smoothstep(.43,.56,phase))
+		alpha*=smoothstep(.18,.43,time)*(1.0-smoothstep(.62,.87,time))
 	if alpha<=0.0 or frame==0 or frame==47:return
 	if _recall_page==null:
 		_recall_page=CanvasTexture.new()
@@ -2429,7 +2431,7 @@ func _meal(table_id: int):
 			if water and cast_3d!=null:cast_3d.landing(self,guest,record,layout.cup)
 
 func _collect_glass(worker):
-	if worker.art_phase>=.65:return
+	if worker.art_phase>=DiningPlacement.RECALL_END:return
 	var table_id=worker.art_target_id
 	var record=game.service_guests.get(worker.job_guest_id,{})
 	if record.get("token")!=worker.job_token or record.get("drink_owner")!="table" or record.get("dishes_collected",false):return

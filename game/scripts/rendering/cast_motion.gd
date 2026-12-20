@@ -25,6 +25,7 @@ static func arm(joints, side:String, target:Vector3, weight:float,flare:=0.0):
 # The covered cooker has a front grip. Work in the cook's local coordinates
 # so rotating the station preserves the hold. The steam beat uses the same
 # elapsed time and release envelope as the baked lid in AssetStove.
+const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 const Cooker = preload("res://scripts/rendering/cooking_tool_pose.gd")
 
 static func tend_pot(j, action, p, pose, _breath):
@@ -140,8 +141,8 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		var reach=1.0
 		var dirty=payload=="dishes" or action in ["collecting","dropping_dishes"]
 		if action=="collecting":
-			reach=smoothstep(.24,.50,p)
-			lift=smoothstep(.65,.97,p)
+			reach=smoothstep(Dining.PLATE_REACH,Dining.PLATE_PULL,p)
+			lift=smoothstep(Dining.PLATE_LIFT,1.0,p)
 		elif action=="dropping_dishes":
 			lift=1.0-smoothstep(.17,.65,p)
 			reach=1.0-smoothstep(.65,1.0,p)
@@ -156,7 +157,7 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		breath*=1.0-reach
 		var pull=0.0
 		if action=="collecting":
-			pull=smoothstep(.28,.50,p)*(1.0-smoothstep(.51,.65,p))
+			pull=reach*(1.0-smoothstep(Dining.PLATE_PULL,Dining.PLATE_LIFT,p))
 		var lean=lerpf(.17,.085,lift)*reach+.18*pull
 		var chest:Transform3D=j.Body
 		chest.basis=Basis(Vector3.RIGHT,lean)*chest.basis
@@ -167,7 +168,7 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 		var depth=lerpf(11.6,14.6 if dirty else 14.88,lift)
 		var inv=torso.affine_inverse()
 		var cast_side=pose.get("cup_side",0.0) if action=="collecting" else 0.0
-		var cue=smoothstep(.01,.17,p)*(1.0-smoothstep(.31,.50,p)) if cast_side!=0 else 0.0
+		var cue=smoothstep(.0,Dining.RECALL_START,p)*(1.0-smoothstep(.37,Dining.PLATE_PULL,p)) if cast_side!=0 else 0.0
 		for side in ["L","R"]:
 			var hand=1.0 if side=="L" else -1.0
 			var wrist=Vector3(hand*lateral,height,depth)
@@ -177,12 +178,12 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 			if hand==cast_side and cue>0:
 				# Lift, flick towards the glass, then lead the same paw
 				# down to the rim without returning to the idle pose.
-				var flick=smoothstep(.12,.27,p)
+				var flick=smoothstep(.10,.24,p)
 				var point=Vector3(hand*lerpf(18.0,11.0,flick),lerpf(40.0,36.0,flick),lerpf(10.0,15.0,flick))
-				var draw_back=smoothstep(.24,.36,p)
-				point=point.lerp(Vector3(hand*10.5,34.5,13.0),draw_back)
-				wrist=point.lerp(wrist,smoothstep(.36,.50,p))
-				weight=smoothstep(.01,.17,p)
+				var draw_back=smoothstep(.26,Dining.RECALL_END,p)
+				point=point.lerp(Vector3(hand*14.0,36.0,9.0),draw_back)
+				wrist=point.lerp(wrist,reach)
+				weight=smoothstep(.0,Dining.RECALL_START,p)
 			arm(j,side,inv*(wrist/Rig.CHARACTER_SCALE),weight,1.2*(1.0-lift) if action=="collecting" else 0.0)
 		nod=.09*reach*(1.0-lift)-lean-.10*pull
 		if cue>0:
@@ -190,9 +191,9 @@ static func animate(j,action:String,payload:String,p:float,now:float,id:int,seat
 			look.basis=Basis(Vector3.UP,cast_side*.24*cue)*look.basis
 			j.Head=look
 			nod+=.17*cue
-		if action=="collecting" and payload=="none" and pose.has("plate_at"):
+		if action=="collecting" and p<Dining.PLATE_LIFT and pose.has("plate_at"):
 			prop={"kind":"dishes","table_at":pose.plate_at,"lift":0.0}
-		if payload in ["covered_plate","dishes"]:prop={"kind":payload,"lift":lift}
+		elif payload in ["covered_plate","dishes"]:prop={"kind":payload,"lift":lift}
 	elif action=="carrying_plate" or (action=="serving" and actor.get("art_service_kind")!="drink"):
 		var reach=1.0-smoothstep(.66,1,p) if action=="serving" else 1.0
 		var bend=smoothstep(0,.55,p)*(1-smoothstep(.64,1,p)) if action=="serving" else 0.0
