@@ -163,7 +163,10 @@ func run():
 	var click = settings.effects.click
 	var children = owner.get_child_count()
 	Feedback.install(settings)
-	check(settings.effects.coin == Feedback.CASH, "cash catalog uses prepared recording")
+	for kind in Feedback.DAYBOOK:
+		var sound=settings.effects[kind]
+		check(sound==Feedback.DAYBOOK[kind] and sound is AudioStreamWAV and sound.loop_mode==AudioStreamWAV.LOOP_DISABLED and sound.get_length()>0,"finite Daybook cue: "+kind)
+	check(settings.effects.coin.resource_path.ends_with("daybook_purse.wav"),"payment uses the purse in place of the old cash register")
 	check(settings.effects.place == Feedback.PLACE, "placement catalog uses prepared recording")
 	check(settings.effects.click == click, "UI click unchanged")
 	check(owner.get_child_count() == children and settings.sfx_player == voice, "no added voice or player")
@@ -171,17 +174,15 @@ func run():
 	check(music.bus == "BGM" and owner.audio_players.service == music, "music player and routing unchanged")
 	Feedback.install(settings)
 	check(owner.get_child_count() == children, "catalog installation idempotent")
-	check(Feedback.CASH is AudioStreamMP3 and not Feedback.CASH.loop and Feedback.PLACE.loop_mode == AudioStreamWAV.LOOP_DISABLED, "finite selected MP3 cash and WAV placement")
-	var cash_hash = HashingContext.new();cash_hash.start(HashingContext.HASH_SHA256);cash_hash.update(Feedback.CASH.data)
-	check(cash_hash.finish().hex_encode() == "95c0a024f0b1b82cd20f64a89e176943c1152074c45f0df47edd3c3b6370d862" and Feedback.CASH.get_length() > 0.0, "selected SfxCash compressed source bytes retained")
+	check(Feedback.PLACE.loop_mode == AudioStreamWAV.LOOP_DISABLED,"finite placement cue")
 	check(absf(Feedback.PLACE.get_length() - 4608.0 / 11025.0) < 0.0001, "placement duration retained")
-	for kind in ["coin", "place"]:
+	for kind in Feedback.DAYBOOK.keys()+["place"]:
 		settings.play_sfx(kind)
 		check(is_cue_playing(owner, settings.effects[kind]), "actual imported feedback starts: " + kind)
 		stop_voice_players(owner)
 	settings.set_audio_enabled("SFX", false)
-	settings.play_sfx("coin")
-	check(not is_cue_playing(owner) and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "disabled SFX suppresses cash")
+	for kind in Feedback.DAYBOOK:settings.play_sfx(kind)
+	check(not is_cue_playing(owner) and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "disabled SFX suppresses Daybook")
 	settings.set_audio_enabled("SFX", true)
 	settings.set_audio_volume("SFX", 0.0)
 	settings.play_sfx("place")

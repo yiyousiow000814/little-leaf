@@ -12,7 +12,9 @@ const ENTRY_SHA := [
 	"63054599ba9d429dff7f38834e5dfd14037ed0fad77c152df23dbbaf8bdd61a5",
 	"5b72d1084a1c2ee65a795a6684e1f2425a66a496f27fcb61c7e8c70d160200f4",
 ]
+const BELL_TICK := 14
 const SETTLEMENT_TICK := 96
+const ENTRY_SOUNDS := {116:"page", 193:"ink", 259:"flourish", 323:"ink"}
 const END_TICK := 482
 
 var _bank := Frames.new()
@@ -121,6 +123,7 @@ func submit(a,rows,show_service):
 			guest_key="guest_%s"%guest.id
 			_tick=clampi(int(SETTLEMENT_TICK*worker.art_phase),0,SETTLEMENT_TICK-1)
 		elif _paid_at>=0 and i==_slot:
+			var previous=_tick
 			_tick=SETTLEMENT_TICK+roundi((g.animation_time-_paid_at)*60)
 			# A render can land between the settlement signal and the next
 			# simulation tick. The completed job still displays its final pose.
@@ -128,6 +131,10 @@ func submit(a,rows,show_service):
 			if not at_desk or _tick>=END_TICK or _tick<SETTLEMENT_TICK or a._presentation_item(desk.id)!=desk or g.compact_ui.hud._reduced_motion_requested():
 				_paid_at=-1
 				continue
+			# Follow the visible page and pen. A repeated draw cannot replay a stroke.
+			for at in ENTRY_SOUNDS:
+				if previous<at and at<=_tick and _tick-at<12:
+					g.settings_controls.play_sfx(ENTRY_SOUNDS[at])
 		else:continue
 		clerk_key="staff_%s"%i
 		_origin=a.iso(desk.x+.5,desk.z+.5)
@@ -204,7 +211,7 @@ func animate(a,e,j,guest,yaw):
 		# Ring with the free paw, keeping the purse hand by the hip until release.
 		var other="L" if role=="R" else "R"
 		var sign_x=1 if other=="L" else -1
-		var tap=smoothstep(9,14,t)*(1-smoothstep(15,21,t))
+		var tap=smoothstep(9,BELL_TICK,t)*(1-smoothstep(15,21,t))
 		Motion.arm(j,other,Vector3(sign_x*8,6-3*tap,10),press)
 	var pen=not guest and t>=120
 	if pen:role="L" if desk.rot%2 else "R"

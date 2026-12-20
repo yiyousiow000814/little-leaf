@@ -1,13 +1,20 @@
-# Cash and placement sound candidate
+# Daybook checkout
 
-Cash uses the exact supplied `SfxCash.mp3` selected by the user on 2026-10-14,
+Regenerate the five original mono WAV files with `python tools/art/daybook_sfx.py`
+using only the Python standard library. Bell contact triggers a single chime.
+The successful payment plays the purse cue. The page turn and pen strokes
+follow the visible ledger animation. All use the existing SFX volume and mute controls.
+
+## Previous cash recording and placement history
+
+The previous cash register used the exact supplied `SfxCash.mp3` selected by the user on 2026-10-14,
 with no conversion or gain change. Placementv02 raises only the prior PCM24 candidate by4dB at the user's request. [SFX_DERIVATION.json](SFX_DERIVATION.json) records
 both identities; original supplied files and previous candidate evidence remain
 preserved separately.
 
 | Event | Source | Gain | Duration |
 | --- | --- | --- | --- |
-| Cash settlement | `SfxCash.mp3` | unchanged | supplied MP3; measured decode 1.620 s |
+| Previous cash settlement | `SfxCash.mp3` | unchanged | supplied MP3; measured decode 1.620 s |
 | Successful placement | `SfxPlaceItem.mp3` | -9 dB cumulative (+4 dB from v01) | 0.418 s |
 
 The existing successful-transaction hooks, SFX player, bus, voice limit and

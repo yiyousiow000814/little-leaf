@@ -23,6 +23,7 @@ var web_lifecycle
 var web_save
 const BuildTools = preload("res://scripts/gameplay/cafe_build_tools.gd")
 const SettingsControls = preload("res://scripts/ui/cafe_settings.gd")
+const DaybookLayers = preload("res://scripts/rendering/daybook_layers.gd")
 const FeedbackSfx = preload("res://scripts/audio/cafe_feedback_sfx.gd")
 const EatingSfx = preload("res://scripts/audio/cafe_eating_sfx.gd")
 const SaveProfiles = preload("res://scripts/persistence/cafe_save_profiles.gd")
@@ -3184,6 +3185,10 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 		if staff.job_kind=="take_payment":
 			var paying_guest=service_guests[int(staff.job_guest_id)].guest
 			if not model.begin_checkout_payment(int(paying_guest.id),int(paying_guest.checkout_ticket),int(target_item.id),int(staff.job_token)):continue
+			# Trigger on contact, even if the next rendered frame skips the tap.
+			var contact=action_seconds*DaybookLayers.BELL_TICK/float(DaybookLayers.SETTLEMENT_TICK)
+			if staff.job_elapsed<contact and staff.job_elapsed+delta>=contact:
+				settings_controls.play_sfx("bell")
 		staff.job_elapsed+=delta
 		var phase=clampf(float(staff.job_elapsed)/action_seconds,0.0,1.0)
 		if staff.job_elapsed+.000001>=action_seconds: phase=1.0

@@ -10,6 +10,9 @@ class MockGame extends Node:
  var save_recovery_blocked=false
  var animation_time=0.0
  var service_guests={}
+ var settings_controls=self
+ var cues=[]
+ func play_sfx(kind):cues.append(kind)
  var compact_ui={"hud":self}
  func _reduced_motion_requested():return false
  var model=MockModel.new()
@@ -61,6 +64,12 @@ func _initialize():
  probe.game.animation_time=1.8
  bank.submit(probe,[],true)
  check(bank._frame.has("pen") and bank.clerk_key=="staff_0","clerk writes after customer departs")
+ bank.submit(probe,[],true)
+ check(probe.game.cues==["page","ink"],"page and pen follow their animation once across skipped and repeated frames")
+ for tick in [259,323]:
+  probe.game.animation_time=(tick-Daybook.SETTLEMENT_TICK)/60.0
+  bank.submit(probe,[],true)
+ check(probe.game.cues==["page","ink","flourish","ink"],"writing follows the two lines")
  probe.station.rot=2
  bank.submit(probe,[],true)
  check(bank.clerk_key=="","moving the desk cancels the old entry")
