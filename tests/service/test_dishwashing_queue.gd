@@ -432,6 +432,8 @@ func front_dropoff_cases():
  c.waiter.role="waiter"
 
 class DishScanModel extends RefCounted:
+ const RouteTable=preload("res://scripts/core/cafe_model.gd").RouteTable
+ var active_routes=null
  var items:Array=[]
  func get_item(id:int)->Dictionary:
   for item in items:

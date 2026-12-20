@@ -136,7 +136,7 @@ func run():
 	check(game.floor_tasks.spawn(Vector2i(5,6),"crumbs",2,3)==-1,"adjacent density rejected")
 	check(game.floor_tasks.spawn(Vector2i(2,3),"spill",2,3)==-1,"new spill spawning rejected")
 	check(not game.floor_tasks.litter_allowed(Vector2i(8,0)),"kitchen neighborhood excluded")
-	check(not game.floor_tasks.litter_allowed(Vector2i(8,3)),"staff workface excluded")
+	check(not game.floor_tasks.litter_allowed(game.model.workface_cell(game.model.get_item(1))),"staff workface excluded")
 	check(not game.floor_tasks.litter_allowed(Vector2i(3,3)),"occupied furnishing excluded")
 	check(not game.floor_tasks.litter_allowed(Vector2i(-1,5)),"outside invalid floor excluded")
 	game.floor_tasks.litter_exclusions.append(Rect2i(2,4,2,2))
@@ -276,6 +276,8 @@ func extended_checks(codec,legacy):
 
 func test_natural_walks():
 	var natural=Fixture.new();fixtures.append(natural);natural.floor_tasks=Tasks.new(natural)
+	# Leave enough eligible tiles for the third-crossing roll even with diagonal shortcuts.
+	check(natural.model.move(6,6,1,3),"long customer route across the dining floor")
 	natural.model._spawn_customer()
 	check(not natural.model.customers.is_empty(),"real model creates customers for natural route test")
 	natural.model.operating_open=false

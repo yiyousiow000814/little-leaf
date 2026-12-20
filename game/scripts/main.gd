@@ -1483,14 +1483,8 @@ func _table_face_available(cell:Vector2i,staff:Dictionary,claimed:Array,intent:D
 
 func _work_route_length(staff:Dictionary,staff_index:int,from:Vector2i,cell:Vector2i,frame_claims:Dictionary={})->int:
 	if model.active_routes!=null:
-		if staff_index<0:
-			var steps=model.active_routes.service.distance(from,cell)
-			return steps+1 if steps>=0 else (0 if from==cell else -1)
-		var origin=Vector2i(staff.pos.floor())
-		if Model.RouteTable.index(origin)>=0:
-			var steps=model.active_routes.staff.distance(origin,cell)
-			if steps<0:return 0 if from==cell else -1
-			return steps+int(staff.pos.distance_to(Vector2(origin)+Vector2(.5,.5))>=.015)
+		var cost=model.active_routes.service.distance(from,cell) if staff_index<0 else model.active_routes.staff.distance(Vector2i(staff.pos.floor()),cell)
+		return 0 if cost<0 and from==cell else cost
 	# Cache positive and negative route lengths, never claims or diner eligibility.
 	# Only owned floor candidates enter: at most MAX_WIDTH*MAX_DEPTH (324) small
 	# verdicts per staff. A changed start/topology drops the entire prior set.
@@ -1501,12 +1495,12 @@ func _work_route_length(staff:Dictionary,staff_index:int,from:Vector2i,cell:Vect
 		staff.work_route_key=key;staff.work_route_lengths={}
 	if not staff.work_route_lengths.has(cell):
 		var route=_staff_route(staff_index,cell) if staff_index>=0 else _static_service_path(from,cell)
-		staff.work_route_lengths[cell]=route.size() if not route.is_empty() or from==cell else -1
+		staff.work_route_lengths[cell]=Model.RouteTable.cost(from,route) if not route.is_empty() or from==cell else -1
 	return int(staff.work_route_lengths[cell])
 
 func _work_route_is_warm(staff:Dictionary,geometry:Variant)->bool:
 	if geometry==null:return false
-	if model.active_routes!=null:return Model.RouteTable.index(Vector2i(staff.pos.floor()))>=0
+	if model.active_routes!=null:return model.active_routes.staff.index(Vector2i(staff.pos.floor()))>=0
 	var key:Array=staff.get("work_route_key",[])
 	return key.size()==2 and key[0]==geometry and key[1]==Vector2i(staff.pos.floor()) and staff.work_route_lengths.has(staff.destination)
 
@@ -1546,7 +1540,7 @@ func _table_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,c
 		else:
 			if not _table_face_available(cell,staff,claimed,intent,frame_claims):continue
 			var route=_staff_route(staff_index,cell) if staff_index>=0 else _static_service_path(from,cell)
-			if not route.is_empty() or from==cell:length=route.size()
+			if not route.is_empty() or from==cell:length=Model.RouteTable.cost(from,route)
 		if length>=0 and length<shortest:best=cell;shortest=length
 	staff.table_face_id=int(item.id) if best!=Vector2i(-1,-1) else -1
 	staff.table_face_cell=best
@@ -1570,7 +1564,8 @@ func _side_service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,cl
 		if not _table_face_available(cell,staff,claimed,intent,frame_claims):continue
 		var route=_staff_route(staff_index,cell) if staff_index>=0 else _static_service_path(from,cell)
 		if route.is_empty() and from!=cell:continue
-		if route.size()<shortest:best=cell;shortest=route.size()
+		var cost=Model.RouteTable.cost(from,route)
+		if cost<shortest:best=cell;shortest=cost
 	return best
 
 func _service_destination(staff:Dictionary,item:Dictionary,from:Vector2i,claimed=[],front_claims:Dictionary={})->Vector2i:
@@ -1925,7 +1920,7 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 		for side in model.table_service_cells(item):
 			if claimed.has(side):continue
 			var route=_static_service_path(from,side)
-			if not route.is_empty() and route.size()<shortest:best=side;shortest=route.size()
+			if not route.is_empty() and Model.RouteTable.cost(from,route)<shortest:best=side;shortest=Model.RouteTable.cost(from,route)
 		return best
 	if str(item.kind)=="bin" or (role=="waiter" and _service_target_kind(item)=="stove"):
 		var best=Vector2i(-1,-1);var shortest=1000000
@@ -1933,7 +1928,7 @@ func _service_cell(item: Dictionary, from=Vector2i(7,1), claimed=[], role="") ->
 		for cell in cells:
 			if claimed.has(cell):continue
 			var route=_static_service_path(from,cell)
-			if not route.is_empty() and route.size()<shortest:best=cell;shortest=route.size()
+			if not route.is_empty() and Model.RouteTable.cost(from,route)<shortest:best=cell;shortest=Model.RouteTable.cost(from,route)
 		return best
 	# Directional stations have one designated rotated +z workface. A blocked
 	# front is unavailable; no actor is silently sent around to work from behind.
@@ -2639,32 +2634,11 @@ func _staff_idle_cell(index: int, claimed: Array, allow_home:bool=true, frame_cl
 func _staff_route(index: int, destination: Vector2i) -> Array:
 	var staff=staff_states[index]
 	var start=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
-	if model.active_routes!=null:
-		if Model.RouteTable.index(start)>=0:
-			# Preserve the controller's untyped Array contract. Typed route
-			# arrays serialize differently, even for identical waypoints.
-			var waypoints=[]
-			waypoints.assign(model.active_routes.staff.route(start,destination,staff.pos.distance_to(Vector2(start)+Vector2(.5,.5))<.015))
-			return waypoints
-		model.active_routes.fallback_searches+=1
-	# Transit is constrained only by owned floor, furniture and walls.
-	var occupied=model.navigation_cells()
-	var frontier=[start]
-	var came={start:start}
-	var cursor=0
-	while cursor<frontier.size():
-		var cell=frontier[cursor]; cursor+=1
-		if cell==destination:
-			var path=[cell]
-			while path[-1]!=start: path.append(came[path[-1]])
-			path.reverse()
-			if staff.pos.distance_to(Vector2(start.x+.5,start.y+.5))<.015: path.pop_front()
-			return path
-		for direction in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
-			var next=cell+direction
-			if not model.staff_floor_owned(next) or bool(occupied.get(next,false)) or came.has(next) or model.edge_blocked(cell,next): continue
-			came[next]=cell; frontier.append(next)
-	return []
+	var centered=staff.pos.distance_to(model.cell_center(start))<.015
+	var waypoints=[]
+	# Keep the worker save format (an untyped Array of Vector2i).
+	waypoints.assign(model.walk_table("staff").route(start,destination,centered))
+	return waypoints
 
 # Prefer the other side of a right-angle turn when a colleague is working
 # in it. Keep the exact path length, destination and pass-through fallback.
@@ -2680,7 +2654,7 @@ func _clear_dish_corners(staff:Dictionary,path:Array,occupied:Variant):
 		if not peers.has(corner):continue
 		var prev:Vector2i=start if i==0 else path[i-1]
 		var next:Vector2i=path[i+1]
-		if (next-prev).abs()!=Vector2i.ONE:continue
+		if (next-prev).abs()!=Vector2i.ONE or (corner-prev).length_squared()!=1 or (next-corner).length_squared()!=1:continue
 		var alternate=prev+next-corner
 		if peers.has(alternate) or not _staff_walkable(alternate,occupied):continue
 		if model.edge_blocked(prev,alternate) or model.edge_blocked(alternate,next):continue
@@ -2826,6 +2800,8 @@ func _staff_route_invalid(staff:Dictionary,geometry:Array,occupied:Variant=null)
 		var cell:Vector2i=staff.path[index]
 		var next=Vector2(cell.x+.5,cell.y+.5)
 		if not _staff_walkable(cell,occupied) or model.segment_blocked(point,next):return true
+		var origin=Vector2i(point.floor())
+		if (cell-origin).abs()==Vector2i.ONE and not model.walk_table("staff").allows_step(origin,cell):return true
 		point=next
 	staff.validated_route_signature=signature
 	return false
@@ -3248,7 +3224,7 @@ func _animate_staff(delta: float, guests_synced:bool=false):
 	if delta>0.0 and (not guests_synced or _check_deadlines):_resolve_meal_deadlines()
 
 func _find_path(start: Vector2i,goal: Vector2i) -> Array:
-	# Compatibility route helper shares the authoritative partial-floor BFS.
+	# Compatibility route helper shares the weighted floor graph.
 	var path: Array = model.path_between(start,goal)
 	if not path.is_empty(): path.pop_front()
 	return path

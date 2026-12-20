@@ -38,7 +38,7 @@ func observe_walks():
   if not walks.has(id):walks[id]={"guest_id":id,"pos":pos,"cell":cell,"inside_steps":0,"dropped":false};continue
   if game.model.layout_held("guests",id):continue
   var track=walks[id];var old_cell:Vector2i=track.cell;var moved=pos.distance_to(track.pos)>.00001
-  var adjacent=absi(cell.x-old_cell.x)+absi(cell.y-old_cell.y)==1
+  var adjacent=(cell-old_cell).length_squared() in [1,2]
   if moved and adjacent and str(guest.phase) in WALKING_PHASES and not bool(guest.get("withdrawn",false)) and not game.model.segment_blocked(track.pos,pos) and _walk_litter_allowed(old_cell):
    track.inside_steps+=1
    # Each eligible crossing offers a small repeatable chance, so aggregate
@@ -130,7 +130,8 @@ func assign(staff:Dictionary,index:int):
    if blocked.is_empty():blocked=entry
    continue
   var route=game._static_service_path(from,work_cell)
-  if route.size()<shortest:chosen=entry;shortest=route.size()
+  var cost=game.model.RouteTable.cost(from,route)
+  if cost<shortest:chosen=entry;shortest=cost
  if chosen.is_empty():
   if not blocked.is_empty():
    staff.blocked_reason="Floor cleanup side blocked · make space beside the mess in Decorate";staff.blocked_target_id=-1000000-int(blocked.id);staff.blocked_guest_id=-1

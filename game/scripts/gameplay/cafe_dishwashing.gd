@@ -65,7 +65,7 @@ func _choose_drop_sink(loads:Dictionary,staff:Dictionary,from:Vector2i,available
   if count>=CAPACITY:continue
   var face=drop_destination(staff,sink,from,[],not available_only)
   if face==Vector2i(-1,-1):continue
-  var distance=game._static_service_path(from,face).size()
+  var distance=_distance(from,face)
   if count<best_load or (count==best_load and distance<shortest):chosen=sink;best_load=count;shortest=distance
  return chosen
 func _reserve_drop_sink(record:Dictionary,staff:Dictionary,sink:Dictionary)->Dictionary:
@@ -102,7 +102,7 @@ func assign(staff:Dictionary,index:int)->bool:
   if assigned:continue
   var face=game._service_cell(sink,from)
   if face==Vector2i(-1,-1):continue
-  var distance=game._static_service_path(from,face).size()
+  var distance=_distance(from,face)
   # FIFO within one sink; choose the nearest available sink between queues.
   if distance<shortest:chosen=dish;shortest=distance
  if chosen.is_empty():return false
@@ -190,7 +190,8 @@ func _drop_available(staff:Dictionary,sink:Dictionary,cell:Vector2i,claimed:Arra
 func _distance(from:Vector2i,cell:Vector2i)->int:
  if from==cell:return 0
  if game.model.active_routes!=null:return game.model.active_routes.service.distance(from,cell)
- return game._static_service_path(from,cell).size()-1
+ var path=game._static_service_path(from,cell)
+ return -1 if path.is_empty() else game.model.RouteTable.cost(from,path)
 
 func pinned_drop(staff:Dictionary,sink:Dictionary,from:Vector2i,cell:Vector2i,claimed:Array,reserving:bool,front_claims:Dictionary)->bool:
  return (staff.destination==cell and int(staff.station_id)==int(sink.id)

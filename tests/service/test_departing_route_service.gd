@@ -28,7 +28,15 @@ func run():
    reserved_visits[int(guest.id)]=true
    if bool(guest.admitted):admitted_visits[int(guest.id)]=true
   if admitted_visits.size()>=4:game.model.set_operating_open(false)
-  game._tick_live_service(1.0/30.0);game._animate_staff(1.0/30.0);game.animation_time+=1.0/30.0
+  # Weighted travel changes the sub-frame phase at the doorway. Sample a
+  # real crossing just beyond zero without teleporting or editing any route.
+  var dt=1.0/30.0
+  if not moved:
+   for guest in game.model.customers:
+    if guest.phase=="leaving" and guest.paid and guest.x>=0 and guest.x<game.Model.WALK_SPEED*dt and guest.heading.x<-.99:
+     dt=(guest.x+.00001)/game.Model.WALK_SPEED
+     break
+  game._tick_live_service(dt);game._animate_staff(dt);game.animation_time+=dt
   for guest in game.model.customers:
    if guest.get("meal_abandoned",false):abandoned_visits[int(guest.id)]=true
   if not moved:
