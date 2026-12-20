@@ -30,17 +30,15 @@ func _initialize():run.call_deferred()
 func run():
  var artist=Artist.new()
  var furniture=Furniture.new()
+ var cast=preload("res://scripts/rendering/live_cast.gd").new(false)
  for rear in [false,true]:
   for sample in 101:
    var seconds=float(sample)*.08
-   var shoulder=Vector2(7,-24) if rear else Vector2(-7,-24)
-   var pan=Vector2(23.4,-43.7) if rear else Vector2(23.4,-20.3)
-   var pose=Pose.pose(shoulder,pan-Pose.body_weight(seconds),seconds)
-   artist.colors.clear()
-   Pose.draw(artist,Vector2.ZERO,pose,"ffffff","dddddd")
-   check(artist.colors.size()>0,"Chef hands still render")
-   for color in artist.colors:
-    check(Color(color) in [Color("ffffff"),Color("dddddd")],"Chef draws visible food or utensil through lid")
+   var joints=cast._sample("idle0",0)[1]
+   var before=joints["Fore.R"]
+   var prop=cast.CastMotion.animate(joints,"cooking","none",seconds/45.0,seconds,1,false,{"cooking_elapsed":seconds,"view_back":rear},{})
+   check(prop.is_empty(),"Chef exposes a prop through the covered lid")
+   if seconds>.6:check(joints["Fore.R"].is_finite() and joints["Fore.R"]!=before,"Cooking arm did not reach the pot")
    for rotation in range(4):
     artist.seconds=seconds;artist.colors.clear()
     furniture.draw_stove_vessel(artist,Vector2.ZERO,rotation,1)

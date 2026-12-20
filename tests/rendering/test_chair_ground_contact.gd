@@ -1,6 +1,8 @@
 extends SceneTree
 const Atlas=preload("res://scripts/rendering/furniture_static_atlas.gd")
 class RecordingArt extends "res://scripts/rendering/illustrated_cafe.gd":
+ var draws=[]
+ func art_draw_texture_rect_region(texture:Texture2D,rect:Rect2,region:Rect2,modulate:Color=Color.WHITE,transpose:bool=false,clip_uv:bool=true):draws.append([texture,rect])
  var lines=[]
  var ellipses=[]
  var surfaces=[]
@@ -14,11 +16,21 @@ func check(ok:bool,label:String):
  if not ok:failures.append(label);printerr(label)
 func _initialize():
  var art=RecordingArt.new()
+ art.furniture_art.expanded_parts_enabled=false
  var corners=[Vector2(-.28,-.28),Vector2(.28,-.28),Vector2(-.28,.28),Vector2(.28,.28)]
  for rotation in range(4):
+  for rear in [false,true]:
+   art.draws.clear()
+   var dock=Vector2(9.91,-4.96)
+   art._chair(Vector2.ZERO,rotation,rear,"basic")
+   art._chair(dock,rotation,rear,"basic")
+   check(art.draws.size()==2,"One baked pass per chair layer")
+   if art.draws.size()==2:
+    check(art.draws[0][0]==art.draws[1][0],"Docking changed the chair texture")
+    check((art.draws[1][1].position-art.draws[0][1].position).is_equal_approx(dock),"Baked chair layer lost its ground offset")
   for local_offset in [Vector2.ZERO,Vector2(13,-4)]:
    art.lines.clear();art.ellipses.clear();art.surfaces.clear()
-   art._chair(local_offset,rotation,false,"basic")
+   art._atlas_chair(local_offset,rotation,false)
    check(art.lines.size()==4,"Four chair legs must remain")
    check(art.ellipses.size()==5,"One broad shadow and four contact patches")
    check(art.surfaces.size()==2,"Seat top and thickness must remain")
@@ -40,7 +52,7 @@ func _initialize():
    for q in [Vector2(-.35,-.35),Vector2(.35,-.35),Vector2(.35,.35),Vector2(-.35,.35)]:seat.append(art._chair_point(local_offset,q.x,q.y,18,rotation))
    check(art.surfaces[1].points==seat,"Seat surface must keep the established 18px height")
    art.lines.clear();art.ellipses.clear();art.surfaces.clear()
-   art._chair(local_offset,rotation,true,"basic")
+   art._atlas_chair(local_offset,rotation,true)
    check(art.ellipses.is_empty(),"Rear rail pass must not duplicate floor shadows")
  art.free()
  print("CHAIR_GROUND_CONTACT_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
