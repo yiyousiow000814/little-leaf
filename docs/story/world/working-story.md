@@ -29,6 +29,8 @@ The owner's latest idea concerns the original café staff, not everyone who work
 
 One possible scene: a photograph taken decades ago shows someone who looks like one of the original employees. The employee recognises the utensils on the counter and can tell you what they were for. They do not recognise themselves in the person holding them. The resemblance is a clue, not an identification. Who the person was, and why the staff cannot remember a beginning, remain open.
 
+The missing age and first day belong to the original staff in this draft, not to everyone the player might later hire. Under the [resident plan](../../roadmap.md#resident-cycle), a resident can be chosen for a future hire: the regular and the employee are the same person, with the same history, and cannot serve a shift and appear as a guest at the same time. A later hire can know their age and remember starting. Keep the [actual hiring date and first job](../../roadmap.md#life-step-3) when recorded; do not invent a date that an old save lacks. One possible anniversary scene could contrast a later hire remembering a first shift with an original colleague unable to recall one. No such scene is settled.
+
 ## Other ways into the same question
 
 The following are possible encounters from brainstorming, not additions to the confirmed cast:

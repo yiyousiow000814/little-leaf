@@ -4,6 +4,8 @@
 
 A personal story should belong to a wider network. Give future stories more than one natural entrance: a habit can be noticed in one person's scene and make sense later in someone else's, or in a place or object the player already knows. Branches can meet again. This is a writing rule, not a claim that every proposed encounter is already connected or implemented.
 
+Most residents have stories about work, family, friends or a change in routine. The [older couple who share breakfast and the students who split dessert](side-stories/shared-tables.md#customers) need no secret identity or extraordinary fate. Any resident can help: someone might recognise a tool from work, remember who passed the window, or point the player towards a neighbour. Only a few hold clues essential to the World Tree mystery. An ordinary favour need not hide a revelation, and no optional encounter should become a required stop in the investigation.
+
 ## Existing connections to write from
 
 | Thread | Evidence already on the page | Reading it in another order |
