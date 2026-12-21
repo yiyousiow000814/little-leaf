@@ -33,7 +33,7 @@ func run():
   check(m._walkable(front) and not m.path_between(Vector2i(1,5),front).is_empty(),"empty working side remains ordinary walkable floor r"+str(rot))
   var before=state(m)
   check(m.placement_cells(stove)==[Vector2i(5,4),front] and m.furniture_cells(stove)==[Vector2i(5,4)],"one appliance has one body and one work tile r"+str(rot))
-  check(not m.can_place("plant",front.x,front.y) and not m.can_place("rug",front.x,front.y),"furniture cannot use the cook tile r"+str(rot))
+  check(not m.can_place("plant",front.x,front.y) and not m.can_place("lamp",front.x,front.y),"furniture cannot use the cook tile r"+str(rot))
   check(not m.can_place("table_set",front.x,front.y) and not m.can_place("table_set",2*front.x-5,2*front.y-4,-1,rot+2),"neither dining member can use the cook tile r"+str(rot))
   check(not m.can_place("stove",2*front.x-5,2*front.y-4,-1,rot+2),"two stoves cannot reserve the same cook tile r"+str(rot))
   check(m.item_at(front.x,front.y).is_empty() and not m.navigation_cells().has(front),"finish has no separate identity or solid r"+str(rot))

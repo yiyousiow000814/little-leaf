@@ -13,7 +13,6 @@ const SaveLogPanel=preload("res://scripts/ui/cafe_save_log_panel.gd")
 var save_log_panel
 const MusicPanel=preload("res://scripts/ui/cafe_music_panel.gd")
 var music_panel
-var music_access:Button
 const UpdateNotes=preload("res://scripts/ui/cafe_update_notes.gd")
 const INFORMATION_PANEL_PADDING=32.0
 const INFORMATION_PANEL_GAP=8
@@ -37,7 +36,7 @@ var staff_panel
 var blockage_button
 var staff_access
 var mobile_staff_access
-const SHORT_NAMES={"table_set":"Table set","table":"Table","chair":"Chair","stove":"Stove","beverage":"Drinks","sink":"Wash sink","register":"Checkout counter","bin":"Bin","plant":"Plant","lamp":"Lamp","bookshelf":"Shelf","rug":"Rug","bench":"Bench","divider":"Screen"}
+const SHORT_NAMES={"table_set":"Table set","table":"Table","chair":"Chair","stove":"Stove","beverage":"Drinks","sink":"Wash sink","register":"Checkout counter","bin":"Bin","plant":"Plant","lamp":"Lamp","bookshelf":"Shelf","bench":"Bench","divider":"Screen"}
 var game
 var column
 var categories
@@ -260,7 +259,6 @@ func setup():
  for c in settings_box.get_children():
   if c is Label:
    if c.text=="Changes are saved automatically":c.hide()
- music_access=_small_button("Music",func():music_panel.show(),64);music_access.name="OpenMusic";music_access.accessibility_name="Open Music";music_access.tooltip_text="Music · choose your café soundtrack";top_row.add_child(music_access)
  hud=Hud.new(self);hud.setup()
  music_panel=MusicPanel.new(self);music_panel.setup()
  shop_ui=ShopUI.new(self);shop_ui.setup()

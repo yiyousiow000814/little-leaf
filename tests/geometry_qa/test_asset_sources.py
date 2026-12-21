@@ -88,7 +88,7 @@ class AssetSourceTests(unittest.TestCase):
             parts = [a for a in assets if a.category == "atlas-part"]
             self.assertEqual(len(parts), 18)
             self.assertEqual({a.id for a in parts if a.properties["reserved_only"]},
-                             {"atlas-part:bookshelf", "atlas-part:counter"})
+                             {"atlas-part:bookshelf", "atlas-part:counter", "atlas-part:reserved_floor"})
             return set(coverage_contract(assets).exemptions)
 
         keys = exemptions()

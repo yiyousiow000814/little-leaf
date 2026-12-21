@@ -61,7 +61,7 @@ func _run_checks():
 	art.queue_free();await process_frame
 
 	var art_bounds=BoundsArt.new();art_bounds.use_cached_moving_art=false;art_bounds.furniture_art.cache_enabled=false
-	for kind in ["counter","stove","beverage","sink","bookshelf","bench","divider","rug","table","chair","plant","lamp","register","bin"]:
+	for kind in ["counter","stove","beverage","sink","bookshelf","bench","divider","table","chair","plant","lamp","register","bin"]:
 		for rotation in 4:
 			art_bounds.points=[];art_bounds.item(kind,Vector2.ZERO,rotation,0)
 			if kind=="chair":art_bounds._chair(Vector2.ZERO,rotation,true)

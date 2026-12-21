@@ -79,7 +79,7 @@ class CoordinateEvidenceTests(unittest.TestCase):
     def test_picking_rejects_truncation_and_wrong_logical_member(self):
         picking = {
             "ground_cells": [[1, 3], [2, 3], [3, 3], [-1, 0], [0, 0], [2, 2], [2, 3], [0, 2], [2, 3], [0, 0]],
-            "logical_items": [-1, 11, -1, -1, 21, -1, -1, 11, 11, 21],
+            "logical_items": [-1, 11, -1, -1, -1, -1, -1, 11, 11, -1],
             "view_membership": [True, True, False, False, False],
             "play_pick": -1,
         }

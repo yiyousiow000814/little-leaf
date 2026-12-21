@@ -140,9 +140,9 @@ var catalog: Array[Dictionary] = [
 	{"kind": "plant", "name": "Leafy plant", "price": 45},
 	{"kind": "lamp", "name": "Floor lamp", "price": 65},
 	{"kind": "bookshelf", "name": "Bookshelf", "price": 110},
-	{"kind": "rug", "name": "Woven rug", "price": 50},
 	{"kind": "bench", "hidden":true, "name": "Dining bench", "price": 75},
 	{"kind": "divider", "name": "Room divider", "price": 85},
+	{"kind": "record_player", "name": "Record Player", "price": 65},
 ]
 
 const Storage=preload("res://scripts/gameplay/cafe_storage.gd")
@@ -586,31 +586,22 @@ class LayoutRoutes:
 		if state==layout and not m._navigation_signature.is_empty():return
 		var began=Time.get_ticks_usec()
 		layout=state.duplicate(true)
-		# Rebuild exact occupancy from committed furniture just once. A
-		# rug-first legacy overlap differs from guest solid occupancy.
 		m._navigation_signature=[]
-		var occupied=m.navigation_cells()
-		var blocked={}
-		for cell in occupied:
-			if occupied[cell]:blocked[cell]=true
-		solids=m.solid_cells(m.items)
+		solids=m.navigation_cells().duplicate()
 		var edges=WallReachability.blocked_grid_edges(m.built_walls,m.wall_attachments)
 		var supports={}
 		for wall in m.built_walls:supports[WallGeometry.key_of(wall)]=true
-		var next=[blocked,solids,m.owned_parcels.duplicate(),edges,supports,m._west_stove_access]
+		var next=[solids,m.owned_parcels.duplicate(),edges,supports,m._west_stove_access]
 		if topology!=next:
 			topology=next
 			topology_revision+=1
 			builds+=1
 			staff=RouteTable.new()
-			staff.build(m,blocked,true)
+			staff.build(m,solids,true)
 			service=RouteTable.new()
-			service.build(m,blocked,false)
+			service.build(m,solids,false)
 			guest=service
-			if solids!=blocked:
-				guest=RouteTable.new()
-				guest.build(m,solids,false)
-			bytes=4*(staff.words.size()+service.words.size()+(guest.words.size() if guest!=service else 0))
+			bytes=4*(staff.words.size()+service.words.size())
 			reachable=m._wall_reachable_from_cells(solids,m.owned_parcels,edges)
 		entries=m.boundary_entries()
 		faces.clear()
@@ -633,9 +624,9 @@ class LayoutRoutes:
 					var stove=m.service_kind(item.kind)=="stove"
 					for side in [front,center*2-front]:
 						if not stove and side.x==0:continue
-						if m.is_floor_owned(side) and not blocked.has(side) and not m.edge_blocked(center,side):options.append(side)
+						if m.is_floor_owned(side) and not solids.has(side) and not m.edge_blocked(center,side):options.append(side)
 			faces[id]=options
-			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,occupied)
+			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,solids)
 		build_us+=Time.get_ticks_usec()-began
 
 var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",false)
@@ -649,7 +640,7 @@ func walk_table(kind:String)->RouteTable:
 	var occupied=navigation_cells()
 	if not _walk_tables.has(kind):
 		var table=RouteTable.new()
-		table.build(self,solid_cells(items) if kind=="guest" else occupied,kind=="staff")
+		table.build(self,occupied,kind=="staff")
 		_walk_tables[kind]=table
 	return _walk_tables[kind]
 
@@ -723,10 +714,10 @@ func navigation_cells()->Dictionary:
 			if reserved!=Vector2i(-1,-1):_cook_tiles[reserved]=true
 			var bounds=furniture_bounds(item)
 			if bounds.size==Vector2i.ONE:
-				if not _navigation_cells.has(bounds.position):_navigation_cells[bounds.position]=str(item.kind)!="rug"
+				_navigation_cells[bounds.position]=true
 				continue
 			for cell in _bounds_cells(bounds):
-				if not _navigation_cells.has(cell):_navigation_cells[cell]=str(item.kind)!="rug"
+				_navigation_cells[cell]=true
 		# Live geometry caches must also notice direct replacement/mutation.
 		_wall_index_revision=-1;_collision_revision=-1
 	return _navigation_cells
@@ -794,12 +785,9 @@ func _bounds_cells(bounds:Rect2i)->Array[Vector2i]:
 		for x in range(bounds.position.x,bounds.end.x):cells.append(Vector2i(x,z))
 	return cells
 
-# Rugs occupy floor for placement but never block a path. Unlike live
-# navigation's first-item rule, these plans reject any solid on a tile.
 func solid_cells(layout:Array)->Dictionary:
 	var blocked={}
 	for item in layout:
-		if item.kind=="rug":continue
 		var bounds=furniture_bounds(item)
 		if bounds.size==Vector2i.ONE:
 			blocked[bounds.position]=true
@@ -2071,7 +2059,7 @@ func _table_side_open_in(cell: Vector2i, layout: Array[Dictionary]) -> bool:
 	if cell.x < 1 or not is_floor_owned(cell):
 		return false
 	for item in layout:
-		if str(item.kind) != "rug" and furniture_bounds(item).has_point(cell):
+		if furniture_bounds(item).has_point(cell):
 			return false
 	return true
 
@@ -2203,7 +2191,7 @@ func _walkable(cell: Vector2i) -> bool:
 	if not is_floor_owned(cell):
 		return false
 	var item := item_at(cell.x, cell.y)
-	return item.is_empty() or item.kind == "rug"
+	return item.is_empty()
 
 
 func _route_length(start: Vector2, route: Array[Vector2]) -> float:
@@ -2966,7 +2954,6 @@ func _furniture_actor_positions(extra:Array) -> Array[Vector2]:
 func _furniture_body_error(layout:Array,actors:Array) -> String:
 	# Physical clearance only. Reachability never enlarges occupied space.
 	for item in layout:
-		if str(item.kind)=="rug":continue
 		var bounds=Rect2(furniture_bounds(item))
 		for position in actors:
 			if position.distance_squared_to(position.clamp(bounds.position,bounds.end))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
@@ -2976,9 +2963,8 @@ func _furniture_body_error(layout:Array,actors:Array) -> String:
 func _furniture_actor_error(parts:Array,layout:Array,actor_positions:Array) -> String:
 	var actors:=_furniture_actor_positions(actor_positions)
 	# Authoritative body clearance also covers selected-item R rotation, which
-	# does not pass through the drag preview. Rugs are still walkable.
+	# does not pass through the drag preview.
 	for part in parts:
-		if str(part.kind)=="rug":continue
 		var bounds=Rect2(furniture_bounds(part))
 		for point in actors:
 			if point.distance_squared_to(point.clamp(bounds.position,bounds.end))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
@@ -3340,11 +3326,10 @@ func _wall_warning_layout(rows:Array[Dictionary]=items,preview:bool=false)->Dict
 		var id=int(item.id);var cell=Vector2i(int(item.x),int(item.z))
 		if by_id.has(id):duplicate_ids=true
 		if not by_id.has(id):by_id[id]=cell;records[id]=item
-		if str(item.kind)!="rug":
-			var bounds=furniture_bounds(item)
-			if bounds.size==Vector2i.ONE:cells[bounds.position]=true
-			else:
-				for tile in _bounds_cells(bounds):cells[tile]=true
+		var bounds=furniture_bounds(item)
+		if bounds.size==Vector2i.ONE:cells[bounds.position]=true
+		else:
+			for tile in _bounds_cells(bounds):cells[tile]=true
 		if str(item.kind)=="table":tables[id]=cell
 		if str(item.kind) in ["chair","bench"] and not seats.has(cell):seats[cell]=i
 	var live={};var linked={}
@@ -3513,7 +3498,7 @@ func reroute_guest(guest:Dictionary) -> bool:
 		if route_index<0 or route_index>=guest.route.size():return false
 		var solids=[]
 		for item in items:
-			if item.kind!="rug":solids.append(Rect2(furniture_bounds(item)).grow(.23))
+			solids.append(Rect2(furniture_bounds(item)).grow(.23))
 		var previous=position
 		for index in range(route_index,guest.route.size()):
 			var next:Vector2=guest.route[index]

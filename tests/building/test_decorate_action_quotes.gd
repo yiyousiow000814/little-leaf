@@ -65,7 +65,7 @@ func furniture_warning_contract():
  check(pair.place("table_set",6,1) and pair.place("plant",5,1) and pair.place("plant",7,1),"pair and adjacent furniture use normal placement")
  var snapshot=JSON.stringify([pair.items,pair.dining_sets,pair.customers,pair.revision,pair.coins])
  check(pair.placement_warning("plant",6,0)=="Table service sides blocked: clear a side beside the diner in Decorate","only free table work side remains warnable")
- check(pair.placement_warning("rug",6,0)=="","rug is not a solid occupant")
+ check(not pair.can_place("rug",6,0),"retired rug has no placement preview")
  check(snapshot==JSON.stringify([pair.items,pair.dining_sets,pair.customers,pair.revision,pair.coins]),"advisory preview touches no layout, actors, revision or wallet")
  check(pair.place("plant",6,0),"warning does not change legal transaction")
  check(pair.placement_warning("plant",8,6)=="","ordinary edit skips pre-existing lost table face")

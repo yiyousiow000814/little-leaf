@@ -282,8 +282,8 @@ func run():
  root.size=Vector2i(1360,880)
  await process_frame
  game.illustration.update_projection()
- fixture([["rug",4,4]])
- await floor_case("05-rug-only",game.illustration.iso(4.5,4.5),int(game.model.item_at(4,4).id))
+ fixture([])
+ await floor_case("05-bare-floor",game.illustration.iso(4.5,4.5),-1)
  fixture([]);point=game.illustration.iso(2.5,0,70);click(point)
  check(game.compact_ui.selected_wall=="x:2:0" and game.selected_id<0,"existing wall remains in its wall selection domain")
  await capture("06-wall",point,-1)

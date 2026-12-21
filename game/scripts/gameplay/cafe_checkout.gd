@@ -122,7 +122,7 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
  for face in [front,back]:
   if face.x<1 or not m.is_floor_owned(face) or m.edge_blocked(Vector2i(int(item.x),int(item.z)),face):return "Clear the register's customer and staff sides"
   for other in layout:
-   if str(other.kind)!="rug" and m.furniture_bounds(other).has_point(face):return "Clear the register's customer and staff sides"
+   if m.furniture_bounds(other).has_point(face):return "Clear the register's customer and staff sides"
   for actor in actors:
    if m.cell_center(face).distance_to(actor)<.9:return "Register deployment is waiting for a clear workface"
   if _automatic_guest_route_uses(m,face):return "Register deployment is waiting for an active guest route"
@@ -349,5 +349,5 @@ static func staff_floor_error(m,service:Dictionary,ownership:Array,layout:Array)
   var cell=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
   if not m._floor_owned_in(cell,ownership):return "Cashier is outside owned floor"
   for item in layout:
-   if item.kind!="rug" and m.furniture_bounds(item).has_point(cell):return "Cashier is inside solid furniture"
+   if m.furniture_bounds(item).has_point(cell):return "Cashier is inside solid furniture"
  return ""

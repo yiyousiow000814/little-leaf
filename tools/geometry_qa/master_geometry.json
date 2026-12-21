@@ -106,7 +106,7 @@
     "decor": {
       "bookshelf": {"local":[0.72,0.46],"body":61},
       "divider": {"local":[0.91,0.12],"body":57},
-      "rug": {"local":[0.86,0.68],"plane":0},
+      "record_player": {"local":[1.0,1.0],"body":48},
       "bin": {"outer_radii_screen":[16,7],"rim":24},
       "plant": {"pot_width_screen":20,"pot_rim":17},
       "bench": {"local":[0.87,0.55],"seat":19,"back":35},

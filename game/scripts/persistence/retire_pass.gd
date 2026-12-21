@@ -4,8 +4,9 @@ static func _remove(entries, ids:Dictionary):
 	if not entries is Array:return
 	for i in range(entries.size()-1,-1,-1):
 		var entry=entries[i]
-		if entry is Dictionary and entry.get("kind")=="counter" and is_number(entry.get("id")):
-			ids[int(entry.id)]=true
+		if entry is Dictionary and entry.get("kind") in ["counter","rug"] and is_number(entry.get("id")):
+			# Only former meal counters can own kitchen jobs.
+			if entry.kind=="counter":ids[int(entry.id)]=true
 			entries.remove_at(i)
 
 static func apply(data:Dictionary):

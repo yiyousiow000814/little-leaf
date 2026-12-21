@@ -87,7 +87,7 @@ func run():
   if kind=="plant" or kinds.is_empty():await capture("selected-"+kind)
   # Grab visible material, not the shadow between legs. The drag target
   # still uses the game grid and the original pointer-to-anchor offset.
-  var lift=0 if item.kind=="rug" else 18
+  var lift=18
   var point=game.illustration.iso(item.x+.5,item.z+.5,lift)
   game.interaction._begin_left(point);game.interaction._move_left(point+Vector2(18,0))
   point=game.illustration.iso(7.5,5.5,lift);game.interaction.refresh(point)

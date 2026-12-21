@@ -339,6 +339,7 @@ func _ready():
 		furniture_art.prepare_cache(self)
 
 func _exit_tree():
+	if daybook != null:daybook.close()
 	if RenderingServer.frame_pre_draw.is_connected(_record_character_pick_submission):RenderingServer.frame_pre_draw.disconnect(_record_character_pick_submission)
 	if RenderingServer.frame_post_draw.is_connected(_record_character_pick_frame):RenderingServer.frame_post_draw.disconnect(_record_character_pick_frame)
 	canvas_stream.release()
@@ -516,6 +517,7 @@ var _seated_contacts:Dictionary={}
 func update_motion(delta: float):
 	_staff_samples.clear()
 	if not is_instance_valid(game):return
+	if daybook != null:daybook.observe_layout(game.model)
 	for index in sink_drop_lowering.keys():
 		if int(index)>=game.staff_states.size() or str(game.staff_states[int(index)].get("art_action",""))!="dropping_dishes":sink_drop_lowering.erase(index)
 	# A bounded sweep avoids rebuilding the live-ID set every rendered frame.
@@ -641,7 +643,7 @@ func _staff_docking(staff:Dictionary,key:String)->Vector2:
 	if daybook!=null and staff.get("role")=="cashier" and staff.art_action in ["standby","taking_payment"] and staff.on_duty:
 		var register=game.model.checkout_register()
 		if not register.is_empty():
-			daybook.prepare(register.rot)
+			daybook.warm_standby(register.rot)
 			return daybook.stance(register,staff.pos,true)
 	var water_dock:=_water_t3_dock(staff,key)
 	if water_dock.is_finite():return water_dock
@@ -1332,23 +1334,6 @@ var playtest_draw_ms=0.0
 func objects_hidden()->bool:
 	return is_instance_valid(game) and "compact_ui" in game and game.compact_ui!=null and "shop_ui" in game.compact_ui and game.compact_ui.shop_ui!=null and game.compact_ui.shop_ui.objects_hidden()
 
-func _draw_ground_rugs(render_items:Array):
-	var rugs=render_items.filter(func(entry):return entry.kind=="rug")
-	# Preserve the old rug-prefix tie order without changing entity sorting.
-	rugs.sort_custom(func(a,b):return str(a.get("id",0))<str(b.get("id",0)))
-	for entry in rugs:
-		var offset=_meal_chair_offset(entry)
-		var anchor=iso(entry.x+.5+offset.x,entry.z+.5+offset.y)
-		if not _render_anchor_visible(anchor):continue
-		opacity=.63 if bool(entry.get("preview",false)) else 1.0
-		art_transform(anchor,0,Vector2.ONE*ui_scale*zoom*(1.55 if game.wall_detail else 1.0))
-		var variant=_drawing_furniture_variant(entry)
-		var callback=_paint_furniture_body.bind("item",entry,int(entry.rot),variant)
-		var appearance=["furniture","item",entry,int(entry.rot),_dining_style(int(entry.id),variant),Vector2.ZERO]
-		if not retain_native_local_object(callback,appearance,_art_transform):callback.call()
-		art_transform(Vector2.ZERO)
-		opacity=1.0
-
 func _draw_cook_tile(cell:Vector2i,toward:Vector2i):
 	if not game.model.is_floor_owned(cell):return
 	var center=iso(cell.x+.5,cell.y+.5)
@@ -1397,7 +1382,7 @@ func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2
 	# Interior partitions still project .13 past their edge, so keep
 	# the shelf in front of the adjoining quarter-tile slice as well.
 	if entry.kind=="bookshelf":item_depth+=.26
-	entities.append({"depth":-100 if entry.kind=="rug" else item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
+	entities.append({"depth":item_depth,"type":"item","entry":entry,"meal_offset":meal_offset})
 	if entry.kind in ["chair","bench"]:
 		var r=_chair_rotation(entry)
 		entities.append({"depth":item_depth+(.38 if r in [0,3] else -.38),"type":"chair_back","entry":entry,"rot":r,"meal_offset":meal_offset})
@@ -1511,7 +1496,6 @@ func _draw():
 		for part in game.model.placement_parts(interaction.drag_kind,interaction.drag_cell.x,interaction.drag_cell.y,interaction.drag_rotation,interaction.drag_item_id):
 			var entry=part.duplicate();entry["preview"]=true
 			if int(entry.x)>=0 and int(entry.x)<game.model.MAX_WIDTH and int(entry.z)>=0 and int(entry.z)<game.model.MAX_DEPTH:render_items.append(entry)
-	_draw_ground_rugs(render_items)
 	_draw_stove_posts(render_items)
 	_draw_staff_ground_rings(show_service)
 	if game.build_tools!=null:game.build_tools.draw_floor_preview(self)
@@ -1539,7 +1523,6 @@ func _draw():
 			for c in game.model.furniture_cells(part):
 				var corners=[iso(c.x+.03,c.y+.03),iso(c.x+.97,c.y+.03),iso(c.x+.97,c.y+.97),iso(c.x+.03,c.y+.97)]
 				var placement_fill:=Color("cad2b6") if interaction.drag_footprint_valid else Color("ddcbb6")
-				if str(part.kind)=="rug":placement_fill.a=.24
 				poly(corners,placement_fill)
 				for i in range(4):line(corners[i],corners[(i+1)%4],outline,1.7)
 	# Placement colors belong only to the dragged furnishing's own footprint.
@@ -1569,7 +1552,6 @@ func _draw():
 		for piece in OpeningArt.built_depth_entries(game.build_tools.preview):
 			piece["wall_preview"]=true;piece.depth+=.001;entities.append(piece)
 	for entry in render_items:
-		if entry.kind=="rug":continue
 		var meal_offset=_meal_chair_offset(entry)
 		if not _render_anchor_visible(iso(entry.x+.5+meal_offset.x,entry.z+.5+meal_offset.y)):continue
 		append_furniture_layers(entities,entry,meal_offset)
@@ -1785,7 +1767,7 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 				opacity=1.0
 				continue
 			var art_kind=game.model.furniture_art_kind(d.kind)
-			var static_body = (art_kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider", "rug"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
+			var static_body = (art_kind in ["table", "chair", "bench", "plant", "lamp", "bookshelf", "divider"] or (use_retained_register and d.kind=="register")) and e.type in ["item", "chair_back"]
 			if static_body:
 				_present_static_furniture(e.type, d, int(e.get("rot", 0)), art_kind)
 			else:
@@ -2177,11 +2159,6 @@ func item(kind: String,p: Vector2,rot: int,id: int,variant:String=""):
 		"bin": _bin(p,rot,id)
 		"plant": _plant(p)
 		"lamp": _lamp(p)
-		"rug":
-			poly([p+Vector2(0,-19),p+Vector2(35,0),p+Vector2(0,19),p+Vector2(-35,0)],"cfaa70")
-			for i in range(-2,3):
-				line(p+Vector2(-25+i*4, -i*2),p+Vector2(i*4,13-i*2),"eddbac",2)
-				line(p+Vector2(i*5,-13+i*2.5),p+Vector2(25+i*5,i*2.5),"eddbac",2)
 		"bench":
 			prism(p,25,12,19,"b4bd92","96a577","91a174")
 			poly([p+Vector2(-25,-20),p+Vector2(0,-7),p+Vector2(0,-32),p+Vector2(-25,-45)],"a1b28b")
@@ -2505,7 +2482,6 @@ func hit_item(screen: Vector2) -> int:
 	if objects_hidden():return -1
 	var ordered=game.model.items.duplicate()
 	ordered.sort_custom(func(a,b):
-		if (a.kind=="rug")!=(b.kind=="rug"): return b.kind=="rug"
 		return (a.x+a.z)>(b.x+b.z) if a.x+a.z!=b.x+b.z else a.id>b.id)
 	var scale=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
 	for d in ordered:
@@ -2514,8 +2490,8 @@ func hit_item(screen: Vector2) -> int:
 		if art_kind in ["bookshelf","lamp","plant"]:
 			if FurnitureArt.FurnitureFrames.oak(art_kind,d.rot).covers(local):return int(d.id)
 			continue
-		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"bench":49,"rug":19,"bin":33}.get(art_kind,45)
-		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"rug":35,"bin":19}.get(art_kind,31)
+		var height={"table":52,"chair":47,"plant":74,"lamp":86,"bookshelf":80,"divider":64,"beverage":62,"stove":48,"sink":55,"bench":49,"bin":33}.get(art_kind,45)
+		var width={"table":30,"chair":19,"plant":23,"lamp":19,"bookshelf":24,"bin":19}.get(art_kind,31)
 		if Rect2(Vector2(-width,-height),Vector2(width*2,height+9)).has_point(local): return int(d.id)
 	return -1
 

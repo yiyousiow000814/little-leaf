@@ -84,7 +84,7 @@ func _singles() -> Dictionary:
 	var rows={}
 	for definition in Model.new().catalog:
 		var kind=str(definition.kind)
-		if kind not in ["stove","beverage","sink","bin","plant","lamp","bookshelf","rug","divider"]:
+		if kind not in ["stove","beverage","sink","bin","plant","lamp","bookshelf","record_player","divider"]:
 			continue
 		for turn in range(4):
 			var model=_empty_model()
@@ -123,7 +123,7 @@ func _clearance() -> Dictionary:
 		"plant_body_penetration":model.can_place("plant",6,4,-1,0,[Vector2(7.29,4.5)]),
 		"plant_body_clear":model.can_place("plant",6,4,-1,0,[Vector2(7.31,4.5)]),
 		"plant_body_corner_clear":model.can_place("plant",6,4,-1,0,[Vector2(7.22,5.22)]),
-		"rug_body_overlap":model.can_place("rug",6,4,-1,0,[Vector2(6.5,4.5)]),
+		"lamp_body_overlap":model.can_place("lamp",6,4,-1,0,[Vector2(6.5,4.5)]),
 	}
 	model.items.append({"id":701,"kind":"plant","x":4,"z":5,"rot":0})
 	result["dining_occupied_seat"]=model.can_place("table_set",4,4,-1,0)
@@ -154,14 +154,13 @@ func _door() -> Dictionary:
 func _routes() -> Dictionary:
 	var model=_empty_model()
 	model.items.append({"id":701,"kind":"plant","x":3,"z":2,"rot":0})
-	model.items.append({"id":702,"kind":"rug","x":6,"z":2,"rot":0})
 	var start=Vector2i(2,2)
 	var target=Vector2i(7,2)
 	var result={
 		"surface":model.floor_style,
 		"detour":_as_cells(model.path_between(start,target)),
 		"blocked_target":_as_cells(model.path_between(start,Vector2i(3,2))),
-		"rug_target":_as_cells(model.path_between(start,Vector2i(6,2))),
+		"floor_target":_as_cells(model.path_between(start,Vector2i(6,2))),
 		"outside_target":_as_cells(model.path_between(start,Vector2i(12,2))),
 	}
 	for z in range(9):

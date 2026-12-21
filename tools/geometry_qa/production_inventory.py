@@ -163,12 +163,13 @@ MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
+    STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
     START: "0ad55818306648f568b501f67c93009636cff84c",
-    DINING_HIT: "01df2981bd768ee222254fc3a453393599499398",
-    RENDERING + "asset_cafe.gd": "4bfb30084f1ee6c979c020b2d5a0e1f522ce2920",
-    RENDERING + "asset_frames.gd": "f8b5382664fdb0cfd6c031ae6f942974fef6d6a2",
+    DINING_HIT: "7eb735a422b5789ae020ecf3e333850bf2f4ecf5",
+    RENDERING + "asset_cafe.gd": "2ce73f9aabe12e85684536c64fbd571a0d7b624a",
+    RENDERING + "asset_frames.gd": "10258fc7383ba120034135098c336211c04069ce",
     WATER_CABINET_PROVIDER: "0699a30b2718cb5321c700b50dc94dc577766218",
     RENDERING + "asset_plain_water.gd.uid": "e361645090e53b43827ac464772c9e1f538d14a9",
     STOVE: "90d757f2fc310d46aba3777c710d4cb8958c7c58",
@@ -179,15 +180,17 @@ LIVE_BLOBS = {
     RENDERING + "cleaning_tool_pose.gd": "97911a8481bf66c5550c8b92561571c8af175c73",
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
-    ATLAS: "4a8d68605bdd45c303f2b6a03d67e7621d2da8b6",
-    VIEW: "63d7db1c62abda169a43dd61f37443ba57881a2a",
-    FURNITURE: "2cc1b881f44091e14439db1f71f69b33686c7696",
+    ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
+    VIEW: "ca76c6be6c9f40ba37b1d1f9ae7ba4b6202ca24b",
+    FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
     GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
     NEIGHBORHOOD: "4225530d91ef543f7444affea85bb5671b2bd498",
+    RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
+    RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
 KITCHEN = "game/assets/furniture/kitchen/"
 WATER_LAYERS = ("0full", "1body", "1front", "2body", "2front", "2full", "3full")
@@ -201,7 +204,7 @@ WATER_HD_DIGEST = "03712ebdaafa11e8e39a51c8a042271fb5522027922846a81f7e389e1b818
 CREW_DIGEST = "c9b93f8a46be8631da6aa56df43af81ec10ccbeb68ba911dbb3f89c808a93a3e"
 RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547"
 # #696 removes only the superseded arrival search, with no visual producers.
-LIVE_PATH_FINGERPRINT = "1573a71816cd160461c187be3569c60f9ed89ba46dbbdf9ad33a9bde7a71c3df"
+LIVE_PATH_FINGERPRINT = "0e5ecfc81f015e9d2c6b87b1dbcded3739be4f92b4a74f2b2162bd8a17bed248"
 
 
 def _check_files(root, files, expected):

@@ -53,8 +53,8 @@ func run():
  check(m.path_between(a,b)==[a,b],"initial clear path")
  m.items.append({"id":1,"kind":"plant","x":4,"z":3,"rot":0})
  check(m.path_between(a,b).is_empty(),"direct append invalidates occupancy without revision")
- m.items[0].kind="rug"
- check(m.path_between(a,b)==[a,b],"in-place rug conversion invalidates occupancy")
+ m.items[0].kind="lamp"
+ check(m.path_between(a,b).is_empty(),"replacement furniture keeps the tile occupied")
  var replacement=m.items[0].duplicate();m.items[0]=replacement
  check(is_same(m.get_item(1),replacement),"same-value replacement retains authoritative item identity")
  m.items[0].x=5

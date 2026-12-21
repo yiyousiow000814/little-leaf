@@ -156,11 +156,50 @@ func add_asset(source: Dictionary) -> bool:
 # A second pack may extend a live library. Stage only the dictionaries.
 # Failed decodes must leave the first pack and its resource budget intact.
 func load_pack(pack: Dictionary, traffic_only := false) -> bool:
+	return _install(pack, traffic_only, [])
+
+
+# CPU-owned immutable pages can be decoded ahead of time. Only the owning
+# thread installs them into a bank or creates textures. Never read extra keys
+# in a serialized pack as predecoded images.
+class DecodedPage:
+	var rgba: Image
+	var alpha: Image
+
+
+static func page_size(png: PackedByteArray) -> Vector2i:
+	if png.size() < 24 or png.slice(0,8).hex_encode() != "89504e470d0a1a0a":
+		return Vector2i.ZERO
+	var header := StreamPeerBuffer.new()
+	header.big_endian = true
+	header.data_array = png.slice(16,24)
+	var width := header.get_u32()
+	var height := header.get_u32()
+	if width < 1 or height < 1 or width > 4096 or height > 4096:
+		return Vector2i.ZERO
+	return Vector2i(width,height)
+
+
+static func decode_rgba(png: PackedByteArray, size: Vector2i) -> Image:
+	var image := Image.new()
+	if image.load_png_from_buffer(png) != OK or image.get_size() != size:
+		return null
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+func install_decoded(pack: Dictionary, decoded: Array[DecodedPage]) -> bool:
+	if decoded.is_empty() or OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return false
+	return _install(pack, false, decoded)
+
+
+func _install(pack: Dictionary, traffic_only: bool, decoded: Array[DecodedPage]) -> bool:
 	var previous := [cells,assets,dining,pixels,steps]
 	cells = cells.duplicate()
 	assets = assets.duplicate()
 	dining = dining.duplicate()
-	if _append_pack(pack,traffic_only):return true
+	if _append_pack(pack,traffic_only,decoded):return true
 	cells = previous[0]
 	assets = previous[1]
 	dining = previous[2]
@@ -168,26 +207,31 @@ func load_pack(pack: Dictionary, traffic_only := false) -> bool:
 	steps = previous[4]
 	return false
 
-func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
+func _append_pack(pack: Dictionary, traffic_only: bool, decoded: Array[DecodedPage]) -> bool:
 	if pack.get("format") != 1 or not pack.get("pages") is Array or not pack.get("assets") is Array:return false
 	if pack.pages.is_empty() or pack.pages.size() > 64 or pack.assets.is_empty() != traffic_only:return false
-	for page in pack.pages:
+	if not decoded.is_empty() and decoded.size() != pack.pages.size():return false
+	for page_index in pack.pages.size():
+		var page = pack.pages[page_index]
 		if not page is Dictionary or not page.get("png") is PackedByteArray or not page.get("cells") is Dictionary:return false
-		var png: PackedByteArray = page.png
-		if png.size() < 24 or png.slice(0,8).hex_encode() != "89504e470d0a1a0a":return false
-		var header := StreamPeerBuffer.new()
-		header.big_endian = true
-		header.data_array = png.slice(16,24)
-		var width := header.get_u32()
-		var height := header.get_u32()
-		if width < 1 or height < 1 or width > 4096 or height > 4096:return false
-		pixels += width * height
+		var size := page_size(page.png)
+		if size == Vector2i.ZERO:return false
+		pixels += size.x * size.y
 		if pixels > MAX_PIXELS:return false
-		var image := Image.new()
-		if image.load_png_from_buffer(png) != OK or image.get_size() != Vector2i(width,height):return false
-		image.convert(Image.FORMAT_RGBA8)
-		var texture := ImageTexture.create_from_image(image)
-		image.convert(Image.FORMAT_LA8)
+		var image: Image
+		var texture: ImageTexture
+		if decoded.is_empty():
+			image = decode_rgba(page.png, size)
+			if image == null:return false
+			texture = ImageTexture.create_from_image(image)
+			image.convert(Image.FORMAT_LA8)
+		else:
+			var ready: DecodedPage = decoded[page_index]
+			if ready == null or ready.rgba == null or ready.alpha == null:return false
+			if ready.rgba.get_size() != size or ready.alpha.get_size() != size:return false
+			if ready.rgba.get_format() != Image.FORMAT_RGBA8 or ready.alpha.get_format() != Image.FORMAT_LA8:return false
+			texture = ImageTexture.create_from_image(ready.rgba)
+			image = ready.alpha
 		if page.cells.is_empty():return false
 		for id in page.cells:
 			if traffic_only and (not id is String or (id != "ring" and not id.begins_with("rig/") and not id.begins_with("dining/") and not id.begins_with("car/"))):return false
@@ -213,14 +257,17 @@ func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 const OAK = {
 	"table_body":["Table",Vector2(40,50)], "plant":["Plant",Vector2(26,81)],
 	"lamp":["Lamp",Vector2(20,90)], "chair_seat":["Seat",Vector2(24,31)],
-	"chair_back":["Back",Vector2(24,47)], "bookshelf":["Shelf",Vector2(40,84)]
+	"chair_back":["Back",Vector2(24,47)], "bookshelf":["Shelf",Vector2(40,84)],
+	"record_player":["Deck",Vector2(43,62)]
 }
+const RECORD_PLAYER_BOUNDS := Rect2(-43,-62,86,86)
+
 static var oak_frames := {}
 static func oak(part:String,turn:int=0) -> Cell:
-	var index := posmod(turn,4) if part in ["bookshelf","chair_seat","chair_back"] else 0
+	var index := posmod(turn,4) if part in ["bookshelf","record_player","chair_seat","chair_back"] else 0
 	if not oak_frames.has(part):oak_frames[part]={}
 	if not oak_frames[part].has(index):
-		var folder := "bookcase" if part=="bookshelf" else "oak"
+		var folder: String = {"bookshelf":"bookcase","record_player":"vinyl"}.get(part,"oak")
 		var key := "res://assets/furniture/%s/%s%d"%[folder,OAK[part][0],index]
 		var cell := Cell.new()
 		var page := CanvasTexture.new()

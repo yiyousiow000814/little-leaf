@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const MAIL_CATALOG = Object.freeze(['stove','beverage','sink','counter','bin','plant','lamp','bookshelf','rug','divider']);
+export const MAIL_CATALOG = Object.freeze(['stove','beverage','sink','counter','bin','plant','lamp','bookshelf','divider']);
 export const MAX_COINS = 1000000000;
 const uidPattern = /^[A-Za-z0-9_-]{6,128}$/;
 const publicUidPattern = /^[1-9][0-9]{11}$/;

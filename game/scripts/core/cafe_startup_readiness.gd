@@ -14,8 +14,6 @@ var cover: ColorRect
 var label: Label
 var ready_count = 0
 var terminal_count = 0
-var music_panel
-var music_preparation = false
 
 func start(owner):
 	game = owner
@@ -32,8 +30,6 @@ func start(owner):
 	# input shield can retire independently of the status text.
 	game.cafe_intro.cover.reparent(cover,false)
 	label = game.cafe_intro.begin_loading()
-	music_panel = game.compact_ui.music_panel
-	music_preparation = music_panel.prepare_render(false)
 	_connect_draw()
 	_update_status()
 
@@ -42,7 +38,6 @@ func _connect_draw():
 
 func _exit_tree():
 	if RenderingServer.frame_post_draw.is_connected(_after_draw):RenderingServer.frame_post_draw.disconnect(_after_draw)
-	if is_instance_valid(music_panel):music_panel.finish_render_preparation()
 
 func _check_recovery():
 	# Preparation must not hide an ownership/account change from native recovery.
@@ -77,11 +72,6 @@ func _update_status():
 func _after_draw():
 	if completed or finishing:return
 	draws += 1
-	# Include the fading corner material, culled at both settled endpoints.
-	if music_preparation and is_instance_valid(music_panel):
-		if draws == 1:music_panel.prepare_render(true,0.12)
-		elif draws == 2:music_panel.prepare_render(true)
-		elif draws == 3:music_panel.finish_render_preparation()
 	# Status was sampled before this draw. Frames while any atlas was still
 	# warming do not count toward drawing the final uploaded texture set.
 	if terminal_count == atlases.size():terminal_draws += 1
@@ -96,9 +86,8 @@ func _finish():
 	# Authority may change after terminal draw scheduling but before this callback.
 	_check_recovery()
 	_update_status()
-	if is_instance_valid(music_panel):music_panel.finish_render_preparation()
 	completed = true
-	game.startup_preparation_report = {"duration_ms":Time.get_ticks_msec()-started_ms,"ready":ready_count,"terminal":terminal_count,"fallback":terminal_count-ready_count,"timed_out":timed_out,"draws":draws,"terminal_draws":terminal_draws,"music_preparation_draws":mini(draws,3) if music_preparation else 0}
+	game.startup_preparation_report = {"duration_ms":Time.get_ticks_msec()-started_ms,"ready":ready_count,"terminal":terminal_count,"fallback":terminal_count-ready_count,"timed_out":timed_out,"draws":draws,"terminal_draws":terminal_draws,"music_preparation_draws":0}
 	var intro = game.cafe_intro
 	intro.cover.reparent(intro,false)
 	intro.preparing = false

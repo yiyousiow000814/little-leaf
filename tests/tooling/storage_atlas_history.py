@@ -12,8 +12,8 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-# Shared service 5c50547d and baked borders 56a29696, both atlases reproduced on Linux llvmpipe.
-CURRENT_ATLAS_MANIFEST_SHA = "24172fa7bef6e04550942d4502ea53a78068e219e1e431bf2b44aee6a5f81178"
+# Replayed on Godot 4.6.3 Linux llvmpipe. Only the retired floor decoration cells changed.
+CURRENT_ATLAS_MANIFEST_SHA = "6c1a4375cf51f054809403918741c9099491b940510e72e6cda28d9b5b336b6e"
 LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):

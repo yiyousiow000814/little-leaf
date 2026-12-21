@@ -208,12 +208,8 @@ func _thumb() -> Texture2D:
 	var img=Image.new()
 	img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="6" fill="#78916c" stroke="#f5efd8" stroke-width="2"/></svg>')
 	return ImageTexture.create_from_image(img)
-var audio_group:BoxContainer
-
 func set_wide_audio(wide:bool):
-	if audio_group.vertical!=wide:return
-	audio_group.vertical=not wide
-	for audio in audio_rows.values():audio.slider.custom_minimum_size.y=44 if wide else 22
+	audio_rows.SFX.slider.custom_minimum_size.y=44 if wide else 22
 
 func build() -> PanelContainer:
 	preference_timer=Timer.new();preference_timer.one_shot=true;preference_timer.wait_time=.2
@@ -228,27 +224,7 @@ func build() -> PanelContainer:
 	var heading=game.label("Settings",21,Color("4d6d56"));heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(heading)
 	close_button=game.button("X",dismiss);close_button.name="CloseSettings";close_button.accessibility_name="Close Settings";close_button.tooltip_text="Close Settings"
 	close_button.custom_minimum_size=Vector2(44,44);header.add_child(close_button)
-	audio_group=BoxContainer.new();audio_group.vertical=true;audio_group.add_theme_constant_override("separation",11);box.add_child(audio_group)
-	for kind in ["BGM","SFX"]:
-		var group=VBoxContainer.new();group.size_flags_horizontal=Control.SIZE_EXPAND_FILL;group.add_theme_constant_override("separation",11);audio_group.add_child(group)
-		var row=HBoxContainer.new();group.add_child(row)
-		var title=game.label("Background music" if kind=="BGM" else "Sound effects",15)
-		title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
-		var toggle=game.button("On",func():set_audio_enabled(kind,not (bgm_enabled if kind=="BGM" else sfx_enabled)))
-		toggle.custom_minimum_size=Vector2(60,32);toggle.toggle_mode=true
-		toggle.add_theme_stylebox_override("pressed",game._style(Color("4f7056"),Color.TRANSPARENT,9))
-		toggle.add_theme_color_override("font_pressed_color",Color("fff3d8"))
-		row.add_child(toggle)
-		var volumes=HBoxContainer.new();volumes.add_theme_constant_override("separation",10);group.add_child(volumes)
-		var slider=HSlider.new();slider.min_value=0;slider.max_value=100;slider.step=1;slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slider.custom_minimum_size.y=22
-		slider.add_theme_stylebox_override("slider",_rail(Color("d9ddc6")))
-		slider.add_theme_stylebox_override("grabber_area",_rail(Color("99ad83")))
-		var thumb=_thumb();slider.add_theme_icon_override("grabber",thumb);slider.add_theme_icon_override("grabber_highlight",thumb)
-		volumes.add_child(slider)
-		var value=game.label("",13,Color("758368"));value.custom_minimum_size.x=42;value.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;volumes.add_child(value)
-		audio_rows[kind]={"toggle":toggle,"slider":slider,"value":value}
-		slider.value_changed.connect(func(v):set_audio_volume(kind,v))
-		slider.drag_ended.connect(func(_changed):flush_preferences())
+	_build_sound_effects(box)
 	var frames=HBoxContainer.new();box.add_child(frames)
 	var frame_title=game.label("Frame rate",15);frame_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;frames.add_child(frame_title)
 	frame_rate_choice=OptionButton.new();frame_rate_choice.add_item("30 FPS",30);frame_rate_choice.add_item("60 FPS",60)
@@ -270,6 +246,26 @@ func build_stats_row() -> HBoxContainer:
 	stats_toggle=game.button("Off",func():set_show_stats(not show_stats));stats_toggle.toggle_mode=true
 	stats_toggle.custom_minimum_size=Vector2(60,44);stats_toggle.accessibility_name="Show stats";stats_toggle.tooltip_text="Display live FPS"
 	row.add_child(stats_toggle);sync();return row
+func _build_sound_effects(group:VBoxContainer):
+	var row=HBoxContainer.new();group.add_child(row)
+	var title=game.label("Sound effects",15)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(title)
+	var toggle=game.button("On",func():set_audio_enabled("SFX",not sfx_enabled))
+	toggle.custom_minimum_size=Vector2(60,32);toggle.toggle_mode=true
+	toggle.add_theme_stylebox_override("pressed",game._style(Color("4f7056"),Color.TRANSPARENT,9))
+	toggle.add_theme_color_override("font_pressed_color",Color("fff3d8"))
+	row.add_child(toggle)
+	var volumes=HBoxContainer.new();volumes.add_theme_constant_override("separation",10);group.add_child(volumes)
+	var slider=HSlider.new();slider.min_value=0;slider.max_value=100;slider.step=1;slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slider.custom_minimum_size.y=22
+	slider.add_theme_stylebox_override("slider",_rail(Color("d9ddc6")))
+	slider.add_theme_stylebox_override("grabber_area",_rail(Color("99ad83")))
+	var thumb=_thumb();slider.add_theme_icon_override("grabber",thumb);slider.add_theme_icon_override("grabber_highlight",thumb)
+	volumes.add_child(slider)
+	var value=game.label("",13,Color("758368"));value.custom_minimum_size.x=42;value.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;volumes.add_child(value)
+	audio_rows["SFX"]={"toggle":toggle,"slider":slider,"value":value}
+	slider.value_changed.connect(func(v):set_audio_volume("SFX",v))
+	slider.drag_ended.connect(func(_changed):flush_preferences())
+
 func dismiss():
 	flush_preferences();panel.hide()
 func build_play_controls() -> HBoxContainer:
@@ -304,7 +300,7 @@ func sync():
 		if frame_rate_choice.selected!=selected:
 			frame_rate_choice.select(selected);_center_frame_rate_content()
 	if is_instance_valid(game.pause_button):game.pause_button.text="Resume" if game.paused else "Pause"
-	for kind in audio_rows:
-		var row=audio_rows[kind];var enabled=bgm_enabled if kind=="BGM" else sfx_enabled;var volume=bgm_volume if kind=="BGM" else sfx_volume
+	if audio_rows.has("SFX"):
+		var row=audio_rows.SFX;var enabled=sfx_enabled;var volume=sfx_volume
 		row.toggle.text="On" if enabled else "Off";row.toggle.set_pressed_no_signal(enabled)
 		row.slider.set_value_no_signal(volume);row.value.text="%d%%"%int(volume)

@@ -29,7 +29,7 @@ SEAT_CELLS = ((4, 5), (3, 4), (4, 3), (5, 4))
 # Reviewed one-cell purchases only. Hidden components, the included register
 # and unknown future catalog definitions do not inherit either contract.
 SINGLE_TILES = ("stove", "beverage", "sink", "bin", "plant",
-                "lamp", "bookshelf", "rug", "divider")
+                "lamp", "bookshelf", "record_player", "divider")
 TILE_CASES = {"GEO16": ("preview", "edge", "outside", "placed", "installed", "lookup", "free"),
               "GEO18": ("staff", "guest")}
 
@@ -37,7 +37,7 @@ TILE_CASES = {"GEO16": ("preview", "edge", "outside", "placed", "installed", "lo
 def tile_reference(kind, turn):
     # Independent row-major 3 x 3 occupancy. Body probes measure center,
     # four edges, then two corner distances against the 0.30-cell disk.
-    body = [True] * 7 if kind == "rug" else [False, False, True, True, False, True, False]
+    body = [False, False, True, True, False, True, False]
     free = [i != 4 for i in range(9)]
     if kind == "stove":
         # The cook's position is reserved for placement, not another body.
@@ -87,7 +87,7 @@ CLEARANCE_CONSTRAINTS = {
     "dining_free_seat": ("GEO18", "dining:table_set", True),
     **{name: ("GEO18", "furniture:plant", swept_disk_clearance(p, p, .30, PLANT_TILE) > 0)
        for name, p in STAFF_CENTERS.items()},
-    "rug_body_overlap": ("GEO18", "furniture:rug", True),
+    "lamp_body_overlap": ("GEO18", "furniture:lamp", False),
 }
 _GROUND_EPSILON = 0.00001
 
@@ -292,7 +292,7 @@ def compare_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple
     for name, finish, walls in (
         ("detour", (7, 2), ()),
         ("blocked_target", (3, 2), ()),
-        ("rug_target", (6, 2), ()),
+        ("floor_target", (6, 2), ()),
         ("outside_target", (12, 2), ()),
         ("closed_partition", (7, 2), partition),
         ("open_partition", (7, 2), open_partition),

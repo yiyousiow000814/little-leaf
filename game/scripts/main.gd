@@ -300,7 +300,10 @@ func _rebuild_room():
 	if is_instance_valid(illustration):
 		illustration.update_projection();illustration.queue_redraw()
 
+var record_label=preload("res://scripts/rendering/record_label.gd").new()
+
 func _rebuild_furniture():
+	record_label.sync(model.items)
 	_reset_static_service_routes(model.revision)
 	if editing:return
 	for staff in staff_states:
@@ -986,6 +989,8 @@ func service_position(key:String,current:Vector2)->Vector2:
 	return previous.lerp(current,service_blend) if previous.distance_squared_to(current)<.01 else current
 
 func _process(delta):
+	if record_label.installed and not browser_suspended and not music_transport_paused:
+		record_label.advance(audio_players.get(music_state))
 	delta=effective_frame_delta(delta)
 	if OS.has_feature("web") and OS.has_feature("crazygames"):
 		var platform=JavaScriptBridge.get_interface("LittleLeafPlatform")
@@ -1856,7 +1861,7 @@ func _staff_walkable(cell: Vector2i, occupied:Variant=null) -> bool:
 	if occupied==null and model.active_routes!=null:occupied=model.navigation_cells()
 	if occupied!=null:return not occupied.get(cell,false)
 	var item=model.item_at(cell.x,cell.y)
-	return item.is_empty() or str(item.kind)=="rug"
+	return item.is_empty()
 
 func _reset_static_service_routes(revision: int = -1) -> void:
 	static_service_paths.clear()

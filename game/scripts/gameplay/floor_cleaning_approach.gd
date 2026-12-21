@@ -48,7 +48,6 @@ static func blocked_by(model,start:Vector2,finish:Vector2,items=null,wall_query=
 	# routing. Test the swept body, including corners, not only its endpoint.
 	var furnishings=model.items if items==null else items
 	for item in furnishings:
-		if str(item.kind)=="rug":continue
 		if _segment_near_rect(start,finish,Rect2(model.furniture_bounds(item)),model.STAFF_PLACEMENT_RADIUS):return "furniture "+str(item.id)
 	if not Relocation.point_clear(model,start,furnishings) or not Relocation.point_clear(model,finish,furnishings):return "unowned floor"
 	# Share one snapshot for a cold solve's two body sweeps. Never consult

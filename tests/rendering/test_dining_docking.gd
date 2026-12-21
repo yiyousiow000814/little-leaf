@@ -68,7 +68,7 @@ func _appearance_lookups():
   # Small fast paths use actual Array subscripting, not test instrumentation.
   a.game.model.dining_sets=groups if n>=2 else rows
   a._begin_drawing_lookups()
-  for kind in ["rug","plant","lamp","register","bookshelf","divider"]:
+  for kind in ["plant","lamp","register","bookshelf","divider"]:
    check(a._drawing_furniture_variant({"kind":kind,"id":999})=="oak_single","Non-dining appearance uses normal neutral style")
   check(a._drawing_furniture_variant({"kind":"table","id":1,"dining_variant":"retro_single"})=="retro_single","Preview variant wins before touching groups")
   check(a._drawing_dining_variants==null and groups.visits==0,"No index for unneeded or explicitly styled furniture")

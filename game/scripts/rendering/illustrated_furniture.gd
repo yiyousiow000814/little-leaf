@@ -33,7 +33,7 @@ const FurnitureFrames=preload("res://scripts/rendering/asset_frames.gd")
 
 func decorate_item_layers(artist: Node2D, kind: String, rotation: int, id: int):
 	if kind=="register" and CheckoutArt.prepare_register():return [{"cell":CheckoutArt.prepared_daybook_cell(posmod(rotation,4))}]
-	if kind in ["bookshelf","lamp","plant"]:return [{"cell":FurnitureFrames.oak(kind,rotation)}]
+	if kind in ["bookshelf","lamp","plant","record_player"]:return [{"cell":FurnitureFrames.oak(kind,rotation)}]
 	if kind=="sink" and "basic_sink" in artist and artist.basic_sink!=null and artist.game.editing:
 		return artist.basic_sink.layers(rotation)
 	if kind=="beverage" and "plain_water" in artist and artist.plain_water != null and artist.game.editing and artist.plain_water.owns(artist,rotation,id):
@@ -75,13 +75,14 @@ static func part_sequence(kind: String,rotation: int) -> Array:
 			if beverage_accessories_in_front(r):parts.append("beverage_accessories")
 			return parts
 		"bench": return ["bench_back","bench_seat"] if r in [1,2] else ["bench_seat","bench_back"]
-		"sink","divider","rug": return [kind]
+		"sink","divider": return [kind]
 		_: return []
 
 func draw_item(artist: Node2D,kind: String,p: Vector2,rotation: int,id=0):
-	if kind in ["bookshelf","lamp","plant"]:
-		var cell=FurnitureFrames.oak(kind,rotation)
-		cell.draw_hd(artist,p)
+	if kind in ["bookshelf","lamp","plant","record_player"]:
+		FurnitureFrames.oak(kind,rotation).draw_hd(artist,p)
+		if kind=="record_player" and artist.icon_kind=="" and artist.game!=null:
+			artist.game.record_label.draw(artist,p,rotation)
 		return true
 	if kind=="register":
 		kitchen_height=false
@@ -122,7 +123,7 @@ func draw_static_part(artist: Node2D,part: String,p: Vector2,rotation: int):
 		"beverage_accessories": beverage_accessories()
 		"bench_seat": _draw_bench_part_legacy(artist,p,turn,false)
 		"bench_back": _draw_bench_part_legacy(artist,p,turn,true)
-		"sink","divider","rug": _draw_item_legacy(artist,part,p,turn,0)
+		"sink","divider": _draw_item_legacy(artist,part,p,turn,0)
 		"table_body": pass # Reserved atlas slot. All oak views use the HD frame.
 		"chair_seat": artist._atlas_chair(p,turn,false)
 		"chair_back": artist._atlas_chair(p,turn,true)
@@ -549,10 +550,6 @@ func _draw_item_legacy(artist: Node2D,kind: String,p: Vector2,rotation: int,_id=
 			box(0,0,.91,.12,3,57,"e5dbb6","aabb93","9cac87","a3b48c")
 			if front_visible():
 				for x in [-.26,0,.26]:edge(point(x,.065,9),point(x,.065,50),"c2caa3",1)
-		"rug":
-			face([point(-.43,-.34),point(.43,-.34),point(.43,.34),point(-.43,.34)],"cca976",1)
-			for x in range(-3,4):edge(point(x*.11,-.28),point(x*.11,.28),"ebd6a4",1.7)
-			for z in range(-2,3):edge(point(-.38,z*.11),point(.38,z*.11),"ebd6a4",1.7)
 		_:return false
 	return true
 
