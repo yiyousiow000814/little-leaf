@@ -46,7 +46,7 @@ class AssetSourceTests(unittest.TestCase):
         from tools.geometry_qa import production_inventory as inventory
         files = sources.live_resources() | inventory.CREW_FILES
         scripts = {inventory.RIG, inventory.CAST, inventory.VIEW, inventory.STOVE, inventory.COOKING,
-                   sources.FRAMES, sources.BOOK_ART, sources.BOOK_LAYERS}
+                   sources.FRAMES, sources.LABEL_SCRIPT, sources.BOOK_ART, sources.BOOK_LAYERS}
         for path in files | scripts:
             target = self.root / path
             target.parent.mkdir(exist_ok=True, parents=True)
@@ -58,7 +58,7 @@ class AssetSourceTests(unittest.TestCase):
             self.assertTrue({"Head", "Paw.L", "Paw.R"} <= set(model["joints"]))
         self.assertIn("Hat", rows[inventory.CREW + "rabbit.glb.bin"]["meshes"])
         self.assertEqual(rows[sources.RECALL]["dimensions"], [2048, 1920])
-        for kind in ("oak/Seat", "oak/Back", "bookcase/Shelf"):
+        for kind in ("oak/Seat", "oak/Back", "bookcase/Shelf", "vinyl/Deck"):
             for turn in range(4):
                 base = f"game/assets/furniture/{kind}{turn}"
                 self.assertEqual(rows[base + ".res"]["mask_for"], base + ".png")
@@ -66,6 +66,7 @@ class AssetSourceTests(unittest.TestCase):
 
         for first, second in (("game/assets/furniture/oak/Seat0.res", "game/assets/furniture/oak/Seat1.res"),
                               ("game/assets/furniture/bookcase/Shelf1.png", "game/assets/furniture/bookcase/Shelf2.png"),
+                              (sources.VINYL + "Label00.png", sources.VINYL + "Label01.png"),
                               (inventory.CREW + "rabbit.glb.bin", inventory.CREW + "fox.glb.bin"),
                               (sources.DAYBOOK + "entry-t0.frames", sources.DAYBOOK + "entry-t1.frames")):
             with self.subTest(swapped=first):

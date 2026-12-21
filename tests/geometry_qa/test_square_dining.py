@@ -18,6 +18,16 @@ class SquareDining(unittest.TestCase):
         top = self.row["observed_table"]
         top["pick"] = deepcopy(top["planes"][0])
 
+    def test_oak_cushion_is_under_hips_not_at_the_old_stance_origin(self):
+        self.row.update(kind="table_set", seat_basis="chair",
+                        seat_top_polygon=[[-25.95, -30.025], [22.05, 17.975], [768, 768]])
+        self.row["observed_table"].update(style="basic", variant="oak_single",
+                                          rounded=[[[-40, -50], [40, 22], [1280, 1152]]])
+        square_pair(self.row)
+        self.row["seat_top_polygon"] = [[-29.07, -28.465], [18.93, 19.535], [768, 768]]
+        with self.assertRaisesRegex(ValueError, "GEO06 seat"):
+            square_pair(self.row)
+
     def test_shrinking_paint_and_pick_together_still_fails(self):
         square_pair(self.row)
         top = self.row["observed_table"]
