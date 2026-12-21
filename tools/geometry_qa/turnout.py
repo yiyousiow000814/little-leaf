@@ -43,12 +43,13 @@ def capture_pair(command, project, output, env, revision, capture):
     anchor = b"var stop_polygon=projected(a,stop_edges)"
     continuous = b'quad(a,STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT+.25,STOP_APPROACH.y,"8b9b90")'
     if control.count(continuous) == 1:
-        # Restore the historical failure in the disposable checkout only.
-        # The old pale pavement ran beneath two abutting asphalt edges.
-        variant = "without_overlap"
+        # Adjacent native quads can tile perfectly even without overlap.
+        # Leave a known hairline of paving exposed in the disposable control
+        # (about one projected pixel) to prove both samples detect a seam.
+        variant = "exposed_paving"
         repaired = True
         joint = (b'quad(a,STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT,STOP_APPROACH.y,"dfe0c8")\n\t'
-                 + continuous.replace(b"ROAD_LEFT+.25", b"ROAD_LEFT"))
+                 + continuous.replace(b"ROAD_LEFT+.25", b"ROAD_LEFT-.04"))
         altered = control.replace(continuous, joint)
     elif control.count(anchor) == 1:
         underpaint = (b'quad(a,ROAD_LEFT-.15,STOP_APPROACH.x,ROAD_LEFT+.15,STOP_APPROACH.y,"8b9b90")\n\t'
@@ -82,7 +83,7 @@ def capture_pair(command, project, output, env, revision, capture):
         if any(a[k] != b[k] for k in ("steps", "unit", "zoom", "join", "crop", "frame", "clear_columns")):
             raise ValueError("Unpaired turnout observations")
         if repaired and (a["pale_columns"] or not b["pale_columns"]):
-            raise ValueError("Production seam visible or removal of overlap was not detected")
+            raise ValueError("Production seam visible or diagnostic seam was not detected")
         print(f"Turnout at {a['steps']} steps: {len(a['pale_columns'])} to {len(b['pale_columns'])}"
               f" pale columns of {len(a['clear_columns'])} clear witnesses")
     (output / "turnout.json").write_text(json.dumps(arms, indent=2) + "\n", encoding="utf-8")
