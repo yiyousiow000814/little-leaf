@@ -347,10 +347,12 @@ class CarProjection extends RefCounted:
 	var zoom:float
 	func _init(artist,at:Vector2,heading:Vector2):
 		source=artist;position=at;ui_scale=artist.ui_scale;zoom=artist.zoom
-		if absf(heading.x)>absf(heading.y):
-			transverse=Vector2.DOWN;longitudinal=Vector2.RIGHT
-			direction=-1 if heading.x<0 else 1
-		else:direction=-1 if heading.y<0 else 1
+		# Keep the visible side windows and wheels on the camera-facing side.
+		var axis=heading.normalized() if not heading.is_zero_approx() else Vector2.DOWN
+		direction=-1 if axis.x+axis.y<0 else 1
+		longitudinal=axis*direction
+		transverse=longitudinal.orthogonal()
+		if transverse.x+transverse.y<0:transverse=-transverse
 	func iso(x:float,z:float,h:float=0.0)->Vector2:
 		var point=position+transverse*x+longitudinal*z
 		return source.iso(point.x,point.y,h)
@@ -359,6 +361,30 @@ class CarProjection extends RefCounted:
 	func poly(points:Array,color):source.poly(points,color)
 	func rounded_poly(points:Array,radius:float,color):source.rounded_poly(points,radius,color)
 	func ellipse(point:Vector2,size:Vector2,color):source.ellipse(point,size,color)
+
+# Round the two corners in presentation space only. The saved route, cardinal
+# headings, bay ownership and time of arrival remain authoritative.
+static func _round_turn(entry:Dictionary,visit:Dictionary):
+	var route:Array=visit.get("car_route",[])
+	var index=int(visit.get("car_index",-1))
+	if route.size()!=3 or index<0 or index>2:return
+	var leaving=visit.phase=="car_departing"
+	var start=Parking.bay_point(visit.bay) if leaving else Parking.CAR_START
+	# Reverse out of the bay without flipping the chassis when the diner returns.
+	if leaving and index==0:entry.heading=Vector2.UP
+	const RADIUS=1.45
+	for corner in 2:
+		if index!=corner and index!=corner+1:continue
+		var pivot:Vector2=route[corner]
+		var distance=entry.position.distance_to(pivot)
+		if distance>=RADIUS:continue
+		var incoming=(start if corner==0 else route[corner-1]).direction_to(pivot)
+		var outgoing=pivot.direction_to(route[corner+1])
+		var t=.5+.5*distance/RADIUS*(-1 if index==corner else 1)
+		entry.position=pivot+RADIUS*(outgoing*t*t-incoming*(1.-t)*(1.-t))
+		if leaving and corner==0:incoming=-incoming
+		entry.heading=incoming.slerp(outgoing,smoothstep(0.,1.,t))
+		return
 
 static func parking_cars(visits:Array)->Array[Dictionary]:
 	# No decorative stand-ins: one visible vehicle follows each live visit from
@@ -372,6 +398,7 @@ static func parking_cars(visits:Array)->Array[Dictionary]:
 		if not position.is_finite() or not heading.is_finite():continue
 		var id=int(visit.id)
 		entries.append({"parking_car":true,"id":id,"position":position,"heading":heading,"color":"a2b3b3" if posmod(id,3)==0 else "ddcdb0"})
+		if visit.phase in ["car_arriving","car_departing"]:_round_turn(entries.back(),visit)
 	return entries
 
 static func draw_oriented_car(a,p:Vector2,heading:Vector2,color):

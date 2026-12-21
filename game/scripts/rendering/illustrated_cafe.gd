@@ -404,7 +404,7 @@ func _update_street_pedestrians(delta:float):
 	for visitor in game.model.outside_queue:
 		if float(visitor.x)>-2.4:queue_positions.append(Vector2(float(visitor.x),float(visitor.z)))
 	street_pedestrians.advance(step,queue_positions)
-	road_traffic.advance(step,origin,tile,render_view_rect())
+	road_traffic.advance(step,origin,tile,render_view_rect(),_parking_visits())
 	bus_stop_pedestrians.advance(step,origin,tile,render_view_rect())
 	street_pedestrians.observe_customers(game.model.customers,step,game.model.WALK_SPEED,_parking_visits())
 	street_pedestrians.update_motion(step,origin,tile,render_view_rect())
@@ -430,7 +430,7 @@ func _draw_street_people(show_service:bool, scenery_trees:Array=[]):
 	# Street traffic and exterior customers share the original scale and wall
 	# occlusion. Sort their ground depth together before drawing the shell.
 	var entries=street_pedestrians.entries(origin,tile,render_view_rect()) if show_service else []
-	entries.append_array(Neighborhood.parking_cars(_parking_visits()))
+	entries.append_array(road_traffic.parking_cars(_parking_visits()))
 	for guest in game.model.visual_customers():
 		if not show_service:break
 		if not _street_guest(guest) or str(guest.phase) in ["dirty","cleaning"]:continue

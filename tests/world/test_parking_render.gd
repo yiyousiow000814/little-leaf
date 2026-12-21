@@ -58,7 +58,40 @@ func visible_keys(commands,viewport)->Array:
 		if Visibility.visible(command.bounds,viewport,2):result.append(command.key)
 	return result
 func _initialize():run.call_deferred()
+func driveway_clearance():
+	const Traffic=preload("res://scripts/world/ambient_road_traffic.gd")
+	const Parking=Neighborhood.Parking
+	# Sweep the ambient phase, including a car already crossing the exit.
+	for leaving in [false,true]:
+		for phase in 48:
+			var traffic=Traffic.new()
+			var bay=phase%4
+			var route=Parking.car_route(bay,leaving)
+			var visit={"id":7,"bay":bay,"phase":"car_departing" if leaving else "car_arriving",
+				"car_route":route,"car_index":0,"car_heading":Vector2.UP if leaving else Vector2.DOWN,
+				"car_position":Parking.bay_point(bay) if leaving else Parking.CAR_START}
+			traffic.cars[2].position.y=-30.+phase*.75
+			var closest=INF
+			var heading=visit.car_heading
+			var turn=0.
+			var reverse=0.
+			var step=1./60.
+			while visit.car_index<route.size():
+				Parking._move(visit,"car_",Parking.CAR_SPEED*step)
+				var old=traffic.cars[2].position.y
+				traffic.advance(step,Vector2(800,345),Vector2(39,19.5),Rect2(0,0,1654,951),[visit])
+				var entry=traffic.parking_cars([visit])[0]
+				turn=maxf(turn,absf(heading.angle_to(entry.heading)))
+				heading=entry.heading
+				if old<75.:reverse=maxf(reverse,old-traffic.cars[2].position.y)
+				for car in traffic.cars:
+					closest=minf(closest,entry.position.distance_to(car.position))
+			# Twice the footprint circumradius also bounds intermediate headings.
+			check(closest>2.*Vector2(.6,1.1).length(),"swept car clearance %s phase %s: %s"%[leaving,phase,closest])
+			check(turn<deg_to_rad(6.),"no single-frame chassis snap through a turn")
+			check(reverse<.001,"no reverse motion in the shared lane")
 func run():
+	driveway_clearance()
 	var visits:Array=[]
 	var phases=["car_arriving","walking_in","queued","dining","walking_return","car_departing"]
 	for index in phases.size():visits.append({"id":index+1,"bay":index%4,"phase":phases[index],"car_position":Vector2(1.3,-7.15),"car_heading":Vector2.DOWN})
