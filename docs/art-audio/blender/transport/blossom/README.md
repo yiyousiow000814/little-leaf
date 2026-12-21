@@ -11,6 +11,7 @@ with CAR_DIR pointing to the scratch folder.
 
 ```sh
 blender -b "$CAR_DIR/Blossom.blend" -t 10 --python-exit-code 1 -P "$CAR_DIR/bake.py"
+blender -b "$CAR_DIR/Blossom.blend" --python-exit-code 1 -P "$CAR_DIR/measure.py"
 godot --headless --path game --script "$PWD/tools/art/pad_baked_edges.gd" -- --write "$CAR_DIR"/frames/*.png
 godot --headless --path game --script "$CAR_DIR/pack.gd" -- "$CAR_DIR/frames"
 godot --headless --path game --script "$PWD/tools/art/pad_baked_edges.gd" -- --check
@@ -20,5 +21,6 @@ The first collection supplies both Honey and Mist. Each paint has 37
 views with an identical ground pivot. Straight travel and parking bays use
 480 × 432 cells. Intermediate turns use 240 × 216. The runtime, packer
 and edge check share car_frames.gd. Refresh the hashes in PROVENANCE.json
-after rebaking. Check the bus stop, both road directions, curved driveway
+and copy bounds.json into half_extents_tiles after rebaking. Measurements
+include mirrors and bumpers, excluding ground shadows. Check the bus stop, both road directions, curved driveway
 and parked wheels before accepting the new images.

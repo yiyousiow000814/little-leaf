@@ -18,5 +18,22 @@
     "Heather.png": "e1d76320ed8ba5a06bddddf2bbfbf89de08cf40bca175dd1ed89c3558ce867f3",
     "Honey.png": "d670beedfd77381a1c26689b5eee3092c9408e3c12295fc036d46892f5f7c324",
     "Mist.png": "ee46707fced4e763ca6ca000890040f9169e4c0b3c08309c047d180b92a2eef4"
+  },
+  "half_extents_tiles": {
+    "01 | Blossom": [
+      0.6715,
+      1.0985,
+      1.106
+    ],
+    "02 | Heather": [
+      0.6715,
+      1.0915,
+      1.092
+    ],
+    "03 | Brioche": [
+      0.6715,
+      1.086,
+      1.251
+    ]
   }
 }
