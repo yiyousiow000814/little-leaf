@@ -2,7 +2,7 @@
 const {sourcePath}=require('../tooling/source_paths.js');
 // Fast, browser-free contract checks. Actual rendered gameplay is a separate CI gate.
 const assert = require('node:assert/strict');
-const {paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
+const {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
 const {hash, canonical} = require('../rendering/wall_compatibility_helpers');
 const stages = Object.fromEntries(Object.entries({open: 0, staff: 1, staff_done: 2, decorate: 3, return: 4, order: 5, payment: 6, complete: 7})
   .map(([name, step]) => [name, {step, text: name, point: [100, 150], guide: [50, 100, 200, 64]}]));
@@ -247,7 +247,9 @@ assert.equal(cuePixelScale([10, 10, 44, 44], 2), 2, 'Done uses the same nearest-
 assert.throws(() => cuePixelScale(null, 3), /exact 2x/);
 const browserSource = fs.readFileSync(path.join(__dirname, 'fresh_tutorial_browser.js'), 'utf8');
 const cueCapture = browserSource.slice(browserSource.indexOf('const visible = async'), browserSource.indexOf('const compactTip = async'));
-assert.equal(cueCapture.match(/page\.screenshot\(/g)?.length, 1, 'Capture one compositor frame per OCR attempt');
+assert.equal(cueCapture.match(/captureViewport\(/g)?.length, 1);
+assert(cueCapture.includes('evidence.attempts === 1 && options.cardFrame'));
+for (const card of ['service', 'checkout', 'done']) assert(browserSource.includes('exactLabel: true, cardFrame: ' + card + 'Card'));
 assert(cueCapture.includes('await cuePixels(frame, clip, pixelScale)'));
 assert(cueCapture.includes("fs.writeFileSync(path.join(output, name + '.png'), frame)"), 'Retain the exact scanned frame');
 assert(browserSource.includes('const pixelScale = cuePixelScale(region, options.pixelScale ?? 1)'));
@@ -367,6 +369,18 @@ if (process.argv.includes('--ocr-fixtures')) {
     tesseract: cp.execFileSync(tesseract, ['--version'], {encoding: 'utf8'}).split('\n')[0], results}, null, 2));
 }
 async function checkStartupNavigation() {
+  const header = Buffer.alloc(24);
+  header.writeUInt32BE(1360, 16);
+  header.writeUInt32BE(880, 20);
+  const session = {send: async (method, params) => {
+    assert.equal(method, 'Page.captureScreenshot');
+    assert.deepEqual(params, {format: 'png', fromSurface: true, captureBeyondViewport: false});
+    return {data: header.toString('base64')};
+  }};
+  assert.deepEqual(await captureViewport(session, 1000), header);
+  header.writeUInt32BE(390, 16);
+  await assert.rejects(captureViewport(session, 1000), /full desktop viewport/);
+  await assert.rejects(captureViewport({send: () => new Promise(() => {})}, 5), {code: 'ETIMEDOUT'});
   const calls = [], url = 'http://127.0.0.1:1234/index.html';
   const page = {
     goto: async (target, options) => {calls.push(['navigate', target, options]); return {ok: () => true};},

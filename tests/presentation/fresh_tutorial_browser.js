@@ -96,6 +96,24 @@ function cuePixelScale(region, requested = 1) {
   return region ? requested : 2;
 }
 
+// A fixed-size, device-scale-one Chromium viewport needs no DOM layout or
+// font probes for each PNG. Read the actual composited surface, including UI.
+async function captureViewport(session, timeout) {
+  let timer;
+  try {
+    const {data} = await Promise.race([
+      session.send('Page.captureScreenshot', {format: 'png', fromSurface: true, captureBeyondViewport: false}),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(Error('Viewport capture timed out'), {code: 'ETIMEDOUT'})), timeout);
+      }),
+    ]);
+    const frame = Buffer.from(data, 'base64');
+    assert(frame.readUInt32BE(16) === VIEWPORT.width && frame.readUInt32BE(20) === VIEWPORT.height,
+      'OCR requires the full desktop viewport at device scale one');
+    return frame;
+  } finally {clearTimeout(timer);}
+}
+
 function completionButtonRegion(stage) {
   const [x, y] = stage.point, [left, top, width, height] = stage.guide;
   // The existing native fixture verifies the active action is at least44×44.
@@ -273,7 +291,7 @@ async function main() {
     launch_arguments: [], manual_ticks: false, forced_guests: false, gameplay_state_mutated_by_harness: false,
     state_observation: 'Readonly copies of production vault bootJson, updated only by genuine acknowledged saves',
     checks: [], snapshots: [], browser_state_changes: [], omitted_browser_state_changes: 0, rendered_stages: {}, errors: []};
-  let browser, server, page, started, budget;
+  let browser, server, page, compositor, started, budget;
   const check = (ok, label) => {assert(ok, label); report.checks.push(label);};
   const elapsed = () => ((Date.now() - started) / 1000);
   try {
@@ -302,6 +320,7 @@ async function main() {
       const context = await browser.newContext({viewport: VIEWPORT, deviceScaleFactor: 1});
       await context.route('**/*', route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
       page = await context.newPage();
+      compositor = await context.newCDPSession(page);
       page.setDefaultTimeout(15000);
       observePageFailures(page, report.errors);
       await page.goto(url + '/empty');
@@ -390,7 +409,10 @@ async function main() {
         await snapshot();
         if (deadline - Date.now() < 1000) break;
         try {
-          const frame = await page.screenshot({timeout: Math.min(10000, deadline - Date.now())});
+          // Only the first button attempt may borrow its immediately preceding
+          // card. A missing label must be retried on a fresh compositor frame.
+          const frame = (evidence.attempts === 1 && options.cardFrame)
+            || await captureViewport(compositor, Math.min(10000, deadline - Date.now()));
           const pixels = await cuePixels(frame, clip, pixelScale);
           fs.writeFileSync(file, Buffer.from(pixels.crop, 'base64'));
           let input = file;
@@ -407,7 +429,7 @@ async function main() {
             fs.writeFileSync(path.join(output, name + '.png'), frame);
             budget.remaining(deadline);
             check(true, 'Actual rendered pixels show ' + name);
-            return;
+            return frame;
           }
         } catch (error) {
           if (error.ocr_evidence) Object.assign(evidence, {observed: error.ocr_evidence.observed, ocr_attempts: error.ocr_evidence.attempts});
@@ -526,23 +548,23 @@ async function main() {
     await click('decorate');
     await visible('return-after-cancel', [stage('return').text], stage('return').guide);
     await click('return');
-    await visible('service-explanation', [stage('order').text], stage('order').guide);
+    const serviceCard = await visible('service-explanation', [stage('order').text], stage('order').guide);
     await visible('service-next-button', ['Next'], completionButtonRegion(stage('order')), CUE_MS,
-      {pixelScale: 2, exactLabel: true});
+      {pixelScale: 2, exactLabel: true, cardFrame: serviceCard});
     await waitState('service-explanation-saved', s => s.tutorial.step === 5);
     await compactTip('service');
     await click('order');
-    await visible('checkout-explanation', [stage('payment').text], stage('payment').guide);
+    const checkoutCard = await visible('checkout-explanation', [stage('payment').text], stage('payment').guide);
     await visible('checkout-next-button', ['Next'], completionButtonRegion(stage('payment')), CUE_MS,
-      {pixelScale: 2, exactLabel: true});
+      {pixelScale: 2, exactLabel: true, cardFrame: checkoutCard});
     await waitState('checkout-explanation-saved', s => s.tutorial.step === 6);
     await compactTip('checkout');
     await click('payment');
     await waitState('guide-ready', s => s.tutorial.step === 7);
     report.completion_deadline_seconds = (budget.startCompletion() - started) / 1000;
-    await visible('guide-ready-to-play', [stage('complete').text], stage('complete').guide);
+    const doneCard = await visible('guide-ready-to-play', [stage('complete').text], stage('complete').guide);
     await visible('completion-done-button', ['Done'], completionButtonRegion(stage('complete')), CUE_MS,
-      {pixelScale: 2, exactLabel: true});
+      {pixelScale: 2, exactLabel: true, cardFrame: doneCard});
     await compactTip('done');
     await click('complete');
     const finished = await waitState('tutorial-completed', s => s.tutorial.status === 'completed' && s.tutorial.step === 7);
@@ -624,4 +646,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = {paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
+module.exports = {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
