@@ -22,3 +22,19 @@ These are earlier brainstorming suggestions, not additional facts:
 - One theory is that someone used magic during a past disaster and altered history. An older object could then point to a different history. This is a theory for the writers to test, not the cause of the tree's decline or an ending.
 
 The player might find the spoiled ingredients before meeting the clockmaker, or read a book long after noticing the watch. Neither route proves the other clue. Follow the [connection rules](../connections.md#adding-another-thread) and record only [what the player actually experienced](story-progression.md); no fixed sequence or version gate is proposed.
+
+## The staff who cannot remember their first day
+
+The owner's latest idea concerns the original café staff, not everyone who works here later. They remember the customers they served yesterday. They have their own tastes and habits. But ask when they started, or how they came to work here, and none of them can place a first day. To them, belonging here feels natural.
+
+One possible scene: a photograph taken decades ago shows someone who looks like one of the original employees. The employee recognises the utensils on the counter and can tell you what they were for. They do not recognise themselves in the person holding them. The resemblance is a clue, not an identification. Who the person was, and why the staff cannot remember a beginning, remain open.
+
+## Other ways into the same question
+
+The following are possible encounters from brainstorming, not additions to the confirmed cast:
+
+- A bookseller might find an ordinary household recipe that calls for magic as casually as it calls for water. Elsewhere, an illustration in an old book could show what looks like [An He's watch](../side-stories/an-he-and-the-clock.md) before his grandfather's lifetime. A resemblance does not date the watch in his pocket.
+- A photographer might have photographs of this same plot from different eras. What recurs is a leaf mark. Noticing it could bring the player back to the staff photograph; whether the pictures belong to the same collection is open.
+- A visitor might offer a coin no longer in circulation and give directions by a street that does not exist. The player could hear the name before ever seeing an old photograph. The visitor need not explain it.
+
+One possibility is that different histories share the ground where the café stands. That is a question the objects and the staff's memories can raise, not the answer. The player can recognise a utensil before finding the recipe, or remember the visitor's street only after coming across a photograph. None of those moments has to unlock the next one.
