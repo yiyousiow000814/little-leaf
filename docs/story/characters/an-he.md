@@ -17,6 +17,7 @@
 ## Related reading
 
 - [The pocket watch and the station](../side-stories/an-he-and-the-clock.md)
+- [Working direction: the watch does not tick in the present](../world/working-story.md#two-clues-a-player-might-live-with) (separate proposal)
 - [Appearance and return schedule (proposed)](../../roadmap.md#resident-arrivals)
 - [Opening-scene proposal and cast requirements](../../roadmap.md#opening-cast)
 - [Regional encounters](../world/destinations.md#regional-stories)

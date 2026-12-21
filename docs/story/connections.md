@@ -15,6 +15,8 @@ A personal story should belong to a wider network. Give future stories more than
 
 These rows index authored examples, not a new cast of friends. Comparing seating preferences is not evidence that two characters have met.
 
+**Separate working draft:** [The leaf at the café](world/working-story.md) explores possible links between spoiled ingredients, old books and An He’s stopped watch. None of those links is established by the examples above.
+
 ## Adding another thread
 
 - Draw the links before writing a sequence. For example **C → A**, **A → B → D**, **D → C → E** and **G → F → A** can share points without prescribing one route. The letters represent possible scenes, not people or canon.
