@@ -102,6 +102,24 @@ func _appearance_lookups():
  a._begin_drawing_lookups();check(a._drawing_furniture_variant(chair)=="cottage_single","Next frame picks up authoritative group change")
  a._finish_drawing_lookups();a.game.free();a.free()
  print("DINING_APPEARANCE_COUNTS ",JSON.stringify(samples))
+func _check_oak_contact():
+ # Check the actual foreground bake in addition to the temporary step strip.
+ # Sample on either side of the hem in chair-local pixels at 16x density.
+ for turn in [0,3]:
+  var path="res://assets/furniture/oak/Back%d"%turn
+  var back=Image.new()
+  if back.load_png_from_buffer(FileAccess.get_file_as_bytes(path+".png"))!=OK:
+   check(false,"Missing oak back %d"%turn)
+   continue
+  var pick=load(path+".res")
+  var sign_x=1 if turn==0 else -1
+  for dx in [3,5,7,9]:
+   for height in [10,13,14]:
+    var point=Vector2i(24+dx*sign_x,47-height)*16
+    var covered=height==10
+    check((back.get_pixelv(point).a>=.5)==covered,"Oak %d far leg hidden and coat clear at %s"%[turn,point])
+    check(pick.get_bitv(point)==covered,"Oak %d pick mask follows visible edge at %s"%[turn,point])
+
 func _check_step(guest,chair,forward):
  var probe=DiningProbe.new()
  probe.game=game
@@ -122,6 +140,7 @@ func _check_step(guest,chair,forward):
 
 func _initialize():run.call_deferred()
 func run():
+ _check_oak_contact()
  _appearance_lookups()
  _allowed_dining_layout()
  game=TestMain.new();root.add_child(game);game.set_process(false);await process_frame;game.illustration.set_process(false)
