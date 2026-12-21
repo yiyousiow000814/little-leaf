@@ -156,7 +156,7 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "de6d14229dee24331c5270486f5fff0a6adbef01"
+LIVE_REVISION = "f8abe79985e75d136fb3bc33ff1900580284ff0a"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"

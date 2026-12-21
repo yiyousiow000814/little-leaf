@@ -124,5 +124,3 @@ else:
    if not o.parent and o.type not in ('CAMERA','LIGHT'):
     o.matrix_world=Matrix.Rotation(-m.pi/2,4,'Z')@o.matrix_world
   b.context.view_layer.update()
-
-
