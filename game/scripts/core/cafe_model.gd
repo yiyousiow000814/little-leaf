@@ -2274,6 +2274,11 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 			if distance>.53001:segment_limit=distance-.53
 			else:pace=.32
 		var step := minf(segment_limit, budget * pace)
+		if position.x<0. and not parking_visits.is_empty():
+			step=Parking.curb_step(position,customer.heading,step,Parking.crossing_busy(parking_visits))
+			if step<=.000001:
+				customer.waiting=true
+				break
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):
 			customer.waiting = true

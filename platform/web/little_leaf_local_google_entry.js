@@ -30,12 +30,29 @@
     }catch(_){/* Explicit entry remains available if session storage is unavailable. */}
     return new Promise(resolve=>{
       const panel=document.createElement('section');panel.id='local-google-entry';panel.setAttribute('aria-label','Choose restaurant');
-      panel.style.cssText='position:fixed;inset:12%;margin:auto;max-width:520px;height:max-content;background:#fffaf0;color:#493d2e;border-radius:16px;padding:24px;z-index:70;font:16px Nunito,system-ui,sans-serif;max-height:72vh;overflow:auto;';
-      const title=document.createElement('h2');title.textContent='Where would you like to play?';
-      const copy=document.createElement('p');copy.textContent='Play on this device first, then bind its restaurant to Google from Settings. Signing in will never choose between your restaurants for you.';panel.append(title,copy);
-      for(const [text,mode] of [['Play on this device','local'],['Open Google cloud restaurant','cloud']]){
-        const button=document.createElement('button');button.textContent=text;button.style.cssText='min-height:48px;margin:6px;padding:12px;font:inherit;background:#516a50;border:1px solid #425a40;border-radius:12px;color:#fff9e9;';button.onclick=()=>{panel.remove();resolve(mode);};panel.append(button);
+      // Keep the title art visible. Loading resumes after the player chooses.
+      const style=document.createElement('style');
+      style.textContent=`
+        body:has(#local-google-entry) #status-loading{display:none}
+        #local-google-entry{position:fixed;inset:auto 0 6vh;z-index:70;display:grid;gap:10px;
+          margin:auto;width:min(420px,92vw);color:#493d2e;font:16px Nunito,system-ui,sans-serif}
+        #local-google-entry p{grid-column:1/-1;margin:0;text-align:center;font-size:14px}
+        #local-google-entry button{min-height:48px;padding:9px;border-radius:14px;font:inherit;
+          font-weight:700;cursor:pointer;border:1px solid #526749;background:#516a50;color:#fff9e9;
+          box-shadow:0 3px 0 #35442a40}
+        #local-google-entry button:last-of-type{background:#fff7e5;color:#493d2e;border-color:#ab926a}
+        @media(max-height:580px){
+          body:has(#local-google-entry) #status-brand{top:32%;width:min(74vw,55vh)}
+          #local-google-entry{grid-template-columns:1fr 1fr;bottom:5vh;gap:7px;font-size:14px}
+        }
+      `;
+      panel.append(style);
+      for(const [text,mode] of [['Play on this device','local'],['Play with Google','cloud']]){
+        const button=document.createElement('button');button.textContent=text;button.onclick=()=>{panel.remove();resolve(mode);};panel.append(button);
       }
+      const copy=document.createElement('p');
+      copy.textContent='You can connect Google later in Settings.';
+      panel.append(copy);
       document.body.append(panel);
     });
   }
@@ -43,7 +60,7 @@
     let returned=null,target=null,timer=null,ui=null;
     function release(){if(timer!==null)root.clearInterval(timer);timer=null;target?.close();target=null;}
     function resume(){release();const callback=returned;returned=null;callback?.(JSON.stringify({ok:true,localPreserved:true}));}
-    ui=root.LittleLeafGoogleBindingUI.create({document:root.document,origin:root.location.origin,
+    ui=root.LittleLeafGoogleBindingUI.create({document:root.document,
       capture:async()=>{await readLocalRecord();return {ok:true};},
       signIn:async()=>{const credential=await signIn();await verifyGoogle(credential);return credential.user;},
       connect:async user=>{

@@ -35,20 +35,28 @@ assert(html.includes(injection));
  const server=http.createServer((req,res)=>{const name=decodeURIComponent(req.url.split('?')[0]).replace(/^\//,'')||'index.html';if(!/^[a-zA-Z0-9_.-]+$/.test(name)||name.includes('..')){res.writeHead(403).end();return;}const file=scripts.includes(name)?path.join(repo,'platform/web',name):path.join(web,name);res.setHeader('Cross-Origin-Opener-Policy','same-origin');res.setHeader('Cross-Origin-Embedder-Policy','require-corp');res.setHeader('Content-Type',name.endsWith('.html')?'text/html':name.endsWith('.wasm')?'application/wasm':name.endsWith('.js')?'text/javascript':'application/octet-stream');if(name==='empty.html')res.end('<!doctype html>');else if(name==='index.html')res.end(html);else if(fs.existsSync(file))fs.createReadStream(file).pipe(res);else res.writeHead(404).end();});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser,activePage;const errors=[];
  try{
-  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--mute-audio'],timeout:20000,chromiumSandbox:true});const context=await browser.newContext({viewport:{width:1360,height:880}}),page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||/SCRIPT ERROR|Parse Error/.test(m.text()))errors.push(m.text());});
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--mute-audio'],timeout:20000,chromiumSandbox:true});const mobile=process.env.BINDING_PHONE==='1';
+  const context=await browser.newContext({hasTouch:true,isMobile:mobile,viewport:mobile?{width:390,height:844}:{width:1360,height:880}}),page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'||/SCRIPT ERROR|Parse Error/.test(m.text()))errors.push(m.text());});
   activePage=page;
   async function state(action='state'){return page.evaluate(action=>{window.__bindingProbe(action);return JSON.parse(window.__bindingState);},action);}
   async function localEntry(){await page.getByRole('button',{name:'Play on this device',exact:true}).click();await page.waitForFunction(()=>typeof __bindingProbe==='function',{},{timeout:60000});await page.waitForFunction(()=>{__bindingProbe(['state']);return JSON.parse(__bindingState).ready;},{},{timeout:60000});}
-  async function bind(){await state('settings');await page.waitForTimeout(150);const s=await state();console.log('Click bind',s.revision,s.button);await page.mouse.click(s.button.x,s.button.y);try{await page.getByRole('button',{name:'Sign in with Google',exact:true}).waitFor();}catch(e){await page.screenshot({path:path.join(evidence,'failure-native.png')});throw e;}const held=await state();assert(held.guiHeld);assert(!held.pending);return held;}
-  await page.goto('http://127.0.0.1:'+server.address().port);await localEntry();await state('fixture');await page.waitForFunction(()=>{__bindingProbe(['state']);const s=JSON.parse(__bindingState);return s.revision>0&&!s.pending;});
+  async function bind(){await state('settings');await page.waitForTimeout(150);const s=await state();console.log('Click bind',s.revision,s.button);if(mobile)await page.touchscreen.tap(s.button.x,s.button.y);else await page.mouse.click(s.button.x,s.button.y);try{await page.getByRole('button',{name:'Sign in with Google',exact:true}).waitFor();}catch(e){await page.screenshot({path:path.join(evidence,'failure-native.png')});throw e;}const held=await state();assert(held.guiHeld);assert(!held.pending);return held;}
+  await page.goto('http://127.0.0.1:'+server.address().port);await page.getByRole('button',{name:'Play on this device'}).waitFor();
+  for(const [name,width,height] of [['entry-wide',844,390],['entry',mobile?390:1360,mobile?844:880]]){
+    await page.setViewportSize({width,height});
+    assert(await page.evaluate(()=>document.querySelector('#status-brand').getBoundingClientRect().bottom<
+      document.querySelector('#local-google-entry').getBoundingClientRect().top));
+    await page.screenshot({path:path.join(evidence,name+'.png')});
+  }
+  await localEntry();await state('fixture');await page.waitForFunction(()=>{__bindingProbe(['state']);const s=JSON.parse(__bindingState);return s.revision>0&&!s.pending;});
 
   console.log('Origin',page.url());
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'});
   const set=(k,v)=>page.evaluate(([k,v])=>__bindingQA.write(k,v),[k,v]);
   const get=k=>page.evaluate(k=>__bindingQA.read(k),k);
   const local=()=>page.evaluate(()=>LittleLeafLocalGoogleEntry.readLocalRecord());
-  const cancel=()=>button(/return to local play/i).click();
-  const sign=()=>button('Sign in with Google').click();
+  const cancel=()=>button(/return to local play|^cancel$/i).click();
+  const sign=()=>button('Sign in with Google').tap();
   const message=text=>page.locator('[data-binding-message]').filter({hasText:text}).waitFor();
   await state('pause');
   await bind();await set('deny',true);await sign();await message('Could not finish');
@@ -57,16 +65,26 @@ assert(html.includes(injection));
   await set('deny',false);await bind();
   const original=await local();
   const previous=await page.evaluate(()=>__bindingQA.seedCloud());
-  await sign();await button('Keep this device restaurant').waitFor();
-  await page.screenshot({path:path.join(evidence,'choice.png')});
-  await cancel();assert.deepEqual(await local(),original);
+  await page.screenshot({path:path.join(evidence,'signin.png')});
+  await sign();await button(/Use this device/).waitFor();
+  for(const [name,width,height] of [['choice',1360,880],['compact',320,568],['landscape',844,390],['portrait',390,844]]){
+    await page.setViewportSize({width,height});
+    const dialog=page.locator('#google-binding');
+    assert(!/127\.|localhost|https?:|revision|origin/i.test(await dialog.innerText()));
+    assert(await dialog.evaluate(d=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1&&
+      [...d.querySelectorAll('button')].every(b=>b.offsetHeight>=44)));
+    await page.screenshot({path:path.join(evidence,name+'.png')});
+  }
+  await button('Cancel').tap();
+  if(!mobile)await page.setViewportSize({width:1360,height:880});
+  assert.deepEqual(await local(),original);
   assert.equal((await get('cloud')).digest,previous.digest);
-  await bind();await sign();await button('Keep this device restaurant').waitFor();
+  await bind();await sign();await button(/Use this device/).waitFor();
   const changed=await page.evaluate(()=>__bindingQA.seedCloud());
-  await button('Keep this device restaurant').click();await message('A restaurant changed');
+  await button(/Use this device/).click();await message('A restaurant changed');
   assert.equal(await get('writes'),null);
-  await button('Review saves').click();await button('Keep this device restaurant').waitFor();
-  await set('interrupt',true);await button('Keep this device restaurant').evaluate(b=>{b.click();b.click();});
+  await button('Review saves').click();await button(/Use this device/).waitFor();
+  await set('interrupt',true);await button(/Use this device/).evaluate(b=>{b.click();b.click();});
   await button('Retry verification').waitFor();assert.equal(await get('writes'),1);
   await button('Retry verification').click();await message('not confirmed');
   assert.equal(await get('writes'),1);await set('offline',false);await button('Retry verification').click();await message('Cloud progress verified');
@@ -75,15 +93,15 @@ assert(html.includes(injection));
   assert.equal(JSON.parse((await get('cloud')).record).payload,original.payload);
   const record=await page.evaluate(async()=>{const journal=await LittleLeafFirebase.openJournal(indexedDB,{cloudOnly:true});return journal.read(['google-binding-v1','synthetic-google']);});
   assert(record.complete);assert.deepEqual(record.previousCloud.record,changed);
-  await bind();await sign();await button('Verify existing binding').click();await message('Cloud progress verified');
+  await bind();await sign();await button('Check Google save').click();await message('Cloud progress verified');
   assert.equal(await get('writes'),1);await cancel();
   const next=await page.evaluate(()=>__bindingQA.seedCloud());
-  await bind();await sign();await button('Keep Google cloud restaurant').click();await message('Cloud progress verified');
+  await bind();await sign();await button(/Use Google café/).tap();await message('Cloud progress verified');
   assert.equal(JSON.parse((await get('cloud')).record).payload,next.payload);
   assert.deepEqual(await local(),original);
   await cancel();assert.equal(await get('writes'),2);
   await set('cloud',null);
-  await bind();await sign();await message('No cloud restaurant exists');await button('Keep this device restaurant').click();await message('Cloud progress verified');
+  await bind();await sign();await message('No café on Google');await button(/Use this device/).click();await message('Cloud progress verified');
   assert.equal(await get('writes'),3);assert.equal(JSON.parse((await get('cloud')).record).payload,original.payload);
   assert.deepEqual(await local(),original);
   const confirmed=await get('cloud');

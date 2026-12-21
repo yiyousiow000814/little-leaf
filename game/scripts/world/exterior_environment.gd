@@ -13,7 +13,7 @@ const ROAD_RIGHT=-3.0
 const OPPOSITE_LEFT=-11.76
 const LOT=Rect2(0,-8.7,12.0,4.9)
 const MOUTH=Rect2(-3.0,-5.7,3.0,1.8)
-const PEDESTRIAN_LINK=Rect2(0,-3.8,.94,3.8-Footprint.WALL_ROW)
+const PEDESTRIAN_LINK=Rect2(0,Parking.PATH_Z-.6,12.,1.2)
 const BUFFER_PLANTING=[Vector2(2.5,-3.35),Vector2(7.8,-3.35),Vector2(11.9,-2.4)]
 # Normal projection: a rear-wall point rises128px while each negative-z tile
 # separates ground from its silhouette by39px. z=-3.8 leaves20.2px clearance
@@ -65,7 +65,7 @@ static func parking_hooks()->Dictionary:
 	# in the model. These anchors never become owned cafe floor tiles.
 	var bays:Array[Vector2]=[]
 	for x in BAY_CENTERS:bays.append(Vector2(x,-7.15))
-	return {"id":"rear_roadside_parking","bounds":LOT,"mouth_bounds":MOUTH,"entrance":MOUTH.get_center(),"road_join":Vector2(ROAD_RIGHT,MOUTH.get_center().y),"aisle_join":Vector2(LOT.position.x,MOUTH.get_center().y),"pedestrian_link_bounds":PEDESTRIAN_LINK,"pedestrian_exit":Vector2(0,-Footprint.WALL_ROW),"bay_centers":bays,"purchase_enabled":true,"customer_parking_enabled":true,"price":Parking.PRICE,"parcel_policy":"fixed_exterior_upgrade"}
+	return {"id":"rear_roadside_parking","bounds":LOT,"mouth_bounds":MOUTH,"entrance":MOUTH.get_center(),"road_join":Vector2(ROAD_RIGHT,MOUTH.get_center().y),"aisle_join":Vector2(LOT.position.x,MOUTH.get_center().y),"pedestrian_link_bounds":PEDESTRIAN_LINK,"pedestrian_exit":Vector2(0,Parking.PATH_Z),"bay_centers":bays,"purchase_enabled":true,"customer_parking_enabled":true,"price":Parking.PRICE,"parcel_policy":"fixed_exterior_upgrade"}
 
 static func quad(a,x0:float,z0:float,x1:float,z1:float,color):
 	var points=[a.iso(x0,z0),a.iso(x1,z0),a.iso(x1,z1),a.iso(x0,z1)]
@@ -244,8 +244,12 @@ static func draw_ground(a,parking_owned:bool=false):
 		quad(a,LOT.position.x,LOT.position.y,LOT.end.x,LOT.end.y,"919f92")
 		for x in [0.0,2.9,5.8,8.7,11.6]:a.line(a.iso(x,-8.45),a.iso(x,-5.75),"dce0ca",1.3*a.ui_scale)
 		a.line(a.iso(0,-8.45),a.iso(11.6,-8.45),"dce0ca",1.3*a.ui_scale)
-		# Open lawn separates the lot from the wall; only one short pedestrian link.
-		quad(a,PEDESTRIAN_LINK.position.x,PEDESTRIAN_LINK.position.y,PEDESTRIAN_LINK.end.x,PEDESTRIAN_LINK.end.y,"d7dcc2")
+		# A paved walk behind the bays connects directly to the sidewalk.
+		# Only the public zebra crossing intersects moving traffic.
+		quad(a,PEDESTRIAN_LINK.position.x,PEDESTRIAN_LINK.position.y,PEDESTRIAN_LINK.end.x,PEDESTRIAN_LINK.end.y,"dfe0c8")
+		for x in range(1,int(PEDESTRIAN_LINK.size.x)):
+			a.line(a.iso(x,PEDESTRIAN_LINK.position.y),a.iso(x,LOT.position.y),"c7cbae",.7)
+		a.line(a.iso(0,LOT.position.y),a.iso(PEDESTRIAN_LINK.end.x,LOT.position.y),"c5cbb3",.9)
 	for z in range(visible_rows.x,visible_rows.y):
 		var edges=pavement_edges(z)
 		var p=a.iso(edges.x,z);var q=a.iso(edges.y,z)
@@ -268,7 +272,7 @@ static func draw_crossing(a,parking_owned:bool=false):
 	if not parking_owned:return
 	quad(a,MOUTH.position.x,MOUTH.position.y,MOUTH.end.x,MOUTH.end.y,"919f92")
 	# A clear continuous pedestrian strip passes over the flush driveway.
-	for z in [-5.49,-5.13,-4.77,-4.41,-4.05]:quad(a,-2.55,z,-1.0,z+.12,"d3d9c1")
+	for z in [-5.49,-5.13,-4.77,-4.41,-4.05]:quad(a,-2.85,z,-.15,z+.12,"d3d9c1")
 
 static func draw_props(a,under_roof:Callable=Callable(),front_people:Callable=Callable()):
 	# All low ground plants precede elevated structures. Never paint a ground
