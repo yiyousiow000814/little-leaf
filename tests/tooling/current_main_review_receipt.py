@@ -274,6 +274,15 @@
 # #697 service cleanup. c8e22431 and tested merge 0f247792 share tree
 # da931506. Storage UI (1629), Mail render (75) and feedback (80) passed.
 # The combined run failed in other fixtures.
-CURRENT_MAIN_SHA256 = "8ce3dd717c2dd988053581dd728ecb427b16dcd1a5d49a03d010bbc64f772370"
-ENGINE_TESTED_COMMIT = "c8e224315c578504b91486815a98dc8f3e4a9ab2"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50646547945"
+# CURRENT_MAIN_SHA256 = "8ce3dd717c2dd988053581dd728ecb427b16dcd1a5d49a03d010bbc64f772370"
+# ENGINE_TESTED_COMMIT = "c8e224315c578504b91486815a98dc8f3e4a9ab2"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50646547945"
+
+# #701 waiter/idle home validation. d2d77755 and tested merge 61b07953
+# share tree def1562e. Ordinary native run, attempt 1: all nine shards
+# passed. Mail claim/render/UI 17/75/149, Storage/UI 1035/1629,
+# feedback 80, shift-home invalidation 29. Preflight rejected the old pin.
+# Headless behavior only; historical atlas, pixels and Web remain unclaimed.
+CURRENT_MAIN_SHA256 = "5d4cebab3a3db0b41a9288344a811754065c23056e7a5c33bd059cc74bd9fe14"
+ENGINE_TESTED_COMMIT = "61b07953bf954b0572fd8dd1c502825a8dbcdc72"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50783527541"

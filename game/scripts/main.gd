@@ -118,6 +118,8 @@ const ROLE_JOBS={"chef":["cook"],"waiter":["order","deliver_meal","brew","delive
 const MEAL_IMPATIENCE_SECONDS=70.0
 const MEAL_DEPARTURE_SECONDS=120.0
 var idle_home_revision=-1
+# Detached inputs used for the last home assignment, never serialized.
+var _idle_home_source: Array = []
 var idle_home_count=-1
 
 var animation_time = 0.0
@@ -624,24 +626,32 @@ func _hire_staff(role:String):
 	if model.hire_staff(role):_update_people();_sync_staff_duty();_update_ui()
 func _change_staff_duty(role:String,change:int):
 	if save_recovery_blocked:return
+	var before_revision = model.revision
 	if model.request_duty(role,change):
 		_sync_staff_duty()
+		# A shift changes the roster, not the floor. Carry forward a current
+		# assignment only if no nested edit or newly affected role invalidated it.
+		if idle_home_revision == before_revision and model.revision == before_revision + 1 and _idle_home_inputs() == _idle_home_source:
+			idle_home_revision = model.revision
 		_update_ui()
 func _sync_staff_duty():
 	model.checkout_staff_claims.clear()
 	for worker in staff_states:
 		model.checkout_staff_claims.append(worker.pos)
 		for route_index in range(int(worker.index),worker.path.size()):model.checkout_staff_claims.append(model.cell_center(worker.path[route_index]))
-	var changed=false;var counts={"chef":0,"waiter":0,"cleaner":0,"cashier":0};var ranks={"chef":0,"waiter":0,"cleaner":0,"cashier":0}
+	var home_assignment_changed=false;var counts={"chef":0,"waiter":0,"cleaner":0,"cashier":0};var ranks={"chef":0,"waiter":0,"cleaner":0,"cashier":0}
 	for staff in staff_states:
 		var role=str(staff.role);var wanted=int(ranks[role])<int(model.duty_targets[role]);ranks[role]+=1
 		var working=wanted or staff.job_kind!=""
 		var pending=not wanted and staff.job_kind!=""
-		if bool(staff.get("on_duty",true))!=working:changed=true;staff.blocked_reason=""
+		if bool(staff.get("on_duty",true))!=working:
+			# Only effective chef/cleaner duty changes alter reserved home choices.
+			if role=="chef" or role=="cleaner":home_assignment_changed=true
+			staff.blocked_reason=""
 		staff.on_duty=working;staff.duty_pending=pending
 		if working:counts[role]+=1
 	if not staff_states.is_empty():model.duty_counts=counts
-	if changed:idle_home_revision=-1
+	if home_assignment_changed:idle_home_revision=-1
 func _staff_on_duty()->bool:
 	if model.operating_open or not model.customers.is_empty() or not floor_tasks.messes.is_empty() or not dishwashing.dishes.is_empty():return true
 	for staff in staff_states:
@@ -2382,6 +2392,23 @@ func _standby_cell_static(cell:Vector2i)->bool:
 	if exits<3:return false
 	return true
 
+# Capture only at a real rebuild or a successful shift, never in the normal
+# per-worker/per-frame fast path. Synchronous observers can replace or mutate
+# the layout without bumping revision. Compare values, not identities/hashes.
+func _idle_home_inputs() -> Array:
+	var definitions := {}
+	for item in model.items:
+		if not definitions.has(item.kind):
+			definitions[item.kind] = [model.furniture_size(item.kind), model.service_kind(item.kind)]
+	var roster := []
+	for index in staff_states.size():
+		var staff = staff_states[index]
+		var reserving: bool = staff.role in ["chef", "cleaner"] and bool(staff.get("on_duty", true))
+		roster.append([staff.role, reserving, model.layout_held("staff", index),
+			staff.get("idle_home_id", -1), staff.get("idle_home_cell", Vector2i(-1, -1))])
+	return [model.width, model.depth, model.items, model.owned_parcels, model.built_walls,
+		model.wall_attachments, definitions, roster]
+
 func _refresh_idle_homes():
 	if idle_home_revision==model.revision and idle_home_count==staff_states.size():return
 	idle_home_revision=model.revision;idle_home_count=staff_states.size()
@@ -2476,6 +2503,7 @@ func _refresh_idle_homes():
 			reserved_cells[cells[cursor]]=true
 			cursor+=1
 		group.cursor=cursor
+	_idle_home_source = _idle_home_inputs().duplicate(true)
 
 func _idle_cell_clear(cell:Vector2i,_index:int,claimed:Array,occupied:Variant=null,frame:Dictionary={})->bool:
 	# Keep distinct standing destinations, without moving aside for traffic.
