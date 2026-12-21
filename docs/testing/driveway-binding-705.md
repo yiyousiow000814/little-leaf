@@ -1,6 +1,10 @@
 # Driveway, dirty-seat cue and binding preview
 
-[Draft review #705](https://github.com/yiyousiow000814/little-leaf/pull/705) targets 0.1.11. The parking and mobile follow-up checks used runtime 4e681924. No release or deployment.
+[Review #705](https://github.com/yiyousiow000814/little-leaf/pull/705) targets 0.1.11. The parking and mobile follow-up checks used runtime 4e681924. No release or deployment.
+
+## Mobile sign
+
+The sign follow-up used runtime `da4d216e`. Compare the normal opening at 1360 × 880 with touch-emulated Chrome at 390 × 844 and 844 × 390. The flying leaf and first flash meet the painted lower-right sprig before the centre lights up and CLOSED appears. Tapping the sign changed CLOSED to OPEN on both phone layouts. The tap area remains 80 × 44. Physical phones remain unverified.
 
 ## In-game checks
 
