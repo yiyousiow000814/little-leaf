@@ -49,3 +49,5 @@ These are authored examples. A landmark may simply set the scene; a clue’s app
 | 不亮灯的旧建筑 | 隐秘，入夜时只有这一扇窗暗着 | 新居民来访或新店筹备时第一次亮灯 |
 
 [An He: three entrances to the same story](../side-stories/an-he-and-the-clock.md#three-entries) · [Delivery and save QA](../../roadmap.md#story-acceptance)
+
+[Story connections and foreshadowing](../connections.md) separates structural echoes from facts a particular resident has experienced.

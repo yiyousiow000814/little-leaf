@@ -18,3 +18,5 @@
 
 - [First visit, postcard and the thousand-day story](../side-stories/maple-a-thousand-days.md)
 - [Appearance and return schedule (proposed)](../../roadmap.md#resident-arrivals)
+
+[Connections with other residents and places](../connections.md#existing-connections-to-write-from)

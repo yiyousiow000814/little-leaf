@@ -10,3 +10,5 @@
 | [Visiting guests](../characters/visiting-guests.md) | Short encounters grouped by visitor role. |
 
 Other scenes remain in their original design context: [Little Moments](../../roadmap.md#life-moments) · [Daybook memories](../../roadmap.md#life-daybook).
+
+[Story connections and foreshadowing](../connections.md) indexes the shared threads; a callback is not a mandatory viewing order.

@@ -11,3 +11,5 @@
 ## Related reading
 
 - [Appearance and return schedule (proposed)](../../roadmap.md#resident-arrivals)
+
+[Connections with other residents and places](../connections.md#existing-connections-to-write-from)

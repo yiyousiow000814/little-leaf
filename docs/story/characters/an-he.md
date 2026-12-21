@@ -20,3 +20,5 @@
 - [Appearance and return schedule (proposed)](../../roadmap.md#resident-arrivals)
 - [Opening-scene proposal and cast requirements](../../roadmap.md#opening-cast)
 - [Regional encounters](../world/destinations.md#regional-stories)
+
+[Connections with other residents and places](../connections.md#existing-connections-to-write-from)

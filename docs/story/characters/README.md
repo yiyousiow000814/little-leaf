@@ -6,6 +6,8 @@ The first 15 resident proposals are a starting cast, not a complete population o
 
 接续[造型与穿着](../../roadmap.md#cast-families)。比例供同镜头草图试排，以现有狐狸脚底到头顶为 1，耳、角、翼、帽另测。沿用六种动物现有体型并按几何证据复核。新比例不覆盖几何数据，先验门高、眼线、坐面、握杯和邻座空间。喜好属于这个人，换衣或换岗后仍认得他。
 
+For new or expanded dossiers, use the [dossier template](dossier-template.md). For sourced crossovers and how to write non-linear callbacks, see [story connections](../connections.md).
+
 ## First 15 resident proposals
 
 | Resident | Story or encounter to read next |

@@ -4,6 +4,7 @@
 
 | Read | What it contains |
 | --- | --- |
+| [World foundations](foundations.md) | Four confirmed setting facts; origin and plot remain open. |
 | [Station Street](station-street.md) | Town premise, local landmarks and original concept studies. |
 | [Destinations](destinations.md) | Nine regional proposals, local customs and objects that can return to the café. |
 | [Clues and personal history](story-progression.md) | What can be noticed, what can change, and what belongs to an individual save. |
