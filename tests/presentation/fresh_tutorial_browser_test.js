@@ -6,6 +6,7 @@ const {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, v
 const {hash, canonical} = require('../rendering/wall_compatibility_helpers');
 const stages = Object.fromEntries(Object.entries({open: 0, staff: 1, staff_done: 2, decorate: 3, return: 4, order: 5, payment: 6, complete: 7})
   .map(([name, step]) => [name, {step, text: name, point: [100, 150], guide: [50, 100, 200, 64]}]));
+stages.return.cancel = [150, 150];
 const receipt = {checks: 10, failures: [], player_save_used: false,
   web_layout: {viewport: [1360, 880], initial_coins: 1200, meal_payment: 200, stages}};
 const layout = validateLayout(receipt);
@@ -17,6 +18,9 @@ for (const mutate of [
   r => r.web_layout.stages.staff.guide[2] = 1400,
   r => r.web_layout.stages.complete.step = 6,
   r => delete r.web_layout.stages.return,
+  r => delete r.web_layout.stages.return.cancel,
+  r => r.web_layout.stages.return.cancel = r.web_layout.stages.return.point,
+  r => r.web_layout.stages.return.cancel = [1360, 52],
 ]) {
   const bad = structuredClone(receipt); mutate(bad);
   assert.throws(() => validateLayout(bad));
