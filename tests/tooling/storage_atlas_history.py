@@ -13,7 +13,7 @@ from typing import NamedTuple
 
 
 # Replayed on Godot 4.6.3 Linux llvmpipe. Only the retired floor decoration cells changed.
-CURRENT_ATLAS_MANIFEST_SHA = "6c1a4375cf51f054809403918741c9099491b940510e72e6cda28d9b5b336b6e"
+CURRENT_ATLAS_MANIFEST_SHA = "02352e5a35fee86e92ca9c09dee22157451ad87a05e145b989fac1c55a1fc707"
 LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):
