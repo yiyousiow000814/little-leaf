@@ -156,24 +156,26 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "ac954e85417be78e5a5c4df0cff0dc07ae04e712"
+LIVE_REVISION = "4ecb85844a8ea9f15744d1cecdd00af0c8c7f01e"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
+    RENDERING + "cafe_car_geometry.gd": "e96c25712bf5be1251c24ad3757310fe3d863ae2",
+    RENDERING + "car_frames.gd": "e0cd583729e84b50dd22b1fbe7a4a727bde22fb9",
     # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
     SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
     RENDERING + "cafe_camera_landmarks.gd": "2378d96a133c9a78fec9a9dfd8058c2722027b41",
     WORLD + "bus_stop_pedestrians.gd": "2f2806df8be2d38a5c9c80ef8de6d6917954422e",
-    TRAFFIC: "70fcccd103db934241c5057a1865a91ab581d6a0",
+    TRAFFIC: "a977375706db7f3a2b05087d81ee431241ce66df",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
     START: "0ad55818306648f568b501f67c93009636cff84c",
     DINING_HIT: "7eb735a422b5789ae020ecf3e333850bf2f4ecf5",
-    RENDERING + "asset_cafe.gd": "7f4ba30184f4b9ee0bad0e40687b2df0c004f04f",
+    RENDERING + "asset_cafe.gd": "48731b535b71554a24b80f45a1fe11993b4617c8",
     RENDERING + "asset_frames.gd": "c6757a76500f5532d5afe0aa4d4bc1bdd93b32aa",
     WATER_CABINET_PROVIDER: "0699a30b2718cb5321c700b50dc94dc577766218",
     RENDERING + "asset_plain_water.gd.uid": "e361645090e53b43827ac464772c9e1f538d14a9",
@@ -186,14 +188,14 @@ LIVE_BLOBS = {
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "950ef0f90bc6fbc400f325b748f565f35e2dd5a5",
+    VIEW: "617f59de17ac4a224a71d93e47bd657d19b45d49",
     FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
     GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "3d981e4d01acc8389cacc7ffa0df9fb9d315ab61",
+    NEIGHBORHOOD: "dcb466fe597ba805fd9daee7b7b335fb288e36c8",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
