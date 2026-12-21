@@ -11,13 +11,13 @@ const WALK_X=-11.24
 const LANE=-7.35
 const CRUISE=2.8
 const BERTH=Neighborhood.BUS_POSITION
-const TURN=7.5
+const TURN=6.5
 const RAMP=4.0
 const ROAD_LENGTH=Extent.STREET_Z_MAX-Extent.STREET_Z_MIN
 const LAP=ROAD_LENGTH/CRUISE+RAMP
 const OPEN=.55
-const BOARD=2.05
-const WAIT=Vector2(WALK_X,7.6)
+const BOARD=2.38
+const WAIT=Vector2(-12.14,9.61)
 const DOOR=Neighborhood.BUS_DOOR
 # Walk through the far doorway until even tall ears are behind the roof.
 const INSIDE=Vector2(BERTH.x+.2,DOOR.y)
@@ -32,8 +32,8 @@ var braking=false
 var travel=-(16./CRUISE+RAMP*.5)
 var dwell=0.
 var visit=0
-var approach=[Vector2(WALK_X,Street.Z_MIN),WAIT]
-var board=turn_path(WAIT,Vector2(WALK_X,DOOR.y),DOOR)+[INSIDE]
+var approach=[Vector2(WALK_X,Street.Z_MIN),Vector2(WALK_X,7.),WAIT]
+var board=turn_path(WAIT,Vector2(WAIT.x,DOOR.y),DOOR)+[INSIDE]
 var exit_path=[INSIDE]+turn_path(DOOR,Vector2(WALK_X,DOOR.y),Vector2(WALK_X,Street.Z_MAX))
 var crossing_time=route_duration(board)
 var exit_time=route_duration(exit_path)
@@ -81,7 +81,7 @@ func _drive(delta:float,lane_time:float,cars:Array):
 	var u=clampf(distance/TURN,0.,1.)
 	position=Vector2(lerpf(BERTH.x,LANE,smoothstep(0.,1.,u)),wrapf(BERTH.y-signf(travel)*distance,Extent.STREET_Z_MIN,Extent.STREET_Z_MAX))
 	# Straighten the long body before the rear wheels reach the curved curb.
-	var slope=(LANE-BERTH.x)*6.*u*(1.-u)/TURN*minf(1.,distance/3.5)
+	var slope=(LANE-BERTH.x)*6.*u*(1.-u)/TURN*minf(1.,distance/4.7)
 	heading=Vector2(signf(travel)*slope,-1.).normalized()
 	braking=travel<=0. and t<RAMP
 	indicator=0
@@ -162,9 +162,8 @@ func entries(origin:Vector2,tile:Vector2,view:Rect2,under_roof:bool)->Array[Dict
 	var result:Array[Dictionary]=[]
 	for actor in actors:
 		if not actor.visible:continue
-		# The sign shares the canopy's front layer. Walk behind its pole
-		# on the way out, without changing layers at the point of overlap.
-		var behind_sign=actor.position.y>DOOR.y+.6 and actor.position.x<Neighborhood.STOP_SIGN.x
+		# The flag is at the approach end, clear of the rear doorway.
+		var behind_sign=actor.position.y<Neighborhood.STOP_SIGN.y+1.5 and actor.position.x<Neighborhood.STOP_SIGN.x
 		if (behind_sign or actor.position.x<Neighborhood.SHELTER_ROOF.end.x)!=under_roof:continue
 		if Street.screen_bounds(actor.position,origin,tile).intersects(view):result.append(actor)
 	result.sort_custom(func(a,b):return a.position.x+a.position.y<b.position.x+b.position.y)

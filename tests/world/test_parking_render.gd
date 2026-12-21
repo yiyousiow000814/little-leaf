@@ -14,6 +14,9 @@ class Recorder extends RefCounted:
 	func get_viewport_rect():return viewport
 	func render_bounds_visible(bounds):return not culling or Visibility.visible(bounds,viewport,6)
 	func record(kind,bounds,data,color):commands.append({"bounds":bounds,"key":str([kind,data,color]),"color":color})
+	func col(value):return value
+	func draw_polygon(points,colors,uvs,texture):
+		record("surface",Visibility.points_bounds(points),[points,uvs],texture)
 	func poly(points,color):record("poly",Visibility.points_bounds(points),points,color)
 	func rounded_poly(points,r,color):record("rounded",Visibility.points_bounds(points),[points,r],color)
 	func ellipse(p,size,color):record("ellipse",Rect2(p-size,size*2),[p,size],color)
@@ -179,9 +182,9 @@ func run():
 	recorder.commands=[]
 	Neighborhood.draw_props(recorder)
 	check(not recorder.commands.any(func(command):return command.color is String and command.color in ["a2b3b3","ddcdb0"]),"static neighbourhood has no parked-car stand-ins")
-	check(not recorder.commands.any(func(command):return command.color is String and command.color=="e1d9bb"),"no fixed bus in static scenery")
+	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE),"no fixed bus in static scenery")
 	preload("res://scripts/world/bus_stop_pedestrians.gd").new().draw(recorder)
-	check(recorder.commands.any(func(command):return command.color is String and command.color=="e1d9bb"),"moving bus retains the original illustration")
+	check(recorder.commands.filter(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE).size()==3,"moving bus shares one bake across roof, body and rear")
 	var at=Vector2(4.2,-7.15)
 	for heading in [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]:
 		var projection=Neighborhood.CarProjection.new(recorder,at,heading)

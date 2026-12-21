@@ -43,11 +43,11 @@ static var stop_grid=build_stop_grid()
 static var stop_edges=build_stop_edges()
 static var stop_kerb=build_stop_kerb()
 const SHELTER_BOARDING=Rect2(-11.55,STOP_PAD.position.y,1.,STOP_PAD.size.y)
-const BUS_POSITION=Vector2(-9.55,8.1)
-const BUS_DOOR=Vector2(-10.345,10.1)
+const BUS_POSITION=Vector2(-9.49,8.1)
+const BUS_DOOR=BUS_POSITION+Vector2(-.93,2.)
 const STOP_BENCH=Rect2(-13.6375,5.7625,.6875,4.)
 const STOP_POSTS=[Vector2(-13.95,5.075),Vector2(-13.95,10.575),Vector2(-12.075,5.075),Vector2(-12.075,10.575)]
-const STOP_SIGN=Vector2(-10.7,11.7)
+const STOP_SIGN=Vector2(-10.7,4.63)
 # Low planting clusters stay on grass and share the existing pocket painter.
 const GARDEN_POCKETS=[
 	[Vector2(.83,9.78),1,.82],[Vector2(1.46,10.05),3,1.05],[Vector2(.57,10.34),0,.58],
@@ -442,56 +442,46 @@ static func draw_car(a,p:Vector2,direction:int,color):
 	for x in [-half*.6,half*.6]:
 		a.ellipse(a.iso(p.x+x,front,14),Vector2(2.5,2)*scale,"eee4c8")
 		a.ellipse(a.iso(p.x+x,rear,14),Vector2(2,1.7)*scale,"b27864")
-static func bus_point(a,p:Vector2,x:float,z:float,h:float)->Vector2:
-	# Leave wheels at street level. Give the cabin headroom for the live cast.
-	return a.iso(p.x+x,p.y+z,h+maxf(h-13.,0.)*.625)
+# The Blender bake is a single orthographic exposure. Map it to the three
+# visible planes of the coach so the roof, wheels and lamps turn together.
+# The road never turns far enough to expose the opposite faces.
+const BUS_TEXTURE=preload("res://assets/exterior/bus_stop_c/Coach.png")
+const BUS_PIVOT=Vector2(168,198)
+const BUS_CANVAS=Vector2(336,288)
+const BUS_HEIGHT=113.
+const BUS_HALF=Vector2(.95,2.80)
+const BusCanvas=preload("res://scripts/rendering/cafe_canvas_draw.gd")
 
-static func bus_face(a,p:Vector2,x:float,z0:float,z1:float,h0:float,h1:float,color,radius:float=2.0):
-	a.rounded_poly([bus_point(a,p,x,z0,h0),bus_point(a,p,x,z1,h0),bus_point(a,p,x,z1,h1),bus_point(a,p,x,z0,h1)],radius*a.ui_scale*a.zoom,color)
+static func bus_face(a,projection,face:Array):
+	var vertices=PackedVector2Array()
+	var uv=PackedVector2Array()
+	for q:Vector3 in face:
+		var point=Vector2((q.x-q.y)*39.,(q.x+q.y)*19.5-q.z)
+		uv.append((BUS_PIVOT+point)/BUS_CANVAS)
+		vertices.append(projection.iso(q.x,q.y,q.z))
+	BusCanvas.draw_polygon(a,vertices,PackedColorArray([a.col(Color.WHITE)]),uv,BUS_TEXTURE)
 
 static func draw_bus(a,p:Vector2,heading:Vector2=Vector2.UP,braking:bool=false,indicator:int=0):
-	# Test the world-space bounds before entering the local retained painter.
-	# That painter deliberately disables culling while recording a full object.
-	var bounds=Vector2(1,2.85) if heading==Vector2.UP else Vector2(2.1,2.85)
-	if not screen_visible(a,world_bounds(a,Rect2(p-bounds,bounds*2),84)):return
+	var bounds=BUS_HALF if heading==Vector2.UP else Vector2.ONE*BUS_HALF.length()
+	if not screen_visible(a,world_bounds(a,Rect2(p-bounds,bounds*2),BUS_HEIGHT)):return
 	if a.has_method("retain_native_world_object") and a.retain_native_world_object(draw_bus.bind(a,Vector2.ZERO,heading,braking,indicator),p,["bus",heading,braking,indicator]):return
-	if heading!=Vector2.UP:
-		a=CarProjection.new(a,p,heading)
-		p=Vector2.ZERO
-	# A dedicated original 2D illustration, not an elongated passenger car.
-	var scale=a.ui_scale*a.zoom;var half=.77;var length=2.60
-	quad(a,p.x-.85,p.y-2.7,p.x+.85,p.y+2.7,Color(.35,.42,.33,.16))
-	for z in [-1.72,1.66]:
-		a.ellipse(bus_point(a,p,-half,z,8),Vector2(6.8,9.0)*scale,"627064")
-	# The curb-side door is drawn behind the visible body, never on the
-	# through-road side. Boarding people pass behind the bus at this same edge.
-	bus_face(a,p,-half,-length,length,8,53,"d7d2b4",4)
-	bus_face(a,p,-half-.025,1.65,2.37,14,47,"6f857b",2)
-	for z in [1.72,2.05]:bus_face(a,p,-half-.03,z,z+.25,18,45,"bbc8b8",1)
-	# Cream body, sage lower skirt, rounded rear and shallow cream roof.
-	bus_face(a,p,half,-length,length,8,53,"e1d9bb",4)
-	bus_face(a,p,half,-length,length,7.8,26,"8ca17d",3)
-	var rear=[bus_point(a,p,-half,length,8),bus_point(a,p,half,length,8),bus_point(a,p,half,length,54),bus_point(a,p,-half,length,54)]
-	a.rounded_poly(rear,5*scale,"e9dfbd")
-	a.rounded_poly([bus_point(a,p,-half,length,8),bus_point(a,p,half,length,8),bus_point(a,p,half,length,26),bus_point(a,p,-half,length,26)],3*scale,"90a47d")
-	a.rounded_poly([bus_point(a,p,-half,-length,53),bus_point(a,p,half,-length,53),bus_point(a,p,half,length,53),bus_point(a,p,-half,length,53)],6*scale,"eee4c8")
-	# Five distinct passenger windows, with quiet reflection and cream mullions.
-	for z in [-2.27,-1.31,-.35,.61,1.57]:
-		bus_face(a,p,half+.012,z,z+.77,30,47,"748d88",2)
-		bus_face(a,p,half+.018,z+.07,z+.70,33,45,"b1c0b5",1.5)
-		a.line(bus_point(a,p,half+.025,z+.13,43),bus_point(a,p,half+.025,z+.55,43),"cdd6c1",.8*scale)
-	# The far lane travels toward -Z. The camera sees the rear window and tail lamps.
-	a.rounded_poly([bus_point(a,p,-.61,length+.01,29),bus_point(a,p,.61,length+.01,29),bus_point(a,p,.61,length+.01,45),bus_point(a,p,-.61,length+.01,45)],3*scale,"748d88")
-	a.rounded_poly([bus_point(a,p,-.55,length+.02,31),bus_point(a,p,.55,length+.02,31),bus_point(a,p,.55,length+.02,43),bus_point(a,p,-.55,length+.02,43)],2*scale,"afc0b4")
-	for x in [-.54,.54]:
-		a.ellipse(bus_point(a,p,x,length+.035,21),Vector2(3,2.7)*scale,"ff8964" if braking else "ac6952")
-		var blink=indicator==signf(x)
-		a.ellipse(bus_point(a,p,x,length+.04,16),Vector2(2.8,2.3)*scale if blink else Vector2(1.6,1.4)*scale,"ffdc83" if blink else "c3a26f")
-	a.line(bus_point(a,p,-.61,length+.04,11),bus_point(a,p,.61,length+.04,11),"aeb99a",2*scale)
-	# Grounded wheels and muted hubs overlap the body, never the roof.
-	for z in [-1.72,1.66]:
-		a.ellipse(bus_point(a,p,half+.045,z,8),Vector2(6.8,9.0)*scale,"627064")
-		a.ellipse(bus_point(a,p,half+.06,z,8),Vector2(3.1,4.4)*scale,"adb79c")
-		a.ellipse(bus_point(a,p,half+.075,z,8),Vector2(1.3,1.7)*scale,"819179")
+	var projection=CarProjection.new(a,p,heading)
+	var scale=a.ui_scale*a.zoom
+	var w=BUS_HALF.x
+	var l=BUS_HALF.y
+	projection.rounded_poly([projection.iso(-w,-l),projection.iso(w,-l),projection.iso(w,l),projection.iso(-w,l)],8.*scale,Color(.24,.32,.25,.17))
+	for z in [-1.74,1.54]:
+		a.ellipse(projection.iso(.85,z),Vector2(9.,4.)*scale,Color(.22,.29,.22,.19))
+	var corner=Vector3(w,l,BUS_HEIGHT)
+	var side=Vector3(w,-l,BUS_HEIGHT)
+	var rear=Vector3(-w,l,BUS_HEIGHT)
+	var sill=Vector3(w,l,0.)
+	bus_face(a,projection,[Vector3(-w,-l,BUS_HEIGHT),side,corner,rear])
+	bus_face(a,projection,[side,Vector3(w,-l,0.),sill,corner])
+	bus_face(a,projection,[rear,corner,sill,Vector3(-w,l,0.)])
+	for sign_x in [-1,1]:
+		var x=sign_x*.65
+		if braking:a.ellipse(projection.iso(x,l,35.7),Vector2(3.0,3.55)*scale,"ff8863")
+		if indicator==sign_x:a.ellipse(projection.iso(x,l,27.4),Vector2(2.5,3.)*scale,"ffda78")
 
 static func draw_pocket(a,p:Vector2,variant:int=0):greenery.draw_pocket(a,p,variant)

@@ -11,6 +11,7 @@ var failures=[]
 func check(ok:bool,label:String):
 	checks+=1
 	if not ok and label not in failures:failures.append(label);printerr("FAIL ",label)
+const HALF=Neighborhood.BUS_HALF
 const Traffic=preload("res://scripts/world/ambient_road_traffic.gd")
 const Parking=Neighborhood.Parking
 const ORIGIN=Vector2(800,345)
@@ -40,17 +41,21 @@ func check_service():
 		check(absf(heading.angle_to(stop.heading))<.03,"no abrupt rotation")
 		check(wrapf(previous.y-p.y,-84.,84.)>=-.0001 and wrapf(previous.y-p.y,-84.,84.)<.1,"continuous forward travel including lap boundary")
 		if absf(p.y-Stop.BERTH.y)<11.:
-			for end in [-2.6,0.,2.6]:
-				var edge=p+stop.heading*end+stop.heading.orthogonal()*.82
+			for i in 17:
+				var end=lerpf(-HALF.y,HALF.y,i/16.)
+				var edge=p+stop.heading*end+stop.heading.orthogonal()*HALF.x
 				curb=minf(curb,edge.x-Neighborhood.pavement_edges(edge.y).y)
 		for car in traffic.cars:
 			var offset=car.position-p
-			var separation=maxf(absf(offset.x)-.6-.8*absf(stop.heading.y)-2.6*absf(stop.heading.x),absf(offset.y)-1.1-2.6*absf(stop.heading.y)-.8*absf(stop.heading.x))
+			var separation=maxf(absf(offset.x)-.6-HALF.x*absf(stop.heading.y)-HALF.y*absf(stop.heading.x),absf(offset.y)-1.1-HALF.y*absf(stop.heading.y)-HALF.x*absf(stop.heading.x))
 			clearance=minf(clearance,separation)
 			if car.direction<0 and absf(offset.y)<.05:
 				check(stop.travel==0.,"through car passes only alongside a stopped bus")
 				passes+=1
 		for actor in stop.actors:
+			for other in stop.actors:
+				if actor.visible and other.visible and actor.key<other.key:
+					check(actor.position.distance_to(other.position)>.87,"entry and exit have separate walking space")
 			if actor.visible and actor.position.x>Neighborhood.STOP_CURB:
 				check(p==Stop.BERTH and stop.dwell>=Stop.OPEN and stop.dwell<stop.closing,"doorway occupied only at rest")
 				check(actor.position.y==Stop.DOOR.y,"cross at the flush door")
@@ -81,7 +86,7 @@ func check_driveway():
 			closest=minf(closest,car.position.distance_to(stop.position))
 			for other in traffic.cars:smallest=minf(smallest,car.position.distance_to(other.position))
 	print("Driveway clearance bus=",closest," cars=",smallest)
-	check(closest>Vector2(.82,2.6).length()+Vector2(.6,1.1).length(),"departing car clears the bus through the entire turn")
+	check(closest>HALF.length()+Vector2(.6,1.1).length(),"departing car clears the bus through the entire turn")
 	check(smallest>2.*Vector2(.6,1.1).length(),"driveway yield keeps ambient cars separated")
 
 func _init():

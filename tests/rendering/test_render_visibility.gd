@@ -16,6 +16,9 @@ class Recorder extends RefCounted:
 	func get_viewport_rect():return viewport
 	func render_bounds_visible(bounds):return not culling or Visibility.visible(bounds,viewport,6)
 	func record(kind,bounds,data):commands.append({"bounds":bounds,"key":str([kind,data])})
+	func col(value):return value
+	func draw_polygon(points,colors,uvs,texture):
+		record("surface",Visibility.points_bounds(points),[points,uvs,colors,texture])
 	func poly(points,color):record("poly",Visibility.points_bounds(points),[points,color])
 	func rounded_poly(points,r,color):record("rounded",Visibility.points_bounds(points),[points,r,color])
 	func ellipse(p,size,color):record("ellipse",Rect2(p-size,size*2),[p,size,color])
