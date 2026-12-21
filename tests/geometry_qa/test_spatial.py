@@ -186,7 +186,7 @@ class SourceExtractionTests(unittest.TestCase):
              (("floor:warm_oak", "GEO16"),)),
             (spatial_source.OPENINGS, b"const WINDOW_TOP=91.0", b"const WINDOW_TOP=200.0",
              (("opening:window", "GEO17"),)),
-            (spatial_source.FLEET, b"0.6715", b"1.8",
+            (spatial_source.FLEET, b"0.6715,\n      1.086", b"1.8,\n      1.086",
              (("generator:world/cafe_parking.gd", "GEO18"), ("generator:world/cafe_parking.gd", "GEO19"))),
             (spatial_source.PARKING, b"const BAY_X=[1.3,4.2,7.1,10.0]", b"const BAY_X=[4.0,4.2,7.1,10.0]",
              (("generator:world/cafe_parking.gd", "GEO18"), ("generator:world/cafe_parking.gd", "GEO19"))),
