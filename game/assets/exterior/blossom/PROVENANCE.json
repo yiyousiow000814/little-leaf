@@ -1,7 +1,7 @@
 {
   "status": "Street cars pending owner review",
   "authoritative_source": "docs/art-audio/blender/transport/blossom/Blossom.blend",
-  "authoritative_source_sha256": "7ad003dd2994c1a12c58d28f46d3c2c1af8dc5833f5374e8dca029ee1885729d",
+  "authoritative_source_sha256": "3565a0a8ee918290e3e3b60446849d58ffb6afce8e9a28e266a05f7f15703de8",
   "blender": "4.5.9 LTS Cycles",
   "projection": "2:1, 39 x 19.5 half tile",
   "angles": "0..180 by 5 degrees, mirrored opposite views",
@@ -14,10 +14,26 @@
     144
   ],
   "exports": {
-    "Brioche.png": "f2ad9c7638b27142ef5321878ddd7b59878ad4f9a65a95ec1828d713dc41184c",
-    "Heather.png": "e1d76320ed8ba5a06bddddf2bbfbf89de08cf40bca175dd1ed89c3558ce867f3",
-    "Honey.png": "d670beedfd77381a1c26689b5eee3092c9408e3c12295fc036d46892f5f7c324",
-    "Mist.png": "ee46707fced4e763ca6ca000890040f9169e4c0b3c08309c047d180b92a2eef4"
+    "Brioche.png": "db217edac458f064e19c1db3182be4d1db9fc1a53aa29d16e228226744405ba7",
+    "BriocheTurn.png": "cfeee208ed8accd053474df57a9d6c3f2b73e430d32b32bd7851521d7f27e89b",
+    "Buttercab.png": "dfd104629c698ab9fb00c051ef613cdebc775e0603810e8b3110be899f4dfd9e",
+    "ButtercabTurn.png": "8a9da4d9c4f5b523991a2a6908a06d6f253eca4a68167c1d862751b14e247fc4",
+    "Cherry.png": "492792c699920e665351ce9b123ff0ee353140a0249fda8666df3e9fd8739e8f",
+    "CherryTurn.png": "0575400408e33ac405398f62ab2bfb4803dce34d62f1fec024810a02a9225c81",
+    "Harvest.png": "d5c2282d3052aa41f6535f349068c46e168e87122b0cb664b0f7237f1de77a42",
+    "HarvestTurn.png": "04c5836063eab15e55b6d430f6d2faea290e01f1fb59acc8f181506c1f5b94af",
+    "Heather.png": "e093a4b7a12f581f813fc4c4a921541fb83824c4bc65ec3f35647ee602693e5e",
+    "HeatherTurn.png": "1cfc855d1ab0161c792d1416b2f57061cbf13d35398d2d09634bc3134baf707b",
+    "Honey.png": "b98e292d0e75600f42dd05db1b42fb18a38c947af735b65c24917f4170addb9b",
+    "HoneyTurn.png": "d1ffba7ffd65ce581b591264aa9b8c067113a81f226351e8e708c42ce607a599",
+    "Juniper.png": "865a836e720c119c473ada0613559a44396aaa8fd204195a1f2303bb77b90df8",
+    "JuniperTurn.png": "9846b347fb2d2066227dfbdab9b1f8a9f931f1b1fdd7ab21c99679ee5633faee",
+    "Mist.png": "5466549c506b4278f57c8ba2b7e66f858f669a9861890f8e1c053cfe4de6e0be",
+    "MistTurn.png": "3a56e4ba516af7d78ff17efa6d767b0b301e9e35bbfdf55bd180a45949ec1522",
+    "Mochi.png": "aab9029bc50dc840912da56e6e324aea1fe6c3f80eced9b34b10f2b38641637f",
+    "MochiTurn.png": "08a9cc7ef122a8a78d8cb54a251b71defcf28417fd3479e427e8e45a4bb46f88",
+    "Tide.png": "45ed68269a0c28602faed75ecff7bccd0e209e9588c593b61e7f613de8ba17f5",
+    "TideTurn.png": "cefc6d024583ff5123dfe7963c2dac9ed603f4cd19edce2efbefe4bbf5e803b4"
   },
   "half_extents_tiles": {
     "01 | Blossom": [
@@ -34,6 +50,36 @@
       0.6715,
       1.086,
       1.251
+    ],
+    "04 | Cherry": [
+      0.673,
+      1.078,
+      0.9025
+    ],
+    "05 | Harvest": [
+      0.673,
+      1.098,
+      1.104
+    ],
+    "06 | Mochi": [
+      0.673,
+      0.919,
+      1.13
+    ],
+    "07 | Juniper": [
+      0.673,
+      1.0925,
+      1.2645
+    ],
+    "08 | Buttercab": [
+      0.673,
+      1.096,
+      1.164
+    ],
+    "09 | Tide": [
+      0.673,
+      1.095,
+      1.2715
     ]
   }
 }

@@ -123,14 +123,34 @@ func pedestrian_clearance():
 func fleet_views():
 	var cars=Neighborhood.Cars
 	var layout=cars.Frames
-	var cells=[]
+	var cells=[[],[]]
 	for index in layout.COUNT:
 		var cell=layout.region(index)
-		check(Rect2i(Vector2i.ZERO,layout.SIZE).encloses(cell),"turn fits sheet")
-		for previous in cells:check(not previous.intersects(cell),"independent turn cells")
-		cells.append(cell)
+		var page=int(layout.turn(index))
+		check(Rect2i(Vector2i.ZERO,layout.TURN_SIZE if page else layout.SIZE).encloses(cell),"turn fits sheet")
+		for previous in cells[page]:check(not previous.intersects(cell),"independent turn cells")
+		cells[page].append(cell)
 	for texture in cars.FLEET.values():
 		check(Vector2i(texture.get_size())==layout.SIZE,"consistent baked dimensions")
+	for paint in cars.FLEET:
+		check(Vector2i(cars.turn_sheet(paint).get_size())==layout.TURN_SIZE,"all parking turns available")
+	var pool=preload("res://scripts/world/ambient_road_traffic.gd").new()
+	check(pool.turn_sheets.is_empty(),"no turn pages resident on an empty lot")
+	pool.parking_cars([{"id":2,"phase":"car_arriving","car_position":Vector2.ZERO}])
+	check(pool.turn_sheets.size()==1 and pool.turn_sheets.has(cars.paint(2)),"one sheet per visitor model")
+	pool.parking_cars([])
+	check(pool.turn_sheets.is_empty(),"released after departure")
+	var observed=[{},{}]
+	var stable=true
+	for frame in 1800:
+		var previous=pool.cars.duplicate(true)
+		pool.advance(.1,Vector2(800,345),Vector2(33.54,16.77),Rect2(0,0,1654,951))
+		for i in pool.cars.size():
+			var car=pool.cars[i]
+			observed[i%2][car.color]=true
+			if car.color!=previous[i].color and absf(previous[i].position.y-car.position.y)<160:stable=false
+	check(stable,"no livery changes while a car is on the street")
+	check(observed[0].size()==cars.FLEET.size() and observed[1].size()==cars.FLEET.size(),"all models actually circulate in both lanes")
 	for lane in 2:
 		var seen={}
 		for id in range(lane,cars.SEQUENCE.size(),2):seen[cars.paint(id)]=true

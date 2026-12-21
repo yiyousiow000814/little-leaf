@@ -7,12 +7,13 @@ const Stop=preload("res://scripts/world/bus_stop_pedestrians.gd")
 const LANES=[-4.65,Stop.LANE]
 var cars:Array[Dictionary]=[]
 var elapsed=0.0
+var turn_sheets:Dictionary={}
 func _init():
 	# Start the bus halfway between two far-lane cars, leaving a full
 	# braking distance before the first through car reaches the bay.
 	for i in range(COUNT):
 		var z=-65.0+i*19.0+(13. if i%2 else 0.)
-		cars.append({"position":Vector2(LANES[i%2],z),"direction":1 if i%2==0 else -1,"color":Neighborhood.Cars.paint(i)})
+		cars.append({"position":Vector2(LANES[i%2],z),"direction":1 if i%2==0 else -1,"style":i,"color":Neighborhood.Cars.paint(i)})
 static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	var corners=PackedVector2Array()
 	for x in [Neighborhood.ROAD_LEFT,Neighborhood.ROAD_RIGHT]:
@@ -106,11 +107,24 @@ func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array
 			var correction=minf(car.offset,step*.3)
 			step-=correction
 			car.offset-=correction
-		car.position.y=Extent.STREET_Z_MIN+fposmod(car.position.y-Extent.STREET_Z_MIN+step*car.direction,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
+		var next_y:float=car.position.y+step*car.direction
+		if next_y>=Extent.STREET_Z_MAX or next_y<Extent.STREET_Z_MIN:
+			# Reuse the eight actors. Change the model only off the end of the street.
+			car.style=posmod(car.get("style",0)-COUNT*car.direction,Neighborhood.Cars.SEQUENCE.size())
+			car.color=Neighborhood.Cars.paint(car.style)
+		car.position.y=Extent.STREET_Z_MIN+fposmod(next_y-Extent.STREET_Z_MIN,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
 # Ease off behind a lead car and recover the small presentation offset
 # before steering. This never delays the simulation or the driver handoff.
 func parking_cars(visits:Array)->Array:
 	var entries=Neighborhood.parking_cars(visits)
+	# Keep turn textures alive from approach through departure. The road
+	# renderer needs only the pair of straight views for the rest of the fleet.
+	if not entries.is_empty() or not turn_sheets.is_empty():
+		var active:Dictionary={}
+		for entry in entries:
+			var key=entry.color
+			active[key]=turn_sheets[key] if turn_sheets.has(key) else Neighborhood.Cars.turn_sheet(key)
+		turn_sheets=active
 	for entry in entries:
 		var p:Vector2=entry.position
 		if p.x!=MOUTH.x or p.y>=MOUTH.y-1.5:continue

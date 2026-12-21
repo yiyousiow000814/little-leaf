@@ -80,8 +80,10 @@ func finish(path:String, standalone:bool) -> bool:
 	var changed := 0
 	if path.begins_with("res://assets/exterior/blossom/"):
 		const Cars = preload("res://scripts/rendering/car_frames.gd")
-		if image.get_size()!=Cars.SIZE:return false
+		var turns := path.ends_with("Turn.png")
+		if image.get_size()!=(Cars.TURN_SIZE if turns else Cars.SIZE):return false
 		for index in Cars.COUNT:
+			if Cars.turn(index)!=turns:continue
 			var rect := Cars.region(index)
 			var frame := image.get_region(rect)
 			changed+=pad(frame)

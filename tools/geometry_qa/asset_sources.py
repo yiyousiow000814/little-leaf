@@ -72,7 +72,9 @@ def generator(root, path):
 
 STOP = "game/assets/exterior/bus_stop_c/"
 CARS = "game/assets/exterior/blossom/"
-CAR_IMAGES = {CARS + name + ".png" for name in ("Honey", "Mist", "Heather", "Brioche")}
+CAR_MODELS = ("Honey", "Mist", "Heather", "Brioche", "Cherry", "Harvest", "Mochi",
+              "Juniper", "Buttercab", "Tide")
+CAR_IMAGES = {CARS + name + suffix for name in CAR_MODELS for suffix in (".png", "Turn.png")}
 STOVE = "game/assets/furniture/stove_b.frames"
 STOVE_ART = "game/scripts/rendering/asset_stove.gd"
 MODEL = "game/assets/effects/leaf_coin_3d.glb"
@@ -255,7 +257,7 @@ def live_resources():
             for suffix in (".png", ".png.import", ".res"):
                 furniture.add(f"game/assets/furniture/{folder}/{name}{turn}{suffix}")
     furniture.update(LABELS | {path + ".import" for path in LABELS})
-    return furniture | CAR_IMAGES | BOOK_PACKS | {RECALL, RECALL + ".import",
+    return furniture | CAR_IMAGES | {p + ".import" for p in CAR_IMAGES} | BOOK_PACKS | {RECALL, RECALL + ".import",
                                      inventory.CREW + "cook.json", inventory.CREW + "stove_detail.bin"}
 
 
@@ -335,10 +337,12 @@ def resource(root, path):
         binding = (root / owner).read_text(encoding="utf-8")
         image = (root / path).read_bytes()
         metadata = json.loads((root / CARS / "PROVENANCE.json").read_text(encoding="utf-8"))
-        uri = path.removeprefix("game/")
+        turning = path.endswith("Turn.png")
+        uri = path.removeprefix("game/").replace("Turn.png", ".png")
         if (f'preload("res://{uri}")' not in binding
+                or (turning and 'get_basename()+"Turn.png"' not in binding)
                 or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
-                or _png(image)["dimensions"] != [1920, 1296]):
+                or _png(image)["dimensions"] != ([1680, 1080] if turning else [960, 432])):
             raise ValueError("unbound or changed street car bake")
         return {"parent": "vehicle:road_car", "binding": owner, **_png(image)}
     if path == STOP + "Coach.png":

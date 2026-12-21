@@ -170,7 +170,9 @@ def _parking(root: Path) -> Iterator[Observation]:
     _contains(car, "Cars.draw(a,rect,axis,color)")
     # Use evaluated Blender meshes including mirrors, without contact shadows.
     dimensions = json.loads(_source(root, FLEET)).get("half_extents_tiles", {})
-    if (set(dimensions) != {"01 | Blossom", "02 | Heather", "03 | Brioche"}
+    models = {"01 | Blossom", "02 | Heather", "03 | Brioche", "04 | Cherry", "05 | Harvest",
+              "06 | Mochi", "07 | Juniper", "08 | Buttercab", "09 | Tide"}
+    if (set(dimensions) != models
             or any(len(size) != 3 or not all(math.isfinite(x) and x > 0 for x in size)
                    for size in dimensions.values())):
         raise UnsupportedSource("missing or invalid fleet envelope")

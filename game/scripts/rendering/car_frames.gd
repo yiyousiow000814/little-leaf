@@ -1,12 +1,17 @@
 extends RefCounted
-## One half turn, front to rear. Road and bay headings use double resolution.
+## Keep high resolution road and bay headings resident. Load the 35 other
+## five-degree exposures only for vehicles entering or leaving the lot.
 const COUNT := 37
 const CELL := Vector2i(240,216)
-const SIZE := CELL * Vector2i(8,6)
+const SIZE := CELL * Vector2i(4,2)
+const TURN_SIZE := CELL * Vector2i(7,5)
+
+static func turn(index:int) -> bool:
+	return index!=9 and index!=27
 
 static func region(index:int) -> Rect2i:
-	if index==9 or index==27:
+	if not turn(index):
 		return Rect2i(Vector2i(0 if index==9 else 2,0)*CELL,CELL*2)
+	var slot := index-int(index>9)-int(index>27)
 	@warning_ignore("integer_division")
-	var offset := Vector2i(4+index%4,index/4) if index<8 else Vector2i(index%8,1+index/8)
-	return Rect2i(offset*CELL,CELL)
+	return Rect2i(Vector2i(slot%7,slot/7)*CELL,CELL)
