@@ -38,3 +38,11 @@ The following are possible encounters from brainstorming, not additions to the c
 - A visitor might offer a coin no longer in circulation and give directions by a street that does not exist. The player could hear the name before ever seeing an old photograph. The visitor need not explain it.
 
 One possibility is that different histories share the ground where the café stands. That is a question the objects and the staff's memories can raise, not the answer. The player can recognise a utensil before finding the recipe, or remember the visitor's street only after coming across a photograph. None of those moments has to unlock the next one.
+
+## A new café, according to the neighbours
+
+In this working version, none of the original employees knows their own age. The neighbours have a different gap: they remember none of these people from before the café appeared. As far as they are concerned, a café turned up one day; they assume it has just opened. That is an assumption, not an opening date or an explanation.
+
+**Let the details disagree.** A neighbour saying “It's new” gives the player little reason to think twice. It sounds different after a familiar employee can't say how old they are, or after the player has seen that decades-old photograph. Let the player notice the mismatch rather than have a character point it out. They can look through books, ask someone else or take another look at an object, in whatever order interests them. There is no compulsory investigation or explanation; a player who would rather go on serving customers can do just that.
+
+**Possible future conversations.** Players might one day ask residents their own questions. One neighbour may remember something differently from another; a character can also genuinely not know, avoid the question or keep a confidence. An AI-assisted reply could draw only on what that particular character is allowed to know and disclose. When that runs out, leave the uncertainty intact: no invented lore, no revealing secrets to fill the silence. The same clues and progress must remain available through written encounters without AI. This is a design possibility, not a technology choice or release promise.
