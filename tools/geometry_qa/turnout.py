@@ -61,11 +61,12 @@ def capture_pair(command, project, output, env, revision, capture):
         raise ValueError("Review the production turnout before staging the comparison")
     arms = {}
     try:
-        for name, data in (("control", control), (variant, altered)):
+        for name, data in (("starter", control), ("control", control), (variant, altered)):
             source.write_bytes(data)
             root = output / name
             root.mkdir()
-            record = capture(command, output / f"{name}.log", dict(env, GEO_QA_CAPTURE_OUTPUT=str(root)),
+            record = capture(command, output / f"{name}.log", dict(env, GEO_QA_CAPTURE_OUTPUT=str(root),
+                             GEO_QA_TURNOUT_LIVE="0" if name == "starter" else "1"),
                              revision, "tests/geometry_qa/capture_turnout.gd", "GEOMETRY_TURNOUT ",
                              ("--", "--visual-qa", "--fresh-review", "--skip-intro", "--skip-tutorial"))
             record["staged_artist_sha256"] = sha256(data).hexdigest()
@@ -77,9 +78,11 @@ def capture_pair(command, project, output, env, revision, capture):
     finally:
         source.write_bytes(control)
     for key in ("display", "adapter", "viewport", "engine"):
-        if arms["control"][key] != arms[variant][key]:
+        if not arms["starter"][key] == arms["control"][key] == arms[variant][key]:
             raise ValueError(f"Different render conditions: {key}")
-    for a, b in zip(arms["control"]["samples"], arms[variant]["samples"]):
+    for starter, a, b in zip(arms["starter"]["samples"], arms["control"]["samples"], arms[variant]["samples"]):
+        if repaired and starter["pale_columns"]:
+            raise ValueError("Visible seam on starter terrain")
         if any(a[k] != b[k] for k in ("steps", "unit", "zoom", "join", "crop", "frame", "clear_columns")):
             raise ValueError("Unpaired turnout observations")
         if repaired and (a["pale_columns"] or not b["pale_columns"]):

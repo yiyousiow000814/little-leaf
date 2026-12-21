@@ -16,6 +16,10 @@ func run():
 		quit(2)
 		return
 	root.size = Vector2i(1360, 880)
+	# The starter terrain is prepacked. The diagnostic source mutation
+	# must also exercise the live ground painter, never the old pack.
+	if OS.get_environment("GEO_QA_TURNOUT_LIVE") == "1":
+		ProjectSettings.set_setting("little_leaf/render/terrain_sha256", "")
 	var game = Fixture.new()
 	root.add_child(game)
 	game.set_process(false)
