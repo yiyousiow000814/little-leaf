@@ -321,7 +321,7 @@ func _place(control:Control,rect:Rect2):
 func _font(label:Label,size:int):label.add_theme_font_size_override("font_size",size)
 func _fit_mobile_caption(label:Label):
  var target=11
- if font_bold.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,target).x>label.size.x:target=10
+ while target>9 and font_bold.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,target).x>label.size.x:target-=1
  _font(label,target)
 func _show_wallet_balance():
  # Compact balances remain discoverable by mouse, touch and keyboard.
@@ -436,7 +436,7 @@ func _layout_unified_toolbar(width:float):
  if mobile:
   _layout_mobile_toolbar(width)
   return
- sign_art.show()
+ sign_art.show();sign_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  # The mobile path above handles usable widths below700; this rail stays one row.
  var inset=safe;var usable=width-inset.x-inset.z;var scale=1.0
  # Lay out the right-hand actions by painted bounds, not transparent targets.
@@ -522,7 +522,7 @@ func _layout_unified_toolbar(width:float):
  layout_host.set_meta("unified_wrapped",false)
  game.settings.offset_top=popup_top()
 func _layout_mobile_toolbar(width:float):
- # Phone UI is composed from small painted controls, not a squeezed shop sign.
+ # Keep the phone controls independent of the desktop rail.
  # Status and tools have distinct groups; every live action retains a 44px target.
  var inset=_safe_insets();var usable=width-inset.x-inset.z
  # The existing one-row controls already fit at the supported566px short
@@ -532,7 +532,7 @@ func _layout_mobile_toolbar(width:float):
  var h=92.0 if wrapped else 44.0
  layout_host.position=Vector2(inset.x+8,inset.y+6);layout_host.size=Vector2(w,h)
  layout_host.set_meta("unified_wrapped",wrapped)
- wallet_art.hide();wallet_mobile_art.hide();wallet_title.hide();sign_art.hide()
+ wallet_art.hide();wallet_mobile_art.hide();wallet_title.hide()
  ui.play_controls.show();ui.play_panel.hide();ui.business_action.hide();ui.business_state.show()
  _place(wallet,Rect2(0,0,106,44))
  mobile_coin.position=Vector2(7,8);mobile_coin.size=Vector2(28,28)
@@ -545,8 +545,18 @@ func _layout_mobile_toolbar(width:float):
  wallet.focus_mode=Control.FOCUS_ALL if compact else Control.FOCUS_NONE
  wallet.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if compact else Control.CURSOR_ARROW
  _place(game.business_button,Rect2(112,0,80,44))
- ui.business_state.position=Vector2(3,0);ui.business_state.size=Vector2(74,44);_font(ui.business_state,12 if game.save_recovery_blocked else 14)
+ # Keep the 80x44 tap target. Centre the painted board at the leaf landing
+ # (y=26) and leave both gold sprigs clear of the status text.
+ sign_art.visible=not game.save_recovery_blocked
+ mobile_surfaces[game.business_button].visible=game.save_recovery_blocked
  ui.business_state.text="RECOVERY" if game.save_recovery_blocked else game.model.operating_status().to_upper()
+ if game.save_recovery_blocked:
+  ui.business_state.position=Vector2(3,0);ui.business_state.size=Vector2(74,44);_font(ui.business_state,12)
+ else:
+  sign_art.stretch_mode=TextureRect.STRETCH_SCALE
+  sign_art.position=Vector2(-6,-6);sign_art.size=Vector2(92,54)
+  ui.business_state.position=Vector2(20,16);ui.business_state.size=Vector2(40,20)
+  _fit_mobile_caption(ui.business_state)
  game.business_button.accessibility_name="Close café admissions" if game.model.operating_open else "Reopen café admissions"
  game.business_button.accessibility_description="Current guests can finish" if game.model.operating_open else "Welcome new guests"
  game.business_button.tooltip_text=game.business_button.accessibility_name
