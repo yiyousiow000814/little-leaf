@@ -63,19 +63,20 @@ func driveway_clearance():
 	const Parking=Neighborhood.Parking
 	# Sweep the ambient phase, including a car already crossing the exit.
 	for leaving in [false,true]:
-		for phase in 48:
+		for phase in 96:
 			var traffic=Traffic.new()
 			var bay=phase%4
 			var route=Parking.car_route(bay,leaving)
 			var visit={"id":7,"bay":bay,"phase":"car_departing" if leaving else "car_arriving",
 				"car_route":route,"car_index":0,"car_heading":Vector2.UP if leaving else Vector2.DOWN,
 				"car_position":Parking.bay_point(bay) if leaving else Parking.CAR_START}
-			traffic.cars[2].position.y=-30.+phase*.75
+			for car in traffic.cars:
+				if car.direction>0:car.position.y=-84.+fposmod(car.position.y+84.+phase*.5,168.)
 			var closest=INF
 			var heading=visit.car_heading
 			var turn=0.
 			var reverse=0.
-			var step=1./60.
+			var step=1./60. if phase%2==0 else 1./30.
 			while visit.car_index<route.size():
 				Parking._move(visit,"car_",Parking.CAR_SPEED*step)
 				var old=traffic.cars[2].position.y
@@ -88,7 +89,7 @@ func driveway_clearance():
 					closest=minf(closest,entry.position.distance_to(car.position))
 			# Twice the footprint circumradius also bounds intermediate headings.
 			check(closest>2.*Vector2(.6,1.1).length(),"swept car clearance %s phase %s: %s"%[leaving,phase,closest])
-			check(turn<deg_to_rad(6.),"no single-frame chassis snap through a turn")
+			check(turn<deg_to_rad(360.)*step,"no single-frame chassis snap through a turn")
 			check(reverse<.001,"no reverse motion in the shared lane")
 func run():
 	driveway_clearance()

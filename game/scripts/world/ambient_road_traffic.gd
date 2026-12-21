@@ -20,6 +20,9 @@ const Parking=Neighborhood.Parking
 const CRUISE=2.8
 # Two 1.1 x .6 half-extents, including the swept corners and a small gutter.
 const HEADWAY=2.8
+# A through car just inside the stop line needs a full diagonal clearance
+# before the exit reaches the bend, plus one coarse simulation step.
+const EXIT_APPROACH=HEADWAY*(1.+sqrt(2.))+.55
 const MOUTH=Vector2(Parking.CAR_START.x,Parking.AISLE_Z)
 
 # The four cars on one lane share a phase. Reserve one moving gap, keeping
@@ -31,7 +34,7 @@ func _lane_step(delta:float,visits:Array)->float:
 		if not arriving and visit.phase!="car_departing":continue
 		var p:Vector2=visit.car_position
 		if p==Parking.CAR_START or p==Parking.bay_point(visit.bay):continue
-		if p.x>MOUTH.x+HEADWAY and (arriving or p.x>MOUTH.x+6.):continue
+		if p.x>MOUTH.x+HEADWAY and (arriving or p.x>MOUTH.x+EXIT_APPROACH):continue
 		# Before an exit, let vehicles inside the junction clear it. Hold
 		# upstream traffic back until the turning car has joined the lane.
 		var merging=not arriving and p.x>MOUTH.x
