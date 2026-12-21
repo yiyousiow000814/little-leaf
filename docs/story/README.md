@@ -5,6 +5,7 @@
 | A resident’s habits, appearance or personal story | [Character dossiers](characters/README.md) |
 | Something that happens to customers or staff | [Character and side stories](side-stories/README.md) |
 | The town, the street, local customs or travel destinations | [World and places](world/README.md) |
+| The writers' proposed explanation for the leaf, the café and the original staff (not canon) | [Working world story](world/working-story.md#four-part-working-explanation-for-writers) |
 
 The [confirmed world foundations](world/foundations.md) are distinct from a plot. For connections between residents and places, start with [story connections and foreshadowing](connections.md).
 
