@@ -45,6 +45,7 @@ SUITES = [
     ("test_native_shape_retention", "NATIVE_SHAPE_RETENTION_RESULT"),
     ("test_standby_native_retention", "STANDBY_NATIVE_RETENTION_RESULT"),
     ("test_staff_ground_ring", "STAFF_GROUND_RING_RESULT"),
+    ("test_staff_portrait_rest", "STAFF_PORTRAIT_REST_RESULT"),
     ("test_retained_canvas_geometry", "RETAINED_CANVAS_RESULT"),
     ("test_prebaked_atlas", "PREBAKED_ATLAS_RESULT"),
     ("test_startup_readiness", "STARTUP_READINESS_RESULT"),
