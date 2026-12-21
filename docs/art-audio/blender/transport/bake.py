@@ -22,7 +22,7 @@ def render(key):
 
 
 prefs = bpy.context.preferences.addons["cycles"].preferences
-if "OPTIX" in [item[0] for item in prefs.get_device_types()]:
+if "OPTIX" in [item[0] for item in prefs.get_device_types(bpy.context)]:
     prefs.compute_device_type = "OPTIX"
     prefs.get_devices()
     for device in prefs.devices:

@@ -156,18 +156,17 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "94713fe20374becc6a5ed4e0129310f2b80c669d"
+LIVE_REVISION = "ac954e85417be78e5a5c4df0cff0dc07ae04e712"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
-    # #522 keeps the existing street_bus and two shelter paintings. Their
-    # placement now depends on the stop controller and shared landmarks.
-    SHELTER: "5a55664013e84d71e609ebae0e9a2a28bf586d78",
-    RENDERING + "cafe_camera_landmarks.gd": "c022113e914ec55adfe3e2efd0e5d80541deae26",
-    WORLD + "bus_stop_pedestrians.gd": "472484d71c148bd18eea763e530e9b861e129a21",
+    # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
+    SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
+    RENDERING + "cafe_camera_landmarks.gd": "2378d96a133c9a78fec9a9dfd8058c2722027b41",
+    WORLD + "bus_stop_pedestrians.gd": "2f2806df8be2d38a5c9c80ef8de6d6917954422e",
     TRAFFIC: "70fcccd103db934241c5057a1865a91ab581d6a0",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
@@ -194,7 +193,7 @@ LIVE_BLOBS = {
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "396fcb8dce4c365664bcae636943b25e83768532",
+    NEIGHBORHOOD: "3d981e4d01acc8389cacc7ffa0df9fb9d315ab61",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
