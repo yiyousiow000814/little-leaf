@@ -24,6 +24,9 @@ reference's recorded approval scope; a draft or tool proof is not Golden approva
   reproducible export settings. Review design before integration and preserve
   the asset's existing behind/actor/front relationships. Do not change cameras,
   routes or collision to fit art.
+- After each bake, follow the [sprite border workflow](../../../docs/art-audio/README.md#baked-sprite-borders)
+  before importing or showing a preview. Run the padding pass for standalone
+  previews too. Recheck after replacing any PNG or changing import settings.
 - Follow the [renderer depth contract](../../../docs/development/depth-occlusion.md)
   for anchors, parts, order and cache ownership. Avoid magic offsets and sorting rewrites.
 - Retain source/export identities and follow existing

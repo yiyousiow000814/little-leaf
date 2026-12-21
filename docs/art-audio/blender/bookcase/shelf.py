@@ -34,6 +34,11 @@ def mat(name,h,wood=False):
 oak=mat('Honey oak','D6A06B',True);edge=mat('Soft maple','E2B27D',True);dark=mat('Inset oak','AC774B',True)
 page=mat('Pages','F7E7C8'); gold=mat('Foil','E6C184')
 colors=[mat('Linen '+str(i),c) for i,c in enumerate(['789883','ADC1A0','C4795C','D99C50','EBD6B3','698986','A5ADA0','B88A63'])]
+# A small amount of scattered cloth colour survives in narrow gaps.
+for cloth in colors:
+ bs=cloth.node_tree.nodes['Principled BSDF']
+ bs.inputs['Emission Color'].default_value=bs.inputs['Base Color'].default_value
+ bs.inputs['Emission Strength'].default_value=.09
 def finish(o,name,t,r):
  o.name=name;o.data.materials.append(t)
  if r:
@@ -88,7 +93,8 @@ for row,base in enumerate([.105,.479,.853]):
   if x+w>.423:break
   X=x+w/2;Z=base+.024+h/2
   box('Pages',(X,y+.146,Z),(w-.014,.242,h-.012),page,.004)
-  for side in [-1,1]:box('Cloth cover',(X+side*(w/2-.004),y+.14,Z),(.008,.266,h),colors[c],.003)
+  # Start behind the rounded spine. Coplanar side faces trapped the bounce light.
+  for side in [-1,1]:box('Cloth cover',(X+side*(w/2-.0045),y+.155,Z),(.008,.236,h-.001),colors[c],.003)
   box('Rounded spine',(X,y+.023,Z),(w,.046,h),colors[c],.013)
   if (row+i)%3!=1:
    for dz in [-.31,.31]:box('Spine rule',(X,y,Z+h*dz),(w*.69,.002,.005),gold,.001)

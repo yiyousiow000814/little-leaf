@@ -158,6 +158,9 @@ jobs:
           persist-credentials: false
       - name: Install checksum-pinned Godot for native tests
         run: python3 tools/ci/install_tools.py godot --native-only --output "$RUNNER_TEMP/godot-tools"
+      - name: Verify baked sprite borders before import
+        if: matrix.shard == 0
+        run: godot --headless --path game --script "$PWD/tools/art/pad_baked_edges.gd" -- --check
       - name: Run balanced complete engine shard
         env:
           ENGINE_COUNT: ${{ needs.guard.outputs.engine_count }}

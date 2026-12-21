@@ -28,7 +28,7 @@ static func guest_progress(game,guest:Dictionary)->float:
  return 0.0
 const RegisterFrames=preload("res://scripts/rendering/asset_frames.gd")
 const REGISTER_FILE="res://assets/furniture/daybook.frames"
-const REGISTER_SHA="963b32b05bb483c93eb71ccb4303c11b1ab99f64ede43ae5eb972122d01ec34d"
+const REGISTER_SHA="5d001c0b4c8277cf2f7714c7902bec3c0f85448195ae932996c12e4406b5ad54"
 static var _cabinet
 
 static func prepare_register()->bool:
