@@ -138,6 +138,7 @@ SUITES = [
     ("test_expansion_tree_visibility", "EXPANSION_TREE_RESULT"),
     ("test_role_boundaries", "ROLE_BOUNDARIES_RESULT"),
     ("test_role_release", "ROLE_RELEASE_RESULT"),
+    ("test_shift_home_invalidation", "SHIFT_HOME_RESULT"),
     ("test_dishwashing_queue", "DISHWASHING_QUEUE_RESULT"),
     ("test_early_table_cleanup", "EARLY_TABLE_CLEANUP_RESULT"),
     ("test_work_claim_policy", "WORK_CLAIM_POLICY_RESULT"),
