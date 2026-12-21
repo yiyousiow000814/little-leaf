@@ -302,6 +302,19 @@
 # archive digests and the above suites on shards 2, 4, 7 and 8.
 # Scope is Main only. Shard 3 rejected stale cushion probes, and
 # preflight required this receipt. No claim on archived pixels.
-CURRENT_MAIN_SHA256 = "3c1631a70f1a5794bbdd402ab3933e18353b0a1e321ee5d0676e6c5c8a063e82"
-ENGINE_TESTED_COMMIT = "d723d3910ed9edb797c3836fdf1c825da446f2d3"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50791207575"
+# CURRENT_MAIN_SHA256 = "3c1631a70f1a5794bbdd402ab3933e18353b0a1e321ee5d0676e6c5c8a063e82"
+# ENGINE_TESTED_COMMIT = "d723d3910ed9edb797c3836fdf1c825da446f2d3"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50791207575"
+
+# #708 keeps decoded numeric customer IDs on the same seat index.
+# Automatic PR run, attempt 1: verified all nine hosted archive SHA-256s,
+# identical Main source hashes and the complete Godot 4.6.3 native summaries.
+# 166 processes; 1,374,046 checks. Order reach 113, fresh service 224,
+# Mail claim/render/UI 17/75/149, Storage/UI 1033/1629, Toolbar Help 2348.
+# Merged summary SHA-256:
+# 4eb7a8dd51f2f4cd0d6060766eeb14cc0962e9d64ff9c9ff82b2506f97aba42e.
+# Preflight rejected only the two previous Main pins. No new frozen
+# screenshot, deployed build, browser, or performance evidence is claimed.
+CURRENT_MAIN_SHA256 = "11ddff052bc3a68d5847dd1628291794fa42b8e52ed467b4892d2ff1c1554b2e"
+ENGINE_TESTED_COMMIT = "5b274be2b93f64ed97f0882df7b3b3c607642d91"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50894690304"
