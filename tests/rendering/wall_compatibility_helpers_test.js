@@ -192,8 +192,8 @@ const oldLayout = {viewport: [1360, 880], checks: 9, failures: [], ui_route: 'hi
   points: Object.fromEntries(['business', 'decorate', 'settings', 'retry'].map(name => [name, [100, 100]])), help_rect: region};
 const newLayout = structuredClone(oldLayout);
 newLayout.ui_route = 'wall-bottom-tray'; newLayout.checks = 53;
-for (const name of ['build', 'wall', 'wall_next', 'wall_style', 'segment', 'confirm', 'apply']) newLayout.points[name] = [100, 100];
-newLayout.regions = Object.fromEntries(['catalog', 'wall_heading', 'wall_back', 'style_name', 'style_height', 'style_price', 'selected_height', 'selected_price', 'review', 'review_heading', 'review_text'].map(name => [name, {...region}]));
+for (const name of ['build', 'wall', 'wall_next', 'wall_style', 'segment', 'apply']) newLayout.points[name] = [100, 100];
+newLayout.regions = Object.fromEntries(['catalog', 'wall_heading', 'wall_back', 'style_name', 'style_height', 'style_price', 'selected_height', 'selected_price'].map(name => [name, {...region}]));
 newLayout.expected_cost = 35; newLayout.expected_target = 'x:2:0';
 newLayout.expected_segment = {id: 'shell:back#2', axis: 'x', x: 2, z: 0, height: 'half', material: 'sage_panels', paid_cost: 35, refund_credit: 17};
 check('historical recovery layout needs no current Wall tray controls', () => verifyLayout(oldLayout, 'old'));
@@ -243,11 +243,11 @@ for (const [label, mutate] of [
     if (retryTarget) assert(newLayout.points[retryTarget]);
     calls.push(['ocr', name, phrases, retryTarget]);
   });
-  check('browser route pages before selecting the real card and opens review without paying', () => {
-    assert.deepEqual(calls.filter(call => call[0] === 'click').map(call => call[1]), ['decorate', 'wall', 'wall_next', 'wall_style', 'segment']);
-    assert.deepEqual(calls.map(call => call[0]), ['click', 'ocr', 'click', 'ocr', 'click', 'ocr', 'click', 'ocr', 'click', 'ocr']);
+  check('browser route pages before selecting the real card and leaves the segment click to the payment test', () => {
+    assert.deepEqual(calls.filter(call => call[0] === 'click').map(call => call[1]), ['decorate', 'wall', 'wall_next', 'wall_style']);
+    assert.deepEqual(calls.map(call => call[0]), ['click', 'ocr', 'click', 'ocr', 'click', 'ocr', 'click', 'ocr']);
     assert.deepEqual(calls.filter(call => call[0] === 'ocr').map(call => call[3]).filter(Boolean), ['build'], 'Only idempotent Build navigation is retried');
-    assert(calls.at(-1)[2].includes('You pay 35 coins'));
+    assert(calls.at(-1)[2].includes('35 / tile'));
   });
   const paged = [];
   await selectWallReplacement(async (name, delay) => {
@@ -258,12 +258,12 @@ for (const [label, mutate] of [
     paged.push(['ocr', name, phrases, retryTarget]);
   }, true);
   check('paged category route exposes Build before unchanged Wall selection', () => {
-    assert.deepEqual(paged.filter(call => call[0] === 'click').map(call => call[1]), ['decorate', 'build_next', 'wall', 'wall_next', 'wall_style', 'segment']);
+    assert.deepEqual(paged.filter(call => call[0] === 'click').map(call => call[1]), ['decorate', 'build_next', 'wall', 'wall_next', 'wall_style']);
     assert.deepEqual(paged.slice(0, 4).map(call => call.slice(0, 2)), [['click', 'decorate'], ['ocr', 'case-b-category-ready'], ['click', 'build_next'], ['ocr', 'case-b-build-exposed']]);
     assert.equal(paged[1][3], undefined, 'Readiness observes without unbounded input retries');
     assert.equal(paged[3][3], undefined, 'Exposure is required without repeating category paging');
     assert.equal(paged[4][3], 'build', 'Build remains actual idempotent pointer navigation after observed exposure');
-    assert.deepEqual(paged.slice(4), calls.slice(1), 'Wall/OCR/review route remains byte-for-byte equivalent');
+    assert.deepEqual(paged.slice(4), calls.slice(1), 'Wall/OCR route remains byte-for-byte equivalent');
   });
   let releaseReady;
   const ready = new Promise(resolve => {releaseReady = resolve;});

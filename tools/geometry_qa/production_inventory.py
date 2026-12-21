@@ -96,6 +96,11 @@ SLOT_BLOBS = EXTENSION_BLOBS | {VIEW: "7b57f766e754b318b290d9d3b694765de6808eef"
 # On the installed-art path the existing artist exposes the same frozen layers
 # to both Decorate and the input-only consumer. Bind both to the slot painter.
 PICK_REVISION = "523e1044145e0af25e6b3a7a6ae7d2f2f1b2685d"
+RETRO_PROVIDER = RENDERING + "retro_dining.gd"
+RETRO_DIR = "game/assets/furniture/retro/"
+RETRO_NAMES = ["MintHD"] + [f"{part}{turn}HD" for part in ("Seat", "Back") for turn in range(4)]
+RETRO_FILES = {RETRO_DIR + name + ext for name in RETRO_NAMES for ext in (".png", ".res", ".png.import")}
+RETRO_MANIFEST = RETRO_DIR + "PROVENANCE.json"
 DINING_HIT = GAMEPLAY + "dining_hit.gd"
 STOVE = RENDERING + "asset_stove.gd"
 PICK_BLOBS = SLOT_BLOBS | {
@@ -114,18 +119,28 @@ PICK_COHORTS = (PICK_BLOBS, RUG_PREVIEW_BLOBS, CORNERTREE_BLOBS, PLANE_BLOBS)
 
 # Separate exact cabinet-only draft (no R9, stale table hand-place or Sink).
 # Changing a producer or one bank invalidates the complete sibling set.
-WATER_CABINET_REVISION = "def42c5c8c1a07640e7c2645cf5738ad3815d764"
+# Retained live rows and hand geometry preserve the cabinet banks. The packs
+# and their bindings are unchanged from e9e056c.
+WATER_CABINET_REVISION = "a9817f556ab9f24dc2d0a8fc9469cd24ac8519df"
 WATER_CABINET_PROVIDER = RENDERING + "asset_plain_water.gd"
 WATER_CABINET_PRESET = "game/export_presets.cfg"
 WATER_CABINET_BLOBS = PLANE_BLOBS | {
-    VIEW: "02850f8a714688c00a3e0619e2e6579d9fb09809",
-    STOVE: "5b88adc6d5f073afb57798ea299d14c0ac1aeb7b",
-    ACTOR: "9bd0e734add480f1712f0440d6fa1c7523732c78",
-    FURNITURE: "a34817b7db82f82562c097c74f92c3310f4c81c2",
-    RENDERING + "asset_cafe.gd": "f6029e328739fe502997c210eb8744f8a44a7c77",
-    WATER_CABINET_PROVIDER: "d07f8955633d8f54db8703ef5d75aec835865a41",
+    RENDERING + "asset_frames.gd": "28e214522d338d5206035d4f73c13a9d48482530",
+    DINING_HIT: "b766d9c47e351ffa94dbd1f160bdace9e378a943",
+    VIEW: "ebcae5f0ecaf19559f5d5a35836e42ec8f659264",
+    STOVE: "a3a65a36676191791f7dc7d8bfda0e505f9b7d76",
+    ACTOR: "936db4d259b78b7a76827befe2797395de6907ca",
+    FURNITURE: "a4eec86e6113f2141015137bf5281464a4821ce9",
+    RENDERING + "asset_cafe.gd": "ecad80d5e3af01aae99f3d7f20965c08ebc283d1",
+    WATER_CABINET_PROVIDER: "3344e037b2c5b080cd3aae3c257bbbfe5bd89ae3",
     WATER_CABINET_PROVIDER + ".uid": "e361645090e53b43827ac464772c9e1f538d14a9",
-    WATER_CABINET_PRESET: "97943b9fe62dceb75d89b23adfe2e1aed5f9c05d",
+    WATER_CABINET_PRESET: "7213c51f0545b4ad718b8cbe20e146c0eb017d2a",
+    "game/scripts/rendering/cafe_sink_wash_art.gd": "a63c77ddc96c2daf942034a07e5c5fd04e7a312f",
+    RENDERING + "basic_sink.gd": "cd46552b579ee8817eceb9889abc438b166ab095",
+    RENDERING + "kitchen_hd.gd": "98e8d5a8b75177860f7c793a0925b21e83144eaa",
+    RENDERING + "blink_live.gd": "e11e3c1b62ea6d00a442260bcf069813d3055bcb",
+    RENDERING + "blink_rig.gd": "640ca9b5402c9bb6ac6e729e60b4cb23dcc724bf",
+    RENDERING + "blink_timing.gd": "84384fab90b2702e9acd85d93e5ca5085ed1c054",
 }
 WATER_CABINET_PACKS = {
     "game/assets/furniture/plain_water_t0.frames": (
@@ -137,6 +152,74 @@ WATER_CABINET_PACKS = {
     "game/assets/furniture/plain_water_t3.frames": (
         3, 465740, "42234ca08f028435c704c64c74f3af993580ab0bab5e2d87d5b971a6fbefe987", "PACK_T3", "T3_DIGEST"),
 }
+
+
+# Current lightweight cast and Blender bindings. Retain earlier cohorts for
+# historical snapshots, but never accept a mixture of their scripts.
+LIVE_REVISION = "f8abe79985e75d136fb3bc33ff1900580284ff0a"
+CAST = RENDERING + "live_cast.gd"
+RIG = RENDERING + "cast_rig.gd"
+MOTION = RENDERING + "cast_motion.gd"
+ATLAS = RENDERING + "furniture_static_atlas.gd"
+HD = RENDERING + "kitchen_hd.gd"
+LIVE_BLOBS = {
+    TRAFFIC: "27d20c72bfc1efb0e7b3f0efae1203fa2fbd9bb0",
+    STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
+    WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
+    MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
+    START: "0ad55818306648f568b501f67c93009636cff84c",
+    DINING_HIT: "7eb735a422b5789ae020ecf3e333850bf2f4ecf5",
+    RENDERING + "asset_cafe.gd": "2ce73f9aabe12e85684536c64fbd571a0d7b624a",
+    RENDERING + "asset_frames.gd": "c6757a76500f5532d5afe0aa4d4bc1bdd93b32aa",
+    WATER_CABINET_PROVIDER: "0699a30b2718cb5321c700b50dc94dc577766218",
+    RENDERING + "asset_plain_water.gd.uid": "e361645090e53b43827ac464772c9e1f538d14a9",
+    STOVE: "90d757f2fc310d46aba3777c710d4cb8958c7c58",
+    RENDERING + "basic_sink.gd": "cd46552b579ee8817eceb9889abc438b166ab095",
+    SINK: "2dccb4c3cdef3218a80cd388e4423a6aa5c8f9e6",
+    MOTION: "f5242d92737a31e62115174fd4ac7b61ba4bec73",
+    RIG: "df86fd30679ae1c811b4a7453cdb120a3f75782d",
+    RENDERING + "cleaning_tool_pose.gd": "97911a8481bf66c5550c8b92561571c8af175c73",
+    COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
+    DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
+    ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
+    VIEW: "0530e68f7fcb718cb9d6e6204ceafa9ed56bd1f8",
+    FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
+    GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
+    OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
+    HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
+    CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
+    MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
+    NEIGHBORHOOD: "e5d62da99fbf16c780dd2c9bd73422161f670fb3",
+    RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
+    RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
+}
+KITCHEN = "game/assets/furniture/kitchen/"
+WATER_LAYERS = ("0full", "1body", "1front", "2body", "2front", "2full", "3full")
+WATER_HD = {KITCHEN + "Water" + layer + ext for layer in WATER_LAYERS for ext in (".png", ".png.import", ".res")}
+CREW = KITCHEN + "crew/"
+SPECIES = ("rabbit", "fox", "bear")
+CREW_FILES = {CREW + name + ".glb.bin" for name in SPECIES} | {
+    CREW + name for name in ("cloche.glb.bin", "cloche.png.bin", "chair.json", "service.json", "fox-walk.json")
+}
+WATER_HD_DIGEST = "03712ebdaafa11e8e39a51c8a042271fb5522027922846a81f7e389e1b818c6b"
+CREW_DIGEST = "c9b93f8a46be8631da6aa56df43af81ec10ccbeb68ba911dbb3f89c808a93a3e"
+RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547"
+# #696 removes only the superseded arrival search, with no visual producers.
+LIVE_PATH_FINGERPRINT = "0e5ecfc81f015e9d2c6b87b1dbcded3739be4f92b4a74f2b2162bd8a17bed248"
+
+
+def _check_files(root, files, expected):
+    # Include names so exchanged layers or mismatched pick masks also fail.
+    digest = sha256()
+    for path in sorted(files):
+        part = sha256((root / path).read_bytes()).hexdigest()
+        digest.update(f"{path}:{part}\n".encode())
+    if digest.hexdigest() != expected:
+        raise ValueError(f"changed resource group starting at {min(files)}")
+
+
+def _live(root):
+    return any((root / path).is_file() for path in (CAST, RIG, MOTION))
 
 
 def _water_cabinet_selected(root):
@@ -159,7 +242,9 @@ def _water_cabinet_pack(root, path, binding, preset):
 
 def water_cabinet_resources(root):
     """All four records or an explicit error: no mixed/partial pack."""
-    for path, expected in WATER_CABINET_BLOBS.items():
+    live = _live(root)
+    cohort = LIVE_BLOBS if live else WATER_CABINET_BLOBS
+    for path, expected in cohort.items():
         if _blob_id((root / path).read_bytes()) != expected:
             raise ValueError(f"{path}: cabinet producer cohort does not match the review")
     binding = (root / WATER_CABINET_PROVIDER).read_text(encoding="utf-8")
@@ -169,6 +254,8 @@ def water_cabinet_resources(root):
             or 'for pair in [[PACK,DIGEST],[PACK_T0,T0_DIGEST],[T2_PACK,T2_DIGEST],[PACK_T3,T3_DIGEST]]' not in binding
             or 'FileAccess.get_sha256(pair[0])!=pair[1]' not in binding):
         raise ValueError("four banks do not share the verified cabinet provider")
+    if live:
+        _check_files(root, WATER_HD, WATER_HD_DIGEST)
     return {path: _water_cabinet_pack(root, path, binding, preset) for path in WATER_CABINET_PACKS}
 
 # In-world guest cues are full-frame artwork, not baked parts of the actor.
@@ -189,14 +276,14 @@ CUE_BLOBS = {
 
 
 def _extension_sources(root):
-    if _water_cabinet_selected(root):
+    if _live(root) or _water_cabinet_selected(root):
         # Once any sibling is observed, diagnose the exact Water cohort.
         # Do not permit fallback into a legacy source cohort for mixed files.
         try:
             water_cabinet_resources(root)
         except (OSError, ValueError):
             return {}
-        return WATER_CABINET_BLOBS
+        return LIVE_BLOBS if _live(root) else WATER_CABINET_BLOBS
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
@@ -335,18 +422,46 @@ CUE_PREFILTERED_PRESENTER = "05cbe7f200bcf8d21c6bbeb484a14dc109e9a522"
 CUE_PREFILTERED_COHORT = CUE_SMOOTH_BLOBS | CUE_PREFILTERED_BLOBS | {CUE_PRESENTER: CUE_PREFILTERED_PRESENTER}
 CUE_PREFILTERED_REVISION = "blob:" + CUE_PREFILTERED_PRESENTER
 
+# Same five semantic cues; only the late dirty state aliases the original
+# authored dish. Keep historical cohorts and all stored resources pinned,
+# including the earlier clock that is no longer selected at runtime.
+# The background hook changes submission only. Ink textures and aliases are unchanged.
+CUE_DISH_ALIAS_PRESENTER = "9d6212ae6b3119f761917b6f48a614d132e8748f"
+CUE_DISH_ALIAS_COHORT = CUE_PREFILTERED_COHORT | {CUE_PRESENTER: CUE_DISH_ALIAS_PRESENTER}
+CUE_DISH_ALIAS_REVISION = "blob:" + CUE_DISH_ALIAS_PRESENTER
+
+
+# The larger blocked bubble still samples the same five motifs.
+CUE_PADDED_PRESENTER = "e16b5b14058f584d5ccf64601f21a51bc117d0c0"
+CUE_PADDED_COHORT = CUE_DISH_ALIAS_COHORT | {CUE_PRESENTER: CUE_PADDED_PRESENTER}
+
+
+# Retain the large blocked bubble, with a separate plate and frown when overdue.
+CUE_REACTION_PRESENTER = "8432f7204a10247e6952b1863bc467723b7e9b6f"
+CUE_REACTION_COHORT = CUE_PADDED_COHORT | {
+    CUE_PRESENTER: CUE_REACTION_PRESENTER,
+    CUE_DIRECTORY + "dirty_table_wait.svg": "16893e3478ff00a7c9538cfd3b54ba32de1e7211",
+    CUE_DIRECTORY + "prefiltered/dirty_table_wait.res": "4dc493df1e9121aa7e29a00e9b230c84869320be",
+}
+
 
 def cue_sources(root: Path):
     """Select an exact historical or current cue cohort, rejecting mixtures."""
     # One positively identified smooth file is enough to demand every sibling.
     # Unknown edits still fail against an exact legacy/dirty cohort.
-    if any((root / path).is_file() for path in CUE_PREFILTERED_BLOBS):
-        return CUE_PREFILTERED_COHORT
     try:
         presenter = (root / CUE_PRESENTER).read_bytes()
     except OSError:
         presenter = b""
-    if _blob_id(presenter) == CUE_PREFILTERED_PRESENTER:
+    presenter_id = _blob_id(presenter)
+    if presenter_id == CUE_REACTION_PRESENTER:
+        return CUE_REACTION_COHORT
+    if presenter_id == CUE_PADDED_PRESENTER:
+        return CUE_PADDED_COHORT
+    if presenter_id == CUE_DISH_ALIAS_PRESENTER:
+        return CUE_DISH_ALIAS_COHORT
+    if (presenter_id == CUE_PREFILTERED_PRESENTER
+            or any((root / path).is_file() for path in CUE_PREFILTERED_BLOBS)):
         return CUE_PREFILTERED_COHORT
     for path, expected in CUE_SMOOTH_ART.items():
         try:
@@ -368,20 +483,30 @@ def cue_sources(root: Path):
 def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     """Return (asset rows, omissions to review) for procedural geometry."""
     extended = _extension_sources(root)
+    live = _live(root)
     reviewed = REVIEWED_BLOBS | extended
+    if live:
+        for retired in (ACTOR, TABLET):
+            reviewed.pop(retired)
     cue_blobs = cue_sources(root)
-    water = extended is WATER_CABINET_BLOBS
-    cues = any((root / path).is_file() for path in cue_blobs)
+    water = extended is WATER_CABINET_BLOBS or extended is LIVE_BLOBS
+    cues = live or any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
-    prefiltered = cue_blobs is CUE_PREFILTERED_COHORT
+    dish_alias = cue_blobs in (CUE_DISH_ALIAS_COHORT, CUE_PADDED_COHORT)
+    prefiltered = cue_blobs in (CUE_PREFILTERED_COHORT, CUE_REACTION_COHORT) or dish_alias
     dirty_present = prefiltered or cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
+    retro = (root / RETRO_PROVIDER).is_file()
+    if retro or live:
+        reviewed.update({RETRO_PROVIDER: "b5fb61c1ed20febab6fb5f70892fe416718544d6",
+                         RETRO_MANIFEST: ("11c54b3fc96e0b8f42b6e87730a86b53a3b1bf5e" if live else
+                                          "05e62acabae5d1dc132783c1bbec2210b7d46d1e")})
     if cues:
         reviewed.update(cue_blobs)
     records = {}
     issues = []
     texts = {}
 
-    if not water and _water_cabinet_selected(root):
+    if not water and (live or _water_cabinet_selected(root)):
         try:
             water_cabinet_resources(root)
         except (OSError, ValueError) as error:
@@ -393,7 +518,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             issues.append(f"{path}: duplicate procedural identity {category}:{identity}")
             return
         if path in extended:
-            facts["reviewed_revision"] = (PLANE_REVISION if extended == PLANE_BLOBS and path == VIEW else
+            facts["reviewed_revision"] = (LIVE_REVISION if live else
+                                          PLANE_REVISION if extended == PLANE_BLOBS and path == VIEW else
                                           CORNERTREE_REVISION if extended == CORNERTREE_BLOBS and path == VIEW else
                                           RUG_PREVIEW_REVISION if extended == RUG_PREVIEW_BLOBS and path == VIEW else
                                           WATER_CABINET_REVISION if water else
@@ -418,6 +544,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
 
     if tracked_paths is not None:
         tracked_paths = set(tracked_paths)
+        if live:
+            if _path_fingerprint(tracked_paths) != LIVE_PATH_FINGERPRINT:
+                issues.append("game/scripts: source paths changed, review for undiscovered producers")
+            for path in sorted((LIVE_BLOBS.keys() | CREW_FILES | WATER_HD) - tracked_paths):
+                issues.append(f"{path}: live dependency is not tracked")
         # #539 9049a6a1 delegates replacement to the catalog and model.place.
         # Only this reviewed policy blob adds no independent geometry producer.
         policy = GAMEPLAY + "cafe_progression.gd"
@@ -428,7 +559,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
                 policy_id = None
             if policy_id == "309ef53e8be386226fe01466f29f5fc6a44c9f23":
                 tracked_paths.remove(policy)
-
+            elif live:
+                issues.append(f"{policy}: source paths changed or policy altered")
         if extended:
             if MENU not in tracked_paths:
                 issues.append(f"{MENU}: reviewed extension source is not tracked")
@@ -442,18 +574,36 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
             for path in sorted(bound - tracked_paths):
                 issues.append(f"{path}: reviewed cabinet dependency is not tracked")
             tracked_paths.discard(WATER_CABINET_PROVIDER)
+        if water and not live:
+            for name in ("basic_sink", "kitchen_hd", "blink_live", "blink_rig", "blink_timing"):
+                script = RENDERING + name + ".gd"
+                if script not in tracked_paths:
+                    issues.append(f"{script}: reviewed kitchen producer is not tracked")
+                tracked_paths.discard(script)
         if cues:
             for path in sorted(cue_blobs.keys() - tracked_paths):
                 cue_verified = False
                 issues.append(f"{path}: reviewed guest cue is not tracked")
+        if retro or live:
+            for path in sorted(({RETRO_PROVIDER, RETRO_MANIFEST} | RETRO_FILES) - tracked_paths):
+                issues.append(f"{path}: reviewed Retro dependency is not tracked")
+            tracked_paths.discard(RETRO_PROVIDER)
         fingerprint = CUE_PATH_FINGERPRINT if cues else REVIEWED_PATH_FINGERPRINT
-        if _path_fingerprint(tracked_paths) != fingerprint:
+        if not live and _path_fingerprint(tracked_paths) != fingerprint:
             issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
+    if extended is LIVE_BLOBS:
+        try:
+            _check_files(root, RETRO_FILES, RETRO_DIGEST)
+        except (OSError, ValueError) as error:
+            issues.append(f"Retro dining resources: {error}")
+        _live_assets(root, texts, issues, register, tracked_paths)
     for path, entries in PAINTER_ASSETS.items():
         if path not in texts:
             continue
         for category, identity, symbol, tokens in entries:
+            if live and (path == DINING or symbol in {"_covered_plate", "_dustpan", "_draw_floor_tools", "_action_prop"}):
+                continue
             procedure = _procedure(texts[path], symbol)
             if procedure and all(token in procedure for token in tokens):
                 facts = _shirt_variants(texts, issues) if (category, identity) == ("apparel", "torso_shirt") else {}
@@ -463,12 +613,70 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
 
     _add_variants(texts, issues, register, dirty_verified=cue_verified and dirty_present,
                   cue_verified=cue_verified, smooth_cues=cue_blobs is CUE_SMOOTH_BLOBS,
-                  prefiltered_cues=prefiltered)
+                  prefiltered_cues=prefiltered, dish_alias=dish_alias, live=live,
+                  padded=cue_blobs in (CUE_PADDED_COHORT, CUE_REACTION_COHORT))
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
+def _live_assets(root, texts, issues, register, tracked_paths):
+    # An action name alone does not establish a visible prop. Follow the
+    # scene's dispatch into the rig and require both selection and creation.
+    try:
+        _check_files(root, CREW_FILES, CREW_DIGEST)
+    except (OSError, ValueError) as error:
+        issues.append(f"Blender crew resources: {error}")
+        return
+    if RIG not in texts or (tracked_paths is not None and not CREW_FILES <= tracked_paths):
+        return
+    view, rig, cast = texts[VIEW], texts[RIG], texts[CAST]
+    if "entrance_mat(" in view or "entrance_mat(" in texts[OPENINGS] or "DiningPose.draw(" in cast:
+        issues.append("Retired mat or spoon binding reintroduced")
+    if not ('live_cast.gd").new()' in _procedure(view, "_ready")
+            and "cast_3d.draw(" in _procedure(view, "_submit_person")
+            and "Rig.build_models()" in _procedure(cast, "_init")
+            and 'CREW+SPECIES[kind]+".glb.bin"' in _procedure(rig, "load_model")
+            and "load_model(kind)" in _procedure(rig, "build_models")):
+        issues.append("Live character model binding missing")
+        return
+    if 'preload("res://assets/effects/CupRecall.png")' in _procedure(view, "_recall_cup"):
+        register("effect", "cup_recall", VIEW, "_recall_cup")
+    if '_draw_world_bubble(anchor,"passage_blocked" if obstructed else "!")' not in _procedure(view, "_submit_person"):
+        issues.append("Missing blocked worker cue")
+    bind = _procedure(rig, "bind_actor")
+    if 'part.name=="Hat" and role!="chef"' in bind and '"chef","cashier":return 0' in _procedure(rig, "species"):
+        register("apparel", "chef_toque", RIG, "bind_actor", model=CREW + "rabbit.glb.bin", mesh="Hat")
+    else:
+        issues.append("Missing chef hat binding")
+    if 'part.name=="Uniform"' in bind:
+        register("apparel", "uniform", RIG, "bind_actor", mesh="Uniform")
+    draw = _procedure(cast, "draw")
+    if not ("CastMotion.animate(" in draw and "instance.prop(" in draw and "_make_prop(kind)" in _procedure(rig, "prop")):
+        issues.append("Live prop dispatch missing")
+        return
+    motion = _procedure(texts[MOTION], "animate")
+    build = _procedure(rig, "_make_prop")
+    for key, action, selection, mesh in (
+        ("mop", '"mopping"', 'else "mop"', '"broom","mop":'),
+        ("broom", '"sweeping"', '"kind":"broom"', '"broom","mop":'),
+        ("order_pad", '"taking_order"', '"kind":"pad"', '"pad":'),
+        ("cleaning_cloth", '"wiping"', '"kind":"cloth"', '"cloth":'),
+    ):
+        if action in motion and selection in motion and mesh in build:
+            register("tool", key, RIG, "_make_prop", instance_source=MOTION)
+        else:
+            issues.append(f"{RIG}: missing action or procedure for tool:{key}")
+    if ('"covered_plate"' in motion and "dish.mesh=covered_meal()" in build
+            and 'CREW+"cloche.glb.bin"' in _procedure(rig, "covered_meal")
+            and 'CREW+"cloche.png.bin"' in _procedure(rig, "plate_view")
+            and "plate_view().draw_hd(" in _procedure(view, "_covered_plate")
+            and "artist._covered_plate(plate_at)" in _procedure(texts[STOVE], "draw_item")):
+        register("container", "serving_cover", RIG, "covered_meal", instance_source=STOVE)
+    else:
+        issues.append("Missing stove or handheld cloche binding")
+
+
 def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified=False,
-                  smooth_cues=False, prefiltered_cues=False):
+                  smooth_cues=False, prefiltered_cues=False, dish_alias=False, live=False, padded=False):
     if CUE_PRESENTER in texts:
         source = texts[CUE_PRESENTER]
         painter = _procedure(source, "bubble")
@@ -481,15 +689,18 @@ def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified
                                              or '_draw_world_bubble(anchor, "passage_blocked")' not in street):
                 issues.append(f"{CUE_PRESENTER}: missing blocked guest binding")
                 continue
-            texture = CUE_DIRECTORY + cue + ".svg"
-            asset_path = f"prefiltered/{cue}.res" if prefiltered_cues else f"{cue}.svg"
+            motif = "dirty_table" if dish_alias and cue == "dirty_table_wait" else cue
+            texture = CUE_DIRECTORY + motif + ".svg"
+            asset_path = f"prefiltered/{motif}.res" if prefiltered_cues else f"{motif}.svg"
             binding = f'"{cue}": preload("res://assets/ui/guest_cues/{asset_path}")'
             if binding not in source or "art_draw_texture_rect_region(cue," not in painter or texture not in texts:
                 issues.append(f"{CUE_PRESENTER}: missing world bubble for {cue}")
                 continue
             if not cue_verified:
                 continue
-            revision = (CUE_PREFILTERED_REVISION if prefiltered_cues else
+            revision = ("blob:" + (CUE_PADDED_PRESENTER if dish_alias else CUE_REACTION_PRESENTER) if padded else
+                         CUE_DISH_ALIAS_REVISION if dish_alias else
+                         CUE_PREFILTERED_REVISION if prefiltered_cues else
                         CUE_SMOOTH_REVISION if smooth_cues else
                         CUE_DIRTY_REVISION if cue in CUE_DIRTY_KEYS else CUE_REVISION)
             sampled = {"runtime_texture": CUE_DIRECTORY + asset_path} if prefiltered_cues else {}
@@ -526,7 +737,7 @@ def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified
                 register("scenery", f"planting_{kind}", GREENERY, "_init",
                          variant_index=index, instance_source=NEIGHBORHOOD)
 
-    if OPENINGS in texts and VIEW in texts:
+    if not live and OPENINGS in texts and VIEW in texts:
         mat = _procedure(texts[OPENINGS], "entrance_mat")
         if ("OpeningArt.entrance_mat(self,opening)" in _procedure(texts[VIEW], "_draw")
                 and "is_storefront_door(opening)" in mat and "quad(view," in mat):

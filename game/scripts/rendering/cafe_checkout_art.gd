@@ -26,6 +26,32 @@ static func guest_progress(game,guest:Dictionary)->float:
  for staff in game.staff_states:
   if staff.job_kind=="take_payment" and int(staff.job_guest_id)==int(guest.id) and int(staff.job_token)==int(guest.checkout_token):return clampf(float(staff.job_elapsed)/game.Checkout.PAYMENT_SECONDS,0,1)
  return 0.0
+const RegisterFrames=preload("res://scripts/rendering/asset_frames.gd")
+const REGISTER_FILE="res://assets/furniture/daybook.frames"
+const REGISTER_SHA="5d001c0b4c8277cf2f7714c7902bec3c0f85448195ae932996c12e4406b5ad54"
+static var _cabinet
+
+static func prepare_register()->bool:
+ if _cabinet!=null:return true
+ if not FileAccess.file_exists(REGISTER_FILE) or FileAccess.get_sha256(REGISTER_FILE)!=REGISTER_SHA:return false
+ var frames=RegisterFrames.new()
+ var bundle=bytes_to_var(FileAccess.get_file_as_bytes(REGISTER_FILE))
+ if not bundle is Dictionary or not frames.load_pack(bundle):return false
+ var source=frames.assets.get("register")
+ if source==null or source.footprint!=Vector2i.ONE or source.directions.size()!=4:return false
+ for facing in source.directions:
+  if not facing.has("idle"):return false
+  var body=facing.idle.sample(0.0)
+  if body.size()!=1 or body[0].slot!="body":return false
+  var marks=body[0].cell.anchors
+  if not marks.has("guest") or not marks.has("clerk"):return false
+ _cabinet=source.directions
+ return true
+
+static func prepared_daybook_cell(rotation:int):
+ if rotation<0 or rotation>=4 or not prepare_register():return null
+ return _cabinet[rotation].idle.frames[0][0].cell
+
 static func contact_surface(rotation:int,cashier:bool)->Vector2:
  var q=Vector2(0,-.48 if cashier else .51).rotated(posmod(rotation,4)*PI/2)
  return Vector2((q.x-q.y)*34,(q.x+q.y)*17-height(30.0 if cashier else 31.2))
@@ -62,6 +88,13 @@ static func hand_prop(artist,hand:Vector2,progress:float,cashier:bool):
  artist.rounded_poly(corners,.6,"e5c889")
  artist.line(hand+Vector2(-1.8,-.4),hand+Vector2(1.8,-.4),"889e82",.65)
 static func draw_register(f,artist:Node2D,p:Vector2,rotation:int,id:int):
+ var book=prepared_daybook_cell(posmod(rotation,4))
+ if book!=null:
+  book.draw_hd(artist,p)
+  return true
+ return draw_fallback(f,artist,p,rotation,id)
+
+static func draw_fallback(f,artist:Node2D,p:Vector2,rotation:int,id:int):
  f.a=artist;f.origin=p;f.turn=posmod(rotation,4);f.checkout_height=true
  # Checkout uses a plain customer-facing panel, not the generic storage
  # cabinet's doors/handles. Keep its palette and terminal orientation;

@@ -52,9 +52,13 @@ class Cell:
 	const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 	var texture: Texture2D
 	var alpha: Image
+	var hd_mask: BitMap
 	var region: Rect2
 	var bounds: Rect2
 	var anchors: Dictionary
+
+	func draw_hd(artist,at:Vector2):
+		artist.art_draw_texture_rect_region(texture, Rect2(at+bounds.position,bounds.size),region,Color(1,1,1,artist.opacity))
 
 	func bind_to(sprite: RegionSprite) -> void:
 		sprite.bind_region(texture,region,bounds)
@@ -65,6 +69,7 @@ class Cell:
 	func sample_alpha(local: Vector2) -> float:
 		if not bounds.has_point(local):return 0.0
 		var point := region.position + (local - bounds.position) * region.size / bounds.size
+		if hd_mask!=null:return 1.0 if hd_mask.get_bitv(Vector2i(point)) else 0.0
 		# Match clipped bilinear sampling in the shared picking transform.
 		var uv := (point - Vector2(.5,.5)).clamp(region.position,region.end-Vector2.ONE)
 		var base := uv.floor()
@@ -83,43 +88,6 @@ class Clip:
 	func sample(value: float) -> Array:
 		var t := clampf(value, 0, 1) * length if clock == "progress" else fposmod(value, length)
 		return frames[mini(ends.bsearch(t, false), frames.size()-1)]
-
-# Only cache complete, authored variants. Assets cannot be replaced in a
-# library. A new version gets a new owner and therefore a fresh lookup.
-var _actor_clips := {}
-
-func actor_layers(actor: Dictionary, staff: bool, back: bool, mirrored: bool,
-		action: String, moving: bool, seated: bool, payload: String,
-		progress: float, stride: float, seconds: float) -> Array:
-	var species = actor.get("art_species","")
-	var asset = assets.get(species)
-	if asset == null:return []
-	var turn := (2 if back else 0) + int(mirrored)
-	var motion := "walking" if moving and action in ["idle","walking"] else action
-	var shirt = actor.get("art_shirt","none")
-	var hat = actor.get("art_hat","none")
-	var tool = actor.get("art_tool","none")
-	var role = actor.get("art_role",actor.get("role","chef")) if staff else ""
-	if staff and (not role is String or role.is_empty()):return []
-	var key := [species,turn,motion,seated,shirt,hat,tool,payload,role]
-	var clip: Clip = _actor_clips.get(key)
-	if clip == null:
-		# Reject embedded path components, including a shirt posing as a
-		# shirt plus a tool. Never fall through to a bare body or idle.
-		for value in [motion,shirt,hat,tool,payload,role]:
-			if not value is String or "/" in value:return []
-		var name := ("seated/" if seated else "") + motion
-		if shirt!="none":name += "/art_shirt="+shirt
-		if hat!="none":name += "/art_hat="+hat
-		if tool!="none":name += "/art_tool="+tool
-		if payload!="none":name += "/payload="+payload
-		if staff:name += "/role="+role
-		clip = asset.directions[turn].get(name)
-		if clip == null:return []
-		_actor_clips[key] = clip
-	# A single sample selects body, clothing, equipment and contact planes.
-	return clip.sample(stride if clip.clock=="stride" else (seconds if clip.clock=="seconds" else progress))
-
 
 func add_cell(id: String, texture: Texture2D, alpha: Image, region: Rect2, pivot: Vector2, scale: float, anchors: Dictionary) -> bool:
 	if id.is_empty() or cells.has(id) or texture == null or alpha == null:return false
@@ -188,11 +156,50 @@ func add_asset(source: Dictionary) -> bool:
 # A second pack may extend a live library. Stage only the dictionaries.
 # Failed decodes must leave the first pack and its resource budget intact.
 func load_pack(pack: Dictionary, traffic_only := false) -> bool:
+	return _install(pack, traffic_only, [])
+
+
+# CPU-owned immutable pages can be decoded ahead of time. Only the owning
+# thread installs them into a bank or creates textures. Never read extra keys
+# in a serialized pack as predecoded images.
+class DecodedPage:
+	var rgba: Image
+	var alpha: Image
+
+
+static func page_size(png: PackedByteArray) -> Vector2i:
+	if png.size() < 24 or png.slice(0,8).hex_encode() != "89504e470d0a1a0a":
+		return Vector2i.ZERO
+	var header := StreamPeerBuffer.new()
+	header.big_endian = true
+	header.data_array = png.slice(16,24)
+	var width := header.get_u32()
+	var height := header.get_u32()
+	if width < 1 or height < 1 or width > 4096 or height > 4096:
+		return Vector2i.ZERO
+	return Vector2i(width,height)
+
+
+static func decode_rgba(png: PackedByteArray, size: Vector2i) -> Image:
+	var image := Image.new()
+	if image.load_png_from_buffer(png) != OK or image.get_size() != size:
+		return null
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+func install_decoded(pack: Dictionary, decoded: Array[DecodedPage]) -> bool:
+	if decoded.is_empty() or OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return false
+	return _install(pack, false, decoded)
+
+
+func _install(pack: Dictionary, traffic_only: bool, decoded: Array[DecodedPage]) -> bool:
 	var previous := [cells,assets,dining,pixels,steps]
 	cells = cells.duplicate()
 	assets = assets.duplicate()
 	dining = dining.duplicate()
-	if _append_pack(pack,traffic_only):return true
+	if _append_pack(pack,traffic_only,decoded):return true
 	cells = previous[0]
 	assets = previous[1]
 	dining = previous[2]
@@ -200,26 +207,31 @@ func load_pack(pack: Dictionary, traffic_only := false) -> bool:
 	steps = previous[4]
 	return false
 
-func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
+func _append_pack(pack: Dictionary, traffic_only: bool, decoded: Array[DecodedPage]) -> bool:
 	if pack.get("format") != 1 or not pack.get("pages") is Array or not pack.get("assets") is Array:return false
 	if pack.pages.is_empty() or pack.pages.size() > 64 or pack.assets.is_empty() != traffic_only:return false
-	for page in pack.pages:
+	if not decoded.is_empty() and decoded.size() != pack.pages.size():return false
+	for page_index in pack.pages.size():
+		var page = pack.pages[page_index]
 		if not page is Dictionary or not page.get("png") is PackedByteArray or not page.get("cells") is Dictionary:return false
-		var png: PackedByteArray = page.png
-		if png.size() < 24 or png.slice(0,8).hex_encode() != "89504e470d0a1a0a":return false
-		var header := StreamPeerBuffer.new()
-		header.big_endian = true
-		header.data_array = png.slice(16,24)
-		var width := header.get_u32()
-		var height := header.get_u32()
-		if width < 1 or height < 1 or width > 4096 or height > 4096:return false
-		pixels += width * height
+		var size := page_size(page.png)
+		if size == Vector2i.ZERO:return false
+		pixels += size.x * size.y
 		if pixels > MAX_PIXELS:return false
-		var image := Image.new()
-		if image.load_png_from_buffer(png) != OK or image.get_size() != Vector2i(width,height):return false
-		image.convert(Image.FORMAT_RGBA8)
-		var texture := ImageTexture.create_from_image(image)
-		image.convert(Image.FORMAT_LA8)
+		var image: Image
+		var texture: ImageTexture
+		if decoded.is_empty():
+			image = decode_rgba(page.png, size)
+			if image == null:return false
+			texture = ImageTexture.create_from_image(image)
+			image.convert(Image.FORMAT_LA8)
+		else:
+			var ready: DecodedPage = decoded[page_index]
+			if ready == null or ready.rgba == null or ready.alpha == null:return false
+			if ready.rgba.get_size() != size or ready.alpha.get_size() != size:return false
+			if ready.rgba.get_format() != Image.FORMAT_RGBA8 or ready.alpha.get_format() != Image.FORMAT_LA8:return false
+			texture = ImageTexture.create_from_image(ready.rgba)
+			image = ready.alpha
 		if page.cells.is_empty():return false
 		for id in page.cells:
 			if traffic_only and (not id is String or (id != "ring" and not id.begins_with("rig/") and not id.begins_with("dining/") and not id.begins_with("car/"))):return false
@@ -240,7 +252,41 @@ func _append_pack(pack: Dictionary, traffic_only: bool) -> bool:
 		if not source is Dictionary or not add_asset(source):return false
 	return true
 
-# Adapt the existing approved atlas without copying a single texture or pixel.
+# Projected tile-centre pivots in logical pixels. Axisymmetric pieces
+# share one bake. Chair rails stay independent for guest occlusion.
+const OAK = {
+	"table_body":["Table",Vector2(40,50)], "plant":["Plant",Vector2(26,81)],
+	"lamp":["Lamp",Vector2(20,90)], "chair_seat":["Seat",Vector2(24,31)],
+	"chair_back":["Back",Vector2(24,47)], "bookshelf":["Shelf",Vector2(40,84)],
+	"record_player":["Deck",Vector2(43,62)]
+}
+const RECORD_PLAYER_BOUNDS := Rect2(-43,-62,86,86)
+
+# The cushion in oak.py is centred behind its pivot. Bring both baked
+# layers under the hips without moving the rig or the table contacts.
+const OAK_CHAIR_REST := .05
+static var oak_frames := {}
+static func oak(part:String,turn:int=0) -> Cell:
+	var index := posmod(turn,4) if part in ["bookshelf","record_player","chair_seat","chair_back"] else 0
+	if not oak_frames.has(part):oak_frames[part]={}
+	if not oak_frames[part].has(index):
+		var folder: String = {"bookshelf":"bookcase","record_player":"vinyl"}.get(part,"oak")
+		var key := "res://assets/furniture/%s/%s%d"%[folder,OAK[part][0],index]
+		var cell := Cell.new()
+		var page := CanvasTexture.new()
+		page.diffuse_texture = load(key+".png")
+		page.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		cell.texture = page
+		cell.region = Rect2(Vector2.ZERO,page.diffuse_texture.get_size())
+		cell.bounds = Rect2(-OAK[part][1],cell.region.size/16.0)
+		if part in ["chair_back","chair_seat"]:
+			var forward=Vector2.UP.rotated(index*PI/2)
+			cell.bounds.position-=Vector2((forward.x-forward.y)*39,(forward.x+forward.y)*19.5)*OAK_CHAIR_REST
+		cell.hd_mask = load(key+".res")
+		cell.anchors = {}
+		oak_frames[part][index] = cell
+	return oak_frames[part][index]
+
 func from_static(atlas, part: String) -> bool:
 	if not atlas.is_ready() or not atlas.PART_BOUNDS.has(part) or assets.has(part):return false
 	var alpha = atlas.hit_alpha_for(atlas.texture)
@@ -249,6 +295,9 @@ func from_static(atlas, part: String) -> bool:
 	cells = cells.duplicate()
 	for turn in atlas.rotations_for(part):
 		var key: String = atlas.key(part,turn)
+		if OAK.has(part):
+			cells[key]=oak(part,turn)
+			continue
 		if not atlas.regions.has(key) or not add_cell(key,atlas.texture,alpha,atlas.regions[key],-atlas.bounds(part).position * atlas.BAKE_SCALE,atlas.BAKE_SCALE,{}):
 			cells = previous
 			return false

@@ -56,7 +56,7 @@ def prices(catalog, policy, refs, windows=None):
             continue
         # Current collection premiums are policy, not measured material values.
         style = key in ("table_set_cottage", "table_set_retro", "table_set_refined")
-        ref = "table_set" if style else key
+        ref = "table_set" if style else "lamp" if key == "record_player" else key
         if ref not in refs:
             raise ValueError("missing price reference: " + key)
         rate = policy["compression_percent"]

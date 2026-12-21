@@ -6,7 +6,47 @@
 
 [十一领域验收](#area-review) · [持续新增人物与登场顺序](#resident-cycle) · [图鉴](#content-atlas) · [开发进度与证据](#freeze-proof) · [无缝进场](#seamless-entry) · [进场逐版分配](#entry-steps) · [到店与脏桌](#arrival-policy) · [世界美术八领域](#world-art) · [逐版街景](#world-steps)
 
+**车道、清台提示、本地存档与手机招牌**　[#705](https://github.com/yiyousiow000814/little-leaf/pull/705) 按 0.1.11 验证进出车道的车距、脏盘等待满 12 秒后的不满提示，以及同源网页存档的绑定选择和中断恢复。[验证方法与边界](testing/driveway-binding-705.md)。手机横竖屏模拟中，飞叶和首道闪光已对准招牌右下角的叶簇。Google 和云端使用模拟服务，尚未验证真机和托管登录。合并状态见链接，未发布。
+
+**营业联测**　[#700](https://github.com/yiyousiow000814/little-leaf/pull/700) 以 0.1.11 为基线，联测 [黑胶唱片柜和地毯退役](https://github.com/yiyousiow000814/little-leaf/issues/694)、[Daybook 转向预加载](https://github.com/yiyousiow000814/little-leaf/pull/695) 和 [桌面及网页完整营业](https://github.com/yiyousiow000814/little-leaf/issues/693)。[复验记录](testing/cafe-service-700.md)。唱片柜发版未定，未发布。
+
+**0.1.11 共享工位与清台**　[#697](https://github.com/yiyousiow000814/little-leaf/pull/697) 调整员工共用工位的站姿，客人离开且桌面擦净后，在下一次营业更新时释放座位。同步核对引擎和几何测试。合并状态见链接，未发布。
+
+**0.1.11 烘焙贴图黑边**　[#698](https://github.com/yiyousiow000814/little-leaf/pull/698) 家具和外景贴图在烘焙后补齐透明边缘颜色。收杯特效按帧处理，保留抗锯齿和阴影。原生测试检查补边及导入设置。合并状态见链接。
+
+**0.1.11 室内八方向行走**　[#690](https://github.com/yiyousiow000814/little-leaf/issues/690) · [#696](https://github.com/yiyousiow000814/little-leaf/pull/696) 顾客与全体员工共用八方向走路规则。门口直行，墙角、家具和未购买的地块禁止抄近路。保留原工位与座椅交互方向。桌面八向行走和进店落座实录已验收，已合并、未发布。共享工位重叠另见 [#691](https://github.com/yiyousiow000814/little-leaf/issues/691)。
+
+**0.1.11 墙壁、工位与 Daybook**　[#689](https://github.com/yiyousiow000814/little-leaf/pull/689) 默认墙可替换不可拆除，室内空边不可建墙。调整门窗遮挡与贴墙炉灶工位。顾客按铃后轻抛钱袋，两行字落入账本各轻响一次。四方向钱袋实录已确认。几何单测和轻量 3D 资源登记已通过，旧 2D 运行时穿模与遮挡检查仍待迁移，未发布。
+
+**0.1.11 营业动作与 Daybook**　[#687](https://github.com/yiyousiow000814/little-leaf/pull/687) 已验收桌面加载至进店的连续画面与落叶招牌金光，沿用 #644，移除重复加载画面和旧十字闪光。独立测试档复查轻量 3D 动物入座、用餐、结账、收杯、端盘、洗碗及受阻提示。读档站位、家具点选与进场测试通过。旧 2D 几何校验、出餐台相关用例和邮件界面等主线问题仍待处理，未发布。
+
+**0.1.11 人物静止姿势复用**　[#686](https://github.com/yiyousiow000814/little-leaf/pull/686) 保留动作切换时的完整姿势，复用稳定呼吸的基础采样。UHD 770 营业初段配对测试 62.10 → 66.86 FPS，连续超时占比 22.82% → 10.39%。尚未稳定达到 60 FPS，未发布。
+
+**0.1.11 人物资源复用**　[#685](https://github.com/yiyousiow000814/little-leaf/pull/685) 在 #684 基础上共享模型与材质，回收常规尺寸人物视口。换人时重新实例化蒙皮节点，保留第一帧姿势。UHD 770 营业交叉测试尚未稳定达到 60 FPS。未发布。
+
 **0.1.11 渲染验证**　[#647](https://github.com/yiyousiow000814/little-leaf/pull/647) 将 #557 图集渲染器设为唯一启动入口。Web 1360×880 跳过教程后采样 12 秒，平均每帧提交 3,883 个元素。已核对地板线宽和炉灶交接，边缘仍有像素差异。此数据不代表已发布或已达 60 FPS。
+
+**0.1.11 员工模拟与人物绘制**　[#669](https://github.com/yiyousiow000814/little-leaf/pull/669) 复用派工索引和静止姿势，营业模拟固定为每秒 60 步。Windows UHD 770、1360×880、52 人固定压力场景，默认限帧实测 56.2 → 59.8 FPS。仍有慢帧，持续营业、Web 和移动端性能待验证。
+
+**0.1.11 人物步态与绘制**　[#671](https://github.com/yiyousiow000814/little-leaf/pull/671) 复用双脚支撑计算与空手行走图层。Windows UHD 770、1360×880 不限帧，关闭营业模拟的 52 人移动回放从 70.3 提至 80.2 FPS。营业回放从 65.4 到 65.8 FPS，尚未证实稳定提升。
+
+**0.1.11 员工工位与等餐绘制**　[#673](https://github.com/yiyousiow000814/little-leaf/pull/673) 复用已验证的员工工位和坐稳顾客的身体绘制数据。Windows UHD 770、1360×880 不限帧，30 位顾客集中入座、22 名员工，165 秒营业均值 70.60 → 75.45 FPS，最慢 15 秒 47.66 → 53.84 FPS。纯移动复测方向不一致，尚未达到稳定 60 FPS。
+
+**0.1.11 员工派工与营业补步**　[#675](https://github.com/yiyousiow000814/little-leaf/pull/675) 按岗位过滤派工，复用并复核餐桌与洗碗池工位。每秒仍结算 60 步，补步只发布最后姿态。UHD 770、1360×880 不限帧，固定 9000 步探针从 3.125 降至 2.393 毫秒／步（−23.4%）。30 位顾客集中入座、22 名员工，实时营业两轮各 149 秒，均值 67.71 → 67.34 FPS，尚未证实整帧提升或稳定 60 FPS。未发布。
+
+**0.1.11 人物绘制复用**　[#676](https://github.com/yiyousiow000814/little-leaf/pull/676) 复用入座接触点与静止员工姿态，合批特殊气泡尾部。UHD 770、1360×880 不限帧，固定步交叉测试 69.30 → 70.27 FPS，实时营业 73.81 → 74.89 FPS，离场仍低于 60 FPS。未发布。
+
+**0.1.11 场景与人物更新**　[#681](https://github.com/yiyousiow000814/little-leaf/pull/681) 复用投影、绘制顺序、接触与步态数据。UHD 770 实时营业 66.76 → 81.18 FPS，固定轨迹独立运行 73.74 → 71.57 FPS。半秒长帧尚待定位，未达到稳定 60 FPS，未发布。
+
+**0.1.11 人物绘制与工作动作**　[#682](https://github.com/yiyousiow000814/little-leaf/pull/682) 复用绘制记录、坐姿接触与手掌网格。UHD 770 实时营业 82.20 → 86.26 FPS，独立固定回放 79.53 → 71.29 FPS。仍有半秒长帧，未通过稳定 60 FPS 验收，未发布。
+
+**0.1.11 厨房与送水动作**　[#683](https://github.com/yiyousiow000814/little-leaf/pull/683) 统一炉灶、洗碗槽和白水机高清素材。轻量 3D 送水仍通过 `--blink-live` 启用，最大缩放下已验收按键和取杯动作。未发布。
+
+**0.1.11 人物姿势与连续图层提交**　[#679](https://github.com/yiyousiow000814/little-leaf/pull/679) 共享空手移动姿势、图层与点选数据，气泡只求身体偏移。UHD 770 固定步同进程交叉测试，人物 2.666 → 2.458 ms，营业 72.28 → 73.28 FPS，离店 48.08 → 48.90 FPS。未达到稳定 60 FPS，未发布。
+
+**0.1.11 人物与桌面餐饮绘制**　[#678](https://github.com/yiyousiow000814/little-leaf/pull/678) 复用跨场景顾客节点、图层点选区域与餐盘饮料绘制命令。UHD 770 离场准备 6.755 → 6.466 ms，独立对照 54.88 → 55.55 FPS，四版本交叉整帧收益不稳定。未达到稳定 60 FPS，未发布。
+
+**0.1.11 人物工作动作绘制**　[#677](https://github.com/yiyousiow000814/little-leaf/pull/677) 复用身体图层与工作手掌几何，保留原动作、遮挡和点击规则。UHD 770 固定步交叉 71.17 → 71.56 FPS，实时营业 76.01 → 76.69 FPS。离场仍低于 60 FPS，未发布。
 
 ## Read this first
 
@@ -55,7 +95,7 @@
 | 0.1.11 范围 | 已有证据 | 留空原因与下一次验收 |
 |---|---|---|
 | [无缝进场](#seamless-entry) | 有预热、独立标题与下降镜头，尚无完整连续交接验收 | 先核 Loading 和起镜重叠，再录到真实餐厅恢复操作，原生及 Web 分验 |
-| 01.01–01.09 人物 | [方向绘制](../game/scripts/rendering/directional_character_art.gd)有旧动物路径和分向帧 | 先补人类、精灵与动物同场和换岗，再核六种动物轮廓、比例、关节、表情、待机、耳尾、毛色和混合 52 人帧时间 |
+| 01.01–01.09 人物 | [轻量 3D 人物](../game/scripts/rendering/live_cast.gd)接管动物绘制 | 先补人类、精灵与动物同场和换岗，再核六种动物轮廓、比例、关节、表情、待机、耳尾、毛色和混合 52 人帧时间 |
 | 02.01–02.07 员工 | 员工脚圈已有测试 | 核四工种裤装、厨师新装、岗位标识、外观与配色组合、试穿确认和取消 |
 | 03.01–03.06 顾客 | 外观身份和服务恢复已有测试 | 逐族核对旧档身份、上下装、裙裤、鞋袜、头饰与耳朵在八向、入座和工作时的遮挡 |
 | 04.01–04.07 设备 | [洗碗队列](../tests/service/test_dishwashing_queue.gd)已测并发交盘和满槽处理，炉灶直取能跑通 | 逐件看占格、台高、炉锅与手、椅边、空桌、收银和水槽遮挡。另验白水机四向及魔法落杯 |
@@ -211,7 +251,7 @@
 
 | 对应工作 | 可追溯记录 | 下次打开的场景 |
 |---|---|---|
-| 04、10 美术与交付 | 尚未合并 · [#624](https://github.com/yiyousiow000814/little-leaf/pull/624) 白水、[#632](https://github.com/yiyousiow000814/little-leaf/pull/632) 四向白水机、[#629](https://github.com/yiyousiow000814/little-leaf/pull/629) 水槽、[#633](https://github.com/yiyousiow000814/little-leaf/pull/633) 空桌 | 先核对两份白水变更的重叠与实际启用路径，同一杯从机内到桌面。再看洗完一盘和收桌 |
+| 04、10 美术与交付 | 尚未合并 · [#624](https://github.com/yiyousiow000814/little-leaf/pull/624) 白水、[#632](https://github.com/yiyousiow000814/little-leaf/pull/632) 四向白水机、[#629](https://github.com/yiyousiow000814/little-leaf/pull/629) 水槽、[#633](https://github.com/yiyousiow000814/little-leaf/pull/633) 空桌。Retro 高清方桌和分层餐椅单独见 [#680](https://github.com/yiyousiow000814/little-leaf/pull/680)，保留其他款式 | 先核对两份白水变更的重叠与实际启用路径，同一杯从机内到桌面。再看洗完一盘和收桌 |
 | 08–10 客人路径 | 已合并 · [#613](https://github.com/yiyousiow000814/little-leaf/pull/613) 入座末段、[#611](https://github.com/yiyousiow000814/little-leaf/pull/611) 离店绕行、[#610](https://github.com/yiyousiow000814/little-leaf/pull/610) 收银朝向、[#625](https://github.com/yiyousiow000814/little-leaf/pull/625) 入口受阻提示 | 用一份存档走完受阻、恢复、入座、结账和改道。逐项确认无新回归 |
 | 05–07 装修与资产 | 已合并 · [#628](https://github.com/yiyousiow000814/little-leaf/pull/628) 平移后墙体预览、[#608](https://github.com/yiyousiow000814/little-leaf/pull/608) 零成本物品收纳 | 平移、拖墙、撤销，重开后核对实际购买成本 |
 | 启动与引导 | 已合并 · [#575](https://github.com/yiyousiow000814/little-leaf/pull/575) 教程末页、[#606](https://github.com/yiyousiow000814/little-leaf/pull/606) 旧档原始字节归档 | 新档走完引导，复制旧档演练中断恢复。两项分别留结果 |

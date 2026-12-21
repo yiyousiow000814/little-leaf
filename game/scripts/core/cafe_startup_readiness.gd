@@ -14,28 +14,25 @@ var cover: ColorRect
 var label: Label
 var ready_count = 0
 var terminal_count = 0
-var music_panel
-var music_preparation = false
 
 func start(owner):
 	game = owner
 	layer = 110
 	game.add_child(self)
-	atlases = [game.illustration.furniture_art.static_atlas,game.illustration.head_atlas,game.illustration.moving_atlas]
+	atlases = [game.illustration.furniture_art.static_atlas,game.illustration.moving_atlas]
 	started_ms = Time.get_ticks_msec()
 	game.cafe_intro.preparing = true
 	# Ordinary HUD opacity compiles/draws its real materials while fully covered.
 	game.cafe_intro._fade_hud(1.0)
 	cover = ColorRect.new();cover.color = Color(.80,.89,.91,1)
 	cover.mouse_filter = Control.MOUSE_FILTER_STOP;add_child(cover)
-	var logo = TextureRect.new();logo.texture = game.cafe_intro.TITLE_TEXTURE
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE;logo.name = "Brand";cover.add_child(logo)
-	label = Label.new();label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font",game.compact_ui.hud.font_bold)
-	label.add_theme_color_override("font_color",Color("735f43"));cover.add_child(label)
-	music_panel = game.compact_ui.music_panel
-	music_preparation = music_panel.prepare_render(false)
+	# Keep one sky, title and flying leaf above the warm-up draw. The opaque
+	# input shield can retire independently of the status text.
+	game.cafe_intro.cover.reparent(cover,false)
+	label = game.cafe_intro.begin_loading()
+	# The Web shell owns the single loading indicator through first draw.
+	label.text = "Loading…"
+	label.visible = not OS.has_feature("web")
 	_connect_draw()
 	_update_status()
 
@@ -44,7 +41,6 @@ func _connect_draw():
 
 func _exit_tree():
 	if RenderingServer.frame_post_draw.is_connected(_after_draw):RenderingServer.frame_post_draw.disconnect(_after_draw)
-	if is_instance_valid(music_panel):music_panel.finish_render_preparation()
 
 func _check_recovery():
 	# Preparation must not hide an ownership/account change from native recovery.
@@ -71,23 +67,13 @@ func _update_status():
 		if atlas.state not in ["cold","warming"]:terminal_count += 1
 	var view = get_viewport().get_visible_rect().size
 	cover.size = view
-	var logo = cover.get_node("Brand")
-	logo.size = Vector2(minf(view.x*.72,480),minf(view.y*.45,320))
-	logo.position = (view-logo.size)*.5-Vector2(0,28)
-	label.position = Vector2(8,logo.position.y+logo.size.y+12)
-	label.size = Vector2(maxf(view.x-16,0),40)
-	label.text = "Preparing café art · %d/%d ready" % [ready_count,atlases.size()]
+	if game.cafe_intro.cover.size != view:game.cafe_intro._present()
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("if(window.LittleLeafBoot&&LittleLeafBoot.artWarmup)LittleLeafBoot.artWarmup(%d,%d);" % [ready_count,atlases.size()])
 
 func _after_draw():
 	if completed or finishing:return
 	draws += 1
-	# Include the fading corner material, culled at both settled endpoints.
-	if music_preparation and is_instance_valid(music_panel):
-		if draws == 1:music_panel.prepare_render(true,0.12)
-		elif draws == 2:music_panel.prepare_render(true)
-		elif draws == 3:music_panel.finish_render_preparation()
 	# Status was sampled before this draw. Frames while any atlas was still
 	# warming do not count toward drawing the final uploaded texture set.
 	if terminal_count == atlases.size():terminal_draws += 1
@@ -102,10 +88,10 @@ func _finish():
 	# Authority may change after terminal draw scheduling but before this callback.
 	_check_recovery()
 	_update_status()
-	if is_instance_valid(music_panel):music_panel.finish_render_preparation()
 	completed = true
-	game.startup_preparation_report = {"duration_ms":Time.get_ticks_msec()-started_ms,"ready":ready_count,"terminal":terminal_count,"fallback":terminal_count-ready_count,"timed_out":timed_out,"draws":draws,"terminal_draws":terminal_draws,"music_preparation_draws":mini(draws,3) if music_preparation else 0}
+	game.startup_preparation_report = {"duration_ms":Time.get_ticks_msec()-started_ms,"ready":ready_count,"terminal":terminal_count,"fallback":terminal_count-ready_count,"timed_out":timed_out,"draws":draws,"terminal_draws":terminal_draws,"music_preparation_draws":0}
 	var intro = game.cafe_intro
+	intro.cover.reparent(intro,false)
 	intro.preparing = false
 	if intro.finish_after_preparation:intro.finish()
 	else:

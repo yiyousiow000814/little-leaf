@@ -36,21 +36,21 @@ func wall_quotes():
  check(plan.commit(model,quote) and model.coins==945,"wall commit charges the displayed55 once")
  check(not plan.commit(model,quote) and model.coins==945,"reusing a replacement receipt cannot charge again")
  quote=plan.prepare_build(model,Plan.Action.WALL_REPLACE,{"key":"x:2:0","height":"half","material":"sage_panels"})
- check(quote.new_cost==35 and quote.refund==27 and quote.net==8,"paid wall quote carries its real refund and net payment")
+ check(quote.new_cost==35 and quote.refund==55 and quote.net==-20,"changing a draft releases the prior reservation")
 func wall_stroke_contract():
  var m=Model.new();Start.apply(m)
  var stroke=preload("res://scripts/gameplay/cafe_paint_plan.gd").new()
- var actors=[Vector2(9.96,3.5),Vector2(10.0,4.5)]
+ var actors=[Vector2(11.96,3.5),Vector2(12.0,4.5)]
  m.wall_actor_positions.append(actors[0])
- m.customers.append({"phase":"arriving","x":10.0,"z":4.5})
- var targets=[{"axis":"z","x":10,"z":3},{"axis":"z","x":10,"z":4}]
+ m.customers.append({"phase":"arriving","x":12.0,"z":4.5})
+ var targets=[{"axis":"z","x":12,"z":3},{"axis":"z","x":12,"z":4}]
  check(not stroke.prepare(m,"full","sage_panels",targets,actors).ok,"outside Decorate the real crossing still blocks a wall stroke")
  m.begin_decoration_session()
  var before=frozen(m);var wallet=m.coins
  var quote=stroke.prepare(m,"full","sage_panels",targets,actors)
  check(quote.ok and quote.net==110 and stroke.commit(m,quote,actors),"draft wall stroke can cross both worker and guest at the single-click price")
- check(m.coins==wallet-110 and not m.get_wall("z:10:3").is_empty() and not m.get_wall("z:10:4").is_empty() and frozen(m)==before,"draft stroke charges once without moving actors")
- check(m.cancel_decoration_session() and m.coins==wallet and m.get_wall("z:10:3").is_empty() and m.get_wall("z:10:4").is_empty(),"Cancel restores both wall edges and the wallet")
+ check(m.coins==wallet-110 and not m.get_wall("z:12:3").is_empty() and not m.get_wall("z:12:4").is_empty() and frozen(m)==before,"draft stroke charges once without moving actors")
+ check(m.cancel_decoration_session() and m.coins==wallet and m.get_wall("z:12:3").is_empty() and m.get_wall("z:12:4").is_empty(),"Cancel restores both wall edges and the wallet")
 func furniture_warning_contract():
  var m=Model.new();Start.apply(m);m.coins=1000000
  check(m.place("bin",8,7) and m.place("bin",9,7),"preview fixture has two normally placed bins")
@@ -59,13 +59,13 @@ func furniture_warning_contract():
  check(m.place("plant",landing.x,landing.y),"an idle user can still physically place despite warning")
  check(m.placement_warning("plant",8,6)=="","ordinary placement does not report already unreachable bins")
  check(m.placement_warning("stove",4,0,-1,2)=="Stove front blocked: staff will wait until you make space in Decorate","a new blocked front still takes priority")
- check(m.placement_warning("counter",4,0)=="Pass counter back blocked: chef needs a clear drop-off tile","rear warning follows a usable front")
+ check(m.placement_warning("stove",4,0)=="","wall behind stove does not require a retired rear pass")
  var pair=Model.new();Start.apply(pair);pair.coins=1000000
  pair.items.clear();pair.dining_sets.clear()
  check(pair.place("table_set",6,1) and pair.place("plant",5,1) and pair.place("plant",7,1),"pair and adjacent furniture use normal placement")
  var snapshot=JSON.stringify([pair.items,pair.dining_sets,pair.customers,pair.revision,pair.coins])
  check(pair.placement_warning("plant",6,0)=="Table service sides blocked: clear a side beside the diner in Decorate","only free table work side remains warnable")
- check(pair.placement_warning("rug",6,0)=="","rug is not a solid occupant")
+ check(not pair.can_place("rug",6,0),"retired rug has no placement preview")
  check(snapshot==JSON.stringify([pair.items,pair.dining_sets,pair.customers,pair.revision,pair.coins]),"advisory preview touches no layout, actors, revision or wallet")
  check(pair.place("plant",6,0),"warning does not change legal transaction")
  check(pair.placement_warning("plant",8,6)=="","ordinary edit skips pre-existing lost table face")
@@ -121,21 +121,25 @@ func run():
   check(m.cancel_decoration_session() and m.coins==wallet and m.items==original,"Cancel restores sold active host and wallet")
  m.begin_decoration_session();plan=Plan.new();wallet=m.coins
  var build=plan.prepare_build(m,Plan.Action.WALL_PLACE,{"axis":"x","x":4,"z":6,"height":"full","material":"sage_panels"})
- check(build.ok and plan.commit(m,build),"wall adapter places across the actor with same quote")
- var wall=m.get_wall("x:4:6")
+ check(not build.ok and not plan.commit(m,build) and m.coins==wallet,"interior purchase fails without charging")
+ build=plan.prepare_build(m,Plan.Action.WALL_PLACE,{"axis":"x","x":4,"z":9,"height":"full","material":"sage_panels"})
+ check(build.ok and plan.commit(m,build),"wall adapter places on the perimeter")
+ var wall=m.get_wall("x:4:9")
  if not wall.is_empty():
-  build=plan.prepare_build(m,Plan.Action.WALL_MOVE,{"key":"x:4:6","axis":"z","x":5,"z":6})
-  check(build.ok and plan.commit(m,build),"wall adapter rotates and moves geometry only")
+  build=plan.prepare_build(m,Plan.Action.WALL_MOVE,{"key":"x:4:9","axis":"z","x":5,"z":6})
+  check(not build.ok and not plan.commit(m,build) and m.get_wall("x:4:9")==wall,"no moving a wall inside")
+  build=plan.prepare_build(m,Plan.Action.WALL_MOVE,{"key":"x:4:9","axis":"z","x":12,"z":6})
+  check(build.ok and plan.commit(m,build),"wall adapter rotates and moves along the perimeter")
   build=plan.prepare_build(m,Plan.Action.OPENING_PLACE,{"kind":"window","host_id":str(wall.id),"offset":.5})
   check(build.ok and plan.commit(m,build),"opening adapter preserves mounted geometry contract")
-  build=plan.prepare_build(m,Plan.Action.WALL_SELL,{"key":"z:5:6"})
+  build=plan.prepare_build(m,Plan.Action.WALL_SELL,{"key":"z:12:6"})
   check(not build.ok,"hosted opening still prevents selling its support")
   var opening=m.wall_attachments[-1]
   build=plan.prepare_build(m,Plan.Action.OPENING_MOVE,{"id":int(opening.id),"host_id":str(wall.id),"offset":.5})
   check(build.ok and plan.commit(m,build),"opening move uses the typed action quote")
   build=plan.prepare_build(m,Plan.Action.OPENING_SELL,{"id":int(opening.id)})
   check(build.ok and plan.commit(m,build),"opening Sell shares quote and execution")
-  build=plan.prepare_build(m,Plan.Action.WALL_SELL,{"key":"z:5:6"})
+  build=plan.prepare_build(m,Plan.Action.WALL_SELL,{"key":"z:12:6"})
   check(build.ok and plan.commit(m,build),"unattached wall Sell shares quote and execution")
  check(frozen(m)==before,"building draft changes no actor or service field")
  check(m.cancel_decoration_session() and m.coins==wallet and m.items==original,"building Cancel restores exact wallet and furnishing baseline")

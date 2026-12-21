@@ -1,5 +1,6 @@
 extends RefCounted
 ## Four signed Basic White Water views. No independent service clock or item mutations.
+const Timing = preload("res://scripts/rendering/drink_timing.gd")
 const Frames = preload("res://scripts/rendering/asset_frames.gd")
 const PACK := "res://assets/furniture/plain_water_t1.frames"
 const DIGEST := "27226148019872d4bb9adcb9c95f69b0a7a77457cb5c6960676634a60c949b8b"
@@ -26,6 +27,9 @@ const COLLECTING := 42.0
 
 # Only immutable textures and sample tables are shared across views.
 static var _library: Dictionary = {}
+static var _lift: Array[CanvasTexture] = []
+static var _pour: CanvasTexture
+static var _levels: Array[CanvasTexture] = []
 static var _stationary_t2: Dictionary = {}
 var _t2: Dictionary = {}
 static var _library_t0: Dictionary = {}
@@ -70,6 +74,21 @@ static func install():
 		var body = frames.cells.get("body")
 		var front = frames.cells.get("foreground")
 		if body == null or front == null or not frames.cells.has("drinking_glass"):return null
+		preload("res://scripts/rendering/kitchen_hd.gd").bind(body,"Water1body")
+		preload("res://scripts/rendering/kitchen_hd.gd").bind(front,"Water1front")
+		for step in range(1,17):
+			var rising := CanvasTexture.new()
+			rising.diffuse_texture = load("res://assets/furniture/kitchen/Lift%d.png"%step)
+			rising.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_lift.append(rising)
+		_pour=CanvasTexture.new()
+		_pour.diffuse_texture=load("res://assets/furniture/kitchen/Pour.png")
+		_pour.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		for level in 17:
+			var page := CanvasTexture.new()
+			page.diffuse_texture = load("res://assets/furniture/kitchen/Glass%d.png"%level)
+			page.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_levels.append(page)
 		_library = {"body":body,"front":front,"timeline":timeline,"at":pack.at,"glass":frames.cells.drinking_glass,
 			"edit":[{"slot":"body","cell":body},{"slot":"foreground","cell":front}]}
 	var art=new()
@@ -77,6 +96,7 @@ static func install():
 	art._t2=_load_t2()
 	art._t3=_load_t3()
 	if art._t0.is_empty() or art._t2.is_empty() or art._t3.is_empty():return null
+	preload("res://scripts/rendering/kitchen_hd.gd").icons["beverage"]=[art.idle(0),art.idle(1),art.idle(2),art.idle(3)]
 	return art
 static func _load_t0() -> Dictionary:
 	if not _library_t0.is_empty():return _library_t0
@@ -96,6 +116,7 @@ static func _load_t0() -> Dictionary:
 	for k in p.poses:
 		if not frames.cells.has(str(k)):return {}
 		seq.append(frames.cells[str(k)])
+	preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells.full,"Water0full")
 	_library_t0={"full":frames.cells.full,"poses":seq,"press":p.press,"at":p.at,"edit":[{"slot":"body","cell":frames.cells.full}]}
 	return _library_t0
 
@@ -117,6 +138,7 @@ static func _load_t3() -> Dictionary:
 	for k in p.poses:
 		if not frames.cells.has(str(k)):return {}
 		seq.append(frames.cells[str(k)])
+	preload("res://scripts/rendering/kitchen_hd.gd").bind(frames.cells.full,"Water3full")
 	_library_t3={"full":frames.cells.full,"poses":seq,"press":p.press,"at":p.at,"edit":[{"slot":"body","cell":frames.cells.full}]}
 	return _library_t3
 
@@ -137,6 +159,7 @@ static func _load_t2() -> Dictionary:
 	var pivot := Vector2(160,288)
 	for part in ["full","body","front"]:
 		if not cells.add_cell(part,tex,pixels,p.cells[part],pivot,4.0,{"cup":pivot+p.at*4.0}):return {}
+	for name in ["full","body","front"]:preload("res://scripts/rendering/kitchen_hd.gd").bind(cells.cells[name],"Water2"+name)
 	_stationary_t2 = {"body":cells.cells.body,"front":cells.cells.front,"full":cells.cells.full,"at":p.at,"poses":p.poses,
 		"edit":[{"slot":"body","cell":cells.cells.full}]}
 	return _stationary_t2
@@ -160,7 +183,13 @@ func press_opaque(turn: int, artist, id: int, worker: Dictionary, index: int) ->
 	var t:=phase*PREPARING
 	if t<3.0 or t>30.0:return {}
 	var key:=clampi(floori(t+.000001)-1,0,23)
-	return {"pad":pack.press[key],"frame":key+1,"weight":smoothstep(3.0,14.0,t)*(1.0-smoothstep(19.0,30.0,t))}
+	# Aim for the lower face of the flush disc, within its 2.96 unit radius.
+	var pad:Vector2=pack.press[key]
+	if pack.full.hd_mask!=null:
+		var face:=Vector2(0,22.5).rotated(turn*PI/2.0)
+		pad=Vector2((face.x-face.y)/sqrt(2.0),(face.x+face.y)/sqrt(8.0)-33.5)
+		pad.y+=2.25 if turn==0 else 1.0
+	return {"pad":pad,"frame":key+1,"weight":smoothstep(3.0,14.0,t)*(1.0-smoothstep(19.0,30.0,t))}
 
 func collect_t2(artist, id: int, worker: Dictionary, index: int) -> Dictionary:
 	# Only signed stationary keys. Never copy the source Fox departure
@@ -220,6 +249,11 @@ func idle(turn: int) -> Array:
 
 func pickup(turn: int) -> Vector2:
 	var opaque:=_opaque(turn)
+	# Project the top centre of the Blender tray rest for both drawing and pickup.
+	var cell = opaque.full if not opaque.is_empty() else (_t2.front if turn==2 and not _t2.is_empty() else _library.front)
+	if cell.hd_mask!=null:
+		var rest:=Vector2(0,22).rotated(turn*PI/2.0)
+		return Vector2((rest.x-rest.y)/sqrt(2.0),(rest.x+rest.y)/sqrt(8.0)-17.97)
 	if not opaque.is_empty():return opaque.at
 	return _t2.at if turn==2 and not _t2.is_empty() else _library.at
 
@@ -236,6 +270,11 @@ func paint(artist, p: Vector2, id: int, turn: int) -> void:
 	if not opaque.is_empty():
 		_paint(artist,opaque.full,p)
 		if artist.game.editing:return
+		# Legacy press frames contain a rectangle of the original cabinet.
+		# Only overlay the moving liquid and glass on the high-density body.
+		if opaque.full.hd_mask!=null:
+			_draw_fill(artist,id,turn,p)
+			return
 		var key:=_sample(artist,id)
 		if key<START:
 			# Retain one stationary filled glass after reload/detour even when
@@ -315,10 +354,93 @@ func _sample(artist, id: int) -> int:
 		return READY
 	return -1
 
+# Project the inset on the vertical face, independent of the reach target.
+func _button_light(artist,p:Vector2,turn:int,seconds:float):
+	var u:=seconds-Timing.PRESS
+	var power:=smoothstep(0.0,.09,u)*(1.0-smoothstep(Timing.PREP-.30,Timing.PREP,seconds))
+	if not artist._cooking_reduced_motion():
+		power*=1.0-.20*smoothstep(Timing.RISE,Timing.SETTLE,seconds)
+	var pad:=Vector2(0,22.545).rotated(turn*PI/2.0)
+	var center:=p+Vector2((pad.x-pad.y)/sqrt(2.0),(pad.x+pad.y)/sqrt(8.0)-33.5)
+	if not _lights.has(turn):_lights[turn]=_make_light(turn)
+	var texture:CanvasTexture=_lights[turn]
+	artist.art_draw_texture_rect_region(texture,Rect2(center-Vector2(5,6),Vector2(10,12)),
+		Rect2(Vector2.ZERO,Vector2(texture.get_size())),Color(1,1,1,power*artist.opacity))
+
+# Project one smooth enamel ring and the inset droplet onto the face.
+# Cache both orientations so the only per-frame change is intensity.
+static var _lights:Dictionary={}
+static func _make_light(turn:int)->CanvasTexture:
+	var img=Image.create(240,288,false,Image.FORMAT_RGBA8)
+	var slope=.5 if turn==0 else -.5
+	for y in img.get_height():
+		for x in img.get_width():
+			var px=(x+.5)/24.0-5.0
+			var py=(y+.5)/24.0-6.0
+			var point=Vector2(px*sqrt(2.0),(py-px*slope)/.8660254)
+			var r=point.length()
+			var bloom=exp(-.5*pow(maxf(r-2.4,0.0)/.93,2))
+			var band=exp(-.5*pow((r-2.36)/.26,2))
+			var tint=Color(.085,.51,.46).lerp(Color(.55,1.0,.90),band)
+			var drop=point.distance_to(Vector2(0,.47))-1.02
+			if point.y<.0:drop=(absf(point.x)-.54*(point.y+1.67))*.88
+			tint=tint.lerp(Color(.93,1.0,.98),1.0-smoothstep(-.07,.07,drop))
+			var surface=1.0-smoothstep(2.52,2.99,r)
+			tint=tint.lerp(Color(.45,1,.88),1.0-surface)
+			tint.a=lerpf(.36*bloom,1.0,surface)
+			img.set_pixel(x,y,tint)
+	img.generate_mipmaps()
+	var page:=CanvasTexture.new()
+	page.diffuse_texture=ImageTexture.create_from_image(img)
+	page.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return page
+
+func _draw_fill(artist, id:int, turn:int, p:Vector2) -> void:
+	for orders in [artist.game.service_guests,artist.game.floor_tasks.messes]:
+		for record in orders.values():
+			var fill:float=artist._station_drink_fill(record,id)
+			if fill<0.0:continue
+			var at:=p+pickup(turn)
+			# The button bottoms out first. Blender holdouts hide the part
+			# below the circular opening throughout the upward stroke.
+			if record.get("drink_owner")=="beverage":
+				var tick:=_sample(artist,id)-START
+				if tick<0:return
+				var step:=roundi(17.0*smoothstep(17.0,55.0,float(tick)))
+				var live_seconds:float=-1.0
+				for worker in artist.game.staff_states:
+					if worker.art_action=="preparing_drink" and worker.art_target_id==id and worker.art_guest_id==record.guest.id and worker.job_token==record.token and artist.game._drink_order(worker):
+						live_seconds=worker.art_phase*Timing.PREP
+						step=Timing.lift_step(live_seconds)
+						if live_seconds>=Timing.PRESS and turn in [0,3]:
+							_button_light(artist,p,turn,live_seconds)
+						break
+				if step==0:return
+				if step<17:
+					_draw_glass_page(artist,at,_lift[step-1])
+					return
+				# Delay only the water effect. Preserve service and pickup clocks.
+				fill=Timing.fill(live_seconds) if live_seconds>=0 else clampf((tick-59.0)/119.0,0.0,1.0)
+			var phase=roundi(fill*120.0)
+			if phase>0 and phase<120 and turn in [0,3]:
+				# Cycles rendered the stream and ripples inside the actual glass.
+				# The far lip is behind the stream and the near lip covers it.
+				var index=phase-1
+				var origin=Vector2(index%17,floori(index/17.0))*Vector2(160,320)
+				artist.ellipse(at+Vector2(.5,.5),Vector2(4.2,1.6),Color(.34,.39,.25,.14))
+				artist.art_draw_texture_rect_region(_pour,Rect2(at-Vector2(4,14),Vector2(8,16)),
+					Rect2(origin,Vector2(160,320)),Color(1,1,1,artist.opacity))
+			else:
+				glass(artist,at,true,fill)
+			return
+
 func payload(artist, id: int, turn: int) -> bool:
 	# For this exact T2 lighting/camera the opaque source occludes the lift
 	# and station glass. Do not draw the amber fallback through the hood.
 	if turn==2:return not _t2.is_empty()
+	if turn==1 and _library.front.hd_mask!=null:
+		_draw_fill(artist,id,turn,Vector2.ZERO)
+		return true
 	var tick := _sample(artist,id)
 	if tick < START or tick > END:return false
 	# No opacity shortcuts: the opaque T1 overhang genuinely occludes the mechanism.
@@ -382,6 +504,11 @@ func serves(artist, record: Dictionary) -> bool:
 		_served[guest_id] = {"order":record,"token":record.get("token")}
 	return true
 
-func glass(artist, base: Vector2, shadow: bool) -> void:
+func glass(artist, base: Vector2, shadow: bool, fill:=1.0) -> void:
 	if shadow:artist.ellipse(base+Vector2(.5,.5),Vector2(4.2,1.6),Color(.34,.39,.25,.14))
-	_paint(artist,_library.glass,base)
+	var page:=_levels[clampi(roundi(fill*16.0),0,16)]
+	_draw_glass_page(artist,base,page)
+
+func _draw_glass_page(artist, base:Vector2, page:CanvasTexture) -> void:
+	artist.art_draw_texture_rect_region(page,Rect2(base-Vector2(6,14),Vector2(12,20)),
+		Rect2(Vector2.ZERO,page.get_size()),Color(1,1,1,artist.opacity))

@@ -9,7 +9,7 @@ from statistics import median
 from .economy import HERE, POLICIES, RESERVE, audit, prices, references
 from .economy_rounding import Window, denomination, retail
 
-STATIONS = ("stove", "sink", "beverage", "counter", "bin")
+STATIONS = ("stove", "sink", "beverage", "bin")
 DINING = ("table_set", "table_set_cottage", "table_set_retro", "table_set_refined")
 
 
@@ -54,7 +54,7 @@ def calibrate(rows):
     for key,q in raw.items():
         spec = ("commercial","kit") if key in DINING else (
             ("commercial","unit") if key in STATIONS else ("household","unit"))
-        ref = "table_set" if key in DINING else key
+        ref = "table_set" if key in DINING else "lamp" if key == "record_player" else key
         if specs[ref] != spec:
             raise ValueError("incompatible reference unit: "+key)
         # A seat and any one station should fit together before first income.

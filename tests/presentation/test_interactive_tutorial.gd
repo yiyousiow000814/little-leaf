@@ -22,6 +22,7 @@ func check(ok:bool,label:String):
  if not ok:failures.append(label);printerr("FAIL ",label)
 func _initialize():run.call_deferred()
 func settle():
+ if game.cafe_intro!=null and game.cafe_intro.active:game.cafe_intro.finish()
  game._update_ui();game.illustration.update_projection();game.illustration.queue_redraw();game.tutorial.sync()
  for frame in 6:await process_frame
  game.tutorial.sync()
@@ -89,7 +90,9 @@ func check_drag_release():
  root.size=Vector2i(1360,880);await settle()
  var before=game.model.items.duplicate(true);var coins=game.model.coins
  var item=game.model.items.filter(func(value):return value.kind=="table")[0]
- var ground=game.illustration.iso(float(item.x)+.5,float(item.z)+.5)
+ # At the center the near leg of the square oak table covers the floor.
+ # Probe between the legs in the same cell, below the front apron.
+ var ground=game.illustration.iso(float(item.x)+.75,float(item.z)+.45)
  check(game._floor_cell(ground)==Vector2i(item.x,item.z),"drag fixture maps to the actual occupied grid cell")
  check(game.interaction.pick_furniture(ground)==-1,"exposed floor under the table is not a handle")
  var point=game.illustration.iso(float(item.x)+.5,float(item.z)+.5,Dining.TABLE_HEIGHT)
@@ -221,6 +224,11 @@ func web_geometry(name:String,action:Control=null):
  if action!=null:
   var center=action.get_global_rect().get_center()
   stage["point"]=[center.x,center.y]
+  if name=="return":
+   var cancel=game.compact_ui.hud.edit_cancel
+   var cancel_center=cancel.get_global_rect().get_center()
+   check(cancel.is_visible_in_tree() and not action.get_global_rect().has_point(cancel_center),"Web Cancel is separate from Apply")
+   stage["cancel"]=[cancel_center.x,cancel_center.y]
   if name in ["payment","complete"]:
    check(stage.point==web_layout.stages.order.point,"Web "+name+" keeps the same primary center across open and closed saves")
   check(action.is_visible_in_tree() and Rect2(Vector2.ZERO,Vector2(root.size)).has_point(center),"Web "+name+" action is a visible real control")

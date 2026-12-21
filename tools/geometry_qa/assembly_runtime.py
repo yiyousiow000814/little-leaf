@@ -102,7 +102,7 @@ def _opening_row(axis, case, row):
         return tuple(base_i + offset * direction for base_i, direction in zip(base, tangent))
 
     half_width = .35 if kind == "window" else .5
-    bottom, top = (43, 91) if kind == "window" else (0, 97)
+    bottom, top = (43, 91) if kind == "window" else (0, 120)
     low, high = 1 - half_width, 1 + half_width
     expected_opening = {
         "a": location(low), "b": location(high), "bottom": bottom, "top": top,

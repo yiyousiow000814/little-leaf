@@ -16,74 +16,14 @@ var projected := PackedVector2Array()
 var projection := Transform2D()
 var height_scale := 0.0
 var ribbons := false
-var cap_material := ShaderMaterial.new()
-var pairs := 0
-# Preserve primitive-line half precision when the native accents join a
-# color8 contour. The submitted mesh keeps its actual coverage in local
-# coordinates so the picker can query that same topology without a shader.
 var bundled := false
-# llvmpipe changes edge coverage on projected shadows and compiled shoes.
-# Choose once at setup. Keep the original scalable shadow and shoe commands.
+# llvmpipe changes edge coverage on projected shadows.
+# Choose once at setup. Keep the original scalable shadow commands.
 var native_edges := false
-var shoe_count := 0
-var shoe_surface := ShaderMaterial.new()
-const SHOE_SHADER = """
-shader_type canvas_item;
-void vertex() {
-	if (UV.x > 6.0) {
-		vec3 step_size = exp2(floor(log2(max(COLOR.rgb,vec3(0.001)))) - 10.0);
-		COLOR.rgb = floor(COLOR.rgb/step_size)*step_size;
-	} else {
-		VERTEX += UV * 0.7;
-	}
-	UV = vec2(0.0);
-}
-"""
-
-func _join_shoe(packet: Array):
-	if packet[0].size() != 1:
-		return null
-	var segment = packet[0][0]
-	var data = segment[0].surface_get_arrays(0)
-	var vertices: PackedVector2Array = data[Mesh.ARRAY_VERTEX]
-	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
-	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
-	var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
-	# CPU picking uses the same opaque core, AA offsets and ordered line
-	# triangles. Never infer ownership from a raster rectangle.
-	if segment[1] != .7:
-		return null
-	var visible := vertices.duplicate()
-	for i in vertices.size():
-		visible[i] += uv[i]*segment[1]
-	for entry in packet[1]:
-		var line := LinePacket.new()
-		var args = entry.draw_arguments
-		line.add_line(args[0],args[1],args[2],args[3])
-		for id in line.indices:
-			indices.append(id+vertices.size())
-		vertices.append_array(line.vertices)
-		visible.append_array(line.vertices)
-		colors.append_array(line.colors)
-		for i in line.vertices.size():
-			uv.append(Vector2(8,0))
-	data[Mesh.ARRAY_VERTEX]=vertices
-	data[Mesh.ARRAY_TEX_UV]=uv
-	data[Mesh.ARRAY_INDEX]=indices
-	data[Mesh.ARRAY_COLOR]=colors
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	mesh.set_meta(&"pick", [visible,colors,indices])
-	return mesh
-
-
 # The generic ground picker deliberately rejects unknown materials. Narrow
 # this exception to our own full-texture commands, retaining the original
 # presented-frame checks, bilinear alpha threshold and parent modulation.
 class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry.gd":
-	var caps: ShaderMaterial
-	var shoes: ShaderMaterial
-
 	func command_hit(method:StringName,args:Array,point:Vector2,opacity:float,transform:Transform2D,material:Material,images:Dictionary)->int:
 		if method == &"ordered_triangles" and args.size() == 6:
 			for center in args[3]:
@@ -94,28 +34,12 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 
 	func _node_state(node: Node2D, state: int) -> int:
 		state = super._node_state(node, state)
-		if node.get_script() == Native and node.has_meta(&"atlas_prefix"):
-			state = hash([state,node.get_meta(&"atlas_prefix")])
 		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
 			var sprite: Sprite2D = node.appearance[2]
 			state = hash([state,sprite.visible,sprite.transform,sprite.texture,sprite.region_rect,sprite.offset,sprite.modulate,sprite.self_modulate,sprite.get_meta(&"opening",Transform2D.IDENTITY)])
-		if node.visible and node.get_script() == Shape and node.draw_method == &"draw_multimesh":
-			var mm: MultiMesh = node.draw_arguments[0]
-			state = hash([state, mm.mesh, mm.get_instance_transform_2d(0), mm.get_instance_transform_2d(1)])
 		return state
 
 	func _node_hit(node: Node2D, screen: Vector2, opacity: float, images: Dictionary) -> int:
-		if node.get_script() == Native and node.has_meta(&"atlas_prefix") and node.is_visible_in_tree():
-			var prefix: Array = node.get_meta(&"atlas_prefix")
-			if node.paint_revision != node.painted_revision:return UNKNOWN
-			if prefix[0] == node.draw_count:
-				var world := node.get_global_transform_with_canvas()
-				var alpha := opacity * node.modulate.a * node.self_modulate.a
-				for command in prefix[1]:
-					var at: Transform2D = world * command[0]
-					if not at.is_finite() or is_zero_approx(at.determinant()):return UNKNOWN
-					var result := _texture_hit(command[1],at.affine_inverse()*screen,alpha,images)
-					if result != CLEAR:return result
 		if node.get_script() == Native and node.has_meta(&"frame_sprite"):
 			var sprite: Sprite2D = node.appearance[2]
 			if not sprite.is_visible_in_tree():return CLEAR
@@ -128,56 +52,7 @@ class SpritePicker extends "res://scripts/rendering/cafe_character_pick_geometry
 				var opening: Transform2D = sprite.get_meta(&"opening")
 				if (opening*point).length_squared() > 1.0:return CLEAR
 			return HIT if cell.sample_alpha(point) * alpha > ALPHA else CLEAR
-		if shoes != null and node.get_script() == Shape and node.material == shoes:
-			if not node.is_visible_in_tree():
-				return CLEAR
-			var frame := node.get_global_transform_with_canvas()
-			if node.paint_revision != node.painted_revision or node.draw_method != &"draw_mesh" or not frame.is_finite() or is_zero_approx(frame.determinant()):
-				return UNKNOWN
-			if node.draw_arguments.size() != 2 or not node.draw_arguments[0].has_meta(&"pick"):
-				return UNKNOWN
-			var packet = node.draw_arguments[0].get_meta(&"pick")
-			return _triangles_hit(packet[0],packet[1],packet[2],frame.affine_inverse()*screen,opacity*node.modulate.a*node.self_modulate.a)
-		# The second endpoint has no draw command while both caps share
-		# the first slot. Never accept an unfinished or unknown command.
-		if (caps != null and node.get_script() == Shape and node.draw_method == &""
-				and node.draw_arguments.is_empty() and node.paint_revision == node.painted_revision):
-			return CLEAR
-		if node.get_script() == Shape and caps != null and node.material == caps and node.draw_method == &"draw_multimesh":
-			if not node.is_visible_in_tree():
-				return CLEAR
-			if node.paint_revision != node.painted_revision:
-				return UNKNOWN
-			var mm: MultiMesh = node.draw_arguments[0]
-			var placement := node.get_global_transform_with_canvas()
-			if not placement.is_finite() or is_zero_approx(placement.determinant()) or mm.instance_count != 2:
-				return UNKNOWN
-			for i in 2:
-				var transform := placement * mm.get_instance_transform_2d(i)
-				var scale := maxf(transform.x.length(), 1.0)
-				var result := _mesh_hit(mm.mesh, transform.affine_inverse() * screen, opacity * node.modulate.a * node.self_modulate.a, minf(.7 * scale, 1.0) / scale)
-				if result != CLEAR:
-					return result
-			return CLEAR
 		return super._node_hit(node, screen, opacity, images)
-
-
-# Inherit update(), the solver, and fingertip repaint. These hooks are
-# called in a different order on the far side of the body.
-class Tablet extends "res://scripts/rendering/waiter_tablet_art.gd":
-	func draw_case(a, origin: Vector2):
-		var phase := "empty" if ordering else "stowed"
-		var key := "case-%s-%s" % ["back" if back else "front", phase]
-		if enabled and not a._equipment(key, origin):
-			super.draw_case(a, origin)
-
-	func draw_strap(a, origin: Vector2):
-		if enabled and not a._equipment("strap-back" if back else "strap-front", origin):
-			super.draw_strap(a, origin)
-
-	func draw_tablet(a, origin: Vector2):
-		if ordering and not a._equipment("tablet-back" if back else "tablet-front", origin, tablet_transform):
-			super.draw_tablet(a, origin)
 
 
 static func create(digest: String):
@@ -190,7 +65,6 @@ static func create(digest: String):
 	if not data is Dictionary or data.get("format") != 2 or data.get("tile") != Vector2(39, 19.5):
 		return null
 	var candidate = new()
-	candidate.live_cast = ProjectSettings.get_setting("little_leaf/render/live_cast", false)
 	candidate.persistent = true
 	candidate.compiled = ProjectSettings.get_setting("little_leaf/render/compiled", false)
 	candidate.background_cache = GroundRanges.new()
@@ -229,13 +103,6 @@ static func create(digest: String):
 		return null
 	candidate.layouts = data.layouts
 	var picker := SpritePicker.new()
-	candidate.cap_material.shader = preload("res://shaders/retained_aa_geometry.gdshader")
-	candidate.cap_material.set_shader_parameter("stroke_width", .7)
-	picker.caps = candidate.cap_material
-	if candidate.bundled and not candidate.native_edges:
-		candidate.shoe_surface.shader = Shader.new()
-		candidate.shoe_surface.shader.code = SHOE_SHADER
-		picker.shoes = candidate.shoe_surface
 	candidate.character_pick_geometry = picker
 	for key in data.pages:
 		var image := Image.new()
@@ -260,14 +127,11 @@ func _draw() -> void:
 	super._draw()
 	if compiled:
 		previous_unit = ui_scale * zoom
-	if live_cast or frame_library != null:
+	if frame_library != null:
 		cast_frames += 1
 		if cast_frames % 60 == 0:
 			if persistent:
 				_release_absent()
-			for key in cast.keys():
-				if cast[key].seen < canvas_stream.frame_id - 60:
-					cast.erase(key)
 
 # The live camera and layout are constant throughout one sorted draw.
 # A row stays bound until the authoritative wall or attachment snapshot changes.
@@ -353,18 +217,6 @@ static func _matches(saved: Array, live: Array) -> bool:
 				return false
 	return true
 
-func _equipment(key: String, at: Vector2, frame := Transform2D.IDENTITY) -> bool:
-	if native_draw_target == null or opacity != 1.0:
-		return false
-	if frame_library != null:
-		var cell = frame_library.cells.get("rig/"+key)
-		if cell != null:
-			var xf: Transform2D = native_command_transform * Transform2D(0,at) * frame
-			_actor_texture(cell,cell.bounds,cell.region,Color.WHITE,xf)
-			frame_pose_layers += 1
-			return true
-	return false
-
 func retain_native_local_object(callback: Callable, shape: Array, placement: Transform2D) -> bool:
 	if persistent and use_native_object_nodes and canvas_stream.active and not shape.is_empty():
 		if frame_library != null and shape[0] == "staff-ground-ring" and opacity == 1.0:
@@ -377,34 +229,6 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 		if game.editing or not _bind_resident(shape):
 			_restore_slot(canvas_stream.cursor)
 			return super.retain_native_local_object(callback, shape, placement)
-		if (directional_character is AtlasPose and shape[0] == "character" and opacity == 1.0
-				and shape[8] in ["idle","ordering","walking","standby","waiting_meal","waiting_drink"]
-				and _supports(shape[12],shape[3]) and shape[12].role != "waiter"):
-			# Atlas-only poses are independent of camera scale. Still invalidate
-			# on every pose input including blink, reach and contact clocks.
-			var owner = native_object_nodes[canvas_stream.cursor]
-			# Seated guests waiting empty-handed never extend an arm toward
-			# the table. Camera roundoff changes reach, which is still used
-			# by contact diagnostics. Keep all other pose inputs in the key.
-			if (not shape[3] and not shape[4] and shape[8] in ["ordering","waiting_meal","waiting_drink"]
-					and shape[11]=="none" and shape[12].seat_mix==1.0
-					and owner.appearance.size()==2 and owner.appearance[1]==frame_library
-					and owner.paint_revision==owner.painted_revision and owner.contacts.size()==1
-					and owner.has_meta(&"rest_contacts")):
-				var previous: Array = owner.appearance[0]
-				previous[10] = shape[10]
-				previous[12].reach = shape[10]
-				var anchors: Transform2D = owner.get_meta(&"rest_contacts")
-				owner.contacts[0].target_error = anchors.x.distance_to(shape[10])
-				owner.contacts[0].prop_target_error = anchors.y.distance_to(shape[10])
-				owner.paint = callback
-			owner.configure(self,callback,[shape,frame_library],placement)
-			owner.generation = canvas_stream.frame_id
-			_next_objects.append(owner)
-			canvas_stream.cursor += 1
-			return true
-		if compiled and shape[0] == "character" and _quiet_packet(shape, callback, placement):
-			return true
 		if (compiled and shape[0] == "furniture" and shape[2].kind == "table" and shape[4] == "basic"
 				and opacity == 1.0 and furniture_art.expanded_parts_enabled and furniture_art._can_cache(self)
 				and _stroke_raster_scale > 0.0 and _stroke_raster_scale <= 1.0 and use_retained_ellipse_geometry):
@@ -438,33 +262,7 @@ func retain_native_local_object(callback: Callable, shape: Array, placement: Tra
 			_next_objects.append(owner)
 			canvas_stream.cursor += 1
 			return true
-	# Only the simple chairs have a single immutable atlas command on
-	# both sides of a diner. Consult the same scale boundary as the artist.
-	# Preserve separate depth slots for the seat and the back.
-	if (live_cast and use_native_object_nodes and canvas_stream.active
-			and shape.size() == 6 and shape[0] == "furniture" and shape[2].kind == "chair"
-			and shape[4] == "basic" and furniture_art.expanded_parts_enabled
-			and opacity == 1.0 and furniture_art._can_cache(self)):
-		var order = canvas_stream.cursor
-		var node = native_object_nodes.get(order)
-		if node != null:
-			var rear: bool = shape[1] == "chair_back"
-			var turn: int = int(shape[3]) if rear else _chair_rotation(shape[2])
-			var key = [["chair-atlas", rear, turn], furniture_art.static_atlas.texture]
-			if node.appearance == key:
-				retained_world += 1
-			else:
-				callback = _chair_layer.bind(rear, turn)
-			node.configure(self, callback, key, placement)
-			node.generation = canvas_stream.frame_id
-			node.draw_order = order
-			_next_objects.append(node)
-			canvas_stream.cursor += 1
-			return true
 	return super.retain_native_local_object(callback, shape, placement)
-
-func _chair_layer(rear: bool, turn: int):
-	furniture_art._cached_part(self, "chair_back" if rear else "chair_seat", Vector2.ZERO, turn)
 
 func _present_static_furniture(part: String, d: Dictionary, rotation: int, art_kind: String) -> void:
 	if (bundled and not game.editing and use_native_object_nodes and canvas_stream.active
@@ -512,6 +310,10 @@ func _reuse_dining_layer(part: String, d: Dictionary, rotation: int) -> bool:
 	return true
 
 func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: String, art_kind: String = "") -> void:
+	if variant == "retro_single" and d.kind in ["chair", "table"]:
+		var turn := _chair_rotation(d) if d.kind == "chair" and part != "chair_back" else rotation
+		RetroDining.layer(d.kind, part == "chair_back", turn).paint(self, Vector2.ZERO)
+		return
 	var previous := station_id
 	if persistent:
 		station_id = int(d.get("id", -1))
@@ -519,428 +321,10 @@ func _paint_furniture_body(part: String, d: Dictionary, rotation: int, variant: 
 	super._paint_furniture_body(part, d, rotation, variant, art_kind)
 	station_id = previous
 
-func retain_native_body_group(callback: Callable, shape: Array, placement: Transform2D) -> bool:
-	# The parent selects the atlas or the original inspection artwork
-	# again on every scale change. Within the atlas, only placement changes.
-	if live_cast and native_draw_target != null and shape.size() == 8 and shape[0] == "head" and shape[7]:
-		native_draw_target.submit_group(self, callback, [shape, opacity, head_atlas.texture], placement)
-		return true
-	return super.retain_native_body_group(callback, shape, placement)
-
-# Live cast shares the native painter slots and the same pick tree. A rig
-# follows the model identity. A slot may change owners at any depth crossing.
-var live_cast := false
-var cast := {}
-var presented := 0
-var original := 0
-var reused := 0
-var fallbacks := {}
-var witness_frame := -1
 var cast_frames := 0
 var retained_world := 0
-var cap_meshes := {}
-var cap_hits := 0
-
-# Same scalable coverage and premultiplied contour as ellipse(), without
-# rebuilding the local circle or looking up the raster matrix at each joint.
-func _cap(point: Vector2, radius: Vector2, tint: Color):
-	var cached = cap_meshes.get(tint)
-	var mesh
-	if cached == null:
-		mesh = ellipse_geometry.get_scalable_mesh(_ellipse_vertices(Vector2.ZERO, radius), radius, tint)
-		if mesh == null:
-			ellipse(point, radius, tint)
-			return
-		cap_meshes[tint] = [mesh, radius]
-	else:
-		if cached[1] != radius:
-			ellipse(point, radius, tint)
-			return
-		mesh = cached[0]
-		cap_hits += 1
-	native_draw_target.submit_shape(&"retained_aa_mesh", [mesh], Transform2D(0, point))
-
-func _segment(start: Vector2, finish: Vector2, tint: Color, width: float):
-	var direction := finish - start
-	var line_frame := Transform2D(direction.angle(), start)
-	var scale_px := art_stroke_scale(native_draw_target.get_global_transform_with_canvas() * line_frame)
-	var end := Vector2(direction.length(), 0)
-	if scale_px > 1.0:
-		line_frame = line_frame.scaled_local(Vector2.ONE / scale_px)
-		end *= scale_px
-		width *= scale_px
-	native_draw_target.submit_shape(&"draw_line", [Vector2.ZERO, end, tint, width, true], line_frame)
-
-
-class ShoeCommands extends RefCounted:
-	var commands := []
-	var use_local_character_geometry = true
-	var canvas_stream = {"active": true}
-	func art_local_begin(_offset):
-		return Transform2D.IDENTITY
-	func art_local_end(_saved):
-		pass
-	func rounded_poly(points, r, color):
-		var smooth := PackedVector2Array()
-		for i in points.size():
-			var v: Vector2 = points[i]
-			var prev: Vector2 = points[posmod(i - 1, points.size())]
-			var next: Vector2 = points[(i + 1) % points.size()]
-			var start := v + (prev - v).normalized() * minf(r, v.distance_to(prev) * .3)
-			var end := v + (next - v).normalized() * minf(r, v.distance_to(next) * .3)
-			for k in 6:
-				var t := float(k) / 5.0
-				smooth.append((1-t)*(1-t)*start + 2*(1-t)*t*v + t*t*end)
-		commands.append({"transform": Transform2D.IDENTITY, "draw_method": &"draw_colored_polygon", "draw_arguments": [smooth, Color(color), PackedVector2Array(), null]})
-		smooth.append(smooth[0])
-		commands.append({"transform": Transform2D.IDENTITY, "draw_method": &"scalable_polyline", "draw_arguments": [smooth, Color(color), .7]})
-	func line(start, finish, color, width):
-		commands.append({"transform": Transform2D.IDENTITY, "draw_method": &"scalable_line", "draw_arguments": [start, finish, Color(color), width]})
-
-class Rig extends "res://scripts/rendering/directional_character_art.gd":
-	var seen := -1
-	var last_slot := 0
-	var revision := -1
-	var contact_tip := Vector2.ZERO
-	var joints := [null, null, null, null]
-	var endpoints := [null, null, null, null]
-	var shoe_layers := [[], []]
-	var basis := Transform2D.IDENTITY
-	var screen := Transform2D.IDENTITY
-	var viewport := Rect2()
-
-	func footwear(foot: Vector2, near: bool, axis: Vector2):
-		var slot = a.native_draw_target
-		var first: int = slot.shape_cursor
-		_paint_foot(foot, near, axis)
-		if not a.bundled:
-			return
-		# Fill, outline and up to two accents own four consecutive slots.
-		# A joined mesh must not consume the next limb or torso's position.
-		# NativeDrawNode shows the entire active prefix, so clear spare lists.
-		while slot.shape_cursor < first + 4:
-			var spare = slot._child_at_cursor(slot.CafeShape)
-			if spare.draw_method != &"":
-				spare.configure(&"", [], Transform2D.IDENTITY)
-			slot.shape_cursor += 1
-
-	func _paint_foot(foot: Vector2, near: bool, axis: Vector2):
-		var slot = a.native_draw_target
-		# Re-normalized grounded feet can differ by one ULP from the source
-		# resting axis. Reuse the eligibility class, never round the key or
-		# the coordinates. Turning and dismounting keep their native artist.
-		var rest := Vector2(1, -.48 if back else .48).normalized()
-		var canonical := axis == rest
-		var supported: bool = a.bundled and (axis.is_equal_approx(rest)
-				or axis.is_equal_approx(Vector2(1, -.5 if back else .5).normalized()))
-		if (a.compiled and not a.native_edges and a._stroke_raster_scale <= 1.0 and (supported or canonical)
-				and pair_inside(origin + foot, origin + foot, 12)):
-			var joined = shoe_layers[int(near)]
-			# A joined layer owns the full span. Native ranges also store an end.
-			if (joined.size() == 3 and joined[0] == axis and joined[1] == back
-					and joined[2] == slot.shape_cursor):
-				var anchor: Vector2 = origin + (foot + axis * 1.5)
-				var mesh_node = slot.shapes[slot.shape_cursor]
-				if mesh_node.position != anchor:
-					mesh_node.position = anchor
-				slot.shape_cursor += 4
-				a.compiled_shoes += 1
-				a.shoe_count += 1
-				return
-			var key := [axis, back]
-			var packet = a.shoes.get(key)
-			if packet == null:
-				# A new axis is painted by the source artist first. Compile
-				# only recurrent axes, so turning cannot flood the mesh cache.
-				if a.shoes.size() >= 128:
-					a.shoes.erase(a.shoes.keys()[0])
-				a.shoes[key] = false
-			else:
-				if packet is bool:
-					packet = compile_shoe(axis)
-					a.shoes[key] = packet
-				if not packet.is_empty():
-					var position := Transform2D(0, origin + (foot + axis * 1.5))
-					if a.bundled and packet.size() == 2:
-						packet.append(a._join_shoe(packet))
-					if a.bundled and packet[2] != null:
-						var node = slot._child_at_cursor(slot.CafeShape)
-						if node.material != a.shoe_surface or node.draw_arguments[0] != packet[2]:
-							node.configure(&"draw_mesh",[packet[2],null],position)
-							node.material = a.shoe_surface
-						elif node.transform != position:
-							node.transform = position
-						node.show()
-						slot.shape_cursor += 1
-						a.compiled_shoes += 1
-						a.shoe_count += 1
-						shoe_layers[int(near)] = [axis, back, slot.shape_cursor - 1]
-						return
-					for segment in packet[0]:
-						slot.submit_shape(&"retained_aa_mesh", segment, position)
-					for line in packet[1]:
-						var args = line.draw_arguments
-						var factor: float = maxf(1.0, a._stroke_raster_scale)
-						slot.submit_shape(&"draw_line", [args[0]*factor, args[1]*factor, args[2], args[3]*factor, true], position.scaled_local(Vector2.ONE / factor))
-					a.compiled_shoes += 1
-					shoe_layers[int(near)] = []
-					return
-		var i := int(near)
-		var layer = shoe_layers[i]
-		var start: int = slot.shape_cursor
-		# Shoe outlines and accents have one local origin. Keep the actual
-		# submitted commands, including AA widths. Never reuse across owners,
-		# changed axes, missing revisions, or a changed raster basis.
-		if layer.size() == 4 and layer[0] == axis and layer[1] == back and layer[2] == start:
-			var point: Vector2 = origin + (foot + axis * 1.5)
-			for j in range(start, layer[3]):
-				var child = slot.shapes[j]
-				if child.position != point:
-					child.position = point
-			slot.shape_cursor = layer[3]
-			a.reused += 1
-			return
-		shoe(foot, near, axis)
-		shoe_layers[i] = []
-		var expected := Transform2D(0, origin + (foot + axis * 1.5))
-		for j in range(start, slot.shape_cursor):
-			if slot.shapes[j].transform.origin != expected.origin:
-				return
-		if slot.shape_cursor > start:
-			shoe_layers[i] = [axis, back, start, slot.shape_cursor]
-
-	func compile_shoe(axis: Vector2) -> Array:
-		# Let the original shoe artist produce its rounded outline, line
-		# colors and accents in local space, with no secondary scene tree.
-		var recorder := ShoeCommands.new()
-		var target = a
-		a = recorder
-		shoe(Vector2.ZERO, false, axis)
-		a = target
-		return [NativeDrawNode.BodyGeometry.build(recorder.commands, 2), recorder.commands.slice(2)]
-
-	func pair_inside(start: Vector2, finish: Vector2, width: float) -> bool:
-		var safe := viewport.grow(-(width * screen.x.length() + 5.0))
-		return safe.has_point(screen * start) and safe.has_point(screen * finish)
-
-	func limb(index: int, start: Vector2, finish: Vector2, color: String, width: float):
-		var tint := Color(color)
-		var radius := Vector2.ONE * width * .5
-		a._segment(start, finish, tint, width)
-		if a.persistent and pair_inside(start, finish, width):
-			var source = a.cap_meshes.get(tint)
-			if source == null:
-				var mesh = a.ellipse_geometry.get_scalable_mesh(a._ellipse_vertices(Vector2.ZERO, radius), radius, tint)
-				if mesh != null:
-					source = [mesh, radius]
-					a.cap_meshes[tint] = source
-			if source != null and source[1] == radius and a.native_draw_target.has_meta(&"resident"):
-				var pair: MultiMesh = joints[index]
-				if pair == null:
-					pair = MultiMesh.new()
-					pair.transform_format = MultiMesh.TRANSFORM_2D
-					pair.instance_count = 2
-					joints[index] = pair
-				if pair.mesh != source[0]:
-					pair.mesh = source[0]
-				# Preserve the authored endpoints and skip identical GPU writes.
-				var previous = endpoints[index]
-				if previous == null or previous[0] != start or previous[1] != finish:
-					var bounds := Rect2(start, Vector2.ZERO).expand(finish).grow(5.0 + width)
-					pair.custom_aabb = AABB(Vector3(bounds.position.x, bounds.position.y, -1), Vector3(bounds.size.x, bounds.size.y, 2))
-					pair.set_instance_transform_2d(0, Transform2D(0, start))
-					pair.set_instance_transform_2d(1, Transform2D(0, finish))
-					endpoints[index] = [start, finish]
-				var slot = a.native_draw_target
-				var child = slot._child_at_cursor(slot.CafeShape)
-				if child.draw_method != &"draw_multimesh" or child.draw_arguments[0] != pair:
-					child.configure(&"draw_multimesh", [pair, null], Transform2D.IDENTITY)
-					child.material = a.cap_material
-				slot.shape_cursor += 1
-				# Preserve sibling positions at the viewport boundary. The second
-				# endpoint receives an empty list until it needs its own draw.
-				var spare = slot._child_at_cursor(slot.CafeShape)
-				if spare.draw_method != &"":
-					spare.configure(&"", [], Transform2D.IDENTITY)
-				slot.shape_cursor += 1
-				a.pairs += 1
-				return
-		a._cap(start, radius, tint)
-		a._cap(finish, radius, tint)
-
-	func present(artist, at: Vector2, species: int, away: bool, walking: bool, phase: float, staff: bool, opts: Dictionary) -> Vector2:
-		a = artist
-		var slot = a.native_draw_target
-		seen = slot.generation
-		screen = slot.get_global_transform_with_canvas()
-		viewport = a.get_viewport_rect()
-		var outer := screen
-		outer.origin = Vector2.ZERO
-		if last_slot != slot.get_instance_id() or revision != slot.painted_revision or revision + 1 != slot.paint_revision or basis != outer:
-			shoe_layers = [[], []]
-		basis = outer
-		last_slot = slot.get_instance_id()
-		revision = slot.paint_revision
-		back = away
-		var seat := clampf(opts.seat_mix, 0, 1)
-		var weight := 0.0 if opts.get("dismounting", false) else clampf(opts.get("blend", 1.0 if walking else 0.0), 0, 1) * (1.0 - seat)
-		swing = (sin(phase * TAU) * 2.0 if walking else 0.0) * weight
-		var legs := leg_pose(opts, walking, phase, back)
-		var cooking := staff and str(opts.action) == "cooking"
-		if cooking:
-			legs = CookingPose.apply_body_weight(legs, opts.cooking_elapsed, LEG_LENGTH, opts.cooking_remaining, opts.cooking_strength)
-		origin = at + legs.body
-		var far := Vector2(-6, -26.5) if back else Vector2(6, -26.5)
-		var near := Vector2(7, -24) if back else Vector2(-7, -24)
-		var relaxed: bool = not walking and seat < .01 and opts.payload == "none" and opts.action in ["idle", "standby", "blocked"]
-		var far_tip := far + (Vector2.DOWN if relaxed else Vector2(-1 - swing, 10).normalized()) * 10.5
-		var goal := near + Vector2(1 + swing, 10)
-		if relaxed:
-			goal = near + Vector2.DOWN
-		elif opts.action == "standby":
-			goal = near + Vector2(3, 8 + sin(opts.progress * TAU) * .4)
-		var tip := near + (goal - near).normalized() * 10.5
-		var work := {}
-		var overlay: bool = opts.get("reach_overlay", false)
-		var hide: bool = opts.get("hide_reach", false)
-		if cooking:
-			if opts.get("cooking_grip", false):
-				work = CookingPose.grip_pose(near, far, opts.reach - origin, opts.cooking_elapsed, opts.cooking_remaining, opts.cooking_strength)
-			else:
-				work = CookingPose.pose(near, opts.reach - origin, opts.cooking_elapsed, opts.cooking_remaining, opts.cooking_strength)
-				work.use_near = true
-			tip = work.hand if work.use_near else near + Vector2.DOWN * 10.5
-		var cleaning := {}
-		var shadow := "b77d42" if species == 1 else "ded2b0"
-		if opts.action in ["sweeping", "mopping"]:
-			cleaning = CleaningPose.floor_pose(near, far, opts.reach - origin + Vector2(3, -3), back, opts.progress, opts.action == "sweeping")
-			tip = cleaning.near_hand
-			if opts.action == "sweeping":
-				far_tip = cleaning.far_hand
-		elif not cooking and opts.payload != "none":
-			var grip: Vector2 = opts.get("carry_hand", carry_anchor(back))
-			tip = near + (grip - near).normalized() * 10.5
-		if overlay:
-			if not hide:
-				if work.use_near:
-					CookingPose.draw(a, origin, work, FUR[species], shadow)
-				else:
-					far_overlay_paw(work.shoulder, work.elbow, shadow, 3.7, species)
-					far_overlay_paw(work.elbow, work.hand, shadow, 3.7, species)
-					ellipse(work.hand, Vector2(1.6, 1.6), FUR[species])
-			a = null
-			return origin + tip
-		a._cap(origin + (Vector2(2 * seat, 2) - legs.body), Vector2(10, 3.1), Color(.37, .42, .29, .12))
-		var waiter: bool = staff and opts.role == "waiter"
-		if waiter:
-			waiter_tablet.update(true, opts.role, opts.action, opts.payload, opts.tool, opts.progress, back, near, far)
-			if back:
-				waiter_tablet.draw_case(a, origin)
-		if back and not cleaning.is_empty():
-			a._draw_floor_tools(origin, cleaning, opts.action, opts.payload)
-			if opts.action == "sweeping":
-				ellipse(far_tip, Vector2(2, 2), shadow)
-		if cooking and not work.use_near:
-			CookingPose.draw(a, origin, work, shadow, shadow)
-		else:
-			limb(0, origin + far, origin + (far + (far_tip - far).normalized() * 10.5), shadow, 4.4)
-		limb(1, origin + legs.far_hip, origin + legs.far_foot, "938b6c", 3.8)
-		footwear(legs.far_foot, false, legs.far_axis)
-		limb(2, origin + legs.near_hip, origin + legs.near_foot, "a19774", 4.1)
-		retain_body_part("torso", species, opts.shirt, staff)
-		footwear(legs.near_foot, true, legs.near_axis)
-		retain_body_part("apparel", species, opts.shirt, staff)
-		if waiter:
-			waiter_tablet.draw_strap(a, origin)
-			if not back:
-				waiter_tablet.draw_case(a, origin)
-		if not cooking or not work.use_near:
-			if a.compiled and not a.use_cached_moving_art:
-				limb(3, origin + near, origin + (near + (tip - near).normalized() * 10.5), FUR[species], 4.8)
-			else:
-				paw(near, tip, FUR[species], 4.8)
-		elif not hide:
-			CookingPose.draw(a, origin, work, FUR[species], shadow)
-		if not cleaning.is_empty():
-			if not back:
-				a._draw_floor_tools(origin, cleaning, opts.action, opts.payload)
-				if opts.action == "sweeping":
-					ellipse(far_tip, Vector2(2, 2), shadow)
-			ellipse(tip, Vector2(2.1, 2.1), FUR[species])
-		elif not cooking and opts.payload != "none":
-			a._action_prop(origin, opts.get("carry_hand", carry_anchor(back)), opts.action, opts.progress, opts.payload, opts.tool, tip, tip)
-		a._draw_head(origin, species, back, opts.blink, opts.chef_hat, opts.action == "blocked", 3 if back else 0)
-		a = null
-		return origin + tip
-
-static func _supports(opts: Dictionary, staff: bool) -> bool:
-	if opts.has("appearance") or opts.has("headwear") or opts.has("held_item") or opts.has("drink_pickup") or opts.has("pickup_grip"):
-		return false
-	if opts.action == "cooking":
-		return staff and opts.role == "chef" and opts.has_all(["cooking_elapsed", "cooking_remaining", "cooking_strength"])
-	if opts.get("reach_overlay", false) or opts.get("hide_reach", false):
-		return false
-	if opts.action in ["sweeping", "mopping"]:
-		return opts.payload in ["none", "trash"]
-	if opts.tool != "none":
-		return false
-	if opts.payload in ["plate", "covered_plate", "drink", "dishes"]:
-		return opts.action in ["walking", "idle", "serving", "placing_plate", "collecting"]
-	return opts.payload == "none" and opts.action in ["idle", "walking", "standby", "blocked", "ordering", "waiting_meal", "waiting_drink"]
-
-func _paint_native_character(p: Vector2, id: int, staff: bool, moving: bool, species: int, away: bool, phase: float, action: String, progress: float, reach: Vector2, payload: String, options: Dictionary) -> Dictionary:
-	if (live_cast and native_draw_target != null and use_local_character_geometry
-			and opacity == 1.0 and use_retained_ellipse_geometry and _stroke_raster_scale > 0
-			and _supports(options, staff)):
-		var cooking: bool = options.action == "cooking"
-		var layer := int(options.get("reach_overlay", false)) if options.has("reach_overlay") else 2
-		var key := Vector3i(id, int(staff), layer)
-		var rig: Rig = cast.get(key)
-		if rig == null:
-			rig = Rig.new()
-			if frame_library != null and frame_library.cells.has("rig/tablet-front"):
-				rig.waiter_tablet = Tablet.new()
-			cast[key] = rig
-		var tip := rig.present(self, p, species, away, moving, phase, staff, options)
-		rig.contact_tip = tip
-		var carry: Vector2 = rig.origin + options.get("carry_hand", DirectionalCharacter.carry_anchor(away))
-		witness_frame = native_draw_target.generation
-		presented += 1
-		return {"id":id, "staff":staff, "action":action, "progress":progress, "payload":payload,
-			"arm_length":12.0 if cooking else 10.5, "leg_length":9.5, "limb_segments":2 if cooking else 1, "target_error":tip.distance_to(reach),
-			"prop_target_error":carry.distance_to(reach), "pickup_pose":{}, "washing_pose":{}, "drop_pose":{},
-			"dining_pose":{}, "payment_pose":{}, "payment_target_error":-1.0, "lean":0.0}
-	if live_cast:
-		original += 1
-		fallbacks[action] = int(fallbacks.get(action, 0)) + 1
-	if frame_library != null:
-		if directional_character is AtlasPose:
-			frame_pose_calls += 1
-		else:_count_legacy(("staff/" if staff else "guest/") + str(species) + "/" + action)
-	# A retained callback runs after character() returns. Inline callbacks
-	# are already timed by the caller.
-	var deferred := frame_library != null and native_draw_target != null
-	var start := Time.get_ticks_usec() if deferred else 0
-	if deferred and directional_character is AtlasPose:
-		_atlas_owner = native_draw_target
-		_atlas_prefix = []
-	var result := super._paint_native_character(p, id, staff, moving, species, away, phase, action, progress, reach, payload, options)
-	if _atlas_owner != null:
-		_atlas_owner.draw_set_transform_matrix(Transform2D.IDENTITY)
-		_atlas_owner.set_meta(&"atlas_prefix",[_atlas_owner.draw_count,_atlas_prefix])
-		_atlas_owner = null
-		_atlas_prefix = []
-	if deferred:frame_actor_us += Time.get_ticks_usec()-start
-	return result
-
-# The model supplies identity. Depth only determines a position among
-# siblings, as in the replay painter. Keep anonymous slots separate so
-# a wall or vehicle can never take over an articulated subtree.
 var compiled := false
 var fast_slots := 0
-var pose_hits := 0
-var shoes := {}
-var compiled_shoes := 0
 var persistent := false
 var residents := {}
 var anonymous := {}
@@ -995,10 +379,6 @@ func _identity(shape: Array):
 			# One fixed stop in ExteriorEnvironment.draw_props. Keep the
 			# two roof cuts separate when pedestrians cross under them.
 			return shape[0]
-		"character":
-			var pose: Dictionary = shape[12]
-			var layer := 2 if not pose.has("reach_overlay") else int(pose.reach_overlay)
-			return Vector3i(shape[2], int(shape[3]), layer)
 		"furniture":
 			return Vector3i(int(shape[2].id), 2, int(shape[1] == "chair_back"))
 		"station-part":
@@ -1015,22 +395,19 @@ func _place_resident(node: Node2D, order: int):
 	if native_object_nodes.get(old) == node:
 		native_object_nodes.erase(old)
 	var before := node.get_index()
-	var low := 0
-	var high := get_child_count()
-	while low < high:
-		var mid := (low + high) >> 1
-		if int(get_child(mid).get_meta(&"native_painter_order", -1)) <= order:
-			low = mid + 1
-		else:
-			high = mid
-	var target := low - int(low > before)
-	if target != before:
-		move_child(node, target)
-		relocations += 1
-	node.set_meta(&"native_painter_order", order)
-	if _painter_order_frame == canvas_stream.frame_id and _painter_orders.size() == get_child_count():
+	_ensure_painter_index()
+	var upper:=_painter_orders.bsearch(order,false)
+	var target:=upper-int(upper>before)
+	if target!=before:
+		_placing_child=true
+		move_child(node,target)
+		_placing_child=false
+		relocations+=1
 		_painter_orders.remove_at(before)
-		_painter_orders.insert(target, order)
+		_painter_orders.insert(target,order)
+	else:
+		_painter_orders[before]=order
+	node.set_meta(&"native_painter_order",order)
 	node.draw_order = order
 
 func _restore_slot(order: int):
@@ -1072,6 +449,8 @@ func _assign_resident(key, node, order: int) -> void:
 	native_object_nodes[order] = node
 
 func _release_absent():
+	for key in _table_commands.keys():
+		if _table_commands[key].frame!=canvas_stream.frame_id:_table_commands.erase(key)
 	# Anonymous painter slots follow depth rather than actor identity.
 	# Retire cold subtrees after the same grace period as named residents.
 	if frame_library != null:
@@ -1088,7 +467,6 @@ func _release_absent():
 		if native_object_nodes.get(node.draw_order) == node:
 			native_object_nodes.erase(node.draw_order)
 		residents.erase(key)
-		waiting_poses.erase(key)
 		node.queue_free()
 
 func _ring_batch():
@@ -1306,46 +684,6 @@ class GroundRanges extends "res://scripts/rendering/cafe_background_cache.gd":
 				submitted += packet[5]
 		return cached
 
-
-# In relaxed poses the simulation clock, reach and carry target can keep
-# moving without affecting a single visible part. Retain the authored pose,
-# continuing to publish its current contact distances to the gameplay owner.
-func _quiet_packet(shape: Array, callback: Callable, placement: Transform2D) -> bool:
-	var opts: Dictionary = shape[12]
-	if (shape[4] or opts.action not in ["idle", "standby", "blocked", "ordering", "waiting_meal", "waiting_drink"]
-			or (opts.action == "standby" and float(opts.get("seat_mix",0)) > 0.0)
-			or opts.payload != "none" or opts.role == "waiter" or not _supports(opts, shape[3])
-			or opacity != 1.0 or not use_local_character_geometry or not use_retained_ellipse_geometry
-			or not use_cached_heads or not head_atlas.is_ready() or not use_retained_head_nodes
-			or get_global_transform_with_canvas() != Transform2D.IDENTITY
-			or _stroke_raster_scale <= 0.0 or _stroke_raster_scale > minf(1.0, HeadAtlas.BAKE_SCALE)
-			or not get_viewport_rect().encloses(placement * Rect2(-50,-90,100,120))):
-		return false
-	# Store a compact visual signature separately. Keep the native shape
-	# schema for picking and probes, including the current actor identity.
-	var owner = native_object_nodes[canvas_stream.cursor]
-	var visual := opts.duplicate()
-	for field in ["progress", "reach", "phase", "cooking_elapsed", "cooking_remaining", "cooking_strength", "carry_hand"]:
-		visual.erase(field)
-	var key := [shape[1], shape[5], shape[6], shape[8], visual, head_atlas.texture, use_cached_moving_art, moving_atlas.texture, placement.x.sign()]
-	if owner.appearance.size() == 2 and owner.appearance[1] == key and owner.contacts.size() == 1 and owner.painted_revision == owner.paint_revision:
-		var contact = owner.contacts[0]
-		var rig = cast.get(_identity(shape))
-		if rig != null and rig.last_slot == owner.get_instance_id():
-			contact.progress = shape[9]
-			contact.target_error = rig.contact_tip.distance_to(shape[10])
-			contact.prop_target_error = (rig.origin + opts.get("carry_hand", DirectionalCharacter.carry_anchor(shape[6]))).distance_to(shape[10])
-			rig.seen = canvas_stream.frame_id
-			pose_hits += 1
-			owner.configure(self, callback, owner.appearance, placement)
-		else:
-			return false
-	else:
-		owner.configure(self, callback, [shape, key], placement)
-	owner.generation = canvas_stream.frame_id
-	_next_objects.append(owner)
-	canvas_stream.cursor += 1
-	return true
 
 # Static command spans are owned by their actual native nodes. A different
 # slot, camera, paint state, or skipped generation forces fresh submission.
@@ -1890,6 +1228,31 @@ func _dot_bubble(p: Vector2, words: String, mark: Dictionary):
 		art_draw_circle(_stroke_to_raster*(p+point),float(mark.radius)*_stroke_raster_scale,tint,true,-1.0,true)
 	art_draw_set_transform_matrix(_art_transform)
 
+# Keep the original prefiltered motif separate from the atlas disc.
+# Combining the tail's fill and AA strips avoids a new set of CanvasItems
+# for each strip. Above unit scale the outline uses a different raster basis.
+var _cue_tails: Dictionary = {}
+
+func _draw_cue_background(p: Vector2, padding := 0.0) -> void:
+	if (frame_library == null or not canvas_stream.active or not use_native_object_nodes
+			or native_draw_target != null or opacity != 1.0 or _stroke_raster_scale > 1.0
+			or _plate_transform != Transform2D.IDENTITY or not _plate_clip.is_empty()):
+		super._draw_cue_background(p, padding)
+		return
+	var tip := p + Vector2(-padding, padding)
+	var tail: TrianglePacket = _cue_tails.get(tip)
+	if tail == null:
+		tail = TrianglePacket.new()
+		var points := PackedVector2Array([tip+Vector2(-11,4),tip+Vector2(-7,8),tip+Vector2(-16,12)])
+		if not tail.append_contour(points,col("fff6d9"),.7):
+			super._draw_cue_background(p, padding)
+			return
+		if _cue_tails.size() >= 32:_cue_tails.clear()
+		_cue_tails[tip] = tail
+	ellipse(p,Vector2(13,10) + Vector2.ONE * padding,"fff6d9")
+	draw_ordered_triangles(tail)
+
+
 func _draw_world_bubble(p: Vector2, words: String) -> void:
 	if frame_library != null and words in ["…","angry","!"] and canvas_stream.active and native_draw_target == null and opacity == 1.0:
 		var id := "rig/bubble" if words=="…" else ("rig/impatient" if words=="angry" else "rig/blocked")
@@ -1942,7 +1305,6 @@ var guest_rows := []
 var guest_fields := []
 var index_hits := 0
 var index_builds := 0
-var has_rugs := false
 
 func _index_presentation_items(cells: Variant = null) -> Dictionary:
 	if (not bundled and frame_library == null) or game.editing:
@@ -1967,10 +1329,8 @@ func _index_presentation_items(cells: Variant = null) -> Dictionary:
 		item_index = super._index_presentation_items(chair_cells)
 		item_rows = items.duplicate()
 		item_fields.clear()
-		has_rugs = false
 		for item in items:
 			item_fields.append([item.id,item.kind,item.x,item.z])
-			has_rugs = has_rugs or item.kind == "rug"
 	if cells != null:
 		cells.merge(chair_cells)
 	return item_index
@@ -2002,10 +1362,6 @@ func _begin_drawing_lookups() -> void:
 	_drawing_guest_rows = guest_index
 	_presentation_item_rows = _index_presentation_items()
 	_drawing_chair_cells = chair_cells
-
-func _draw_ground_rugs(items: Array):
-	if (not bundled and frame_library == null) or game.editing or has_rugs or (game.interaction != null and game.interaction.preview_active):
-		super._draw_ground_rugs(items)
 
 # Only the latest unchanged dry geometry is reusable. Slot movement does
 # not invalidate a batch. Its model-owned ground shape stays authoritative.
@@ -2039,6 +1395,7 @@ func _store_dry(key: Array, record: Dictionary, start: int):
 # Baked layers share the ordinary resident map, visibility sweep, native shape
 # picker and painter cursor. A cell change alone invalidates the texture command.
 const Frames = preload("res://scripts/rendering/asset_frames.gd")
+const RetroDining = preload("res://scripts/rendering/retro_dining.gd")
 const DiningHit = preload("res://scripts/gameplay/dining_hit.gd")
 const RegionSprite = preload("res://scripts/rendering/atlas_sprite.gd")
 var frame_parts := []
@@ -2061,42 +1418,10 @@ func _submit_native_world_shape(method: StringName, arguments: Array, placement:
 func _count_legacy(key: String):
 	frame_legacy[key] = int(frame_legacy.get(key,0)) + 1
 
-func character(p:Vector2,id:int,staff=false,moving=false,seated=false,action="idle",progress=0.0,reach=Vector2(18,-28),look=Vector2(1,0),payload="none",tool="none",pose={},role="chef"):
-	var start := Time.get_ticks_usec() if frame_library != null else 0
-	# Only the fully seated compatibility pose is independent of reach.
-	# Preserve blink, clothing, heading and every incoming motion field.
-	var quiet: bool = frame_library != null and _native_guest_progress_key and _native_indoor_guest_call and not staff and not moving and seated and action in ["ordering","waiting_meal","waiting_drink"] and payload=="none" and tool=="none" and pose.get("seat_mix",0.0)==1.0 and not pose.get("dismounting",false) and not pose.get("reach_overlay",false) and not game.editing and opacity==1.0 and canvas_stream.active and use_native_object_nodes
-	var key := Vector3i(id,0,0)
-	if quiet:
-		var saved = waiting_poses.get(key)
-		var node = residents.get(key)
-		var blink := fposmod(game.animation_time+id*1.73,4.6)<.13
-		if saved != null and node != null and node.generation != canvas_stream.frame_id and node.paint_revision==saved.revision and node.painted_revision==saved.revision and node.contacts.size()==1 and node.has_meta(&"rest_contacts") and saved.action==action and saved.blink==blink and saved.pose==pose and saved.point==p and saved.look==look:
-			_assign_resident(key,node,canvas_stream.cursor)
-			node.configure(self,node.paint,node.appearance,_art_transform)
-			var anchors: Transform2D = node.get_meta(&"rest_contacts")
-			node.contacts[0].target_error = anchors.x.distance_to(reach)
-			node.contacts[0].prop_target_error = anchors.y.distance_to(reach)
-			node.contacts[0].progress = progress
-			node.contact_progress = progress
-			node.generation = canvas_stream.frame_id
-			_next_objects.append(node)
-			canvas_stream.cursor += 1
-			frame_actor_us += Time.get_ticks_usec()-start
-			return
-	super.character(p,id,staff,moving,seated,action,progress,reach,look,payload,tool,pose,role)
-	if quiet:
-		var owner = residents.get(key)
-		if owner != null and owner.generation==canvas_stream.frame_id and owner.appearance.size()==2 and owner.appearance[1]==frame_library:
-			waiting_poses[key] = {"revision":owner.paint_revision,"action":action,"point":p,"look":look,"pose":pose.duplicate(true),"blink":owner.appearance[0][12].blink}
-	if frame_library != null:frame_actor_us += Time.get_ticks_usec()-start
-
-
 func _fallback_frame(key: String):
 	frame_fallbacks[key] = int(frame_fallbacks.get(key,0)) + 1
 var frame_inventory := {}
 var dining_inventory := {}
-var waiting_poses := {}
 var station_generation := -1
 var station_drinks: Variant
 var station_motion := {}
@@ -2181,9 +1506,6 @@ func _ready():
 			return
 	ground_art = PaletteFloor.new()
 	_prepare_kitchen()
-	if frame_library.cells.has("rig/shadow"):
-		directional_character = AtlasPose.new()
-		if frame_library.cells.has("rig/tablet-front"):directional_character.waiter_tablet = Tablet.new()
 
 var frame_revision := -1
 var frame_model
@@ -2218,6 +1540,7 @@ func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> b
 # Signed interactive stations keep the same inherited body, split
 # foreground, hand contact and hit cells in both presentation backends.
 func _owns_signed_station(entry:Dictionary)->bool:
+	if entry.get("kind")=="sink" and basic_sink!=null:return true
 	return entry.get("kind")=="beverage" and plain_water!=null and plain_water.owns(self,int(entry.get("rot",0)),int(entry.get("id",-1)))
 
 func _sync_frame_inventory(incremental:bool=false):
@@ -2232,14 +1555,13 @@ func _sync_frame_inventory(incremental:bool=false):
 	else:
 		frame_inventory.clear()
 		dining_inventory.clear()
-		waiting_poses.clear()
 	for entry in (changed_items.values() if incremental and layout_model==model and layout_revision!=model.revision else model.items):
 		if entry==null or _owns_signed_station(entry):continue
 		var kind: String = entry.kind
 		var asset = frame_library.assets.get(kind)
 		if asset == null or model._catalog_slot(kind) < 0 or asset.footprint != model.furniture_size(kind):continue
 		# Dining sets, ground and counters have additional physical passes.
-		if kind in ["rug","chair","bench","table","counter","register"]:continue
+		if kind in ["chair","bench","table","register"]:continue
 		var turn := posmod(int(entry.get("rot",0)),4)
 		var layers := []
 		super.append_furniture_layers(layers,entry,Vector2.ZERO)
@@ -2276,6 +1598,9 @@ func append_furniture_layers(entities:Array,entry:Dictionary,meal_offset:Vector2
 
 func painter_order(entities:Array)->Array[int]:
 	if frame_library == null:return super.painter_order(entities)
+	# The compatibility painter also uses these buffers. It invalidates any
+	# previously retained live ordering, even for an equal population.
+	_order_changed=true
 	# Start in the previous native order and walk only crossed neighbours,
 	# as in persistent_painter. Rebuild on membership or tie ambiguity.
 	var reset := _last_order.size() != entities.size()
@@ -2295,6 +1620,12 @@ func painter_order(entities:Array)->Array[int]:
 		if _last_depths[i] != e.depth:
 			moved = true
 			_last_depths[i] = e.depth
+	return _repair_order(entities.size(),moved,reset)
+
+var _slots_reordered:=false
+
+func _repair_order(count:int,moved:bool,reset:bool)->Array[int]:
+	_slots_reordered=reset
 	if moved and not reset:
 		var shifts := 0
 		for i in range(1,_last_order.size()):
@@ -2311,14 +1642,15 @@ func painter_order(entities:Array)->Array[int]:
 				_last_order[j] = prev
 				shifts += 1
 				j -= 1
-			if reset or shifts > entities.size():
+			if reset or shifts > count:
 				reset = true
 				break
 			_last_order[j] = slot
+		_slots_reordered=reset or shifts>0
 	if reset:
 		frame_sorts += 1
-		_last_order.resize(entities.size())
-		for i in entities.size():_last_order[i] = i
+		_last_order.resize(count)
+		for i in count:_last_order[i] = i
 		_last_order.sort_custom(_frame_before)
 	return _last_order
 
@@ -2412,6 +1744,10 @@ func _try_frame_item(entity:Dictionary)->bool:
 	if _authored_stove(entry):
 		return furniture_art.draw_item(self, "stove", Vector2.ZERO, int(entry.rot), int(entry.id))
 	if entry.kind == "register" and not entry.get("preview",false):
+		var book = CheckoutArt.prepared_daybook_cell(posmod(entry.rot,4))
+		if book != null:
+			_present_layer(["daybook",entry.id],book,_art_transform)
+			return true
 		var state = CheckoutArt.register_visual_state(self,entry.id)
 		var phase = "recent" if state.recent else ("paying" if state.light == "e2c973" else "idle")
 		var cell = frame_library.cells.get("rig/register-%s-%s" % [int(entry.rot),phase])
@@ -2454,13 +1790,18 @@ func _try_frame_item(entity:Dictionary)->bool:
 		_present_layer(["item",entry.id,layer.slot],layer.cell,_art_transform)
 	return true
 
-func dining_cell(entity: Dictionary):
+func dining_cell(entity: Dictionary, variant: String = ""):
 	var entry: Dictionary = entity.entry
 	var rear: bool = entity.type == "chair_back"
 	var turn: int = entry.get("rot",0)
 	if entry.kind == "chair":turn = entity.rot if rear else _chair_rotation(entry)
-	var variant := _drawing_furniture_variant(entry)
+	if variant.is_empty():variant = _drawing_furniture_variant(entry)
+	if variant == "retro_single":
+		return RetroDining.layer(entry.kind, rear, turn)
 	var style := _dining_style(entry.id,variant)
+	if style=="basic" and entry.kind in ["chair","table"]:
+		return Frames.oak("table_body" if entry.kind=="table" else ("chair_back" if rear else "chair_seat"),turn)
+	if frame_library == null:return null
 	var vase := _table_vase_point(entry.id) if entry.kind == "table" else Vector2.ZERO
 	var cell = frame_library.dining.get([entity.type,entry.kind,turn,variant,style,vase])
 	if cell != null or entry.kind != "chair" or style != "basic":return cell
@@ -2476,153 +1817,6 @@ func frame_covers(id: int, local: Vector2) -> bool:
 		if layer.plane == "body" and layer.cell.covers(local):return true
 	return false
 
-func _frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
-	var start := Time.get_ticks_usec()
-	# Authored species are identified by the frame library. They need no
-	# parallel registration with the compatibility character painter.
-	var ok: bool = entity.entry.has("art_species") and _try_frame_actor(entity,pose,action,moving,seated,payload,progress,reach)
-	frame_actor_us += Time.get_ticks_usec() - start
-	if ok:frame_actor_passes += 1
-	elif entity.entry.has("art_species") or not directional_character is AtlasPose:
-		_fallback_frame("actor/" + str(entity.entry.get("art_species",entity.type)) + "/" + action)
-	return ok
-
-func _try_frame_actor(entity:Dictionary,pose:Dictionary,action:String,moving:bool,seated:bool,payload:String,progress:float,reach:Vector2)->bool:
-	if not canvas_stream.active or not use_native_object_nodes or opacity != 1.0:return false
-	var actor: Dictionary = entity.entry
-	if entity.type=="staff" and action in ["preparing_drink","collecting_drink"] and _owns_signed_station(_presentation_item(int(actor.get("art_target_id",-1)))):return false
-	if pose.get("dismounting",false) or (pose.seat_mix > 0 and pose.seat_mix < 1):return false
-	var layers: Array = frame_library.actor_layers(actor,entity.type=="staff",pose.view_back,pose.mirror<0,
-		action,moving,seated,payload,progress,pose.get("phase",0.0),game.animation_time)
-	if layers.is_empty():return false
-	var overlay := bool(entity.get("reach_overlay",false))
-	var split := overlay or bool(entity.get("hide_reach",false))
-	var has_reach := false
-	var has_contact := false
-	for layer in layers:
-		if layer.plane == "reach":has_reach = true
-		if layer.attach == "reach" and (not split or layer.plane == "reach"):has_contact = true
-		if layer.attach == "carry" and not pose.has("carry_hand"):return false
-	if split and (not has_reach or not has_contact):return false
-	if action in ["cooking","washing","eating","paying","taking_payment","placing_plate","preparing_drink","collecting_plate","collecting_drink","serving","wiping","dropping_dishes"] and not has_contact:return false
-	var actor_id = actor.node.get_instance_id() if entity.type == "staff" else actor.id
-	var face := Vector2(pose.mirror,1)
-	var placement := _art_transform.scaled_local(face)
-	for layer in layers:
-		if split and (layer.plane == "reach") != overlay:continue
-		var at := placement
-		if layer.attach != "":
-			var target: Vector2 = reach if layer.attach == "reach" else pose.carry_hand
-			at = placement.translated_local(target * face - layer.cell.anchors[layer.attach])
-		_present_layer([entity.type,actor_id,layer.slot],layer.cell,at)
-	return true
-
-# Keep the live solver and its exact contacts, tool targets and split ordering.
-# W artwork is addressed by appearance, never by recorded actor or tick.
-var frame_pose_calls := 0
-var frame_pose_layers := 0
-
-func _rig_cell(id: String):
-	var cell = frame_library.cells.get("rig/"+id)
-	if cell == null or native_draw_target == null or opacity != 1.0:
-		_fallback_frame("rig/"+id)
-		_count_legacy("rig/"+id)
-		return null
-	frame_pose_layers += 1
-	return cell
-
-# Keep atlas commands on the actor's own retained CanvasItem. Parent
-# commands paint before children, so once a line, group or other child
-# intervenes, all remaining layers must follow it in the usual slots.
-var _atlas_owner: Node2D
-var _atlas_prefix := []
-
-func _actor_texture(cell: Frames.Cell, rect: Rect2, uv: Rect2, tint: Color, xf: Transform2D):
-	var args := [cell.texture,rect,uv,tint,false,true]
-	if _atlas_owner != null and native_draw_target == _atlas_owner and native_draw_target.shape_cursor == 0:
-		_atlas_owner.draw_set_transform_matrix(xf)
-		_atlas_owner.draw_texture_rect_region(cell.texture,rect,uv,tint,false,true)
-		_atlas_prefix.append([xf,args])
-	else:
-		native_draw_target.submit_shape(&"draw_texture_rect_region",args,xf)
-
-func _rig_stamp(id: String, point: Vector2, angle := 0.0) -> bool:
-	var cell = _rig_cell(id)
-	if cell == null:return false
-	var xf: Transform2D = native_command_transform * Transform2D(angle,point)
-	_actor_texture(cell,cell.bounds,cell.region,Color.WHITE,xf)
-	return true
-
-func _draw_head(p:Vector2,species:int,away:bool,blink:bool,chef_hat:bool,blocked:bool,view:int=-1):
-	if directional_character is AtlasPose:
-		if view in [0,3]:
-			var head := ["head",species,away,blink,chef_hat,DirectionalCharacter.FUR[species]]
-			# The original back view exits before the eye and brow pass.
-			if blocked and not away:head.append(true)
-			if _rig_stamp(str(head),p):return
-		else:_count_legacy("head/view/"+str(view)+"/blocked/"+str(blocked))
-	super._draw_head(p,species,away,blink,chef_hat,blocked,view)
-
-class AtlasPose extends "res://scripts/rendering/directional_character_art.gd":
-	func draw(artist:Node2D,at:Vector2,species:int,facing_back:bool,walking=false,phase=0.0,staff=false,side_profile=false,settings:Dictionary={}):
-		var result = super.draw(artist,at,species,facing_back,walking,phase,staff,side_profile,settings)
-		if not staff and not walking and settings.get("action") in ["ordering","waiting_meal","waiting_drink"] and artist.native_draw_target != null:
-			artist.native_draw_target.set_meta(&"rest_contacts",Transform2D(result.near_hand,result.carry,Vector2.ZERO))
-		return result
-
-	func retain_body_part(part:String,species:int,cloth:String,staff:bool)->bool:
-		# Front customers have no apron or tail pass.
-		if part == "apparel" and not staff and not back:return true
-		var key := str(["body",species,back,cloth]) if part=="torso" else str(["wear",species,back,staff])
-		if not profile and a._rig_stamp(key,origin):return true
-		return super.retain_body_part(part,species,cloth,staff)
-
-	func shoe(ankle:Vector2,near:bool,axis_override=Vector2.ZERO):
-		var key := ("sn" if near else "sf") + ("-back" if back else "")
-		if axis_override.length_squared()>.01 and a._rig_stamp(key,origin+ankle,axis_override.angle()):return
-		super.shoe(ankle,near,axis_override)
-
-	func ellipse(p:Vector2,r:Vector2,c):
-		if r == Vector2(10,3.1) and c == Color(.37,.42,.29,.12) and a._rig_stamp("shadow",origin+p-Vector2(0,2)):return
-		super.ellipse(p,r,c)
-
-	func leg(hip:Vector2,ankle:Vector2,color,width:float,seat_mix:float,axis:Vector2):
-		if _stroke("ln" if width>4 else "lf",hip,ankle,Color(color)):return
-		super.leg(hip,ankle,color,width,seat_mix,axis)
-
-	func paw(start:Vector2,tip:Vector2,c,width=4.7):
-		var finish := start+(tip-start).normalized()*10.5
-		if width in [4.4,4.8] and _stroke("an" if width>4.5 else "af",start,finish,Color(c)):return finish
-		return super.paw(start,tip,c,width)
-
-	func _stroke(id:String,start:Vector2,tip:Vector2,tint:Color) -> bool:
-		var length := tip.distance_to(start)
-		var natural := 10.5 if id.begins_with("a") else 9.5
-		var full = a.frame_library.cells.get("rig/"+id+"-whole")
-		if full != null and absf(length-natural)<.0001:
-			var at: Transform2D = a.native_command_transform * Transform2D((tip-start).angle(),origin+start)
-			a._actor_texture(full,full.bounds,full.region,tint,at)
-			a.frame_pose_layers += 1
-			return true
-		var cell = a._rig_cell(id)
-		if cell == null or tip == start:return false
-		var delta := tip-start
-		var xf: Transform2D = a.native_command_transform * Transform2D(delta.angle(),origin+start)
-		# Stretch only the straight middle of the W ten-unit stroke.
-		var bounds: Rect2 = cell.bounds
-		var density: float = cell.region.size.x/bounds.size.x
-		var target := [bounds.position.x,0.0,length,length+bounds.end.x-10.0]
-		var source := [bounds.position.x,0.0,10.0,bounds.end.x]
-		for i in 3:
-			var rect := Rect2(target[i],bounds.position.y,target[i+1]-target[i],bounds.size.y)
-			var uv: Rect2 = cell.region
-			uv.position.x += (source[i]-bounds.position.x)*density
-			uv.size.x = (source[i+1]-source[i])*density
-			a._actor_texture(cell,rect,uv,tint,xf)
-		return true
-
-# One source texel per installed cell, as in the G palette pass. Keep
-# grout and grain widths in screen pixels across the whole camera sweep.
 class PaletteFloor extends "res://scripts/rendering/illustrated_ground.gd":
 	var cell
 	var surface: ShaderMaterial
@@ -2714,7 +1908,7 @@ var basin_shader: Shader
 func _prepare_kitchen():
 	var atlas = furniture_art.static_atlas
 	if not atlas.is_ready() or not frame_library.cells.has("rig/lid"):return
-	var required := ["lid","plate","dirty","output","pour","hand","stream","disc"]
+	var required := ["lid","plate","dirty","output","pour","stream","disc"]
 	for kind in ["jet","cup","vapor"]:
 		for index in {"jet":24,"cup":33,"vapor":2}[kind]:required.append(kind+str(index))
 	for turn in 4:
@@ -2783,7 +1977,9 @@ func _present_station(entry:Dictionary, pass_name:String):
 func _kitchen_payload(kind:String):
 	if kind == "stove":
 		if _has_stove_output(kitchen_id):
-			_kitchen_sprite("output","output",Transform2D(0,_stove_plate_point(kitchen_turn)))
+			var at=_stove_plate_point(kitchen_turn,kitchen_id)
+			var dish=preload("res://scripts/rendering/cast_rig.gd").plate_view()
+			_present_layer(["station",kitchen_id,"output"],dish,_art_transform*Transform2D(0,at))
 		return
 	var index := 0
 	for fill in _drinks_for(kitchen_id):
@@ -2820,17 +2016,10 @@ func _sink_front_tap(rotation:int):
 	if not kitchen_sink:return super._sink_front_tap(rotation)
 	if Worktop.sink_tap_in_front(rotation):_kitchen_sprite("tap","tap"+str(rotation))
 
-func rounded_poly(points:Array,r:float,c):
-	if kitchen_sink:
-		var face := signf(points[1].x-points[0].x)
-		_next_effect("hand",Transform2D(0,Vector2(face,1),0,points[0]+Vector2(0,7)))
-		return
-	super.rounded_poly(points,r,c)
-
 func _plate(at:Vector2,remaining=1.0,dirty=false):
 	if not kitchen_sink:return super._plate(at,remaining,dirty)
 	var local: Transform2D = _plate_transform.translated_local(at)
-	var sprite := _next_effect("dirty" if dirty else "plate",local)
+	var sprite := _next_effect("dirty" if dirty else "plate",local,Color(1,1,1,opacity))
 	_clip_dish(sprite,local)
 
 func _clip_dish(sprite:Sprite2D,local:Transform2D):
@@ -2902,8 +2091,11 @@ func _drop_world():
 	for node in fixed_nodes:node.hide()
 	fixed_nodes.clear()
 	actor_rows.clear()
+	live_rows_buffer.clear()
+	_order_changed=true
 	world_rows.clear()
 	station_rows.clear()
+	_table_commands.clear()
 	station_effects.clear()
 	layout_items.clear()
 	layout_shell.clear()
@@ -2979,8 +2171,6 @@ func _install_world():
 	Neighborhood.draw_props(self,_bus_gap,_bus_gap)
 	canvas_stream.cursor=20000
 	ground_art.draw_floor(self)
-	for opening in world_queries.apertures:OpeningArt.entrance_mat(self,opening)
-	_draw_ground_rugs(game.model.items)
 	canvas_stream.cursor=60000
 	for opening in world_queries.apertures:OpeningArt.threshold(self,opening)
 	_scenery_tree(Vector2(13.5,-.5),1.10)
@@ -2994,7 +2184,6 @@ func _install_world():
 	world_rows.append({"depth":26.90,"type":"scenery_tree","entry":{"id":-1},"position":Vector2(14.95,11.95),"scale":.78,"variant":"oak"})
 	world_rows.append_array(_wall_manifest_entries)
 	for entry in game.model.items:
-		if entry.kind=="rug":continue
 		var parts=[]
 		append_furniture_layers(parts,entry,_meal_chair_offset(entry))
 		furniture_rows[entry.id]=parts
@@ -3016,7 +2205,7 @@ func _install_row(row:Dictionary):
 		if not static_owners.has(row.entry.id):static_owners[row.entry.id]=[]
 		owners=static_owners[row.entry.id]
 	var binds=frame_binds
-	if row.type=="item" and row.entry.kind in ["register","sink","stove","beverage","counter"]:
+	if row.type=="item" and row.entry.kind in ["register","sink","stove","beverage"]:
 		_install_station(row)
 	else:_paint_rows([row],true,world_queries,[0])
 	fixed_binds+=frame_binds-binds
@@ -3037,14 +2226,8 @@ func _find_changes():
 		var id=entry.id
 		remaining.erase(id)
 		if layout_items.get(id)==entry and is_same(item_index.get(id),entry):continue
-		if entry.kind=="rug" or layout_items.get(id,{}).get("kind")=="rug":
-			_drop_world()
-			return
 		changed_items[id]=entry
 	for id in remaining:
-		if remaining[id].kind=="rug":
-			_drop_world()
-			return
 		changed_items[id]=null
 
 func _insert_row(row:Dictionary, prior_order:int=-1)->bool:
@@ -3095,6 +2278,47 @@ func _move_world():
 			if changed:node.transform=camera*fixed_nodes[node]
 			if picking:node.generation=canvas_stream.frame_id
 		fixed_camera=camera
+
+# Only consecutive submissions can keep their painter slots. A different
+# bite, drink, table placement or raster basis goes through the full painter.
+# Keep plate and glass separate, including when a seat is cleared mid-meal.
+class TableCommands:
+	var frame:int
+	var inputs:Array
+	var shapes:Array
+
+var _table_commands:Dictionary = {}
+
+func _table_item(table_id:int,at:Vector2,kind:StringName,remaining:float,dirty:bool):
+	if not live_world or frame_library==null or not canvas_stream.active or not use_native_object_nodes or native_draw_target!=null or kitchen_sink or _plate_transform!=Transform2D.IDENTITY or not _plate_clip.is_empty():
+		super._table_item(table_id,at,kind,remaining,dirty)
+		return
+	var key:=Vector2i(table_id,int(kind!=&"plate"))
+	var first:int=canvas_stream.cursor
+	var frame:int=canvas_stream.frame_id
+	var inputs:=[first,kind,at,remaining,dirty,_art_transform,_stroke_to_raster,
+		opacity,self_modulate,frame_library,plain_water,use_retained_ellipse_geometry,
+		retain_fills,retain_outlines,native_edges]
+	var saved:TableCommands=_table_commands.get(key)
+	if saved!=null and saved.frame==frame-1 and saved.inputs==inputs:
+		for shape in saved.shapes:
+			shape.generation=frame
+			_next_shapes.append(shape)
+		canvas_stream.cursor+=saved.shapes.size()
+		saved.frame=frame
+		return
+	var start:int=_next_shapes.size()
+	super._table_item(table_id,at,kind,remaining,dirty)
+	var count:int=canvas_stream.cursor-first
+	if count==0 or count!=_next_shapes.size()-start:
+		_table_commands.erase(key)
+		return
+	if saved==null:
+		saved=TableCommands.new()
+		_table_commands[key]=saved
+	saved.frame=frame
+	saved.inputs=inputs
+	saved.shapes=_next_shapes.slice(start)
 
 var _visible_meals={}
 
@@ -3153,17 +2377,46 @@ func _refresh_dining():
 
 func _present_people():
 	var people=live_rows_buffer
-	people.clear()
+	_people_count=0
+	_moved_slots.clear()
 	_people_pool=actor_rows
 	_append_people(people,true)
 	_people_pool=null
 	if live_ticks%60==0:
 		for key in actor_rows.keys():
 			if actor_rows[key].seen<canvas_stream.frame_id-60:actor_rows.erase(key)
-	var slots=painter_order(people)
-	var band=-1
-	var order=0
-	for index in slots:
+	if _people_count!=people.size():
+		people.resize(_people_count)
+		_order_changed=true
+	if _order_changed or _people_revision!=dirty_updates:
+		_update_people_order(people)
+	elif not _moved_slots.is_empty():
+		_move_people(people)
+	_paint_rows(people,true,world_queries,_last_order)
+
+var _people_revision:=-1
+
+# With identical membership, only changed depths can cross another
+# resident or the static world. Reuse the same tie and ambiguity rules.
+func _move_people(people:Array):
+	_depth_changed.fill(0)
+	var reband:=false
+	for slot in _moved_slots:
+		var row:Dictionary=people[slot]
+		_depth_changed[slot]=1
+		_last_depths[slot]=row.depth
+		var at:int=row.position
+		row.position=world_rows.bsearch_custom(row,_before_world)
+		if at!=row.position:reband=true
+		row.sorted_depth=row.depth
+	_repair_order(people.size(),true,false)
+	if reband or _slots_reordered:_assign_people_orders(people)
+
+func _update_people_order(people:Array):
+	painter_order(people)
+	_people_revision=dirty_updates
+	_order_changed=false
+	for index in _last_order:
 		var row:Dictionary=people[index]
 		row.sort_key=_last_keys[index]
 		if row.get("sorted_depth")!=row.depth or row.get("sorted_revision")!=dirty_updates or row.get("sorted_key")!=row.sort_key:
@@ -3171,13 +2424,34 @@ func _present_people():
 			row.sorted_depth=row.depth
 			row.sorted_revision=dirty_updates
 			row.sorted_key=row.sort_key
+	_assign_people_orders(people)
+
+func _assign_people_orders(people:Array):
+	var band=-1
+	var order=0
+	for index in _last_order:
+		var row:Dictionary=people[index]
 		var position:int=row.position
 		if position!=band:
 			band=position
 			order=(world_rows[position-1].order if position else WORLD_BASE)+4096
 		row.order=order
 		order+=256
-	_paint_rows(people,true,world_queries,slots)
+
+# The HUD can settle after resize. Sample its actual geometry rather than
+# assuming that viewport size alone determines a camera change. Explicit
+# camera operations still go through update_projection immediately.
+var _live_projection:Array=[]
+
+func _sync_live_projection():
+	var layout:=[get_viewport_rect().size,camera_play_rect(),camera_insets(),
+			camera_safe_rect(),camera_safe_rect(false),camera_world_bounds(),
+			game.model.visible_land_width(),game.model.visible_land_depth(),
+			game.wall_detail,game.editing,portrait_focus]
+	var state:=[layout,zoom,pan_offset,tile,ui_scale,origin]
+	if state==_live_projection:return
+	update_projection()
+	_live_projection=[layout,zoom,pan_offset,tile,ui_scale,origin]
 
 func _present_live()->void:
 	if not is_inside_tree() or not is_visible_in_tree():return
@@ -3186,12 +2460,12 @@ func _present_live()->void:
 		queue_redraw()
 		return
 	var began=Time.get_ticks_usec()
-	var materials=[furniture_art.static_atlas.texture,head_atlas.texture,moving_atlas.texture,visibility_layer,light_mask]
+	var materials=[furniture_art.static_atlas.texture,moving_atlas.texture,visibility_layer,light_mask]
 	if layout_model!=game.model or materials!=world_materials:
 		_drop_world()
 		world_materials=materials
 	elif layout_revision!=game.model.revision:_find_changes()
-	update_projection()
+	_sync_live_projection()
 	var size=get_viewport_rect().size
 	_warmup_view=Rect2(Vector2(0,-size.y*1.35)-pan_offset,Vector2(size.x,size.y*2.35))
 	origin-=pan_offset
@@ -3225,6 +2499,7 @@ func _present_live()->void:
 	canvas_stream.cursor=10000
 	road_traffic.draw(self)
 	canvas_stream.cursor=30000
+	_draw_stove_posts(game.model.items)
 	_draw_staff_ground_rings(true)
 	for record in game.service_guests.values():_draw_floor_mess(record)
 	for record in game.floor_tasks.messes.values():_draw_floor_mess(record)

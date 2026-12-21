@@ -2,6 +2,11 @@ extends RefCounted
 ## Canonical starter geometry. Historical dimensions are only for migration.
 const WIDTH := 12
 const DEPTH := 9
+# A non-ownable course along the west and rear edges. Traffic runs
+# outside this strip, crossing it only at the selected entrance.
+const WALL_ROW := 1.0
+const WEST_BASE := Rect2(-WALL_ROW,0,WALL_ROW,DEPTH)
+const REAR_BASE := Rect2(0,-WALL_ROW,WIDTH,WALL_ROW)
 const LEGACY_DEPTH := 8
 const SAVE_REVISION := 1
 const ENTRANCE := Vector2i(0, 5)

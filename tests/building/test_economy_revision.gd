@@ -30,6 +30,7 @@ func normalized_items(raw:Array)->Array:
  # JSON reads numbers as floats; the loader validates and stores integer fields.
  var result=[]
  for entry in raw:
+  if entry.kind=="counter":continue
   var item=entry.duplicate(true)
   if item.get("kind","")=="stove":item.erase("level")
   for key in ["id","x","z","rot","level"]:
@@ -335,7 +336,7 @@ func checkout_departure_tree():
     m.barriers[[Vector2i(2,z),Vector2i(3,z)]]=true
   if scenario==7:
    for z in [0,2,4]:m.items.append({"kind":"plant","x":0,"z":z})
-  if scenario==8:m.items.append({"kind":"rug","x":0,"z":4})
+  if scenario==8:m.items.append({"kind":"lamp","x":0,"z":4})
   for id in [1,2]:
    var previous={"id":id,"x":start.x,"z":start.y,"phase":"paying","elapsed":9.5,"paid":true,"entry_cell":Vector2i(99,99)}
    var current=previous.duplicate(true)

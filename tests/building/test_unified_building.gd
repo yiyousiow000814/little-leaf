@@ -28,8 +28,44 @@ func same(a,b)->bool:
 		return true
 	return a==b
 
+func perimeter_contract():
+	var m=Model.new()
+	m.coins=20000
+	m.set_operating_open(false)
+	m.begin_decoration_session()
+	var stroke=preload("res://scripts/gameplay/cafe_paint_plan.gd").new()
+	for axis in ["x","z"]:
+		for height in ["full","half"]:
+			var before=[m.coins,m.revision,m._next_wall_id,m.built_walls.duplicate(true)]
+			check(not m.can_place_wall(axis,4,4,height) and m.last_error==Walls.EXTERIOR_ONLY,"interior preview rejected "+axis+height)
+			check(not m.place_wall(axis,4,4,height),"interior click rejected "+axis+height)
+			var targets=[Walls.make("x",2,0),Walls.make(axis,4,4)]
+			var quote=stroke.prepare(m,height,"cream_stripe",targets)
+			check(not quote.ok and not stroke.commit(m,quote),"mixed stroke fails as a unit")
+			check(before==[m.coins,m.revision,m._next_wall_id,m.built_walls],"no partial wall, payment or ID allocation")
+	m.cancel_decoration_session()
+	check(m.can_place_wall("x",0,9) and m.buy_parcel("front_0"),"front expansion moves perimeter")
+	check(not m.can_place_wall("x",0,9) and m.last_error==Walls.EXTERIOR_ONLY,"old boundary now inside")
+	check(m.can_place_wall("z",0,9),"new outer edge remains usable")
+	m.begin_decoration_session()
+	var wallet=m.coins
+	var openings=m.wall_attachments.duplicate(true)
+	var row=[Walls.make("x",1,0),Walls.make("x",2,0)]
+	for style in ["cream_stripe","leaf_print"]:
+		var bill=stroke.prepare(m,"full",style,row)
+		check(bill.ok and stroke.commit(m,bill),"can try another style on multiple segments")
+		check(m.wallet_balance()==wallet and m.coins==wallet-110,"reserve only the final wall styles")
+	check(m.wall_attachments==openings and m.cancel_decoration_session() and m.coins==wallet,"cancel all wall drafts")
+	m.coins=55
+	m.begin_decoration_session()
+	check(m.replace_wall("x:1:0","full","leaf_print") and not m.replace_wall("x:2:0","half","cream_stripe"),"cannot spend reserved funds twice")
+	check(m.replace_wall("x:1:0","half","cream_stripe") and m.wallet_balance()==55,"lower price releases excess funds")
+	m.finish_decoration_session()
+	check(m.coins==20 and m.wallet_balance()==20 and not m.can_remove_wall("x:1:0"),"Apply charges final style once and keeps host fixed")
+
 func _initialize():
 	if not "saveguard" in OS.get_user_data_dir():printerr("Use an isolated saveguard profile");quit(2);return
+	perimeter_contract()
 	for axis in ["x","z"]:
 		var shape=Walls.make(axis,3,4,"full","original")
 		var included=Walls.installed("wall:1",shape,0,0)
@@ -118,7 +154,7 @@ func _initialize():
 			var new_save=JSON.parse_string(FileAccess.get_file_as_string("user://imported.json"))
 			for field in original_save:
 				if field in ["wall_format","shell_segment_format","shell_segment_products","shell_products","shell_material","built_walls","wall_attachment_format","wall_attachments"]:continue
-				check(new_save.has(field) and same(new_save[field],original_save[field]),name+" preserves "+field)
+				check(new_save.has(field) and same(new_save[field],original_save.items.filter(func(item):return item.kind!="counter") if field=="items" else original_save[field]),name+" preserves "+field)
 			check(FileAccess.get_sha256("user://imported.json.pre-grid-"+digest+".json")==digest,name+" original recovery copy is exact")
 			var again=Model.new();check(again.load_save("user://imported.json"),name+" migrated reload: "+again.last_error)
 			check(again.built_walls==imported_model.built_walls and again.wall_attachments==imported_model.wall_attachments,name+" modern building roundtrip")
@@ -173,28 +209,34 @@ func _initialize():
 	var ownership=model.owned_parcels.duplicate();var roster=model.staff_roster().duplicate(true)
 	var duties=model.duty_counts.duplicate(true);var payroll=model.payroll_accrued
 	check(model.remove_wall_attachment(1),"sell starter door with the normal attachment command")
-	for wall in model.built_walls.duplicate(true):check(model.remove_wall(Walls.key_of(wall)),"sell preset wall "+str(wall.id))
+	var shell=model.built_walls.duplicate(true)
+	var balance=model.coins
+	for wall in shell:
+		var key=Walls.key_of(wall)
+		check(not model.can_remove_wall(key) and not model.remove_wall(str(wall.id)),"included wall protected by edge and ID "+key)
+		check(not model.move_wall(key,"x",2,9),"cannot leave a gap by moving "+key)
+	check(model.built_walls==shell and model.coins==balance,"rejected removals keep walls and balance")
 	for key in model.floor_finishes.keys():
 		var parts=key.split(",");check(model.remove_floor(Vector2i(int(parts[0]),int(parts[1]))),"remove installed finish "+key)
 	for item in model.items.duplicate(true):
 		if not model.get_item(int(item.id)).is_empty():check(model.remove(int(item.id)),"sell closed furnishing "+str(item.kind)+": "+model.last_error)
-	check(model.items.is_empty() and model.built_walls.is_empty() and model.wall_attachments.is_empty() and model.floor_finishes.is_empty(),"sell everything leaves no installed structure or furnishing")
+	check(model.items.is_empty() and model.built_walls==shell and model.wall_attachments.is_empty() and model.floor_finishes.is_empty(),"sellable contents clear while the original structure remains")
 	check(model.owned_parcels==ownership and model.staff_roster()==roster and model.duty_counts==duties and model.payroll_accrued==payroll,"selling buildings preserves owned grass and staff/progress")
 	check(model.register_unplaced and not model.included_checkout_pending,"sold register retains one recoverable entitlement without auto-deployment")
 	var snapshot=JSON.stringify(model.items)
 	check(not model.ensure_basic_register() and JSON.stringify(model.items)==snapshot,"initial deployment retry cannot respawn a deliberately sold register")
 	check(not model.set_operating_open(true) and not model.operating_open,"empty cafe can be edited but cannot reopen")
-	check(model.save("user://grass.json"),"bare owned grass saves: "+model.last_error)
-	restored=Model.new();check(restored.load_save("user://grass.json"),"bare owned grass reloads: "+restored.last_error)
-	check(restored.items.is_empty() and restored.built_walls.is_empty() and restored.floor_finishes.is_empty() and restored.register_unplaced,"reload never fills deliberate empty cells or revives the register")
+	check(model.save("user://grass.json"),"cleared cafe saves: "+model.last_error)
+	restored=Model.new();check(restored.load_save("user://grass.json"),"cleared cafe reloads: "+restored.last_error)
+	check(restored.items.is_empty() and restored.built_walls==shell and restored.floor_finishes.is_empty() and restored.register_unplaced,"reload never fills deliberate empty cells or revives the register")
 	model=restored
-	for x in range(12):check(model.place_wall("x",x,0,"full","original"),"rebuild original catalog wall x "+str(x))
-	for z in range(9):check(model.place_wall("z",0,z,"full","original"),"rebuild original catalog wall z "+str(z))
+	check(model.replace_wall("x:0:0","full","leaf_print"),"change included wall in place")
+	check(not model.remove_wall("x:0:0"),"changing style does not unlock removal")
 	var support=model.get_wall("z:0:5")
 	check(model.place_wall_attachment("door",Walls.identity(support),.5),"rebuild door on ordinary installed wall")
 	for z in range(9):
 		for x in range(12):check(model.place_floor(Vector2i(x,z),"warm_oak"),"rebuild catalog floor")
-	for spec in [["stove",8,1],["beverage",9,1],["sink",10,1],["counter",6,2],["register",6,4],["table",3,3],["chair",3,4]]:
+	for spec in [["stove",8,1],["beverage",9,1],["sink",10,1],["register",6,4],["table",3,3],["chair",3,4]]:
 		check(model.place(spec[0],spec[1],spec[2]),"rebuild furnishing "+spec[0]+": "+model.last_error)
 	check(not model.register_unplaced and model.staff_roster()==roster,"reinstalling register does not hire or duplicate a cashier")
 	check(model.set_operating_open(true),"complete catalog rebuild can reopen: "+model.last_error)
@@ -203,7 +245,7 @@ func _initialize():
 	check(restored.owned_parcels==ownership and restored.items==model.items and restored.built_walls==model.built_walls,"rebuilt cafe reload preserves land and installed products")
 	register_custody_transactions()
 	migration_draft_transactions(fixtures.path_join("public_closed.json"),"legacy")
-	var v1_source="res://tests/fixtures/unified_building_candidate.json"
+	var v1_source=fixtures.get_base_dir().path_join("unified_building_candidate.json")
 	var v1_raw=FileAccess.get_file_as_string(v1_source);var v1_data=JSON.parse_string(v1_raw)
 	check(v1_raw.to_utf8_buffer().size()==11909 and FileAccess.get_sha256(v1_source)=="8d4754ea928bed63ac95ff5bb84a9991e55572b88d80df5c82a008014c55eacd","grid-v1 transaction input is the full pinned 11,909-byte fixture")
 	check(v1_data is Dictionary and v1_data.get("building_format")==Codec.PREVIOUS_FORMAT and v1_data.get("wall_format")==Codec.PREVIOUS_WALL_FORMAT,"grid-v1 fixture has real v1/3 markers, not relabeled v2 bytes")

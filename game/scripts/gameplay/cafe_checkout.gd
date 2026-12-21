@@ -2,7 +2,11 @@ extends RefCounted
 ## Pure checkout authority. No wallet writes outside commit(), no renderer clocks.
 const NONE = Vector2i(-100,-100)
 const STAGES = ["checkout_wait","checkout_walk","paying"]
-const PAYMENT_SECONDS = 1.6
+# Give the bell its own lead-in before the full, authored handoff.
+const PURSE_TICK = 40
+const EXCHANGE_TICKS = 96
+const PAYMENT_TICKS = PURSE_TICK + EXCHANGE_TICKS
+const PAYMENT_SECONDS = PAYMENT_TICKS / 60.0
 const PENDING_NOTICE = "Included cashier and register waiting for space · current service continues"
 
 static func register(m)->Dictionary:
@@ -57,34 +61,25 @@ static func path(m,start:Vector2i,finish:Vector2i,blocked:Dictionary={},layout:A
 
 static func _path_tree(m,start:Vector2i,targets:Dictionary,blocked:Dictionary,layout:Array,origin:Variant=null)->Dictionary:
  if targets.is_empty():return {}
- var furniture=m.items if layout.is_empty() else layout
- var solids=m.solid_cells(furniture)
- if not m.is_floor_owned(start) or solids.has(start):return {}
- var remaining={}
- for target in targets:
-  if not blocked.has(target) and not solids.has(target) and m.is_floor_owned(target):remaining[target]=true
- if remaining.is_empty():return {}
- var previous={start:start};var cells:Array[Vector2i]=[start];var cursor=0
+ var graph
+ if blocked.is_empty() and (layout.is_empty() or is_same(layout,m.items)):
+  graph=m.walk_table("guest")
+ else:
+  if m.active_routes!=null:m.active_routes.fallback_searches+=1
+  var solids=m.solid_cells(m.items if layout.is_empty() else layout)
+  for cell in blocked:
+   if cell!=start:solids[cell]=true
+  graph=m.RouteTable.new()
+  graph.build(m,solids,false)
+ var previous={}
  var lengths={}
- if origin!=null:lengths[start]=origin.distance_to(m.cell_center(start))
- if m.active_routes!=null and (layout.is_empty() or is_same(layout,m.items)) and blocked.is_empty():
-  for target in remaining:
-   var current=start
-   for next in m.active_routes.guest.route(start,target,true):
-    previous[next]=current
-    if origin!=null:lengths[next]=lengths[current]+1.0
-    current=next
-  return {"previous":previous,"lengths":lengths}
- if m.active_routes!=null:m.active_routes.fallback_searches+=1
- while cursor<cells.size():
-  var cell=cells[cursor];cursor+=1
-  remaining.erase(cell)
-  if remaining.is_empty():break
-  for direction in m.DIRECTIONS:
-   var next:Vector2i=cell+direction
-   if previous.has(next) or solids.has(next) or blocked.has(next) or not m.is_floor_owned(next) or m.edge_blocked(cell,next):continue
-   previous[next]=cell;cells.append(next)
-   if origin!=null:lengths[next]=lengths[cell]+m.cell_center(cell).distance_to(m.cell_center(next))
+ for target in targets:
+  if blocked.has(target):continue
+  var cells=graph.route(start,target)
+  if cells.is_empty():continue
+  previous[start]=start
+  for i in range(1,cells.size()):previous[cells[i]]=cells[i-1]
+  if origin!=null:lengths[target]=origin.distance_to(m.cell_center(start))+m.walk_length(cells)
  return {"previous":previous,"lengths":lengths}
 
 static func _tree_route(previous:Dictionary,start:Vector2i,finish:Vector2i)->Array[Vector2i]:
@@ -127,12 +122,12 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
  for face in [front,back]:
   if face.x<1 or not m.is_floor_owned(face) or m.edge_blocked(Vector2i(int(item.x),int(item.z)),face):return "Clear the register's customer and staff sides"
   for other in layout:
-   if str(other.kind)!="rug" and m.furniture_bounds(other).has_point(face):return "Clear the register's customer and staff sides"
+   if m.furniture_bounds(other).has_point(face):return "Clear the register's customer and staff sides"
   for actor in actors:
    if m.cell_center(face).distance_to(actor)<.9:return "Register deployment is waiting for a clear workface"
   if _automatic_guest_route_uses(m,face):return "Register deployment is waiting for an active guest route"
  for other in m.items:
-  if int(other.id)==int(item.id) or m.service_kind(other.kind) not in ["stove","beverage","sink","counter","bin"]:continue
+  if int(other.id)==int(item.id) or m.service_kind(other.kind) not in ["stove","beverage","sink","bin"]:continue
   if other.kind=="bin":
    # The bin only needs one free reachable side; do not reserve four faces
    # forever or treat its saved rotation as an operational front.
@@ -144,7 +139,6 @@ static func _automatic_placement_error(m,item:Dictionary,layout:Array,actors:Arr
    if before and not after:return "Keep an adjacent bin side reachable"
    continue
   var workfaces=[m.workface_cell(other)]
-  if other.kind=="counter":workfaces.append(rear(m,other))
   for face in workfaces:
    if face in [front,back]:return "Keep the register clear of existing staff work tiles"
    if not path(m,m.ENTRY_LANDING,face).is_empty() and path(m,m.ENTRY_LANDING,face,{},layout).is_empty():return "Keep existing staff work tiles reachable"
@@ -210,16 +204,18 @@ static func _route_to(m,guest:Dictionary,destination:Vector2i)->bool:
   for candidate in m.chair_egress_cells(int(guest.chair_id),int(guest.table_id)):
    var cells=path(m,candidate,destination)
    if cells.is_empty():continue
-   if cells.size()<best:
-    best=cells.size();landing=candidate;route.clear()
+   var length=m.walk_length(cells)
+   if length<best:
+    best=length;landing=candidate;route.clear()
     for cell in cells:route.append(m.cell_center(cell))
   if route.is_empty():return false
  else:
   var cells=path(m,start,destination)
   if cells.is_empty():return false
   for cell in cells:route.append(m.cell_center(cell))
-  # Anchor a mid-edge position before turning; never make a diagonal shortcut.
-  if not route.is_empty() and absf(point(guest).x-route[0].x)>.001 and absf(point(guest).y-route[0].y)>.001:return false
+  # A replan may start partway along a diagonal. Return to this cell's
+  # center before turning. Never bridge a wall from an off-center start.
+  if not route.is_empty() and m.segment_blocked(point(guest),route[0]):return false
  guest.phase="checkout_walk";guest.checkout_cell=destination;guest.route=route;guest.route_index=0
  guest.duration=m._route_length(point(guest),route)/m.WALK_SPEED;guest.elapsed=0.0;guest.departure_blocked=false
  if landing!=NONE:
@@ -353,5 +349,5 @@ static func staff_floor_error(m,service:Dictionary,ownership:Array,layout:Array)
   var cell=Vector2i(floori(staff.pos.x),floori(staff.pos.y))
   if not m._floor_owned_in(cell,ownership):return "Cashier is outside owned floor"
   for item in layout:
-   if item.kind!="rug" and m.furniture_bounds(item).has_point(cell):return "Cashier is inside solid furniture"
+   if m.furniture_bounds(item).has_point(cell):return "Cashier is inside solid furniture"
  return ""

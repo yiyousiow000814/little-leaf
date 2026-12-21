@@ -24,8 +24,8 @@ from tools.geometry_qa.spatial_runtime import (
 
 
 REVISION = "a" * 40
-NORTH_DETOUR = [[2, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [7, 2]]
-SOUTH_DOOR = [[2, 2], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [7, 2]]
+NORTH_DETOUR = [[2, 2], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 2]]
+SOUTH_DOOR = [[2, 2], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 2]]
 
 
 def control_receipt():
@@ -56,7 +56,7 @@ def control_receipt():
                     for kind in SINGLE_TILES for turn in range(4)},
         "clearance": {name: expected for name, (_, _, expected) in CLEARANCE_CONSTRAINTS.items()},
         "door": {
-            "apertures": [["door", 0, 5, 0, 6, 0, 97, 1.0]],
+            "apertures": [["door", 0, 5, 0, 6, 0, 120, 1.0]],
             "entrances": [[0, 5, -1, 5]],
             **{name: expected for name, (_, expected) in DIRECTION_CONSTRAINTS.items()},
         },
@@ -64,7 +64,7 @@ def control_receipt():
             "surface": "warm_oak",
             "detour": NORTH_DETOUR.copy(),
             "blocked_target": [],
-            "rug_target": NORTH_DETOUR[:6] + [[6, 2]],
+            "floor_target": NORTH_DETOUR[:5] + [[6, 2]],
             "outside_target": [],
             "closed_partition": [],
             "open_partition": SOUTH_DOOR.copy(),
@@ -119,17 +119,17 @@ class SpatialRuntimeTests(unittest.TestCase):
         del receipt["routes"]["surface"]
         self.assertEqual(passing(spatial), set())
         spatial = spatial[:-1]
-        assets[:] = [Asset("furniture:rug", "furniture", MODEL)]
-        self.assertEqual(passing(spatial[:-1]), {("furniture:rug", "GEO16")})
-        self.assertEqual(passing(spatial[-1:]), {("furniture:rug", "GEO18")})
-        del receipt["singles"]["rug/3"]["guest"]
+        assets[:] = [Asset("furniture:lamp", "furniture", MODEL)]
+        self.assertEqual(passing(spatial[:-1]), {("furniture:lamp", "GEO16")})
+        self.assertEqual(passing(spatial[-1:]), {("furniture:lamp", "GEO18")})
+        del receipt["singles"]["lamp/3"]["guest"]
         self.assertEqual(passing(spatial[-1:]), set())
 
     def test_exact_mutant_effects_with_unchanged_controls(self):
         original = control_receipt()
         baseline = compare(original)
         control = {(r.rule, r.case) for r in baseline.values()}
-        rotation, wall, body, shift, rug, route = SPATIAL_MUTATIONS
+        rotation, wall, body, shift, lamp, route = SPATIAL_MUTATIONS
         illegal = deepcopy(original)
         illegal["routes"].update(closed_partition=NORTH_DETOUR, open_partition=NORTH_DETOUR)
         rotated = deepcopy(original)
@@ -145,17 +145,16 @@ class SpatialRuntimeTests(unittest.TestCase):
         inflated = deepcopy(original)
         inflated["clearance"].update(plant_body_clear=False, plant_body_corner_clear=False)
         blocked = deepcopy(original)
-        blocked["clearance"]["rug_body_overlap"] = False
+        blocked["clearance"]["lamp_body_overlap"] = True
         for turn in range(4):
             for actor in ("staff", "guest"):
-                blocked["singles"][f"rug/{turn}"][actor] = original["singles"][f"plant/{turn}"][actor]
+                blocked["singles"][f"lamp/{turn}"][actor] = [True] * 7
         shifted = deepcopy(original)
         for key, row in inflated["singles"].items():
             shifted["singles"][key]["preview"][0][1] += 1
-            if not key.startswith("rug/"):
-                row.update(staff=[False] * 7, guest=[False] * 7)
+            row.update(staff=[False] * 7, guest=[False] * 7)
         for mutation, data, count in ((rotation, rotated, 38), (wall, tunnel, 3),
-                                      (body, inflated, 74), (shift, shifted, 40), (rug, blocked, 9),
+                                      (body, inflated, 74), (shift, shifted, 36), (lamp, blocked, 9),
                                       (route, illegal, 2)):
             rows = tuple(compare(data).values())
             self.assertEqual(verify_spatial_fault(mutation, control, rows), count)
@@ -169,15 +168,15 @@ class SpatialRuntimeTests(unittest.TestCase):
 
     def test_single_tile_controls_do_not_promote_malformed_or_future_assets(self):
         receipt = control_receipt()
-        row = receipt["singles"]["rug/2"]
-        row["staff"][0] = False
+        row = receipt["singles"]["lamp/2"]
+        row["staff"][0] = True
         row["guest"][0] = 1
         row["free"][4] = True
         del row["preview"]
         observed = compare(receipt)
         for field, status in (("staff", "FAIL"), ("guest", "UNKNOWN"), ("free", "FAIL"),
                               ("preview", "UNKNOWN"), ("lookup", "PASS")):
-            self.assertEqual(observed[f"tile/rug/2/{field}"].status, status)
+            self.assertEqual(observed[f"tile/lamp/2/{field}"].status, status)
         for asset in (Asset("furniture:future", "furniture", MODEL),
                       Asset("furniture:lamp", "furniture", "other.gd"),
                       Asset("furniture:lamp", "furniture", MODEL, registered=False)):
@@ -203,10 +202,10 @@ class SpatialRuntimeTests(unittest.TestCase):
 
     def test_complete_control_passes_and_records_scope(self):
         observed = compare(control_receipt())
-        self.assertEqual(len(observed), 462)
+        self.assertEqual(len(observed), 426)
         self.assertEqual({row.status for row in observed.values()}, {"PASS"})
         self.assertEqual(observed["door/apertures"].asset_id, "opening:door")
-        self.assertEqual(observed["routes/open_partition"].expected["shortest_steps"], 7)
+        self.assertEqual(observed["routes/open_partition"].expected["shortest_cost"], 64)
 
     def test_valid_equal_length_route_is_accepted_independently_of_tie_order(self):
         receipt = control_receipt()
@@ -233,7 +232,7 @@ class SpatialRuntimeTests(unittest.TestCase):
             self.assertEqual(observed[case].status, "FAIL")
         self.assertEqual(observed["door/door_cross"].status, "PASS")
 
-    def test_detects_noncardinal_or_illegal_route_with_correct_endpoints(self):
+    def test_detects_illegal_route_with_correct_endpoints(self):
         receipt = control_receipt()
         receipt["routes"]["open_partition"] = NORTH_DETOUR
         receipt["routes"]["detour"] = [[2, 2], [7, 2]]

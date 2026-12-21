@@ -53,7 +53,50 @@ func present(pick,art,_node):
 	for node in art.native_world_shapes.values():
 		node.generation=art.canvas_stream.frame_id;fixture_painted(node)
 	pick.request_query();pick.drawing(art);pick.submitting(art);pick.presented(art)
+class ReferenceContour extends "res://scripts/rendering/illustrated_cafe.gd":
+	var last=[]
+	func poly(points:Array,_color):
+		last=points
+
+func work_pose_cases():
+	var reference=ReferenceContour.new()
+	for count in [4,5]:
+		for step in 64:
+			var points=[]
+			for i in count:
+				points.append(Vector2(13.3,-20.1)+Vector2.from_angle(TAU*(float(i)/count+float(step)/64))*Vector2(2.4,1.6))
+			var radius=.5 if count==4 else 1.1
+			reference.rounded_poly(points,radius,Color.WHITE)
+			# Retain the contour probe for the active ordered-triangle picker.
+			var contour=PackedVector2Array(reference.last)
+			var batch=preload("res://scripts/rendering/ordered_pocket_triangles.gd").new()
+			check(batch.append_contour(contour,Color.WHITE,.7),"rounded native samples triangulate")
+			var border=contour.duplicate()
+			border.append(contour[0])
+			var hit=preload("res://scripts/rendering/asset_cafe.gd").SpritePicker.new()
+			for probe in [Vector2(13.3,-20.1),contour[0],Vector2.ZERO]:
+				var packet_hit=hit.command_hit(&"ordered_triangles",[batch.indices,batch.vertices,batch.colors,contour,border],probe,1.0,Transform2D.IDENTITY,null,{})
+				var painted=hit.command_hit(&"draw_colored_polygon",[contour,Color.WHITE,PackedVector2Array(),null],probe,1.0,Transform2D.IDENTITY,null,{})
+				if painted==Pick.CLEAR:painted=hit.command_hit(&"draw_polyline",[border,Color.WHITE,.7,true],probe,1.0,Transform2D.IDENTITY,null,{})
+				check(packet_hit==painted,"rounded packet preserves fill and border picking")
+	reference.free()
+	var picker=preload("res://scripts/rendering/asset_cafe.gd").SpritePicker.new()
+	var square=PackedVector2Array([Vector2(-2,-2),Vector2(2,-2),Vector2(2,2),Vector2(-2,2)])
+	var outline=square.duplicate()
+	outline.append(square[0])
+	var packet=preload("res://scripts/rendering/ordered_pocket_triangles.gd").new()
+	check(packet.append_contour(square,Color.WHITE,.7),"work contour triangulated")
+	var args=[packet.indices,packet.vertices,packet.colors,square,outline]
+	for x in range(-16,17):
+		var pt=Vector2(x*.25,.5)
+		var actual=picker.command_hit(&"ordered_triangles",args,pt,1.0,Transform2D.IDENTITY,null,{})
+		var expected=picker.command_hit(&"draw_colored_polygon",[square,Color.WHITE,PackedVector2Array(),null],pt,1.0,Transform2D.IDENTITY,null,{})
+		if expected==Pick.CLEAR:
+			expected=picker.command_hit(&"draw_polyline",[outline,Color.WHITE,.7,true],pt,1.0,Transform2D.IDENTITY,null,{})
+		check(actual==expected,"work packet preserves fill and stroke picking")
+
 func run():
+	work_pose_cases()
 	# Command/receipt fixture only. Actual current painter pixels are a separate
 	# native capture gate; this test never claims a synthetic receipt was painted.
 	var pick=CountingPick.new();var art=Art.new();var game=Owner.new()

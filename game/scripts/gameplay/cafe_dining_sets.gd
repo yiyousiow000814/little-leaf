@@ -6,7 +6,7 @@ const DIRECTIONS=[Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]
 # New purchases use current catalog prices; historical costs keep their resale value.
 const PRODUCTS={"table_set":"oak_single","table_set_cottage":"cottage_single","table_set_retro":"retro_single","table_set_refined":"refined_single","table_set_legacy_bench":"legacy_bench"}
 const VARIANTS={
- "oak_single":{"table":"table","seat":"chair","price":280,"name":"Basic oak","description":"Round oak table · simple wooden chair"},
+ "oak_single":{"table":"table","seat":"chair","price":280,"name":"Basic oak","description":"Square oak table · simple wooden chair"},
  "cottage_single":{"table":"table","seat":"chair","price":420,"name":"Cottage","description":"Cream farmhouse table · sage cross-back chair"},
  "retro_single":{"table":"table","seat":"chair","price":1200,"name":"Retro","description":"Mint pedestal table · coral diner chair"},
  "refined_single":{"table":"table","seat":"chair","price":3600,"name":"Refined","description":"Ivory-inlaid walnut table · forest upholstered chair"},

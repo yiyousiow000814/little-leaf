@@ -55,6 +55,12 @@ func capture(label:String,point:Vector2,expected:int):
  for frame in 5:await process_frame
  await RenderingServer.frame_post_draw
  check(root.get_texture().get_image().save_png(capture_dir.path_join(label+".png"))==OK,"capture "+label)
+# Independent cushion landmarks measured on the four resting oak bakes.
+func seat_point(view,seat,oak:bool)->Vector2:
+ if not oak:return view.iso(seat.x+.5,seat.z+.5,18)
+ var offset=[Vector2(-7,-11),Vector2(-7,-19),Vector2(7,-19),Vector2(7,-11)][seat.rot]
+ return view.iso(seat.x+.5,seat.z+.5)+offset*view.ui_scale*view.zoom
+
 func floor_case(label:String,point:Vector2,expected:int,capture_frame=true):
  var before=state()
  game.interaction._begin_left(point);game.interaction._release_left(point)
@@ -89,7 +95,7 @@ func layered_selection():
    var seat=m.get_item(m.dining_set_for(id).seat_id)
    await floor_case(product+" top "+str(turn),view.iso(4.5,4.5,27),id,false)
    game._cancel_selection()
-   await floor_case(product+" paired seat "+str(turn),view.iso(seat.x+.5,seat.z+.5,18),id,false)
+   await floor_case(product+" paired seat "+str(turn),seat_point(view,seat,product=="table_set"),id,false)
    game._cancel_selection()
  view.zoom=zoom;view.pan_offset=pan;view.update_projection()
  # Same projected wood, with a solid panel, empty aperture and opaque jamb.
@@ -97,7 +103,7 @@ func layered_selection():
  var target=int(m.item_at(4,4).id)
  var lift=(view.iso(0,0)-view.iso(0,0,27)).y/27.0
  var point=view.iso(4.5,4.5,27)+Vector2(16,0)*lift
- check(m.place_wall("x",5,5),"install front wall")
+ check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"x",5,5),"install front wall")
  click(point)
  check(game.selected_id<0 and game.compact_ui._selected_wall_key()=="x:5:5","opaque panel hides the table")
  game._cancel_selection()
@@ -115,19 +121,22 @@ func layered_selection():
 
 func exposed_layers():
  var m=game.model;var view=game.illustration
- # The same shelf stands above the floor diamond of a rear table, or in
- # front of a wall. Ownership must not depend on a nearby table existing.
+ # A wall or rear table shows through clear pixels around the shelf.
  for where in [Vector2i(7,0),Vector2i(4,4)]:
   fixture([["bookshelf",where.x,where.y]] if where.y==0 else [["table_set",3,3],["bookshelf",where.x,where.y]])
   var owner=int(m.item_at(where.x,where.y).id)
   for turn in 4:
    check(m.move(owner,where.x,where.y,turn),"shelf rotation")
-   for h in [39,60]:
-    await floor_case("shelf %s/%d/%d"%[where,turn,h],view.iso(where.x+.5,where.y+.5,h),owner,false)
+   for h in [39,52,60]:
+    var target=owner
+    if h==60 and turn in [1,2]:
+     # Above the low edge, the wall or the rear tabletop is exposed.
+     target=-1 if where.y==0 else int(m.item_at(3,3).id)
+    await floor_case("shelf %s/%d/%d"%[where,turn,h],view.iso(where.x+.5,where.y+.5,h),target,false)
     game._cancel_selection()
  # Switch which wall has the hole without waiting for another draw.
  fixture([])
- for cell in [4,5]:check(m.place_wall("x",cell,cell),"paired wall")
+ for cell in [4,5]:check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"x",cell,cell),"paired wall")
  for cell in [4,5]:
   var wall=m.get_wall("x:%d:%d"%[cell,cell])
   check(m.place_wall_attachment("window",OpeningArt.Geometry.Walls.identity(wall),.5),"paired window")
@@ -152,7 +161,17 @@ func run():
   evidence_layer=CanvasLayer.new();evidence_layer.layer=100;root.add_child(evidence_layer)
   marker=CursorEvidence.new();marker.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(marker)
   caption=Label.new();caption.position=Vector2(12,112);caption.add_theme_color_override("font_color",Color("203c34"));caption.add_theme_color_override("font_outline_color",Color("fff8df"));caption.add_theme_constant_override("outline_size",5);caption.mouse_filter=Control.MOUSE_FILTER_IGNORE;evidence_layer.add_child(caption)
- # Adjacent sets share an entire edge. The outer 0.48-tile sample lies
+ # Retro uses the same split cells for placement and play. Shadows stay clear.
+ for turn in 4:
+  fixture([])
+  check(game.model.place("table_set_retro",4,4,turn),"Retro pair "+str(turn))
+  game._rebuild_furniture();game._update_ui()
+  var tabletop=game.model.item_at(4,4)
+  var cell=game.illustration.dining_cell({"entry":tabletop,"type":"item"})
+  check(cell!=null and cell.covers(Vector2(32,-27)) and not cell.covers(Vector2(17,0)),"Retro edge and shadow")
+  await floor_case("Retro square corner "+str(turn),game.illustration.iso(4.5,4.5,27)+Vector2(32,0)*game.illustration.ui_scale*game.illustration.zoom,int(tabletop.id),false)
+  game._cancel_selection()
+ # Adjacent sets share an entire edge. The outer 0.45-tile sample lies
  # inside the approved square and outside the former 0.392-tile half-side.
  for turn in 4:
   fixture([])
@@ -163,7 +182,7 @@ func run():
   game._rebuild_furniture();game._update_ui()
   var first=int(game.model.item_at(4,4).id)
   var second=int(game.model.item_at(other.x,other.y).id)
-  var outside=game.illustration.iso(4.02,4.02,27)
+  var outside=game.illustration.iso(4.05,4.05,27)
   await floor_case("square outer corner "+str(turn),outside,first,false)
   game._cancel_selection()
   for direction in [-1,1]:
@@ -204,11 +223,8 @@ func run():
  # Keep those samples and a second point in each exposed rear cell.
  await floor_case("01-neighbor-table",point,int(game.model.item_at(5,5).id))
  game._cancel_selection()
- # A front post sits on the central ray of the square set. The original
- # round set has only floor between its legs here. Neither branch is a cell hit.
- var center_post:bool=preload("res://scripts/rendering/table_work_contact.gd").geometry("basic",0).supports.any(func(s):
-  return s.has("polygon") and Geometry2D.is_point_in_polygon(Vector2(0,14),s.polygon))
- await floor_case("01-neighbor-exposed",exposed,int(rear.id) if center_post else -1)
+ # The front leg of the square oak table covers its central ray.
+ await floor_case("01-neighbor-exposed",exposed,int(rear.id))
  game._cancel_selection()
  await floor_case("01-neighbor-rear-top",game.illustration.iso(4.5,4.5,27),int(rear.id))
  fixture([["plant",4,4],["table_set",5,5]])
@@ -217,11 +233,11 @@ func run():
  await floor_case("02-occupied-exposed",exposed,int(game.model.item_at(4,4).id))
  fixture([["lamp",5,5]])
  point=game.illustration.iso(4.65,4.35)
- check(game.model.item_at(4,4).is_empty() and game.illustration.hit_item(point)>=0,"empty cell lies inside the lamp's coarse rectangle")
+ check(game.model.item_at(4,4).is_empty() and game.illustration.hit_item(point)<0,"lamp mask excludes the exposed floor")
  await floor_case("03-empty-under-lamp",point,-1)
  fixture([["table_set",4,4]])
  var table=game.model.item_at(4,4);var group=game.model.dining_set_for(int(table.id));var seat=game.model.get_item(int(group.seat_id))
- await floor_case("04-dining-seat",game.illustration.iso(seat.x+.5,seat.z+.5),int(table.id))
+ await floor_case("04-dining-seat",seat_point(game.illustration,seat,true),int(table.id))
  # #521. Art center and exposed back wall, independent of hit geometry.
  game._cancel_selection()
  root.size=Vector2i(844,390)
@@ -243,11 +259,11 @@ func run():
  check(view.iso(3.5,.5).distance_to(Vector2(445,142))<1.0,"recorded base remains at (445,142)")
  await floor_case("10-reported-pointer",Vector2(445,131),int(table.id))
  game._cancel_selection()
- await floor_case("11-reported-base",Vector2(445,142),int(table.id) if center_post else -1)
+ await floor_case("11-reported-base",Vector2(445,142),int(table.id))
  game._cancel_selection()
  point=Vector2(445,124)
  click(point)
- # This original sample is wall on the round top, wood on the square one.
+ # This original sample is inside the square tabletop.
  var local=(point-view.iso(3.5,.5))/((view.iso(0,0)-view.iso(0,0,27)).y/27.0)
  var surface_outline=preload("res://scripts/rendering/table_work_contact.gd").geometry("basic",1).top
  if Geometry2D.is_point_in_polygon(local,surface_outline):
@@ -266,8 +282,8 @@ func run():
  root.size=Vector2i(1360,880)
  await process_frame
  game.illustration.update_projection()
- fixture([["rug",4,4]])
- await floor_case("05-rug-only",game.illustration.iso(4.5,4.5),int(game.model.item_at(4,4).id))
+ fixture([])
+ await floor_case("05-bare-floor",game.illustration.iso(4.5,4.5),-1)
  fixture([]);point=game.illustration.iso(2.5,0,70);click(point)
  check(game.compact_ui.selected_wall=="x:2:0" and game.selected_id<0,"existing wall remains in its wall selection domain")
  await capture("06-wall",point,-1)
@@ -292,7 +308,7 @@ func run():
  game._cancel_selection();game._set_catalog_category("Build");shop.show_tiles()
  if shop.objects_hidden():shop.toggle_objects()
  check(not game.illustration.objects_hidden() and game.build_tools.mode=="","Show objects restores visible Tiles browse without choosing a tool")
- await floor_case("shown-tiles-shadow",game.illustration.iso(4.5,4.5),-1,false)
+ await floor_case("shown-tiles-shadow",game.illustration.iso(4.5,4.5)+Vector2(13,0)*game.illustration.ui_scale*game.illustration.zoom,-1,false)
  game._cancel_selection()
  await floor_case("shown-tiles-control",point,plant_id,false)
  await preload("res://tests/building/storage_variants.gd").verify(self)

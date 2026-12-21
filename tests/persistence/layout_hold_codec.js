@@ -34,6 +34,20 @@ ok(modern.parsePayload(JSON.stringify(stored), 15).storage.items[0].paid_cost ==
 ok(modern.buildingPayload(JSON.stringify(stored), 15).generation === modern.buildingPayload(JSON.stringify(baseline), 15).generation, 'Storage uses the same building profile');
 rejects(old, stored, 15, 'old reader cannot discard Storage');
 rejects(modern, stored, 13, 'legacy import cannot consume Storage');
+// This is a shop item, not a grant. Moving it to Storage must preserve ownership.
+const cloud = require('../../platform/firebase/support_mail_contract.mjs');
+const cabinet = structuredClone(stored);
+Object.assign(cabinet.storage.items[0], {kind: 'record_player', paid_cost: 65});
+const placed = structuredClone(cabinet);
+placed.items.push(placed.storage.items.pop());
+const asRecord = (data, revision = 1) => ({payload: JSON.stringify(data), revision, mailState: {stockRevision: revision}});
+for (const reader of [modern, cloud]) {
+  const item = reader.parsePayload(asRecord(cabinet).payload, 15).storage.items[0];
+  ok(item.kind === 'record_player' && item.paid_cost === 65, 'stored cabinet retains purchase basis');
+  ok(reader.parsePayload(asRecord(placed).payload, 15).items.at(-1).id === item.id, 'placement retains cabinet identity');
+}
+cloud.validateOwnedTransition(asRecord(placed), asRecord(cabinet, 2));
+cloud.validateOwnedTransition(asRecord(cabinet, 2), asRecord(placed, 3));
 const storedHeld = structuredClone(stored);
 storedHeld.layout_hold_format = held.layout_hold_format;
 storedHeld.runtime.layout_hold_format = held.layout_hold_format;

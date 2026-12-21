@@ -74,11 +74,11 @@ func completion_clock():
  for staff in game.staff_states:
   if staff.role=="waiter":waiter=staff;break
  var table=game.model.get_item(int(second.table_id))
- var counter=game.model.items.filter(func(item):return item.kind=="counter")[0]
- record.meal_ready=true;record.meal_pass_id=int(counter.id)
+ var stove=game.model.items.filter(func(item):return item.kind=="stove")[0]
+ record.meal_ready=true;record.meal_station_id=int(stove.id);record.meal_pass_id=-1
  record.plate_owner="staff";record.plate_staff_index=game.staff_states.find(waiter);record.plate_target_id=-1
  waiter.job_kind="deliver_meal";waiter.job_guest_id=int(second.id);waiter.job_token=token
- waiter.job_step=1;waiter.job_elapsed=.8*.65;waiter.station_id=int(counter.id)
+ waiter.job_step=1;waiter.job_elapsed=.8*.65;waiter.station_id=int(stove.id)
  var cell=game._service_destination(waiter,table,Vector2i(floori(waiter.pos.x),floori(waiter.pos.y)))
  check(cell!=Vector2i(-1,-1),"actual table delivery destination remains available")
  if cell==Vector2i(-1,-1):
@@ -252,23 +252,26 @@ func pickup_reload(legacy:bool,variants=false):
  if game.model.customers.size()!=1:
   await release_game(game);return
  var id=int(game.model.customers[0].id)
- var output_id=4 if legacy else 1
- var output_owner="counter" if legacy else "station"
+ var output_id=1
+ var output_owner="station"
  if legacy:
-  game.model.items.append({"id":4,"kind":"counter","x":6,"z":2,"rot":0,"paid_cost":240})
-  game.model._notify()
+  # Use a pre-retirement save. A discarded pass must never receive the next plate.
+  var old_path="user://retired-pass.json"
+  game.model.service_snapshot=game._service_save_snapshot()
+  check(game.model.save(old_path),"save pre-service café")
+  var old=JSON.parse_string(FileAccess.get_file_as_string(old_path))
+  old.items.append({"id":4,"kind":"counter","x":6,"z":2,"rot":0,"paid_cost":240})
+  var file=FileAccess.open(old_path,FileAccess.WRITE)
+  file.store_string(JSON.stringify(old));file.close()
+  var wallet=game.model.coins
+  check(game.model.load_save(old_path) and game.model.get_item(4).is_empty() and game.model.coins==wallet,"retired counter disappears on load without a refund")
+  game._restore_service_runtime()
  var cancelled=false
  var resumed_cook=false
- var seeded_reservation=false
  var saved_ready=false
  var pickup_index=-1
  var pickup_seconds=float(game.SERVICE_STEPS.deliver_meal[0].seconds)
  for frame in range(2000):
-  if legacy and not seeded_reservation and game.service_guests.has(id):
-   var pending=game.service_guests[id]
-   if int(pending.meal_station_id)>=0:
-    pending.meal_pass_id=output_id;pending.pass_reserved=true
-    seeded_reservation=true
   game.model._arrival_elapsed=0.0;game._tick_live_service(.1);game._animate_staff(.1);game.animation_time+=.1
   var current=game.service_guests.get(id,{})
   if variants and not resumed_cook:
@@ -317,8 +320,7 @@ func pickup_reload(legacy:bool,variants=false):
  var clock=float(staff.job_elapsed)
  var position:Vector2=staff.pos
  var before_payment=[game.model.served,game.model.total_earned]
- check(station_id==output_id and int(record.meal_pass_id)==(output_id if legacy else -1),"active delivery is bound to its original output")
- if legacy:check(int(game.model.get_item(output_id).paid_cost)==240,"legacy purchased counter retains its cost")
+ check(station_id==output_id and int(record.meal_pass_id)==-1,"active delivery is bound to its original output")
  check_waiter_hand(record,pickup_index,token)
  var path="user://pickup-mid-contact-%s.json"%output_owner
  game.paused=true
@@ -344,9 +346,9 @@ func pickup_reload(legacy:bool,variants=false):
  var resumed=game.staff_states[pickup_index]
  var restored=game.service_guests[id]
  check(resumed.job_kind=="deliver_meal" and int(resumed.job_step)==0 and int(resumed.job_guest_id)==id and int(resumed.job_token)==token,"reload retains the same unfinished pickup step and token")
- check(int(resumed.station_id)==station_id and int(restored.meal_pass_id)==(output_id if legacy else -1) and is_equal_approx(float(resumed.job_elapsed),clock) and position.is_equal_approx(resumed.pos),"reload retains original output, pickup clock and waiter position")
+ check(int(resumed.station_id)==station_id and int(restored.meal_pass_id)==-1 and is_equal_approx(float(resumed.job_elapsed),clock) and position.is_equal_approx(resumed.pos),"reload retains original output, pickup clock and waiter position")
  check_waiter_hand(restored,pickup_index,token)
- check(int(game._service_target(resumed).get("id",-1))==station_id and game._staff_payload(resumed,pickup_index)==("plate" if legacy else "covered_plate"),"restored waiter holds the plate and finishes pickup at the original output")
+ check(int(game._service_target(resumed).get("id",-1))==station_id and game._staff_payload(resumed,pickup_index)=="covered_plate","restored waiter holds the plate and finishes pickup at the original output")
  check([game.model.served,game.model.total_earned]==before_payment,"pickup reload does not settle a payment")
  var table_contact=false
  for frame in range(2000):
@@ -438,7 +440,7 @@ func menu_service(hz:int,interrupt:bool)->Array:
     break
   if interrupt and stage!="" and not checkpoints.has(stage):
    var before=game.staff_states[worker]
-   var expected=float(before.job_elapsed)/(2.5 if stage=="preparing_food" else 2.0)
+   var expected=float(before.job_elapsed)/(2.5 if stage=="preparing_food" else game.DrinkTiming.PREP)
    if stage.begins_with("preparing"):check(is_equal_approx(before.art_phase,expected),"recipe sets live "+stage+" clock")
    var elapsed=float(before.job_elapsed)
    var token=int(record.token)
@@ -481,6 +483,39 @@ func menu_service(hz:int,interrupt:bool)->Array:
  check(game.model.served==1 and game.model.total_earned==game.model.MEAL_PAYMENT,"recipe pair pays the approved amount exactly once")
  await release_game(game)
  return trace
+func check_service_cadence():
+ var game=GuestSyncMain.new()
+ root.add_child(game)
+ game.set_process(false)
+ game.illustration.set_process(false)
+ game.cafe_intro.finish()
+ game.paused=false
+ for hz in [30,60,120,144]:
+  game._reset_service_clock()
+  game.staff_sync_deltas.clear()
+  for frame in hz:game._process(1.0/hz)
+  check(game.staff_sync_deltas.size()==60,"one second at %d Hz runs 60 service ticks"%hz)
+  check(game.staff_sync_deltas.all(func(count):return count==0),"staff consumes synchronized guests at %d Hz"%hz)
+ game.staff_sync_deltas.clear()
+ game._process(1.0/120)
+ game.paused=true
+ game._process(1.0)
+ game.paused=false
+ game._process(1.0/120)
+ check(game.staff_sync_deltas.is_empty(),"pause clears fractional time without catch-up")
+ game._process(1.0/120)
+ check(game.staff_sync_deltas.size()==1,"two half frames resume one service step")
+ var motion=game.illustration.motion
+ var key="test_stationary"
+ motion.update(key,Vector2.ONE,1.0/60)
+ motion.update(key,Vector2.ONE,1.0/60)
+ var sample=motion.sample(key)
+ sample["reach_overlay"]=true
+ check(not motion.sample(key).has("reach_overlay"),"painter additions never escape a sample")
+ motion.update(key,Vector2(1.02,1),1.0/60)
+ check(motion.sample(key).speed>0.0,"resting pose invalidated by movement")
+ await release_game(game)
+
 func run():
  root.size=Vector2i(1360,880)
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"isolated generated profile")
@@ -517,6 +552,7 @@ func run():
  check(control==interrupted,"60 Hz presentation and controller reopens retain every service tick")
  await completion_clock()
  await check_live_guest_sync_handoff()
+ await check_service_cadence()
  await pickup_reload(false)
  await pickup_reload(true)
  await pickup_reload(false,true)

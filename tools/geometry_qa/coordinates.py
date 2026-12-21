@@ -39,19 +39,20 @@ _HEIGHTS = (-4, 0, 1, 1.001, 14.5, 20, 28.999, 29, 29.001, 43)
 _LOCAL_ORIGIN = (-8, 33)
 _HEIGHT_MAPS = {"plain": float, "kitchen": kitchen_height, "checkout": checkout_height}
 _PICKING_EXPECTATIONS = {
-    # Preserve the seven original inverse-grid probes. None touches opaque
-    # material. Follow with table, paired seat and top rug controls.
+    # At (261.5, 527.25) the oak seat is transparent, 19.5 px left
+    # and 9.75 px above its cell centre. Keep this floor edge clear.
+    # The paired seat and tabletop both select the logical dining set.
     "ground_cells": ((1, 3), (2, 3), (3, 3), (-1, 0), (0, 0), (2, 2), (2, 3), (0, 2), (2, 3), (0, 0)),
-    "logical_items": (-1, -1, -1, -1, -1, -1, -1, 11, 11, 21),
+    "logical_items": (-1, -1, -1, -1, -1, -1, -1, 11, 11, -1),
     "view_membership": (True, True, False, False, False),
     "play_pick": -1,
 }
-# Walk-in seat bias = .12, chair travel cap = 1.4 cells/s, guest presentation
-# cap = 1.5 cells/s, and fully docked chair displacement = .37. These analytical
-# samples use the authored distances and fixed elapsed time in the fixture.
-_SEAT_CHAIR = tuple((x, 0) for x in (0, .14, .28, .37, .23, .09, 0))
+# The fixture starts already seated. The chair starts pulled in .15
+# and releases by .20 of dismount. The guest moves at most .15 per .1 s
+# towards the standing offset of -.055 along the seat-to-table axis.
+_SEAT_CHAIR = tuple((x, 0) for x in (.15, .15, .15, .15, 0, 0, 0))
 _SEAT_LOGICAL = (2.5, 3.5)
-_SEAT_VISUAL = tuple((x, 3.5) for x in (2.62, 2.76, 2.9, 2.99, 2.85, 2.7, 2.5))
+_SEAT_VISUAL = tuple((x, 3.5) for x in (2.66, 2.66, 2.66, 2.66, 2.51, 2.445, 2.445))
 
 # The pinned engine stores Vector2 coordinates as binary32. At this fixture's
 # viewport scale these tolerances allow a few representable positions of

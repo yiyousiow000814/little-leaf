@@ -25,8 +25,12 @@ static func route_to(model,position:Vector2,destination:Vector2i)->Array[Vector2
  for step in cells:
   var next=model.cell_center(step)
   if result.is_empty() and position.distance_to(next)<.00001:continue
+  # Layout-only relocation has a cardinal save contract. Both elbows of
+  # every approved diagonal are walkable. Ordinary travel stays eight-way.
+  var prior=position if result.is_empty() else result[-1]
+  if absf(prior.x-next.x)>.00001 and absf(prior.y-next.y)>.00001:
+   result.append(Vector2(next.x,prior.y))
   result.append(next)
- if not result.is_empty() and absf(position.x-result[0].x)>.00001 and absf(position.y-result[0].y)>.00001:return []
  return result
 static func seat_route(model,guest:Dictionary,reachable=null)->Array[Vector2]:
  var chair=model.get_item(int(guest.chair_id));var target=model.cell_center(Vector2i(int(chair.x),int(chair.z)))
@@ -172,8 +176,7 @@ static func geometry_error(model,guests:Array,layout:Array,walls:Array,ownership
  var by_id={};var solids={}
  for item in layout:
   by_id[int(item.id)]=item
-  if str(item.kind)!="rug":
-   for tile in model.furniture_cells(item):solids[tile]=int(item.id)
+  for tile in model.furniture_cells(item):solids[tile]=int(item.id)
  for guest in guests:
   if not active(guest):continue
   var mobility:Dictionary=guest.mobility;var route:Array=mobility.get("route",[])

@@ -13,6 +13,9 @@ class EmptyFloorTasks extends RefCounted:
 	var messes={}
 
 class DrinkContext extends Node:
+	const DrinkTiming=preload("res://scripts/rendering/drink_timing.gd")
+	func _drink_order(staff):
+		return staff.role=="waiter" and staff.job_kind=="brew"
 	var editing=false
 	var service_guests={}
 	var floor_tasks=EmptyFloorTasks.new()
@@ -70,7 +73,8 @@ func _capture() -> void:
 			context.staff_states=[{
 				"art_target_id":STATION_ID,"art_action":"preparing_drink",
 				"art_guest_id":GUEST_ID,"job_token":TOKEN+1 if phase=="stale" else TOKEN,
-				"art_phase":PHASES[phase],
+				"role":"waiter","job_kind":"brew",
+				"art_phase":(1.6+2.0*PHASES[phase])/3.6 if phase!="dry" else 0.0,
 			}]
 			painter.reset_records()
 			painter._station_payloads(STATION_ID,"beverage",turn)

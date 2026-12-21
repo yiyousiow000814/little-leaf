@@ -247,7 +247,7 @@ func run():
   await compact_catalog(Vector2i(844,390))
   game._set_catalog_category("Tables")
   await compact_catalog(Vector2i(960,390))
- for kind in ["plant","lamp","bookshelf","rug","divider","sink","stove"]:
+ for kind in ["plant","lamp","bookshelf","record_player","divider","sink","stove"]:
   var quantity=105 if kind=="plant" else (2 if kind=="lamp" else 1)
   for count in quantity:
    game.model.storage.items.append({"id":game.model._next_item_id,"kind":kind,"x":0,"z":0,"rot":0,"paid_cost":0});game.model._next_item_id+=1

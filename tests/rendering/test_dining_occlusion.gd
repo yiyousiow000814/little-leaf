@@ -1,51 +1,37 @@
 extends SceneTree
-const Character=preload("res://scripts/rendering/directional_character_art.gd")
-const Occlusion=preload("res://scripts/rendering/character_arm_occlusion.gd")
-const Harness=preload("res://tests/rendering/test_arm_occlusion.gd")
+const Cast=preload("res://scripts/rendering/live_cast.gd")
 var checks=0
 var failures=[]
 func check(ok,label):
  checks+=1
  if not ok and not failures.has(label):failures.append(label);printerr(label)
-func area(p:PackedVector2Array)->float:
- var result=0.0
- for i in p.size():result+=p[i].cross(p[(i+1)%p.size()])
- return absf(result)*.5
-func _initialize():
- var artist=Harness.Artist.new();var painter=Character.new()
- for back in [false,true]:
-  for mirror in [1.0,-1.0]:
-   var plate=Vector2(39*.88-5*mirror,(-19.5 if back else 19.5)*.88-32.5)
-   for species in range(3):
-    for phase in [.0,.03,.05,.0625,.08,.10,.14,.18,.21,.24,.25,.44,.745,.805,.82,.92,.99,1.0]:
-     var settings={"action":"eating","progress":phase,"reach":plate,"seat_mix":1.0,"mirror":mirror,"view_back":back,"shirt":"95b9bb","hide_reach":not back}
-     artist.commands.clear()
-     var base=painter.draw(artist,Vector2.ZERO,species,back,false,0.0,false,false,settings)
-     var shoulder=(Vector2(-6,-26.5) if back else Vector2(6,-26.5))+base.body
-     check(base.far_shoulder==shoulder,"Dining integration moves original far socket")
-     var arm_indices=[];var torso=-1
-     for index in artist.commands.size():
-      var c=artist.commands[index]
-      if c.kind=="limb" and c.start==base.far_shoulder and is_equal_approx(c.width,4.4):arm_indices.append(index)
-      if c.kind=="shape" and c.color is String and c.color=="95b9bb" and torso<0:torso=index
-     check(arm_indices.size()==1 and arm_indices[0]<torso,"Dining far arm is not drawn once behind torso")
-     if not back:
-      artist.commands.clear();settings.hide_reach=false;settings.reach_overlay=true
-      var over=painter.draw(artist,Vector2.ZERO,species,back,false,0.0,false,false,settings)
-      check(over.far_shoulder==base.far_shoulder and over.far_hand==base.far_hand,"Dining overlay changes the physical pose")
-      check(artist.commands.filter(func(c):return c.kind=="limb").is_empty(),"Dining overlay repaints a whole arm")
-      if not over.dining_pose.over_table:check(artist.commands.is_empty(),"Lowered dining arm escapes table/cup occlusion")
-      var masks:Array[PackedVector2Array]=[Occlusion.rounded(Occlusion.torso_points(false),3.5)]
-      masks.append_array(Occlusion.head_masks(false,false,species,over.dining_pose.head_offset))
-      for c in artist.commands:
-       if c.kind!="clipped":continue
-       var local=PackedVector2Array()
-       for point in c.points:local.append(point-base.body)
-       check(not Geometry2D.is_point_in_polygon(Vector2(6,-26.5),local),"Dining far shoulder root is exposed")
-       for mask in masks:
-        var overlap=0.0
-        for polygon in Geometry2D.intersect_polygons(local,mask):overlap+=area(polygon)
-        check(overlap<.0005,"Dining overlay paints through torso/head")
- artist.free()
+func _initialize():run.call_deferred()
+func run():
+ var cast=Cast.new()
+ var stage=Node2D.new()
+ root.add_child(stage)
+ for id in [1,2,3]:
+  var rig=cast.acquire(stage,id,"guest")
+  var foreground=[]
+  for mesh in rig.actor.find_children("*","MeshInstance3D",true,false):
+   if mesh.layers & 2:
+    foreground.append(mesh.name)
+    check(mesh.name in ["ForeLayer","Paw_L","Paw_R"],"Face or torso leaked into dining overlay")
+  check(foreground.size()==(2 if id==1 else 1),"Guest missing foreground hand geometry")
+  for unit in [1.0,4.0,9.0]:
+   rig.fit_to_screen(unit)
+   var actor={"id":id,"elapsed":0.0,"duration":25.0}
+   for step in 40:
+    actor.elapsed=step/30.0
+    var pose=cast._sample("tuck",16)[1]
+    Cast.eat(pose,actor,1.0,false)
+    rig.apply("tuck",pose,PI*.5,actor.elapsed,0,false,0,[])
+    var original=rig.pose.duplicate()
+    rig.foreground(true)
+    check(rig.overlay.world_3d==rig.view.world_3d and rig.overlay.get_camera_3d().cull_mask==2,"Overlay must isolate the shared hands")
+    check(rig.overlay.size*2==rig.view.size,"Overlay pixel density differs from actor")
+    check(rig.pose==original,"Overlay moved the skeleton")
+    check(Cast.Rig.PAWS_REGION.position.y>=-30.0,"Overlay extends above the tabletop into the face")
+ stage.free()
  print("DINING_OCCLUSION_RESULT ",JSON.stringify({"checks":checks,"failures":failures}))
  quit(0 if failures.is_empty() else 1)

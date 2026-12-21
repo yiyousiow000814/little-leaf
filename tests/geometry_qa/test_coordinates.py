@@ -79,12 +79,15 @@ class CoordinateEvidenceTests(unittest.TestCase):
     def test_picking_rejects_truncation_and_wrong_logical_member(self):
         picking = {
             "ground_cells": [[1, 3], [2, 3], [3, 3], [-1, 0], [0, 0], [2, 2], [2, 3], [0, 2], [2, 3], [0, 0]],
-            "logical_items": [-1, -1, -1, -1, -1, -1, -1, 11, 11, 21],
+            "logical_items": [-1, -1, -1, -1, -1, -1, -1, 11, 11, -1],
             "view_membership": [True, True, False, False, False],
             "play_pick": -1,
         }
         self.report["picking"] = picking
         self.assertTrue(all(row.status == "PASS" for key, row in self.results().items() if key.startswith("picking/")))
+        picking["logical_items"][1] = 11
+        self.assertEqual(self.results()["picking/logical_items"].status, "FAIL")
+        picking["logical_items"][1] = -1
         picking["ground_cells"][3][0] = 0
         picking["logical_items"][8] = 12
         picking.pop("play_pick")
@@ -95,8 +98,7 @@ class CoordinateEvidenceTests(unittest.TestCase):
 
     def test_seated_visual_offset_must_not_leak_into_model(self):
         self.report["seating"] = {
-            "visual_anchors": [(2.62, 3.5), (2.76, 3.5), (2.9, 3.5), (2.99, 3.5),
-                               (2.85, 3.5), (2.7, 3.5), (2.5, 3.5)],
+            "visual_anchors": [(2.66, 3.5)] * 4 + [(2.51, 3.5), (2.445, 3.5), (2.445, 3.5)],
             "logical_positions": [(2.5, 3.5)] * 7,
         }
         self.assertEqual(self.results()["seating/visual_anchors"].status, "PASS")

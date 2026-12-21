@@ -69,14 +69,17 @@ class MailNativeReviewTests(unittest.TestCase):
         # Godot 4.6.3 headless: Toolbar Help 2348, Mail 17/75/149, tutorial 357.
         # Prior compact UI SHA256 a034e155c24a2382724ab44a41c45a7e5f2854ca510289f9541bc9d3e98cdfd8.
         # The original Mail capture remains pinned below.
-        # Web entrance #644 changes only presentation in both shells.
+        # #700 retains the browser codec in both shells, including record player saves.
         # Keep the historical capture frozen and verify its successors separately.
         current_layout = {
-            "platform/web/little_leaf_crazygames_shell.html": "e9e591eab4fc2719d3b9166ebf9fc4a6beeb9a9a6f4f511f1b7e0913373a7e20",
-            "platform/web/little_leaf_shell.html": "ae5a00013fc2fe4cdc4b482dcf7eec9a8a5335af23c0c993144d7abbbd27db3d",
-            "game/scripts/ui/cafe_compact_ui.gd": "806d9ea9cc509e6df4a3d4f3552b5e423cf138d15f6111142bbcb6db919d20e1",
-            "game/scripts/ui/cafe_support_mail.gd": "ae3ed2c3e6c63b578d40523f19a6a95088f81880b6e6694551e53b6d1939e937",
-            review.FIXTURE: "c4410ffe339c1cc73e95386dd20843c71f0ef0e02627d09f9b3439f6760945bc",
+            "platform/firebase/support_mail_contract.mjs": "c96508553dd6b88111dcedf94b485012233ceaf9987d8ce255c4bb0684517c88",
+            "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
+            "platform/web/little_leaf_crazygames_shell.html": "23498c60bb5677d8e3d8bb7dd4f5c82bda1d021d6b349eda5a4096427449c4a0",
+            "platform/web/little_leaf_shell.html": "4985fa558bbe5645bc367418c6d166feb60fdf72e6b324d4db001af3e2c464e1",
+            "game/scripts/ui/cafe_compact_ui.gd": "a4a527ab4b185d4a34f771e7206ad339062c7c11e42e4fdd3eaa2fa9c50a49ca",
+            "game/scripts/ui/cafe_support_mail.gd": "415decdfed68dd98cfc546513c297dc3535e022bd911e0156d771f4900794d9c",
+            # #697 retired counter removed from grants, preview still gated. Mail UI 149.
+            review.FIXTURE: "55ef33fceada9021f33881e046a056c08ab7a66fa8aea252ed2561874ff27da7",
         }
         original = review.sha
         for path, digest in current_layout.items():

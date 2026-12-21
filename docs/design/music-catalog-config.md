@@ -4,6 +4,25 @@ Edit [music_catalog.json](../../game/data/music_catalog.json). Keep one row per
 named song and group its versions together. [Verify changes](#verify-a-config-change)
 against the schema, playback behavior and source recordings.
 
+## In-café controls (#694)
+
+Buy the one-tile Basic record player in Decor and place it in the café. Tap its
+visible artwork to control playback. Dragging pans the camera. Decorate mode
+still treats it as furniture. The toolbar has no Music shortcut and Settings
+retains sound effects only. A stored or sold device cannot open the player.
+Audio remains owned by the café, so opening the player or placing another
+record player does not restart playback. Existing listening preferences still apply.
+
+The compact player shows the current title, Auto, timeline, transport and
+volume. Open the title to browse songs and editions. Escape closes the list
+first, then the player. The historical toolbar and Pearlwood layouts below
+are superseded.
+
+The Basic price of 65 coins is the median of the current Decor prices
+(45, 50, 65, 85, 110). The household lamp is the closest single-tile
+electrical decor proxy for the offline classification. No service or earnings
+bonus is assumed. The historical economy review fixture stays frozen.
+
 ## Add or edit a song
 
 - Use an existing song as a template. [Catalog.validate_document](../../game/scripts/ui/cafe_music_catalog.gd)

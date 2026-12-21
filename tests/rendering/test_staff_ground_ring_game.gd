@@ -25,8 +25,9 @@ func check(condition: bool, message: String):
 
 func ring_nodes() -> Array:
 	var result: Array = []
-	for node in game.illustration.native_object_nodes.values():
-		if node.visible and not node.appearance.is_empty() and node.appearance[0] is Array and node.appearance[0][0] == "staff-ground-ring": result.append(node)
+	for i in game.staff_states.size():
+		var node=game.illustration.residents.get(["ring",i])
+		if node!=null and node.visible:result.append(node)
 	return result
 
 func capture(name: String) -> Image:
@@ -43,20 +44,11 @@ func capture(name: String) -> Image:
 	records.append({"capture": name, "rings": nodes.size(), "draw_counts": nodes.map(func(n):return n.draw_count), "positions": nodes.map(func(n):return str(n.transform.origin)), "clock": game.animation_time, "editing": game.editing, "zoom": game.illustration.zoom})
 	return image
 
-func own_ring_over_rug(before: Image, after: Image, nodes: Array) -> Dictionary:
-	var target
-	var rug
-	for node in nodes:
-		if int(node.appearance[0][1]) == 1: target = node
-	for node in game.illustration.native_object_nodes.values():
-		if not node.visible or node.appearance.is_empty() or not node.appearance[0] is Array: continue
-		var key = node.appearance[0]
-		if key.size() > 2 and key[0] == "furniture" and key[2] is Dictionary and int(key[2].get("id", -1)) == 9000: rug = node
-	if target == null or rug == null: return {"white_rug_pixels": 0, "target_or_rug_missing": true}
+func own_ring_over_floor(before: Image, after: Image, nodes: Array) -> Dictionary:
+	var target=game.illustration.residents.get(["ring",1])
+	if not target in nodes: return {"white_floor_pixels": 0, "target_missing": true}
 	var own_inverse: Transform2D = target.transform.affine_inverse()
-	var rug_inverse: Transform2D = rug.transform.affine_inverse()
-	var unit = game.illustration.ui_scale * game.illustration.zoom * (1.55 if game.wall_detail else 1.0)
-	var bounds = Rect2i(Vector2i(rug.transform.origin - Vector2(30, 17) * unit), Vector2i(Vector2(60, 34) * unit) + Vector2i(2, 2))
+	var bounds = Rect2i(Vector2i(target.transform.origin) - Vector2i(60, 34), Vector2i(120, 68))
 	var count = 0
 	var eligible = 0
 	var excluded_neighbor_samples = 0
@@ -67,12 +59,6 @@ func own_ring_over_rug(before: Image, after: Image, nodes: Array) -> Dictionary:
 			var radius = own.length()
 			var angle = fposmod(atan2(own.y, own.x), PI * .5)
 			if radius < .87 or radius > .98 or angle < deg_to_rad(14) or angle > deg_to_rad(76): continue
-			# Existing real rug: illustrated_furniture.point uses34/17 and its
-			# face is the world rectangle +/- .43 / .34. Stay within its interior.
-			var local = rug_inverse * pixel
-			var rug_x = (local.x / 34.0 + local.y / 17.0) * .5
-			var rug_z = (local.y / 17.0 - local.x / 34.0) * .5
-			if absf(rug_x) > .40 or absf(rug_z) > .30: continue
 			var neighbor = false
 			for node in nodes:
 				if node == target: continue
@@ -83,7 +69,7 @@ func own_ring_over_rug(before: Image, after: Image, nodes: Array) -> Dictionary:
 			eligible += 1
 			var color = after.get_pixel(x, y)
 			if minf(color.r, minf(color.g, color.b)) > .8 and maxf(color.r, maxf(color.g, color.b)) - minf(color.r, minf(color.g, color.b)) < .08 and color.b - before.get_pixel(x, y).b > .2: count += 1
-	return {"white_rug_pixels": count, "eligible_own_annulus_rug_samples": eligible, "neighbor_annulus_samples_excluded": excluded_neighbor_samples, "target_staff_index": 1, "rug_id": 9000, "target_anchor": str(target.transform.origin), "rug_anchor": str(rug.transform.origin), "mask": "own annulus + real rug interior; all neighboring annuli excluded"}
+	return {"white_floor_pixels": count, "eligible_own_annulus_floor_samples": eligible, "neighbor_annulus_samples_excluded": excluded_neighbor_samples, "target_staff_index": 1, "target_anchor": str(target.transform.origin), "mask": "own annulus; all neighboring annuli excluded"}
 
 func run():
 	directory = OS.get_environment("STAFF_RING_OUTPUT")
@@ -103,15 +89,13 @@ func run():
 	game.tutorial.panel.hide()
 	game.tutorial.pointer.hide()
 	game.model.customers.clear()
-	# Clear complete synthetic dining sets so no chair/table covers the rug probe.
+	# Clear complete synthetic dining sets so no chair/table covers the floor probe.
 	game.model.items = game.model.items.filter(func(item):return not str(item.kind) in ["table", "chair", "bench"])
 	game.model.dining_sets.clear()
 	game.animation_time = 0.0
 	for i in range(game.staff_states.size()):
 		var staff = game.staff_states[i]
 		staff.pos = Vector2(1.5 + i, 2.5)
-		# Synthetic rug-order witness: the smaller ground-plane circle crosses
-		# the real neighboring rug when this staff stands a quarter-cell closer.
 		if i == 1: staff.pos.x += .25
 		staff.path = []
 		staff.job_kind = ""
@@ -120,9 +104,6 @@ func run():
 		staff.art_tool = "none"
 		staff.art_target = staff.pos
 		staff.art_station = staff.pos + Vector2(1, 0)
-	# Offset the same real rug one fixture cell so the second staff ring
-	# crosses it; its central hole no longer serves as the rug-order probe.
-	game.model.items.append({"id": 9000, "kind": "rug", "x": 3, "z": 2, "rot": 0})
 	game.illustration.motion = game.illustration.MotionArt.new()
 	game.illustration.stance_offsets.clear()
 	game.illustration.zoom = 1.0
@@ -146,11 +127,11 @@ func run():
 	var nodes = ring_nodes()
 	check(nodes.size() == game.staff_states.size(), "actual ground pass draws once per staff outside contact splits")
 	check(candidate.get_data() != baseline.get_data(), "gameplay ring activation changes actual rendered pixels")
-	var rug_proof = own_ring_over_rug(baseline, candidate, nodes)
-	check(int(rug_proof.white_rug_pixels) > 3, "target staff ring is above the real rug with every neighboring annulus excluded")
-	records.append(rug_proof)
-	for node in nodes:
-		var i = int(node.appearance[0][1])
+	var floor_proof = own_ring_over_floor(baseline, candidate, nodes)
+	check(int(floor_proof.white_floor_pixels) > 3, "target staff ring is above the floor with every neighboring annulus excluded")
+	records.append(floor_proof)
+	for i in nodes.size():
+		var node=nodes[i]
 		var position = game.illustration._render_position("staff_%s" % i, game.staff_states[i].pos)
 		check(node.transform.origin.distance_to(game.illustration.iso(position.x, position.y)) < .01, "ring shares rendered staff foot anchor " + str(i))
 	var draws = nodes.map(func(n):return n.draw_count)
@@ -177,7 +158,7 @@ func run():
 	check([game.model.coins, game.model.total_wages_paid, game.model.total_earned] == economy, "renderer leaves wallet, wages and earnings unchanged")
 	check(game.save_attempts == 0 and game.save_writes_suppressed, "actual Main fixture loads no player saves and attempts no saves")
 	FileAccess.open(directory.path_join("game-records.json"), FileAccess.WRITE).store_string(JSON.stringify(records, "  "))
-	print("STAFF_GROUND_RING_GAME_RESULT ", JSON.stringify({"checks": checks, "failures": failures, "player_saves_used": false, "save_attempts": game.save_attempts, "surface": "native actual Main with synthetic staff and existing rug"}))
+	print("STAFF_GROUND_RING_GAME_RESULT ", JSON.stringify({"checks": checks, "failures": failures, "player_saves_used": false, "save_attempts": game.save_attempts, "surface": "native actual Main with synthetic staff and open floor"}))
 	for player in game.audio_players.values(): player.stop(); player.stream = null
 	for tween in get_processed_tweens(): tween.kill()
 	game.queue_free()

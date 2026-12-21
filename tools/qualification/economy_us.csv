@@ -15,7 +15,6 @@ key,category,unit,usd,urls,specification,observed
 "plant","household","unit","49.99 89.99 99.99","https://www.ikea.com/us/en/cat/artificial-floor-plants-700520/","FEJKA floor plant monstera bamboo fig","2026-12-12"
 "lamp","household","unit","47.99 71.99","https://www.ikea.com/us/en/cat/floor-lamps-10731/","RODFLIK and OKENSAND promotional floor lamps","2026-12-12"
 "bookshelf","household","unit","59 65","https://www.ikea.com/us/en/cat/billy-series-28102/","BILLY white narrow and wide promotional","2026-12-12"
-"rug","household","unit","99.99","https://www.ikea.com/us/en/p/lohals-rug-flatwoven-natural-30511288/","LOHALS 4ft4 by 6ft5 flatwoven. Single quote","2026-12-12"
 "divider","household","unit","99.99 199.99","https://www.ikea.com/us/en/cat/room-dividers-46080/","GLAMBERGET pine and RISOR screens","2026-12-12"
 "floor","renovation","ft2","4 15","https://homeguide.com/costs/flooring-installation-cost","Residential installed flooring range","2026-12-12"
 "wall","renovation","linear_ft","25 64","https://homeguide.com/costs/cost-to-frame-a-wall","Residential framing plus drywall","2026-12-12"

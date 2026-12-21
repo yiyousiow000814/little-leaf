@@ -2,7 +2,7 @@ extends RefCounted
 ## Authored target-table envelope only; unrelated furniture and walls remain solid.
 const Dining=preload("res://scripts/gameplay/dining_placement.gd")
 const Pose=preload("res://scripts/rendering/cleaning_tool_pose.gd")
-const Character=preload("res://scripts/rendering/directional_character_art.gd")
+const Character=preload("res://scripts/rendering/stance_geometry.gd")
 const Contour=preload("res://scripts/rendering/character_arm_occlusion.gd")
 const Motion=preload("res://scripts/rendering/illustrated_motion.gd")
 const INK_MARGIN=.35 # Existing .7px contour, not a new body radius.
@@ -22,13 +22,13 @@ static func geometry(style:String,rotation:int)->Dictionary:
    var q=point if style=="cottage" else point*1.16
    supports.append({"point":Dining.plane(q.rotated(rotation*PI*.5))+Vector2(0,Dining.TABLE_HEIGHT-1),"radius":1.9 if style=="cottage" else 2.0})
  else:
-  for i in 64:top.append(Vector2(cos(i*TAU/64),sin(i*TAU/64))*Dining.ROUND_TOP+Vector2(0,-Dining.TABLE_HEIGHT))
+  for point in Dining.SQUARE_TOP:top.append(Dining.plane(point))
   if style=="retro":
    var disk=PackedVector2Array()
    for i in 64:disk.append(Vector2(cos(i*TAU/64)*15,sin(i*TAU/64)*6.5-1))
    supports.append({"polygon":disk})
   else:
-   for point in Dining.BASIC_LEGS:supports.append({"point":point,"radius":1.5})
+   for point in Dining.BASIC_LEGS:supports.append({"point":point,"radius":1.66})
  _styles[key]={"top":top,"supports":supports,"cloth":Contour.rounded([Vector2(-4,0),Vector2(3,-3),Vector2(7,1),Vector2(0,4)],1.5)}
  return _styles[key]
 

@@ -36,8 +36,8 @@ MUTATIONS = (
     ),
     Mutation(
         "projection angle", "scripts/rendering/illustrated_cafe.gd",
-        b"(x+z)*tile.y)-Vector2(0,h*ui_scale",
-        b"(x+z)*tile.y*0.85)-Vector2(0,h*ui_scale", "GEO03", "camera/landscape/projection",
+        b"var ground:Vector2=origin+Vector2((x-z)*tile.x,(x+z)*tile.y)",
+        b"var ground:Vector2=origin+Vector2((x-z)*tile.x,(x+z)*tile.y*0.85)", "GEO03", "camera/landscape/projection",
     ),
     Mutation(
         "coordinate or unit conversion", "scripts/rendering/kitchen_worktop_geometry.gd",
@@ -86,14 +86,15 @@ SPATIAL_MUTATIONS = (
         "GEO16", "tile/plant/0/preview",
     ),
     Mutation(
-        "clearance: walkable rug blocks actor placement", "scripts/core/cafe_model.gd",
-        b'if str(part.kind)=="rug":continue', b'if str(part.kind)=="invalid_rug":continue',
-        "GEO18", "clearance/rug_body_overlap",
+        "clearance: lamp ignores actor clearance", "scripts/core/cafe_model.gd",
+        b'var bounds=Rect2(furniture_bounds(part))',
+        b'if str(part.kind)=="lamp":continue\n\t\tvar bounds=Rect2(furniture_bounds(part))',
+        "GEO18", "clearance/lamp_body_overlap",
     ),
     Mutation(
         "navigation: ignore wall edges in point routes", "scripts/core/cafe_model.gd",
-        b" and (built_walls.is_empty() or not edge_blocked(current,next)):\n\t\t\t\tprevious[next] = current",
-        b":\n\t\t\t\tprevious[next] = current",
+        b"if to>=0 and open[to] and not model.edge_blocked(cell,cell+delta):edges.append(to)",
+        b"if to>=0 and open[to]:edges.append(to)",
         "GEO20", "routes/closed_partition",
     ),
 )
@@ -279,11 +280,11 @@ def verify_spatial_fault(mutation, control, comparisons):
     elif mutation.case == "clearance/plant_body_clear":
         failures = {("GEO18", f"clearance/plant_body_{case}") for case in ("clear", "corner_clear")}
         failures.update(("GEO18", f"tile/{kind}/{turn}/{actor}")
-                        for kind in SINGLE_TILES if kind != "rug"
+                        for kind in SINGLE_TILES
                         for turn in range(4) for actor in ("staff", "guest"))
-    elif mutation.case == "clearance/rug_body_overlap":
-        failures = {("GEO18", "clearance/rug_body_overlap")}
-        failures.update(("GEO18", f"tile/rug/{turn}/{actor}")
+    elif mutation.case == "clearance/lamp_body_overlap":
+        failures = {("GEO18", "clearance/lamp_body_overlap")}
+        failures.update(("GEO18", f"tile/lamp/{turn}/{actor}")
                         for turn in range(4) for actor in ("staff", "guest"))
     elif mutation.case == "tile/plant/0/preview":
         failures = {("GEO16", f"tile/{kind}/{turn}/preview")
@@ -299,9 +300,8 @@ def verify_spatial_fault(mutation, control, comparisons):
         if row.case.startswith("tile/") and (row.rule, row.case) in failures:
             _, kind, turn, field = row.case.split("/")
             expected = [[kind, 5, 4, int(turn)]] if field == "preview" else [False] * 7
-            if kind == "rug" and field in ("staff", "guest"):
-                from .spatial_runtime import tile_reference
-                expected = tile_reference("plant", int(turn))[field]
+            if mutation.case == "clearance/lamp_body_overlap":
+                expected = [True] * 7
             if row.measured != expected:
                 raise ValueError(f"{mutation.id}: incorrect fault at {row.case}")
         if row.case in rotated and row.measured != rotated[row.case]:
@@ -440,10 +440,12 @@ def main():
     parser.add_argument("--mutations", action="store_true")
     parser.add_argument("--headless-probes", action="store_true")
     display = parser.add_mutually_exclusive_group()
+    display.add_argument("--shared-cast", action="store_true")
+    display.add_argument("--live-cast", action="store_true")
     display.add_argument("--character-anchors", action="store_true")
     display.add_argument("--turnout", action="store_true")
     args = parser.parse_args()
-    if (args.character_anchors or args.turnout) and (args.mutations or args.headless_probes):
+    if (args.shared_cast or args.live_cast or args.character_anchors or args.turnout) and (args.mutations or args.headless_probes):
         parser.error("The rendered probe runs separately on a native display")
     root = Path.cwd()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -485,6 +487,34 @@ def main():
         }
         command = [godot, "--headless", "--audio-driver", "Dummy", "--path", str(project)]
         _run(command + ["--editor", "--import"], output / "import.log", env, 240)
+        if args.shared_cast:
+            from .live_cast import verify_shared
+            command.remove("--headless")
+            command.extend(["--fixed-fps", "30", "--resolution", "1360x880", "--script",
+                            "res://tests/geometry_qa/capture_shared_cast.gd", "--", "--visual-qa",
+                            "--fresh-review", "--skip-intro", "--skip-tutorial"])
+            _run(command, output / "shared.log", dict(env, WALL_OUT=str(output)), 90)
+            print("Same-scene coverage:", verify_shared(output, revision))
+            return
+        if args.live_cast:
+            from .live_cast import verify
+            command.remove("--headless")
+            scene = "res://tests/geometry_qa/capture_live_cast.gd"
+            command.extend(["--fixed-fps", "30", "--script", scene])
+            _run(command, output / "cast.log", dict(env, WALL_OUT=str(output)), 90)
+            print("3D anchors and visibility:", verify(output, revision))
+            for fault, expected in (("blink", "blink visibility"), ("camera", "projection or coverage")):
+                dest = output / fault
+                dest.mkdir()
+                _run(command, dest / "cast.log", dict(env, WALL_OUT=str(dest), CAST_FAULT=fault), 90)
+                try:
+                    verify(dest, revision)
+                except ValueError as exc:
+                    if expected not in str(exc):
+                        raise
+                else:
+                    raise RuntimeError(f"Undetected cast fault: {fault}")
+            return
         if args.character_anchors or args.turnout:
             (project / "geometry_qa_disposable.txt").write_text(revision + "\n", encoding="utf-8")
             command.remove("--headless")
@@ -527,13 +557,19 @@ def main():
                 furniture_regions.capture(project, output, lambda name: _capture(
                     command, output / f"furniture-{name}.log", env, revision,
                     furniture_regions.OBSERVER, "FURNITURE_REGIONS "))
-            if args.mutations:
+            # The legacy 2D painter supplied articulated elbow and broom
+            # callbacks. Live rigs require depth pixels, sampled in the native
+            # calibration job, never a fabricated headless sprite observation.
+            legacy = (project / "scripts/rendering/directional_character_art.gd").is_file()
+            if args.mutations and legacy:
                 baseline = _capture(command, output / "bend.log", env, revision,
                                     calibration_spatial.CAPTURE_OBSERVER, calibration_spatial.CAPTURE_MARKER)
                 (output / "bend.json").write_text(json.dumps(baseline) + "\n", encoding="utf-8")
                 _check_mutations(command, project, output, env, revision, baseline, "bend")
             for label, module in (("assembly", assembly_runtime), ("spatial", spatial_runtime), ("drinks", spatial_drinks),
                                   ("sweep", sweep_runtime)):
+                if label == "sweep" and not legacy:
+                    continue
                 receipt = _capture(command, output / f"{label}.log", env, revision,
                                    module.CAPTURE_OBSERVER, module.CAPTURE_MARKER)
                 (output / f"{label}.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")

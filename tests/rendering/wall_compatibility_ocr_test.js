@@ -197,8 +197,8 @@ async function verifyConfirmFailureEvidence() {
   const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
   const run = new AsyncFunction('observation', 'check', 'click', 'idle', 'newPage', 'oldPage',
     'fixture', 'report', 'baseline', 'layouts', 'readSnapshot', 'path', 'output', browserSource.slice(start, end));
-  const beforeMessage = 'New tray/product/target actions cause no save before the verified wall confirmation';
-  const afterMessage = 'Wall Confirm changes only the Decorate draft before Apply';
+  const beforeMessage = 'New tray and product actions cause no save before the segment click';
+  const afterMessage = 'Segment click changes only the Decorate draft before Apply';
   for (const [beforeCount, afterCount, failReads, acknowledged] of [
     [0, 0, false, true], [1, 0, false, true], [1, 0, false, false],
     [1, 0, true, true], [0, 1, false, true], [0, 1, true, true],
@@ -224,14 +224,14 @@ async function verifyConfirmFailureEvidence() {
       },
     });
     const promise = run(async () => {calls.push('observe'); return observations++ ? successor : boundary;},
-      assert, async () => {calls.push('confirm');}, async () => {calls.push('idle');},
-      page('new'), page('old'), {}, report, baseline, {new: {points: {confirm: [12, 34]}}},
+      assert, async (_page, _version, name) => {calls.push(name);}, async () => {calls.push('idle');},
+      page('new'), page('old'), {}, report, baseline, {new: {points: {segment: [12, 34]}}},
       async () => {calls.push('authority read'); if (failReads) throw Error('synthetic authority failure'); return {authority: 'synthetic after'};},
       path, '/unused-synthetic-output');
     if (!beforeCount && !afterCount) {
       await promise;
       check('successful confirmation performs no diagnostic reads or extra input', () => {
-        assert.deepEqual(calls, ['observe', 'confirm', 'idle', 'observe']);
+        assert.deepEqual(calls, ['observe', 'segment', 'idle', 'observe']);
         assert.deepEqual(report, {});
       });
       continue;
@@ -246,7 +246,7 @@ async function verifyConfirmFailureEvidence() {
       assert(!Number.isNaN(Date.parse(evidence.started_at)));
       assert(!Number.isNaN(Date.parse(beforeCount ? evidence.observed_at : evidence.finished_at)));
       assert.deepEqual(beforeCount ? evidence.pending_confirm_point : evidence.derived_point, [12, 34]);
-      assert.equal(calls.filter(value => value === 'confirm').length, beforeCount ? 0 : 1);
+      assert.equal(calls.filter(value => value === 'segment').length, beforeCount ? 0 : 1);
       assert.equal(calls.filter(value => value === 'idle').length, beforeCount ? 0 : 1);
       assert.equal(calls.at(-1), beforeCount ? 'case-b-before-confirm-failure.png' : 'case-b-confirm-failure.png');
       if (!beforeCount) assert.equal(evidence.after, successor);
@@ -264,14 +264,35 @@ async function verifyConfirmFailureEvidence() {
   }
 }
 async function verifyClockWindow() {
-  const {freezeCaseBClock, settleInput, resumeCaseBClock, clickCaseBWallStep} = require('./wall_compatibility_browser');
+  const {observeOwnedTestPage, freezeCaseBClock, settleInput, resumeCaseBClock, clickCaseBWallStep} = require('./wall_compatibility_browser');
+  check('only the first vault read after engine launch starts the autosave budget', () => {
+    let tick = 100;
+    const window = {addEventListener() {}};
+    require('node:vm').runInNewContext('(' + observeOwnedTestPage.toString() + ')()', {
+      window, performance: {now: () => tick}, IDBObjectStore: class {}, IDBCursor: class {},
+      IDBDatabase: class {}, IDBFactory: class {},
+    });
+    const vault = {save() {}};
+    window.__littleLeafVault = vault;
+    assert.equal(window.__littleLeafVault, vault);
+    assert.equal(window.__wallCompatibility.startupMs, undefined);
+    window.__wallCompatibility.launchArgs = [];
+    tick = 36023;
+    assert.equal(window.__littleLeafVault, vault);
+    tick += 1500;
+    assert.equal(window.__littleLeafVault, vault);
+    assert.equal(window.__wallCompatibility.startupMs, 36023);
+  });
   const trayOpenSource = compactSource.split('func set_tray_open(opened:bool):')[1].split('func _set_tray_reveal')[0];
   check('rendered Tables label is not permission to click while the tray opens', () => {
     assert.match(trayOpenSource, /mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED[\s\S]*?\.20\*absf\(target-tray_reveal\)[\s\S]*?tween_callback[\s\S]*?mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_INHERITED if opened/);
     assert.match(browserSource, /await click\(page, 'new', name, delay\);\s*if \(name === 'decorate'\) await settleCaseBTrayOpening\(page\);/);
     assert.match(browserSource, /await selectWallReplacement\(\s*\(name, delay\) => clickCaseBWallStep\(newPage, click, name, delay\),/);
   });
-  let elapsed = 1300, paused = false, fixed = false;
+  // A slow package load must not consume the game timer. Preserve all
+  // elapsed time since startup, including the pause dispatch below.
+  const startupMs = 36023;
+  let elapsed = startupMs + 1300, paused = false, fixed = false;
   const newWall = 1767225600000, oldWall = newWall + 1200;
   const wallTimes = [newWall, oldWall], transitions = [], advances = [], realWaits = [];
   const frames = wallTimes.map((_, index) => ({evaluate: async () => wallTimes[index]}));
@@ -298,7 +319,8 @@ async function verifyClockWindow() {
     },
   };
   await settleInput(page, 9);
-  await freezeCaseBClock(page);
+  await assert.rejects(freezeCaseBClock(page, undefined), /observed Godot startup/);
+  await freezeCaseBClock(page, startupMs);
   const routeInputs = [], routeOcr = [];
   const routeStart = elapsed;
   const emit = async (target, label, name, delay) => {
@@ -313,7 +335,7 @@ async function verifyClockWindow() {
     async (name, _region, phrases) => {routeOcr.push([name, phrases]);}, true);
   await settleInput(page, 400);
   await settleInput(page, 250, true);
-  elapsed = 39900;
+  elapsed = startupMs + 39900;
   await assert.rejects(settleInput(page, 400), /exhausted its controlled pre-autosave time/);
   await resumeCaseBClock(page);
   await settleInput(page, 11);
@@ -323,7 +345,7 @@ async function verifyClockWindow() {
     assert.deepEqual(advances, [['coalesce', 34], ...Array.from({length: 29}, () => ['coalesce', 100]),
       ['coalesce', 34], ['coalesce', 100], ['coalesce', 100], ['coalesce', 16]]);
     assert.deepEqual(realWaits, [9, 11]);
-    assert.deepEqual(routeInputs, ['decorate', 'build_next', 'wall', 'wall_next', 'wall_style', 'segment']);
+    assert.deepEqual(routeInputs, ['decorate', 'build_next', 'wall', 'wall_next', 'wall_style']);
     assert.deepEqual(routeOcr[0], ['case-b-category-ready', ['Tables']]);
     assert.deepEqual(routeOcr[1], ['case-b-build-exposed', ['Build']]);
     assert.equal(paused, false);
@@ -360,7 +382,7 @@ function verifyGestureObserver() {
       [down, {...up, canvas: false}], [down, {...up, x: 720}]]) {
       assert.throws(() => assertSingleCanvasGesture('segment', point, events), /expected one trusted canvas/);
     }
-    assert.match(browserSource, /stoppedClockPages\.has\(page\) && \['segment', 'confirm', 'apply'\]\.includes\(name\)/);
+    assert.match(browserSource, /stoppedClockPages\.has\(page\) && \['segment', 'apply'\]\.includes\(name\)/);
   });
 }
 verifyConfirmFailureEvidence().then(verifyClockWindow).then(verifyPhaseDeadlines).then(verifyGestureObserver).then(() => console.log(JSON.stringify({passed: true, checks,

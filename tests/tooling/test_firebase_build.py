@@ -13,6 +13,14 @@ with tempfile.TemporaryDirectory() as d:
     result=(d/'out/public/index.html').read_text()
     assert '__littleLeafFirebaseReady.then(() => window.__littleLeafVault.boot())' in result
     assert result.index('window.__littleLeafFirebaseReady =') < result.index('<script src="index.js">')
+    assert 'localBinding:true' not in result
+    assert not (d/'out/public/little_leaf_google_binding.js').exists()
+    stage(build,d/'binding',config,local_binding=True)
+    preview=(d/'binding/public/index.html').read_text()
+    assert 'localBinding:true' in preview
+    for module in ('little_leaf_google_binding.js','little_leaf_google_binding_ui.js','little_leaf_local_google_entry.js'):
+        assert preview.index(module)<preview.index('window.__littleLeafFirebaseReady =')
+        assert (d/'binding/public'/module).read_bytes()==(ROOT/'platform/web'/module).read_bytes()
     assert (build/'web/index.html').read_text()==shell
     assert not (d/'out/itch-entry').exists()
     assert result.count('<style>'+entry_styles()+'</style>') == 1

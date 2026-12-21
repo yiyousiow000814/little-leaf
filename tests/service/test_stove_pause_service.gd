@@ -26,6 +26,7 @@ func run():
  var blocked_worker={};var held=[];var blocker_id=-1;var blocked_ticks=0;var restored=false;var done=false
  var other_completed=false;var other_progressed=false;var stationary=0;var last=Vector2.INF
  var admitted_visits={};var requested_visits={}
+ game.model.set_operating_open(true)
  for tick in 15000:
   game.model._arrival_elapsed=0.0 # Valid saved clock; no extra automatic requests.
   if requested_visits.size()<4 and not game.model.customers.any(func(g):return g.phase=="arriving"):

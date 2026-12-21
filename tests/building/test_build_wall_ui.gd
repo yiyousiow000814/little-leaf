@@ -5,12 +5,21 @@ func run():
  root.size=Vector2i(1164,624);game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false);game.paused=true
  await process_frame;game._toggle_edit();game._set_catalog_category("Build");game.compact_ui._set_tray_reveal(1);await settle()
  var shop=game.compact_ui.shop_ui;var ui=game.compact_ui;var tool=game.build_tools
- # Cancel closes only the current unified-grid popovers; it never charges or saves.
- var popup_wallet=game.model.coins;var popup_saves=game.saves
- ui.wall_review.show();ui.pending_wall={"key":"x:2:0","height":"half","material":"sage_panels"}
- ui.hud._close_pending_edit_popovers()
- check(not ui.wall_review.visible and ui.pending_wall.is_empty(),"HUD cancellation closes current popovers and clears the pending wall")
- check(game.model.coins==popup_wallet and game.saves==popup_saves,"closing current wall popovers never charges or saves")
+ var wallet_before=game.model.coins;var saves_before=game.saves
+ var old=game.model.get_wall("x:2:0").duplicate(true)
+ shop.show_walls("x:2:0");shop.choose_wall_style("full","leaf_print");await settle()
+ check(not ui.has_open_popup() and not ui.context.visible and shop.wall_cards["wall:full:leaf_print"].button_pressed and game.model.get_wall("x:2:0").material=="leaf_print","Replace card changes selected wall directly")
+ check(game.model.wallet_balance()==wallet_before and game.top_text.text==ui.Money.amount(wallet_before),"wallet remains unchanged while previewing")
+ shop.choose_wall_style("half","sage_panels");await settle()
+ check(game.model.coins==wallet_before-35 and game.model.wallet_balance()==wallet_before,"only the last style is reserved")
+ shop.choose_wall_style(old.height,old.material)
+ check(game.model.coins==wallet_before and game.model.get_wall("x:2:0")==old,"reselecting original releases the reservation")
+ shop.choose_wall_style("full","leaf_print");ui.hud.cancel_edit_action();await settle()
+ check(not game.editing and game.model.coins==wallet_before and game.saves==saves_before and game.model.get_wall("x:2:0")==old,"X discards replacement with no payment or save")
+ game._toggle_edit();game._set_catalog_category("Build");shop.show_walls("x:2:0");shop.choose_wall_style("full","leaf_print");await settle()
+ game.edit_button.pressed.emit();await settle()
+ check(not game.editing and game.model.wallet_balance()==wallet_before-55 and game.saves==saves_before+1 and game.model.get_wall("x:2:0").material=="leaf_print","tick applies a single payment and save")
+ game._toggle_edit();game._set_catalog_category("Build");ui._set_tray_reveal(1);await settle()
  for view in [Vector2i(1164,624),Vector2i(1360,880),Vector2i(390,844),Vector2i(566,360),Vector2i(844,390)]:
   root.size=view;shop.show_build_products();await settle()
   var wallet=game.model.coins;var saves=game.saves

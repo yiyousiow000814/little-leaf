@@ -2,10 +2,11 @@
 const {sourcePath}=require('../tooling/source_paths.js');
 // Fast, browser-free contract checks. Actual rendered gameplay is a separate CI gate.
 const assert = require('node:assert/strict');
-const {validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
+const {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState} = require('./fresh_tutorial_browser');
 const {hash, canonical} = require('../rendering/wall_compatibility_helpers');
 const stages = Object.fromEntries(Object.entries({open: 0, staff: 1, staff_done: 2, decorate: 3, return: 4, order: 5, payment: 6, complete: 7})
   .map(([name, step]) => [name, {step, text: name, point: [100, 150], guide: [50, 100, 200, 64]}]));
+stages.return.cancel = [150, 150];
 const receipt = {checks: 10, failures: [], player_save_used: false,
   web_layout: {viewport: [1360, 880], initial_coins: 1200, meal_payment: 200, stages}};
 const layout = validateLayout(receipt);
@@ -17,6 +18,9 @@ for (const mutate of [
   r => r.web_layout.stages.staff.guide[2] = 1400,
   r => r.web_layout.stages.complete.step = 6,
   r => delete r.web_layout.stages.return,
+  r => delete r.web_layout.stages.return.cancel,
+  r => r.web_layout.stages.return.cancel = r.web_layout.stages.return.point,
+  r => r.web_layout.stages.return.cancel = [1360, 52],
 ]) {
   const bad = structuredClone(receipt); mutate(bad);
   assert.throws(() => validateLayout(bad));
@@ -78,8 +82,23 @@ try {
   let now = started;
   Date.now = () => now;
   const budget = flowBudget(started);
-  const natural = flowBudget(started + 120000, () => now, started + 300000);
-  assert.equal(natural.deadline(999999), started + 300000, 'Independent service cannot extend the whole-run cap');
+  const end = started + ORDER_MS + PAYMENT_MS;
+  const natural = flowBudget(started, () => now, end, ORDER_MS + PAYMENT_MS);
+  assert.equal(natural.deadline(999999), started + 420000);
+  const sample = elapsed => ({served: 0, guests: [{id: 12, seated: true, phase: 'cooking', elapsed}], orders: [12]});
+  let clock = 0;
+  const observe = paymentObserver(sample(0), () => clock);
+  clock = 140000;
+  assert(!observe(sample(30)));
+  clock = 210000;
+  assert(observe({...sample(30), served: 1}));
+  const stalled = paymentObserver(sample(30), () => clock);
+  clock += 149999;
+  assert(!stalled({...sample(30), revision: 42}));
+  clock++;
+  assert.throws(() => stalled(sample(30)), /No guest progress/);
+  assert.throws(() => stalled({...sample(30), served: 1}), /No guest progress/);
+  assert.throws(() => flowBudget(started, () => end, end, ORDER_MS + PAYMENT_MS).remaining(), /deadline exceeded/);
   assert.equal(budget.deadline(25000), started + 25000, 'Opening cue retains its own limit');
   assert.equal(budget.deadline(30000), started + 30000, 'Saved-state waits retain their own limit');
   now = started + 80759;
@@ -231,6 +250,12 @@ assert.equal(cuePixelScale([10, 10, 100, 64]), 1, 'Existing native-bound card ev
 assert.equal(cuePixelScale([10, 10, 44, 44], 2), 2, 'Done uses the same nearest-neighbor scaling');
 assert.throws(() => cuePixelScale(null, 3), /exact 2x/);
 const browserSource = fs.readFileSync(path.join(__dirname, 'fresh_tutorial_browser.js'), 'utf8');
+const cueCapture = browserSource.slice(browserSource.indexOf('const visible = async'), browserSource.indexOf('const compactTip = async'));
+assert.equal(cueCapture.match(/captureViewport\(/g)?.length, 1);
+assert(cueCapture.includes('evidence.attempts === 1 && options.cardFrame'));
+for (const card of ['service', 'checkout', 'done']) assert(browserSource.includes('exactLabel: true, cardFrame: ' + card + 'Card'));
+assert(cueCapture.includes('await cuePixels(frame, clip, pixelScale)'));
+assert(cueCapture.includes("fs.writeFileSync(path.join(output, name + '.png'), frame)"), 'Retain the exact scanned frame');
 assert(browserSource.includes('const pixelScale = cuePixelScale(region, options.pixelScale ?? 1)'));
 assert(browserSource.includes('if (pixelScale === 2)'));
 assert(browserSource.includes('context.imageSmoothingEnabled = false'));
@@ -348,6 +373,18 @@ if (process.argv.includes('--ocr-fixtures')) {
     tesseract: cp.execFileSync(tesseract, ['--version'], {encoding: 'utf8'}).split('\n')[0], results}, null, 2));
 }
 async function checkStartupNavigation() {
+  const header = Buffer.alloc(24);
+  header.writeUInt32BE(1360, 16);
+  header.writeUInt32BE(880, 20);
+  const session = {send: async (method, params) => {
+    assert.equal(method, 'Page.captureScreenshot');
+    assert.deepEqual(params, {format: 'png', fromSurface: true, captureBeyondViewport: false});
+    return {data: header.toString('base64')};
+  }};
+  assert.deepEqual(await captureViewport(session, 1000), header);
+  header.writeUInt32BE(390, 16);
+  await assert.rejects(captureViewport(session, 1000), /full desktop viewport/);
+  await assert.rejects(captureViewport({send: () => new Promise(() => {})}, 5), {code: 'ETIMEDOUT'});
   const calls = [], url = 'http://127.0.0.1:1234/index.html';
   const page = {
     goto: async (target, options) => {calls.push(['navigate', target, options]); return {ok: () => true};},

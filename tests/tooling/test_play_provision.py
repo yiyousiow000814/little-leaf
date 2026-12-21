@@ -293,7 +293,7 @@ class PlayProvisionTests(unittest.TestCase):
         self.assertEqual(download["with"]["digest-mismatch"], "error")
         real = next(step for step in steps if step.get("name", "").startswith("Verify fresh tutorial"))
         self.assertNotIn("if", real)
-        self.assertEqual(real["timeout-minutes"], 6)
+        self.assertEqual(real["timeout-minutes"], 15)
         for required in ("--ocr-fixtures", "--web-build", "--layout-report", "--engine-report"):
             self.assertIn(required, real["run"])
         artifact = next(step for step in steps if "upload-artifact@" in step.get("uses", ""))

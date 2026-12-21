@@ -11,14 +11,28 @@ class DisposableSettings extends "res://scripts/ui/cafe_settings.gd":
 	var cues: Array[String] = []
 	var pending_capture: AudioEffectCapture
 	var cue_frame := -1
-	func play_sfx(kind = "click"):
+	func play_sfx(kind = "click", at=Vector2.INF, height=0.0):
 		cues.append(kind)
 		if pending_capture != null:
 			# Sample once at dispatch. Pointer validation can span mixer blocks
 			# and the later overlapping click must not move the time origin.
 			cue_frame = pending_capture.get_frames_available()
 			pending_capture = null
-		super.play_sfx(kind)
+		super.play_sfx(kind,at,height)
+
+class Camera extends Node2D:
+	var game
+	var pan_offset=Vector2.ZERO
+	var _presentation_offset=Vector2.ZERO
+	var character_pick_geometry=preload("res://scripts/rendering/cafe_character_pick_geometry.gd").new()
+	var zoom=3.0
+	var tile=Vector2(90,45)
+	var _camera_max_zoom=9.0
+	var _camera_inspection_rect=Rect2(0,0,1360,880)
+	var _camera_safe_rect=Rect2(0,0,1360,880)
+	func iso(x,z,h):
+		var d=Vector2(x,z)-Vector2(10,7)
+		return Vector2(680,440)+Vector2(d.x-d.y,d.x+d.y)*tile-Vector2(0,h*2)
 
 class Owner extends Node:
 	var audio_players = {}
@@ -31,6 +45,11 @@ class Owner extends Node:
 	var interaction
 	var settings_controls
 	var staff_states = []
+	var service_guests={}
+	var loading=false
+	var browser_suspended=false
+	var cafe_intro
+	var compact_ui
 	var editing = true
 	var save_recovery_blocked = false
 	var rotation_step = 0
@@ -148,6 +167,79 @@ func placement_callers(owner, settings):
 
 func _initialize(): run.call_deferred()
 
+func check_camera_mix(owner,settings):
+	var art=Camera.new()
+	art.game=owner
+	owner.add_child(art)
+	owner.illustration=art
+	var here=Vector2(10,7)
+	var away=Vector2(3,1)
+	art.zoom=1.15
+	for cue in Feedback.DAYBOOK.keys()+["place"]:
+		settings.play_sfx(cue,here)
+		check(not is_cue_playing(owner),"overview silences "+cue)
+	settings.play_sfx("click")
+	check(is_cue_playing(owner,settings.effects.click),"menu feedback remains audible")
+	stop_voice_players(owner)
+	art.zoom=3.0
+	settings.play_sfx("bell",away)
+	check(not is_cue_playing(owner),"close view does not hear a distant register")
+	for cue in Feedback.LEVEL_DB:
+		settings.play_sfx(cue,here)
+		check(is_cue_playing(owner,settings.effects[cue]) and is_equal_approx(settings.sfx_player.volume_db,Feedback.LEVEL_DB[cue]),"close level for "+cue)
+		stop_voice_players(owner)
+	settings.play_sfx("bell",here)
+	art.zoom=2.0
+	settings.update_world_sfx()
+	check(settings.sfx_player.playing and settings.sfx_player.volume_db<0.0,"zoom attenuates active ring")
+	art.zoom=3.0
+	art.position.x=310
+	settings.update_world_sfx()
+	check(settings.sfx_player.playing and settings.sfx_player.volume_db<0.0,"panning attenuates active ring")
+	art.position.x=680
+	settings.update_world_sfx()
+	check(not is_cue_playing(owner),"panning away stops active ring")
+	art._presentation_offset=Vector2(-680,0)
+	check(is_equal_approx(Feedback.gain(art,here),1.0),"retained draw offset restores audible location")
+	art._presentation_offset=Vector2.ZERO
+	art.position.x=0
+	settings.update_world_sfx()
+	check(not is_cue_playing(owner),"return to counter does not replay stale cues")
+	settings.play_sfx("click")
+	check(is_zero_approx(settings.sfx_player.volume_db),"reused UI voice resets level")
+	stop_voice_players(owner)
+
+func check_room_sources(owner,settings):
+	var art=owner.illustration
+	owner.settings_controls=settings
+	owner.editing=false
+	var coin=preload("res://scripts/audio/cafe_cleanup_coin_sfx.gd").new(owner)
+	var eating=Main.EatingSfx.new(owner)
+	eating.setup_audio()
+	var guest={"id":1,"x":10,"z":7,"phase":"eating","seated":true}
+	owner.service_guests[1]={"guest":guest,"plate_owner":"table"}
+	owner.model={"customers":[guest]}
+	art.zoom=1.15
+	eating.tick()
+	check(not eating.player.playing and not coin.play("coin_drop",0,Vector2(10,7)),"overview suppresses both diners and contacts")
+	art.zoom=3.0
+	eating.tick()
+	check(eating.player.playing and coin.play("coin_drop",-3.0,Vector2(10,7)),"near diner and coin are audible")
+	art.position.x=310
+	eating.tick()
+	coin.tick([])
+	check(eating.player.volume_db<0 and coin.active.size()==1,"pan attenuates the shared loop and keeps nearby contact")
+	art.position.x=700
+	eating.tick()
+	coin.tick([])
+	check(not eating.player.playing and coin.active.is_empty(),"pan away stops eating and cleanup")
+	check(not coin.play("coin_pickup",0,Vector2(10,7)),"offscreen pickup stays silent")
+	art.position=Vector2.ZERO
+	owner.service_guests.clear()
+	owner.editing=true
+	eating.player.free()
+	if is_instance_valid(coin.player):coin.player.free()
+
 func run():
 	check(Main.FeedbackSfx == Feedback, "actual Main compiles with supplied feedback")
 	var owner = Owner.new()
@@ -163,7 +255,10 @@ func run():
 	var click = settings.effects.click
 	var children = owner.get_child_count()
 	Feedback.install(settings)
-	check(settings.effects.coin == Feedback.CASH, "cash catalog uses prepared recording")
+	for kind in Feedback.DAYBOOK:
+		var sound=settings.effects[kind]
+		check(sound==Feedback.DAYBOOK[kind] and sound is AudioStreamWAV and sound.loop_mode==AudioStreamWAV.LOOP_DISABLED and sound.get_length()>0,"finite Daybook cue: "+kind)
+	check(settings.effects.coin.resource_path.ends_with("daybook_purse.wav"),"payment uses the purse in place of the old cash register")
 	check(settings.effects.place == Feedback.PLACE, "placement catalog uses prepared recording")
 	check(settings.effects.click == click, "UI click unchanged")
 	check(owner.get_child_count() == children and settings.sfx_player == voice, "no added voice or player")
@@ -171,17 +266,15 @@ func run():
 	check(music.bus == "BGM" and owner.audio_players.service == music, "music player and routing unchanged")
 	Feedback.install(settings)
 	check(owner.get_child_count() == children, "catalog installation idempotent")
-	check(Feedback.CASH is AudioStreamMP3 and not Feedback.CASH.loop and Feedback.PLACE.loop_mode == AudioStreamWAV.LOOP_DISABLED, "finite selected MP3 cash and WAV placement")
-	var cash_hash = HashingContext.new();cash_hash.start(HashingContext.HASH_SHA256);cash_hash.update(Feedback.CASH.data)
-	check(cash_hash.finish().hex_encode() == "95c0a024f0b1b82cd20f64a89e176943c1152074c45f0df47edd3c3b6370d862" and Feedback.CASH.get_length() > 0.0, "selected SfxCash compressed source bytes retained")
+	check(Feedback.PLACE.loop_mode == AudioStreamWAV.LOOP_DISABLED,"finite placement cue")
 	check(absf(Feedback.PLACE.get_length() - 4608.0 / 11025.0) < 0.0001, "placement duration retained")
-	for kind in ["coin", "place"]:
+	for kind in Feedback.DAYBOOK.keys()+["place"]:
 		settings.play_sfx(kind)
 		check(is_cue_playing(owner, settings.effects[kind]), "actual imported feedback starts: " + kind)
 		stop_voice_players(owner)
 	settings.set_audio_enabled("SFX", false)
-	settings.play_sfx("coin")
-	check(not is_cue_playing(owner) and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "disabled SFX suppresses cash")
+	for kind in Feedback.DAYBOOK:settings.play_sfx(kind)
+	check(not is_cue_playing(owner) and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "disabled SFX suppresses Daybook")
 	settings.set_audio_enabled("SFX", true)
 	settings.set_audio_volume("SFX", 0.0)
 	settings.play_sfx("place")
@@ -191,9 +284,11 @@ func run():
 	settings.play_sfx("place")
 	check(is_cue_playing(owner), "re-enabled feedback starts normally")
 	stop_voice_players(owner)
+	check_camera_mix(owner,settings)
 	placement_callers(owner, settings)
 	owner.save_recovery_blocked=false
 	await verify_overlap(owner,settings)
+	check_room_sources(owner,settings)
 	owner.queue_free()
 	await process_frame
 	await process_frame

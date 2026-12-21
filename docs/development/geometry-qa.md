@@ -10,6 +10,23 @@ The evidence pin for the initial source audit is
 [Depth and occlusion](depth-occlusion.md) documents renderer behavior, and the
 [Art Bible](../art-audio/ART_BIBLE.md) retains aesthetic direction.
 
+## Live 3D coverage
+
+Run each mode in a separate output directory with Godot 4.6.3 on PATH.
+For the two rendered checks use a display and the compatibility renderer.
+
+```sh
+python -m tools.geometry_qa.native --godot "$(command -v godot)" --out /tmp/ll-geometry --mutations --headless-probes
+python -m tools.geometry_qa.native --godot "$(command -v godot)" --out /tmp/ll-cast --live-cast
+python -m tools.geometry_qa.native --godot "$(command -v godot)" --out /tmp/ll-shared --shared-cast
+```
+
+The cast run samples all eight headings for fox, rabbit and bear. The shared
+work run measures each worker's contribution to the same rendered scene and
+checks broom contact through the sweep. These checks exercise the current
+3D actors. Historical 2D painter calibration does not establish 3D coverage.
+Other action poses, hand and prop occlusion and visual approval remain open.
+
 ## Run and interpret
 
 From the repository root with Python 3.11 or newer:

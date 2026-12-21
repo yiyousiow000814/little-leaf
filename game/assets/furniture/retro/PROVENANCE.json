@@ -1,0 +1,41 @@
+{
+  "artwork": "Original Little Leaf Retro table, seat and back. No third-party artwork or separate license.",
+  "authoring": "Blender 4.5.9 LTS Cycles, orthographic 30 degrees. Local source package Retro-HD.zip.",
+  "sources": {
+    "MintHD.blend": "af8a4f4350ce636b0fbdc52a00acfb4b13cb00d6b41b03534e92fb48d22ab545",
+    "CoralHD.blend": "94b4f954d963c05f715ca303524fc8db242cb8d1468c203bbbb03625c1c7190f",
+    "bake.py": "c807796824b61c053f7a2cc35db6dc9f05d082badfbb138b8b458a2e98006316",
+    "Retro-HD.zip": "6558bdedfc88b9017d571e612772f7b17c54b4d1a87955bc5197e1654b116000"
+  },
+  "density": 16,
+  "table_pivot": [
+    40,
+    50
+  ],
+  "chair_pivot": [
+    24,
+    46
+  ],
+  "mask": "Godot 4.6.3 BitMap.create_from_image_alpha from same-name PNG, threshold 0.5. Save with ResourceSaver.FLAG_COMPRESS.",
+  "texture_padding": "tools/art/pad_baked_edges.gd extends RGB only under zero alpha after baking.",
+  "exports": {
+    "Back0HD.png": "abd00f3ea3bf046869edfcb8a3982dca57ba258fd5c58047ae18d05775ab4cb5",
+    "Back0HD.res": "f5e8cde88b36eea10b8b17b09f6ed4cf6a7f9c7918f1a5d15dda53c49088f61f",
+    "Back1HD.png": "0ed8c29a60b2bc288d2d0b25b94c532361f3d1b9ae6562475937a34ad57bed4b",
+    "Back1HD.res": "d25941a19d319ec728444a4b32785bbe2d0758bb73433f3e80d7615c457183cd",
+    "Back2HD.png": "c705d1d2f22ae100cc0835ec42c3e4bdfc4ad57e0d13b70e9df0f126bb63230e",
+    "Back2HD.res": "e0011b4a1d9a397f0a880aca509399485e50515b853b0ef95402cd3f38bd3bdd",
+    "Back3HD.png": "3606eb30c79b821b0ded4b6e35afc5ac022c1984eb553837dbe0f7694a612fb9",
+    "Back3HD.res": "6d896ad257a9e4f125e4d24b0c6f0354e46631a58adabfd13832509598b9039b",
+    "MintHD.png": "0cc53711cb3929661453a25b0c32ad7b41a80a5afc74ab0c1ea688fdb9ff5a89",
+    "MintHD.res": "c03654b15680e112b1e071063d6f320cef6dfbd319d71c6fff15684c323344f7",
+    "Seat0HD.png": "43edc1b30912e26a753090baa4168adaf1eab5fe05feda8b2bccbe16c5b5ab17",
+    "Seat0HD.res": "f406067f687f1834167a4961cc1369512cd68d2d654545964083e17214a72dde",
+    "Seat1HD.png": "3047b1f0ab920671fcad653327e9470b46f62f24fd697ceb2dce53f820441391",
+    "Seat1HD.res": "cfd8c47ff0bcb59d191874d9aeb917e56438b18122440b43ffb340a54c70d088",
+    "Seat2HD.png": "15bbc1f90372577b83b8e3bead5266ee9df09e22ed745d8a644829dff2e47357",
+    "Seat2HD.res": "92919ba4ce0e104d2a1d8650f84462665f7dd9f43bb1e6b124a7f94b364a4ccb",
+    "Seat3HD.png": "90475cea0ee4136d24359a2a67c04f1ad94fe5004f974fa4cfc2649da9beb8de",
+    "Seat3HD.res": "6b12a78372046ec38621b71f49ec8772fb47f0b5476627343057a26363595448"
+  }
+}

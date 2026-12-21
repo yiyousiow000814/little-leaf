@@ -198,6 +198,110 @@
 # Merged headless summary SHA256
 # 69f44409e38057fa5c788daf90dc28b915018f4b0d1220febe56820a72f30dcf.
 # This does not replace frozen captures, atlas replay or Web evidence.
-CURRENT_MAIN_SHA256 = "d28b164a181b99da2321b1c662525a05bed3ddd0639c9949d323aba587ae5a2f"
-ENGINE_TESTED_COMMIT = "7a6fee3b75c27526f3bca1257c48421591d861f9"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49883659254"
+# CURRENT_MAIN_SHA256 = "d28b164a181b99da2321b1c662525a05bed3ddd0639c9949d323aba587ae5a2f"
+# ENGINE_TESTED_COMMIT = "7a6fee3b75c27526f3bca1257c48421591d861f9"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/49883659254"
+
+# #669 service scheduling, presentation cadence and deadline normalization.
+# Reviewed all nine engine archives from attempt 1. Synthetic merge and
+# c7ea6c8 share tree 58f7f5de55d2f43da3854ed6a7dbb1127f992335.
+# 164 processes, 50,092,670 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1078/1642, fresh service 223, single guest patience 222.
+# Locally combined engine summary SHA256
+# efbd05acfba24222ea011d0cd0dd2de243878398f93090e6905d413d07697a1c.
+# Engine evidence only. Preflight on this run rejected the previous Main pin.
+# CURRENT_MAIN_SHA256 = "e769696f1b981892e0293ce87d7ab35ceb58877accc1c170be7f2afa099ee3f6"
+# ENGINE_TESTED_COMMIT = "092e2a9cbc096cbd5d8d73732f8c63583677cf1f"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50181070990"
+
+# #673 retained work plans and waiting diners. Reviewed all nine native
+# archive digests and Main bytes on attempt 1. The synthetic merge matches
+# baf9a38 (tree 5b301c60f3de5065917b78b8ee1117e2a91756b5).
+# 164 processes, 50,092,680 checks. Mail claim/render/UI 17/75/149,
+# Storage/UI 1078/1642, fresh service 223, single guest patience 222.
+# Locally merged summary SHA256
+# 367f29ed0be0cdd78f9a7c6b128d5a5bdfa1c55caff6750f805f86897255f4a4.
+# Engine evidence only. This run rejected the superseded Main receipt.
+# CURRENT_MAIN_SHA256 = "474b32a59ead59401222982fcf97caf4e690fc1ab8272d2f34b552e53159ca9b"
+# ENGINE_TESTED_COMMIT = "c355180ff28379d77345e681bb9e6636a7a325de"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50222747614"
+
+# #675 service dispatch, workfaces and catch-up. Verified all nine engine
+# archives and Main bytes on attempt 1. Synthetic merge and 988df897
+# share tree 58c35f7779be500f9cb0cfc5258bc45a317a483f.
+# 164 processes, 50,092,735 checks. Locally merged summary SHA256
+# 04d6f506f7fdc465fc677bbd9f8432458b58c4276ef3d10cd72dda85002ad54c.
+# Engine evidence only. Preflight rejected the previous Main receipt.
+# CURRENT_MAIN_SHA256 = "34f7ef3f899c086008b6bff1387e13413323734849ce60d46f964ad48dc07ae3"
+# ENGINE_TESTED_COMMIT = "73b228949e7c99e8c22b42530394a41a2cde370c"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50232917431"
+
+# #680 Retro catalog icon factory. Verified all nine engine archive digests,
+# matching Main bytes and complete shard assignments on attempt 1.
+# 164 processes, 50,092,996 checks. Local merged summary SHA256
+# aa38165a83e9af5cc76c3b109f5a86c3a1ce3d9b71ca8c975b0a4502d9cd3840.
+# Engine evidence only. The old Main receipt failed both preflight pins.
+# CURRENT_MAIN_SHA256 = "a9f0a835dd69767b18aea3f700f00af0aed54b34d5a89510b51c912d88843b96"
+# ENGINE_TESTED_COMMIT = "c676e433c18259b613895c36d23342cb35732af5"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50334533531"
+
+# #683 opt-in water preparation and delivery clock. Exact Main bytes on
+# job 155598247459 passed clock separation (137), Decorate projection (10)
+# and sink washing (94,864). Scoped evidence only. The later bubble glyph
+# failure in the renderer is fixed separately and requires a full rerun.
+# CURRENT_MAIN_SHA256 = "2e6a75a50bcb32ed080933e8bf5c2320fa50cc55f18fefb73e8cf25f34166de3"
+# ENGINE_TESTED_COMMIT = "c9a55690c8fbcfb96dfcc33e4e1c40992d9e15ef"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50429159258"
+
+# #687 scoped evidence for these Main bytes only. Run 50598009960 passed
+# Storage UI (1629), Toolbar Help (2348), feedback (54) and Mail render (75).
+# The combined run failed elsewhere, including a separate Mail composer check.
+# CURRENT_MAIN_SHA256 = "f3b46eb05183f1f7e2f234541ba1926e275424a76c0361957a328f7c4185acfb"
+# ENGINE_TESTED_COMMIT = "7c2aeee736abfb16cc506b11ab300fe0bd4ba607"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50598009960"
+# #689 wall replacement and Daybook. Scoped headless passes in the run below
+# include Storage UI (1629), feedback (80) and Mail render (75).
+# The combined run failed elsewhere, including the existing Mail UI case.
+# CURRENT_MAIN_SHA256 = "39e953cecd8be929313ff81d3ba1575f68cbff08b656319669c1d5c22d1dcf3a"
+# ENGINE_TESTED_COMMIT = "823891ca0cb6f4aa22568031ac5b4c5709654d9d"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50640084221"
+# #696 eight-way routes. b0446529 and tested merge 7174f456 share tree
+# e44588ed. Storage UI (1629), Mail render (75) and feedback (80) passed.
+# The combined run failed elsewhere, including the existing Mail UI case.
+# CURRENT_MAIN_SHA256 = "e8bc815540ac5b2b39259605bc8987fb63b8b0c5f7835fa5cc966aef5a47600e"
+# ENGINE_TESTED_COMMIT = "b0446529a677c6fe2ce6916828566f84727a590f"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50644189684"
+# #697 service cleanup. c8e22431 and tested merge 0f247792 share tree
+# da931506. Storage UI (1629), Mail render (75) and feedback (80) passed.
+# The combined run failed in other fixtures.
+# CURRENT_MAIN_SHA256 = "8ce3dd717c2dd988053581dd728ecb427b16dcd1a5d49a03d010bbc64f772370"
+# ENGINE_TESTED_COMMIT = "c8e224315c578504b91486815a98dc8f3e4a9ab2"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50646547945"
+# #700 tested merge 285df2d2 and b7d75bd7 share tree a1beec45. Nine
+# verified engine archives passed, including Storage UI 1629, Mail 17/75/149,
+# Toolbar Help 2348 and HUD layout 696. Preflight still had the old UI pins.
+# CURRENT_MAIN_SHA256 = "9594de064c48d1ef1f80d3ce258f8ba59110dab28f571eeaa7e614028c54e181"
+# ENGINE_TESTED_COMMIT = "b7d75bd7f1de3ae5998da6285a21d4e6d9eee065"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50773790233"
+
+# #701 waiter/idle home validation. d2d77755 and tested merge 61b07953
+# share tree def1562e. Ordinary native run, attempt 1: all nine shards
+# passed. Mail claim/render/UI 17/75/149, Storage/UI 1035/1629,
+# feedback 80, shift-home invalidation 29. Preflight rejected the old pin.
+# Headless behavior only; historical atlas, pixels and Web remain unclaimed.
+# CURRENT_MAIN_SHA256 = "5d4cebab3a3db0b41a9288344a811754065c23056e7a5c33bd059cc74bd9fe14"
+# ENGINE_TESTED_COMMIT = "61b07953bf954b0572fd8dd1c502825a8dbcdc72"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50783527541"
+
+# #700 after integrating #701 (bef3866d + cde7d104). Exact Main blob
+# 559414e74b80212964373be93e5c364d187f2d1f tested in Godot 4.6.3 official
+# Windows headless. Shift home 29, Storage/UI 1033/1629, Mail claim/render/UI
+# 17/75/149 and autosave feedback UI 144. Local summary SHA256
+# e661789df9284a666000840eae3fff1dfd280f921138c3e9c50796cc1389f372.
+# Hosted merge d723d391 shares tree aac3b7e2 with 6abae80d. Verified
+# archive digests and the above suites on shards 2, 4, 7 and 8.
+# Scope is Main only. Shard 3 rejected stale cushion probes, and
+# preflight required this receipt. No claim on archived pixels.
+CURRENT_MAIN_SHA256 = "3c1631a70f1a5794bbdd402ab3933e18353b0a1e321ee5d0676e6c5c8a063e82"
+ENGINE_TESTED_COMMIT = "d723d3910ed9edb797c3836fdf1c825da446f2d3"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50791207575"

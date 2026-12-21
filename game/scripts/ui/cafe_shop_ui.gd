@@ -8,7 +8,7 @@ const GroundArt=preload("res://scripts/rendering/illustrated_ground.gd")
 # A 44px preview, two 6px gaps, text/price and the original card gutters.
 const COMPACT_CARD_WIDTH=202.0
 const COMPACT_CARD_HEIGHT=58.0
-const DECOR_THUMBNAILS=["plant","lamp","bookshelf","rug","divider"]
+const DECOR_THUMBNAILS=["record_player","plant","lamp","bookshelf","divider"]
 var owner_ref:WeakRef
 var ui:
  get:return owner_ref.get_ref()
@@ -150,7 +150,7 @@ func _fit_thumbnail(kind:String,art:Node2D,slot_size:Vector2):
   art.scale=Vector2.ONE*.78*ratio;art.position=Vector2((slot_size.x-77*ratio)/2,3*ratio);return
  # The established static-art bounds include the original AA fringe. Convert
  # through Illustration's unchanged icon transform, then uniformly fit them.
- var source:Rect2=ThumbnailAtlas.PART_BOUNDS[kind]
+ var source:Rect2=Rect2(-22,-82,62,92) if kind=="bookshelf" else (Illustration.FurnitureArt.FurnitureFrames.RECORD_PLAYER_BOUNDS if kind=="record_player" else ThumbnailAtlas.PART_BOUNDS[kind])
  var icon_bounds=Rect2(Vector2(49,57)+source.position*.8,source.size*.8)
  var padded=Rect2(8,4,slot_size.x-16,slot_size.y-8)
  var factor=minf(padded.size.x/icon_bounds.size.x,padded.size.y/icon_bounds.size.y)
@@ -187,7 +187,7 @@ func setup():
  category_scroll=ScrollContainer.new();category_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER;category_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;root.add_child(category_scroll)
  category_scroll.follow_focus=true;category_row=HBoxContainer.new();category_row.add_theme_constant_override("separation",6);category_scroll.add_child(category_row);category_row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;category_row.alignment=BoxContainer.ALIGNMENT_CENTER;_scroll_skin(category_scroll)
  category_scroll.gui_input.connect(_category_input)
- var kinds={"Tables":"table_set","Kitchen":"stove","Drinks":"beverage","Cleaning":"sink","Decor":"plant","Build":"counter"}
+ var kinds={"Tables":"table_set","Kitchen":"stove","Drinks":"beverage","Cleaning":"sink","Decor":"plant","Build":"divider"}
  for category in game.category_buttons:
   var button:Button=game.category_buttons[category];button.reparent(category_row);_style(button)
   button.alignment=HORIZONTAL_ALIGNMENT_CENTER;button.add_theme_font_size_override("font_size",14)
@@ -329,7 +329,7 @@ func _setup_tiles():
  walls_heading_icon=game.build_tools.WallIcon.new();walls_heading_icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;walls_heading_icon.size=Vector2(84,54);walls_heading_icon.scale=Vector2.ONE*.38;walls_heading_icon.position=Vector2(5,10);tiles_heading.add_child(walls_heading_icon);walls_heading_icon.hide()
  tiles_title=ui.hud._label(tiles_heading,"Tiles",16,ui.hud.CREAM);tiles_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;tiles_title.clip_text=false
  hide_objects_button=_nav("Hide objects",toggle_objects);hide_objects_button.name="HideObjects";hide_objects_button.toggle_mode=true;hide_objects_button.hide()
- hide_objects_button.accessibility_description="Temporarily hide café furniture, rugs, walls, doors and windows to inspect the floor. Ground, outdoor scenery and plot boundaries stay visible. Hidden objects cannot be selected."
+ hide_objects_button.accessibility_description="Temporarily hide café furniture, walls, doors and windows to inspect the floor. Ground, outdoor scenery and plot boundaries stay visible. Hidden objects cannot be selected."
  hide_objects_button.tooltip_text=hide_objects_button.accessibility_description
  _sync_build_page()
 func _draw_tiles_back():
@@ -384,6 +384,9 @@ func show_walls(target:String=""):
 func choose_wall_style(height:String,material:String):
  var key="wall:"+height+":"+material
  if not game.editing or game.catalog_category!="Build" or build_page!="walls" or game.save_recovery_blocked or ui.viewport_too_small or not wall_cards.has(key) or not wall_cards[key].visible:return
+ if wall_target!="":
+  game.build_tools.apply_wall_style(wall_target,height,material)
+  return
  game.build_tools.material=material;game.build_tools.choose(height);ui.sync();ui.update_pointer()
 func tiles_active()->bool:
  return game.editing and game.catalog_category=="Build" and build_page=="tiles"
@@ -1064,10 +1067,16 @@ func sync(width:float):
  product_stride=card_w+product_gap;product_page_items=next_page_items;product_snap_enabled=arrows
  var card_h=float(geometry.card_height);var image_h=minf(58,card_h-16)
  var name_h=18;var price_h=24
+ var target_wall=game.model.get_wall(wall_target) if wall_target!="" else {}
  for key in _visible_build_keys():
   var card=build_cards[key];card.custom_minimum_size=Vector2(card_w,card_h)
   if key in tile_cards:card.set_pressed_no_signal(game.build_tools.mode=="remove_floor" if key=="remove_floor" else (game.build_tools.mode=="floor" and game.build_tools.floor_material==key))
-  elif key in wall_cards:card.set_pressed_no_signal(game.build_tools.mode==wall_styles[key].height and game.build_tools.material==wall_styles[key].material)
+  elif key in wall_cards:
+   var style=wall_styles[key]
+   if target_wall.is_empty():
+    card.set_pressed_no_signal(game.build_tools.mode==style.height and game.build_tools.material==style.material)
+   else:
+    card.set_pressed_no_signal(target_wall.height==style.height and target_wall.material==style.material)
   var column=card.get_child(0);var selected_color=ui.hud.CREAM if card.button_pressed else ui.hud.INK
   column.get_child(1).add_theme_color_override("font_color",selected_color);column.get_child(2).get_child(1).add_theme_color_override("font_color",selected_color);column.get_child(3).add_theme_color_override("font_color",selected_color)
   var holder=build_previews[key].holder;var preview=build_previews[key].image

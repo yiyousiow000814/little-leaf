@@ -20,6 +20,9 @@ func write(path:String,data:Dictionary):
 func fixture_path()->String:
 	var directory=OS.get_environment("UNIFIED_LEGACY_FIXTURE_DIR")
 	return ("res://tests/fixtures/unified_building" if directory=="" else directory).path_join("historical.json")
+func surviving_items(data:Dictionary)->Array:
+	return data.items.filter(func(item):return item.kind!="counter")
+
 func legacy()->Dictionary:
 	# The immutable pre-unification writer output is the authority for the old
 	# shell schema. Never turn a current save into legacy by changing markers.
@@ -138,7 +141,7 @@ func _init():
 		var loaded=migrated.load_save(path);check(loaded,"legacy %d loads: "%version+migrated.last_error)
 		if not loaded:continue
 		check(migrated.floor_finishes.size()==108 and same(migrated.floor_finishes,Preset.floors()),"legacy %d gains only missing unmarked starter row"%version)
-		check(same(migrated.items,old.items),"legacy %d keeps every item at its original coordinate"%version)
+		check(same(migrated.items,surviving_items(old)),"legacy %d discards retired counters and preserves every remaining item and coordinate"%version)
 		for key in old.floor_finishes:check(same(migrated.floor_finishes[key],old.floor_finishes[key]),"legacy %d preserves existing tile "%version+key)
 		check(migrated.coins==4567 and migrated.owned_parcels.is_empty(),"legacy %d preserves wallet and ownership"%version)
 		check(FileAccess.get_sha256(path)==before,"legacy %d source file unchanged"%version)
@@ -167,7 +170,7 @@ func _init():
 	for x in range(12):
 		var key="%d,8"%x
 		if not expected_floors.has(key):expected_floors[key]={"style":"warm_oak","paid_cost":0}
-	check(same(preserved.floor_finishes,expected_floors) and same(preserved.items,custom.items),"unmarked custom import only fills missing free row tiles; no existing item/tile moves or changes")
+	check(same(preserved.floor_finishes,expected_floors) and same(preserved.items,surviving_items(custom)),"unmarked custom import only fills missing free row tiles; no surviving item/tile moves or changes")
 	check(preserved.owned_parcels==custom.owned_parcels and preserved.coins==custom.coins,"expanded ownership and wallet unchanged")
 	var extension=preserved.get_wall("z:0:8")
 	check(extension.id=="wall:1" and extension.axis=="z" and extension.x==0 and extension.z==8 and extension.height=="full" and extension.material=="leaf_print" and extension.paid_cost==55 and extension.refund_credit==27,"custom wall identity/edge/finish and existing paid receipt preserved")
@@ -206,11 +209,11 @@ func _init():
 	write(OUT+"/marked-legacy.json",marked_legacy);var marked_hash=FileAccess.get_sha256(OUT+"/marked-legacy.json")
 	var marked_loaded=reload.load_save(OUT+"/marked-legacy.json");check(marked_loaded,"marked legacy gap loads: "+reload.last_error)
 	if marked_loaded:
-		check(same(reload.floor_finishes,marked_legacy.floor_finishes) and same(reload.items,marked_legacy.items),"marked legacy import preserves the entire floor/item map including its gap")
+		check(same(reload.floor_finishes,marked_legacy.floor_finishes) and same(reload.items,surviving_items(marked_legacy)),"marked legacy import preserves the floor and surviving item map including its gap")
 		check(reload.save(OUT+"/marked-legacy-current.json"),"marked legacy map saves in current format")
 		check(FileAccess.get_sha256(OUT+"/marked-legacy.json")==marked_hash and FileAccess.get_sha256(OUT+"/marked-legacy-current.json.pre-grid-"+marked_hash+".json")==marked_hash,"marked legacy source and recovery bytes remain exact")
 		var marked_again=Model.new()
-		check(marked_again.load_save(OUT+"/marked-legacy-current.json") and same(marked_again.floor_finishes,marked_legacy.floor_finishes) and same(marked_again.items,marked_legacy.items),"marked legacy map remains exact after current-format reload")
+		check(marked_again.load_save(OUT+"/marked-legacy-current.json") and same(marked_again.floor_finishes,marked_legacy.floor_finishes) and same(marked_again.items,surviving_items(marked_legacy)),"marked legacy map remains exact after current-format reload")
 	# New revision must not silently refill an intentionally absent tile later.
 	var marked=fresh.duplicate(true);marked.floor_finishes.erase("4,8");write(OUT+"/marked.json",marked)
 	check(reload.load_save(OUT+"/marked.json") and same(reload.floor_finishes,marked.floor_finishes) and same(reload.items,marked.items),"completed current revision preserves exact floor/item maps including the gap")

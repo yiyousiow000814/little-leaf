@@ -12,7 +12,9 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-CURRENT_ATLAS_MANIFEST_SHA = "10769b29d984b68f09cd78046f06b2a2cb175e020229ef3fdc16d507853d11bb"
+# Replayed on Godot 4.6.3 Linux llvmpipe. Driveway clearance preserves both atlas pages.
+CURRENT_ATLAS_MANIFEST_SHA = "b6a5c9c193ce2661d284ebb0b6a87e530bfb1727d3ab75087d0a86b60698d0b0"
+LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):
     marker: str
@@ -24,6 +26,135 @@ class AtlasRollback(NamedTuple):
 
 
 ATLAS_ROLLBACKS: tuple[AtlasRollback, ...] = (
+    AtlasRollback(
+        "; Kitchen and live water service ",
+        "a9817f556ab9f24dc2d0a8fc9469cd24ac8519df / tree 1c220d165abb20b1851e7b252394623d61eef9aa. Godot 4.6.3 Linux X11 GL Compatibility. Original three regenerated, imported, runtime, saved and source RGBA match. Receipt SHA256 b41180a599ef805509341c0a929388c6816d52e183e329a86327c8f59551ef71.",
+        (
+            ("scripts/rendering/asset_frames.gd", "5b88ff79fa367ad3d8d0925f80b5d7db739455ac0e6f6b11ce9b9537ec692010", "e17c67df71c2e3868cf014058273c2d468018a235e01df911fecf8079f2d46d7"),
+            ("scripts/rendering/asset_plain_water.gd", "412e0d94505cb06da7c4b17467685ac1561b7ac7709f2aeb3bf4acfb82e81872", "09fc485c637d40b6955a5163a89e7bf7b09a283fae7681e8873aea77098182bd"),
+            ("scripts/rendering/cafe_sink_wash_art.gd", "66f6bef1a2bc42eec43ebde361a44b703632caadd3a7df5c48bfaf9bfa066b51", "953aab7adef1d8df664ed773e6c8c6f3c7760f4943c46e979fc6486952856b20"),
+            ("scripts/rendering/directional_character_art.gd", "fc3d749dbc2ae6d4f950074e4b5ebe2619972933807d51fd04a2da36f16f9a0f", "03f85e291f300d99efb55bd06176990e59bb0303814ae992709ff9f8ea3445fc"),
+            ("scripts/rendering/illustrated_cafe.gd", "4667d88e28cc382a0df0b51d60d806dbca879cc019786f261ee9595b6f6631ce", "11976da8fc4f2837bb75478436b376889a5b41508d7687495e5a2388a6c1e94f"),
+            ("scripts/rendering/illustrated_furniture.gd", "928273f5428331c06e1d355f858eb0ab2b2885f50cbdcb5bb46a9ce37ad8bac4", "9e94b40a4f28cc94e295fe73c861e81ba3611cb300c8806ef2b240f90637697a"),
+        ),
+        "cc4c7cf4d6d2d442eec911c578f8e670cdc786ea8929a6ae291a2381fd6498d9",
+        source_count=100,
+        additions=(
+            ("assets/furniture/basic_sink.frames", "4f6e869387b8ca0e08ce39114aceda170b8ba0a5e286bf4fd6be78d935c6f419"),
+            ("assets/furniture/kitchen/Pour.png", "13e1ea0e2d4839bf065e30cc8f328eb5b60edd0de7eddafb431c65481a91088a"),
+            ("scripts/rendering/basic_sink.gd", "9792c4ca5a9e2f0f6647bd2f98e24d681f39eda140d1fab5a91fadcb83ccd0cf"),
+            ("scripts/rendering/blink_live.gd", "8cc070c21dd4ada525ee30dd158223138fe426af601ae8baafcc469020a4680a"),
+            ("scripts/rendering/blink_rig.gd", "1f06d3c13454cdab7e1a923241e7cd3c9a1e873691edcefa0d2cb33c4a178c70"),
+            ("scripts/rendering/blink_timing.gd", "2bf44c9760783d0891dc27c6f600b6ae4be363af3a0df4ccd73fc0406e47aa0c"),
+            ("scripts/rendering/kitchen_hd.gd", "2b86c0e6bd9236b41a04b75877eea8bfa607a9e98c47e6ed2fc7f6de54a4574d"),
+        ),
+    ),
+    AtlasRollback(
+        "; Resident roster qualification ",
+        "e04efcd8ceff9476ba795379c36a9b4f3b6a3e21 / tree 9d9fe4ae70dc26157c0b7413a2bbc4962f54a86a. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 659a20f5c45e4fae08c5fe29b2292cafa496681d8eb2de38373efa573bc5225d.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "11976da8fc4f2837bb75478436b376889a5b41508d7687495e5a2388a6c1e94f", "63f53807e9da2d151c0acb17ed6ab76b75f0fc8c85a2cd5ba92d487597d9f022"),
+        ),
+        "857a7620063ef6d14fea6d48f764b5aa6e852e07b0d72daa768a54882cf09b56",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Split actor lifetime qualification ",
+        "b950054703deb27fdd028d9c47c01e6f6be3077c / tree f2b9f5cab1b42a5ec5780b10ba3af21845001f2e. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 dd8b42947679bc61756da2a985bb0f5b32ebddf554d7b399be4bf754d93c6e83.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "63f53807e9da2d151c0acb17ed6ab76b75f0fc8c85a2cd5ba92d487597d9f022", "89311946356aba4d003f9f2ac799124318c2b6d9aef1c250e289142d21eddd4f"),
+        ),
+        "6f0c9c1089b6ce501cdc5bdb552ac69c61829ed06302e9b87fe14d5e47f27e93",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Incremental scene qualification ",
+        "c6db2df194efbf6113fde5821f3cd79cd122861a / tree 08ed62b7ef7daca165b1c1148541836723af6acd. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 9399dea1ed79361dcb13d7868b88f4834c871d1f1075da4c294ea65fe320c446.",
+        (
+            ("scripts/rendering/cafe_native_draw_node.gd", "c8723b430bd20cd1e9ccb0e0af9bd8cb63156bcb4431ad8770e4ef02583d8163", "b7caecda0669e81a96c8ff26d9aae8099f9e3fe5241a9b3a0b5d1fa74b6ce005"),
+            ("scripts/rendering/directional_character_art.gd", "03f85e291f300d99efb55bd06176990e59bb0303814ae992709ff9f8ea3445fc", "57a9b9f4efd499e6b927962cd8a0acfda0cf380fb9f9d77200143570dbe8287d"),
+            ("scripts/rendering/illustrated_cafe.gd", "89311946356aba4d003f9f2ac799124318c2b6d9aef1c250e289142d21eddd4f", "08f48a4e298ad2fa10fc0189d910aef944ebce0ba78d975e5326d25dd64e2403"),
+            ("scripts/rendering/illustrated_motion.gd", "88347ebb8285a7a8c1e858fdf166023e685b19d815b7d94723683faa36cdc29a", "22a86b4f6efc8f69e15452dd204226c00fb6d3783ea9ca1026bbf2513c899dd6"),
+        ),
+        "d0fa6d176a34dcc80dd133193d17639c5c5b2af1ad7fd4fc92eb0e3bea3e7377",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Motion snapshot qualification ",
+        "70aa052b8bb4a88800513c84b4e6b40fd8acea2e / tree 3e5716c3d886b1280604f86cc89644937d65d777. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 95a735fa59cd61de6402182c909a50413831179fb43e98cb765ee58a0ea92e01.",
+        (
+            ("scripts/rendering/cafe_native_draw_node.gd", "b7caecda0669e81a96c8ff26d9aae8099f9e3fe5241a9b3a0b5d1fa74b6ce005", "6727545d112a12d9516e4b7ac1d6038f501efdb4da0d0c97de255db1bc0d5eff"),
+            ("scripts/rendering/directional_character_art.gd", "57a9b9f4efd499e6b927962cd8a0acfda0cf380fb9f9d77200143570dbe8287d", "9d4aaece3fa57161ebb27853933bd29d3990b58f802810f41e5d10cb83111264"),
+        ),
+        "cbe32812b02c65b73add2faf1a54c40ad00a92306f2fba2f244aabbc64c92835",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Actor and table retention qualification ",
+        "04f42d46969251b9391588ecbe4cba47a0019908 / tree b333eaca4c05f622da176be93e095c0280ba3c5a. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 88cf670afc2aeb140bc1c0cb4c649d7e371fd7cd5155d332b6414c791385ea4c.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "08f48a4e298ad2fa10fc0189d910aef944ebce0ba78d975e5326d25dd64e2403", "6bb92473effa60589d90a8aff37c39c77260a24eccef00c41cf2edb88db7063f"),
+        ),
+        "ce43ed33bb2a3f00c49550f6389d7b18f9aac09661e99b3c09c45cb3e7be197b",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Work pose qualification ",
+        "8fda3800576e963538d258fb19c68f1e015bba9d / tree 6eb582a090df9e986402f7187cb9e99bdc48a462. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 20b491a5ac14ba3ba59b08817ba4855e889195539cdf1b7f9360220b2f8a283e.",
+        (
+            ("scripts/rendering/directional_character_art.gd", "9d4aaece3fa57161ebb27853933bd29d3990b58f802810f41e5d10cb83111264", "9de37830601160d0661e5ee7b6c1382073c46194cb7a2f2ca997e3ef3f6a4e53"),
+        ),
+        "5cb26dd94cf39831a2e6894704bdd9d328ca09c1a7681837a07a3024fc7e62de",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Guest cue qualification ",
+        "ddba63a8ce859b80f5e7b3e3d74e9ab84b5ec86a / tree f198a05b3d8f33887b552eb02fad4e989d942b13. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 427289e2147d08020b9f01952f64fc823d4af06b4fa36a5be02404e4b7e5aeba.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "6bb92473effa60589d90a8aff37c39c77260a24eccef00c41cf2edb88db7063f", "ebc40cbef757b81c5f15254888de4a48933df8a62d97294ffbe33e53b5f95792"),
+        ),
+        "29823886b53c0537cfda1a19a9696c055d9212dc85613313b91684f2153be7cc",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Sink workface qualification ",
+        "ee4ba8bd19ebdeeb625fa8bcaef91eaf4c127a35 / tree f8eb8306b4b18951eb57386c30d616084aed3a56. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 f08c3574026c2d5a2078b0fc2117722612c711e2c5fa0a74285007b74165cbdd.",
+        (
+            ("scripts/gameplay/cafe_dishwashing.gd", "e59ec07c4cc2074cbfd4b6f3fb7b93e03828119a6ab077bdb90a882d78339e3b", "2ef30d79deb8b38f841ff949c46c375d5ce5c713651af031c053988c8f0b8298"),
+        ),
+        "83a3bc3a4ed01a4e76c7ca985c695d1346aa2d457218d805d365da340af8677a",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Seated body reuse qualification ",
+        "b22c0fbdb7d4324b1e10edf96240ae79261c3f6b / tree 8730acd0fc1ed6362d6cf1dbf5d0242b6c604b09. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 f3ad50d352e7b123a6d0b96a52dcdef60487ca8454f2d477f2c08778f1dcbb33.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "ebc40cbef757b81c5f15254888de4a48933df8a62d97294ffbe33e53b5f95792", "fbba4ae8982c743601170141a8fc5626b1419f47d2fa9601408331f1ff2cf0be"),
+            ("scripts/rendering/illustrated_motion.gd", "22a86b4f6efc8f69e15452dd204226c00fb6d3783ea9ca1026bbf2513c899dd6", "6b2cc73f2a45bd1dc2ef400d3c6762f862d7b041ec9b8fe3211bcfd2a9ec514a"),
+        ),
+        "944dfb4f62eea7723be324e29cc467873436d80a7c62432fa951851b78969900",
+        source_count=93,
+    ),
+    AtlasRollback(
+        "; Grounded stride qualification ",
+        "e9e056c2f7c95e1a7e03f3d7b5651854a4455ce1 / tree ed84672cf87568680c8776604d97619c9dd5a26f. Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, saved and direct source RGBA match. Receipt SHA256 9f8334fd469ff20318b95642275e034364f808098ffa08203879e9da92f86114.",
+        (
+            ("scripts/rendering/illustrated_motion.gd", "6b2cc73f2a45bd1dc2ef400d3c6762f862d7b041ec9b8fe3211bcfd2a9ec514a", "891a90032bed6cfb9f76a09e023808a3f69d8cc47a453365ce0cd22ebdc7a7fa"),
+        ),
+        "310ff576bdd6b1448ef179ea3a187d784caa918c180ddfaa54afac6cd2cba9fe",
+        source_count=93,
+    ),
+    # Native replay tree b352298842220554ef2e99e1fcdc708aa1e2d3f5.
+    AtlasRollback(
+        "; Service scheduling and pose cache ",
+        "52322f7c9e98d7e68609feb8812de75141e43b80 Godot 4.6.3-stable (official) X11 gl_compatibility local native parity. All three regenerated, retained, requested, saved and direct source RGBA match. Receipt SHA256 2b6a693c0b5c66ab34e49dc9f0fb2f3064e8e6b60765b122574afb3d8c73c914.",
+        (
+            ("scripts/rendering/illustrated_cafe.gd", "fbba4ae8982c743601170141a8fc5626b1419f47d2fa9601408331f1ff2cf0be", "7747a61db8f304e49f74526962a6bfe5e7dc7c1290df8f3fe302a03c0e1b74ea"),
+            ("scripts/rendering/illustrated_motion.gd", "891a90032bed6cfb9f76a09e023808a3f69d8cc47a453365ce0cd22ebdc7a7fa", "c009ca963de0f9fe95debd1cb40c51f556ff4c7dfd268011a8b7e17a4598a683"),
+        ),
+        "10769b29d984b68f09cd78046f06b2a2cb175e020229ef3fdc16d507853d11bb",
+        source_count=93,
+    ),
     AtlasRollback(
         "; White Water cabinet and restored starter oak qualification source ",
         "6149d16fa9dc42a7a7707bb979dd115374404660 / tree 017305df3aedecdffdccd4c3bc528e4b062b1f71, https://github.com/yiyousiow000814/little-leaf/actions/runs/49957490526/job/153984240484 attempt 1. Godot 4.6.3 Linux X11 GL Compatibility. All nine retained, regenerated and source PNGs match the original three in encoded bytes and decoded RGBA. Atlas parity receipt SHA256 a1aa38c564a534c25cc7c86149d1ceb42c5e3a402d3174e12d1a67f854924678; summary SHA256 bd4fb1da8e01883c16d9c1877261939cc8076a63864d1ed407b29261979cd176; atlas archive 17071778477 SHA256 67fb05c1d5fd26758c2f28dbc52e3afb4b1043adb4264eee91e1939ec1935dd3.",

@@ -12,16 +12,20 @@ const FORMAT="little_leaf.outside_queue.v1"
 const APPROACH="outside_approach"
 const PASSING="outside_passing"
 const STOREFRONT_Z=5.5
-# Entrants and departing diners retain their existing lanes at -2.76 and -.85.
+# Entrants and departing diners use separate lanes at -2.76 and -1.25.
 # Walk-by traffic keeps opposite directions apart on the same pavement.
-const SOUTHBOUND_X=-2.25
-const NORTHBOUND_X=-1.55
+# Leave a clearance of .6875 cells between the walk-by lanes and the exit at -1.25.
+const SOUTHBOUND_X=-2.625
+const NORTHBOUND_X=-1.9375
+const OLD_SOUTHBOUND_X=-2.25
+const OLD_NORTHBOUND_X=-1.55
 const STOREFRONT_HEADWAY_SECONDS=16.0
 
 static func target(slot:int)->Vector2:return Vector2(LANE_X,HEAD_Z+slot*SPACING)
 
-static func approach_route(origin_z:float)->Array:
+static func approach_route(origin_z:float,legacy:=false)->Array:
 	var lane=SOUTHBOUND_X if origin_z>0.0 else NORTHBOUND_X
+	if legacy:lane=OLD_SOUTHBOUND_X if origin_z>0.0 else OLD_NORTHBOUND_X
 	return [Vector2(lane,STOREFRONT_Z),Vector2(lane,-origin_z)]
 
 static func schedule_approach(model):
@@ -68,6 +72,7 @@ static func settled(visitor)->bool:return int(visitor.route_index)>=visitor.rout
 
 static func advance(model,delta:float):
 	var retired=[]
+	var busy=model.Parking.crossing_busy(model.parking_visits)
 	for visitor in model.outside_queue:
 		if not model.operating_open:cancel(visitor)
 		var position=Vector2(float(visitor.x),float(visitor.z))
@@ -83,7 +88,8 @@ static func advance(model,delta:float):
 			var distance=position.distance_to(destination)
 			if distance<.000001:visitor.route_index+=1;continue
 			visitor.heading=(destination-position)/distance
-			var step=minf(distance,budget)
+			var step=model.Parking.curb_step(position,visitor.heading,minf(distance,budget),busy)
+			if step<=.000001:break
 			position+=visitor.heading*step;budget-=step
 			if step+.000001>=distance:position=destination;visitor.route_index+=1
 		visitor.x=position.x;visitor.z=position.y
@@ -120,7 +126,9 @@ static func _restore_sidewalk(visitor:Dictionary,marker,codec)->bool:
 		visitor.origin_z=origin
 		return true
 	if marker[0] not in [APPROACH,PASSING] or not codec._integer(marker[1],0,2):return false
+	# Older markers clamp the previous northbound lane to LANE_X.
 	var route=approach_route(origin)
+	if visitor.x!=route[0].x:route=approach_route(origin,true)
 	if visitor.route_index!=0 or visitor.route[0]!=Vector2(STREET_X,float(visitor.z)) or visitor.x!=minf(route[0].x,LANE_X):return false
 	visitor.phase=marker[0];visitor.route_index=int(marker[1]);visitor.origin_z=origin
 	visitor.x=route[0].x;visitor.route=route
@@ -143,7 +151,7 @@ static func validate(raw,customers:Array,next_id:int)->Dictionary:
 		if not codec._integer(visitor.id,1,next_id-1) or ids.has(int(visitor.id)) or int(visitor.id)<=previous or not codec._integer(visitor.slot,0,CAPACITY-1) or slots.has(int(visitor.slot)):return {"ok":false,"error":"Invalid outside visitor identity/slot"}
 		ids[int(visitor.id)]=true;slots[int(visitor.slot)]=true;previous=int(visitor.id)
 		if visitor.phase not in ["outside_queue",APPROACH,PASSING,"outside_return"] or visitor.seated!=false or not visitor.waiting is bool or visitor.table_id!=-1 or visitor.chair_id!=-1:return {"ok":false,"error":"Outside visitor owns interior state"}
-		if not codec._number(visitor.x,STREET_X-.00001,NORTHBOUND_X+.00001) or not codec._number(visitor.z,-END,END) or not codec._number(visitor.wait_seconds,0,WAIT_SECONDS+.1) or not visitor.heading is Vector2 or not visitor.heading.is_finite() or visitor.heading.length()>1.001 or visitor.origin_z not in [-END,END]:return {"ok":false,"error":"Invalid outside visitor coordinates/clock"}
+		if not codec._number(visitor.x,STREET_X-.00001,OLD_NORTHBOUND_X+.00001) or not codec._number(visitor.z,-END,END) or not codec._number(visitor.wait_seconds,0,WAIT_SECONDS+.1) or not visitor.heading is Vector2 or not visitor.heading.is_finite() or visitor.heading.length()>1.001 or visitor.origin_z not in [-END,END]:return {"ok":false,"error":"Invalid outside visitor coordinates/clock"}
 		if not visitor.route is Array or visitor.route.size()!=2 or not codec._integer(visitor.route_index,0,2):return {"ok":false,"error":"Invalid outside visitor route"}
 		var key=str(int(visitor.id))
 		if sidewalk.has(key):
@@ -154,6 +162,7 @@ static func validate(raw,customers:Array,next_id:int)->Dictionary:
 		var on_route=false
 		if visitor.phase in [APPROACH,PASSING]:
 			var route=approach_route(float(visitor.origin_z))
+			if visitor.route!=route:route=approach_route(float(visitor.origin_z),true)
 			if visitor.route!=route or visitor.waiting or visitor.wait_seconds!=0.0:
 				return {"ok":false,"error":"Invalid sidewalk route"}
 			if visitor.phase==APPROACH and index>0:

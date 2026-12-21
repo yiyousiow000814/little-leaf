@@ -9,7 +9,6 @@ const WALL_MATERIAL="original"
 # Order preserves the original furniture IDs and next-ID sequence.
 const FURNITURE=[
 	["stove",8,1,0],["beverage",9,1,0],["sink",10,1,0],
-	["counter",8,2,0],["counter",9,2,0],
 	["table",3,3,0],["chair",3,4,0],
 	["table",6,5,0],["chair",6,6,0],
 	["plant",1,1,0],["plant",10,6,0],
@@ -20,7 +19,7 @@ const PUBLIC_ITEM_IDS=[1,2,3,6,7]
 static func furniture(public_layout:bool=false)->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	for index in FURNITURE.size():
-		var id=index+1
+		var id=index+1 if index<3 else index+3 # Do not reuse retired pass IDs 4 and 5.
 		var spec=FURNITURE[index]
 		var item={"id":id,"kind":spec[0],"x":spec[1],"z":spec[2],"rot":spec[3]}
 		result.append(item)
@@ -40,6 +39,15 @@ static func floors()->Dictionary:
 		for x in range(Footprint.WIDTH):
 			result["%d,%d"%[x,z]]={"style":FLOOR_STYLE,"paid_cost":0}
 	return result
+
+# A replacement retains its installed ID. Keep legacy player purchases on
+# previously vacant boundary cells independent of the included structure.
+static func fixed_wall(wall:Dictionary)->bool:
+	if wall.is_empty() or not Footprint.is_shell_edge(wall):return false
+	var back=wall.axis=="x"
+	var index=int(wall.x if back else wall.z)
+	var id=Walls.identity(wall)
+	return id=="wall:%d"%(index+1 if back else Footprint.WIDTH+index+1) or id==("shell:back#" if back else "shell:west#")+str(index)
 
 static func structure()->Dictionary:
 	var walls:Array[Dictionary]=[]

@@ -197,7 +197,8 @@ func crossed_worker():
  var prior=m.items.duplicate(true);var before={"customers":m.customers.duplicate(true),"service":m.service_snapshot.duplicate(true)}
  m.begin_decoration_session();var planner=Plan.new()
  var quote=planner.prepare_build(m,Plan.Action.WALL_PLACE,{"axis":"z","x":5,"z":6,"height":"full","material":"sage_panels"})
- check(quote.ok and planner.commit(m,quote),"place a physical wall through paused worker position")
+ check(not quote.ok and not planner.commit(m,quote),"interior wall refused even for paused workers")
+ check(preload("res://tests/fixtures/legacy_partition.gd").install(m,"z",5,6),"legacy wall crossing a paused worker")
  var plan=Reconcile.plan(m,prior,m.service_snapshot)
  check(plan.ok,"Apply repositions crossing worker instead of rejecting geometry: "+str(plan.get("error","")))
  if plan.ok:
@@ -356,7 +357,7 @@ func check_route_reset_after_layout():
  check(cafe.static_service_trees.is_empty() and cafe.static_service_missed_origins.is_empty(),"explicit furniture rebuild clears both route tables")
  warm_static_routes(cafe,"post-rebuild")
  cafe._toggle_edit()
- check(cafe.editing and cafe.model.place_wall("x",4,2),"route fixture changes the actual layout")
+ check(cafe.editing and cafe.model.place_wall("x",4,9),"route fixture changes the actual layout")
  cafe._toggle_edit()
  check(not cafe.editing,"route fixture publishes through ordinary Confirm")
  check(cafe.static_service_paths.is_empty() and cafe.static_service_trees.is_empty() and cafe.static_service_missed_origins.is_empty(),"layout publication clears all warm routes before the next query")

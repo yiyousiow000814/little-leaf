@@ -13,12 +13,27 @@ func fresh():
 func state(model):return JSON.stringify([model.items,model.customers,model.dining_sets,model.built_walls,model.wall_attachments,model.coins,model.revision,model._next_item_id])
 func run():
  for rot in 4:
+  var edge=fresh()
+  var tile=[Vector2i(0,0),Vector2i(1,0),Vector2i(0,1),Vector2i(0,0)][rot]
+  check(edge.place("stove",tile.x,tile.y,rot),"owned perimeter work tile allowed r"+str(rot))
+  var stove=edge.items[-1]
+  var work=edge.stove_work_tile(stove)
+  check(edge.workface_accessible(stove) and not edge.can_place("plant",work.x,work.y),"edge work tile usable and reserved r"+str(rot))
+  check(edge._sale_station_usable_in(stove,edge.items,edge._sale_reachable_in(edge.items)),"can open with edge stove r"+str(rot))
+  edge.routing_enabled=true;edge.begin_routing()
+  check(not edge.active_routes.staff.route(edge.ENTRY_LANDING,work).is_empty(),"chef can reach the reserved tile r"+str(rot))
+  check(not edge.stove_pickup_cells(stove).is_empty() and work not in edge.stove_pickup_cells(stove),"separate waiter pickup r"+str(rot))
+  check(not edge.staff_floor_owned(Vector2i(0,6)),"unrelated guest lane stays reserved")
+  edge.end_routing()
+  var outside=[Vector2i(0,8),Vector2i(0,0),Vector2i(0,0),Vector2i(11,0)][rot]
+  check(not fresh().can_place("stove",outside.x,outside.y,-1,rot),"unowned work tile still blocked r"+str(rot))
+ for rot in 4:
   var m=fresh();check(m.place("stove",5,4,rot),"stove places r"+str(rot))
   var stove=m.items[-1];var front=m.workface_cell(stove)
   check(m._walkable(front) and not m.path_between(Vector2i(1,5),front).is_empty(),"empty working side remains ordinary walkable floor r"+str(rot))
   var before=state(m)
   check(m.placement_cells(stove)==[Vector2i(5,4),front] and m.furniture_cells(stove)==[Vector2i(5,4)],"one appliance has one body and one work tile r"+str(rot))
-  check(not m.can_place("plant",front.x,front.y) and not m.can_place("rug",front.x,front.y),"furniture cannot use the cook tile r"+str(rot))
+  check(not m.can_place("plant",front.x,front.y) and not m.can_place("lamp",front.x,front.y),"furniture cannot use the cook tile r"+str(rot))
   check(not m.can_place("table_set",front.x,front.y) and not m.can_place("table_set",2*front.x-5,2*front.y-4,-1,rot+2),"neither dining member can use the cook tile r"+str(rot))
   check(not m.can_place("stove",2*front.x-5,2*front.y-4,-1,rot+2),"two stoves cannot reserve the same cook tile r"+str(rot))
   check(m.item_at(front.x,front.y).is_empty() and not m.navigation_cells().has(front),"finish has no separate identity or solid r"+str(rot))
@@ -38,10 +53,10 @@ func run():
   var wall=fresh();wall.place("stove",5,4,rot)
   var base=Vector2i(5,4);var axis="x" if base.y!=front.y else "z"
   var x=maxi(base.x,front.x);var z=maxi(base.y,front.y)
-  check(wall.can_place_wall(axis,x,z),"working edge alone does not veto a physical wall r"+str(rot))
+  check(not wall.can_place_wall(axis,x,z) and wall.last_error.contains("Exterior"),"no interior wall across a working edge r"+str(rot))
   var mid=(Vector2(base)+Vector2(front)+Vector2.ONE)*.5
   check(not wall.can_place_wall(axis,x,z,"full","sage_panels",[mid]),"a real body on the wall edge still rejects r"+str(rot))
-  check(wall.place_wall(axis,x,z),"body-free working edge wall commits r"+str(rot))
+  check(not wall.place_wall(axis,x,z),"body-free working edge stays clear r"+str(rot))
   var plan=Plan.new();var receipt=plan.prepare(body,"plant",-1,0,front,actors);var count=plan.validations
   for repeat in 100:plan.prepare(body,"plant",-1,0,front,actors)
   check(not receipt.physical_ok and plan.validations==count,"identical body-blocked hover reuses its receipt r"+str(rot))

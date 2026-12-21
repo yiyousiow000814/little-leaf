@@ -1,14 +1,242 @@
 extends SceneTree
 const Art=preload("res://scripts/rendering/illustrated_cafe.gd")
-const Character=preload("res://scripts/rendering/directional_character_art.gd")
+const Rig=preload("res://scripts/rendering/cast_rig.gd")
+const Character=preload("res://scripts/rendering/stance_geometry.gd")
 var checks=0
 var failures=[]
 func check(ok:bool,label:String):
  checks+=1
  if not ok:failures.append(label);push_error(label)
+class Clock extends Node:
+ var animation_time=1.0
+ var editing=false
+ var wall_detail=false
+ var service_guests={}
+
+class LiveProbe extends "res://scripts/rendering/asset_cafe.gd":
+ var packets=[]
+ var tails=0
+ var direction=Vector2.DOWN
+ var surfaces=0
+ func art_transform(_offset:Vector2,_rotation:float=0.0,_scale:Vector2=Vector2.ONE):pass
+ func ellipse(_p:Vector2,_size:Vector2,_color):pass
+ func poly(_points:Array,_color):tails+=1
+ func art_draw_string(_font:Font,_pos:Vector2,_text:String,_alignment:HorizontalAlignment=HORIZONTAL_ALIGNMENT_LEFT,_width:float=-1,_size:int=16,_tint:Color=Color.WHITE,_flags:int=3,_direction:TextServer.Direction=TextServer.DIRECTION_AUTO,_orientation:TextServer.Orientation=TextServer.ORIENTATION_HORIZONTAL,_oversampling:float=0.0):pass
+ func draw_ordered_triangles(packet):packets.append(packet)
+ func _table_guest_direction(_id:int)->Vector2:return direction
+ func _table_surface_point(_id:int,_drink=false)->Vector2:
+  surfaces+=1
+  return direction*10.0
+
+class DiningProbe extends LiveProbe:
+ var plates=0
+ var cups=0
+ func stamp():
+  var shape=WorldShape.new()
+  add_child(shape)
+  shape.generation=canvas_stream.frame_id
+  _next_shapes.append(shape)
+  canvas_stream.cursor+=1
+ func _plate(_at:Vector2,_remaining=1.0,_dirty=false):
+  plates+=1
+  stamp()
+ func _cup(_bottom:Vector2,_filled=true,_surface_shadow=true):
+  cups+=1
+  stamp()
+ func serve(amount:float,dirty:bool,order:int):
+  _next_shapes.clear()
+  canvas_stream.frame_id+=1
+  canvas_stream.cursor=order
+  _table_item(3,Vector2.ZERO,&"plate",amount,dirty)
+  _table_item(3,Vector2.RIGHT,&"juice",0.0,false)
+
+func check_table_commands():
+ var art=DiningProbe.new()
+ art.frame_library=RefCounted.new()
+ art.live_world=true
+ art.canvas_stream.active=true
+ art.use_native_object_nodes=true
+ art.serve(1.0,false,10)
+ var first=art._next_shapes.duplicate()
+ art.serve(1.0,false,10)
+ check(art.plates==1 and art.cups==1 and art._next_shapes==first,"Unchanged meal keeps the same plate and cup")
+ check(art.canvas_stream.cursor==12 and first[0].generation==art.canvas_stream.frame_id,"Reused meal preserves order and visibility")
+ art.serve(.75,false,10)
+ check(art.plates==2 and art.cups==1,"A bite changes only the plate when the glass keeps its slot")
+ art.serve(.75,true,10)
+ check(art.plates==3 and art.cups==1,"Dirty dish invalidates the food")
+ art.serve(.75,true,11)
+ check(art.plates==4 and art.cups==2,"Moved painter slots cannot reuse a different owner's shapes")
+ art._stroke_to_raster=Transform2D.IDENTITY.scaled(Vector2(1.5,1.5))
+ art.serve(.75,true,11)
+ check(art.plates==5 and art.cups==3,"Zoom invalidates raster-space edges")
+ art.canvas_stream.frame_id+=1
+ art.serve(.75,true,11)
+ check(art.plates==6 and art.cups==4,"A missing frame breaks retention")
+ art.canvas_stream.frame_id+=1
+ art._release_absent()
+ check(art._table_commands.is_empty(),"Cleared meals release the command records")
+ art.free()
+
+func check_retention():
+ var art=LiveProbe.new()
+ art.game=Clock.new()
+ art.frame_library=RefCounted.new()
+ art.canvas_stream.active=true
+ art._draw_cue_background(Vector2(3,4))
+ art._draw_cue_background(Vector2(3,4))
+ check(art.packets.size()==2 and art.packets[0]==art.packets[1],"Stable cue shares a tail packet")
+ art._stroke_raster_scale=1.3
+ art._draw_cue_background(Vector2(3,4))
+ check(art.tails==1 and art.packets.size()==2,"Magnified cue uses the original raster outline")
+ art._stroke_raster_scale=1.0
+ for i in 50:art._draw_cue_background(Vector2(i,5))
+ check(art._cue_tails.size()<=32,"Cue tail cache stays bounded")
+
+ # The live cast retains settled bones instead of 2D staff and diner snapshots.
+ var rig=Rig.new()
+ rig.actor=Node3D.new()
+ rig.skeleton=Skeleton3D.new()
+ rig.actor.add_child(rig.skeleton)
+ var stance={}
+ for bone in ["Body","Head","Paw.L"]:
+  rig.skeleton.add_bone(bone)
+  rig.joint_names.append(bone)
+  stance[bone]=Transform3D.IDENTITY
+ rig.body_index=0
+ rig.head_index=1
+ rig.apply("idle0",stance,0,1,0,false,0,[],true)
+ rig.apply("idle0",stance,0,1.2,0,false,0,[],true)
+ check(rig.breathing_ready,"Settled actor is eligible for pose reuse")
+ stance.Head=Transform3D(Basis.IDENTITY,Vector3.UP)
+ stance["Paw.L"]=Transform3D(Basis.IDENTITY,Vector3.LEFT)
+ rig.apply("idle0",stance,0,1.3,0,false,0,[],true)
+ check(rig.pose.Head==stance.Head and rig.pose["Paw.L"]==Transform3D.IDENTITY,"Head moves while the settled paw stays planted")
+ rig.apply("idle0",stance,.2,1.4,0,false,0,[],false)
+ check(not rig.breathing_ready and rig.pose["Paw.L"]==stance["Paw.L"],"Turning invalidates the settled pose")
+ rig.actor.free()
+ rig.view.free()
+ art.game.free()
+ art.free()
+
+func check_grounded_offsets():
+ var pose={"grounded_feet":true,"rest_axis":Vector2(.8,.6),"left_rest":Vector2(-4,1),"right_rest":Vector2(4,-1),
+  "left_foot":Vector2(-3,.5),"right_foot":Vector2(6,-2),"left_axis":Vector2(.8,.6),"right_axis":Vector2(.8,-.6),
+  "speed":1.8,"blend":.8,"left_lift":.5,"right_lift":1.1,"left_stance":true,"right_stance":false}
+ for mirror in [-1.0,1.0]:
+  for back in [false,true]:
+   for seated in [0.0,.35,1.0]:
+    for action in ["walking","idle"]:
+     for payload in ["none","plate"]:
+      pose.merge({"mirror":mirror,"view_back":back,"seat_mix":seated,"action":action,"payload":payload},true)
+      var full=Character.leg_pose(pose,true,.27,back)
+      check(Character.body_offset(pose,true,.27)==full.body,"Bubble follows the matching torso without solving shoes")
+
+func check_pose_ownership():
+ var art=LiveProbe.new()
+ var node=Art.NativeDrawNode.new()
+ var shared=[["character",{"phase":.2}]]
+ node.configure(art,Callable(),shared,Transform2D.IDENTITY)
+ shared[0][1].phase=.4
+ check(node.appearance[0][1].phase==.2,"Mutable caller inputs still require a snapshot")
+ var pose={"phase":.4}
+ pose.make_read_only()
+ var shape=["character",pose]
+ shape.make_read_only()
+ node.configure(art,Callable(),[shape],Transform2D.IDENTITY,true)
+ var revision=node.paint_revision
+ check(is_same(node.appearance[0][1],pose),"Paint and comparison share the private pose")
+ node.configure(art,Callable(),[shape],Transform2D(0,Vector2.ONE),true)
+ check(node.paint_revision==revision and node.position==Vector2.ONE,"Translation preserves paint")
+ node.configure(art,Callable(),[["character",{"phase":.5}]],Transform2D.IDENTITY)
+ check(node.paint_revision==revision+1 and pose.phase==.4,"The next pose replaces the old snapshot")
+ node.free()
+ art.free()
+
+func check_cast_samples():
+ var art=LiveProbe.new()
+ for i in 140:
+  var position=Vector2(mini(60,i),mini(90,i))*.02
+  art.motion.update("actor",position,1.0/60.0)
+  var sample=art.motion.render_sample("actor")
+  var full=art.motion.sample("actor")
+  for field in sample:
+   check(full[field]==sample[field],"Rendering must use the original motion field "+str(field))
+  for back in [true,false]:
+   check(Character.leg_pose(sample,true,sample.phase,back)==Character.leg_pose(full,true,full.phase,back),"Render handoff preserves leg and shoe geometry")
+  sample["action"]="walking"
+  check(not art.motion.render_sample("actor").has("action"),"Deferred actions must not leak into the motion controller")
+ var a=Art.NativeDrawNode.new()
+ var b=Art.NativeDrawNode.new()
+ a.draw_order=4
+ b.draw_order=7
+ art._insert_native_canvas_child(a,4)
+ art._insert_native_canvas_child(b,7)
+ art._place_resident(b,2)
+ check(art.get_child(0)==b and art._painter_orders==[2,4],"Depth crossing updates both orders")
+ art.remove_child(a)
+ a.free()
+ var c=Art.NativeDrawNode.new()
+ art._insert_native_canvas_child(c,1)
+ check(art.get_child(0)==c and art._painter_orders==[1,2],"Removal invalidates the sibling index")
+ art.free()
+
+class RosterProbe extends LiveProbe:
+ var rows=[]
+ var painted=[]
+ func _append_people(entities:Array,_show_service:bool):
+  for entry in rows:
+   _add_person(entities,"guest_%s"%entry.id,entry,entry.depth,entry.anchor,-1,false,false)
+ func _paint_rows(entities:Array,_show_service:bool,_walls,slots:Variant=null):
+  painted.clear()
+  for i in slots:
+   var row=entities[i]
+   painted.append([row.entry.id,row.position,row.order,row.anchor])
+
+func check_live_roster():
+ var art=RosterProbe.new()
+ art.frame_library=RefCounted.new()
+ art.world_rows=[{"depth":4.0,"sort_key":"item4","order":art.WORLD_BASE+65536}]
+ var a={"id":1,"depth":2.0,"anchor":Vector2.ZERO}
+ var b={"id":2,"depth":3.0,"anchor":Vector2.ONE}
+ art.rows=[a,b]
+ art._present_people()
+ var original=art.live_rows_buffer[0]
+ var start=art.WORLD_BASE+4096
+ check(art.painted==[[1,0,start,Vector2.ZERO],[2,0,start+256,Vector2.ONE]],"Initial depth band")
+ a.anchor=Vector2(22,4)
+ art._present_people()
+ check(is_same(original,art.live_rows_buffer[0]) and art.painted[0][3]==a.anchor,"An unchanged depth keeps its row while the anchor moves")
+ a.depth=3.5
+ art._present_people()
+ check(art.painted==[[2,0,start,Vector2.ONE],[1,0,start+256,a.anchor]],"Crossing two residents inside one band")
+ a.depth=5.0
+ art._present_people()
+ check(art.painted[1].slice(0,3)==[1,1,start+65536],"Crossing furniture without changing resident order")
+ b.depth=5.0
+ art._present_people()
+ check(art.painted[0][0]==1 and art.painted[1][2]==start+65536+256,"Exact depth tie uses the painter key")
+ art.rows=[b.duplicate(),{"id":3,"depth":1.0,"anchor":Vector2.ZERO}]
+ art._present_people()
+ check(art.painted[0][0]==3 and is_same(art.live_rows_buffer[0].entry,art.rows[0]),"Same-size membership change and replacement dictionary")
+ art.world_rows.clear()
+ art.dirty_updates+=1
+ art._present_people()
+ check(art.painted[1][1]==0,"Removing furniture invalidates unchanged depths")
+ art.rows.clear()
+ art._present_people()
+ check(art.live_rows_buffer.is_empty() and art.painted.is_empty(),"Departure retires visible slots")
+ art.free()
+
 func _initialize():
+ check_live_roster()
+ check_cast_samples()
+ check_grounded_offsets()
+ check_pose_ownership()
+ check_retention()
+ check_table_commands()
  var art=Art.new()
- for species in range(3):
+ for id in range(3):
   for role in ["customer","chef","waiter","cleaner","cashier"]:
    var staff=role!="customer"
    for mirror in [-1.0,1.0]:
@@ -19,10 +247,11 @@ func _initialize():
         var pose={"mirror":mirror,"view_back":back,"seat_mix":seated,"blend":.8,"phase":phase}
         var saved=pose.duplicate(true)
         var body=Character.body_offset(pose,moving,phase)
+        var species=Rig.species(id,role if staff else "guest")
         var bounds=Character.head_bounds(species,false,staff and role=="chef")
         var old=body+Vector2(bounds.get_center().x,bounds.position.y-18.0)
         old.x*=mirror
-        var anchor=art._character_bubble_anchor(species,staff,moving,pose,role)
+        var anchor=art._character_bubble_anchor(id,staff,moving,pose,role)
         check(anchor.is_equal_approx(old+Vector2(32,11)),"Annotation requires a distinct upper-right position")
         check(is_equal_approx(anchor.x-16,body.x*mirror+16),"Tail tip must return to the owner upper-right edge")
         check(is_equal_approx(anchor.y+12,body.y+bounds.position.y+5),"Tail tip must track the owner's ear/hat height")

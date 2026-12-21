@@ -22,6 +22,8 @@ function harness(html, options = {}) {
   const startup = scripts.find(s => s.includes('const GODOT_CONFIG = $GODOT_CONFIG;'));
   const ids = ['status', 'status-label', 'status-progress', 'status-splash', 'status-brand-fallback', 'canvas', 'status-error', 'status-retry'];
   const dom = Object.fromEntries(ids.map(id => [id, element(id)]));
+  Object.assign(dom['status-progress'], {value: 0, max: 100});
+  dom['status-label'].textContent = 'Loading…';
   const events = [], timers = new Map(), game = deferred(); let nextTimer = 0;
   const document = {visibilityState: 'visible', listeners: {}, getElementById: id => dom[id],
     addEventListener(k, f) { this.listeners[k] = f; }, removeEventListener(k) { delete this.listeners[k]; }};
@@ -46,30 +48,40 @@ function harness(html, options = {}) {
     check(html.includes('background: #cce3e8;') && !html.includes('background-color: black'), file + ': branded initial background');
     check(!/#status\s*\{[^}]*visibility:\s*hidden/.test(html) && html.includes('alt="Little Leaf"'), file + ': branded loader visible before scripts');
     check(html.includes('src="$GODOT_SPLASH"') && html.includes('role="alert"') && html.includes('<noscript>'), file + ': exported art, error and no-JS fallback');
-    check(html.includes('boot.openingSky={sky,blue,clouds}') && html.includes("e.style.animation='leafWind 4s ease-out both'"), file + ': loader exposes the original sky for handoff');
-    check(!html.includes('transition:') && /@media \(prefers-reduced-motion: reduce\)\s*\{\s*#status canvas\s*\{\s*animation:\s*none !important/.test(html), file + ': reduced motion keeps the clouds stationary');
+    check(html.includes('boot.openingSky={sky,blue,clouds}') && !html.includes('leafWind') && !html.includes('leafLoad'), file + ': stationary sky and bar before handoff');
+    check(/id="status-label"[^>]*>Loading…<\/p>/.test(html) && /id="status-progress"[^>]*max="100" value="0"/.test(html), file + ': one determinate bar from first paint');
     if (file.includes('crazygames')) check(html.indexOf('id="status"') < html.indexOf('sdk.crazygames.com'), 'CrazyGames SDK does not block branded markup');
     for (const frameFirst of [true, false]) {
       const h = harness(html); h.start(); await flush();
       check(h.events.join(',') === 'construct,vault,preferences,engine', file + ': unchanged vault/preference/engine order');
       check(!h.dom.status.removals, 'startup begins covered');
+      h.boot.artWarmup(2, 2);
+      check(h.dom['status-progress'].value < 100 && h.dom['status-label'].textContent === 'Loading…', 'simultaneous atlas readiness does not finish loading');
       if (frameFirst) h.boot.firstFrameReady(); else {h.game.resolve(); await flush();}
       check(!h.dom.status.removals, 'one readiness event cannot uncover engine splash');
       if (frameFirst) {h.game.resolve(); await flush();} else h.boot.firstFrameReady();
-      check(h.dom.status.removals === 1 && h.dom.canvas.attrs['aria-busy'] === 'false', 'both readiness orders reveal first rendered game');
+      check(h.dom['status-progress'].value === 100 && h.dom.status.removals === 1 && h.dom.canvas.attrs['aria-busy'] === 'false', 'both readiness orders reveal first rendered game');
       h.boot.firstFrameReady(); h.boot.engineReady(); h.boot.fail('late');
       check(h.dom.status.removals === 1 && !h.dom['status-error'].textContent && !h.timers.size, 'duplicate/late events harmless; no pending loader timer');
     }
     {
       const h = harness(html);
-      h.boot.artWarmup(1, 3); check(h.dom['status-label'].textContent === 'Preparing café art · 1/3 ready' && !Object.hasOwn(h.dom['status-progress'], 'value'), 'actual readiness count remains indeterminate rather than fake percentage');
-      h.boot.artWarmup(4, 3); check(h.dom['status-label'].textContent === 'Preparing café art · 1/3 ready', 'invalid readiness count ignored');
-      h.boot.onProgress(0, 200); check(h.dom['status-progress'].value === 0 && h.dom['status-progress'].max === 200, 'zero-byte known total honest');
-      h.boot.onProgress(50, 200); check(h.dom['status-progress'].value === 50, 'engine byte progress passed through');
-      h.boot.onProgress(200, 200); check(h.dom['status-label'].textContent === 'Opening your café…' && !h.dom.status.removals, '100% download still waits for scene');
-      for (const [a, b] of [[0, 0], [NaN, 2], [-1, 3], [4, 3], [1, Infinity]]) {
-        h.boot.onProgress(a, b); check(!Object.hasOwn(h.dom['status-progress'], 'value'), 'invalid/unknown total stays indeterminate');
+      const bar = h.dom['status-progress'];
+      h.boot.onProgress(50, 200);
+      check(bar.value > 0 && bar.value < 75, 'known bytes advance startup');
+      h.boot.onProgress(200, 200);
+      const download = bar.value;
+      check(download === 75 && !h.dom.status.removals, 'complete download reserves engine and render work');
+      for (const [a, b] of [[0, 0], [NaN, 2], [-1, 3], [4, 3], [1, Infinity], [1, 5]]) {
+        h.boot.onProgress(a, b); check(bar.value === download, 'unknown, invalid or late downloads leave bar steady');
       }
+      h.boot.artWarmup(4, 3); check(bar.value === download, 'invalid readiness ignored');
+      h.boot.artWarmup(1, 2); const partial = bar.value;
+      check(partial > download && partial < 100, 'partial preparation advances same bar');
+      h.boot.artWarmup(2, 2); const warm = bar.value;
+      h.boot.engineReady(); h.boot.artWarmup(0, 2); h.boot.onProgress(0, 200);
+      check(warm > partial && warm < 100 && bar.value === warm && bar.max === 100, 'late events never restart or finish the bar');
+      check(h.dom['status-label'].textContent === 'Loading…', 'internal counts never change the caption');
       h.dom['status-splash'].listeners.error(); check(h.dom['status-splash'].hidden && !h.dom['status-brand-fallback'].hidden, 'failed logo retains Little Leaf text');
       h.boot.fail('<b>literal error</b>'); h.boot.engineReady(); h.boot.firstFrameReady();
       check(!h.dom.status.removals && h.dom.status.dataset.mode === 'notice', 'error cannot be hidden by late readiness');

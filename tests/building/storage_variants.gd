@@ -59,7 +59,9 @@ static func verify(suite):
    var point=game.illustration.iso(4.5,4.5)
    var body=game.illustration.iso(4.5,4.5,12)
    suite.check(model.item_at(4,4).id==id and game.interaction.pick_furniture(body)==id,spec.kind+" placement and body "+str(turn))
-   suite.check(game.interaction.pick_furniture(point)==(-1 if spec.decor_art in ["plant","divider"] else id) and game.illustration.hit_item(point-Vector2(0,52)*game.illustration.ui_scale*game.illustration.zoom)==id,spec.kind+" floor and raised hit "+str(turn))
+   # The pot covers the pivot. A wall-aligned shelf exposes it on two facings.
+   var clear=spec.decor_art=="divider" or (spec.decor_art=="bookshelf" and turn in [0,3])
+   suite.check(game.interaction.pick_furniture(point)==(-1 if clear else id) and game.illustration.hit_item(point-Vector2(0,52)*game.illustration.ui_scale*game.illustration.zoom)==id,spec.kind+" floor and raised hit "+str(turn))
   suite.check(model.store_item(id),spec.kind+" owned stock")
  game._set_catalog_mode("Storage")
  game._update_ui()

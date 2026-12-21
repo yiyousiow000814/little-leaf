@@ -50,7 +50,6 @@ func enable_economy_review(policy:Dictionary)->bool:
 				review_policy.dining_receipts[entry.kind].append(entry.price)
 	_notify()
 	return true
-const ArrivalBands=preload("res://scripts/gameplay/cafe_arrival_bands.gd")
 const Checkout=preload("res://scripts/gameplay/cafe_checkout.gd")
 const SAVE_SCHEMA = SaveContract.SCHEMA
 const SAVE_VERSION = SaveContract.VERSION
@@ -103,7 +102,7 @@ const WAGE_RATES={"chef":18,"waiter":11,"cleaner":10,"cashier":11} # Future duty
 const LEGACY_STOVE_LEVEL_MAX := 3 # Historical input validation only; no runtime level.
 const ENTRANCE := Footprint.ENTRANCE
 const ENTRY_LANDING := Footprint.ENTRY_LANDING
-const SERVICE_KINDS := ["table", "chair", "bench", "stove", "beverage", "sink", "counter", "bin", "register"]
+const SERVICE_KINDS := ["table", "chair", "bench", "stove", "beverage", "sink", "bin", "register"]
 const PHASES := ["arriving", "ordering", "cooking", "drinking", "eating", "checkout_wait", "checkout_walk", "paying", "leaving", "dirty", "cleaning"]
 const BASE_COOK_SECONDS := 45.0
 const ORDER_TAKING_SECONDS := 3.0
@@ -113,6 +112,7 @@ const ANGRY_EXIT_MULTIPLIER := 1.2
 const EXIT_LANE_OFFSET := 0.85
 const STAFF_WALK_SPEED := 1.8
 const MEAL_PICKUP_PHASE := .65
+const MEAL_SERVE_PHASE := .65
 const DRINK_PICKUP_PHASE := .65
 const ARRIVAL_INTERVAL := 4.0
 const MAX_ARRIVING := 2
@@ -124,7 +124,7 @@ const STREET_ROUTE_FORMAT="little_leaf.street_endpoints.v1"
 const DIRECTIONS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 var catalog: Array[Dictionary] = [
-	{"kind":"table_set","name":"Basic oak","price":280,"variant":"oak_single","description":"Round oak table · simple wooden chair"},
+	{"kind":"table_set","name":"Basic oak","price":280,"variant":"oak_single","description":"Square oak table · simple wooden chair"},
 	{"kind":"table_set_cottage","name":"Cottage","price":420,"variant":"cottage_single","description":"Cream farmhouse table · sage cross-back chair"},
 	{"kind":"table_set_retro","name":"Retro","price":1200,"variant":"retro_single","description":"Mint pedestal table · coral diner chair"},
 	{"kind":"table_set_refined","name":"Refined","price":3600,"variant":"refined_single","description":"Ivory-inlaid walnut table · forest upholstered chair"},
@@ -134,15 +134,15 @@ var catalog: Array[Dictionary] = [
 	{"kind": "stove", "name": "Stove", "price": 220},
 	{"kind": "beverage", "name": "Beverage station", "price": 160},
 	{"kind": "sink", "name": "Dishwashing sink", "price": 140},
-	{"kind": "counter", "name": "Service counter", "price": 90},
+
 	{"kind": "bin", "name": "Trash bin", "price": 65},
 	{"kind": "register", "name": "Included cash register", "price": 0},
 	{"kind": "plant", "name": "Leafy plant", "price": 45},
 	{"kind": "lamp", "name": "Floor lamp", "price": 65},
 	{"kind": "bookshelf", "name": "Bookshelf", "price": 110},
-	{"kind": "rug", "name": "Woven rug", "price": 50},
 	{"kind": "bench", "hidden":true, "name": "Dining bench", "price": 75},
 	{"kind": "divider", "name": "Room divider", "price": 85},
+	{"kind": "record_player", "name": "Record Player", "price": 65},
 ]
 
 const Storage=preload("res://scripts/gameplay/cafe_storage.gd")
@@ -291,7 +291,7 @@ func reset_new() -> void:
 	_arrival_elapsed = 0.0
 	_walking_customer_id = -1
 	items.assign(StarterPreset.furniture())
-	_next_item_id=items.size()+1
+	_next_item_id=int(items.back().id)+1
 	rebuild_dining_sets()
 	last_error = ""
 	last_event = "New reconstructed cafe · 1,200 starter coins"
@@ -429,88 +429,135 @@ func dining_variant_for(id:int)->String:
 
 # Transient navigation facts contain no item Dictionary references. Content
 # signatures also cover direct fixture edits/replacements that omit _notify().
-# Per committed topology. A zero packed entry means unreachable. A positive
-# word stores distance+1 and first hop in two unsigned 16-bit fields.
-# Body positions, meal ownership and reservations never enter the graph.
+# Only movement edges are eight-way. Service faces, chair contacts and wall
+# keys stay cardinal. Rows are solved on demand and shared until layout change.
 class RouteTable:
-	const SIDE=18
-	const COUNT=SIDE*SIDE
+	var side:=18
+	var count:=side*side
+	const STRAIGHT=10
+	const DIAGONAL=14
+	const SLANTS=[Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1),Vector2i(1,-1)]
 	var neighbours:Array[PackedInt32Array]=[]
 	var words:=PackedInt32Array()
 	var open:=PackedByteArray()
 	var reads:=0
+	var staff_graph:=false
 
-	static func index(cell:Vector2i)->int:
-		if cell.x<0 or cell.y<0 or cell.x>=SIDE or cell.y>=SIDE:return -1
-		return cell.y*SIDE+cell.x
+	func index(cell:Vector2i)->int:
+		if cell.x<0 or cell.y<0 or cell.x>=side or cell.y>=side:return -1
+		return cell.y*side+cell.x
 
-	static func point(id:int)->Vector2i:
+	func point(id:int)->Vector2i:
 		@warning_ignore("integer_division")
-		return Vector2i(id%SIDE,id/SIDE)
+		return Vector2i(id%side,id/side)
+
+	static func cost(start:Vector2i,path:Array)->int:
+		var total=0
+		for cell in path:
+			if cell!=start:total+=DIAGONAL if cell.x!=start.x and cell.y!=start.y else STRAIGHT
+			start=cell
+		return total
 
 	func build(model,blocked:Dictionary,staff:bool):
+		staff_graph=staff
+		side=maxi(18,maxi(model.width,model.depth))
+		count=side*side
 		var directions=[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP] if staff else model.DIRECTIONS
 		neighbours.clear()
 		words.clear()
-		open.resize(COUNT)
-		for id in COUNT:
+		words.resize(count*count)
+		open.resize(count)
+		var supports={}
+		for wall in model.built_walls:supports[WallGeometry.key_of(wall)]=true
+		for id in count:
 			var cell=point(id)
-			open[id]=int((not staff or cell.x>=1) and model.is_floor_owned(cell) and not blocked.get(cell,false))
-		for id in COUNT:
+			open[id]=int((model.staff_floor_owned(cell) if staff else model.is_floor_owned(cell)) and not blocked.get(cell,false))
+		for id in count:
 			var cell=point(id)
 			var edges=PackedInt32Array()
-			# Staff already on a newly obstructed tile may exit it, but
-			# cannot enter one. Preserve the original asymmetric start.
+			# Allow a stranded worker to step straight out of a covered start.
 			if staff or open[id]:
 				for delta in directions:
 					var to=index(cell+delta)
 					if to>=0 and open[to] and not model.edge_blocked(cell,cell+delta):edges.append(to)
 			neighbours.append(edges)
-		words.resize(COUNT*COUNT)
-		var queue=PackedInt32Array()
-		queue.resize(COUNT)
-		for source in COUNT:
-			if not staff and not open[source]:continue
-			var offset=source*COUNT
-			words[offset+source]=65536+source
-			queue[0]=source
-			var tail=1
-			var cursor=0
-			while cursor<tail:
-				var current=queue[cursor]
-				cursor+=1
-				var previous=words[offset+current]
-				var length=(previous & -65536)+65536
-				for target in neighbours[current]:
-					if words[offset+target]:continue
-					words[offset+target]=length+(target if current==source else (previous & 65535))
-					queue[tail]=target
-					tail+=1
+		for id in count:
+			if open[id]:
+				var cell=point(id)
+				var edges=neighbours[id]
+				for delta in SLANTS:
+					var goal=cell+delta
+					var to=index(goal)
+					if to<0 or not open[to]:continue
+					var a=Vector2i(goal.x,cell.y)
+					var b=Vector2i(cell.x,goal.y)
+					if not edges.has(index(a)) or not edges.has(index(b)):continue
+					if not neighbours[index(a)].has(to) or not neighbours[index(b)].has(to):continue
+					# Both L paths must be clear. Even an open door has a jamb.
+					if supports.has(WallGeometry.edge_between(cell,a)) or supports.has(WallGeometry.edge_between(cell,b)):continue
+					if supports.has(WallGeometry.edge_between(a,goal)) or supports.has(WallGeometry.edge_between(b,goal)):continue
+					edges.append(to)
+
+	# Positive words pack (cost + 1, predecessor). Requeue improvements so
+	# a shorter weighted route can replace an earlier equal-hop discovery.
+	func _solve(source:int):
+		var offset=source*count
+		if words[offset+source] or (not staff_graph and not open[source]):return
+		words[offset+source]=65536+source
+		var queue=PackedInt32Array([source])
+		var cursor=0
+		while cursor<queue.size():
+			var current=queue[cursor]
+			cursor+=1
+			var before=words[offset+current]>>16
+			for target in neighbours[current]:
+				var delta=absi(target-current)
+				var candidate=before+(STRAIGHT if delta==1 or delta==side else DIAGONAL)
+				var old=words[offset+target]>>16
+				if old and old<=candidate:continue
+				words[offset+target]=(candidate<<16)+current
+				queue.append(target)
+
+	func allows_step(start:Vector2i,finish:Vector2i)->bool:
+		var source=index(start)
+		return source>=0 and neighbours[source].has(index(finish))
 
 	func lookup(start:Vector2i,finish:Vector2i)->int:
 		reads+=1
 		var a=index(start)
 		var b=index(finish)
-		return words[a*COUNT+b] if a>=0 and b>=0 else 0
+		if a<0 or b<0:return 0
+		_solve(a)
+		return words[a*count+b]
 
 	func distance(start:Vector2i,finish:Vector2i)->int:
 		return (lookup(start,finish)>>16)-1
 
-	func next_hop(start:Vector2i,finish:Vector2i)->Vector2i:
-		var word=lookup(start,finish)
-		return point(word & 65535) if word else Vector2i(-1,-1)
+	func parents(start:Vector2i)->Dictionary:
+		var tree={}
+		if not lookup(start,start):return tree
+		var offset=index(start)*count
+		for id in count:
+			var word=words[offset+id]
+			if word:tree[point(id)]=point(word & 65535)
+		return tree
 
 	func route(start:Vector2i,finish:Vector2i,skip_start:bool=false)->Array[Vector2i]:
 		var result:Array[Vector2i]=[]
-		var word=lookup(start,finish)
-		if word==0:return result
-		if not skip_start:result.append(start)
-		var target=index(finish)
-		for step in (word>>16)-1:
-			var id=word & 65535
+		if not lookup(start,finish):return result
+		var source=index(start)
+		var id=index(finish)
+		while id!=source:
 			result.append(point(id))
-			word=words[id*COUNT+target]
+			id=words[source*count+id] & 65535
+		if not skip_start:result.append(start)
+		result.reverse()
 		return result
+
+	func next_hop(start:Vector2i,finish:Vector2i)->Vector2i:
+		var path=route(start,finish)
+		if path.is_empty():return Vector2i(-1,-1)
+		return path[1] if path.size()>1 else start
 
 class LayoutRoutes:
 	var staff:RouteTable
@@ -539,29 +586,22 @@ class LayoutRoutes:
 		if state==layout and not m._navigation_signature.is_empty():return
 		var began=Time.get_ticks_usec()
 		layout=state.duplicate(true)
-		# Rebuild exact occupancy from committed furniture just once. A
-		# rug-first legacy overlap differs from guest solid occupancy.
 		m._navigation_signature=[]
-		var occupied=m.navigation_cells()
-		var blocked={}
-		for cell in occupied:
-			if occupied[cell]:blocked[cell]=true
-		solids=m.solid_cells(m.items)
+		solids=m.navigation_cells().duplicate()
 		var edges=WallReachability.blocked_grid_edges(m.built_walls,m.wall_attachments)
-		var next=[blocked,solids,m.owned_parcels.duplicate(),edges]
+		var supports={}
+		for wall in m.built_walls:supports[WallGeometry.key_of(wall)]=true
+		var next=[solids,m.owned_parcels.duplicate(),edges,supports,m._west_stove_access]
 		if topology!=next:
 			topology=next
 			topology_revision+=1
 			builds+=1
 			staff=RouteTable.new()
-			staff.build(m,blocked,true)
+			staff.build(m,solids,true)
 			service=RouteTable.new()
-			service.build(m,blocked,false)
+			service.build(m,solids,false)
 			guest=service
-			if solids!=blocked:
-				guest=RouteTable.new()
-				guest.build(m,solids,false)
-			bytes=4*(staff.words.size()+service.words.size()+(guest.words.size() if guest!=service else 0))
+			bytes=4*(staff.words.size()+service.words.size())
 			reachable=m._wall_reachable_from_cells(solids,m.owned_parcels,edges)
 		entries=m.boundary_entries()
 		faces.clear()
@@ -580,16 +620,29 @@ class LayoutRoutes:
 						var side=center+delta
 						if side.x>=1 and m.is_floor_owned(side) and not solids.has(side) and not m.edge_blocked(center,side):options.append(side)
 				"bin":options=m.bin_service_cells(item)
-				"stove","beverage","counter","register","sink":
+				"stove","beverage","register","sink":
+					var stove=m.service_kind(item.kind)=="stove"
 					for side in [front,center*2-front]:
-						if side.x>=1 and m.is_floor_owned(side) and not blocked.has(side) and not m.edge_blocked(center,side):options.append(side)
+						if not stove and side.x==0:continue
+						if m.is_floor_owned(side) and not solids.has(side) and not m.edge_blocked(center,side):options.append(side)
 			faces[id]=options
-			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,occupied)
+			if m.service_kind(item.kind)=="stove":stove_pickup_faces[id]=m._stove_pickup_candidates(item,solids)
 		build_us+=Time.get_ticks_usec()-began
 
 var routing_enabled:bool=ProjectSettings.get_setting("little_leaf/navigation/precomputed",false)
 var installed_routes:LayoutRoutes
 var active_routes:LayoutRoutes
+
+# Queries outside a tick (loading, editing, tests) use the same graph rules.
+var _walk_tables:Dictionary={}
+func walk_table(kind:String)->RouteTable:
+	if active_routes!=null:return active_routes.get(kind)
+	var occupied=navigation_cells()
+	if not _walk_tables.has(kind):
+		var table=RouteTable.new()
+		table.build(self,occupied,kind=="staff")
+		_walk_tables[kind]=table
+	return _walk_tables[kind]
 
 func begin_routing():
 	if not routing_enabled or active_routes!=null:return
@@ -612,6 +665,24 @@ var _navigation_signature:Array=[]
 var _navigation_cells:Dictionary={}
 # Same layout lifetime as navigation, but not a solid or a walking exclusion.
 var _cook_tiles:Dictionary={}
+var _west_stove_access:=0
+
+# Preserve the west guest lane except for the work/pickup sides of an
+# edge stove and the approach to a cook between the stove and the wall.
+func _stove_access_mask(layout:Array)->int:
+	var mask=0
+	for row in layout:
+		if row.x>1 or service_kind(row.kind)!="stove":continue
+		if row.x==0 or workface_cell(row).x==0:
+			# One bit per west row, covering z-1, z and z+1.
+			mask|=(0b111<<int(row.z))>>1
+	return mask
+
+func staff_floor_owned(cell:Vector2i,layout:Array=items)->bool:
+	if not is_floor_owned(cell):return false
+	if cell.x!=0:return true
+	var mask=_west_stove_access if active_routes!=null and is_same(layout,items) else _stove_access_mask(layout)
+	return (mask & (1<<cell.y))!=0
 # Only installed kinds affect a route. Read their live definitions, including
 # replacements and in-place edits, without hashing the entire shop.
 var _installed_kinds:Dictionary={}
@@ -634,17 +705,19 @@ func navigation_cells()->Dictionary:
 	var signature=navigation_signature()
 	if signature!=_navigation_signature:
 		_navigation_signature=signature
+		_walk_tables.clear()
 		_navigation_cells.clear()
 		_cook_tiles.clear()
+		_west_stove_access=_stove_access_mask(items)
 		for item in items:
 			var reserved=stove_work_tile(item)
 			if reserved!=Vector2i(-1,-1):_cook_tiles[reserved]=true
 			var bounds=furniture_bounds(item)
 			if bounds.size==Vector2i.ONE:
-				if not _navigation_cells.has(bounds.position):_navigation_cells[bounds.position]=str(item.kind)!="rug"
+				_navigation_cells[bounds.position]=true
 				continue
 			for cell in _bounds_cells(bounds):
-				if not _navigation_cells.has(cell):_navigation_cells[cell]=str(item.kind)!="rug"
+				_navigation_cells[cell]=true
 		# Live geometry caches must also notice direct replacement/mutation.
 		_wall_index_revision=-1;_collision_revision=-1
 	return _navigation_cells
@@ -712,12 +785,9 @@ func _bounds_cells(bounds:Rect2i)->Array[Vector2i]:
 		for x in range(bounds.position.x,bounds.end.x):cells.append(Vector2i(x,z))
 	return cells
 
-# Rugs occupy floor for placement but never block a path. Unlike live
-# navigation's first-item rule, these plans reject any solid on a tile.
 func solid_cells(layout:Array)->Dictionary:
 	var blocked={}
 	for item in layout:
-		if item.kind=="rug":continue
 		var bounds=furniture_bounds(item)
 		if bounds.size==Vector2i.ONE:
 			blocked[bounds.position]=true
@@ -853,6 +923,24 @@ func decoration_refund_bonus(id:int)->int:
 	return bonus if decoration_session_active else 0
 func record_decoration_build_purchase(category:String,id:int,paid:int):
 	if decoration_session_active:decoration_build_purchases[category+":"+str(id)]=paid
+# coins is the spendable draft while decorating. Keep replacement funds
+# reserved for other purchases until Apply publishes the draft, or X discards it.
+func wallet_balance()->int:
+	var balance=coins
+	if decoration_session_active and not decoration_build_purchases.is_empty():
+		for wall in _decoration_baseline.get("built_walls",[]):
+			var id=WallGeometry.identity(wall)
+			if decoration_build_purchases.has(id):
+				balance+=int(decoration_build_purchases[id])-int(wall.refund_credit)
+	return balance
+
+func _replaced_original(wall:Dictionary)->Dictionary:
+	var id=WallGeometry.identity(wall)
+	if decoration_session_active and decoration_build_purchases.has(id):
+		for original in _decoration_baseline.get("built_walls",[]):
+			if WallGeometry.identity(original)==id:return original
+	return {}
+
 func wall_refund(key:String)->int:
 	var wall=get_wall(key)
 	if wall.is_empty():return 0
@@ -895,7 +983,7 @@ func can_place(kind: String, x: int, z: int, ignore_id: int = -1, rot: int = 0, 
 		if not is_floor_owned(cell):
 			return _fail("Buy this plot first" if not parcel_at(cell).is_empty() else "That tile is outside the cafe")
 	var work=stove_work_tile(candidate)
-	if work!=Vector2i(-1,-1) and (work.x<1 or not is_floor_owned(work)):return _fail("Leave a floor tile for the cook")
+	if work!=Vector2i(-1,-1) and not is_floor_owned(work):return _fail("Leave a floor tile for the cook")
 	if _split_by_wall(bounds,built_walls):return _fail("A wall crosses this furnishing")
 	var proposed: Array[Dictionary] = []
 	for item in items:
@@ -1020,7 +1108,7 @@ func _essential_removal_error(removed_ids: Array) -> String:
 			proposed.append(item)
 		elif not dining_set_for(int(item.id)).is_empty():
 			removes_dining = true
-		elif service_kind(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin", "counter"]:
+		elif service_kind(item.kind) in SERVICE_KINDS and str(item.kind) not in ["table", "chair", "bench", "bin"]:
 			required.append(service_kind(item.kind))
 	if required.is_empty() and not removes_dining:
 		return ""
@@ -1085,7 +1173,7 @@ func opening_readiness_error()->String:
 	return "Place a usable table set before opening"
 
 func _sale_reachable_in(layout: Array[Dictionary], query:Dictionary={}) -> Dictionary:
-	# Match the runtime's staff grid (x >= 1) and model wall-edge rules from
+	# Match the runtime's staff grid and model wall-edge rules from
 	# the landing. Actor positions, reservations and current jobs are temporary.
 	var blocked:Dictionary=solid_cells(layout) if query.is_empty() else query.cells
 	if blocked.has(ENTRY_LANDING):
@@ -1098,7 +1186,7 @@ func _sale_reachable_in(layout: Array[Dictionary], query:Dictionary={}) -> Dicti
 		cursor += 1
 		for direction in DIRECTIONS:
 			var next: Vector2i = cell + direction
-			if next.x < 1 or reachable.has(next) or blocked.has(next) or not is_floor_owned(next) or edge_blocked(cell, next):
+			if reachable.has(next) or blocked.has(next) or not staff_floor_owned(next,layout) or edge_blocked(cell, next):
 				continue
 			reachable[next] = true
 			queue.append(next)
@@ -1112,11 +1200,6 @@ func _sale_station_usable_in(item: Dictionary, layout: Array[Dictionary], reacha
 		return false
 	if not _workface_open_in(item, layout) or not reachable.has(workface_cell(item)):
 		return false
-	if str(item.kind) == "counter":
-		# The real pass needs the chef's rear and the waiter's front connected.
-		var reverse := item.duplicate()
-		reverse.rot = posmod(int(item.get("rot", 0)) + 2, 4)
-		return _workface_open_in(reverse, layout) and reachable.has(workface_cell(reverse))
 	return true
 
 
@@ -1383,13 +1466,14 @@ func _exterior_approach(entry: Dictionary, arriving: bool, exit_z: float = 12.5)
 	# This also refuses stale north/right/front candidates without a shortcut.
 	if entry.direction!=Vector2i.LEFT or entry.outside.x!=-1 or not _public_exterior_cell(entry.outside):return []
 	if arriving:return [Vector2(ARRIVAL_LANE_X,outside.y),outside]
-	return [outside,Vector2(-EXIT_LANE_OFFSET,outside.y),Vector2(-EXIT_LANE_OFFSET,exit_z)]
+	var lane := -Footprint.WALL_ROW - .25
+	return [outside,Vector2(lane,outside.y),Vector2(lane,exit_z)]
 
 
 func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vector2(ARRIVAL_LANE_X, ARRIVAL_START_Z), exit_z: float = 12.5, table_id: int = -1, customer_id: int = -1) -> Dictionary:
 	## Prefer a reachable chair side, then the shortest complete valid journey.
 	## A rear approach remains a compatibility fallback if both sides are blocked.
-	## Indoor BFS never traverses unowned floor.
+	## Only traverse owned floor.
 	if arriving:return _arrival_access(chair_id,start,table_id,{})
 	var chair := get_item(chair_id)
 	if chair.is_empty():
@@ -1400,14 +1484,8 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 	var forward:=_chair_table_direction(chair_id,table_id)
 	var approaches:=chair_egress_cells(chair_id,table_id,active_routes.reachable if active_routes!=null else null)
 	if approaches.is_empty():return {}
-	var solids=active_routes.solids if active_routes!=null else solid_cells(items)
-	var targets={}
-	for entry in entrances:
-		if not solids.has(entry.cell) and is_floor_owned(entry.cell):targets[entry.cell]=true
-	if targets.is_empty():return {}
-	var distance_maps={}
-	for approach in approaches:
-		if active_routes==null:distance_maps[approach]=_departure_distances(approach,solids,targets)
+	var graph=walk_table("guest")
+	var best_path:Array[Vector2i]=[]
 	var best_entry:Dictionary={}
 	var best_approach:=Vector2i.ZERO
 	var best_rank:=4
@@ -1417,58 +1495,28 @@ func guest_access_for(chair_id: int, arriving: bool = true, start: Vector2 = Vec
 			var direction:=approach-chair_cell
 			var rank:=0 if direction.x*forward.x+direction.y*forward.y==0 else 1
 			if _egress_occupied(customer_id,approach):rank+=2
-			var steps:int=active_routes.guest.distance(entry.cell,approach) if active_routes!=null else distance_maps[approach].get(entry.cell,-1)
-			if steps<0:continue
-			# Bounded, cardinal half-tile centers add exactly one per
-			# indoor step. Keep the exterior additions in the old order.
-			var length:=cell_center(chair_cell).distance_to(cell_center(approach))+float(steps)
+			var path=graph.route(entry.cell,approach)
+			if path.is_empty():continue
+			var length:=walk_length(path,cell_center(chair_cell).distance_to(cell_center(approach)))
 			var prior:=cell_center(entry.cell)
 			for next in _exterior_approach(entry,false,exit_z):
 				length+=prior.distance_to(next)
 				prior=next
 			if rank<best_rank or (rank==best_rank and length+.000001<best_length):
-				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach
+				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach;best_path=path
 	if best_entry.is_empty():return {}
-	var winning_distances:Dictionary=distance_maps.get(best_approach,{})
-	var cell:Vector2i=best_entry.cell
-	var route:Array[Vector2]=[cell_center(cell)]
-	while cell!=best_approach:
-		if active_routes!=null:
-			cell=active_routes.guest.next_hop(cell,best_approach)
-			route.append(cell_center(cell))
-			continue
-		# Recover the original forward BFS tie order, not reverse BFS's
-		# arbitrary parent order. Then reverse the winning path as before.
-		var moved:=false
-		for direction in DIRECTIONS:
-			var next:Vector2i=cell+direction
-			if winning_distances.get(next,-1)!=int(winning_distances[cell])-1 or edge_blocked(cell,next):continue
-			cell=next;route.append(cell_center(cell));moved=true;break
-		if not moved:return {}
+	var route:Array[Vector2]=[]
+	for cell in best_path:route.append(cell_center(cell))
 	route.reverse()
 	route.append_array(_exterior_approach(best_entry,false,exit_z))
 	return {"entry_cell":best_entry.cell,"entry_direction":best_entry.direction,
 		"entry_outside":best_entry.outside,"approach":best_approach,"route":route,
 		"length":best_length,"chair_approach":"side" if best_rank%2==0 else "rear_fallback"}
 
-func _departure_distances(approach:Vector2i,solids:Dictionary,targets:Dictionary)->Dictionary:
-	if solids.has(approach) or not is_floor_owned(approach):return {}
-	var pending:=targets.duplicate()
-	pending.erase(approach)
-	var distances={approach:0}
-	var cells:Array[Vector2i]=[approach]
-	var cursor:=0
-	while cursor<cells.size() and not pending.is_empty():
-		var cell:=cells[cursor]
-		cursor+=1
-		for direction in DIRECTIONS:
-			var prior:Vector2i=cell+direction
-			if distances.has(prior) or solids.has(prior) or not is_floor_owned(prior) or edge_blocked(prior,cell):continue
-			distances[prior]=int(distances[cell])+1
-			cells.append(prior)
-			pending.erase(prior)
-	return distances
-
+static func walk_length(path:Array,length:float=0.0)->float:
+	for i in range(1,path.size()):
+		length+=Vector2(path[i]-path[i-1]).length()
+	return length
 
 func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->Dictionary:
 	var chair:=get_item(chair_id)
@@ -1476,7 +1524,7 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 	if index.is_empty():
 		# This index belongs to one synchronous admission scan. A new scan
 		# always observes direct furniture edits, door changes and ownership.
-		index["solids"]=active_routes.solids if active_routes!=null else solid_cells(items)
+		index["graph"]=walk_table("guest")
 		index["reachable"]=active_routes.reachable if active_routes!=null else _wall_reachable(built_walls,items,owned_parcels)
 		index["entries"]=boundary_entries()
 		index["start"]=start
@@ -1486,15 +1534,11 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 		# Earlier start costs are no longer needed within this scan.
 		index.start=start
 		index.trees.clear()
-		index.erase("band_search")
 	var trees:Dictionary=index.trees
 	var chair_cell:=Vector2i(int(chair.x),int(chair.z))
 	var forward:=_chair_table_direction(chair_id,table_id)
 	var approaches:=_chair_egress_cells_in(chair_cell,forward,built_walls,index.reachable)
 	if approaches.is_empty():return {}
-	if active_routes==null and index.entries.size()>=ArrivalBands.MIN_ENTRANCES:
-		if not index.has("band_search"):index.band_search=ArrivalBands.prepare(self,start,index.entries,index.solids)
-		if not index.band_search.is_empty():return ArrivalBands.access(self,index.band_search,index.solids,chair_cell,forward,approaches)
 	var best_rank:=4
 	var best_length:=INF
 	var best_entry:Dictionary={}
@@ -1504,18 +1548,14 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 		if not trees.has(entrance):
 			var prefix:=_exterior_approach(entry,true)
 			prefix.append(cell_center(entrance))
-			trees[entrance]={"previous":{entrance:entrance},"lengths":{entrance:_route_length(start,prefix)},"cells":[entrance],"cursor":0}
-		if index.solids.has(entrance) or not is_floor_owned(entrance):continue
+			trees[entrance]={"prefix":_route_length(start,prefix),"lengths":{}}
 		var tree:Dictionary=trees[entrance]
-		if active_routes==null:_extend_arrival_tree(tree,index.solids,approaches)
-		else:
-			for goal in approaches:
-				if tree.lengths.has(goal):continue
-				var steps=active_routes.guest.distance(entrance,goal)
-				if steps>=0:tree.lengths[goal]=tree.lengths[entrance]+steps
 		var lengths:Dictionary=tree.lengths
 		for approach in approaches:
-			if not lengths.has(approach):continue
+			if not lengths.has(approach):
+				var path=index.graph.route(entrance,approach)
+				if path.is_empty():continue
+				lengths[approach]=walk_length(path,tree.prefix)
 			var direction:=approach-chair_cell
 			var rank:=0 if direction.x*forward.x+direction.y*forward.y==0 else 1
 			var length:float=lengths[approach]+cell_center(approach).distance_to(cell_center(chair_cell))
@@ -1523,36 +1563,12 @@ func _arrival_access(chair_id:int,start:Vector2,table_id:int,index:Dictionary)->
 				best_rank=rank;best_length=length;best_entry=entry;best_approach=approach
 	if best_entry.is_empty():return {}
 	var route:=_exterior_approach(best_entry,true)
-	for cell in (active_routes.guest.route(best_entry.cell,best_approach) if active_routes!=null else Checkout._tree_route(trees[best_entry.cell].previous,best_entry.cell,best_approach)):
+	for cell in index.graph.route(best_entry.cell,best_approach):
 		route.append(cell_center(cell))
 	route.append(cell_center(chair_cell))
 	return {"entry_cell":best_entry.cell,"entry_direction":best_entry.direction,
 		"entry_outside":best_entry.outside,"approach":best_approach,"route":route,
 		"length":best_length,"chair_approach":"side" if best_rank==0 else "rear_fallback"}
-
-func _extend_arrival_tree(tree:Dictionary,solids:Dictionary,approaches:Array[Vector2i])->void:
-	var previous:Dictionary=tree.previous
-	var lengths:Dictionary=tree.lengths
-	var cells:Array=tree.cells
-	var cursor:int=tree.cursor
-	var pending={}
-	for approach in approaches:
-		if not previous.has(approach) and not solids.has(approach) and is_floor_owned(approach):pending[approach]=true
-	while cursor<cells.size() and not pending.is_empty():
-		var cell:Vector2i=cells[cursor]
-		cursor+=1
-		# Use the same forward direction and first discovery as Checkout.path.
-		# Finish this neighbor loop even when all current targets are found so
-		# the next candidate can resume without changing predecessor order.
-		for direction in DIRECTIONS:
-			var next:Vector2i=cell+direction
-			if previous.has(next) or solids.has(next) or not is_floor_owned(next) or edge_blocked(cell,next):continue
-			previous[next]=cell
-			lengths[next]=lengths[cell]+cell_center(cell).distance_to(cell_center(next))
-			cells.append(next)
-			pending.erase(next)
-	tree.cursor=cursor
-
 
 func chair_egress_cells(chair_id:int,table_id:int=-1,reachable:Variant=null) -> Array[Vector2i]:
 	# Left/right/back only. The diner's own tabletop is never an exit.
@@ -1748,16 +1764,35 @@ func _tick_step(delta: float) -> void:
 			customer.phase = PHASES[phase_index + 1]
 			customer.elapsed = 0.0
 			customer.duration = PHASE_SECONDS[customer.phase]
-	_remove_departed_guests(departing)
-	if not departing.is_empty():
-		for customer in customers:
-			if customer.has("dirty_table_wait_elapsed") and not waiting_for_table_cleanup(customer):customer.erase("dirty_table_wait_elapsed")
+	_publish_departure_rows(departing)
 	Parking.advance(self,delta)
 	OutsideQueue.advance(self,delta)
 	if operating_open:_arrival_elapsed += delta
 	if operating_open and _arrival_elapsed + 0.000001 >= ARRIVAL_INTERVAL:
 		_arrival_elapsed = 0.0
 		_spawn_customer()
+
+
+func _finish_confirmed_runtime_cleanup(confirmed:Dictionary) -> void:
+	# Live service has actual dishes, glass, wipe and floor custody. Its
+	# exact completed visits need not wait out the standalone model timer.
+	if confirmed.is_empty():return
+	var retiring:Array[Dictionary]=[]
+	for customer in customers:
+		var id:=int(customer.id)
+		if not confirmed.has(id) or not is_same(confirmed[id],customer):continue
+		if layout_held("guests",id) or not is_table_cleanup_debt(customer) or not customer.get("mobility",{}).is_empty():continue
+		retiring.append(customer)
+	if retiring.is_empty():return
+	total_cleaned+=retiring.size()
+	_publish_departure_rows(retiring)
+
+
+func _publish_departure_rows(departing:Array[Dictionary]) -> void:
+	_remove_departed_guests(departing)
+	if not departing.is_empty():
+		for customer in customers:
+			if customer.has("dirty_table_wait_elapsed") and not waiting_for_table_cleanup(customer):customer.erase("dirty_table_wait_elapsed")
 
 
 func _remove_departed_guests(departing:Array[Dictionary])->void:
@@ -1810,13 +1845,13 @@ static func is_table_cleanup_debt(guest:Dictionary)->bool:
 # Presentation threshold in seated simulation seconds; independent of food patience.
 const DIRTY_TABLE_DISSATISFIED_SECONDS := 12.0
 
-func dirty_table_cue(guest:Dictionary)->String:
-	if not waiting_for_table_cleanup(guest):return ""
+func dirty_table_cue(guest:Dictionary,rows:Variant=null)->String:
+	if not waiting_for_table_cleanup(guest,rows):return ""
 	return "dirty_table_wait" if float(guest.get("dirty_table_wait_elapsed",0.0))>=DIRTY_TABLE_DISSATISFIED_SECONDS else "dirty_table"
 
-func waiting_for_table_cleanup(guest:Dictionary)->bool:
+func waiting_for_table_cleanup(guest:Dictionary,rows:Variant=null)->bool:
 	if guest.is_empty() or str(guest.phase)!="ordering" or not bool(guest.get("seated",false)):return false
-	for prior in customers:
+	for prior in (customers if rows==null else rows):
 		if int(prior.table_id)==int(guest.table_id) and int(prior.chair_id)==int(guest.chair_id) and is_table_cleanup_debt(prior):return true
 	return false
 
@@ -1988,6 +2023,7 @@ func order_rear_cell(table:Dictionary,guest:Dictionary,query:Dictionary={})->Vec
 	var offset=seat-center
 	if absi(offset.x)+absi(offset.y)!=1:return invalid
 	var rear=seat+offset
+	if active_routes==null:navigation_cells() # Refresh edge index after direct layout edits.
 	if not _table_side_open_for_query(rear,items,query) or edge_blocked(center,seat) or edge_blocked(seat,rear):return invalid
 	return rear
 
@@ -2031,7 +2067,7 @@ func _table_side_open_in(cell: Vector2i, layout: Array[Dictionary]) -> bool:
 	if cell.x < 1 or not is_floor_owned(cell):
 		return false
 	for item in layout:
-		if str(item.kind) != "rug" and furniture_bounds(item).has_point(cell):
+		if furniture_bounds(item).has_point(cell):
 			return false
 	return true
 
@@ -2068,7 +2104,7 @@ func _stove_pickup_candidates(item:Dictionary,occupied:Dictionary)->Array[Vector
 	if not is_floor_owned(center):return result
 	for direction in [Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
 		var cell:Vector2i=center+direction
-		if _cook_tiles.has(cell) or cell.x<1 or not is_floor_owned(cell) or occupied.get(cell,false):continue
+		if _cook_tiles.has(cell) or not staff_floor_owned(cell) or occupied.get(cell,false):continue
 		if not edge_blocked(center,cell):result.append(cell)
 	return result
 
@@ -2077,7 +2113,7 @@ func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: i
 		var candidate=DiningSets.candidate(self,x,z,rot,ignore_id)
 		var query:=_wall_warning_layout(candidate.layout,true)
 		for item in candidate.layout:
-			if service_kind(item.kind) in ["stove","beverage","sink","counter","table","bin","register"]:
+			if service_kind(item.kind) in ["stove","beverage","sink","table","bin","register"]:
 				var warning=_operational_warning(item,candidate.layout,query)
 				if warning!="":return warning
 		return ""
@@ -2091,7 +2127,7 @@ func placement_warning(kind: String, x: int, z: int, ignore_id: int = -1, rot: i
 	var original:Dictionary={}
 	var original_ready:=false
 	for item in proposed:
-		if not service_kind(item.kind) in ["stove","beverage","sink","counter","table","bin","register"]: continue
+		if not service_kind(item.kind) in ["stove","beverage","sink","table","bin","register"]: continue
 		var warning=_operational_warning(item,proposed,query)
 		if warning=="": continue
 		if int(item.id)==ignore_id:return warning
@@ -2114,14 +2150,16 @@ func _operational_warning(item: Dictionary, layout: Array[Dictionary], query:Dic
 			reachable=query.bin_reachable
 		return "" if _sale_station_usable_in(item,layout,reachable,query) else "Bin sides blocked: clear any adjacent side in Decorate"
 	if not _workface_open_in(item,layout,query): return "%s front blocked: staff will wait until you make space in Decorate"%str(item.kind).capitalize()
-	if str(item.kind) in ["counter","register"]:
+	if str(item.kind) in ["register"]:
 		var reverse=item.duplicate();reverse.rot=posmod(int(item.get("rot",0))+2,4)
-		if not _workface_open_in(reverse,layout,query): return "Pass counter back blocked: chef needs a clear drop-off tile"
+		if not _workface_open_in(reverse,layout,query): return "Checkout back blocked: cashier needs a clear work tile"
 	return ""
 
 func _workface_open_in(item: Dictionary, layout: Array[Dictionary], query:Dictionary={}) -> bool:
 	var cell=workface_cell(item)
 	if edge_blocked(Vector2i(int(item.x),int(item.z)),cell):return false
+	if cell.x==0 and service_kind(item.kind)=="stove":
+		return is_floor_owned(cell) and not (solid_cells(layout) if query.is_empty() else query.cells).has(cell)
 	return _table_side_open_for_query(cell,layout,query)
 
 func cell_center(cell: Vector2i) -> Vector2:
@@ -2136,50 +2174,10 @@ func _arrival_start_position() -> Vector2:
 
 
 func path_tree_from(start:Vector2i)->Dictionary:
-	# Same FIFO and neighbor order as path_between, shared by many targets.
-	var occupied=navigation_cells()
-	if not is_floor_owned(start) or bool(occupied.get(start,false)):return {}
-	var previous:Dictionary={start:start}
-	var queue:Array[Vector2i]=[start]
-	var cursor:=0
-	while cursor<queue.size():
-		var current:=queue[cursor]
-		cursor+=1
-		for direction in DIRECTIONS:
-			var next:Vector2i=current+direction
-			if not previous.has(next) and is_floor_owned(next) and not bool(occupied.get(next,false)) and (built_walls.is_empty() or not edge_blocked(current,next)):
-				previous[next]=current
-				queue.append(next)
-	return previous
+	return walk_table("service").parents(start)
 
-
-func path_between(start: Vector2i, finish: Vector2i) -> Array[Vector2i]:
-	if active_routes!=null:return active_routes.service.route(start,finish)
-	## Cardinal BFS over actual walkable grid cells. Both endpoints must be open.
-	## The route includes start/end. Exterior coordinates are deliberately rejected.
-	var empty: Array[Vector2i] = []
-	var occupied=navigation_cells()
-	if not is_floor_owned(start) or not is_floor_owned(finish) or bool(occupied.get(start,false)) or bool(occupied.get(finish,false)):
-		return empty
-	var previous: Dictionary = {start: start}
-	var queue: Array[Vector2i] = [start]
-	var index := 0
-	while index < queue.size():
-		var current := queue[index]
-		index += 1
-		if current == finish:
-			var route: Array[Vector2i] = [finish]
-			while route[-1] != start:
-				route.append(previous[route[-1]])
-			route.reverse()
-			return route
-		for direction in DIRECTIONS:
-			var next: Vector2i = current + direction
-			if not previous.has(next) and is_floor_owned(next) and not bool(occupied.get(next,false)) and (built_walls.is_empty() or not edge_blocked(current,next)):
-				previous[next] = current
-				queue.append(next)
-	return empty
-
+func path_between(start:Vector2i,finish:Vector2i)->Array[Vector2i]:
+	return walk_table("service").route(start,finish)
 
 func service_cell_for(id: int, from: Vector2i = ENTRANCE) -> Vector2i:
 	var item := get_item(id)
@@ -2191,8 +2189,8 @@ func service_cell_for(id: int, from: Vector2i = ENTRANCE) -> Vector2i:
 		var candidate: Vector2i = Vector2i(int(item.x), int(item.z)) + direction
 		if edge_blocked(Vector2i(int(item.x),int(item.z)),candidate):continue
 		var path := path_between(from, candidate)
-		if not path.is_empty() and path.size() < best_length:
-			best_length = path.size()
+		if not path.is_empty() and RouteTable.cost(from,path) < best_length:
+			best_length = RouteTable.cost(from,path)
 			result = candidate
 	return result
 
@@ -2201,7 +2199,7 @@ func _walkable(cell: Vector2i) -> bool:
 	if not is_floor_owned(cell):
 		return false
 	var item := item_at(cell.x, cell.y)
-	return item.is_empty() or item.kind == "rug"
+	return item.is_empty()
 
 
 func _route_length(start: Vector2, route: Array[Vector2]) -> float:
@@ -2271,7 +2269,24 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 		# Budget uses nominal route distance. After rising or turning mid-tick,
 		# only the unspent time gets the new pace; feet follow displacement.
 		var pace := _exit_pace(customer, position) if customer.get("meal_abandoned", false) else 1.0
-		var step := minf(distance, budget * pace)
+		# A side step onto or off the chair includes a weight transfer.
+		# Split at its boundary so a long tick spends only the time due here.
+		var segment_limit := distance
+		if customer.get("dismounting",false):
+			var remaining := .50 - float(customer.dismount_progress)
+			if remaining > .00001:
+				pace = .30
+				segment_limit = minf(distance,remaining)
+			else:pace=.64
+		elif customer.phase=="arriving" and customer.route_index==route.size()-1:
+			if distance>.53001:segment_limit=distance-.53
+			else:pace=.32
+		var step := minf(segment_limit, budget * pace)
+		if position.x<0. and not parking_visits.is_empty():
+			step=Parking.curb_step(position,customer.heading,step,Parking.crossing_busy(parking_visits))
+			if step<=.000001:
+				customer.waiting=true
+				break
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):
 			customer.waiting = true
@@ -2698,6 +2713,7 @@ func load_save(path: String = SaveContract.PRIMARY_FILE, allow_enclosed_staff: b
 	elif int(saved_duty.cashier)!=saved_cashiers or int(saved_targets.cashier)!=saved_cashiers:return _fail("Invalid cashier duty")
 	if not data.get("items") is Array or data.items.size() > (118 if int(data.version)<6 else MAX_WIDTH*MAX_DEPTH-2):
 		return _fail("Invalid saved furniture list")
+	preload("res://scripts/persistence/retire_pass.gd").apply(data)
 	var saved_parcels: Array[String] = []
 	if int(data.version) == 1:
 		# Historical expansion meant the complete two-row strip, never one plot.
@@ -2951,7 +2967,6 @@ func _furniture_actor_positions(extra:Array) -> Array[Vector2]:
 func _furniture_body_error(layout:Array,actors:Array) -> String:
 	# Physical clearance only. Reachability never enlarges occupied space.
 	for item in layout:
-		if str(item.kind)=="rug":continue
 		var bounds=Rect2(furniture_bounds(item))
 		for position in actors:
 			if position.distance_squared_to(position.clamp(bounds.position,bounds.end))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
@@ -2961,9 +2976,8 @@ func _furniture_body_error(layout:Array,actors:Array) -> String:
 func _furniture_actor_error(parts:Array,layout:Array,actor_positions:Array) -> String:
 	var actors:=_furniture_actor_positions(actor_positions)
 	# Authoritative body clearance also covers selected-item R rotation, which
-	# does not pass through the drag preview. Rugs are still walkable.
+	# does not pass through the drag preview.
 	for part in parts:
-		if str(part.kind)=="rug":continue
 		var bounds=Rect2(furniture_bounds(part))
 		for point in actors:
 			if point.distance_squared_to(point.clamp(bounds.position,bounds.end))<STAFF_PLACEMENT_RADIUS*STAFF_PLACEMENT_RADIUS:
@@ -2978,7 +2992,7 @@ func _furniture_actor_error(parts:Array,layout:Array,actor_positions:Array) -> S
 
 func _furniture_actor_component(start:Vector2i,layout:Array,walls=null,openings=null) -> Dictionary:
 	var blocked=solid_cells(layout)
-	if start.x<1 or blocked.has(start) or not is_floor_owned(start):return {}
+	if blocked.has(start) or not staff_floor_owned(start,layout):return {}
 	var wall_edges:Dictionary={}
 	if walls!=null:
 		wall_edges=WallReachability.blocked_grid_edges(walls,wall_attachments if openings==null else openings)
@@ -2988,7 +3002,7 @@ func _furniture_actor_component(start:Vector2i,layout:Array,walls=null,openings=
 		var cell:=queue[cursor];cursor+=1
 		for direction in DIRECTIONS:
 			var next:Vector2i=cell+direction
-			if next.x<1 or reached.has(next) or blocked.has(next) or not is_floor_owned(next):continue
+			if reached.has(next) or blocked.has(next) or not staff_floor_owned(next,layout):continue
 			var blocked_edge=edge_blocked(cell,next) if walls==null else wall_edges.has(WallGeometry.edge_between(cell,next))
 			if blocked_edge:continue
 			reached[next]=true;queue.append(next)
@@ -3071,10 +3085,16 @@ func _wall_egress_error(walls:Array,actors:Array,layout:Array,ownership:Array,gu
 		if not has_exit:return "This wall would seal a guest away from every exit"
 	return ""
 
+func is_interior_wall_edge(wall:Dictionary)->bool:
+	var sides:=WallGeometry.adjacent_cells(wall)
+	return is_floor_owned(sides[0]) and is_floor_owned(sides[1])
+
 func _wall_candidate_error(wall:Dictionary,actors:Array,ignore_key:String="") -> String:
 	if not wall.has("id"):wall["id"]="wall:%d"%_next_wall_id
 	var reason:=_wall_edge_error(wall,owned_parcels)
 	if reason!="":return reason
+	# Apply only to construction and relocation. Saved partitions must still load.
+	if is_interior_wall_edge(wall):return WallGeometry.EXTERIOR_ONLY
 	var key:=WallGeometry.key_of(wall)
 	if key!=ignore_key and not get_wall(key).is_empty():return "A wall already occupies this edge"
 	for point in actors:
@@ -3114,6 +3134,13 @@ func wall_replacement_quote(key:String,height:String,material:String,actor_posit
 	var quote={"valid":false,"new_cost":wall_price(height),"refund":0,"net":0,"reason":""}
 	if wall.is_empty():quote.reason="Select a player-built wall first";return quote
 	quote.refund=int(wall.get("refund_credit",int(wall.get("paid_cost",wall_price(str(wall.height))))/2))
+	# Trying another finish on the same installed wall replaces the pending
+	# choice. Returning to its original style releases the entire reservation.
+	var original=_replaced_original(wall)
+	if not original.is_empty():
+		quote.refund=wall_refund(key)
+		if original.height==height and original.material==material:
+			quote.new_cost=int(original.refund_credit)
 	quote.net=int(quote.new_cost)-int(quote.refund)
 	if height not in WallGeometry.HEIGHTS:quote.reason="Choose half or full wall height";return quote
 	if material not in WallGeometry.MATERIALS:quote.reason="Choose a listed wallpaper";return quote
@@ -3142,9 +3169,15 @@ func can_replace_wall(key:String,height:String,material:String,actor_positions:A
 func replace_wall(key:String,height:String,material:String,actor_positions:Array=[]) -> bool:
 	var quote=wall_replacement_quote(key,height,material,actor_positions)
 	if not quote.valid:return _fail(str(quote.reason))
-	var wall=get_wall(key);wall.height=height;wall.material=material
-	wall.paid_cost=int(quote.new_cost);wall.refund_credit=int(quote.new_cost)/2
-	if decoration_session_active:decoration_build_purchases[WallGeometry.identity(wall)]=int(quote.new_cost)
+	var wall=get_wall(key)
+	var original=_replaced_original(wall)
+	wall.height=height;wall.material=material
+	if not original.is_empty() and original.height==height and original.material==material:
+		wall.paid_cost=original.paid_cost;wall.refund_credit=original.refund_credit
+		decoration_build_purchases.erase(WallGeometry.identity(wall))
+	else:
+		wall.paid_cost=int(quote.new_cost);wall.refund_credit=int(quote.new_cost)/2
+		if decoration_session_active:decoration_build_purchases[WallGeometry.identity(wall)]=int(quote.new_cost)
 	# One commit and one notification. There is no intermediate sale, missing
 	# host, temporary refund or ID change for a failed/cancelled replacement.
 	coins-=int(quote.net)
@@ -3306,11 +3339,10 @@ func _wall_warning_layout(rows:Array[Dictionary]=items,preview:bool=false)->Dict
 		var id=int(item.id);var cell=Vector2i(int(item.x),int(item.z))
 		if by_id.has(id):duplicate_ids=true
 		if not by_id.has(id):by_id[id]=cell;records[id]=item
-		if str(item.kind)!="rug":
-			var bounds=furniture_bounds(item)
-			if bounds.size==Vector2i.ONE:cells[bounds.position]=true
-			else:
-				for tile in _bounds_cells(bounds):cells[tile]=true
+		var bounds=furniture_bounds(item)
+		if bounds.size==Vector2i.ONE:cells[bounds.position]=true
+		else:
+			for tile in _bounds_cells(bounds):cells[tile]=true
 		if str(item.kind)=="table":tables[id]=cell
 		if str(item.kind) in ["chair","bench"] and not seats.has(cell):seats[cell]=i
 	var live={};var linked={}
@@ -3362,12 +3394,9 @@ func _wall_operational_warnings(walls:Array,layout:Dictionary={}) -> Dictionary:
 				var side:Vector2i=cell+direction
 				if side.x>=1 and is_floor_owned(side) and not layout.cells.has(side) and not _built_edge_blocked(cell,side,walls,null,keys) and reachable.has(side):usable=true;break
 			if not usable:warnings[str(item.id)+":sides"]="Bin sides blocked: staff will wait until you clear an adjacent side"
-		elif service_kind(item.kind) in ["stove","beverage","sink","counter"]:
+		elif service_kind(item.kind) in ["stove","beverage","sink"]:
 			var front:=workface_cell(item)
 			if _built_edge_blocked(cell,front,walls,null,keys) or not reachable.has(front):warnings[str(item.id)+":front"]="%s front blocked: staff will wait until you move the wall"%str(item.kind).capitalize()
-			if str(item.kind)=="counter":
-				var rear:Vector2i=cell*2-front
-				if _built_edge_blocked(cell,rear,walls,null,keys) or not reachable.has(rear):warnings[str(item.id)+":rear"]="Pass counter back blocked: chef will wait until you move the wall"
 	return warnings
 
 func wall_placement_warning(axis:String,x:int,z:int,height:String="full",material:String="sage_panels",_actor_positions:Array=[]) -> String:
@@ -3482,7 +3511,7 @@ func reroute_guest(guest:Dictionary) -> bool:
 		if route_index<0 or route_index>=guest.route.size():return false
 		var solids=[]
 		for item in items:
-			if item.kind!="rug":solids.append(Rect2(furniture_bounds(item)).grow(.23))
+			solids.append(Rect2(furniture_bounds(item)).grow(.23))
 		var previous=position
 		for index in range(route_index,guest.route.size()):
 			var next:Vector2=guest.route[index]

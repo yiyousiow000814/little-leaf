@@ -811,18 +811,19 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 	var payments: Array = []
 	game.model.meal_completed.connect(func(id, amount): payments.append([id, amount]))
 	# Advance the real service to the work interval. Never set a worker's clock.
-	for tick in 800:
-		game._process(.1)
+	# Sample every service tick so a six-tick batch cannot skip the exact heat target.
+	for tick in 4800:
+		game._process(1.0 / 60.0)
 		if not art._stove_heat_state(1).is_empty():break
 	if art._stove_heat_state(1).is_empty():return false
 	var order: Dictionary = game.service_guests[1]
 	if order.plate_owner != "kitchen" or order.meal_station_id != 1:return false
 	for target in [1.0, 5.8, 44.5]:
-		for tick in 450:
+		for tick in 2700:
 			var heat: Dictionary = art._stove_heat_state(1)
 			if heat.is_empty():return false
 			if heat.elapsed >= target - .000001:break
-			game._process(.1)
+			game._process(1.0 / 60.0)
 		if absf(art._stove_heat_state(1).elapsed - target) > .000001:return false
 		if not await _stove_pair(game, folder, "cook-" + str(target), frames):return false
 	for tick in range(1, 38):
@@ -848,7 +849,7 @@ func _stove_service(game: StoveGame, output: String, revision: String) -> bool:
 			if art._has_stove_output(1) or art._stove_heat_state(1).is_empty():return false
 		else:
 			if not art._has_stove_output(1) or not art._stove_heat_state(1).is_empty():return false
-			if art.furniture_art._rim_index(art, 1) != (tick - 30 if tick < 37 else -1):return false
+			if absf(art.furniture_art._release_age(art, 1) - (tick - 30)/60.0)>.00001:return false
 		if tick in [5, 6, 19, 29, 30, 36, 37]:
 			if not await _stove_pair(game, folder, "finish-%02d" % tick, frames):return false
 	if game.completion.slice(0, 4) != [1, 1, 1, "kitchen"] or absf(game.completion[4] - 45.0) > .000001:return false

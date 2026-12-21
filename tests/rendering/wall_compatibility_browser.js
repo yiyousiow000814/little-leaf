@@ -65,7 +65,13 @@ function observeOwnedTestPage() {
     return remove.call(this, name, ...args);
   };
   let client;
-  Object.defineProperty(window, '__littleLeafVault', {configurable: true, get: () => client, set(value) {
+  Object.defineProperty(window, '__littleLeafVault', {configurable: true, get() {
+    // The shell opens the vault before launch. Only Godot's later startup
+    // read precedes the first game tick and its dirty-save timer.
+    if (observation.launchArgs !== null && observation.startupMs === undefined)
+      observation.startupMs = performance.now();
+    return client;
+  }, set(value) {
     client = value; observation.clients++;
     const save = value.save;
     value.save = function(payload, revision, profileId, callback) {
@@ -115,7 +121,7 @@ async function readSnapshot(page) {
 }
 const active = snapshot => snapshot.authority.find(([key]) => key === 'active')[1];
 async function observation(page) {return page.evaluate(() => structuredClone(__wallCompatibility));}
-const stoppedClockPages = new WeakSet();
+const stoppedClockPages = new WeakMap();
 const phaseByPage = new WeakMap();
 const directPhase = (_name, _ms, run) => run();
 const phaseOn = (page, name, ms, run) => (phaseByPage.get(page) || directPhase)(name, ms, run);
@@ -155,7 +161,8 @@ const nodeWait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // its real callbacks, but wall time spent on screenshots/OCR cannot trigger
 // periodic saving or change the fixture's original R. All save/IDB gates remain.
 const CASE_B_MAX_VIRTUAL_MS = 40000;
-async function freezeCaseBClock(page) {
+async function freezeCaseBClock(page, startupMs) {
+  assert(Number.isFinite(startupMs) && startupMs >= 0, 'Case B observed Godot startup before reading the fixture');
   const frames = page.context().pages().flatMap(peer => peer.frames());
   const samples = await phaseOn(page, 'clock: sample context wall times', 8000, () => Promise.all(frames.map(frame => frame.evaluate(() => Date.now()))));
   assert(samples.length > 0 && samples.every(Number.isFinite), 'Case B browser clocks have finite wall times');
@@ -169,15 +176,17 @@ async function freezeCaseBClock(page) {
   await phaseOn(page, 'clock: pause without jump', 8000, () => page.clock.pauseAt(anchor));
   await phaseOn(page, 'clock: restore wall-time progression while paused', 8000, () => page.clock.setSystemTime(anchor));
   const elapsed = await phaseOn(page, 'clock: read paused monotonic tick', 8000, () => page.evaluate(() => performance.now()));
-  assert(Number.isFinite(before) && before >= 0 && Number.isFinite(elapsed) && elapsed >= before && elapsed < CASE_B_MAX_VIRTUAL_MS,
+  assert(Number.isFinite(before) && before >= startupMs && Number.isFinite(elapsed) && elapsed >= before && elapsed - startupMs < CASE_B_MAX_VIRTUAL_MS,
     'Case B loaded inside the controlled pre-autosave window');
-  stoppedClockPages.add(page);
+  stoppedClockPages.set(page, startupMs);
 }
 async function settleInput(page, ms, afterMouse = false) {
   if (!stoppedClockPages.has(page)) return page.waitForTimeout(ms);
   const delta = Math.max(34, ms);
+  const startupMs = stoppedClockPages.get(page);
+  const limit = startupMs + CASE_B_MAX_VIRTUAL_MS;
   const before = await page.evaluate(() => performance.now());
-  assert(Number.isFinite(before) && before + delta <= CASE_B_MAX_VIRTUAL_MS,
+  assert(Number.isFinite(before) && before >= startupMs && before + delta <= limit,
     'Case B exhausted its controlled pre-autosave time before the expected UI appeared');
   let remaining = delta;
   // The real mouse-down and mouse-up have already been dispatched by the
@@ -192,7 +201,7 @@ async function settleInput(page, ms, afterMouse = false) {
     remaining -= step;
   }
   const after = await page.evaluate(() => performance.now());
-  assert(Math.abs(after - before - delta) <= 1 && after <= CASE_B_MAX_VIRTUAL_MS,
+  assert(Math.abs(after - before - delta) <= 1 && after <= limit,
     'Case B clock advanced exactly the requested UI settling time');
 }
 async function settleCaseBTrayOpening(page) {
@@ -371,13 +380,17 @@ async function main() {
       await phaseOn(page, label + ' boot: navigate', 35000, () => page.goto(origin + '/' + label + '/index.html'));
       await phaseOn(page, label + ' boot: first rendered frame', 91000, () => page.waitForFunction(() => !document.getElementById('status'), null, {timeout: 90000}));
       await page.waitForTimeout(500);
+      // Sample before the harness itself reads the vault. A missing game
+      // access must fail Case B rather than start the timer at this probe.
+      const started = await observation(page);
       const result = await page.evaluate(() => JSON.parse(__littleLeafVault.bootJson));
       check(result.ok && result.source === 'authority' && result.revision === revision, label + ' actual export reads the expected verified authority revision');
-      check((await observation(page)).launchArgs !== null, label + ' accepts supported runtime launch arguments');
+      check(started.launchArgs !== null, label + ' accepts supported runtime launch arguments');
+      return started.startupMs;
     };
     const click = async (page, label, name, delay = 250) => {
       const point = layouts[label].points[name]; assert(point && point.length === 2, 'Derived point ' + name);
-      const trace = label === 'new' && stoppedClockPages.has(page) && ['segment', 'confirm', 'apply'].includes(name);
+      const trace = label === 'new' && stoppedClockPages.has(page) && ['segment', 'apply'].includes(name);
       if (trace) await phaseOn(page, 'gesture: arm ' + name, 8000, () => page.evaluate(() => {window.__wallTestGesture = [];}));
       await phaseOn(page, 'input: ' + label + ' ' + name, 8000, () => page.mouse.click(...point));
       if (trace) {
@@ -548,9 +561,9 @@ async function main() {
         // post-commit old mutation, even if it happened on a focus transition.
         await oldPage.evaluate(() => {__wallCompatibility.writes = []; __wallCompatibility.transactions = []; __wallCompatibility.saves = []; __wallCompatibility.saveStarts = 0;});
         await caseB('clock: install before new navigation', 8000, () => newPage.clock.install());
-        await caseB('new boot: verify shared authority R', 115000, () => boot(newPage, 'new', revision));
-        await freezeCaseBClock(newPage);
-        report.case_b_clock = {virtual_ms_at_freeze: await newPage.evaluate(() => performance.now()),
+        const startupMs = await caseB('new boot: verify shared authority R', 115000, () => boot(newPage, 'new', revision));
+        await freezeCaseBClock(newPage, startupMs);
+        report.case_b_clock = {startup_ms: startupMs, virtual_ms_at_freeze: (await newPage.evaluate(() => performance.now())) - startupMs,
           virtual_ms_limit: CASE_B_MAX_VIRTUAL_MS, scale: .1};
         await selectWallReplacement(
           (name, delay) => clickCaseBWallStep(newPage, click, name, delay),
@@ -578,21 +591,21 @@ async function main() {
           const evidence = report.pre_confirm_failure = {synthetic_only: true,
             before: beforeConfirm, authority_before: baseline,
             started_at: confirmStartedAt, observed_at: new Date().toISOString(),
-            pending_confirm_point: layouts.new.points.confirm};
+            pending_confirm_point: layouts.new.points.segment};
           await captureConfirmFailure(evidence, 'case-b-before-confirm-failure.png');
         }
-        check(beforeConfirm.saveStarts === 0, 'New tray/product/target actions cause no save before the verified wall confirmation');
-        await click(newPage, 'new', 'confirm'); await idle(newPage);
+        check(beforeConfirm.saveStarts === 0, 'New tray and product actions cause no save before the segment click');
+        await click(newPage, 'new', 'segment'); await idle(newPage);
         const afterConfirm = await observation(newPage);
         const confirmFinishedAt = new Date().toISOString();
         if (afterConfirm.saveStarts !== 0) {
           const evidence = report.confirm_failure = {synthetic_only: true,
             before: beforeConfirm, after: afterConfirm, authority_before: baseline,
             started_at: confirmStartedAt, finished_at: confirmFinishedAt,
-            derived_point: layouts.new.points.confirm};
+            derived_point: layouts.new.points.segment};
           await captureConfirmFailure(evidence, 'case-b-confirm-failure.png');
         }
-        check(afterConfirm.saveStarts === 0, 'Wall Confirm changes only the Decorate draft before Apply');
+        check(afterConfirm.saveStarts === 0, 'Segment click changes only the Decorate draft before Apply');
         check(canonical(await readSnapshot(fixture)) === canonical(baseline), 'Unapplied wall edit preserves every durable authority, wallet and ownership byte');
         await click(newPage, 'new', 'apply'); await caseB('Apply: durable real IndexedDB acknowledgement', 17000, () => idle(newPage));
         const committed = await readSnapshot(fixture), payload = JSON.parse(active(committed).payload);
@@ -609,7 +622,7 @@ async function main() {
         const newObserved = await observation(newPage);
         check(newObserved.saveStarts === 1 && newObserved.saves.length === 1 && newObserved.saves[0].ok && newObserved.saves[0].durable && newObserved.saves[0].revision === revision + 1 && newObserved.saves[0].creditedCoins === 0, 'Actual new controller receives durable R+1 acknowledgement');
         await caseB('Apply: committed screenshot', 10000, () => newPage.screenshot({path: path.join(output, 'case-b-new-committed.png'), timeout: 9500}));
-        report.case_b_clock.virtual_ms_at_apply_ack = await newPage.evaluate(() => performance.now());
+        report.case_b_clock.virtual_ms_at_apply_ack = (await newPage.evaluate(() => performance.now())) - startupMs;
         await resumeCaseBClock(newPage);
         await caseB('new lifecycle: hide and settle', 18000, async () => {await oldPage.bringToFront(); await idle(newPage);});
         // Settle and close the successful new writer before testing forbidden

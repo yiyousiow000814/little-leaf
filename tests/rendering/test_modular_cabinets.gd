@@ -23,10 +23,13 @@ func ground(point:Vector2)->Vector2:
 func run():
  var furniture=Furniture.new();var probe=Probe.new()
  for rotation in range(4):
-  for kind in ["counter","beverage_base","sink"]:
+  probe.points.clear();probe.surfaces.clear()
+  furniture.draw_static_part(probe,"counter",Vector2.ZERO,rotation)
+  check(probe.points.is_empty() and probe.surfaces.is_empty(),"retired serving counter stays absent "+str(rotation))
+  for kind in ["beverage_base","sink"]:
    probe.points.clear();probe.surfaces.clear()
    furniture.draw_static_part(probe,kind,Vector2.ZERO,rotation)
-   var color={"counter":"e6cca0","beverage_base":"e9dfc0","sink":"cbd7be"}[kind]
+   var color={"beverage_base":"e9dfc0","sink":"cbd7be"}[kind]
    var top=[]
    for surface in probe.surfaces:
     if surface.color==color:top=surface.points

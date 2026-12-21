@@ -29,6 +29,56 @@ class AssetSourceTests(unittest.TestCase):
         assets, _ = discover(self.root, self.paths)
         return {a.source: a for a in assets}
 
+    def test_retro_mask_is_bound_to_its_orientation(self):
+        for name in [sources.RETRO_PROVIDER, sources.RETRO_MANIFEST, *sources.RETRO_FILES]:
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / name).read_bytes())
+        for name in sources.RETRO_FILES:
+            if not name.endswith(".import"):
+                self.assertEqual(sources.resource(self.root, name)["density"], 16)
+        mask = "game/assets/furniture/retro/Back0HD.res"
+        (self.root / mask).write_bytes((self.root / mask.replace("0HD", "1HD")).read_bytes())
+        with self.assertRaisesRegex(ValueError, "Retro"):
+            sources.resource(self.root, mask)
+
+    def test_live_cast_and_service_assets(self):
+        from tools.geometry_qa import production_inventory as inventory
+        files = sources.live_resources() | inventory.CREW_FILES
+        scripts = {inventory.RIG, inventory.CAST, inventory.VIEW, inventory.STOVE, inventory.COOKING,
+                   sources.FRAMES, sources.LABEL_SCRIPT, sources.BOOK_ART, sources.BOOK_LAYERS}
+        for path in files | scripts:
+            target = self.root / path
+            target.parent.mkdir(exist_ok=True, parents=True)
+            target.write_bytes((ROOT / path).read_bytes())
+        rows = {path: sources.resource(self.root, path) for path in files if not path.endswith(".import")}
+        for index, name in enumerate(inventory.SPECIES):
+            model = rows[inventory.CREW + name + ".glb.bin"]
+            self.assertEqual(model["parent"], f"species:{index}")
+            self.assertTrue({"Head", "Paw.L", "Paw.R"} <= set(model["joints"]))
+        self.assertIn("Hat", rows[inventory.CREW + "rabbit.glb.bin"]["meshes"])
+        self.assertEqual(rows[sources.RECALL]["dimensions"], [2048, 1920])
+        for kind in ("oak/Seat", "oak/Back", "bookcase/Shelf", "vinyl/Deck"):
+            for turn in range(4):
+                base = f"game/assets/furniture/{kind}{turn}"
+                self.assertEqual(rows[base + ".res"]["mask_for"], base + ".png")
+                self.assertEqual(rows[base + ".png"]["facing"], turn)
+
+        for first, second in (("game/assets/furniture/oak/Seat0.res", "game/assets/furniture/oak/Seat1.res"),
+                              ("game/assets/furniture/bookcase/Shelf1.png", "game/assets/furniture/bookcase/Shelf2.png"),
+                              (sources.VINYL + "Label00.png", sources.VINYL + "Label01.png"),
+                              (inventory.CREW + "rabbit.glb.bin", inventory.CREW + "fox.glb.bin"),
+                              (sources.DAYBOOK + "entry-t0.frames", sources.DAYBOOK + "entry-t1.frames")):
+            with self.subTest(swapped=first):
+                target = self.root / first
+                target.write_bytes((self.root / second).read_bytes())
+                with self.assertRaises(ValueError):
+                    sources.resource(self.root, first)
+                target.write_bytes((ROOT / first).read_bytes())
+        (self.root / "game/assets/furniture/oak/Back2.res").unlink()
+        with self.assertRaises(FileNotFoundError):
+            sources.resource(self.root, "game/assets/furniture/oak/Back2.png")
+
     def test_bitmap_exemptions_require_the_reviewed_producer(self):
         path = self.root / FURNITURE_ATLAS
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -38,6 +88,8 @@ class AssetSourceTests(unittest.TestCase):
             assets, _ = discover(self.root, [FURNITURE_ATLAS])
             parts = [a for a in assets if a.category == "atlas-part"]
             self.assertEqual(len(parts), 18)
+            self.assertEqual({a.id for a in parts if a.properties["reserved_only"]},
+                             {"atlas-part:bookshelf", "atlas-part:counter", "atlas-part:reserved_floor"})
             return set(coverage_contract(assets).exemptions)
 
         keys = exemptions()

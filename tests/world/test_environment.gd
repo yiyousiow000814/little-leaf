@@ -11,7 +11,7 @@ func _init():
 	check(hooks.purchase_enabled and hooks.customer_parking_enabled and hooks.price==Neighborhood.Parking.PRICE and hooks.parcel_policy=="fixed_exterior_upgrade","fixed exterior upgrade exposes authoritative model price and enabled purchase/admissions")
 	check(Neighborhood.LOT.end.y<0,"rear parking never consumes existing buildable cafe tiles")
 	check(-Neighborhood.LOT.end.y*39.0-128.0>20.0,"entire lot ground clears projected full-height rear wall")
-	check(Neighborhood.PEDESTRIAN_LINK.size.x>=.88 and is_equal_approx(Neighborhood.PEDESTRIAN_LINK.position.y,Neighborhood.LOT.end.y),"clear pedestrian link reaches lot with guest-width clearance")
+	check(Neighborhood.PEDESTRIAN_LINK.size.y>=.88 and is_equal_approx(Neighborhood.PEDESTRIAN_LINK.end.y,Neighborhood.LOT.position.y),"clear pedestrian link reaches lot with guest-width clearance")
 	for pocket in Neighborhood.BUFFER_PLANTING:check(not Neighborhood.PEDESTRIAN_LINK.has_point(pocket),"low planting leaves pedestrian link clear")
 	for i in hooks.bay_centers.size():
 		var bay=hooks.bay_centers[i]

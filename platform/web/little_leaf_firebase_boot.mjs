@@ -25,6 +25,45 @@ export async function start(config,options={}) {
   const app=initializeApp(config),auth=getAuth(app);
   if(options.authVerificationOnly===true)return verifyAuthOnly(auth);
   const db=getFirestore(app);
+  // Only the explicit top-level binding candidate loads the three local
+  // modules. Default, trusted-frame and cloud-only builds keep their contract.
+  if(options.localBinding===true){
+    if(popup || !window.LittleLeafLocalGoogleEntry)throw Error('Local play requires a binding build on its own address.');
+    await setPersistence(auth,browserLocalPersistence);
+    await auth.authStateReady();
+    const storage=window.sessionStorage;
+    const entry=window.LittleLeafLocalGoogleEntry;
+    if(await entry.chooseMode({auth,document,storage})==='local'){
+      const sessions=window.LittleLeafFirebaseSession;
+      const sdk={doc,getDocFromServer,runTransaction,serverTimestamp,onSnapshot};
+      let reconnect=performance.getEntriesByType('navigation')[0]?.type;
+      entry.install({auth,storage,
+        signIn:()=>signInWithPopup(auth,new GoogleAuthProvider()),
+        async verifyGoogle({user,providerId}){
+          const token=await getIdTokenResult(user);
+          if(user.isAnonymous || user.uid!==auth.currentUser?.uid || providerId!=='google.com' ||
+              token.claims?.firebase?.sign_in_provider!=='google.com')throw Error('Google sign-in not confirmed.');
+        },
+        async createTarget({uid}){
+          const runtime=await sessions.acquireRuntime({uid,storage,locks:window.navigator?.locks,navigationType:reconnect});
+          reconnect='reload';
+          let ownership;
+          function close(){ownership?.close();runtime.close();}
+          try{
+            const currentUid=()=>auth.currentUser?.uid;
+            ownership=sessions.createSession({uid,currentUid,sessionId:runtime.sessionId,assertRuntime:()=>runtime.assertHeld(),
+              remote:sessions.createRemote(db,sdk,uid),deviceLabel:window.LittleLeafFirebase.genericDevice(window.navigator)});
+            await ownership.start();
+            ownership.assertActive();
+            const remote=window.LittleLeafFirebase.createRemote(db,sdk,ownership);
+            const journal=await window.LittleLeafFirebase.openJournal(indexedDB,{cloudOnly:true});
+            return {uid,ownership,remote,journal,close};
+          }catch(error){close();throw error;}
+        }
+      });
+      return;
+    }
+  }
   const panel=document.createElement('div');panel.id='cloud-account';panel.setAttribute('aria-live','polite');
   panel.className='leaf-entry-card leaf-account';
   const label=document.createElement('span'),button=document.createElement('button');button.disabled=true;panel.append(label,button);document.body.append(panel);

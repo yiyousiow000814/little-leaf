@@ -41,9 +41,8 @@ func setup_targetless_cook():
 func setup_combined_work():
  setup_targetless_cook()
  model.cooks=3
- # Two held-meal fallbacks compete with an order and a different chef's pass.
- # The original blocked pass/stove remain blocked; only guest204 owns pass130.
- model.items.append({"id":130,"kind":"counter","x":2,"z":4,"rot":0})
+ # Two held-meal fallbacks compete with an order and a usable second stove.
+ model.items.append({"id":130,"kind":"stove","x":2,"z":4,"rot":2})
  for entry in [[203,140,2,7],[204,142,9,4]]:
   var id=entry[0];var table=entry[1];var x=entry[2];var z=entry[3]
   model.items.append({"id":table,"kind":"table","x":x,"z":z,"rot":0})
@@ -57,7 +56,7 @@ func setup_combined_work():
   var chef=staff_states[index];var record=service_guests[201+index]
   chef.job_kind="cook";chef.job_guest_id=201+index;chef.job_token=record.token;chef.job_step=3;chef.station_id=110
   record.plate_owner="staff";record.plate_staff_index=index;record.meal_station_id=110
- service_guests[204].meal_pass_id=130;service_guests[204].pass_reserved=true
+ service_guests[204].meal_station_id=130;staff_states[3].station_id=130
  staff_states[2].destination=Vector2i(2,3)
  _refresh_idle_homes()
 func snapshot()->Dictionary:

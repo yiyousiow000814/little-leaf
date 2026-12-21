@@ -10,7 +10,7 @@ const CUES := {
 	"dirty_table": preload("res://assets/ui/guest_cues/dirty_table.svg"),
 	"dirty_table_wait": preload("res://assets/ui/guest_cues/dirty_table_wait.svg"),
 }
-const SOURCE_DIGESTS := {"passage_blocked":"9114fe26bb9701f2ba60b026079275c4681007529c63a46e06bb8dfb378db081","meal_delay_notice":"5ba055e605adbf6faac336e1f6b22aea6e14eb65c71726094903c43f585820c3","meal_abandoned":"68509ce5ad7d2632cc135d107cd31039e02b9c291ee47deb6a6213c02fd69039","dirty_table":"ec01a7cc15522ce6158d6ffad15db2cfcb9ce0be0c10dad5ed8fd1af9a0e716d","dirty_table_wait":"9b622052c892f9f248b1a66b7cac33f320c28b41cefcf0562fdbfbfd6fce72d0"}
+const SOURCE_DIGESTS := {"passage_blocked":"9114fe26bb9701f2ba60b026079275c4681007529c63a46e06bb8dfb378db081","meal_delay_notice":"5ba055e605adbf6faac336e1f6b22aea6e14eb65c71726094903c43f585820c3","meal_abandoned":"68509ce5ad7d2632cc135d107cd31039e02b9c291ee47deb6a6213c02fd69039","dirty_table":"ec01a7cc15522ce6158d6ffad15db2cfcb9ce0be0c10dad5ed8fd1af9a0e716d","dirty_table_wait":"024f22ed8c57451396d6049aa2940016fde7b9a92b16eda4da0ec1ce7030151e"}
 const OUT := "res://assets/ui/guest_cues/prefiltered"
 
 const _CUE_MOTIF_MIPS := [3, 4]

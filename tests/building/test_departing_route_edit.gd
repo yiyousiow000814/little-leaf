@@ -72,9 +72,9 @@ func corridor_cell_index_edits():
  var initial=m.boundary_entries()
  check(initial.size()==1 and initial[0].cell==Vector2i(0,5),"starter has exactly its original western threshold")
  var entry=Vector2i(0,5)
- m.items.append({"id":999,"kind":"rug","x":entry.x,"z":entry.y,"rot":0})
- check(m.boundary_entries()==initial,"a corridor threshold rug is not a walking obstruction")
- m.items[-1].kind="plant"
+ m.items.append({"id":999,"kind":"plant","x":entry.x,"z":0,"rot":0})
+ check(m.boundary_entries()==initial,"a plant off the corridor leaves the threshold clear")
+ m.items[-1].z=entry.y
  check(m.boundary_entries().is_empty(),"in-place solid item edit invalidates the navigation index")
  m.items[-1].z=0
  check(m.boundary_entries()==initial,"direct move restores the threshold in its original order")
@@ -236,7 +236,7 @@ func legacy_arrival(m,chair_id:int,table_id:int,start:Vector2)->Dictionary:
 func arrival_shared_search():
  var m=ArrivalGrid.new()
  for size in [8,16,24]:
-  m.extent=size;m.items.clear();m.barriers.clear()
+  m.extent=size;m.width=size;m.depth=size;m.items.clear();m.barriers.clear()
   for z in range(1,size-1,2):
    m.items.append({"id":z*2,"kind":"chair","x":size-3,"z":z,"rot":0})
    m.items.append({"id":z*2+1,"kind":"table","x":size-2,"z":z,"rot":0})
@@ -322,8 +322,8 @@ func legacy_departure_distances():
  var expected=original_seated_departure(m,1,2,1.5,3)
  var current=m.guest_access_for(1,false,Vector2.ZERO,1.5,2,3)
  check(current==expected and current.entry_cell==Vector2i(0,0),"exact equal-length exterior tie keeps first west entry")
- check(current.route[0]==Vector2(4.5,1.5) and current.route[1]==Vector2(4.5,.5),"equal indoor route uses old forward direction tie, then reverses it")
- m.directed[[Vector2i(3,0),Vector2i(4,0)]]=true
+ check(current.route[0]==Vector2(4.5,1.5) and current.route[1]==Vector2(3.5,.5),"a clear diagonal shortens the reversed departure path")
+ m.directed[[Vector2i(3,0),Vector2i(4,0)]]=true;m.revision+=1
  current=m.guest_access_for(1,false,Vector2.ZERO,1.5,2,3)
  check(current==original_seated_departure(m,1,2,1.5,3) and current.route[1]==Vector2(3.5,1.5),"one-way transition tests forward edge orientation, not reverse traversal permission")
  m.items.resize(2);m.occupied[Vector2i(4,1)]=true
@@ -340,7 +340,7 @@ func legacy_departure_distances():
  check(real.guest_access_for(chair_id,false,Vector2.ZERO,-2.5)==public_route,"reopening real door observes current geometry, not a previous search")
  m.ports.clear();m.directed.clear();m.occupied.clear()
  for size in [8,16,24]:
-  m.extent=size;m.barriers.clear()
+  m.extent=size;m.width=size;m.depth=size;m.barriers.clear()
   m.items.assign([{"id":1,"kind":"chair","x":size-3,"z":size/2,"rot":0},{"id":2,"kind":"table","x":size-2,"z":size/2,"rot":0}])
   for z in size:
    if z!=size/2:m.barriers[[Vector2i(1,z),Vector2i(2,z)]]=true
@@ -374,11 +374,11 @@ func authored_dense_arrival():
    var index={}
    var route=m._arrival_access(int(first.chair_id),start,int(first.table_id),index)
    check(not route.is_empty() and route==legacy_arrival(m,int(first.chair_id),int(first.table_id),start),"exact authored route, hold and tie order at %s west thresholds"%goal)
-   check(index.has("band_search")== (goal>=9),"normal room never touches dense search")
-   if goal>=9:check(not index.band_search.is_empty() and index.trees.is_empty(),"dense canonical origins use only banded queue")
+   check(index.trees.size()==goal,"each entrance has one cached approach cost")
+   check(is_same(index.graph,m.walk_table("guest")),"all entrance counts share the weighted graph")
  var uncommon=Vector2(-2.76,1.500000238418579);var index={}
  check(m._arrival_access(int(first.chair_id),uncommon,int(first.table_id),index)==legacy_arrival(m,int(first.chair_id),int(first.table_id),uncommon),"unusual multi-band parent path remains exact")
- check(index.band_search.is_empty() and not index.trees.is_empty(),"unusual source takes existing bounded fallback")
+ check(index.trees.size()==m.boundary_entries().size(),"unusual source keeps all entrance costs")
  var saved="user://draft-dense-arrival.json"
  check(m.save(saved),"real maximum-authored-entry layout saves")
  var loaded=Model.new()

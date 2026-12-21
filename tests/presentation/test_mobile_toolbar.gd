@@ -50,31 +50,46 @@ func run():
    var mobile=bool(hud.layout_host.get_meta("mobile_layout"))
    if mobile:
     check(not hud.rail_art.visible,label+" no oversized phone rail")
+    check(hud.sign_art.visible and not hud.mobile_surfaces[game.business_button].visible,label+" hanging sign replaces phone pill")
+    check(game.business_button.size==Vector2(80,44) and hud.sign_art.mouse_filter==Control.MOUSE_FILTER_IGNORE,label+" unchanged phone hit area")
+    var landing=game.cafe_intro._sign(Vector2(view))
+    var centre=ui.business_state.get_global_rect().get_center()
+    var bud=Vector2(landing.x,landing.y)*Vector2(view)
+    check(centre.distance_to(bud)<1.,label+" gold bud centred on caption")
+    var plate=hud.sign_art.get_global_rect()
+    var hit=bud+Vector2(52*landing.z,20*landing.w)*view.x
+    # Measured desktop contact point on the painted lower-right sprig.
+    check(hit.distance_to(plate.position+plate.size*Vector2(.925,.84133))<.2,label+" leaf and first glint meet right sprig")
+    for status in ["OPEN","CLOSED","CLOSING"]:
+     ui.business_state.text=status
+     hud._fit_mobile_caption(ui.business_state)
+     var glyph_width=hud.font_bold.get_string_size(status,HORIZONTAL_ALIGNMENT_LEFT,-1,ui.business_state.get_theme_font_size("font_size")).x
+     check(glyph_width<=ui.business_state.size.x,label+" sign fits "+status+" "+str(glyph_width))
+    await settle()
     check(hud.layout_host.size.y<=92,label+" phone toolbar height")
     check(game.top_text.get_theme_font_size("font_size")==18,label+" readable phone amount")
     check(hud.mobile_coin.visible and not hud.wallet_art.visible,label+" dedicated coin status")
    else:
     check(hud.rail_art.visible and hud.wallet_art.visible,label+" desktop painted rail restored")
+    check(hud.sign_art.visible and hud.sign_art.stretch_mode==TextureRect.STRETCH_KEEP_ASPECT_CENTERED,label+" desktop sign restored after resize")
     check(not hud.mobile_coin.visible,label+" desktop coin restored")
    for editing in [false,true]:
     game.editing=editing;await settle()
-    var controls=[hud.wallet,game.business_button,game.pause_button,game.edit_button,ui.staff_access,ui.music_access,ui.settings_button]
+    var controls=[hud.wallet,game.business_button,game.pause_button,game.edit_button,ui.staff_access,ui.settings_button]
+    check(not hud.action_art.has("music") and hud.layout_host.find_child("OpenMusic",true,false)==null,label+" No toolbar music entry")
     if editing:controls.append(hud.edit_cancel)
-    check(ui.music_access.get_global_rect().encloses(hud.action_art.music.get_global_rect()),label+" Music picture stays within its native target")
     if mobile:
-     check(ui.music_access.size.is_equal_approx(Vector2(44,44)),label+" Music uses the same44px cell as its neighbors")
-     for name in ["music","decorate","staff","settings"]:
+     for name in ["decorate","staff","settings"]:
       var icon=hud.action_art[name];var area=icon.get_parent().get_global_rect();var painted=icon.get_global_rect()
       check(area.grow(-4.9).encloses(painted),label+" mobile artwork has internal padding "+name)
      check(game.pause_button.get_global_rect().grow(-4.9).encloses(hud.pause_art.get_global_rect()),label+" Pause glyph has internal padding")
      check(hud.wallet.get_global_rect().grow(-4.9).encloses(hud.mobile_coin.get_global_rect()),label+" wallet coin has internal padding")
-     var ordered=[ui.music_access,game.edit_button]
+     var ordered=[game.edit_button]
      if editing:ordered.append(hud.edit_cancel)
      ordered.append(ui.staff_access)
      for i in range(ordered.size()-1):
       var left=ordered[i].get_global_rect();var right=ordered[i+1].get_global_rect()
       check(absf(right.position.x-left.end.x-6)<.1 and absf(left.get_center().y-right.get_center().y)<.1,label+" equal tool spacing and vertical center")
-    check(not hud.action_captions.music.visible and ui.music_access.accessibility_name=="Music",label+" Music uses artwork with retained accessible name")
     check(ui.staff_access.find_next_valid_focus()==game.pause_button,label+" Tab moves from Staff to Pause")
     check(game.pause_button.find_next_valid_focus()==ui.settings_button,label+" Tab moves from Pause to Settings")
     check(ui.settings_button.find_prev_valid_focus()==game.pause_button,label+" Shift-Tab returns to Pause")

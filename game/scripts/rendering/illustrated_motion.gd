@@ -3,7 +3,7 @@ extends RefCounted
 ## shoe centers, including lateral spacing. Body facing cannot move a planted
 ## shoe. The painter consumes these samples without blending toward the torso.
 ## Model positions, service clocks and movement speeds are untouched.
-const CharacterGeometry=preload("res://scripts/rendering/directional_character_art.gd")
+const CharacterGeometry=preload("res://scripts/rendering/stance_geometry.gd")
 
 # The floor is drawn at 2:1. A stride is 20 pixels across it or 10 in
 # depth, avoiding a tall body bounce on nearly vertical screen travel.
@@ -31,6 +31,21 @@ static func _rest_center(side: float, heading: Vector2) -> Vector2:
 	var depth := clampf(direction.x * direction.y * 2.5, -1.0, 1.0)
 	return Vector2(side * 3.7, -1.75 - side * depth * 0.75) + axis * 1.5
 
+# Exact heading templates. Share straight paths across actors, but never
+# quantize a turn or share mutable stance, swing or contact state.
+var _straight_stances := {}
+
+func _stance(heading: Vector2) -> Array:
+	var straight := heading.x == 0.0 or heading.y == 0.0 or absf(heading.x) == absf(heading.y)
+	if straight and _straight_stances.has(heading):return _straight_stances[heading]
+	var screen := project(heading)
+	var axis := Vector2(screen.x, screen.y * 0.96).normalized()
+	var direction := screen.normalized()
+	var offset := clampf(direction.x * direction.y * 2.5, -1.0, 1.0) * 0.75
+	var stance := [Vector2(-3.7,-1.75+offset)+axis*1.5, Vector2(3.7,-1.75-offset)+axis*1.5, axis]
+	if straight and _straight_stances.size()<16:_straight_stances[heading]=stance
+	return stance
+
 func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 	if not world_pos.is_finite(): return
 	if not _actors.has(key):
@@ -39,6 +54,12 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 	if delta <= 0.0 or not is_finite(delta): return
 	var actor: Dictionary = _actors[key]
 	var old_pos: Vector2 = actor.position
+	# The resting pose has no clock or changing foot contacts. A
+	# displacement invalidates it before any part of the next stride.
+	if actor.has("rest_pose"):
+		if world_pos==old_pos:return
+		actor.erase("rest_pose")
+	var old_heading: Vector2 = actor.heading
 	var travel := world_pos - old_pos
 	var distance := travel.length()
 	if distance > TELEPORT_DISTANCE:
@@ -58,6 +79,7 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 		else:
 			var angle := lerp_angle((actor.heading as Vector2).angle(), direction.angle(), 1.0 - exp(-12.0 * delta))
 			actor.heading = Vector2.from_angle(angle)
+		if actor.heading != old_heading:actor.stance = _stance(actor.heading)
 		actor.blend = lerpf(float(actor.blend), smoothstep(0.015, 0.30, float(actor.speed)), 1.0 - exp(-14.0 * delta))
 		var turning: bool = actor.was_moving and (actor.travel_direction as Vector2).dot(direction) < 0.75
 		if not actor.was_moving or turning:
@@ -72,15 +94,20 @@ func update(key: Variant, world_pos: Vector2, delta: float) -> void:
 		actor.distance += distance
 		actor.travel_direction = direction
 		actor.was_moving = true
-		_exchange_support(actor)
-		_raise_return_feet(actor)
+		# Changing support only rebases the swing. Neither ground contact
+		# nor its axis changes until the next advance.
+		var needs := _ground_support_needs(actor)
+		_exchange_support(actor, needs)
+		_raise_return_feet(actor, needs)
 	else:
 		actor.speed = 0.0
 		actor.blend = float(actor.blend) * exp(-12.0 * delta)
 		if actor.has_heading: _settle_feet(actor, delta)
 		actor.was_moving = false
-		if actor.has_heading: _raise_return_feet(actor)
-		if actor.blend < 0.0001: actor.blend = 0.0
+		if actor.has_heading and (actor.left.settling or actor.right.settling): _raise_return_feet(actor, _ground_support_needs(actor))
+		if actor.blend < 0.0001:
+			actor.blend = 0.0
+			if settled(key):actor.rest_pose=_pose(actor)
 
 func limit_travel(key:Variant,target:Vector2,max_distance:float)->Vector2:
 	# Work stances and route movement share one rendered speed budget. Keep
@@ -90,8 +117,17 @@ func limit_travel(key:Variant,target:Vector2,max_distance:float)->Vector2:
 	if previous.distance_squared_to(target)>TELEPORT_DISTANCE*TELEPORT_DISTANCE:return target
 	return previous.move_toward(target,max_distance)
 
+# Identity only. A move, reset or removal invalidates this snapshot.
+# Painters that need writable fields must continue to use sample().
+func rest_snapshot(key:Variant)->Variant:
+	var actor=_actors.get(key)
+	return actor.get("rest_pose") if actor!=null else null
+
 func sample(key: Variant) -> Dictionary:
-	return _pose(_actors[key] if _actors.has(key) else _new_actor(Vector2.ZERO))
+	var actor:Dictionary=_actors[key] if _actors.has(key) else _new_actor(Vector2.ZERO)
+	# The painter adds contact and appearance fields to its copy.
+	if actor.has("rest_pose"):return actor.rest_pose.duplicate()
+	return _pose(actor)
 
 func settled(key:Variant)->bool:
 	if not _actors.has(key):return false
@@ -117,7 +153,7 @@ func clear() -> void:
 	_actors.clear()
 
 func _new_actor(position: Vector2) -> Dictionary:
-	return {"position":position, "speed":0.0, "heading":Vector2.DOWN, "travel_direction":Vector2.DOWN, "has_heading":false,
+	return {"stance":_stance(Vector2.DOWN), "position":position, "speed":0.0, "heading":Vector2.DOWN, "travel_direction":Vector2.DOWN, "has_heading":false,
 		"phase":0.0, "distance":0.0, "blend":0.0, "was_moving":false, "support_exchanges":0,
 		"left":_new_foot(project(position), -1.0), "right":_new_foot(project(position), 1.0)}
 
@@ -127,27 +163,42 @@ func _new_foot(position: Vector2, side: float) -> Dictionary:
 		"lift_start_height":0.0, "settling":false, "settle_elapsed":0.0,
 		"settle_start":position, "settle_target":position, "settle_lift":0.0}
 
-func _pose(actor: Dictionary) -> Dictionary:
+# Rendering owns this sample. Leave support history and diagnostic
+# coordinates in the controller, available via the full sample() API.
+func render_sample(key:Variant)->Dictionary:
+	var actor=_actors.get(key)
+	if actor==null:return sample(key)
+	if actor.has("rest_pose"):return actor.rest_pose.duplicate()
+	return _pose(actor,true)
+
+func _pose(actor: Dictionary, visual_only:=false) -> Dictionary:
 	var floor := project(actor.position)
 	var left_ground: Vector2 = actor.left.ground - floor
 	var right_ground: Vector2 = actor.right.ground - floor
 	var phase: float = actor.phase
-	return {"speed":actor.speed, "heading":actor.heading, "phase":phase, "distance":actor.distance,
+	var result:={"speed":actor.speed, "heading":actor.heading, "phase":phase,
 		"blend":actor.blend, "grounded_feet":actor.has_heading,
-		"support_exchanges":actor.support_exchanges,
-		"left_rest":_rest_center(-1.0,actor.heading), "right_rest":_rest_center(1.0,actor.heading), "rest_axis":_shoe_axis(actor.heading),
-		"left_ground":left_ground, "right_ground":right_ground,
+		"left_rest":actor.stance[0], "right_rest":actor.stance[1], "rest_axis":actor.stance[2],
 		"left_foot":left_ground - Vector2(0.0, actor.left.lift),
 		"right_foot":right_ground - Vector2(0.0, actor.right.lift),
 		"left_axis":actor.left.axis, "right_axis":actor.right.axis,
 		"left_lift":actor.left.lift, "right_lift":actor.right.lift,
-		"left_plant":actor.left.plant, "right_plant":actor.right.plant,
-		"left_phase":phase, "right_phase":_wrap_phase(phase + 0.5),
 		"left_stance":not actor.left.settling and actor.left.lift < EPSILON and (not actor.was_moving or phase < STANCE_FRACTION - EPSILON),
 		"right_stance":not actor.right.settling and actor.right.lift < EPSILON and (not actor.was_moving or _wrap_phase(phase + 0.5) < STANCE_FRACTION - EPSILON)}
+	if not visual_only:
+		result.distance=actor.distance
+		result.support_exchanges=actor.support_exchanges
+		result.left_ground=left_ground
+		result.right_ground=right_ground
+		result.left_plant=actor.left.plant
+		result.right_plant=actor.right.plant
+		result.left_phase=phase
+		result.right_phase=_wrap_phase(phase+.5)
+	return result
 
 func _advance_feet(actor: Dictionary, start: Vector2, travel: Vector2, direction: Vector2) -> void:
 	var advance := Vector2(travel.x, travel.y * 2.0).length() / STRIDE_PIXELS
+	var stance:Array=actor.stance
 	var remaining := advance
 	var elapsed := 0.0
 	while remaining > EPSILON:
@@ -156,8 +207,8 @@ func _advance_feet(actor: Dictionary, start: Vector2, travel: Vector2, direction
 		var step := minf(remaining, minf(_until_event(left_phase), _until_event(right_phase)))
 		elapsed += step
 		var position := start + travel * minf(elapsed / advance, 1.0)
-		_step_foot(actor.left, left_phase, step, position, direction, actor.heading)
-		_step_foot(actor.right, right_phase, step, position, direction, actor.heading)
+		_step_foot(actor.left, left_phase, step, position, direction, stance[0], stance[2])
+		_step_foot(actor.right, right_phase, step, position, direction, stance[1], stance[2])
 		actor.phase = _wrap_phase(left_phase + step)
 		remaining -= step
 
@@ -192,7 +243,7 @@ func _align_contact_phase(actor: Dictionary, position: Vector2, direction: Vecto
 	var contact_phase := clampf(STANCE_FRACTION * 0.5 - along / stride, 0.0, STANCE_FRACTION - 0.04)
 	actor.phase = contact_phase + (0.0 if left_support else 0.5)
 
-func _step_foot(foot: Dictionary, phase: float, advance: float, position: Vector2, direction: Vector2, heading: Vector2) -> void:
+func _step_foot(foot: Dictionary, phase: float, advance: float, position: Vector2, direction: Vector2, rest:Vector2, axis:Vector2) -> void:
 	var end_phase := phase + advance
 	if phase < STANCE_FRACTION - EPSILON:
 		foot.lift = 0.0
@@ -204,8 +255,10 @@ func _step_foot(foot: Dictionary, phase: float, advance: float, position: Vector
 		return
 	var progress := clampf((end_phase - STANCE_FRACTION) / (1.0 - STANCE_FRACTION), 0.0, 1.0)
 	var eased := smoothstep(0.0, 1.0, progress)
-	foot.ground = (foot.swing_start as Vector2).lerp(_swing_target(foot, end_phase, position, direction, heading), eased)
-	foot.axis = Vector2.from_angle(lerp_angle((foot.swing_axis as Vector2).angle(), _shoe_axis(heading).angle(), eased))
+	# The controller and the artist must use the same exact heading.
+	var target:=position+_stride_vector(direction)*(1.0-end_phase+STANCE_FRACTION*.5)+rest
+	foot.ground = (foot.swing_start as Vector2).lerp(target,eased)
+	foot.axis = Vector2.from_angle(lerp_angle((foot.swing_axis as Vector2).angle(), axis.angle(), eased))
 	var lift_span := 1.0 - float(foot.lift_start_phase)
 	var lift_progress := clampf((end_phase - float(foot.lift_start_phase)) / maxf(lift_span, EPSILON), 0.0, 1.0)
 	var start_height: float = foot.lift_start_height
@@ -218,34 +271,33 @@ func _ground_support_needs(actor: Dictionary) -> Array:
 	# Required torso drop for each complete ground contact, with the same
 	# fixed leg length and covered hip sockets used by the painter.
 	var floor := project(actor.position)
-	var feet := [actor.left,actor.right]
-	var ankles := []
-	var hips := []
-	var low := -INF
-	var high := INF
-	var rest_axis := _shoe_axis(actor.heading)
+	var stance: Array = actor.stance
+	var left: Vector2 = actor.left.ground-floor-actor.left.axis*1.5
+	var right: Vector2 = actor.right.ground-floor-actor.right.axis*1.5
 	var length: float = CharacterGeometry.LEG_LENGTH
-	for foot in feet:
-		var ankle: Vector2 = foot.ground-floor-foot.axis*1.5
-		var hip := Vector2(foot.side*3.7,_rest_center(foot.side,actor.heading).y-rest_axis.y*1.5-length)
-		ankles.append(ankle);hips.append(hip)
-		low=maxf(low,ankle.x-hip.x-7.5);high=minf(high,ankle.x-hip.x+7.5)
+	var axis_y: float = stance[2].y * 1.5
+	var lh := Vector2(-3.7,stance[0].y-axis_y-length)
+	var rh := Vector2(3.7,stance[1].y-axis_y-length)
+	var lx := left.x-lh.x
+	var rx := right.x-rh.x
+	var low := maxf(lx-7.5,rx-7.5)
+	var high := minf(lx+7.5,rx+7.5)
 	var body_x := clampf(0.0,low,high) if low<=high else (low+high)*0.5
-	var result := []
-	for index in range(2):
-		var dx: float = ankles[index].x-hips[index].x-body_x
-		dx-=clampf(dx,-2.0,2.0)
-		var required: float = ankles[index].y-sqrt(maxf(0.0,length*length-dx*dx))-hips[index].y-CharacterGeometry.HIP_COVER
-		result.append(required)
-	return result
+	lx -= body_x
+	rx -= body_x
+	lx -= clampf(lx,-2.0,2.0)
+	rx -= clampf(rx,-2.0,2.0)
+	return [left.y-sqrt(maxf(0.0,length*length-lx*lx))-lh.y-CharacterGeometry.HIP_COVER,
+		right.y-sqrt(maxf(0.0,length*length-rx*rx))-rh.y-CharacterGeometry.HIP_COVER]
 
-func _exchange_support(actor: Dictionary) -> void:
+func _exchange_support(actor: Dictionary, needs: Array) -> void:
 	# A contact lasts only while its short leg can support the body naturally.
 	# This is geometric, not a phase/frame-specific exception: if a trailing
 	# support would pull the body down, first land the other shoe at its own
 	# already reachable ground point, then release and lift the trailing shoe.
 	# Never slide a stance point or exchange onto an ungrounded shoe.
-	var needs := _ground_support_needs(actor)
+	if (needs[0]>=MIN_SUPPORT_NEED and needs[0]<=MAX_SUPPORT_DROP
+			and needs[1]>=MIN_SUPPORT_NEED and needs[1]<=MAX_SUPPORT_DROP):return
 	var feet := [actor.left,actor.right]
 	for index in range(2):
 		var phase := _wrap_phase(float(actor.phase)+index*0.5)
@@ -267,12 +319,11 @@ func _exchange_support(actor: Dictionary) -> void:
 		actor.support_exchanges+=1
 		return
 
-func _raise_return_feet(actor: Dictionary) -> void:
+func _raise_return_feet(actor: Dictionary, needs: Array) -> void:
 	# A returning foot is free to lift. Do not lower the whole rigid body to
 	# reach an airborne shoe trailing behind a tight corner, especially when
 	# a coarse frame crosses both touchdown and toe-off. Stance anchors never
 	# change here; any extra clearance is explicitly exposed as foot lift.
-	var needs := _ground_support_needs(actor)
 	var feet := [actor.left,actor.right]
 	for index in range(2):
 		var foot: Dictionary = feet[index]

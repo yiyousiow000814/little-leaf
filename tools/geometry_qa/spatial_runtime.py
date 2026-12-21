@@ -4,8 +4,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from math import isfinite
+from heapq import heappop, heappush
 
-from .spatial import Rect, reachable_paths, segment_distance, swept_disk_clearance
+from .spatial import Rect, segment_distance, swept_disk_clearance
 
 CAPTURE_KIND = "godot-production-spatial-api-v1"
 CAPTURE_MARKER = "GEOMETRY_SPATIAL_OBSERVATIONS "
@@ -27,8 +28,8 @@ DINING = {
 SEAT_CELLS = ((4, 5), (3, 4), (4, 3), (5, 4))
 # Reviewed one-cell purchases only. Hidden components, the included register
 # and unknown future catalog definitions do not inherit either contract.
-SINGLE_TILES = ("stove", "beverage", "sink", "counter", "bin", "plant",
-                "lamp", "bookshelf", "rug", "divider")
+SINGLE_TILES = ("stove", "beverage", "sink", "bin", "plant",
+                "lamp", "bookshelf", "record_player", "divider")
 TILE_CASES = {"GEO16": ("preview", "edge", "outside", "placed", "installed", "lookup", "free"),
               "GEO18": ("staff", "guest")}
 
@@ -36,7 +37,7 @@ TILE_CASES = {"GEO16": ("preview", "edge", "outside", "placed", "installed", "lo
 def tile_reference(kind, turn):
     # Independent row-major 3 x 3 occupancy. Body probes measure center,
     # four edges, then two corner distances against the 0.30-cell disk.
-    body = [True] * 7 if kind == "rug" else [False, False, True, True, False, True, False]
+    body = [False, False, True, True, False, True, False]
     free = [i != 4 for i in range(9)]
     if kind == "stove":
         # The cook's position is reserved for placement, not another body.
@@ -86,7 +87,7 @@ CLEARANCE_CONSTRAINTS = {
     "dining_free_seat": ("GEO18", "dining:table_set", True),
     **{name: ("GEO18", "furniture:plant", swept_disk_clearance(p, p, .30, PLANT_TILE) > 0)
        for name, p in STAFF_CENTERS.items()},
-    "rug_body_overlap": ("GEO18", "furniture:rug", True),
+    "lamp_body_overlap": ("GEO18", "furniture:lamp", False),
 }
 _GROUND_EPSILON = 0.00001
 
@@ -155,40 +156,48 @@ def _cell_set_matches(observed, expected):
     return len(observed) == len(expected) and set(map(tuple, observed)) == set(expected)
 
 
-def _path_length(previous, start, finish):
-    if finish not in previous:
-        return None
-    steps = 0
-    while finish != start:
-        finish = previous[finish]
-        steps += 1
-    return steps
-
-
 def _route_constraint(observed, start, finish, blocked_edges):
     walkable = STARTER - {(3, 2)}
-    previous = reachable_paths(walkable, blocked_edges, start)
-    shortest = _path_length(previous, start, finish)
-    expectation = {
-        "start": start,
-        "finish": finish,
-        "shortest_steps": shortest,
-        "cardinal_unblocked_walkable_steps": True,
-    }
+    barriers = {frozenset(edge) for edge in blocked_edges}
+
+    def clear(a, b):
+        return b in walkable and frozenset((a, b)) not in barriers
+
+    def edges(a):
+        x, y = a
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                b = x + dx, y + dy
+                if b == a or not clear(a, b):
+                    continue
+                if dx and dy:
+                    if all(clear(a, p) and clear(p, b) for p in ((x, b[1]), (b[0], y))):
+                        yield b, 14
+                else:
+                    yield b, 10
+
+    # Independent Dijkstra oracle. A legal tie need not choose the same parents.
+    queue = [(0, start)]
+    costs = {start: 0}
+    while queue:
+        cost, here = heappop(queue)
+        if cost != costs[here]:
+            continue
+        if here == finish:
+            break
+        for there, weight in edges(here):
+            if cost + weight < costs.get(there, float("inf")):
+                costs[there] = cost + weight
+                heappush(queue, (cost + weight, there))
+    shortest = costs.get(finish)
+    expectation = {"start": start, "finish": finish, "shortest_cost": shortest,
+                   "both_diagonal_paths_clear": True}
     cells = list(map(tuple, observed))
     if not cells or shortest is None:
         return not cells and shortest is None, expectation
-    barriers = {frozenset(edge) for edge in blocked_edges}
-    legal = (
-        cells[0] == start and cells[-1] == finish and len(cells) == shortest + 1
-        and all(cell in walkable for cell in cells)
-        and all(
-            abs(first[0] - second[0]) + abs(first[1] - second[1]) == 1
-            and frozenset((first, second)) not in barriers
-            for first, second in zip(cells, cells[1:])
-        )
-    )
-    return legal, expectation
+    weights = [dict(edges(a)).get(b) for a, b in zip(cells, cells[1:])]
+    return (cells[0] == start and cells[-1] == finish and None not in weights
+            and sum(weights) == shortest), expectation
 
 
 def compare_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple[SpatialComparison, ...]:
@@ -263,7 +272,7 @@ def compare_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple
 
     door = _group(raw.get("door"))
     apertures = door.get("apertures")
-    expected_apertures = [("door", 0, 5, 0, 6, 0, 97, 1)]
+    expected_apertures = [("door", 0, 5, 0, 6, 0, 120, 1)]
     valid = _same_apertures(apertures, expected_apertures) if _aperture_array(apertures) else None
     record("opening:door", "GEO17", "door/apertures", apertures, expected_apertures, valid,
            tolerance=_GROUND_EPSILON)
@@ -283,7 +292,7 @@ def compare_spatial(receipt: Mapping, *, expected_source_revision: str) -> tuple
     for name, finish, walls in (
         ("detour", (7, 2), ()),
         ("blocked_target", (3, 2), ()),
-        ("rug_target", (6, 2), ()),
+        ("floor_target", (6, 2), ()),
         ("outside_target", (12, 2), ()),
         ("closed_partition", (7, 2), partition),
         ("open_partition", (7, 2), open_partition),

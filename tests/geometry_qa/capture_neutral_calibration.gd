@@ -582,8 +582,8 @@ func _store_pickup(game, output: String, revision: String, held: bool) -> bool:
 			"store": game.compact_ui.store_button, "apply": game.edit_button}.get(step)
 		var point: Vector2
 		if step == "overlap":
-			# The sink's near corner covers the drink station's floor anchor.
-			point = game.illustration.iso(9.5, 1.5)
+			# Sample the visible overlap just inside the rounded HD sink corner.
+			point = game.illustration.iso(9.5, 1.5) + Vector2(8, 0)
 		elif step == "machine":
 			point = game.illustration.iso(9.5, 1.5, 18.0)
 		else:
@@ -933,9 +933,8 @@ func _abandonment_review(game, output: String, revision: String) -> bool:
 			var center := Vector2i(int(stove.x), int(stove.z))
 			var face: Vector2i = model.workface_cell(stove)
 			var wall_axis := "x" if center.y != face.y else "z"
-			if not model.set_operating_open(false) or not model.place_wall(
-					wall_axis, maxi(center.x,face.x), maxi(center.y,face.y),
-					"half", "sage_panels", game.interaction._staff_positions()):
+			if not model.set_operating_open(false) or not preload("res://tests/fixtures/legacy_partition.gd").install(
+					model, wall_axis, maxi(center.x,face.x), maxi(center.y,face.y), "half"):
 				return false
 			if not model.edge_blocked(center,face) or model.workface_accessible(stove):
 				return false

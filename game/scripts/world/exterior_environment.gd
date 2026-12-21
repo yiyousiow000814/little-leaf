@@ -7,12 +7,13 @@ const Parking=preload("res://scripts/world/cafe_parking.gd")
 const CameraLandmarks=preload("res://scripts/rendering/cafe_camera_landmarks.gd")
 const Greenery=preload("res://scripts/rendering/environment_greenery.gd")
 static var greenery=Greenery.new()
+const Footprint=preload("res://scripts/gameplay/cafe_footprint.gd")
 const ROAD_LEFT=-8.76
 const ROAD_RIGHT=-3.0
 const OPPOSITE_LEFT=-11.76
 const LOT=Rect2(0,-8.7,12.0,4.9)
 const MOUTH=Rect2(-3.0,-5.7,3.0,1.8)
-const PEDESTRIAN_LINK=Rect2(0,-3.8,.94,3.8)
+const PEDESTRIAN_LINK=Rect2(0,Parking.PATH_Z-.6,12.,1.2)
 const BUFFER_PLANTING=[Vector2(2.5,-3.35),Vector2(7.8,-3.35),Vector2(11.9,-2.4)]
 # Normal projection: a rear-wall point rises128px while each negative-z tile
 # separates ground from its silhouette by39px. z=-3.8 leaves20.2px clearance
@@ -64,7 +65,7 @@ static func parking_hooks()->Dictionary:
 	# in the model. These anchors never become owned cafe floor tiles.
 	var bays:Array[Vector2]=[]
 	for x in BAY_CENTERS:bays.append(Vector2(x,-7.15))
-	return {"id":"rear_roadside_parking","bounds":LOT,"mouth_bounds":MOUTH,"entrance":MOUTH.get_center(),"road_join":Vector2(ROAD_RIGHT,MOUTH.get_center().y),"aisle_join":Vector2(LOT.position.x,MOUTH.get_center().y),"pedestrian_link_bounds":PEDESTRIAN_LINK,"pedestrian_exit":Vector2.ZERO,"bay_centers":bays,"purchase_enabled":true,"customer_parking_enabled":true,"price":Parking.PRICE,"parcel_policy":"fixed_exterior_upgrade"}
+	return {"id":"rear_roadside_parking","bounds":LOT,"mouth_bounds":MOUTH,"entrance":MOUTH.get_center(),"road_join":Vector2(ROAD_RIGHT,MOUTH.get_center().y),"aisle_join":Vector2(LOT.position.x,MOUTH.get_center().y),"pedestrian_link_bounds":PEDESTRIAN_LINK,"pedestrian_exit":Vector2(0,Parking.PATH_Z),"bay_centers":bays,"purchase_enabled":true,"customer_parking_enabled":true,"price":Parking.PRICE,"parcel_policy":"fixed_exterior_upgrade"}
 
 static func quad(a,x0:float,z0:float,x1:float,z1:float,color):
 	var points=[a.iso(x0,z0),a.iso(x1,z0),a.iso(x1,z1),a.iso(x0,z1)]
@@ -243,8 +244,12 @@ static func draw_ground(a,parking_owned:bool=false):
 		quad(a,LOT.position.x,LOT.position.y,LOT.end.x,LOT.end.y,"919f92")
 		for x in [0.0,2.9,5.8,8.7,11.6]:a.line(a.iso(x,-8.45),a.iso(x,-5.75),"dce0ca",1.3*a.ui_scale)
 		a.line(a.iso(0,-8.45),a.iso(11.6,-8.45),"dce0ca",1.3*a.ui_scale)
-		# Open lawn separates the lot from the wall; only one short pedestrian link.
-		quad(a,PEDESTRIAN_LINK.position.x,PEDESTRIAN_LINK.position.y,PEDESTRIAN_LINK.end.x,PEDESTRIAN_LINK.end.y,"d7dcc2")
+		# A paved walk behind the bays connects directly to the sidewalk.
+		# Only the public zebra crossing intersects moving traffic.
+		quad(a,PEDESTRIAN_LINK.position.x,PEDESTRIAN_LINK.position.y,PEDESTRIAN_LINK.end.x,PEDESTRIAN_LINK.end.y,"dfe0c8")
+		for x in range(1,int(PEDESTRIAN_LINK.size.x)):
+			a.line(a.iso(x,PEDESTRIAN_LINK.position.y),a.iso(x,LOT.position.y),"c7cbae",.7)
+		a.line(a.iso(0,LOT.position.y),a.iso(PEDESTRIAN_LINK.end.x,LOT.position.y),"c5cbb3",.9)
 	for z in range(visible_rows.x,visible_rows.y):
 		var edges=pavement_edges(z)
 		var p=a.iso(edges.x,z);var q=a.iso(edges.y,z)
@@ -260,10 +265,14 @@ static func draw_ground(a,parking_owned:bool=false):
 	draw_kerb(a)
 
 static func draw_crossing(a,parking_owned:bool=false):
+	# Shared cached and direct ground pass. The continuous stone sill is
+	# also the level threshold wherever a player cuts an opening.
+	for base in [Footprint.WEST_BASE,Footprint.REAR_BASE]:
+		quad(a,base.position.x,base.position.y,base.end.x,base.end.y,"cabb99")
 	if not parking_owned:return
 	quad(a,MOUTH.position.x,MOUTH.position.y,MOUTH.end.x,MOUTH.end.y,"919f92")
 	# A clear continuous pedestrian strip passes over the flush driveway.
-	for z in [-5.49,-5.13,-4.77,-4.41,-4.05]:quad(a,-2.55,z,-1.0,z+.12,"d3d9c1")
+	for z in [-5.49,-5.13,-4.77,-4.41,-4.05]:quad(a,-2.85,z,-.15,z+.12,"d3d9c1")
 
 static func draw_props(a,under_roof:Callable=Callable(),front_people:Callable=Callable()):
 	# All low ground plants precede elevated structures. Never paint a ground
@@ -342,10 +351,12 @@ class CarProjection extends RefCounted:
 	var zoom:float
 	func _init(artist,at:Vector2,heading:Vector2):
 		source=artist;position=at;ui_scale=artist.ui_scale;zoom=artist.zoom
-		if absf(heading.x)>absf(heading.y):
-			transverse=Vector2.DOWN;longitudinal=Vector2.RIGHT
-			direction=-1 if heading.x<0 else 1
-		else:direction=-1 if heading.y<0 else 1
+		# Keep the visible side windows and wheels on the camera-facing side.
+		var axis=heading.normalized() if not heading.is_zero_approx() else Vector2.DOWN
+		direction=-1 if axis.x+axis.y<0 else 1
+		longitudinal=axis*direction
+		transverse=longitudinal.orthogonal()
+		if transverse.x+transverse.y<0:transverse=-transverse
 	func iso(x:float,z:float,h:float=0.0)->Vector2:
 		var point=position+transverse*x+longitudinal*z
 		return source.iso(point.x,point.y,h)
@@ -354,6 +365,30 @@ class CarProjection extends RefCounted:
 	func poly(points:Array,color):source.poly(points,color)
 	func rounded_poly(points:Array,radius:float,color):source.rounded_poly(points,radius,color)
 	func ellipse(point:Vector2,size:Vector2,color):source.ellipse(point,size,color)
+
+# Round the two corners in presentation space only. The saved route, cardinal
+# headings, bay ownership and time of arrival remain authoritative.
+static func _round_turn(entry:Dictionary,visit:Dictionary):
+	var route:Array=visit.get("car_route",[])
+	var index=int(visit.get("car_index",-1))
+	if route.size()!=3 or index<0 or index>2:return
+	var leaving=visit.phase=="car_departing"
+	var start=Parking.bay_point(visit.bay) if leaving else Parking.CAR_START
+	# Reverse out of the bay without flipping the chassis when the diner returns.
+	if leaving and index==0:entry.heading=Vector2.UP
+	const RADIUS=1.45
+	for corner in 2:
+		if index!=corner and index!=corner+1:continue
+		var pivot:Vector2=route[corner]
+		var distance=entry.position.distance_to(pivot)
+		if distance>=RADIUS:continue
+		var incoming=(start if corner==0 else route[corner-1]).direction_to(pivot)
+		var outgoing=pivot.direction_to(route[corner+1])
+		var t=.5+.5*distance/RADIUS*(-1 if index==corner else 1)
+		entry.position=pivot+RADIUS*(outgoing*t*t-incoming*(1.-t)*(1.-t))
+		if leaving and corner==0:incoming=-incoming
+		entry.heading=incoming.slerp(outgoing,smoothstep(0.,1.,t))
+		return
 
 static func parking_cars(visits:Array)->Array[Dictionary]:
 	# No decorative stand-ins: one visible vehicle follows each live visit from
@@ -367,6 +402,7 @@ static func parking_cars(visits:Array)->Array[Dictionary]:
 		if not position.is_finite() or not heading.is_finite():continue
 		var id=int(visit.id)
 		entries.append({"parking_car":true,"id":id,"position":position,"heading":heading,"color":"a2b3b3" if posmod(id,3)==0 else "ddcdb0"})
+		if visit.phase in ["car_arriving","car_departing"]:_round_turn(entries.back(),visit)
 	return entries
 
 static func draw_oriented_car(a,p:Vector2,heading:Vector2,color):

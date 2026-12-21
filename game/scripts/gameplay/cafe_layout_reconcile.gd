@@ -52,7 +52,7 @@ static func _groups(nodes:Array)->Array:
   groups.append(group)
  return groups
 static func _floor(model,cell:Vector2i)->bool:
- return cell.x>=1 and model.is_floor_owned(cell) and model._walkable(cell)
+ return model.staff_floor_owned(cell) and model._walkable(cell)
 static func _point_clear(model,point:Vector2)->bool:
  return model._furniture_body_error(model.items,[point])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[point])==""
 static func _on_final_seat_leg(model,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary)->bool:
@@ -71,7 +71,7 @@ static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  if kind=="table":return model.table_service_cells(item).any(func(at):return reachable.has(at))
  if kind=="bin":return model.bin_service_cells(item).any(func(at):return reachable.has(at))
  var faces=[model.workface_cell(item)]
- if kind in ["counter","register"]:faces.append(cell*2-faces[0])
+ if kind in ["register"]:faces.append(cell*2-faces[0])
  for at in faces:
   if not _floor(model,at) or not reachable.has(at) or model.edge_blocked(cell,at):return false
  return true

@@ -13,8 +13,12 @@ func worker(g,role:String)->Dictionary:
  for staff in g.staff_states:
   if staff.role==role:return staff
  return {}
+class QuietFeedback:
+ func play_sfx(_kind,_position,_height):pass
+
 func fixture():
  var g=Main.new();g.save_writes_suppressed=true;g.MinimalStart.apply(g.model)
+ g.settings_controls=QuietFeedback.new()
  g.model.first_guest_pending=false;g.model._spawn_customer();g.model.operating_open=false
  check(g.model.customers.size()==1,"generated public layout admits one visit")
  g._update_people()
@@ -28,6 +32,9 @@ func fixture():
  worker(g,"cashier").pos=Vector2(11.5,8.5)
  for item in g.model.items:
   if item.kind=="sink":item.x=4;item.z=2
+  # The waiter now waits for the cup to vanish before lifting the dish.
+  # Keep checkout far enough away to exercise every unpaid save boundary.
+  if item.kind=="register":item.z=1
  g.model.revision+=1;g.model.first_guest_pending=false
  return g
 func release(g):

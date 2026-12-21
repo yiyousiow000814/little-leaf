@@ -52,11 +52,26 @@ func run():
  check_transport_index()
  root.size=Vector2i(1360,880)
  game=Fixture.new();root.add_child(game);await process_frame
+ game.cafe_intro.finish()
  game.set_process(false);game.illustration.set_process(false)
  check(game.save_writes_suppressed and OS.get_environment("XDG_DATA_HOME")!="","isolated generated saves only")
  # One paid segment stays mixed throughout queue, transport and wash reloads.
  check(game.model.replace_wall("wall:3","half","leaf_print"),"combined fixture purchases one wall segment")
  check(game.model.get_wall("wall:3").paid_cost==35,"combined fixture retains actual paid wall credit")
+ # Equal-length alternative at a busy turn, including a blocked fallback.
+ var carrier=game.worker("waiter")
+ var cook=game.worker("chef")
+ var original_pos=cook.pos
+ var duty_before=cook.on_duty
+ cook.on_duty=true
+ cook.pos=Vector2(8.5,2.5)
+ var waypoints=[Vector2i(7,2),Vector2i(8,2),Vector2i(8,3)]
+ game._clear_dish_corners(carrier,waypoints,{Vector2i(7,3):true})
+ check(waypoints[1]==Vector2i(8,2),"Never turn through furniture to avoid an actor")
+ game._clear_dish_corners(carrier,waypoints,{})
+ check(waypoints==[Vector2i(7,2),Vector2i(7,3),Vector2i(8,3)],"Dishes turn clear of the chef without changing distance")
+ cook.pos=original_pos
+ cook.on_duty=duty_before
  # Physical waiter route ends in a queued plate, never a washed plate.
  var r=game.setup_dirty(false);duty("cleaner",false)
  var stages=[]
@@ -297,6 +312,7 @@ func concurrent_dropoff_cases():
  for player in game.audio_players.values():player.stop();player.stream=null
  game.queue_free();await process_frame
  game=Fixture.new();root.add_child(game);await process_frame
+ game.cafe_intro.finish()
  game.set_process(false);game.illustration.set_process(false)
  var c=side_drop_case();var r=c.record
  check(game._service_destination(c.waiter,c.basin,Vector2i(5,3))==Vector2i(5,4),"washing leaves another physical drop side available")
@@ -416,6 +432,8 @@ func front_dropoff_cases():
  c.waiter.role="waiter"
 
 class DishScanModel extends RefCounted:
+ const RouteTable=preload("res://scripts/core/cafe_model.gd").RouteTable
+ var active_routes=null
  var items:Array=[]
  func get_item(id:int)->Dictionary:
   for item in items:

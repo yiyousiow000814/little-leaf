@@ -29,7 +29,8 @@ class StreetDrawProbe extends "res://scripts/rendering/guest_cue_presenter.gd":
  func _draw():pass
  func art_transform(offset:Vector2,_rotation:float=0.0,world_scale:Vector2=Vector2.ONE):
   origin_seen=offset;scale_seen=world_scale
- func character(_p:Vector2,id:int,_staff=false,_moving=false,_seated=false,_action="idle",_progress=0.0,_reach=Vector2(18,-28),_look=Vector2(1,0),_payload="none",_tool="none",_pose={},_role="chef"):drawn_ids.append(id)
+ func _draw_walker(_actor:Dictionary,id:int,_position:Vector2,_pose:Dictionary,_facing,_customer:bool):
+  drawn_ids.append(id)
  func bubble(p:Vector2,words:String):
   bubbles.append(words)
   if words=="passage_blocked":super.bubble(p,words)
@@ -202,6 +203,7 @@ func check_sidewalk_after_paid_confirm(game):
  check(FileAccess.get_sha256(path)==digest,"confirmed sidewalk reload does not rewrite the generated input save")
 func run_paid_confirm_sidewalk_fixture():
  var game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.tutorial.skip()
  game.paused=true
  check_sidewalk_after_paid_confirm(game)
  for player in game.audio_players.values():player.stop();player.stream=null
@@ -215,7 +217,12 @@ func at_decision(visitor:Dictionary, distance:float):
 func sidewalk_path_clear(model,guest:Dictionary)->bool:
  var prior=Vector2(guest.x,guest.z)
  for point in guest.route:
-  if model.segment_blocked(prior,point) or (absf(point.x-prior.x)>.00001 and absf(point.y-prior.y)>.00001):return false
+  if model.segment_blocked(prior,point):return false
+  if absf(point.x-prior.x)>.00001 and absf(point.y-prior.y)>.00001:
+   if (point-prior).abs()!=Vector2.ONE:return false
+   for side in [Vector2(point.x,prior.y),Vector2(prior.x,point.y)]:
+    if not model._walkable(Vector2i(side.floor())):return false
+    if model.segment_blocked(prior,side) or model.segment_blocked(side,point):return false
   prior=point
  return true
 
@@ -281,6 +288,13 @@ func full_sidewalk_run():
  var first=model.outside_queue[0];var opposite=model.outside_queue[1]
  check(first.origin_z==82.0 and opposite.origin_z==-82.0 and absf(float(first.x)-float(opposite.x))>=.65,"opposite approaches use separate sidewalk lanes")
  roundtrip(model,"full");adversarial(model)
+ var old_visitors=[first.duplicate(true),opposite.duplicate(true)]
+ for old in old_visitors:
+  var lane=-2.25 if old.origin_z>0 else -1.55
+  old.route=[Vector2(lane,Queue.STOREFRONT_Z),Vector2(lane,-old.origin_z)]
+  old.x=old.route[0].x
+ var resumed=Queue.validate(preload("res://scripts/persistence/cafe_runtime_codec.gd").new().encode(Queue.save_data(old_visitors)),model.customers,next_id)
+ check(resumed.ok and resumed.visitors==old_visitors,"both original walk-by lanes resume without teleporting")
  var direction:Vector2=first.heading
  at_decision(first,.02)
  var initial=Vector2(first.x,first.z)
@@ -479,6 +493,29 @@ func clean_first_route(sidewalk:bool, block_clean:bool):
  check(same(before,encoded(debt)) and model.customers.any(func(row):return is_same(row,debt)),label+" prior cleanup keeps its exact record and identity")
  check(model.served==0 and model.total_earned==0,label+" no reward or penalty for selecting a chair")
 
+func diagonal_roundtrip():
+ var model=Model.new()
+ check(model.move(6,6,1,3),"place table across the dining floor")
+ model._spawn_customer()
+ if model.customers.is_empty():check(false,"admit diagonal guest");return
+ var guest=model.customers[0]
+ for frame in 1600:
+  if guest.seated:break
+  var start=Vector2(guest.x,guest.z)
+  model._advance_walk(guest,.05)
+  var step=Vector2(guest.x,guest.z)-start
+  if start.x<1 or absf(step.x)<.001 or absf(step.y)<.001 or absf(absf(step.x)-absf(step.y))>.00001:continue
+  check(absf(step.length()-model.WALK_SPEED*.05)<.00001,"no diagonal speed boost")
+  var restored=roundtrip(model,"mid-diagonal")
+  if restored==null:return
+  for i in 200:
+   if guest.seated:break
+   model._advance_walk(guest,.05)
+   restored._advance_walk(restored.customers[0],.05)
+  check(guest.seated and same(guest,restored.customers[0]),"same arrival after a diagonal reload")
+  return
+ check(false,"fixture must actually travel diagonally indoors")
+
 func dirty_seat_roundtrip():
  var model=Model.new()
  model.tick(4.0)
@@ -571,24 +608,79 @@ func unified_guest_cue_frame():
  art.bubble(p,"…")
  var expected=art.silhouette.duplicate(true)
  check(expected==[["ellipse",p,Vector2(13,10),"fff6d9"],["tail",[p+Vector2(-11,4),p+Vector2(-7,8),p+Vector2(-16,12)],"fff6d9"]] and art.rendered_dots==3 and art.cue_probe_motifs.is_empty(),"stock ordering draws one exact cream frame, one tail and three dots")
+ var dirty_dish:Texture2D
  for cue in ["passage_blocked","meal_delay_notice","meal_abandoned","dirty_table","dirty_table_wait"]:
   art.silhouette.clear();art.cue_probe_motifs.clear();art.rendered_dots=0;art.text_labels.clear()
   art.bubble(p,cue)
-  check(art.silhouette==expected,"one stock geometry frame and tail for "+cue)
-  var expected_ink=["res://assets/ui/guest_cues/prefiltered/"+cue+".res",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
+  var frame=expected
+  if cue=="passage_blocked":
+   frame=[["ellipse",p,Vector2(16,13),"fff6d9"],["tail",[p+Vector2(-14,7),p+Vector2(-10,11),p+Vector2(-19,15)],"fff6d9"]]
+  check(art.silhouette==frame,"one cream frame and tail with room for "+cue)
+  var expected_asset:String=str(cue)
+  var expected_ink=["res://assets/ui/guest_cues/prefiltered/"+expected_asset+".res",Rect2(p-Vector2(16,16),Vector2(32,32)),CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,Rect2(Vector2.ZERO,Vector2(384,384)),Vector2(384,384)]
   check(art.cue_probe_motifs.size()==1 and art.cue_probe_motifs[0].slice(0,5)==expected_ink,"one centered mip-filtered motif at the exact original source and destination size for "+cue)
   if art.cue_probe_motifs.size()==1:
    var indexed:Texture2D=art.cue_probe_motifs[0][5]
+   if cue=="dirty_table":
+    dirty_dish=indexed.diffuse_texture if indexed is CanvasTexture else null
+   elif cue=="dirty_table_wait":
+    check(dirty_dish!=null and indexed is CanvasTexture and not is_same(indexed.diffuse_texture,dirty_dish),"dissatisfaction uses the combined plate and frown texture")
    art.cue_probe_motifs.clear();art.text_labels.clear();art.bubble(p,cue)
    check(art.cue_probe_motifs.size()==1 and is_same(art.cue_probe_motifs[0][5],indexed),"repeat draw uses the same cached cue texture for "+cue)
   check(art.rendered_dots==0 and art.text_labels.size()<=1 and (art.text_labels.is_empty() or art.text_labels[0]==""),"no duplicate glyph, text or overlaid frame for "+cue)
  art.free()
 
+func verify_real_cleanup_release():
+ var path="user://outside-dirty-order-good.json"
+ for variant in ["dirty","cleaning","legacy_spill"]:
+  var model=Model.new()
+  if not model.load_save(path):
+   check(false,"live cleanup reloads cold dirty-seat fixture: "+model.last_error);return
+  var debt:Dictionary={};var next:Dictionary={}
+  for row in model.customers:
+   if row.phase=="cleaning":debt=row
+   elif row.has("dirty_table_wait_elapsed"):next=row
+  if debt.is_empty() or next.is_empty():
+   check(false,"live cleanup preserves old debt and waiting successor identities");return
+  var old_id=int(debt.id);var next_id=int(next.id)
+  var game=LoadedDirtyMain.new();game.model=model;game.save_writes_suppressed=true
+  game._restore_service_runtime()
+  var work:Dictionary=game.service_guests[old_id]
+  # Use the exact post-contact custody also allowed by the early checkout
+  # test, but put the departed diner at the start of the model's timer.
+  debt.phase="cleaning" if variant=="legacy_spill" else variant
+  debt.elapsed=0.0;debt.duration=float(Model.PHASE_SECONDS[debt.phase])
+  work.dishes_collected=true;work.plate_owner="clean";work.plate_target_id=-1
+  work.drink_owner="cleared";work.drink_target_id=-1;work.table_wiped=true
+  if variant=="legacy_spill":
+   work.floor_spill=true;work.spill_cleaned=false;work.spill_remaining=1.0
+  game._sync_cleanup_completion(work)
+  var count:int=model.total_cleaned
+  var finances=[model.coins,model.served,model.total_earned,model.next_checkout_ticket]
+  game._tick_live_service(0.0)
+  check(model.waiting_for_table_cleanup(next) and model.total_cleaned==count,"paused live cleanup cannot consume the old visit: "+variant)
+  game._tick_live_service(.05)
+  if variant=="legacy_spill":
+   check(model.waiting_for_table_cleanup(next) and model.dirty_table_cue(next)=="dirty_table_wait" and model.total_cleaned==count,"finish cannot discard the actual outstanding legacy mopping task")
+  else:
+   var cleared=not model.waiting_for_table_cleanup(next) and model.dirty_table_cue(next)=="" and not next.has("dirty_table_wait_elapsed") and not model.customers.has(debt)
+   check(cleared,"real finished wiping releases only the departed diner's pair on the next tick: "+variant)
+   if cleared:
+    for index in range(game.staff_states.size()):
+     if game.staff_states[index].role=="waiter":game._assign_service_job(game.staff_states[index],index)
+    check(game.staff_states.any(func(worker):return worker.job_kind=="order" and int(worker.job_guest_id)==next_id),"the newly released successor can be served: "+variant)
+    game._tick_live_service(.05)
+    check(model.total_cleaned==count+1,"the removed old visit counts only once: "+variant)
+  check(finances==[model.coins,model.served,model.total_earned,model.next_checkout_ticket],"wiping adds no meal, cash, or checkout ticket: "+variant)
+  game.people.free();game.ui.free();game.free()
+
 func run():
  passing_cause_and_renderer()
  unified_guest_cue_frame()
  check(OS.get_environment("XDG_DATA_HOME")!="" and OS.get_user_data_dir().begins_with(OS.get_environment("XDG_DATA_HOME")),"all saves use disposable synthetic profile")
+ diagonal_roundtrip()
  dirty_seat_roundtrip()
+ verify_real_cleanup_release()
  for sidewalk in [false,true]:
   for blocked in [false,true]:clean_first_route(sidewalk,blocked)
  var model=full_sidewalk_run()
@@ -613,6 +705,7 @@ func run():
  check(FileAccess.get_sha256("user://outside-legacy.json")==old_bytes,"older source bytes remain unchanged")
  # Full Main integration verifies sidewalk isolation from the meal deadline ledger.
  var game=TestMain.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
+ game.tutorial.skip()
  game.model.tick(16.0);game._sync_service_guests();game.floor_tasks.observe_walks()
  check(not game.model.outside_queue.is_empty() and game.service_guests.size()==game.model.customers.size(),"sidewalk actors do not create service records")
  check(game.model.outside_queue.all(func(v):return not game.service_guests.has(int(v.id))),"sidewalk IDs have no meal/service authority")

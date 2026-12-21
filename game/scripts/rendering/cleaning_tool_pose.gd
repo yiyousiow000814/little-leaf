@@ -4,7 +4,7 @@ extends RefCounted
 const ARM_LENGTH=10.5
 const SWEEP_START=.4
 const DiningPlacement=preload("res://scripts/gameplay/dining_placement.gd")
-const TABLE_TOP_RADII=DiningPlacement.ROUND_TOP-Vector2(3,2.5)
+const TABLE_TOP_RADII=DiningPlacement.WIPE_AREA-Vector2(3,2.5)
 static func table_inset(heading:Vector2)->float:
  # The back-facing worker is in front of the table and steps up to its rim.
  # The lower, compact top needs a modest front approach too. This is only

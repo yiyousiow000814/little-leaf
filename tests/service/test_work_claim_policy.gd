@@ -106,6 +106,9 @@ func report():
  quit(0 if failures.is_empty() else 1)
 func _initialize():run.call_deferred()
 func run():
+ catch_up_service()
+ retained_sink_and_dispatch()
+ retained_order_plan()
  route_cache_contract()
  late_checkout_peer_admission()
  idle_workface_ordering()
@@ -311,14 +314,14 @@ func route_cache_contract():
  check(not g._work_contact_valid(staff,stove,Vector2i(-1,-1),{},index) and not staff.has("work_route_key"),"rejected endpoint does not prime a worker route memo")
  check(g._work_contact_valid(staff,stove,face,{},index),"first valid contact passes with a real route lookup")
  var warm:Dictionary=staff.get("work_route_lengths",{})
- check(int(warm.get(face,-1))==1,"cold off-center contact writes the route length including its start tile")
+ check(int(warm.get(face,-1))==0,"same-tile centering costs no grid edge even when off-center")
  var geometry=g.model.navigation_signature()
  check(g._work_route_is_warm(staff,geometry),"matching layout and selected face can reuse the route memo")
  staff.destination=Vector2i(-1,-1)
  check(not g._work_route_is_warm(staff,geometry),"a changed endpoint does not reuse another face's memo")
  staff.destination=face
  staff.pos=Vector2(face)+Vector2(.5,.5)
- check(g._work_contact_valid(staff,stove,face,{},index) and is_same(warm,staff.get("work_route_lengths",{})) and int(warm.get(face,-1))==1,"repeat within the same cell preserves the warm route length")
+ check(g._work_contact_valid(staff,stove,face,{},index) and is_same(warm,staff.get("work_route_lengths",{})) and int(warm.get(face,-1))==0,"repeat within the same cell preserves the warm route length")
  g.model.revision+=1
  check(not g._work_route_is_warm(staff,g.model.navigation_signature()) and not g._work_route_is_warm(staff,null),"changed or invalidated layout requires the original contact validation")
  check(g._work_contact_valid(staff,stove,face,{},index) and not is_same(warm,staff.get("work_route_lengths",{})) and int(staff.get("work_route_lengths",{}).get(face,-1))==0,"navigation invalidation replaces the memo and recomputes the centered route")
@@ -531,4 +534,94 @@ func idle_fallback_aperture_scope():
  g.model.wall_attachments.assign([invalid,nonfinite])
  var uncacheable:Array=[null]
  check(g._idle_fallback_door_landing(north,uncacheable)==g._is_door_landing(north) and uncacheable[0]==null,"unresolved or nonfinite aperture does not become cached or no-door")
+ release(g)
+
+func retained_order_plan():
+ var g=fixture(false)
+ var waiter=worker(g,"waiter")
+ var index=g.staff_states.find(waiter)
+ var guest=g.model.customers[0]
+ guest.phase="ordering"
+ waiter.job_kind="order";waiter.job_step=0
+ var table=g.model.get_item(int(guest.table_id))
+ g.model.begin_routing()
+ g._sweep=g.StaffSweep.new()
+ g._prepare_work_plans()
+ var frame={"planning":true,"workface_layout":null,"checkout_cells":{}}
+ var first=g._planned_face(index,waiter,table,CELL,[],frame)
+ check(first==CELL,"ordinary table face planned")
+ var plan=g._work_plans[index]
+ var contact=plan.contact
+ g._prepare_work_plans()
+ check(g._planned_face(index,waiter,table,CELL,[],frame)==CELL and not contact.is_empty() and is_same(contact,plan.contact),"matching order retains its contact")
+ frame.checkout_cells[CELL]=true
+ check(g._planned_face(index,waiter,table,CELL,[],frame)!=CELL,"checkout claim invalidates a retained choice immediately")
+ frame.checkout_cells.clear()
+ check(g._planned_face(index,waiter,table,CELL,[],frame)==CELL,"released workface is usable again")
+ waiter.job_token+=1
+ g._planned_face(index,waiter,table,CELL,[],frame)
+ check(plan.contact.task[2]==waiter.job_token,"a new task at the same table gets its own identity")
+ var old_layout=g._order_geometry()
+ var replacement=guest.duplicate(true)
+ g.model.customers[0]=replacement
+ var current=g._order_geometry()
+ check(not is_same(old_layout,current) and is_same(current.active[guest.id],replacement),"replacing a guest with the same ID updates the layout lookup")
+ g.model.end_routing()
+ table.rot=posmod(int(table.rot)+1,4)
+ g.model.begin_routing()
+ g._prepare_work_plans()
+ check(not is_same(plan,g._work_plans[index]),"rotation invalidates the plan even when occupancy is unchanged")
+ g.model.end_routing()
+ g._sweep=null
+ release(g)
+
+func catch_up_service():
+ # Compare the final visible pose and ownership with four unsuppressed
+ # steps in the same animation frame. Include actual table/floor contacts.
+ var a=fixture(false);var b=fixture(false)
+ for g in [a,b]:
+  g.paused=false
+  g._sync_staff_duty()
+ a._advance_service(4.0/60.0)
+ for i in 4:
+  if i>0:
+   b._update_people()
+   b._sync_staff_duty()
+  b._advance_service(1.0/60.0)
+ check(a.model.customers==b.model.customers and a.service_guests==b.service_guests,"catch-up preserves customer and meal state")
+ check(a.dishwashing.snapshot()==b.dishwashing.snapshot() and a.floor_tasks.messes==b.floor_tasks.messes,"catch-up preserves cleaning custody")
+ check(a.staff_states.size()==b.staff_states.size(),"catch-up preserves roster")
+ for i in mini(a.staff_states.size(),b.staff_states.size()):
+  for key in ["job_kind","job_step","job_elapsed","pos","art_action","art_contact","art_payload","art_target","art_phase","art_heading"]:
+   check(a.staff_states[i].get(key)==b.staff_states[i].get(key),"catch-up matches visible field "+key+" on "+str(i))
+ check(not a._intermediate_service_step,"next refresh publishes immediately")
+ release(a);release(b)
+
+func retained_sink_and_dispatch():
+ var g=fixture(false)
+ var sink={}
+ for item in g.model.items:
+  if item.kind=="sink":sink=item;break
+ var waiter=worker(g,"waiter")
+ waiter.job_kind="cleanup";waiter.job_step=1;waiter.station_id=sink.id
+ g.model.begin_routing()
+ var front=g.model.workface_cell(sink)
+ waiter.destination=front
+ check(g.dishwashing.pinned_drop(waiter,sink,front,front,[],true,{}),"an available sink drop stays pinned")
+ check(not g.dishwashing.pinned_drop(waiter,sink,front,front,[front],true,{}),"live claims invalidate a retained sink drop")
+ var faces=g.dishwashing._faces(sink)
+ g.model.end_routing()
+ sink.rot=posmod(int(sink.rot)+1,4)
+ g.model.begin_routing()
+ check(not is_same(faces,g.dishwashing._faces(sink)),"rotating a sink discards its old approaches")
+ g._sweep=g.StaffSweep.new()
+ g._offers=g._service_offers()
+ g.floor_tasks.messes.clear()
+ g.dishwashing.dishes[101]={"id":101,"sink_id":sink.id,"elapsed":0.0}
+ g._sweep.washers[sink.id]=true
+ check(not g._role_has_work("cleaner"),"a staffed sink does not wake another cleaner")
+ g._sweep.washers.erase(sink.id)
+ check(g._role_has_work("cleaner"),"releasing a sink exposes its dish immediately")
+ g._offers=null;g._sweep=null
+ g.model.end_routing()
  release(g)

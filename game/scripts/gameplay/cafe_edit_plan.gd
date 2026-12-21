@@ -56,6 +56,8 @@ static func geometry_model(model):
  # An isolated Decorate query has no actor/route/custody constraints. The
  # authoritative model retains all of them for normal runtime operations.
  var shadow=Motion.copy_model(model)
+ # Read-only original prices for successive changes to the same wall.
+ shadow._decoration_baseline["built_walls"]=model._decoration_baseline.get("built_walls",[])
  for key in ["_next_wall_id","_next_attachment_id","decoration_build_purchases","floor_finishes","floor_style"]:
   var value=model.get(key);shadow.set(key,value.duplicate(true) if value is Dictionary or value is Array else value)
  shadow.customers.clear();shadow.service_snapshot.clear()

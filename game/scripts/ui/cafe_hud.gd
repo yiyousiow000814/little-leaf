@@ -26,6 +26,7 @@ var pause_art:TextureRect
 var pause_caption:Label
 var font_bold:Font
 var last_coins=-1
+var wallet_coins=0
 var coin_tween:Tween
 var button_tweens={}
 var layout_queued=false
@@ -50,7 +51,7 @@ const INK=Color("554631")
 const CREAM=Color("fcf6e7")
 const GREEN=Color("426b49")
 const ASSETS="res://assets/ui/wood_hud/"
-const BOUNDS={"rail":Rect2(23,261,2126,192),"wallet":Rect2(45,73,2095,561),"sign":Rect2(239,238,1058,512),"decorate":Rect2(105,109,1071,998),"staff":Rect2(239,108,773,1053),"settings":Rect2(91,115,1069,1022),"music":Rect2(156,34,934,1200)}
+const BOUNDS={"rail":Rect2(23,261,2126,192),"wallet":Rect2(45,73,2095,561),"sign":Rect2(239,238,1058,512),"decorate":Rect2(105,109,1071,998),"staff":Rect2(239,108,773,1053),"settings":Rect2(91,115,1069,1022)}
 
 class RailArtwork extends Control:
  var art:Texture2D
@@ -108,7 +109,7 @@ func _material_for_texture(texture:Texture2D)->Material:
  if texture==textures.get("green_face"):return _art_material(2)
  if texture in [textures.get("wallet"),textures.get("mobile_purse")]:return _art_material(0,.65)
  if texture==textures.get("coin"):return _art_material(0,.35)
- if texture in [textures.get("decorate"),textures.get("staff"),textures.get("settings"),textures.get("music")]:return _art_material(0,.70,.45)
+ if texture in [textures.get("decorate"),textures.get("staff"),textures.get("settings")]:return _art_material(0,.70,.45)
  return _art_material()
 func _soft_button(button:Button):
  # Put only the painted face behind the native Button's live glyphs. Children
@@ -289,16 +290,15 @@ func setup():
  pause_face=Panel.new();pause_face.material=_art_material(1);pause_face.mouse_filter=Control.MOUSE_FILTER_IGNORE;pause_face.add_theme_stylebox_override("panel",texture_style("cream_face",14));game.pause_button.add_child(pause_face)
  pause_art=_picture(game.pause_button,_icon("player-pause"));pause_caption=_label(game.pause_button,"Pause",13);_bind_motion(game.pause_button)
  game.business_button.accessibility_name="Café service controls";game.edit_button.accessibility_name="Decorate café";ui.staff_access.accessibility_name="Staff";ui.settings_button.accessibility_name="Settings"
- _art_button(ui.music_access,"music");ui.music_access.toggle_mode=true;ui.music_access.accessibility_name="Music"
  layout_host=Control.new();layout_host.mouse_filter=Control.MOUSE_FILTER_IGNORE;game.ui.add_child(layout_host)
- for control in [wallet,game.business_button,game.edit_button,ui.staff_access,ui.music_access,ui.settings_button]:control.reparent(layout_host)
+ for control in [wallet,game.business_button,game.edit_button,ui.staff_access,ui.settings_button]:control.reparent(layout_host)
  layout_host.add_child(edit_cancel);layout_host.move_child(edit_cancel,game.edit_button.get_index()+1);edit_cancel.hide()
- for button in [wallet,game.business_button,game.edit_button,ui.staff_access,ui.music_access,ui.settings_button]:
+ for button in [wallet,game.business_button,game.edit_button,ui.staff_access,ui.settings_button]:
   var surface=Panel.new();surface.mouse_filter=Control.MOUSE_FILTER_IGNORE;surface.show_behind_parent=true;surface.material=_art_material(2 if button==game.business_button else 1)
   surface.add_theme_stylebox_override("panel",texture_style("green_face" if button==game.business_button else "cream_face",14));button.add_child(surface);button.move_child(surface,0);surface.hide();mobile_surfaces[button]=surface
  rail.hide()
  game.edit_button.pressed.connect(_after_edit_toggle)
- action_help=ActionHelp.new(self);action_help.setup([game.business_button,game.edit_button,edit_cancel,ui.staff_access,ui.music_access,ui.settings_button,game.pause_button])
+ action_help=ActionHelp.new(self);action_help.setup([game.business_button,game.edit_button,edit_cancel,ui.staff_access,ui.settings_button,game.pause_button])
  stats_label=game.label("",15,INK);stats_label.name="LiveFPS";stats_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
  stats_label.add_theme_stylebox_override("normal",game._style(CREAM,Color("d9dcc4"),8))
  stats_label.custom_minimum_size=Vector2(82,28);game.ui.add_child(stats_label);game.ui.move_child(stats_label,0);stats_label.hide()
@@ -321,20 +321,21 @@ func _place(control:Control,rect:Rect2):
 func _font(label:Label,size:int):label.add_theme_font_size_override("font_size",size)
 func _fit_mobile_caption(label:Label):
  var target=11
- if font_bold.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,target).x>label.size.x:target=10
+ while target>9 and font_bold.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,target).x>label.size.x:target-=1
  _font(label,target)
 func _show_wallet_balance():
  # Compact balances remain discoverable by mouse, touch and keyboard.
- if action_help!=null and game.top_text.text!=ui.Money.amount(game.model.coins):
+ if action_help!=null and game.top_text.text!=ui.Money.amount(wallet_coins):
   action_help.show(wallet)
   # On wrapped layouts, keep the hint below the second row of live controls.
   action_help.panel.position.y=maxf(action_help.panel.position.y,layout_host.get_global_rect().end.y+6)
 func sync(width:float):
  if layout_host==null:return
+ wallet_coins=game.model.wallet_balance()
  var insets=_safe_insets()
  ui.title.hide();spacer.hide();game.state_badge.hide();rail.hide()
- game.top_text.text=ui.Money.amount(game.model.coins);game.top_text.custom_minimum_size=Vector2.ZERO
- wallet.tooltip_text="Leaf Coins · "+ui.Money.amount(game.model.coins)
+ game.top_text.text=ui.Money.amount(wallet_coins);game.top_text.custom_minimum_size=Vector2.ZERO
+ wallet.tooltip_text="Leaf Coins · "+ui.Money.amount(wallet_coins)
  sign_art.modulate=Color.WHITE if game.model.operating_open else Color(.81,.77,.68)
  ui.business_state.add_theme_color_override("font_color",CREAM)
  ui.staff_access.show();ui.mobile_staff_access.hide()
@@ -351,15 +352,14 @@ func sync(width:float):
  game.edit_button.accessibility_description=game.edit_button.tooltip_text
  game.pause_button.accessibility_name="Resume service" if game.paused else "Pause service";game.pause_button.tooltip_text=game.pause_button.accessibility_name
  game.edit_button.toggle_mode=true;game.edit_button.set_pressed_no_signal(game.editing);ui.staff_access.toggle_mode=true;ui.staff_access.set_pressed_no_signal(ui.staff_panel.panel.visible);ui.settings_button.toggle_mode=true;ui.settings_button.set_pressed_no_signal(game.settings.visible)
- ui.music_access.set_pressed_no_signal(ui.music_panel!=null and ui.music_panel.panel.visible)
  pause_art.texture=_icon("player-play" if game.paused else "player-pause")
  _layout_unified_toolbar(width)
  _refresh_soft_buttons()
- if last_coins>=0 and game.model.coins>last_coins:
+ if last_coins>=0 and wallet_coins>last_coins:
   if is_instance_valid(coin_tween):coin_tween.kill()
   wallet.pivot_offset=wallet.size/2;wallet.scale=Vector2.ONE*1.035
   coin_tween=game.create_tween();coin_tween.set_trans(Tween.TRANS_BACK);coin_tween.set_ease(Tween.EASE_OUT);coin_tween.tween_property(wallet,"scale",Vector2.ONE,.22)
- last_coins=game.model.coins
+ last_coins=wallet_coins
  var notice_y=layout_host.get_global_rect().end.y+8
  ui.earnings.position=Vector2(clampf(game.top_text.get_global_rect().get_center().x-60,insets.x+8,width-insets.z-132),notice_y)
  if ui.wallet_notice!=null:ui.wallet_notice.sync_position()
@@ -385,16 +385,12 @@ func _reduced_motion_requested()->bool:
 
 func has_edit_action()->bool:
  return game.editing
-func _close_pending_edit_popovers():
- ui.pending_wall={}
- for popup in [ui.wall_review]:
-  if is_instance_valid(popup):popup.hide()
 func _after_edit_toggle():
  if game.editing:return
- _close_pending_edit_popovers();ui.sync()
+ ui.sync()
 func cancel_edit_action():
  if not has_edit_action():return
- _close_pending_edit_popovers();game._cancel_edit();ui.sync()
+ game._cancel_edit();ui.sync()
 func popup_right()->float:
  if layout_host.get_meta("mobile_layout",false):return game.get_viewport().get_visible_rect().size.x-_safe_insets().z-8
  var view=game.get_viewport().get_visible_rect().size;var insets=_safe_insets()
@@ -430,9 +426,6 @@ func _settle_layout():
  sync(game.get_viewport().get_visible_rect().size.x)
 
 func _layout_unified_toolbar(width:float):
- # Keep Music before the unchanged Decorate/Staff/Pause/Settings group.
- if ui.music_access.get_index()!=game.edit_button.get_index()-1:
-  layout_host.move_child(ui.music_access,game.edit_button.get_index())
  if ui.play_controls.get_index()!=ui.settings_button.get_index()-1:
   layout_host.move_child(ui.play_controls,ui.settings_button.get_index()-1)
  var safe=_safe_insets();var view=game.get_viewport().get_visible_rect().size
@@ -443,8 +436,7 @@ func _layout_unified_toolbar(width:float):
  if mobile:
   _layout_mobile_toolbar(width)
   return
- sign_art.show()
- ui.music_access.text="Music"
+ sign_art.show();sign_art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  # The mobile path above handles usable widths below700; this rail stays one row.
  var inset=safe;var usable=width-inset.x-inset.z;var scale=1.0
  # Lay out the right-hand actions by painted bounds, not transparent targets.
@@ -458,11 +450,9 @@ func _layout_unified_toolbar(width:float):
  var decorate_size=Vector2(decorate_width,decorate_width*_texture("decorate").get_height()/_texture("decorate").get_width())
  var staff_size=Vector2(float(_texture("staff").get_width())/_texture("staff").get_height(),1)*(48.0 if roomy else 44.0)
  var settings_size=Vector2(1,float(_texture("settings").get_height())/_texture("settings").get_width())*(56.0 if roomy else 40.0)
- var music_size=_texture("music").get_size()*(44.0/_texture("music").get_height())
- var music_inset=(maxf(44,music_size.x+4)-music_size.x)*.5
  var edit_width=88.0+pair_gap if game.editing else decorate_size.x
- var action_width=music_inset+music_size.x+edit_width+staff_size.x+PLAY_CONTROL_WIDTH+settings_size.x+action_gap*4
- var max_action_width=music_inset+music_size.x+88.0+pair_gap+staff_size.x+PLAY_CONTROL_WIDTH+settings_size.x+action_gap*4
+ var action_width=edit_width+staff_size.x+PLAY_CONTROL_WIDTH+settings_size.x+action_gap*3
+ var max_action_width=88.0+pair_gap+staff_size.x+PLAY_CONTROL_WIDTH+settings_size.x+action_gap*3
  var gap=8.0 if usable>=750 else 4.0
  # The end cap and the clear gap after the gear are separate from its hit box.
  var end_padding=44.0 if roomy else 40.0
@@ -485,12 +475,12 @@ func _layout_unified_toolbar(width:float):
  # Center the amount under Coins, preserving clearance from the painted
  # purse/coins and leaf pins on either side of the cream plaque.
  var money_font=maxi(13,roundi(32*sw));var money_width=136*sw
- game.top_text.text=_wallet_amount(game.model.coins,money_width,money_font)
+ game.top_text.text=_wallet_amount(wallet_coins,money_width,money_font)
  # At the narrow one-row breakpoint, even 999M can need one smaller step.
  while money_font>12 and font_bold.get_string_size(game.top_text.text,HORIZONTAL_ALIGNMENT_LEFT,-1,money_font).x>money_width:
-  money_font-=1;game.top_text.text=_wallet_amount(game.model.coins,money_width,money_font)
- var exact=ui.Money.amount(game.model.coins)+" Leaf Coins"
- var compact=game.top_text.text!=ui.Money.amount(game.model.coins)
+  money_font-=1;game.top_text.text=_wallet_amount(wallet_coins,money_width,money_font)
+ var exact=ui.Money.amount(wallet_coins)+" Leaf Coins"
+ var compact=game.top_text.text!=ui.Money.amount(wallet_coins)
  game.top_text.tooltip_text=exact;wallet.tooltip_text=exact;wallet.accessibility_name=exact
  wallet.accessibility_description="Tap or click to show the full balance" if compact else ""
  wallet.focus_mode=Control.FOCUS_ALL if compact else Control.FOCUS_NONE
@@ -513,8 +503,7 @@ func _layout_unified_toolbar(width:float):
  var controls_y=maxf(2,(h-56*scale)*.5)
  _layout_unified_play_controls(scale)
  var center_y=controls_y+28
- var action_x=controls_x+music_inset
- _place_action_art(ui.music_access,"music",Vector2(action_x,center_y),music_size);action_captions.music.hide();action_x+=music_size.x+action_gap
+ var action_x=controls_x
  if game.editing:
   _place(game.edit_button,Rect2(action_x,center_y-22,44,44))
   _place(edit_cancel,Rect2(action_x+44+pair_gap,center_y-22,44,44))
@@ -533,7 +522,7 @@ func _layout_unified_toolbar(width:float):
  layout_host.set_meta("unified_wrapped",false)
  game.settings.offset_top=popup_top()
 func _layout_mobile_toolbar(width:float):
- # Phone UI is composed from small painted controls, not a squeezed shop sign.
+ # Keep the phone controls independent of the desktop rail.
  # Status and tools have distinct groups; every live action retains a 44px target.
  var inset=_safe_insets();var usable=width-inset.x-inset.z
  # The existing one-row controls already fit at the supported566px short
@@ -541,24 +530,33 @@ func _layout_mobile_toolbar(width:float):
  var wrapped=usable<600 and not ui.ViewportLayout.short_landscape(game.get_viewport().get_visible_rect().size,inset)
  var w=usable-16
  var h=92.0 if wrapped else 44.0
- ui.music_access.text="Music"
  layout_host.position=Vector2(inset.x+8,inset.y+6);layout_host.size=Vector2(w,h)
  layout_host.set_meta("unified_wrapped",wrapped)
- wallet_art.hide();wallet_mobile_art.hide();wallet_title.hide();sign_art.hide()
+ wallet_art.hide();wallet_mobile_art.hide();wallet_title.hide()
  ui.play_controls.show();ui.play_panel.hide();ui.business_action.hide();ui.business_state.show()
  _place(wallet,Rect2(0,0,106,44))
  mobile_coin.position=Vector2(7,8);mobile_coin.size=Vector2(28,28)
  wallet_box.position=Vector2(38,0);wallet_box.size=Vector2(62,44)
  game.top_text.position=Vector2.ZERO;game.top_text.size=wallet_box.size;_font(game.top_text,18)
- game.top_text.text=_wallet_amount(game.model.coins,62,18)
- var exact=ui.Money.amount(game.model.coins)+" Leaf Coins";var compact=game.top_text.text!=ui.Money.amount(game.model.coins)
+ game.top_text.text=_wallet_amount(wallet_coins,62,18)
+ var exact=ui.Money.amount(wallet_coins)+" Leaf Coins";var compact=game.top_text.text!=ui.Money.amount(wallet_coins)
  game.top_text.tooltip_text=exact;wallet.tooltip_text=exact;wallet.accessibility_name=exact
  wallet.accessibility_description="Tap or click to show the full balance" if compact else ""
  wallet.focus_mode=Control.FOCUS_ALL if compact else Control.FOCUS_NONE
  wallet.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if compact else Control.CURSOR_ARROW
  _place(game.business_button,Rect2(112,0,80,44))
- ui.business_state.position=Vector2(3,0);ui.business_state.size=Vector2(74,44);_font(ui.business_state,12 if game.save_recovery_blocked else 14)
+ # Keep the 80x44 tap target. Centre the painted board at the leaf landing
+ # (y=26) and leave both gold sprigs clear of the status text.
+ sign_art.visible=not game.save_recovery_blocked
+ mobile_surfaces[game.business_button].visible=game.save_recovery_blocked
  ui.business_state.text="RECOVERY" if game.save_recovery_blocked else game.model.operating_status().to_upper()
+ if game.save_recovery_blocked:
+  ui.business_state.position=Vector2(3,0);ui.business_state.size=Vector2(74,44);_font(ui.business_state,12)
+ else:
+  sign_art.stretch_mode=TextureRect.STRETCH_SCALE
+  sign_art.position=Vector2(-6,-6);sign_art.size=Vector2(92,54)
+  ui.business_state.position=Vector2(20,16);ui.business_state.size=Vector2(40,20)
+  _fit_mobile_caption(ui.business_state)
  game.business_button.accessibility_name="Close café admissions" if game.model.operating_open else "Reopen café admissions"
  game.business_button.accessibility_description="Current guests can finish" if game.model.operating_open else "Welcome new guests"
  game.business_button.tooltip_text=game.business_button.accessibility_name
@@ -569,8 +567,6 @@ func _layout_mobile_toolbar(width:float):
  var action_width=44.0;var gap=6.0
  var action_count=(2 if wrapped else 4)+(1 if game.editing else 0)
  var action_x=w-action_count*action_width-(action_count-1)*gap
- # Music uses the free slot before the tools, never the recovery badge width.
- _place(ui.music_access,Rect2(action_x-action_width-gap,tool_y,action_width,44));_mobile_action_art(ui.music_access,"music")
  _place(game.edit_button,Rect2(action_x,tool_y,44,44))
  _mobile_action_art(game.edit_button,"decorate")
  var staff_x=action_x+action_width+gap

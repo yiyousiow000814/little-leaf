@@ -14,9 +14,32 @@ const VIEWPORT = {width: 1360, height: 880};
 const SERVICE_MS = 220000, CUE_MS = 25000, SAVE_MS = 30000;
 const COMPLETION_MS = CUE_MS * 2 + SAVE_MS;
 
-function flowBudget(started, now = Date.now, hardDeadline = Infinity) {
-  const serviceDeadline = Math.min(started + SERVICE_MS, hardDeadline);
-  const overallDeadline = Math.min(started + SERVICE_MS + COMPLETION_MS, hardDeadline);
+const ORDER_MS = 90000, PAYMENT_MS = 330000, STALL_MS = 150000;
+
+// A completed tutorial can have spent most of its five minutes in Decorate,
+// where normal service is paused. A slow software renderer must still show a
+// progressing guest and a genuine payment within a separate fixed wall budget.
+function paymentObserver(order, now = Date.now) {
+  const guest = order.guests.find(g => g.seated && order.orders.includes(g.id));
+  assert(guest, 'Payment observation needs an existing seated order');
+  let progress = now(), phase = guest.phase, elapsed = guest.elapsed;
+  return state => {
+    const t = now();
+    assert(t - progress < STALL_MS, 'No guest progress before payment deadline');
+    if (state.served > order.served) return true;
+    const current = state.guests.find(g => g.id === guest.id);
+    if (current && (current.phase !== phase || current.elapsed > elapsed)) {
+      progress = t;
+      phase = current.phase;
+      elapsed = current.elapsed;
+    }
+    return false;
+  };
+}
+
+function flowBudget(started, now = Date.now, hardDeadline = Infinity, serviceMs = SERVICE_MS) {
+  const serviceDeadline = Math.min(started + serviceMs, hardDeadline);
+  const overallDeadline = Math.min(started + serviceMs + COMPLETION_MS, hardDeadline);
   let phaseDeadline = serviceDeadline, completing = false;
   const budget = {
     deadline: limit => Math.min(phaseDeadline, overallDeadline, now() + limit),
@@ -73,6 +96,24 @@ function cuePixelScale(region, requested = 1) {
   return region ? requested : 2;
 }
 
+// A fixed-size, device-scale-one Chromium viewport needs no DOM layout or
+// font probes for each PNG. Read the actual composited surface, including UI.
+async function captureViewport(session, timeout) {
+  let timer;
+  try {
+    const {data} = await Promise.race([
+      session.send('Page.captureScreenshot', {format: 'png', fromSurface: true, captureBeyondViewport: false}),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(Error('Viewport capture timed out'), {code: 'ETIMEDOUT'})), timeout);
+      }),
+    ]);
+    const frame = Buffer.from(data, 'base64');
+    assert(frame.readUInt32BE(16) === VIEWPORT.width && frame.readUInt32BE(20) === VIEWPORT.height,
+      'OCR requires the full desktop viewport at device scale one');
+    return frame;
+  } finally {clearTimeout(timer);}
+}
+
 function completionButtonRegion(stage) {
   const [x, y] = stage.point, [left, top, width, height] = stage.guide;
   // The existing native fixture verifies the active action is at least44×44.
@@ -97,8 +138,8 @@ function validateLayout(result) {
     const r = stage.guide;
     assert(Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
     assert(r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[0] + r[2] <= VIEWPORT.width && r[1] + r[3] <= VIEWPORT.height);
-    {
-      const p = stage.point;
+    if (name === 'return') assert.notDeepEqual(stage.cancel, stage.point, 'Cancel must be separate from Apply');
+    for (const p of name === 'return' ? [stage.point, stage.cancel] : [stage.point]) {
       assert(Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
       assert(p[0] >= 0 && p[0] < VIEWPORT.width && p[1] >= 0 && p[1] < VIEWPORT.height);
     }
@@ -250,7 +291,7 @@ async function main() {
     launch_arguments: [], manual_ticks: false, forced_guests: false, gameplay_state_mutated_by_harness: false,
     state_observation: 'Readonly copies of production vault bootJson, updated only by genuine acknowledged saves',
     checks: [], snapshots: [], browser_state_changes: [], omitted_browser_state_changes: 0, rendered_stages: {}, errors: []};
-  let browser, server, page, started, budget;
+  let browser, server, page, compositor, started, budget;
   const check = (ok, label) => {assert(ok, label); report.checks.push(label);};
   const elapsed = () => ((Date.now() - started) / 1000);
   try {
@@ -279,6 +320,7 @@ async function main() {
       const context = await browser.newContext({viewport: VIEWPORT, deviceScaleFactor: 1});
       await context.route('**/*', route => new URL(route.request().url()).origin === url ? route.continue() : route.abort());
       page = await context.newPage();
+      compositor = await context.newCDPSession(page);
       page.setDefaultTimeout(15000);
       observePageFailures(page, report.errors);
       await page.goto(url + '/empty');
@@ -325,14 +367,33 @@ async function main() {
       }
       throw Error(name + ' did not reach the required genuine saved state within its bounded wait; last=' + JSON.stringify(observations.snapshots.at(-1)));
     };
-    const scalePixels = png => page.evaluate(async base64 => {
+    // Decode the exact evidence frame once. A second compositor capture
+    // could show a different animation frame and stalls software rendering.
+    const cuePixels = (frame, clip, pixelScale) => page.evaluate(async ({base64, clip, pixelScale}) => {
       const raw = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const bitmap = await createImageBitmap(new Blob([raw], {type: 'image/png'}));
-      const canvas = new OffscreenCanvas(bitmap.width * 2, bitmap.height * 2);
-      const context = canvas.getContext('2d'); context.imageSmoothingEnabled = false;
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
-      return Array.from(new Uint8Array(await (await canvas.convertToBlob({type: 'image/png'})).arrayBuffer()));
-    }, png.toString('base64'));
+      const bitmap = await createImageBitmap(new Blob([raw], {type: 'image/png'}),
+        clip.x, clip.y, clip.width, clip.height);
+      const encode = async canvas => {
+        const context = canvas.getContext('2d');
+        context.imageSmoothingEnabled = false;
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await canvas.convertToBlob({type: 'image/png'});
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+      };
+      try {
+        const crop = await encode(new OffscreenCanvas(bitmap.width, bitmap.height));
+        if (pixelScale === 2) {
+          const scaled = await encode(new OffscreenCanvas(bitmap.width * 2, bitmap.height * 2));
+          return {crop, scaled};
+        }
+        return {crop};
+      } finally {bitmap.close();}
+    }, {base64: frame.toString('base64'), clip, pixelScale});
     const visible = async (name, phrases, region, limit = CUE_MS, options = {}) => {
       report.stage = name;
       const deadline = budget.deadline(limit);
@@ -348,13 +409,16 @@ async function main() {
         await snapshot();
         if (deadline - Date.now() < 1000) break;
         try {
-          const png = await page.screenshot({path: file, clip, timeout: Math.min(10000, deadline - Date.now())});
+          // Only the first button attempt may borrow its immediately preceding
+          // card. A missing label must be retried on a fresh compositor frame.
+          const frame = (evidence.attempts === 1 && options.cardFrame)
+            || await captureViewport(compositor, Math.min(10000, deadline - Date.now()));
+          const pixels = await cuePixels(frame, clip, pixelScale);
+          fs.writeFileSync(file, Buffer.from(pixels.crop, 'base64'));
           let input = file;
           if (pixelScale === 2) {
-            // Preserve the raw crop. Repeat each pixel in a detached canvas;
-            // never alter the live game, its canvas, model or storage.
-            const bytes = await scalePixels(png);
-            input = path.join(output, name + '-ocr-input.png'); fs.writeFileSync(input, Buffer.from(bytes));
+            input = path.join(output, name + '-ocr-input.png');
+            fs.writeFileSync(input, Buffer.from(pixels.scaled, 'base64'));
             evidence.pixel_scale = 2; evidence.ocr_input = input;
           }
           const ocr = recognizeCue(input, phrases, tesseract, deadline, options.exactLabel === true);
@@ -362,10 +426,10 @@ async function main() {
           Object.assign(evidence, {observed: ocr.observed, matched: ocr.matched, ocr_attempts: ocr.attempts, wall_seconds: elapsed()});
           fs.writeFileSync(path.join(output, name + '.txt'), evidence.observed);
           if (evidence.matched) {
-            await page.screenshot({path: path.join(output, name + '.png'), timeout: Math.max(1, Math.min(10000, deadline - Date.now()))});
+            fs.writeFileSync(path.join(output, name + '.png'), frame);
             budget.remaining(deadline);
             check(true, 'Actual rendered pixels show ' + name);
-            return;
+            return frame;
           }
         } catch (error) {
           if (error.ocr_evidence) Object.assign(evidence, {observed: error.ocr_evidence.observed, ocr_attempts: error.ocr_evidence.attempts});
@@ -429,24 +493,23 @@ async function main() {
     const beforeDecorate = await waitState('staff-closed', s => s.tutorial.step === 3);
     await click('decorate');
     await visible('return-to-cafe', [stage('return').text], stage('return').guide);
-    // The old "outside" point is on the chair back. Check that wood too,
-    // then pick exposed ground above it. The seat and back share one owner.
+    // Sample actual opaque oak seat and back pixels, then exposed ground above them.
     const pickSet = async (name, x, y, price) => {
       await page.mouse.click(x, y);
       await visible(name, ['Sell +' + price], [715, 624, 74, 27], CUE_MS, {pixelScale: 2, exactLabel: true});
       await page.keyboard.press('Escape');
     };
-    await pickSet('starter-seat-left', 564, 419, 70);
-    await pickSet('starter-chair-back', 564, 415, 70);
+    await pickSet('starter-seat-left', 557, 431, 70);
+    await pickSet('starter-chair-back', 554, 416, 70);
     await page.mouse.click(572, 412);
     await visible('starter-seat-outside', [stage('return').text], stage('return').guide);
-    await pickSet('starter-seat-right', 580, 427, 70);
+    await pickSet('starter-seat-right', 573, 431, 70);
     const duringDecorate = await snapshot();
     check(duringDecorate && canonical(duringDecorate.tutorial) === canonical(beforeDecorate.tutorial) && duringDecorate.items_sha256 === beforeDecorate.items_sha256,
       'Visible live tutorial step4 keeps the durable entry-step3 and layout baseline until Apply');
     // #559: in this disposable edit only, the nearer set's visible top lies
     // over the original chair cell. Read both owners, never press Sell.
-    // Grab the visible top, not the floor shadow between the round table legs.
+    // Grab the visible top, not the floor shadow between the table legs.
     await page.mouse.click(615, 392);
     await page.keyboard.press('r');
     await page.keyboard.press('Escape');
@@ -463,7 +526,7 @@ async function main() {
         {pixelScale: 2, exactLabel: true});
       await page.mouse.click(storeX, 640);
       await page.mouse.click(x, y);
-      await visible(name + '-behind', ['Wall'], [484, 624, 50, 28], CUE_MS,
+      await visible(name + '-behind', ['Wall'], [581, 624, 50, 28], CUE_MS,
         {pixelScale: 2, exactLabel: true});
       await page.keyboard.press('Escape');
     };
@@ -477,31 +540,31 @@ async function main() {
     await page.mouse.click(942, 799); // Bookshelf.
     await page.mouse.click(917, 443); // Placement still uses the floor cell.
     await page.keyboard.press('Escape');
-    await storeAndReveal('shelf-wall', 917, 377, 110, 700, 664);
-    await page.mouse.click(814, 52); // Cancel the entire edit, not just selection.
+    await storeAndReveal('shelf-wall', 930, 395, 110, 700, 664);
+    await page.mouse.click(...stage('return').cancel); // Cancel the entire edit, not just selection.
     await visible('overlap-cancel', [stage('decorate').text], stage('decorate').guide);
     const restored = await waitState('overlap-cancel-saved', s => s.tutorial.step === 3 && s.items_sha256 === beforeDecorate.items_sha256);
     validateProgress(restored, layout, initial);
     await click('decorate');
     await visible('return-after-cancel', [stage('return').text], stage('return').guide);
     await click('return');
-    await visible('service-explanation', [stage('order').text], stage('order').guide);
+    const serviceCard = await visible('service-explanation', [stage('order').text], stage('order').guide);
     await visible('service-next-button', ['Next'], completionButtonRegion(stage('order')), CUE_MS,
-      {pixelScale: 2, exactLabel: true});
+      {pixelScale: 2, exactLabel: true, cardFrame: serviceCard});
     await waitState('service-explanation-saved', s => s.tutorial.step === 5);
     await compactTip('service');
     await click('order');
-    await visible('checkout-explanation', [stage('payment').text], stage('payment').guide);
+    const checkoutCard = await visible('checkout-explanation', [stage('payment').text], stage('payment').guide);
     await visible('checkout-next-button', ['Next'], completionButtonRegion(stage('payment')), CUE_MS,
-      {pixelScale: 2, exactLabel: true});
+      {pixelScale: 2, exactLabel: true, cardFrame: checkoutCard});
     await waitState('checkout-explanation-saved', s => s.tutorial.step === 6);
     await compactTip('checkout');
     await click('payment');
     await waitState('guide-ready', s => s.tutorial.step === 7);
     report.completion_deadline_seconds = (budget.startCompletion() - started) / 1000;
-    await visible('guide-ready-to-play', [stage('complete').text], stage('complete').guide);
+    const doneCard = await visible('guide-ready-to-play', [stage('complete').text], stage('complete').guide);
     await visible('completion-done-button', ['Done'], completionButtonRegion(stage('complete')), CUE_MS,
-      {pixelScale: 2, exactLabel: true});
+      {pixelScale: 2, exactLabel: true, cardFrame: doneCard});
     await compactTip('done');
     await click('complete');
     const finished = await waitState('tutorial-completed', s => s.tutorial.status === 'completed' && s.tutorial.step === 7);
@@ -517,12 +580,12 @@ async function main() {
     // This separate test must still witness a real seated order and subsequent
     // checkout. It cannot delay the player's Next/Done or synthesize any work.
     const naturalStarted = Date.now();
-    // Separate service evidence never extends the original five-minute cap.
-    budget = flowBudget(naturalStarted, Date.now, started + SERVICE_MS + COMPLETION_MS);
-    const order = await waitState('independent-natural-order', s => hasSeatedOrder(s), 90000);
+    report.natural_budget_ms = {order: ORDER_MS, payment: PAYMENT_MS, stall: STALL_MS};
+    budget = flowBudget(naturalStarted, Date.now, naturalStarted + ORDER_MS + PAYMENT_MS, ORDER_MS + PAYMENT_MS);
+    const order = await waitState('independent-natural-order', s => hasSeatedOrder(s), ORDER_MS);
     check(order.tutorial.status === 'completed', 'Natural-service observation starts after the tutorial is dismissed');
     await page.screenshot({path: path.join(output, 'natural-order-after-tutorial.png'), timeout: Math.min(10000, budget.remaining())});
-    const paid = await waitState('natural-payment', s => s.served > order.served, 150000);
+    const paid = await waitState('natural-payment', paymentObserver(order), PAYMENT_MS);
     validateNaturalPayment(paid, order, layout, initial);
     check(true, 'Independent natural-service gate observed an actual order and genuine payment');
     report.natural_service = {status: 'passed', seconds: (Date.now() - naturalStarted) / 1000,
@@ -557,7 +620,7 @@ async function main() {
     };
     // If the browser starts outside the canvas, tab into it as a player would.
     if (!await canvasFocused()) await press('Tab');
-    for (const [name, tabs] of [['open', 1], ['staff', 3], ['staff_done', 1]]) {
+    for (const [name, tabs] of [['open', 1], ['staff', 2], ['staff_done', 1]]) {
       const current = stage(name);
       for (let i = 0; i < tabs; i++) await press('Tab');
       await visible('keyboard-focus-' + name, [current.text], current.guide);
@@ -583,4 +646,4 @@ async function main() {
   }
 }
 if (require.main === module) main();
-module.exports = {validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};
+module.exports = {captureViewport, paymentObserver, ORDER_MS, PAYMENT_MS, validateLayout, validateBinding, summarize, validateProgress, validateNaturalPayment, recognizeCue, completionButtonRegion, cuePixelScale, flowBudget, matchesCue, navigateFreshGame, observePageFailures, observeStartup, captureStartupState};

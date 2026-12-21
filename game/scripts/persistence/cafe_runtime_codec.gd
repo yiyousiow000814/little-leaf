@@ -7,12 +7,12 @@ const LayoutHold=preload("res://scripts/persistence/cafe_layout_hold.gd")
 const CHECKOUT_STAGES=["checkout_wait","checkout_walk","paying"]
 const NONE=Vector2i(-100,-100)
 const Menu=preload("res://scripts/gameplay/cafe_menu.gd")
-const PAYMENT_SECONDS=1.6
+const PAYMENT_SECONDS=preload("res://scripts/gameplay/cafe_checkout.gd").PAYMENT_SECONDS
 const FloorTasks=preload("res://scripts/gameplay/cafe_floor_tasks.gd")
 const Dishwashing=preload("res://scripts/gameplay/cafe_dishwashing.gd")
 const WorkClaims=preload("res://scripts/gameplay/cafe_work_claims.gd")
 const JOB_LENGTHS={"wash":1,"floor":4,"":1,"order":1,"cook":4,"brew":3,"deliver_meal":2,"deliver_drink":2,"cleanup":7,"take_payment":1}
-const PLATE_OWNERS=["kitchen","station","staff","counter","table","sink","dish_queue","clean"]
+const PLATE_OWNERS=["kitchen","station","staff","table","sink","dish_queue","clean"]
 const DRINK_OWNERS=["beverage","station","staff","table","cleared"]
 # Staff ownership means litter is contained in the carried dustpan. Legacy
 # hand-held litter uses the same owner/index and resumes without a reset.
@@ -173,7 +173,7 @@ func _checkout_guest_error(guest:Dictionary,item_map:Dictionary,source_version:i
 		if guest.checkout_cell.x<1 or guest.checkout_cell.y<0 or guest.checkout_cell.x>=18 or guest.checkout_cell.y>=18:return "Checkout claim is not indoor floor"
 		if guest.checkout_cell in [Vector2i(0,5),Vector2i(1,5)]:return "Checkout claim occupies a door landing"
 		for item in item_map.values():
-			if item.kind!="rug" and Vector2i(int(item.x),int(item.z))==guest.checkout_cell:return "Checkout claim is blocked by furniture"
+			if Vector2i(int(item.x),int(item.z))==guest.checkout_cell:return "Checkout claim is blocked by furniture"
 	var position=Vector2(float(guest.x),float(guest.z))
 	if guest.phase=="checkout_wait":
 		if guest.seated:
@@ -356,7 +356,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 				var delta=guest.egress_cell-seat_cell
 				if absi(delta.x)+absi(delta.y)!=1 or guest.egress_cell==Vector2i(int(table.x),int(table.z)):return _fail("Chair exit must be left, right or back")
 				for item in items:
-					if str(item.kind)!="rug" and guest.egress_cell==Vector2i(int(item.x),int(item.z)):return _fail("Chair exit is blocked by furniture")
+					if guest.egress_cell==Vector2i(int(item.x),int(item.z)):return _fail("Chair exit is blocked by furniture")
 				var landing=Vector2(guest.egress_cell)+Vector2(.5,.5)
 				if guest.route.is_empty() or guest.route[0].distance_to(landing)>.0001:return _fail("Chair departure lost its reserved landing")
 				if absf(position.distance_to(center)+position.distance_to(landing)-1.0)>.0001 or absf(float(guest.dismount_progress)-position.distance_to(center))>.0001:return _fail("Chair departure position disagrees with progress")
@@ -408,7 +408,7 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 			if staff is Dictionary and staff.get("role")=="barista":staff.role="waiter"
 	var floor_checked=FloorTasks.validate_snapshot(service.get("floor_tasks",{"next_id":1,"completed":0,"messes":[],"walks":[]}),service.staff,item_map,guests,self)
 	if not floor_checked.ok:return _fail(floor_checked.error)
-	var records={};var roles={};var tokens={};var counter_slots={};var stove_slots={}
+	var records={};var roles={};var tokens={};var stove_slots={}
 	for record in service.records:
 		if not record is Dictionary or not _integer(record.get("guest_id"),1,1000000000) or not guests.has(int(record.guest_id)) or records.has(int(record.guest_id)):return _fail("Invalid service guest identity")
 		if record.has("recipes") and not Menu.valid(record.recipes):return _fail("Invalid service recipes")
@@ -453,13 +453,13 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 				if int(holder.get("job_guest_id",-1))!=int(record.guest_id):return _fail("Held payload belongs to another guest job")
 				if prefix=="drink" and holder.get("role")!="waiter":return _fail("Drink is in the wrong staff role")
 				if prefix=="trash" and holder.get("role")!="cleaner":return _fail("Garbage is in the wrong staff role")
-			if owner in ["table","counter","sink","bin","station"]:
+			if owner in ["table","sink","bin","station"]:
 				if target<0 or not item_map.has(target):return _fail("Placed payload has no furnishing")
 				var wanted="beverage" if owner=="station" and prefix=="drink" else ("stove" if owner=="station" else owner)
 				var kind = item_map[target].kind
 				if workstation_roles.get(kind,kind)!=wanted:return _fail("Payload is on the wrong furnishing type")
 				if owner=="table" and target!=int(guests[int(record.guest_id)].table_id):return _fail("Payload is on another guest table")
-		if record.pass_reserved and (int(record.meal_pass_id)<0 or item_map[int(record.meal_pass_id)].kind!="counter"):return _fail("Pass reservation has no counter")
+		if record.pass_reserved or int(record.meal_pass_id)!=-1:return _fail("Retired pass reservation")
 		if record.floor_debris=="none" and record.trash_owner!="none":return _fail("Garbage owner exists without debris")
 		if record.spill_cleaned and float(record.spill_remaining)>.000001:return _fail("Clean floor retains spill amount")
 		if record.cleanup_done and (record.plate_owner not in ["clean","dish_queue"] or record.drink_owner!="cleared" or not record.table_wiped or record.trash_owner not in ["none","disposed"] or not record.spill_cleaned or not record.floor_cleaned or record.floor_dirty):return _fail("Completed cleanup retains unfinished work")
@@ -467,10 +467,6 @@ func validate(raw,items:Array,cooks:int,phases:Array,source_version:int=10,staff
 			var stove=int(record.plate_target_id)
 			if stove!=int(record.meal_station_id) or stove_slots.has(stove) or record.pass_reserved:return _fail("Invalid or duplicated stove output plate")
 			stove_slots[stove]=true
-		if record.plate_owner=="counter":
-			var slot=int(record.plate_target_id)
-			if slot<0 or item_map[slot].kind!="counter" or counter_slots.has(slot):return _fail("Invalid or duplicated pass-counter plate")
-			counter_slots[slot]=true
 		records[int(record.guest_id)]=record
 	if int(service.version)>=4 and not service.has("dishwashing"):return _fail("Missing dishwashing ledger")
 	if int(service.version)<4 and service.has("dishwashing"):return _fail("Legacy service contains newer dishwashing state")

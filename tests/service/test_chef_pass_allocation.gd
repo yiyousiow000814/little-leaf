@@ -245,6 +245,8 @@ func live_peer_rank_branch():
  a.destination=face;b.destination=face
  var route_a:Array=g._staff_route(0,face);var route_b:Array=g._staff_route(1,face)
  var ia:Dictionary=g._work_intent(a,stove_a,face);var ib:Dictionary=g._work_intent(b,stove_b,face)
+ var cost_a=g.model.RouteTable.cost(Vector2i(a.pos.floor()),route_a)
+ var cost_b=g.model.RouteTable.cost(Vector2i(b.pos.floor()),route_b)
  var real_fixture:bool=face==g.model.workface_cell(stove_b) and not route_a.is_empty() and not route_b.is_empty() and not ia.is_empty() and not ib.is_empty() and ia.exclusive and ib.exclusive and ia.resource!=ib.resource and ia.task[1]!=ib.task[1] and g.WorkClaims.conflicts(ia,ib) and not g.WorkClaims.task_conflicts(ia.task,ib.task) and is_instance_valid(a.node) and is_instance_valid(b.node)
  check(real_fixture,"two stock exclusive, distinct, reachable stove jobs share only one selected cell")
  if not real_fixture:cleanup(g);return
@@ -254,20 +256,20 @@ func live_peer_rank_branch():
  var revision:int=g.model.revision
  var lose_a:int=g._available_work_route_length(face,a,ia,[],frame)
  check(frame.peer_cells is Dictionary and frame.peer_cells.get(face,[])==[0,1] and not frame.has(0) and not frame.has(1),"both preselected live chefs enter the original peer order, not the realized claim path")
- check(lose_a==-1 and a.get("work_route_lengths",{}).get(face,-1)==route_a.size() and b.get("work_route_lengths",{}).get(face,-1)==route_b.size(),"active later chef blocks the older wait while preserving both cold native route memo writes")
- check(g._available_work_route_length(face,b,ib,[],frame)==route_b.size(),"active later chef gets its reachable endpoint")
+ check(lose_a==-1 and a.get("work_route_lengths",{}).get(face,-1)==cost_a and b.get("work_route_lengths",{}).get(face,-1)==cost_b,"active later chef blocks the older wait while preserving both cold native route memo writes")
+ check(g._available_work_route_length(face,b,ib,[],frame)==cost_b,"active later chef gets its reachable endpoint")
  b.job_elapsed=0.0
  b.work_endpoint=[[int(b.job_guest_id),int(b.job_token),int(b.job_step),int(stove_b.id),face],g.model.navigation_signature()]
- check(g._available_work_route_length(face,a,ia,[],frame)==-1 and g._available_work_route_length(face,b,ib,[],frame)==route_b.size(),"in-flight endpoint outranks older wait on the same indexed peers")
+ check(g._available_work_route_length(face,a,ia,[],frame)==-1 and g._available_work_route_length(face,b,ib,[],frame)==cost_b,"in-flight endpoint outranks older wait on the same indexed peers")
  b.erase("work_endpoint")
- check(g._available_work_route_length(face,b,ib,[],frame)==-1 and g._available_work_route_length(face,a,ia,[],frame)==route_a.size(),"live same-frame release flips the winner to the older wait")
+ check(g._available_work_route_length(face,b,ib,[],frame)==-1 and g._available_work_route_length(face,a,ia,[],frame)==cost_a,"live same-frame release flips the winner to the older wait")
  a.work_wait_seconds=0.0
- check(g._available_work_route_length(face,b,ib,[],frame)==-1 and g._available_work_route_length(face,a,ia,[],frame)==route_a.size(),"equal priorities fall back to roster order")
+ check(g._available_work_route_length(face,b,ib,[],frame)==-1 and g._available_work_route_length(face,a,ia,[],frame)==cost_a,"equal priorities fall back to roster order")
  b.job_elapsed=.4
  g.model.service_snapshot.layout_hold={"staff":[{"index":1}]}
- check(g._available_work_route_length(face,a,ia,[],frame)==route_a.size() and g._available_work_route_length(face,b,ib,[],frame)==-1,"holding the active peer drops live eligibility without replacing the peer index")
+ check(g._available_work_route_length(face,a,ia,[],frame)==cost_a and g._available_work_route_length(face,b,ib,[],frame)==-1,"holding the active peer drops live eligibility without replacing the peer index")
  g.model.service_snapshot.layout_hold={"staff":[]}
- check(g.model.revision==revision and g._available_work_route_length(face,a,ia,[],frame)==-1 and g._available_work_route_length(face,b,ib,[],frame)==route_b.size(),"re-entry restores live active priority with no topology revision")
+ check(g.model.revision==revision and g._available_work_route_length(face,a,ia,[],frame)==-1 and g._available_work_route_length(face,b,ib,[],frame)==cost_b,"re-entry restores live active priority with no topology revision")
  a.pos=g.model.cell_center(face);b.pos=a.pos
  var previous:float=b.job_elapsed
  g._animate_staff(.1,true)
