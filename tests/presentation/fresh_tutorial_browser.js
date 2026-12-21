@@ -348,14 +348,33 @@ async function main() {
       }
       throw Error(name + ' did not reach the required genuine saved state within its bounded wait; last=' + JSON.stringify(observations.snapshots.at(-1)));
     };
-    const scalePixels = png => page.evaluate(async base64 => {
+    // Decode the exact evidence frame once. A second compositor capture
+    // could show a different animation frame and stalls software rendering.
+    const cuePixels = (frame, clip, pixelScale) => page.evaluate(async ({base64, clip, pixelScale}) => {
       const raw = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-      const bitmap = await createImageBitmap(new Blob([raw], {type: 'image/png'}));
-      const canvas = new OffscreenCanvas(bitmap.width * 2, bitmap.height * 2);
-      const context = canvas.getContext('2d'); context.imageSmoothingEnabled = false;
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
-      return Array.from(new Uint8Array(await (await canvas.convertToBlob({type: 'image/png'})).arrayBuffer()));
-    }, png.toString('base64'));
+      const bitmap = await createImageBitmap(new Blob([raw], {type: 'image/png'}),
+        clip.x, clip.y, clip.width, clip.height);
+      const encode = async canvas => {
+        const context = canvas.getContext('2d');
+        context.imageSmoothingEnabled = false;
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await canvas.convertToBlob({type: 'image/png'});
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+      };
+      try {
+        const crop = await encode(new OffscreenCanvas(bitmap.width, bitmap.height));
+        if (pixelScale === 2) {
+          const scaled = await encode(new OffscreenCanvas(bitmap.width * 2, bitmap.height * 2));
+          return {crop, scaled};
+        }
+        return {crop};
+      } finally {bitmap.close();}
+    }, {base64: frame.toString('base64'), clip, pixelScale});
     const visible = async (name, phrases, region, limit = CUE_MS, options = {}) => {
       report.stage = name;
       const deadline = budget.deadline(limit);
@@ -371,13 +390,13 @@ async function main() {
         await snapshot();
         if (deadline - Date.now() < 1000) break;
         try {
-          const png = await page.screenshot({path: file, clip, timeout: Math.min(10000, deadline - Date.now())});
+          const frame = await page.screenshot({timeout: Math.min(10000, deadline - Date.now())});
+          const pixels = await cuePixels(frame, clip, pixelScale);
+          fs.writeFileSync(file, Buffer.from(pixels.crop, 'base64'));
           let input = file;
           if (pixelScale === 2) {
-            // Preserve the raw crop. Repeat each pixel in a detached canvas;
-            // never alter the live game, its canvas, model or storage.
-            const bytes = await scalePixels(png);
-            input = path.join(output, name + '-ocr-input.png'); fs.writeFileSync(input, Buffer.from(bytes));
+            input = path.join(output, name + '-ocr-input.png');
+            fs.writeFileSync(input, Buffer.from(pixels.scaled, 'base64'));
             evidence.pixel_scale = 2; evidence.ocr_input = input;
           }
           const ocr = recognizeCue(input, phrases, tesseract, deadline, options.exactLabel === true);
@@ -385,7 +404,7 @@ async function main() {
           Object.assign(evidence, {observed: ocr.observed, matched: ocr.matched, ocr_attempts: ocr.attempts, wall_seconds: elapsed()});
           fs.writeFileSync(path.join(output, name + '.txt'), evidence.observed);
           if (evidence.matched) {
-            await page.screenshot({path: path.join(output, name + '.png'), timeout: Math.max(1, Math.min(10000, deadline - Date.now()))});
+            fs.writeFileSync(path.join(output, name + '.png'), frame);
             budget.remaining(deadline);
             check(true, 'Actual rendered pixels show ' + name);
             return;

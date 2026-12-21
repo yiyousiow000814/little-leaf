@@ -246,6 +246,10 @@ assert.equal(cuePixelScale([10, 10, 100, 64]), 1, 'Existing native-bound card ev
 assert.equal(cuePixelScale([10, 10, 44, 44], 2), 2, 'Done uses the same nearest-neighbor scaling');
 assert.throws(() => cuePixelScale(null, 3), /exact 2x/);
 const browserSource = fs.readFileSync(path.join(__dirname, 'fresh_tutorial_browser.js'), 'utf8');
+const cueCapture = browserSource.slice(browserSource.indexOf('const visible = async'), browserSource.indexOf('const compactTip = async'));
+assert.equal(cueCapture.match(/page\.screenshot\(/g)?.length, 1, 'Capture one compositor frame per OCR attempt');
+assert(cueCapture.includes('await cuePixels(frame, clip, pixelScale)'));
+assert(cueCapture.includes("fs.writeFileSync(path.join(output, name + '.png'), frame)"), 'Retain the exact scanned frame');
 assert(browserSource.includes('const pixelScale = cuePixelScale(region, options.pixelScale ?? 1)'));
 assert(browserSource.includes('if (pixelScale === 2)'));
 assert(browserSource.includes('context.imageSmoothingEnabled = false'));
