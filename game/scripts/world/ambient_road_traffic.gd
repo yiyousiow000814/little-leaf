@@ -3,11 +3,16 @@ extends RefCounted
 const Neighborhood=preload("res://scripts/world/exterior_environment.gd")
 const Extent=preload("res://scripts/world/exterior_world_extent.gd")
 const COUNT=8
-const LANES=[-4.65,-7.35]
+const Stop=preload("res://scripts/world/bus_stop_pedestrians.gd")
+const LANES=[-4.65,Stop.LANE]
 var cars:Array[Dictionary]=[]
 var elapsed=0.0
 func _init():
-	for i in range(COUNT):cars.append({"position":Vector2(LANES[i%2],-65.0+i*19.0),"direction":1 if i%2==0 else -1,"color":"a2b3b3" if i%3==0 else "ddcdb0"})
+	# Start the bus halfway between two far-lane cars, leaving a full
+	# braking distance before the first through car reaches the bay.
+	for i in range(COUNT):
+		var z=-65.0+i*19.0+(13. if i%2 else 0.)
+		cars.append({"position":Vector2(LANES[i%2],z),"direction":1 if i%2==0 else -1,"color":"a2b3b3" if i%3==0 else "ddcdb0"})
 static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	var corners=PackedVector2Array()
 	for x in [Neighborhood.ROAD_LEFT,Neighborhood.ROAD_RIGHT]:
@@ -17,7 +22,7 @@ static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	var view=PackedVector2Array([viewport.position,Vector2(viewport.end.x,viewport.position.y),viewport.end,Vector2(viewport.position.x,viewport.end.y)])
 	return not Geometry2D.intersect_polygons(polygon,view).is_empty()
 const Parking=Neighborhood.Parking
-const CRUISE=2.8
+const CRUISE=Stop.CRUISE
 # Two 1.1 x .6 half-extents, including the swept corners and a small gutter.
 const HEADWAY=2.8
 # A through car just inside the stop line needs a full diagonal clearance
@@ -65,11 +70,35 @@ func _lane_step(delta:float,visits:Array,direction:int)->float:
 			if gap>=-HEADWAY-step:return maxf(0.,-HEADWAY-gap)
 	return step
 
-func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array=[]):
-	if not is_finite(delta) or delta<=0.0 or not road_visible(origin,tile,viewport):return
+# A car leaving across the road turns into the bus lane. Reserve space
+# before the turn, including the bus overhang. Move the lane as one, so
+# the car behind a braking bus cannot simply continue through it.
+func _bus_lane_step(step:float,delta:float,visits:Array,stop)->float:
+	const CLEAR=4.5
+	for visit in visits:
+		if visit.phase!="car_departing" or visit.car_route[-1]!=Parking.FAR_END:continue
+		var p:Vector2=visit.car_position
+		var to_turn=maxf(0.,p.x-Stop.LANE)+maxf(0.,MOUTH.y-p.y) if visit.car_index<2 else 0.
+		if to_turn>10.7:continue
+		var gap=(MOUTH.y if visit.car_index<2 else p.y)-stop.position.y
+		if gap<=-CLEAR:
+			if visit.car_index<2 and gap>-CLEAR-3.:
+				return minf(step,(-gap-CLEAR)*minf(1.,delta*1.8))
+		elif gap<CLEAR+7.:
+			# Already committed to crossing. Clear the junction and keep
+			# a safe lead until the faster car has left the visible street.
+			return maxf(step,delta*lerpf(Parking.CAR_SPEED,CRUISE,smoothstep(CLEAR,CLEAR+7.,gap)))
+	return step
+
+func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array=[],stop=null):
+	if not is_finite(delta) or delta<=0.0:return
+	if not road_visible(origin,tile,viewport) and (stop==null or not stop.area_visible(origin,tile,viewport)):return
 	elapsed+=delta
 	var forward=_lane_step(delta,visits,1)
 	var backward=_lane_step(delta,visits,-1)
+	if stop!=null:
+		backward=_bus_lane_step(backward,delta,visits,stop)
+		stop.advance(delta,origin,tile,viewport,cars,backward)
 	for car in cars:
 		var step=forward if car.direction>0 else backward
 		# Absorb exceptional spawn spacing far from the shared driveway.
@@ -94,7 +123,8 @@ func parking_cars(visits:Array)->Array:
 			break
 	return entries
 
-func draw(a):
+func draw(a,stop=null):
+	if stop!=null:stop.draw(a)
 	for car in cars:
 		# The car renderer owns conservative projected-footprint culling. A fixed
 		# anchor box clips edge-visible bodywork, especially at detail zoom.

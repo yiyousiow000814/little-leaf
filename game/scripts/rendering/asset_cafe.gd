@@ -2497,7 +2497,7 @@ func _present_live()->void:
 	canvas_stream.cursor=bus_orders[1]
 	_draw_bus_stop_people(false)
 	canvas_stream.cursor=10000
-	road_traffic.draw(self)
+	road_traffic.draw(self,bus_stop_pedestrians)
 	canvas_stream.cursor=30000
 	_draw_stove_posts(game.model.items)
 	_draw_staff_ground_rings(true)

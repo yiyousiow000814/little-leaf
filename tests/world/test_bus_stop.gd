@@ -11,7 +11,82 @@ var failures=[]
 func check(ok:bool,label:String):
 	checks+=1
 	if not ok and label not in failures:failures.append(label);printerr("FAIL ",label)
+const Traffic=preload("res://scripts/world/ambient_road_traffic.gd")
+const Parking=Neighborhood.Parking
+const ORIGIN=Vector2(800,345)
+const TILE=Vector2(33.54,16.77)
+const VIEW=Rect2(0,0,1654,951)
+
+func check_service():
+	var traffic=Traffic.new()
+	var stop=Stop.new()
+	var stops=0
+	var passes=0
+	var exchanges=0
+	var delayed=false
+	var dt=1./30.
+	var curb=INF
+	var clearance=INF
+	for frame in range(30*360):
+		var previous=stop.position
+		var heading=stop.heading
+		var travel=stop.travel
+		traffic.advance(dt,ORIGIN,TILE,VIEW,[],stop)
+		var p=stop.position
+		if travel<0. and stop.travel==0.:stops+=1
+		if travel==0. and stop.travel>0.:
+			check(stop.dwell>=stop.closing,"no departure before the last rider is inside")
+		if stop.travel==0. and stop.dwell>=stop.closing+.65:delayed=true
+		check(absf(heading.angle_to(stop.heading))<.03,"no abrupt rotation")
+		check(wrapf(previous.y-p.y,-84.,84.)>=-.0001 and wrapf(previous.y-p.y,-84.,84.)<.1,"continuous forward travel including lap boundary")
+		if absf(p.y-Stop.BERTH.y)<11.:
+			for end in [-2.6,0.,2.6]:
+				var edge=p+stop.heading*end+stop.heading.orthogonal()*.82
+				curb=minf(curb,edge.x-Neighborhood.pavement_edges(edge.y).y)
+		for car in traffic.cars:
+			var offset=car.position-p
+			var separation=maxf(absf(offset.x)-.6-.8*absf(stop.heading.y)-2.6*absf(stop.heading.x),absf(offset.y)-1.1-2.6*absf(stop.heading.y)-.8*absf(stop.heading.x))
+			clearance=minf(clearance,separation)
+			if car.direction<0 and absf(offset.y)<.05:
+				check(stop.travel==0.,"through car passes only alongside a stopped bus")
+				passes+=1
+		for actor in stop.actors:
+			if actor.visible and actor.position.x>Neighborhood.STOP_CURB:
+				check(p==Stop.BERTH and stop.dwell>=Stop.OPEN and stop.dwell<stop.closing,"doorway occupied only at rest")
+				check(actor.position.y==Stop.DOOR.y,"cross at the flush door")
+			if actor.state=="boarding":
+				check(stop.actors[(stop.visit+2)%3].state=="alighting","alight before boarding")
+				if actor.seconds<dt:exchanges+=1
+	check(curb>.04,"long chassis clears the curb throughout both turns")
+	check(clearance>.15,"bus clears both traffic streams")
+	check(stops>=4 and passes>0 and exchanges==stops and delayed,"repeated visits, exchanges and yielding to through traffic")
+	print("Bus service stops=",stops," exchanges=",exchanges," curb=",curb," traffic=",clearance)
+
+func check_driveway():
+	var closest=INF
+	var smallest=INF
+	for phase in 96:
+		var traffic=Traffic.new()
+		var stop=Stop.new()
+		var bay=phase%4
+		var route=Parking.car_route(bay,true,true)
+		var visit={"id":7,"bay":bay,"phase":"car_departing","car_route":route,"car_index":0,
+			"car_heading":Vector2.UP,"car_position":Parking.bay_point(bay)}
+		var dt=1./30. if phase%2==0 else 1./60.
+		for n in range(135+phase):traffic.advance(.1,ORIGIN,TILE,VIEW,[],stop)
+		while visit.car_index<route.size():
+			Parking._move(visit,"car_",Parking.CAR_SPEED*dt)
+			traffic.advance(dt,ORIGIN,TILE,VIEW,[visit],stop)
+			var car=traffic.parking_cars([visit])[0]
+			closest=minf(closest,car.position.distance_to(stop.position))
+			for other in traffic.cars:smallest=minf(smallest,car.position.distance_to(other.position))
+	print("Driveway clearance bus=",closest," cars=",smallest)
+	check(closest>Vector2(.82,2.6).length()+Vector2(.6,1.1).length(),"departing car clears the bus through the entire turn")
+	check(smallest>2.*Vector2(.6,1.1).length(),"driveway yield keeps ambient cars separated")
+
 func _init():
+	check_service()
+	check_driveway()
 	var model=Model.new()
 	var before=JSON.stringify({"customers":model.customers,"coins":model.coins,"items":model.items,"owned":model.owned_parcels,"floors":model.floor_finishes})
 	var stop=Stop.new();var origin=Vector2(800,345);var tile=Vector2(33.54,16.77);var view=Rect2(0,0,1654,951)

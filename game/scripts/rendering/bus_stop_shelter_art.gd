@@ -10,13 +10,14 @@ const BACK_MATERIAL = preload("res://assets/exterior/bus_stop_c/common-back.tres
 const SAMPLING_ID = "post-sample-whole-front-v1"
 const CANVAS = Vector2(384, 320)
 const PIVOT = Vector2(192, 200)
-const ANCHOR = Vector2(-12.55, 7.95)
+const Landmarks = preload("res://scripts/rendering/cafe_camera_landmarks.gd")
+const ANCHOR = Landmarks.SHELTER_CENTER
 
 static func draw(artist, front: bool) -> bool:
 	# Projection-only test artists keep the original procedural painter fallback.
 	if not artist.has_method("art_draw_texture_rect_region") and not artist.has_method("draw_texture_rect_region"):
 		return false
-	var scale: float = artist.tile.x / 39.0
+	var scale: float = artist.tile.x / 39.0 * Landmarks.SHELTER_SCALE
 	if scale <= 0.0:
 		return false
 	var texture: Texture2D = FRONT if front else BACK

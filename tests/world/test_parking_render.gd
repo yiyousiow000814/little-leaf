@@ -179,7 +179,9 @@ func run():
 	recorder.commands=[]
 	Neighborhood.draw_props(recorder)
 	check(not recorder.commands.any(func(command):return command.color is String and command.color in ["a2b3b3","ddcdb0"]),"static neighbourhood has no parked-car stand-ins")
-	check(recorder.commands.any(func(command):return command.color is String and command.color=="e1d9bb"),"ambient bus illustration remains present")
+	check(not recorder.commands.any(func(command):return command.color is String and command.color=="e1d9bb"),"no fixed bus in static scenery")
+	preload("res://scripts/world/bus_stop_pedestrians.gd").new().draw(recorder)
+	check(recorder.commands.any(func(command):return command.color is String and command.color=="e1d9bb"),"moving bus retains the original illustration")
 	var at=Vector2(4.2,-7.15)
 	for heading in [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]:
 		var projection=Neighborhood.CarProjection.new(recorder,at,heading)
