@@ -240,6 +240,10 @@ func run():
 	art.street_pedestrians=Street.new()
 	for index in art.street_pedestrians.walkers.size():art.street_pedestrians.walkers[index].position=Vector2(-1,3) if index==0 else Vector2(-1,500)
 	var people_before=model.people.duplicate(true);var visits_before=model.parking_visits.duplicate(true)
+	# Keep both the waiting passenger and the parking queue inside the view.
+	art.origin.x=1000
+	var wait=art.bus_stop_pedestrians.WAIT
+	check(art.render_view_rect().has_point(art.iso(wait.x,wait.y)),"waiting passenger in frame for Decorate/Done")
 	var walkers_before=art.street_pedestrians.walkers.duplicate(true);var bus_before=art.bus_stop_pedestrians.actors.duplicate(true)
 	art.characters.clear();art.recorded.clear()
 	art._draw_street_people(false);art._draw_bus_stop_people(true,false);art._draw_bus_stop_people(false,false)
