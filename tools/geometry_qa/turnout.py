@@ -41,15 +41,23 @@ def capture_pair(command, project, output, env, revision, capture):
     source = project / "scripts/world/exterior_environment.gd"
     control = source.read_bytes()
     anchor = b"var stop_polygon=projected(a,stop_edges)"
-    if control.count(anchor) != 1:
+    continuous = b'quad(a,STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT+.25,STOP_APPROACH.y,"8b9b90")'
+    if control.count(continuous) == 1:
+        # Restore the historical failure in the disposable checkout only.
+        # The old pale pavement ran beneath two abutting asphalt edges.
+        variant = "without_overlap"
+        repaired = True
+        joint = (b'quad(a,STOP_CURB-.05,STOP_APPROACH.x,ROAD_LEFT,STOP_APPROACH.y,"dfe0c8")\n\t'
+                 + continuous.replace(b"ROAD_LEFT+.25", b"ROAD_LEFT"))
+        altered = control.replace(continuous, joint)
+    elif control.count(anchor) == 1:
+        underpaint = (b'quad(a,ROAD_LEFT-.15,STOP_APPROACH.x,ROAD_LEFT+.15,STOP_APPROACH.y,"8b9b90")\n\t'
+                      + anchor)
+        repaired = control.count(underpaint) == 1
+        variant = "without_overlap" if repaired else "underpaint"
+        altered = control.replace(underpaint, anchor) if repaired else control.replace(anchor, underpaint)
+    else:
         raise ValueError("Review the production turnout before staging the comparison")
-    underpaint = (b'quad(a,ROAD_LEFT-.15,STOP_APPROACH.x,ROAD_LEFT+.15,STOP_APPROACH.y,"8b9b90")\n\t'
-                  + anchor)
-    # Support both sides of the foundation change. Always preserve the
-    # unmodified tree as control and record which diagnostic ran.
-    repaired = control.count(underpaint) == 1
-    variant = "without_overlap" if repaired else "underpaint"
-    altered = control.replace(underpaint, anchor) if repaired else control.replace(anchor, underpaint)
     arms = {}
     try:
         for name, data in (("control", control), (variant, altered)):
