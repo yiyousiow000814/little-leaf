@@ -156,20 +156,20 @@ WATER_CABINET_PACKS = {
 
 # Current lightweight cast and Blender bindings. Retain earlier cohorts for
 # historical snapshots, but never accept a mixture of their scripts.
-LIVE_REVISION = "4ecb85844a8ea9f15744d1cecdd00af0c8c7f01e"
+LIVE_REVISION = "87566f8dbef02efb6a89882bf511acda28177be2"
 CAST = RENDERING + "live_cast.gd"
 RIG = RENDERING + "cast_rig.gd"
 MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
-    RENDERING + "cafe_car_geometry.gd": "e96c25712bf5be1251c24ad3757310fe3d863ae2",
-    RENDERING + "car_frames.gd": "e0cd583729e84b50dd22b1fbe7a4a727bde22fb9",
+    RENDERING + "cafe_car_geometry.gd": "7b472279cfd9a077b85d1c5211b8ff4b3952dc73",
+    RENDERING + "car_frames.gd": "04fbd00ba47adba08dea5ea974e3b2e7848a946b",
     # #522 uses the Willow bake, shared berth dimensions and two shelter layers.
     SHELTER: "75e3f4e13c5c796b82e8660bd96ff92558c4a3f7",
     RENDERING + "cafe_camera_landmarks.gd": "2378d96a133c9a78fec9a9dfd8058c2722027b41",
     WORLD + "bus_stop_pedestrians.gd": "2f2806df8be2d38a5c9c80ef8de6d6917954422e",
-    TRAFFIC: "a977375706db7f3a2b05087d81ee431241ce66df",
+    TRAFFIC: "8ce9d4c3729bbdd08431e3ed3cfddfe5cccef36a",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",

@@ -13,7 +13,7 @@ from typing import NamedTuple
 
 
 # Replayed on Godot 4.6.3 Linux llvmpipe. Willow shuttle at ac954e85 preserves both atlas pages.
-CURRENT_ATLAS_MANIFEST_SHA = "79d16f1f97ddf84cdfc46162139f6106cf5211e1d5e28b75b0abd9e7c01409c2"
+CURRENT_ATLAS_MANIFEST_SHA = "0c66572b69a475855c95cc3d66cf1b1682911cf11a5bb76314b24290cc498926"
 LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):
