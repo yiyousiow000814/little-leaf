@@ -54,7 +54,12 @@ func run():
     check(game.business_button.size==Vector2(80,44) and hud.sign_art.mouse_filter==Control.MOUSE_FILTER_IGNORE,label+" unchanged phone hit area")
     var landing=game.cafe_intro._sign(Vector2(view))
     var centre=ui.business_state.get_global_rect().get_center()
-    check(centre.distance_to(Vector2(landing.x,landing.y)*Vector2(view))<1.,label+" leaf lands on centre of sign")
+    var bud=Vector2(landing.x,landing.y)*Vector2(view)
+    check(centre.distance_to(bud)<1.,label+" gold bud centred on caption")
+    var plate=hud.sign_art.get_global_rect()
+    var hit=bud+Vector2(52*landing.z,20*landing.w)*view.x
+    # Measured desktop contact point on the painted lower-right sprig.
+    check(hit.distance_to(plate.position+plate.size*Vector2(.925,.84133))<.2,label+" leaf and first glint meet right sprig")
     for status in ["OPEN","CLOSED","CLOSING"]:
      ui.business_state.text=status
      hud._fit_mobile_caption(ui.business_state)

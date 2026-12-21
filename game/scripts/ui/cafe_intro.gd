@@ -68,14 +68,14 @@ func _draw_flight(overlay):
 	var view = cover.size
 	var anchor = _sign(view)
 	var target = Vector2(anchor.x,anchor.y)*view
-	var k = anchor.z*view.x
+	var k = Vector2(anchor.z,anchor.w)*view.x
 	if elapsed<=7.07:
 		var f = flight[clampi(roundi(elapsed*60)-43,0,flight.size()-1)]
 		var point = Vector2(f[2],f[3])
 		var a = smoothstep(1.4,2.6,elapsed)
 		var b = smoothstep(4.55,6.99,elapsed)
 		var scale0 = title.size.x/692.0
-		var factor = lerpf(lerpf(scale0,minf(view.x/1360,view.y/880),a),k,b)
+		var factor = (Vector2.ONE*lerpf(scale0,minf(view.x/1360,view.y/880),a)).lerp(k,b)
 		var launch = view*Vector2(.5,.416)+(point-Vector2(680,366))*scale0
 		var land = target+(point-Vector2(640,52))*k
 		var pos = launch.lerp(view*point/Vector2(1360,880),a).lerp(land,b)
@@ -85,7 +85,7 @@ func _draw_flight(overlay):
 	if elapsed >= 6.0 and elapsed < 7.05:
 		var gold = Color("ffe7a0")
 		gold.a = smoothstep(6.0,6.66,elapsed)*(1.0-smoothstep(6.9,7.05,elapsed))
-		overlay.draw_set_transform(target,0,Vector2.ONE*k)
+		overlay.draw_set_transform(target,0,k)
 		overlay.draw_polyline(PackedVector2Array([Vector2(-10,8),Vector2(-5,6.875),Vector2(0,6.5),Vector2(5,6.875),Vector2(10,8)]),gold,1.3,true)
 		overlay.draw_line(Vector2(0,7),Vector2(-1,-1),gold,1.3,true)
 		for side in [-1,1]:
@@ -94,7 +94,7 @@ func _draw_flight(overlay):
 		overlay.draw_set_transform(Vector2.ZERO)
 	var t = elapsed-6.9
 	if t > 0 and t < 1.4:
-		overlay.draw_set_transform(target,0,Vector2.ONE*k)
+		overlay.draw_set_transform(target,0,k)
 		_draw_landing(overlay,t)
 		overlay.draw_set_transform(Vector2.ZERO)
 
@@ -155,17 +155,30 @@ func _load_motion():
 	if motion != null:
 		motion.prepare(Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(base+"leaf.bin")),FileAccess.get_file_as_string(base+"atlas.json"))
 
-func _sign(view:Vector2) -> Vector3:
+# Normalized centre and two artwork scales, both relative to viewport width.
+# The leaf meets the painted sprig at (+52,+20) from the centre bud.
+func _sign(view:Vector2) -> Vector4:
+	var hud = game.compact_ui.hud
+	if hud.layout_host.get_meta("mobile_layout",false) and hud.sign_art.visible:
+		var art:TextureRect = hud.sign_art
+		# The desktop texture fits inside 120x84 with a small vertical inset.
+		# Use the resting artwork, independent of the touch area and sign swing.
+		var painted = art.texture.get_size()
+		painted *= minf(120.0/painted.x,84.0/painted.y)
+		var ratio = art.size/painted
+		var origin:Vector2 = hud.layout_host.get_global_transform() * (game.business_button.position + art.position)
+		var bud = origin + art.size*.5 + Vector2(-1,8)*ratio
+		return Vector4(bud.x/view.x,bud.y/view.y,ratio.x/view.x,ratio.y/view.x)
 	var rect:Rect2 = game.business_button.get_global_rect()
 	var scale = minf(rect.size.x/120.0,rect.size.y/84.0)
 	var center = rect.get_center() + Vector2(-1,8)*scale
-	return Vector3(center.x/view.x,center.y/view.y,scale/view.x)
+	return Vector4(center.x/view.x,center.y/view.y,scale/view.x,scale/view.x)
 
 func start_web():
 	if motion == null:return
 	last_view = get_viewport().get_visible_rect().size
 	var a = _sign(last_view)
-	web_active = motion.begin(a.x,a.y,a.z) == true
+	web_active = motion.begin(a.x,a.y,a.z,a.w) == true
 	if not web_active:
 		_release_web()
 		return
@@ -211,7 +224,7 @@ func _web_frame():
 		if use_pack:finish();return
 		last_view = view
 		var a = _sign(view)
-		motion.resize(a.x,a.y,a.z)
+		motion.resize(a.x,a.y,a.z,a.w)
 	var t = float(motion.time())
 	if bake_clock!=null:
 		bake_frame += 1
