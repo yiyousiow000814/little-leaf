@@ -13,7 +13,7 @@ from typing import NamedTuple
 
 
 # Replayed on Godot 4.6.3 Linux llvmpipe. Driveway clearance preserves both atlas pages.
-CURRENT_ATLAS_MANIFEST_SHA = "67be73319e374c3dd959e3673b07b5d2063e0c337e1deeb7ca08fbf82a535054"
+CURRENT_ATLAS_MANIFEST_SHA = "c6fc011c284dfbdcf84fae2970a5aa0d5dd82a093d02f01f826b0c53c95471dc"
 LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):

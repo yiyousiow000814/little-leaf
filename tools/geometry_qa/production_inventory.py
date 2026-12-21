@@ -163,7 +163,7 @@ MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
-    TRAFFIC: "8ece3e882996715fe2bca8c2c3f7c1ba29683daf",
+    TRAFFIC: "ae7086c6fe677d9b21535dde44d02907761d60ba",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
