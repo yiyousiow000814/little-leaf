@@ -404,8 +404,28 @@ func check_seat_approach(game):
  check(after.id==guest.id and after.chair_id==guest.chair_id and after.x==guest.x and after.z==guest.z,"do not snap off the guest's own final seat leg")
  check(after.route==guest.route and after.route_index==guest.route_index and after.elapsed==guest.elapsed,"preserve the original approach and clock")
 
+func check_apply_geometry():
+ var m=Model.new()
+ m.items.assign([{"id":2,"kind":"rug","x":4,"z":4,"rot":0},{"id":3,"kind":"plant","x":4,"z":4,"rot":0},{"id":4,"kind":"stove","x":1,"z":3,"rot":1}])
+ m.built_walls.assign([{"axis":"x","x":2,"z":2,"id":1,"height":"full","material":"sage_panels"}])
+ var host=m.OpeningGeometry.Walls.identity(m.built_walls[0])
+ m.wall_attachments.assign([{"id":1,"kind":"door","wall_ids":[host],"offset":.5,"width":.7}])
+ # Compare the fast transaction against raw model geometry, including
+ # collocated legacy rugs, real door apertures and the chair-leg exclusion.
+ for changed in [false,true]:
+  if changed:m.items.reverse();m.items[0].rot=3;m.wall_attachments.clear()
+  var space=Reconcile.ApplyGeometry.new()
+  for cell in [Vector2i(0,3),Vector2i(2,2),Vector2i(4,4),Vector2i(16,15)]:
+   check(space.floor_ok(m,cell)==(m.staff_floor_owned(cell) and m._walkable(cell)),"first-item floor: "+str(cell))
+  for point in [Vector2(4.5,4.5),Vector2(3.70,4.50),Vector2(3.69,4.5),Vector2(2.5,2.0),Vector2(2.02,2.0),Vector2(0.9,3.4)]:
+   for ignored in [null,3,4]:
+    var included=m.items.filter(func(item):return ignored==null or item.id!=ignored)
+    var exact=m._furniture_body_error(included,[point])=="" and m._opening_body_error(m.built_walls,m.wall_attachments,[point])==""
+    check(space.point_clear(m,point,ignored)==exact,"bounds, aperture and seat exclusion: "+str([point,ignored]))
+
 func run():
  if not "saveguard" in OS.get_user_data_dir():quit(2);return
+ check_apply_geometry()
  var game=Fixture.new();root.add_child(game);game.set_process(false);game.illustration.set_process(false)
  game.model.first_guest_pending=false;game.model._spawn_walkers(1)
  var checked_seat=false

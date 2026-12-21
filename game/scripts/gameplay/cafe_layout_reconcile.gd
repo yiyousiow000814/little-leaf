@@ -51,20 +51,41 @@ static func _groups(nodes:Array)->Array:
     if linked:group.append(other);remaining.remove_at(index)
   groups.append(group)
  return groups
-static func _floor(model,cell:Vector2i)->bool:
- return model.staff_floor_owned(cell) and model._walkable(cell)
-static func _point_clear(model,point:Vector2)->bool:
- return model._furniture_body_error(model.items,[point])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[point])==""
-static func _on_final_seat_leg(model,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary)->bool:
+# Geometry is immutable for one Apply, even as reservations and actor rows
+# change. Build once from the proposed shadow; never retain it across edits.
+class ApplyGeometry:
+ var blocked:Variant=null
+ var rectangles:Array[Rect2]=[]
+ var item_ids:Array[int]=[]
+ var openings
+
+ func _prepare_bodies(model):
+  for item in model.items:
+   if str(item.kind)=="rug":continue
+   rectangles.append(Rect2(model.furniture_bounds(item)))
+   item_ids.append(int(item.id))
+  openings=model.WallCollision.new(model.OpeningGeometry.installed_hosts(model.built_walls),model.built_walls,model.wall_attachments)
+
+ func floor_ok(model,cell:Vector2i)->bool:
+  if blocked==null:blocked=model.navigation_cells()
+  return model.staff_floor_owned(cell) and not blocked.get(cell,false)
+
+ func point_clear(model,point:Vector2,except_id:Variant=null)->bool:
+  if openings==null:_prepare_bodies(model)
+  for i in rectangles.size():
+   if except_id!=null and item_ids[i]==except_id:continue
+   var bounds:=rectangles[i]
+   if point.distance_squared_to(point.clamp(bounds.position,bounds.end))<model.STAFF_PLACEMENT_RADIUS*model.STAFF_PLACEMENT_RADIUS:return false
+  return not openings.touches_body(point)
+static func _on_final_seat_leg(model,space:ApplyGeometry,guest:Dictionary,seat:Dictionary,position:Vector2,reachable:Dictionary)->bool:
  if guest.phase!="arriving" or guest.route.is_empty() or int(guest.route_index)!=guest.route.size()-1:return false
  var target:Vector2=model.cell_center(Vector2i(seat.x,seat.z))
  if guest.route[-1]!=target or guest.service_cell not in model.chair_egress_cells(int(seat.id),int(guest.table_id),reachable):return false
  var approach:Vector2=model.cell_center(guest.service_cell)
  if not position.is_equal_approx(Geometry2D.get_closest_point_to_segment(position,approach,target)):return false
  # Walking into the assigned chair is intentional; other furniture and openings still count.
- var others=model.items.filter(func(item):return int(item.id)!=int(seat.id))
- return model._furniture_body_error(others,[position])=="" and model._opening_body_error(model.built_walls,model.wall_attachments,[position])==""
-static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
+ return space.point_clear(model,position,int(seat.id))
+static func _usable(model,space:ApplyGeometry,item:Dictionary,reachable:Dictionary)->bool:
  if item.is_empty():return false
  var cell=Vector2i(int(item.x),int(item.z));var kind=str(item.kind)
  if kind in ["chair","bench"]:return true # The dining pair checks its own egress.
@@ -73,26 +94,26 @@ static func _usable(model,item:Dictionary,reachable:Dictionary)->bool:
  var faces=[model.workface_cell(item)]
  if kind in ["register"]:faces.append(cell*2-faces[0])
  for at in faces:
-  if not _floor(model,at) or not reachable.has(at) or model.edge_blocked(cell,at):return false
+  if not space.floor_ok(model,at) or not reachable.has(at) or model.edge_blocked(cell,at):return false
  return true
-static func _pair_usable(model,group:Dictionary,reachable:Dictionary)->bool:
+static func _pair_usable(model,space:ApplyGeometry,group:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(group.table_id));var seat=model.get_item(int(group.seat_id))
- return not table.is_empty() and not seat.is_empty() and _usable(model,table,reachable) and not model.edge_blocked(Vector2i(table.x,table.z),Vector2i(seat.x,seat.z)) and not model.chair_egress_cells(int(seat.id),int(table.id),reachable).is_empty()
-static func _nearest_floor(model,point:Vector2,reachable:Dictionary)->Vector2:
+ return not table.is_empty() and not seat.is_empty() and _usable(model,space,table,reachable) and not model.edge_blocked(Vector2i(table.x,table.z),Vector2i(seat.x,seat.z)) and not model.chair_egress_cells(int(seat.id),int(table.id),reachable).is_empty()
+static func _nearest_floor(model,space:ApplyGeometry,point:Vector2,reachable:Dictionary)->Vector2:
  var best=Vector2.INF;var distance=INF
  for cell in reachable:
-  if not _floor(model,cell):continue
+  if not space.floor_ok(model,cell):continue
   var at=model.cell_center(cell);var next=point.distance_squared_to(at)
   if next<distance:best=at;distance=next
  return best
-static func _path_valid(model,worker:Dictionary)->bool:
+static func _path_valid(model,space:ApplyGeometry,worker:Dictionary)->bool:
  var previous:Vector2=worker.pos
  for index in range(int(worker.index),worker.path.size()):
   var cell:Vector2i=worker.path[index]
-  if not _floor(model,cell) or model.segment_blocked(previous,model.cell_center(cell)):return false
+  if not space.floor_ok(model,cell) or model.segment_blocked(previous,model.cell_center(cell)):return false
   previous=model.cell_center(cell)
  return true
-static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dictionary,reachable:Dictionary)->bool:
+static func _guest_position(model,space:ApplyGeometry,guest:Dictionary,old:Dictionary,old_hosts:Dictionary,reachable:Dictionary)->bool:
  var table=model.get_item(int(guest.table_id));var seat=model.get_item(int(guest.chair_id))
  if table.is_empty() or seat.is_empty():return false
  var seat_changed=Hold.descriptor(seat)!=Hold.descriptor(old_hosts[int(old.chair_id)])
@@ -105,7 +126,7 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   var side=Vector2i(-old_dir.y,old_dir.x);var offset:Vector2i=old.checkout_cell-old_front;var rank=offset.x*side.x+offset.y*side.y
   var front=model.workface_cell(register);var direction=front-Vector2i(register.x,register.z)
   guest.checkout_cell=front+Vector2i(-direction.y,direction.x)*rank
-  if not _floor(model,guest.checkout_cell):return false
+  if not space.floor_ok(model,guest.checkout_cell):return false
   if str(guest.phase) in ["checkout_wait","paying"]:
    guest.x=float(guest.checkout_cell.x)+.5;guest.z=float(guest.checkout_cell.y)+.5
    if old_dir!=direction:guest.heading=Vector2(Vector2i(register.x,register.z)-guest.checkout_cell).normalized()
@@ -116,9 +137,9 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
   var exits=model.chair_egress_cells(int(seat.id),int(table.id),reachable)
   if exits.is_empty():return false
   if guest.service_cell not in exits:guest.service_cell=exits[0]
- elif not bool(guest.get("exterior_exit",false)) and model.is_floor_owned(Vector2i(position.floor())) and (not _floor(model,Vector2i(position.floor())) or not _point_clear(model,position)) and not bool(guest.dismounting):
-  if seat_changed or not _on_final_seat_leg(model,guest,seat,position,reachable):
-   position=_nearest_floor(model,position,reachable)
+ elif not bool(guest.get("exterior_exit",false)) and model.is_floor_owned(Vector2i(position.floor())) and (not space.floor_ok(model,Vector2i(position.floor())) or not space.point_clear(model,position)) and not bool(guest.dismounting):
+  if seat_changed or not _on_final_seat_leg(model,space,guest,seat,position,reachable):
+   position=_nearest_floor(model,space,position,reachable)
    if not position.is_finite():return false
    guest.x=position.x;guest.z=position.y;position_changed=true
  if not guest.get("mobility",{}).is_empty():
@@ -142,7 +163,7 @@ static func _guest_position(model,guest:Dictionary,old:Dictionary,old_hosts:Dict
     if Geometry2D.get_closest_point_to_segment(position,guest.route[0],guest.route[1])==position:guest.route_index=1
    guest.elapsed=old.elapsed;guest.duration=old.duration
  return true
-static func _turn_payment(model,old_hosts:Dictionary,proposed:Array)->Dictionary:
+static func _turn_payment(model,space:ApplyGeometry,old_hosts:Dictionary,proposed:Array)->Dictionary:
  for node in proposed:
   if node.kind!="staff":continue
   var worker=node.parts[0].value
@@ -158,7 +179,7 @@ static func _turn_payment(model,old_hosts:Dictionary,proposed:Array)->Dictionary
   var front:Vector2i=model.workface_cell(item);var rear:Vector2i=model.Checkout.rear(model,item)
   var previous:Vector2=model.cell_center(model.Checkout.rear(model,prior))
   if worker.pos.distance_to(previous)>=.03 or guest.checkout_cell!=front or front==rear:return {"ok":false}
-  if not _point_clear(model,model.cell_center(rear)) or not _point_clear(model,model.cell_center(front)):return {"ok":false}
+  if not space.point_clear(model,model.cell_center(rear)) or not space.point_clear(model,model.cell_center(front)):return {"ok":false}
   for other in model.customers:
    if int(other.id)!=int(guest.id) and (Vector2i(floori(other.x),floori(other.z)) in [front,rear] or other.get("checkout_cell",NONE) in [front,rear]):return {"ok":false}
   for index in model.service_snapshot.staff.size():
@@ -167,7 +188,7 @@ static func _turn_payment(model,old_hosts:Dictionary,proposed:Array)->Dictionary
   return {"ok":true,"index":node.id}
  return {"ok":true}
 
-static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,loads:Dictionary,reserved:Dictionary,reachable:Dictionary,only_survivors:bool)->Dictionary:
+static func _attempt(model,space:ApplyGeometry,group:Array,old_hosts:Dictionary,used:Dictionary,loads:Dictionary,reserved:Dictionary,reachable:Dictionary,only_survivors:bool)->Dictionary:
  var mapping={};var required={};var need_load={}
  for node in group:
   for id in _refs(node):required[id]=true
@@ -188,7 +209,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   candidates.sort_custom(func(a,b):return int(a.table_id)==int(guest.table_id) and int(b.table_id)!=int(guest.table_id))
   for pair in candidates:
    if only_survivors and (int(pair.table_id)!=int(guest.table_id) or int(pair.seat_id)!=int(guest.chair_id)):continue
-   if used.has(int(pair.table_id)) or used.has(int(pair.seat_id)) or (reserved.has(int(pair.table_id)) and not required.has(int(pair.table_id))) or (reserved.has(int(pair.seat_id)) and not required.has(int(pair.seat_id))) or int(pair.table_id) in mapping.values() or not _pair_usable(model,pair,reachable):continue
+   if used.has(int(pair.table_id)) or used.has(int(pair.seat_id)) or (reserved.has(int(pair.table_id)) and not required.has(int(pair.table_id))) or (reserved.has(int(pair.seat_id)) and not required.has(int(pair.seat_id))) or int(pair.table_id) in mapping.values() or not _pair_usable(model,space,pair,reachable):continue
    choice=pair;break
   if choice.is_empty():return {"ok":false}
   mapping[int(guest.table_id)]=int(choice.table_id);mapping[int(guest.chair_id)]=int(choice.seat_id)
@@ -199,7 +220,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   candidates.sort_custom(func(a,b):return int(a.id)==id and int(b.id)!=id)
   var chosen=-1
   for item in candidates:
-   if model.service_kind(item.kind)!=kind or (only_survivors and int(item.id)!=id) or not _usable(model,item,reachable):continue
+   if model.service_kind(item.kind)!=kind or (only_survivors and int(item.id)!=id) or not _usable(model,space,item,reachable):continue
    if kind=="sink":
     var already=int(loads.get(int(item.id),0))-int(need_load.get(int(item.id),0))
     for old_id in mapping:
@@ -223,7 +244,7 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
   for kind in needs:
    var available=false
    for item in model.items:
-    if model.service_kind(item.kind)!=kind or not _usable(model,item,reachable):continue
+    if model.service_kind(item.kind)!=kind or not _usable(model,space,item,reachable):continue
     var id=int(item.id)
     if kind!="register" and id not in mapping.values() and (used.has(id) or (reserved.has(id) and not required.has(id))):continue
     available=true;break
@@ -236,22 +257,22 @@ static func _attempt(model,group:Array,old_hosts:Dictionary,used:Dictionary,load
     if mapping.has(id):part.value[field]=mapping[id]
   if node.kind=="guest":
    var old=group.filter(func(n):return n.kind=="guest" and n.id==node.id)[0].parts[0].value
-   if not _guest_position(model,node.parts[0].value,old,old_hosts,reachable):return {"ok":false}
+   if not _guest_position(model,space,node.parts[0].value,old,old_hosts,reachable):return {"ok":false}
   elif node.kind=="floor":
-   if not _floor(model,node.parts[0].value.floor_cell) or not reachable.has(node.parts[0].value.floor_cell):return {"ok":false}
+   if not space.floor_ok(model,node.parts[0].value.floor_cell) or not reachable.has(node.parts[0].value.floor_cell):return {"ok":false}
   elif node.kind=="staff":
    var worker=node.parts[0].value;var changed=false
-   if not _floor(model,Vector2i(worker.pos.floor())) or not reachable.has(Vector2i(worker.pos.floor())) or not _point_clear(model,worker.pos):
-    var at=_nearest_floor(model,worker.pos,reachable)
+   if not space.floor_ok(model,Vector2i(worker.pos.floor())) or not reachable.has(Vector2i(worker.pos.floor())) or not space.point_clear(model,worker.pos):
+    var at=_nearest_floor(model,space,worker.pos,reachable)
     if not at.is_finite():return {"ok":false}
     worker.pos=at;changed=true
    for field in Hold.STAFF_FIELDS:
     var old=group.filter(func(n):return n.kind=="staff" and n.id==node.id)[0].parts[0].value
     var id=int(old.get(field,-1))
     if id>=0 and Hold.descriptor(model.get_item(int(worker[field])))!=Hold.descriptor(old_hosts[id]):changed=true
-   if changed or not _path_valid(model,worker):
+   if changed or not _path_valid(model,space,worker):
     worker.path=[];worker.index=0;worker.destination=NONE;worker.table_face_id=-1;worker.table_face_cell=Vector2i(-1,-1)
- var payment=_turn_payment(model,old_hosts,proposed)
+ var payment=_turn_payment(model,space,old_hosts,proposed)
  if not payment.ok:return {"ok":false}
  return {"ok":true,"nodes":proposed,"mapping":mapping,"loads":need_load,"payment":payment}
 static func _held_refs(entry:Dictionary,fields:Array,hosts:Dictionary,hold:Dictionary,actual:Dictionary)->Dictionary:
@@ -273,7 +294,7 @@ static func _hold_group(group:Array,hosts:Dictionary,hold:Dictionary,actual:Dict
     var refs=_held_refs(value,["sink_id"],hosts,hold,actual)
     hold.dishes.append({"id":node.id,"sink_id":int(refs.get("sink_id",-1))})
    "floor":hold.floor.append({"id":node.id,"token":value.token,"refs":_held_refs(value,Hold.FLOOR_FIELDS,hosts,hold,actual)})
-static func _release_untouched_blocked_sweeps(model,service:Dictionary,prior_hold:Dictionary,reachable:Dictionary):
+static func _release_untouched_blocked_sweeps(model,space:ApplyGeometry,service:Dictionary,prior_hold:Dictionary,reachable:Dictionary):
  var tasks=Hold._map(service.get("floor_tasks",{}).get("messes",[]),"id")
  var held_staff={};var held_floor={}
  for row in prior_hold.get("staff",[]):held_staff[int(row.index)]=true
@@ -292,7 +313,7 @@ static func _release_untouched_blocked_sweeps(model,service:Dictionary,prior_hol
   var cell:Vector2i=task.floor_cell
   # Reuse Apply's own blocked-floor predicate. A freed reservation lets
   # the unchanged floor task suspend without taking the cleaner with it.
-  if _floor(model,cell) and reachable.has(cell):continue
+  if space.floor_ok(model,cell) and reachable.has(cell):continue
   worker.merge({"job_guest_id":-1,"job_mess_id":-1,"job_dish_id":-1,"job_token":-1,
    "job_kind":"","job_step":0,"job_elapsed":0.0,"station_id":-1,
    "table_face_id":-1,"table_face_cell":Vector2i(-1,-1),
@@ -340,9 +361,10 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
   var id=int(state.customers[index].id)
   if planned_moves.drafts.has(id):state.customers[index]=planned_moves.drafts[id]
  shadow.customers.assign(state.customers);shadow.service_snapshot=state.service
+ var space=ApplyGeometry.new()
  var reachable=shadow._wall_reachable(shadow.built_walls,shadow.items,shadow.owned_parcels)
  if model.decoration_session_active:
-  _release_untouched_blocked_sweeps(shadow,state.service,Hold.registry(snapshot),reachable)
+  _release_untouched_blocked_sweeps(shadow,space,state.service,Hold.registry(snapshot),reachable)
  var nodes=_nodes(state);var groups=_groups(nodes);var hosts=Hold._map(projected.items,"id")
  var turned=-1
  var used={};var loads={};var pending=[];var hold=Hold.empty();var reserved={}
@@ -358,7 +380,7 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
  # All surviving components reserve first; later replacements cannot steal an
  # incumbent's table, plate host or workstation due to record ordering.
  for group in groups:
-  var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,true)
+  var proposal=_attempt(shadow,space,group,hosts,used,loads,reserved,reachable,true)
   if not proposal.ok:pending.append(group);continue
   _accept(group,proposal,used,loads,hosts)
   turned=proposal.payment.get("index",turned)
@@ -369,7 +391,7 @@ static func plan(model,prior_items:Array,snapshot:Dictionary)->Dictionary:
    return {"ok":false,"error":"Keep the moved chair and its service stations reachable"}
   # Non-draft transactions still use their existing relocation/hold rules.
 
-  var proposal=_attempt(shadow,group,hosts,used,loads,reserved,reachable,false)
+  var proposal=_attempt(shadow,space,group,hosts,used,loads,reserved,reachable,false)
   if proposal.ok:
    _accept(group,proposal,used,loads,hosts)
    turned=proposal.payment.get("index",turned)
