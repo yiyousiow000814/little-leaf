@@ -12,8 +12,8 @@ the live manifest or treats a well-formed, unrecorded suffix as a receipt.
 from typing import NamedTuple
 
 
-# Replayed on Godot 4.6.3 Linux llvmpipe. Only the retired floor decoration cells changed.
-CURRENT_ATLAS_MANIFEST_SHA = "02352e5a35fee86e92ca9c09dee22157451ad87a05e145b989fac1c55a1fc707"
+# Replayed on Godot 4.6.3 Linux llvmpipe. Oak chair alignment preserves both atlas pages.
+CURRENT_ATLAS_MANIFEST_SHA = "c1928ae41ba7402c6268a37b5f49876665318eb962cdaa96ba6b9f94498de6de"
 LAST_THREE_ATLAS_SHA = "ed6de079ab73a145e6cabd541b6d26a4ed03dfd72ee9540da180790dba442abe"
 
 class AtlasRollback(NamedTuple):

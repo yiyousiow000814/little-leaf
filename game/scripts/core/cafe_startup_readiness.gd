@@ -30,6 +30,9 @@ func start(owner):
 	# input shield can retire independently of the status text.
 	game.cafe_intro.cover.reparent(cover,false)
 	label = game.cafe_intro.begin_loading()
+	# The Web shell owns the single loading indicator through first draw.
+	label.text = "Loading…"
+	label.visible = not OS.has_feature("web")
 	_connect_draw()
 	_update_status()
 
@@ -65,7 +68,6 @@ func _update_status():
 	var view = get_viewport().get_visible_rect().size
 	cover.size = view
 	if game.cafe_intro.cover.size != view:game.cafe_intro._present()
-	label.text = "Preparing café art · %d/%d ready" % [ready_count,atlases.size()]
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("if(window.LittleLeafBoot&&LittleLeafBoot.artWarmup)LittleLeafBoot.artWarmup(%d,%d);" % [ready_count,atlases.size()])
 

@@ -1849,10 +1849,36 @@ func _paint_rows(entities:Array,show_service:bool,wall_queries,slots:Variant=nul
 			var payload=str(d.get("art_payload","none"))
 			_submit_person(e,pose,moving,seated,action,progress,direction,payload)
 
+# The two near rails leave a curved opening for a seated hip. Keep the
+# cushion over the shoes until the hips settle into that opening.
+func _cover_seat_step(guest:Dictionary,anchor:Vector2,support:float):
+	var chair=_presentation_item(int(guest.chair_id))
+	if chair.is_empty() or chair.kind!="chair" or _drawing_furniture_variant(chair)!="oak_single":return
+	var turn=_chair_rotation(chair)
+	if turn not in [0,3]:return
+	var offset=_meal_chair_offset(chair)
+	var pos=iso(chair.x+.5+offset.x,chair.z+.5+offset.y)
+	var cell=FurnitureArt.FurnitureFrames.oak("chair_seat",turn)
+	var unit=ui_scale*zoom*(1.55 if game.wall_detail else 1.0)
+	var rect=Rect2((pos-anchor)/unit+cell.bounds.position,cell.bounds.size)
+	var src=cell.region
+	# Rows 8–21 (logical pixels) cover the cushion opening, excluding the
+	# legs and floor shadow. Uncover it from the top as the coat descends.
+	var cut=lerpf(8,21,smoothstep(.52,.94,support))
+	rect.position.y+=cut
+	rect.size.y=21-cut
+	if rect.size.y<=0:return
+	var density=cell.region.size.y/cell.bounds.size.y
+	src.position.y+=cut*density
+	src.size.y=rect.size.y*density
+	art_draw_texture_rect_region(cell.texture,rect,src)
+
 func _submit_person(e:Dictionary,pose:Dictionary,moving:bool,seated:bool,action:String,progress:float,direction:Vector2,payload:String):
 	var d:Dictionary=e.entry
 	var p:Vector2=e.anchor
 	cast_3d.draw(self,e,action,progress,direction,seated,pose,payload)
+	if e.type=="guest" and seated and pose.seat_mix<.94:
+		_cover_seat_step(d,p,pose.seat_mix)
 	if e.type=="staff" and not bool(d.get("on_duty",true)):
 		ellipse(Vector2(0,-80),Vector2(5.5,5.5),"f1eddc")
 		line(Vector2(-1.7,-82.5),Vector2(-1.7,-77.5),"819071",1.4);line(Vector2(1.7,-82.5),Vector2(1.7,-77.5),"819071",1.4)

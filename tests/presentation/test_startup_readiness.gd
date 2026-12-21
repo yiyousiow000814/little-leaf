@@ -57,9 +57,9 @@ func run():
 	check(intro.welcome.self_modulate.a == 0 and intro.hint.self_modulate.a == 0 and gate.label.self_modulate.a == 1,"loading starts without a greeting flash")
 	check(gate.cover.color.a == 1.0 and gate.layer > intro.layer,"warm HUD stays behind fully opaque cover")
 	check(not music_panel.panel.visible and music_panel.poll_timer.is_stopped(),"Loading leaves compact Music hidden and idle")
-	check(gate.ready_count == 1 and gate.terminal_count == 1 and "1/3" in gate.label.text,"readiness count reflects actual ready atlases")
+	check(gate.ready_count == 1 and gate.terminal_count == 1 and gate.label.text=="Loading…","atlas counts stay internal during loading")
 	intro._process(5.0)
-	check(intro.elapsed == 0.0 and intro.motion_delta(.5) == 0.0 and intro.motion_delta(5.0) == 0.0,"preparation never advances intro or simulation clocks")
+	check(intro.cloud_seconds == 0.0 and intro.elapsed == 0.0 and intro.motion_delta(.5) == 0.0 and intro.motion_delta(5.0) == 0.0,"preparation never advances intro or simulation clocks")
 	var key = InputEventKey.new();key.keycode = KEY_ENTER;key.pressed = true
 	check(intro.handle_input(key) and intro.active,"loading key is consumed without entry or skip")
 	gate._after_draw()

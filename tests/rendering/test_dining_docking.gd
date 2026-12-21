@@ -22,6 +22,9 @@ class LookupGame extends Node:
  var model=LookupModel.new()
 class DiningProbe extends "res://scripts/rendering/illustrated_cafe.gd":
  var last={}
+ var bands=[]
+ func art_draw_texture_rect_region(texture:Texture2D,rect:Rect2,source:Rect2,_tint:Color=Color.WHITE,_transpose:bool=false,_clip_uv:bool=true):
+  bands.append([texture,rect,source])
  func _chair(_p:Vector2,r:int,back_only:bool,style:String="basic"):last={"part":"chair","rotation":r,"back":back_only,"style":style}
  func item(kind:String,_p:Vector2,rot:int,_id:int,variant:String=""):last={"part":kind,"rotation":rot,"variant":variant}
 var game
@@ -99,6 +102,24 @@ func _appearance_lookups():
  a._begin_drawing_lookups();check(a._drawing_furniture_variant(chair)=="cottage_single","Next frame picks up authoritative group change")
  a._finish_drawing_lookups();a.game.free();a.free()
  print("DINING_APPEARANCE_COUNTS ",JSON.stringify(samples))
+func _check_step(guest,chair,forward):
+ var probe=DiningProbe.new()
+ probe.game=game
+ var turn=probe._chair_rotation(chair)
+ var seat=probe.FurnitureArt.FurnitureFrames.oak("chair_seat",turn)
+ var anchor=probe.iso(chair.x+.5,chair.z+.5)
+ var near=forward in [Vector2.UP,Vector2.LEFT]
+ for support in [.05,.52,.76,.9,1.0]:
+  probe.bands.clear()
+  probe._cover_seat_step(guest,anchor,support)
+  check(probe.bands.size()==(1 if near and support<1.0 else 0),"Only a near-side seat covers the step, never a settled guest")
+  if probe.bands.is_empty():continue
+  var band=probe.bands[0]
+  check(band[0]==seat.texture and seat.region.encloses(band[2]),"Step reuses the same oriented cushion")
+  check(is_equal_approx(band[2].size.y,band[1].size.y*16) and is_equal_approx(band[2].end.y,21*16),"Step preserves density and leaves floor shadows alone")
+  check(is_equal_approx(band[2].size.y,208.0) if support<=.52 else band[2].size.y<208.0,"Uncover cushion only as hips descend")
+ probe.free()
+
 func _initialize():run.call_deferred()
 func run():
  _appearance_lookups()
@@ -111,6 +132,7 @@ func run():
  for forward in [Vector2.RIGHT,Vector2.DOWN,Vector2.UP,Vector2.LEFT]:
   chair.x=int(table.x-forward.x);chair.z=int(table.z-forward.y)
   guest.x=chair.x+.5;guest.z=chair.z+.5;guest.seated=true;guest.dismounting=false;guest.phase="eating";guest.elapsed=3.0;guest.duration=6.0;guest.heading=forward;guest.route=[];guest.route_index=0
+  _check_step(guest,chair,forward)
   var key="guest_%s"%guest.id;var logical=Vector2(guest.x,guest.z);var chair_logical=Vector2(chair.x+.5,chair.z+.5)
   a.meal_chair_offsets.clear();a.stance_offsets.clear();a.table_dining_directions.clear();game.paused=true
   var before=snapshot();var paused_offset=a._meal_chair_offset(chair);var paused_actor=a._render_position(key,logical)

@@ -36,8 +36,6 @@ body {
 	touch-action: pan-y;
 }
 
-@keyframes leafWind { from {transform: translateX(-18px)} to {transform: translateX(0)} }
-@media (prefers-reduced-motion: reduce) { #status canvas { animation:none !important } }
 
 /* Match cafe_intro.gd's opening composition, including short landscapes. */
 #status-brand {
@@ -94,14 +92,6 @@ body {
 #status-progress::-webkit-progress-bar { background: #f6f3df; border-radius: 999px; }
 #status-progress::-webkit-progress-value { background: #708749; border-radius: 999px; }
 #status-progress::-moz-progress-bar { background: #708749; border-radius: 999px; }
-/* Unknown totals have no invented percentage or time-based advancement. */
-#status-loading:has(#status-progress:indeterminate:not([hidden]))::after {
- content: ""; position: absolute; bottom: 1px; left: 1px;
- width: 33%; height: 10px; border-radius: 999px; background: #708749;
- will-change: transform; animation: leafLoad 1.05s ease-in-out infinite alternate;
-}
-@keyframes leafLoad { to { transform: translateX(201%); } }
-
 #status-notice {
 	display: none;
 	position: relative;
@@ -147,9 +137,6 @@ body {
 	text-align: center;
 	line-height: 1.5;
 }
-@media (prefers-reduced-motion: reduce) {
-	#status-loading::after { animation: none !important; transform: translateX(100%); }
-}
 @media (max-width: 699px) { #status-welcome { font-size: 18px; } }
 @media (max-height: 340px) {
 	#status-loading { bottom: 5%; }
@@ -194,7 +181,6 @@ body {
     e.style.width=(w/1360*100)+'vw';
     e.style.left=(x/1360*100)+'vw';
     e.style.top=((y+(origin-1107)*d)/880*100)+'vh';
-    e.style.animation='leafWind 4s ease-out both';
   }
   boot.openingSky={sky,blue,clouds};
 })();
@@ -205,8 +191,8 @@ body {
 				<span id="status-brand-fallback" hidden>Little Leaf</span>
 			</div>
 			<div id="status-loading">
-				<p id="status-label" role="status" aria-live="polite">Preparing your café…</p>
-				<progress id="status-progress" aria-label="Downloading Little Leaf"></progress>
+				<p id="status-label" role="status" aria-live="polite">Loading…</p>
+				<progress id="status-progress" aria-label="Loading Little Leaf" max="100" value="0"></progress>
 			</div>
 			<section id="status-notice" role="alert" aria-labelledby="status-error-title">
 				<h1 id="status-error-title">Little Leaf couldn’t open yet</h1>
@@ -222,7 +208,6 @@ body {
 (function (root) {
 	'use strict';
 	const overlay = document.getElementById('status');
-	const label = document.getElementById('status-label');
 	const progress = document.getElementById('status-progress');
 	const splash = document.getElementById('status-splash');
 	const canvas = document.getElementById('canvas');
@@ -241,8 +226,14 @@ body {
 	}
 	document.addEventListener('visibilitychange', watchForFrame);
 
+	// One fixed scale. Downloads, engine startup and atlas preparation may
+	// report out of order. Reserve the end for the first playable frame.
+	function advance(value) {
+		if (!finished) progress.value = Math.max(progress.value, value);
+	}
 	function revealGame() {
 		if (finished || !engineReady || !frameReady) return;
+		advance(100);
 		finished = true;
 		stopWatching();
 		canvas.setAttribute('aria-busy', 'false');
@@ -269,35 +260,20 @@ body {
 	root.LittleLeafBoot = Object.freeze({
 		fail,
 		onProgress(current, total) {
-			if (finished) return;
-			if (Number.isFinite(current) && Number.isFinite(total) && current >= 0 && total > 0 && current <= total) {
-				progress.max = total;
-				if (current < total) progress.value = current;
-				else progress.removeAttribute('value');
-				label.textContent = current < total ? 'Downloading your café…' : 'Opening your café…';
-			} else {
-				progress.removeAttribute('value');
-				progress.removeAttribute('max');
-				label.textContent = 'Downloading your café…';
+			if (Number.isFinite(current) && Number.isFinite(total) && total > 0 && current >= 0 && current <= total) {
+				advance(75 * (current / total));
 			}
 		},
 		artWarmup(ready, total) {
-			if (finished || !Number.isInteger(ready) || !Number.isInteger(total) || total <= 0 || ready < 0 || ready > total) return;
-			label.textContent = `Preparing café art · ${ready}/${total} ready`;
-			progress.max = total;
-			progress.value = ready;
-			progress.setAttribute('aria-label', label.textContent);
+			if (Number.isInteger(ready) && Number.isInteger(total) && total > 0 && ready >= 0 && ready <= total) {
+				advance(85 + 12 * (ready / total));
+			}
 		},
 		engineReady() {
 			if (finished) return;
 			engineReady = true;
 			watchForFrame();
-			progress.setAttribute('aria-label', 'Opening Little Leaf');
-			label.textContent = 'Opening your café…';
-			// Download completion is not a first rendered frame. Do not uncover the
-			// engine splash or an empty canvas, even on a fast/cache-hit launch.
-			progress.removeAttribute('value');
-			progress.removeAttribute('max');
+			advance(85);
 			revealGame();
 		},
 		// Called once by main.gd after RenderingServer.frame_post_draw.
