@@ -280,6 +280,23 @@
 # #700 tested merge 285df2d2 and b7d75bd7 share tree a1beec45. Nine
 # verified engine archives passed, including Storage UI 1629, Mail 17/75/149,
 # Toolbar Help 2348 and HUD layout 696. Preflight still had the old UI pins.
-CURRENT_MAIN_SHA256 = "9594de064c48d1ef1f80d3ce258f8ba59110dab28f571eeaa7e614028c54e181"
-ENGINE_TESTED_COMMIT = "b7d75bd7f1de3ae5998da6285a21d4e6d9eee065"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50773790233"
+# CURRENT_MAIN_SHA256 = "9594de064c48d1ef1f80d3ce258f8ba59110dab28f571eeaa7e614028c54e181"
+# ENGINE_TESTED_COMMIT = "b7d75bd7f1de3ae5998da6285a21d4e6d9eee065"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50773790233"
+
+# #701 waiter/idle home validation. d2d77755 and tested merge 61b07953
+# share tree def1562e. Ordinary native run, attempt 1: all nine shards
+# passed. Mail claim/render/UI 17/75/149, Storage/UI 1035/1629,
+# feedback 80, shift-home invalidation 29. Preflight rejected the old pin.
+# Headless behavior only; historical atlas, pixels and Web remain unclaimed.
+# CURRENT_MAIN_SHA256 = "5d4cebab3a3db0b41a9288344a811754065c23056e7a5c33bd059cc74bd9fe14"
+# ENGINE_TESTED_COMMIT = "61b07953bf954b0572fd8dd1c502825a8dbcdc72"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50783527541"
+
+# #700 after integrating #701 (bef3866d + cde7d104). Exact Main blob
+# 559414e74b80212964373be93e5c364d187f2d1f tested in Godot 4.6.3 official
+# Windows headless. Shift home 29, Storage/UI 1033/1629, Mail claim/render/UI
+# 17/75/149 and autosave feedback UI 144. Local summary SHA256
+# e661789df9284a666000840eae3fff1dfd280f921138c3e9c50796cc1389f372.
+# No claim on archived pixels or hosted jobs for the combined source.
+CURRENT_MAIN_SHA256 = "3c1631a70f1a5794bbdd402ab3933e18353b0a1e321ee5d0676e6c5c8a063e82"
