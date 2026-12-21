@@ -17,12 +17,12 @@ func check(ok:bool,label:String):
  if not ok:failures.append(label);printerr("FAIL ",label)
 func _init():
  var a=Recorder.new();Neighborhood.draw_ground(a)
- for footprint in [Camera.LOT,Camera.MOUTH,Rect2(0,-3.8,.94,2.8)]:
+ for footprint in [Camera.LOT,Camera.MOUTH,Camera.PEDESTRIAN_LINK]:
   var expected=[footprint.position,Vector2(footprint.end.x,footprint.position.y),footprint.end,Vector2(footprint.position.x,footprint.end.y)]
   check(not a.polygons.has(expected),"no parking lot, driveway, or link ground before parking feature")
  for x in [0.0,2.9,5.8,8.7,11.6]:check(not a.lines.has([Vector2(x,-8.45),Vector2(x,-5.75)]),"no early parking bay markings")
  var owned=Recorder.new();Neighborhood.draw_ground(owned,true);Neighborhood.draw_crossing(owned,true)
- for footprint in [Camera.LOT,Camera.MOUTH,Rect2(0,-3.8,.94,2.8)]:
+ for footprint in [Camera.LOT,Camera.MOUTH,Camera.PEDESTRIAN_LINK]:
   var expected=[footprint.position,Vector2(footprint.end.x,footprint.position.y),footprint.end,Vector2(footprint.position.x,footprint.end.y)]
   check(owned.polygons.has(expected),"owned parking enables lot, crossing and pedestrian link")
  for x in [0.0,2.9,5.8,8.7,11.6]:check(owned.lines.has([Vector2(x,-8.45),Vector2(x,-5.75)]),"owned parking enables four bay markings")

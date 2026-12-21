@@ -163,6 +163,7 @@ MOTION = RENDERING + "cast_motion.gd"
 ATLAS = RENDERING + "furniture_static_atlas.gd"
 HD = RENDERING + "kitchen_hd.gd"
 LIVE_BLOBS = {
+    TRAFFIC: "27d20c72bfc1efb0e7b3f0efae1203fa2fbd9bb0",
     STAFF_RING: "827bf1061e58f4f66aab75e151dfa8ede96c06dd",
     WATER_CABINET_PRESET: "f87d072d23c0d2993a47e567eab6c0ce48b8e325",
     MENU: "ffd2ba9014ae0ce2d46836f29b32dd060b061d2a",
@@ -181,14 +182,14 @@ LIVE_BLOBS = {
     COOKING: "b2d7fdfcf7da6961872f02ca6d2ad686d78ffd9f",
     DINING: "4fba42665195b9ba3212fbd030b2a86229369ca1",
     ATLAS: "9ab5e4e6a26b42c953fe38fb88b80b4601b97665",
-    VIEW: "cff66faaa2af2ad10fda0dace2065b4708379d2c",
+    VIEW: "0530e68f7fcb718cb9d6e6204ceafa9ed56bd1f8",
     FURNITURE: "1e31e9fb648c13717c805edbc00ec15c5b4b0333",
     GROUND: "ad20ca429880cd49b08ce67741772168f04b3547",
     OPENINGS: "20228e8b85b5d810f52b0d535d4339cc08d3b8da",
     HD: "98e8d5a8b75177860f7c793a0925b21e83144eaa",
     CAST: "528c195ffe29d5ba5c7bd7c1ab4d5f85c30f7554",
     MOVING: "a64c5ba2272c1d9ae1cfd459aa444dade981d4f8",
-    NEIGHBORHOOD: "4225530d91ef543f7444affea85bb5671b2bd498",
+    NEIGHBORHOOD: "e5d62da99fbf16c780dd2c9bd73422161f670fb3",
     RENDERING + "record_label.gd": "31bd01451f05cc158699d84485433a87cdc7847e",
     RENDERING + "daybook_layers.gd": "f6785a2396e0e394e69eaf9b50f74e2936b9399e",
 }
@@ -205,6 +206,35 @@ CREW_DIGEST = "c9b93f8a46be8631da6aa56df43af81ec10ccbeb68ba911dbb3f89c808a93a3e"
 RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547"
 # #696 removes only the superseded arrival search, with no visual producers.
 LIVE_PATH_FINGERPRINT = "0e5ecfc81f015e9d2c6b87b1dbcded3739be4f92b4a74f2b2162bd8a17bed248"
+
+
+# Optional native startup preparation at production tree fe13b9a (PR #706 on
+# #705). Geometry is still the same; the exact entry point, worker and decoder
+# are part of this source closure, including when the option is disabled.
+BOOT_INPUTS = {
+    "game/project.godot": "81cae71c02a30dcd49dc468ebfbd9a14f01ac966",
+    RENDERING + "prepared_traffic_frames.gd": "7be0c81d8f0181fd5dd2564d808468141001dac3",
+    RENDERING + "startup_image_job.gd": "bfec74772c4d7c3470155aa894435ec9522c2ed8",
+    RENDERING + "startup_image_owner.gd": "63983b588c644bbdd43e04b0f1c1b27389a0ce9b",
+    RENDERING + "stove_part_reader.gd": "4712ac2f7410cc7e4799adbb54688b2444e60e88",
+}
+BOOT_LIVE_BLOBS = LIVE_BLOBS | BOOT_INPUTS | {
+    RENDERING + "asset_cafe.gd": "f002cca1bc1f1f4491f216a01e7c489e06703fdd",
+    STOVE: "21b89f52a7ba7570a45420e53a65b289dfa0e0a7",
+}
+BOOT_PATH_FINGERPRINT = "9781ab3f0df7dd5bef46f91835ea5d1709fd3eb837b14377bb3b0cf160f5b9ed"
+BOOT_SOURCE_TREE = "fe13b9a3081ac19f2110ea02c609435f0c7ce141"
+
+
+def _live_cohort(root):
+    # Look at file presence, not a trusted configuration value. Missing or
+    # mixed inputs then fail the full identity checks rather than falling back.
+    if any((root / path).is_file() for path in BOOT_INPUTS if path.endswith(".gd")):
+        return BOOT_LIVE_BLOBS
+    project = root / "game/project.godot"
+    if project.is_file() and b"BootArtPreparation=" in project.read_bytes():
+        return BOOT_LIVE_BLOBS
+    return LIVE_BLOBS
 
 
 def _check_files(root, files, expected):
@@ -242,7 +272,7 @@ def _water_cabinet_pack(root, path, binding, preset):
 def water_cabinet_resources(root):
     """All four records or an explicit error: no mixed/partial pack."""
     live = _live(root)
-    cohort = LIVE_BLOBS if live else WATER_CABINET_BLOBS
+    cohort = _live_cohort(root) if live else WATER_CABINET_BLOBS
     for path, expected in cohort.items():
         if _blob_id((root / path).read_bytes()) != expected:
             raise ValueError(f"{path}: cabinet producer cohort does not match the review")
@@ -282,7 +312,7 @@ def _extension_sources(root):
             water_cabinet_resources(root)
         except (OSError, ValueError):
             return {}
-        return LIVE_BLOBS if _live(root) else WATER_CABINET_BLOBS
+        return _live_cohort(root) if _live(root) else WATER_CABINET_BLOBS
     try:
         actual = {path: _blob_id((root / path).read_bytes()) for path in EXTENSION_BLOBS}
         if (root / DINING_HIT).is_file():
@@ -435,6 +465,15 @@ CUE_PADDED_PRESENTER = "e16b5b14058f584d5ccf64601f21a51bc117d0c0"
 CUE_PADDED_COHORT = CUE_DISH_ALIAS_COHORT | {CUE_PRESENTER: CUE_PADDED_PRESENTER}
 
 
+# Retain the large blocked bubble, with a separate plate and frown when overdue.
+CUE_REACTION_PRESENTER = "8432f7204a10247e6952b1863bc467723b7e9b6f"
+CUE_REACTION_COHORT = CUE_PADDED_COHORT | {
+    CUE_PRESENTER: CUE_REACTION_PRESENTER,
+    CUE_DIRECTORY + "dirty_table_wait.svg": "16893e3478ff00a7c9538cfd3b54ba32de1e7211",
+    CUE_DIRECTORY + "prefiltered/dirty_table_wait.res": "4dc493df1e9121aa7e29a00e9b230c84869320be",
+}
+
+
 def cue_sources(root: Path):
     """Select an exact historical or current cue cohort, rejecting mixtures."""
     # One positively identified smooth file is enough to demand every sibling.
@@ -444,6 +483,8 @@ def cue_sources(root: Path):
     except OSError:
         presenter = b""
     presenter_id = _blob_id(presenter)
+    if presenter_id == CUE_REACTION_PRESENTER:
+        return CUE_REACTION_COHORT
     if presenter_id == CUE_PADDED_PRESENTER:
         return CUE_PADDED_COHORT
     if presenter_id == CUE_DISH_ALIAS_PRESENTER:
@@ -477,11 +518,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         for retired in (ACTOR, TABLET):
             reviewed.pop(retired)
     cue_blobs = cue_sources(root)
-    water = extended is WATER_CABINET_BLOBS or extended is LIVE_BLOBS
+    water = extended in (WATER_CABINET_BLOBS, LIVE_BLOBS, BOOT_LIVE_BLOBS)
     cues = live or any((root / path).is_file() for path in cue_blobs)
     cue_verified = cues
     dish_alias = cue_blobs in (CUE_DISH_ALIAS_COHORT, CUE_PADDED_COHORT)
-    prefiltered = cue_blobs is CUE_PREFILTERED_COHORT or dish_alias
+    prefiltered = cue_blobs in (CUE_PREFILTERED_COHORT, CUE_REACTION_COHORT) or dish_alias
     dirty_present = prefiltered or cue_blobs is CUE_DIRTY_BLOBS or cue_blobs is CUE_SMOOTH_BLOBS
     retro = (root / RETRO_PROVIDER).is_file()
     if retro or live:
@@ -513,6 +554,8 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
                                           WATER_CABINET_REVISION if water else
                                           PICK_REVISION if extended in PICK_COHORTS else
                                           SLOT_REVISION if extended == SLOT_BLOBS else EXTENSION_REVISION)
+        if extended is BOOT_LIVE_BLOBS and path in extended:
+            facts["loader_source_tree"] = BOOT_SOURCE_TREE
         records[key] = (category, identity, path, _metadata(symbol, **facts))
 
     for path, expected in reviewed.items():
@@ -533,9 +576,11 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     if tracked_paths is not None:
         tracked_paths = set(tracked_paths)
         if live:
-            if _path_fingerprint(tracked_paths) != LIVE_PATH_FINGERPRINT:
+            cohort = _live_cohort(root)
+            fingerprint = BOOT_PATH_FINGERPRINT if cohort is BOOT_LIVE_BLOBS else LIVE_PATH_FINGERPRINT
+            if _path_fingerprint(tracked_paths) != fingerprint:
                 issues.append("game/scripts: source paths changed, review for undiscovered producers")
-            for path in sorted((LIVE_BLOBS.keys() | CREW_FILES | WATER_HD) - tracked_paths):
+            for path in sorted((cohort.keys() | CREW_FILES | WATER_HD) - tracked_paths):
                 issues.append(f"{path}: live dependency is not tracked")
         # #539 9049a6a1 delegates replacement to the catalog and model.place.
         # Only this reviewed policy blob adds no independent geometry producer.
@@ -580,7 +625,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
         if not live and _path_fingerprint(tracked_paths) != fingerprint:
             issues.append("game/scripts: rendering, world or gameplay source paths changed, review for undiscovered producers")
 
-    if extended is LIVE_BLOBS:
+    if extended is LIVE_BLOBS or extended is BOOT_LIVE_BLOBS:
         try:
             _check_files(root, RETRO_FILES, RETRO_DIGEST)
         except (OSError, ValueError) as error:
@@ -602,7 +647,7 @@ def discover(root: Path, tracked_paths: Iterable[str] | None = None):
     _add_variants(texts, issues, register, dirty_verified=cue_verified and dirty_present,
                   cue_verified=cue_verified, smooth_cues=cue_blobs is CUE_SMOOTH_BLOBS,
                   prefiltered_cues=prefiltered, dish_alias=dish_alias, live=live,
-                  padded=cue_blobs is CUE_PADDED_COHORT)
+                  padded=cue_blobs in (CUE_PADDED_COHORT, CUE_REACTION_COHORT))
     return tuple(records[key] for key in sorted(records)), tuple(issues)
 
 
@@ -686,7 +731,7 @@ def _add_variants(texts, issues, register, *, dirty_verified=False, cue_verified
                 continue
             if not cue_verified:
                 continue
-            revision = ("blob:" + CUE_PADDED_PRESENTER if padded else
+            revision = ("blob:" + (CUE_PADDED_PRESENTER if dish_alias else CUE_REACTION_PRESENTER) if padded else
                          CUE_DISH_ALIAS_REVISION if dish_alias else
                          CUE_PREFILTERED_REVISION if prefiltered_cues else
                         CUE_SMOOTH_REVISION if smooth_cues else

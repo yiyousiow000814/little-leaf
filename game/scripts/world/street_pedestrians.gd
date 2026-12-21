@@ -3,6 +3,7 @@ extends RefCounted
 ## record, earn money, consume demand, or enter the save payload.
 const Motion=preload("res://scripts/rendering/illustrated_motion.gd")
 const Extent=preload("res://scripts/world/exterior_world_extent.gd")
+const Parking=preload("res://scripts/world/cafe_parking.gd")
 const COUNT=32
 const END_MARGIN=0.0
 const Z_MIN=float(Extent.PAVEMENT_Z_MIN)+END_MARGIN
@@ -29,9 +30,10 @@ func _init():
 		var phase=(float(rank)+(.24 if lane==0 else .73))/(COUNT/2.0)
 		walkers.append({"key":"street_%s"%index,"appearance":100+index,"position":Vector2(LANES[lane],lerpf(Z_MIN,Z_MAX,phase)),"heading":Vector2(0,-1 if lane==0 else 1),"speed":SPEEDS[lane]})
 
-func advance(delta:float,queue_positions:Array=[]):
+func advance(delta:float,queue_positions:Array=[],visits:Array=[]):
 	if not is_finite(delta) or delta<=0.0:return
 	elapsed+=delta
+	var busy=Parking.crossing_busy(visits)
 	for walker in walkers:
 		var position:Vector2=walker.position
 		# Public pavement only: pass the real waiting spots on a clear parallel
@@ -43,7 +45,7 @@ func advance(delta:float,queue_positions:Array=[]):
 				desired=-2.76 if lane==0 else -.4
 				break
 		position.x=move_toward(position.x,desired,delta*1.5)
-		position.y+=float(walker.heading.y)*float(walker.speed)*delta
+		position.y+=walker.heading.y*Parking.curb_step(position,walker.heading,walker.speed*delta,busy)
 		if position.y<Z_MIN or position.y>Z_MAX:
 			# Keep the overshoot so cadence is independent of frame rate.
 			position.y=Z_MIN+fposmod(position.y-Z_MIN,Z_MAX-Z_MIN)
@@ -52,7 +54,7 @@ func advance(delta:float,queue_positions:Array=[]):
 		walker.position=position
 	for id in departures.keys():
 		var walker:Dictionary=departures[id]
-		walker.position+=walker.heading*walker.speed*delta
+		walker.position+=walker.heading*Parking.curb_step(walker.position,walker.heading,walker.speed*delta,busy)
 		if walker.position.y<Z_MIN or walker.position.y>Z_MAX:
 			motion.remove(walker.key);active_motion.erase(walker.key)
 			departures.erase(id)

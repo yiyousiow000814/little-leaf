@@ -58,7 +58,70 @@ func visible_keys(commands,viewport)->Array:
 		if Visibility.visible(command.bounds,viewport,2):result.append(command.key)
 	return result
 func _initialize():run.call_deferred()
+func driveway_clearance():
+	const Traffic=preload("res://scripts/world/ambient_road_traffic.gd")
+	const Parking=Neighborhood.Parking
+	# Sweep the ambient phase, including a car already crossing the exit.
+	for scenario in 3:
+		var leaving=scenario>0
+		for phase in 96:
+			var traffic=Traffic.new()
+			var bay=phase%4
+			var route=Parking.car_route(bay,leaving,scenario==2)
+			var visit={"id":7,"bay":bay,"phase":"car_departing" if leaving else "car_arriving",
+				"car_route":route,"car_index":0,"car_heading":Vector2.UP if leaving else Vector2.DOWN,
+				"car_position":Parking.bay_point(bay) if leaving else Parking.CAR_START}
+			for car in traffic.cars:
+				car.position.y=-84.+fposmod(car.position.y+84.+phase*.5,168.)
+			var closest=INF
+			var heading=visit.car_heading
+			var turn=0.
+			var reverse=0.
+			var step=1./60. if phase%2==0 else 1./30.
+			while visit.car_index<route.size():
+				Parking._move(visit,"car_",Parking.CAR_SPEED*step)
+				var old=traffic.cars[2].position.y
+				var back=traffic.cars[1].position.y
+				traffic.advance(step,Vector2(800,345),Vector2(39,19.5),Rect2(0,0,1654,951),[visit])
+				var entry=traffic.parking_cars([visit])[0]
+				turn=maxf(turn,absf(heading.angle_to(entry.heading)))
+				heading=entry.heading
+				if old<75.:reverse=maxf(reverse,old-traffic.cars[2].position.y)
+				if back> -75.:reverse=maxf(reverse,traffic.cars[1].position.y-back)
+				for car in traffic.cars:
+					closest=minf(closest,entry.position.distance_to(car.position))
+			# Twice the footprint circumradius also bounds intermediate headings.
+			check(closest>2.*Vector2(.6,1.1).length(),"swept car clearance %s phase %s: %s"%[scenario,phase,closest])
+			check(turn<deg_to_rad(360.)*step,"no single-frame chassis snap through a turn")
+			check(reverse<.001,"no reverse motion in the shared lane")
+func pedestrian_clearance():
+	const Parking=Neighborhood.Parking
+	for bay in Parking.CAPACITY:
+		var path=Parking.inward_route(bay)
+		var back=Parking.return_route(bay,Parking.HANDOFF)
+		check(Neighborhood.PEDESTRIAN_LINK.has_point(path[0]) and path[1].x<0 and path[1].y==path[0].y,"paved access behind bay %d"%bay)
+		check(path[2].x==path[1].x and path[2].y>Parking.AISLE_Z and back[4]==path[0] and back[-1]==Parking.door_point(bay),"same zebra crossing on return %d"%bay)
+		for other in Parking.CAPACITY:
+			check(absf(Parking.door_point(bay).x-Parking.bay_point(other).x)>1.1,"door clears parked car")
+		for hz in [30,60]:
+			for direction in [-1.,1.]:
+				var speed=Street.SPEEDS.min()
+				var dt=1./hz
+				var heading=Vector2(0,direction)
+				var p=Vector2(Parking.CROSS_X,Parking.AISLE_Z-direction*(Parking.CURB+.1))
+				var visit={"phase":"car_arriving","bay":bay,"car_position":Vector2(Parking.CAR_START.x,Parking.AISLE_Z-18.)}
+				for frame in hz:
+					p+=heading*Parking.curb_step(p,heading,speed*dt,Parking.crossing_busy([visit]))
+				check(is_equal_approx(absf(p.y-Parking.AISLE_Z),Parking.CURB),"stops at curb")
+				p+=heading*Parking.curb_step(p,heading,speed*dt,Parking.crossing_busy([]))
+				visit={"phase":"walking_return","bay":bay,"walk_position":Parking.door_point(bay),"walk_index":5,"car_position":Parking.bay_point(bay)}
+				check(Parking.crossing_busy([visit]),"driver reserves before boarding")
+				for frame in ceili(hz*Parking.CROSS_SECONDS):
+					p+=heading*Parking.curb_step(p,heading,speed*dt,true)
+				check((p.y-Parking.AISLE_Z)*direction>Parking.CURB,"already crossing clears in time")
 func run():
+	pedestrian_clearance()
+	driveway_clearance()
 	var visits:Array=[]
 	var phases=["car_arriving","walking_in","queued","dining","walking_return","car_departing"]
 	for index in phases.size():visits.append({"id":index+1,"bay":index%4,"phase":phases[index],"car_position":Vector2(1.3,-7.15),"car_heading":Vector2.DOWN})

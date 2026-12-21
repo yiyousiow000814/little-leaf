@@ -21,6 +21,9 @@ from .visibility import _png_chunks
 # implementation must be reconciled before registration.
 _ROLES = {
     "retained drawing assets": "retro_dining.layer asset_plain_water.install atlas_sprite.bind_region asset_frames.load_pack asset_exterior.select asset_terrain.select asset_steam.install asset_cafe.create",
+    "main-thread prepared atlas installation": "prepared_traffic_frames.install_traffic",
+    "startup job ownership": "startup_image_owner._init",
+    "CPU-only loading and crop geometry": "startup_image_job._prepare_traffic stove_part_reader.next",
     "camera": """cafe_camera_bounds.play_rect cafe_camera_gestures.handle_input
         cafe_camera_landmarks.inspection_bounds cafe_render_visibility.visible""",
     "interaction": """dining_hit.pick cafe_character_pick_geometry.request_query cafe_placement_feedback.draw_cell

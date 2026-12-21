@@ -883,9 +883,19 @@ func _copy_decoration_state(source:Dictionary):
 	_wall_index_revision=-1;_collision_revision=-1
 	_navigation_signature.clear()
 	_motion_preview_cache.clear();_mobility_validated.clear();_visible_land_bounds_dirty=true
+func _restore_decoration_baseline(target):
+	# Cancel and background saves both discard draft progress but retain Skip.
+	# Read it first because Cancel restores the live model in place.
+	var skipped = tutorial_state.get("status") == "skipped"
+	target._copy_decoration_state(_decoration_baseline)
+	if skipped and target.tutorial_state.get("status") != "completed":
+		if target.tutorial_state.is_empty():
+			target.tutorial_state=preload("res://scripts/gameplay/cafe_tutorial_state.gd").begin(target.served)
+		target.tutorial_state.status="skipped"
+
 func cancel_decoration_session()->bool:
 	if not decoration_session_active:return false
-	_copy_decoration_state(_decoration_baseline)
+	_restore_decoration_baseline(self)
 	finish_decoration_session()
 	return true
 func record_decoration_credit(amount:int):
@@ -2274,6 +2284,11 @@ func _advance_walk(customer: Dictionary, delta: float) -> void:
 			if distance>.53001:segment_limit=distance-.53
 			else:pace=.32
 		var step := minf(segment_limit, budget * pace)
+		if position.x<0. and not parking_visits.is_empty():
+			step=Parking.curb_step(position,customer.heading,step,Parking.crossing_busy(parking_visits))
+			if step<=.000001:
+				customer.waiting=true
+				break
 		var proposed: Vector2 = position + customer.heading * step
 		if segment_blocked(position,proposed) or _guest_body_blocks(int(customer.id), proposed):
 			customer.waiting = true
@@ -2492,7 +2507,7 @@ func save(path: String = SaveContract.PRIMARY_FILE) -> bool:
 		var baseline=get_script().new()
 		baseline.catalog=catalog
 		if not review_policy.is_empty():baseline.review_policy=review_policy
-		baseline._copy_decoration_state(_decoration_baseline)
+		_restore_decoration_baseline(baseline)
 		var saved:bool=baseline.save(path)
 		if not saved:last_error=baseline.last_error
 		return saved

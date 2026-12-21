@@ -21,6 +21,8 @@ var uid_action:UidAction
 var uid_caption:Label
 var uid_feedback:Label
 var copy_note:Label
+var binding_callback
+var bind_button:Button
 var uid_callback
 var last_copy_status=""
 var copied_until_msec=0
@@ -29,6 +31,12 @@ func _init(owner_game=null):
 func build(test_api=null)->VBoxContainer:
 	if test_api!=null:api=test_api
 	elif OS.has_feature("web"):
+		if JavaScriptBridge.eval("typeof window.LittleLeafLocalBinding?.open === 'function'"):
+			bind_button=game.button("Bind Google account",_bind_local)
+			bind_button.custom_minimum_size.y=44
+			var local_box=VBoxContainer.new()
+			local_box.add_child(bind_button)
+			return local_box
 		# Missing optional interfaces emit an engine error, so probe before lookup.
 		if not JavaScriptBridge.eval("typeof window.LittleLeafCloudSettings === 'object' && window.LittleLeafCloudSettings !== null"):return null
 		api=JavaScriptBridge.get_interface("LittleLeafCloudSettings")
@@ -61,7 +69,7 @@ func build(test_api=null)->VBoxContainer:
 	box.tree_exiting.connect(_unwatch_uid)
 	sync();return box
 func attach_footer(parent:VBoxContainer):
-	uid_box.reparent(parent)
+	if uid_box!=null:uid_box.reparent(parent)
 func _watch_uid():
 	uid_callback=JavaScriptBridge.create_callback(_uid_changed) if OS.has_feature("web") else _uid_changed
 	api.watchUid(uid_callback);sync()
@@ -117,3 +125,30 @@ func sync():
 	save_button.accessibility_description=reason_label.text
 	reload_button.visible=bool(value.get("reload",false))
 	save_button.disabled=status=="Saving…" or not bool(value.get("canSave",false)) or game.save_recovery_blocked
+
+# Only a same-origin binding build provides this bridge. No account SDK on
+# ordinary local builds. Pause the café until the verified save or cancellation.
+func _bind_local():
+	var save=game.web_save
+	if binding_callback!=null or save==null or not save.ready or save.pending or save.update_busy or save.recovery_busy or game.save_recovery_blocked:return
+	var tree=game.get_tree()
+	var paused_before=tree.paused
+	var viewport=game.get_viewport()
+	var gui_before=viewport.gui_disable_input
+	viewport.gui_disable_input=true
+	tree.paused=true
+	if game.web_lifecycle!=null:game.web_lifecycle.cancel_pending()
+	save.request_save(true)
+	while is_instance_valid(game) and save.pending:await tree.process_frame
+	if not is_instance_valid(game):return
+	if not game.progress_unsaved and save.ready and not game.save_recovery_blocked:
+		binding_callback=JavaScriptBridge.create_callback(_binding_finished)
+		JavaScriptBridge.get_interface("LittleLeafLocalBinding").open(binding_callback)
+		await binding_finished
+		binding_callback=null
+	viewport.gui_disable_input=gui_before
+	tree.paused=paused_before
+
+signal binding_finished
+func _binding_finished(_args:Array):
+	binding_finished.emit()

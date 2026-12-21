@@ -50,11 +50,28 @@ func run():
    var mobile=bool(hud.layout_host.get_meta("mobile_layout"))
    if mobile:
     check(not hud.rail_art.visible,label+" no oversized phone rail")
+    check(hud.sign_art.visible and not hud.mobile_surfaces[game.business_button].visible,label+" hanging sign replaces phone pill")
+    check(game.business_button.size==Vector2(80,44) and hud.sign_art.mouse_filter==Control.MOUSE_FILTER_IGNORE,label+" unchanged phone hit area")
+    var landing=game.cafe_intro._sign(Vector2(view))
+    var centre=ui.business_state.get_global_rect().get_center()
+    var bud=Vector2(landing.x,landing.y)*Vector2(view)
+    check(centre.distance_to(bud)<1.,label+" gold bud centred on caption")
+    var plate=hud.sign_art.get_global_rect()
+    var hit=bud+Vector2(52*landing.z,20*landing.w)*view.x
+    # Measured desktop contact point on the painted lower-right sprig.
+    check(hit.distance_to(plate.position+plate.size*Vector2(.925,.84133))<.2,label+" leaf and first glint meet right sprig")
+    for status in ["OPEN","CLOSED","CLOSING"]:
+     ui.business_state.text=status
+     hud._fit_mobile_caption(ui.business_state)
+     var glyph_width=hud.font_bold.get_string_size(status,HORIZONTAL_ALIGNMENT_LEFT,-1,ui.business_state.get_theme_font_size("font_size")).x
+     check(glyph_width<=ui.business_state.size.x,label+" sign fits "+status+" "+str(glyph_width))
+    await settle()
     check(hud.layout_host.size.y<=92,label+" phone toolbar height")
     check(game.top_text.get_theme_font_size("font_size")==18,label+" readable phone amount")
     check(hud.mobile_coin.visible and not hud.wallet_art.visible,label+" dedicated coin status")
    else:
     check(hud.rail_art.visible and hud.wallet_art.visible,label+" desktop painted rail restored")
+    check(hud.sign_art.visible and hud.sign_art.stretch_mode==TextureRect.STRETCH_KEEP_ASPECT_CENTERED,label+" desktop sign restored after resize")
     check(not hud.mobile_coin.visible,label+" desktop coin restored")
    for editing in [false,true]:
     game.editing=editing;await settle()

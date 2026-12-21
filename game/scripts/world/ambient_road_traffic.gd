@@ -16,11 +16,84 @@ static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	var polygon=PackedVector2Array([corners[0],corners[2],corners[3],corners[1]])
 	var view=PackedVector2Array([viewport.position,Vector2(viewport.end.x,viewport.position.y),viewport.end,Vector2(viewport.position.x,viewport.end.y)])
 	return not Geometry2D.intersect_polygons(polygon,view).is_empty()
-func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2):
+const Parking=Neighborhood.Parking
+const CRUISE=2.8
+# Two 1.1 x .6 half-extents, including the swept corners and a small gutter.
+const HEADWAY=2.8
+# A through car just inside the stop line needs a full diagonal clearance
+# before the exit reaches the bend, plus one coarse simulation step.
+const EXIT_APPROACH=HEADWAY*(1.+sqrt(2.))+.55
+const MOUTH=Vector2(Parking.CAR_START.x,Parking.AISLE_Z)
+
+# The four cars on one lane share a phase. Reserve one moving gap, keeping
+# their spacing even after many laps. The opposite lane is independent.
+func _lane_step(delta:float,visits:Array,direction:int)->float:
+	var step=CRUISE*delta
+	for visit in visits:
+		var arriving=visit.phase=="car_arriving"
+		if not arriving and visit.phase!="car_departing":continue
+		var p:Vector2=visit.car_position
+		if p==Parking.CAR_START or p==Parking.bay_point(visit.bay):continue
+		var far=not arriving and visit.car_route[-1]==Parking.FAR_END
+		if direction<0 and not far:continue
+		var lane=MOUTH.x if direction>0 else Parking.FAR_END.x
+		var crossing=far and direction>0
+		if crossing and (p.x<lane-HEADWAY or visit.car_index==2 and p.y<MOUTH.y-HEADWAY):continue
+		if p.x>lane+HEADWAY and (arriving or p.x>lane+EXIT_APPROACH):continue
+		# Before an exit, let vehicles inside the junction clear it. Hold
+		# upstream traffic back until the turning car has joined the lane.
+		var merging=not arriving and (crossing or p.x>lane)
+		var z=MOUTH.y if merging else p.y
+		for car in cars:
+			if car.direction!=direction:continue
+			var gap=(car.position.y-z)*direction
+			# The start of the route lies just beyond the wrap boundary.
+			if gap>-HEADWAY+.001:
+				if gap>HEADWAY+7.:continue
+				var pace=lerpf(Parking.CAR_SPEED,CRUISE,smoothstep(HEADWAY,HEADWAY+7.,gap))
+				var clearance=HEADWAY-gap
+				if merging:clearance-=maxf(0.,p.x-lane)
+				# On a cold load or at the spawn boundary only the
+				# overlapping vehicle needs re-spacing, never the entire lane.
+				if clearance>Parking.CAR_SPEED*delta+.001:
+					car.position.y+=direction*(clearance-pace*delta)
+					car.offset=car.get("offset",0.)+clearance-pace*delta
+				return pace*delta
+			if merging and gap>-HEADWAY-2.:
+				# Brake before the stop line, without rolling backwards.
+				return minf(step,maxf(0.,-HEADWAY-gap)*minf(1.,delta*3.))
+			if gap>=-HEADWAY-step:return maxf(0.,-HEADWAY-gap)
+	return step
+
+func advance(delta:float,origin:Vector2,tile:Vector2,viewport:Rect2,visits:Array=[]):
 	if not is_finite(delta) or delta<=0.0 or not road_visible(origin,tile,viewport):return
 	elapsed+=delta
+	var forward=_lane_step(delta,visits,1)
+	var backward=_lane_step(delta,visits,-1)
 	for car in cars:
-		car.position.y=Extent.STREET_Z_MIN+fposmod(car.position.y-Extent.STREET_Z_MIN+car.direction*2.8*delta,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
+		var step=forward if car.direction>0 else backward
+		# Absorb exceptional spawn spacing far from the shared driveway.
+		if car.get("offset",0.)>0. and (car.position.y-MOUTH.y)*car.direction>10.:
+			var correction=minf(car.offset,step*.3)
+			step-=correction
+			car.offset-=correction
+		car.position.y=Extent.STREET_Z_MIN+fposmod(car.position.y-Extent.STREET_Z_MIN+step*car.direction,Extent.STREET_Z_MAX-Extent.STREET_Z_MIN)
+# Ease off behind a lead car and recover the small presentation offset
+# before steering. This never delays the simulation or the driver handoff.
+func parking_cars(visits:Array)->Array:
+	var entries=Neighborhood.parking_cars(visits)
+	for entry in entries:
+		var p:Vector2=entry.position
+		if p.x!=MOUTH.x or p.y>=MOUTH.y-1.5:continue
+		for car in cars:
+			if car.direction<0:continue
+			var gap=car.position.y-p.y
+			if gap<=0. or gap>=HEADWAY+5.:continue
+			var approach=smoothstep(1.5,7.,MOUTH.y-p.y)
+			entry.position.y-=.8*approach*(1.-smoothstep(HEADWAY,HEADWAY+5.,gap))
+			break
+	return entries
+
 func draw(a):
 	for car in cars:
 		# The car renderer owns conservative projected-footprint culling. A fixed

@@ -144,10 +144,11 @@
     const [sx,sy,x,y,sw,sh]=frames[i];
     if(i!==prev){ctx.clearRect(0,0,116,116);ctx.drawImage(atlas,sx,sy,sw,sh,0,0,sw,sh);prev=i;}
     const a=smooth(1.4,2.6,t),b=smooth(4.55,6.99,t);
-    const scale=lerp(lerp(width/692,Math.min(w/1360,h/880),a),anchor.scale,b);
-    const u=lerp(lerp(w*.5+(x-680)*width/692,w*x/1360,a),anchor.x+(x-640)*anchor.scale,b);
-    const v=lerp(lerp(h*.416+(y-366)*width/692,h*y/880,a),anchor.y+(y-52)*anchor.scale,b);
-    leaf.style.transform='translate3d('+u+'px,'+v+'px,0) scale('+scale+')';
+    const base=lerp(width/692,Math.min(w/1360,h/880),a);
+    const sxLand=lerp(base,anchor.scaleX,b),syLand=lerp(base,anchor.scaleY,b);
+    const u=lerp(lerp(w*.5+(x-680)*width/692,w*x/1360,a),anchor.x+(x-640)*anchor.scaleX,b);
+    const v=lerp(lerp(h*.416+(y-366)*width/692,h*y/880,a),anchor.y+(y-52)*anchor.scaleY,b);
+    leaf.style.transform='translate3d('+u+'px,'+v+'px,0) scale('+sxLand+','+syLand+')';
     leaf.style.opacity=1-smooth(6.87,7.07,t);
   }
   function scenery(t){
@@ -289,13 +290,14 @@
     }
     if(t<8.48)raf=requestAnimationFrame(tick);
   }
-  function pin(x,y,scale){
-    anchor={x:x*w,y:y*h,scale:scale*w};
-    badge.style.transform='translate('+(anchor.x-anchor.scale*110)+'px,'+(anchor.y-anchor.scale*68)+'px) scale('+anchor.scale+')';
+  function pin(x,y,sx,sy=sx){
+    const scaleX=sx*w,scaleY=sy*w;
+    anchor={x:x*w,y:y*h,scaleX,scaleY};
+    badge.style.transform='translate('+(anchor.x-scaleX*110)+'px,'+(anchor.y-scaleY*68)+'px) scale('+scaleX+','+scaleY+')';
   }
-  function begin(x,y,s){
+  function begin(x,y,s,sy){
     if(!ready)return false;
-    takeSky();size();pin(x,y,s);
+    takeSky();size();pin(x,y,s,sy);
     loading=document.getElementById('status-loading')?.cloneNode(true);
     if(loading){
       // This is the first playable frame. Fade the completed bar along with the title.
@@ -315,6 +317,6 @@
     renderer=null;layer=null;delete window.leafReviewRuns;
     delete window.LittleLeafMotion;
   }
-  window.LittleLeafMotion={prepare,begin,stop,createScene,align(){start=null;},resize(x,y,s){size();pin(x,y,s);},time:()=>start===null?0:Math.max(0,(performance.now()-start)/1000)};
+  window.LittleLeafMotion={prepare,begin,stop,createScene,align(){start=null;},resize(x,y,s,sy){size();pin(x,y,s,sy);},time:()=>start===null?0:Math.max(0,(performance.now()-start)/1000)};
 })();
 
