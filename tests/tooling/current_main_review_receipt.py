@@ -298,5 +298,10 @@
 # Windows headless. Shift home 29, Storage/UI 1033/1629, Mail claim/render/UI
 # 17/75/149 and autosave feedback UI 144. Local summary SHA256
 # e661789df9284a666000840eae3fff1dfd280f921138c3e9c50796cc1389f372.
-# No claim on archived pixels or hosted jobs for the combined source.
+# Hosted merge d723d391 shares tree aac3b7e2 with 6abae80d. Verified
+# archive digests and the above suites on shards 2, 4, 7 and 8.
+# Scope is Main only. Shard 3 rejected stale cushion probes, and
+# preflight required this receipt. No claim on archived pixels.
 CURRENT_MAIN_SHA256 = "3c1631a70f1a5794bbdd402ab3933e18353b0a1e321ee5d0676e6c5c8a063e82"
+ENGINE_TESTED_COMMIT = "d723d3910ed9edb797c3836fdf1c825da446f2d3"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50791207575"
