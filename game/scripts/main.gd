@@ -2409,6 +2409,47 @@ func _idle_home_inputs() -> Array:
 	return [model.width, model.depth, model.items, model.owned_parcels, model.built_walls,
 		model.wall_attachments, definitions, roster]
 
+func _standby_cells_for_new_layout(reachable:Dictionary)->Array[Vector2i]:
+	var w:int=model.width;var h:int=model.depth;var pitch=w+2
+	var flags=PackedByteArray();flags.resize((h+2)*pitch)
+	var occupied:Dictionary=model.navigation_cells() if model.active_routes!=null else {}
+	for item in model.items:
+		var bounds:Rect2i=model.furniture_bounds(item)
+		for y in range(maxi(-1,bounds.position.y),mini(h+1,bounds.end.y)):
+			for x in range(maxi(-1,bounds.position.x),mini(w+1,bounds.end.x)):
+				var at=(y+1)*pitch+x+1
+				if (flags[at]&1)==0:
+					flags[at]|=(3 if item.kind in ["table","chair","bench"] else 1)
+					if model.active_routes==null:occupied[Vector2i(x,y)]=item.kind!="rug"
+		var faces:Array=[]
+		if item.kind=="bin":faces.assign(model.bin_service_cells(item))
+		if model.service_kind(item.kind) in ["stove","beverage","sink","register"]:
+			var face:Vector2i=model.workface_cell(item);faces.append(face)
+			if item.kind=="register":faces.append(2*Vector2i(item.x,item.z)-face)
+		for c in faces:
+			if c.x>=-1 and c.x<=w and c.y>=-1 and c.y<=h:flags[(c.y+1)*pitch+c.x+1]|=4
+	var doors=[]
+	for att in model.wall_attachments:
+		if att.kind=="door":
+			var shape=model.OpeningGeometry.aperture(att,model.built_walls)
+			if not shape.is_empty():doors.append(shape)
+	var result:Array[Vector2i]=[]
+	for z in range(h-1):
+		for x in range(2,w-1):
+			var here=Vector2i(x,z);var at=(z+1)*pitch+x+1
+			if here==Model.ENTRY_LANDING or here==Model.ENTRANCE or not reachable.has(here) or (flags[at]&4)!=0 or not _staff_walkable(here,occupied):continue
+			if (flags[at+1]|flags[at-1]|flags[at+pitch]|flags[at-pitch])&2:continue
+			var in_door=false;var center=Vector2(x+.5,z+.5)
+			for shape in doors:
+				if Geometry2D.get_closest_point_to_segment(center,shape.a,shape.b).distance_to(center)<.76:in_door=true;break
+			if in_door:continue
+			var exits=0
+			for dir in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
+				var beside=here+dir
+				if _staff_walkable(beside,occupied) and not model.edge_blocked(here,beside):exits+=1
+			if exits>=3:result.append(here)
+	return result
+
 func _refresh_idle_homes():
 	if idle_home_revision==model.revision and idle_home_count==staff_states.size():return
 	idle_home_revision=model.revision;idle_home_count=staff_states.size()
@@ -2470,10 +2511,13 @@ func _refresh_idle_homes():
 		if not groups.has(anchor_kind):
 			if groups.is_empty():
 				var reachable_cells=model.path_tree_from(Model.ENTRY_LANDING)
-				for z in range(model.depth):
-					for x in range(2,model.width-1):
-						var cell=Vector2i(x,z)
-						if reachable_cells.has(cell) and _standby_cell_static(cell):static_candidates.append(cell)
+				if model.get_script()==Model and get_script().get_base_script()==null and model.width>=3 and model.depth>=2 and model.width<=Model.MAX_WIDTH and model.depth<=Model.MAX_DEPTH:
+					static_candidates=_standby_cells_for_new_layout(reachable_cells)
+				else:
+					for z in range(model.depth):
+						for x in range(2,model.width-1):
+							var cell=Vector2i(x,z)
+							if reachable_cells.has(cell) and _standby_cell_static(cell):static_candidates.append(cell)
 			var anchor={}
 			for item in model.items:
 				if model.service_kind(item.kind)==anchor_kind:anchor=item;break

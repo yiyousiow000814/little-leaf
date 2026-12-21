@@ -49,7 +49,53 @@ func raw_layout_edit(game, worker, during_signal: bool) -> void:
 func _initialize():
 	run.call_deferred()
 
+# A genuine layout rebuild, unlike a waiter-only duty toggle, must examine
+# the current furniture. Compare the entire ordered set, not just its size.
+func check_standby_geometry():
+	var game = Game.new()
+	var m = game.model
+	m.routing_enabled = true
+	for rotation in range(4):
+		for rug_first in [false, true]:
+			for open_door in [false, true]:
+				var collision = [
+					{"id":31,"kind":"table","x":5,"z":4,"rot":0},
+					{"id":32,"kind":"rug","x":5,"z":4,"rot":0}]
+				if rug_first: collision.reverse()
+				m.items.assign(collision + [
+					{"id":33,"kind":"chair","x":6,"z":4,"rot":rotation},
+					{"id":34,"kind":"bin","x":4,"z":2,"rot":rotation},
+					{"id":35,"kind":"register","x":7,"z":2,"rot":rotation},
+					{"id":36,"kind":"stove","x":2,"z":6,"rot":rotation}])
+				m.built_walls.assign([{"axis":"x","x":3,"z":3,"id":1,"height":"full","material":"sage_panels"}])
+				m.wall_attachments.clear()
+				if open_door:
+					var host = m.OpeningGeometry.Walls.identity(m.built_walls[0])
+					m.wall_attachments.assign([{"id":1,"kind":"door","wall_ids":[host],"offset":0.5,"width":0.7}])
+				m.revision += 1
+				for active in [false, true]:
+					if active: m.begin_routing()
+					check((m.active_routes != null) == active, "cover live and standalone route owners")
+					var reached = m.path_tree_from(Game.Model.ENTRY_LANDING)
+					var first: Array[Vector2i] = []
+					var partial := {}
+					for z in range(m.depth):
+						for x in range(2,m.width-1):
+							var cell := Vector2i(x,z)
+							if not reached.has(cell): continue
+							if (x+z)%3!=0: partial[cell]=true
+							if game._standby_cell_static(cell): first.append(cell)
+					var actual = game._standby_cells_for_new_layout(reached)
+					check(actual==first and not first.is_empty(),"first occupant, stove/bin/register facing, door and ranking "+str([rotation,rug_first,open_door,active]))
+					var filtered: Array[Vector2i] = []
+					for cell in first:
+						if partial.has(cell): filtered.append(cell)
+					check(game._standby_cells_for_new_layout(partial)==filtered,"only originally reachable ordered cells")
+					if active: m.end_routing()
+	game.free()
+
 func run():
+	check_standby_geometry()
 	var game = Game.new()
 	game.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(game)
