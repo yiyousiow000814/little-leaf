@@ -274,6 +274,12 @@
 # #697 service cleanup. c8e22431 and tested merge 0f247792 share tree
 # da931506. Storage UI (1629), Mail render (75) and feedback (80) passed.
 # The combined run failed in other fixtures.
-CURRENT_MAIN_SHA256 = "8ce3dd717c2dd988053581dd728ecb427b16dcd1a5d49a03d010bbc64f772370"
-ENGINE_TESTED_COMMIT = "c8e224315c578504b91486815a98dc8f3e4a9ab2"
-ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50646547945"
+# CURRENT_MAIN_SHA256 = "8ce3dd717c2dd988053581dd728ecb427b16dcd1a5d49a03d010bbc64f772370"
+# ENGINE_TESTED_COMMIT = "c8e224315c578504b91486815a98dc8f3e4a9ab2"
+# ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50646547945"
+# #700 tested merge 285df2d2 and b7d75bd7 share tree a1beec45. Nine
+# verified engine archives passed, including Storage UI 1629, Mail 17/75/149,
+# Toolbar Help 2348 and HUD layout 696. Preflight still had the old UI pins.
+CURRENT_MAIN_SHA256 = "9594de064c48d1ef1f80d3ce258f8ba59110dab28f571eeaa7e614028c54e181"
+ENGINE_TESTED_COMMIT = "b7d75bd7f1de3ae5998da6285a21d4e6d9eee065"
+ENGINE_RUN_URL = "https://github.com/yiyousiow000814/little-leaf/actions/runs/50773790233"
