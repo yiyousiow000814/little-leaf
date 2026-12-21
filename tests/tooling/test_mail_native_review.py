@@ -72,6 +72,8 @@ class MailNativeReviewTests(unittest.TestCase):
         # #700 retains the browser codec in both shells, including record player saves.
         # Keep the historical capture frozen and verify its successors separately.
         current_layout = {
+            "platform/firebase/support_mail_contract.mjs": "c96508553dd6b88111dcedf94b485012233ceaf9987d8ce255c4bb0684517c88",
+            "platform/web/little_leaf_vault.js": "2b533c0d3877a232bf6c659e22898f3016163cca24871955a7e1f1ad6233b132",
             "platform/web/little_leaf_crazygames_shell.html": "679d7b0d285121d206fe1c86fb642e3f8f9e80d4f7fb47d5664b80f32ad3e62b",
             "platform/web/little_leaf_shell.html": "f97f9cb42a78d8c759394b1243774aab0307509f2768289f1826ad7b11eec2be",
             "game/scripts/ui/cafe_compact_ui.gd": "a4a527ab4b185d4a34f771e7206ad339062c7c11e42e4fdd3eaa2fa9c50a49ca",
