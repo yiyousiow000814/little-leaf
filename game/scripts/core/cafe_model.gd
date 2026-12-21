@@ -883,17 +883,19 @@ func _copy_decoration_state(source:Dictionary):
 	_wall_index_revision=-1;_collision_revision=-1
 	_navigation_signature.clear()
 	_motion_preview_cache.clear();_mobility_validated.clear();_visible_land_bounds_dirty=true
+func _restore_decoration_baseline(target):
+	# Cancel and background saves both discard draft progress but retain Skip.
+	# Read it first because Cancel restores the live model in place.
+	var skipped = tutorial_state.get("status") == "skipped"
+	target._copy_decoration_state(_decoration_baseline)
+	if skipped and target.tutorial_state.get("status") != "completed":
+		if target.tutorial_state.is_empty():
+			target.tutorial_state=preload("res://scripts/gameplay/cafe_tutorial_state.gd").begin(target.served)
+		target.tutorial_state.status="skipped"
+
 func cancel_decoration_session()->bool:
 	if not decoration_session_active:return false
-	# Explicit Skip is not an edit to the café. Roll back guide progress,
-	# but do not reopen a guide the player just dismissed.
-	var tutorial_skipped = tutorial_state.get("status") == "skipped"
-	_copy_decoration_state(_decoration_baseline)
-	# A completed guide is already dismissed; keep the Help Replay action.
-	if tutorial_skipped and tutorial_state.get("status")!="completed":
-		if tutorial_state.is_empty():
-			tutorial_state=preload("res://scripts/gameplay/cafe_tutorial_state.gd").begin(served)
-		tutorial_state.status="skipped"
+	_restore_decoration_baseline(self)
 	finish_decoration_session()
 	return true
 func record_decoration_credit(amount:int):
@@ -2505,7 +2507,7 @@ func save(path: String = SaveContract.PRIMARY_FILE) -> bool:
 		var baseline=get_script().new()
 		baseline.catalog=catalog
 		if not review_policy.is_empty():baseline.review_policy=review_policy
-		baseline._copy_decoration_state(_decoration_baseline)
+		_restore_decoration_baseline(baseline)
 		var saved:bool=baseline.save(path)
 		if not saved:last_error=baseline.last_error
 		return saved
