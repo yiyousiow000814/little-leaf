@@ -197,7 +197,7 @@ SPECIES = ("rabbit", "fox", "bear")
 CREW_FILES = {CREW + name + ".glb.bin" for name in SPECIES} | {
     CREW + name for name in ("cloche.glb.bin", "cloche.png.bin", "chair.json", "service.json", "fox-walk.json")
 }
-WATER_HD_DIGEST = "e14d666a0c0cc922f449e8c8170203b559ba29020caa2a8a920234f2e64d2993"
+WATER_HD_DIGEST = "03712ebdaafa11e8e39a51c8a042271fb5522027922846a81f7e389e1b818c6b"
 CREW_DIGEST = "c9b93f8a46be8631da6aa56df43af81ec10ccbeb68ba911dbb3f89c808a93a3e"
 RETRO_DIGEST = "2ebaa6d906ab2afb16abe5c0ed1d204302613d493e2fb42ad710756ccbde7547"
 # #696 removes only the superseded arrival search, with no visual producers.

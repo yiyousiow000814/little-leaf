@@ -15,6 +15,11 @@ Verify source/tree and editable/export/import identities. Follow the Bible's
 [evidence requirements](../../../docs/art-audio/ART_BIBLE.md#review-evidence-and-decision)
 and inspect matched game pixels before close-ups.
 
+For baked sprites, run the [border check](../../../docs/art-audio/README.md#baked-sprite-borders).
+Inspect light silhouettes over the actual floor at normal and minimum zoom,
+then inspect the full-size details at maximum zoom. A close-up alone can hide
+a halo introduced by downsampling.
+
 Assess structure/joins, silhouette and proportion, material palette/planes,
 detail and visible glyph ink, ground/service contact, occlusion and neighboring
 interactions. Check relevant rotations, empty/occupied states and first frames
