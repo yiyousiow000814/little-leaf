@@ -335,9 +335,7 @@ static func _draw_shelter_front(a):
 static func quad_height(a,x0:float,z0:float,x1:float,z1:float,h:float,color):
 	a.poly([a.iso(x0,z0,h),a.iso(x1,z0,h),a.iso(x1,z1,h),a.iso(x0,z1,h)],color)
 
-# The existing passenger-car illustration is shared with ambient road traffic.
-# Parking routes turn between the road, transverse aisle and longitudinal bays;
-# transform world anchors, not the finished isometric image, so height stays up.
+# The coach still needs a projected basis to align its three visible faces.
 class CarProjection extends RefCounted:
 	var source
 	var position:Vector2
@@ -399,49 +397,23 @@ static func parking_cars(visits:Array)->Array[Dictionary]:
 		if not position is Vector2 or not heading is Vector2:continue
 		if not position.is_finite() or not heading.is_finite():continue
 		var id=int(visit.id)
-		entries.append({"parking_car":true,"id":id,"position":position,"heading":heading,"color":"a2b3b3" if posmod(id,3)==0 else "ddcdb0"})
+		entries.append({"parking_car":true,"id":id,"position":position,"heading":heading,"color":Cars.paint(id)})
 		if visit.phase in ["car_arriving","car_departing"]:_round_turn(entries.back(),visit)
 	return entries
 
-static func draw_oriented_car(a,p:Vector2,heading:Vector2,color):
-	if a.has_method("retain_native_car") and a.retain_native_car(p,heading,color,true):return
-	var projection=CarProjection.new(a,p,heading)
-	# draw_car's conservative bounds pass through the same world transform;
-	# horizontal cars cannot disappear because of a vertical-only culling box.
-	draw_car(projection,Vector2.ZERO,projection.direction,color)
+const Cars = preload("res://scripts/rendering/cafe_car_geometry.gd")
 
-static func draw_car(a,p:Vector2,direction:int,color):
-	if a.has_method("retain_native_car") and a.retain_native_car(p,Vector2(0,direction),color,false):return
-	if not screen_visible(a,world_bounds(a,Rect2(p-Vector2(.75,1.25),Vector2(1.5,2.5)),42)):return
-	var half=.60;var length=1.1
-	quad(a,p.x-half,p.y-length,p.x+half,p.y+length,Color(.35,.42,.33,.14))
-	for z in [-length*.67,length*.67]:
-		a.ellipse(a.iso(p.x-half,p.y+z,5),Vector2(4.6,5.8)*a.ui_scale*a.zoom,"657569")
-	var corners=[Vector2(p.x-half,p.y-length),Vector2(p.x+half,p.y-length),Vector2(p.x+half,p.y+length),Vector2(p.x-half,p.y+length)]
-	var body=Color(color)
-	for side in 4:
-		var u:Vector2=corners[side];var v:Vector2=corners[(side+1)%4]
-		var tone=body.darkened(.12 if side%2==1 else .06)
-		a.poly([a.iso(u.x,u.y,5),a.iso(v.x,v.y,5),a.iso(v.x,v.y,22),a.iso(u.x,u.y,22)],tone)
-	a.rounded_poly([a.iso(p.x-half,p.y-length,22),a.iso(p.x+half,p.y-length,22),a.iso(p.x+half,p.y+length,22),a.iso(p.x-half,p.y+length,22)],5*a.ui_scale*a.zoom,color)
-	# Small inset cabin, sloping windscreens and soft roof use 2D ink shapes.
-	var cabin=length*.58
-	a.poly([a.iso(p.x-half*.85,p.y-cabin,22),a.iso(p.x+half*.85,p.y-cabin,22),a.iso(p.x+half*.72,p.y-cabin*.65,34),a.iso(p.x-half*.72,p.y-cabin*.65,34)],"9aafb0")
-	a.poly([a.iso(p.x+half*.85,p.y-cabin,22),a.iso(p.x+half*.85,p.y+cabin,22),a.iso(p.x+half*.72,p.y+cabin*.65,34),a.iso(p.x+half*.72,p.y-cabin*.65,34)],"9aafb0")
-	a.poly([a.iso(p.x-half*.85,p.y+cabin,22),a.iso(p.x+half*.85,p.y+cabin,22),a.iso(p.x+half*.72,p.y+cabin*.65,34),a.iso(p.x-half*.72,p.y+cabin*.65,34)],"a6b8b6")
-	a.rounded_poly([a.iso(p.x-half*.72,p.y-cabin*.65,34),a.iso(p.x+half*.72,p.y-cabin*.65,34),a.iso(p.x+half*.72,p.y+cabin*.65,34),a.iso(p.x-half*.72,p.y+cabin*.65,34)],3*a.ui_scale*a.zoom,color)
-	for z in [-length*.67,length*.67]:
-		a.ellipse(a.iso(p.x+half,p.y+z,5),Vector2(4.6,5.8)*a.ui_scale*a.zoom,"657569")
-	var scale=a.ui_scale*a.zoom
-	for z in [-length*.67,length*.67]:
-		a.ellipse(a.iso(p.x+half,p.y+z,5),Vector2(1.95,2.55)*scale,"b6bca7")
-	# A narrow body-coloured mullion defines the two side windows.
-	a.poly([a.iso(p.x+half*.85,p.y-.031,22),a.iso(p.x+half*.85,p.y+.031,22),a.iso(p.x+half*.72,p.y+.022,34),a.iso(p.x+half*.72,p.y-.022,34)],body.darkened(.16))
-	var front=p.y+length*direction
-	var rear=p.y-length*direction
-	for x in [-half*.6,half*.6]:
-		a.ellipse(a.iso(p.x+x,front,14),Vector2(2.5,2)*scale,"eee4c8")
-		a.ellipse(a.iso(p.x+x,rear,14),Vector2(2,1.7)*scale,"b27864")
+static func draw_oriented_car(a,p:Vector2,heading:Vector2,color):
+	draw_car(a,p,1,color,heading)
+
+static func draw_car(a,p:Vector2,direction:int,color,heading:Vector2=Vector2.ZERO):
+	var oriented := not heading.is_zero_approx()
+	var axis := heading if oriented else Vector2(0,direction)
+	var rect := Cars.bounds(a,p)
+	if not screen_visible(a,rect):return
+	if a.has_method("retain_native_car") and a.retain_native_car(p,axis,color,oriented):return
+	Cars.draw(a,rect,axis,color)
+
 # The Blender bake is a single orthographic exposure. Map it to the three
 # visible planes of the coach so the roof, wheels and lamps turn together.
 # The road never turns far enough to expose the opposite faces.

@@ -4,7 +4,6 @@ var use_retained_register=true
 var use_retained_ellipse_geometry=true
 var ellipse_geometry=preload("res://scripts/rendering/cafe_ellipse_geometry.gd").new()
 var use_retained_car_geometry=true
-var car_geometry=preload("res://scripts/rendering/cafe_car_geometry.gd").new()
 const RenderVisibility=preload("res://scripts/rendering/cafe_render_visibility.gd")
 # Comparison switch; normal gameplay always culls conservatively.
 var use_screen_culling=true
@@ -2929,8 +2928,9 @@ func hit_wall_attachment(screen:Vector2)->int:
 
 
 func retain_native_car(at: Vector2, heading: Vector2, tint, oriented: bool) -> bool:
-	if use_retained_car_geometry and get_global_transform_with_canvas()==Transform2D.IDENTITY and not oriented and canvas_stream.active and use_native_object_nodes and is_instance_valid(game) and not game.wall_detail and _art_transform==Transform2D(0,_presentation_offset):
-		if car_geometry.draw(self,at,int(heading.y),tint):return true
+	if use_retained_car_geometry and get_global_transform_with_canvas()==Transform2D.IDENTITY and canvas_stream.active and use_native_object_nodes and is_instance_valid(game) and not game.wall_detail and _art_transform==Transform2D(0,_presentation_offset):
+		Neighborhood.Cars.draw(self,Neighborhood.Cars.bounds(self,at),heading,tint)
+		return true
 	var callback = Neighborhood.draw_oriented_car.bind(self, Vector2.ZERO, heading, tint) if oriented else Neighborhood.draw_car.bind(self, Vector2.ZERO, int(heading.y), tint)
 	return retain_native_world_object(callback, at, ["car", heading, tint, oriented])
 

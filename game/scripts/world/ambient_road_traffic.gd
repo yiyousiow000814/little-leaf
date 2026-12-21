@@ -12,7 +12,7 @@ func _init():
 	# braking distance before the first through car reaches the bay.
 	for i in range(COUNT):
 		var z=-65.0+i*19.0+(13. if i%2 else 0.)
-		cars.append({"position":Vector2(LANES[i%2],z),"direction":1 if i%2==0 else -1,"color":"a2b3b3" if i%3==0 else "ddcdb0"})
+		cars.append({"position":Vector2(LANES[i%2],z),"direction":1 if i%2==0 else -1,"color":Neighborhood.Cars.paint(i)})
 static func road_visible(origin:Vector2,tile:Vector2,viewport:Rect2)->bool:
 	var corners=PackedVector2Array()
 	for x in [Neighborhood.ROAD_LEFT,Neighborhood.ROAD_RIGHT]:

@@ -1,58 +1,34 @@
 extends RefCounted
-const Background = preload("res://scripts/rendering/cafe_background_cache.gd")
-const Neighborhood = preload("res://scripts/world/exterior_environment.gd")
-var meshes = {}
+const Canvas = preload("res://scripts/rendering/cafe_canvas_draw.gd")
+const Frames = preload("res://scripts/rendering/car_frames.gd")
+const HONEY = preload("res://assets/exterior/blossom/Honey.png")
+const MIST = preload("res://assets/exterior/blossom/Mist.png")
+const HEATHER = preload("res://assets/exterior/blossom/Heather.png")
+const BRIOCHE = preload("res://assets/exterior/blossom/Brioche.png")
+const FLEET = {"a2b3b3":MIST, "ddcdb0":HONEY, "8faa8e":HEATHER, "d98c74":BRIOCHE}
 
+# The two lanes encounter the same fleet in different orders.
+const SEQUENCE = ["a2b3b3","d98c74","ddcdb0","ddcdb0","8faa8e","a2b3b3","d98c74","8faa8e"]
+static func paint(id:int) -> String:
+	return SEQUENCE[posmod(id,SEQUENCE.size())]
 
-class Painter:
-	extends Background.Painter
-	var circle = PackedVector2Array()
+static func bounds(artist,at:Vector2) -> Rect2:
+	var ground:Vector2 = artist.iso(at.x,at.y)
+	var scale:float = ground.y - artist.iso(at.x,at.y,1).y
+	return Rect2(ground-Vector2(80,94)*scale,Vector2(160,144)*scale)
 
-	func poly(points: Array, value):
-		var vertices = PackedVector2Array(points)
-		var a = full.append_contour(vertices, col(value), .7)
-		# Keep both tessellations paired, even if one input is invalid.
-		var b = center.append_contour(vertices, col(value), 0.0)
-		valid = valid and a and b
-
-	func ellipse(at: Vector2, size: Vector2, value):
-		poly(Array(Transform2D(Vector2(size.x, 0), Vector2(0, size.y), at) * circle), value)
-
-	func rounded_poly(points: Array, r: float, value):
-		var smooth = []
-		for i in range(points.size()):
-			var vertex: Vector2 = points[i]
-			var previous: Vector2 = points[(i + points.size() - 1) % points.size()]
-			var following: Vector2 = points[(i + 1) % points.size()]
-			var a = (
-				vertex
-				+ (previous - vertex).normalized() * minf(r, vertex.distance_to(previous) * .3)
-			)
-			var b = (
-				vertex
-				+ (following - vertex).normalized() * minf(r, vertex.distance_to(following) * .3)
-			)
-			for k in range(6):
-				var t = float(k) / 5.0
-				smooth.append((1 - t) * (1 - t) * a + 2 * (1 - t) * t * vertex + t * t * b)
-		poly(smooth, value)
-
-
-func draw(artist, at: Vector2, direction: int, color) -> bool:
-	var key = [direction, color, artist.opacity]
-	if not meshes.has(key):
-		var painter = Painter.new()
-		painter.circle = artist._unit_circle
-		painter.opacity = artist.opacity
-		Neighborhood.draw_car(painter, Vector2.ZERO, direction, color)
-		if not painter.valid:
-			return false
-		var mesh = painter.mesh()
-		if mesh == null:
-			return false
-		mesh.custom_aabb = AABB()
-		if meshes.size() >= 64:
-			meshes.erase(meshes.keys()[0])
-		meshes[key] = mesh
-	artist.draw_scaled_contours(meshes[key], artist.iso(at.x, at.y), artist.ui_scale * artist.zoom)
-	return true
+static func draw(artist,rect:Rect2,heading:Vector2,paint_key):
+	# Camera faces the diagonal. Mirror only the matching opposite view.
+	var angle := wrapf(atan2(heading.x,heading.y)-PI*.25,-PI,PI)
+	var index := roundi(absf(angle)*float(Frames.COUNT-1)/PI)
+	var frame := Frames.region(index)
+	var lo := Vector2(frame.position)/Vector2(Frames.SIZE)
+	var hi := Vector2(frame.end)/Vector2(Frames.SIZE)
+	if angle>0.0:
+		var left := lo.x
+		lo.x = hi.x
+		hi.x = left
+	var uv := PackedVector2Array([lo,Vector2(hi.x,lo.y),hi,Vector2(lo.x,hi.y)])
+	var points := PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),
+		rect.end,Vector2(rect.position.x,rect.end.y)])
+	Canvas.draw_polygon(artist,points,PackedColorArray([artist.col(Color.WHITE)]),uv,FLEET.get(paint_key,HONEY))

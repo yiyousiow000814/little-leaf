@@ -1,0 +1,22 @@
+{
+  "status": "Street cars pending owner review",
+  "authoritative_source": "docs/art-audio/blender/transport/blossom/Blossom.blend",
+  "authoritative_source_sha256": "7ad003dd2994c1a12c58d28f46d3c2c1af8dc5833f5374e8dca029ee1885729d",
+  "blender": "4.5.9 LTS Cycles",
+  "projection": "2:1, 39 x 19.5 half tile",
+  "angles": "0..180 by 5 degrees, mirrored opposite views",
+  "pivot": [
+    80,
+    94
+  ],
+  "canvas": [
+    160,
+    144
+  ],
+  "exports": {
+    "Brioche.png": "f2ad9c7638b27142ef5321878ddd7b59878ad4f9a65a95ec1828d713dc41184c",
+    "Heather.png": "e1d76320ed8ba5a06bddddf2bbfbf89de08cf40bca175dd1ed89c3558ce867f3",
+    "Honey.png": "d670beedfd77381a1c26689b5eee3092c9408e3c12295fc036d46892f5f7c324",
+    "Mist.png": "ee46707fced4e763ca6ca000890040f9169e4c0b3c08309c047d180b92a2eef4"
+  }
+}

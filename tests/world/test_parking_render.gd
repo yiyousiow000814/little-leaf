@@ -40,10 +40,8 @@ class StreetArt extends "res://scripts/rendering/illustrated_cafe.gd":
 	func _draw():pass
 	func _draw_depth_tree(entry:Dictionary):recorded.append(entry.tree_id)
 	func art_transform(_offset:Vector2,_rotation:float=0.0,_scale:Vector2=Vector2.ONE):pass
-	func poly(_points:Array,color):
-		if color is String and color in ["a2b3b3","ddcdb0"]:recorded.append("car")
-	func rounded_poly(_points:Array,_radius:float,color):
-		if color is String and color in ["a2b3b3","ddcdb0"]:recorded.append("car")
+	func art_draw_polygon(_points:PackedVector2Array,_colors:PackedColorArray,_uvs:PackedVector2Array=PackedVector2Array(),texture:Texture2D=null):
+		if texture in Neighborhood.Cars.FLEET.values():recorded.append("car")
 	func ellipse(_point:Vector2,_size:Vector2,_color):pass
 	class WalkRecorder:
 		func walker(art,row,_position,_heading):
@@ -122,7 +120,34 @@ func pedestrian_clearance():
 				for frame in ceili(hz*Parking.CROSS_SECONDS):
 					p+=heading*Parking.curb_step(p,heading,speed*dt,true)
 				check((p.y-Parking.AISLE_Z)*direction>Parking.CURB,"already crossing clears in time")
+func fleet_views():
+	var cars=Neighborhood.Cars
+	var layout=cars.Frames
+	var cells=[]
+	for index in layout.COUNT:
+		var cell=layout.region(index)
+		check(Rect2i(Vector2i.ZERO,layout.SIZE).encloses(cell),"turn fits sheet")
+		for previous in cells:check(not previous.intersects(cell),"independent turn cells")
+		cells.append(cell)
+	for texture in cars.FLEET.values():
+		check(Vector2i(texture.get_size())==layout.SIZE,"consistent baked dimensions")
+	for lane in 2:
+		var seen={}
+		for id in range(lane,cars.SEQUENCE.size(),2):seen[cars.paint(id)]=true
+		check(seen.size()==cars.FLEET.size(),"each lane uses every livery")
+	var artist=Recorder.new()
+	artist.culling=false
+	for direction in [-1,1]:
+		for paint in cars.FLEET:
+			artist.commands.clear()
+			Neighborhood.draw_car(artist,Vector2.ZERO,direction,paint)
+			var road=artist.commands.duplicate()
+			artist.commands.clear()
+			Neighborhood.draw_oriented_car(artist,Vector2.ZERO,Vector2(0,direction),paint)
+			check(road==artist.commands and road.size()==1 and road[0].color==cars.FLEET[paint],"parking continues the same single road image")
+
 func run():
+	fleet_views()
 	pedestrian_clearance()
 	driveway_clearance()
 	var visits:Array=[]
@@ -181,7 +206,7 @@ func run():
 	check(recorder.commands==unbought,"applied sale renders identical original lawn")
 	recorder.commands=[]
 	Neighborhood.draw_props(recorder)
-	check(not recorder.commands.any(func(command):return command.color is String and command.color in ["a2b3b3","ddcdb0"]),"static neighbourhood has no parked-car stand-ins")
+	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color in Neighborhood.Cars.FLEET.values()),"static neighbourhood has no parked-car stand-ins")
 	check(not recorder.commands.any(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE),"no fixed bus in static scenery")
 	preload("res://scripts/world/bus_stop_pedestrians.gd").new().draw(recorder)
 	check(recorder.commands.filter(func(command):return command.color is Texture2D and command.color==Neighborhood.BUS_TEXTURE).size()==3,"moving bus shares one bake across roof, body and rear")

@@ -355,7 +355,7 @@ PAINTER_ASSETS = {
         ("effect", "leaf_coin", "load_model", ("MODEL_PATH",)),
     ),
     NEIGHBORHOOD: (
-        ("vehicle", "road_car", "draw_car", ("corners", "var cabin=")),
+        ("vehicle", "road_car", "draw_car", ("Cars.bounds(", "Cars.draw(")),
         ("vehicle", "street_bus", "draw_bus", ("bus_face(",)),
         ("scenery", "bus_stop_bench", "_draw_shelter_back", ("quad_height(a,-13.05,6.3", "ShelterArt.draw(a,false)")),
         ("scenery", "public_kerb", "draw_kerb", ("kerb_planes(",)),

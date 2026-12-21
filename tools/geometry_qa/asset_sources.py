@@ -42,7 +42,7 @@ _ROLES = {
     "live character rigs and service": """live_cast.draw cast_rig.setup cast_motion.animate drink_timing.fill""",
     "actor and effect": """daybook_layers.prepare cafe_coin_mesh_renderer.load_model cafe_staff_portrait._draw guest_cue_presenter.bubble
         staff_ground_ring._ground_transform floor_mess_art.draw cafe_floor_geometry._build""",
-    "built environment": """bus_stop_shelter_art.draw cafe_car_geometry.draw illustrated_ground.draw_pavement
+    "built environment": """bus_stop_shelter_art.draw cafe_car_geometry.draw car_frames.region illustrated_ground.draw_pavement
         illustrated_openings.world illustrated_walls.depth_entries world/exterior_environment.draw_ground""",
     "terrain": """environment_greenery.crown exterior_grass_art.blade exterior_tree_art.draw_tree
         world/exterior_world_extent.CAMERA_WORLD_BOUNDS""",
@@ -71,6 +71,8 @@ def generator(root, path):
 
 
 STOP = "game/assets/exterior/bus_stop_c/"
+CARS = "game/assets/exterior/blossom/"
+CAR_IMAGES = {CARS + name + ".png" for name in ("Honey", "Mist", "Heather", "Brioche")}
 STOVE = "game/assets/furniture/stove_b.frames"
 STOVE_ART = "game/scripts/rendering/asset_stove.gd"
 MODEL = "game/assets/effects/leaf_coin_3d.glb"
@@ -253,7 +255,7 @@ def live_resources():
             for suffix in (".png", ".png.import", ".res"):
                 furniture.add(f"game/assets/furniture/{folder}/{name}{turn}{suffix}")
     furniture.update(LABELS | {path + ".import" for path in LABELS})
-    return furniture | BOOK_PACKS | {RECALL, RECALL + ".import",
+    return furniture | CAR_IMAGES | BOOK_PACKS | {RECALL, RECALL + ".import",
                                      inventory.CREW + "cook.json", inventory.CREW + "stove_detail.bin"}
 
 
@@ -328,6 +330,17 @@ def resource(root, path):
         if path == IMAGE:
             return {"parent": "resource:" + MODEL.removeprefix("game/assets/"), **_png((root / path).read_bytes())}
         return {"parent": "effect:leaf_coin", "surfaces": parts, "coordinate_space": "mesh local"}
+    if path in CAR_IMAGES:
+        owner = inventory.RENDERING + "cafe_car_geometry.gd"
+        binding = (root / owner).read_text(encoding="utf-8")
+        image = (root / path).read_bytes()
+        metadata = json.loads((root / CARS / "PROVENANCE.json").read_text(encoding="utf-8"))
+        uri = path.removeprefix("game/")
+        if (f'preload("res://{uri}")' not in binding
+                or metadata["exports"][Path(path).name] != sha256(image).hexdigest()
+                or _png(image)["dimensions"] != [1920, 1296]):
+            raise ValueError("unbound or changed street car bake")
+        return {"parent": "vehicle:road_car", "binding": owner, **_png(image)}
     if path == STOP + "Coach.png":
         binding = (root / inventory.NEIGHBORHOOD).read_text(encoding="utf-8")
         image = (root / path).read_bytes()
