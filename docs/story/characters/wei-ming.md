@@ -1,18 +1,18 @@
-# 微明
+# Wei Ming
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 月光晚宴 | 星灯族微明 · 1 | 安静，认得开店旋律 | 手指点拍 → 熟悉乐句时抬眼，胸扣微亮一次 |
+| Moonlight dinner | Wei Ming, star-lantern folk · 1 | Quiet; recognises the café's opening tune | Taps the beat with a finger → looks up at a familiar phrase; the clasp at the chest glows once |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 星灯族 · 微明 | 软云状发梢、深蓝披风、星点纽扣，轮廓内一圈柔光 | 听到熟悉旋律，星点亮起一次，又安静下来 | 月光晚宴稀客。关闭发光也要能看懂脸和动作 |
+| Star-lantern folk · Wei Ming | Soft, cloud-like hair tips, a deep-blue cape, star-speckled buttons and a soft glow just inside the silhouette | At a familiar melody, the stars light up once and settle again. | Rare moonlight-dinner guest: face and gesture must remain legible with the glow turned off. |
 
 ## Related reading
 

@@ -2,27 +2,27 @@
 
 [World and places](README.md)
 
-**故事提案。** 店开在一条通向小车站的街上。清早送货车经过侧门，傍晚修钟铺收起遮棚，旧站停运时，餐厅的窗灯照着街尾。等线路恢复，最晚一班车到站时，窗里的灯还亮着。镇上的人习惯在明信片背面画下当日那一餐。开业时只给一张空白页，等玩家真正招待过谁，再把那一餐写进去。
+**Story proposal.** The café stands on a street that leads to a small station. A delivery van passes the side door early in the morning. At dusk the clock shop draws in its awning. While the old station is out of service, light from the café windows reaches the end of the street. Once the line reopens, the light is still on when the last train arrives. In this town, people sketch the meal they ate that day on the back of a postcard. Give the player only a blank page at opening; fill in a meal after they have really served someone.
 
 <a id="studies"></a>
 
 ## The street seen from the café
 
-![雨夜的餐厅窗边，熊厨师为狐狸端汤，街上安禾撑伞看表，远处有一座钟楼](../../art-audio/concepts/rainy-street.webp)
+![Rainy café window: a bear chef serves soup to a fox; outside, An He checks his watch under an umbrella, with a clock tower in the distance.](../../art-audio/concepts/rainy-street.webp)
 
-*《街尾的那盏灯》· 氛围概念图。* 先看到窗里的热汤，再注意街上的人。塔楼在远处，不用镜头推近。将来同一街角可以再拍一次，让玩家自己发现有什么变了。
+*The Light at the End of the Street · atmosphere study.* Notice the hot soup inside the window first, then the people in the street. Keep the tower in the distance; no camera push-in. A later image from this corner could let the player discover for themselves what has changed.
 
-![餐厅、修钟铺、车站的建筑轮廓，安禾、莉榛、熊厨师和狐狸，以及怀表、邮筒与挂钟](../../art-audio/concepts/town-study.webp)
+![Building silhouettes for the café, clock shop and station; An He, Li Zhen, a bear chef and a fox; a pocket watch, mailbox and wall clock.](../../art-audio/concepts/town-study.webp)
 
-*站前街 · 早期造型研究。* 两图均为 Little Leaf 在 2026-12-16 使用图像生成工具制作的原创概念草稿，文档采用 WebP。建筑并排用于比较剪影，人物比例、表针时刻和细节未校准。暂不作为实机画面、正式美术标准或上线承诺。餐桌保持素净，窗外花箱与用餐面分开。
+*Station Street · early visual study.* Both images are original Little Leaf concepts made with image-generation tools on 2026-12-16 and presented here in WebP. The buildings are lined up for silhouette comparison. Character scale, the time shown on the watch and other details have not been calibrated. These are not gameplay screenshots, final art standards or release promises. Keep dining tables bare and separate window boxes outside from the eating surfaces.
 
 ## Places around the café
 
-| 地方 | 与餐厅发生的联系 |
+| Place | Its connection to the café |
 |---|---|
-| 花店、家具店、服装店 | 窗边的鲜花、换季家具、员工喜欢的围裙都有可以发现的来源 |
-| 食材市场、面包店 | 遇到一份想研究的食材，或为咖啡找一款配套面包 |
-| 邮局、公园 | Maple 寄来明信片，老员工下班后在公园散步 |
-| 火车站与不同地区的小镇 | 新地区带来不同的访客、地方食谱、建筑和生活习惯 |
+| Florist, furniture shop and clothes shop | Players can discover where the window flowers, seasonal furniture and a staff member's favourite apron came from. |
+| Ingredient market and bakery | Find an ingredient worth experimenting with, or a bread that goes well with the coffee. |
+| Post office and park | Maple sends a postcard; a long-serving employee takes a walk in the park after work. |
+| Railway station and towns in other regions | New regions bring different visitors, local recipes, architecture and ways of life. |
 
 [First street build and concept-study requirements](../../roadmap.md#street-study) · [Station and clock tower clues](story-progression.md#landmarks)

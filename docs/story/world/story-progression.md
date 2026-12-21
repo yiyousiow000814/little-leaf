@@ -6,47 +6,47 @@ These are authored examples. A landmark may simply set the scene; a clue’s app
 
 ## When an encounter makes sense
 
-**小版本决定开发先后。故事看这份存档里发生过什么。** 从现在起，其他章节里标注的版本号仅指素材和功能最早可以制作或验证的时点。玩家不需要安装过某个旧版本、看过预告、达到统一等级或连续签到。正常营业、装修和旅行独立开放，未发现伏笔不会卡住主玩法。
+**Patch versions set the development order. A story follows what happened in this save.** Version numbers elsewhere indicate only the earliest point at which an asset or feature can be built or tested. The player need not have installed an older version, watched a teaser, reached a common level or logged in on successive days. Ordinary service, decoration and travel remain available independently; missing a hint must not block play.
 
-| 先看什么 | 例子 | 怎么安排 |
+| What to check | Example | How to use it |
 |---|---|---|
-| 个人经历 | 真的招待过安禾、服务过一碗汤、收到过一封信 | 用已发生的事实选择内容。角色在当班时，来客剧情等到下班或下一次合适相遇 |
-| 人物关系 | 初见、再次见面、有共同经历 | 初见只露出习惯。共同经历成立后才说「上次」。其他客人的来访次数不替代本人经历 |
-| 所处情境 | 手空、靠窗、雨后、安静时段 | 决定怎么演。没有窗、没下雨、关声音或关动态时有普通场景替代 |
-| 游玩节奏 | 刚看过一段回忆、正在忙着处理订单 | 决定何时让出空间。只在合适的相遇或动作结束时再试，不按现实时间积压或补播 |
-| 内容可用性 | 新故事尚未交付，或玩家跳过多个更新 | 保持最后一个成立的阶段。更新后读取旧事实，从第一个还没经历的节点继续 |
+| Personal experience | Actually serving An He, serving a bowl of soup or receiving a letter. | Choose scenes from recorded facts. If a character is on duty, save their visitor encounter for after work or another suitable meeting. |
+| Relationship | A first meeting, meeting again, a shared experience. | First show a habit. Say “last time” only after the experience was shared. Another guest's visits do not count as this person's. |
+| Circumstances | Hands free, a window seat, after the rain, a quiet moment. | Vary the staging. Supply an ordinary alternative if there is no window, it hasn't rained, or sound or motion is switched off. |
+| Pace of play | The player just saw a memory or is busy filling orders. | Leave room between scenes. Try again at an appropriate encounter or after the current action, not by accumulating or replaying real-world time. |
+| Available content | A new story has not shipped, or the player skipped several updates. | Keep the last stage that actually happened. After an update, read the existing facts and continue at the first moment not yet experienced. |
 
-**显眼程度和跨度分开记。** 明显、自然、隐秘描述第一次有多容易被注意到。短线、跨阶段、长期描述要经过多少段经历。一个很明显的车站可以长期留在背景，一次极隐秘的动作也可以下次见面就有回应。普通气氛可以永远没有解答，影响人物故事的关键线索至少有一条常驻替代路径。
+**Track how easy a clue is to see separately from how far it carries.** Obvious, natural and subtle describe its first appearance. Short, cross-stage and long describe how many experiences connect its appearances. An obvious station can remain in the background for a long time; a tiny gesture might pay off at the very next meeting. Atmosphere need never be explained, but a clue that matters to a character's story needs at least one alternative that remains available.
 
 <a id="clue-table"></a>
 
 ## First sightings and later echoes
 
-| 线索 · 显眼程度 | 什么时候出现 | 怎样再次遇见 | 错过时的独立入口 |
+| Clue · visibility and span | First appearance | How it returns | Independent entry if missed |
 |---|---|---|---|
-| 站台与长椅 · 明显、长期 | 第一次看到街尾，能分辨车站和空椅 | 下一次从街口看，长椅像刚有人照料过 | 车站已开放才来的玩家可以看旧站牌照片，正常搭车无需先看照片 |
-| 安禾的怀表 · 自然、长期 | 初次空闲时看表，像个守时的普通人 | 实际再遇时，收表前望向街尾。以后同一动作少一拍 | 忙碌、离屏或没窗时改到店门口。初次见面太晚就从他随身带的旧物讲起 |
-| 侧门 · 明显、短线 | 玩家第一次查看适合放菜畦的店外空地 | 自己种过以后能从厨房看见新叶 | 没有侧门时由种子袋上的小图说明，允许另选地块或完全不种 |
-| 邮筒铭牌 · 自然、跨阶段 | 经过邮筒能看到一块普通黄铜牌 | 第一封真实镇上来信带有相似的图案 | 先收到信就从印记反向认识邮筒，不要求联网、好友或百次来访 |
-| 制作者纹样 · 隐秘、长期 | 在旧物近景里自然露出一角 | 另一个地方出现相似纹路，愿意对照的人可自己发现 | 不要求放大或截图。物件售出后可借工坊样本看旧式做法 |
-| 旋律里的空拍 · 隐秘、长期 | 在一段安静的曲子里留出一句未完的乐句 | 某次场景变化后出现另一种配器的回应 | 静音玩家能看到人物抬头和摆锤动作。未听过旧曲时可自愿重听 |
+| Platform and bench · obvious, long | At the first view of the end of the street, the station and the empty bench are distinct. | Next time the player looks from the corner, the bench seems to have been tended to. | Players arriving after the station opens can see an old photograph of the station sign. They do not need it to take a train. |
+| An He's pocket watch · natural, long | During a quiet moment at the first encounter he looks at his watch, like anyone who values punctuality. | The next time they actually meet, he looks to the end of the street before putting the watch away. Later the same gesture loses a beat. | If the café is busy, the scene is off-screen or there is no window, move it to the door. If they first meet late, begin with the old object he carries. |
+| Side door · obvious, short | The player first examines ground outside suitable for a vegetable bed. | After planting something themselves they can see new leaves from the kitchen. | Without a side door, use a small illustration on the seed packet. Let players choose a different plot or not plant at all. |
+| Mailbox plate · natural, cross-stage | Passing the mailbox, the player can see an ordinary brass plate. | The first town letter actually received bears a similar design. | A player who receives the letter first can use the mark to recognise the mailbox. No internet, friends or hundred visits required. |
+| Maker's mark · subtle, long | A corner of the pattern shows in a close view of an old object. | A similar pattern appears elsewhere; players who like to compare can spot it themselves. | No zoom or screenshot required. If the object was sold, a workshop sample can show the old technique. |
+| Rest in a melody · subtle, long | A phrase remains unfinished in a quiet piece of music. | After a scene changes, another arrangement answers it. | With sound muted, the character lifting their head and the motion of the pendulum are still visible. Someone who missed the earlier tune may choose to hear it again. |
 
 <a id="landmarks"></a>
 
 ## Environmental clues
 
-**版本决定素材何时可用，玩家的经历决定何时看懂。** 下表是可选演出例子。环境线索可以先出现，正式揭晓跟随该存档的游玩条件。没有看到初遇时可由同地点重现、下一次来访或日记补回。老档已满足条件时补一段短引子，按存档记录已见与已揭晓，不能因跨版本、离线或镜头移开永久错过，也不能重复领奖。
+**A version determines when an asset is available; experience determines when it means something to the player.** The scenes below are optional examples. Set a clue in the environment early and let its reveal follow the conditions in that save. A missed first meeting can return at the same place, on another visit or in the journal. Give an older save that already meets the conditions a short introduction. Record what was seen and what was revealed separately: skipping versions, going offline or looking elsewhere must not lock anyone out or award a reward twice.
 
-| 早期可见物 | 强弱与初见 | 后续呼应示例 |
+| Early sight | Visibility and first impression | Possible later echo |
 |---|---|---|
-| 钟楼 | 隐秘，修钟师经过时看一眼 | 与他有过几次交集，再听他讲钟声的故事 |
-| 花店遮阳棚 | 明显，抱花的精灵从街角过来 | 第一次布置花坛后联系花商，延伸到花卉、庭院和节日 |
-| 蔬菜小货车 | 隐秘，货箱一角露出菜叶 | 首次遇到缺料时认出相同标记，对应食材商与采购 |
-| 远处农田 | 明显，小片整齐的田垄 | 玩家实际开始种植时联系菜园和收获 |
-| 封闭林径 | 明显，路口留有叶纹 | 与精灵熟悉后再引向森林区域 |
-| 公交路线图 | 明显，站牌上有几个地名 | 发现对应目的地后再说明去处与交通 |
-| 远方火车 | 隐秘，屋顶后偶尔闪过车窗 | 有过旅行邀请后才引出车站与旅行 |
-| 不亮灯的旧建筑 | 隐秘，入夜时只有这一扇窗暗着 | 新居民来访或新店筹备时第一次亮灯 |
+| Clock tower | Subtle: the watchmaker glances at it as he passes. | After several encounters, hear his story about the chimes. |
+| Florist's awning | Obvious: an elf carrying flowers comes round the corner. | Placing the first flower bed leads to contact with the florist, and later to flowers, gardens and festivals. |
+| Vegetable van | Subtle: a few leaves poke out from a corner of a crate. | On first running short of an ingredient, the player recognises the same mark, tying it to the supplier and purchasing. |
+| Fields in the distance | Obvious: a small patch of neat furrows. | Tie the sight to the kitchen garden and harvest once the player actually starts planting. |
+| Closed woodland path | Obvious: a leaf pattern marks the entrance. | Only after getting to know the elf does it lead towards the forest region. |
+| Bus route map | Obvious: the sign at the stop has several place names. | Explain the destination and its transport after that place is discovered. |
+| Train in the distance | Subtle: a carriage window occasionally flashes behind the roofs. | Introduce the station and travel only after a travel invitation. |
+| Unlit old building | Subtle: at night this is the only dark window. | Its light comes on for the first time when a new resident visits or a new shop is being prepared. |
 
 [An He: three entrances to the same story](../side-stories/an-he-and-the-clock.md#three-entries) · [Delivery and save QA](../../roadmap.md#story-acceptance)
 

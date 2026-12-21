@@ -1,18 +1,18 @@
-# 豆芽
+# Dou Ya
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 菜园采收 | 芽灵豆芽 · 0.92 | 喜光，爱番茄 | 歪头向窗 → 看见红果，嫩叶张开 |
+| Kitchen-garden harvest | Dou Ya, sprout spirit · 0.92 | Loves light and tomatoes | Tilts towards the window → tender leaves open at the sight of red fruit |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 芽灵 · 豆芽 | 圆种子形脑袋、头顶两片嫩叶，短斗篷像种壳 | 早晨向亮处偏头，闻到香草时两片叶子慢慢展开 | 菜园窗边。叶片代替耳部表情，帽子留出芽口 |
+| Sprout spirit · Dou Ya | Round seed-shaped head with two tender leaves on top; a short cloak like a seed husk | In the morning, tilts towards the light. The two leaves slowly open at the smell of herbs. | Kitchen-garden window: the leaves express what ears do on other characters. Leave an opening for the sprout in hats. |
 
 ## Related reading
 

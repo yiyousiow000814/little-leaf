@@ -4,15 +4,15 @@
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 0.3.1 窗边 | 狐狸 Maple · 1 | 慢热，爱雨窗和蘑菇汤 | 尾尖绕椅脚 → 认出汤，眯眼轻笑，尾尖扫一下 |
+| 0.3.1 window seat | Maple, fox · 1 | Slow to warm to others; loves rainy windows and mushroom soup | Tail tip curls round the chair leg → on recognising the soup, Maple's eyes narrow in a small smile and the tail tip sweeps once |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 动物居民 · Maple | 橙红狐狸、浅色尾尖、燕麦开衫。熊、兔、狐、猫、狗、小熊猫保留各自的耳形与体型 | 看到热汤，鼻尖微抬，眼睛弯起，尾尖轻轻扫一下 | 0.1.11 先核查现有动作，0.3.1 再让它认出喜欢的菜 |
+| Animal resident · Maple | Russet fox, pale tail tip, oat-coloured cardigan. Bear, rabbit, fox, cat, dog and red panda retain their distinct ear shapes and builds. | On seeing hot soup, Maple lifts the nose a little; the eyes curve into a smile and the tail tip sweeps lightly once. | 0.1.11: check the existing movements first. 0.3.1: then let Maple recognise a favourite dish. |
 
 ## Related reading
 

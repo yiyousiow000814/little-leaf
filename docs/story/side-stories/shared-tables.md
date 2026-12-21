@@ -8,15 +8,15 @@ These are examples of relationships the player might observe, not fixed outcomes
 
 ## Repeat customers
 
-从[常客记忆](../../roadmap.md#life-guests)延伸到客人之间的关系。先让 Maple 带一位朋友来。它指指菜单上的蘑菇汤，朋友看看它，再决定点什么。当天没卖汤时，Maple 可以望一眼菜单，再向朋友推荐另一道实际吃过的菜。
+Build on [regulars' memories](../../roadmap.md#life-guests) to explore the ties between guests. Start with Maple bringing a friend. Maple points to mushroom soup on the menu; the friend looks at Maple before deciding what to order. If soup isn't on sale that day, Maple can look over the menu and suggest another dish that Maple has actually tried.
 
-- 老夫妻习惯每星期一起吃早餐。两位学生常在放学后来分享甜点。
-- 小兔子最初跟妈妈来，后来第一次独自进门，还是想坐原来的位置。
-- 两位陌生常客因为常在店里碰面，从点头到同桌，渐渐成为朋友。
-- 有人第一次独自来，后来带另一半，再后来带着孩子。一位很久没出现的老客人也可能突然推门回来。
+- An older couple share breakfast every week. Two students often split a dessert after school.
+- A young rabbit first visits with their mother. The first time they come through the door alone, they still want the old seat.
+- Two regulars start out as strangers. Meeting often in the café, they progress from exchanging nods to sharing a table, and gradually become friends.
+- Someone might first visit alone, later with a partner, and later still with a child. Or a regular who hasn't been seen in a long time might suddenly push open the door again.
 
 <a id="first-chef"></a>
 
 ## A founding staff member
 
-**先做一位老员工。** 从第一次入职就记住名字、围裙和入职日。玩家几年后换了店面、换了衣服，它仍然是当年那个厨师。生日可以收到同事的卡片，入职周年可以回看第一道完成的菜。后来招到能力更强的员工，老厨师仍可凭熟悉的招牌菜、搭档关系和独特动作让玩家愿意留住它。
+**Start with one long-serving employee.** Keep their name, apron and starting date from their first day. Years later, even after the player changes the premises and the uniform, this is still the same chef. A card from colleagues can mark a birthday; a work anniversary can recall the first dish the chef finished. Even after hiring more capable staff, the player might keep this chef for a familiar signature dish, a favourite partnership or a gesture only this chef makes.

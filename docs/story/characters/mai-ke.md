@@ -1,12 +1,12 @@
-# 麦克
+# Mai Ke
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 0.7.1 同行 | 狗麦克 · 垂耳 | 爱交谈，常等朋友 | 望门 → 看见同行者时转身短摆尾 |
+| 0.7.1 arriving together | Mai Ke, dog · floppy ears | Talkative; often waits for a friend | Watches the door → turns and gives a short tail wag on seeing a companion |
 
 ## Related reading
 

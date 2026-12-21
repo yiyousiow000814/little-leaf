@@ -4,19 +4,19 @@
 
 Example encounters for visitor roles, not confirmed named characters.
 
-有些客人只来一次就让玩家记住很久。先让流浪画家坐下来，观察这一天的店，离开时留下一张小画。之后搬走桌椅，画里仍看得出当时的布局。
+A player can remember a guest long after a single visit. Start with the wandering painter: let the painter sit, observe the café as it is that day and leave a small painting on departure. Even after the tables and chairs have moved, the player can recognise the layout it once had.
 
-| 来客 | 可能发生的事情 |
+| Visitor | What might happen |
 |---|---|
-| 流浪画家 | 画下今天的餐厅，把画送给玩家 |
-| 旅行商人 | 带来另一个地区的食材，提起当地的吃法 |
-| 音乐家 | 看见钢琴后，为店里的客人演奏一小段 |
-| 美食评论家 | 写下有具体菜品和服务经历的评论 |
-| 老园丁 | 赠送一颗特别的种子，说说它开花的样子 |
-| 摄影师 | 拍下玩家平时看不到的餐厅角度 |
-| 退休厨师 | 分享一道失传的料理，留下可以慢慢研究的配方 |
-| 邮差 | 送来远方顾客的信，让人想起一次旧相遇 |
-| 森林精灵 | 在特定环境中短暂停留，细看才能发现 |
-| 神秘旅人 | 留下一段没有解释完的故事，日后还能遇见 |
+| Wandering painter | Paints today's restaurant and gives the picture to the player. |
+| Travelling merchant | Brings an ingredient from another region and talks about how people there eat it. |
+| Musician | Spots the piano and plays a short piece for the diners. |
+| Food critic | Writes about a particular dish and what actually happened during service. |
+| Old gardener | Gives the player a special seed and describes its flowers. |
+| Photographer | Photographs the restaurant from an angle the player does not usually see. |
+| Retired chef | Shares a lost dish and leaves the recipe for the player to study over time. |
+| Postal worker | Brings a letter from a faraway customer that calls an old meeting to mind. |
+| Forest spirit | Stays briefly under particular conditions; it takes a close look to notice. |
+| Mysterious traveller | Leaves part of a story unexplained and can be met again later. |
 
 [Visit and reward acceptance checks](../../roadmap.md#life-visitors)

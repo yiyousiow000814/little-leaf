@@ -8,51 +8,51 @@ This is a proposed long-term resident story, not a promised schedule or the game
 
 ## First visit, changed seats and a handwritten postcard
 
-- **第一次。** 小狐狸 Maple 第一次来时店里只有两张桌子。它点了蘑菇汤，坐在窗边。记录实际吃到的菜和当时的店貌。它只是路过、没进店或没吃到汤，就不生成这段回忆。
-- **再来时。** Maple 偏爱雨天和窗边。有几个可用座位时，它倾向靠窗。玩家把老座位移走后，它会找另一个喜欢的角落。没合适的位置时照常选可用座位，不能抢座、阻塞入店或要求玩家还原装修。
-- **第一次尝到招牌菜。** 送餐到桌时，它先凑近闻一下，再露出惊喜的表情。以后换菜单也保留这次记忆。喜欢安静的 Maple 和偏爱热闹的另一位熟客可以对同一家店有不同感受。
-- **第 100 次光临。** Maple 送来一张手写明信片。“我第一次来的时候，窗边只有两张桌子。今天下雨，我又想起了你的蘑菇汤。”文字只能引用真实经历。若早期没有记录桌数，就换用能证实的片段。明信片可以放进 Daybook，也可以摆在店里。
+- **The first visit.** When Maple, a young fox, first visits, the café has only two tables. Maple orders mushroom soup and sits by the window. Record what Maple actually ate and how the shop looked. If Maple only passed by, never came inside or did not get the soup, do not create that memory.
+- **Coming back.** Maple likes rainy days and window seats. Given several free seats, Maple tends towards the window. If the player has moved the old seat away, Maple looks for another favourite corner. If none suits, choose an available seat normally. No claiming an occupied seat, blocking entry or asking the player to restore the old layout.
+- **The first taste of a signature dish.** When it arrives, Maple leans in for a sniff before showing surprise and delight. Keep that memory even if the menu changes. Quiet-loving Maple and another regular who enjoys a lively room can feel differently about the very same café.
+- **The hundredth visit.** Maple brings a handwritten postcard: “When I first came here, there were just two tables by the window. It's raining today. It made me think of your mushroom soup again.” Quote only things that really happened. If the early table count was not recorded, use a detail that can be verified instead. The postcard can go in the Daybook or on display in the café.
 
 <a id="five-scenes"></a>
 
 ## Five scenes across a thousand game days
 
-这是整条路线最想保留的一段故事。用游戏日标出时间的距离，实际演出要尊重每家店发生过的事。玩家不需要连续登录一千天。
+This is the story the plan most wants to keep. The game days below show the distance between moments; the scenes must reflect what actually happened in each café. No one has to log in for a thousand consecutive days.
 
-**游戏第 1 天**
+**Game day 1**
 
-Maple 第一次来到你的餐厅。那时候你只有一个炉灶、两张桌子。它坐在靠窗的位置，点了一碗蘑菇汤。
+Maple visits your restaurant for the first time. Back then you have one stove and two tables. Maple sits by the window and orders a bowl of mushroom soup.
 
-**游戏第 30 天**
+**Game day 30**
 
-Maple 开始带朋友来吃饭。它把菜单转向朋友，指了指自己一直喜欢的蘑菇汤。
+Maple starts bringing a friend to eat. Turning the menu towards the friend, Maple points out the mushroom soup that has always been a favourite.
 
-**游戏第 100 天**
+**Game day 100**
 
-你重新装修了餐厅。Maple 发现原来的座位不见了，走到以前的位置停留了一下，然后选了另一张靠窗的桌子。
+You've redecorated. Maple notices the old seat is gone, walks over to where it used to be and pauses, then picks another table by the window.
 
-**游戏第 365 天**
+**Game day 365**
 
-餐厅举办周年庆。Maple 送给你一张画，画的是它第一次来店时看见的餐厅。窗边还是那张旧桌子，厨房里只有一个炉灶。翻开 Daybook 的第一页，你认得画里的每一件东西。
+The restaurant celebrates its anniversary. Maple gives you a drawing of the café as it looked on that first visit. The old table is still by the window; there's just one stove in the kitchen. Open the Daybook to its first page and you'll recognise everything in the picture.
 
-**游戏第 1000 天**
+**Game day 1000**
 
-Maple 已经很久没有出现了。
+Maple hasn't been in for a long time.
 
-某个下雨的晚上，它突然推开门，带着自己的孩子走了进来。
+One rainy evening, the door opens. Maple walks in with a child of their own.
 
-它们坐下来，点了两碗蘑菇汤。
+They sit down and order two bowls of mushroom soup.
 
-背景音乐慢慢变成了你开店第一天听到的那首曲子。
+Little by little, the background music turns into the tune you heard the day you opened.
 
-没有任务完成提示，没有金币奖励，也没有成就弹窗。
+No quest completion notice. No coins. No achievement popup.
 
-只有这一幕。
+Just this moment.
 
 <a id="first-playable"></a>
 
 ## First playable encounter proposal
 
-**第一段可玩的故事。** Maple 初访点了汤。后来下雨，它带朋友回来，发现旧桌已经移走。若仍有窗位，就朝窗边看一眼。若没有，便在新座位展开旧照片。若当天不卖汤，朋友改点在售菜。只有确实留下照片和订单时，周年画才把两次真实场景放在一起。缺照片就画今天，未点过汤就沿用真实菜品。老店能改造，记忆也能留下。
+**The first playable story.** Maple orders soup on the first visit. Later, on a rainy day, Maple comes back with a friend and finds the old table gone. If a window seat remains, Maple glances towards it; if not, Maple unfolds an old photograph at the new seat. If soup is off the menu, the friend orders a dish on sale. For the anniversary drawing, bring the two real scenes together only if the photograph and order were actually saved. Without a photo, draw the café as it looks today; if soup was never ordered, use the dish that was. The old shop can change without losing the memory.
 
 For fallback scenes, actual orders, save facts and acceptance, see the [roadmap](../../roadmap.md#life-maple).

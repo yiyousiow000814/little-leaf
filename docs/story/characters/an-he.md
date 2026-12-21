@@ -1,18 +1,18 @@
-# 安禾
+# An He
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 0.1.11 开业 → 旧城钟铺 | 人类安禾 · 1.03 | 守时，爱安静的咖啡角 | 看怀表 → 朋友迟到仍先笑着招手 |
+| 0.1.11 opening → old-town clock shop | An He, human · 1.03 | Punctual; likes a quiet corner for coffee | Checks his pocket watch → even when a friend is late, he smiles and waves first |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 人类 · 修钟师安禾 | 短卷发、圆眼镜、皮背带与旧怀表，沿用可爱头身比例 | 等人时摸一下怀表，门铃响了先抬眼再转头 | 0.1.11 先试无耳尾的同一套坐姿、握杯与帽子 |
+| Human · An He, watchmaker | Short curls, round glasses, leather braces and an old pocket watch; retain the familiar, appealing head-to-body proportions | He touches his watch once while waiting. When the doorbell rings he looks up before turning his head. | 0.1.11: test the same seated pose, cup grip and hat on a character without animal ears or a tail. |
 
 ## Related reading
 

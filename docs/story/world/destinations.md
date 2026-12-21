@@ -6,30 +6,30 @@ These regional ideas are examples for future travel. Eligibility, timing and the
 
 ## Things to discover
 
-| 地区 | 旅途中想发现的东西 |
+| Region | Things to discover on the journey |
 |---|---|
-| 森林小镇 | 蘑菇、蜂蜜、木制家具 |
-| 海边小镇 | 海鲜、贝壳、海风和潮声 |
-| 雪山村庄 | 热巧克力、奶酪、壁炉 |
-| 樱花小镇 | 抹茶、和菓子、庭院 |
-| 热带岛屿 | 椰子、水果、藤编家具 |
-| 欧洲旧城区 | 面包、咖啡、石砖建筑 |
-| 沙漠绿洲 | 香料、烤肉、彩色地毯 |
-| 精灵森林 | 发光植物、幻想料理 |
-| 云端城市 | 特殊建筑与奇幻装饰 |
+| Forest town | Mushrooms, honey and wooden furniture |
+| Seaside town | Seafood, shells, sea breezes and the sound of the tide |
+| Snowy mountain village | Hot chocolate, cheese and a fireplace |
+| Cherry-blossom town | Matcha, wagashi and courtyards |
+| Tropical islands | Coconuts, fruit and rattan furniture |
+| European old quarter | Bread, coffee and stone-and-brick buildings |
+| Desert oasis | Spices, grilled meat and colourful rugs |
+| Elven forest | Luminous plants and fantastical dishes |
+| City in the clouds | Unusual buildings and fantastical decorations |
 
 <a id="regional-stories"></a>
 
 ## Local customs and things to bring home
 
-| 地方 | 谁带来什么习惯 | 当地的一餐或物件 | 回店后能看见的变化 |
+| Place | A local habit and who practises it | A meal or an object | What the player can notice back at the café |
 |---|---|---|---|
-| 雪山村庄 | 铜栗替晚班车乘客留一杯热饮 | 壁炉边学热巧克力 | 主动上菜单后，杯沿与旅行页出现同款雪线 |
-| 森林小镇 | 木匠在交货纸上拓下树纹 | 蜂蜜小面包和榫接椅 | 椅背保留拓纹，面包掰开有一层蜜色 |
-| 海边小镇 | 涟涟用贝壳纹记潮时 | 贝壳浅碟盛海鲜饭 | 熟客认出盘纹，回信画出不同潮位 |
-| 樱花小镇 | 茶师按花开顺序配茶点 | 抹茶碗配一枚叶形和菓子 | 喝完才看见碗底叶印 |
-| 热带岛屿 | 藤匠午后把椅子转向风口 | 椰奶冻与藤背椅 | 端盘停下时奶冻轻颤，座位仍由玩家摆 |
-| 欧洲旧城区 | 安禾收工后和邻居听一支小步舞曲 | 铜壶咖啡和钟面杯套 | 临街窗口也能认出旧城杯套 |
-| 沙漠绿洲 | 香料商让人闻两种混合香料再选 | 香料烤蔬菜和短流苏地毯 | 自创菜卡记住选过的风味 |
-| 精灵森林 | 莉榛把夜行路线绣在披肩上 | 香草茶和夜光蕨 | 日间见叶脉，入夜只亮叶尖 |
-| 云端城市 | 云雀把回程日期写在风铃纸条上 | 云朵蒸糕与白瓷风铃 | 门开轻响一次，关闭环境声后只动不响 |
+| Snowy mountain village | Tong Li keeps a hot drink for someone on the late train. | Learn to make hot chocolate beside the fireplace. | If the player chooses to put it on the menu, the cup rim and the travel journal page show the same snow-line motif. |
+| Forest town | A carpenter takes a rubbing of wood grain on a delivery slip. | Small honey rolls and a chair with mortise-and-tenon joints. | The rubbing's pattern remains on the chair back; breaking a roll reveals a honey-coloured layer. |
+| Seaside town | Lian Lian records tide times in shell motifs. | Seafood rice on a shallow shell-patterned dish. | A regular recognises the pattern and draws the tide at a different height in a reply. |
+| Cherry-blossom town | A tea master pairs sweets in the order the trees bloom. | A matcha bowl with one leaf-shaped wagashi. | Only after finishing the tea does a leaf print appear at the bottom of the bowl. |
+| Tropical islands | A rattan weaver turns the chair to catch the afternoon breeze. | Coconut milk pudding and a rattan-backed chair. | The pudding wobbles when the person carrying it stops. The player still decides where the seats go. |
+| European old quarter | After work, An He and a neighbour listen to a minuet. | Coffee from a copper pot and a sleeve with a clock-face motif. | The old-quarter cup sleeve is recognisable even from the street window. |
+| Desert oasis | A spice seller offers two blends to smell before choosing. | Spiced roast vegetables and a short-fringed rug. | A custom recipe card remembers which flavour the player chose. |
+| Elven forest | Li Zhen embroiders a night route on a shawl. | Herbal tea and a luminous fern. | Leaf veins show in daylight; after dark, only the tips glow. |
+| City in the clouds | Yun Que writes the return date on a wind chime's paper strip. | Cloud-shaped steamed cakes and a white porcelain wind chime. | The chime sounds once when the door opens. With ambient sound off, it moves silently. |

@@ -1,12 +1,12 @@
-# 墨墨
+# Mo Mo
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 0.4.5 光影 | 猫墨墨 · 长尾 | 爱静，挑暖光位 | 尾巴贴椅侧 → 云遮阳时慢眨眼 |
+| 0.4.5 light and shade | Mo Mo, cat · long tail | Loves quiet; picks a seat in warm light | Tail rests against the chair → slowly blinks when a cloud covers the sun |
 
 ## Related reading
 

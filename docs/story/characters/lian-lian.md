@@ -1,18 +1,18 @@
-# 涟涟
+# Lian Lian
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 海边小镇 | 水岸族涟涟 · 1 | 爱听雨，喜欢咸鲜 | 轻拨发梢 → 雨停时收起耳鳍 |
+| Seaside town | Lian Lian, waterside folk · 1 | Loves listening to rain; likes savoury, briny food | Brushes the ends of the hair → folds the ear fins when the rain stops |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 水岸族 · 涟涟 | 鳍形耳、青蓝渐层发梢、贝壳扣短外套，双脚可穿鞋 | 听见雨点，耳鳍像小扇子张开，再慢慢收拢 | 海边小镇。先试侧面透明边与深浅背景 |
+| Waterside folk · Lian Lian | Fin-like ears, hair tips shading from teal to blue, a short coat with shell buttons and feet that can wear shoes | At the sound of rain, the ear fins open like little fans, then slowly close again. | Seaside town: first test the translucent edges in profile against light and dark backgrounds. |
 
 ## Related reading
 

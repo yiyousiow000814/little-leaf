@@ -1,12 +1,12 @@
-# 松饼
+# Song Bing
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 0.4.3 热汤 | 熊松饼 · 宽掌 | 细心，喜欢汤稍凉 | 两掌虚扶碗 → 先吹气再小口尝 |
+| 0.4.3 hot soup | Song Bing, bear · broad paws | Careful; likes soup a little cooler | Holds both paws loosely around the bowl → blows on the soup before taking a small sip |
 
 ## Related reading
 

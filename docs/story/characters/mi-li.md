@@ -1,12 +1,12 @@
-# 米粒
+# Mi Li
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 第二位熟客 | 兔子米粒 · 长耳 | 赶时间，爱靠门吃脆片 | 轻点脚尖 → 同伴进门便停下挥手 |
+| Second regular | Mi Li, rabbit · long ears | In a hurry; likes eating crisps near the door | Taps a toe → stops tapping to wave when a companion walks in |
 
 ## Related reading
 

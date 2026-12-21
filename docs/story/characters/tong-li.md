@@ -1,18 +1,18 @@
-# 铜栗
+# Tong Li
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 雪山村庄 | 山地矮人铜栗 · 0.94，宽肩 | 热心，爱热巧克力 | 推袖口 → 杯子太烫时松手吹气 |
+| Snowy mountain village | Tong Li, mountain dwarf · 0.94, broad shoulders | Warm-hearted; loves hot chocolate | Pushes up a cuff → lets go and blows on the drink when the cup is too hot |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 山地矮人 · 铜栗 | 宽肩、短靴、编织袖口，胡须款和无须款共用围裙 | 举杯前把袖口往上推，喝完双手扶杯 | 雪山壁炉。先确认坐高和桌沿，不靠整体缩小应付 |
+| Mountain dwarf · Tong Li | Broad shoulders, short boots and woven cuffs; bearded and beardless versions share the apron | Pushes up a cuff before lifting a cup; holds the cup in both hands after drinking. | Mountain village fireside: check seated height and table edge first. Do not solve the fit by shrinking the whole character. |
 
 ## Related reading
 

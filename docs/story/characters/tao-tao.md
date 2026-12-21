@@ -1,18 +1,18 @@
-# 陶陶
+# Tao Tao
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 陶器铺 | 石陶族陶陶 · 0.98 | 讲究手艺，偏爱旧碗 | 摸围巾 → 认出自己做的碗，釉眉弯起 |
+| Pottery shop | Tao Tao, stoneware folk · 0.98 | Values craftsmanship; fond of old bowls | Touches the scarf → the glazed eyebrows curve on recognising a bowl made by Tao Tao |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 石陶族 · 陶陶 | 圆润陶片拼成的身体、釉面眉、茶褐围巾，关节有细缝 | 开心时眉片弯起，脸颊釉色变暖，两脚轻点一下 | 陶器铺来客。用哑光大面和短反光，避免像金属机器 |
+| Stoneware folk · Tao Tao | A body made of rounded ceramic pieces, glazed eyebrows, a tea-brown scarf and fine seams at the joints | When happy, the brow pieces curve, the glaze on the cheeks warms in colour and both feet give one little tap. | Visitor from the pottery shop: use broad matte surfaces and short highlights, so the character does not look like a metal machine. |
 
 ## Related reading
 

@@ -1,18 +1,18 @@
-# 榛伞
+# Zhen San
 
 [All resident proposals](README.md)
 
 ## Resident proposal
 
-| 首次对照场景 | 居民与体态 | 性格和偏好 | 平时的小动作 → 这一次为什么不同 |
+| First scene to compare | Resident and build | Temperament and preferences | Familiar gesture → what changes this time |
 |---|---|---|---|
-| 雨季回访 | 蘑菇小民榛伞 · 0.96，宽帽 | 害羞，喜欢角落 | 摸挎包 → 进门抖掉水珠，落座收好包 |
+| Rainy-season return | Zhen San, mushroom folk · 0.96, wide cap | Shy; likes a corner seat | Touches the shoulder bag → shakes off raindrops on entering and tucks the bag away on sitting down |
 
 ## Appearance and performance study (working name)
 
-| 族群与第一位来客（暂名） | 一眼看得见的形状与穿着 | 记得住的一次动作 | 先在哪种场景试 |
+| People and first visitor (working name) | Silhouette and clothes at a glance | A gesture to remember | First scene to test |
 |---|---|---|---|
-| 蘑菇小民 · 榛伞 | 栗色圆伞盖、奶油色面颊、苔绿小挎包 | 进门轻抖帽沿上的水珠，坐下时伞盖回弹一下 | 雨季，先检查过门、并坐、雨伞收起和背后遮挡 |
+| Mushroom folk · Zhen San | Rounded chestnut cap, cream cheeks and a little moss-green shoulder bag | Gently shakes drops from the cap rim on entering; the cap bounces once on sitting down. | Rainy season: first check doorway clearance, sitting side by side, folding an umbrella and occlusion from behind. |
 
 ## Related reading
 
